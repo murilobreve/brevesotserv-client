@@ -36,10 +36,11 @@ static constexpr float MAX_ATLAS_TEXTURE_COVERAGE = 0.35f;
 // With SMOOTH_PADDING = 2 this results in 8 (4 + 2*2)
 static constexpr int MIN_PADDED_ATLAS_TEXTURE_SIZE = 4 + SMOOTH_PADDING * 2;
 
-// Side of a layer of smooth textures (in pixels). Few textures are smooth (a
-// hundred small ones after hours of play), and a layer of the atlas's full
-// size is 256 MB of video memory at 8192x8192: the map atlas kept one almost
-// empty. More layers of this size are made when they are needed.
+// Side of a layer of smooth textures (in pixels). A layer of the atlas's full
+// size is 256 MB of video memory at 8192x8192, and the map atlas kept one for
+// its few smooth textures (the same set from the login on, measured: six
+// layers of this size, 96 MB, with the drawing time unchanged). More layers
+// are made when they are needed.
 static constexpr int SMOOTH_LAYER_SIZE = 2048;
 
 Size TextureAtlas::layerSize(bool smooth) const {
