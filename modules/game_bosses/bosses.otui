@@ -879,6 +879,8 @@ MythosWindow
             anchors.bottom: parent.bottom
             margin-top: 6
             margin-right: 4
+            // (the wrapped text ran a letter under the scrollbar without it)
+            padding-right: 10
             vertical-scrollbar: bodyScroll
             layout:
               type: verticalBox
