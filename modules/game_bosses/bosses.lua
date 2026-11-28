@@ -700,9 +700,18 @@ local function renderDifficulty(panel, boss)
         local price = math.floor((boss.power or 0) * (level.goldPerLevel or 0))
         row('Level', tr('%d ou mais', gate), mine >= gate and '#60f860' or '#f75f5f')
         row('Entrada', tr('%s gold por jogador', formatNumber(price)))
-        row('Boss', tr('vida %s, dano %s e magias de tier', multiplier(level.health or 1), multiplier(level.damage or 1)))
+        -- six rows fit above the note, so the fight's time goes with the boss
+        local stats = tr('vida %s, dano %s', multiplier(level.health or 1), multiplier(level.damage or 1))
         if (level.time or 1) > 1 then
-            row('Tempo', tr('%s o tempo da luta', multiplier(level.time)))
+            stats = stats .. tr(', tempo %s', multiplier(level.time))
+        end
+        row('Boss', stats)
+        -- the tier spells of a difficulty that go by the victim's health
+        -- (Mythic): how much of it a mark takes
+        if type(level.spellHit) == 'table' and level.spellHit[2] then
+            row('Magias', tr('%d%% a %d%% da vida: saia das marcas', level.spellHit[1], level.spellHit[2]), '#f75f5f')
+        else
+            row('Magias', tr('de tier, pela força do boss'))
         end
         local items = level.items or 0
         row('Recompensa', items > 100 and tr('1 raro por bag, %d%% de outro', items - 100) or items == 100 and tr('1 item raro por bag') or tr('%d%% de um item raro por bag', items))

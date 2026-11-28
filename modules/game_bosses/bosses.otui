@@ -875,6 +875,7 @@ MythosWindow
             anchors.left: parent.left
             anchors.right: parent.right
             margin-top: 6
+            // six rows: 6 x 26 and 5 x 4
             height: 176
             layout:
               type: verticalBox
