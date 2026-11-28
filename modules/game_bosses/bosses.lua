@@ -758,7 +758,18 @@ renderDetail = function()
         tile.value:setText(stat[2])
     end
     d.subtabs:destroyChildren()
-    for _, entry in ipairs({ { 'loot', 'Loot' }, { 'guide', 'A luta' }, { 'party', 'Sua party' }, { 'diff', 'Dificuldade' } }) do
+    -- (a server from before the fights' texts sends no `guides`: no tab then,
+    -- or every fight would read as a plain one)
+    if not state.guides and subtab == 'guide' then
+        subtab = 'loot'
+    end
+    local tabs = { { 'loot', 'Loot' } }
+    if state.guides then
+        tabs[#tabs + 1] = { 'guide', 'A luta' }
+    end
+    tabs[#tabs + 1] = { 'party', 'Sua party' }
+    tabs[#tabs + 1] = { 'diff', 'Dificuldade' }
+    for _, entry in ipairs(tabs) do
         local tab = g_ui.createWidget('BossTab', d.subtabs)
         tab:setText(tr(entry[2]))
         tab:setOn(subtab == entry[1])
