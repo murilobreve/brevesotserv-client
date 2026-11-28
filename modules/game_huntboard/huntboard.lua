@@ -287,8 +287,9 @@ local function ramp(t, from, to)
     return string.format('#%02x%02x%02x', mix(1), mix(2), mix(3))
 end
 
--- (the rates go under 1x since 2026-11-28, down to 0.5x: a rate that takes
--- something away is the kit's red, deeper the lower it is)
+-- (a rate under 1x, should the server's bands have one again: it takes
+-- something away, so it is the kit's red, deeper the lower it is. The server
+-- rolls none under 1x since 2026-11-28)
 local function lowTone(tenths)
     return ramp(math.max(0, math.min(1, (10 - tenths) / 5)), { 144, 144, 144 }, { 247, 95, 95 })
 end
@@ -300,7 +301,7 @@ local function xpTone(tenths)
     return ramp(math.max(0, math.min(1, (tenths - 10) / 90)), { 144, 144, 144 }, { 255, 255, 255 })
 end
 
--- loot goes from 0.5x to 3x (its own roll since 2026-10-31)
+-- loot goes from 1x to 3x (its own roll since 2026-10-31)
 local function lootTone(tenths)
     if tenths < 10 then
         return lowTone(tenths)
@@ -308,7 +309,7 @@ local function lootTone(tenths)
     return ramp(math.max(0, math.min(1, (tenths - 10) / 20)), { 144, 144, 144 }, { 255, 255, 255 })
 end
 
--- rare monsters go from 0.5x to 4x
+-- rare monsters go from 1x to 4x
 local function rareTone(tenths)
     if tenths < 10 then
         return lowTone(tenths)
