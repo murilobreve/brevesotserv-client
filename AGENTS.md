@@ -49,6 +49,15 @@ Reference: `docs/client-assets-auto-install.md`
 - The game thread never waits on the page: commands with `MAIN_THREAD_ASYNC_EM_ASM`, events through `otc_voice_event` into a queue drained by `g_voice.poll()`. No new synchronous `MAIN_THREAD_EM_ASM` per frame.
 - `TOGGLE_FRAMEWORK_VOICE` is ON by default in the WASM build (this engine) and on Windows (the native engine below); elsewhere OFF. Keep every voice line in `luafunctions.cpp`/`graphicalapplication.cpp` under `#ifdef FRAMEWORK_VOICE`.
 
+## Browser Game (`browser/shell.html`, the WASM build)
+
+- The game thread stops whenever it asks the page something (`MAIN_THREAD_EM_ASM*` without `ASYNC`, a log line: stdout is the page's): nothing of that per frame, per packet or per widget. `g_platform.isMobile()` asks once; debug lines are never logged there (`fullLog` is ignored in `configmanager.cpp`).
+- What stops the game without an error has its own detection: a lost WebGL context (`BrowserWindow::poll` asks once a second and calls `window.mythosContextLost`), a tab the browser killed or discarded (the `mythos-session` note in localStorage, reported on the next visit; `document.wasDiscarded` shows the notice). An error from outside the game (a browser extension, "Script error.", ResizeObserver) is logged and does not show the crash screen (`foreignError`).
+- A global of the page gets a name the browser will never take: Chrome's own `window.crashReport` made `var crashReport` read-only and every report went out as `{}` for months. A change to the reports is tested by reading the body of the POST to `/plugins/brevesot/crash.php`.
+- The package (`otclient.data`) stays in the page's memory for as long as the game is open: Tibia's `.ogg` sound effects are left out of it (`--exclude-file` in `src/CMakeLists.txt`; nothing plays them). Sounds for the browser game are fetched when they are needed, never added back to the package.
+- A layer of smooth textures of an atlas is 2048 (`SMOOTH_LAYER_SIZE`), not the atlas's size: the map atlas kept a 256 MB one for a set that fits six of these (96 MB), at the same drawing time. A smaller map atlas (4096) was measured and drew 50% slower (more layers, more batches): keep 8192.
+- Validate with the release build served locally (COOP/COEP headers), not only by reading: lose the context from the worker (`WEBGL_lose_context`), kill the page (`Page.crash`) and open it again, and read `[memory]` in the console after a few minutes of teleporting between hunts.
+
 ## Native Voice Engine (`src/framework/voice/voiceengine_native.cpp`)
 
 - Desktop engine: libopus, OpenAL Soft capture and playback, ixwebsocket. On by default on Windows (`VOICE_NATIVE`, opus from `vcpkg.json`); on Linux only when libopus is found, else the null engine (presence only).

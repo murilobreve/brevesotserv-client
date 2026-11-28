@@ -268,7 +268,7 @@
       </main>
     </div>
     <div id="crash" role="alert" hidden>
-      <p>O jogo parou com um erro. Recarregue a p&aacute;gina (F5) para voltar a jogar.</p>
+      <p id="crash-text">O jogo parou com um erro. Recarregue a p&aacute;gina (F5) para voltar a jogar.</p>
       <button type="button" onclick="copyCrashReport(this)">Copiar relat&oacute;rio</button>
       <button type="button" onclick="window.mythosLeaving = true; location.reload()">Recarregar</button>
       <small id="crash-sent"></small>
@@ -277,6 +277,12 @@
       Neste navegador o Ctrl+W, o Ctrl+N e o Ctrl+T continuam com o navegador, mesmo em tela cheia
       (o Ctrl+W fecha a aba). No Chrome ou no Edge, em tela cheia, eles v&atilde;o para o jogo.
       <button type="button" aria-label="Fechar" onclick="closeKeysNotice()">&times;</button>
+    </div>
+    <div class="notice" id="discarded" hidden>
+      O navegador fechou o jogo para economizar mem&oacute;ria enquanto a aba estava em segundo plano.
+      Para ele ficar aberto, no Chrome ou Edge: Configura&ccedil;&otilde;es &rarr; Desempenho &rarr;
+      &ldquo;Sempre manter estes sites ativos&rdquo; &rarr; adicione este site.
+      <button type="button" aria-label="Fechar" onclick="document.getElementById('discarded').hidden = true">&times;</button>
     </div>
     <div class="notice" id="slow" hidden>
       Seu navegador est&aacute; desenhando o jogo sem a placa de v&iacute;deo, por isso ele fica lento.
@@ -301,10 +307,27 @@
       var logTail = [];
       function keepLog(line) {
         // without the terminal colors the game's log carries
-        logTail.push(new Date().toISOString().slice(11, 19) + " " + String(line).replace(/\x1b\[[0-9;]*m/g, ""));
+        var text = String(line).replace(/\x1b\[[0-9;]*m/g, "");
+        logTail.push(new Date().toISOString().slice(11, 19) + " " + text);
         if (logTail.length > 300) logTail.splice(0, logTail.length - 300);
+        // what the game says about its memory once a minute
+        var memory = text.indexOf("[memory] ");
+        if (memory >= 0 && /^\d+ MB of/.test(text.slice(memory + 9))) lastMemoryLine = text.slice(memory + 9, memory + 200);
       }
-      var crashReport = "";
+      // (not "crashReport": Chrome has a window.crashReport of its own now,
+      // which a var cannot replace, and the report went out empty)
+      var crashText = "";
+      var pageOpened = Date.now();
+      // the computer and how long the page has been open, for the reports
+      function machineLine() {
+        return (
+          "computador: " +
+          (navigator.deviceMemory ? navigator.deviceMemory + " GB de memoria (ou mais)" : "memoria desconhecida") +
+          ", " +
+          (navigator.hardwareConcurrency || "?") +
+          " nucleos"
+        );
+      }
       function buildCrashReport(error) {
         return [
           "Mythos, jogo no navegador",
@@ -312,6 +335,8 @@
           "versao: " + (window.mythosBuild || "?"),
           "navegador: " + navigator.userAgent,
           "video: " + (window.mythosRenderer || "?"),
+          machineLine(),
+          "aberto ha: " + Math.round((Date.now() - pageOpened) / 60000) + " min" + (document.hidden ? ", aba em segundo plano" : ""),
           "erro: " + error,
           "",
           "--- ultimas linhas do jogo ---",
@@ -322,34 +347,146 @@
       // sent once to the site (the same place the desktop client's reports
       // go) and shown with a button to copy it
       function showCrash(error) {
-        crashReport = buildCrashReport(error);
+        crashText = buildCrashReport(error);
         document.getElementById("crash").hidden = false;
         document.getElementById("slow").hidden = true;
+        // reported now: not also as a session that ended without warning
+        endSession();
         if (showCrash.sent) return;
         showCrash.sent = true;
         var sent = document.getElementById("crash-sent");
-        fetch("/plugins/brevesot/crash.php", {
+        sendReport(crashText, window.mythosBuild).then(function (ok) {
+          if (ok) sent.textContent = "O relat\u00f3rio foi enviado para a equipe.";
+        });
+      }
+      // to the site, the same place the desktop client's reports go
+      function sendReport(report, build) {
+        return fetch("/plugins/brevesot/crash.php", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             kind: "browser",
-            version: window.mythosBuild || "",
+            version: build || "",
             build: "",
             os: navigator.platform || "",
             gpu: window.mythosRenderer || "",
-            report: crashReport,
+            report: report,
           }),
         })
           .then(function (res) {
             return res.json();
           })
           .then(function (res) {
-            if (res && res.ok) sent.textContent = "O relat\u00f3rio foi enviado para a equipe.";
+            return !!(res && res.ok);
           })
-          .catch(function () {});
+          .catch(function () {
+            return false;
+          });
+      }
+      // A tab the browser kills leaves no error to report: out of memory
+      // ("Aw, Snap", "Ah, n\u00e3o!"), the browser itself dying, or a background
+      // tab discarded to save memory. So a running game leaves a note in this
+      // browser, renewed every few seconds, and takes it away when the page
+      // is closed, reloaded or stops with a reported error. A note still
+      // there on the next visit is a session that ended without warning: it
+      // is reported then, with what the game last said about its memory.
+      var SESSION_NOTE = "mythos-session";
+      var sessionTimer = null;
+      // a second tab of the game asks here whether the note is of a game
+      // still running (its timer is slowed down in a background tab)
+      var sessionChannel = null;
+      try {
+        sessionChannel = new BroadcastChannel(SESSION_NOTE);
+      } catch (e) {}
+      var lastMemoryLine = "";
+      function writeSession(started) {
+        try {
+          localStorage.setItem(
+            SESSION_NOTE,
+            JSON.stringify({
+              started: started,
+              seen: Date.now(),
+              hidden: document.hidden,
+              build: window.mythosBuild || "",
+              memory: lastMemoryLine,
+            })
+          );
+        } catch (e) {}
+      }
+      function beginSession() {
+        var started = Date.now();
+        writeSession(started);
+        if (sessionChannel) {
+          sessionChannel.addEventListener("message", function (ev) {
+            if (ev.data === "running?" && sessionTimer) sessionChannel.postMessage("running");
+          });
+        }
+        sessionTimer = setInterval(function () {
+          writeSession(started);
+        }, 10000);
+        document.addEventListener("visibilitychange", function () {
+          if (sessionTimer) writeSession(started);
+        });
+        // closing, reloading or leaving the page is not a crash
+        window.addEventListener("pagehide", endSession);
+      }
+      function endSession() {
+        if (sessionTimer) clearInterval(sessionTimer);
+        sessionTimer = null;
+        try {
+          localStorage.removeItem(SESSION_NOTE);
+        } catch (e) {}
+      }
+      function reportLastSession() {
+        var note = null;
+        try {
+          note = JSON.parse(localStorage.getItem(SESSION_NOTE) || "null");
+        } catch (e) {}
+        var discarded = !!document.wasDiscarded;
+        if (discarded) {
+          var box = document.getElementById("discarded");
+          var slow = document.getElementById("slow");
+          box.hidden = false;
+          // below the other notice when both are up
+          box.style.top = slow.hidden ? "" : slow.getBoundingClientRect().bottom + 8 + "px";
+        }
+        if (!note || !note.started || !note.seen) return;
+        var report = function () {
+          try {
+            localStorage.removeItem(SESSION_NOTE);
+          } catch (e) {}
+          var minutes = Math.round((note.seen - note.started) / 60000);
+          sendReport(
+            [
+              "Mythos, jogo no navegador",
+              "quando: " + new Date(note.seen).toISOString(),
+              "versao: " + (note.build || "?"),
+              "navegador: " + navigator.userAgent,
+              "video: " + (window.mythosRenderer || "?"),
+              machineLine(),
+              "aberto ha: " + minutes + " min" + (note.hidden ? ", aba em segundo plano" : ""),
+              "erro: " +
+                (discarded
+                  ? "o navegador descartou a aba em segundo plano para economizar memoria (Memory Saver)"
+                  : "a sessao anterior terminou sem aviso (aba morta pelo navegador, falta de memoria, ou o navegador ou o computador pararam)"),
+              "memoria do jogo: " + (note.memory || "?"),
+            ].join("\n"),
+            note.build
+          );
+        };
+        if (discarded || !sessionChannel) return report();
+        // the note may be of another tab where the game is running now
+        var answered = false;
+        sessionChannel.addEventListener("message", function (ev) {
+          if (ev.data === "running") answered = true;
+        });
+        sessionChannel.postMessage("running?");
+        setTimeout(function () {
+          if (!answered) report();
+        }, 2000);
       }
       function copyCrashReport(button) {
-        navigator.clipboard.writeText(crashReport).then(
+        navigator.clipboard.writeText(crashText).then(
           function () {
             button.textContent = "Copiado!";
           },
@@ -541,6 +678,7 @@
           ev.returnValue = "";
         });
         callMain();
+        beginSession();
         document.addEventListener("touchstart", function (ev) {
           // the crash box and the notices keep their taps (their buttons)
           if (ev.target.closest && ev.target.closest("#crash, .notice")) return;
@@ -671,9 +809,37 @@
         document.querySelector(".bar").hidden = true;
         showStatus("Este navegador n&atilde;o consegue rodar o jogo. Use o Chrome, Edge ou Firefox atualizados, em https.");
       }
+      // An error from somewhere else on the page is not the game stopping:
+      // the script of a browser extension (translators, ad blockers and
+      // wallets run theirs inside the page), a script of another site
+      // ("Script error.", with no details) or the browser's own notice about
+      // a ResizeObserver. Kept for a later report, and the game goes on.
+      function foreignError(message, source, error) {
+        var text = String(message || "");
+        if (/ResizeObserver loop/i.test(text)) return true;
+        var where = String(source || "") + " " + String((error && error.stack) || "");
+        if (/\b[a-z-]+-extension:\/\//i.test(where)) return true;
+        return !error && !source && /^Script error\.?$/i.test(text);
+      }
       window.onerror = function (message, source, lineno, colno, error) {
+        if (foreignError(message, source, error)) {
+          reportRuntimeError("stderr", ["outside the game", error || message]);
+          return;
+        }
         reportRuntimeError("window.onerror", error || message);
       };
+      // The browser took the graphics context away (the game notices and
+      // calls this, browserwindow.cpp): nothing is drawn any more, and only
+      // loading the game again brings the picture back.
+      window.mythosContextLost = function () {
+        if (window.mythosStopped || window.mythosLeaving) return;
+        document.getElementById("crash-text").innerHTML =
+          "O navegador perdeu o acesso &agrave; placa de v&iacute;deo e o jogo n&atilde;o consegue mais desenhar " +
+          "(o driver de v&iacute;deo reiniciou, a mem&oacute;ria de v&iacute;deo acabou ou o computador voltou da suspens&atilde;o). " +
+          "Recarregue a p&aacute;gina (F5) para voltar a jogar.";
+        reportRuntimeError("webglcontextlost", "the browser took the WebGL context away");
+      };
+      reportLastSession();
       window.addEventListener("unhandledrejection", function (event) {
         reportRuntimeError("unhandledrejection", event.reason || "Promise rejected");
       });

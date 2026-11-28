@@ -1116,6 +1116,12 @@ elseif(WASM)
           -sINITIAL_MEMORY=2097152000
           --preload-file=../init.lua@init.lua
           --preload-file=../config.ini@config.ini
+          # Tibia's sound effects (99 MB of .ogg, over a third of the package)
+          # stay out of the browser game: nothing plays them (the sound ids
+          # the server sends are read and dropped), and the page keeps the
+          # whole package in memory for as long as the game is open. The
+          # catalog and its .dat stay, so g_sounds.loadClientFiles still works.
+          "--exclude-file=*/data/sounds/*/sound-*.ogg"
           --preload-file=../data@data
           --preload-file=../mods@mods
           --preload-file=../modules@modules

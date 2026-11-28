@@ -89,6 +89,9 @@ protected:
 private:
     bool m_running;
     Timer m_clickTimer;
+    // the browser took the graphics context away (see poll)
+    bool m_contextLost = false;
+    Timer m_contextTimer;
     bool m_usingTouch = false;
     std::vector<std::pair<char const*, Fw::Key>> web_keymap;
     std::string m_clipboardText;

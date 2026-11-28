@@ -151,7 +151,15 @@ void ConfigManager::loadPublicConfig(const std::string& fileName) {
         m_publicConfig.font.creatureText = reader.Get("font", "creature-text", m_publicConfig.font.creatureText);
         m_publicConfig.font.itemCount = reader.Get("font", "item-count", m_publicConfig.font.itemCount);
 
+#ifdef __EMSCRIPTEN__
+        // In the browser a log line stops the game thread until the page's
+        // thread has written it (stdout is the page's). The debug lines are
+        // one per text message and three per monster with an effect, about a
+        // thousand of those stops in a minute of hunting: never there.
+        g_logger.setFullLog(false);
+#else
         g_logger.setFullLog(reader.GetBoolean("debug", "fullLog", false));
+#endif
     } catch (const std::exception& e) {
         g_logger.error("Failed to parse public config '{}': {}", fileName, e.what());
     }

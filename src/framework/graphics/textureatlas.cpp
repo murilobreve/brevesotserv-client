@@ -36,6 +36,19 @@ static constexpr float MAX_ATLAS_TEXTURE_COVERAGE = 0.35f;
 // With SMOOTH_PADDING = 2 this results in 8 (4 + 2*2)
 static constexpr int MIN_PADDED_ATLAS_TEXTURE_SIZE = 4 + SMOOTH_PADDING * 2;
 
+// Side of a layer of smooth textures (in pixels). A layer of the atlas's full
+// size is 256 MB of video memory at 8192x8192, and the map atlas kept one for
+// its few smooth textures (the same set from the login on, measured: six
+// layers of this size, 96 MB, with the drawing time unchanged). More layers
+// are made when they are needed.
+static constexpr int SMOOTH_LAYER_SIZE = 2048;
+
+Size TextureAtlas::layerSize(bool smooth) const {
+    if (!smooth)
+        return m_size;
+    return { std::min<int>(m_size.width(), SMOOTH_LAYER_SIZE), std::min<int>(m_size.height(), SMOOTH_LAYER_SIZE) };
+}
+
 TextureAtlas::TextureAtlas(Fw::TextureAtlasType type, int size, bool smoothSupport) :
     m_type(type),
     m_size(std::min<int>(size, g_configs.getPublicConfig().graphics.maxAtlasSize)) {
@@ -66,8 +79,10 @@ bool TextureAtlas::canAdd(const TexturePtr& texture) const {
     const int paddedWidth = textureWidth + padding * 2;
     const int paddedHeight = textureHeight + padding * 2;
 
+    const Size size = layerSize(texture->isSmooth());
+
     if (paddedWidth <= 0 || paddedHeight <= 0 ||
-        paddedWidth > m_size.width() || paddedHeight > m_size.height()) {
+        paddedWidth > size.width() || paddedHeight > size.height()) {
         return false; // don't cache
     }
 
@@ -76,7 +91,7 @@ bool TextureAtlas::canAdd(const TexturePtr& texture) const {
         return false; // too small for atlas
     }
 
-    const int64_t atlasPixelArea = static_cast<int64_t>(m_size.width()) * m_size.height();
+    const int64_t atlasPixelArea = static_cast<int64_t>(size.width()) * size.height();
     const int64_t maxTextureArea = static_cast<int64_t>(atlasPixelArea * MAX_ATLAS_TEXTURE_COVERAGE);
 
     // Maximum texture area relative to the atlas
@@ -145,13 +160,14 @@ void TextureAtlas::createNewLayer(bool smooth) {
     fbo->setAutoClear(false);
     fbo->setAutoResetState(true);
     fbo->setSmooth(smooth);
-    fbo->resize(m_size);
+    const Size size = layerSize(smooth);
+    fbo->resize(size);
 
-    FreeRegion newRegion = { 0, 0, m_size.width(), m_size.height(), static_cast<int>(m_filterGroups[smooth].layers.size()) };
+    FreeRegion newRegion = { 0, 0, size.width(), size.height(), static_cast<int>(m_filterGroups[smooth].layers.size()) };
 
     m_filterGroups[smooth].layers.emplace_back(std::move(fbo));
     m_filterGroups[smooth].freeRegions.insert(newRegion);
-    m_filterGroups[smooth].freeRegionsBySize[m_size.width() * m_size.height()].insert(newRegion);
+    m_filterGroups[smooth].freeRegionsBySize[size.width() * size.height()].insert(newRegion);
 }
 
 void TextureAtlas::flush() {
