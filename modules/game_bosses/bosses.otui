@@ -870,17 +870,35 @@ MythosWindow
             color: #909090
             text-auto-resize: true
 
-          Label
-            id: text
+          // (a long one scrolls: Oberon's nine replies, Timira's rooms)
+          ScrollablePanel
+            id: body
             anchors.top: title.bottom
             anchors.left: parent.left
+            anchors.right: bodyScroll.left
+            anchors.bottom: parent.bottom
+            margin-top: 6
+            margin-right: 4
+            vertical-scrollbar: bodyScroll
+            layout:
+              type: verticalBox
+
+            Label
+              id: text
+              text-wrap: true
+              text-auto-resize: true
+              text-align: topLeft
+              font: verdana-11px-antialised
+              color: #dfdfdf
+
+          VerticalScrollBar
+            id: bodyScroll
+            anchors.top: title.bottom
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             margin-top: 6
-            text-wrap: true
-            text-align: topLeft
-            font: verdana-11px-antialised
-            color: #dfdfdf
+            step: 28
+            pixels-scroll: true
 
         // the difficulty of the pulls this player makes (Normal, Heroico, Mitico)
         UIWidget

@@ -777,13 +777,13 @@ renderDetail = function()
     local guide = guideCache[boss.name]
     if not boss.guide then
         d.guide.title:setText(tr('Luta direta'))
-        d.guide.text:setText(tr('O boss ataca sozinho: não há nada de especial para fazer nesta luta.'))
+        d.guide.body.text:setText(tr('O boss ataca sozinho: não há nada de especial para fazer nesta luta.'))
     elseif guide then
         d.guide.title:setText(tr('O que esta luta tem de diferente'))
-        d.guide.text:setText(latin1(guide))
+        d.guide.body.text:setText(latin1(guide))
     else
         d.guide.title:setText(tr('O que esta luta tem de diferente'))
-        d.guide.text:setText(lootCache[boss.name] and tr('O servidor não mandou a explicação desta luta.') or tr('Carregando...'))
+        d.guide.body.text:setText(lootCache[boss.name] and tr('O servidor não mandou a explicação desta luta.') or tr('Carregando...'))
     end
 
     -- the loot: asked once per boss
