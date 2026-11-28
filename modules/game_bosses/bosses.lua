@@ -25,6 +25,7 @@ local filters = { mine = false, fav = false }
 local sortDesc = true
 local favorites = {}
 local lootCache = {} -- boss name -> its loot (server "loot")
+local guideCache = {} -- boss name -> how its fight goes (with the loot)
 local itemQuery = '' -- the item searched in the loot
 local itemFound -- set of boss names whose loot has it (server "search")
 local rows = {} -- boss name -> row of the list
@@ -757,16 +758,33 @@ renderDetail = function()
         tile.value:setText(stat[2])
     end
     d.subtabs:destroyChildren()
-    for _, entry in ipairs({ { 'loot', 'Loot' }, { 'party', 'Sua party' }, { 'diff', 'Dificuldade' } }) do
+    for _, entry in ipairs({ { 'loot', 'Loot' }, { 'guide', 'A luta' }, { 'party', 'Sua party' }, { 'diff', 'Dificuldade' } }) do
         local tab = g_ui.createWidget('BossTab', d.subtabs)
         tab:setText(tr(entry[2]))
         tab:setOn(subtab == entry[1])
+        -- a fight with something to know: its tab in the gold of a notice
+        if entry[1] == 'guide' and boss.guide and subtab ~= 'guide' then
+            tab:setColor('#e8c77a')
+        end
         tab.onClick = function() addEvent(function() setSubtab(entry[1]) end) end
     end
     d.loot:setVisible(subtab == 'loot')
+    d.guide:setVisible(subtab == 'guide')
     d.party:setVisible(subtab == 'party')
     d.diff:setVisible(subtab == 'diff')
     renderDifficulty(d.diff, boss)
+    -- how the fight goes: the text comes with the boss's loot
+    local guide = guideCache[boss.name]
+    if not boss.guide then
+        d.guide.title:setText(tr('Luta direta'))
+        d.guide.text:setText(tr('O boss ataca sozinho: não há nada de especial para fazer nesta luta.'))
+    elseif guide then
+        d.guide.title:setText(tr('O que esta luta tem de diferente'))
+        d.guide.text:setText(latin1(guide))
+    else
+        d.guide.title:setText(tr('O que esta luta tem de diferente'))
+        d.guide.text:setText(lootCache[boss.name] and tr('O servidor não mandou a explicação desta luta.') or tr('Carregando...'))
+    end
 
     -- the loot: asked once per boss
     local loot = bossLoot(boss)
@@ -1024,6 +1042,7 @@ end
 function handlers.loot(data)
     if type(data.name) == 'string' then
         lootCache[data.name] = data.items or {}
+        guideCache[data.name] = type(data.guide) == 'string' and data.guide or nil
         if window and window:isVisible() and data.name == selectedName then
             renderDetail()
         end
@@ -1141,7 +1160,7 @@ local function onGameEnd()
     hide()
     state = nil
     selectedName = nil
-    rows, lootCache = {}, {}
+    rows, lootCache, guideCache = {}, {}, {}
     itemQuery, itemFound = '', nil
     if searchEvent then
         removeEvent(searchEvent)

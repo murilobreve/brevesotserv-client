@@ -771,8 +771,9 @@ MythosWindow
           id: subtabs
           anchors.top: stats.bottom
           anchors.left: parent.left
+          anchors.right: parent.right
           margin-top: 8
-          size: 300 24
+          height: 24
           layout:
             type: horizontalBox
             spacing: 4
@@ -847,6 +848,39 @@ MythosWindow
             anchors.bottom: parent.bottom
             text-wrap: true
             font: verdana-11px-antialised
+
+        // how the fight goes: what this boss does that a team has to know
+        // (the server's boss_guides.lua), or that there is nothing to know
+        UIWidget
+          id: guide
+          anchors.top: line.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: go.top
+          margin-top: 8
+          margin-bottom: 6
+          visible: false
+
+          Label
+            id: title
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            font: verdana-11px-antialised
+            color: #909090
+            text-auto-resize: true
+
+          Label
+            id: text
+            anchors.top: title.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            margin-top: 6
+            text-wrap: true
+            text-align: topLeft
+            font: verdana-11px-antialised
+            color: #dfdfdf
 
         // the difficulty of the pulls this player makes (Normal, Heroico, Mitico)
         UIWidget
