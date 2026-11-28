@@ -63,9 +63,13 @@ public:
 #ifndef __EMSCRIPTEN__
         return m_device.type == Mobile;
 #else
-        return MAIN_THREAD_EM_ASM_INT({
+        // asked once: the answer never changes, and the question stops this
+        // thread until the page answers (every widget asks it when its
+        // states are updated, and the keyboard helpers on every key test)
+        static const bool mobile = MAIN_THREAD_EM_ASM_INT({
             return (/iphone|ipod|ipad|android/i).test(navigator.userAgent);
         }) == 1;
+        return mobile;
 #endif
     }
     bool isBrowser() { return m_device.type == Browser; }
