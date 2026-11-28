@@ -675,28 +675,60 @@ end
 -- widget: what the player hovers; title: the item's name as that window
 -- shows it; extra: a last line of that window's own (the drop chance, "click
 -- to open"). The tooltip is the name at once, and the stats as they come.
+--
+-- tipWidgets holds the widgets themselves, never as weak keys (2026-11-28, a
+-- crash of the Windows client on a click in a boss's loot): a widget the
+-- garbage collector has finalised stays in a weak-keyed table until the
+-- collection after, with its object already released, and the next answer
+-- of the server called a method on it. A widget leaves the table when it is
+-- destroyed (onDestroy), and what is left of a destroyed one is dropped when
+-- the table is read.
+local function forgetTip(widget)
+    local id = widget.wikiTipId
+    local list = id and tipWidgets[id]
+    if list then
+        list[widget] = nil
+        if not next(list) then
+            tipWidgets[id] = nil
+        end
+    end
+end
+
 function WikiItems.hover(widget, id, title, extra)
     id = tonumber(id) or 0
     if not widget or id <= 0 then
         return
     end
-    tipWidgets[id] = tipWidgets[id] or setmetatable({}, { __mode = 'k' })
+    -- (a widget shown again for another item: its old entry goes)
+    if widget.wikiTipId and widget.wikiTipId ~= id then
+        forgetTip(widget)
+    end
+    widget.wikiTipId = id
+    tipWidgets[id] = tipWidgets[id] or {}
     tipWidgets[id][widget] = { title, extra }
     widget:setTooltip(tipText(id, title, extra))
-    connect(widget, { onHoverChange = function(_, hovered)
-        if not hovered then
-            return
-        end
-        askTip(id)
-        -- the server drops a request that comes right after another (the
-        -- mouse ran over a row of items): once more while the mouse stays
-        scheduleEvent(function()
-            if not tips[id] and not pages[id] and not widget:isDestroyed() and widget:isHovered() then
-                tipAsked[id] = nil
-                askTip(id)
+    if widget.wikiTipHooked then
+        return
+    end
+    widget.wikiTipHooked = true
+    connect(widget, {
+        onDestroy = forgetTip,
+        onHoverChange = function(self, hovered)
+            local item = self.wikiTipId
+            if not hovered or not item then
+                return
             end
-        end, 500)
-    end })
+            askTip(item)
+            -- the server drops a request that comes right after another (the
+            -- mouse ran over a row of items): once more while the mouse stays
+            scheduleEvent(function()
+                if not tips[item] and not pages[item] and not self:isDestroyed() and self:isHovered() and self.wikiTipId == item then
+                    tipAsked[item] = nil
+                    askTip(item)
+                end
+            end, 500)
+        end,
+    })
 end
 
 WIKI_HANDLERS.tip = function(data)
@@ -705,8 +737,11 @@ WIKI_HANDLERS.tip = function(data)
         return
     end
     tips[id] = type(data.data) == 'table' and data.data or { missing = true }
+    local gone = {}
     for widget, text in pairs(tipWidgets[id] or {}) do
-        if not widget:isDestroyed() then
+        if widget:isDestroyed() or widget.wikiTipId ~= id then
+            gone[#gone + 1] = widget
+        else
             local tooltip = tipText(id, text[1], text[2])
             widget:setTooltip(tooltip)
             -- the one under the mouse shows it now, not on the next hover
@@ -714,6 +749,12 @@ WIKI_HANDLERS.tip = function(data)
                 g_tooltip.display(tooltip)
             end
         end
+    end
+    for _, widget in ipairs(gone) do
+        tipWidgets[id][widget] = nil
+    end
+    if tipWidgets[id] and not next(tipWidgets[id]) then
+        tipWidgets[id] = nil
     end
 end
 
@@ -808,4 +849,5 @@ end
 function WikiItems.reset()
     list, byId, listAsked, pages, asked, filters = nil, {}, nil, {}, {}, {}
     imbuements, imbuementBases, imbuementsAsked = nil, nil, nil
+    tips, tipAsked, tipWidgets = {}, {}, {}
 end

@@ -202,7 +202,16 @@ int LuaInterface::luaObjectGetEvent(LuaInterface* lua)
     // stack: obj, key
     const auto& obj = lua->toObject(-2);
     const auto& key = lua->toString(-1);
-    assert(obj);
+    // A userdata whose object the collector has already released (__gc ran)
+    // can still be reached: it stays as a key of a weak-keyed table until the
+    // collection after. Indexing it was a null dereference, an access
+    // violation in LuaObject::luaGetField (a crash report of 2026-11-28).
+    // Its fields read as nil; a method call on it is then a Lua error.
+    if (!obj) {
+        lua->pop(2);
+        lua->pushNil();
+        return 1;
+    }
 
     lua->remove(-1); // removes key
 
@@ -245,7 +254,12 @@ int LuaInterface::luaObjectSetEvent(LuaInterface* lua)
     // stack: obj, key, value
     const auto& obj = lua->toObject(-3);
     const auto& key = lua->toString(-2);
-    assert(obj);
+    // (an object the collector has released, as in luaObjectGetEvent: a
+    // write to it is dropped)
+    if (!obj) {
+        lua->pop(3);
+        return 0;
+    }
 
     if (key.starts_with("on")) {
         obj->m_events[key] = true;
