@@ -706,10 +706,11 @@ local function renderDifficulty(panel, boss)
             stats = stats .. tr(', tempo %s', multiplier(level.time))
         end
         row('Boss', stats)
-        -- the tier spells of a difficulty that go by the victim's health
-        -- (Mythic): how much of it a mark takes
-        if type(level.spellHit) == 'table' and level.spellHit[2] then
-            row('Magias', tr('%d%% a %d%% da vida: saia das marcas', level.spellHit[1], level.spellHit[2]), '#f75f5f')
+        -- about what a mark of the difficulty's tier spells takes at this
+        -- boss, the weakest and the strongest spell (by the boss's level)
+        local hit = boss.dhit and boss.dhit[index - 1]
+        if type(hit) == 'table' and (hit[2] or 0) > 0 then
+            row('Magias', tr('%s a %s de dano por marca', formatNumber(hit[1]), formatNumber(hit[2])))
         else
             row('Magias', tr('de tier, pela força do boss'))
         end
