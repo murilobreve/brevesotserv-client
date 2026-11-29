@@ -159,7 +159,10 @@ function newLayerSet(base, path, label)
             lights[moment] = lights[moment] or {}
             table.insert(lights[moment], key)
         elseif name == '(tremor)' then
+            -- "leve 120 ms" under suavizacao; the v3 files put the strength
+            -- alone under luz
             local strength, ms = row.suavizacao:match('^(%S+)%s+(%d+)')
+            strength = strength or (TREMOR[row.luz] and row.luz) or row.suavizacao
             tremors[moment] = { strength = TREMOR[strength or ''] or TREMOR.leve, ms = tonumber(ms) or 120 }
         else
             key.scale = tonumber(row.escala) or 1
