@@ -326,7 +326,7 @@ WIKI_PAGES.contract = {
         { 'table', widths = { 270, 270 }, head = { 'Contratos na semana', 'Opções no cofre' },
           rows = { { '1', '1' }, { '3', '2' }, { '5', '3' } } },
         { 'p', 'O cofre pode trazer Hunt Points, Rarity XP, poções de XP, exercise weapons, gold, Prey Wildcards e, mais raramente, um Pergaminho de Ascensão, um Pergaminho de Raridade, uma Bag You Desire ou uma Bag of Mythical.' },
-        { 'note', 'Depois do contrato nada trava. As Linked Tasks não têm limite por dia; a task livre paga cheio 3 vezes por dia (4 com VIP) e metade depois disso; bosses, War Room, eventos e a hunt continuam pagando.' },
+        { 'note', 'Depois do contrato nada trava. As Linked Tasks não têm limite por dia; a task livre paga cheio 3 vezes por dia (4 com VIP) e, depois disso, metade dos pontos e um quarto da experiência; bosses, War Room, eventos e a hunt continuam pagando.' },
         { 'h', 'Hunt Points de todas as portas' },
         { 'table', widths = { 330, 210 }, head = { 'De onde', 'Hunt Points' },
           rows = {
@@ -391,7 +391,7 @@ WIKI_PAGES.seals = {
           } },
         { 'p', 'O bônus vale com qualquer outfit vestido. Os outfits da Store são só visuais.' },
         { 'h', 'Marcos de level' },
-        { 'p', 'A cada 50 levels: Hunt Points (level dividido por 5), Rarity XP (igual ao level) e gold (level x 1.000). A cada 100, uma exercise weapon da sua vocação.' },
+        { 'p', 'A cada 50 levels: Hunt Points (level dividido por 5), Rarity XP (igual ao level) e gold (level x 1.000). A cada 100, uma exercise weapon da sua vocação. Quem já tinha passado de marcos quando eles chegaram recebe o último que alcançou.' },
         { 'h', 'Recordes de boss' },
         { 'p', 'Cada vitória num boss de alavanca mostra o seu tempo, o seu recorde e o recorde da semana no servidor, por dificuldade.' },
         { 'links', { 'hunttasks', 'bosses', 'maestria' } },

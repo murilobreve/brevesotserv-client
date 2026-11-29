@@ -387,9 +387,24 @@ local function sealText(key)
 end
 
 -- what a task past the day's count pays: "metade" (the server's 0.5)
+local function shareWord(share)
+    if share == 0.5 then
+        return 'metade'
+    elseif share == 0.25 then
+        return 'um quarto'
+    end
+    return string.format('%d%%%%', math.floor(share * 100 + 0.5))
+end
+
+-- "metade dos pontos e um quarto da experiência" (the server's extraShare
+-- and extraExperience)
 local function extraShareText()
-    local share = tonumber(state and state.extraShare) or 0.5
-    return share == 0.5 and tr('metade') or tr('%d%%', math.floor(share * 100 + 0.5))
+    local points = tonumber(state and state.extraShare) or 0.5
+    local experience = tonumber(state and state.extraExperience) or points
+    if experience == points then
+        return tr(shareWord(points) .. ' da experiência e dos pontos')
+    end
+    return tr(shareWord(points) .. ' dos pontos e ' .. shareWord(experience) .. ' da experiência')
 end
 
 -- the whole rule of a step, on its button
@@ -702,7 +717,7 @@ local function renderPicker(card, daily)
     -- share of the experience and of the points (the rows come with it)
     local past = state.extraShare ~= nil and (state.dailyCount or 0) >= (state.dailyLimit or 3)
     if past then
-        picker.dayNote:setText(tr('Tasks além das %d do dia pagam %s da experiência e dos pontos.', state.dailyLimit or 3, extraShareText()))
+        picker.dayNote:setText(tr('Tasks além das %d do dia pagam %s.', state.dailyLimit or 3, extraShareText()))
     end
     if noteShown ~= past then
         noteShown = past
@@ -830,7 +845,7 @@ local function renderDaily()
     local count, limit = state.dailyCount or 0, state.dailyLimit or 3
     card.title:setText(dailyTitle())
     if state.extraShare ~= nil then
-        card.title:setTooltip(tr('Você escolhe o monstro e o degrau. As %d primeiras tasks livres do dia pagam inteiro; as seguintes, %s da experiência e dos pontos.\nPaga menos que uma Linked Task.', limit, extraShareText()))
+        card.title:setTooltip(tr('Você escolhe o monstro e o degrau. As %d primeiras tasks livres do dia pagam inteiro; as seguintes, %s.\nPaga menos que uma Linked Task.', limit, extraShareText()))
     else
         card.title:setTooltip(tr('Você escolhe o monstro, até %d tasks livres por dia. Paga menos que uma Linked Task.', limit))
     end
@@ -904,7 +919,7 @@ local function renderDaily()
     -- a task past the day's count says so first (the rewards over it are
     -- already the smaller ones); what does not fit after it is in the name's
     -- tooltip and in the bar
-    local note = daily.extra and tr('Task além das do dia: %s da experiência e dos pontos.', extraShareText()) or nil
+    local note = daily.extra and tr('Task além das do dia: %s.', extraShareText()) or nil
     -- a species task: its name is the species' ("Iks") and these are the
     -- monsters of its hunt that count ("Iks Chuka, Iks Pututu e Iks Aucar")
     if daily.variants and daily.variants ~= '' then

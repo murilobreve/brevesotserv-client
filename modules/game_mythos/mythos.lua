@@ -511,7 +511,7 @@ local function renderCareer()
         caption('RECORDES DE BOSS', string.format('%d', records.total or 0))
         for _, record in ipairs(records.list or {}) do
             local week = record.weekSeconds and string.format('   semana: %s (%s)', clock(record.weekSeconds), record.weekName or '?') or ''
-            line(string.format('%s (%s)', record.boss:gsub('^%l', string.upper), DIFF_NAMES[record.difficulty] or record.difficulty), clock(record.seconds) .. week, record.weekSeconds and record.seconds <= record.weekSeconds and READY or nil)
+            line(string.format('%s (%s)', (record.boss:gsub('(%a)([%w\']*)', function(first, rest) return first:upper() .. rest end)), DIFF_NAMES[record.difficulty] or record.difficulty), clock(record.seconds) .. week, record.weekSeconds and record.seconds <= record.weekSeconds and READY or nil)
         end
     end
 end
