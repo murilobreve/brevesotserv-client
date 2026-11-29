@@ -164,7 +164,7 @@ local function render()
     fact('Prêmio', tr('%s, %s e %s gold; %s por kill', shortGold(top[1]), shortGold(top[2]), shortGold(top[3]), shortGold(rewards.perKill)), '#e8c77a')
     fact('Rodada', tr('paga com %d jogadores ou mais', rewards.minPlayers or 0))
 
-    window.about.pickTitle:setText(war and tr('Vocação (troque no templo)') or tr('Entrar como'))
+    window.about.pickTitle:setText(war and tr('Vocação (troque na zona segura)') or tr('Entrar como'))
     local box = window.about.vocations
     box:destroyChildren()
     for _, entry in ipairs(state.vocations or {}) do
@@ -215,7 +215,7 @@ local function render()
     window.about.refill:setText(tr('Repor kit e vida'))
     window.about.refill:setVisible(war and true or false)
     window.about.refill:setEnabled(state.safe and true or false)
-    window.about.refill:setTooltip(state.safe and '' or tr('Só no templo, fora de combate'))
+    window.about.refill:setTooltip(state.safe and '' or tr('Só na zona segura, fora de combate'))
 
     -- the ranking: this round's or the practice's; with none, the last round's
     local board = window.board
@@ -269,6 +269,12 @@ local function render()
         window.go:setEnabled(not state.why)
         window.go:setTooltip(state.why and latin1(state.why) or tr('Troca para o seu personagem de guerra. O seu personagem fica como está.'))
     end
+end
+
+-- is the character in the game the account's war character? (the Mythos
+-- bar asks: its other rows do nothing there)
+function isWarCharacter()
+    return state ~= nil and state.war ~= nil
 end
 
 -- the one button: into the War Room, or back to the player's own character

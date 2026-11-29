@@ -533,6 +533,7 @@ locale = {
     ["Enable music"] = "Ativar musica",
     ["Enable music sound"] = "Ativar música",
     ["Enable sound effects"] = "Ativar efeitos sonoros",
+    ["In the War Room only its own window works. Go back to your character to use this one."] = "Na War Room só a janela dela funciona. Volte ao seu personagem para usar esta.",
     ["Sound effects volume: %d"] = "Volume dos efeitos: %d",
     ["Enable shader effects"] = "Ativar efeitos shader",
     ["Enable smart walking"] = "Ativar andar inteligente",
