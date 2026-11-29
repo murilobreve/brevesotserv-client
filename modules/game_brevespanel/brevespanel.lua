@@ -15,49 +15,61 @@
 -- the Daily Task is a tab of the Trail row's window.
 -- Their modules still call addFeature and setFeatureState as before.
 
-local NEWS_VERSION = 14
+local NEWS_VERSION = 15
 
 -- rows are shown in this order, whatever order the modules load in
 local FEATURES = {
     { id = 'vip', group = 'vip', label = 'Mythos VIP', icon = 'vip',
       news = 'Mythos VIP: +10%% experience, loot and training, the Fusca, Uno and Gol mounts and more. The row shows your days left and opens the Store.' },
-    -- (ids of the names they had: the daily task and the Hunter's Trail)
-    { id = 'tasks', group = 'tasks', label = 'Free Task', short = 'Task', icon = 'tasks', inside = 'trail',
-      tip = 'Go hunt: free teleport to the monster.',
-      news = 'A monster of your level that you pick, up to 3 a day, for experience and Hunt Points. The row shows the monster and your kills.' },
-    { id = 'trail', group = 'tasks', label = 'Linked Tasks', short = 'Linked', icon = 'trail',
-      tip = 'Go hunt: free teleport to the monster.',
-      news = 'The hunt monsters in order, from the weakest to the strongest, with a bonus every 5 steps.' },
-    { id = 'taskshop', group = 'tasks', label = 'Shop', icon = 'taskshop',
-      news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins, the Bag of Mythical and more.' },
-    { id = 'rates', group = 'hunt', label = 'Teleports', icon = 'teleport', primary = true,
+    -- TODAY: the day's contract and everything that is open right now
+    -- (game_mythos; the owner, 2026-11-29: the bar in three doors, "Caçar,
+    -- Desafiar, Evoluir", and one button for what to do now)
+    { id = 'mythos', group = 'today', label = 'Contract', short = 'Today', icon = 'trail', primary = true,
+      tip = 'The contract of the day, the weekly vault, the season and what is open right now.',
+      news = 'Today: three goals a day, one of each door, open the chest of the day. The contracts of a week open the vault, the season has a prize for every level, and the divisions rank your best hour of hunting.' },
+    -- HUNT
+    { id = 'rates', group = 'hunt', label = 'Hunts', icon = 'teleport', primary = true,
       tip = 'Hunts, bosses and quests, each with a free TP.',
       news = 'Every hunt in one list: the XP and loot rate of each monster, which change every 2 hours, and a TP to its hunt every 30 seconds.' },
-    { id = 'loot', group = 'hunt', label = 'Auto Loot', short = 'Loot', icon = 'loot', inside = 'healbot',
-      news = 'Choose what the auto loot picks up without opening a corpse: your recent drops and a search by name, each with a Take box.' },
-    { id = 'bosses', group = 'hunt', label = 'Bosses', icon = 'bosses', inside = 'rates',
-      news = 'The bosses of the official quests, each in its own lever room: pick one, go there with your team and pull the lever. The list shows your wait for each.' },
-    { id = 'quests', group = 'hunt', label = 'Quests', icon = 'quests', inside = 'rates',
+    { id = 'trail', group = 'hunt', label = 'Linked Tasks', short = 'Linked', icon = 'tasks',
+      tip = 'Go hunt: free teleport to the monster.',
+      news = 'The hunt monsters in order, from the weakest to the strongest, with a bonus every 5 steps.' },
+    -- (ids of the names they had: the daily task and the Hunter's Trail)
+    { id = 'tasks', group = 'hunt', label = 'Free Task', short = 'Task', icon = 'tasks', inside = 'trail',
+      tip = 'Go hunt: free teleport to the monster.',
+      news = 'A monster you pick, in three steps: Normal, Heroico (within a time, more Hunt Points) and Mythos (a shorter time and no death). A task done gives the seal of its monster: more damage against it for good.' },
+    -- CHALLENGE
+    { id = 'bosses', group = 'dare', label = 'Bosses', icon = 'bosses',
+      news = 'The bosses of the official quests, each in its own lever room: pick one, go there with your team and pull the lever. A win tells your time, your record and the record of the week.' },
+    { id = 'quests', group = 'dare', label = 'Quests', icon = 'quests', inside = 'bosses',
       tip = 'The quests of the map and their harder versions.',
       news = 'The quests of the teleport room, each with what it gives and a teleport to its start, and the harder versions of the Pits of Inferno and the Inquisition (Infernal and Abissal).' },
-    { id = 'rarity', group = 'rarity', label = 'Rarity Market', short = 'Market', icon = 'market',
-      news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
-    { id = 'bonus', group = 'rarity', label = 'Roulette', icon = 'bonus',
-      tip = 'New bonuses for your rare items.',
-      news = 'Every bonus of the rarity items you wear, the total of each one and the item it comes from.' },
-    { id = 'ascensao', group = 'tools', label = 'Ascens\227o', short = 'Ascens\227o', icon = 'ascensao',
-      news = 'Ascens\227o: from level 50 you earn 1 point every 10 levels for three paths of your vocation. The first circle of each path teaches one of the new aimed spells, and every circle makes it stronger, up to level 1500.' },
-    { id = 'healbot', group = 'tools', label = 'Heal Bot', short = 'Bot', icon = 'healbot',
-      news = 'Heals you with spells and potions, heals your friends and keeps your buffs up. You choose the rules.' },
     -- (the id is still the War Room's, which this row first was: the owner,
     -- 2026-11-29, "em vez de War Room, colocar os eventos, e aí dentro os
     -- Bombermans, o tudo". It opens game_minigame's Eventos window.)
-    { id = 'warroom', group = 'tools', label = 'Eventos', short = 'Eventos', icon = 'war',
+    { id = 'warroom', group = 'dare', label = 'Eventos', short = 'Eventos', icon = 'war',
       tip = 'One event opens every hour: the War Room, the Bomb Arena and football.',
       news = 'Events: one opens every hour, in turn. The War Room (everyone with the same level and items), the Bomb Arena and football, each with a prize in gold.' },
-    -- (among the tools, not beside the teleports: the owner, 2026-11-27)
-    { id = 'board', group = 'tools', label = 'Leaderboard', icon = 'board',
+    { id = 'board', group = 'dare', label = 'Leaderboard', short = 'Ranking', icon = 'board',
       news = 'Who kills the most monsters and who makes the most XP in the hour, the day and the month. The top hunters win Mythos Coins.' },
+    -- EVOLVE: where what was earned is spent
+    { id = 'bonus', group = 'grow', label = 'Roulette', icon = 'bonus',
+      tip = 'New bonuses for your rare items.',
+      news = 'Every bonus of the rarity items you wear, the total of each one and the item it comes from.' },
+    { id = 'rarity', group = 'grow', label = 'Rarity Market', short = 'Market', icon = 'market',
+      news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
+    { id = 'maestria', group = 'grow', label = 'Maestria', short = 'Maestria', icon = 'rarity',
+      tip = 'Permanent bonuses bought with gold.',
+      news = 'Maestria: four tracks of ten ranks bought with gold. Each rank is +1%% for good: gold in the loot, experience, rare monsters and a cheaper Roulette.' },
+    { id = 'ascensao', group = 'grow', label = 'Ascens\227o', short = 'Ascens\227o', icon = 'ascensao',
+      news = 'Ascens\227o: from level 50 you earn 1 point every 10 levels for three paths of your vocation. The first circle of each path teaches one of the new aimed spells, and every circle makes it stronger, up to level 1500.' },
+    { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
+      news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins, the Bag of Mythical and more. Bosses, the War Room and the contract of the day pay Hunt Points too.' },
+    -- TOOLS: settings, not places to go (the first rows to shrink to an icon)
+    { id = 'healbot', group = 'tools', label = 'Heal Bot', short = 'Bot', icon = 'healbot',
+      news = 'Heals you with spells and potions, heals your friends and keeps your buffs up. You choose the rules.' },
+    { id = 'loot', group = 'tools', label = 'Auto Loot', short = 'Loot', icon = 'loot', inside = 'healbot',
+      news = 'Choose what the auto loot picks up without opening a corpse: your recent drops and a search by name, each with a Take box.' },
     { id = 'messages', group = 'tools', label = 'Interface', icon = 'messages',
       news = 'Interface settings, such as where the look, loot and warning messages show on the game screen.' },
     { id = 'wiki', group = 'tools', label = 'Wiki', icon = 'wiki',
@@ -67,11 +79,13 @@ local FEATURES = {
       news = 'Plays in full screen (also F11 or Ctrl+Shift+F). In full screen the browser leaves the game keys alone: Ctrl+N, Ctrl+W, Esc and the others reach the game.' },
 }
 
--- the four sections, top to bottom; the VIP row sits above them on its own
+-- the sections, left to right: today, then the three doors (hunt, challenge,
+-- evolve) and the tools; the VIP row sits after them on its own
 local SECTORS = {
-    { id = 'tasks', label = 'Tasks', icon = 'tasks' },
-    { id = 'hunt', label = 'Hunts', icon = 'rates' },
-    { id = 'rarity', label = 'Rarity', icon = 'rarity' },
+    { id = 'today', label = 'Today', icon = 'trail' },
+    { id = 'hunt', label = 'Hunt', icon = 'rates' },
+    { id = 'dare', label = 'Dare', icon = 'bosses' },
+    { id = 'grow', label = 'Evolve', icon = 'rarity' },
     { id = 'tools', label = 'Tools', icon = 'healbot' },
 }
 
@@ -105,7 +119,7 @@ local density = FULL
 -- when the bar is short of room the rows give up their names one at a time,
 -- the least needed first and the task rows last (resize); each one keeps its
 -- icon and its state (ON / OFF, points, minutes), its name in the tooltip
-local COLLAPSE_ORDER = { 'fullscreen', 'wiki', 'messages', 'board', 'quests', 'bosses', 'ascensao', 'warroom', 'bonus', 'loot', 'rarity', 'healbot', 'rates', 'taskshop', 'trail', 'tasks' }
+local COLLAPSE_ORDER = { 'fullscreen', 'wiki', 'messages', 'healbot', 'loot', 'board', 'taskshop', 'ascensao', 'rarity', 'maestria', 'quests', 'warroom', 'bonus', 'bosses', 'rates', 'trail', 'tasks', 'mythos' }
 local levels = {} -- row id -> its own density in this layout (else `density`)
 local tiny = false -- the sections show their icon without their title
 local vipHidden = false -- the VIP button left out: the last step (resize)

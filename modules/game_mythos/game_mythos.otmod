@@ -1,0 +1,8 @@
+Module
+  name: game_mythos
+  description: Mythos - the day's contract, the career, the Maestria, the season and the divisions
+  author: Mythos
+  sandboxed: true
+  scripts: [ mythos ]
+  @onLoad: init()
+  @onUnload: terminate()

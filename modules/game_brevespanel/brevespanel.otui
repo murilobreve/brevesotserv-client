@@ -346,7 +346,7 @@ BrevesBar < UIWidget
     color: #c9a96a
     cursor: pointer
     visible: false
-    !text: tr('Mythos: Tasks, Hunts, Rarity, Tools and VIP. Click to open.')
+    !text: tr('Mythos: Today, Hunt, Challenge, Evolve, Tools and VIP. Click to open.')
     @onClick: modules.game_brevespanel.toggleCollapsed()
     $hover:
       color: #ffe7b0

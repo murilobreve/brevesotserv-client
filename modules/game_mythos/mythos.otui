@@ -1,0 +1,235 @@
+// The Mythos window (the server's scripts/mythos, opcode 147): five pages
+// that are each one list of rows, built from the few row styles below.
+// And the tracker: the contract's lines beside the game's map.
+
+// a caption inside the list: what the rows under it are, a note on the right
+MythosHeadRow < UIWidget
+  height: 26
+  focusable: false
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin-left: 6
+    margin-bottom: 4
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #dfdfdf
+
+  Label
+    id: value
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 4
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+// a fact: its name on the left, its value on the right
+MythosLineRow < UIWidget
+  height: 20
+  focusable: false
+  background-color: #00000000
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    margin-right: 250
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+
+  Label
+    id: value
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    width: 240
+    text-align: right
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+
+MythosLineRowEven < MythosLineRow
+  background-color: #ffffff0a
+
+// a fact with how far it is: the bar under the two texts
+MythosBarRow < UIWidget
+  height: 34
+  focusable: false
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 8
+    margin-right: 130
+    margin-top: 4
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+
+  Label
+    id: value
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-right: 8
+    margin-top: 4
+    width: 120
+    text-align: right
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+
+  UIProgressBar
+    id: bar
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 8
+    margin-right: 8
+    margin-bottom: 5
+    height: 7
+    background-color: #909090
+    image-source: /images/ui/progressbar
+    image-border: 2
+    phantom: true
+
+// something to do: its text and the button
+MythosActionRow < UIWidget
+  height: 30
+  focusable: false
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    margin-right: 170
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+
+  MythosButton
+    id: button
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    size: 154 22
+
+// a few words that explain, wrapped
+MythosNoteRow < UIWidget
+  height: 32
+  focusable: false
+
+  Label
+    id: name
+    anchors.fill: parent
+    margin-left: 8
+    margin-right: 8
+    margin-top: 2
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: true
+
+MythosPage < MythosTab
+  size: 118 22
+
+MythosWindow
+  id: mythosWindow
+  size: 660 566
+  @onEscape: modules.game_mythos.hide()
+
+  UIWidget
+    id: pages
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 22
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  Label
+    id: message
+    anchors.top: pages.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 15
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+
+  BrevesList
+    id: list
+    anchors.top: message.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-top: 4
+    margin-right: 14
+    margin-bottom: 8
+    vertical-scrollbar: listScroll
+
+  MythosScrollBar
+    id: listScroll
+    anchors.top: message.bottom
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-top: 4
+    margin-bottom: 8
+    step: 20
+    pixels-scroll: true
+
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: close.top
+    margin-bottom: 8
+
+  MythosButton
+    id: tracker
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    size: 170 20
+    @onClick: modules.game_mythos.toggleTracker()
+
+  MythosButton
+    id: close
+    !text: tr('Close')
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 86 20
+    @onClick: modules.game_mythos.hide()
+
+// a line of the tracker
+MythosTrackerLine < Label
+  height: 14
+  font: verdana-11px-rounded
+  color: #dfdfdf
+  text-auto-resize: true
+  phantom: true
+
+// the tracker: over the map's top left corner, never in the mouse's way
+MythosTrackerBox < UIWidget
+  width: 220
+  height: 20
+  phantom: true
+  focusable: false
+  background-color: #00000066
+  border-width: 1
+  border-color: #00000088
+  padding: 4 6 4 6
+  layout:
+    type: verticalBox
+    fit-children: true
+    spacing: 1
