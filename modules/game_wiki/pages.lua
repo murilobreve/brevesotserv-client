@@ -116,6 +116,7 @@ WIKI_GROUPS = {
     { section = 'mythos', title = 'Itens raros', pages = { 'items', 'grades', 'quality', 'pools' } },
     { section = 'mythos', title = 'Bônus', pages = { 'affixes', 'stacking', 'experience' } },
     { section = 'mythos', title = 'Sistemas Mythos', pages = { 'rates', 'hunttasks', 'bosses', 'ascensao', 'bless', 'vip' } },
+    { section = 'mythos', title = 'Progresso', pages = { 'contract', 'maestria', 'seals', 'season', 'presence' } },
     { section = 'mythos', title = 'Loot', pages = { 'autoloot' } },
 }
 
@@ -158,6 +159,11 @@ WIKI_PAGES.mythos = {
             { page = 'affixes', title = 'Bônus', text = 'Cada bônus, quanto rola e como eles somam.', item = 3296, shader = 'Rarity - Mythic' },
             { page = 'huntboard', title = 'Hunt Board', text = 'Rates de XP e loot de cada monstro, sorteadas a cada 2 horas.', outfit = 121 },
             { page = 'hunttasks', title = 'Hunt Tasks', text = 'As Linked Tasks, a task livre e os Hunt Points.', item = 3043 },
+            { page = 'contract', title = 'Contrato do dia', text = 'Três objetivos por dia, o baú, o cofre da semana e o que fazer depois.', item = 2854 },
+            { page = 'maestria', title = 'Maestria', text = 'Graus comprados com gold: +1% para sempre.', item = 3043 },
+            { page = 'seals', title = 'Selos e troféus', text = 'O que a caça deixa no personagem: dano contra o monstro e outfits.', outfit = 289 },
+            { page = 'season', title = 'Temporada e divisões', text = 'A escada do mês e a melhor hora de caça da semana.', item = 3155 },
+            { page = 'presence', title = 'Presença, Fôlego e Alfa', text = 'Prêmios por estar online, XP guardado e o Alfa de cada hunt.', outfit = 34 },
             { page = 'bosses', title = 'Bosses', text = 'Mais de 100 bosses pela janela Bosses, que podem surgir raros.', outfit = 12 },
             { page = 'ascensao', title = 'Ascensão', text = 'Os caminhos de cada vocação e seus skillshots.', item = 3155 },
             { page = 'rates', title = 'Rates e experiência', text = 'As rates do servidor e o que as aumenta.', item = 239 },
@@ -291,6 +297,167 @@ WIKI_PAGES.bosses = {
               { 'Lord of Death', '1%', '+170%', '+50%', '3 rolagens extras, gold x5, 1 item raro, e 20% de chance de um 2º e de um 3º' },
           } },
         { 'p', 'A chance vale por luta, e um VIP no time aumenta todas. As rolagens extras multiplicam a chance de cada item do loot do boss (até 50% por rolagem; itens abaixo de 0,3% não sobem). O item raro é uma peça do loot da bag que vira rara, ou uma peça comum quando a bag não tem equipamento. As magias do tier batem conforme o nível do boss. O boss raro não renasce, não mata os monstros em volta, e morrer para ele não traz a maldição do Lord of Death.' },
+    },
+}
+
+-- The progress systems of the server's scripts/mythos (the owner, 2026-11-29:
+-- the bar in doors, "caçar tem que ser o mais importante"). The numbers are
+-- those files' own config tables: contract.lua, maestria.lua, seals.lua,
+-- trophies.lua, season.lua, divisions.lua, presence.lua, alpha.lua,
+-- milestones.lua, points.lua and hunt_tasks/00_config.lua (daily.degrees).
+-- Keep them in sync when one of them is rebalanced.
+WIKI_PAGES.contract = {
+    menu = 'Contrato do dia',
+    title = 'Contrato do dia e cofre da semana',
+    blocks = {
+        { 'lead', 'A barra do Mythos tem três portas: Caçar, Desafiar e Evoluir. Todo dia o botão Hoje traz um contrato com um objetivo de cada porta. Fechar os três abre o baú do dia.' },
+        { 'table', widths = { 110, 430 }, head = { 'Porta', 'O objetivo do dia pode ser' },
+          rows = {
+              { 'Caçar', 'Completar uma task, completar uma task no degrau Heroico ou Mythos, matar 250 monstros do seu level ou matar 3 monstros raros' },
+              { 'Desafiar', 'Vencer um boss (o pódio da War Room também conta) ou vencer um boss no Heroico ou no Mythos' },
+              { 'Evoluir', 'Usar a Roleta, a loja de Hunt Points ou a Maestria' },
+          } },
+        { 'h', 'O baú do dia' },
+        { 'p', '15 Hunt Points e 100 Rarity XP. Cada dia seguido soma 1 ponto ao baú, até 5.' },
+        { 'h', 'Contratos guardados' },
+        { 'p', 'O dia que termina com o contrato aberto fica guardado, até 2. Depois de fechar o de hoje, abra o guardado na janela: quem joga só no sábado faz os contratos da semana.' },
+        { 'h', 'Cofre da semana' },
+        { 'p', 'Os contratos fechados na semana (de segunda a domingo) abrem opções no cofre da semana seguinte. Você escolhe uma.' },
+        { 'table', widths = { 270, 270 }, head = { 'Contratos na semana', 'Opções no cofre' },
+          rows = { { '1', '1' }, { '3', '2' }, { '5', '3' } } },
+        { 'p', 'O cofre pode trazer Hunt Points, Rarity XP, poções de XP, exercise weapons, gold, Prey Wildcards e, mais raramente, um Pergaminho de Ascensão, um Pergaminho de Raridade, uma Bag You Desire ou uma Bag of Mythical.' },
+        { 'note', 'Depois do contrato nada trava. As Linked Tasks não têm limite por dia; a task livre paga cheio 3 vezes por dia (4 com VIP) e metade depois disso; bosses, War Room, eventos e a hunt continuam pagando.' },
+        { 'h', 'Hunt Points de todas as portas' },
+        { 'table', widths = { 330, 210 }, head = { 'De onde', 'Hunt Points' },
+          rows = {
+              { 'Boss vencido no Heroico', '5' },
+              { 'Boss vencido no Mythos', '15' },
+              { 'Pódio da War Room (os 3 primeiros do dia)', '10' },
+              { 'Baú do dia', '15, mais 1 por dia seguido' },
+              { 'Marco de level (a cada 50 levels)', 'level dividido por 5' },
+          } },
+        { 'p', 'O Mythos VIP soma 25% a todos eles, como nas tasks.' },
+        { 'links', { 'hunttasks', 'maestria', 'season' } },
+    },
+}
+
+WIKI_PAGES.maestria = {
+    menu = 'Maestria',
+    title = 'Maestria',
+    blocks = {
+        { 'lead', 'A Maestria é para onde vai o gold de quem já tem equipamento: quatro trilhas de dez graus, cada grau um bônus pequeno para sempre. Nenhuma delas dá dano: o que dá força é caçar.' },
+        { 'table', widths = { 100, 190, 250 }, head = { 'Trilha', 'Cada grau', 'O feito que ela pede' },
+          rows = {
+              { 'Fortuna', '+1% de gold no loot', 'Etapas das Linked Tasks' },
+              { 'Sabedoria', '+1% de experiência', 'Tasks no degrau Heroico ou Mythos' },
+              { 'Faro', '+2% de chance de monstro raro', 'Monstros raros mortos' },
+              { 'Forja', '-2% no gold da Roleta', 'Bosses vencidos no Heroico ou no Mythos' },
+          } },
+        { 'h', 'Preço e level' },
+        { 'p', 'O grau custa 1 milhão de gold vezes o grau ao quadrado e pede level 100 vezes o grau.' },
+        { 'table', widths = { 80, 150, 150, 160 }, head = { 'Grau', 'Level', 'Preço', 'Total da trilha' },
+          rows = {
+              { '1', '100', '1 mi', '1 mi' },
+              { '3', '300', '9 mi', '14 mi' },
+              { '5', '500', '25 mi', '55 mi' },
+              { '8', '800', '64 mi', '204 mi' },
+              { '10', '1000', '100 mi', '385 mi' },
+          } },
+        { 'note', 'Os bônus multiplicam com o resto. Fortuna 5, Mythos VIP e uma hunt com loot em 1,3x: 1,05 x 1,10 x 1,30 = 1,50x de gold.' },
+        { 'links', { 'contract', 'seals', 'vip' } },
+    },
+}
+
+WIKI_PAGES.seals = {
+    menu = 'Selos e troféus',
+    title = 'Selos de monstro, troféus e marcos de level',
+    blocks = {
+        { 'lead', 'O que você caça fica no personagem. Cada task feita dá o selo do monstro, e os grandes feitos dão outfits que ninguém vende.' },
+        { 'h', 'Os três degraus da task livre' },
+        { 'table', widths = { 90, 240, 100, 110 }, head = { 'Degrau', 'Regra', 'Hunt Points', 'Selo' },
+          rows = {
+              { 'Normal', 'Matar a quantidade', 'x1', 'nível 1' },
+              { { 'Heroico', '#b9a3ff' }, 'Dentro do tempo da task (level 100)', 'x1,5', 'nível 2' },
+              { { 'Mythos', '#ff7b7b' }, 'Num tempo menor e sem morrer (level 200)', 'x2,5', 'nível 3' },
+          } },
+        { 'p', 'Se o tempo acabar, ou se você morrer no Mythos, a task continua como Normal com as kills feitas: o que está em jogo é o bônus. O relógio só anda com você online.' },
+        { 'h', 'O selo' },
+        { 'p', 'Cada nível do selo é +1% de dano contra aquele monstro (e os que valem para a task dele), para sempre. No nível 3, +3% no loot dele. Uma Linked Task dá o selo de nível 1.' },
+        { 'h', 'Troféus' },
+        { 'table', widths = { 130, 250, 160 }, head = { 'Troféu', 'Como se ganha', 'Completo' },
+          rows = {
+              { 'Caçador (outfit Demon Hunter)', 'Um terço das Linked Tasks: o outfit. Dois terços: o primeiro add-on. Todas: o segundo.', { '+2% de dano em monstros', '#63c08a' } },
+              { 'Matador (outfit Fiend Slayer)', '5 bosses diferentes no Heroico: o outfit. 10: o primeiro add-on. 10 no Mythos: o segundo.', { '+2% de dano em bosses', '#63c08a' } },
+          } },
+        { 'p', 'O bônus vale com qualquer outfit vestido. Os outfits da Store são só visuais.' },
+        { 'h', 'Marcos de level' },
+        { 'p', 'A cada 50 levels: Hunt Points (level dividido por 5), Rarity XP (igual ao level) e gold (level x 1.000). A cada 100, uma exercise weapon da sua vocação.' },
+        { 'h', 'Recordes de boss' },
+        { 'p', 'Cada vitória num boss de alavanca mostra o seu tempo, o seu recorde e o recorde da semana no servidor, por dificuldade.' },
+        { 'links', { 'hunttasks', 'bosses', 'maestria' } },
+    },
+}
+
+WIKI_PAGES.season = {
+    menu = 'Temporada e divisões',
+    title = 'Temporada do mês e divisões da semana',
+    blocks = {
+        { 'lead', 'Duas disputas em que todo mundo que joga ganha: a temporada, uma escada de 30 níveis por mês, e as divisões, que comparam a sua melhor hora de caça da semana.' },
+        { 'h', 'Temporada' },
+        { 'p', 'Tudo dá XP de temporada, e caçar dá mais. Cada 1.200 XP é um nível. Os prêmios aparecem desde o primeiro dia e são pegos na janela. A segunda trilha é do Mythos VIP.' },
+        { 'table', widths = { 330, 210 }, head = { 'O que você faz', 'XP de temporada' },
+          rows = {
+              { 'Matar um monstro do seu level', '1' },
+              { 'Matar um monstro raro', '5' },
+              { 'Cada Hunt Point ganho', '10' },
+              { 'Fechar o contrato do dia', '300' },
+              { 'Vencer um boss (Roleta, Heroico, Mythos)', '100, 200, 400' },
+              { 'Pódio da War Room', '100' },
+              { 'Cada hora online', '20' },
+          } },
+        { 'p', 'Prêmios da trilha livre: Rarity XP, Hunt Points, gold, poções de XP e exercise weapons; no nível 10 um Pergaminho de Ascensão, no 20 um Pergaminho de Raridade e no 30 uma Bag You Desire.' },
+        { 'h', 'Divisões' },
+        { 'p', 'Sua nota é a melhor hora de caça da semana: a experiência base dos monstros que você matou numa hora cheia. Vale a melhor hora, não o total de horas, e bônus comprados não entram na conta. Você compete com personagens da sua faixa de level: 8 a 149, 150 a 299, 300 a 499, 500 a 799 e 800 ou mais.' },
+        { 'table', widths = { 100, 220, 220 }, head = { 'Divisão', 'Quem', 'Prêmio na virada da semana' },
+          rows = {
+              { 'Mythos', 'Os 10% do topo da faixa', '150 Hunt Points e 500 Rarity XP' },
+              { 'Ouro', 'Os 20% seguintes', '80 Hunt Points e 300 Rarity XP' },
+              { 'Prata', 'Os 30% seguintes', '40 Hunt Points e 150 Rarity XP' },
+              { 'Bronze', 'Todos os outros que caçaram', '15 Hunt Points' },
+          } },
+        { 'p', 'Os três primeiros de uma faixa com 5 contas ou mais ganham também 50, 30 e 20 Mythos Coins. Os prêmios chegam no seu próximo login.' },
+        { 'links', { 'contract', 'huntboard', 'vip' } },
+    },
+}
+
+WIKI_PAGES.presence = {
+    menu = 'Presença, Fôlego e Alfa',
+    title = 'Presença, Fôlego, servidor cheio e o Alfa',
+    blocks = {
+        { 'lead', 'Estar online vale prêmio, mesmo treinando, e quanto mais gente online, melhor para todo mundo.' },
+        { 'h', 'Presença' },
+        { 'table', widths = { 200, 340 }, head = { 'Online no dia', 'Prêmio (na Store Inbox)' },
+          rows = {
+              { '1 hora', '1 exercise weapon (500 cargas)' },
+              { '3 horas', '1 exercise weapon e 100 Rarity XP' },
+              { '6 horas', '1 exercise weapon e 10 Hunt Points' },
+              { '10 horas', '2 exercise weapons e 1 poção de XP' },
+          } },
+        { 'p', 'Quem treina com exercise weapon não é desconectado por inatividade. Contam até 4 personagens por endereço.' },
+        { 'h', 'Fôlego' },
+        { 'p', 'Cada hora online sem caçar guarda 10 minutos de +25% de experiência para a próxima caça, até 2 horas guardadas. O Fôlego só é gasto enquanto você está matando monstros.' },
+        { 'h', 'Servidor cheio' },
+        { 'table', widths = { 200, 170, 170 }, head = { 'Jogadores online', 'Experiência', 'Loot' },
+          rows = {
+              { '30', '+3%', '-' },
+              { '60', '+5%', '+3%' },
+              { '100', '+8%', '+5%' },
+              { '150', '+10%', '+8%' },
+          } },
+        { 'h', 'O Alfa da hunt' },
+        { 'p', 'Cada monstro com hunt tem um contador com as kills de todos os jogadores. Quando ele enche, o Alfa nasce ao lado de quem deu a última kill: aquele monstro como Obsidian, com o dobro da vida. Quem fez 2% das kills (no mínimo 10) desde o último Alfa recebe 10 Hunt Points, Rarity XP e XP de temporada quando ele cai, online ou não. O loot de Obsidian fica com quem matar.' },
+        { 'p', 'O rastreador ao lado do mapa mostra quanto falta para o Alfa da hunt em que você está.' },
+        { 'links', { 'tiers', 'season', 'contract' } },
     },
 }
 

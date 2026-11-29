@@ -429,6 +429,8 @@ function openPage(id)
         if window and window:isVisible() then
             window.listScroll:setValue(0)
             render()
+            -- (what the page shows may have changed since the last answer)
+            send({ action = 'state' })
         end
     end
 end

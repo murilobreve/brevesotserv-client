@@ -178,6 +178,21 @@ TaskCard < BrevesSection
       !placeholder: tr('Type to search')
       @onTextChange: modules.game_hunttasks.onPickerSearch()
 
+    // past the day's count: what the next tasks pay. It lies over the top of
+    // the list's place; renderPicker moves the list and its bar down by it
+    // (their margin-top) while it shows
+    Label
+      id: dayNote
+      anchors.top: search.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 3
+      height: 28
+      text-wrap: true
+      font: verdana-11px-antialised
+      color: #f7a55f
+      visible: false
+
     TaskList
       id: list
       anchors.top: search.bottom
@@ -208,17 +223,30 @@ TaskCard < BrevesSection
       text-wrap: false
       visible: false
 
-    // what the chosen monster asks for and pays
+    // what the chosen monster asks for and pays, in the chosen step
     Label
       id: info
       anchors.left: parent.left
       anchors.right: parent.right
-      anchors.bottom: start.top
-      margin-bottom: 5
-      height: 42
+      anchors.bottom: degrees.top
+      margin-bottom: 4
+      height: 56
       text-wrap: true
       font: verdana-11px-antialised
       color: #c0c0c0
+
+    // the steps of a free task, a TaskDegree each (hunttasks.lua:
+    // renderDegrees); hidden for a server that sends none
+    Panel
+      id: degrees
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: start.top
+      margin-bottom: 4
+      height: 20
+      layout:
+        type: horizontalBox
+        spacing: 4
 
     MythosButton
       id: cancel
@@ -292,6 +320,24 @@ TaskChoice < BrevesRow
 
 TaskChoiceEven < TaskChoice
   background-color: #ffffff0a
+
+// a step of the free task in the picker (Normal, Heroico, Mythos): the chosen
+// one is pressed in and its name takes the ladder's colour, the Bosses
+// window's (a colour set from Lua is lost at the next hover)
+TaskDegree < MythosTab
+  size: 110 20
+
+TaskDegreeNormal < TaskDegree
+  $checked:
+    color: #e8c77a
+
+TaskDegreeHeroic < TaskDegree
+  $checked:
+    color: #b9a3ff
+
+TaskDegreeMythic < TaskDegree
+  $checked:
+    color: #ff7b7b
 
 // one reward of a Trail step: its icon and how much (hunttasks.lua:
 // addReward); an item reward is a TrailRewardItem
