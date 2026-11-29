@@ -107,7 +107,7 @@ local function renderRound()
     local round = state.round or {}
     local box = window.round
     local inside = tonumber(state.inside) or 0
-    local people = inside == 1 and tr('1 jogador na cidade') or tr('%d jogadores na cidade', inside)
+    local people = inside == 1 and tr('1 jogador na arena') or tr('%d jogadores na arena', inside)
     if round.running then
         box.title:setText(tr('Rodada valendo prêmio'))
         box.title:setColor('#e8c77a')
