@@ -1,6 +1,7 @@
 -- Eventos: the window of the server's events (the owner, 2026-11-29: the
 -- bar's button says Eventos, and inside it the War Room, the Bomb Arena and
--- football, one opening each hour). The server answers `{ hub = 1, events,
+-- football, one opening each hour). A game that is not open can be opened by
+-- the player himself for a fee (`fee`, `can`, `why`, `rule` of its row). The server answers `{ hub = 1, events,
 -- upcoming }` on the minigames' opcode (scripts/minigames/00_core.lua,
 -- M.sendHub); minigame.lua hands it here.
 --
@@ -34,10 +35,10 @@ local function L(text, ...)
     return text
 end
 
-local function send(action)
+local function send(action, key)
     local protocol = g_game.getProtocolGame()
     if protocol then
-        protocol:sendExtendedOpcode(OPCODE, json.encode({ action = action }))
+        protocol:sendExtendedOpcode(OPCODE, json.encode({ action = action, key = key }))
     end
 end
 
@@ -52,6 +53,15 @@ local function clock(seconds)
         return string.format('%d:%02d:%02d', math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
     end
     return string.format('%d:%02d', math.floor(seconds / 60), seconds % 60)
+end
+
+-- 20000 -> "20k"
+local function shortGold(value)
+    value = tonumber(value) or 0
+    if value >= 1000 and value % 1000 == 0 then
+        return (value / 1000) .. 'k'
+    end
+    return tostring(value)
 end
 
 -- seconds of an answer, counted down here since it came
@@ -110,7 +120,7 @@ local function renderDetail()
     if not event then
         detail:setText('')
         detail.about:setText(hub and '' or L('Carregando os eventos...'))
-        for _, id in ipairs({ 'how', 'prize', 'players', 'status' }) do
+        for _, id in ipairs({ 'how', 'prize', 'players', 'status', 'rule' }) do
             detail[id]:setText('')
         end
         detail.go:setVisible(false)
@@ -131,8 +141,17 @@ local function renderDetail()
     local text, color = statusOf(event)
     detail.status:setText(text)
     detail.status:setColor(color)
+    -- a game the player may open himself, outside its hours: the rule, and
+    -- why not now when he cannot
+    local closed = not event.war and not event.open and not event.live
+    if closed and event.rule then
+        detail.rule:setText(event.why and (event.rule .. ' ' .. event.why) or event.rule)
+    else
+        detail.rule:setText('')
+    end
     local go = detail.go
     go:setVisible(true)
+    go:setTooltip('')
     if event.war then
         go:setText(L('Abrir a War Room'))
         go:setEnabled(true)
@@ -145,6 +164,10 @@ local function renderDetail()
     elseif event.live then
         go:setText(L('Já começou'))
         go:setEnabled(false)
+    elseif event.fee then
+        go:setText(L('Abrir agora (%s gold)', shortGold(event.fee)))
+        go:setEnabled(event.can and true or false)
+        go:setTooltip(event.why or '')
     else
         go:setText(L('Abre às %s', event.hour or '?'))
         go:setEnabled(false)
@@ -203,8 +226,12 @@ local function render()
             chosen = event.key
             addEvent(render)
         end
-        if event.key == chosen then
-            row:setBackgroundColor('#585858')
+    end
+    -- (the list's own focus marks the chosen row; a colour set by hand left
+    -- the mark on the row the list had focused by itself)
+    for _, row in ipairs(list:getChildren()) do
+        if row.key == chosen then
+            list:focusChild(row, KeyboardFocusReason)
         end
     end
     -- (four fit the window's width)
@@ -234,6 +261,10 @@ function eventGo()
         send('leave')
     elseif event.open then
         send('join')
+        hideEvents()
+    elseif event.can then
+        -- (the server opens it, puts the player in it and tells everyone)
+        send('open', event.key)
         hideEvents()
     end
 end

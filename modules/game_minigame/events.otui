@@ -39,7 +39,7 @@ EventFact < Label
 
 MythosWindow
   id: eventsWindow
-  size: 640 372
+  size: 640 420
   @onEscape: modules.game_minigame.hideEvents()
 
   BrevesSection
@@ -84,6 +84,10 @@ MythosWindow
 
     EventFact
       id: status
+
+    EventFact
+      id: rule
+      color: #909090
 
     MythosPrimaryButton
       id: go
