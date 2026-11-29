@@ -55,6 +55,10 @@ end
 
 local function clock(seconds)
     seconds = math.max(0, math.floor(seconds))
+    -- (the round is in the War Room's hours of the events' turn: up to hours away)
+    if seconds >= 3600 then
+        return string.format('%d:%02d:%02d', math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
+    end
     return string.format('%02d:%02d', math.floor(seconds / 60), seconds % 60)
 end
 
@@ -117,18 +121,11 @@ local function renderRound()
     else
         box.title:setText(tr('Treino livre'))
         box.title:setColor('#dfdfdf')
-        box.text:setText(tr('%s · rodada de %d minutos a cada hora', people, round.minutes or 15))
+        box.text:setText(tr('%s · rodada de %d minutos nas horas da War Room (veja em Eventos)', people, round.minutes or 15))
         box.clock:setText(tr('próxima rodada em %s', clock(roundLeft())))
         box.clock:setColor('#dfdfdf')
     end
-    local panel = modules.game_brevespanel
-    if panel and panel.setFeatureState then
-        if round.running then
-            panel.setFeatureState('warroom', tr('AO VIVO'), '#e8c77a')
-        else
-            panel.setFeatureState('warroom', inside > 0 and tostring(inside) or nil, '#7fd35a')
-        end
-    end
+    -- (the bar's row is the Eventos window's: game_minigame/events.lua sets its badge)
 end
 
 local function fact(name, text, color)
@@ -141,7 +138,15 @@ local function fact(name, text, color)
 end
 
 local function render()
-    if not window or not state then
+    if not window then
+        return
+    end
+    if not state then
+        -- nothing from the server yet: say so, an empty window looked broken
+        window.round.title:setText(tr('Carregando a War Room...'))
+        window.close:setText(tr('Fechar'))
+        window.go:setText('')
+        window.go:setEnabled(false)
         return
     end
     renderRound()
@@ -160,7 +165,7 @@ local function render()
         end
     end
     fact(tr('Level %d', state.level or 0), chosen and tr('%s de vida · %s de mana', formatNumber(chosen[3]), formatNumber(chosen[4])) or '')
-    fact('Morte', tr('volta ao templo, sem perder nada'))
+    fact('Morte', tr('volta à zona segura, sem perder nada'))
     fact('Prêmio', tr('%s, %s e %s gold; %s por kill', shortGold(top[1]), shortGold(top[2]), shortGold(top[3]), shortGold(rewards.perKill)), '#e8c77a')
     fact('Rodada', tr('paga com %d jogadores ou mais', rewards.minPlayers or 0))
 
@@ -390,12 +395,8 @@ end
 
 local function onGameStart()
     state, picked = nil, nil
-    if not panelButton and modules.game_brevespanel then
-        panelButton = modules.game_brevespanel.addFeature('warroom', toggle)
-    end
-    if not panelButton and not toolbarButton and modules.game_mainpanel then
-        toolbarButton = modules.game_mainpanel.addToggleButton('warRoomButton', tr('War Room'), '/game_brevespanel/images/war', toggle, false, 24)
-    end
+    -- (no button of its own: the bar's row opens the Eventos window,
+    -- game_minigame/events.lua, and its War Room row opens this one)
     -- once, quietly, for the bar's row (a round running, players in the
     -- town) and for a war character's window; each client at its own moment
     scheduleEvent(function()

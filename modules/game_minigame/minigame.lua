@@ -181,6 +181,11 @@ end
 
 local function onOpcode(protocol, opcode, buffer)
     local ok, data = pcall(json.decode, buffer)
+    if ok and type(data) == 'table' and data.hub then
+        -- the Eventos window's list (events.lua)
+        onHub(data)
+        return
+    end
     if not ok or type(data) ~= 'table' or not data.game then
         close()
         return
@@ -188,14 +193,21 @@ local function onOpcode(protocol, opcode, buffer)
     show(data)
 end
 
+local function onGameEnd()
+    close()
+    eventsGameEnd()
+end
+
 function init()
     g_ui.importStyle('minigame')
+    initEvents()
     ProtocolGame.registerExtendedOpcode(OPCODE, onOpcode)
-    connect(g_game, { onGameEnd = close })
+    connect(g_game, { onGameStart = eventsGameStart, onGameEnd = onGameEnd })
 end
 
 function terminate()
-    disconnect(g_game, { onGameEnd = close })
+    disconnect(g_game, { onGameStart = eventsGameStart, onGameEnd = onGameEnd })
     ProtocolGame.unregisterExtendedOpcode(OPCODE)
     close()
+    terminateEvents()
 end

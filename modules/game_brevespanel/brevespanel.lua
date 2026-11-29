@@ -49,9 +49,12 @@ local FEATURES = {
       news = 'Ascens\227o: from level 50 you earn 1 point every 10 levels for three paths of your vocation. The first circle of each path teaches one of the new aimed spells, and every circle makes it stronger, up to level 1500.' },
     { id = 'healbot', group = 'tools', label = 'Heal Bot', short = 'Bot', icon = 'healbot',
       news = 'Heals you with spells and potions, heals your friends and keeps your buffs up. You choose the rules.' },
-    { id = 'warroom', group = 'tools', label = 'War Room', short = 'War', icon = 'war',
-      tip = 'A town where everyone has the same level and items.',
-      news = 'War Room: a town where everyone fights with the same level, skills and items, and a death costs nothing. Every hour a round pays gold to the best.' },
+    -- (the id is still the War Room's, which this row first was: the owner,
+    -- 2026-11-29, "em vez de War Room, colocar os eventos, e aí dentro os
+    -- Bombermans, o tudo". It opens game_minigame's Eventos window.)
+    { id = 'warroom', group = 'tools', label = 'Eventos', short = 'Eventos', icon = 'war',
+      tip = 'One event opens every hour: the War Room, the Bomb Arena and football.',
+      news = 'Events: one opens every hour, in turn. The War Room (everyone with the same level and items), the Bomb Arena and football, each with a prize in gold.' },
     -- (among the tools, not beside the teleports: the owner, 2026-11-27)
     { id = 'board', group = 'tools', label = 'Leaderboard', icon = 'board',
       news = 'Who kills the most monsters and who makes the most XP in the hour, the day and the month. The top hunters win Mythos Coins.' },
