@@ -455,6 +455,12 @@ local function spinWheel(wheel, slices, key, duration, onDone)
         local eased = 1 - (1 - p) ^ 3
         wheel.angle = from + (target - from) * eased
         wheel.needle:setRotation(wheel.angle % 360)
+        -- a tick for every twelfth of a turn the needle passes: fast, then slower
+        local notch = math.floor(wheel.angle / 30)
+        if wheel.notch ~= notch then
+            wheel.notch = notch
+            MythosSound.play('tick', 0.5)
+        end
         if p >= 1 then
             if onDone then
                 onDone()
@@ -1054,6 +1060,7 @@ local function showRoulette(data)
         if not roulette then
             return
         end
+        MythosSound.event(key == 'normal' and 'plain' or key == 'deathlord' and 'deathlord' or 'win', 0)
         if key == 'normal' then
             roulette.result:setText(reward and tr('Sem raridade') or tr('Normal'))
             roulette.result:setColor('#c0c0c0')

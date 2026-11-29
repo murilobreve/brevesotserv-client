@@ -100,6 +100,11 @@ function BossBar.onData(data)
         bar.tag:setColor(tag and tag[2] or '#c0c0c0')
         bar:show()
         bar:raise()
+        -- the boss comes: a Mythos or a Heroico one, a Lord of Death, a rare tier
+        local sound = data.diff == 'mythic' and 'mythic' or data.diff == 'heroic' and 'heroic' or data.tier == 'deathlord' and 'deathlord' or data.tier and 'rare'
+        if sound then
+            MythosSound.event(sound)
+        end
     end
     if current and current.id == id and data.hp then
         setHealth(data.hp)

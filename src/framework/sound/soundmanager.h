@@ -23,6 +23,7 @@
 #pragma once
 
 #include "declarations.h"
+#include <algorithm>
 
 using DelayedSoundEffect = std::pair<uint32_t, uint32_t>;
 using DelayedSoundEffects = std::vector<DelayedSoundEffect>;
@@ -137,6 +138,14 @@ public:
     bool loadClientFiles(const std::string& directory);
     std::string getAudioFileNameById(int32_t audioFileId);
 
+    // a sound effect of the client's own catalog (protocol 13: the server
+    // names it by number in the magic effect packet), at `gain` of the
+    // sound effects' volume
+    void playSoundEffect(uint32_t effectId, float gain = 1.f);
+    bool hasSoundEffect(const uint32_t effectId) { return m_clientSoundEffects.contains(effectId); }
+    void setSoundEffectsGain(const float gain) { m_soundEffectsGain = std::clamp(gain, 0.f, 1.f); }
+    float getSoundEffectsGain() { return m_soundEffectsGain; }
+
     void preload(std::string filename);
     SoundSourcePtr play(const std::string& filename, float fadetime = 0, float gain = 0, float pitch = 0);
     SoundChannelPtr getChannel(int channel);
@@ -165,6 +174,10 @@ private:
     std::map<uint32_t, ClientLocationAmbient> m_clientAmbientEffects;
     std::map<uint32_t, ClientItemAmbient> m_clientItemAmbientEffects;
     std::map<uint32_t, ClientMusic> m_clientMusic;
+    // where the catalog's files are, and when each effect last played
+    std::string m_clientSoundDirectory;
+    std::unordered_map<uint32_t, ticks_t> m_lastSoundEffect;
+    float m_soundEffectsGain{ 1.f };
 
     std::vector<SoundSourcePtr> m_sources;
     bool m_audioEnabled{ true };

@@ -274,6 +274,8 @@ local function onOpcode(protocol, opcode, data)
         showLootBanner(data)
     elseif action == 'revive' then
         showRevive(data)
+        -- a rare monster or boss rises: the bell for a Lord of Death
+        MythosSound.later(data.tier == 'deathlord' and 'deathlord' or 'rare', 700)
     elseif action == 'xp' then
         -- the balance, after every change: shown on the Mythos bar; past a
         -- multiple of 50 a notice offers the window without opening it

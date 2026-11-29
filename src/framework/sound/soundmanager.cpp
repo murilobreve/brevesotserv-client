@@ -452,7 +452,7 @@ bool SoundManager::loadFromProtobuf(const std::string& directory, const std::str
                 static_cast<ClientSoundType>(protobufSoundEffect.numeric_sound_type()),
                 pitch.min_value(),
                 pitch.max_value(),
-                volume.max_value(),
+                volume.min_value(),
                 volume.max_value(),
                 protobufSoundEffect.has_simple_sound_effect() ? protobufSoundEffect.simple_sound_effect().sound_id() : 0,
                 std::move(randomSounds)
@@ -525,6 +525,7 @@ bool SoundManager::loadClientFiles(const std::string& directory)
             if (type == "sounds") {
                 // dat file encoded with protobuf
                 loadFromProtobuf(directory, obj["file"]);
+                m_clientSoundDirectory = directory;
             }
         }
 
@@ -536,6 +537,57 @@ bool SoundManager::loadClientFiles(const std::string& directory)
 
         return false;
     }
+}
+
+// The sound effects of Tibia's own catalog: a hit, a spell, a creature's
+// noise. The server names them by number; until 2026-11-29 the client read
+// the number and played nothing.
+void SoundManager::playSoundEffect(const uint32_t effectId, float gain)
+{
+    if (!isAudioEnabled() || m_soundEffectsGain <= 0.f)
+        return;
+
+    // (from Lua with the number alone: in full)
+    if (gain <= 0.f)
+        gain = 1.f;
+
+    const auto it = m_clientSoundEffects.find(effectId);
+    if (it == m_clientSoundEffects.end())
+        return;
+
+    // a hunt names the same effect many times a second (every hit of every
+    // creature in sight): one of each in 80 ms, and no more than 24 sounds
+    // at a time
+    const ticks_t now = g_clock.millis();
+    auto& last = m_lastSoundEffect[effectId];
+    if (now - last < 80 || m_sources.size() >= 24)
+        return;
+    last = now;
+
+    const auto& effect = it->second;
+    uint32_t audioFileId = effect.soundId;
+    if (!effect.randomSoundId.empty())
+        audioFileId = effect.randomSoundId[stdext::random_range(0, static_cast<int>(effect.randomSoundId.size()) - 1)];
+
+    const auto fileIt = m_clientSoundFiles.find(audioFileId);
+    if (fileIt == m_clientSoundFiles.end())
+        return;
+
+    // (a package without the effects' files, as the browser game's: silence)
+    const std::string filename = m_clientSoundDirectory + fileIt->second;
+    if (!g_resources.fileExists(resolveSoundFile(filename)))
+        return;
+
+    float volume = 1.f;
+    if (effect.volumeMax > 0.f)
+        volume = effect.volumeMin < effect.volumeMax ? stdext::random_range(effect.volumeMin, effect.volumeMax) : effect.volumeMax;
+    float pitch = 1.f;
+    if (effect.pitchMax > 0.f)
+        pitch = effect.pitchMin < effect.pitchMax ? stdext::random_range(effect.pitchMin, effect.pitchMax) : effect.pitchMax;
+
+    // short files: decoded once and kept, then played from memory
+    preload(filename);
+    play(filename, 0, std::clamp(gain * volume * m_soundEffectsGain, 0.01f, 1.f), std::clamp(pitch, 0.5f, 2.f));
 }
 
 std::string SoundManager::getAudioFileNameById(int32_t audioFileId)
