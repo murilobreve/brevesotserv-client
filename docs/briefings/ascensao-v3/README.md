@@ -12,14 +12,17 @@ curva de acerto da Palma e as 8 prévias da janela.
 `gerar/v3_spec.py` é a fonte única (uma ficha por magia: o que ela faz agora,
 os momentos que o servidor manda, o que da v2 continua, as camadas novas e os
 tempos). `gerar/v3_build.py` monta o pacote (`Ascensao - artes v3 - briefing
-v1`, que não fica no repositório): o `LEIA-ME.html`, a lista de camadas em
+v2`, que não fica no repositório): o `LEIA-ME.html`, a lista de camadas em
 CSV, os modelos de curvas e partículas, a pasta `entrega/` com os nomes
-esperados e as prévias de hoje como referência. As paletas e o CSS vêm dos
+esperados, as prévias de hoje como referência e `arte_v2_no_jogo/` (as camadas,
+o `curvas.csv` e o `particulas.csv` das nove magias como estão em
+`modules/game_skillshot/images/`, de onde o designer parte para mandar os csv
+completos). As paletas e o CSS vêm dos
 briefings anteriores.
 
     python3 gerar/v3_build.py <pasta de saída>
-    node ../magias-do-renascimento/gerar/pdf.js "<pasta de saída>/Ascensao - artes v3 - briefing v1"
-    cd <pasta de saída> && zip -qr "Ascensao - artes v3 - briefing v1.zip" "Ascensao - artes v3 - briefing v1"
+    node ../magias-do-renascimento/gerar/pdf.js "<pasta de saída>/Ascensao - artes v3 - briefing v2"
+    cd <pasta de saída> && zip -qr "Ascensao - artes v3 - briefing v2.zip" "Ascensao - artes v3 - briefing v2"
 
 ## Quando a entrega chegar
 

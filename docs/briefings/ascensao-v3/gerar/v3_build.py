@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-# Monta o pacote do designer: "Ascensao - artes v3 - briefing v1"
+# Monta o pacote do designer: "Ascensao - artes v3 - briefing v2" (v2: com a
+# pasta arte_v2_no_jogo e as previas por etapa, a pedido do designer)
 #   python3 v3_build.py <pasta de saida>
 # A fonte unica e v3_spec.py; as paletas das vocacoes e o CSS vem dos
 # briefings anteriores (../../ascensao-v2/gerar, ../../magias-do-renascimento/gerar).
@@ -21,11 +22,12 @@ from PIL import Image, ImageDraw  # noqa: E402
 from asc_spec import VOCATIONS  # noqa: E402  (as paletas e a linguagem de cada vocacao)
 from v3_spec import SPELLS, PREVIAS, VOC_NOME, VOC_ORDER  # noqa: E402
 
-ROOT_NAME = "Ascensao - artes v3 - briefing v1"
+ROOT_NAME = "Ascensao - artes v3 - briefing v2"
 OUT = sys.argv[1]
 ROOT = os.path.join(OUT, ROOT_NAME)
 MODULES = os.path.join(HERE, "..", "..", "..", "..", "modules")
 PREVIAS_DIR = os.path.join(MODULES, "game_ascensao", "images", "previas")
+SKILLSHOT_IMAGES = os.path.join(MODULES, "game_skillshot", "images")
 e = html.escape
 CSS = open(os.path.join(SHARED, "build.py"), encoding="utf-8").read().split('CSS = """', 1)[1].split('"""', 1)[0]
 
@@ -83,7 +85,8 @@ def write_list(path):
                 w.writerow([s["prio"], VOC_NOME[s["voc"]], s["nome"], f"{s['voc']}/{s['key']}", c["nome"] + ".png", TIPO[c["tipo"]],
                             c["w"], c["h"], c["frames"], c["blend"], c["extra"], c["momento"], c["desc"]])
         for key, nome, _ in PREVIAS:
-            w.writerow(["A", "janela da Ascensão", nome, "previas", key + ".png", "parada (1 frame)", 288, 144, 1, "normal", "", "prévia", "Prévia parada da janela da Ascensão"])
+            prio = next((sp["prio"] for sp in SPELLS if sp["key"] == key), "B")
+            w.writerow([prio, "janela da Ascensão", nome, "previas", key + ".png", "parada (1 frame)", 288, 144, 1, "normal", "", "prévia", "Prévia parada da janela da Ascensão"])
 
 
 def write_skeleton(base):
@@ -132,6 +135,22 @@ def copy_previews(outdir):
     return True
 
 
+def copy_v2_art(outdir):
+    """a arte v2 como esta no jogo (camadas, curvas.csv e particulas.csv) das
+    magias do briefing: o designer parte dela para mandar os csv completos"""
+    count = 0
+    for s in SPELLS:
+        src = os.path.join(SKILLSHOT_IMAGES, s["key"])
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(outdir, s["key"]))
+            count += 1
+    with open(os.path.join(outdir, "LEIA.txt"), "w", encoding="utf-8") as fh:
+        fh.write("A arte v2 como está no jogo hoje (modules/game_skillshot/images/<magia>/): as camadas em 2x, o curvas.csv e o\n"
+                 "particulas.csv de cada magia deste briefing. Parta destes csv para mandar os arquivos completos: mantenha as\n"
+                 "linhas que continuam em uso, acrescente as novas e pode apagar as dos momentos que a ficha diz que não são mais usados.\n")
+    return count
+
+
 def layer_table(spell):
     if not spell["camadas"]:
         return "<p><b>Nenhuma camada nova.</b></p>"
@@ -150,6 +169,8 @@ def build():
     for sub in ["referencias", "entrega"]:
         os.makedirs(os.path.join(ROOT, sub), exist_ok=True)
     has_previews = copy_previews(os.path.join(ROOT, "referencias"))
+    os.makedirs(os.path.join(ROOT, "arte_v2_no_jogo"), exist_ok=True)
+    copy_v2_art(os.path.join(ROOT, "arte_v2_no_jogo"))
     write_models(ROOT)
     write_list(os.path.join(ROOT, "lista_de_camadas.csv"))
     write_skeleton(os.path.join(ROOT, "entrega"))
@@ -227,6 +248,8 @@ def build():
 <code>lista_de_camadas.csv</code> é a mesma lista em planilha; <code>curvas_modelo.csv</code> e
 <code>particulas_modelo.csv</code> têm um exemplo novo (a onda de chegada do Passo Fantasma). As magias que não
 aparecem aqui (as três do Paladin, Meteoro, Raio Arcano, Muralha Glacial, Translocação) <b>não mudam</b>.</p>
+<p>A pasta <code>arte_v2_no_jogo/</code> traz a arte v2 das nove magias <b>como está no jogo hoje</b>: as camadas, o
+<code>curvas.csv</code> e o <code>particulas.csv</code> de cada uma. É dela que você parte para mandar os csv completos.</p>
 
 <ol class="toc"><li><a href="#s1">O que mudou no jogo e por quê</a></li><li><a href="#s2">Resumo dos pedidos</a></li>
 <li><a href="#s3">Regras de sempre (lembrete)</a></li><li><a href="#s4">As fichas, magia por magia</a></li>
@@ -289,16 +312,19 @@ mesmo chão de teste escuro das atuais. Os ícones 64×64 (<code>game_ascensao/i
 
 <h2 id="s6">6. Entrega e checklist</h2>
 <ol class="rules">
-  <li><b>Etapa 1 (prioridade A):</b> Atordoado, Chute do Dragão, Raízes Errantes e as 8 prévias. Com isso nenhuma magia fica
-      com a arte errada.</li>
+  <li><b>Etapa 1 (prioridade A) — comece por aqui:</b> Atordoado, Chute do Dragão e Raízes Errantes, com as prévias da
+      janela do Chute e das Raízes. Com isso nenhuma magia fica com a arte errada. Vale mandar a Etapa 1 sozinha, para
+      entrar no jogo enquanto a Etapa 2 é feita.</li>
   <li><b>Etapa 2 (prioridade B):</b> Corte Sísmico (golpe e execução), Gancho (escudo), Palma (rastro e curva do acerto),
-      Passo (onda de chegada), Estilhaço (lança), Esfera (fios, abertura, lento).</li>
+      Passo (onda de chegada), Estilhaço (lança), Esfera (fios, abertura, lento), cada uma com a sua prévia da janela
+      (a prévia mostra a arte nova, então sai junto com a magia).</li>
   <li><b>Etapa 3 (prioridade C):</b> conferir o Salto do Titã com 350 ms no ar.</li>
 </ol>
 <ul>
   <li>Em cada pasta de <code>entrega/</code>: as camadas novas com os nomes exatos, <code>curvas.csv</code> e
       <code>particulas.csv</code> completos e <code>previa_60fps.mp4</code> (a magia inteira, a 60 fps, sobre o chão de teste).</li>
-  <li>Em <code>entrega/previas/</code>: as 8 prévias.</li>
+  <li>Em <code>entrega/previas/</code>: as prévias, cada uma na etapa da sua magia.</li>
+  <li>Os <code>curvas.csv</code> e <code>particulas.csv</code> que o jogo usa hoje estão em <code>arte_v2_no_jogo/</code>.</li>
   <li>Dúvida de tempo ou de tamanho de área: os números das fichas ("45 ms por sqm", "3×3", "2 sqm") são os do
       servidor; se a arte pedir outro ritmo, avise — dá para ajustar no jogo.</li>
 </ul>
