@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-# Monta o pacote do designer: "Ascensao - artes v3 - briefing v2" (v2: com a
-# pasta arte_v2_no_jogo e as previas por etapa, a pedido do designer)
+# Monta o pacote do designer: "Ascensao - artes v3 - briefing v3" (v2: com a
+# pasta arte_v2_no_jogo e as previas por etapa, a pedido do designer; v3: a
+# Etapa 1 entregue e no jogo, o retorno dela e o que falta)
 #   python3 v3_build.py <pasta de saida>
 # A fonte unica e v3_spec.py; as paletas das vocacoes e o CSS vem dos
 # briefings anteriores (../../ascensao-v2/gerar, ../../magias-do-renascimento/gerar).
@@ -20,9 +21,14 @@ sys.path.insert(1, V2)
 from PIL import Image, ImageDraw  # noqa: E402
 
 from asc_spec import VOCATIONS  # noqa: E402  (as paletas e a linguagem de cada vocacao)
-from v3_spec import SPELLS, PREVIAS, VOC_NOME, VOC_ORDER  # noqa: E402
+from v3_spec import SPELLS, PREVIAS, PREVIAS_ENTREGUES, VOC_NOME, VOC_ORDER  # noqa: E402
 
-ROOT_NAME = "Ascensao - artes v3 - briefing v2"
+# o que ainda falta: so isto entra na lista de camadas e na pasta entrega/
+PENDING = [s for s in SPELLS if not s.get("entregue")]
+PREVIAS_PENDING = [p for p in PREVIAS if p[0] not in PREVIAS_ENTREGUES]
+DONE = ("✔ entregue · no jogo", "#2e7d4f")
+
+ROOT_NAME = "Ascensao - artes v3 - briefing v3"
 OUT = sys.argv[1]
 ROOT = os.path.join(OUT, ROOT_NAME)
 MODULES = os.path.join(HERE, "..", "..", "..", "..", "modules")
@@ -80,17 +86,17 @@ def write_list(path):
     with open(path, "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.writer(fh, delimiter=";")
         w.writerow(["prioridade", "vocacao", "magia", "pasta", "arquivo", "tipo", "largura_px", "altura_px", "frames", "blend", "o_jogo", "momento", "descricao"])
-        for s in SPELLS:
+        for s in PENDING:
             for c in s["camadas"]:
                 w.writerow([s["prio"], VOC_NOME[s["voc"]], s["nome"], f"{s['voc']}/{s['key']}", c["nome"] + ".png", TIPO[c["tipo"]],
                             c["w"], c["h"], c["frames"], c["blend"], c["extra"], c["momento"], c["desc"]])
-        for key, nome, _ in PREVIAS:
+        for key, nome, _ in PREVIAS_PENDING:
             prio = next((sp["prio"] for sp in SPELLS if sp["key"] == key), "B")
             w.writerow([prio, "janela da Ascensão", nome, "previas", key + ".png", "parada (1 frame)", 288, 144, 1, "normal", "", "prévia", "Prévia parada da janela da Ascensão"])
 
 
 def write_skeleton(base):
-    for s in SPELLS:
+    for s in PENDING:
         d = os.path.join(base, s["voc"], s["key"])
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "_ARQUIVOS_ESPERADOS.txt"), "w", encoding="utf-8") as fh:
@@ -107,7 +113,7 @@ def write_skeleton(base):
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "_ARQUIVOS_ESPERADOS.txt"), "w", encoding="utf-8") as fh:
         fh.write("Prévias paradas da janela da Ascensão, 288x144, PNG sem transparência, fundo de chão de teste escuro\ncomo as atuais (estão em referencias/previas_de_hoje/):\n\n")
-        for key, nome, desc in PREVIAS:
+        for key, nome, desc in PREVIAS_PENDING:
             fh.write(f"  {key}.png   {nome}: {desc}\n")
 
 
@@ -145,8 +151,9 @@ def copy_v2_art(outdir):
             shutil.copytree(src, os.path.join(outdir, s["key"]))
             count += 1
     with open(os.path.join(outdir, "LEIA.txt"), "w", encoding="utf-8") as fh:
-        fh.write("A arte v2 como está no jogo hoje (modules/game_skillshot/images/<magia>/): as camadas em 2x, o curvas.csv e o\n"
-                 "particulas.csv de cada magia deste briefing. Parta destes csv para mandar os arquivos completos: mantenha as\n"
+        fh.write("A arte como está no jogo hoje (modules/game_skillshot/images/<magia>/): as camadas em 2x, o curvas.csv e o\n"
+                 "particulas.csv de cada magia deste briefing. Atordoado, Chute e Raízes já estão com a sua Etapa 1 (v3).\n"
+                 "Parta destes csv para mandar os arquivos completos: mantenha as\n"
                  "linhas que continuam em uso, acrescente as novas e pode apagar as dos momentos que a ficha diz que não são mais usados.\n")
     return count
 
@@ -175,14 +182,14 @@ def build():
     write_list(os.path.join(ROOT, "lista_de_camadas.csv"))
     write_skeleton(os.path.join(ROOT, "entrega"))
 
-    total_files = sum(cost(s)[0] for s in SPELLS)
-    total_mem = sum(cost(s)[1] for s in SPELLS)
-    by_prio = {p: sum(cost(s)[0] for s in SPELLS if s["prio"] == p) for p in "ABC"}
+    total_files = sum(cost(s)[0] for s in PENDING)
+    total_mem = sum(cost(s)[1] for s in PENDING)
+    by_prio = {p: sum(cost(s)[0] for s in PENDING if s["prio"] == p) for p in "ABC"}
 
     summary = []
     for s in SPELLS:
         files, mem = cost(s)
-        label, color = PRIO[s["prio"]]
+        label, color = DONE if s.get("entregue") else PRIO[s["prio"]]
         summary.append(f"<tr><td><span class='dot' style='background:{color}'></span>{e(label)}</td><td>{e(VOC_NOME[s['voc']])}</td>"
                        f"<td><a href='#m-{s['key']}'>{e(s['nome'])}</a></td><td class='r'>{files}</td><td class='r'>{mb(mem)} MB</td>"
                        f"<td>{e(s['resumo'])}</td></tr>")
@@ -197,10 +204,13 @@ def build():
         spell_html.append(f"<h2 id='v-{voc}'>4.{section} {e(VOC_NOME[voc])}</h2>")
         for s in own:
             files, mem = cost(s)
-            label, color = PRIO[s["prio"]]
+            label, color = DONE if s.get("entregue") else PRIO[s["prio"]]
+            done_box = ("<div class='box' style='border-color:#2e7d4f'><b>Entregue na Etapa 1 e já no jogo.</b> Não precisa refazer nada "
+                        "desta ficha; ela fica aqui só como registro do que foi pedido.</div>") if s.get("entregue") else ""
             keep = "".join(f"<li>{e(x)}</li>" for x in s["aproveita"]) or "<li>Nada: é um efeito novo.</li>"
             spell_html.append(f"""<div class="spell" id="m-{s['key']}" style="--c:{VOC_COLOR[voc]}">
   <h3><span class="tag" style="background:{color}">{e(label)}</span>{e(s['nome'])} <small>· {e(s['caminho'])} · <code>{e(s['words'])}</code></small></h3>
+  {done_box}
   <div class='box'><b>O que a magia faz agora:</b> {e(s['agora'])}</div>
   <p class="lead">{e(s['direcao'])}</p>
   <div class="grid2"><div><h4>Momentos (vêm do servidor)</h4><p>{rich(s['momentos'])}</p></div>
@@ -209,8 +219,10 @@ def build():
   {layer_table(s)}
   <h4>Curvas e tempos</h4><p>{rich(s['curvas'])}</p></div>""")
 
-    previas_rows = "".join(f"<tr><td class='fn'>{e(key)}.png</td><td>{e(nome)}</td><td class='desc'>{e(desc)}</td></tr>" for key, nome, desc in PREVIAS)
-    previas_fig = "<figure><img src='referencias/previas_de_hoje.png' alt='As prévias de hoje'><figcaption>As prévias que estão na janela hoje (da v2): elas mostram a magia ANTIGA.</figcaption></figure>" if has_previews else ""
+    previas_rows = "".join(
+        f"<tr><td class='fn'>{e(key)}.png</td><td>{e(nome)}</td><td class='desc'>{'✔ entregue, já na janela.' if key in PREVIAS_ENTREGUES else e(desc)}</td></tr>"
+        for key, nome, desc in PREVIAS)
+    previas_fig = "<figure><img src='referencias/previas_de_hoje.png' alt='As prévias de hoje'><figcaption>As prévias que estão na janela hoje: a do Chute e a das Raízes já são as novas; as outras seis ainda mostram a magia ANTIGA.</figcaption></figure>" if has_previews else ""
     voc_cards = "".join(
         f"""<div class="tier" style="--c:{v['paleta'][2][1]}"><h3>{e(v['nome'])} — {e(v['tema'])}</h3>
   <dl><dt>Paleta</dt><dd><span class="sw">{''.join(f"<i style='background:{hx}' title='{e(n)}'></i>" for n, hx in v['paleta'])}</span>
@@ -234,13 +246,15 @@ def build():
   <p class="lead">Nove magias da Ascensão foram refeitas no jogo para ficarem <b>simples e rápidas: um aperto só</b>, sem
   carga, sem segundo aperto, sem projétil lento. A arte v2 continua valendo em quase tudo; este briefing pede só o que
   <b>falta ou não combina mais</b> com a magia nova.</p>
+  <p class="lead"><b>Atualizado em 29/11/2026:</b> a Etapa 1 (Atordoado, Chute do Dragão, Raízes Errantes e as duas prévias)
+  foi entregue e <b>já está no jogo</b>. Falta a Etapa 2 (seis magias, com as suas prévias) e a conferência do Salto.</p>
 </div>
 
 <div class="kpis">
-  <div class="kpi"><b>{len(SPELLS)}</b><span>pedidos (9 magias + 1 efeito geral)</span></div>
-  <div class="kpi"><b>{total_files}</b><span>camadas novas no total (~{mb(total_mem)} MB de vídeo)</span></div>
+  <div class="kpi"><b>{len(PENDING)} de {len(SPELLS)}</b><span>pedidos ainda em aberto (3 já entregues)</span></div>
+  <div class="kpi"><b>{total_files}</b><span>camadas novas que faltam (~{mb(total_mem)} MB de vídeo)</span></div>
   <div class="kpi"><b>{by_prio['A']} · {by_prio['B']} · {by_prio['C']}</b><span>camadas por prioridade A · B · C</span></div>
-  <div class="kpi"><b>{len(PREVIAS)}</b><span>prévias da janela a refazer (288×144)</span></div>
+  <div class="kpi"><b>{len(PREVIAS_PENDING)}</b><span>prévias da janela que faltam (288×144)</span></div>
 </div>
 
 <p class="big">O formato é o mesmo da v2: camadas 2x, curvas.csv, particulas.csv e uma prévia a 60 fps.</p>
@@ -248,12 +262,14 @@ def build():
 <code>lista_de_camadas.csv</code> é a mesma lista em planilha; <code>curvas_modelo.csv</code> e
 <code>particulas_modelo.csv</code> têm um exemplo novo (a onda de chegada do Passo Fantasma). As magias que não
 aparecem aqui (as três do Paladin, Meteoro, Raio Arcano, Muralha Glacial, Translocação) <b>não mudam</b>.</p>
-<p>A pasta <code>arte_v2_no_jogo/</code> traz a arte v2 das nove magias <b>como está no jogo hoje</b>: as camadas, o
-<code>curvas.csv</code> e o <code>particulas.csv</code> de cada uma. É dela que você parte para mandar os csv completos.</p>
+<p>A pasta <code>arte_v2_no_jogo/</code> traz a arte das magias deste briefing <b>como está no jogo hoje</b> (a v2, e a
+sua Etapa 1 no Atordoado, no Chute e nas Raízes): as camadas, o <code>curvas.csv</code> e o <code>particulas.csv</code> de
+cada uma. É dela que você parte para mandar os csv completos.</p>
 
 <ol class="toc"><li><a href="#s1">O que mudou no jogo e por quê</a></li><li><a href="#s2">Resumo dos pedidos</a></li>
 <li><a href="#s3">Regras de sempre (lembrete)</a></li><li><a href="#s4">As fichas, magia por magia</a></li>
-<li><a href="#s5">Prévias da janela da Ascensão</a></li><li><a href="#s6">Entrega e checklist</a></li></ol>
+<li><a href="#s5">Prévias da janela da Ascensão</a></li><li><a href="#s6">Entrega e checklist</a></li>
+<li><a href="#s7">Retorno da Etapa 1</a></li></ol>
 
 <h2 id="s1">1. O que mudou no jogo e por quê</h2>
 <p>O dono do servidor jogou as 15 magias e separou: Meteoro, as três do Paladin, Muralha Glacial e Raio Arcano estão
@@ -304,18 +320,17 @@ momento principal. <b>C</b> = só conferência.</p>
 {''.join(spell_html)}
 
 <h2 id="s5">5. Prévias da janela da Ascensão</h2>
-<p>A janela da Ascensão mostra uma imagem parada de cada magia quando o jogador passa o mouse. Oito delas mostram a
-magia antiga (o anel de carga, o orbe voando, o monstro chutado) e precisam ser refeitas, <b>288×144, PNG</b>, sobre o
+<p>A janela da Ascensão mostra uma imagem parada de cada magia quando o jogador passa o mouse. Oito delas mostravam a
+magia antiga (o anel de carga, o orbe voando, o monstro chutado); duas já chegaram, <b>faltam seis</b>, <b>288×144, PNG</b>, sobre o
 mesmo chão de teste escuro das atuais. Os ícones 64×64 (<code>game_ascensao/images/magias</code>) continuam valendo.</p>
 {previas_fig}
 <table class="files"><thead><tr><th>arquivo</th><th>magia</th><th>o que mostrar</th></tr></thead><tbody>{previas_rows}</tbody></table>
 
 <h2 id="s6">6. Entrega e checklist</h2>
 <ol class="rules">
-  <li><b>Etapa 1 (prioridade A) — comece por aqui:</b> Atordoado, Chute do Dragão e Raízes Errantes, com as prévias da
-      janela do Chute e das Raízes. Com isso nenhuma magia fica com a arte errada. Vale mandar a Etapa 1 sozinha, para
-      entrar no jogo enquanto a Etapa 2 é feita.</li>
-  <li><b>Etapa 2 (prioridade B):</b> Corte Sísmico (golpe e execução), Gancho (escudo), Palma (rastro e curva do acerto),
+  <li><b>Etapa 1 (prioridade A) — ✔ entregue e no jogo:</b> Atordoado, Chute do Dragão e Raízes Errantes, com as prévias
+      da janela do Chute e das Raízes.</li>
+  <li><b>Etapa 2 (prioridade B) — é a próxima:</b> Corte Sísmico (golpe e execução), Gancho (escudo), Palma (rastro e curva do acerto),
       Passo (onda de chegada), Estilhaço (lança), Esfera (fios, abertura, lento), cada uma com a sua prévia da janela
       (a prévia mostra a arte nova, então sai junto com a magia).</li>
   <li><b>Etapa 3 (prioridade C):</b> conferir o Salto do Titã com 350 ms no ar.</li>
@@ -327,6 +342,33 @@ mesmo chão de teste escuro das atuais. Os ícones 64×64 (<code>game_ascensao/i
   <li>Os <code>curvas.csv</code> e <code>particulas.csv</code> que o jogo usa hoje estão em <code>arte_v2_no_jogo/</code>.</li>
   <li>Dúvida de tempo ou de tamanho de área: os números das fichas ("45 ms por sqm", "3×3", "2 sqm") são os do
       servidor; se a arte pedir outro ritmo, avise — dá para ajustar no jogo.</li>
+</ul>
+
+<h2 id="s7">7. Retorno da Etapa 1</h2>
+<p>As 11 camadas, os csv e as duas prévias entraram no jogo <b>como vieram</b>, sem retoque. Como o jogo usa cada uma, para
+você saber o que esperar nas próximas:</p>
+<ul>
+  <li><b>Atordoado:</b> as estrelas e o anel ficam presos à criatura e acompanham se ela for puxada. A curva de 1500 ms é
+      esticada inteira até o tempo do servidor (1000, 1500 ou 2000 ms). Toca no Salto do Titã, no Gancho e no Passo
+      Fantasma; o Estilhaço continua com a coroa de cristais.</li>
+  <li><b>Chute do Dragão:</b> a <code>partida</code> toca no 1º sqm e a <code>corrida</code> sai do sqm do monk (x 0) até o
+      último sqm da faixa (x 5). Quando uma parede corta a faixa, o jogo encurta o x e o tempo na mesma proporção
+      (90 ms por sqm) e a <code>faixa_ki</code> é esticada só até ali. Na diagonal tudo gira 45°; indo para a esquerda o
+      desenho é espelhado para o dragão não ficar de cabeça para baixo. Sem harmonia o dragão sai a 80% do tamanho e com
+      o brilho mais fraco; com 5 de harmonia, no tamanho e brilho que você desenhou.</li>
+  <li><b>Raízes Errantes:</b> a <code>erupção</code> toca uma vez no centro do 3×3; o chão rachado fica o tempo do servidor
+      (2500 ms) e some em 300 ms. As raízes de cada criatura (<code>prende</code>, <code>preso</code>, <code>solta</code>) e o
+      <code>broto</code> nos sqm vazios tocam junto, como antes.</li>
+  <li><b>Saíram do jogo</b> (a magia não usa mais): <code>rastro_ki</code>, <code>queda</code> e <code>poeira_1..2</code> do
+      Chute; <code>semente</code> e <code>folha_1..2</code> das Raízes. O momento <code>chute</code> do csv ficou sem uso (o
+      jogo toca <code>partida</code>).</li>
+</ul>
+<p>Dois detalhes de csv, só para alinhar (os dois jeitos já funcionam, não precisa reenviar nada):</p>
+<ul>
+  <li><b><code>(tremor)</code>:</b> o jogo aceita a força na coluna <code>luz</code> (como veio: <code>leve</code>) ou na
+      coluna <code>suavizacao</code> com a duração (<code>leve 120 ms</code>, como na v2). Sem duração, ele usa 120 ms.</li>
+  <li><b>suavização:</b> a de cada linha vale para o trecho que <b>chega</b> naquele ponto; por isso o <code>-</code> na
+      primeira linha de cada camada está certo.</li>
 </ul>
 
 </main></body></html>"""

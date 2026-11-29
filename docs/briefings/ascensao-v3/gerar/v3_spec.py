@@ -25,7 +25,7 @@ def parts(prefix, n, w, momento, desc, blend="normal"):
 # "C" acabamento
 SPELLS = [
     # ------------------------------------------------------------ geral
-    dict(voc="geral", key="atordoado", resumo="Cinco magias atordoam agora e só o Estilhaço tem arte para isso.", nome="Atordoado (de todas as vocações)", caminho="efeito de estado", words="—", prio="A",
+    dict(voc="geral", key="atordoado", entregue=True, resumo="Cinco magias atordoam agora e só o Estilhaço tem arte para isso.", nome="Atordoado (de todas as vocações)", caminho="efeito de estado", words="—", prio="A",
          agora="Cinco magias agora atordoam (a criatura fica parada e para de atacar por 1 a 2 s): Salto do Titã, Gancho do "
                "Carrasco, Passo Fantasma, Estilhaço de Gelo e as Raízes. Só o Estilhaço tem arte para isso (a coroa de "
                "cristais). Nas outras o jogo mostra as estrelinhas do Tibia.",
@@ -105,7 +105,7 @@ SPELLS = [
          ],
          curvas="`acerto` (novo): golpe_palma entra em 40 ms no sqm do alvo (escala 0,6 → 1,2), golpe_onda abre até 2 sqm em "
                 "300 ms, tinta espirra; tremor médio. `voo`: 50 ms por sqm (era 80)."),
-    dict(voc="monk", key="chute", resumo="Virou uma faixa de 3×5 sqm: precisa do dragão correndo.", nome="Chute do Dragão", caminho="Whirlwind · área", words="exori dra pug", prio="A",
+    dict(voc="monk", key="chute", entregue=True, resumo="Virou uma faixa de 3×5 sqm: precisa do dragão correndo.", nome="Chute do Dragão", caminho="Whirlwind · área", words="exori dra pug", prio="A",
          agora="MUDOU DE VERDADE. Não chuta mais um monstro para longe. Agora um dragão de ki sai do monk e CORRE 5 sqm na "
                "direção do mouse, com 3 sqm de LARGURA, ferindo tudo no caminho (90 ms por sqm). Solta a harmonia: quanto "
                "mais harmonia (0 a 5), mais forte.",
@@ -158,7 +158,7 @@ SPELLS = [
              L("lanca_rastro", "parada", 256, 32, "voo", "Rastro de névoa e cristais atrás dela.", blend="luz", extra="estica gira"),
          ],
          curvas="`voo`: 40 ms por sqm (era 200). O `estouro` não muda."),
-    dict(voc="druid", key="raizes", resumo="Falta a erupção do 3×3 no chão (hoje só as raízes em cada criatura).", nome="Raízes Errantes", caminho="Verdant · utilidade", words="exori tera vis", prio="A",
+    dict(voc="druid", key="raizes", entregue=True, resumo="Falta a erupção do 3×3 no chão (hoje só as raízes em cada criatura).", nome="Raízes Errantes", caminho="Verdant · utilidade", words="exori tera vis", prio="A",
          agora="NÃO é mais a semente lenta. Um aperto: as raízes BROTAM NA HORA no 3×3 sob o mouse (até 7 sqm) e prendem por "
                "2,5 s todos os monstros que estiverem ali, envenenando.",
          momentos="erupção (o 3×3 inteiro, de uma vez) → preso (as raízes em cada criatura, 2500 ms) → solta ; broto nos sqm vazios.",
@@ -198,6 +198,9 @@ VOC_ORDER = ["geral", "knight", "monk", "druid", "sorcerer"]
 
 # as previas paradas da janela da Ascensao (288x144, as do briefing v2) que
 # precisam ser refeitas porque mostram a magia antiga
+# as pedidas que ja chegaram e estao no jogo (a Etapa 1, 2026-11-29)
+PREVIAS_ENTREGUES = {"chute", "raizes"}
+
 PREVIAS = [
     ("corte", "Corte Sísmico", "Sem o anel de carga: o arco do golpe à esquerda, a fenda correndo e o estouro no alvo."),
     ("gancho", "Gancho do Carrasco", "O gancho acertando, a criatura puxada com o anel nos pés e o knight com o escudo."),

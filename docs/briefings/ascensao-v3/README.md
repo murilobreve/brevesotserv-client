@@ -21,8 +21,8 @@ completos). As paletas e o CSS vêm dos
 briefings anteriores.
 
     python3 gerar/v3_build.py <pasta de saída>
-    node ../magias-do-renascimento/gerar/pdf.js "<pasta de saída>/Ascensao - artes v3 - briefing v2"
-    cd <pasta de saída> && zip -qr "Ascensao - artes v3 - briefing v2.zip" "Ascensao - artes v3 - briefing v2"
+    node ../magias-do-renascimento/gerar/pdf.js "<pasta de saída>/Ascensao - artes v3 - briefing v3"
+    cd <pasta de saída> && zip -qr "Ascensao - artes v3 - briefing v3.zip" "Ascensao - artes v3 - briefing v3"
 
 ## Quando a entrega chegar
 
@@ -53,4 +53,11 @@ prévias do Chute e das Raízes). Estão no jogo:
   cliente que avisa `seed2`; o chão rachado fica o `ms` do servidor. Saíram
   `semente` e `folha_1..2`.
 
-Faltam as etapas B e C do briefing e as outras seis prévias da janela.
+Faltam as etapas B e C do briefing e as outras seis prévias da janela. O
+pacote passou a `briefing v3`: as três fichas entregues ficam marcadas
+(`entregue=True` em `v3_spec.py`, `PREVIAS_ENTREGUES`), a lista de camadas e a
+pasta `entrega/` trazem só o que falta, e o LEIA-ME ganhou o "Retorno da
+Etapa 1" (como o jogo usa cada camada). Os briefings antigos (Renascimento 1 e
+2, ET de Varginha, Ascensão v2) usam de referência a arte v1 que saiu do
+repositório: para gerá-los de novo, aponte `CLIENT_MODULES` para um `modules/`
+do commit anterior a `16486c55` (o ET também procura `tools/` ao lado dele).
