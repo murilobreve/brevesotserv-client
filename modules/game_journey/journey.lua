@@ -85,15 +85,16 @@ local function updateBar()
     local spins = journey.spins or {}
     local count = tonumber(spins.count) or 0
     bar.setFeatureHighlight('bonus', not hidden and spins.worn and count > 0 and not steps.roulette or false)
-    local flag
+    local flag, short
     if hidden then
         flag = nil
     elseif spins.worn and count == 1 then
-        flag = tr('1 SPIN')
+        flag, short = tr('1 SPIN'), '1'
     elseif spins.worn and count > 1 then
-        flag = tr('%s SPINS', count > 99 and '99+' or tostring(count))
+        short = count > 99 and '99+' or tostring(count)
+        flag = tr('%s SPINS', short)
     end
-    bar.setFeatureFlag('bonus', flag, '#d8483e')
+    bar.setFeatureFlag('bonus', flag, '#d8483e', short)
 end
 
 -- ---------------------------------------------------------------- the window

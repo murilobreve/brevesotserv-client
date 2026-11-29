@@ -282,13 +282,14 @@ MythosChestCard < UIWidget
   image-source: /images/ui/panel_flat
   image-border: 1
 
+  // 48px: at 64 the "+16 Hunt Points" beside it ran past the card's edge
   UIItem
     id: chest
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 8
+    margin-top: 14
     margin-left: 10
-    size: 64 64
+    size: 48 48
     virtual: true
     phantom: true
 
@@ -677,9 +678,23 @@ MythosTrackCard < UIWidget
     color: #c0c0c0
     text-wrap: false
 
+  // ("next" and "prev" are the layout's own words for a sibling: not an id)
+  Label
+    id: gain
+    anchors.top: bonus.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 5
+    margin-left: 10
+    margin-right: 10
+    height: 13
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+
   Label
     id: level
-    anchors.top: bonus.bottom
+    anchors.top: gain.bottom
     anchors.left: parent.left
     margin-top: 5
     margin-left: 10
@@ -689,7 +704,7 @@ MythosTrackCard < UIWidget
 
   Label
     id: deed
-    anchors.top: bonus.bottom
+    anchors.top: gain.bottom
     anchors.right: parent.right
     margin-top: 5
     margin-right: 10
@@ -811,8 +826,9 @@ MythosTrophyCard < UIWidget
     color: #909090
     text-wrap: false
 
+  // ("next" and "prev" are the layout's own words for a sibling: not an id)
   Label
-    id: next
+    id: gain
     anchors.top: bonus.bottom
     anchors.left: name.left
     anchors.right: parent.right

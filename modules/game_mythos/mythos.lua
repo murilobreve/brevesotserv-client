@@ -53,6 +53,14 @@ local function tr(text, ...)
     return text
 end
 
+-- capitals of a UTF-8 text, accents included: string.upper alone leaves
+-- "CAçAR" and "MARçO"
+local function upper(text)
+    return (tostring(text):upper():gsub('\195([\160-\182\184-\190])', function(low)
+        return '\195' .. string.char(low:byte() - 32)
+    end))
+end
+
 local function send(data)
     local protocol = g_game.getProtocolGame()
     if protocol then
@@ -230,7 +238,7 @@ local function renderToday()
         for _, goal in ipairs(c.goals or {}) do
             local card = g_ui.createWidget('MythosGoalCard', row)
             card.cell.icon:setImageSource(ICONS .. (GOAL_ICON[goal.kind] or 'tasks'))
-            card.door:setText(tr(string.upper(DOOR_NAMES[goal.door] or goal.door)))
+            card.door:setText(tr(upper(DOOR_NAMES[goal.door] or goal.door)))
             card.text:setText(tr(goal.short or goal.text))
             card:setTooltip(tr(goal.text .. '\nClique para ir.'))
             setMeter(card.meter, 116, goal.have, goal.need, goal.done and tr('feito') or string.format('%s / %s', formatNumber(goal.have), formatNumber(goal.need)))
@@ -269,7 +277,7 @@ local function renderToday()
             most = math.max(most, step.contracts)
         end
         week.count:setText(tostring(c.weekCount or 0))
-        week.title:setText(tr('contratos na semana'))
+        week.title:setText(tr((c.weekCount or 0) == 1 and 'contrato na semana' or 'contratos na semana'))
         pips(week.pips, c.weekCount or 0, most)
         week.hint:setText(tr(picking and 'O cofre fecha na virada.' or 'Mais contratos, mais opções.'))
         for index = 1, 3 do
@@ -322,7 +330,7 @@ local function renderToday()
         local wait = left(event.inSeconds)
         local nextEvent = agora.events[2]
         tile.title:setText(tr(event.name))
-        tile.value:setText(tr(wait <= 0 and 'aberto agora' or ('em ' .. duration(wait))))
+        tile.value:setText(tr(wait <= 0 and 'acontecendo agora' or ('em ' .. duration(wait))))
         tile.value:setColor(wait <= 0 and READY or TEXT)
         tile:setTooltip(tr('Um evento abre a cada hora.' .. (nextEvent and string.format('\nDepois: %s.', nextEvent.name) or '') .. '\nClique para ver os eventos.'))
     else
@@ -540,20 +548,23 @@ local function renderMaestria()
         card.name:setText(tr(track.name))
         card.rank:setText(tr(string.format('grau %d de %d', track.rank, track.max)))
         pips(card.pips, track.rank, track.max)
-        card.bonus:setText(tr(track.rank > 0 and track.bonus or 'Sem bônus ainda'))
+        card.bonus:setText(tr(track.rank > 0 and ('Agora: ' .. track.bonus) or 'Sem bônus ainda'))
         card.bonus:setColor(track.rank > 0 and READY or DIM)
         local nextRank = track.next
         if not nextRank then
+            card.gain:setText('')
             card.level:setText(tr('Trilha completa'))
             card.level:setColor(READY)
             card.buy:setVisible(false)
         else
+            -- what the next rank gives, so a track with no rank says what it is
+            card.gain:setText(tr(string.format('Grau %d: %s', track.rank + 1, nextRank.bonus)))
             local hasLevel = (m.level or 0) >= nextRank.level
             local hasDeed = nextRank.deedHave >= nextRank.deedNeed
             local hasGold = (m.gold or 0) >= nextRank.price
             card.level:setText(tr(string.format('level %d', nextRank.level)))
             card.level:setColor(hasLevel and READY or LOCKED)
-            card.deed:setText(tr(string.format('feito: %s de %s', formatNumber(nextRank.deedHave), formatNumber(nextRank.deedNeed))))
+            card.deed:setText(tr(string.format('%s de %s %s', formatNumber(nextRank.deedHave), formatNumber(nextRank.deedNeed), nextRank.deedShort or nextRank.deedText or '')))
             card.deed:setColor(hasDeed and READY or LOCKED)
             card.buy:setText(tr(string.format('Grau %d por %s', track.rank + 1, shortNumber(nextRank.price))))
             card.buy:setEnabled(hasLevel and hasDeed and hasGold)
@@ -569,7 +580,7 @@ local function renderSeason()
         return
     end
     local month = MONTHS[(tonumber(s.month) or 0) % 100] or ''
-    local cap = caption('TEMPORADA DE ' .. string.upper(month), 'termina em ' .. duration(left(s.ends)))
+    local cap = caption('TEMPORADA DE ' .. upper(month), 'termina em ' .. duration(left(s.ends)))
     cap:setTooltip(tr('Tudo dá XP de temporada, e caçar dá mais: kills do seu level, Hunt Points ganhos,\ncontrato do dia, bosses, War Room e horas online.'))
     local level = s.level or 0
     local row = cardRow(52)
@@ -629,12 +640,12 @@ local function renderDivision()
     if d.position then
         card.big:setText(tr(DIVISION_NAMES[d.division] or '?'))
         card.big:setColor(DIVISION_COLORS[d.division] or BRIGHT)
-        card.text:setText(tr(string.format('%d° de %d na sua faixa    melhor hora: %s', d.position, d.players or 0, formatNumber(d.best))))
+        card.text:setText(tr(string.format('%d° de %d na sua faixa    melhor hora: %s XP', d.position, d.players or 0, formatNumber(d.best))))
     else
         card.big:setText(tr('Sem divisão'))
         card.text:setText(tr('cace uma hora para entrar'))
     end
-    setMeter(card.meter, 250, d.hour or 0, math.max(1, d.best or 1), tr(string.format('hora atual: %s', shortNumber(d.hour or 0))), '#6e7f96')
+    setMeter(card.meter, 250, d.hour or 0, math.max(1, d.best or 1), tr(string.format('hora atual: %s XP', shortNumber(d.hour or 0))), '#6e7f96')
     caption('TOPO DA FAIXA')
     if #(d.top or {}) == 0 then
         note('Ninguém da sua faixa caçou esta semana ainda.', 1)

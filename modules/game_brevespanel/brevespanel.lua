@@ -97,7 +97,8 @@ local toggles = {}
 local labels = {} -- per-row text that replaces the feature name
 local labelColors = {} -- row id -> the color of its text (labels)
 local actions = {} -- row id -> { text, tooltip, enabled, callback }: a small button on the row
-local flags = {} -- row id -> { text, color }: a pill over the row's corner
+local flags = {} -- row id -> { text, color, short }: a pill in the header of the row's section
+local placeFlagsLater -- set where the pills are placed, further down
 local highlights = {} -- row id -> true: the row's gold light breathes
 local sectors = {} -- section id -> section widget
 local vipHolder -- the VIP button's box in the bar
@@ -408,6 +409,9 @@ local function resize()
         panel:setHeight(barHeight())
     end
     placeCallout()
+    if placeFlagsLater then
+        placeFlagsLater()
+    end
 end
 
 -- the rows' changes lay the bar out once, on the next frame: every row
@@ -545,7 +549,7 @@ function addFeature(id, callback)
         buttons[id] = button
         -- a flag set before the row was added
         if flags[id] then
-            scheduleEvent(function() setFeatureFlag(id, flags[id] and flags[id].text, flags[id] and flags[id].color) end, 1)
+            scheduleEvent(function() setFeatureFlag(id, flags[id] and flags[id].text, flags[id] and flags[id].color, flags[id] and flags[id].short) end, 1)
         end
         -- the feature module destroys its button on unload
         button.onDestroy = function()
@@ -882,20 +886,44 @@ function setFeatureToggle(id, callback)
     refreshBadge(id)
 end
 
--- a small pill over the top right corner of a row (nil removes it), e.g. the
--- best hunt rate over Teleports, or the spins the Roulette has
-function setFeatureFlag(id, text, color)
-    flags[id] = text and { text = text, color = color or '#d8483e' } or nil
-    local button = buttons[id]
-    if not button then
-        return
+-- the pill of a row (the spins the Roulette has) shows in its section's
+-- header, after the title. Over the row's own corner, where it first was, it
+-- covered the title ("99+ GIROS" over "EVOLUIR"), and the engine draws no
+-- child that is wholly outside its parent, so it cannot hang off the row.
+-- With no room for the full text it shows the short one (the count alone).
+local function placeFlags()
+    for _, sector in ipairs(SECTORS) do
+        local widget = sectors[sector.id]
+        local flag
+        for _, feature in ipairs(FEATURES) do
+            if feature.group == sector.id and flags[feature.id] and buttons[feature.id] then
+                flag = flags[feature.id]
+                break
+            end
+        end
+        if widget then
+            local pill = widget.flag
+            pill:setVisible(flag ~= nil)
+            if flag then
+                local room = widget:getWidth() - (18 + 16 + 6 + widget.title:getWidth() + 8) - 16
+                pill:setBackgroundColor(flag.color)
+                pill:setText(flag.text)
+                if pill:getWidth() > room and flag.short then
+                    pill:setText(flag.short)
+                end
+                pill:setVisible(pill:getWidth() <= room)
+            end
+        end
     end
-    local flag = flags[id]
-    button.flag:setVisible(flag ~= nil)
-    if flag then
-        button.flag:setText(flag.text)
-        button.flag:setBackgroundColor(flag.color)
-        button.flag:raise()
+end
+placeFlagsLater = placeFlags
+
+-- a small pill for a row (nil removes it), e.g. the spins the Roulette has;
+-- `short` is its text where the full one has no room
+function setFeatureFlag(id, text, color, short)
+    flags[id] = text and { text = text, color = color or '#d8483e', short = short } or nil
+    if panel then
+        placeFlags()
     end
 end
 

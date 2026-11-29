@@ -264,6 +264,23 @@ BrevesSector < UIWidget
     ttf-font-size: 12
     phantom: true
 
+  // the pill of one of the section's rows (setFeatureFlag), after the title
+  Label
+    id: flag
+    anchors.left: title.right
+    anchors.verticalCenter: header.verticalCenter
+    margin-left: 8
+    height: 12
+    text-auto-resize: true
+    text-align: center
+    padding: 0 4 0 4
+    font: verdana-9px-bold
+    color: #ffffff
+    border-width: 1
+    border-color: #ffffffcc
+    phantom: true
+    visible: false
+
   UIWidget
     id: rows
     anchors.top: header.bottom
