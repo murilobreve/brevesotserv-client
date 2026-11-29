@@ -298,27 +298,25 @@ end
 --   cooldown : the spell's own, for those the server times in Lua (the
 --              cooldown the client hears of is the short one that lets the
 --              second cast through)
---   recast   : the two-step spells are said again after this many ms (`sqm`
---              to the target): the charged ones at full strength, the orb
---              and the shard when they reach the target, the palm's dash
---              once its wave has hit; never before the server takes the
---              spell again (half a second, one for the palm), so the orb
---              and the shard burst past a target that stands next to the
---              character
+--   recast   : a two-step spell is said again after this many ms (`sqm` to
+--              the target): the Raio Arcano at full strength, never before
+--              the server takes the spell again (half a second)
+-- Since 2026-11-29 only the Raio Arcano and the Lança Ricochete are timed
+-- in Lua; the others are one press with the cooldown the client hears of.
 -- The Muralha Glacial is left out: a wall across the way is no attack.
 local AIMED = {
-    ['exori tera ico'] = { cooldown = 14000, recast = function() return 1600 end },
-    ['exani gran ico'] = { cooldown = 18000 },
+    ['exori tera ico'] = {},
+    ['exani gran ico'] = {},
     ['exori grip'] = {},
     ['exori gran san vis'] = {},
     ['exevo gran san vis'] = {},
     ['exori con vis'] = { cooldown = 10000 },
     ['exevo gran vis'] = { cooldown = 14000, recast = function() return 1600 end },
     ['exevo meteor'] = {},
-    ['exevo vis mort'] = { cooldown = 16000, recast = function(sqm) return math.max(650, sqm * 150 + 100) end },
-    ['exori frigo vis'] = { cooldown = 12000, recast = function(sqm) return math.max(650, sqm * 200 + 100) end },
+    ['exevo vis mort'] = {},
+    ['exori frigo vis'] = {},
     ['exori tera vis'] = {},
-    ['exori sonic pug'] = { cooldown = 12000, recast = function(sqm) return math.max(1150, sqm * 80 + 250) end },
+    ['exori sonic pug'] = {},
     ['exori dra pug'] = {},
     ['exani tera pug'] = {},
 }
