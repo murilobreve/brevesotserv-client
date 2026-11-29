@@ -86,6 +86,14 @@ local tpReadyAt = 0 -- os.time() when the next hunt teleport is allowed
 local tpButtons = {} -- the TP buttons of the page on screen
 local tpMessageEvent
 
+-- the hunts of an addon's items (the server's huntboard/04_addon_hunts.lua):
+-- the addons the character can still take, and the one picked with, for
+-- each monster of the list, the items it drops for it
+local addonList = {} -- { k = key, n = outfit, a = 1 | 2 }
+local addonHunt -- the server's answer for the picked addon, plus byMonster
+local addonWanted -- the key to pick once the server answers
+local sortBeforeAddon -- { key, desc }: the order the list goes back to
+
 -- ---------------------------------------------------------------- helpers
 
 local function formatNumber(value)
@@ -457,7 +465,12 @@ local function readFilters(section)
 end
 
 local function matchesFilter(monster, filters)
-    if (filters.show == 'tp' and monster.tp <= 0) or (filters.show == 'noBosses' and monster.boss == 1) then
+    -- an addon picked: only the monsters that drop what it still asks for,
+    -- the ones with no teleport of their own too
+    if addonHunt and not addonHunt.byMonster[monster.lname] then
+        return false
+    end
+    if (filters.show == 'tp' and monster.tp <= 0 and not addonHunt) or (filters.show == 'noBosses' and monster.boss == 1) then
         return false
     end
     if filters.search ~= '' and not monster.lname:find(filters.search, 1, true) then
@@ -482,10 +495,33 @@ local function matchesFilter(monster, filters)
         return false
     end
     -- the level of a monster an older server does not send stays in
-    if monster.lvl and not inRange(monster.lvl, filters.levelMin, filters.levelMax) then
+    -- (with an addon picked every level shows: the item may drop from one
+    -- monster only)
+    if monster.lvl and not addonHunt and not inRange(monster.lvl, filters.levelMin, filters.levelMax) then
         return false
     end
     return true
+end
+
+-- the chance, in percent, that `monster` drops an item of the picked addon
+-- at its loot rate of this roll (`chance` is out of 100000)
+local function addonChance(monster, chance)
+    return math.min(100, chance / 1000 * (monster.loot or 10) / 10)
+end
+
+local function chanceText(percent)
+    if percent >= 10 then
+        return string.format('%d%%', math.floor(percent + 0.5))
+    elseif percent >= 1 then
+        return string.format('%.1f%%', percent)
+    end
+    return string.format('%.2f%%', percent)
+end
+
+-- the best of them for the list's order
+local function addonBest(monster)
+    local drops = addonHunt and addonHunt.byMonster[monster.lname]
+    return drops and addonChance(monster, drops[1].c) or 0
 end
 
 -- Every column of the list sorts (a click on its title, a second one
@@ -505,6 +541,8 @@ local SORT_SPECS = {
     exp = { function(m) return m.exp end, true },
     name = { function(m) return m.lname end, false },
     tp = { function(m) return m.tp > 0 and (m.tpHunts and #m.tpHunts or 1) or 0 end, true },
+    -- an addon picked: the best chance of one of its items first
+    addon = { function(m) return addonBest(m) end, true, function(m) return m.spawns end },
 }
 -- an element's column: the damage the monster takes from it, the weakest first
 for _, key in ipairs(ELEMENT_COLUMNS) do
@@ -770,21 +808,44 @@ local function showDetail(monster)
         label:setText(lines[i] and lines[i][1] or '')
         label:setColor(lines[i] and lines[i][2] or '#909090')
     end
-    -- the one action
+    -- an addon picked: what this monster drops for it
+    local note = ''
+    local drops = addonHunt and addonHunt.byMonster[monster.lname]
+    if drops then
+        local parts = { tr('For the %s addon %d:', addonHunt.n, addonHunt.a) }
+        for i = 1, math.min(4, #drops) do
+            local drop = drops[i]
+            parts[#parts + 1] = tr('%s: %s a kill (you have %d of %d)', drop.name, chanceText(addonChance(monster, drop.c)), math.min(drop.have, drop.count), drop.count)
+        end
+        if #drops > 4 then
+            parts[#parts + 1] = tr('and %d more.', #drops - 4)
+        end
+        -- no teleport of its own: the hunt it lives in, when one leads there
+        if monster.tp <= 0 then
+            parts[#parts + 1] = drops.via and tr('It lives in the %s hunt: the teleport goes there.', drops.via) or tr('No hunt teleport leads to it.')
+        end
+        if addonHunt.summary ~= '' then
+            parts[#parts + 1] = addonHunt.summary
+        end
+        note = table.concat(parts, '\n')
+    end
+    detail.addonNote:setText(note)
+    -- the one action: the monster's own hunt, or the one it lives in
     local go = detail.go
-    go:setVisible(monster.tp > 0)
-    detail.goIcon:setVisible(monster.tp > 0)
-    if monster.tp > 0 then
+    local goName = monster.tp > 0 and monster.name or (drops and drops.via)
+    go:setVisible(goName ~= nil)
+    detail.goIcon:setVisible(goName ~= nil)
+    if goName then
         go.go = true
-        go.hunts = monster.tpHunts and #monster.tpHunts or 1
+        go.hunts = monster.tp > 0 and monster.tpHunts and #monster.tpHunts or 1
         go.onClick = function()
             if go.hunts > 1 then
                 chooseHunt(monster)
             else
-                teleportTo(monster.name)
+                teleportTo(goName)
             end
         end
-        go:setTooltip(tr('Teleport to the %s hunt (every 30 seconds)', monster.name))
+        go:setTooltip(tr('Teleport to the %s hunt (every 30 seconds)', goName))
         local kept = {}
         for _, button in ipairs(tpButtons) do
             if button ~= go then
@@ -813,6 +874,16 @@ local function renderCards(first, last)
         end
         card.level:setText(monster.lvl and tr('Level %d', monster.lvl) or '')
         card.level:setColor((fitOf(monster.lvl)))
+        -- an addon picked: the item of it this monster drops best
+        local drops = addonHunt and addonHunt.byMonster[monster.lname]
+        if drops then
+            local text = string.format('%s %s', drops[1].name, chanceText(addonChance(monster, drops[1].c)))
+            if #drops > 1 then
+                text = text .. string.format('  +%d', #drops - 1)
+            end
+            card.level:setText(text)
+            card.level:setColor('#8fd0ff')
+        end
         card.xp:setText(tr('XP %s', multText(monster.xp)))
         card.xp:setColor(xpTone(monster.xp))
         card.loot:setText(tr('Loot %s', multText(monster.loot)))
@@ -827,7 +898,7 @@ local function renderCards(first, last)
     -- the hunt that was open stays; else the first of the page
     showDetail(chosen or filtered[first])
     panel.cardEmpty:setVisible(#filtered == 0)
-    panel.cardEmpty:setText(#rates.monsters == 0 and tr('Loading monster rates...') or tr('No monster matches your filters.'))
+    panel.cardEmpty:setText(#rates.monsters == 0 and tr('Loading monster rates...') or addonHunt and addonHunt.emptyText or tr('No monster matches your filters.'))
     panel.cardScroll:setValue(0)
 end
 
@@ -1540,6 +1611,151 @@ end
 -- the server sends it under this name (old clients crashed on the toast)
 handlers.coinsToast = handlers.coins
 
+-- ---------------------------------------------------------------- addon hunts
+
+local function addonLabel(entry)
+    return tr('%s addon %d', entry.n, entry.a)
+end
+
+-- the list of the top bar: nothing picked, then every addon the character
+-- can still take for items
+local function fillAddonBox()
+    local box = window and window.addonBox
+    if not box then
+        return
+    end
+    local current = addonHunt and addonHunt.k or 0
+    box.filling = true
+    box:clearOptions()
+    box:addOption(tr('Hunts for an addon...'), 0)
+    local listed = false
+    for _, entry in ipairs(addonList) do
+        box:addOption(addonLabel(entry), entry.k)
+        listed = listed or entry.k == current
+    end
+    if current ~= 0 and not listed then
+        box:addOption(addonLabel(addonHunt), current)
+    end
+    box:setCurrentOptionByData(current, true)
+    box.filling = false
+end
+
+-- an addon of the list picked (0: none): the server says which monsters
+-- drop its items
+function pickAddon(key)
+    key = tonumber(key) or 0
+    if key == 0 then
+        addonWanted = nil
+        if addonHunt then
+            addonHunt = nil
+            if currentSort == 'addon' and sortBeforeAddon then
+                currentSort, sortDesc = sortBeforeAddon[1], sortBeforeAddon[2]
+            end
+            sortBeforeAddon = nil
+        end
+        fillAddonBox()
+        applyFilters()
+        return
+    end
+    addonWanted = key
+    send({ action = 'addonHunt', k = key })
+end
+
+-- from the Customise Character window: the hunts of one of its addons
+function showAddonHunt(key)
+    if not window or not tonumber(key) then
+        return
+    end
+    if not window:isVisible() then
+        currentTab = 'rates'
+        toggle()
+    elseif currentTab ~= 'rates' then
+        selectTab('rates')
+    end
+    window:raise()
+    window:focus()
+    pickAddon(key)
+end
+
+function handlers.addonList(data)
+    addonList = type(data.addons) == 'table' and data.addons or {}
+    for _, entry in ipairs(addonList) do
+        entry.n = latin1(tostring(entry.n or ''))
+    end
+    fillAddonBox()
+end
+
+function handlers.addonHunt(data)
+    if tonumber(data.k) ~= addonWanted then
+        return
+    end
+    data.k = tonumber(data.k)
+    data.n = latin1(tostring(data.n or ''))
+    data.a = tonumber(data.a) or 1
+    local items = type(data.items) == 'table' and data.items or {}
+    -- the items still missing; all of them when nothing is
+    local anyMissing = false
+    for _, item in ipairs(items) do
+        if (item.have or 0) < (item.count or 1) then
+            anyMissing = true
+        end
+    end
+    local byMonster, bossOnly, nowhere = {}, {}, {}
+    for _, item in ipairs(items) do
+        local have, count = tonumber(item.have) or 0, tonumber(item.count) or 1
+        if not anyMissing or have < count then
+            local name = latin1(tostring(item.name or ''))
+            local drops = type(item.drops) == 'table' and item.drops or {}
+            for _, drop in ipairs(drops) do
+                local lname = tostring(drop[1]):lower()
+                byMonster[lname] = byMonster[lname] or {}
+                table.insert(byMonster[lname], { name = name, c = tonumber(drop[2]) or 0, have = have, count = count })
+                if type(drop[3]) == 'string' and drop[3] ~= '' then
+                    byMonster[lname].via = latin1(drop[3])
+                end
+            end
+            -- the lever bosses that drop it, whether a hunt has it or not
+            local bosses = type(item.bosses) == 'table' and item.bosses or {}
+            if #bosses > 0 then
+                bossOnly[#bossOnly + 1] = string.format('%s (%s)', name, latin1(table.concat(bosses, ', ')))
+            elseif #drops == 0 then
+                nowhere[#nowhere + 1] = name
+            end
+        end
+    end
+    for _, drops in pairs(byMonster) do
+        table.sort(drops, function(a, b)
+            return a.c > b.c
+        end)
+    end
+    data.byMonster = byMonster
+    -- what the list cannot show: the items only a boss drops, the gold
+    local lines = {}
+    if data.owned then
+        lines[#lines + 1] = tr('You already have this addon.')
+    end
+    if #bossOnly > 0 then
+        lines[#lines + 1] = tr('From bosses (the Bosses tab): %s.', table.concat(bossOnly, '; '))
+    end
+    if #nowhere > 0 then
+        lines[#lines + 1] = tr('No monster drops: %s.', table.concat(nowhere, ', '))
+    end
+    if (tonumber(data.gold) or 0) > 0 then
+        lines[#lines + 1] = tr('It also costs %s gold.', formatNumber(data.gold))
+    end
+    data.summary = table.concat(lines, '\n')
+    data.emptyText = (next(byMonster) and tr('No monster matches your filters.') or tr('No hunt monster drops what the %s addon %d still asks for.', data.n, data.a))
+        .. (data.summary ~= '' and ('\n' .. data.summary) or '')
+
+    if not addonHunt then
+        sortBeforeAddon = { currentSort, sortDesc }
+    end
+    addonHunt = data
+    currentSort, sortDesc = 'addon', true
+    fillAddonBox()
+    applyFilters()
+end
+
 -- answer to a TP (and, on opening, the wait left)
 function handlers.teleport(data)
     tpReadyAt = os.time() + (tonumber(data.wait) or 0)
@@ -1614,6 +1830,7 @@ function selectTab(tab)
     window.boardTab:setChecked(tab == 'board')
     window.ratesPanel:setVisible(tab == 'rates')
     window.boardPanel:setVisible(tab == 'board')
+    window.addonBox:setVisible(tab == 'rates')
     local split = next(sectionButtons) ~= nil
     window.ratesTab:setVisible(not split)
     window.boardTab:setVisible(not split)
@@ -1698,6 +1915,8 @@ function toggle()
     show()
     selectTab(currentTab)
     send({ action = 'open', period = currentPeriod })
+    -- the addons the character can still take, for the list of the top bar
+    send({ action = 'addonList' })
 end
 
 -- open the window on one section, or close it when that section is showing
@@ -1781,11 +2000,21 @@ local function onGameEnd()
     rates.nextAt = 0
     boards = {}
     quickReady = false -- the next character has its own level
+    addonList, addonHunt, addonWanted, sortBeforeAddon = {}, nil, nil, nil
 end
 
 function init()
     window = g_ui.displayUI('huntboard')
     window:hide()
+
+    -- the hunts of an addon's items
+    window.addonBox.onOptionChange = function(box, _, key)
+        if not box.filling then
+            pickAddon(key)
+        end
+    end
+    window.addonBox:setTooltip(tr('Pick an addon: the list shows the monsters that drop the items it still asks for, and takes you to their hunt.'))
+    fillAddonBox()
 
     local section = window.ratesPanel.filterSection
     setupCombo(section.showBox, SHOWS)

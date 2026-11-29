@@ -414,9 +414,32 @@ local function renderAddonWindow()
     addonWindow:setText(latin1('Addons por itens'))
     addonWindow.close:setText(tr('Close'))
     addonWindow.boxes:destroyChildren()
+    -- five items a row: the window grows with the longest list (the Mage's
+    -- first addon asks for thirteen)
+    local rows = 2
+    for _, addon in ipairs(addonData.addons or {}) do
+        if not addon.owned then
+            rows = math.max(rows, math.ceil(#(addon.items or {}) / 5))
+        end
+    end
+    addonWindow:setHeight(356 + (rows - 2) * 56)
     for _, addon in ipairs(addonData.addons or {}) do
         local box = g_ui.createWidget('AddonShopBox', addonWindow.boxes)
         box:setText(latin1(tr('Addon %d', addon.addon)))
+        box.items:setHeight(rows * 56 - 4)
+        box.where:setText(latin1('Onde conseguir'))
+        box.where:setTooltip(latin1('Abre os Hunts só com os monstros que dropam os itens deste addon, com o teleporte.'))
+        local hunts = modules.game_huntboard
+        if addon.owned or not addon.key or not (hunts and hunts.showAddonHunt) then
+            box.where:hide()
+        else
+            local key = addon.key
+            box.where.onClick = function()
+                closeAddonWindow()
+                destroy()
+                hunts.showAddonHunt(key)
+            end
+        end
         if addon.owned then
             box.items:hide()
             box.gold:setText('')
@@ -452,7 +475,16 @@ local function renderAddonWindow()
                 box.state:setText(latin1('Só para contas premium.'))
                 box.state:setColor('#f7a55f')
             elseif #missing > 0 then
-                box.state:setText(latin1('Faltam: ' .. table.concat(missing, ', ') .. '.'))
+                -- the first few by name; each item says its own under the mouse
+                local shown = {}
+                for i = 1, math.min(4, #missing) do
+                    shown[i] = missing[i]
+                end
+                local text = 'Faltam: ' .. table.concat(shown, ', ')
+                if #missing > #shown then
+                    text = text .. string.format(' e mais %d', #missing - #shown)
+                end
+                box.state:setText(latin1(text .. '.'))
                 box.state:setColor('#909090')
             else
                 box.state:setText(latin1('Tudo pronto: os itens saem da sua mochila.'))

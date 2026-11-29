@@ -179,8 +179,15 @@ AddonShopBox < BrevesSection
     id: take
     anchors.left: parent.left
     anchors.bottom: parent.bottom
-    size: 110 22
+    size: 104 22
     !text: tr('Obter addon')
+
+  // the Hunts window with the monsters that drop this addon's items
+  MythosButton
+    id: where
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 104 22
 
 AddonShopWindow < MythosWindow
   size: 520 356

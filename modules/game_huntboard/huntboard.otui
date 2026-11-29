@@ -540,6 +540,18 @@ MythosWindow
     color: #c0c0c0
     !text: tr('Online reward')
 
+  // the hunts of an addon's items (huntboard.lua, addon hunts): the addons
+  // the character can still take for items; one picked filters the list
+  MythosComboBox
+    id: addonBox
+    anchors.right: onlineTitle.left
+    anchors.verticalCenter: ratesTab.verticalCenter
+    margin-right: 24
+    size: 214 22
+    menu-scroll: true
+    menu-height: 300
+    menu-scroll-step: 25
+
   // why the last minute did not count (filled by updateOnline)
   Label
     id: onlineNote
@@ -791,6 +803,21 @@ MythosWindow
           id: line4
           anchors.top: line3.bottom
           margin-top: 5
+
+        // with an addon picked: the items of it this monster drops
+        Label
+          id: addonNote
+          anchors.top: line4.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: go.top
+          margin-top: 8
+          margin-bottom: 8
+          font: verdana-11px-antialised
+          color: #8fd0ff
+          text-wrap: true
+          text-align: topLeft
+          phantom: true
 
         HuntGoButton
           id: go
