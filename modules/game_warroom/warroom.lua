@@ -150,14 +150,20 @@ local function render()
     local top = rewards.top or {}
     window.about:setText(tr('Todos iguais'))
     window.about.facts:destroyChildren()
-    fact('Personagem', tr('level %d, skills e kit da vocação', state.level or 0))
+    -- the vocation: picked before going in; changed at the temple once inside
+    local current = war and state.vocation or picked or state.vocation or (state.vocations and state.vocations[1] and state.vocations[1][1])
+    picked = current
+    local chosen
+    for _, entry in ipairs(state.vocations or {}) do
+        if entry[1] == current then
+            chosen = entry
+        end
+    end
+    fact(tr('Level %d', state.level or 0), chosen and tr('%s de vida · %s de mana', formatNumber(chosen[3]), formatNumber(chosen[4])) or '')
     fact('Morte', tr('volta ao templo, sem perder nada'))
     fact('Prêmio', tr('%s, %s e %s gold; %s por kill', shortGold(top[1]), shortGold(top[2]), shortGold(top[3]), shortGold(rewards.perKill)), '#e8c77a')
     fact('Rodada', tr('paga com %d jogadores ou mais', rewards.minPlayers or 0))
 
-    -- the vocation: picked before going in; changed at the temple once inside
-    local current = war and state.vocation or picked or state.vocation or (state.vocations and state.vocations[1] and state.vocations[1][1])
-    picked = current
     window.about.pickTitle:setText(war and tr('Vocação (troque no templo)') or tr('Entrar como'))
     local box = window.about.vocations
     box:destroyChildren()
@@ -178,6 +184,33 @@ local function render()
                 addEvent(render)
             end
         end
+    end
+    -- its kit, the same for everyone of that vocation
+    local kit = window.about.kit
+    kit:destroyChildren()
+    local function piece(id, name, count)
+        id = tonumber(id) or 0
+        local cell = g_ui.createWidget('WarKitItem', kit)
+        cell.item:setItemId(id)
+        local title = tostring(name or ''):gsub('^%l', string.upper)
+        local extra
+        if count and count > 1 then
+            cell.item:setItemCount(math.min(100, count))
+            extra = tr('%d no kit', count)
+        end
+        -- the item's stats under the mouse (the Wiki's tooltip), as in a boss's loot
+        local wiki = modules.game_wiki
+        if wiki and wiki.WikiItems and wiki.WikiItems.hover then
+            wiki.WikiItems.hover(cell, id, title, extra)
+        else
+            cell:setTooltip(extra and (title .. '\n' .. extra) or title)
+        end
+    end
+    for _, entry in ipairs(chosen and chosen[5] or {}) do
+        piece(entry[1], entry[2])
+    end
+    for _, entry in ipairs(chosen and chosen[6] or {}) do
+        piece(entry[1], entry[3], entry[2])
     end
     window.about.refill:setText(tr('Repor kit e vida'))
     window.about.refill:setVisible(war and true or false)
@@ -202,7 +235,9 @@ local function render()
         widget:setBackgroundColor(index % 2 == 0 and '#ffffff0a' or '#00000000')
         widget.place:setText(index)
         widget.name:setText(row[1] or '')
-        widget.vocation:setText(vocationName(row[2]))
+        -- (with the gold's column the vocation gives its room to the name)
+        widget.vocation:setText(last and '' or vocationName(row[2]))
+        widget.vocation:setWidth(last and 0 or 62)
         widget.kills:setText(row[3] or 0)
         widget.deaths:setText(row[4] or 0)
         widget.gold:setWidth(last and 62 or 0)
@@ -259,8 +294,15 @@ end
 local handlers = {}
 
 function handlers.state(data)
+    local first = state == nil
     state = data
     receivedAt = os.time()
+    -- a war character has just come into the game: its window opens by
+    -- itself, with the vocations and the way back
+    if first and data.war and window and not window:isVisible() then
+        show()
+        return
+    end
     render()
 end
 
@@ -349,12 +391,12 @@ local function onGameStart()
         toolbarButton = modules.game_mainpanel.addToggleButton('warRoomButton', tr('War Room'), '/game_brevespanel/images/war', toggle, false, 24)
     end
     -- once, quietly, for the bar's row (a round running, players in the
-    -- town); each client at its own moment
+    -- town) and for a war character's window; each client at its own moment
     scheduleEvent(function()
         if g_game.isOnline() and not state then
             send({ action = 'state' })
         end
-    end, g_game.spreadDelay and g_game.spreadDelay(5000, 12000) or 5000)
+    end, g_game.spreadDelay and g_game.spreadDelay(2500, 6000) or 2500)
 end
 
 local function onGameEnd()

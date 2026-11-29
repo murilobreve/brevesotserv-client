@@ -27,6 +27,17 @@ WarFact < UIWidget
     font: verdana-11px-antialised
     color: #909090
 
+// a piece of a kit: the item in a slot, its count when it is a stack
+WarKitItem < BrevesCell
+  size: 36 36
+
+  UIItem
+    id: item
+    anchors.centerIn: parent
+    size: 32 32
+    virtual: true
+    phantom: true
+
 // a vocation: the picked one stays pressed in
 WarVocation < MythosTab
   size: 50 24
@@ -58,7 +69,7 @@ WarRow < BrevesRow
     id: vocation
     anchors.right: kills.left
     anchors.verticalCenter: parent.verticalCenter
-    width: 66
+    width: 62
     font: verdana-11px-antialised
     color: #909090
 
@@ -66,7 +77,7 @@ WarRow < BrevesRow
     id: kills
     anchors.right: deaths.left
     anchors.verticalCenter: parent.verticalCenter
-    width: 38
+    width: 36
     text-align: right
     font: verdana-11px-antialised
     color: #60f860
@@ -75,7 +86,7 @@ WarRow < BrevesRow
     id: deaths
     anchors.right: gold.left
     anchors.verticalCenter: parent.verticalCenter
-    width: 38
+    width: 50
     text-align: right
     font: verdana-11px-antialised
     color: #f75f5f
@@ -92,7 +103,7 @@ WarRow < BrevesRow
 
 MythosWindow
   id: warRoomWindow
-  size: 640 432
+  size: 700 482
   @onEscape: modules.game_warroom.hide()
 
   // the round: running and how long, or when the next one starts
@@ -144,7 +155,7 @@ MythosWindow
     anchors.bottom: bottomSep.top
     margin-top: 2
     margin-bottom: 8
-    width: 286
+    width: 336
 
     UIWidget
       id: facts
@@ -177,11 +188,24 @@ MythosWindow
         type: horizontalBox
         spacing: 4
 
-    MythosButton
-      id: refill
+    // the picked vocation's kit: what it wears, then what it carries
+    UIWidget
+      id: kit
       anchors.top: vocations.bottom
       anchors.left: parent.left
+      anchors.right: parent.right
       margin-top: 8
+      height: 76
+      layout:
+        type: grid
+        cell-size: 36 36
+        cell-spacing: 4
+        num-columns: 8
+
+    MythosButton
+      id: refill
+      anchors.left: parent.left
+      anchors.bottom: parent.bottom
       size: 130 22
       @onClick: modules.game_warroom.refill()
 
@@ -203,7 +227,7 @@ MythosWindow
         id: kills
         anchors.right: deaths.left
         anchors.verticalCenter: parent.verticalCenter
-        width: 38
+        width: 36
         text-align: right
         font: verdana-11px-antialised
         color: #dfdfdf88
@@ -212,7 +236,7 @@ MythosWindow
         id: deaths
         anchors.right: gold.left
         anchors.verticalCenter: parent.verticalCenter
-        width: 38
+        width: 50
         text-align: right
         font: verdana-11px-antialised
         color: #dfdfdf88
