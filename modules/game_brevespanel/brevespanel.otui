@@ -37,6 +37,19 @@ BrevesFeatureButton < UIButton
     margin-left: 4
     phantom: true
 
+  // the row's count as boxes (countBoxes), where the row has room and no name
+  UIWidget
+    id: count
+    anchors.left: icon.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    height: 8
+    phantom: true
+    visible: false
+    layout:
+      type: horizontalBox
+      spacing: 3
+
   // a state such as ON / OFF
   Label
     id: badge
@@ -108,6 +121,13 @@ BrevesFeatureButton < UIButton
     margin-left: 3
     phantom: true
     visible: false
+
+// one box of a row's count
+BrevesCountBox < UIWidget
+  size: 8 8
+  border-width: 1
+  border-color: #a08a56
+  phantom: true
 
 // the row the bar wants seen first (Teleports: hunts, bosses and quests):
 // gold text in a gold frame, at the rows' own height

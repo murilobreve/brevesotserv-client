@@ -24,7 +24,7 @@ local FEATURES = {
     -- TODAY: the day's contract and everything that is open right now
     -- (game_mythos; the owner, 2026-11-29: the bar in three doors, "Caçar,
     -- Desafiar, Evoluir", and one button for what to do now)
-    { id = 'mythos', group = 'today', label = 'Contract', short = 'Today', icon = 'trail', primary = true,
+    { id = 'mythos', group = 'today', label = 'Contract', short = 'Contract', icon = 'trail', primary = true,
       tip = 'The contract of the day, the weekly vault, the season and what is open right now.',
       news = 'Today: three goals a day, one of each door, open the chest of the day. The contracts of a week open the vault, the season has a prize for every level, and the divisions rank your best hour of hunting.' },
     -- HUNT
@@ -229,6 +229,30 @@ local function buttonWidth(button)
     return width
 end
 
+-- a row's count as boxes, the lit ones first ("1/3": one of three); only
+-- for a count of up to five, else the row keeps its number alone
+local function countBoxes(button, show)
+    local state = states[button:getId()]
+    local have, need = (state and state.text or ''):match('^(%d+)/(%d+)$')
+    have, need = tonumber(have), tonumber(need)
+    local holder = button.count
+    if not show or not need or need < 1 or need > 5 then
+        holder:hide()
+        return
+    end
+    while holder:getChildCount() > need do
+        holder:getLastChild():destroy()
+    end
+    while holder:getChildCount() < need do
+        g_ui.createWidget('BrevesCountBox', holder)
+    end
+    for index, box in ipairs(holder:getChildren()) do
+        box:setBackgroundColor(index <= have and '#f1d399' or '#00000080')
+    end
+    holder:setWidth(need * 8 + (need - 1) * 3)
+    holder:show()
+end
+
 -- sizes every row and section; returns the sections shown and how wide they
 -- are side by side
 local function measureSections(restyle)
@@ -252,6 +276,16 @@ local function measureSections(restyle)
             rows = rows + (#children - 1) * BUTTON_SPACING
             local title = TITLE_ROOM + widget.title:getWidth()
             widget:setWidth(math.max(rows, title) + SECTOR_PADDING)
+            -- a section's only row is as wide as the section: narrower than
+            -- the title over it, it sat to one side. Without its name, its
+            -- count ("1/3") is drawn too, as boxes between icon and number
+            local lone = #children == 1 and title > rows and density ~= ICONS
+            if lone then
+                children[1]:setWidth(title)
+            end
+            for _, button in ipairs(children) do
+                countBoxes(button, lone and button:getText() == '')
+            end
             blocks[#blocks + 1] = widget
             total = total + widget:getWidth() + (total > 0 and SECTOR_SPACING or 0)
         end
@@ -318,6 +352,16 @@ local function resize()
         density, compact = FULL, false
         if fits() then
             return true
+        end
+        -- the first name to go is the contract's: its section's title
+        -- ("HOJE") is over it, and its count says the rest. The task row's
+        -- progress is worth more room than that word.
+        if buttons.mythos then
+            levels.mythos = STATES
+            styleButton('mythos')
+            if fits(false) then
+                return true
+            end
         end
         compact = true
         if fits() then
