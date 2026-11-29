@@ -1,0 +1,9 @@
+Module
+  name: game_warroom
+  description: War Room - a town where everyone fights as the same character, a round every hour
+  author: Mythos
+  website: http://25.18.172.192
+  sandboxed: true
+  scripts: [ warroom ]
+  @onLoad: init()
+  @onUnload: terminate()

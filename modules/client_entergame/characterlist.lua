@@ -1087,6 +1087,37 @@ function CharacterList.doLogin()
     end
 end
 
+-- Logs into another character of this account, by name, leaving the one in
+-- the game first: the War Room (modules/game_warroom) goes to the account's
+-- war character and back with it. The character need not be in the list
+-- shown at login (the war character is made in the game); the world is the
+-- one of the list. Returns false when there is no world to log into.
+function CharacterList.loginAs(name)
+    local known = G.characters and G.characters[1]
+    if type(name) ~= 'string' or name == '' or not known then
+        return false
+    end
+    for _, character in ipairs(G.characters) do
+        if character.name == name then
+            known = character
+            break
+        end
+    end
+    local charInfo = {
+        worldHost = known.worldIp or known.worldHost,
+        worldPort = known.worldPort,
+        worldName = known.worldName,
+        characterName = name
+    }
+    removeAutoReconnectEvent()
+    if loginEvent then
+        removeEvent(loginEvent)
+        loginEvent = nil
+    end
+    tryLogin(charInfo)
+    return true
+end
+
 function CharacterList.destroyLoadBox()
     if loadBox then
         loadBox:destroy()

@@ -15,7 +15,7 @@
 -- the Daily Task is a tab of the Trail row's window.
 -- Their modules still call addFeature and setFeatureState as before.
 
-local NEWS_VERSION = 13
+local NEWS_VERSION = 14
 
 -- rows are shown in this order, whatever order the modules load in
 local FEATURES = {
@@ -49,6 +49,9 @@ local FEATURES = {
       news = 'Ascens\227o: from level 50 you earn 1 point every 10 levels for three paths of your vocation. The first circle of each path teaches one of the new aimed spells, and every circle makes it stronger, up to level 1500.' },
     { id = 'healbot', group = 'tools', label = 'Heal Bot', short = 'Bot', icon = 'healbot',
       news = 'Heals you with spells and potions, heals your friends and keeps your buffs up. You choose the rules.' },
+    { id = 'warroom', group = 'tools', label = 'War Room', short = 'War', icon = 'war',
+      tip = 'A town where everyone has the same level and items.',
+      news = 'War Room: a town where everyone fights with the same level, skills and items, and a death costs nothing. Every hour a round pays gold to the best.' },
     -- (among the tools, not beside the teleports: the owner, 2026-11-27)
     { id = 'board', group = 'tools', label = 'Leaderboard', icon = 'board',
       news = 'Who kills the most monsters and who makes the most XP in the hour, the day and the month. The top hunters win Mythos Coins.' },
@@ -99,7 +102,7 @@ local density = FULL
 -- when the bar is short of room the rows give up their names one at a time,
 -- the least needed first and the task rows last (resize); each one keeps its
 -- icon and its state (ON / OFF, points, minutes), its name in the tooltip
-local COLLAPSE_ORDER = { 'fullscreen', 'wiki', 'messages', 'board', 'quests', 'bosses', 'ascensao', 'bonus', 'loot', 'rarity', 'healbot', 'rates', 'taskshop', 'trail', 'tasks' }
+local COLLAPSE_ORDER = { 'fullscreen', 'wiki', 'messages', 'board', 'quests', 'bosses', 'ascensao', 'warroom', 'bonus', 'loot', 'rarity', 'healbot', 'rates', 'taskshop', 'trail', 'tasks' }
 local levels = {} -- row id -> its own density in this layout (else `density`)
 local tiny = false -- the sections show their icon without their title
 local vipHidden = false -- the VIP button left out: the last step (resize)
