@@ -172,78 +172,213 @@ end
 
 -- ------------------------------------------------------------------ pages
 
+-- ------------------------------------------------------------------ Hoje
+
+local ICONS = '/game_brevespanel/images/'
+-- a goal's picture and where a click on its card goes (a row of the bar)
+local GOAL_ICON = { task = 'tasks', hardtask = 'tasks', kills = 'teleport', rare = 'rarity', boss = 'bosses', hardboss = 'bosses', grow = 'bonus' }
+local GOAL_ROW = { task = 'trail', hardtask = 'trail', kills = 'rates', rare = 'rates', boss = 'bosses', hardboss = 'bosses', grow = 'bonus' }
+local CHEST_ITEM = 2478
+
+-- a meter of a card of fixed size: `width` is the meter's own
+local function setMeter(meter, width, have, need, text, color)
+    need = math.max(1, tonumber(need) or 1)
+    local share = math.max(0, math.min(1, (tonumber(have) or 0) / need))
+    meter.fill:setWidth(math.floor((width - 2) * share))
+    meter.fill:setBackgroundColor(color or (share >= 1 and '#4f9e36' or '#6e7f96'))
+    meter.value:setText(text or '')
+end
+
+local function caption(name, value)
+    local row = g_ui.createWidget('MythosCaption', window.today)
+    row.name:setText(tr(name))
+    row.value:setText(value and tr(value) or '')
+    return row
+end
+
+local function cardRow(height)
+    local row = g_ui.createWidget('MythosCardRow', window.today)
+    row:setHeight(height)
+    return row
+end
+
+local function pips(parent, lit, total)
+    for index = 1, total do
+        g_ui.createWidget('MythosPip', parent):setOn(index <= lit)
+    end
+end
+
+local function openRow(id)
+    local panel = modules.game_brevespanel
+    if panel and panel.open then
+        hide()
+        panel.open(id)
+    end
+end
+
 local function renderToday()
     local c = state.contract
     if c then
-        head('Contrato do dia', c.done and 'fechado' or ('fecha em ' .. duration(left(c.dayEnds))))
+        caption('CONTRATO DO DIA', c.done and 'fechado' or ('fecha em ' .. duration(left(c.dayEnds))))
+        local row = cardRow(130)
         for _, goal in ipairs(c.goals or {}) do
-            bar(string.format('%s: %s', DOOR_NAMES[goal.door] or goal.door, goal.text), string.format('%d de %d', goal.have, goal.need), goal.have, goal.need)
+            local card = g_ui.createWidget('MythosGoalCard', row)
+            card.cell.icon:setImageSource(ICONS .. (GOAL_ICON[goal.kind] or 'tasks'))
+            card.door:setText(tr(string.upper(DOOR_NAMES[goal.door] or goal.door)))
+            card.text:setText(tr(goal.short or goal.text))
+            card:setTooltip(tr(goal.text .. '\nClique para ir.'))
+            setMeter(card.meter, 116, goal.have, goal.need, goal.done and tr('feito') or string.format('%s / %s', formatNumber(goal.have), formatNumber(goal.need)))
+            if goal.done then
+                card.door:setColor(READY)
+            end
+            card.onClick = function() openRow(GOAL_ROW[goal.kind] or 'rates') end
         end
-        local chest = string.format('+%d Hunt Points, +%d Rarity XP', c.chest.points, c.chest.rarityXp)
-        line('Baú do dia', c.done and 'aberto' or chest, c.done and READY or nil)
-        line('Dias seguidos', tostring(c.streak or 0) .. ((c.streak or 0) > 0 and ' (cada um soma 1 ponto ao baú, até 5)' or ''))
+        local chest = g_ui.createWidget('MythosChestCard', row)
+        chest.chest:setItemId(CHEST_ITEM)
+        chest.title:setText(tr('BAÚ DO DIA'))
+        chest.points:setText(string.format('+%d Hunt Points', c.chest.points))
+        chest.rarity:setText(string.format('+%d Rarity XP', c.chest.rarityXp))
+        pips(chest.streak, c.streak or 0, c.streakMax or 5)
+        chest.streakText:setText(tr('dias seguidos'))
+        chest:setTooltip(tr('Feche os três objetivos para abrir o baú.\nCada dia seguido soma 1 Hunt Point, até 5.'))
         if c.done and (c.kept or 0) > 0 then
-            action(string.format('Contratos guardados: %d. Abra mais um agora.', c.kept), 'Abrir contrato', function() send({ action = 'contract_next' }) end)
+            chest.state:setVisible(false)
+            chest.next:setVisible(true)
+            chest.next:setText(tr(string.format('Abrir guardado (%d)', c.kept)))
+            chest.next.onClick = function() send({ action = 'contract_next' }) end
+        elseif c.done then
+            chest.state:setText(tr('Aberto. Volte amanhã.'))
+            chest.state:setColor(READY)
         else
-            line('Contratos guardados', string.format('%d de %d', c.kept or 0, c.keep or 2))
+            chest.state:setText(tr(string.format('Contratos guardados: %d de %d', c.kept or 0, c.keep or 2)))
         end
 
-        head('Cofre da semana', 'a semana vira em ' .. duration(left(c.weekEnds)))
-        local steps = {}
+        -- the vault: what is there to pick, else what the week is opening
+        local picking = not c.vaultTaken and #(c.vault or {}) > 0
+        caption('COFRE DA SEMANA', picking and 'escolha um prêmio' or ('a semana vira em ' .. duration(left(c.weekEnds))))
+        row = cardRow(84)
+        local week = g_ui.createWidget('MythosWeekCard', row)
+        local most = 5
         for _, step in ipairs(c.vaultSteps or {}) do
-            steps[#steps + 1] = string.format('%d: %d', step.contracts, step.options)
+            most = math.max(most, step.contracts)
         end
-        line('Contratos desta semana', string.format('%d (opções no cofre: %s)', c.weekCount or 0, table.concat(steps, ', ')))
-        if c.vaultTaken then
-            line('Cofre desta semana', 'já aberto', DIM)
-        elseif #(c.vault or {}) == 0 then
-            note('O cofre abre na segunda com as opções que os contratos desta semana derem. Você escolhe uma.', 2)
-        else
-            for index, option in ipairs(c.vault) do
-                action(string.format('Opção %d: %s', index, option.text), 'Escolher', function() send({ action = 'vault', pick = index }) end)
+        week.count:setText(tostring(c.weekCount or 0))
+        week.title:setText(tr('contratos na semana'))
+        pips(week.pips, c.weekCount or 0, most)
+        week.hint:setText(tr(picking and 'O cofre fecha na virada.' or 'Mais contratos, mais opções.'))
+        for index = 1, 3 do
+            local slot = g_ui.createWidget('MythosVaultSlot', row)
+            local option = picking and c.vault[index]
+            local step = (c.vaultSteps or {})[index]
+            if option then
+                if option.item then
+                    slot.cell.item:setItemId(option.item)
+                else
+                    slot.cell.item:setVisible(false)
+                    slot.cell.icon:setVisible(true)
+                    slot.cell.icon:setImageSource(ICONS .. (option.icon or 'taskshop'))
+                end
+                slot.text:setText(tr(option.text))
+                slot.lock:setVisible(false)
+                slot.pick:setVisible(true)
+                slot.pick:setText(tr('Escolher'))
+                slot.pick.onClick = function() send({ action = 'vault', pick = index }) end
+            else
+                local open = step and (c.weekCount or 0) >= step.contracts
+                slot.cell.item:setVisible(false)
+                slot.cell.icon:setVisible(true)
+                slot.cell.icon:setImageSource(ICONS .. 'bonus')
+                slot.cell.icon:setOpacity(open and 1 or 0.3)
+                slot.text:setText(tr(string.format('Opção %d', index)))
+                slot.text:setColor(open and TEXT or DIM)
+                if picking then
+                    slot.lock:setText(tr('vazia desta vez'))
+                elseif step then
+                    slot.lock:setText(tr(open and 'garantida' or string.format('com %d contrato%s', step.contracts, step.contracts > 1 and 's' or '')))
+                    slot.lock:setColor(open and READY or DIM)
+                end
             end
-            note('Escolha uma só: as outras somem. O cofre fecha quando a semana virar.', 1)
         end
     end
 
-    head('Agora')
-    local agora = state.agora
-    for _, event in ipairs(agora and agora.events or {}) do
+    caption('AGORA')
+    local row = cardRow(58)
+    local agora, p, alpha = state.agora, state.presence, state.alpha
+    local event = agora and agora.events and agora.events[1]
+    local tile = g_ui.createWidget('MythosTile', row)
+    tile.cell.icon:setImageSource(ICONS .. 'war')
+    tile.meter:setVisible(false)
+    if event then
         local wait = left(event.inSeconds)
-        line('Evento: ' .. event.name, wait <= 0 and 'aberto agora' or ('em ' .. duration(wait)), wait <= 0 and READY or nil)
+        local nextEvent = agora.events[2]
+        tile.title:setText(tr(event.name))
+        tile.value:setText(tr(wait <= 0 and 'aberto agora' or ('em ' .. duration(wait))))
+        tile.value:setColor(wait <= 0 and READY or TEXT)
+        tile:setTooltip(tr('Um evento abre a cada hora.' .. (nextEvent and string.format('\nDepois: %s.', nextEvent.name) or '') .. '\nClique para ver os eventos.'))
+    else
+        tile.title:setText(tr('Eventos'))
+        tile.value:setText('')
     end
-    local p = state.presence
+    tile.onClick = function() openRow('warroom') end
+
+    tile = g_ui.createWidget('MythosTile', row)
+    tile.cell.icon:setImageSource(ICONS .. 'board')
     if p then
-        local bonus = (p.serverExperience or 0) > 0 and string.format('+%d%% de XP%s', p.serverExperience, (p.serverLoot or 0) > 0 and string.format(' e +%d%% de loot', p.serverLoot) or '') or 'sem bônus'
-        line('Servidor', string.format('%d online: %s', p.online or 0, bonus), (p.serverExperience or 0) > 0 and READY or nil)
-        if p.nextOnline then
-            line('Próximo bônus do servidor', string.format('com %d online: +%d%% de XP%s', p.nextOnline, p.nextExperience or 0, (p.nextLoot or 0) > 0 and string.format(' e +%d%% de loot', p.nextLoot) or ''))
-        end
-    end
-    local alpha = state.alpha
-    if alpha and alpha.here then
-        local here = alpha.here
-        line('Alfa de ' .. here.name, string.format('faltam %s kills (suas: %d de %d)', formatNumber(here.left), here.mine, here.least), here.mine >= here.least and READY or nil)
-    end
-    for _, hunt in ipairs(alpha and alpha.near or {}) do
-        if not (alpha.here and alpha.here.name == hunt.name) then
-            line(string.format('Alfa de %s (level %d)', hunt.name, hunt.level), string.format('faltam %s kills', formatNumber(hunt.left)))
-        end
+        local bonus = (p.serverExperience or 0) > 0 and string.format('+%d%% XP', p.serverExperience) .. ((p.serverLoot or 0) > 0 and string.format(', +%d%% loot', p.serverLoot) or '') or nil
+        tile.title:setText(tr(string.format('%d online', p.online or 0)))
+        tile.value:setText(tr(bonus or (p.nextOnline and string.format('+%d%% XP com %d', p.nextExperience or 0, p.nextOnline) or 'bônus máximo')))
+        tile.value:setColor(bonus and READY or TEXT)
+        setMeter(tile.meter, 136, p.online or 0, p.nextOnline or (p.online or 1), '', READY)
+        tile:setTooltip(tr('Quanto mais gente online, mais experiência e loot para todos.'))
     end
 
+    tile = g_ui.createWidget('MythosTile', row)
+    local here = alpha and alpha.here
+    if here then
+        if here.outfit and (here.outfit.type or 0) > 0 then
+            tile.cell.icon:setVisible(false)
+            tile.cell.creature:setVisible(true)
+            tile.cell.creature:setOutfit(here.outfit)
+        else
+            tile.cell.icon:setImageSource(ICONS .. 'rarity')
+        end
+        tile.title:setText(tr('Alfa: ' .. here.name))
+        tile.value:setText(tr(string.format('faltam %s kills', formatNumber(here.left))))
+        tile.value:setColor(here.mine >= here.least and READY or TEXT)
+        setMeter(tile.meter, 136, here.need - here.left, here.need, '', '#b9a3ff')
+        tile:setTooltip(tr(string.format('As kills de todos chamam o Alfa desta hunt.\nSuas kills: %d (com %d você recebe o prêmio).', here.mine, here.least)))
+    else
+        tile.cell.icon:setImageSource(ICONS .. 'rarity')
+        tile.title:setText(tr('Alfa da hunt'))
+        tile.value:setText(tr('cace para chamar um'))
+        tile.meter:setVisible(false)
+        tile:setTooltip(tr('As kills de todos os jogadores numa hunt chamam o Alfa dela.\nQuem ajudou recebe o prêmio quando ele cai.'))
+    end
+    tile.onClick = function() openRow('rates') end
+
     if p then
-        head('Presença', p.counts == false and 'este cliente não conta (limite por endereço)' or nil)
-        local nextStep
+        local folego = (p.folego or 0) > 0 and string.format('Fôlego: %s de +%d%% XP', duration(p.folego), p.folegoBonus or 0) or 'Fôlego vazio'
+        local cap = caption('PRESENÇA: ' .. duration((p.minutes or 0) * 60) .. ' online hoje', folego)
+        cap.value:setColor((p.folego or 0) > 0 and READY or DIM)
+        cap:setTooltip(tr('Fôlego: cada hora online sem caçar guarda 10 minutos de experiência a mais para a próxima caça.'))
+        row = cardRow(44)
         for _, step in ipairs(p.steps or {}) do
-            if not step.done and not nextStep then
-                nextStep = step
+            local box = g_ui.createWidget('MythosStepBox', row)
+            if p.exerciseItem then
+                box.item:setItemId(p.exerciseItem)
+                box.item:setItemCount(step.exercise or 1)
             end
+            box.title:setText(tr(string.format('%d h', math.floor(step.minutes / 60))))
+            if step.done then
+                box.value:setText(tr('recebido'))
+                box.value:setColor(READY)
+                box.title:setColor(READY)
+            else
+                box.value:setText(tr('faltam ' .. duration((step.minutes - (p.minutes or 0)) * 60)))
+                box.item:setOpacity(0.45)
+            end
+            box:setTooltip(tr(step.text))
         end
-        bar('Online hoje', duration((p.minutes or 0) * 60), p.minutes or 0, nextStep and nextStep.minutes or (p.minutes or 1))
-        for _, step in ipairs(p.steps or {}) do
-            line(string.format('%d h online: %s', math.floor(step.minutes / 60), step.text), step.done and 'recebido' or ('faltam ' .. duration((step.minutes - (p.minutes or 0)) * 60)), step.done and READY or nil)
-        end
-        line(string.format('Fôlego (+%d%% de XP na caça)', p.folegoBonus or 0), (p.folego or 0) > 0 and (duration(p.folego) .. ' guardados') or 'vazio: fique online sem caçar para encher', (p.folego or 0) > 0 and READY or nil)
     end
 end
 
@@ -409,6 +544,12 @@ local function render()
     end
     local scroll = window.listScroll:getValue()
     window.list:destroyChildren()
+    window.today:destroyChildren()
+    -- Hoje is a panel of cards; the other pages are a list
+    local cards = page == 'today' and state ~= nil
+    window.today:setVisible(cards)
+    window.list:setVisible(not cards)
+    window.listScroll:setVisible(not cards)
     rowCount = 0
     if not state then
         note('Carregando...', 1)

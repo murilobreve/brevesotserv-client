@@ -139,12 +139,475 @@ MythosNoteRow < UIWidget
     color: #909090
     text-wrap: true
 
+// ---------------------------------------------------------------- Hoje
+// The Hoje page is drawn, not listed: cards with a picture, a bar and a few
+// words (the owner, 2026-11-29: "muito texto... ser mais visual do que
+// texto"). Rows of cards between captions; every card has a fixed size, so
+// a bar's fill is set in pixels.
+
+// what the row of cards under it is, a clock on the right
+MythosCaption < UIWidget
+  height: 16
+  focusable: false
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 2
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #dfdfdf
+
+  Label
+    id: value
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 2
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+MythosCardRow < UIWidget
+  focusable: false
+  layout:
+    type: horizontalBox
+    spacing: 8
+
+// a bar with its number on it (the Tasks window's)
+MythosMeter < UIWidget
+  height: 16
+  background-color: #363636
+  border-width: 1
+  border-color: #272727
+  phantom: true
+
+  UIWidget
+    id: fill
+    anchors.left: parent.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    margin: 1
+    width: 0
+    background-color: #4f9e36
+    phantom: true
+
+  Label
+    id: value
+    anchors.fill: parent
+    text-align: center
+    font: verdana-11px-antialised
+    color: #ffffff
+    phantom: true
+
+// one of the bar's icons, twice its size
+MythosIcon < UIWidget
+  size: 32 32
+  image-smooth: false
+  phantom: true
+
+// a goal of the day's contract: its picture, its door, a few words, the bar.
+// A click goes to where it is done.
+MythosGoalCard < UIWidget
+  size: 136 130
+  image-source: /images/ui/panel_flat
+  image-border: 1
+  $hover:
+    background-color: #ffffff12
+  $!hover:
+    background-color: #00000000
+
+  BrevesCell
+    id: cell
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 8
+    size: 38 38
+    phantom: true
+
+    MythosIcon
+      id: icon
+      anchors.centerIn: parent
+
+  Label
+    id: door
+    anchors.top: cell.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 5
+    height: 13
+    text-align: center
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    phantom: true
+
+  Label
+    id: text
+    anchors.top: door.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 2
+    margin-left: 6
+    margin-right: 6
+    height: 28
+    text-align: center
+    text-wrap: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  MythosMeter
+    id: meter
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-right: 10
+    margin-bottom: 8
+
+// lit or not: a day in a row, a contract of the week
+MythosPip < UIWidget
+  size: 14 14
+  background-color: #363636
+  border-width: 1
+  border-color: #272727
+  phantom: true
+  $on:
+    background-color: #4f9e36
+    border-color: #60f860
+
+// the day's chest: the chest, what it gives, the days in a row
+MythosChestCard < UIWidget
+  size: 192 130
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  UIItem
+    id: chest
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 8
+    margin-left: 10
+    size: 64 64
+    virtual: true
+    phantom: true
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: chest.right
+    anchors.right: parent.right
+    margin-top: 10
+    margin-left: 8
+    height: 13
+    font: Verdana Bold-11px
+    color: #dfdfdf
+
+  UIWidget
+    id: pointsIcon
+    anchors.top: title.bottom
+    anchors.left: title.left
+    margin-top: 6
+    size: 16 16
+    image-source: /game_brevespanel/images/taskshop
+    phantom: true
+
+  Label
+    id: points
+    anchors.left: pointsIcon.right
+    anchors.verticalCenter: pointsIcon.verticalCenter
+    margin-left: 5
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  UIWidget
+    id: rarityIcon
+    anchors.top: pointsIcon.bottom
+    anchors.left: title.left
+    margin-top: 4
+    size: 16 16
+    image-source: /game_brevespanel/images/rarity
+    phantom: true
+
+  Label
+    id: rarity
+    anchors.left: rarityIcon.right
+    anchors.verticalCenter: rarityIcon.verticalCenter
+    margin-left: 5
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  UIWidget
+    id: streak
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-bottom: 30
+    size: 86 14
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  Label
+    id: streakText
+    anchors.left: streak.right
+    anchors.verticalCenter: streak.verticalCenter
+    margin-left: 6
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  Label
+    id: state
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-right: 10
+    margin-bottom: 9
+    height: 13
+    font: verdana-11px-antialised
+    color: #909090
+
+  MythosButton
+    id: next
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-right: 10
+    margin-bottom: 6
+    height: 20
+    visible: false
+
+// the week's contracts, one pip each
+MythosWeekCard < UIWidget
+  size: 196 84
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  Label
+    id: count
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 9
+    margin-left: 10
+    text-auto-resize: true
+    font: sans-bold-16px
+    color: #dfdfdf
+
+  Label
+    id: title
+    anchors.left: count.right
+    anchors.bottom: count.bottom
+    margin-left: 6
+    margin-bottom: 2
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  UIWidget
+    id: pips
+    anchors.top: count.bottom
+    anchors.left: parent.left
+    margin-top: 8
+    margin-left: 10
+    size: 110 14
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  Label
+    id: hint
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-right: 6
+    margin-bottom: 8
+    height: 13
+    font: verdana-11px-antialised
+    color: #909090
+
+// one option of the vault: its picture, its name, the button; or the place
+// of an option the week has yet to open
+MythosVaultSlot < UIWidget
+  size: 134 84
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  BrevesCell
+    id: cell
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 8
+    margin-left: 8
+    size: 38 38
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 32 32
+      virtual: true
+      phantom: true
+
+    MythosIcon
+      id: icon
+      anchors.centerIn: parent
+      visible: false
+
+  Label
+    id: text
+    anchors.top: parent.top
+    anchors.left: cell.right
+    anchors.right: parent.right
+    margin-top: 8
+    margin-left: 6
+    margin-right: 6
+    height: 40
+    text-wrap: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  Label
+    id: lock
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 8
+    margin-right: 8
+    margin-bottom: 9
+    height: 13
+    font: verdana-11px-antialised
+    color: #909090
+
+  MythosButton
+    id: pick
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 8
+    margin-right: 8
+    margin-bottom: 6
+    height: 20
+    visible: false
+
+// something going on right now: its picture, its name, where it stands
+MythosTile < UIWidget
+  size: 202 58
+  image-source: /images/ui/panel_flat
+  image-border: 1
+  $hover:
+    background-color: #ffffff12
+  $!hover:
+    background-color: #00000000
+
+  BrevesCell
+    id: cell
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    size: 42 42
+    phantom: true
+
+    MythosIcon
+      id: icon
+      anchors.centerIn: parent
+
+    UICreature
+      id: creature
+      anchors.centerIn: parent
+      size: 40 40
+      creature-size: 40
+      phantom: true
+      visible: false
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: cell.right
+    anchors.right: parent.right
+    margin-top: 8
+    margin-left: 8
+    margin-right: 6
+    height: 13
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    text-wrap: false
+    phantom: true
+
+  Label
+    id: value
+    anchors.top: title.bottom
+    anchors.left: title.left
+    anchors.right: parent.right
+    margin-top: 2
+    margin-right: 6
+    height: 13
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+    phantom: true
+
+  MythosMeter
+    id: meter
+    anchors.left: title.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 6
+    height: 8
+
+// a step of the day's presence: the prize's picture, the hours, how far
+MythosStepBox < UIWidget
+  size: 150 44
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  UIItem
+    id: item
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: item.right
+    anchors.right: parent.right
+    margin-top: 7
+    margin-left: 6
+    height: 13
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    phantom: true
+
+  Label
+    id: value
+    anchors.top: title.bottom
+    anchors.left: title.left
+    anchors.right: parent.right
+    margin-top: 2
+    height: 13
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+    phantom: true
+
 MythosPage < MythosTab
   size: 118 22
 
 MythosWindow
   id: mythosWindow
-  size: 660 566
+  size: 660 580
   @onEscape: modules.game_mythos.hide()
 
   UIWidget
@@ -178,6 +641,21 @@ MythosWindow
     margin-right: 14
     margin-bottom: 8
     vertical-scrollbar: listScroll
+
+  // the Hoje page: rows of cards (renderToday), in the list's place
+  UIWidget
+    id: today
+    anchors.top: message.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-top: 2
+    margin-bottom: 6
+    focusable: false
+    visible: false
+    layout:
+      type: verticalBox
+      spacing: 4
 
   MythosScrollBar
     id: listScroll
