@@ -105,6 +105,26 @@ BossQuick < Button
   $checked:
     color: #dfdfdf
 
+// one difficulty on the bar over the list (bosses.lua: renderDiffBar): the
+// picked one is pressed in and takes its colour
+BossDiffPick < Button
+  padding: 0
+  text-offset: 0 0
+  size: 108 26
+  font: Verdana Bold-11px
+  color: #909090
+  change-cursor-image: true
+  cursor: pointer
+
+  $hover !on:
+    color: #dfdfdf
+
+  $pressed:
+    text-offset: 0 0
+
+  $on:
+    text-offset: 0 0
+
 // one boss of the list
 BossRow < UIWidget
   height: 46
@@ -543,7 +563,7 @@ BossRoulette < UIWidget
 MythosWindow
   id: bossesWindow
   // the detail column's grids (3 stats, 2 loot cells) are 330 px wide
-  size: 778 626
+  size: 778 664
   @onEscape: modules.game_bosses.hide()
 
   // the one filter (the owner, 2026-11-27: "talvez so um filtro de search,
@@ -592,13 +612,44 @@ MythosWindow
     height: 15
     font: verdana-11px-antialised
 
+  // the difficulty of the pulls this player makes, one for every boss: the
+  // list and the chosen boss show what the picked one asks
   UIWidget
-    id: pages
+    id: diffBar
     anchors.top: message.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.bottom: bottomSep.top
     margin-top: 3
+    height: 30
+
+    UIWidget
+      id: picks
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 332 26
+      layout:
+        type: horizontalBox
+        spacing: 4
+
+    Label
+      id: note
+      anchors.top: parent.top
+      anchors.left: picks.right
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-left: 10
+      text-wrap: true
+      text-align: left
+      font: verdana-11px-antialised
+      color: #909090
+
+  UIWidget
+    id: pages
+    anchors.top: diffBar.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-top: 6
     margin-bottom: 8
 
     // ------------------------------------------------------------- Hall
@@ -902,7 +953,7 @@ MythosWindow
             step: 28
             pixels-scroll: true
 
-        // the difficulty of the pulls this player makes (Normal, Heroico, Mitico)
+        // what the difficulty picked on the bar asks and pays at this boss
         UIWidget
           id: diff
           anchors.top: line.bottom
@@ -914,21 +965,10 @@ MythosWindow
           visible: false
 
           UIWidget
-            id: picks
+            id: rows
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            height: 26
-            layout:
-              type: horizontalBox
-              spacing: 4
-
-          UIWidget
-            id: rows
-            anchors.top: picks.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            margin-top: 6
             // six rows: 6 x 26 and 5 x 4
             height: 176
             layout:

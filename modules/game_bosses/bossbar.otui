@@ -1,0 +1,95 @@
+// The boss bar: the boss of the fight the player is in, over the top of the
+// game's map (bossbar.lua; the server's scripts/custom/boss_bar.lua). The
+// look of a creature of the Bestiary: a dark box with the boss, its name, its
+// difficulty or rare tier and its health.
+BossTopBar < UIWidget
+  size: 430 52
+  background-color: #363636e6
+  border-width: 1
+  border-color: #747474
+  phantom: true
+  focusable: false
+
+  UIWidget
+    id: portrait
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 5
+    margin-left: 5
+    size: 42 42
+    background-color: #1b1b1b
+    border-width-top: 1
+    border-color-top: #000000
+    border-width-left: 1
+    border-color-left: #000000
+    border-width-bottom: 1
+    border-color-bottom: #747474
+    border-width-right: 1
+    border-color-right: #747474
+    phantom: true
+
+    UICreature
+      id: creature
+      anchors.centerIn: parent
+      size: 40 40
+      creature-size: 40
+      phantom: true
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: portrait.right
+    margin-top: 7
+    margin-left: 9
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #ffffff
+    phantom: true
+
+  // HEROICO, MYTHOS, or the roulette's tier; nothing for a plain boss
+  Label
+    id: tag
+    anchors.top: name.top
+    anchors.right: parent.right
+    margin-right: 8
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #ff7b7b
+    phantom: true
+
+  UIWidget
+    id: track
+    anchors.top: name.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-top: 5
+    margin-right: 8
+    height: 16
+    background-color: #1b1b1b
+    border-width-top: 1
+    border-color-top: #000000
+    border-width-left: 1
+    border-color-left: #000000
+    border-width-bottom: 1
+    border-color-bottom: #747474
+    border-width-right: 1
+    border-color-right: #747474
+    phantom: true
+
+    UIWidget
+      id: fill
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.bottom: parent.bottom
+      margin: 1
+      width: 0
+      background-color: #00bc00
+      phantom: true
+
+    Label
+      id: percent
+      anchors.centerIn: parent
+      text-auto-resize: true
+      font: verdana-11px-rounded
+      color: #ffffff
+      phantom: true

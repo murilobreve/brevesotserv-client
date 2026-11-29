@@ -2,6 +2,13 @@ HealBotCategory < BrevesTab
   margin-top: 2
   text-align: left
   text-offset: 30 0
+  // Button moves its text to "1 1" while pressed, on or checked: with the
+  // text on the left that put the name over the icon for as long as the
+  // mouse button was down
+  $pressed:
+    text-offset: 30 0
+  $on:
+    text-offset: 30 0
   $checked:
     text-offset: 30 0
 

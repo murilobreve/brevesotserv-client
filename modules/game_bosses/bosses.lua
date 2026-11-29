@@ -20,9 +20,9 @@ local toolbarButton
 local state -- last "state" from the server
 local receivedAt = 0 -- os.time() when it came: the waits count down from there
 local selectedName
-local subtab = 'loot'
+local subtab = 'diff' -- the chosen boss opens on its difficulty (the owner, 2026-11-29); the loot is a tab away
 local filters = { mine = false, fav = false }
-local sortDesc = true
+local sortDesc = false -- the list opens by level, the lowest on top (the owner, 2026-11-29)
 local favorites = {}
 local lootCache = {} -- boss name -> its loot (server "loot")
 local guideCache = {} -- boss name -> how its fight goes (with the loot)
@@ -45,9 +45,10 @@ local CATS = {
     { 'weapon', 'Arma' }, { 'armor', 'Armadura' }, { 'helmet', 'Elmo' }, { 'legs', 'Calça' },
     { 'boots', 'Botas' }, { 'shield', 'Escudo' }, { 'jewel', 'Joia' },
 }
+-- the first one is the order the window opens with
 local SORTS = {
-    { 'xp', 'Experiência' }, { 'hp', 'Vida' }, { 'ready', 'Libera primeiro' },
-    { 'level', 'Level' }, { 'name', 'Nome' }, { 'fav', 'Favoritos primeiro' },
+    { 'level', 'Level' }, { 'xp', 'Experiência' }, { 'hp', 'Vida' }, { 'ready', 'Libera primeiro' },
+    { 'name', 'Nome' }, { 'fav', 'Favoritos primeiro' },
 }
 
 -- ---------------------------------------------------------------- helpers
@@ -176,8 +177,51 @@ local function formatWait(seconds)
     return string.format('%d min', math.max(1, minutes))
 end
 
+local function longWait(seconds)
+    local days = math.floor(seconds / 86400)
+    if days > 0 then
+        return string.format('%d d %d h', days, math.floor(seconds % 86400 / 3600))
+    end
+    return formatWait(seconds)
+end
+
+-- The difficulty of the pulls this player makes (the server's
+-- scripts/custom/boss_difficulty.lua), picked on the bar over the list: 1
+-- Boss Roleta (the server's key "normal"), 2 Heroico, 3 Mythos ("mythic").
+-- It is one choice for every boss, so the whole window follows it: the level
+-- each boss asks, the week's wait, who is ready.
+local function diffIndex()
+    local info = state and state.difficulty
+    if info and info.levels then
+        for index, entry in ipairs(info.levels) do
+            if entry.key == info.current then
+                return index, entry
+            end
+        end
+        return 1, info.levels[1]
+    end
+    return 1, nil
+end
+
+-- the level the lever asks of every member in the picked difficulty
+local function gateOf(boss)
+    local index = diffIndex()
+    if index > 1 and boss.dgate and boss.dgate[index - 1] then
+        return boss.dgate[index - 1]
+    end
+    return boss.level or 0
+end
+
+-- what is left of the week's wait of a Heroico or Mythos boss already faced
+local function lockLeft(boss)
+    local index = diffIndex()
+    local wait = index > 1 and boss.dwait and boss.dwait[index - 1] or 0
+    return math.max(0, wait - (os.time() - receivedAt))
+end
+
 local function canFight(boss)
-    return boss.level == 0 or (state and state.level or 0) >= boss.level
+    local gate = gateOf(boss)
+    return gate == 0 or (state and state.level or 0) >= gate
 end
 
 -- players in the arena now
@@ -199,12 +243,16 @@ end
 local READY, RISKY, LOCKED = '#60f860', '#f7a55f', '#f75f5f'
 
 local function recommended(boss)
+    -- Heroico and Mythos ask the level they are made for
+    if diffIndex() > 1 then
+        return gateOf(boss)
+    end
     return math.max(tonumber(boss.suggested) or 0, boss.level or 0)
 end
 
 local function readiness(boss)
     local level = state and state.level or 0
-    if level < (boss.level or 0) then
+    if level < gateOf(boss) then
         return LOCKED
     end
     return level >= recommended(boss) and READY or RISKY
@@ -213,11 +261,11 @@ end
 -- the boss's state for the player: key, text, colour, background, border
 local function statusOf(boss)
     if not canFight(boss) then
-        return 'level', tr('Level %d', boss.level), '#f75f5f', '#484848', '#5a2a2a'
+        return 'level', tr('Level %d', gateOf(boss)), '#f75f5f', '#484848', '#5a2a2a'
     end
-    local left = waitLeft(boss)
+    local left = math.max(waitLeft(boss), lockLeft(boss))
     if left > 0 then
-        return 'wait', formatWait(left), '#e8c77a', '#484848', '#5c4a2c'
+        return 'wait', longWait(left), '#e8c77a', '#484848', '#5c4a2c'
     end
     if busy(boss) > 0 then
         return 'busy', tr('Em luta'), '#f7a55f', '#484848', '#5a3d1e'
@@ -226,7 +274,7 @@ local function statusOf(boss)
 end
 
 local function isReady(boss)
-    return canFight(boss) and waitLeft(boss) == 0 and busy(boss) == 0
+    return canFight(boss) and waitLeft(boss) == 0 and lockLeft(boss) == 0 and busy(boss) == 0
 end
 
 local function paintPill(pill, boss)
@@ -258,8 +306,12 @@ local function warningsOf(boss)
     if wait > 0 then
         lines[#lines + 1] = tr('Você já fez esse boss: a alavanca libera para você em %s.', formatWait(wait))
     end
+    local lock = lockLeft(boss)
+    if lock > 0 then
+        lines[#lines + 1] = tr('Você já enfrentou esse boss nesta dificuldade: libera para você em %s.', longWait(lock))
+    end
     if not canFight(boss) then
-        lines[#lines + 1] = tr('A alavanca pede level %d de todo o time.', boss.level)
+        lines[#lines + 1] = tr('A alavanca pede level %d de todo o time.', gateOf(boss))
     end
     return lines
 end
@@ -456,15 +508,16 @@ end
 
 local function sortKey()
     local option = window.pages.hall.middle.sort:getCurrentOption()
-    return option and option.data or 'xp'
+    return option and option.data or 'level'
 end
 
 local SORT_VALUE = {
     xp = function(b) return b.experience or 0 end,
     hp = function(b) return b.health or 0 end,
-    ready = function(b) return -(waitLeft(b) + (busy(b) > 0 and (busyLeft(b) or 1800) or 0)) end,
+    ready = function(b) return -(math.max(waitLeft(b), lockLeft(b)) + (busy(b) > 0 and (busyLeft(b) or 1800) or 0)) end,
     rare = function(b) return -(tonumber(b.rare) or 100) end,
-    level = function(b) return b.level or 0 end,
+    -- the level the row shows (the recommended one), not the lever's gate
+    level = function(b) return recommended(b) end,
     fav = function(b) return favorites[b.name] and 1 or 0 end,
 }
 
@@ -506,9 +559,6 @@ local function fillRow(row, boss)
         row.filled = true
         row.frame.creature:setOutfit(outfitOf(boss.outfit))
         row.name:setText(boss.name)
-        -- only the level in the row (2026-11-19): the experience and the
-        -- health are on the right, with the rest of the chosen boss
-        row.info:setText(recommended(boss) > 0 and tr('Level %d', recommended(boss)) or tr('Level livre'))
         row.star.onClick = function()
             favorites[boss.name] = not favorites[boss.name] or nil
             saveFavorites()
@@ -524,6 +574,14 @@ local function fillRow(row, boss)
         end
     end
     paintDot(row.status, boss)
+    -- only the level in the row (2026-11-19): the experience and the health
+    -- are on the right, with the rest of the chosen boss. It is the level of
+    -- the difficulty picked on the bar, so it changes with it
+    local levelText = recommended(boss) > 0 and tr('Level %d', recommended(boss)) or tr('Level livre')
+    if row.levelText ~= levelText then
+        row.levelText = levelText
+        row.info:setText(levelText)
+    end
     row.info:setColor(recommended(boss) > 0 and readiness(boss) or '#909090')
     local fav = favorites[boss.name] and true or false
     if row.fav ~= fav then
@@ -646,42 +704,16 @@ local function setSubtab(name)
     renderDetail()
 end
 
--- The difficulty of the pulls this player makes (the server's
--- scripts/custom/boss_difficulty.lua): Normal, Heroico or Mitico, picked
--- here; the rows say what the picked one asks at this boss.
-local function longWait(seconds)
-    local days = math.floor(seconds / 86400)
-    if days > 0 then
-        return string.format('%d d %d h', days, math.floor(seconds % 86400 / 3600))
-    end
-    return formatWait(seconds)
-end
-
+-- What the difficulty picked on the bar asks and pays at this boss, row by
+-- row (the first tab of the chosen boss).
 local function renderDifficulty(panel, boss)
     local info = state and state.difficulty
-    panel.picks:destroyChildren()
     panel.rows:destroyChildren()
     if not info or not info.levels then
         panel.note:setText(tr('Dificuldades indisponíveis neste servidor.'))
         return
     end
-    local index, level = 1, info.levels[1]
-    for i, entry in ipairs(info.levels) do
-        local pick = g_ui.createWidget('BossTab', panel.picks)
-        pick:setText(entry.name)
-        pick:setOn(entry.key == info.current)
-        pick.onClick = function()
-            if entry.key == info.current then
-                return
-            end
-            info.current = entry.key
-            send({ action = 'difficulty', key = entry.key })
-            addEvent(function() renderDetail() end)
-        end
-        if entry.key == info.current then
-            index, level = i, entry
-        end
-    end
+    local index, level = diffIndex()
     local function row(name, text, color)
         local widget = g_ui.createWidget('BossPartyRow', panel.rows)
         widget.name:setText(tr(name))
@@ -692,8 +724,16 @@ local function renderDifficulty(panel, boss)
     if index == 1 then
         local gate = boss.level or 0
         row('Level', gate > 0 and tr('%d ou mais', gate) or tr('livre'), mine >= gate and '#60f860' or '#f75f5f')
-        row('Boss', tr('como ele é; pode vir raro pela roleta'))
-        row('Espera', formatWait(boss.wait or 0))
+        row('Entrada', tr('grátis'))
+        row('Boss', tr('como ele é, sem vida ou dano a mais'))
+        row('Roleta', tr('na alavanca, pode trazer o boss raro'))
+        row('Recompensa', tr('o loot do boss; mais se ele vier raro'))
+        local left = waitLeft(boss)
+        if left > 0 then
+            row('Espera', tr('falta %s', formatWait(left)), '#e8c77a')
+        else
+            row('Espera', tr('%s depois de enfrentar', formatWait(boss.wait or 0)), '#60f860')
+        end
     else
         local gate = boss.dgate and boss.dgate[index - 1] or 0
         local wait = boss.dwait and boss.dwait[index - 1] or 0
@@ -723,7 +763,71 @@ local function renderDifficulty(panel, boss)
             row('Espera', tr('%d dias depois de enfrentar', level.lockDays or 7), '#60f860')
         end
     end
-    panel.note:setText(tr('Heroico e Mítico: todos do time precisam escolher a mesma dificuldade. Em qualquer uma, o boss ganha %d%% de vida por jogador a mais.', math.floor((info.teamHealth or 0) * 100 + 0.5)))
+    panel.note:setText(tr('Heroico e Mythos: todos do time precisam escolher a mesma dificuldade. Em qualquer uma, o boss ganha %d%% de vida por jogador a mais.', math.floor((info.teamHealth or 0) * 100 + 0.5)))
+end
+
+-- The bar over the list: the three difficulties, always in sight (the owner,
+-- 2026-11-29: "não tá tão claro a questão da dificuldade, uma forma simples de
+-- mostrar que tem o normal, o heroico e o mítico; talvez seja a primeira
+-- coisa que apareça"). The names come from the server ("Roleta", "Heroico",
+-- "Mythos"); the note says in one line what the picked one is.
+local DIFF_COLORS = { normal = '#e8c77a', heroic = '#b9a3ff', mythic = '#ff7b7b' }
+local updateStatuses
+
+local function diffNote(entry)
+    if not entry.health then
+        return tr('O boss como ele é. Na alavanca, a roleta sorteia se ele vem raro: Pale, Ashen, Obsidian ou Lord of Death.')
+    end
+    local items = entry.items or 0
+    local reward = items > 100 and tr('1 item raro por bag e %d%% de outro', items - 100) or items == 100 and tr('1 item raro por bag')
+        or tr('%d%% de um item raro por bag', items)
+    return tr('Vida %s e dano %s, sem roleta. %s. Cada boss 1 vez a cada %d dias, com entrada em gold.', multiplier(entry.health),
+        multiplier(entry.damage or 1), reward, entry.lockDays or 7)
+end
+
+local function renderDiffBar()
+    local bar = window and window.diffBar
+    if not bar then
+        return
+    end
+    local info = state and state.difficulty
+    local levels = info and info.levels or {}
+    local picks = bar.picks
+    if picks:getChildCount() ~= #levels then
+        picks:destroyChildren()
+        for _, entry in ipairs(levels) do
+            local pick = g_ui.createWidget('BossDiffPick', picks)
+            pick:setText(tr('Boss %s', latin1(entry.name)))
+            pick.onClick = function()
+                local now = state and state.difficulty
+                if not now or entry.key == now.current then
+                    return
+                end
+                now.current = entry.key
+                send({ action = 'difficulty', key = entry.key })
+                -- (after the click: the rows of the list are painted again)
+                addEvent(function()
+                    renderDiffBar()
+                    refreshList()
+                    updateStatuses()
+                    renderDetail()
+                end)
+            end
+        end
+    end
+    local current
+    for index, entry in ipairs(levels) do
+        local pick = picks:getChildByIndex(index)
+        local on = entry.key == info.current
+        pick:setOn(on)
+        pick:setColor(on and (DIFF_COLORS[entry.key] or '#ffffff') or '#909090')
+        pick:setBorderWidth(on and 1 or 0)
+        pick:setBorderColor(DIFF_COLORS[entry.key] or '#ffffff')
+        if on then
+            current = entry
+        end
+    end
+    bar.note:setText(current and diffNote(current) or '')
 end
 
 renderDetail = function()
@@ -748,10 +852,13 @@ renderDetail = function()
     d:setText(boss.name)
     local levelText = recommended(boss) > 0 and tr('level %d', recommended(boss)) or tr('level livre')
     d.quest:setText(tr('%s · %s · espera %s', boss.quest or '', levelText, formatWait(boss.wait or 0)))
-    d.quest:setTooltip((boss.level or 0) > 0 and tr('Level recomendado: %d. A alavanca abre no level %d.', recommended(boss), boss.level) or '')
+    d.quest:setTooltip(gateOf(boss) > 0 and tr('Level recomendado: %d. A alavanca abre no level %d.', recommended(boss), gateOf(boss)) or '')
     d.quest:setColor(recommended(boss) > 0 and readiness(boss) or '#909090')
     d.stats:destroyChildren()
-    for _, stat in ipairs({ { 'EXPERIÊNCIA', shortNumber(boss.experience) }, { 'VIDA', shortNumber(boss.health) },
+    -- (the health is the picked difficulty's)
+    local _, picked = diffIndex()
+    local health = (boss.health or 0) * (picked and picked.health or 1)
+    for _, stat in ipairs({ { 'EXPERIÊNCIA', shortNumber(boss.experience) }, { 'VIDA', shortNumber(health) },
         { 'JOGADORES', boss.players > 1 and tr('%d ou mais', boss.players) or tr('1 a 5') } }) do
         local tile = g_ui.createWidget('BossStatTile', d.stats)
         tile.key:setText(tr(stat[1]))
@@ -760,15 +867,19 @@ renderDetail = function()
     d.subtabs:destroyChildren()
     -- (a server from before the fights' texts sends no `guides`: no tab then,
     -- or every fight would read as a plain one)
-    if not state.guides and subtab == 'guide' then
-        subtab = 'loot'
+    local hasDiff = state.difficulty and state.difficulty.levels and true or false
+    if (not state.guides and subtab == 'guide') or (not hasDiff and subtab == 'diff') then
+        subtab = hasDiff and 'diff' or 'loot'
     end
-    local tabs = { { 'loot', 'Loot' } }
+    local tabs = {}
+    if hasDiff then
+        tabs[#tabs + 1] = { 'diff', 'Dificuldade' }
+    end
     if state.guides then
         tabs[#tabs + 1] = { 'guide', 'A luta' }
     end
+    tabs[#tabs + 1] = { 'loot', 'Loot' }
     tabs[#tabs + 1] = { 'party', 'Sua party' }
-    tabs[#tabs + 1] = { 'diff', 'Dificuldade' }
     for _, entry in ipairs(tabs) do
         local tab = g_ui.createWidget('BossTab', d.subtabs)
         tab:setText(tr(entry[2]))
@@ -986,7 +1097,7 @@ function showPage()
 end
 
 -- the waits count down without asking the server again
-local function updateStatuses()
+updateStatuses = function()
     if not state then
         return
     end
@@ -1036,11 +1147,17 @@ local handlers = {}
 function handlers.state(data)
     state = data
     receivedAt = os.time()
+    renderDiffBar()
     if window and window:isVisible() then
         -- the rows are kept: only their state and the order change
         refreshList()
     end
     updateStatuses()
+end
+
+-- the boss of the fight the player is in, over the map (bossbar.lua)
+function handlers.bar(data)
+    BossBar.onData(data)
 end
 
 function handlers.message(data)
@@ -1191,6 +1308,7 @@ local function onGameEnd()
 end
 
 function init()
+    BossBar.init()
     window = g_ui.displayUI('bosses')
     window:hide()
     window:setText(tr('Salão dos Bosses'))
@@ -1202,7 +1320,7 @@ function init()
     for _, entry in ipairs(SORTS) do
         m.sort:addOption(tr(entry[2]), entry[1])
     end
-    m.dir:setText('v')
+    m.dir:setText(sortDesc and 'v' or '^')
     m.dir:setTooltip(tr('Inverter a ordem'))
 
     ProtocolGame.registerExtendedJSONOpcode(BOSS_OPCODE, onBossOpcode)
@@ -1213,6 +1331,7 @@ function init()
 end
 
 function terminate()
+    BossBar.terminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     ProtocolGame.unregisterExtendedJSONOpcode(BOSS_OPCODE)
     for _, event in ipairs({ tickEvent, messageEvent, searchEvent, rouletteEvent }) do
