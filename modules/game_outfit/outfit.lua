@@ -339,6 +339,15 @@ local addonLookType = nil
 local addonAskedAt = 0
 local addonAnswered = false
 local addonRetry = nil
+local addonData = nil -- the server's last answer for addonLookType
+local addonWindow = nil
+
+function closeAddonWindow()
+    if addonWindow then
+        addonWindow:destroy()
+        addonWindow = nil
+    end
+end
 
 -- the addons of `lookType`, or of the outfit being worn/previewed when nil:
 -- they show from the moment the window opens, on every tab. The same outfit
@@ -354,10 +363,14 @@ local function requestAddons(lookType, force)
     if lookType == addonLookType and now - addonAskedAt < (force and 300 or 1000) then
         return
     end
-    local area = window and window.configure and window.configure.addonArea
-    if area and lookType ~= addonLookType then
-        area.addonScroll.addonShop:destroyChildren()
-        area:hide()
+    if lookType ~= addonLookType then
+        -- another outfit: the lines and the window wait for its answer
+        addonData = nil
+        local area = window and window.configure and window.configure.addonArea
+        if area then
+            area:setVisible(false)
+        end
+        closeAddonWindow()
     end
     addonLookType, addonAskedAt, addonAnswered = lookType, now, false
     sendShop({ action = 'addons', lookType = lookType })
@@ -372,60 +385,80 @@ local function requestAddons(lookType, force)
     end, 1500)
 end
 
-local function showAddons(data)
-    local area = window and window.configure and window.configure.addonArea
-    local panel = area and area.addonScroll.addonShop
-    if not panel or tonumber(data.lookType) ~= addonLookType then
+-- what an addon still lacks, in words, and how many of its items are in
+local function addonProgress(addon)
+    local missing, have, total = {}, 0, 0
+    for _, item in ipairs(addon.items or {}) do
+        total = total + 1
+        if item.have >= item.count then
+            have = have + 1
+        else
+            missing[#missing + 1] = string.format('%dx %s', item.count - item.have, item.name)
+        end
+    end
+    if (addon.gold or 0) > 0 then
+        total = total + 1
+        if (addon.haveGold or 0) >= addon.gold then
+            have = have + 1
+        else
+            missing[#missing + 1] = money(addon.gold - (addon.haveGold or 0)) .. ' gold'
+        end
+    end
+    return missing, have, total
+end
+
+local function renderAddonWindow()
+    if not addonWindow or not addonData then
         return
     end
-    addonAnswered = true
-    panel:destroyChildren()
-    local any = false
-    for _, addon in ipairs(data.addons or {}) do
-        any = true
-        local box = g_ui.createWidget('AddonShopBox', panel)
-        box.head.title:setText(latin1(tr('Addon %d', addon.addon)))
+    addonWindow:setText(latin1('Addons por itens'))
+    addonWindow.close:setText(tr('Close'))
+    addonWindow.boxes:destroyChildren()
+    for _, addon in ipairs(addonData.addons or {}) do
+        local box = g_ui.createWidget('AddonShopBox', addonWindow.boxes)
+        box:setText(latin1(tr('Addon %d', addon.addon)))
         if addon.owned then
-            box.head.state:setText(latin1('já tem'))
-            box.head.state:setColor('#7ed67e')
             box.items:hide()
-            box.gold:hide()
+            box.gold:setText('')
+            box.state:setText(latin1('Você já tem este addon.'))
+            box.state:setColor('#60f860')
             box.take:hide()
         else
-            local missing = {}
             for _, item in ipairs(addon.items or {}) do
                 local cell = g_ui.createWidget('AddonShopCell', box.items)
                 cell.item:setItemId(item.id)
                 local enough = item.have >= item.count
                 cell.count:setText(string.format('%d/%d', math.min(item.have, item.count), item.count))
-                cell.count:setColor(enough and '#7ed67e' or '#e06c6c')
-                cell:setTooltip(latin1(string.format('%s: tem %d de %d', item.name, item.have, item.count)))
-                if not enough then
-                    missing[#missing + 1] = string.format('%dx %s', item.count - item.have, item.name)
+                cell.count:setColor(enough and '#60f860' or '#f75f5f')
+                -- the item's stats under the mouse (the Wiki's tooltip)
+                local title = latin1(tostring(item.name or '')):gsub('^%l', string.upper)
+                local extra = latin1(string.format('Você tem %d de %d', item.have, item.count))
+                local wiki = modules.game_wiki
+                if wiki and wiki.WikiItems and wiki.WikiItems.hover then
+                    wiki.WikiItems.hover(cell, item.id, title, extra)
+                else
+                    cell:setTooltip(title .. '\n' .. extra)
                 end
-            end
-            if #(addon.items or {}) == 0 then
-                box.items:hide()
             end
             if (addon.gold or 0) > 0 then
-                box.gold:setText(money(addon.gold) .. ' gold')
-                box.gold:setColor((addon.haveGold or 0) >= addon.gold and '#e8d27a' or '#e06c6c')
-                if (addon.haveGold or 0) < addon.gold then
-                    missing[#missing + 1] = money(addon.gold - addon.haveGold) .. ' gold'
-                end
+                local enough = (addon.haveGold or 0) >= addon.gold
+                box.gold:setText(latin1(string.format('Custa também %s gold', money(addon.gold))))
+                box.gold:setColor(enough and '#c0c0c0' or '#f75f5f')
             else
-                box.gold:hide()
+                box.gold:setText('')
             end
-            if addon.premium then
-                box.head.state:setText('premium')
-                box.head.state:setColor('#9a9a9a')
+            local missing = addonProgress(addon)
+            if addon.premium and not addon.ready and #missing == 0 then
+                box.state:setText(latin1('Só para contas premium.'))
+                box.state:setColor('#f7a55f')
+            elseif #missing > 0 then
+                box.state:setText(latin1('Faltam: ' .. table.concat(missing, ', ') .. '.'))
+                box.state:setColor('#909090')
+            else
+                box.state:setText(latin1('Tudo pronto: os itens saem da sua mochila.'))
+                box.state:setColor('#60f860')
             end
             box.take:setEnabled(addon.ready and true or false)
-            if addon.ready then
-                box.take:setTooltip(latin1('Entrega os itens e libera o addon agora.'))
-            else
-                box.take:setTooltip(latin1('Faltam: ' .. table.concat(missing, ', ')))
-            end
             local number = addon.addon
             box.take.onClick = function()
                 askShop(latin1(tr('Addon %d', number)), latin1('Entregar os itens e liberar o addon?'), function()
@@ -434,8 +467,64 @@ local function showAddons(data)
             end
         end
     end
-    area:setVisible(any)
-    area.addonScrollBar:setVisible(any)
+end
+
+-- the window with what each addon asks for (the Configure panel's button)
+function openAddonWindow()
+    if not addonData or not window then
+        return
+    end
+    if not addonWindow then
+        addonWindow = g_ui.createWidget('AddonShopWindow', rootWidget)
+    end
+    renderAddonWindow()
+    addonWindow:show()
+    addonWindow:raise()
+    addonWindow:focus()
+end
+
+local function showAddons(data)
+    local area = window and window.configure and window.configure.addonArea
+    if not area or tonumber(data.lookType) ~= addonLookType then
+        return
+    end
+    addonAnswered = true
+    addonData = data
+    if not area.line1 then
+        g_ui.createWidget('AddonShopLine', area):setId('line1')
+        g_ui.createWidget('AddonShopLine', area):setId('line2')
+        local open = g_ui.createWidget('AddonShopOpen', area)
+        open:setId('open')
+        open.onClick = openAddonWindow
+    end
+    local lines = { area.line1, area.line2 }
+    local count, open = 0, 0
+    for index, line in ipairs(lines) do
+        local addon = (data.addons or {})[index]
+        line:setVisible(addon ~= nil)
+        if addon then
+            count = count + 1
+            line.title:setText(latin1(tr('Addon %d', addon.addon)))
+            if addon.owned then
+                line.state:setText(latin1('já tem'))
+                line.state:setColor('#60f860')
+            else
+                open = open + 1
+                local _, have, total = addonProgress(addon)
+                if addon.ready then
+                    line.state:setText(latin1('pronto'))
+                    line.state:setColor('#60f860')
+                else
+                    line.state:setText(string.format('%d/%d', have, total))
+                    line.state:setColor('#f7a55f')
+                end
+            end
+        end
+    end
+    area.open:setText(latin1(open > 0 and 'Obter addons' or 'Ver addons'))
+    area.open:setTooltip(latin1('O que cada addon desta roupa pede, e o que você já tem.'))
+    area:setVisible(count > 0)
+    renderAddonWindow()
 end
 
 local function onShopMessage(protocol, opcode, data)
@@ -904,7 +993,8 @@ end
 function destroy()
     closeShopBox()
     removeEvent(addonRetry)
-    addonRetry, addonLookType = nil, nil
+    addonRetry, addonLookType, addonData = nil, nil, nil
+    closeAddonWindow()
     if window then
         floor = nil
         movementCheck = nil

@@ -84,4 +84,135 @@ OutfitBuyBar < UIWidget
     width: 80
     !text: tr('Buy')
 
+// The addons an outfit trades for items (outfit.lua, addons). In the
+// Configure panel: one line an addon and the button that opens the window
+// below. They were item cells crammed into that 130 px panel, with a scroll
+// bar (the owner, 2026-11-29: "muito bugado, tá estranho ali").
+AddonShopLine < UIWidget
+  height: 14
+  phantom: true
+  Label
+    id: title
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-auto-resize: true
+    phantom: true
+  Label
+    id: state
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    font: verdana-11px-antialised
+    color: #909090
+    text-auto-resize: true
+    phantom: true
+
+// an item an addon asks for: its picture, and how many the player has of
+// how many it takes
+AddonShopCell < UIWidget
+  size: 40 52
+
+  BrevesCell
+    id: slot
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    size: 36 36
+    phantom: true
+
+  UIItem
+    id: item
+    anchors.centerIn: slot
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  Label
+    id: count
+    anchors.top: slot.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 2
+    font: verdana-11px-antialised
+    text-auto-resize: true
+    phantom: true
+
+// one addon in the window: what it asks for, what is missing, and the button
+AddonShopBox < BrevesSection
+  width: 236
+
+  Panel
+    id: items
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 108
+    layout:
+      type: grid
+      cell-size: 40 52
+      cell-spacing: 4
+      flow: true
+
+  Label
+    id: gold
+    anchors.top: items.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    height: 14
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  Label
+    id: state
+    anchors.top: gold.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: take.top
+    margin-top: 2
+    margin-bottom: 4
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: true
+    text-align: topLeft
+
+  MythosButton
+    id: take
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    size: 110 22
+    !text: tr('Obter addon')
+
+AddonShopWindow < MythosWindow
+  size: 520 356
+  @onEscape: modules.game_outfit.closeAddonWindow()
+
+  UIWidget
+    id: boxes
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-bottom: 8
+    layout:
+      type: horizontalBox
+      spacing: 8
+
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: close.top
+    margin-bottom: 8
+
+  MythosButton
+    id: close
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 76 26
+    @onClick: modules.game_outfit.closeAddonWindow()
+
+AddonShopOpen < MythosButton
+  height: 22
+  margin-top: 3
+
 OutfitWindow
