@@ -189,16 +189,22 @@ local function setMeter(meter, width, have, need, text, color)
     meter.value:setText(text or '')
 end
 
+-- where the page being drawn puts its rows: Hoje's panel, else the list
+local function holder()
+    return page == 'today' and window.today or window.list
+end
+
 local function caption(name, value)
-    local row = g_ui.createWidget('MythosCaption', window.today)
+    local row = g_ui.createWidget('MythosCaption', holder())
     row.name:setText(tr(name))
     row.value:setText(value and tr(value) or '')
     return row
 end
 
 local function cardRow(height)
-    local row = g_ui.createWidget('MythosCardRow', window.today)
+    local row = g_ui.createWidget('MythosCardRow', holder())
     row:setHeight(height)
+    rowCount = 0
     return row
 end
 
@@ -273,6 +279,12 @@ local function renderToday()
             if option then
                 if option.item then
                     slot.cell.item:setItemId(option.item)
+                    if option.item == 3043 then
+                        slot.cell.item:setItemCount(100)
+                        if slot.cell.item.setShowCount then
+                            slot.cell.item:setShowCount(false)
+                        end
+                    end
                 else
                     slot.cell.item:setVisible(false)
                     slot.cell.icon:setVisible(true)
@@ -285,10 +297,8 @@ local function renderToday()
                 slot.pick.onClick = function() send({ action = 'vault', pick = index }) end
             else
                 local open = step and (c.weekCount or 0) >= step.contracts
-                slot.cell.item:setVisible(false)
-                slot.cell.icon:setVisible(true)
-                slot.cell.icon:setImageSource(ICONS .. 'bonus')
-                slot.cell.icon:setOpacity(open and 1 or 0.3)
+                slot.cell.item:setItemId(CHEST_ITEM)
+                slot.cell.item:setOpacity(open and 1 or 0.3)
                 slot.text:setText(tr(string.format('Opção %d', index)))
                 slot.text:setColor(open and TEXT or DIM)
                 if picking then
@@ -375,84 +385,180 @@ local function renderToday()
                 box.title:setColor(READY)
             else
                 box.value:setText(tr('faltam ' .. duration((step.minutes - (p.minutes or 0)) * 60)))
-                box.item:setOpacity(0.45)
+                box.item:setOpacity(0.7)
             end
             box:setTooltip(tr(step.text))
         end
     end
 end
 
+-- a picture in a cell that holds an item and an icon: the item, else one of
+-- the bar's icons
+local function setPicture(cell, view)
+    if view and view.item then
+        cell.item:setVisible(true)
+        cell.icon:setVisible(false)
+        cell.item:setItemId(view.item)
+        if view.item == 3043 then
+            -- a pile of coins, without the pile's number on it
+            cell.item:setItemCount(100)
+            if cell.item.setShowCount then
+                cell.item:setShowCount(false)
+            end
+        end
+    else
+        cell.item:setVisible(false)
+        cell.icon:setVisible(true)
+        cell.icon:setImageSource(ICONS .. ((view and view.icon) or 'taskshop'))
+    end
+end
+
 local function renderCareer()
     local path = state.path
     if path then
-        head('Caminho do level', 'level ' .. tostring(path.level))
+        caption('CAMINHO DO LEVEL', 'level ' .. tostring(path.level))
+        local row = cardRow(62)
         for _, mark in ipairs(path.list or {}) do
-            local gift = string.format('%d pontos, %s gold%s', mark.points, shortNumber(mark.gold), mark.exercise and ', exercise' or '')
-            local row = line(string.format('Level %d%s', mark.level, mark.opens and (': ' .. mark.opens) or ''), mark.done and 'recebido' or gift, mark.done and READY or nil)
-            if not mark.done and path.next == mark.level then
-                row.name:setColor(BRIGHT)
+            local box = g_ui.createWidget('MythosMarkBox', row)
+            box.level:setText(tostring(mark.level))
+            box.item:setItemId(CHEST_ITEM)
+            if mark.done then
+                box.state:setText(tr('recebido'))
+                box.state:setColor(READY)
+                box.item:setOpacity(0.35)
+            else
+                box.state:setText(tr(string.format('+%d pts', mark.points)))
+                if path.next == mark.level then
+                    box.level:setColor(BRIGHT)
+                    box.state:setColor(TEXT)
+                else
+                    box.item:setOpacity(0.6)
+                end
             end
+            box:setTooltip(tr(string.format('Marco do level %d%s\n+%d Hunt Points, +%d Rarity XP, +%s gold%s', mark.level, mark.opens and ('\nAbre: ' .. mark.opens) or '', mark.points, mark.rarityXp or 0, shortNumber(mark.gold), mark.exercise and '\ne uma exercise weapon' or '')))
         end
     end
 
-    head('Troféus')
+    caption('TROFÉUS')
+    local row = cardRow(112)
+    local parts = { 'Outfit', '1° add-on', '2° add-on' }
     for _, trophy in ipairs(state.trophies or {}) do
-        line(string.format('%s: outfit %s%s', trophy.name, trophy.outfit, trophy.owned >= 3 and ' (completo)' or ''), trophy.bonus, trophy.owned >= 3 and READY or nil)
-        local parts = { 'Outfit', 'Primeiro add-on', 'Segundo add-on' }
-        for index, piece in ipairs(trophy.pieces or {}) do
-            bar(string.format('%s: %s', parts[index] or '?', piece.text), piece.done and 'conquistado' or string.format('%d de %d', piece.have, piece.need), piece.done and 1 or piece.have, piece.done and 1 or piece.need)
+        local card = g_ui.createWidget('MythosTrophyCard', row)
+        local player = g_game.getLocalPlayer()
+        local mine = player and player:getOutfit() or {}
+        -- the outfit in the character's own colours, with the addons earned
+        card.cell.creature:setOutfit({ type = trophy.lookType, head = mine.head or 0, body = mine.body or 0, legs = mine.legs or 0, feet = mine.feet or 0, addons = trophy.owned >= 3 and 3 or (trophy.owned == 2 and 1 or 0) })
+        if trophy.owned == 0 then
+            card.cell.creature:setOpacity(0.45)
         end
+        card.name:setText(tr(string.format('%s: %s', trophy.name, trophy.outfit)))
+        pips(card.pips, trophy.owned, 3)
+        card.pieces:setText(tr(string.format('%d de 3 peças', trophy.owned)))
+        card.bonus:setText(tr(trophy.bonus))
+        card.bonus:setColor(trophy.owned >= 3 and READY or DIM)
+        local nextPiece
+        for index, piece in ipairs(trophy.pieces or {}) do
+            if not piece.done and not nextPiece then
+                nextPiece = { index = index, piece = piece }
+            end
+        end
+        if nextPiece then
+            card.next:setText(tr((nextPiece.piece.text:gsub('^%l', string.upper))))
+            setMeter(card.meter, 200, nextPiece.piece.have, nextPiece.piece.need, string.format('%d / %d', nextPiece.piece.have, nextPiece.piece.need))
+        else
+            card.next:setText(tr('Troféu completo'))
+            card.next:setColor(READY)
+            setMeter(card.meter, 200, 1, 1, tr('completo'))
+        end
+        local lines = { string.format('%s (outfit %s)', trophy.name, trophy.outfit) }
+        for index, piece in ipairs(trophy.pieces or {}) do
+            lines[#lines + 1] = string.format('%s: %s%s', parts[index] or '?', piece.text, piece.done and ' (conquistado)' or '')
+        end
+        lines[#lines + 1] = string.format('Completo: %s, com qualquer outfit vestido.', trophy.bonus)
+        card:setTooltip(tr(table.concat(lines, '\n')))
     end
 
     local seals = state.seals
     if seals then
         local by = seals.byLevel or {}
-        head('Selos de monstro', string.format('%d (nível 3: %d, nível 2: %d, nível 1: %d)', seals.total or 0, by[3] or 0, by[2] or 0, by[1] or 0))
+        local cap = caption('SELOS DE MONSTRO', string.format('%d selos', seals.total or 0))
+        cap:setTooltip(tr('Cada task feita dá o selo do monstro: +1% de dano contra ele por degrau (Normal, Heroico, Mythos), para sempre. No nível 3, +3% de loot.'))
         if (seals.total or 0) == 0 then
-            note('Complete a task de um monstro para ganhar o selo dele: +1% de dano contra ele por degrau da task (Normal, Heroico, Mythos), para sempre. No nível 3, +3% de loot.', 2)
+            note('Complete a task de um monstro para ganhar o selo dele.', 1)
         end
-        for _, seal in ipairs(seals.list or {}) do
-            line(seal.name, string.format('nível %d: +%d%% de dano%s', seal.level, seal.level, seal.level >= 3 and ' e +3% de loot' or ''), seal.level >= 3 and READY or nil)
+        local sealRow
+        for index, seal in ipairs(seals.list or {}) do
+            if index > 30 then
+                break
+            end
+            if (index - 1) % 10 == 0 then
+                sealRow = cardRow(62)
+                sealRow:getLayout():setSpacing(3)
+            end
+            local cell = g_ui.createWidget('MythosSealCell', sealRow)
+            if seal.outfit and (seal.outfit.type or 0) > 0 then
+                cell.creature:setOutfit(seal.outfit)
+            end
+            for level = 1, 3 do
+                g_ui.createWidget('MythosSmallPip', cell.pips):setOn(level <= seal.level)
+            end
+            cell:setTooltip(tr(string.format('%s\nSelo nível %d: +%d%% de dano%s', seal.name, seal.level, seal.level, seal.level >= 3 and ' e +3% de loot' or '')))
         end
     end
 
     local records = state.records
-    if records then
-        head('Recordes de boss', tostring(records.total or 0))
-        if (records.total or 0) == 0 then
-            note('Cada vitória num boss de alavanca guarda o seu tempo. Aqui ficam o seu recorde e o recorde da semana no servidor.', 2)
-        end
+    if records and (records.total or 0) > 0 then
+        caption('RECORDES DE BOSS', string.format('%d', records.total or 0))
         for _, record in ipairs(records.list or {}) do
-            local week = record.weekSeconds and string.format(' (semana: %s, %s)', clock(record.weekSeconds), record.weekName or '?') or ''
+            local week = record.weekSeconds and string.format('   semana: %s (%s)', clock(record.weekSeconds), record.weekName or '?') or ''
             line(string.format('%s (%s)', record.boss:gsub('^%l', string.upper), DIFF_NAMES[record.difficulty] or record.difficulty), clock(record.seconds) .. week, record.weekSeconds and record.seconds <= record.weekSeconds and READY or nil)
         end
     end
 end
+
+local TRACK_PICTURE = {
+    fortuna = { item = 3043 },
+    sabedoria = { item = 9173 },
+    faro = { icon = 'rarity' },
+    forja = { icon = 'bonus' },
+}
 
 local function renderMaestria()
     local m = state.maestria
     if not m then
         return
     end
-    head('Maestria', string.format('seu gold: %s    já investido: %s', shortNumber(m.gold), shortNumber(m.spent)))
-    note('Quatro trilhas de dez graus. Cada grau é um bônus pequeno para sempre, pago com gold. Nenhum deles é dano: o que dá força é caçar.', 2)
-    for _, track in ipairs(m.tracks or {}) do
-        head(track.name, string.format('grau %d de %d', track.rank, track.max))
-        line('Bônus atual', track.rank > 0 and track.bonus or 'nenhum', track.rank > 0 and READY or nil)
+    local cap = caption('MAESTRIA', string.format('seu gold: %s    investido: %s', shortNumber(m.gold), shortNumber(m.spent)))
+    cap:setTooltip(tr('Quatro trilhas de dez graus. Cada grau é um bônus pequeno para sempre, pago com gold.\nNenhum deles é dano: o que dá força é caçar.'))
+    local row
+    for index, track in ipairs(m.tracks or {}) do
+        if (index - 1) % 2 == 0 then
+            row = cardRow(150)
+        end
+        local card = g_ui.createWidget('MythosTrackCard', row)
+        setPicture(card.cell, TRACK_PICTURE[track.key])
+        card.name:setText(tr(track.name))
+        card.rank:setText(tr(string.format('grau %d de %d', track.rank, track.max)))
+        pips(card.pips, track.rank, track.max)
+        card.bonus:setText(tr(track.rank > 0 and track.bonus or 'Sem bônus ainda'))
+        card.bonus:setColor(track.rank > 0 and READY or DIM)
         local nextRank = track.next
         if not nextRank then
-            line('Trilha completa', 'grau máximo', READY)
+            card.level:setText(tr('Trilha completa'))
+            card.level:setColor(READY)
+            card.buy:setVisible(false)
         else
             local hasLevel = (m.level or 0) >= nextRank.level
             local hasDeed = nextRank.deedHave >= nextRank.deedNeed
             local hasGold = (m.gold or 0) >= nextRank.price
-            line(string.format('Grau %d', track.rank + 1), nextRank.bonus)
-            line('Level pedido', tostring(nextRank.level), hasLevel and READY or LOCKED)
-            bar('Feito: ' .. nextRank.deedText, string.format('%s de %s', formatNumber(nextRank.deedHave), formatNumber(nextRank.deedNeed)), nextRank.deedHave, nextRank.deedNeed)
-            local why = not hasLevel and 'Falta level.' or (not hasDeed and 'Falta o feito.' or (not hasGold and 'Falta gold.' or nil))
-            action(string.format('Preço: %s gold', formatNumber(nextRank.price)), string.format('Comprar grau %d', track.rank + 1), function()
-                send({ action = 'maestria', track = track.key })
-            end, hasLevel and hasDeed and hasGold, why)
+            card.level:setText(tr(string.format('level %d', nextRank.level)))
+            card.level:setColor(hasLevel and READY or LOCKED)
+            card.deed:setText(tr(string.format('feito: %s de %s', formatNumber(nextRank.deedHave), formatNumber(nextRank.deedNeed))))
+            card.deed:setColor(hasDeed and READY or LOCKED)
+            card.buy:setText(tr(string.format('Grau %d por %s', track.rank + 1, shortNumber(nextRank.price))))
+            card.buy:setEnabled(hasLevel and hasDeed and hasGold)
+            card.buy.onClick = function() send({ action = 'maestria', track = track.key }) end
+            card:setTooltip(tr(string.format('%s, grau %d: %s\nPede level %d e %s de %s.\nPreço: %s gold.', track.name, track.rank + 1, nextRank.bonus, nextRank.level, formatNumber(nextRank.deedNeed), nextRank.deedText, formatNumber(nextRank.price))))
         end
     end
 end
@@ -463,70 +569,96 @@ local function renderSeason()
         return
     end
     local month = MONTHS[(tonumber(s.month) or 0) % 100] or ''
-    head('Temporada de ' .. month, 'termina em ' .. duration(left(s.ends)))
+    local cap = caption('TEMPORADA DE ' .. string.upper(month), 'termina em ' .. duration(left(s.ends)))
+    cap:setTooltip(tr('Tudo dá XP de temporada, e caçar dá mais: kills do seu level, Hunt Points ganhos,\ncontrato do dia, bosses, War Room e horas online.'))
     local level = s.level or 0
+    local row = cardRow(52)
+    local card = g_ui.createWidget('MythosSummaryCard', row)
+    card.big:setText(tr(string.format('Nível %d', level)))
     if level >= (s.levels or 30) then
-        bar(string.format('Nível %d de %d', level, s.levels or 30), 'temporada completa', 1, 1)
+        card.text:setText(tr('temporada completa'))
+        setMeter(card.meter, 250, 1, 1, '')
     else
         local into = (s.xp or 0) - level * (s.perLevel or 1)
-        bar(string.format('Nível %d de %d', level, s.levels or 30), string.format('%s de %s XP', formatNumber(into), formatNumber(s.perLevel)), into, s.perLevel)
+        card.text:setText(tr(string.format('próximo nível: %s de %s XP', formatNumber(into), formatNumber(s.perLevel))))
+        setMeter(card.meter, 250, into, s.perLevel, '')
     end
     if s.canClaim then
-        action('Você tem prêmios da temporada para pegar.', 'Pegar prêmios', function() send({ action = 'season_claim' }) end)
+        card.button:setVisible(true)
+        card.button:setText(tr('Pegar prêmios'))
+        card.button.onClick = function() send({ action = 'season_claim' }) end
     end
-    note('Tudo dá XP de temporada, e caçar dá mais: kills do seu level, Hunt Points ganhos, contrato do dia, bosses, War Room e horas online. A segunda trilha é do Mythos VIP.' .. (s.isVip and '' or ' Você não é VIP: a trilha VIP fica guardada até o fim do mês.'), 3)
-    head('Nível', 'trilha livre  |  trilha VIP')
-    for _, entry in ipairs(s.list or {}) do
-        local reached = entry.level <= level
-        local free = entry.free .. (entry.freeTaken and ' (pego)' or '')
-        local vip = entry.vip .. (entry.vipTaken and ' (pego)' or '')
-        local row = line(string.format('%d   %s', entry.level, free), 'VIP: ' .. vip, entry.vipTaken and DIM or (reached and s.isVip and READY or nil))
-        if reached and not entry.freeTaken then
-            row.name:setColor(READY)
-        elseif entry.freeTaken then
-            row.name:setColor(DIM)
+    caption('PRÊMIOS', s.isVip and 'no canto: o prêmio do VIP' or 'no canto: o prêmio do VIP (você não é VIP)')
+    local cells
+    for index, entry in ipairs(s.list or {}) do
+        if (index - 1) % 10 == 0 then
+            cells = cardRow(60)
+            cells:getLayout():setSpacing(3)
         end
+        local cell = g_ui.createWidget('MythosSeasonCell', cells)
+        cell.level:setText(tostring(entry.level))
+        setPicture(cell, entry.freeView)
+        local reached = entry.level <= level
+        local picture = cell.item:isVisible() and cell.item or cell.icon
+        if entry.freeTaken then
+            picture:setOpacity(0.3)
+        elseif reached then
+            cell:setOn(true)
+            cell.level:setColor(READY)
+        else
+            picture:setOpacity(0.75)
+        end
+        if not s.isVip then
+            cell.vip:setOpacity(0.35)
+        end
+        cell:setTooltip(tr(string.format('Nível %d%s\nLivre: %s%s\nVIP: %s%s', entry.level, reached and '' or ' (ainda não)', entry.free, entry.freeTaken and ' (pego)' or '', entry.vip, entry.vipTaken and ' (pego)' or '')))
     end
 end
+
+local DIVISION_COLORS = { mythos = '#ff7b7b', ouro = '#e8c77a', prata = '#c0c0c0', bronze = '#c08a5a' }
 
 local function renderDivision()
     local d = state.division
     if not d then
         return
     end
-    head(string.format('Divisões: faixa de level %d%s', d.from or 0, d.to and (' a ' .. d.to) or '+'), 'a semana vira em ' .. duration(left(d.ends)))
-    note('Sua nota é a melhor hora de caça da semana: a experiência base dos monstros que você matou numa hora cheia. Vale a melhor hora, não o total de horas.', 2)
-    line('Sua melhor hora', formatNumber(d.best) .. ' de experiência', (d.best or 0) > 0 and BRIGHT or nil)
-    line('Hora atual', formatNumber(d.hour) .. ' de experiência')
+    local cap = caption(string.format('DIVISÕES: LEVEL %d%s', d.from or 0, d.to and (' A ' .. d.to) or '+'), 'a semana vira em ' .. duration(left(d.ends)))
+    cap:setTooltip(tr('Sua nota é a melhor hora de caça da semana: a experiência base dos monstros\nque você matou numa hora cheia. Vale a melhor hora, não o total de horas.'))
+    local row = cardRow(52)
+    local card = g_ui.createWidget('MythosSummaryCard', row)
     if d.position then
-        line('Sua posição', string.format('%d° de %d: divisão %s', d.position, d.players or 0, DIVISION_NAMES[d.division] or '?'), READY)
+        card.big:setText(tr(DIVISION_NAMES[d.division] or '?'))
+        card.big:setColor(DIVISION_COLORS[d.division] or BRIGHT)
+        card.text:setText(tr(string.format('%d° de %d na sua faixa    melhor hora: %s', d.position, d.players or 0, formatNumber(d.best))))
     else
-        line('Sua posição', 'cace uma hora para entrar')
+        card.big:setText(tr('Sem divisão'))
+        card.text:setText(tr('cace uma hora para entrar'))
     end
-    head('Topo da faixa')
+    setMeter(card.meter, 250, d.hour or 0, math.max(1, d.best or 1), tr(string.format('hora atual: %s', shortNumber(d.hour or 0))), '#6e7f96')
+    caption('TOPO DA FAIXA')
     if #(d.top or {}) == 0 then
         note('Ninguém da sua faixa caçou esta semana ainda.', 1)
     end
-    for index, row in ipairs(d.top or {}) do
-        local entry = line(string.format('%d°  %s (level %d)', index, row.name, row.level), string.format('%s  %s', formatNumber(row.best), DIVISION_NAMES[row.division] or ''))
-        if row.me then
-            entry.name:setColor(BRIGHT)
-            entry.value:setColor(BRIGHT)
+    for index, entry in ipairs(d.top or {}) do
+        local rowLine = line(string.format('%d°  %s (level %d)', index, entry.name, entry.level), string.format('%s   %s', formatNumber(entry.best), DIVISION_NAMES[entry.division] or ''), DIVISION_COLORS[entry.division])
+        if entry.me then
+            rowLine.name:setColor(BRIGHT)
         end
     end
-    head('Prêmios na virada da semana')
+    caption('PRÊMIOS NA VIRADA DA SEMANA')
     local shown = 0
     for _, division in ipairs(d.divisions or {}) do
-        local who = division.share >= 100 and 'todos os outros que caçaram' or string.format('os %d%% seguintes', division.share)
+        local who = division.share >= 100 and 'os outros que caçaram' or string.format('os %d%% seguintes', division.share)
         if shown == 0 then
             who = string.format('os %d%% do topo', division.share)
         end
         shown = shown + 1
-        line(string.format('%s: %s', division.name, who), string.format('%d Hunt Points%s', division.points, division.rarityXp > 0 and string.format(', %d Rarity XP', division.rarityXp) or ''))
+        local rowLine = line(string.format('%s: %s', division.name, who), string.format('%d Hunt Points%s', division.points, division.rarityXp > 0 and string.format(', %d Rarity XP', division.rarityXp) or ''))
+        rowLine.name:setColor(DIVISION_COLORS[division.key] or TEXT)
     end
     local coins = d.coins or {}
     if #coins > 0 then
-        line(string.format('1°, 2° e 3° da faixa (com %d ou mais contas)', d.coinsMinPlayers or 0), string.format('%s Mythos Coins', table.concat(coins, ', ')))
+        line(string.format('1°, 2° e 3° (faixa com %d contas ou mais)', d.coinsMinPlayers or 0), string.format('%s Mythos Coins', table.concat(coins, ', ')))
     end
 end
 

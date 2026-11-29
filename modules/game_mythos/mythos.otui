@@ -396,7 +396,7 @@ MythosWeekCard < UIWidget
     margin-top: 9
     margin-left: 10
     text-auto-resize: true
-    font: sans-bold-16px
+    font: Verdana Bold-13px
     color: #dfdfdf
 
   Label
@@ -404,7 +404,7 @@ MythosWeekCard < UIWidget
     anchors.left: count.right
     anchors.bottom: count.bottom
     margin-left: 6
-    margin-bottom: 2
+    margin-bottom: 1
     text-auto-resize: true
     font: verdana-11px-antialised
     color: #909090
@@ -602,12 +602,354 @@ MythosStepBox < UIWidget
     text-wrap: false
     phantom: true
 
+// ---------------------------------------------------------------- the other pages' cards
+// (rows of cards inside the list: 608 wide, the list's width without its bar)
+
+// a track of the Maestria: its picture, its rank as pips, what it gives,
+// what the next rank asks and the button that buys it
+MythosTrackCard < UIWidget
+  size: 300 150
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  BrevesCell
+    id: cell
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 8
+    margin-left: 8
+    size: 38 38
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 32 32
+      virtual: true
+      phantom: true
+
+    MythosIcon
+      id: icon
+      anchors.centerIn: parent
+      visible: false
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: cell.right
+    margin-top: 9
+    margin-left: 8
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #dfdfdf
+
+  Label
+    id: rank
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 9
+    margin-right: 10
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  UIWidget
+    id: pips
+    anchors.top: name.bottom
+    anchors.left: name.left
+    margin-top: 6
+    size: 176 14
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  Label
+    id: bonus
+    anchors.top: cell.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 9
+    margin-left: 10
+    margin-right: 10
+    height: 13
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+
+  Label
+    id: level
+    anchors.top: bonus.bottom
+    anchors.left: parent.left
+    margin-top: 5
+    margin-left: 10
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  Label
+    id: deed
+    anchors.top: bonus.bottom
+    anchors.right: parent.right
+    margin-top: 5
+    margin-right: 10
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  MythosButton
+    id: buy
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-right: 10
+    margin-bottom: 8
+    height: 22
+
+// a milestone of the level path
+MythosMarkBox < UIWidget
+  size: 80 62
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  Label
+    id: level
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 13
+    text-align: center
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    phantom: true
+
+  UIItem
+    id: item
+    anchors.top: level.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  Label
+    id: state
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 2
+    height: 11
+    text-align: center
+    font: Verdana-10px-antialiased
+    color: #909090
+    phantom: true
+
+// a trophy: the outfit as the character would wear it, its three pieces
+MythosTrophyCard < UIWidget
+  size: 300 112
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  BrevesCell
+    id: cell
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    size: 72 88
+    phantom: true
+
+    UICreature
+      id: creature
+      anchors.centerIn: parent
+      size: 64 64
+      creature-size: 64
+      phantom: true
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: cell.right
+    anchors.right: parent.right
+    margin-top: 9
+    margin-left: 10
+    margin-right: 8
+    height: 15
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    text-wrap: false
+
+  UIWidget
+    id: pips
+    anchors.top: name.bottom
+    anchors.left: name.left
+    margin-top: 4
+    size: 54 14
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  Label
+    id: pieces
+    anchors.left: pips.right
+    anchors.verticalCenter: pips.verticalCenter
+    margin-left: 8
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  Label
+    id: bonus
+    anchors.top: pips.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-top: 5
+    margin-right: 8
+    height: 15
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+
+  Label
+    id: next
+    anchors.top: bonus.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-right: 8
+    height: 15
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+
+  MythosMeter
+    id: meter
+    anchors.left: name.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 10
+    margin-bottom: 8
+
+// a monster's seal: the monster, its level as pips
+MythosSealCell < UIWidget
+  size: 58 62
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  UICreature
+    id: creature
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 4
+    size: 36 36
+    creature-size: 36
+    phantom: true
+
+  UIWidget
+    id: pips
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 5
+    size: 38 10
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+MythosSmallPip < MythosPip
+  size: 10 10
+
+// a level of the season: the free prize, the VIP's in the corner
+MythosSeasonCell < UIWidget
+  size: 58 60
+  image-source: /images/ui/panel_flat
+  image-border: 1
+  border-width: 0
+  border-color: #60f860
+  $on:
+    border-width: 1
+
+  Label
+    id: level
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 3
+    margin-left: 5
+    text-auto-resize: true
+    font: Verdana-10px-antialiased
+    color: #909090
+    phantom: true
+
+  UIItem
+    id: item
+    anchors.centerIn: parent
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  MythosIcon
+    id: icon
+    anchors.centerIn: parent
+    visible: false
+
+  UIWidget
+    id: vip
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 3
+    margin-bottom: 3
+    size: 14 14
+    image-source: /game_brevespanel/images/vip
+    image-smooth: false
+    phantom: true
+
+// the season's level, how far the next is, the button that takes the prizes
+MythosSummaryCard < UIWidget
+  size: 608 52
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  Label
+    id: big
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 12
+    text-auto-resize: true
+    font: Verdana Bold-13px
+    color: #dfdfdf
+
+  Label
+    id: text
+    anchors.top: parent.top
+    anchors.left: big.right
+    margin-top: 9
+    margin-left: 14
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  MythosMeter
+    id: meter
+    anchors.left: big.right
+    anchors.bottom: parent.bottom
+    margin-left: 14
+    margin-bottom: 9
+    width: 250
+
+  MythosButton
+    id: button
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 10
+    size: 150 22
+    visible: false
+
 MythosPage < MythosTab
   size: 118 22
 
 MythosWindow
   id: mythosWindow
-  size: 660 580
+  size: 660 552
   @onEscape: modules.game_mythos.hide()
 
   UIWidget
