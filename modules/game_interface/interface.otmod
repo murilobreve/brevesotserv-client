@@ -65,6 +65,7 @@ Module
     - game_wiki
     - game_huntboard
     - game_tplabels
+    - game_minigame
     - game_healbot
     - game_ascensao
     - game_hunttasks

@@ -1,0 +1,9 @@
+Module
+  name: game_minigame
+  description: The minigame events (Bomb Arena, football): the action key and a small panel with the time and the score
+  author: Mythos
+  website: http://25.18.172.192
+  sandboxed: true
+  scripts: [ minigame ]
+  @onLoad: init()
+  @onUnload: terminate()
