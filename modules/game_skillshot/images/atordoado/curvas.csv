@@ -1,0 +1,12 @@
+﻿momento;camada;t_ms;escala;opacidade;x_sqm;y_sqm;rotacao_graus;luz;suavizacao
+atordoado;atordoado_estrelas;0;1;0;0;0.9;0;;-
+atordoado;atordoado_estrelas;80;1;1;0;0.9;0;;linear
+atordoado;atordoado_estrelas;1300;1;1;0;0.9;0;;linear
+atordoado;atordoado_estrelas;1500;1;0;0;0.9;0;;linear
+atordoado;atordoado_anel;0;1;0;0;0.86;0;;-
+atordoado;atordoado_anel;80;1;0.7;0;0.86;0;;linear
+atordoado;atordoado_anel;400;1;0.35;0;0.86;0;;linear
+atordoado;atordoado_anel;750;1;0.7;0;0.86;0;;linear
+atordoado;atordoado_anel;1000;1;0.35;0;0.86;0;;linear
+atordoado;atordoado_anel;1300;1;0.7;0;0.86;0;;linear
+atordoado;atordoado_anel;1500;1;0;0;0.86;0;;linear
