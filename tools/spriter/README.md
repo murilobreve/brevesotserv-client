@@ -11,15 +11,21 @@ The idea, in three steps:
    the light comes from the top left, how many walking phases there are. The
    result is `tibia-mounts.json`.
 2. **Draw** (`voxel_sprite.py`): a thing is built once as a small model of
-   voxels (boxes, cylinders, a material per voxel) and drawn from the mounts'
-   angle for the four ways it faces and for each walking phase. The frames
-   agree with each other because they are the same object, which is what
-   drawing frame by frame never gave. The colours come from ramps picked from
-   the official sprites' own colours; the renderer adds the black outline,
-   darker lines where a part ends in front of another, a lit pixel on the
-   edges toward the light and a little grain on wood and leather. It also
-   gives the layer drawn over the rider: what stands between him and the
-   viewer.
+   voxels (boxes, cylinders, a material per voxel) and drawn for the four
+   ways it faces and for each walking phase. The frames agree with each other
+   because they are the same object, which is what drawing frame by frame
+   never gave. The view is the one the official vehicles are drawn in (Cony
+   Cart 1181, Gloothomotive 1459, Rolling Barrel 1257): the ground flat on
+   the screen, seen from above, and what is high drawn up and to the left, so
+   a thing shows its top, its south side and its east side. A side view (a
+   car seen from beside, as the first cars of this server were drawn) is not
+   Tibia's angle. The colours come from ramps picked from the official
+   sprites' own colours; the renderer adds the black outline, darker lines
+   where a part ends in front of another, a lit pixel on the edges toward the
+   light and a little grain on wood and leather. It also gives the layer
+   drawn over the rider: what stands between him and the viewer. In this view
+   the top of a thing is one voxel a pixel, so detail is painted there, voxel
+   by voxel (a lid's line, a grille, gauges).
 3. **Check** (`check_style.py`): the same counts on the new frames, beside
    the official ones, and what falls out of their range.
 
@@ -33,10 +39,15 @@ way the client draws them: look at that picture before believing a frame.
     python carrinho.py tibia-mounts.json ../custom-assets/art/carrinho
     python check_style.py tibia-mounts.json ../custom-assets/art/carrinho
 
-Two things are drawn so far, both as art only: the steam buggy
-(`carrinho.py`, boxes and cylinders) and the sports car (`esportivo.py
-<style> <outdir> [red|yellow|blue|silver]`, a round body made from a side
-profile, a plan and a rounded cross section).
+Two things are drawn so far, both as art only: the sports car
+(`esportivo.py <style> <outdir> [red|yellow|blue|silver]`, a round body made
+from a side profile, a plan and a rounded cross section) and the steam buggy
+(`carrinho.py`, boxes and cylinders; it is still in the tool's first view,
+`view="pitched"`, a side view: redo it in the vehicles' view before using it).
+
+The frame is small: a rider going north has about 16 pixels of frame below
+his seat and one going south about 23, so a vehicle is at most some 35 pixels
+long with its seat low and toward the back (the Gloothomotive is 40).
 
 A new mount is a new file like those: its model, where the rider sits in it
 (`SEAT`), its ramps. `SEAT_AT` (in `voxel_sprite.py`) is where a rider's seat is in the

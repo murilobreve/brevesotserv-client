@@ -7,7 +7,14 @@
 #   render(model, materials, facing, seat=..., seat_at=...) -> (whole, front)
 # two 64 x 64 RGBA images: the whole thing, and the part of it that stands
 # between the rider and the viewer (our mounts' layer drawn over the rider).
-# The view is the mounts': from the south, looking down at ELEVATION. The
+# The view is the official vehicles' (Cony Cart 1181, Gloothomotive 1459,
+# Rolling Barrel 1257), "oblique": the ground is seen flat from above, one
+# pixel a voxel, and what is high is drawn up and to the left, SLANT pixels a
+# voxel of height; so a thing shows its top, its south side and its east side,
+# a wheel on the south side is a low wide ellipse and one on the east side a
+# tall narrow one (the cart's 16 pixel wheel is 9 pixels across the short way).
+# The first view of this tool, "pitched" (from the south, looking down at
+# ELEVATION), is a side view no official mount has; only carrinho.py is in it. The
 # rules of the look come from tibia-mounts.json (learn_style.py): a black
 # outline on the whole edge, the light from the top left, colours on ramps
 # of the mounts' own, darker lines where a part ends in front of another, a
@@ -18,8 +25,10 @@ import numpy as np
 from PIL import Image
 
 ELEVATION = math.radians(38)
-LIGHT = np.array([-0.55, 0.45, 0.70])  # toward the light: west, the viewer, above
-LIGHT = LIGHT / np.linalg.norm(LIGHT)
+SLANT = 0.55
+# toward the light, each view: from the west and above (the south side gets a little, the east side none)
+LIGHTS = {"pitched": np.array([-0.55, 0.45, 0.70]), "oblique": np.array([-0.42, 0.16, 0.89])}
+LIGHTS = {name: light / np.linalg.norm(light) for name, light in LIGHTS.items()}
 TURNS = {"E": 0, "N": 1, "W": 2, "S": 3}  # quarter turns of the model, counter clockwise from above
 NAMES = {"N": "norte", "E": "leste", "S": "sul", "W": "oeste"}
 BOBS = [0, 0, 1, 1, 0, 0, 1, 1]  # how many pixels a mount is lifted, each walking phase
@@ -42,16 +51,22 @@ def turned_point(shape, point, facing):
     return x, y, z
 
 
-def frame_point(shape, seat, point, facing, lift=0):
+def frame_point(shape, seat, point, facing, lift=0, view="oblique"):
     """where a point of the model is in the frame, the seat being on SEAT_AT"""
     at, to = turned_point(shape, seat, facing), turned_point(shape, point, facing)
+    if view == "oblique":
+        up = (to[2] - at[2]) * SLANT
+        return SEAT_AT[facing][0] + to[0] - at[0] - up, SEAT_AT[facing][1] - lift + to[1] - at[1] - up
     return (SEAT_AT[facing][0] + to[0] - at[0],
             SEAT_AT[facing][1] - lift + (to[1] - at[1]) * math.sin(ELEVATION) - (to[2] - at[2]) * math.cos(ELEVATION))
 
 
-def in_front(shape, seat, point, facing):
+def in_front(shape, seat, point, facing, view="oblique"):
     """is a point of the model between the rider and the viewer"""
-    return turned_point(shape, point, facing)[1] > turned_point(shape, seat, facing)[1] + 1.5
+    at, to = turned_point(shape, seat, facing), turned_point(shape, point, facing)
+    if view == "oblique":
+        return to[0] + to[1] > at[0] + at[1] + 2.0
+    return to[1] > at[1] + 1.5
 
 
 def _blur(volume, radius):
@@ -74,7 +89,7 @@ def ramp_colour(ramp, shade):
     return tuple(int(round(ramp[low][i] * (1 - part) + ramp[high][i] * part)) for i in range(3))
 
 
-def render(model, materials, facing="E", size=64, seat=None, seat_at=None, lift=0, outline=(0, 0, 0), soft=1, seam=1.2):
+def render(model, materials, facing="E", size=64, seat=None, seat_at=None, lift=0, outline=(0, 0, 0), soft=1, seam=1.2, view="oblique"):
     """seat: the point of the model the rider sits on; it lands on seat_at in the frame (SEAT_AT of the
     facing when not given), lift pixels higher. soft: how round the edges are lit (more for curved bodies);
     seam: how far apart in depth two materials must be for a dark line between them"""
@@ -87,9 +102,16 @@ def render(model, materials, facing="E", size=64, seat=None, seat_at=None, lift=
     gx, gy, gz = np.gradient(smooth)
     far = _blur(solid, 2)
 
-    sin_e, cos_e = math.sin(ELEVATION), math.cos(ELEVATION)
-    view = np.array([0.0, -cos_e, -sin_e])  # into the scene: north and down
-    down = np.array([0.0, sin_e, -cos_e])  # down the screen: south on the ground, lower in height
+    oblique = view == "oblique"
+    LIGHT = LIGHTS[view]
+    if oblique:
+        view = np.array([-SLANT, -SLANT, -1.0])  # into the scene: down, to the north west
+        view = view / np.linalg.norm(view)
+        down = np.array([0.0, 1.0, 0.0])  # down the screen: south, the ground being flat on it
+    else:
+        sin_e, cos_e = math.sin(ELEVATION), math.cos(ELEVATION)
+        view = np.array([0.0, -cos_e, -sin_e])  # into the scene: north and down
+        down = np.array([0.0, sin_e, -cos_e])  # down the screen: south on the ground, lower in height
     if seat is None:
         seat = (model.shape[0] / 2.0, model.shape[1] / 2.0, 0.0)
     centre = np.array(turned_point(model.shape, seat, facing), dtype=np.float64)
@@ -103,8 +125,9 @@ def render(model, materials, facing="E", size=64, seat=None, seat_at=None, lift=
     material = np.zeros((size, size), dtype=np.int32)
     depth = np.full((size, size), 1e9, dtype=np.float32)
     cell = np.zeros((size, size, 3), dtype=np.int32)
-    for step in range(int(reach * 2 / 0.5)):
-        t = step * 0.5
+    pace = 0.25 if oblique else 0.5
+    for step in range(int(reach * 2 / pace)):
+        t = step * pace
         point = origin + view * t
         index = np.floor(point).astype(np.int32)
         inside = (index[..., 0] >= 0) & (index[..., 0] < nx) & (index[..., 1] >= 0) & (index[..., 1] < ny) & (index[..., 2] >= 0) & (index[..., 2] < nz)
@@ -179,7 +202,10 @@ def render(model, materials, facing="E", size=64, seat=None, seat_at=None, lift=
 
     # what is nearer the viewer than the rider goes over him
     front = np.zeros_like(image)
-    near = hit & (cell[..., 1] > centre[1] + 1.5)
+    if oblique:
+        near = hit & (cell[..., 0] + cell[..., 1] > centre[0] + centre[1] + 2.0)
+    else:
+        near = hit & (cell[..., 1] > centre[1] + 1.5)
     near_edge = np.zeros_like(near)
     near_edge[1:, :] |= near[:-1, :]
     near_edge[:-1, :] |= near[1:, :]

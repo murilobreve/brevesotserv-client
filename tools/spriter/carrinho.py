@@ -125,12 +125,12 @@ def frames(style):
         for phase in range(-1, 8):
             model = buggy(max(0, phase))
             bob = BOBS[phase] if phase >= 0 else 0
-            whole, front = render(model, materials, facing, seat=SEAT, lift=bob, outline=tuple(style["outline"][0]))
+            whole, front = render(model, materials, facing, seat=SEAT, lift=bob, outline=tuple(style["outline"][0]), view="pitched")
             if phase >= 0:
-                mouth = frame_point(model.shape, SEAT, CHIMNEY, facing, bob)
+                mouth = frame_point(model.shape, SEAT, CHIMNEY, facing, bob, view="pitched")
                 back = {"E": (-1, 0), "W": (1, 0), "S": (0, -0.6), "N": (0, 0.6)}[facing]
                 puff(whole, phase, mouth, back)
-                if in_front(model.shape, SEAT, CHIMNEY, facing):  # the steam hides the rider when the chimney does
+                if in_front(model.shape, SEAT, CHIMNEY, facing, view="pitched"):  # the steam hides the rider when the chimney does
                     puff(front, phase, mouth, back)
             out[(facing, phase)] = (whole, front)
     return out
