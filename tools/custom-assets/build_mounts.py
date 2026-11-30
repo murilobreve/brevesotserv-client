@@ -38,11 +38,13 @@ ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art')
 # the rider; y pattern 1 is drawn over the rider. That front layer is
 # art/<folder>/<direction>_frente.png when the folder has one (doors or a
 # hood in front of the rider), else the part of the car from `cut` down; a
-# cut of 64 leaves it empty. The three cars are open with a saddle and the
-# rider sits on top, the Uno and the Gol drawn over the Fusca's size and
-# place in the frame (2026-11-18: a bigger car with an open cabin looked out
-# of scale next to the rider and the official mounts). `offset` moves both
-# layers. Outfit ids are far above the official. A folder may also bring its
+# cut of 64 leaves it empty. The Fusca is drawn by tools/spriter/fusca.py
+# since 2026-11-30, in the official vehicles' view (the ground flat, seen
+# from above), a convertible with the rider in it and its walking phases
+# drawn: never edit its files by hand, change the model and run it again.
+# The Uno and the Gol are still the first drawings, a side view with a
+# saddle on the roof (no official mount is seen from beside: redo them the
+# Fusca's way before touching them). `offset` moves both layers. Outfit ids are far above the official. A folder may also bring its
 # eight walking phases drawn, <direction>_<0..7>.png and
 # <direction>_frente_<0..7>.png (art/carrinho, drawn by tools/spriter);
 # without them the standing frame bobs.

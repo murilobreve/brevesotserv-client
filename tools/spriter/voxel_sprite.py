@@ -89,10 +89,11 @@ def ramp_colour(ramp, shade):
     return tuple(int(round(ramp[low][i] * (1 - part) + ramp[high][i] * part)) for i in range(3))
 
 
-def render(model, materials, facing="E", size=64, seat=None, seat_at=None, lift=0, outline=(0, 0, 0), soft=1, seam=1.2, view="oblique"):
+def render(model, materials, facing="E", size=64, seat=None, seat_at=None, lift=0, outline=(0, 0, 0), soft=1, seam=1.2, view="oblique", light=(0.06, 0.66, 0.20)):
     """seat: the point of the model the rider sits on; it lands on seat_at in the frame (SEAT_AT of the
     facing when not given), lift pixels higher. soft: how round the edges are lit (more for curved bodies);
-    seam: how far apart in depth two materials must be for a dark line between them"""
+    seam: how far apart in depth two materials must be for a dark line between them; light: how bright a
+    surface is with no light on it, how much the light adds, how much open air around it adds"""
     if seat_at is None:
         seat_at = SEAT_AT[facing]
     grid = turned(model, facing)
@@ -151,7 +152,7 @@ def render(model, materials, facing="E", size=64, seat=None, seat_at=None, lift=
         ax, ay, az = np.clip(np.round(np.array([cx, cy, cz]) + normal * 2.5).astype(int), 0, [nx - 1, ny - 1, nz - 1])
         open_air = 1.0 - min(1.0, float(far[ax, ay, az]) * 1.6)
         spec = materials[int(material[y, x])]
-        shade[y, x] = (0.06 + 0.66 * lit + 0.20 * open_air) * spec.get("gain", 1.0) + spec.get("lift", 0.0)
+        shade[y, x] = (light[0] + light[1] * lit + light[2] * open_air) * spec.get("gain", 1.0) + spec.get("lift", 0.0)
         if "shine" in spec:  # polished things: a bright spot where the light bounces to the viewer
             half = LIGHT - view
             half = half / np.linalg.norm(half)
