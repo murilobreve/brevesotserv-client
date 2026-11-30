@@ -161,6 +161,18 @@ by sheet: 45 000 sprites, 8 MB), the client's table
         --client-lua ../../modules/game_paperdolls/equipment_layers.lua \
         --server-lua <server>/data-otservbr-global/scripts/paperdoll/layers.lua
 
+Since the second round, a layer shows the item's own pixels (`IconTexture`
+in `paperdoll_kit.py`): the sprite is shrunk to its size on the body, split
+into colour groups that the body's light moves a tone up or down, and mapped
+onto the shapes (a helmet's front on the face and a back without its
+ornaments, an armour's core on the chest and its corners on the pauldrons,
+each half of a legs item on one leg, one boot of the pair on each foot). What
+is carried follows the official outfits: swords along the spine (the
+Warrior), axes and clubs head up over the shoulder (the Barbarian), bows
+across the back, wands and rods in the hand (the Mage), shields on the
+forearm (outfit 268); an item says in which ways it is drawn behind the body
+(`on_top`, the client table's `behind`).
+
 `--slots head` draws one slot's sheets only (nothing packed), to work on its
 archetypes. Then `register_on_server` (looktypes 3200-4800) for the server's
 appearances.
