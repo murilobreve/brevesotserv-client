@@ -277,7 +277,10 @@ local function render()
         local widget = g_ui.createWidget(index % 2 == 0 and 'WarRow' or 'WarRow', board.list)
         widget:setBackgroundColor(index % 2 == 0 and '#ffffff0a' or '#00000000')
         widget.place:setText(index)
-        widget.name:setText(row[1] or '')
+        -- the wanted one: the best streak, worth double levels to who kills it
+        local isWanted = not last and state.wanted ~= nil and row[1] == state.wanted
+        widget.name:setText(isWanted and tr('%s (Procurado)', row[1] or '') or (row[1] or ''))
+        widget.name:setTooltip(isWanted and tr('Quem matar o Procurado leva levels em dobro.') or '')
         -- its team's colour (the last round's rows have the team after the gold)
         widget.name:setColor(TEAM_COLORS[row[6] or ''] or '#dfdfdf')
         -- (with the gold's column the vocation gives its room to the name);

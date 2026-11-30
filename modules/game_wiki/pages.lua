@@ -457,6 +457,15 @@ WIKI_PAGES.presence = {
         { 'h', 'O Alfa da hunt' },
         { 'p', 'Cada monstro com hunt tem um contador com as kills de todos os jogadores. Quando ele enche, o Alfa nasce ao lado de quem deu a última kill: aquele monstro como Obsidian, com o dobro da vida. Quem fez 2% das kills (no mínimo 10) desde o último Alfa recebe 10 Hunt Points, Rarity XP e XP de temporada quando ele cai, online ou não. O loot de Obsidian fica com quem matar.' },
         { 'p', 'O rastreador ao lado do mapa mostra quanto falta para o Alfa da hunt em que você está.' },
+        { 'h', 'A meta do servidor' },
+        { 'p', 'Toda semana o servidor inteiro tem uma meta de kills. Cada kill de um monstro do seu level, de qualquer jogador, soma. A meta tem três marcas, e cada uma paga quem fez a sua parte de kills na semana, online ou não. Veja a barra na página Hoje.' },
+        { 'table', widths = { 150, 150, 240 }, head = { 'Marca', 'Suas kills na semana', 'Prêmio' },
+          rows = {
+              { '1/3 da meta', '150', '15 Hunt Points' },
+              { '2/3 da meta', '300', '30 Hunt Points e 100 Rarity XP' },
+              { 'Meta inteira', '450', '60 Hunt Points, 200 Rarity XP e 1 exercise weapon' },
+          } },
+        { 'p', 'A meta é fixada no começo da semana: 1.500 kills por caçador que fez a parte dele na semana anterior, com mínimo de 15.000.' },
         { 'links', { 'tiers', 'season', 'contract' } },
     },
 }

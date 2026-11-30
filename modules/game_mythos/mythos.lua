@@ -374,6 +374,34 @@ local function renderToday()
     end
     tile.onClick = function() openRow('rates') end
 
+    -- the server's goal of the week: one bar for everyone, three marks
+    local g = state.goal
+    if g then
+        local cap = caption('META DO SERVIDOR', 'a semana vira em ' .. duration(left(g.ends)))
+        cap:setTooltip(tr('As kills de monstros do seu level, de todos os jogadores, somam para a meta da semana.\nCada marca paga quem fez a sua parte de kills, online ou não.'))
+        local card = g_ui.createWidget('MythosGoalBar', cardRow(40))
+        setMeter(card.meter, 300, g.kills or 0, math.max(1, g.goal or 1), tr(string.format('%s / %s kills', formatNumber(g.kills or 0), formatNumber(g.goal or 0))), '#6e7f96')
+        card.mine:setText(tr(string.format('suas kills: %s', formatNumber(g.mine or 0))))
+        for index, mark in ipairs(g.marks or {}) do
+            local box = g_ui.createWidget('MythosGoalMark', card.marks)
+            local done = (g.mine or 0) >= (mark.kills or 0)
+            box.text:setText(tr(string.format('+%d pts', mark.points or 0)))
+            local status
+            if mark.taken then
+                box.text:setColor(READY)
+                box:setOn(true)
+                status = 'recebido'
+            elseif mark.reached then
+                box.text:setColor(RISKY)
+                status = string.format('o servidor chegou; faltam %s kills suas', formatNumber(math.max(0, (mark.kills or 0) - (g.mine or 0))))
+            else
+                box.text:setColor(done and TEXT or DIM)
+                status = string.format('o servidor precisa de %s kills%s', formatNumber(mark.at or 0), done and '; a sua parte está feita' or string.format('; a sua parte são %s kills', formatNumber(mark.kills or 0)))
+            end
+            box:setTooltip(tr(string.format('Marca %d: %s\n%s', index, mark.text or '', status)))
+        end
+    end
+
     if p then
         local folego = (p.folego or 0) > 0 and string.format('Fôlego: %s de +%d%% XP', duration(p.folego), p.folegoBonus or 0) or 'Fôlego vazio'
         local cap = caption('PRESENÇA: ' .. duration((p.minutes or 0) * 60) .. ' online hoje', folego)

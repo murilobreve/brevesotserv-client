@@ -282,6 +282,8 @@ local function renderRooms()
         local go = row.go
         if room then
             text, color = roomState(room)
+            -- (the line is cut with long names: the whole of it under the mouse)
+            row.state:setTooltip((tonumber(room.count) or 0) > 0 and text or '')
             local full = (tonumber(room.count) or 0) >= (tonumber(rooms.max) or 8)
             if room.mine then
                 go:setText(L('Sair'))

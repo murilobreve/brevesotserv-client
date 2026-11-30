@@ -1377,6 +1377,11 @@ end
 
 -- the strip stops on the prize, now. `quiet`: the caller draws the window
 -- itself (another offer, another tab, the window closing)
+-- the bar's points badge, drawn again when the reel ends (set further down,
+-- where updateBadge is: a points prize left the badge at the balance of
+-- before until the next kill)
+local reelBadge
+
 local function finishReel(quiet)
     if not reel.rolling then
         return
@@ -1409,6 +1414,9 @@ local function finishReel(quiet)
     if not quiet then
         -- the state that came while it slid
         refresh()
+    end
+    if reelBadge then
+        reelBadge()
     end
 end
 
@@ -1466,13 +1474,18 @@ end
 
 local function openChest(chest)
     if reel.rolling then
-        finishReel() -- the button reads "Pular"
+        -- the button reads "Pular"; the second click of a double click on
+        -- "Abrir" is not a skip
+        if g_clock.millis() - (reel.sentAt or 0) >= 700 then
+            finishReel()
+        end
         return
     end
     if reel.waiting or not state then
         return
     end
     reel.waiting, reel.result = true, nil
+    reel.sentAt = g_clock.millis()
     reel.pointsBefore = state.points or 0
     local details = window.shopPanel.details
     details.buy:setEnabled(false)
@@ -1913,6 +1926,8 @@ local function updateBadge()
     panel.setFeatureState('taskshop', state and (formatNumber(shownPoints()) .. ' pts') or nil, '#e2a443')
     updateBarTeleports()
 end
+
+reelBadge = updateBadge
 
 -- ---------------------------------------------------------------- server messages
 

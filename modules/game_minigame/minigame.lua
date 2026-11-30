@@ -41,6 +41,15 @@ local function onSpace()
     if not g_game.isOnline() then
         return
     end
+    -- a name being typed in a window's field (the room's invitation) keeps
+    -- its spaces: the action key is for the game screen
+    local focused = rootWidget:getFocusedChild()
+    while focused and focused.getFocusedChild and focused:getFocusedChild() do
+        focused = focused:getFocusedChild()
+    end
+    if focused and focused:getClassName() == 'UITextEdit' and focused ~= chatInput() then
+        return
+    end
     local input = chatInput()
     local text = input and input:getText() or ''
     -- a sentence being written keeps its spaces

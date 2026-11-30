@@ -1020,6 +1020,56 @@ MythosSeasonBlock < UIWidget
     anchors.left: free.left
     anchors.right: free.right
 
+// The server's goal of the week (scripts/mythos/server_goal.lua): the bar of
+// everyone's kills, the character's own, and the three marks' prizes.
+MythosGoalMark < UIWidget
+  size: 62 24
+  image-source: /images/ui/panel_flat
+  image-border: 1
+  border-width: 0
+  border-color: #60f860
+  $on:
+    border-width: 1
+
+  Label
+    id: text
+    anchors.centerIn: parent
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+MythosGoalBar < UIWidget
+  size: 622 40
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  MythosMeter
+    id: meter
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 10
+    width: 300
+
+  Label
+    id: mine
+    anchors.left: meter.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 10
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  UIWidget
+    id: marks
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    size: 194 24
+    layout:
+      type: horizontalBox
+      spacing: 4
+
 // the season's level, how far the next is, the button that takes the prizes
 MythosSummaryCard < UIWidget
   size: 608 52
@@ -1066,7 +1116,7 @@ MythosPage < MythosTab
 
 MythosWindow
   id: mythosWindow
-  size: 660 552
+  size: 660 616
   @onEscape: modules.game_mythos.hide()
 
   UIWidget
