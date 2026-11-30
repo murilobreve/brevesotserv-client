@@ -4,7 +4,12 @@
 #   {"id": looktype, "name": text, "frames": {frame: (picture, mask)}}
 # with a frame for every entry of outfit_parts.FRAMES (4 ways, standing and
 # 8 walking phases, on foot and mounted), laid out as the players' outfits
-# are: two frame groups, 4 x 1 x 2 patterns, two layers.
+# are: two frame groups, 4 x 1 x 2 patterns, two layers. Two more keys make
+# a paper doll's layer (see paperdoll.py): "layers": 1 (a picture without a
+# colour mask) and "addon": True (the frames in the first addon's place,
+# 4 x 2 x 2 patterns, the outfit itself left empty: the client draws a paper
+# doll registered with onlyAddon from there, mounted or not, once).
+# Pictures alike are one sprite: the empty frames of the layers cost one.
 #   add_outfits(pack_dir, pb2_dir, outfits)
 # Running it again with the same ids replaces them.
 import hashlib
@@ -70,20 +75,37 @@ def add_outfits(pack_dir, pb2_dir, outfits):
 
     next_id = max(entry["lastspriteid"] for entry in catalog if entry["type"] == "sprite") + 1
     sprites = []  # every picture, in the order of its id
+    known = {}  # a picture's bytes: its id, so that pictures alike are one sprite
+    blank = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+
+    def sprite_id(picture):
+        picture = picture.convert("RGBA")
+        key = picture.tobytes()
+        if key not in known:
+            known[key] = next_id + len(sprites)
+            sprites.append(picture)
+        return known[key]
+
     for outfit in outfits:
         thing = A.Appearance()
         thing.id, thing.name = outfit["id"], outfit["name"]
+        layers = outfit.get("layers", 2)
+        addon = outfit.get("addon", False)
         for group, (fixed, moving, phases) in enumerate([(A.FIXED_FRAME_GROUP_OUTFIT_IDLE, False, 1), (A.FIXED_FRAME_GROUP_OUTFIT_MOVING, True, 8)]):
             frame_group = thing.frame_group.add()
             frame_group.fixed_frame_group, frame_group.id = fixed, group
             info = frame_group.sprite_info
-            info.pattern_width, info.pattern_height, info.pattern_depth, info.layers = 4, 1, 2, 2
+            info.pattern_width, info.pattern_height, info.pattern_depth, info.layers = 4, 2 if addon else 1, 2, layers
             for phase in range(phases):
                 for mounted in (False, True):
-                    for way in range(4):
-                        for layer in (0, 1):
-                            info.sprite_id.append(next_id + len(sprites))
-                            sprites.append(outfit["frames"][(way, moving, phase, mounted)][layer])
+                    for y in range(2 if addon else 1):
+                        for way in range(4):
+                            for layer in range(layers):
+                                if addon and y == 0:
+                                    picture = blank
+                                else:
+                                    picture = outfit["frames"][(way, moving, phase, mounted)][layer]
+                                info.sprite_id.append(sprite_id(picture))
             if phases > 1:
                 info.animation.synchronized = False
                 info.animation.loop_type = A.ANIMATION_LOOP_TYPE_INFINITE
