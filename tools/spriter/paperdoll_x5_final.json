@@ -1,0 +1,26 @@
+{
+ "colour": {
+  "811": "rgb",
+  "3568": "rgb",
+  "4836": "rgb",
+  "6529": "rgb",
+  "7993": "rgb",
+  "21892": "rgb",
+  "22754": "rgb",
+  "29427": "rgb",
+  "32100": "rgb",
+  "34095": "rgb",
+  "39153": "rgb",
+  "40590": "rgb",
+  "50275": "rgb",
+  "50276": "rgb"
+ },
+ "baked_off": [
+  "826",
+  "7993",
+  "9013",
+  "22533",
+  "40589"
+ ],
+ "_note": "made in $S/pd/x5/final: 'colour' = ids painted 'rgb' (palettefit mapping + freergb ramps) where the critic scores it 12+ points over rgbm+baked; 'baked_off' = ids whose baked recolouring the critic scores 8+ points worse"
+}

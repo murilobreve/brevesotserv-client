@@ -1,0 +1,805 @@
+{
+ "645": {
+  "look": 128,
+  "addons": [],
+  "region": "legs"
+ },
+ "812": {
+  "look": 144,
+  "addons": [],
+  "region": "legs"
+ },
+ "813": {
+  "look": 134,
+  "addons": [],
+  "region": "feet"
+ },
+ "818": {
+  "look": 512,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   96,
+   132,
+   95
+  ]
+ },
+ "819": {
+  "look": 128,
+  "addons": [],
+  "region": "feet"
+ },
+ "820": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   38,
+   51,
+   9
+  ]
+ },
+ "821": {
+  "look": 633,
+  "addons": [],
+  "region": "legs"
+ },
+ "822": {
+  "look": 131,
+  "addons": [],
+  "region": "legs"
+ },
+ "823": {
+  "look": 130,
+  "addons": [],
+  "region": "legs"
+ },
+ "3079": {
+  "look": 151,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   115,
+   96,
+   0
+  ]
+ },
+ "3246": {
+  "look": 152,
+  "addons": [],
+  "region": "feet"
+ },
+ "3362": {
+  "look": 129,
+  "addons": [
+   1
+  ],
+  "region": "legs"
+ },
+ "3363": {
+  "look": 1288,
+  "addons": [],
+  "region": "legs"
+ },
+ "3364": {
+  "look": 1210,
+  "addons": [],
+  "region": "legs"
+ },
+ "3371": {
+  "look": 512,
+  "addons": [],
+  "region": "legs"
+ },
+ "3372": {
+  "look": 512,
+  "addons": [],
+  "region": "legs"
+ },
+ "3382": {
+  "look": 512,
+  "addons": [],
+  "region": "legs"
+ },
+ "3389": {
+  "look": 268,
+  "addons": [],
+  "region": "legs"
+ },
+ "3398": {
+  "look": 633,
+  "addons": [],
+  "region": "legs"
+ },
+ "3401": {
+  "look": 128,
+  "addons": [],
+  "region": "legs"
+ },
+ "3549": {
+  "look": 132,
+  "addons": [],
+  "region": "feet"
+ },
+ "3550": {
+  "look": 129,
+  "addons": [],
+  "region": "feet"
+ },
+ "3551": {
+  "look": 1210,
+  "addons": [],
+  "region": "feet"
+ },
+ "3552": {
+  "look": 129,
+  "addons": [],
+  "region": "feet"
+ },
+ "3553": {
+  "look": 146,
+  "addons": [],
+  "region": "feet"
+ },
+ "3554": {
+  "look": 134,
+  "addons": [],
+  "region": "feet"
+ },
+ "3555": {
+  "look": 1210,
+  "addons": [
+   1
+  ],
+  "region": "feet"
+ },
+ "3556": {
+  "look": 129,
+  "addons": [],
+  "region": "feet"
+ },
+ "3557": {
+  "look": 131,
+  "addons": [],
+  "region": "legs"
+ },
+ "3558": {
+  "look": 129,
+  "addons": [
+   1
+  ],
+  "region": "legs",
+  "colours": [
+   57,
+   95
+  ]
+ },
+ "3559": {
+  "look": 128,
+  "addons": [],
+  "region": "legs"
+ },
+ "3560": {
+  "look": 154,
+  "addons": [],
+  "region": "legs"
+ },
+ "4033": {
+  "look": 512,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   97,
+   51,
+   95
+  ]
+ },
+ "5461": {
+  "look": 151,
+  "addons": [],
+  "region": "feet"
+ },
+ "5918": {
+  "look": 132,
+  "addons": [],
+  "region": "legs"
+ },
+ "6529": {
+  "look": 132,
+  "addons": [],
+  "region": "feet"
+ },
+ "6530": {
+  "look": 151,
+  "addons": [],
+  "region": "feet"
+ },
+ "7457": {
+  "look": 251,
+  "addons": [],
+  "region": "feet"
+ },
+ "7464": {
+  "look": 153,
+  "addons": [],
+  "region": "legs"
+ },
+ "8095": {
+  "look": 129,
+  "addons": [],
+  "region": "legs"
+ },
+ "8863": {
+  "look": 130,
+  "addons": [],
+  "region": "legs",
+  "colours": [
+   0,
+   78,
+   116
+  ]
+ },
+ "9014": {
+  "look": 144,
+  "addons": [],
+  "region": "legs"
+ },
+ "9017": {
+  "look": 128,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   116,
+   0
+  ]
+ },
+ "9018": {
+  "look": 132,
+  "addons": [],
+  "region": "feet"
+ },
+ "9019": {
+  "look": 132,
+  "addons": [],
+  "region": "feet"
+ },
+ "9020": {
+  "look": 129,
+  "addons": [],
+  "region": "feet"
+ },
+ "9383": {
+  "look": 128,
+  "addons": [],
+  "region": "legs"
+ },
+ "10200": {
+  "look": 512,
+  "addons": [],
+  "region": "feet"
+ },
+ "10201": {
+  "look": 512,
+  "addons": [],
+  "region": "feet"
+ },
+ "10323": {
+  "look": 512,
+  "addons": [],
+  "region": "feet"
+ },
+ "10386": {
+  "look": 145,
+  "addons": [],
+  "region": "feet"
+ },
+ "10387": {
+  "look": 1725,
+  "addons": [],
+  "region": "legs"
+ },
+ "13996": {
+  "look": 512,
+  "addons": [],
+  "region": "legs"
+ },
+ "13997": {
+  "look": 143,
+  "addons": [],
+  "region": "feet"
+ },
+ "13999": {
+  "look": 633,
+  "addons": [],
+  "region": "legs"
+ },
+ "14087": {
+  "look": 132,
+  "addons": [],
+  "region": "legs"
+ },
+ "16106": {
+  "look": 512,
+  "addons": [],
+  "region": "legs"
+ },
+ "16111": {
+  "look": 633,
+  "addons": [],
+  "region": "legs"
+ },
+ "16112": {
+  "look": 131,
+  "addons": [],
+  "region": "feet"
+ },
+ "19366": {
+  "look": 146,
+  "addons": [],
+  "region": "legs"
+ },
+ "19374": {
+  "look": 145,
+  "addons": [],
+  "region": "feet"
+ },
+ "21168": {
+  "look": 134,
+  "addons": [],
+  "region": "legs"
+ },
+ "21169": {
+  "look": 512,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   116,
+   95
+  ]
+ },
+ "21981": {
+  "look": 145,
+  "addons": [],
+  "region": "feet"
+ },
+ "22086": {
+  "look": 251,
+  "addons": [],
+  "region": "feet"
+ },
+ "22087": {
+  "look": 153,
+  "addons": [],
+  "region": "legs"
+ },
+ "22756": {
+  "look": 512,
+  "addons": [],
+  "region": "feet"
+ },
+ "22773": {
+  "look": 132,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   113,
+   68
+  ]
+ },
+ "22774": {
+  "look": 132,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   113,
+   68
+  ]
+ },
+ "23476": {
+  "look": 129,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   116,
+   78
+  ]
+ },
+ "23477": {
+  "look": 129,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   116,
+   78
+  ]
+ },
+ "24402": {
+  "look": 129,
+  "addons": [
+   1
+  ],
+  "region": "legs"
+ },
+ "24404": {
+  "look": 1288,
+  "addons": [],
+  "region": "legs"
+ },
+ "24409": {
+  "look": 146,
+  "addons": [],
+  "region": "feet"
+ },
+ "27649": {
+  "look": 131,
+  "addons": [],
+  "region": "legs"
+ },
+ "28720": {
+  "look": 1725,
+  "addons": [],
+  "region": "legs"
+ },
+ "29424": {
+  "look": 145,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   51,
+   95
+  ]
+ },
+ "30196": {
+  "look": 146,
+  "addons": [],
+  "region": "feet"
+ },
+ "30394": {
+  "look": 512,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   76,
+   116
+  ]
+ },
+ "31617": {
+  "look": 152,
+  "addons": [],
+  "region": "feet"
+ },
+ "32097": {
+  "look": 1251,
+  "addons": [],
+  "region": "legs"
+ },
+ "32098": {
+  "look": 145,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   116,
+   0
+  ]
+ },
+ "32617": {
+  "look": 128,
+  "addons": [],
+  "region": "legs"
+ },
+ "32618": {
+  "look": 512,
+  "addons": [],
+  "region": "legs"
+ },
+ "32619": {
+  "look": 151,
+  "addons": [],
+  "region": "feet"
+ },
+ "34092": {
+  "look": 512,
+  "addons": [],
+  "region": "legs"
+ },
+ "34093": {
+  "look": 1386,
+  "addons": [],
+  "region": "legs"
+ },
+ "34097": {
+  "look": 134,
+  "addons": [],
+  "region": "feet"
+ },
+ "34098": {
+  "look": 512,
+  "addons": [],
+  "region": "feet"
+ },
+ "35516": {
+  "look": 144,
+  "addons": [],
+  "region": "legs"
+ },
+ "35517": {
+  "look": 154,
+  "addons": [],
+  "region": "legs"
+ },
+ "35519": {
+  "look": 152,
+  "addons": [],
+  "region": "feet"
+ },
+ "35520": {
+  "look": 129,
+  "addons": [],
+  "region": "feet"
+ },
+ "36667": {
+  "look": 132,
+  "addons": [],
+  "region": "legs"
+ },
+ "37607": {
+  "look": 268,
+  "addons": [],
+  "region": "legs"
+ },
+ "37610": {
+  "look": 146,
+  "addons": [],
+  "region": "feet"
+ },
+ "39158": {
+  "look": 132,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   31,
+   95
+  ]
+ },
+ "39161": {
+  "look": 129,
+  "addons": [],
+  "region": "feet"
+ },
+ "39166": {
+  "look": 146,
+  "addons": [],
+  "region": "legs"
+ },
+ "39167": {
+  "look": 130,
+  "addons": [],
+  "region": "legs"
+ },
+ "40531": {
+  "look": 154,
+  "addons": [],
+  "region": "legs"
+ },
+ "40534": {
+  "look": 129,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   116,
+   39
+  ]
+ },
+ "40589": {
+  "look": 1415,
+  "addons": [],
+  "region": "legs",
+  "colours": [
+   57,
+   95,
+   121
+  ]
+ },
+ "40590": {
+  "look": 129,
+  "addons": [
+   1
+  ],
+  "region": "legs"
+ },
+ "40592": {
+  "look": 152,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   115,
+   121
+  ]
+ },
+ "40593": {
+  "look": 134,
+  "addons": [],
+  "region": "feet"
+ },
+ "40595": {
+  "look": 154,
+  "addons": [],
+  "region": "legs"
+ },
+ "43876": {
+  "look": 512,
+  "addons": [],
+  "region": "legs"
+ },
+ "43881": {
+  "look": 633,
+  "addons": [],
+  "region": "legs",
+  "colours": [
+   48,
+   93,
+   95
+  ]
+ },
+ "43884": {
+  "look": 268,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   113,
+   68
+  ]
+ },
+ "43887": {
+  "look": 512,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   95,
+   68
+  ]
+ },
+ "44642": {
+  "look": 130,
+  "addons": [],
+  "region": "legs"
+ },
+ "44643": {
+  "look": 1386,
+  "addons": [],
+  "region": "legs"
+ },
+ "44648": {
+  "look": 132,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   116,
+   39
+  ]
+ },
+ "44649": {
+  "look": 143,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   116,
+   39
+  ]
+ },
+ "50146": {
+  "look": 146,
+  "addons": [],
+  "region": "legs",
+  "colours": [
+   67,
+   93,
+   95
+  ]
+ },
+ "50184": {
+  "look": 129,
+  "addons": [],
+  "region": "legs"
+ },
+ "50185": {
+  "look": 1725,
+  "addons": [],
+  "region": "legs"
+ },
+ "50186": {
+  "look": 128,
+  "addons": [],
+  "region": "legs"
+ },
+ "50187": {
+  "look": 146,
+  "addons": [],
+  "region": "legs"
+ },
+ "50240": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   31,
+   0
+  ]
+ },
+ "50266": {
+  "look": 132,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   51,
+   9
+  ]
+ },
+ "50267": {
+  "look": 129,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   116,
+   95
+  ]
+ },
+ "50269": {
+  "look": 146,
+  "addons": [],
+  "region": "legs",
+  "colours": [
+   19,
+   95,
+   78
+  ]
+ },
+ "50289": {
+  "look": 132,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   0,
+   78
+  ]
+ },
+ "50290": {
+  "look": 143,
+  "addons": [],
+  "region": "feet"
+ },
+ "50291": {
+  "look": 143,
+  "addons": [],
+  "region": "feet"
+ },
+ "51265": {
+  "look": 131,
+  "addons": [],
+  "region": "legs"
+ },
+ "51266": {
+  "look": 131,
+  "addons": [],
+  "region": "legs"
+ },
+ "51267": {
+  "look": 512,
+  "addons": [],
+  "region": "legs"
+ },
+ "51268": {
+  "look": 512,
+  "addons": [],
+  "region": "feet"
+ },
+ "51269": {
+  "look": 512,
+  "addons": [],
+  "region": "feet",
+  "colours": [
+   132,
+   95
+  ]
+ }
+}

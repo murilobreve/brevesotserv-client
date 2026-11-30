@@ -1,0 +1,1243 @@
+{
+ "645": {
+  "look": 931,
+  "addons": [
+   1
+  ],
+  "region": "legs",
+  "name": "blue legs",
+  "donor": "Festive",
+  "score": 0.869,
+  "colours": [
+   50,
+   50,
+   50,
+   12
+  ],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ]
+ },
+ "812": {
+  "look": 131,
+  "addons": [
+   1
+  ],
+  "region": "legs",
+  "name": "terra legs",
+  "donor": "Knight",
+  "score": 0.92
+ },
+ "813": {
+  "look": 129,
+  "addons": [],
+  "region": "feet",
+  "name": "terra boots",
+  "donor": "Hunter",
+  "score": 1.208
+ },
+ "818": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "magma boots",
+  "donor": "Orcsoberfest Garb",
+  "score": 2.031
+ },
+ "819": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "glacier shoes",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.311
+ },
+ "820": {
+  "look": 970,
+  "addons": [],
+  "region": "feet",
+  "name": "lightning boots",
+  "donor": "Retro Knight",
+  "score": 1.232
+ },
+ "821": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "magma legs",
+  "donor": "Fiend Slayer",
+  "score": 1.393
+ },
+ "822": {
+  "look": 131,
+  "addons": [],
+  "region": "legs",
+  "name": "lightning legs",
+  "donor": "Knight",
+  "score": 0.858
+ },
+ "823": {
+  "look": 1023,
+  "addons": [
+   1
+  ],
+  "region": "legs",
+  "name": "glacier kilt",
+  "donor": "Sun Priest",
+  "score": 0.89
+ },
+ "3079": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "name": "boots of haste",
+  "donor": "Knight",
+  "score": 1.253
+ },
+ "3246": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "name": "boots of waterwalking",
+  "donor": "Knight",
+  "score": 0.973
+ },
+ "3362": {
+  "look": 1251,
+  "addons": [
+   1
+  ],
+  "region": "legs",
+  "name": "studded legs",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.552
+ },
+ "3363": {
+  "look": 1581,
+  "addons": [],
+  "region": "legs",
+  "name": "dragon scale legs",
+  "donor": "Shadowlotus Disciple",
+  "score": 1.297,
+  "colours": [
+   83,
+   83,
+   78,
+   121
+  ],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ]
+ },
+ "3364": {
+  "look": 1210,
+  "addons": [],
+  "region": "legs",
+  "name": "golden legs",
+  "donor": "Golden",
+  "score": 1.42
+ },
+ "3371": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "knight legs",
+  "donor": "Fiend Slayer",
+  "score": 1.002
+ },
+ "3372": {
+  "look": 131,
+  "addons": [],
+  "region": "legs",
+  "name": "brass legs",
+  "donor": "Knight",
+  "score": 1.178
+ },
+ "3382": {
+  "look": 610,
+  "addons": [],
+  "region": "legs",
+  "name": "crown legs",
+  "donor": "Glooth Engineer",
+  "score": 1.414
+ },
+ "3389": {
+  "look": 974,
+  "addons": [],
+  "region": "legs",
+  "name": "demon legs",
+  "donor": "Retro Citizen",
+  "score": 1.578,
+  "colours": [
+   113,
+   93,
+   93
+  ],
+  "channels": [
+   3,
+   2,
+   4
+  ]
+ },
+ "3398": {
+  "look": 131,
+  "addons": [],
+  "region": "legs",
+  "name": "dwarven legs",
+  "donor": "Knight",
+  "score": 1.084
+ },
+ "3401": {
+  "look": 1251,
+  "addons": [],
+  "region": "legs",
+  "name": "elven legs",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.928
+ },
+ "3549": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "name": "pair of soft boots",
+  "donor": "Knight",
+  "score": 0.962
+ },
+ "3550": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "name": "patched boots",
+  "donor": "Knight",
+  "score": 1.577
+ },
+ "3551": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "sandals",
+  "donor": "Orcsoberfest Garb",
+  "score": 1.159
+ },
+ "3552": {
+  "look": 966,
+  "addons": [],
+  "region": "feet",
+  "name": "leather boots",
+  "donor": "Retro Nobleman",
+  "score": 1.18
+ },
+ "3553": {
+  "look": 134,
+  "addons": [],
+  "region": "feet",
+  "name": "bunnyslippers",
+  "donor": "Warrior",
+  "score": 1.446
+ },
+ "3554": {
+  "look": 966,
+  "addons": [],
+  "region": "feet",
+  "name": "steel boots",
+  "donor": "Retro Nobleman",
+  "score": 0.736
+ },
+ "3555": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "name": "golden boots",
+  "donor": "Knight",
+  "score": 1.684
+ },
+ "3556": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "name": "crocodile boots",
+  "donor": "Knight",
+  "score": 1.002
+ },
+ "3557": {
+  "look": 131,
+  "addons": [],
+  "region": "legs",
+  "name": "plate legs",
+  "donor": "Knight",
+  "score": 0.813
+ },
+ "3558": {
+  "look": 131,
+  "addons": [],
+  "region": "legs",
+  "name": "chain legs",
+  "donor": "Knight",
+  "score": 0.757
+ },
+ "3559": {
+  "look": 1251,
+  "addons": [],
+  "region": "legs",
+  "name": "leather legs",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.87
+ },
+ "3560": {
+  "look": 251,
+  "addons": [],
+  "region": "legs",
+  "name": "bast skirt",
+  "donor": "Norseman",
+  "score": 1.092,
+  "colours": [
+   103,
+   3,
+   59
+  ],
+  "channels": [
+   2,
+   4,
+   3
+  ]
+ },
+ "4033": {
+  "look": 970,
+  "addons": [],
+  "region": "feet",
+  "name": "draken boots",
+  "donor": "Retro Knight",
+  "score": 1.559
+ },
+ "5461": {
+  "look": 134,
+  "addons": [],
+  "region": "feet",
+  "name": "pirate boots",
+  "donor": "Warrior",
+  "score": 1.479
+ },
+ "5918": {
+  "look": 151,
+  "addons": [],
+  "region": "legs",
+  "name": "pirate knee breeches",
+  "donor": "Pirate",
+  "score": 0.889
+ },
+ "6529": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "name": "pair of soft boots",
+  "donor": "Knight",
+  "score": 0.973
+ },
+ "6530": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "worn soft boots",
+  "donor": "Orcsoberfest Garb",
+  "score": 1.232
+ },
+ "7457": {
+  "look": 143,
+  "addons": [],
+  "region": "feet",
+  "name": "fur boots",
+  "donor": "Barbarian",
+  "score": 1.195
+ },
+ "7464": {
+  "look": 151,
+  "addons": [],
+  "region": "legs",
+  "name": "mammoth fur shorts",
+  "donor": "Pirate",
+  "score": 1.216
+ },
+ "8095": {
+  "look": 1251,
+  "addons": [],
+  "region": "legs",
+  "name": "ranger legs",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.928
+ },
+ "8863": {
+  "look": 251,
+  "addons": [],
+  "region": "legs",
+  "name": "yalahari leg piece",
+  "donor": "Norseman",
+  "score": 1.396
+ },
+ "9014": {
+  "look": 931,
+  "addons": [],
+  "region": "legs",
+  "name": "leaf legs",
+  "donor": "Festive",
+  "score": 0.665
+ },
+ "9017": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "coconut shoes",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.649
+ },
+ "9018": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "name": "firewalker boots",
+  "donor": "Knight",
+  "score": 1.03
+ },
+ "9019": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "name": "firewalker boots",
+  "donor": "Knight",
+  "score": 1.374
+ },
+ "9020": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "worn firewalker boots",
+  "donor": "Orcsoberfest Garb",
+  "score": 1.326
+ },
+ "9383": {
+  "look": 931,
+  "addons": [
+   1
+  ],
+  "region": "legs",
+  "name": "trousers of the ancients",
+  "donor": "Festive",
+  "score": 0.453,
+  "colours": [
+   64,
+   64,
+   64,
+   44
+  ],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ]
+ },
+ "10200": {
+  "look": 970,
+  "addons": [],
+  "region": "feet",
+  "name": "crystal boots",
+  "donor": "Retro Knight",
+  "score": 1.119
+ },
+ "10201": {
+  "look": 970,
+  "addons": [],
+  "region": "feet",
+  "name": "dragon scale boots",
+  "donor": "Retro Knight",
+  "score": 0.793
+ },
+ "10323": {
+  "look": 970,
+  "addons": [],
+  "region": "feet",
+  "name": "guardian boots",
+  "donor": "Retro Knight",
+  "score": 0.715
+ },
+ "10386": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "zaoan shoes",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.84
+ },
+ "10387": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "zaoan legs",
+  "donor": "Fiend Slayer",
+  "score": 0.674
+ },
+ "13996": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "depth ocrea",
+  "donor": "Fiend Slayer",
+  "score": 1.248
+ },
+ "13997": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "depth calcei",
+  "donor": "Orcsoberfest Garb",
+  "score": 1.172
+ },
+ "13999": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "ornate legs",
+  "donor": "Fiend Slayer",
+  "score": 0.944
+ },
+ "14087": {
+  "look": 1251,
+  "addons": [],
+  "region": "legs",
+  "name": "grasshopper legs",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.698,
+  "colours": [
+   10,
+   48,
+   95
+  ],
+  "channels": [
+   2,
+   4,
+   3
+  ]
+ },
+ "16106": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "gill legs",
+  "donor": "Fiend Slayer",
+  "score": 0.996
+ },
+ "16111": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "prismatic legs",
+  "donor": "Fiend Slayer",
+  "score": 1.651
+ },
+ "16112": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "prismatic boots",
+  "donor": "Orcsoberfest Garb",
+  "score": 1.179
+ },
+ "19366": {
+  "look": 465,
+  "addons": [
+   1
+  ],
+  "region": "legs",
+  "name": "icy culottes",
+  "donor": "Insectoid",
+  "score": 0.918,
+  "colours": [
+   67,
+   9,
+   0
+  ],
+  "channels": [
+   2,
+   3,
+   4
+  ]
+ },
+ "19374": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "vampire silk slippers",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.598
+ },
+ "21168": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "alloy legs",
+  "donor": "Fiend Slayer",
+  "score": 0.885
+ },
+ "21169": {
+  "look": 970,
+  "addons": [],
+  "region": "feet",
+  "name": "metal spats",
+  "donor": "Retro Knight",
+  "score": 1.373
+ },
+ "21981": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "oriental shoes",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.416
+ },
+ "22086": {
+  "look": 129,
+  "addons": [
+   1
+  ],
+  "region": "feet",
+  "name": "badger boots",
+  "donor": "Hunter",
+  "score": 1.145
+ },
+ "22087": {
+  "look": 1243,
+  "addons": [],
+  "region": "legs",
+  "name": "wereboar loincloth",
+  "donor": "Hand of the Inquisition",
+  "score": 1.001
+ },
+ "22756": {
+  "look": 970,
+  "addons": [],
+  "region": "feet",
+  "name": "treader of torment",
+  "donor": "Retro Knight",
+  "score": 1.05
+ },
+ "22773": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "boots of homecoming",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.933
+ },
+ "22774": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "boots of homecoming",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.933
+ },
+ "23476": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "name": "void boots",
+  "donor": "Knight",
+  "score": 1.477
+ },
+ "23477": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "name": "void boots",
+  "donor": "Knight",
+  "score": 1.571
+ },
+ "24402": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "chocolatey dragon scale legs",
+  "donor": "Fiend Slayer",
+  "score": 0.852
+ },
+ "24404": {
+  "look": 1581,
+  "addons": [],
+  "region": "legs",
+  "name": "tatty dragon scale legs",
+  "donor": "Shadowlotus Disciple",
+  "score": 1.414,
+  "colours": [
+   83,
+   83,
+   98,
+   40
+  ],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ]
+ },
+ "24409": {
+  "look": 134,
+  "addons": [],
+  "region": "feet",
+  "name": "filthy bunnyslippers",
+  "donor": "Warrior",
+  "score": 1.165
+ },
+ "27649": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "gnome legs",
+  "donor": "Fiend Slayer",
+  "score": 1.126
+ },
+ "28720": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "falcon greaves",
+  "donor": "Fiend Slayer",
+  "score": 0.969
+ },
+ "29424": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "pair of dreamwalkers",
+  "donor": "Orcsoberfest Garb",
+  "score": 1.019
+ },
+ "30196": {
+  "look": 966,
+  "addons": [],
+  "region": "feet",
+  "name": "yetislippers",
+  "donor": "Retro Nobleman",
+  "score": 1.521
+ },
+ "30394": {
+  "look": 1288,
+  "addons": [],
+  "region": "feet",
+  "name": "cobra boots",
+  "donor": "Dragon Slayer",
+  "score": 1.459
+ },
+ "31617": {
+  "look": 1282,
+  "addons": [],
+  "region": "feet",
+  "name": "winged boots",
+  "donor": "Falconer",
+  "score": 0.913
+ },
+ "32097": {
+  "look": 574,
+  "addons": [],
+  "region": "legs",
+  "name": "lederhosen",
+  "donor": "Cave Explorer",
+  "score": 1.103
+ },
+ "32098": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "traditional leather shoes",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.316
+ },
+ "32617": {
+  "look": 1251,
+  "addons": [
+   1
+  ],
+  "region": "legs",
+  "name": "fabulous legs",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.838,
+  "colours": [
+   75,
+   75,
+   97
+  ],
+  "channels": [
+   2,
+   4,
+   3
+  ]
+ },
+ "32618": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "soulful legs",
+  "donor": "Fiend Slayer",
+  "score": 1.06
+ },
+ "32619": {
+  "look": 131,
+  "addons": [],
+  "region": "feet",
+  "name": "pair of nightmare boots",
+  "donor": "Knight",
+  "score": 1.109
+ },
+ "34092": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "soulshanks",
+  "donor": "Fiend Slayer",
+  "score": 0.855
+ },
+ "34093": {
+  "look": 1023,
+  "addons": [
+   1
+  ],
+  "region": "legs",
+  "name": "soulstrider",
+  "donor": "Sun Priest",
+  "score": 1.382,
+  "colours": [
+   77,
+   77,
+   77,
+   77
+  ],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ]
+ },
+ "34097": {
+  "look": 134,
+  "addons": [],
+  "region": "feet",
+  "name": "pair of soulwalkers",
+  "donor": "Warrior",
+  "score": 1.345
+ },
+ "34098": {
+  "look": 970,
+  "addons": [],
+  "region": "feet",
+  "name": "pair of soulstalkers",
+  "donor": "Retro Knight",
+  "score": 1.096
+ },
+ "35516": {
+  "look": 1251,
+  "addons": [],
+  "region": "legs",
+  "name": "exotic legs",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.938
+ },
+ "35517": {
+  "look": 1251,
+  "addons": [
+   1
+  ],
+  "region": "legs",
+  "name": "bast legs",
+  "donor": "Orcsoberfest Garb",
+  "score": 1.302
+ },
+ "35519": {
+  "look": 966,
+  "addons": [],
+  "region": "feet",
+  "name": "makeshift boots",
+  "donor": "Retro Nobleman",
+  "score": 1.353
+ },
+ "35520": {
+  "look": 970,
+  "addons": [],
+  "region": "feet",
+  "name": "make-do boots",
+  "donor": "Retro Knight",
+  "score": 1.161
+ },
+ "36667": {
+  "look": 131,
+  "addons": [],
+  "region": "legs",
+  "name": "eldritch breeches",
+  "donor": "Knight",
+  "score": 0.654
+ },
+ "37607": {
+  "look": 131,
+  "addons": [],
+  "region": "legs",
+  "name": "green demon legs",
+  "donor": "Knight",
+  "score": 0.9,
+  "colours": [
+   81,
+   81,
+   81,
+   81
+  ],
+  "channels": [
+   3,
+   2,
+   4,
+   1
+  ]
+ },
+ "37610": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "green demon slippers",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.858
+ },
+ "39158": {
+  "look": 134,
+  "addons": [],
+  "region": "feet",
+  "name": "frostflower boots",
+  "donor": "Warrior",
+  "score": 0.763
+ },
+ "39161": {
+  "look": 134,
+  "addons": [],
+  "region": "feet",
+  "name": "feverbloom boots",
+  "donor": "Warrior",
+  "score": 0.779
+ },
+ "39166": {
+  "look": 146,
+  "addons": [],
+  "region": "legs",
+  "name": "dawnfire pantaloons",
+  "donor": "Oriental",
+  "score": 1.196
+ },
+ "39167": {
+  "look": 251,
+  "addons": [],
+  "region": "legs",
+  "name": "midnight sarong",
+  "donor": "Norseman",
+  "score": 0.842
+ },
+ "40531": {
+  "look": 251,
+  "addons": [],
+  "region": "legs",
+  "name": "broken iks faulds",
+  "donor": "Norseman",
+  "score": 0.754
+ },
+ "40534": {
+  "look": 610,
+  "addons": [
+   1,
+   2
+  ],
+  "region": "feet",
+  "name": "broken iks sandals",
+  "donor": "Glooth Engineer",
+  "score": 1.239
+ },
+ "40589": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "stitched mutant hide legs",
+  "donor": "Fiend Slayer",
+  "score": 0.714
+ },
+ "40590": {
+  "look": 931,
+  "addons": [
+   1
+  ],
+  "region": "legs",
+  "name": "mutated skin legs",
+  "donor": "Festive",
+  "score": 0.66,
+  "colours": [
+   95,
+   48,
+   48,
+   65
+  ],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ]
+ },
+ "40592": {
+  "look": 151,
+  "addons": [],
+  "region": "feet",
+  "name": "alchemist's boots",
+  "donor": "Pirate",
+  "score": 1.268
+ },
+ "40593": {
+  "look": 134,
+  "addons": [],
+  "region": "feet",
+  "name": "mutant bone boots",
+  "donor": "Warrior",
+  "score": 1.188
+ },
+ "40595": {
+  "look": 251,
+  "addons": [],
+  "region": "legs",
+  "name": "mutant bone kilt",
+  "donor": "Norseman",
+  "score": 1.099
+ },
+ "43876": {
+  "look": 1251,
+  "addons": [],
+  "region": "legs",
+  "name": "sanguine legs",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.916,
+  "colours": [
+   57,
+   30,
+   75
+  ],
+  "channels": [
+   2,
+   4,
+   3
+  ]
+ },
+ "43881": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "sanguine greaves",
+  "donor": "Fiend Slayer",
+  "score": 0.843
+ },
+ "43884": {
+  "look": 151,
+  "addons": [],
+  "region": "feet",
+  "name": "sanguine boots",
+  "donor": "Pirate",
+  "score": 1.43
+ },
+ "43887": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "sanguine galoshes",
+  "donor": "Orcsoberfest Garb",
+  "score": 1.092
+ },
+ "44642": {
+  "look": 665,
+  "addons": [],
+  "region": "legs",
+  "name": "stoic iks culet",
+  "donor": "Chaos Acolyte",
+  "score": 0.809
+ },
+ "44643": {
+  "look": 251,
+  "addons": [],
+  "region": "legs",
+  "name": "stoic iks faulds",
+  "donor": "Norseman",
+  "score": 0.734
+ },
+ "44648": {
+  "look": 970,
+  "addons": [],
+  "region": "feet",
+  "name": "stoic iks boots",
+  "donor": "Retro Knight",
+  "score": 1.121
+ },
+ "44649": {
+  "look": 610,
+  "addons": [
+   1
+  ],
+  "region": "feet",
+  "name": "stoic iks sandals",
+  "donor": "Glooth Engineer",
+  "score": 1.251
+ },
+ "50146": {
+  "look": 128,
+  "addons": [],
+  "region": "legs",
+  "name": "sanguine trousers",
+  "donor": "Citizen",
+  "score": 0.807
+ },
+ "50184": {
+  "look": 128,
+  "addons": [],
+  "region": "legs",
+  "name": "mutant hide trousers",
+  "donor": "Citizen",
+  "score": 0.796
+ },
+ "50185": {
+  "look": 931,
+  "addons": [
+   1
+  ],
+  "region": "legs",
+  "name": "jade legs",
+  "donor": "Festive",
+  "score": 0.566,
+  "colours": [
+   64,
+   123,
+   123,
+   95
+  ],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ]
+ },
+ "50186": {
+  "look": 128,
+  "addons": [],
+  "region": "legs",
+  "name": "jungle survivor legs",
+  "donor": "Citizen",
+  "score": 0.902
+ },
+ "50187": {
+  "look": 128,
+  "addons": [],
+  "region": "legs",
+  "name": "legs of wisdom",
+  "donor": "Citizen",
+  "score": 1.164
+ },
+ "50240": {
+  "look": 970,
+  "addons": [],
+  "region": "feet",
+  "name": "soulsoles",
+  "donor": "Retro Knight",
+  "score": 1.19
+ },
+ "50266": {
+  "look": 134,
+  "addons": [],
+  "region": "feet",
+  "name": "eldritch monk boots",
+  "donor": "Warrior",
+  "score": 1.09
+ },
+ "50267": {
+  "look": 970,
+  "addons": [],
+  "region": "feet",
+  "name": "boots of enlightenment",
+  "donor": "Retro Knight",
+  "score": 1.536
+ },
+ "50269": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "legs of enlightenment",
+  "donor": "Fiend Slayer",
+  "score": 1.123
+ },
+ "50289": {
+  "look": 1251,
+  "addons": [],
+  "region": "feet",
+  "name": "yalahari footwraps",
+  "donor": "Orcsoberfest Garb",
+  "score": 1.64
+ },
+ "50290": {
+  "look": 143,
+  "addons": [],
+  "region": "feet",
+  "name": "gnomish footwraps",
+  "donor": "Barbarian",
+  "score": 1.329
+ },
+ "50291": {
+  "look": 1282,
+  "addons": [],
+  "region": "feet",
+  "name": "iks footwraps",
+  "donor": "Falconer",
+  "score": 1.704
+ },
+ "51265": {
+  "look": 1251,
+  "addons": [],
+  "region": "legs",
+  "name": "norcferatu thornwraps",
+  "donor": "Orcsoberfest Garb",
+  "score": 0.741
+ },
+ "51266": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "norcferatu bloodstrider",
+  "donor": "Fiend Slayer",
+  "score": 0.951
+ },
+ "51267": {
+  "look": 1809,
+  "addons": [],
+  "region": "legs",
+  "name": "norcferatu fleshguards",
+  "donor": "Fiend Slayer",
+  "score": 0.679
+ },
+ "51268": {
+  "look": 134,
+  "addons": [],
+  "region": "feet",
+  "name": "norcferatu goretrampers",
+  "donor": "Warrior",
+  "score": 1.125
+ },
+ "51269": {
+  "look": 134,
+  "addons": [],
+  "region": "feet",
+  "name": "norcferatu fangstompers",
+  "donor": "Warrior",
+  "score": 1.114
+ }
+}

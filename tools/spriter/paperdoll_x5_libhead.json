@@ -1,0 +1,80 @@
+{
+ "3395": {
+  "look": 695,
+  "addons": [
+   2
+  ],
+  "region": "head"
+ },
+ "3406": {
+  "look": 694,
+  "addons": [
+   2
+  ],
+  "region": "head"
+ },
+ "5917": {
+  "look": 750,
+  "addons": [
+   1
+  ],
+  "region": "head"
+ },
+ "9013": {
+  "look": 1490,
+  "addons": [
+   1
+  ],
+  "region": "head"
+ },
+ "9653": {
+  "look": 54,
+  "addons": [
+   0
+  ],
+  "region": "head"
+ },
+ "11674": {
+  "look": 955,
+  "addons": [
+   1,
+   2
+  ],
+  "region": "head"
+ },
+ "20184": {
+  "look": 1072,
+  "addons": [
+   0
+  ],
+  "region": "head"
+ },
+ "26187": {
+  "look": 929,
+  "addons": [
+   2
+  ],
+  "region": "head"
+ },
+ "32630": {
+  "look": 1108,
+  "addons": [
+   0
+  ],
+  "region": "head"
+ },
+ "36670": {
+  "look": 1118,
+  "addons": [
+   0
+  ],
+  "region": "head"
+ },
+ "37336": {
+  "look": 329,
+  "addons": [
+   0
+  ],
+  "region": "head"
+ }
+}

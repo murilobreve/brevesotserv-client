@@ -35,7 +35,9 @@ def _init(things, pb2, body_json):
     import paperdoll
     sprites = TibiaSprites(things, pb2)
     _state["sprites"] = sprites
-    _state["body"] = paperdoll.Body(sprites, body_json)
+    # the base body of official skin and shorts (paperdoll_x5_basebody): same silhouette as paperdoll.Body
+    from paperdoll_x5_basebody import BaseBodyX5
+    _state["body"] = BaseBodyX5(sprites, body_json)
 
 
 def is_carried(item):
@@ -47,13 +49,16 @@ def render(entry):
     import paperdoll
     sprites, body = _state["sprites"], _state["body"]
     try:
-        item = make(sprites, entry)
+        # every layer as the v5 integration draws it (paperdoll_x5_final: official moulds, the item's colours,
+        # seams, the gate of paperdoll_x5_critic); it falls back to the engines of paperdoll_kit.make
+        from paperdoll_x5_final import make_final
+        item = make_final(sprites, entry)
         if is_carried(item):
             frames = {f: item.frame(f) for f in FRAMES}
         else:
             frames = {f: paperdoll.draw_item(body, item, f) for f in FRAMES}
         archetype = getattr(item, "archetype", "hand made")
-        if entry["slot"] == "shield":
+        if entry["slot"] == "shield" and not getattr(item, "final", False):
             # Tibia-ized (paperdoll_v4_stylepass): a shield is an icon resampled, the pass takes its noise out
             from paperdoll_v4_stylepass import stylise
             frames = stylise(frames, "shield", {f: body.base(f)["picture"] for f in FRAMES})
