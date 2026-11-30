@@ -1,15 +1,20 @@
-# Paper doll archetypes of the body slot (see paperdoll_kit.py): plate, leather
-# and fur, scale and chain armours, robes, coats, shirts, capes and cloaks,
-# harnesses and bracers. choose() picks one by the item's name and its
-# colours; the features (spiked or round pauldrons, an emblem or a glowing
-# seam from the accent colour, fur collars, lapels and buttons, a cape on the
-# back) come from the name and the icon too. Every shape hangs on the fitted
-# joints, so it follows the 72 frames.
+# Paper doll archetypes of the body slot (see paperdoll_kit.py): plate, scale,
+# chain, leather and fur armours, robes, dresses, coats, shirts, capes and
+# cloaks, harnesses and bracers, drawn with the item's OWN pixels (Skinned):
+# its icon, brought to the body's size (body_scale) and posterized into its own
+# colour groups, is laid over the shapes where that part of the item is drawn
+# (the chest the core of the icon, the pauldrons its top corners, the arms its
+# sides, a skirt its lower half, a cape all of it; from behind, the chest's
+# flanks without the emblem), row by row along the item's outline in the icon
+# (Outline: a hanger or a hook above it is left out). Each pixel takes its
+# group's ramp at the tone the body's light gives it, moved by how light it is
+# in the icon: the item's pattern (a skull, souls, scales, trims, flowers) in
+# clean ramps of a few tones, lit as the body is. choose() picks the silhouette
+# by the item's name; spikes on dark pauldrons and fur collars stay shapes of
+# their own. Every shape hangs on the fitted joints, so it follows the 72 frames.
 #
-# The colours are read again here (body_palette): ramps taken at the
-# brightness quantiles of the icon's own pixels, so that a golden or silver
-# armour stays as bright as its sprite, and the accent is the most saturated
-# other group of the icon (gold trims, gems, glowing seams).
+# body_palette still reads the icon's main and accent ramps (for the spikes and
+# the fur).
 import re
 
 import numpy as np
@@ -157,6 +162,31 @@ def encode(rgb):
     return (rgb[..., 0] << 16) | (rgb[..., 1] << 8) | rgb[..., 2]
 
 
+def group_ramp(pixels, tones=6, least=70.0):
+    """a ramp, darkest first, of one colour group of the icon: its tones at the brightness quantiles of its
+    pixels; a group flatter than `least` is spread around its middle by mixing toward white and black (which
+    keeps its hue: multiplying a near black that is barely green made it a bright green)"""
+    pixels = np.asarray(pixels, float)
+    order = np.argsort(luma(pixels))
+    pixels = pixels[order]
+    n = len(pixels)
+    out = []
+    for i in range(tones):
+        q = 0.04 + 0.92 * i / (tones - 1)
+        lo, hi = int(max(0, (q - 0.1) * n)), int(min(n, (q + 0.1) * n + 1))
+        out.append(pixels[lo:max(hi, lo + 1)].mean(axis=0))
+    out = np.array(out)
+    values = luma(out)
+    if values[-1] - values[0] < least:
+        middle = out[tones // 2]
+        m = max(1.0, float(luma(middle[None])[0]))
+        steps = (np.arange(tones) - (tones - 1) / 2) * (least / (tones - 1))
+        wanted = np.clip(m + steps, 8, 250)
+        factor = np.where(wanted >= m, 1 + (wanted - m) / max(1.0, 255 - m), wanted / m)
+        out = shade_like(np.repeat(middle[None], tones, 0), factor)
+    return out
+
+
 class Skinned:
     """a mixin: the item's layer drawn after its own sprite (paperdoll_kit.IconTexture). Every shape of the layer
     reads the icon where that part of the item is drawn (chest_uv, arm_uv... give u, v for a shape).
@@ -194,7 +224,7 @@ class Skinned:
             members = pixels[labels == g]
             if len(members) < 2:
                 members = colours[group == g] if (group == g).sum() >= 2 else pixels
-            ramps.append(quantile_ramp(members, self.TONES, 0.92))
+            ramps.append(group_ramp(members, self.TONES))
             lv = luma(members)
             mid, spread = np.median(lv), max(12.0, np.std(lv))
             sel = group == g
