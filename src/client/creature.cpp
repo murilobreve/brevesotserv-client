@@ -485,8 +485,9 @@ void Creature::internalDraw(Point dest, const Color& color)
                     const Rect front = mountType->getDrawRect(mountDest, 0, m_numPatternX, 1, 0, mountPhase);
                     if (car.isValid() && front.isValid() && front.top() > 0 && car.right() >= 0 && car.bottom() >= front.top()) {
                         seated = true;
-                        const int far = 1 << 14;
-                        g_drawPool.setClipRect(Rect(0, 0, far, front.top()));
+                        // (not `far`: windef.h defines far and near as empty macros on Windows)
+                        const int wide = 1 << 14;
+                        g_drawPool.setClipRect(Rect(0, 0, wide, front.top()));
                         drawCreature(dest);
                         g_drawPool.setClipRect(Rect(0, front.top(), car.right() + 1, car.bottom() - front.top() + 1));
                         drawCreature(dest);
