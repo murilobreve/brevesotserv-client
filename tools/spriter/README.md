@@ -105,6 +105,84 @@ client's paperdolls draw over an outfit but cannot take its own torso away.
 That needs the client to put the parts together itself, from the same map of
 the body.
 
+## Paper dolls: equipment drawn over a body (a prototype, branch)
+
+The other way to show what is worn: a new outfit, a body with nothing on
+(looktype 3200), and one layer for each item, which the client's paper
+dolls draw over it in the same frame. A layer is drawn, not cut from a
+donor, so every item can have one; the body underneath it is always the same.
+
+1. **Learn the body** (`fit_body.py`, result in `tibia-body.json`): a flat
+   puppet of round shapes (`body_puppet.py`: head, torso, hips, arms, legs,
+   hands, feet) whose joints are fitted, in all 72 frames, to where the
+   official Citizen's parts are (his colour masks say which pixel is which);
+   0.80 of the figure's pixels get the right part. A 3D body projected on the
+   screen was tried first and fitted worse (0.65): Tibia's figures are drawn,
+   not projected.
+2. **Draw** (`paperdoll.py`): the base is the Citizen with shirt, trousers and
+   shoes turned to skin (short pants left on). An item is shells over the
+   puppet's parts plus shapes of its own (pauldrons, knee guards, fins,
+   spikes) and patterns measured in pixels (plate bands, lacing, scales, a
+   T visor drawn on the face's rows), in a ramp of colours taken from the
+   item's own sprite, evenly spaced from its darks to its lights; the light
+   is learnt from the Citizen's shirt and tilted to the upper left, and the
+   tones are spread over each item by rank, so a mostly light icon still gets
+   its darks. Then Tibia's black outline and darker lines between the parts.
+3. **Pack**: `python paperdoll.py ../../data/things/1525 <pb2 dir>
+   tibia-body.json <out dir> ../../data/things/custom` writes previews
+   (`sets.png`, `itens.png`, `andando.gif`), `layers.json` and the outfits:
+   the body 3200 and the layers 3201-3213 (leather, plate, demon sets, dragon
+   scale mail, giant sword on the back). A layer's pictures are in its first
+   addon's place and its own place is empty (`pack_outfits.py`, "addon"):
+   `modules/game_paperdolls/equipment.lua` registers it with onlyAddon and
+   addon 1, so `Paperdoll::draw` draws it once, mounted too (from the
+   outfit's own place it would be drawn twice, and mounted both standing and
+   seated). Pictures alike are one sprite: 1015 sprites, 216 KB.
+
+**Every item** (`paperdoll_all.py`): the catalog is every appearance with a
+clothes slot that the server's items.xml has (helmets, armours, legs, boots,
+shields, weapons: 1209 items, 1103 layers once items with the same sprite
+share one). `paperdoll_kit.py` reads each item's colours from its sprite (a
+main ramp, an accent, the material) and hands it to the archetypes of its
+slot: `paperdoll_head.py` (closed and open helmets, hoods, caps, hats,
+crowns, masks; horns, wings, plumes by name), `paperdoll_body.py` (plate,
+chain, scale, leather, robes, coats, capes on the back), `paperdoll_legs.py`
+(plate legs, trousers, kilts, boots, shoes, slippers) and
+`paperdoll_carried.py` (a weapon's own sprite turned along the spine at the
+Warrior's hilt, a shield on the upper back: some 24 sprites each, since the
+hilt takes 24 places over the 72 frames). The 12 items drawn by hand above
+stay as they are (`HAND_MADE`). One run writes the pack (`PackWriter`, sheet
+by sheet: 45 000 sprites, 8 MB), the client's table
+(`modules/game_paperdolls/equipment_layers.lua`) and the server's
+(`scripts/paperdoll/layers.lua`), and contact sheets of every slot:
+
+    python paperdoll_all.py ../../data/things/1525 <pb2 dir> tibia-body.json /tmp/out \
+        --items <server>/data/items/items.xml --pack ../../data/things/custom \
+        --client-lua ../../modules/game_paperdolls/equipment_layers.lua \
+        --server-lua <server>/data-otservbr-global/scripts/paperdoll/layers.lua
+
+Since the second round, a layer shows the item's own pixels (`IconTexture`
+in `paperdoll_kit.py`): the sprite is shrunk to its size on the body, split
+into colour groups that the body's light moves a tone up or down, and mapped
+onto the shapes (a helmet's front on the face and a back without its
+ornaments, an armour's core on the chest and its corners on the pauldrons,
+each half of a legs item on one leg, one boot of the pair on each foot). What
+is carried follows the official outfits: swords along the spine (the
+Warrior), axes and clubs head up over the shoulder (the Barbarian), bows
+across the back, wands and rods in the hand (the Mage), shields on the
+forearm (outfit 268); an item says in which ways it is drawn behind the body
+(`on_top`, the client table's `behind`).
+
+`--slots head` draws one slot's sheets only (nothing packed), to work on its
+archetypes. Then `register_on_server` (looktypes 3200-4800) for the server's
+appearances.
+
+The server (`data-otservbr-global/scripts/paperdoll/equipment.lua` in
+brevesotserv, opcode 153) tells everyone near a player in the body which
+layers he wears, and the client asks about the players it starts to see. Not
+done: a female body, a weapon in the hand (wands and rods would read better
+there), the layers clipped in a car like the rider (they show outside it).
+
 ## Limits
 
 What it does not do: animals and anything organic (fur, muscles, cloth in
