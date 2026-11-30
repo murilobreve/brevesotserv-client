@@ -186,6 +186,11 @@ local function onOpcode(protocol, opcode, buffer)
         onHub(data)
         return
     end
+    if ok and type(data) == 'table' and data.invite then
+        -- called to a room of the Bomb Arena (events.lua)
+        onInvite(data.invite)
+        return
+    end
     if not ok or type(data) ~= 'table' or not data.game then
         close()
         return

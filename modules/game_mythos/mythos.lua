@@ -594,35 +594,78 @@ local function renderSeason()
         card.text:setText(tr(string.format('próximo nível: %s de %s XP', formatNumber(into), formatNumber(s.perLevel))))
         setMeter(card.meter, 250, into, s.perLevel, '')
     end
-    if s.canClaim then
+    -- what waits to be taken, what was taken, and what the VIP's line holds
+    local list = s.list or {}
+    local freeTaken, vipTaken, waiting, vipReached = 0, 0, 0, 0
+    for _, entry in ipairs(list) do
+        local reached = entry.level <= level
+        freeTaken = freeTaken + (entry.freeTaken and 1 or 0)
+        vipTaken = vipTaken + (entry.vipTaken and 1 or 0)
+        if reached and not entry.freeTaken then
+            waiting = waiting + 1
+        end
+        if reached and not entry.vipTaken then
+            vipReached = vipReached + 1
+            if s.isVip then
+                waiting = waiting + 1
+            end
+        end
+    end
+    if waiting > 0 then
         card.button:setVisible(true)
-        card.button:setText(tr('Pegar prêmios'))
+        card.button:setText(tr(waiting == 1 and 'Pegar 1 prêmio' or string.format('Pegar %d prêmios', waiting)))
         card.button.onClick = function() send({ action = 'season_claim' }) end
     end
-    caption('PRÊMIOS', s.isVip and 'no canto: o prêmio do VIP' or 'no canto: o prêmio do VIP (você não é VIP)')
-    local cells
-    for index, entry in ipairs(s.list or {}) do
-        if (index - 1) % 10 == 0 then
-            cells = cardRow(60)
-            cells:getLayout():setSpacing(3)
-        end
-        local cell = g_ui.createWidget('MythosSeasonCell', cells)
-        cell.level:setText(tostring(entry.level))
-        setPicture(cell, entry.freeView)
-        local reached = entry.level <= level
+    local vipText
+    if s.isVip then
+        vipText = string.format('VIP: %d de %d pegos', vipTaken, #list)
+    elseif vipReached > 0 then
+        vipText = string.format('com Mythos VIP: mais %d %s agora', vipReached, vipReached == 1 and 'prêmio' or 'prêmios')
+    else
+        vipText = 'com Mythos VIP: um prêmio a mais por nível'
+    end
+    local legend = caption(string.format('PRÊMIOS: %d DE %d PEGOS', freeTaken, #list), vipText)
+    legend.value:setColor(s.isVip and TEXT or '#e8c77a')
+    legend:setTooltip(tr('Marcado: prêmio já pego.\nBorda verde: nível alcançado, pronto para pegar.\nCadeado: prêmio da linha VIP, só para quem tem Mythos VIP.'))
+
+    local function prize(parent, entry, view, text, taken, reached, locked)
+        local cell = g_ui.createWidget('MythosSeasonPrize', parent)
+        setPicture(cell, view)
         local picture = cell.item:isVisible() and cell.item or cell.icon
-        if entry.freeTaken then
-            picture:setOpacity(0.3)
+        local status
+        if locked then
+            -- (seen well enough to want it: it is what the VIP gives more)
+            cell.lock:setVisible(true)
+            picture:setOpacity(0.65)
+            status = 'só com Mythos VIP'
+        elseif taken then
+            cell.tick:setVisible(true)
+            picture:setOpacity(0.45)
+            status = 'já pego'
         elseif reached then
             cell:setOn(true)
-            cell.level:setColor(READY)
+            status = 'pronto para pegar'
         else
-            picture:setOpacity(0.75)
+            picture:setOpacity(0.8)
+            status = string.format('no nível %d', entry.level)
         end
-        if not s.isVip then
-            cell.vip:setOpacity(0.35)
+        cell:setTooltip(tr(string.format('%s\n%s', text or '', status)))
+    end
+
+    local block
+    for index, entry in ipairs(list) do
+        if (index - 1) % 10 == 0 then
+            block = g_ui.createWidget('MythosSeasonBlock', cardRow(94))
+            block.vipName:setColor(s.isVip and '#e8c77a' or DIM)
+            block.vipIcon:setOpacity(s.isVip and 1 or 0.5)
         end
-        cell:setTooltip(tr(string.format('Nível %d%s\nLivre: %s%s\nVIP: %s%s', entry.level, reached and '' or ' (ainda não)', entry.free, entry.freeTaken and ' (pego)' or '', entry.vip, entry.vipTaken and ' (pego)' or '')))
+        local reached = entry.level <= level
+        prize(block.free, entry, entry.freeView, entry.free, entry.freeTaken, reached, false)
+        local step = g_ui.createWidget('MythosSeasonStep', block.steps)
+        step.number:setText(tostring(entry.level))
+        step.rail:setOn(reached)
+        step.number:setColor(reached and READY or (entry.level == level + 1 and BRIGHT or DIM))
+        prize(block.vip, entry, entry.vipView, entry.vip, entry.vipTaken, reached, not s.isVip)
     end
 end
 

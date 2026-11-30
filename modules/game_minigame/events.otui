@@ -37,6 +37,68 @@ EventFact < Label
   text-wrap: true
   text-auto-resize: true
 
+// a room of the Bomb Arena: its number, who is in it, the button
+RoomRow < UIWidget
+  height: 26
+  background-color: #00000000
+  $hover:
+    background-color: #ffffff12
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    width: 44
+    font: verdana-11px-antialised
+    color: #dfdfdf
+    phantom: true
+
+  MythosButton
+    id: go
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    size: 66 20
+
+  Label
+    id: state
+    anchors.left: name.right
+    anchors.right: go.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    margin-right: 6
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+    phantom: true
+
+// a line of the Bomb Arena's ranking: place and name, wins
+RankRow < UIWidget
+  height: 15
+
+  Label
+    id: wins
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    width: 30
+    text-align: right
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: wins.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+    phantom: true
+
 MythosWindow
   id: eventsWindow
   size: 640 420
@@ -95,6 +157,159 @@ MythosWindow
       anchors.bottom: parent.bottom
       size: 190 26
       @onClick: modules.game_minigame.eventGo()
+
+  // the Bomb Arena's rooms and its ranking, in the detail's place when
+  // their row of the list is the chosen one
+  BrevesSection
+    id: rooms
+    anchors.fill: detail
+    visible: false
+
+    BrevesTab
+      id: roomsTab
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 84 20
+      @onClick: modules.game_minigame.roomsPage('rooms')
+
+    BrevesTab
+      id: rankTab
+      anchors.top: parent.top
+      anchors.left: prev.right
+      margin-left: 4
+      size: 84 20
+      @onClick: modules.game_minigame.roomsPage('rank')
+
+    UIWidget
+      id: roomsView
+      anchors.top: roomsTab.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-top: 6
+
+      Label
+        id: about
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        font: verdana-11px-antialised
+        color: #c0c0c0
+        text-wrap: true
+        text-auto-resize: true
+
+      Label
+        id: prize
+        anchors.top: prev.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 4
+        font: verdana-11px-antialised
+        color: #909090
+        text-wrap: true
+        text-auto-resize: true
+
+      BrevesPanelBox
+        id: list
+        anchors.top: prev.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 6
+        height: 134
+        padding: 2
+        layout:
+          type: verticalBox
+
+      // not in a room: the one that suits. In one: who to call
+      MythosPrimaryButton
+        id: enter
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        size: 150 22
+        @onClick: modules.game_minigame.roomEnter(0)
+
+      MythosTextEdit
+        id: invitee
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        width: 170
+        height: 22
+        max-length: 30
+        visible: false
+
+      MythosButton
+        id: invite
+        anchors.left: invitee.right
+        anchors.bottom: parent.bottom
+        margin-left: 6
+        size: 80 22
+        visible: false
+        @onClick: modules.game_minigame.roomInvite()
+
+    UIWidget
+      id: rankView
+      anchors.fill: roomsView
+      visible: false
+
+      Label
+        id: weekTitle
+        anchors.top: parent.top
+        anchors.left: parent.left
+        width: 180
+        font: verdana-11px-antialised
+        color: #dfdfdf
+
+      Label
+        id: allTitle
+        anchors.top: parent.top
+        anchors.left: allList.left
+        anchors.right: parent.right
+        font: verdana-11px-antialised
+        color: #dfdfdf
+
+      BrevesPanelBox
+        id: weekList
+        anchors.top: weekTitle.bottom
+        anchors.left: parent.left
+        anchors.right: parent.horizontalCenter
+        margin-top: 3
+        margin-right: 3
+        height: 156
+        padding: 3
+        layout:
+          type: verticalBox
+
+      BrevesPanelBox
+        id: allList
+        anchors.top: weekList.top
+        anchors.left: parent.horizontalCenter
+        anchors.right: parent.right
+        margin-left: 3
+        height: 156
+        padding: 3
+        layout:
+          type: verticalBox
+
+      Label
+        id: me
+        anchors.top: weekList.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 5
+        font: verdana-11px-antialised
+        color: #c0c0c0
+        text-wrap: false
+
+      Label
+        id: prize
+        anchors.top: prev.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 3
+        font: verdana-11px-antialised
+        color: #909090
+        text-wrap: true
+        text-auto-resize: true
 
   // the next hours of the turn
   Label

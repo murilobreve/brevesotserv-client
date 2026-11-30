@@ -103,7 +103,7 @@ WarRow < BrevesRow
 
 MythosWindow
   id: warRoomWindow
-  size: 700 482
+  size: 700 562
   @onEscape: modules.game_warroom.hide()
 
   // the round: running and how long, or when the next one starts
@@ -162,8 +162,8 @@ MythosWindow
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      // four facts: 4 x 26 and 3 x 4
-      height: 116
+      // five facts: 5 x 26 and 4 x 4
+      height: 146
       layout:
         type: verticalBox
         spacing: 4
@@ -188,10 +188,41 @@ MythosWindow
         type: horizontalBox
         spacing: 4
 
+    // alone or in a team (the owner, 2026-11-30): picked in the square
+    Label
+      id: modeTitle
+      anchors.top: vocations.bottom
+      anchors.left: parent.left
+      margin-top: 10
+      text-auto-resize: true
+      font: verdana-11px-antialised
+      color: #909090
+
+    UIWidget
+      id: modes
+      anchors.top: modeTitle.bottom
+      anchors.left: parent.left
+      margin-top: 4
+      size: 150 24
+      layout:
+        type: horizontalBox
+        spacing: 4
+
+    Label
+      id: teams
+      anchors.left: modes.right
+      anchors.right: parent.right
+      anchors.verticalCenter: modes.verticalCenter
+      margin-left: 8
+      height: 14
+      font: verdana-11px-antialised
+      color: #c0c0c0
+      text-wrap: false
+
     // the picked vocation's kit: what it wears, then what it carries
     UIWidget
       id: kit
-      anchors.top: vocations.bottom
+      anchors.top: modes.bottom
       anchors.left: parent.left
       anchors.right: parent.right
       margin-top: 8
@@ -208,6 +239,15 @@ MythosWindow
       anchors.bottom: parent.bottom
       size: 130 22
       @onClick: modules.game_warroom.refill()
+
+    // the war character's own Ascensão: its aimed spells and its points
+    MythosButton
+      id: ascend
+      anchors.left: refill.right
+      anchors.bottom: parent.bottom
+      margin-left: 6
+      size: 100 22
+      @onClick: modules.game_warroom.ascend()
 
   BrevesSection
     id: board

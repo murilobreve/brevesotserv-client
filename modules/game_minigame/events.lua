@@ -9,6 +9,16 @@
 -- Room keeps its own window (modules/game_warroom), opened from its row. On
 -- the account's war character the server answers the War Room's window
 -- alone, so the bar's button opens that one.
+--
+-- The Bomb Arena has rooms too, open at any hour (the owner, 2026-11-30:
+-- "entrar no bomberman ao momento que eu quiser e chamar alguém"; the
+-- server's scripts/minigames/30_bomb_rooms.lua): the answer's `rooms` (the
+-- five rooms and who is in each) and `rank` (the week's and the all-time
+-- ranking, and the player's own numbers). They are one more row of the list,
+-- "Salas de Bombas", whose side of the window is a panel of its own with two
+-- pages: the rooms (enter one, call someone by name) and the ranking. An
+-- invitation arrives as `{ invite = { from, room } }` and is shown as the
+-- bar's notice, with a button that enters the room.
 
 local OPCODE = 151
 local REFRESH_SECONDS = 5 -- the open window asks again
@@ -17,7 +27,10 @@ local QUIET_SECONDS = 60 -- closed, for the bar's badge
 local window
 local hub -- the server's last answer
 local receivedAt = 0
-local chosen -- the key of the row picked
+local chosen -- the key of the row picked (ROOMS: the Bomb Arena's rooms)
+local ROOMS = 'rooms'
+local roomsShown = 'rooms' -- the page of the rooms' panel: 'rooms' or 'rank'
+local roomRows -- the five rows of the rooms' list, made once
 local tickEvent
 local ticks = 0
 local panelButton
@@ -40,6 +53,12 @@ local function send(action, key)
     if protocol then
         protocol:sendExtendedOpcode(OPCODE, json.encode({ action = action, key = key }))
     end
+end
+
+-- (the fonts draw Latin-1 and the server reads its own names in it: what the
+-- player typed goes as it is)
+local function trim(text)
+    return (tostring(text or ''):gsub('^%s+', ''):gsub('%s+$', ''))
 end
 
 local function onWarCharacter()
@@ -174,6 +193,194 @@ local function renderDetail()
     end
 end
 
+-- ---------------------------------------------------------------- the rooms
+
+-- what the list's row of the rooms says under its name
+local function roomsStatus()
+    local rooms = hub and hub.rooms
+    local playing, waiting = 0, 0
+    for _, room in ipairs(rooms and rooms.list or {}) do
+        local count = tonumber(room.count) or 0
+        if room.state == 'play' then
+            playing = playing + count
+        else
+            waiting = waiting + count
+        end
+    end
+    if playing > 0 then
+        return L('%d jogando agora', playing + waiting), '#60f860'
+    elseif waiting > 0 then
+        return waiting == 1 and L('1 jogador esperando') or L('%d jogadores esperando', waiting), '#f7a55f'
+    end
+    return L('A qualquer hora'), '#909090'
+end
+
+-- who is in a room and what it is doing, in one line
+local function roomState(room)
+    local names = table.concat(type(room.names) == 'table' and room.names or {}, ', ')
+    if room.state == 'play' then
+        return L('Em partida: %s', names), '#60f860'
+    elseif room.state == 'soon' then
+        return L('%s · começa em %s', names, clock(left(room.left))), '#f7a55f'
+    elseif room.state == 'wait' then
+        return L('%s · espera mais um', names), '#f7a55f'
+    end
+    return L('Vazia'), '#909090'
+end
+
+local function rankRows(list, rows, empty)
+    list:destroyChildren()
+    rows = type(rows) == 'table' and rows or {}
+    if #rows == 0 then
+        local row = g_ui.createWidget('RankRow', list)
+        row.name:setText(empty)
+        row.name:setColor('#909090')
+        row.wins:setText('')
+        return
+    end
+    local me = g_game.getCharacterName and g_game.getCharacterName() or ''
+    for place, entry in ipairs(rows) do
+        local row = g_ui.createWidget('RankRow', list)
+        row.name:setText(string.format('%d. %s', place, entry.name or ''))
+        row.wins:setText(tostring(tonumber(entry.wins) or 0))
+        local color = entry.name == me and '#60f860' or (place <= 3 and '#ffffff' or '#c0c0c0')
+        row.name:setColor(color)
+        row.wins:setColor(color)
+        row:setTooltip(L('%d vitórias em %d partidas', tonumber(entry.wins) or 0, tonumber(entry.matches) or 0))
+    end
+end
+
+local function renderRooms()
+    local panel = window.rooms
+    local rooms = hub and hub.rooms
+    local rank = hub and hub.rank
+    panel:setText(L('Arena de Bombas'))
+    panel.roomsTab:setText(L('Salas'))
+    panel.rankTab:setText(L('Ranking'))
+    panel.roomsTab:setChecked(roomsShown == 'rooms')
+    panel.rankTab:setChecked(roomsShown == 'rank')
+    panel.roomsView:setVisible(roomsShown == 'rooms')
+    panel.rankView:setVisible(roomsShown == 'rank')
+
+    local view = panel.roomsView
+    view.about:setText(rooms and (rooms.about or '') or L('Carregando as salas...'))
+    view.prize:setText(rooms and rooms.prize or '')
+    view.prize:setTooltip(rooms and rooms.rule or '')
+    if not roomRows then
+        roomRows = {}
+        for index = 1, 5 do
+            local row = g_ui.createWidget('RoomRow', view.list)
+            row.name:setText(L('Sala %d', index))
+            roomRows[index] = row
+        end
+    end
+    local mine = rooms and tonumber(rooms.mine) or nil
+    for index, row in ipairs(roomRows) do
+        local room = rooms and rooms.list and rooms.list[index]
+        row:setVisible(room ~= nil or not rooms)
+        local text, color = L('...'), '#909090'
+        local go = row.go
+        if room then
+            text, color = roomState(room)
+            local full = (tonumber(room.count) or 0) >= (tonumber(rooms.max) or 8)
+            if room.mine then
+                go:setText(L('Sair'))
+                go:setEnabled(true)
+                go.onClick = function() send('leave') end
+            else
+                go:setText(full and L('Cheia') or L('Entrar'))
+                -- (in a room already: leave it first)
+                go:setEnabled(not full and not mine)
+                go.onClick = function() roomEnter(index) end
+            end
+            row:setTooltip(room.state == 'play' and L('Tem uma partida em andamento: quem entra joga a próxima.') or '')
+        else
+            go:setText(L('Entrar'))
+            go:setEnabled(false)
+        end
+        row.state:setText(text)
+        row.state:setColor(color)
+    end
+    -- in a room: who to call. In none: the room that suits
+    view.enter:setText(L('Entrar numa sala'))
+    view.enter:setVisible(not mine)
+    view.enter:setEnabled(rooms ~= nil)
+    view.invitee:setVisible(mine ~= nil)
+    view.invite:setVisible(mine ~= nil)
+    view.invite:setText(L('Convidar'))
+    view.invite:setTooltip(L('Chama um jogador online para a sua sala: ele recebe um aviso com o botão de entrar.'))
+    if view.invitee.setPlaceholder then
+        view.invitee:setPlaceholder(L('Nome do jogador'))
+    end
+
+    view = panel.rankView
+    view.weekTitle:setText(L('Semana'))
+    view.allTitle:setText(L('Geral'))
+    rankRows(view.weekList, rank and rank.week, rank and L('Ninguém jogou nesta semana') or L('Carregando...'))
+    rankRows(view.allList, rank and rank.all, rank and L('Ninguém jogou ainda') or '')
+    local me = rank and rank.me
+    if me then
+        view.me:setText(L('Você: %d vitórias em %d partidas na semana · %d no total', tonumber(me.weekWins) or 0, tonumber(me.weekMatches) or 0, tonumber(me.wins) or 0))
+    else
+        view.me:setText('')
+    end
+    view.prize:setText(rank and rank.prize or '')
+end
+
+-- the countdown of a room about to start, between two answers
+local function renderRoomClocks()
+    local rooms = hub and hub.rooms
+    if not roomRows or not rooms then
+        return
+    end
+    for index, row in ipairs(roomRows) do
+        local room = rooms.list and rooms.list[index]
+        if room and room.state == 'soon' then
+            row.state:setText((roomState(room)))
+        end
+    end
+end
+
+function roomsPage(page)
+    roomsShown = page == 'rank' and 'rank' or 'rooms'
+    if window then
+        renderRooms()
+    end
+end
+
+function roomEnter(index)
+    send('room', tonumber(index) or 0)
+end
+
+function roomInvite()
+    if not window then
+        return
+    end
+    local input = window.rooms.roomsView.invitee
+    local name = trim(input:getText())
+    if name == '' then
+        input:focus()
+        return
+    end
+    send('invite', name)
+    input:clearText()
+end
+
+-- the server's invitation: the bar's notice, whose button enters the room
+function onInvite(invite)
+    if type(invite) ~= 'table' or onWarCharacter() then
+        return
+    end
+    local room = tonumber(invite.room) or 0
+    local from = tostring(invite.from or ''):gsub('[^%w \'%-%.]', '')
+    local panel = modules.game_brevespanel
+    if panel and panel.notify and from ~= '' then
+        panel.notify('warroom', L('%s te chamou para a Arena de Bombas (sala %d).', from, room), L('Entrar'), function()
+            roomEnter(room)
+        end)
+    end
+end
+
 local function renderStatuses()
     if not window or not hub then
         return
@@ -184,6 +391,10 @@ local function renderStatuses()
             local text, color = statusOf(event, true)
             row.status:setText(text)
             row.status:setColor(color)
+        elseif row.key == ROOMS then
+            local text, color = roomsStatus()
+            row.status:setText(text)
+            row.status:setColor(color)
         end
     end
     local event = eventOf(chosen)
@@ -192,6 +403,7 @@ local function renderStatuses()
         window.detail.status:setText(text)
         window.detail.status:setColor(color)
     end
+    renderRoomClocks()
 end
 
 local function render()
@@ -203,7 +415,15 @@ local function render()
     local list = window.listBox.list
     list:destroyChildren()
     local events = hub and hub.events or {}
-    if not eventOf(chosen) then
+    local hasRooms = hub ~= nil and hub.rooms ~= nil
+    -- in a room: its panel is what he came to see
+    if hasRooms and hub.rooms.mine and not chosen then
+        chosen = ROOMS
+    end
+    if chosen == ROOMS and not hasRooms and hub then
+        chosen = nil
+    end
+    if chosen ~= ROOMS and not eventOf(chosen) then
         -- the one that is open or running first, else the next to open
         chosen = nil
         local soonest
@@ -227,6 +447,16 @@ local function render()
             addEvent(render)
         end
     end
+    if hasRooms or chosen == ROOMS then
+        local row = g_ui.createWidget('EventRow', list)
+        row.key = ROOMS
+        row.name:setText(L('Salas de Bombas'))
+        row.name:setColor(chosen == ROOMS and '#ffffff' or '#c0c0c0')
+        row.onClick = function()
+            chosen = ROOMS
+            addEvent(render)
+        end
+    end
     -- (the list's own focus marks the chosen row; a colour set by hand left
     -- the mark on the row the list had focused by itself)
     for _, row in ipairs(list:getChildren()) do
@@ -242,6 +472,11 @@ local function render()
         end
     end
     window.upcoming:setText(#parts > 0 and L('Próximos: %s', table.concat(parts, L('  ·  '))) or '')
+    window.detail:setVisible(chosen ~= ROOMS)
+    window.rooms:setVisible(chosen == ROOMS)
+    if chosen == ROOMS then
+        renderRooms()
+    end
     renderStatuses()
     renderDetail()
 end
@@ -367,6 +602,7 @@ function initEvents()
 end
 
 function terminateEvents()
+    roomRows = nil
     if tickEvent then
         removeEvent(tickEvent)
         tickEvent = nil

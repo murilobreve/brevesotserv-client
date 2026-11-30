@@ -875,26 +875,19 @@ MythosSealCell < UIWidget
 MythosSmallPip < MythosPip
   size: 10 10
 
-// a level of the season: the free prize, the VIP's in the corner
-MythosSeasonCell < UIWidget
-  size: 58 60
+// The season's prizes as a pass (the owner, 2026-11-30: "não consigo saber o
+// que eu já ganhei, e com VIP eu ganho mais o quê"): ten levels a block, the
+// free prizes on the top line, the VIP's on the bottom one, the levels
+// between them. A prize taken is ticked, one waiting has a green edge, the
+// VIP's line is locked for who is not one.
+MythosSeasonPrize < UIWidget
+  size: 54 34
   image-source: /images/ui/panel_flat
   image-border: 1
   border-width: 0
   border-color: #60f860
   $on:
     border-width: 1
-
-  Label
-    id: level
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 3
-    margin-left: 5
-    text-auto-resize: true
-    font: Verdana-10px-antialiased
-    color: #909090
-    phantom: true
 
   UIItem
     id: item
@@ -909,15 +902,123 @@ MythosSeasonCell < UIWidget
     visible: false
 
   UIWidget
-    id: vip
+    id: tick
+    anchors.top: parent.top
     anchors.right: parent.right
-    anchors.bottom: parent.bottom
+    margin-top: 2
+    margin-right: 2
+    size: 12 12
+    image-source: /images/ui/checkbox-checked
+    phantom: true
+    visible: false
+
+  UIWidget
+    id: lock
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 2
     margin-right: 3
-    margin-bottom: 3
+    size: 8 12
+    image-source: /images/ui/actionbar/locked
+    phantom: true
+    visible: false
+
+// a level of the pass, between its two prizes: lit when reached
+MythosSeasonStep < UIWidget
+  size: 54 16
+  phantom: true
+
+  UIWidget
+    id: rail
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    height: 4
+    background-color: #363636
+    border-width: 1
+    border-color: #272727
+    phantom: true
+    $on:
+      background-color: #4f9e36
+      border-color: #60f860
+
+  Label
+    id: number
+    anchors.centerIn: parent
+    size: 22 14
+    text-align: center
+    font: verdana-9px-bold
+    color: #909090
+    background-color: #2b2b2b
+    border-width: 1
+    border-color: #272727
+    phantom: true
+
+MythosSeasonLine < UIWidget
+  height: 34
+  phantom: false
+  layout:
+    type: horizontalBox
+    spacing: 2
+
+MythosSeasonBlock < UIWidget
+  size: 608 94
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  Label
+    id: freeName
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 15
+    margin-left: 8
+    width: 38
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text: Livre
+
+  UIWidget
+    id: vipIcon
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-bottom: 14
+    margin-left: 6
     size: 14 14
     image-source: /game_brevespanel/images/vip
     image-smooth: false
     phantom: true
+
+  Label
+    id: vipName
+    anchors.left: vipIcon.right
+    anchors.verticalCenter: vipIcon.verticalCenter
+    margin-left: 3
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #e8c77a
+    text: VIP
+
+  MythosSeasonLine
+    id: free
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 5
+    margin-left: 46
+    margin-right: 4
+
+  MythosSeasonLine
+    id: steps
+    anchors.top: free.bottom
+    anchors.left: free.left
+    anchors.right: free.right
+    height: 16
+
+  MythosSeasonLine
+    id: vip
+    anchors.top: steps.bottom
+    anchors.left: free.left
+    anchors.right: free.right
 
 // the season's level, how far the next is, the button that takes the prizes
 MythosSummaryCard < UIWidget

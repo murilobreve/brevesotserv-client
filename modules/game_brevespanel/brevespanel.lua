@@ -60,7 +60,7 @@ local FEATURES = {
       news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
     { id = 'maestria', group = 'grow', label = 'Maestria', short = 'Maestria', icon = 'rarity',
       tip = 'Permanent bonuses bought with gold.',
-      news = 'Maestria: four tracks of ten ranks bought with gold. Each rank is +1%% for good: gold in the loot, experience, rare monsters and a cheaper Roulette.' },
+      news = 'Maestria: four tracks of ten ranks bought with gold. Each rank is +1%% for good: loot, experience, rare monsters and a cheaper Roulette.' },
     { id = 'ascensao', group = 'grow', label = 'Ascens\227o', short = 'Ascens\227o', icon = 'ascensao',
       news = 'Ascens\227o: from level 50 you earn 1 point every 10 levels for three paths of your vocation. The first circle of each path teaches one of the new aimed spells, and every circle makes it stronger, up to level 1500.' },
     { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
@@ -140,7 +140,7 @@ local iconRoom -- the spaces that leave an action's icon its room (styleButton)
 local placeCallout, closeCallout -- the callout over a row (point)
 
 -- the rows that work on a war character (addFeature)
-local WAR_ROWS = { warroom = true, healbot = true, loot = true, messages = true, fullscreen = true }
+local WAR_ROWS = { warroom = true, ascensao = true, healbot = true, loot = true, messages = true, fullscreen = true }
 
 local function featureOf(id)
     for index, feature in ipairs(FEATURES) do

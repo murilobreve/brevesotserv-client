@@ -528,6 +528,43 @@ ShopDescLine < Label
   text-wrap: true
   text-auto-resize: true
 
+// a cell of a chest's strip of prizes (hunttasks.lua, chests): the prize's
+// picture over a bar of its tier's colour, as the grades of the rarity
+// windows; the cell the strip stopped on gets that colour on its border
+ChestCell < UIWidget
+  size: 46 46
+  background-color: #363636
+  border-width: 1
+  border-color: #272727
+
+  UIItem
+    id: item
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 5
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  UIWidget
+    id: icon
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 5
+    size: 32 32
+    phantom: true
+    visible: false
+
+  UIWidget
+    id: bar
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 0 1 1 1
+    height: 4
+    background-color: #c0c0c0
+    phantom: true
+
 TaskList < BrevesList
   focusable: false
 
@@ -825,6 +862,54 @@ MythosWindow
           size: 48 22
           !text: tr('Máx')
           !tooltip: tr('O máximo que os seus Hunt Points pagam')
+
+      // a chest's strip of prizes: it slides left until the prize is
+      // under the mark in the middle (shown for a chest, hidden otherwise)
+      ShopPanelDark
+        id: reel
+        anchors.top: image.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 8
+        height: 56
+        clipping: true
+        visible: false
+
+        UIWidget
+          id: strip
+          anchors.top: parent.top
+          anchors.left: parent.left
+          margin-top: 5
+          margin-left: 4
+          height: 46
+          phantom: true
+          layout:
+            type: horizontalBox
+            spacing: 4
+
+        UIWidget
+          id: marker
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
+          anchors.horizontalCenter: parent.horizontalCenter
+          margin: 1 0 1 0
+          width: 2
+          background-color: #f1d399
+          phantom: true
+          visible: false
+
+      // what came out of the chest, in its tier's colour
+      Label
+        id: reelResult
+        anchors.top: reel.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 4
+        height: 16
+        text-align: center
+        font: verdana-11px-antialised
+        color: #dfdfdf
+        visible: false
 
       ShopPanelLight
         id: descBox

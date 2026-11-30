@@ -121,7 +121,8 @@ local function renderRound()
     else
         box.title:setText(tr('Treino livre'))
         box.title:setColor('#dfdfdf')
-        box.text:setText(tr('%s · rodada de %d minutos nas horas da War Room (veja em Eventos)', people, round.minutes or 15))
+        -- (short: the clock on the right shows hours, and the longer line ran under it)
+        box.text:setText(tr('%s · rodada de %d minutos (veja em Eventos)', people, round.minutes or 15))
         box.clock:setText(tr('próxima rodada em %s', clock(roundLeft())))
         box.clock:setColor('#dfdfdf')
     end
@@ -165,7 +166,11 @@ local function render()
         end
     end
     fact(tr('Level %d', state.level or 0), chosen and tr('%s de vida · %s de mana', formatNumber(chosen[3]), formatNumber(chosen[4])) or '')
-    fact('Morte', tr('volta à zona segura, sem perder nada'))
+    -- PvP Enforced: a kill gives levels, a death takes half of them
+    local perKill = state.enforced and state.enforced.perKill or 10
+    local mine = tonumber(state.myLevel) or 0
+    fact('Kill', mine > (state.level or 0) and tr('+%d levels · você é level %d', perKill, mine) or tr('+%d levels: vida, mana e Ascensão', perKill), '#60f860')
+    fact('Morte', tr('sem perder itens; metade dos levels ganhos'))
     fact('Prêmio', tr('%s, %s e %s gold; %s por kill', shortGold(top[1]), shortGold(top[2]), shortGold(top[3]), shortGold(rewards.perKill)), '#e8c77a')
     fact('Rodada', tr('paga com %d jogadores ou mais', rewards.minPlayers or 0))
 
@@ -190,6 +195,36 @@ local function render()
             end
         end
     end
+    -- alone or in a team: picked in the square, once inside
+    local TEAM_COLORS = { red = '#ff7b7b', blue = '#7ba7ff' }
+    window.about.modeTitle:setText(war and tr('Lutar (troque na zona segura)') or tr('Lá dentro: sozinho ou em time'))
+    local modes = window.about.modes
+    modes:destroyChildren()
+    for _, mode in ipairs({ { 'solo', 'Sozinho' }, { 'team', 'Em time' } }) do
+        local tab = g_ui.createWidget('WarVocation', modes)
+        tab:setText(tr(mode[2]))
+        tab:setWidth(tab:getTextSize().width + 14)
+        tab:setChecked(war and ((mode[1] == 'team') == (state.team ~= nil)) or false)
+        tab:setEnabled(war and true or false)
+        tab.onClick = function()
+            if war and ((mode[1] == 'team') ~= (state.team ~= nil)) then
+                send({ action = 'mode', mode = mode[1] })
+            end
+        end
+    end
+    -- who is in each team now; the player's own team in its colour
+    local parts, own = {}, nil
+    for _, team in ipairs(state.teams or {}) do
+        parts[#parts + 1] = string.format('%s %d', team[2], team[3] or 0)
+        if team[1] == state.team then
+            own = team
+        end
+    end
+    -- (the tab says "Em time"; the colour says which: the full sentence was cut at the panel's edge)
+    window.about.teams:setText(latin1(table.concat(parts, ' x ')))
+    window.about.teams:setColor(own and TEAM_COLORS[own[1]] or '#c0c0c0')
+    window.about.teams:setTooltip(tr('Quem é do seu time não leva o seu dano. O time com mais kills na rodada dá %s gold a cada membro que matou.', shortGold(rewards.teamBonus)))
+
     -- its kit, the same for everyone of that vocation
     local kit = window.about.kit
     kit:destroyChildren()
@@ -221,6 +256,9 @@ local function render()
     window.about.refill:setVisible(war and true or false)
     window.about.refill:setEnabled(state.safe and true or false)
     window.about.refill:setTooltip(state.safe and '' or tr('Só na zona segura, fora de combate'))
+    window.about.ascend:setText(tr('Ascensão'))
+    window.about.ascend:setVisible(war and true or false)
+    window.about.ascend:setTooltip(tr('As magias miradas e os pontos do seu personagem de guerra. O reset é grátis aqui.'))
 
     -- the ranking: this round's or the practice's; with none, the last round's
     local board = window.board
@@ -240,9 +278,13 @@ local function render()
         widget:setBackgroundColor(index % 2 == 0 and '#ffffff0a' or '#00000000')
         widget.place:setText(index)
         widget.name:setText(row[1] or '')
-        -- (with the gold's column the vocation gives its room to the name)
-        widget.vocation:setText(last and '' or vocationName(row[2]))
-        widget.vocation:setWidth(last and 0 or 62)
+        -- its team's colour (the last round's rows have the team after the gold)
+        widget.name:setColor(TEAM_COLORS[row[6] or ''] or '#dfdfdf')
+        -- (with the gold's column the vocation gives its room to the name);
+        -- the level its kills took it to, when over the War Room's
+        local level = not last and tonumber(row[5]) or 0
+        widget.vocation:setText(last and '' or (level > (state.level or 0) and string.format('%s %d', vocationName(row[2]), level) or vocationName(row[2])))
+        widget.vocation:setWidth(last and 0 or (level > (state.level or 0) and 86 or 62))
         widget.kills:setText(row[3] or 0)
         widget.deaths:setText(row[4] or 0)
         widget.gold:setWidth(last and 62 or 0)
@@ -296,6 +338,15 @@ end
 
 function refill()
     send({ action = 'refill' })
+end
+
+-- the Ascensão window of the war character
+function ascend()
+    local ascensao = modules.game_ascensao
+    if ascensao and ascensao.show then
+        hide()
+        ascensao.show()
+    end
 end
 
 function claim()

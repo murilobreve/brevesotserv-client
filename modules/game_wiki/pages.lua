@@ -348,7 +348,7 @@ WIKI_PAGES.maestria = {
         { 'lead', 'A Maestria é para onde vai o gold de quem já tem equipamento: quatro trilhas de dez graus, cada grau um bônus pequeno para sempre. Nenhuma delas dá dano: o que dá força é caçar.' },
         { 'table', widths = { 100, 190, 250 }, head = { 'Trilha', 'Cada grau', 'O feito que ela pede' },
           rows = {
-              { 'Fortuna', '+1% de gold no loot', 'Etapas das Linked Tasks' },
+              { 'Fortuna', '+1% de loot', 'Etapas das Linked Tasks' },
               { 'Sabedoria', '+1% de experiência', 'Tasks no degrau Heroico ou Mythos' },
               { 'Faro', '+2% de chance de monstro raro', 'Monstros raros mortos' },
               { 'Forja', '-2% no gold da Roleta', 'Bosses vencidos no Heroico ou no Mythos' },
@@ -363,7 +363,7 @@ WIKI_PAGES.maestria = {
               { '8', '800', '64 mi', '204 mi' },
               { '10', '1000', '100 mi', '385 mi' },
           } },
-        { 'note', 'Os bônus multiplicam com o resto. Fortuna 5, Mythos VIP e uma hunt com loot em 1,3x: 1,05 x 1,10 x 1,30 = 1,50x de gold.' },
+        { 'note', 'Os bônus multiplicam com o resto. Fortuna 5, Mythos VIP e uma hunt com loot em 1,3x: 1,05 x 1,10 x 1,30 = 1,50x de loot.' },
         { 'links', { 'contract', 'seals', 'vip' } },
     },
 }
