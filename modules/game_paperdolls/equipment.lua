@@ -25,7 +25,7 @@ EquipmentDolls = EquipmentDolls or {}
 EquipmentDolls.OPCODE = 153
 EquipmentDolls.BASE = 3200
 -- every layer: its outfit, its name, the order it is drawn in (the legs first, the boots over them, the armour,
--- the helmet, a shield and a weapon carried on the back last) and whether it is carried on the back. The table is
+-- the helmet, a shield and a weapon last) and the ways it is drawn behind the body (behind = { 1, 2 }). The table is
 -- written by tools/spriter/paperdoll_all.py into equipment_layers.lua, loaded before this file.
 EquipmentDolls.LAYERS = EquipmentDolls.LAYERS or {}
 
@@ -46,11 +46,15 @@ for _, layer in ipairs(EquipmentDolls.LAYERS) do
         addon = 1,
         useMountPattern = true,
     }
-    if layer.back then
-        -- a weapon or a shield on the back: behind the body when the figure faces east or south (an offset of 0, 0
-        -- and onTop false: lib.lua reads a lone false as no offset at all)
-        config.dirOffset = { [East] = { 0, 0, false }, [South] = { 0, 0, false } }
-        config.mountDirOffset = { [East] = { 0, 0, false }, [South] = { 0, 0, false } }
+    if layer.behind then
+        -- the ways the layer is drawn behind the body (a weapon on the back facing east or south): an offset of
+        -- 0, 0 and onTop false (lib.lua reads a lone false as no offset at all); a shield on the arm or a wand in
+        -- the hand is on top everywhere, the body in front of it already cut out of its pictures
+        config.dirOffset, config.mountDirOffset = {}, {}
+        for _, way in ipairs(layer.behind) do
+            config.dirOffset[way] = { 0, 0, false }
+            config.mountDirOffset[way] = { 0, 0, false }
+        end
     end
     PaperdollManager.register(layer.look, layer.name, layer.look, config)
 end
