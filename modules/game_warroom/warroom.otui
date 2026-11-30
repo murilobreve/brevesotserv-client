@@ -1,10 +1,10 @@
 // War Room: the window of the war town (the server's scripts/war_room). The
-// round on top, what the War Room is in four rows and the vocation on the
+// round on top, what the War Room is in six rows and the vocation on the
 // left, the ranking on the right, and the one button below: go in, or back.
 
 // one fact of the War Room: its name on the left, what it is on the right
 WarFact < UIWidget
-  height: 26
+  height: 22
   background-color: #404040
   border-width: 1
   border-color: #272727
@@ -162,11 +162,12 @@ MythosWindow
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      // five facts: 5 x 26 and 4 x 4
-      height: 146
+      // six facts (the Bot's since 2026-11-30): 6 x 22 and 5 x 2; the kit
+      // below ends 3 px over the buttons, so the box grows no taller
+      height: 142
       layout:
         type: verticalBox
-        spacing: 4
+        spacing: 2
 
     Label
       id: pickTitle
