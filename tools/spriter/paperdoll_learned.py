@@ -198,7 +198,7 @@ class LearnedPlate:
         self.on_top = {0: True, 1: True, 2: True, 3: True}
         self.tones = tone_map(sprites, entry["id"])
         metal = pal.get("material") == "metal" or float(pal.get("saturation", 1)) < 0.35
-        self.contrast = 1.35 if metal else 1.15
+        self.contrast = 1.2 if metal else 1.1
         # the item's gloss: the mean of its brightest pixels (a magic plate armour's white-cyan), for metal only
         self.gloss = gloss_of(sprites, entry["id"]) if metal else None
         self.trim = accent_ramp(pal)
@@ -223,14 +223,14 @@ class LearnedPlate:
         if plate.any():
             _, (iy, ix) = ndimage.distance_transform_edt(~plate, return_indices=True)
             spread = t[iy, ix]
-            t = np.where(plate, 0.7 * t + 0.3 * ndimage.median_filter(spread, size=3), t)
+            t = np.where(plate, 0.45 * t + 0.55 * ndimage.median_filter(spread, size=3), t)
         # metal shines: the middle tones spread toward the ends (an S curve), the top few take the item's gloss
         t = np.clip(0.5 + (t - 0.5) * self.contrast, 0, 1)
         n = len(self.tones)
         index = np.clip(np.round(t * (n - 1)), 0, n - 1).astype(int)
         colour = self.tones[index]
         if self.gloss is not None:
-            shine = armour & (part != LINE) & (t > 0.955)
+            shine = armour & (part != LINE) & (t > 0.975)
             colour[shine] = self.gloss
         if self.trim is not None:
             m = len(self.trim)
@@ -264,7 +264,9 @@ class LearnedPlate:
 PLAIN_NAMES = ("plate", "knight", "magic plate", "steel", "dark", "dwarven", "yalahari", "zaoan", "dragon",
                "demon", "frozen", "lavos", "crystalline", "voltage", "swamplair", "fireborn", "earthborn",
                "windborn", "oceanborn", "paladin", "falcon", "gnome", "soulshell", "heart")
-ORNATE_NAMES = ("golden", "crown", "noble", "royal", "ornate", "brass", "ceremonial", "prismatic", "amazon")
+HEAVY_NAMES = ("magic plate", "dragon scale", "demon", "lavos", "fireborn", "earthborn", "windborn", "oceanborn",
+               "soulshell", "master", "giant", "heavy")
+ORNATE_NAMES = ("golden", "brass", "ceremonial")
 
 
 def choose_plate(sprites, entry, pal):
@@ -278,6 +280,8 @@ def choose_plate(sprites, entry, pal):
         return None
     if any(word in name for word in ORNATE_NAMES):
         return LearnedPlate(sprites, entry, pal, "ornate")
+    if any(word in name for word in HEAVY_NAMES):
+        return LearnedPlate(sprites, entry, pal, "heavy")
     if any(word in name for word in PLAIN_NAMES) or words(name, "armor", "armour", "cuirass", "breastplate"):
         return LearnedPlate(sprites, entry, pal, "plain")
     return None
