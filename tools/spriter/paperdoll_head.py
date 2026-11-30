@@ -27,6 +27,10 @@ from paperdoll import Item, joint
 from paperdoll_kit import Generic, IconTexture, icon, ramp_of, shade_like, words
 from outfit_parts import luma
 
+# the items drawn by hand in paperdoll.py that this module draws itself (paperdoll_kit.make): the steel helmet and
+# the leather helmet read as their sprites here; the demon helmet's hand-made fins and T still read better
+TAKES_HAND_MADE = {3351, 3355}
+
 SLIT = np.array([[14, 14, 16], [22, 22, 26], [30, 30, 34], [38, 38, 44], [46, 46, 52], [54, 54, 60]], float)
 BONE = np.array([[92, 80, 60], [130, 116, 90], [168, 154, 124], [200, 188, 158], [226, 216, 190], [246, 240, 222]], float)
 DARK_HORN = np.array([[28, 16, 14], [48, 26, 22], [72, 38, 30], [100, 54, 40], [130, 74, 54], [160, 98, 70]], float)
@@ -471,7 +475,11 @@ def blocky(rgb, alpha, colours, block, origin):
     out = colours[idx].copy()
     k = len(colours)
     votes = np.zeros((by.max() + 1, bx.max() + 1, k))
-    weights = np.where(dark, 1.4, 1.0)
+    # rare colours (an ornament's line, a gem) weigh more than the sprite's ground: thin lines win their blocks
+    counts = np.bincount(idx[alpha], minlength=k).astype(float)
+    share = counts / max(1.0, counts.sum())
+    weights = np.clip((share.max() / np.maximum(share, 1e-3)) ** 0.4, 1.0, 2.2)
+    weights = np.where(dark, np.maximum(weights, 1.4), weights)
     for y in range(h):
         for x in range(w):
             if alpha[y, x]:
@@ -550,7 +558,9 @@ class Base(Decorated, Generic, Item):
     def extras(self, joints, radii, way):
         # draw_item asks for the extras first: the frame's joints are kept for the paint of its pixels
         self._frame = (joints, radii, way)
-        return self.own_extras(joints, radii, way) + self.decor(joints, radii, way) + self.auto_extras(joints, radii, way)
+        found = self.own_extras(joints, radii, way) + self.decor(joints, radii, way) + self.auto_extras(joints, radii, way)
+        self._geo = {element[0]: (element[2], element[3]) for _, element in found}
+        return found
 
     def head_screen(self, s, t, thickness=None):
         """the screen position of points (s, t) of the head's shell in the current frame"""
@@ -706,41 +716,106 @@ class Hood(Base):
     shells = {"head": (0.6, 0, 1)}
 
 
-class Cap(Base):
-    """a cap, a bandana worn as a cap, a jester's hat: the top of the head only"""
-    archetype = "cap"
+class Stamp(Base):
+    """a headgear drawn as its own sprite laid upright over the head (a hat, a cap, a crown): `anchor_row` of the
+    sprite (a fraction of its height: its brim, its band, its lowest row) at the brow, centred on the head, the
+    sprite `extra` pixels wider than the head; only where the sprite has pixels. Seen from behind it is mirrored,
+    from the side a little narrower. One shape, so no seams inside it"""
     auto = False
-    shells = {"head": (0.4, 0, 1)}
+    shells = {}
+    anchor_at = 0.32  # where the anchor row sits: head_a times this above the head's centre
+    extra = 2.0
+
+    def anchor_row(self):
+        return 1.0
+
+    def width_of(self, radii):
+        return 2 * radii["head_b"] + self.extra
+
+    def decor(self, joints, radii, way):
+        return []  # what the sprite has (feathers, lobes, muffs, points) comes with it
+
+    def layout(self, radii):
+        """sprite pixels a screen pixel, the anchor in the sprite's pixels"""
+        skin = self.skin
+        x0, x1 = skin.row_x0.min(), skin.row_x1.max()
+        block = max(1.0, (x1 - x0) / self.width_of(radii))
+        return block, ((x0 + x1) / 2.0, min(self.anchor_row() * skin.h, skin.h - 0.5))
+
+    def own_extras(self, joints, radii, way):
+        head, up, side = head_axes(joints)
+        a = radii["head_a"]
+        angle = math.atan2(up[1], up[0])
+        self._brow = head + up * (a * self.anchor_at)
+        block, anchor = self.layout(radii)
+        above = anchor[1] / block + 1.0
+        below = (self.skin.h - anchor[1]) / block + 1.0
+        half_w = (self.skin.row_x1.max() - self.skin.row_x0.min()) / block / 2.0 + 1.5
+        # room for the sprite: a disc as tall and as wide as it is laid
+        centre = self._brow + up * ((above - below) / 2.0)
+        return [("head", ("stamp", HEAD, "ellipse", (centre, (above + below) / 2.0 + 1.0, half_w, angle)))]
+
+    def _stamp(self, name, px):
+        joints, radii, way = self._frame
+        x, y = self.shape_screen(name, px)
+        block, anchor = self.layout(radii)
+        squash = 1.2 if way in (1, 3) else 1.0
+        return stamp_any(self.skin, np.floor(x) - np.floor(self._brow[0]), np.floor(y) - np.floor(self._brow[1]),
+                         anchor, block, self.skin.smooth, flip=way in (0, 3), squash=squash)
+
+    def keep(self, name, px):
+        if name != "stamp":
+            return None
+        _, on = self._stamp(name, px)
+        return on
+
+    def paint(self, name, px):
+        if name == "stamp":
+            rgb, _ = self._stamp(name, px)
+            return self.coloured(rgb, 0.2)
+        return Base.paint(self, name, px)
+
+    def covers(self, name, t):
+        return np.zeros_like(t, dtype=bool)
+
+
+class Cap(Stamp):
+    """a cap, a bandana, a jester's hat, ear muffs: the sprite's lowest row at the brow"""
+    archetype = "cap"
+    anchor_at = 0.15
+    extra = 1.0
+
+
+class Wrap(Base):
+    """a bandana, a cap of cloth, a wig: the top of the head covered, in the sprite's colours laid upright on it
+    (its front over the brow facing south and east, its back facing north and west)"""
+    archetype = "wrap"
+    auto = False
+    opening = True
+    shells = {"head": (0.5, 0, 1)}
+    low = 0.4  # what of the head it covers: t above this
+
+    def decor(self, joints, radii, way):
+        return []
 
     def keep(self, name, px):
         if name != "head":
             return None
-        return px["t"] > 0.42
-
-    def skin_paint(self, name, px):
-        # the sprite's lower part over the brow, its top over the crown of the head
-        v = np.clip((1 - px["t"]) / 0.62, 0, 1)
-        return self.coloured(self.skin.row(self.across(px["s"], px["way"]), v))
+        return px["t"] > self.low
 
 
-class Turban(Cap):
+class Turban(Wrap):
     """a turban: a wrap of cloth bigger than the head"""
     archetype = "turban"
-    shells = {"head": (1.1, 0, 1)}
-
-    def keep(self, name, px):
-        if name != "head":
-            return None
-        return px["t"] > 0.35
+    shells = {"head": (1.0, 0, 1)}
+    low = 0.33
 
 
-class Hat(Base):
-    """a hat: a brim around the head (round: the ground is seen from above) and a crown on top, coloured from the
-    sprite's rows: the brim from its widest row, the crown from the rows above it. The kind by the name: pointed
-    (witch, wizard, party), wide and low (sedge, coned), a tricorn, a top hat"""
+class Hat(Stamp):
+    """a hat: its sprite upright on the head, its brim (the widest row of its lower part) at the brow and wider
+    than the head (wide and low hats wider still)"""
     archetype = "hat"
-    auto = False
-    shells = {"head": (0.3, 0, 1)}
+    anchor_at = 0.3
 
     def kind(self):
         name = self.name
@@ -751,12 +826,12 @@ class Hat(Base):
             return "pointed"
         if words(name, "pirate", "tricorn", "admiral", "captain"):
             return "tricorn"
-        if words(name, "top hat", "officer", "gamsbart", "mad", "traditional"):
-            return "tall"
         return "round"
 
-    def brim_row(self):
-        """the sprite's brim: its widest row in its lower half (as a fraction of its height)"""
+    def width_of(self, radii):
+        return 2 * radii["head_b"] + {"cone": 6.0, "pointed": 3.0, "tricorn": 4.0, "round": 3.0}[self.kind()]
+
+    def anchor_row(self):
         if not hasattr(self, "_brim"):
             skin = self.skin
             widths = skin.row_x1 - skin.row_x0
@@ -765,53 +840,14 @@ class Hat(Base):
             self._brim = (y + 0.5) / skin.h
         return self._brim
 
-    def own_extras(self, joints, radii, way):
-        head, up, side = head_axes(joints)
-        a, b = radii["head_a"], radii["head_b"]
-        kind = self.kind()
-        brim_r = {"cone": b + 3.2, "pointed": b + 1.3, "tricorn": b + 2.4, "tall": b + 1.3, "round": b + 1.8}[kind]
-        brim_at = head + up * (a * (0.45 if kind != "cone" else 0.6))
-        angle = math.atan2(up[1], up[0])
-        out = [("head", ("brim", HEAD, "ellipse", (brim_at, brim_r * (0.8 if kind == "tricorn" else 1.0), brim_r, angle)))]
-        root = head + up * (a * 0.55)
-        if kind == "pointed":
-            mid = root + up * 6.0
-            tip = mid + up * 3.0 - side * 2.0
-            out.append(("head", ("crown", HEAD, "stroke", (root, mid, b * 0.85, 1.7))))
-            out.append(("head", ("crowntip", HEAD, "stroke", (mid, tip, 1.7, 0.5))))
-        elif kind == "cone":
-            out.append(("head", ("crown", HEAD, "stroke", (root, root + up * 4.2, b * 0.9, 0.6))))
-        elif kind == "tall":
-            out.append(("head", ("crown", HEAD, "stroke", (root, root + up * 6.5, b * 0.72, b * 0.7))))
-        else:
-            out.append(("head", ("crown", HEAD, "stroke", (root, root + up * 4.5, b * 0.82, b * 0.6))))
-        return out
 
-    def skin_paint(self, name, px):
-        brim = self.brim_row()
-        across = self.across(px["s"], px["way"])
-        if name == "brim":
-            # the brim seen from above: its middle the sprite's brim row, its far and near edges a row off
-            v = brim + (px["t"] - 0.5) * 0.12
-            return self.coloured(self.skin.row(across, v), -0.2 - 0.6 * (px["edge"] > 0.8))
-        if name in ("crown", "crowntip"):
-            # the crown: from the brim (root) up to the top of the sprite (tip)
-            t = px["t"] * (0.75 if name == "crown" else 0.25) + (0.0 if name == "crown" else 0.75)
-            v = (brim - 0.04) * (1 - t)
-            return self.coloured(self.skin.row(px["s"] * (1 if px["way"] in (1, 2) else -1), v), 0.2)
-        # the head under the hat: the crown's lowest rows
-        return self.coloured(self.skin.row(across, brim - 0.06))
-
-    def covers(self, name, t):
-        return np.zeros_like(t, dtype=bool) if name != "head" else (t > 0.45)
-
-
-class Circlet(Base):
-    """a crown, a tiara, a circlet, a wreath or a headband: a band around the top of the head (a crown's points
-    stand above it), coloured from the sprite: the band from its lowest dense rows, the points from the rows above"""
+class Circlet(Stamp):
+    """a crown, a tiara, a circlet, a wreath or a headband: the item's own sprite laid upright over the top of the
+    head, its band at the brow, as wide as the head (a crown's points stand above it, a ring of a tiara goes round
+    the head as an oval), only where the sprite has pixels. Its outline is Tibia's black, so a gold band shows on
+    blond hair"""
     archetype = "circlet"
-    auto = False
-    shells = {"head": (0.4, 0, 1)}
+    anchor_at = 0.38
 
     def kind(self):
         if words(self.name, "headband", "bandana", "band"):
@@ -822,7 +858,11 @@ class Circlet(Base):
             return "tiara"
         return "crown"
 
-    def band_row(self):
+    def width_of(self, radii):
+        return 2 * radii["head_b"] + {"crown": 2.2, "tiara": 2.0, "wreath": 2.4, "band": 1.6}[self.kind()]
+
+    def anchor_row(self):
+        """the sprite's band: its lowest dense rows (a fraction of its height)"""
         if not hasattr(self, "_band"):
             skin = self.skin
             widths = skin.row_x1 - skin.row_x0
@@ -831,93 +871,82 @@ class Circlet(Base):
             self._band = (int(np.argmax(score)) + 0.5) / skin.h
         return self._band
 
-    def own_extras(self, joints, radii, way):
-        kind = self.kind()
-        if kind in ("band", "wreath"):
-            return []
-        head, up, side = head_axes(joints)
-        a, b = radii["head_a"], radii["head_b"]
-        offsets = (-0.65, -0.22, 0.22, 0.65) if kind == "crown" else (0.0,)
-        tall = 3.4 if kind == "crown" else 2.6
-        out = []
-        for k, offset in enumerate(offsets):
-            root = head + up * (a * 0.62) + side * (b * offset)
-            out.append(("head", ("point%d" % k, HEAD, "stroke", (root, root + up * tall, 0.95, 0.45))))
-        return out
-
-    def keep(self, name, px):
-        if name != "head":
-            return None
-        a = px["size"][0] / 2
-        at, width = {"band": (0.6, 1.3), "wreath": (0.7, 1.3), "tiara": (0.72, 1.25), "crown": (0.72, 1.4)}[self.kind()]
-        return np.abs((px["t"] - at) * 2 * a) < width
-
-    def paint(self, name, px):
-        flip = 1 if px["way"] in (1, 2) else -1
-        band = self.band_row()
-        if name.startswith("point"):
-            k = int(name[5:])
-            offsets = (-0.65, -0.22, 0.22, 0.65) if self.kind() == "crown" else (0.0,)
-            s = offsets[k] * flip + px["s"] * 0.12
-            v = band * (1 - px["t"]) * 0.95
-            return self.coloured(self.skin.row(s, v), 0.4)
-        if name == "head":
-            at = {"band": 0.6, "wreath": 0.7, "tiara": 0.72, "crown": 0.72}[self.kind()]
-            v = band + (at - px["t"]) * 0.9
-            return self.coloured(self.skin.row(self.across(px["s"], px["way"]), v), 0.2)
-        return Base.paint(self, name, px)
-
-    def covers(self, name, t):
-        return np.zeros_like(t, dtype=bool)
-
 
 class Mask(Base):
-    """a mask over the face and the front of the head: the sprite's front over the face, its holes (eyes, mouth)
-    left open"""
+    """a mask over the face: the item's own sprite laid upright on the front of the head, centred on the face and
+    as wide as the head (a big mask, its fringes and fangs, comes over the cheeks), only where the sprite has
+    pixels; from behind only its strap shows"""
     archetype = "mask"
     open_face = False
+    auto = False
     shells = {"head": (0.4, 0, 1)}
+    width = 1.15  # the sprite's width in head widths
+
+    def own_extras(self, joints, radii, way):
+        if way not in FACE:
+            return []
+        # room for a mask bigger than the face: a disc on the face, over the cheeks and the chin
+        fx, fy = self.head_screen_at(joints, radii, FACE[way][0], FACE[way][1])
+        r = radii["head_b"] * self.width * 0.75
+        return [("head", ("maskzone", HEAD, "ellipse", (np.array([fx, fy]), r * 1.1, r, 0.0)))]
+
+    def head_screen_at(self, joints, radii, s, t):
+        self._frame = (joints, radii, self._frame[2] if hasattr(self, "_frame") else 2)
+        x, y = self.head_screen(np.array([s]), np.array([t]))
+        return float(x[0]), float(y[0])
+
+    def _stamp(self, px, name="head"):
+        joints, radii, way = self._frame
+        skin = self.skin
+        x, y = self.shape_screen(name, px)
+        fx, fy = self.head_screen(np.array([FACE[way][0]]), np.array([FACE[way][1] + 0.04]))
+        width = (2 * radii["head_b"] + 1) * self.width
+        block = max(1.0, (skin.cx1 - skin.cx0) / width)
+        anchor = (skin.cx0 + skin.uf * (skin.cx1 - skin.cx0), skin.cy0 + skin.vf * (skin.cy1 - skin.cy0))
+        return stamp_any(skin, np.floor(x) - np.floor(fx[0]), np.floor(y) - np.floor(fy[0]), anchor, block,
+                         skin.smooth, squash=1.0 if way == 2 else 1.5)
+
+    def keep(self, name, px):
+        if name == "maskzone":
+            _, on = self._stamp(px, name)
+            return on
+        if name != "head":
+            return None
+        if px["way"] not in FACE:
+            # the strap round the back of the head
+            return np.abs(px["t"] - 0.6) * px["size"][0] < 0.8
+        _, on = self._stamp(px)
+        return on
+
+    def skin_paint(self, name, px):
+        if px["way"] not in FACE:
+            return self.coloured(np.repeat(self.skin.colours[[0]], len(px["t"]), 0), -0.3)
+        rgb, _ = self._stamp(px, name)
+        return self.coloured(rgb)
+
+    def paint(self, name, px):
+        return self.skin_paint(name, px)
+
+    def covers(self, name, t):
+        return np.zeros_like(t, dtype=bool)
+
+
+class Glasses(Mask):
+    """spectacles, a monocle, goggles: the sprite laid on the eyes' row of the face, as wide as the face"""
+    archetype = "glasses"
+    shells = {"head": (0.2, 0, 1)}
+    width = 0.75
+
+    def own_extras(self, joints, radii, way):
+        return []
 
     def keep(self, name, px):
         if name != "head":
             return None
-        # the face and the front of the head around it, as far up as the brow and a little over the cheeks
-        if px["way"] in FACE:
-            sf, _ = FACE[px["way"]]
-            front = px["face"] | ((px["t"] < 0.8) & (np.abs(px["s"] - sf) < 0.85))
-        else:
-            front = px["face"] & False
-        if not front.any():
-            return front
-        if px["way"] in FACE:
-            _, on = self.skin.head(px["s"], px["t"], px["way"])
-            front &= on | ~px["face"]
-        return front
-
-    def covers(self, name, t):
-        return np.zeros_like(t, dtype=bool)
-
-
-class Glasses(Base):
-    """spectacles, a monocle, goggles: the eyes' row of the face, in the sprite's lens and frame colours"""
-    archetype = "glasses"
-    auto = False
-    open_face = False
-    shells = {"head": (0.2, 0, 1)}
-
-    def keep(self, name, px):
-        if name != "head" or not px["face"].any():
-            return np.zeros_like(px["t"], dtype=bool) if name == "head" else None
-        t = px["t"]
-        face_t = t[px["face"]]
-        eye = face_t.min() + (face_t.max() - face_t.min()) * 0.62
-        return px["face"] & (np.abs(t - eye) * px["size"][0] < 1.5)
-
-    def skin_paint(self, name, px):
-        return self.coloured(self.skin.row(px["s"] * 1.2, 0.5), 0.5)
-
-    def covers(self, name, t):
-        return np.zeros_like(t, dtype=bool)
+        if px["way"] not in FACE:
+            return np.zeros_like(px["t"], dtype=bool)
+        _, on = self._stamp(px)
+        return on
 
 
 def dark_middle(sprites, item):
@@ -957,11 +986,12 @@ def choose(sprites, entry, pal):
     name = entry["name"]
     if words(name, "monocle", "goggles", "spectacles", "glasses"):
         return Glasses(sprites, entry, pal)
-    if words(name, "crown", "tiara", "circlet", "diadem", "headband", "wreath", "halo", "laurel", "regalia") \
+    if words(name, "crown", "tiara", "circlet", "diadem", "headband", "wreath", "halo", "laurel", "regalia",
+             "headdress") \
             and not words(name, "helmet", "helm"):
         return Circlet(sprites, entry, pal)
     if words(name, "bandana"):
-        return Cap(sprites, entry, pal)
+        return Wrap(sprites, entry, pal)
     if words(name, "mask", "veil", "visage", "mengu"):
         return Mask(sprites, entry, pal)
     if words(name, "turban"):
@@ -970,8 +1000,12 @@ def choose(sprites, entry, pal):
         return Cap(sprites, entry, pal)
     if words(name, "hat", "tricorn", "fedora", "sombrero", "beret"):
         return Hat(sprites, entry, pal)
-    if words(name, "cap", "earmuff", "earmuffs", "wig", "hair"):
-        return Cap(sprites, entry, pal) if not words(name, "mage's") else Hood(sprites, entry, pal)
+    if words(name, "cape", "cowl", "hood"):
+        return Hood(sprites, entry, pal)
+    if words(name, "earmuff", "earmuffs"):
+        return Cap(sprites, entry, pal)
+    if words(name, "cap", "wig", "hair"):
+        return Wrap(sprites, entry, pal) if not words(name, "mage's") else Hood(sprites, entry, pal)
     if words(name, "hood", "cowl", "coif", "gugel", "scarf", "shroud", "whispers", "bonehood", "cape"):
         return Hood(sprites, entry, pal)
     if words(name, "helmet", "helm", "casque", "visor", "head", "headguard", "headpiece", "galea", "skullguard",
