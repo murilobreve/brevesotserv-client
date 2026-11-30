@@ -86,7 +86,7 @@ class RingIcon:
         bins[((self.th + math.pi) / (2 * math.pi) * 36).astype(int) % 36] = True
         empty = ~bins
         top = [int(((-math.pi / 2 + d) + math.pi) / (2 * math.pi) * 36) % 36 for d in (-0.2, 0.0, 0.2)]
-        self.open_top = bool(empty.sum() >= 3 and all(empty[t] for t in top))
+        self.open_top = bool(empty[top[1]] and empty.sum() <= 12)
         # what stands inside the ring: the biggest piece there that is not a thin line (a tiara's ornament)
         inner = alpha & (r < R_IN) & inside_box
         self.ornament = None
@@ -95,7 +95,9 @@ class RingIcon:
             sizes = ndimage.sum(inner, lab, range(1, n + 1))
             m = lab == 1 + int(np.argmax(sizes))
             oys, oxs = np.nonzero(m)
-            if m.sum() >= 8 and np.ptp(oys) + 1 >= 3:
+            tall = np.ptp(oys) + 1
+            if m.sum() >= 8 and tall >= 0.9 * self.hh and oys.min() < self.cy - 0.2 * self.hh \
+                    and np.ptp(oxs) + 1 <= 0.9 * tall and not veil:  # it stands up (not the ring's far side)
                 # the ornament with what joins it to the ring in front of it (down to the ring's bottom)
                 col = (np.abs(gx + 0.5 - (oxs.mean() + 0.5)) <= max(1.5, 0.5 * (np.ptp(oxs) + 1))) & alpha \
                     & (gy >= oys.min()) & (gy < y1)
@@ -136,6 +138,7 @@ class Ring:
         self.parts = parts  # IconParts of what sticks out at the band's sides, or None
         self._baked = None
         self._body = None
+        self.leafy = words(self.name, "wreath", "laurel", "leaf")
 
     def geometry(self, frame):
         from paperdoll_head_hybrid import head_frame
@@ -169,11 +172,14 @@ class Ring:
         nr = np.hypot(X / rx, Y / ry)
         grad = np.hypot(X / rx ** 2, Y / ry ** 2) / np.maximum(nr, 1e-6)
         d = (nr - 1.0) / np.maximum(grad, 1e-6)  # about the distance to the ellipse, in pixels (outside > 0)
-        band = (d <= THICK / 2.0) & (d > -THICK / 2.0)
+        # two pixels thick at its near side, one at its far side (seen from above, over the hair)
+        near = np.clip((Y / ry + 1.0) / 2.0, 0, 1)
+        thick = 1.0 + (THICK - 1.0) * near
+        band = (d <= thick / 2.0) & (d > -thick / 2.0)
         theta = np.arctan2(Y / ry, X / rx)
         front = {2: math.pi / 2, 1: 0.0, 0: -math.pi / 2, 3: math.pi}[way]
         turn = math.pi / 2 - front + (math.pi if ic.open_top else 0.0)
-        depth = np.clip((THICK / 2.0 - d) / THICK, 0, 1)
+        depth = np.clip((thick / 2.0 - d) / thick, 0, 1)
         colour = np.zeros((64, 64, 3))
         ring = np.zeros((64, 64), bool)
         for y, x in zip(*np.nonzero(band)):
@@ -183,6 +189,15 @@ class Ring:
                 continue
             ring[y, x] = True
             colour[y, x] = rgb
+        # its far half is behind the skull
+        ring &= ~(Y < -0.5)
+        if self.leafy and ring.any():
+            # a wreath's leaves: a row of them over the band's upper edge, a lit one and a shaded one by turns
+            top = ring & ~np.roll(ring, 1, 0)
+            for y, x in zip(*np.nonzero(top)):
+                if y > 0 and not ring[y - 1, x]:
+                    ring[y - 1, x] = True
+                    colour[y - 1, x] = shade_like(colour[y, x][None], np.array([1.2 if (x + y) % 2 else 0.72]))[0]
         if ring.any():
             # lit from the upper left; its far half and the lower edge of its near half in shadow
             light = 1.0 + 0.16 * np.clip(-(X / rx) - 0.6 * (Y / ry), -1, 1)
@@ -232,7 +247,7 @@ class Ring:
             ok = (xs >= 0) & (xs < 64) & (ys >= 0) & (ys < 64)
             xs, ys, rgb = xs[ok], ys[ok], rgb[ok]
             if way == 0:
-                vis = ~hidden[ys, xs]  # behind the head: only what rises over it
+                vis = ~self.body_alpha(frame)[ys, xs]  # behind the head: only what rises over it
                 xs, ys, rgb = xs[vis], ys[vis], rgb[vis] * 0.85
             out[ys, xs, :3] = np.clip(rgb, 0, 255).astype(np.uint8)
             out[ys, xs, 3] = 255
@@ -270,6 +285,9 @@ class Ring:
         out[line, 3] = 255
         return out
 
+    def off_body(self, frame):
+        return ~self.body_alpha(frame)
+
     def head_mask(self, frame):
         """the fitted head on the screen (what hides the ring's far side and what stands on it)"""
         from paperdoll_head_hybrid import head_frame
@@ -293,5 +311,9 @@ def choose(sprites, entry):
         # the band between two wings: the wings are parts at its ends, the band the ring
         from paperdoll_head import IconParts
         parts = IconParts(icon(sprites, entry["id"]), core_half=0.3, top=False, narrow_top=False)
-        keep = parts.core if parts else None
+        if parts:
+            whole = np.zeros_like(parts.core)
+            for p in parts.parts:
+                whole |= p["whole"]
+            keep = ~ndimage.binary_dilation(whole)
     return Ring(sprites, entry, parts=parts if parts else None, keep=keep)
