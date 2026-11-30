@@ -101,7 +101,9 @@ RankRow < UIWidget
 
 MythosWindow
   id: eventsWindow
-  size: 640 420
+  // (the detail of the Bomb Arena out of its hour holds eight facts over
+  // its button: the window at 420 hid the last of them under it)
+  size: 640 500
   @onEscape: modules.game_minigame.hideEvents()
 
   BrevesSection
@@ -151,12 +153,32 @@ MythosWindow
       id: rule
       color: #909090
 
+    // why the button cannot do it now
+    EventFact
+      id: why
+      color: #f7a55f
+
+    // the last one's result, after its end
+    EventFact
+      id: last
+      color: #909090
+
     MythosPrimaryButton
       id: go
       anchors.left: parent.left
       anchors.bottom: parent.bottom
       size: 190 26
       @onClick: modules.game_minigame.eventGo()
+
+    // the Bomb Arena out of its hour: its rooms are open now, for free
+    MythosButton
+      id: roomsLink
+      anchors.left: go.right
+      anchors.bottom: parent.bottom
+      margin-left: 6
+      size: 170 26
+      visible: false
+      @onClick: modules.game_minigame.roomsPage('rooms', true)
 
   // the Bomb Arena's rooms and its ranking, in the detail's place when
   // their row of the list is the chosen one
@@ -219,6 +241,18 @@ MythosWindow
         padding: 2
         layout:
           type: verticalBox
+
+      // the server's answer to Convidar (green: sent)
+      Label
+        id: inviteNote
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: invitee.top
+        margin-bottom: 4
+        font: verdana-11px-antialised
+        color: #909090
+        text-wrap: true
+        text-auto-resize: true
 
       // not in a room: the one that suits. In one: who to call
       MythosPrimaryButton
