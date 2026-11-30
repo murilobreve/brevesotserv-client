@@ -14,8 +14,11 @@
 # their own. Every shape hangs on the fitted joints, so it follows the 72 frames.
 #
 # body_palette still reads the icon's main and accent ramps (for the spikes and
-# the fur). skin_guard keeps every ramp apart from the bare skin under it (a
-# leather or a peach dress as light as skin read as the body itself). The late
+# the fur). skin_guard keeps a ramp apart from the bare skin under it only where
+# it is as red-orange as the skin (Lab's a and b): a beige or ivory robe stays
+# beige, a tan leather or hide (judged more strictly) is darkened. Capes hang
+# in folds with a hem (cape_folds) toward a steadied point (hanging_end), and
+# robes, astride a mount (riding), drape over the thighs. The late
 # armours whose look is their motifs (glowing orbs, a collar ring, a cape, the
 # heart family's lines of glow) are drawn by those motifs instead (Motif,
 # MOTIFS and motif_spec), each in the ramp of its own pixels in the icon; the
@@ -243,7 +246,7 @@ def skin_guard(ramp, near=8.0):
     ramp = np.asarray(ramp, float)
     lab = to_lab(ramp)
     d = skin_distance(ramp)
-    light = lab[:, 0] > 48
+    light = lab[:, 0] > 38  # its middle and light tones (the skin is L 47 to 87)
     if light.sum() < 2:
         return ramp
     distance = float(np.median(d[light]))
@@ -1032,7 +1035,10 @@ class Cape(SkinnedArmour):
 
     def keep(self, name, px):
         if name == "cape":
-            return cape_keep(px)
+            keep = cape_keep(px)
+            if self.fur:  # a ragged hem
+                keep &= tufts(px, 1.2) | (px["t"] < 0.999)
+            return keep
         if name != "fur_collar":
             return None
         tuft = (np.floor(px["t"] * px["size"][0] * 1.2) % 2 == 0)
@@ -1044,6 +1050,12 @@ class Cape(SkinnedArmour):
             behind = 0 if px["way"] in (0, 3) else -1
             v = self.shape.v(0.04 + np.clip(px["t"], 0, 1) * 0.94)
             extra, hem = cape_folds(px)
+            if self.fur:  # fur, feathers: rows of tufts, each lit at its root and dark at its tip, not folds
+                rows = px["t"] * px["length"] / 1.7
+                column = np.floor((px["s"] + 1) * px["radius"] / 1.5)
+                rows = rows + 0.5 * (column % 2)
+                tip = (rows % 1.0) > 0.62
+                extra = np.where(tip, -1.0, np.where((rows % 1.0) < 0.3, 1.0, 0.0)) + np.clip(extra, -1, 0) * 0.5
             return self.skin(px, self.shape.across(v, s, 0.5), v, light=behind, extra=np.round(extra), line=hem)
         if name == "fur_collar":
             return self.skin(px, 0.5 + px["s"] * 0.4, 0.05 + px["edge"] * 0.08, light=1)
