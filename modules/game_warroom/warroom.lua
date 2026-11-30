@@ -186,7 +186,9 @@ local function render()
     fact('Prêmio', tr('%s, %s e %s gold; %s por kill', shortGold(top[1]), shortGold(top[2]), shortGold(top[3]), shortGold(rewards.perKill)), '#e8c77a')
     fact('Rodada', tr('paga com %d jogadores ou mais', rewards.minPlayers or 0))
 
-    window.about.pickTitle:setText(war and tr('Vocação (troque na zona segura)') or tr('Entrar como'))
+    -- (out of the square it is barred until death: the server's `barred`)
+    local where = state.barred and tr('depois de morrer') or tr('troque na zona segura')
+    window.about.pickTitle:setText(war and tr('Vocação (%s)', where) or tr('Entrar como'))
     local box = window.about.vocations
     box:destroyChildren()
     for _, entry in ipairs(state.vocations or {}) do
@@ -209,7 +211,7 @@ local function render()
     end
     -- alone or in a team: picked in the square, once inside
     local TEAM_COLORS = { red = '#ff7b7b', blue = '#7ba7ff' }
-    window.about.modeTitle:setText(war and tr('Lutar (troque na zona segura)') or tr('Lá dentro: sozinho ou em time'))
+    window.about.modeTitle:setText(war and tr('Lutar (%s)', state.barred and tr('depois de morrer') or tr('troque na zona segura')) or tr('Lá dentro: sozinho ou em time'))
     local modes = window.about.modes
     modes:destroyChildren()
     for _, mode in ipairs({ { 'solo', 'Sozinho' }, { 'team', 'Em time' } }) do
@@ -267,7 +269,7 @@ local function render()
     window.about.refill:setText(tr('Repor kit e vida'))
     window.about.refill:setVisible(war and true or false)
     window.about.refill:setEnabled(state.safe and true or false)
-    window.about.refill:setTooltip(state.safe and '' or tr('Só na zona segura, fora de combate'))
+    window.about.refill:setTooltip(state.safe and '' or (state.barred and tr('Você saiu da pracinha: só depois de morrer') or tr('Só na zona segura, fora de combate')))
     window.about.ascend:setText(tr('Ascensão'))
     window.about.ascend:setVisible(war and true or false)
     window.about.ascend:setTooltip(tr('As magias miradas e os pontos do seu personagem de guerra. O reset é grátis aqui.'))
