@@ -42,7 +42,10 @@ ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art')
 # rider sits on top, the Uno and the Gol drawn over the Fusca's size and
 # place in the frame (2026-11-18: a bigger car with an open cabin looked out
 # of scale next to the rider and the official mounts). `offset` moves both
-# layers. Outfit ids are far above the official.
+# layers. Outfit ids are far above the official. A folder may also bring its
+# eight walking phases drawn, <direction>_<0..7>.png and
+# <direction>_frente_<0..7>.png (art/carrinho, drawn by tools/spriter);
+# without them the standing frame bobs.
 MOUNTS = [
     {'id': 2900, 'name': 'Blue Fusca', 'folder': 'fusca',
      'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
@@ -142,10 +145,15 @@ def make_ref_item(item, ref, sprite_ids):
     return o
 
 
-def car(mount, d, bob=0):
+def car(mount, d, bob=0, phase=None):
     folder = os.path.join(ART, mount['folder'])
-    art = np.array(Image.open(os.path.join(folder, NAMES[d] + '.png')).convert('RGBA'))
-    front_file = os.path.join(folder, NAMES[d] + '_frente.png')
+    # a folder with <direction>_0.png .. _7.png has its walking phases drawn
+    # (tools/spriter draws them: wheels turning, the bob already in them)
+    tail = ''
+    if phase is not None and os.path.exists(os.path.join(folder, f'{NAMES[d]}_{phase}.png')):
+        tail, bob = f'_{phase}', 0
+    art = np.array(Image.open(os.path.join(folder, NAMES[d] + tail + '.png')).convert('RGBA'))
+    front_file = os.path.join(folder, NAMES[d] + '_frente' + tail + '.png')
     drawn_front = np.array(Image.open(front_file).convert('RGBA')) if os.path.exists(front_file) else None
     back, front = np.zeros_like(art), np.zeros_like(art)
     dx, dy = mount['offset'][d][0], mount['offset'][d][1] - bob
@@ -166,8 +174,8 @@ def car(mount, d, bob=0):
 def mount_frames(mount):
     """idle (y0: N E S W, y1: N E S W), then the same for each moving phase"""
     frames = []
-    for bob in [0] + BOBS:
-        layers = {d: car(mount, d, bob) for d in DIRS}
+    for phase, bob in [(None, 0)] + list(enumerate(BOBS)):
+        layers = {d: car(mount, d, bob, phase) for d in DIRS}
         for y in range(2):
             for d in DIRS:
                 frames.append(layers[d][y])

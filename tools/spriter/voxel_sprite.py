@@ -1,0 +1,189 @@
+# Draws a sprite the way the official mounts are drawn, from a small model
+# made of voxels: one model, turned for the four ways a mount faces and
+# changed a little for each walking phase, so every frame agrees with the
+# others (what drawing each frame by hand never gave).
+#   model: a numpy array [x, y, z] of material numbers, 0 empty; x east, y
+#          south, z up, the thing facing east (+x)
+#   render(model, materials, facing, seat=..., seat_at=...) -> (whole, front)
+# two 64 x 64 RGBA images: the whole thing, and the part of it that stands
+# between the rider and the viewer (our mounts' layer drawn over the rider).
+# The view is the mounts': from the south, looking down at ELEVATION. The
+# rules of the look come from tibia-mounts.json (learn_style.py): a black
+# outline on the whole edge, the light from the top left, colours on ramps
+# of the mounts' own, darker lines where a part ends in front of another, a
+# lighter pixel on the edges that face the light.
+import math
+
+import numpy as np
+from PIL import Image
+
+ELEVATION = math.radians(38)
+LIGHT = np.array([-0.55, 0.45, 0.70])  # toward the light: west, the viewer, above
+LIGHT = LIGHT / np.linalg.norm(LIGHT)
+TURNS = {"E": 0, "N": 1, "W": 2, "S": 3}  # quarter turns of the model, counter clockwise from above
+
+
+def turned(model, facing):
+    # y points south, so a counter clockwise turn on the screen is rot90 from y to x
+    return np.rot90(model, TURNS[facing], axes=(1, 0))
+
+
+def turned_point(shape, point, facing):
+    """where a point of the model (x, y, z; may be fractional) is after the turn"""
+    x, y, z = point
+    nx, ny = shape[0], shape[1]
+    for _ in range(TURNS[facing]):
+        x, y, nx, ny = y, nx - x, ny, nx
+    return x, y, z
+
+
+def _blur(volume, radius):
+    out = volume.astype(np.float32)
+    for axis in range(3):
+        total = np.zeros_like(out)
+        for shift in range(-radius, radius + 1):
+            total += np.roll(out, shift, axis=axis)
+        out = total / (2 * radius + 1)
+    return out
+
+
+def ramp_colour(ramp, shade):
+    """a colour of a 5 tone ramp for a shade 0..1, in 9 steps (the tones and the ones between)"""
+    shade = min(1.0, max(0.0, shade))
+    step = round(shade * 8) / 2  # 0, 0.5, ..., 4
+    low = int(math.floor(step))
+    high = min(4, low + 1)
+    part = step - low
+    return tuple(int(round(ramp[low][i] * (1 - part) + ramp[high][i] * part)) for i in range(3))
+
+
+def render(model, materials, facing="E", size=64, seat=None, seat_at=(30, 40), lift=0, outline=(0, 0, 0)):
+    """seat: the point of the model the rider sits on; it lands on seat_at in the frame, lift pixels higher"""
+    grid = turned(model, facing)
+    nx, ny, nz = grid.shape
+    solid = grid > 0
+    smooth = _blur(solid, 1)
+    gx, gy, gz = np.gradient(smooth)
+    far = _blur(solid, 2)
+
+    sin_e, cos_e = math.sin(ELEVATION), math.cos(ELEVATION)
+    view = np.array([0.0, -cos_e, -sin_e])  # into the scene: north and down
+    down = np.array([0.0, sin_e, -cos_e])  # down the screen: south on the ground, lower in height
+    if seat is None:
+        seat = (model.shape[0] / 2.0, model.shape[1] / 2.0, 0.0)
+    centre = np.array(turned_point(model.shape, seat, facing), dtype=np.float64)
+
+    px, py = np.meshgrid(np.arange(size), np.arange(size))
+    sx = (px - seat_at[0]).astype(np.float32)
+    sy = (py - seat_at[1] + lift).astype(np.float32)
+    reach = float(nx + ny + nz)
+    origin = centre[None, None, :] + sx[..., None] * np.array([1.0, 0.0, 0.0]) + sy[..., None] * down - view * reach
+    hit = np.zeros((size, size), dtype=bool)
+    material = np.zeros((size, size), dtype=np.int32)
+    depth = np.full((size, size), 1e9, dtype=np.float32)
+    cell = np.zeros((size, size, 3), dtype=np.int32)
+    for step in range(int(reach * 2 / 0.5)):
+        t = step * 0.5
+        point = origin + view * t
+        index = np.floor(point).astype(np.int32)
+        inside = (index[..., 0] >= 0) & (index[..., 0] < nx) & (index[..., 1] >= 0) & (index[..., 1] < ny) & (index[..., 2] >= 0) & (index[..., 2] < nz)
+        safe = np.where(inside[..., None], index, 0)
+        value = grid[safe[..., 0], safe[..., 1], safe[..., 2]]
+        new = inside & (value > 0) & ~hit
+        material[new] = value[new]
+        depth[new] = t
+        cell[new] = safe[new]
+        hit |= new
+
+    shade = np.zeros((size, size), dtype=np.float32)
+    ys, xs = np.nonzero(hit)
+    for y, x in zip(ys, xs):
+        cx, cy, cz = cell[y, x]
+        normal = -np.array([gx[cx, cy, cz], gy[cx, cy, cz], gz[cx, cy, cz]])
+        length = np.linalg.norm(normal)
+        normal = normal / length if length > 1e-6 else np.array([0.0, 0.0, 1.0])
+        lit = max(0.0, float(normal @ LIGHT))
+        # what stands close around a surface darkens it (corners, under the seat)
+        ax, ay, az = np.clip(np.round(np.array([cx, cy, cz]) + normal * 2.5).astype(int), 0, [nx - 1, ny - 1, nz - 1])
+        open_air = 1.0 - min(1.0, float(far[ax, ay, az]) * 1.6)
+        spec = materials[int(material[y, x])]
+        shade[y, x] = (0.06 + 0.66 * lit + 0.20 * open_air) * spec.get("gain", 1.0) + spec.get("lift", 0.0)
+        if "grain" in spec:  # the uneven surface of wood and leather: the same speck on the same voxel, every phase
+            speck = ((int(cx) * 73856093) ^ (int(cy) * 19349663) ^ (int(cz) * 83492791)) % 1000 / 1000.0
+            shade[y, x] += (speck - 0.5) * 2 * spec["grain"]
+
+    # the edges of the parts: the one behind gets a dark line, the one in front a lit or a shaded pixel
+    line = np.zeros((size, size), dtype=bool)
+    for y, x in zip(ys, xs):
+        for dx, dy in ((1, 0), (0, 1)):
+            ox, oy = x + dx, y + dy
+            if ox >= size or oy >= size or not hit[oy, ox]:
+                continue
+            gap = depth[oy, ox] - depth[y, x]
+            if abs(gap) > 3.0 or (material[oy, ox] != material[y, x] and abs(gap) > 1.2):
+                if gap > 0:  # this pixel is in front, its right or lower edge: away from the light
+                    line[oy, ox] = True
+                    shade[y, x] -= 0.07
+                else:  # the next pixel is in front, its left or upper edge: toward the light
+                    line[y, x] = True
+                    shade[oy, ox] += 0.12
+    # the same on the silhouette: lit along the top and the left, shaded along the bottom and the right
+    for y, x in zip(ys, xs):
+        if (y == 0 or not hit[y - 1, x]) or (x == 0 or not hit[y, x - 1]):
+            shade[y, x] += 0.08
+        elif (y == size - 1 or not hit[y + 1, x]) or (x == size - 1 or not hit[y, x + 1]):
+            shade[y, x] -= 0.10
+
+    image = np.zeros((size, size, 4), dtype=np.uint8)
+    for y, x in zip(ys, xs):
+        spec = materials[int(material[y, x])]
+        colour = ramp_colour(spec["ramp"], shade[y, x])
+        if line[y, x]:
+            colour = tuple(int(c * 0.45) for c in colour)
+        image[y, x, :3] = colour
+        image[y, x, 3] = 255
+    # the outline: black, one pixel, around the whole shape
+    edge = np.zeros_like(hit)
+    edge[1:, :] |= hit[:-1, :]
+    edge[:-1, :] |= hit[1:, :]
+    edge[:, 1:] |= hit[:, :-1]
+    edge[:, :-1] |= hit[:, 1:]
+    edge &= ~hit
+    image[edge, :3] = outline
+    image[edge, 3] = 255
+
+    # what is nearer the viewer than the rider goes over him
+    front = np.zeros_like(image)
+    near = hit & (cell[..., 1] > centre[1] + 1.5)
+    near_edge = np.zeros_like(near)
+    near_edge[1:, :] |= near[:-1, :]
+    near_edge[:-1, :] |= near[1:, :]
+    near_edge[:, 1:] |= near[:, :-1]
+    near_edge[:, :-1] |= near[:, 1:]
+    keep = near | (near_edge & edge)
+    front[keep] = image[keep]
+    return Image.fromarray(image, "RGBA").copy(), Image.fromarray(front, "RGBA").copy()
+
+
+def box(model, x, y, z, material):
+    model[x[0]:x[1] + 1, y[0]:y[1] + 1, z[0]:z[1] + 1] = material
+
+
+def cylinder_z(model, cx, cy, radius, z, material):
+    for x in range(model.shape[0]):
+        for y in range(model.shape[1]):
+            if (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= radius ** 2:
+                model[x, y, z[0]:z[1] + 1] = material
+
+
+def planks(model, wood, seam, every=4):
+    """lines between the boards of everything made of `wood`: along the length, on the tops and on the sides"""
+    nx, ny, nz = model.shape
+    for x in range(nx):
+        for y in range(ny):
+            for z in range(nz):
+                if model[x, y, z] != wood:
+                    continue
+                top = z + 1 >= nz or model[x, y, z + 1] == 0
+                if (top and y % every == 1) or (not top and z % every == 2):
+                    model[x, y, z] = seam
