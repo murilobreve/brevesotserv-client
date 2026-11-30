@@ -210,6 +210,12 @@ def make(sprites, entry, pal=None):
         import paperdoll_legs as module
     else:
         import paperdoll_carried as module
+    # what is worn is a mould: a piece of an official outfit painted in the item's colours (paperdoll_molds.py)
+    if entry["slot"] in ("head", "body", "legs", "feet"):
+        import paperdoll_molds
+        moulded = paperdoll_molds.make_mould(sprites, entry)
+        if moulded is not None:
+            return moulded
     # the items an official outfit already draws best (v4 engines, by item: see V4_ENGINES)
     official = v4_item(sprites, entry)
     if official is not None:
