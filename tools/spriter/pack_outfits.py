@@ -53,40 +53,64 @@ def sheet_bytes(frames, size=64):
     return bytes(32 - len(head)) + head + body
 
 
-def add_outfits(pack_dir, pb2_dir, outfits):
-    sys.path.insert(0, pb2_dir)
-    import appearances_pb2 as A
+class PackWriter:
+    """outfits written into a pack one by one, their sprite sheets as they fill (thousands of outfits do not
+    stay in memory): PackWriter(pack_dir, pb2_dir, ids) clears the outfits `ids` and every earlier sheet of
+    PREFIX, add(outfit) adds one, close() writes the appearances and the catalog"""
 
-    catalog_path = os.path.join(pack_dir, "catalog-content.json")
-    catalog = json.load(open(catalog_path))
-    dat_name = next(entry["file"] for entry in catalog if entry["type"] == "appearances")
-    things = A.Appearances()
-    things.ParseFromString(open(os.path.join(pack_dir, dat_name), "rb").read())
+    def __init__(self, pack_dir, pb2_dir, ids=()):
+        sys.path.insert(0, pb2_dir)
+        import appearances_pb2 as A
+        self.A = A
+        self.pack_dir = pack_dir
+        self.catalog_path = os.path.join(pack_dir, "catalog-content.json")
+        self.catalog = json.load(open(self.catalog_path))
+        self.dat_name = next(entry["file"] for entry in self.catalog if entry["type"] == "appearances")
+        self.things = A.Appearances()
+        self.things.ParseFromString(open(os.path.join(pack_dir, self.dat_name), "rb").read())
+        for entry in [e for e in self.catalog if e["type"] == "sprite" and e["file"].startswith(PREFIX)]:
+            self.catalog.remove(entry)
+            path = os.path.join(pack_dir, entry["file"])
+            if os.path.exists(path):
+                os.remove(path)
+        ids = set(ids)
+        self.added = set()
+        kept = [o for o in self.things.outfit if o.id not in ids]
+        del self.things.outfit[:]
+        self.things.outfit.extend(kept)
+        self.next_id = max(entry["lastspriteid"] for entry in self.catalog if entry["type"] == "sprite") + 1
+        self.count = 0  # sprites given an id
+        self.pending = []  # pictures not yet in a sheet
+        self.known = {}  # a picture's digest: its id, so that pictures alike are one sprite
+        self.blank = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
 
-    ids = {outfit["id"] for outfit in outfits}
-    for entry in [e for e in catalog if e["type"] == "sprite" and e["file"].startswith(PREFIX)]:
-        catalog.remove(entry)
-        path = os.path.join(pack_dir, entry["file"])
-        if os.path.exists(path):
-            os.remove(path)
-    kept = [o for o in things.outfit if o.id not in ids]
-    del things.outfit[:]
-    things.outfit.extend(kept)
-
-    next_id = max(entry["lastspriteid"] for entry in catalog if entry["type"] == "sprite") + 1
-    sprites = []  # every picture, in the order of its id
-    known = {}  # a picture's bytes: its id, so that pictures alike are one sprite
-    blank = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-
-    def sprite_id(picture):
+    def sprite_id(self, picture):
         picture = picture.convert("RGBA")
-        key = picture.tobytes()
-        if key not in known:
-            known[key] = next_id + len(sprites)
-            sprites.append(picture)
-        return known[key]
+        key = hashlib.sha1(picture.tobytes()).digest()
+        if key not in self.known:
+            self.known[key] = self.next_id + self.count
+            self.count += 1
+            self.pending.append(picture)
+            if len(self.pending) == 36:
+                self._flush()
+        return self.known[key]
 
-    for outfit in outfits:
+    def _flush(self):
+        if not self.pending:
+            return
+        first = self.next_id + self.count - len(self.pending)
+        data = sheet_bytes(self.pending)
+        name = PREFIX + hashlib.sha256(data).hexdigest()[:16] + ".bmp.lzma"
+        open(os.path.join(self.pack_dir, name), "wb").write(data)
+        self.catalog.append({"type": "sprite", "file": name, "spritetype": 3, "firstspriteid": first,
+                             "lastspriteid": first + len(self.pending) - 1, "area": 64})
+        self.pending = []
+
+    def add(self, outfit):
+        A = self.A
+        if outfit["id"] in self.added:
+            raise ValueError("outfit %d added twice" % outfit["id"])
+        self.added.add(outfit["id"])
         thing = A.Appearance()
         thing.id, thing.name = outfit["id"], outfit["name"]
         layers = outfit.get("layers", 2)
@@ -102,10 +126,10 @@ def add_outfits(pack_dir, pb2_dir, outfits):
                         for way in range(4):
                             for layer in range(layers):
                                 if addon and y == 0:
-                                    picture = blank
+                                    picture = self.blank
                                 else:
                                     picture = outfit["frames"][(way, moving, phase, mounted)][layer]
-                                info.sprite_id.append(sprite_id(picture))
+                                info.sprite_id.append(self.sprite_id(picture))
             if phases > 1:
                 info.animation.synchronized = False
                 info.animation.loop_type = A.ANIMATION_LOOP_TYPE_INFINITE
@@ -120,17 +144,20 @@ def add_outfits(pack_dir, pb2_dir, outfits):
                 bounds.x, bounds.y, bounds.width, bounds.height = box[0], box[1], box[2] - box[0], box[3] - box[1]
         thing.flags.shift.x = 8  # as every player outfit: drawn 8 pixels up and left of its tile
         thing.flags.shift.y = 8
-        things.outfit.append(thing)
+        self.things.outfit.append(thing)
 
-    for first in range(0, len(sprites), 36):
-        data = sheet_bytes(sprites[first:first + 36])
-        name = PREFIX + hashlib.sha256(data).hexdigest()[:16] + ".bmp.lzma"
-        open(os.path.join(pack_dir, name), "wb").write(data)
-        catalog.append({"type": "sprite", "file": name, "spritetype": 3, "firstspriteid": next_id + first,
-                        "lastspriteid": next_id + min(first + 36, len(sprites)) - 1, "area": 64})
-    open(os.path.join(pack_dir, dat_name), "wb").write(things.SerializeToString())
-    json.dump(catalog, open(catalog_path, "w"), indent=2)
-    return len(sprites)
+    def close(self):
+        self._flush()
+        open(os.path.join(self.pack_dir, self.dat_name), "wb").write(self.things.SerializeToString())
+        json.dump(self.catalog, open(self.catalog_path, "w"), indent=2)
+        return self.count
+
+
+def add_outfits(pack_dir, pb2_dir, outfits):
+    writer = PackWriter(pack_dir, pb2_dir, [outfit["id"] for outfit in outfits])
+    for outfit in outfits:
+        writer.add(outfit)
+    return writer.close()
 
 
 def register_on_server(server_dat, pb2_dir, pack_dir, ids):

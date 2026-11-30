@@ -218,6 +218,11 @@ class Item:
     def paint(self, name, px):
         return "main", np.zeros_like(px["t"])
 
+    def keep(self, name, px):
+        """which pixels of one of its shapes the item keeps (None: all): a crown keeps a band of the head's
+        shell, a mask the face. px: t, s, edge, way, front, face (the face's pixels), size (length, radius)"""
+        return None
+
     def covers(self, name, t):
         spec = self.shells.get(name)
         if not spec:
@@ -578,6 +583,8 @@ ITEM_CLASSES = [LeatherHelmet, LeatherArmor, LeatherLegs, LeatherBoots,
                 SteelHelmet, PlateArmor, PlateLegs, SteelBoots,
                 DemonHelmet, DemonArmor, DemonLegs, DragonScaleMail]
 WEAPONS = [("giant_sword", 3281, "giant sword", 24)]
+# the items drawn by hand above, by item id: paperdoll_kit uses them in place of an archetype
+HAND_MADE = {cls.item_id: cls for cls in ITEM_CLASSES}
 SETS = [("couro", ["leather_helmet", "leather_armor", "leather_legs", "leather_boots"]),
         ("placas", ["steel_helmet", "plate_armor", "plate_legs", "steel_boots", "giant_sword"]),
         ("demonio", ["demon_helmet", "demon_armor", "demon_legs", "steel_boots", "giant_sword"]),
@@ -708,6 +715,16 @@ def draw_item(body, item, frame):
         sel = item_px & (index == i)
         if not sel.any():
             continue
+        kept = item.keep(name, {"t": det["t"][sel], "s": det["s"][sel], "edge": det["edge"][sel], "way": way,
+                                "front": front, "face": face[sel], "size": shape_size(scene[i][2], scene[i][3])})
+        if kept is not None:
+            ys, xs = np.nonzero(sel)
+            dropped = np.zeros((64, 64), bool)
+            dropped[ys[~kept], xs[~kept]] = True
+            item_px &= ~dropped
+            sel &= ~dropped
+            if not sel.any():
+                continue
         far = is_far(name, far_side)
         raw[sel] = det["normal"][sel] @ body.item_light - 0.35 * far
         painted.append((i, name, sel, far))

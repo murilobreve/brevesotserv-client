@@ -3,7 +3,8 @@
     body with nothing on (EquipmentDolls.BASE) shows what he wears as paper
     dolls, one layer per item, each drawn in the body's own frame (the same
     way, the same walking phase, mounted or not). The body and the layers
-    are made by tools/spriter/paperdoll.py, in data/things/custom.
+    are made by tools/spriter/paperdoll_all.py (paperdoll.py for the engine),
+    in data/things/custom; the table of layers is equipment_layers.lua.
 
     A layer is an outfit whose pictures are in its first addon's place and
     is registered with onlyAddon and addon 1: the client draws it from
@@ -20,28 +21,13 @@
         ?<creature id>,<creature id>,...
 ]]
 
-EquipmentDolls = {
-    OPCODE = 153,
-    BASE = 3200,
-    -- every layer: its outfit, its name and the order it is drawn in (the
-    -- legs first, the boots over them, the armour, the helmet, the weapon
-    -- carried on the back last)
-    LAYERS = {
-        { look = 3201, name = 'leather helmet', priority = 4 },
-        { look = 3202, name = 'leather armor', priority = 3 },
-        { look = 3203, name = 'leather legs', priority = 1 },
-        { look = 3204, name = 'leather boots', priority = 2 },
-        { look = 3205, name = 'steel helmet', priority = 4 },
-        { look = 3206, name = 'plate armor', priority = 3 },
-        { look = 3207, name = 'plate legs', priority = 1 },
-        { look = 3208, name = 'steel boots', priority = 2 },
-        { look = 3209, name = 'demon helmet', priority = 4 },
-        { look = 3210, name = 'demon armor', priority = 3 },
-        { look = 3211, name = 'demon legs', priority = 1 },
-        { look = 3212, name = 'dragon scale mail', priority = 3 },
-        { look = 3213, name = 'giant sword', priority = 5, back = true },
-    },
-}
+EquipmentDolls = EquipmentDolls or {}
+EquipmentDolls.OPCODE = 153
+EquipmentDolls.BASE = 3200
+-- every layer: its outfit, its name, the order it is drawn in (the legs first, the boots over them, the armour,
+-- the helmet, a shield and a weapon carried on the back last) and whether it is carried on the back. The table is
+-- written by tools/spriter/paperdoll_all.py into equipment_layers.lua, loaded before this file.
+EquipmentDolls.LAYERS = EquipmentDolls.LAYERS or {}
 
 local ASK_DELAY = 150 -- ms: the players that come into view together are asked about at once
 local ASK_MAX = 40 -- ids in one question
@@ -60,7 +46,7 @@ for _, layer in ipairs(EquipmentDolls.LAYERS) do
         useMountPattern = true,
     }
     if layer.back then
-        -- a weapon on the back: behind the body when the figure faces east or south (an offset of 0, 0
+        -- a weapon or a shield on the back: behind the body when the figure faces east or south (an offset of 0, 0
         -- and onTop false: lib.lua reads a lone false as no offset at all)
         config.dirOffset = { [East] = { 0, 0, false }, [South] = { 0, 0, false } }
         config.mountDirOffset = { [East] = { 0, 0, false }, [South] = { 0, 0, false } }
@@ -72,20 +58,26 @@ local function isPlayer(creature)
     return creature and creature.isPlayer and creature:isPlayer()
 end
 
--- the creature's layers made what the server said, while its outfit is the body
+-- the creature's layers made what the server said, while its outfit is the body (only the layers it has and the
+-- ones it should have are looked at: there are a thousand)
 local function apply(creature)
     local wanted = worn[creature:getId()] or {}
     local body = creature:getOutfit().type == EquipmentDolls.BASE
-    for look in pairs(layers) do
-        local has = creature:getPaperdollById(look) ~= nil
-        local want = body and wanted[look] or false
-        if want and not has then
+    for _, paperdoll in ipairs(creature:getPaperdolls()) do
+        local look = paperdoll:getId()
+        if layers[look] and not (body and wanted[look]) then
+            creature:detachPaperdollById(look)
+        end
+    end
+    if not body then
+        return
+    end
+    for look in pairs(wanted) do
+        if creature:getPaperdollById(look) == nil then
             local paperdoll = g_paperdolls.getById(look)
             if paperdoll then
                 creature:attachPaperdoll(paperdoll:clone())
             end
-        elseif has and not want then
-            creature:detachPaperdollById(look)
         end
     end
 end

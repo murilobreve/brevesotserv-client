@@ -139,11 +139,37 @@ donor, so every item can have one; the body underneath it is always the same.
    outfit's own place it would be drawn twice, and mounted both standing and
    seated). Pictures alike are one sprite: 1015 sprites, 216 KB.
 
+**Every item** (`paperdoll_all.py`): the catalog is every appearance with a
+clothes slot that the server's items.xml has (helmets, armours, legs, boots,
+shields, weapons: 1209 items, 1103 layers once items with the same sprite
+share one). `paperdoll_kit.py` reads each item's colours from its sprite (a
+main ramp, an accent, the material) and hands it to the archetypes of its
+slot: `paperdoll_head.py` (closed and open helmets, hoods, caps, hats,
+crowns, masks; horns, wings, plumes by name), `paperdoll_body.py` (plate,
+chain, scale, leather, robes, coats, capes on the back), `paperdoll_legs.py`
+(plate legs, trousers, kilts, boots, shoes, slippers) and
+`paperdoll_carried.py` (a weapon's own sprite turned along the spine at the
+Warrior's hilt, a shield on the upper back: some 24 sprites each, since the
+hilt takes 24 places over the 72 frames). The 12 items drawn by hand above
+stay as they are (`HAND_MADE`). One run writes the pack (`PackWriter`, sheet
+by sheet: 45 000 sprites, 8 MB), the client's table
+(`modules/game_paperdolls/equipment_layers.lua`) and the server's
+(`scripts/paperdoll/layers.lua`), and contact sheets of every slot:
+
+    python paperdoll_all.py ../../data/things/1525 <pb2 dir> tibia-body.json /tmp/out \
+        --items <server>/data/items/items.xml --pack ../../data/things/custom \
+        --client-lua ../../modules/game_paperdolls/equipment_layers.lua \
+        --server-lua <server>/data-otservbr-global/scripts/paperdoll/layers.lua
+
+`--slots head` draws one slot's sheets only (nothing packed), to work on its
+archetypes. Then `register_on_server` (looktypes 3200-4800) for the server's
+appearances.
+
 The server (`data-otservbr-global/scripts/paperdoll/equipment.lua` in
 brevesotserv, opcode 153) tells everyone near a player in the body which
 layers he wears, and the client asks about the players it starts to see. Not
-done: a female body, other vocations' items, a weapon in the hand, shields,
-the layers clipped in a car like the rider (they show outside it).
+done: a female body, a weapon in the hand (wands and rods would read better
+there), the layers clipped in a car like the rider (they show outside it).
 
 ## Limits
 
