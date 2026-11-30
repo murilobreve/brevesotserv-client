@@ -758,6 +758,28 @@ void ThingType::drawWithFrameBuffer(const TexturePtr& texture, const Rect& scree
     g_drawPool.resetShaderProgram();
 }
 
+Rect ThingType::getDrawRect(const Point& dest, const int layer, const int xPattern, const int yPattern, const int zPattern, const int animationPhase)
+{
+    if (m_null || m_animationPhases == 0)
+        return {};
+
+    const int animationFrameId = animationPhase % m_animationPhases;
+    if (!getTexture(animationFrameId))
+        return {};
+
+    const auto& textureData = m_textureData[animationFrameId];
+    const uint32_t frameIndex = getTextureIndex(layer, xPattern, yPattern, zPattern);
+    if (frameIndex >= textureData.pos.size())
+        return {};
+
+    // the same rect draw() uses
+    const auto& textureRect = textureData.pos[frameIndex].rects;
+    if (!textureRect.isValid())
+        return {};
+
+    return { dest + (textureData.pos[frameIndex].offsets - m_displacement - (m_size.toPoint() - Point(1)) * g_gameConfig.getSpriteSize()) * g_drawPool.getScaleFactor(), textureRect.size() * g_drawPool.getScaleFactor() };
+}
+
 void ThingType::draw(const Point& dest, const int layer, const int xPattern, const int yPattern, const int zPattern, const int animationPhase, const Color& color, const bool drawThings, LightView* lightView)
 {
     // items:
