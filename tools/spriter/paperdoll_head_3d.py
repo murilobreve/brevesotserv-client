@@ -196,6 +196,8 @@ class Reading:
         if (~fill).any():
             _, (iy, ix) = ndimage.distance_transform_edt(fill, return_indices=True)
             back = self.front_rgb[iy, ix]
+        # thin front lines (a cross, a visor's rim) are not on the back: a 3x3 median keeps the broad colours only
+        back = np.stack([ndimage.median_filter(back[..., c], size=3) for c in range(3)], -1)
         self.back_rgb = back
         # what sticks out of the core: left, right, top
         out = alpha & ~ndimage.binary_dilation(core, iterations=1)
@@ -211,7 +213,7 @@ class Reading:
             colours = rgb[region]
             colours = colours[colours.max(1) > 50] if (colours.max(1) > 50).sum() >= 2 else colours
             if len(colours) >= 4:
-                colours = colours[luma(colours) >= np.median(luma(colours))]
+                colours = colours[luma(colours) >= np.percentile(luma(colours), 60)]
             side = "top" if ry.mean() < self.core_box[0] + self.core_h * 0.2 and abs(rx.mean() - mid) < self.core_w * 0.3 \
                 else ("left" if rx.mean() < mid else "right")
             self.sides.append({"side": side, "size": int(region.sum()), "colour": colours.mean(0),
@@ -326,13 +328,13 @@ class Helm3D:
             h = self.horns
             for s in (-1, 1):
                 root = C + right * (s * R * 0.8) + up * (R * tall * 0.35)
-                mid = root + right * (s * R * 0.4 * h["reach"]) + up * (R * 0.15)
-                tip = mid + right * (s * R * 0.15 * h["reach"]) + up * (R * 0.45 * (0.6 + h["rise"]))
+                mid = root + right * (s * R * 0.6 * h["reach"]) + up * (R * 0.1)
+                tip = mid + right * (s * R * 0.2 * h["reach"]) + up * (R * 0.6 * (0.6 + h["rise"]))
                 if h["wing"]:
                     parts.append(("horn", lambda p, a=root, b=tip: sd_capsule(p, a, b, R * 0.45, R * 0.18)))
                 else:
-                    parts.append(("horn", lambda p, a=root, b=mid: sd_capsule(p, a, b, R * 0.24, R * 0.19)))
-                    parts.append(("horn", lambda p, a=mid, b=tip: sd_capsule(p, a, b, R * 0.19, R * 0.06)))
+                    parts.append(("horn", lambda p, a=root, b=mid: sd_capsule(p, a, b, R * 0.27, R * 0.21)))
+                    parts.append(("horn", lambda p, a=mid, b=tip: sd_capsule(p, a, b, R * 0.21, R * 0.08)))
         if self.crest is not None:
             a = C + up * (R * tall * 0.98) + fwd * (R * 0.35)
             b = C + up * (R * tall * (1.0 + self.crest["rise"] * 0.6)) - fwd * (R * 0.6)

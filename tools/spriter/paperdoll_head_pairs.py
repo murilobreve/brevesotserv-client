@@ -55,7 +55,12 @@ KIND = {
 # a word of the item's name that names the example to draw it like (look, addon)
 HINT = [("viking", (131, 2)), ("golden", (1210, 2)), ("dragon", (1288, 2)), ("skull", (145, 2)), ("pumpkin", (1127, 2)),
         ("raccoon", (1371, 2)), ("wolf", (899, 1)), ("jester", (273, 2)), ("pirate", (151, 2)), ("bandana", (151, 2)),
-        ("turban", (146, 2)), ("demon", (1809, 2)), ("devil", (1809, 2))]
+        ("turban", (146, 2))]
+# the kinds this engine draws better than paperdoll_head (side by side, 2026-11-30): an official example with the same
+# shape exists for them; helmets, hats, hoods and crowns stay with paperdoll_head unless a hint names an example
+WIN_KINDS = {"dragon", "skull", "pumpkin", "horned", "animal"}
+# items that keep their own drawing (the demon helmet's fins and gold T read better hand-made)
+KEEP = {3387}
 
 _cache = {}
 
@@ -319,9 +324,16 @@ class PairedHelmet:
 THRESHOLD = 0.75
 
 
+def hinted(entry):
+    return any(word in entry["name"] for word, _ in HINT)
+
+
 def choose_helmet(sprites, entry, pal=None):
-    """the paired helmet for a head item, or None when no example is near enough"""
-    if entry.get("slot") != "head":
+    """the paired helmet for a head item where this engine wins (a kind in WIN_KINDS, or a name that hints an
+    example), or None (paperdoll_head draws it)"""
+    if entry.get("slot") != "head" or entry["id"] in KEEP:
+        return None
+    if kind_of(sprites, entry) not in WIN_KINDS and not hinted(entry):
         return None
     desc, best = nearest(sprites, entry["id"], 1, entry)
     if not best or best[0][0] > THRESHOLD:
