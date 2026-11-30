@@ -8,8 +8,8 @@ ScreenMessagesWindow < MythosWindow
     !text: tr('Screen Messages')
     anchors.top: parent.top
     anchors.left: parent.left
-    font: verdana-11px-rounded
-    color: #f3dcae
+    font: verdana-11px-antialised
+    color: #dfdfdf
     text-auto-resize: true
 
   Label
@@ -63,8 +63,8 @@ ScreenMessagesWindow < MythosWindow
     anchors.top: prev.bottom
     anchors.left: parent.left
     margin-top: 14
-    font: verdana-11px-rounded
-    color: #f3dcae
+    font: verdana-11px-antialised
+    color: #dfdfdf
     text-auto-resize: true
 
   MythosComboBox
@@ -82,8 +82,8 @@ ScreenMessagesWindow < MythosWindow
     anchors.top: prev.bottom
     anchors.left: parent.left
     margin-top: 14
-    font: verdana-11px-rounded
-    color: #f3dcae
+    font: verdana-11px-antialised
+    color: #dfdfdf
     text-auto-resize: true
 
   MythosComboBox

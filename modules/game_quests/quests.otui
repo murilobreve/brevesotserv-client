@@ -1,119 +1,90 @@
-// a quest of the list: its main monster, name, level and the player's state
-QuestRow < BrevesRow
-  height: 42
-  padding: 2
+// Quests: the window of the quests, laid out as Tibia's Quest Log. On the
+// left a captioned panel with the list and, under it, what the Quest Log has
+// there: a box to choose which quests show, the search and "show completed".
+// On the right a panel captioned with the chosen quest: its picture, its
+// facts as "name: value" lines, then its reward and its monsters. The styles
+// are the kit's (data/styles/50-breves.otui); nothing here has a look of its
+// own.
 
-  UICreature
-    id: creature
+// a quest of the list: its picture in a slot, its name and one line under it
+QuestRow < UIWidget
+  height: 38
+  background-color: alpha
+  focusable: true
+
+  $hover !focus:
+    background-color: #ffffff12
+
+  $focus:
+    background-color: #585858
+
+  UIWidget
+    id: frame
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    margin-left: 4
-    size: 36 36
-    creature-size: 36
+    margin-left: 2
+    size: 34 34
+    image-source: /images/ui/item
     phantom: true
+
+    UICreature
+      id: creature
+      anchors.centerIn: parent
+      size: 32 32
+      creature-size: 32
+      phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 32 32
+      virtual: true
+      phantom: true
+      visible: false
 
   Label
     id: status
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 8
-    width: 68
+    margin-right: 6
+    height: 14
+    text-auto-resize: true
     text-align: right
     font: verdana-11px-antialised
     phantom: true
 
   Label
     id: name
-    anchors.top: parent.top
-    anchors.left: creature.right
+    anchors.left: frame.right
     anchors.right: status.left
-    margin-top: 6
-    margin-left: 8
+    anchors.top: parent.top
+    margin-left: 6
+    margin-right: 6
+    margin-top: 4
     height: 14
-    color: #e9e6f0
+    font: verdana-11px-antialised
+    color: #c0c0c0
     phantom: true
 
   Label
     id: info
-    anchors.top: name.bottom
     anchors.left: name.left
-    anchors.right: name.right
-    margin-top: 3
+    anchors.right: status.left
+    anchors.top: name.bottom
+    margin-top: 2
+    margin-right: 6
     height: 14
-    font: verdana-11px-monochrome
-    color: #9789b3
+    font: verdana-11px-antialised
+    color: #909090
     phantom: true
 
+// every other row a shade lighter, as Tibia's lists
 QuestRowEven < QuestRow
-  background-color: #ffffff07
+  background-color: #ffffff0a
 
-// a monster of the cave: portrait, name, how many and its experience
-QuestMonster < UIWidget
-  height: 34
-  phantom: true
-
-  BrevesCell
-    id: cell
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    size: 34 34
-    phantom: true
-
-  UICreature
-    id: creature
-    anchors.centerIn: cell
-    size: 32 32
-    creature-size: 32
-    phantom: true
-
-  Label
-    id: name
-    anchors.top: cell.top
-    anchors.left: cell.right
-    anchors.right: parent.right
-    margin-top: 3
-    margin-left: 8
-    height: 14
-    font: verdana-11px-antialised
-    color: #e6e0f2
-    phantom: true
-
-  Label
-    id: info
-    anchors.top: name.bottom
-    anchors.left: name.left
-    anchors.right: name.right
-    margin-top: 1
-    height: 14
-    font: verdana-11px-antialised
-    color: #9789b3
-    phantom: true
-
-// a reward the player may pick at the chest, or one of a prize (with how many)
-QuestReward < BrevesCell
-  size: 38 38
-
-  UIItem
-    id: item
-    anchors.centerIn: parent
-    size: 32 32
-    virtual: true
-    phantom: true
-
-  Label
-    id: count
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 2
-    margin-bottom: 1
-    text-auto-resize: true
-    font: verdana-11px-antialised
-    color: #f3dcae
-    phantom: true
-
-// one line of the card: what on the left, how much on the right
-QuestStat < UIWidget
-  height: 20
+// a fact of the chosen quest: what on the left, how much after it
+QuestFact < UIWidget
+  height: 15
   phantom: true
 
   Label
@@ -122,271 +93,371 @@ QuestStat < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     text-auto-resize: true
     font: verdana-11px-antialised
-    color: #9789b3
+    color: #909090
     phantom: true
 
   Label
     id: value
+    anchors.left: key.right
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    text-auto-resize: true
+    margin-left: 5
     font: verdana-11px-antialised
-    color: #e6e0f2
+    color: #c0c0c0
     phantom: true
 
-QuestHeading < Label
-  height: 16
-  font: verdana-11px-antialised
-  color: #cbc0e0
+// the title of a part of the chosen quest: its words, a word at right and
+// Tibia's line under them
+QuestHead < UIWidget
+  height: 20
 
-QuestTab < BrevesTab
-  size: 96 24
-  anchors.top: parent.top
+  Label
+    id: title
+    anchors.left: parent.left
+    anchors.top: parent.top
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  Label
+    id: extra
+    anchors.right: parent.right
+    anchors.top: parent.top
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+  HorizontalSeparator
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+
+// a reward or a monster: its picture in a slot, its name and one fact
+QuestCell < UIWidget
+  height: 36
+
+  UIWidget
+    id: frame
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 34 34
+    image-source: /images/ui/item
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 32 32
+      virtual: true
+      phantom: true
+
+    UICreature
+      id: creature
+      anchors.centerIn: parent
+      size: 32 32
+      creature-size: 32
+      phantom: true
+      visible: false
+
+    // what is not an item (Rarity XP)
+    UIWidget
+      id: icon
+      anchors.centerIn: parent
+      size: 18 18
+      phantom: true
+      visible: false
+
+  Label
+    id: name
+    anchors.left: frame.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 6
+    margin-right: 2
+    margin-top: 3
+    height: 14
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  Label
+    id: sub
+    anchors.left: name.left
+    anchors.right: parent.right
+    anchors.top: name.bottom
+    margin-top: 2
+    margin-right: 2
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+// two cells a line
+QuestGrid < UIWidget
+  height: 36
+  layout:
+    type: grid
+    cell-size: 159 36
+    cell-spacing: 4
+    num-columns: 2
 
 MythosWindow
   id: questsWindow
-  size: 760 640
+  size: 778 600
+  !text: tr('Quests')
   @onEscape: modules.game_quests.hide()
 
-  QuestTab
-    id: allTab
-    anchors.left: parent.left
-    !text: tr('All quests')
-    @onClick: modules.game_quests.setFilter('all')
-
-  QuestTab
-    id: openTab
-    anchors.left: prev.right
-    margin-left: 4
-    !text: tr('To do')
-    @onClick: modules.game_quests.setFilter('open')
-
-  QuestTab
-    id: doneTab
-    anchors.left: prev.right
-    margin-left: 4
-    !text: tr('Completed')
-    @onClick: modules.game_quests.setFilter('done')
-
-  MythosTextEdit
-    id: search
-    anchors.right: parent.right
-    anchors.verticalCenter: allTab.verticalCenter
-    width: 210
-    !placeholder: tr('Search quest, monster or item')
-    @onTextChange: modules.game_quests.refreshList()
-
-  MythosSeparator
-    id: topSep
-    anchors.top: allTab.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 8
-
-  Label
-    id: summary
-    anchors.top: topSep.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 6
-    height: 16
-    font: verdana-11px-antialised
-    color: #cbc0e0
-
-  BrevesList
-    id: list
-    anchors.top: summary.bottom
-    anchors.left: parent.left
-    anchors.bottom: message.top
-    margin-top: 4
-    margin-bottom: 6
-    width: 350
-    focusable: false
-    vertical-scrollbar: scroll
-
-  MythosScrollBar
-    id: scroll
-    anchors.top: list.top
-    anchors.bottom: list.bottom
-    anchors.left: list.right
-    step: 42
-    pixel-scroll: true
-
   BrevesSection
-    id: card
-    anchors.top: list.top
-    anchors.left: scroll.right
-    anchors.right: parent.right
-    anchors.bottom: list.bottom
-    margin-left: 10
-    padding: 30 12 12 12
+    id: listPanel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.bottom: bottomSep.top
+    margin-bottom: 8
+    width: 380
+    padding: 24 5 6 5
+    !text: tr('Quests')
 
-    Label
-      id: name
+    BrevesList
+      id: list
       anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      height: 18
-      text-align: center
-      font: Verdana Bold-11px
-      color: #f3f0fa
+      anchors.right: listScroll.left
+      anchors.bottom: group.top
+      margin-bottom: 5
+      vertical-scrollbar: listScroll
 
-    Label
-      id: level
-      anchors.top: name.bottom
-      anchors.left: parent.left
+    // (anchored to the panel, not to the list: the list is anchored to it)
+    MythosScrollBar
+      id: listScroll
+      anchors.top: parent.top
       anchors.right: parent.right
-      margin-top: 2
-      height: 14
-      text-align: center
-      font: verdana-11px-antialised
-      color: #b296f5
+      anchors.bottom: group.top
+      margin-bottom: 5
+      step: 38
+      pixels-scroll: true
 
+    // no quest for the search or the choice, or the list did not come yet
     BrevesNote
-      id: text
-      anchors.top: level.bottom
+      id: empty
+      anchors.centerIn: list
+      text-auto-resize: true
+      text-wrap: false
+      visible: false
+
+    // which quests show: all of them, the harder versions or the quests of
+    // the teleport room (quests.lua: GROUPS)
+    MythosComboBox
+      id: group
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 8
-      text-auto-resize: false
-      height: 44
+      anchors.bottom: search.top
+      margin-bottom: 4
+      @onOptionChange: modules.game_quests.refreshList()
 
-    MythosSeparator
-      id: cardSep
-      anchors.top: text.bottom
+    MythosTextEdit
+      id: search
       anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 6
+      anchors.right: clear.left
+      anchors.bottom: showDone.top
+      margin-bottom: 6
+      !placeholder: tr('Type to search')
+      @onTextChange: modules.game_quests.refreshList()
 
-    QuestHeading
-      id: monstersTitle
-      anchors.top: cardSep.bottom
+    // empties the search: the X of Tibia's search boxes
+    UIButton
+      id: clear
+      anchors.right: parent.right
+      anchors.bottom: showDone.top
+      margin-bottom: 6
+      size: 20 20
+      image-source: /images/ui/button-clear-18x18-up
+      !tooltip: tr('Clear the search')
+      @onClick: modules.game_quests.clearSearch()
+
+      $pressed:
+        image-source: /images/ui/button-clear-18x18-down
+
+    CheckBox
+      id: showDone
       anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 6
-      !text: tr('Monsters of the cave')
+      anchors.bottom: parent.bottom
+      width: 180
+      !text: tr('Show completed')
+      checked: true
+      @onCheckChange: modules.game_quests.refreshList()
 
+    BrevesLabel
+      id: summary
+      anchors.right: parent.right
+      anchors.verticalCenter: showDone.verticalCenter
+      text-auto-resize: true
+      color: #909090
+
+  BrevesSection
+    id: detail
+    anchors.top: listPanel.top
+    anchors.left: listPanel.right
+    anchors.right: parent.right
+    anchors.bottom: listPanel.bottom
+    margin-left: 8
+    padding: 28 10 8 10
+
+    // the strongest monster of the quest, or what it gives (a quest of the
+    // teleport room), twice the size, in a dark box as the Bestiary's
     UIWidget
-      id: monsters
-      anchors.top: monstersTitle.bottom
+      id: picture
+      anchors.top: parent.top
       anchors.left: parent.left
+      size: 70 70
+      background-color: #1b1b1b
+      border-width-top: 1
+      border-color-top: #000000
+      border-width-left: 1
+      border-color-left: #000000
+      border-width-bottom: 1
+      border-color-bottom: #747474
+      border-width-right: 1
+      border-color-right: #747474
+      phantom: true
+
+      UICreature
+        id: creature
+        anchors.centerIn: parent
+        size: 64 64
+        creature-size: 64
+        phantom: true
+
+      UIItem
+        id: item
+        anchors.centerIn: parent
+        size: 64 64
+        virtual: true
+        phantom: true
+        visible: false
+
+    // "State: Done", "Recommended level: 875"... (quests.lua: renderFacts)
+    UIWidget
+      id: facts
+      anchors.top: picture.top
+      anchors.left: picture.right
       anchors.right: parent.right
-      margin-top: 4
-      height: 110
+      margin-left: 10
+      height: 75
       phantom: true
       layout:
         type: verticalBox
-        spacing: 4
 
-    QuestHeading
-      id: rewardsTitle
-      anchors.top: monsters.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 4
-
-    UIWidget
-      id: rewards
-      anchors.top: rewardsTitle.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 4
-      height: 80
-      phantom: true
-      layout:
-        type: grid
-        cell-size: 38 38
-        cell-spacing: 4
-        flow: true
-
-    // what a prize gives beside its items: gold, Rarity XP
-    Label
-      id: prizeText
-      anchors.top: rewards.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 3
-      height: 14
-      font: verdana-11px-antialised
-      color: #f3dcae
-
-    // the odds that a reward comes out a rarity item, by grade (quests.lua:
-    // renderCard; gamelib's UIRarityBar)
-    QuestHeading
-      id: rarityTitle
-      anchors.top: prizeText.bottom
+    // the note of a sign of the teleport room, when it has one
+    BrevesNote
+      id: note
+      anchors.top: picture.bottom
       anchors.left: parent.left
       anchors.right: parent.right
       margin-top: 6
-
-    UIRarityBar
-      id: rarityBar
-      anchors.top: rarityTitle.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 2
-      height: 8
-      padding: 1
-      background-color: #3b3449
-      border-width: 1
-      border-color: #514553
-
-    Label
-      id: rarityText
-      anchors.top: rarityBar.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 3
-      height: 28
-      font: verdana-11px-antialised
-      color: #b4afc3
-
-    QuestStat
-      id: steps
-      anchors.top: rarityText.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 2
-
-    // more of the strongest monster around the chest (challenge quests)
-    QuestStat
-      id: guards
-      anchors.top: steps.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-
-    // how it goes, or why the player cannot go yet (quests.lua: renderCard)
-    BrevesNote
-      id: note
-      anchors.top: guards.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.bottom: go.top
-      margin-top: 4
-      margin-bottom: 6
       text-auto-resize: false
+      height: 0
 
-    MythosPrimaryButton
+    // the reward and the monsters; it scrolls when a quest has many
+    // (quests.lua: renderCard)
+    ScrollablePanel
+      id: body
+      anchors.top: note.bottom
+      anchors.left: parent.left
+      anchors.right: bodyScroll.left
+      anchors.bottom: go.top
+      margin-top: 8
+      margin-bottom: 8
+      margin-right: 4
+      vertical-scrollbar: bodyScroll
+      layout:
+        type: verticalBox
+
+      QuestHead
+        id: pickHead
+
+      QuestGrid
+        id: picks
+        margin-top: 4
+
+      QuestHead
+        id: prizeHead
+        margin-top: 10
+
+      QuestGrid
+        id: prize
+        margin-top: 4
+
+      // the odds that a reward comes out a rarity item, by grade (gamelib's
+      // UIRarityBar)
+      QuestHead
+        id: rarityHead
+        margin-top: 10
+
+      UIRarityBar
+        id: rarityBar
+        margin-top: 4
+        height: 10
+        padding: 1
+        background-color: #1b1b1b
+        border-width: 1
+        border-color: #000000
+
+      QuestHead
+        id: monstersHead
+        margin-top: 10
+
+      QuestGrid
+        id: monsters
+        margin-top: 4
+
+      // a quest of the teleport room whose reward the scripts do not tell
+      BrevesNote
+        id: nothing
+        height: 30
+        text-auto-resize: false
+
+    MythosScrollBar
+      id: bodyScroll
+      anchors.top: note.bottom
+      anchors.bottom: go.top
+      anchors.right: parent.right
+      margin-top: 8
+      margin-bottom: 8
+      step: 40
+      pixels-scroll: true
+
+    // the one action of the window: go to the quest
+    MythosButton
       id: go
       anchors.bottom: parent.bottom
-      anchors.left: parent.left
       anchors.right: parent.right
-      height: 28
-      !text: tr('Go to the quest')
+      width: 190
+      !text: tr('Teleport to the quest')
       @onClick: modules.game_quests.goSelected()
 
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-bottom: 8
+
+  // what the server answers to a teleport (quests.lua: showMessage)
   Label
     id: message
     anchors.left: parent.left
     anchors.right: closeButton.left
     anchors.verticalCenter: closeButton.verticalCenter
     margin-right: 8
-    height: 16
+    height: 15
     font: verdana-11px-antialised
 
   MythosButton
     id: closeButton
     anchors.right: parent.right
     anchors.bottom: parent.bottom
+    width: 60
     !text: tr('Close')
     @onClick: modules.game_quests.hide()

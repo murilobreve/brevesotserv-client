@@ -118,16 +118,18 @@ segunda pessoa (ou o client do navegador em `/play`) na mesma party.
    (um fone USB, por exemplo) e confirme que a voz vai para ele enquanto o
    som do jogo continua nas caixas. Tirar o fone USB com a voz ligada não
    pode travar nada: a voz volta no dispositivo padrão.
-3. **Push-to-talk:** segure a tecla de "Falar na party" e fale; a outra
-   pessoa ouve, e o ícone de quem fala acende para os dois. Solte: para na
-   hora.
-4. **Ativação por voz** (configurações da voz): fale sem apertar nada; o
-   microfone abre sozinho e fecha uns 0,3 s depois que você para. Fora de
-   qualquer sala, ela não abre o microfone.
+3. **Ativação por voz** (o padrão): fale sem apertar nada; o microfone abre
+   sozinho e fecha uns 0,3 s depois que você para. A voz vai para um lugar
+   só, nesta ordem: a party; sem party, a guild; depois a sala; e por último
+   "Perto de você". Fora de qualquer sala, o microfone não abre.
+4. **Push-to-talk** (opção nas configurações da voz, "Apertar para falar"):
+   segure a tecla "Falar" (uma só, para todos os lugares, na mesma ordem
+   acima) e fale; a outra pessoa ouve, e o ícone de quem fala acende para
+   os dois. Solte: para na hora.
 5. **Alt+Tab solta o push-to-talk:** segure a tecla, aperte Alt+Tab e veja
    que parou de transmitir.
 6. **Falar com o jogo minimizado** (opção "Falar com o jogo minimizado" nas
-   teclas): com ela ligada, a tecla de "Falar na party" funciona até com o
+   teclas): com ela ligada, a tecla "Falar" funciona até com o
    jogo minimizado ou com outra janela na frente. Funciona com letras,
    números, F1 a F24 e Espaço. Segurar mais de 60 s solta sozinho.
    - Com a janela do jogo na frente vale a tecla normal do jogo (que
@@ -173,6 +175,13 @@ segunda pessoa (ou o client do navegador em `/play`) na mesma party.
     de 100 ms (o Windows pode demorar com fone Bluetooth). Se aparecerem com
     mais de uns 200 ms, mande para mim: nessa hora a voz dos outros pode
     falhar por um instante, e dá para mudar isso.
+15. **Perto de você (voz por proximidade):** com duas pessoas sem party e
+    fora das salas, cada uma com o personagem na tela da outra (a poucos
+    passos, no mesmo andar), as duas ficam em "Perto de você" (o painel
+    entra sozinho). Fale: a outra pessoa ouve no volume normal, igual à
+    party (sem efeito de distância nem de lado). Fora da tela um do outro
+    (outro andar, ou longe), não se ouvem. Para não ser ouvido por quem está
+    perto, saia de "Perto de você" ou desligue o microfone.
 
 Se algo falhar, mande: o que fez, o que esperava, e o arquivo de log do
 client (as linhas que começam com `voice:`).
@@ -212,8 +221,8 @@ os arquivos da voz sozinhos, com AddressSanitizer e UBSan):
 
 - testes de unidade do protocolo, do buffer de jitter (ordem trocada,
   perda com ocultação, teto de 400 ms, recomeço a cada fala, volta do número
-  de sequência) e do Opus: 42 de 42; ao todo, 25 de 25 testes do roteiro
-  automático;
+  de sequência, a sala de cada pacote) e do Opus: 45 de 45; ao todo, 28 de
+  28 testes do roteiro automático;
 - client nativo para `vozbot` e de volta, nativo para nativo, e nativo com o
   client do navegador (Chromium) nos dois sentidos, todos pelo relay local:
   todos os pacotes chegaram, sem buracos, e o volume da voz tocada pelo
@@ -230,8 +239,20 @@ os arquivos da voz sozinhos, com AddressSanitizer e UBSan):
 - TLS com o `cacert.pem` do client e com a lista do sistema como reserva;
 - fechar o jogo falando e ouvindo ao mesmo tempo: fecha em cerca de 10 ms,
   sem travar;
-- memória e CPU: +2,1 MB e 0,9% de um núcleo falando; +3,9 MB e 0,8%
-  ouvindo;
+- "Perto de você" (sala 3), com o OpenAL de verdade gravando em estéreo: a
+  voz de quem ainda não tem posição sai no meio, igual às outras salas; na
+  posição -1 sai só na esquerda (mais de 80 dB de diferença), na +1 só na
+  direita, com ganho 0,5 cai 6 dB; a mesma pessoa falando na party continua
+  no meio; mudar a posição com a pessoa falando leva uns 50 ms, sem estalo;
+  e, quando a mesma fala passa da sala 3 para a party, o lado muda junto com
+  o som (não antes). Pelo relay com a sala "near": dois clients nativos que
+  se veem se ouvem (com a posição), e um terceiro que o outro não vê não
+  ouve nada;
+- memória e CPU: +2,3 MB e 1,3% de um núcleo falando; +3,9 MB e 1,4%
+  ouvindo (nesta máquina, dividida com outros programas; antes da "Perto de
+  você", na mesma máquina: +2,1 MB e 1,35%, +3,8 MB e 1,36%); ouvir alguém
+  na "Perto de você" com posição custa o mesmo que ouvir na party (1,26% e
+  1,33% de um núcleo, +3,4 MB nos dois);
 - os arquivos da voz compilam com o compilador MinGW para Windows, com os
   cabeçalhos do Windows na frente (como no build do Visual Studio).
 

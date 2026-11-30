@@ -1,0 +1,1071 @@
+// The Mythos window (the server's scripts/mythos, opcode 147): five pages
+// that are each one list of rows, built from the few row styles below.
+// And the tracker: the contract's lines beside the game's map.
+
+// a caption inside the list: what the rows under it are, a note on the right
+MythosHeadRow < UIWidget
+  height: 26
+  focusable: false
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin-left: 6
+    margin-bottom: 4
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #dfdfdf
+
+  Label
+    id: value
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 4
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+// a fact: its name on the left, its value on the right
+MythosLineRow < UIWidget
+  height: 20
+  focusable: false
+  background-color: #00000000
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    margin-right: 250
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+
+  Label
+    id: value
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    width: 240
+    text-align: right
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+
+MythosLineRowEven < MythosLineRow
+  background-color: #ffffff0a
+
+// a fact with how far it is: the bar under the two texts
+MythosBarRow < UIWidget
+  height: 34
+  focusable: false
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 8
+    margin-right: 130
+    margin-top: 4
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+
+  Label
+    id: value
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-right: 8
+    margin-top: 4
+    width: 120
+    text-align: right
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+
+  UIProgressBar
+    id: bar
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 8
+    margin-right: 8
+    margin-bottom: 5
+    height: 7
+    background-color: #909090
+    image-source: /images/ui/progressbar
+    image-border: 2
+    phantom: true
+
+// something to do: its text and the button
+MythosActionRow < UIWidget
+  height: 30
+  focusable: false
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    margin-right: 170
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+
+  MythosButton
+    id: button
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    size: 154 22
+
+// a few words that explain, wrapped
+MythosNoteRow < UIWidget
+  height: 32
+  focusable: false
+
+  Label
+    id: name
+    anchors.fill: parent
+    margin-left: 8
+    margin-right: 8
+    margin-top: 2
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: true
+
+// ---------------------------------------------------------------- Hoje
+// The Hoje page is drawn, not listed: cards with a picture, a bar and a few
+// words (the owner, 2026-11-29: "muito texto... ser mais visual do que
+// texto"). Rows of cards between captions; every card has a fixed size, so
+// a bar's fill is set in pixels.
+
+// what the row of cards under it is, a clock on the right
+MythosCaption < UIWidget
+  height: 16
+  focusable: false
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 2
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #dfdfdf
+
+  Label
+    id: value
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 2
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+MythosCardRow < UIWidget
+  focusable: false
+  layout:
+    type: horizontalBox
+    spacing: 8
+
+// a bar with its number on it (the Tasks window's)
+MythosMeter < UIWidget
+  height: 16
+  background-color: #363636
+  border-width: 1
+  border-color: #272727
+  phantom: true
+
+  UIWidget
+    id: fill
+    anchors.left: parent.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    margin: 1
+    width: 0
+    background-color: #4f9e36
+    phantom: true
+
+  Label
+    id: value
+    anchors.fill: parent
+    text-align: center
+    font: verdana-11px-antialised
+    color: #ffffff
+    phantom: true
+
+// one of the bar's icons, twice its size
+MythosIcon < UIWidget
+  size: 32 32
+  image-smooth: false
+  phantom: true
+
+// a goal of the day's contract: its picture, its door, a few words, the bar.
+// A click goes to where it is done.
+MythosGoalCard < UIWidget
+  size: 136 130
+  image-source: /images/ui/panel_flat
+  image-border: 1
+  $hover:
+    background-color: #ffffff12
+  $!hover:
+    background-color: #00000000
+
+  BrevesCell
+    id: cell
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 8
+    size: 38 38
+    phantom: true
+
+    MythosIcon
+      id: icon
+      anchors.centerIn: parent
+
+  Label
+    id: door
+    anchors.top: cell.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 5
+    height: 13
+    text-align: center
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    phantom: true
+
+  Label
+    id: text
+    anchors.top: door.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 2
+    margin-left: 6
+    margin-right: 6
+    height: 28
+    text-align: center
+    text-wrap: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  MythosMeter
+    id: meter
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-right: 10
+    margin-bottom: 8
+
+// lit or not: a day in a row, a contract of the week
+MythosPip < UIWidget
+  size: 14 14
+  background-color: #363636
+  border-width: 1
+  border-color: #272727
+  phantom: true
+  $on:
+    background-color: #4f9e36
+    border-color: #60f860
+
+// the day's chest: the chest, what it gives, the days in a row
+MythosChestCard < UIWidget
+  size: 192 130
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  // 48px: at 64 the "+16 Hunt Points" beside it ran past the card's edge
+  UIItem
+    id: chest
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 14
+    margin-left: 10
+    size: 48 48
+    virtual: true
+    phantom: true
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: chest.right
+    anchors.right: parent.right
+    margin-top: 10
+    margin-left: 8
+    height: 13
+    font: Verdana Bold-11px
+    color: #dfdfdf
+
+  UIWidget
+    id: pointsIcon
+    anchors.top: title.bottom
+    anchors.left: title.left
+    margin-top: 6
+    size: 16 16
+    image-source: /game_brevespanel/images/taskshop
+    phantom: true
+
+  Label
+    id: points
+    anchors.left: pointsIcon.right
+    anchors.verticalCenter: pointsIcon.verticalCenter
+    margin-left: 5
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  UIWidget
+    id: rarityIcon
+    anchors.top: pointsIcon.bottom
+    anchors.left: title.left
+    margin-top: 4
+    size: 16 16
+    image-source: /game_brevespanel/images/rarity
+    phantom: true
+
+  Label
+    id: rarity
+    anchors.left: rarityIcon.right
+    anchors.verticalCenter: rarityIcon.verticalCenter
+    margin-left: 5
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  UIWidget
+    id: streak
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-bottom: 30
+    size: 86 14
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  Label
+    id: streakText
+    anchors.left: streak.right
+    anchors.verticalCenter: streak.verticalCenter
+    margin-left: 6
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  Label
+    id: state
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-right: 10
+    margin-bottom: 9
+    height: 13
+    font: verdana-11px-antialised
+    color: #909090
+
+  MythosButton
+    id: next
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-right: 10
+    margin-bottom: 6
+    height: 20
+    visible: false
+
+// the week's contracts, one pip each
+MythosWeekCard < UIWidget
+  size: 196 84
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  Label
+    id: count
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 9
+    margin-left: 10
+    text-auto-resize: true
+    font: Verdana Bold-13px
+    color: #dfdfdf
+
+  Label
+    id: title
+    anchors.left: count.right
+    anchors.bottom: count.bottom
+    margin-left: 6
+    margin-bottom: 1
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  UIWidget
+    id: pips
+    anchors.top: count.bottom
+    anchors.left: parent.left
+    margin-top: 8
+    margin-left: 10
+    size: 110 14
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  Label
+    id: hint
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-right: 6
+    margin-bottom: 8
+    height: 13
+    font: verdana-11px-antialised
+    color: #909090
+
+// one option of the vault: its picture, its name, the button; or the place
+// of an option the week has yet to open
+MythosVaultSlot < UIWidget
+  size: 134 84
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  BrevesCell
+    id: cell
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 8
+    margin-left: 8
+    size: 38 38
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 32 32
+      virtual: true
+      phantom: true
+
+    MythosIcon
+      id: icon
+      anchors.centerIn: parent
+      visible: false
+
+  Label
+    id: text
+    anchors.top: parent.top
+    anchors.left: cell.right
+    anchors.right: parent.right
+    margin-top: 8
+    margin-left: 6
+    margin-right: 6
+    height: 40
+    text-wrap: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  Label
+    id: lock
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 8
+    margin-right: 8
+    margin-bottom: 9
+    height: 13
+    font: verdana-11px-antialised
+    color: #909090
+
+  MythosButton
+    id: pick
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 8
+    margin-right: 8
+    margin-bottom: 6
+    height: 20
+    visible: false
+
+// something going on right now: its picture, its name, where it stands
+MythosTile < UIWidget
+  size: 202 58
+  image-source: /images/ui/panel_flat
+  image-border: 1
+  $hover:
+    background-color: #ffffff12
+  $!hover:
+    background-color: #00000000
+
+  BrevesCell
+    id: cell
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    size: 42 42
+    phantom: true
+
+    MythosIcon
+      id: icon
+      anchors.centerIn: parent
+
+    UICreature
+      id: creature
+      anchors.centerIn: parent
+      size: 40 40
+      creature-size: 40
+      phantom: true
+      visible: false
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: cell.right
+    anchors.right: parent.right
+    margin-top: 8
+    margin-left: 8
+    margin-right: 6
+    height: 13
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    text-wrap: false
+    phantom: true
+
+  Label
+    id: value
+    anchors.top: title.bottom
+    anchors.left: title.left
+    anchors.right: parent.right
+    margin-top: 2
+    margin-right: 6
+    height: 13
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+    phantom: true
+
+  MythosMeter
+    id: meter
+    anchors.left: title.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 6
+    height: 8
+
+// a step of the day's presence: the prize's picture, the hours, how far
+MythosStepBox < UIWidget
+  size: 150 44
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  UIItem
+    id: item
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: item.right
+    anchors.right: parent.right
+    margin-top: 7
+    margin-left: 6
+    height: 13
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    phantom: true
+
+  Label
+    id: value
+    anchors.top: title.bottom
+    anchors.left: title.left
+    anchors.right: parent.right
+    margin-top: 2
+    height: 13
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+    phantom: true
+
+// ---------------------------------------------------------------- the other pages' cards
+// (rows of cards inside the list: 608 wide, the list's width without its bar)
+
+// a track of the Maestria: its picture, its rank as pips, what it gives,
+// what the next rank asks and the button that buys it
+MythosTrackCard < UIWidget
+  size: 300 150
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  BrevesCell
+    id: cell
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 8
+    margin-left: 8
+    size: 38 38
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 32 32
+      virtual: true
+      phantom: true
+
+    MythosIcon
+      id: icon
+      anchors.centerIn: parent
+      visible: false
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: cell.right
+    margin-top: 9
+    margin-left: 8
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #dfdfdf
+
+  Label
+    id: rank
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 9
+    margin-right: 10
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  UIWidget
+    id: pips
+    anchors.top: name.bottom
+    anchors.left: name.left
+    margin-top: 6
+    size: 176 14
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  Label
+    id: bonus
+    anchors.top: cell.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 9
+    margin-left: 10
+    margin-right: 10
+    height: 13
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+
+  // ("next" and "prev" are the layout's own words for a sibling: not an id)
+  Label
+    id: gain
+    anchors.top: bonus.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 5
+    margin-left: 10
+    margin-right: 10
+    height: 13
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+
+  Label
+    id: level
+    anchors.top: gain.bottom
+    anchors.left: parent.left
+    margin-top: 5
+    margin-left: 10
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  Label
+    id: deed
+    anchors.top: gain.bottom
+    anchors.right: parent.right
+    margin-top: 5
+    margin-right: 10
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  MythosButton
+    id: buy
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-right: 10
+    margin-bottom: 8
+    height: 22
+
+// a milestone of the level path
+MythosMarkBox < UIWidget
+  size: 80 62
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  Label
+    id: level
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 13
+    text-align: center
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    phantom: true
+
+  UIItem
+    id: item
+    anchors.top: level.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  Label
+    id: state
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 2
+    height: 11
+    text-align: center
+    font: Verdana-10px-antialiased
+    color: #909090
+    phantom: true
+
+// a trophy: the outfit as the character would wear it, its three pieces
+MythosTrophyCard < UIWidget
+  size: 300 112
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  BrevesCell
+    id: cell
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    size: 72 88
+    phantom: true
+
+    UICreature
+      id: creature
+      anchors.centerIn: parent
+      size: 64 64
+      creature-size: 64
+      phantom: true
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: cell.right
+    anchors.right: parent.right
+    margin-top: 9
+    margin-left: 10
+    margin-right: 8
+    height: 15
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    text-wrap: false
+
+  UIWidget
+    id: pips
+    anchors.top: name.bottom
+    anchors.left: name.left
+    margin-top: 4
+    size: 54 14
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  Label
+    id: pieces
+    anchors.left: pips.right
+    anchors.verticalCenter: pips.verticalCenter
+    margin-left: 8
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  Label
+    id: bonus
+    anchors.top: pips.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-top: 5
+    margin-right: 8
+    height: 15
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+
+  // ("next" and "prev" are the layout's own words for a sibling: not an id)
+  Label
+    id: gain
+    anchors.top: bonus.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-right: 8
+    height: 15
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+
+  MythosMeter
+    id: meter
+    anchors.left: name.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 10
+    margin-bottom: 8
+
+// a monster's seal: the monster, its level as pips
+MythosSealCell < UIWidget
+  size: 58 62
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  UICreature
+    id: creature
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 4
+    size: 36 36
+    creature-size: 36
+    phantom: true
+
+  UIWidget
+    id: pips
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 5
+    size: 38 10
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+MythosSmallPip < MythosPip
+  size: 10 10
+
+// a level of the season: the free prize, the VIP's in the corner
+MythosSeasonCell < UIWidget
+  size: 58 60
+  image-source: /images/ui/panel_flat
+  image-border: 1
+  border-width: 0
+  border-color: #60f860
+  $on:
+    border-width: 1
+
+  Label
+    id: level
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 3
+    margin-left: 5
+    text-auto-resize: true
+    font: Verdana-10px-antialiased
+    color: #909090
+    phantom: true
+
+  UIItem
+    id: item
+    anchors.centerIn: parent
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  MythosIcon
+    id: icon
+    anchors.centerIn: parent
+    visible: false
+
+  UIWidget
+    id: vip
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 3
+    margin-bottom: 3
+    size: 14 14
+    image-source: /game_brevespanel/images/vip
+    image-smooth: false
+    phantom: true
+
+// the season's level, how far the next is, the button that takes the prizes
+MythosSummaryCard < UIWidget
+  size: 608 52
+  image-source: /images/ui/panel_flat
+  image-border: 1
+
+  Label
+    id: big
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 12
+    text-auto-resize: true
+    font: Verdana Bold-13px
+    color: #dfdfdf
+
+  Label
+    id: text
+    anchors.top: parent.top
+    anchors.left: big.right
+    margin-top: 9
+    margin-left: 14
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  MythosMeter
+    id: meter
+    anchors.left: big.right
+    anchors.bottom: parent.bottom
+    margin-left: 14
+    margin-bottom: 9
+    width: 250
+
+  MythosButton
+    id: button
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 10
+    size: 150 22
+    visible: false
+
+MythosPage < MythosTab
+  size: 118 22
+
+MythosWindow
+  id: mythosWindow
+  size: 660 552
+  @onEscape: modules.game_mythos.hide()
+
+  UIWidget
+    id: pages
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 22
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  Label
+    id: message
+    anchors.top: pages.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 15
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+
+  BrevesList
+    id: list
+    anchors.top: message.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-top: 4
+    margin-right: 14
+    margin-bottom: 8
+    vertical-scrollbar: listScroll
+
+  // the Hoje page: rows of cards (renderToday), in the list's place
+  UIWidget
+    id: today
+    anchors.top: message.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-top: 2
+    margin-bottom: 6
+    focusable: false
+    visible: false
+    layout:
+      type: verticalBox
+      spacing: 4
+
+  MythosScrollBar
+    id: listScroll
+    anchors.top: message.bottom
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-top: 4
+    margin-bottom: 8
+    step: 20
+    pixels-scroll: true
+
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: close.top
+    margin-bottom: 8
+
+  MythosButton
+    id: tracker
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    size: 170 20
+    @onClick: modules.game_mythos.toggleTracker()
+
+  MythosButton
+    id: close
+    !text: tr('Close')
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 86 20
+    @onClick: modules.game_mythos.hide()
+
+// a line of the tracker
+MythosTrackerLine < Label
+  height: 14
+  font: verdana-11px-rounded
+  color: #dfdfdf
+  text-auto-resize: true
+  phantom: true
+
+// the tracker: over the map's top left corner, never in the mouse's way
+MythosTrackerBox < UIWidget
+  width: 220
+  height: 20
+  phantom: true
+  focusable: false
+  background-color: #00000066
+  border-width: 1
+  border-color: #00000088
+  padding: 4 6 4 6
+  layout:
+    type: verticalBox
+    fit-children: true
+    spacing: 1

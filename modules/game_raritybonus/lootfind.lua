@@ -172,9 +172,12 @@ function showLootDrop(data)
     }
     local player = g_game.getLocalPlayer()
     if data.picked and player and data.finder == player:getId() then
+        -- (nil for a moment after a death or a change of floor)
         local me = player:getPosition()
-        entry.travel = { dx = me.x - pos.x, dy = me.y - pos.y }
-        entry.travelAt = entry.starts + 650
+        if me then
+            entry.travel = { dx = me.x - pos.x, dy = me.y - pos.y }
+            entry.travelAt = entry.starts + 650
+        end
     end
     lootDrops[data.id] = entry
 
@@ -251,11 +254,13 @@ function removeLootDrop(data)
         return
     end
     local taker = data.taken and g_map.getCreatureById(data.taken)
-    if not taker then
+    -- (a taker who died in that moment has no position: the handler threw
+    -- and the gem's marker stayed on the corpse)
+    local to = taker and taker:getPosition()
+    if not to then
         dropLootEffects(data.id)
         return
     end
-    local to = taker:getPosition()
     entry.marker = false
     if entry.effects.gema then
         entry.effects.gema:setOpacity(0)

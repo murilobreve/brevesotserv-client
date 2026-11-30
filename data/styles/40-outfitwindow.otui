@@ -441,6 +441,18 @@ OutfitWindow < MainWindow
         anchors.right: parent.right
         !text: tr('Mount')
 
+    // the selected outfit's addons for items: a line each and the button of
+    // their window, made by outfit.lua (showAddons) with the styles of the
+    // module's outfitwindow.otui (they use the Mythos kit, which loads after
+    // this file)
+    Panel
+      id: addonArea
+      height: 62
+      visible: false
+      layout:
+        type: verticalBox
+        spacing: 3
+
   MiniPanel
     id: appearance
     anchors.top: preview.bottom

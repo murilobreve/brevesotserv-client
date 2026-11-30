@@ -27,6 +27,7 @@
 #include "browserwindow.h"
 #include <framework/core/eventdispatcher.h>
 #include <framework/core/configmanager.h>
+#include <framework/core/logger.h>
 #include <framework/core/resourcemanager.h>
 #include <framework/util/crypt.h>
 #include "framework/core/graphicalapplication.h"
@@ -326,6 +327,27 @@ void BrowserWindow::poll() {
 
         m_onResize(m_size);
         m_running = true;
+    }
+
+    // The browser can take the graphics context away: the video driver was
+    // restarted, the video memory ran out, the computer woke up from sleep.
+    // Every drawing call is ignored from then on, with no error, and the
+    // game sat there frozen or black. Nothing can be drawn again without
+    // loading it all anew, so the page says what happened and offers to
+    // reload (shell.html). Asked once a second, on the thread of the context.
+    if (!m_contextLost && m_contextTimer.ticksElapsed() >= 1000) {
+        m_contextTimer.restart();
+        // (with no context on this thread the question would answer "lost")
+        const EMSCRIPTEN_WEBGL_CONTEXT_HANDLE context = emscripten_webgl_get_current_context();
+        if (context && emscripten_is_webgl_context_lost(context)) {
+            m_contextLost = true;
+            g_logger.error("The browser took the graphics context away (WebGL context lost): nothing is drawn any more");
+            // clang-format off
+            MAIN_THREAD_ASYNC_EM_ASM({
+                if (window.mythosContextLost) window.mythosContextLost();
+            });
+            // clang-format on
+        }
     }
 
     fireKeysPress();

@@ -219,6 +219,27 @@ return {
             end
         end
     },
+    -- the sound effects: Tibia's own (a hit, a spell, a creature's noise,
+    -- named by the server and played by the engine) and the Mythos ones
+    -- (modules/gamelib/mythossound.lua)
+    enableSoundEffects                = {
+        value = true,
+        action = function(value, options, controller, panels, extraWidgets)
+            if g_sounds and g_sounds.setSoundEffectsGain then
+                g_sounds.setSoundEffectsGain(value and (tonumber(options.soundEffectsVolume and options.soundEffectsVolume.value) or 60) / 100 or 0)
+            end
+        end
+    },
+    soundEffectsVolume                = {
+        value = 60,
+        action = function(value, options, controller, panels, extraWidgets)
+            if g_sounds and g_sounds.setSoundEffectsGain then
+                local enabled = not options.enableSoundEffects or options.enableSoundEffects.value ~= false
+                g_sounds.setSoundEffectsGain(enabled and value / 100 or 0)
+            end
+            panels.soundPanel:recursiveGetChildById('soundEffectsVolume'):setText(tr('Sound effects volume: %d', value))
+        end
+    },
     enableMusicSound                  = {
         value = true,
         action = function(value, options, controller, panels, extraWidgets)

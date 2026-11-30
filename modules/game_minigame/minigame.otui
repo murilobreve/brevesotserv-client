@@ -1,0 +1,62 @@
+MinigameHud < UIWidget
+  width: 300
+  background-color: #000000b0
+  border: 1 #404040
+  padding: 5
+  phantom: true
+  focusable: false
+  layout:
+    type: verticalBox
+    fit-children: true
+
+MinigameHudTitle < UILabel
+  font: verdana-11px-rounded
+  color: #ffffff
+  text-align: center
+  height: 15
+  phantom: true
+
+MinigameHudLine < UILabel
+  font: verdana-11px-rounded
+  color: #c0c0c0
+  text-align: center
+  height: 15
+  phantom: true
+
+MinigameHudHint < MinigameHudLine
+  color: #909090
+
+MinigameHudRow < UIWidget
+  height: 30
+  phantom: true
+
+MinigameHudChips < UIWidget
+  height: 26
+  anchors.verticalCenter: parent.verticalCenter
+  anchors.horizontalCenter: parent.horizontalCenter
+  phantom: true
+  layout:
+    type: horizontalBox
+    spacing: 10
+
+MinigameHudChip < UIWidget
+  width: 64
+  height: 26
+  phantom: true
+
+MinigameHudIcon < UIItem
+  size: 26 26
+  anchors.left: parent.left
+  anchors.verticalCenter: parent.verticalCenter
+  virtual: true
+  phantom: true
+
+MinigameHudValue < UILabel
+  font: verdana-11px-rounded
+  color: #ffffff
+  anchors.left: prev.right
+  anchors.right: parent.right
+  anchors.verticalCenter: parent.verticalCenter
+  margin-left: 4
+  text-align: left
+  phantom: true

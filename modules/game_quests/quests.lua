@@ -1,11 +1,18 @@
 -- Quests: the quests of the server (data-otservbr-global/scripts/quests/
--- mythos_quests/quests_window.lua), each a cave of the official map with its
--- own monsters and a chest at the far end that gives one reward of the
--- player's choice, once per character. The list shows each quest's level and
--- whether the player did it; the card shows the cave's monsters, the rewards
--- of the player's vocation and a button that takes him to the entrance (from
--- a protection zone or out of combat, at the quest's level). Opened from the
--- Mythos bar (Hunts section).
+-- mythos_quests/quests_window.lua): the harder versions of the map's quests
+-- (Pits of Inferno and Inquisition, Infernal and Abissal: a chest that gives
+-- one reward of the player's choice and a prize, once per character) and the
+-- quests of the teleport room, with what their scripts give. (Until
+-- 2026-11-27 the list also had 24 caves with a chest at the far end; they
+-- are hunts of the Hunts tab now.)
+-- The window is laid out as Tibia's Quest Log (quests.otui): the list in a
+-- captioned panel with, under it, a box that chooses which quests show, the
+-- search and "show completed"; the chosen quest in the panel at the right,
+-- captioned with its name: its picture, its facts as "name: value" lines,
+-- its reward and its monsters, and the button that takes the player to it
+-- (from a protection zone or out of combat, at the quest's level). One of
+-- the three pages of the teleports (Hunts, Bosses, Quests: game_brevespanel
+-- attachHub).
 -- At the chest, the rewards to pick from come as cards with their pictures
 -- (chest.otui).
 -- Talks to the server through extended opcode QUEST_OPCODE with JSON payloads.
@@ -17,8 +24,8 @@ local panelButton
 local toolbarButton
 local state -- last "state" from the server
 local selectedKey
-local filter = 'all'
 local rows = {} -- quest key -> row of the list
+local ui = {} -- the window's widgets, by id
 local messageEvent
 
 -- ---------------------------------------------------------------- helpers
@@ -51,10 +58,6 @@ end
 -- the server sends both languages of its own texts
 local function nameOf(quest)
     return isPortuguese() and quest.name or quest.nameEn
-end
-
-local function textOf(quest)
-    return isPortuguese() and quest.text or quest.textEn
 end
 
 local function formatNumber(value)
@@ -101,14 +104,51 @@ local function isOpen(quest)
     return canGo(quest) and not quest.done
 end
 
+-- The same colours in every window of ours for "can I do this?", Tibia's
+-- own: green at or above the recommended level, orange between the entry
+-- level and it, red below the entry level.
+local READY, RISKY, LOCKED = '#60f860', '#f7a55f', '#f75f5f'
+
+local function recommended(quest)
+    return math.max(tonumber(quest.suggested) or 0, quest.level or 0)
+end
+
+local function readiness(quest)
+    local level = state and state.level or 0
+    if level < (quest.level or 0) then
+        return LOCKED
+    end
+    return level >= recommended(quest) and READY or RISKY
+end
+
+-- the list's word at the right of a quest: only what is not the normal case
+-- (done, a level too low, a challenge)
 local function statusOf(quest)
+    -- a quest of the teleport room has no level and nothing to mark
+    if quest.wall then
+        return '', '#909090'
+    end
     if quest.done then
-        return tr('Done'), '#7fd35a'
+        return tr('Done'), READY
     end
     if not canGo(quest) then
-        return tr('Level %d', quest.level), '#ff7a6b'
+        return tr('Level %d', quest.level), LOCKED
     end
-    return tr('To do'), '#e0c060'
+    return '', '#909090'
+end
+
+-- the chosen quest's state in words, and its colour
+local function stateOf(quest)
+    if quest.done then
+        return tr('Done'), READY
+    end
+    if not canGo(quest) then
+        return tr('Opens at level %d', quest.level), LOCKED
+    end
+    if readiness(quest) == RISKY then
+        return tr('Below recommended'), RISKY
+    end
+    return tr('To do'), READY
 end
 
 -- the monsters of a quest, the strongest first
@@ -146,14 +186,55 @@ local function rewardsFor(quest)
     return list
 end
 
+-- A sign of the teleport room may name several quests ("A / B / C"): the
+-- first is the quest's name, the others go under it.
+local function wallNames(quest)
+    local parts = {}
+    for part in (nameOf(quest) .. '/'):gmatch('([^/]+)/') do
+        part = part:gsub('^%s+', ''):gsub('%s+$', '')
+        if part ~= '' then
+            parts[#parts + 1] = part
+        end
+    end
+    local first = table.remove(parts, 1) or nameOf(quest)
+    return first, parts
+end
+
+-- the picture of a quest of the teleport room: what it gives, or a closed
+-- chest when the scripts do not tell
+local UNKNOWN_REWARD = 2472
+
+local function wallItem(quest)
+    local reward = quest.rewards and quest.rewards[1]
+    return reward and reward.id or UNKNOWN_REWARD
+end
+
+local function noteOf(quest)
+    return (isPortuguese() and quest.text or quest.textEn) or ''
+end
+
+-- which quests the list shows, as the Quest Log's box under its list: all,
+-- the harder versions of the map's quests, or the quests of the teleport room
+local GROUPS = {
+    { key = 'all', label = 'All quests' },
+    { key = 'versions', label = 'Harder versions' },
+    { key = 'wall', label = 'Quests of the teleport room' },
+}
+
+local function groupKey()
+    local option = ui.group:getCurrentOption()
+    return option and option.data or 'all'
+end
+
 local function shown(quest)
-    if filter == 'open' and not isOpen(quest) then
+    local group = groupKey()
+    if (group == 'versions' and quest.wall) or (group == 'wall' and not quest.wall) then
         return false
     end
-    if filter == 'done' and not quest.done then
+    if quest.done and not ui.showDone:isChecked() then
         return false
     end
-    local query = window.search:getText():lower()
+    local query = ui.search:getText():lower()
     if query ~= '' then
         local text = (nameOf(quest) .. ' ' .. table.concat((function()
             local names = {}
@@ -182,22 +263,59 @@ local function showMessage(text, ok)
     if messageEvent then
         removeEvent(messageEvent)
     end
-    window.message:setText(text or '')
-    window.message:setColor(ok and '#7fd35a' or '#ff7a6b')
+    ui.message:setText(text or '')
+    ui.message:setColor(ok and READY or LOCKED)
     messageEvent = scheduleEvent(function()
         messageEvent = nil
         if window then
-            window.message:setText('')
+            ui.message:setText('')
         end
     end, 8000)
 end
 
 -- ---------------------------------------------------------------- rendering
 
-local function setStat(stat, key, value, color)
-    stat.key:setText(key)
-    stat.value:setText(value)
-    stat.value:setColor(color or '#e6e0f2')
+local DOT = ' \183 '
+
+local function titleCase(name)
+    return (tostring(name or ''):gsub('^%l', string.upper))
+end
+
+-- a name that fits its place: the whole of it is in the tooltip
+local function fitted(text, most)
+    if #text > most then
+        return text:sub(1, most - 2):gsub('[%s,]+$', '') .. '...'
+    end
+    return text
+end
+
+local function setHead(head, title, extra, color)
+    head.title:setText(title or '')
+    head.extra:setText(extra or '')
+    head.extra:setColor(color or '#909090')
+end
+
+-- as tall as its cells: two a line, 36 px each and 4 between
+local function fitGrid(grid)
+    local lines = math.max(1, math.ceil(grid:getChildCount() / 2))
+    grid:setHeight(lines * 40 - 4)
+end
+
+-- a cell of a grid of the chosen quest: an item, its name and one fact
+local function addItemCell(grid, id, name, sub, color, tip)
+    local cell = g_ui.createWidget('QuestCell', grid)
+    cell.frame.item:setItemId(id)
+    cell.name:setText(fitted(name, 18))
+    cell.sub:setText(sub or '')
+    cell.sub:setColor(color or '#909090')
+    -- what the item is, under the mouse (game_wiki: WikiItems.hover)
+    local wiki = modules.game_wiki
+    if wiki and wiki.WikiItems and wiki.WikiItems.hover and (tonumber(id) or 0) > 0 then
+        wiki.WikiItems.hover(cell, id, name, tip ~= name and tip or nil)
+    else
+        cell:setTooltip(tip or name)
+    end
+    return cell
 end
 
 -- the odds that the reward comes out a rarity item (the server's
@@ -211,131 +329,206 @@ local function hasRareReward(quest)
     return false
 end
 
-local function setRarityShown(card, shown)
-    card.rarityTitle:setHeight(shown and 16 or 0)
-    card.rarityTitle:setMarginTop(shown and 6 or 0)
-    card.rarityBar:setHeight(shown and 8 or 0)
-    card.rarityBar:setMarginTop(shown and 2 or 0)
-    card.rarityText:setHeight(shown and 28 or 0)
-    card.rarityText:setMarginTop(shown and 3 or 0)
-    card.rarityTitle:setVisible(shown)
-    card.rarityBar:setVisible(shown)
-    card.rarityText:setVisible(shown)
-end
-
-local function renderRarity(card, quest)
-    local rarity = state and state.rarity
-    local shown = rarity ~= nil and not quest.prize and hasRareReward(quest) and RarityOdds ~= nil
-    setRarityShown(card, shown)
-    if not shown then
+local function renderRarity(body, quest)
+    -- the quest's own odds (a harder version), else the server's for all
+    local rarity = quest.rarity or (state and state.rarity)
+    local has = rarity ~= nil and hasRareReward(quest) and RarityOdds ~= nil
+    body.rarityHead:setVisible(has)
+    body.rarityBar:setVisible(has)
+    if not has then
         return
     end
     local parts = RarityOdds.parts(rarity.grades, rarity.chance)
-    card.rarityTitle:setText(tr('Chance to come out a rarity item: %s', RarityOdds.percent(rarity.chance)))
-    card.rarityBar:setOdds(parts)
-    -- two lines: the first three, the rest
-    local first, second = {}, {}
-    for index, part in ipairs(parts) do
-        table.insert(index <= 3 and first or second, part)
+    setHead(body.rarityHead, tr('Chance to come out a rarity item'), RarityOdds.percent(rarity.chance), '#c0c0c0')
+    body.rarityBar:setOdds(parts)
+    -- the bar says it; each grade's chance is in its tooltip
+    local lines = {}
+    for _, part in ipairs(parts) do
+        if part.chance > 0 then
+            lines[#lines + 1] = part.label .. ' ' .. RarityOdds.percent(part.chance)
+        end
     end
-    card.rarityText:setColoredText(RarityOdds.legend(first) .. '\n' .. RarityOdds.legend(second))
+    body.rarityBar:setTooltip(table.concat(lines, '\n'))
+    body.rarityHead:setTooltip(table.concat(lines, '\n'))
+end
+
+-- the reward a pick of the chest asks a level for: green when the player
+-- has it, red when not
+local function addPick(grid, reward)
+    local name = titleCase(reward.name)
+    local level = reward.level or 0
+    if level > 0 then
+        local has = (state and state.level or 0) >= level
+        return addItemCell(grid, reward.id, name, tr('Level %d', level), has and READY or LOCKED,
+            tr('%s (level %d)', name, level))
+    end
+    -- no level to say: the name alone, in the middle of the cell
+    local cell = addItemCell(grid, reward.id, name, '', nil, name)
+    cell.name:setMarginTop(11)
+    return cell
+end
+
+-- the facts of the chosen quest beside its picture, a line each as "name:
+-- value" (the Cyclopedia's way): its state, its levels, its numbers
+local function renderFacts(facts, quest)
+    facts:destroyChildren()
+    local function fact(key, value, color, tip)
+        if facts:getChildCount() >= 5 then
+            return
+        end
+        local line = g_ui.createWidget('QuestFact', facts)
+        line.key:setText(key .. ':')
+        line.value:setText(value)
+        line.value:setColor(color or '#c0c0c0')
+        if tip then
+            line:setTooltip(tip)
+            line:setPhantom(false)
+        end
+    end
+    if quest.wall then
+        local _, others = wallNames(quest)
+        fact(tr('Kind'), tr('Quest of the teleport room'))
+        if #others > 0 then
+            fact(tr('Also'), fitted(table.concat(others, ', '), 30), nil, table.concat(others, '\n'))
+        end
+        return
+    end
+    local text, color = stateOf(quest)
+    fact(tr('State'), text, color)
+    fact(tr('Recommended level'), tostring(recommended(quest)), readiness(quest) == RISKY and RISKY or nil)
+    if recommended(quest) > (quest.level or 0) then
+        fact(tr('Opens at level'), tostring(quest.level), not canGo(quest) and LOCKED or nil)
+    end
+    local total = 0
+    for _, monster in ipairs(quest.monsters or {}) do
+        total = total + (monster.count or 0)
+    end
+    if total > 0 then
+        fact(tr('Monsters'), formatNumber(total))
+    end
+    -- a quest that asks for its bosses before the chest opens
+    if quest.bosses and (quest.bosses.total or 0) > 0 then
+        local left = quest.bosses.left or 0
+        fact(tr('Bosses defeated'), string.format('%d / %d', quest.bosses.total - left, quest.bosses.total),
+            left > 0 and RISKY or READY, tr('The chest opens when every boss of the quest is defeated.'))
+    end
 end
 
 local function renderCard()
-    local card = window.card
+    local detail = ui.detail
     local quest = findQuest(selectedKey)
-    card:setVisible(quest ~= nil)
+    for _, child in ipairs(detail:getChildren()) do
+        child:setVisible(quest ~= nil)
+    end
     if not quest then
+        detail:setText(tr('No quest selected'))
+        ui.bodyScroll:setVisible(false)
         return
     end
-    card:setText(tr('Quest'))
-    card.name:setText(nameOf(quest))
-    card.level:setText(quest.prize and tr('Level %d challenge', quest.level) or tr('Level %d quest', quest.level))
-    card.text:setText(textOf(quest))
+    local body = detail.body
 
-    card.monsters:destroyChildren()
-    local count = 0
-    for index, monster in ipairs(strongestFirst(quest)) do
-        if index > 3 then
-            break
-        end
-        local line = g_ui.createWidget('QuestMonster', card.monsters)
-        line.creature:setOutfit(outfitOf(monster.outfit))
-        line.name:setText(monster.name)
-        line.info:setText(tr('%d in the cave  -  %s XP each', monster.count, formatNumber(monster.experience)))
-        count = index
+    -- the panel's caption is the quest (the first name of a sign that has
+    -- several), as the Quest Log's right panel
+    local title = quest.wall and wallNames(quest) or nameOf(quest)
+    detail:setText(fitted(title, 46))
+
+    local main = strongestFirst(quest)[1]
+    detail.picture.creature:setVisible(not quest.wall and main ~= nil)
+    detail.picture.item:setVisible(quest.wall == true)
+    if quest.wall then
+        detail.picture.item:setItemId(wallItem(quest))
+    elseif main then
+        detail.picture.creature:setOutfit(outfitOf(main.outfit))
     end
-    -- as tall as its lines (34 each, 4 between), so the note below has room
-    card.monsters:setHeight(math.max(1, count) * 38 - 4)
 
-    card.rewards:destroyChildren()
-    local cells = 0
-    local extras = {}
+    renderFacts(detail.facts, quest)
+
+    -- the note of the sign (a quest of the teleport room), under the picture
+    local note = quest.wall and noteOf(quest) or ''
+    detail.note:setText(note)
+    detail.note:setHeight(note ~= '' and 14 or 0)
+    detail.note:setMarginTop(note ~= '' and 6 or 0)
+
+    -- the reward: what the player picks at the chest, then what comes with it
+    body.picks:destroyChildren()
+    body.prize:destroyChildren()
+    local picks = rewardsFor(quest)
+    for _, reward in ipairs(picks) do
+        addPick(body.picks, reward)
+    end
     if quest.prize then
-        -- a challenge: the same prize for every vocation, all of it
-        card.rewardsTitle:setText(tr('Reward: all of this, for every vocation'))
         for _, item in ipairs(quest.prize.items or {}) do
-            local cell = g_ui.createWidget('QuestReward', card.rewards)
-            cell.item:setItemId(item.id)
-            cell.count:setText(item.count > 1 and tostring(item.count) or '')
-            cell:setTooltip(string.format('%dx %s', item.count, (item.name:gsub('^%l', string.upper))))
-            cells = cells + 1
+            local name = titleCase(item.name)
+            addItemCell(body.prize, item.id, name, string.format('%dx', item.count or 1), nil,
+                string.format('%dx %s', item.count or 1, name))
         end
         if (quest.prize.gold or 0) > 0 then
-            extras[#extras + 1] = tr('+ %s gold in the bank', formatNumber(quest.prize.gold))
+            addItemCell(body.prize, 3043, tr('Gold in the bank'), '+' .. formatNumber(quest.prize.gold), nil,
+                tr('+ %s gold in the bank', formatNumber(quest.prize.gold)))
         end
         if (quest.prize.rarityXp or 0) > 0 then
-            extras[#extras + 1] = tr('+ %d Rarity XP', quest.prize.rarityXp)
-        end
-    else
-        card.rewardsTitle:setText(tr('Reward: pick one at the chest'))
-        for _, reward in ipairs(rewardsFor(quest)) do
-            local cell = g_ui.createWidget('QuestReward', card.rewards)
-            cell.item:setItemId(reward.id)
-            cell.count:setText('')
-            local name = reward.name:gsub('^%l', string.upper)
-            cell:setTooltip(reward.level > 0 and tr('%s (level %d)', name, reward.level) or name)
-            cells = cells + 1
+            local cell = addItemCell(body.prize, 0, 'Rarity XP', '+' .. formatNumber(quest.prize.rarityXp), nil,
+                tr('+ %d Rarity XP', quest.prize.rarityXp))
+            cell.frame.item:setVisible(false)
+            cell.frame.icon:setImageSource('/game_bosses/images/star_on')
+            cell.frame.icon:setVisible(true)
         end
     end
-    -- as many lines of 38 px cells (4 between) as the rewards need
-    local perLine = math.max(1, math.floor((card.rewards:getWidth() + 4) / 42))
-    local lines = math.max(1, math.ceil(cells / perLine))
-    card.rewards:setHeight(lines * 42 - 4)
-    -- the gold and the Rarity XP of a prize, under its items
-    card.prizeText:setText(table.concat(extras, '   '))
-    card.prizeText:setHeight(#extras > 0 and 14 or 0)
-    card.prizeText:setMarginTop(#extras > 0 and 3 or 0)
-
-    renderRarity(card, quest)
-
-    if quest.steps and quest.steps > 0 then
-        setStat(card.steps, tr('Way to the chest'), tr('about %d steps', quest.steps))
-        card.steps:setVisible(true)
+    local hasPicks, hasPrize = #picks > 0, body.prize:getChildCount() > 0
+    body.pickHead:setVisible(hasPicks)
+    body.picks:setVisible(hasPicks)
+    body.prizeHead:setVisible(hasPrize)
+    body.prize:setVisible(hasPrize)
+    body.prizeHead:setMarginTop(hasPicks and 10 or 0)
+    if quest.wall then
+        setHead(body.pickHead, tr('Reward of the quest'), #picks == 1 and tr('1 item') or tr('%d items', #picks))
+    elseif hasPrize then
+        -- a harder version: one item to pick, and the prize on top
+        local left = quest.bosses and (quest.bosses.total or 0) > 0 and (quest.bosses.left or 0) or 0
+        setHead(body.pickHead, #picks > 1 and tr('Pick one at the chest') or tr('From the chest'),
+            left > 0 and tr('%d bosses left', left) or '', RISKY)
+        setHead(body.prizeHead, hasPicks and tr('And you also get') or tr('Reward'),
+            hasPicks and '' or tr('the same for every vocation'))
     else
-        card.steps:setVisible(false)
+        setHead(body.pickHead, tr('Reward'), #picks > 1 and tr('pick 1 at the chest') or '')
     end
-    -- the guards of a challenge's chest
-    if quest.guards and (quest.guards.count or 0) > 0 then
-        setStat(card.guards, tr('Guarding the chest'), string.format('%d x %s', quest.guards.count, quest.guards.name), '#ffb36b')
-        card.guards:setVisible(true)
-        card.guards:setHeight(20)
-    else
-        card.guards:setVisible(false)
-        card.guards:setHeight(0)
-    end
+    fitGrid(body.picks)
+    fitGrid(body.prize)
 
-    if quest.done then
-        card.note:setText(tr('You took the reward of this quest. The cave stays open for hunting.'))
-        card.note:setColor('#7fd35a')
-    elseif not canGo(quest) then
-        card.note:setText(tr('This quest asks for level %d.', quest.level))
-        card.note:setColor('#ff7a6b')
-    else
-        card.note:setText(tr('From a protection zone, or out of combat, the button takes you to the entrance of the cave. The chest is at its far end; the Voltar portals take you back to the temple.'))
-        card.note:setColor('#b4afc3')
+    renderRarity(body, quest)
+    body.rarityHead:setMarginTop((hasPicks or hasPrize) and 10 or 0)
+
+    -- the monsters of the cave: the four strongest
+    body.monsters:destroyChildren()
+    local monsters = strongestFirst(quest)
+    for index, monster in ipairs(monsters) do
+        if index > 4 then
+            break
+        end
+        local cell = g_ui.createWidget('QuestCell', body.monsters)
+        cell.frame.item:setVisible(false)
+        cell.frame.creature:setVisible(true)
+        cell.frame.creature:setOutfit(outfitOf(monster.outfit))
+        cell.name:setText(fitted(monster.name, 18))
+        cell.sub:setText(string.format('%dx', monster.count) .. DOT .. formatNumber(monster.experience) .. ' XP')
+        cell:setTooltip(tr('%s: %d in the cave, %s XP each', monster.name, monster.count, formatNumber(monster.experience)))
     end
-    card.go:setEnabled(canGo(quest))
+    local hasMonsters = #monsters > 0
+    body.monstersHead:setVisible(hasMonsters)
+    body.monsters:setVisible(hasMonsters)
+    setHead(body.monstersHead, tr('Monsters'), #monsters > 4 and tr('the %d strongest of %d', 4, #monsters) or '')
+    fitGrid(body.monsters)
+
+    -- a quest of the teleport room with no reward to show
+    local nothing = quest.wall and not hasPicks
+    body.nothing:setVisible(nothing)
+    body.nothing:setText(nothing and tr('The reward of this quest is not listed.') or '')
+
+    -- back to the top; the bar scrolls only when there is more than fits
+    ui.bodyScroll:setValue(0)
+
+    detail.go:setEnabled(canGo(quest))
+    detail.go:setTooltip(tr('From a protection zone or out of combat. The Voltar portals in the cave take you back to the temple.'))
 end
 
 local function selectQuest(key)
@@ -347,10 +540,17 @@ local function updateStatuses()
     if not state then
         return
     end
-    local open = 0
+    local open, done, versions = 0, 0, 0
     for _, quest in ipairs(state.quests) do
-        if isOpen(quest) then
-            open = open + 1
+        -- the quests of the teleport room are not counted: nothing says
+        -- which of them the character did
+        if not quest.wall then
+            versions = versions + 1
+            if quest.done then
+                done = done + 1
+            elseif isOpen(quest) then
+                open = open + 1
+            end
         end
         local row = rows[quest.key]
         if row then
@@ -360,7 +560,8 @@ local function updateStatuses()
         end
     end
     if window then
-        window.summary:setText(tr('%d quests, %d for you to do. Each one is a cave of the official map with a chest at its far end.', #state.quests, open))
+        -- as the Quest Log's "Quests completed: N", of those that are marked
+        ui.summary:setText(tr('Completed: %d of %d', done, versions))
     end
     local panel = modules.game_brevespanel
     if panel and panel.setFeatureState then
@@ -368,41 +569,76 @@ local function updateStatuses()
     end
 end
 
+-- one row of the list
+local function addRow(list, quest, even)
+    local row = g_ui.createWidget(even and 'QuestRowEven' or 'QuestRow', list)
+    if quest.wall then
+        -- the item the quest gives, in the monster's place
+        row.frame.creature:setVisible(false)
+        row.frame.item:setItemId(wallItem(quest))
+        row.frame.item:setVisible(true)
+        local title, others = wallNames(quest)
+        row.name:setText(title)
+        -- under the name: the other quests of the sign, its note, or what
+        -- the quest gives
+        local info = #others > 0 and ('+ ' .. table.concat(others, ', ')) or noteOf(quest)
+        if info == '' then
+            local names = {}
+            for _, item in ipairs(quest.rewards or {}) do
+                names[#names + 1] = titleCase(item.name)
+            end
+            info = table.concat(names, ', ')
+        end
+        row.info:setText(fitted(info, 46))
+        if info == '' then
+            row.name:setMarginTop(12)
+        end
+    else
+        local main = strongestFirst(quest)[1]
+        if main then
+            row.frame.creature:setOutfit(outfitOf(main.outfit))
+        end
+        row.name:setText(nameOf(quest))
+        -- the level the quest really asks for, in the readiness colour
+        row.info:setText(tr('Level %d', recommended(quest)))
+        row.info:setColor(readiness(quest))
+    end
+    row.onFocusChange = function(widget, focused)
+        -- the chosen row in white, as Tibia's lists
+        widget.name:setColor(focused and '#ffffff' or '#c0c0c0')
+        if focused then
+            selectQuest(quest.key)
+        end
+    end
+    row.onDoubleClick = function()
+        selectQuest(quest.key)
+        goSelected()
+        return true
+    end
+    rows[quest.key] = row
+    return row
+end
+
 function refreshList()
-    if not window or not state then
+    if not window or not ui.list then
         return
     end
-    local list = window.list
+    -- the list did not come yet (the window asks for it when it opens)
+    if not state then
+        ui.empty:setText(tr('Loading the quests...'))
+        ui.empty:setVisible(true)
+        renderCard()
+        return
+    end
+    local list = ui.list
     list:destroyChildren()
     rows = {}
     local first, firstKey, keep
-    local index = 0
+    local count = 0
     for _, quest in ipairs(state.quests) do
         if shown(quest) then
-            index = index + 1
-            local row = g_ui.createWidget(index % 2 == 0 and 'QuestRowEven' or 'QuestRow', list)
-            local main = strongestFirst(quest)[1]
-            if main then
-                row.creature:setOutfit(outfitOf(main.outfit))
-            end
-            row.name:setText(nameOf(quest))
-            local total = 0
-            for _, monster in ipairs(quest.monsters or {}) do
-                total = total + (monster.count or 0)
-            end
-            row.info:setText(quest.prize and tr('Level %d - %d monsters - challenge', quest.level, total)
-                or tr('Level %d - %d monsters', quest.level, total))
-            row.onFocusChange = function(widget, focused)
-                if focused then
-                    selectQuest(quest.key)
-                end
-            end
-            row.onDoubleClick = function()
-                selectQuest(quest.key)
-                goSelected()
-                return true
-            end
-            rows[quest.key] = row
+            count = count + 1
+            local row = addRow(list, quest, count % 2 == 0)
             if not first then
                 first, firstKey = row, quest.key
             end
@@ -412,6 +648,8 @@ function refreshList()
         end
     end
     updateStatuses()
+    ui.empty:setVisible(first == nil)
+    ui.empty:setText(tr('No quest found.'))
     local focus = keep or first
     if focus then
         list:focusChild(focus, KeyboardFocusReason)
@@ -422,12 +660,10 @@ function refreshList()
     end
 end
 
-function setFilter(which)
-    filter = which
-    window.allTab:setChecked(which == 'all')
-    window.openTab:setChecked(which == 'open')
-    window.doneTab:setChecked(which == 'done')
-    refreshList()
+function clearSearch()
+    if ui.search then
+        ui.search:setText('')
+    end
 end
 
 function goSelected()
@@ -549,7 +785,7 @@ local function showChest(data)
     chestWindow = g_ui.displayUI('chest')
     chestWindow:setText(nameOf(data))
     chestWindow.subtitle:setText(tr('Pick your reward: one per character.'))
-    chestWindow.hint:setText(tr('Rest the mouse on an item to see all of it. A double click takes it.'))
+    chestWindow.hint:setText('')
     local rewards = data.rewards or {}
     local perRow = math.max(1, math.min(#rewards, CARDS_PER_ROW))
     local rowsOf = math.max(1, math.ceil(#rewards / perRow))
@@ -713,6 +949,9 @@ local function onGameStart()
     if not panelButton and modules.game_brevespanel then
         panelButton = modules.game_brevespanel.addFeature('quests', toggle)
     end
+    if modules.game_brevespanel and modules.game_brevespanel.attachHub then
+        modules.game_brevespanel.attachHub(window, 'quests', hide)
+    end
     if not panelButton and not toolbarButton and modules.game_mainpanel then
         toolbarButton = modules.game_mainpanel.addToggleButton('questsButton', tr('Quests'),
             '/game_brevespanel/images/quests', toggle, false, 24)
@@ -733,7 +972,8 @@ local function onGameEnd()
     selectedKey = nil
     rows = {}
     if window then
-        window.list:destroyChildren()
+        ui.list:destroyChildren()
+        renderCard()
     end
 end
 
@@ -753,8 +993,14 @@ function init()
     window = g_ui.displayUI('quests')
     window:hide()
     window:setText(tr('Quests'))
-    window.allTab:setChecked(true)
-    window.card:setVisible(false)
+    for _, id in ipairs({ 'search', 'summary', 'message', 'group', 'showDone', 'list', 'listScroll', 'empty', 'detail',
+        'bodyScroll' }) do
+        ui[id] = window:recursiveGetChildById(id)
+    end
+    for _, group in ipairs(GROUPS) do
+        ui.group:addOption(tr(group.label), group.key)
+    end
+    renderCard()
 
     ProtocolGame.registerExtendedJSONOpcode(QUEST_OPCODE, onQuestOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
@@ -784,5 +1030,6 @@ function terminate()
     if window then
         window:destroy()
         window = nil
+        ui = {}
     end
 end

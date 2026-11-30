@@ -1,7 +1,9 @@
-// Mythos Voz: shown once, the first time the server offers voice. It explains
-// push-to-talk, asks for headphones, links the rules and takes the party key
-// (a free one is offered: Insert on a new profile; in the browser the mouse
-// side button is an option too). The PT-BR texts fit the 348 px of content.
+// Mythos Voz: shown once, the first time the server offers voice. It says the
+// microphone opens by itself, asks for headphones and links the rules. With
+// push-to-talk chosen it also takes the talk key (a free one is offered:
+// Insert on a new profile; in the browser the mouse side button is an option
+// too); with voice activation, the default, those rows hide and the window
+// is shorter. The PT-BR texts fit the 348 px of content.
 
 VoiceOnboardWindow < MythosWindow
   !text: tr('Mythos Voice')
@@ -14,10 +16,10 @@ VoiceOnboardWindow < MythosWindow
     anchors.left: parent.left
     anchors.right: parent.right
     font: verdana-11px-antialised
-    color: #e6e0f2
+    color: #dfdfdf
     text-wrap: true
     text-auto-resize: true
-    !text: tr('Talk with your party while you play. Hold a key to talk: nobody hears you while it is up.')
+    !text: tr('Talk while you play: the microphone opens by itself when you speak. Not to be heard, mute the microphone or leave the room.')
 
   Label
     id: headset
@@ -26,7 +28,7 @@ VoiceOnboardWindow < MythosWindow
     anchors.right: parent.right
     margin-top: 8
     font: verdana-11px-antialised
-    color: #c9c0cf
+    color: #c0c0c0
     text-wrap: true
     text-auto-resize: true
     !text: tr('Use headphones: speakers make an echo for the others.')
@@ -39,7 +41,7 @@ VoiceOnboardWindow < MythosWindow
     margin-top: 8
     margin-right: 6
     font: verdana-11px-antialised
-    color: #c9c0cf
+    color: #c0c0c0
     text-wrap: true
     text-auto-resize: true
     !text: tr('Be respectful: insults, harassment and noise are punished.')
@@ -58,11 +60,11 @@ VoiceOnboardWindow < MythosWindow
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 14
-    font: verdana-11px-rounded
-    color: #f3dcae
+    font: verdana-11px-antialised
+    color: #dfdfdf
     text-wrap: true
     text-auto-resize: true
-    !text: tr('Click the box and press the key to hold to talk in the party:')
+    !text: tr('If you would rather hold a key to talk, click the box and press it:')
 
   UIWidget
     id: keyBox
@@ -70,17 +72,18 @@ VoiceOnboardWindow < MythosWindow
     anchors.horizontalCenter: parent.horizontalCenter
     margin-top: 6
     size: 160 24
-    image-source: /images/mythos/input
-    image-border: 3
+    image-source: /images/ui/textedit
+    image-border: 1
     font: Verdana Bold-11px
-    color: #e6e2ee
+    color: #dfdfdf
     text-align: center
     focusable: true
     change-cursor-image: true
     cursor: pointer
 
     $focus:
-      image-source: /images/mythos/input_focus
+      image-source: /images/ui/textedit
+      image-border: 1
 
   // the suggested key, until the player picks one
   Label
@@ -90,7 +93,7 @@ VoiceOnboardWindow < MythosWindow
     anchors.right: parent.right
     margin-top: 4
     font: verdana-11px-antialised
-    color: #8f88a3
+    color: #909090
     text-align: center
     text-wrap: true
     text-auto-resize: true
@@ -102,7 +105,7 @@ VoiceOnboardWindow < MythosWindow
     anchors.right: parent.right
     margin-top: 2
     font: verdana-11px-antialised
-    color: #e0604a
+    color: #f75f5f
     text-align: center
     text-wrap: true
     text-auto-resize: true
@@ -115,7 +118,7 @@ VoiceOnboardWindow < MythosWindow
     anchors.right: parent.right
     margin-top: 8
     font: verdana-11px-antialised
-    color: #d1ccd9
+    color: #c0c0c0
     visible: false
     !text: tr('Also talk with the mouse side button (Mouse 4)')
 

@@ -5,12 +5,158 @@ HuntTab < BrevesTab
 PeriodTab < BrevesTab
   size: 110 24
 
+// ---- the simple view (the default): a short list of hunts and the chosen
+// one in full beside it, as the Bosses and Quests windows do
+HuntCard < UIWidget
+  height: 46
+  background-color: alpha
+  border-width-bottom: 1
+  border-color-bottom: #00000040
+  $hover !checked:
+    background-color: #ffffff12
+  $checked:
+    background-color: #585858
+
+  UIWidget
+    id: frame
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+    size: 40 40
+    background-color: #404040
+    border-width: 1
+    border-color: #272727
+    phantom: true
+
+    UICreature
+      id: creature
+      anchors.centerIn: parent
+      size: 38 38
+      creature-size: 38
+      phantom: true
+
+  // how good the hunt is in this roll: the experience rate, and the loot
+  // rate under it
+  Label
+    id: xp
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-right: 10
+    margin-top: 9
+    width: 84
+    height: 14
+    text-align: right
+    font: Verdana Bold-11px
+    phantom: true
+
+  Label
+    id: loot
+    anchors.right: parent.right
+    anchors.top: xp.bottom
+    margin-right: 10
+    margin-top: 3
+    width: 84
+    height: 14
+    text-align: right
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: frame.right
+    anchors.right: xp.left
+    anchors.top: parent.top
+    margin-left: 8
+    margin-right: 6
+    margin-top: 9
+    height: 14
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    phantom: true
+
+  Label
+    id: level
+    anchors.left: name.left
+    anchors.right: xp.left
+    anchors.top: name.bottom
+    margin-top: 3
+    margin-right: 6
+    height: 14
+    font: verdana-11px-antialised
+    phantom: true
+
+// a number of the chosen hunt with its name over it
+HuntTile < UIWidget
+  height: 44
+  background-color: #404040
+  border-width: 1
+  border-color: #272727
+  phantom: true
+
+  Label
+    id: key
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 8
+    margin-top: 6
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+  Label
+    id: value
+    anchors.left: key.left
+    anchors.top: key.bottom
+    margin-top: 3
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    phantom: true
+
+// the one action of the simple view: go to the hunt
+HuntGoButton < Button
+  padding: 0
+  text-offset: 0 0
+  height: 38
+  font: Verdana Bold-11px
+  color: #dfdfdf
+  change-cursor-image: true
+  cursor: pointer
+  $hover !disabled:
+    color: #dfdfdf
+  $disabled:
+    color: #707070
+
+// a line of the chosen hunt's elements (weak to, resists, immune to)
+HuntElementLine < Label
+  anchors.left: parent.left
+  anchors.right: parent.right
+  height: 14
+  font: verdana-11px-antialised
+  phantom: true
+
+// a quick choice over the hunts list: one of a few, the one in use in gold
+HuntChip < Button
+  padding: 0
+  text-offset: 0 0
+  height: 22
+  font: verdana-11px-antialised
+  color: #c0c0c0
+  change-cursor-image: true
+  cursor: pointer
+  $hover !checked:
+    color: #ffffff
+  $checked:
+    color: #dfdfdf
+
 // multiplier bar: dark track, coloured fill, value on top
 MultBar < UIWidget
   size: 118 14
-  background-color: #0f0a19
+  background-color: #363636
   border-width: 1
-  border-color: #3e2d5e
+  border-color: #272727
   phantom: true
 
   UIWidget
@@ -39,69 +185,20 @@ MultBar < UIWidget
     color: #ffffff
     phantom: true
 
-// one column per element a player deals, in the Cyclopedia's order: the
-// change in damage the monster takes (huntboard.lua fills them), under the
-// element's icon in the list header (ElementHead)
-ElementCell < Label
-  width: 24
-  text-align: center
-  font: verdana-11px-monochrome
-  phantom: true
-
-ElementCells < Panel
-  width: 168
-  phantom: true
-  layout:
-    type: horizontalBox
-
-  ElementCell
-    id: physical
-  ElementCell
-    id: earth
-  ElementCell
-    id: fire
-  ElementCell
-    id: death
-  ElementCell
-    id: energy
-  ElementCell
-    id: holy
-  ElementCell
-    id: ice
-
-ElementHeadCell < UIWidget
-  width: 24
-  border-color: #6b5a8e
-  change-cursor-image: true
-  cursor: pointer
-  $hover:
-    background-color: #ffffff12
+// the elements that matter to hunt a monster, as a few small marks in place
+// of a column of numbers each: what it is weak to (green), what it resists
+// (amber) and what it is immune to (grey, dimmed). The numbers are in each
+// mark's tooltip and in the row's (huntboard.lua, fillElementChips)
+ElementChip < UIWidget
+  size: 15 15
+  border-width: 1
+  background-color: #363636
 
   UIWidget
     id: icon
     anchors.centerIn: parent
     size: 9 9
     phantom: true
-
-ElementHead < Panel
-  width: 168
-  layout:
-    type: horizontalBox
-
-  ElementHeadCell
-    id: physical
-  ElementHeadCell
-    id: earth
-  ElementHeadCell
-    id: fire
-  ElementHeadCell
-    id: death
-  ElementHeadCell
-    id: energy
-  ElementHeadCell
-    id: holy
-  ElementHeadCell
-    id: ice
 
 RateRow < BrevesRow
   height: 46
@@ -111,9 +208,9 @@ RateRow < BrevesRow
     id: rank
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    width: 34
+    width: 6
     text-align: center
-    color: #9789b3
+    color: #909090
     phantom: true
 
   UICreature
@@ -131,82 +228,103 @@ RateRow < BrevesRow
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 6
-    size: 54 24
+    size: 64 24
+    // its text to the right of the portal (tpIcon)
+    text-offset: 8 1
+
+  // a teleport: the portal of the Teleports row of the bar
+  UIWidget
+    id: tpIcon
+    anchors.left: tp.left
+    anchors.verticalCenter: tp.verticalCenter
+    margin-left: 5
+    size: 11 11
+    image-source: /game_brevespanel/images/teleport_small
+    phantom: true
 
   // a column per number, each one off the row's right edge only (anchors
   // between siblings that wait on each other crash the browser client); the
   // list header's titles sit 4 px further (the list's and the row's padding)
+  // rare monsters: how much more often Pale, Ashen and Obsidian come back
+  MultBar
+    id: rareBar
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 78
+    width: 56
+
   MultBar
     id: lootBar
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 68
+    margin-right: 140
     width: 56
 
   MultBar
     id: xpBar
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 130
+    margin-right: 202
     width: 56
 
   Label
     id: goldKill
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 192
+    margin-right: 264
     width: 62
     text-align: right
-    color: #e2a443
+    color: #f7a55f
     phantom: true
 
   Label
     id: perKill
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 258
+    margin-right: 330
     width: 62
     text-align: right
-    color: #cbc0e0
+    color: #c0c0c0
     phantom: true
 
   Label
     id: health
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 324
+    margin-right: 396
     width: 60
     text-align: right
-    color: #cbc0e0
+    color: #c0c0c0
     phantom: true
 
   Label
     id: level
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 388
+    margin-right: 460
     width: 36
     text-align: center
-    color: #e6e0f2
+    color: #dfdfdf
     phantom: true
 
-  ElementCells
+  UIWidget
     id: elements
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.right: parent.right
-    margin-right: 430
+    margin-right: 502
+    width: 132
 
   Label
     id: name
     anchors.top: parent.top
     anchors.left: creature.right
     anchors.right: elements.left
-    margin-top: 6
+    margin-top: 14
     margin-left: 8
     margin-right: 8
     height: 14
-    color: #e6e0f2
+    color: #dfdfdf
     phantom: true
 
   Label
@@ -217,7 +335,7 @@ RateRow < BrevesRow
     margin-top: 5
     height: 14
     font: verdana-11px-monochrome
-    color: #9789b3
+    color: #909090
     phantom: true
 
 // a column title of the list: a click sorts by it, a second one reverses
@@ -225,12 +343,12 @@ HuntSortHead < UIButton
   anchors.top: parent.top
   anchors.bottom: parent.bottom
   font: verdana-11px-monochrome
-  color: #9789b3
+  color: #909090
   text-align: right
   change-cursor-image: true
   cursor: pointer
   $hover:
-    color: #f3dcae
+    color: #dfdfdf
 
 RateRowEven < RateRow
   background-color: #ffffff07
@@ -245,7 +363,7 @@ BoardRow < BrevesRow
     anchors.verticalCenter: parent.verticalCenter
     size: 24 20
     text-align: center
-    color: #9789b3
+    color: #909090
     phantom: true
 
   Label
@@ -255,7 +373,7 @@ BoardRow < BrevesRow
     margin-right: 6
     width: 110
     text-align: right
-    color: #e6e0f2
+    color: #dfdfdf
     phantom: true
 
   Label
@@ -266,7 +384,7 @@ BoardRow < BrevesRow
     margin-left: 8
     margin-top: 1
     height: 14
-    color: #e6e0f2
+    color: #dfdfdf
     phantom: true
 
   Label
@@ -277,7 +395,7 @@ BoardRow < BrevesRow
     margin-top: 1
     height: 14
     font: verdana-11px-monochrome
-    color: #9789b3
+    color: #909090
     phantom: true
 
 BoardRowEven < BoardRow
@@ -286,37 +404,37 @@ BoardRowEven < BoardRow
 HistoryLine < Label
   height: 16
   font: verdana-11px-monochrome
-  color: #cbc0e0
+  color: #c0c0c0
   text-align: left
   text-offset: 4 0
 
 // a range of the filters panel: its name, the low box, a dash, the high box
 HuntRangeLabel < Label
-  anchors.top: searchEdit.bottom
+  anchors.top: showBox.bottom
   margin-top: 10
   text-auto-resize: true
   font: verdana-11px-antialised
-  color: #cbc0e0
+  color: #c0c0c0
 
 HuntRangeEdit < MythosTextEdit
-  anchors.top: searchEdit.bottom
+  anchors.top: showBox.bottom
   margin-top: 6
   size: 62 22
-  placeholder-color: #75688f
+  placeholder-color: #707070
   @onTextChange: modules.game_huntboard.onFilterChanged()
 
 HuntRangeDash < Label
-  anchors.top: searchEdit.bottom
+  anchors.top: showBox.bottom
   margin-top: 9
   width: 12
   text-align: center
-  color: #9789b3
+  color: #909090
   text: -
 
 HuntList < BrevesList
   focusable: false
 
-// the section strip carries the title; the lua sets it through title
+// a teleport of the quests' wall (huntboard.lua, quests)
 BoardColumn < BrevesSection
   padding: 22 4 4 4
 
@@ -335,7 +453,7 @@ BoardColumn < BrevesSection
     id: empty
     anchors.centerIn: list
     font: verdana-11px-monochrome
-    color: #9789b3
+    color: #909090
     text-auto-resize: true
     !text: tr('Nobody yet - be the first!')
 
@@ -347,12 +465,12 @@ BoardColumn < BrevesSection
     margin-top: 6
     height: 16
     text-align: center
-    color: #7fd35a
+    color: #60f860
 
 MythosWindow
   id: huntBoardWindow
   !text: tr('Hunt Board')
-  size: 900 630
+  size: 962 630
   @onEscape: modules.game_huntboard.hide()
 
   HuntTab
@@ -374,8 +492,8 @@ MythosWindow
     anchors.left: parent.left
     anchors.verticalCenter: ratesTab.verticalCenter
     text-auto-resize: true
-    font: verdana-11px-rounded
-    color: #e6e0f2
+    font: verdana-11px-antialised
+    color: #dfdfdf
     visible: false
 
   // online reward progress (top right)
@@ -384,9 +502,9 @@ MythosWindow
     anchors.right: parent.right
     anchors.verticalCenter: ratesTab.verticalCenter
     size: 150 16
-    background-color: #0f0a19
+    background-color: #363636
     border-width: 1
-    border-color: #3e2d5e
+    border-color: #272727
 
     UIWidget
       id: fill
@@ -395,7 +513,7 @@ MythosWindow
       anchors.bottom: parent.bottom
       margin: 1
       width: 1
-      background-color: #e2a443
+      background-color: #f7a55f
 
     Label
       id: value
@@ -419,8 +537,20 @@ MythosWindow
     margin-right: 5
     text-auto-resize: true
     font: verdana-11px-monochrome
-    color: #cbc0e0
+    color: #c0c0c0
     !text: tr('Online reward')
+
+  // the hunts of an addon's items (huntboard.lua, addon hunts): the addons
+  // the character can still take for items; one picked filters the list
+  MythosComboBox
+    id: addonBox
+    anchors.right: onlineTitle.left
+    anchors.verticalCenter: ratesTab.verticalCenter
+    margin-right: 24
+    size: 214 22
+    menu-scroll: true
+    menu-height: 300
+    menu-scroll-step: 25
 
   // why the last minute did not count (filled by updateOnline)
   Label
@@ -429,7 +559,7 @@ MythosWindow
     anchors.right: onlineBar.right
     text-auto-resize: true
     font: verdana-9px-rounded
-    color: #e2a443
+    color: #f7a55f
     visible: false
 
   MythosSeparator
@@ -449,30 +579,283 @@ MythosWindow
     margin-top: 6
     margin-bottom: 6
 
-    // every filter of the list: the first line picks which monsters and
-    // the order, the second takes ranges ("6k" and up, "1000" and down...)
-    BrevesSection
-      id: filterSection
+    // what a player wants first, always there: the hunts of his level or
+    // all of them, three orders and a name. Everything else is behind
+    // "Filters" (huntboard.lua, setFiltersShown)
+    Panel
+      id: quickBar
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      height: 84
-      !text: tr('Filters')
+      height: 22
+
+      HuntChip
+        id: mineChip
+        anchors.top: parent.top
+        anchors.left: parent.left
+        width: 120
+        !text: tr('For my level')
+
+      HuntChip
+        id: allChip
+        anchors.top: parent.top
+        anchors.left: prev.right
+        margin-left: 4
+        width: 104
+        !text: tr('Every level')
+
+      HuntChip
+        id: sortBest
+        anchors.top: parent.top
+        anchors.left: prev.right
+        margin-left: 18
+        width: 94
+        !text: tr('Best rate')
+
+      HuntChip
+        id: sortXp
+        anchors.top: parent.top
+        anchors.left: prev.right
+        margin-left: 4
+        width: 78
+        !text: tr('Most XP')
+
+      HuntChip
+        id: sortGold
+        anchors.top: parent.top
+        anchors.left: prev.right
+        margin-left: 4
+        width: 86
+        !text: tr('Most gold')
 
       MythosTextEdit
         id: searchEdit
         anchors.top: parent.top
-        anchors.left: parent.left
-        size: 150 22
+        anchors.left: prev.right
+        margin-left: 18
+        size: 116 22
         !placeholder: tr('Search monster...')
-        placeholder-color: #75688f
+        placeholder-color: #707070
         @onTextChange: modules.game_huntboard.onFilterChanged()
+
+
+      MythosButton
+        id: filtersButton
+        anchors.top: parent.top
+        anchors.right: parent.right
+        size: 118 22
+        !text: tr('Table and filters')
+        @onClick: modules.game_huntboard.toggleFilters()
+
+    // the quests' wall: every quest teleport of the teleport room, with its
+    // TP (huntboard.lua, quests)
+    // the simple view: the hunts of the page on the left, the chosen one on
+    // the right with what matters and one button (huntboard.lua, showDetail)
+    Panel
+      id: simplePanel
+      anchors.top: quickBar.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: prevPage.top
+      margin-top: 8
+      margin-bottom: 6
+
+      HuntList
+        id: cardList
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        width: 420
+        vertical-scrollbar: cardScroll
+
+      MythosScrollBar
+        id: cardScroll
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: cardList.right
+        step: 50
+        pixel-scroll: true
+
+      // the chosen hunt, in a panel captioned with its monster (the Quest
+      // Log's right panel)
+      BrevesSection
+        id: detail
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: cardScroll.right
+        anchors.right: parent.right
+        margin-left: 8
+        padding: 30 12 12 12
+
+        // the monster in a dark box, as a creature of the Bestiary
+        UIWidget
+          id: pedestal
+          anchors.top: parent.top
+          anchors.left: parent.left
+          size: 80 80
+          background-color: #1b1b1b
+          border-width-top: 1
+          border-color-top: #000000
+          border-width-left: 1
+          border-color-left: #000000
+          border-width-bottom: 1
+          border-color-bottom: #747474
+          border-width-right: 1
+          border-color-right: #747474
+          phantom: true
+
+          UICreature
+            id: creature
+            anchors.centerIn: parent
+            size: 72 72
+            creature-size: 72
+            phantom: true
+
+        // (the name is the panel's caption; this keeps its place in the
+        // layout and is not drawn)
+        Label
+          id: name
+          anchors.top: pedestal.top
+          anchors.left: pedestal.right
+          anchors.right: parent.right
+          margin-left: 12
+          margin-top: 4
+          height: 0
+          visible: false
+
+        Label
+          id: level
+          anchors.top: name.bottom
+          anchors.left: name.left
+          anchors.right: parent.right
+          margin-top: 8
+          height: 14
+          font: Verdana Bold-11px
+
+        Label
+          id: fit
+          anchors.top: level.bottom
+          anchors.left: name.left
+          anchors.right: parent.right
+          margin-top: 3
+          height: 14
+          font: verdana-11px-antialised
+          color: #909090
+
+        HuntTile
+          id: xpTile
+          anchors.top: pedestal.bottom
+          anchors.left: parent.left
+          margin-top: 12
+          width: 146
+
+        HuntTile
+          id: lootTile
+          anchors.top: xpTile.top
+          anchors.left: xpTile.right
+          margin-left: 8
+          width: 146
+
+        HuntTile
+          id: rareTile
+          anchors.top: xpTile.top
+          anchors.left: lootTile.right
+          anchors.right: parent.right
+          margin-left: 8
+
+        HuntTile
+          id: killTile
+          anchors.top: xpTile.bottom
+          anchors.left: parent.left
+          margin-top: 8
+          width: 146
+
+        HuntTile
+          id: goldTile
+          anchors.top: killTile.top
+          anchors.left: killTile.right
+          margin-left: 8
+          width: 146
+
+        HuntTile
+          id: spawnTile
+          anchors.top: killTile.top
+          anchors.left: goldTile.right
+          anchors.right: parent.right
+          margin-left: 8
+
+        HuntElementLine
+          id: line1
+          anchors.top: killTile.bottom
+          margin-top: 14
+
+        HuntElementLine
+          id: line2
+          anchors.top: line1.bottom
+          margin-top: 5
+
+        HuntElementLine
+          id: line3
+          anchors.top: line2.bottom
+          margin-top: 5
+
+        HuntElementLine
+          id: line4
+          anchors.top: line3.bottom
+          margin-top: 5
+
+        // with an addon picked: the items of it this monster drops
+        Label
+          id: addonNote
+          anchors.top: line4.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: go.top
+          margin-top: 8
+          margin-bottom: 8
+          font: verdana-11px-antialised
+          color: #8fd0ff
+          text-wrap: true
+          text-align: topLeft
+          phantom: true
+
+        HuntGoButton
+          id: go
+          anchors.bottom: parent.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+
+        UIWidget
+          id: goIcon
+          anchors.left: go.left
+          anchors.verticalCenter: go.verticalCenter
+          margin-left: 14
+          size: 16 16
+          image-source: /game_brevespanel/images/teleport
+          phantom: true
+
+      Label
+        id: cardEmpty
+        anchors.centerIn: parent
+        color: #909090
+        text-auto-resize: true
+        visible: false
+
+    // every filter of the list: the first line picks which monsters and
+    // the order, the second takes ranges ("6k" and up, "1000" and down...)
+    BrevesSection
+      id: filterSection
+      anchors.top: quickBar.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+      height: 84
+      !text: tr('Filters')
 
       MythosComboBox
         id: showBox
         anchors.top: parent.top
-        anchors.left: searchEdit.right
-        margin-left: 6
+        anchors.left: parent.left
         size: 134 22
 
       MythosComboBox
@@ -586,13 +969,12 @@ MythosWindow
 
     Label
       id: countdown
-      anchors.top: filterSection.top
-      anchors.right: filterSection.right
-      margin-top: 3
-      margin-right: 8
+      anchors.verticalCenter: quickBar.verticalCenter
+      anchors.right: quickBar.right
+      margin-right: 128
       text-auto-resize: true
       font: verdana-11px-monochrome
-      color: #7fd35a
+      color: #60f860
 
     BrevesHeader
       id: rateHeader
@@ -610,49 +992,61 @@ MythosWindow
         width: 150
         text-align: left
 
-      ElementHead
+      Label
         id: elementHead
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.right: parent.right
-        margin-right: 434
+        margin-right: 506
+        width: 132
+        font: verdana-11px-monochrome
+        color: #909090
+        text-align: left
+        !text: tr('Weak / resists')
 
       HuntSortHead
         id: sortLevel
         anchors.right: parent.right
-        margin-right: 392
+        margin-right: 464
         width: 36
         text-align: center
 
       HuntSortHead
         id: sortHp
         anchors.right: parent.right
-        margin-right: 328
+        margin-right: 400
         width: 60
 
       HuntSortHead
         id: sortXpKill
         anchors.right: parent.right
-        margin-right: 262
+        margin-right: 334
         width: 62
 
       HuntSortHead
         id: sortGoldKill
         anchors.right: parent.right
-        margin-right: 196
+        margin-right: 268
         width: 62
 
       HuntSortHead
         id: sortXpRate
         anchors.right: parent.right
-        margin-right: 134
+        margin-right: 206
         width: 56
         text-align: center
 
       HuntSortHead
         id: sortLootRate
         anchors.right: parent.right
-        margin-right: 72
+        margin-right: 144
+        width: 56
+        text-align: center
+
+      HuntSortHead
+        id: sortRareRate
+        anchors.right: parent.right
+        margin-right: 82
         width: 56
         text-align: center
 
@@ -660,7 +1054,7 @@ MythosWindow
         id: sortTp
         anchors.right: parent.right
         margin-right: 10
-        width: 54
+        width: 64
         text-align: center
 
     HuntList
@@ -685,7 +1079,7 @@ MythosWindow
     Label
       id: rateEmpty
       anchors.centerIn: rateList
-      color: #9789b3
+      color: #909090
       text-auto-resize: true
       visible: false
 
@@ -712,7 +1106,7 @@ MythosWindow
       anchors.verticalCenter: prevPage.verticalCenter
       text-align: center
       font: verdana-11px-monochrome
-      color: #cbc0e0
+      color: #c0c0c0
 
   // ---------------------------------------------------------------- leaderboard
   Panel
@@ -749,7 +1143,7 @@ MythosWindow
       anchors.right: parent.right
       text-auto-resize: true
       font: verdana-11px-monochrome
-      color: #7fd35a
+      color: #60f860
 
     UIWidget
       id: prizeCoin
@@ -765,7 +1159,7 @@ MythosWindow
       anchors.verticalCenter: prizeCoin.verticalCenter
       margin-right: 4
       text-auto-resize: true
-      color: #e6e0f2
+      color: #dfdfdf
 
     BoardColumn
       id: killsColumn
@@ -789,7 +1183,7 @@ MythosWindow
       margin-top: 8
       text-auto-resize: true
       font: verdana-11px-monochrome
-      color: #cbc0e0
+      color: #c0c0c0
       !text: tr('Recent winners')
 
     HuntList
@@ -823,8 +1217,8 @@ MythosWindow
     anchors.right: closeButton.left
     anchors.verticalCenter: closeButton.verticalCenter
     font: verdana-11px-antialised
-    color: #9789b3
-    !text: tr('Rates re-roll every 2 hours for every monster. Leaderboard winners are paid in Mythos Coins when the period ends.')
+    color: #909090
+    text:
 
   MythosButton
     id: closeButton
@@ -853,7 +1247,7 @@ HuntToast < MythosBox
     anchors.right: open.left
     margin-left: 8
     height: 16
-    color: #e2a443
+    color: #f7a55f
     phantom: true
 
   Label
@@ -864,7 +1258,7 @@ HuntToast < MythosBox
     anchors.bottom: parent.bottom
     margin-top: 2
     text-wrap: true
-    color: #d8d3e3
+    color: #c0c0c0
     phantom: true
 
   MythosButton

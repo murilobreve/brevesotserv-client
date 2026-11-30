@@ -1,21 +1,22 @@
 -- Mythos Voz panel: the mini window with the status, the switches and the
--- rooms (party, guild, public rooms, events) with their members; the
--- right-click menus (volume, mute for me, report, moderation); the icon over
--- the head of who is talking.
+-- rooms (party, guild, near you, public rooms, events) with their members;
+-- the right-click menus (volume, mute for me, report, moderation); the icon
+-- over the head of who is talking.
 --
 -- Cost rules (AGENTS.md, per-kill hot paths): the room list is rebuilt only
 -- when the rooms themselves change (a roster, a join, a move), once on the
 -- next frame behind a pending flag, and only while the panel is open. Member
 -- rows are kept by sid and changed in place on speaking edges, flags, joins
--- and leaves. Nothing runs every frame.
+-- and leaves (near's in and out come whenever someone walks past: never a
+-- redraw). Nothing runs every frame.
 
 VoiceUI = {}
 local UI = VoiceUI
 local S = VoiceState
 local ST = S.ST
 
-local COLOR_OFF, COLOR_WAIT, COLOR_ON, COLOR_BAD = '#6f688a', '#e0c050', '#78d04c', '#e0604a'
-local NAME_COLOR, SELF_COLOR = '#d1ccd9', '#f3dcae'
+local COLOR_OFF, COLOR_WAIT, COLOR_ON, COLOR_BAD = '#707070', '#e0c050', '#78d04c', '#e0604a'
+local NAME_COLOR, SELF_COLOR = '#c0c0c0', '#f3dcae'
 local DIR_REFRESH_MS = 15000
 local REFILL_MS = 1000 -- a big room's churn redraws the panel at most this often
 local MAX_HEADS = 8
@@ -27,13 +28,15 @@ local VOLUME_PAGE = 10     -- a click on the volume track or its arrows: 10%
 
 local window, toggleButton
 local sections = {} -- [slot] = { room, panel, rows = { [sid] = row }, shown, hidden, more, over }
-local boxes = {}    -- party, guild, rooms: one container each, so a directory update leaves the others alone
+local boxes = {}    -- party, guild, near, rooms: one container each, so a directory update leaves the others alone
 local heads, headCount = {}, 0
 local refreshEvent, roomsEvent, countdownEvent, dirEvent, placeEvent
 local refreshAt = 0 -- when the pending refresh runs (g_clock.millis)
 local dirty = false
 local dirSig = '' -- the directory as last drawn
-local roomsOpen = false
+-- the public rooms list starts open: hidden behind "Show", players thought
+-- there were no rooms (it costs one small dir request every 15 s while shown)
+local roomsOpen = true
 local volumePopup, reportWindow, reportWait
 
 local function session()
@@ -105,7 +108,7 @@ function UI.destroy()
     removeEvent(dirEvent)
     removeEvent(placeEvent)
     refreshEvent, roomsEvent, countdownEvent, dirEvent, placeEvent = nil, nil, nil, nil, nil
-    sections, boxes, roomsOpen, dirty, dirSig = {}, {}, false, false, ''
+    sections, boxes, roomsOpen, dirty, dirSig = {}, {}, true, false, ''
     -- a panel that went with its parent is not destroyed twice (a warning)
     if window then
         if not window:isDestroyed() then
@@ -381,6 +384,10 @@ function UI.onState()
     if dirty or s.state ~= ST.ONLINE then
         UI.scheduleRefresh()
     end
+    -- the list is open from the start: ask for it once we are online
+    if online and roomsOpen and not dirEvent then
+        UI.startDir()
+    end
 end
 
 -- rooms -----------------------------------------------------------------------
@@ -435,6 +442,21 @@ end
 
 -- hint: the whole key hint ("Hold Insert"); short: the key alone, shown when
 -- the whole one does not fit
+-- the section the voice goes to now (voice activation and the talk key both
+-- talk there): its title in green, and a tooltip that says so
+local TARGET_COLOR = '#8fd18f'
+
+local function markTarget(h, slot)
+    local s = session()
+    if s and s.targetSlot and s.state == ST.ONLINE and s:targetSlot() == slot and hasAudio() then
+        h.title:setColor(TARGET_COLOR)
+        if h.fullHint == '' then
+            h:setTooltip(tr('Your voice goes here'))
+        end
+    end
+    return h
+end
+
 local function header(parent, title, hint, short)
     local h = g_ui.createWidget('VoiceSectionHeader', parent)
     h.title:setText(title)
@@ -468,6 +490,11 @@ end
 -- "Hold F8" next to a section, and the key alone for a narrow header: only
 -- where this client can talk
 local function keyHint(slot)
+    -- the one talk key shows next to the room it talks in now
+    local s = session()
+    if not (s and s.targetSlot and s:targetSlot() == slot) or getPrefs().mode == 'vad' then
+        return '', ''
+    end
     local key = hasAudio() and talkKey(slot) or ''
     if key == '' then
         return '', ''
@@ -588,7 +615,7 @@ local function leaveButton(h, room)
 end
 
 local function partySection(parent, s)
-    local h = header(parent, tr('PARTY'), keyHint(0))
+    local h = markTarget(header(parent, tr('PARTY'), keyHint(0)), 0)
     local room = s.rooms[0]
     if room then
         leaveButton(h, room)
@@ -620,7 +647,7 @@ local function guildSection(parent, s)
     if not guild and not officers then
         return
     end
-    local h = header(parent, tr('GUILD'), keyHint(1))
+    local h = markTarget(header(parent, tr('GUILD'), keyHint(1)), 1)
     local room = s.rooms[1]
     if room then
         leaveButton(h, room)
@@ -637,9 +664,43 @@ local function guildSection(parent, s)
     end
 end
 
+-- proximity, when this relay has it (welcome.near): who sees us and we see,
+-- from the near roster and its in and out. The level note shows only while
+-- the character is under it (read when the panel is drawn).
+local function nearSection(parent, s)
+    if not s.near then
+        return
+    end
+    local h = markTarget(header(parent, tr('NEAR YOU'), keyHint(S.SLOT_NEAR)), S.SLOT_NEAR)
+    local room = s.rooms[S.SLOT_NEAR]
+    if room then
+        leaveButton(h, room)
+        members(parent, room)
+    else
+        headerAction(h, tr('Join'), function()
+            s:join(S.NEAR_ROOM)
+        end)
+    end
+    local lvl = s.near.lvl
+    local player = g_game.getLocalPlayer()
+    if hasAudio() and lvl > 0 and not (player and player:getLevel() >= lvl) then
+        note(parent, fmt('Talking nearby: level %d+', lvl))
+    end
+    -- the talk key talks here only out of party, guild and rooms (the header
+    -- is too narrow for its hint): say so
+    if room and hasAudio() and s:targetSlot() == S.SLOT_NEAR and getPrefs().mode ~= 'vad' then
+        local key = talkKey(S.SLOT_NEAR)
+        if key ~= '' then
+            note(parent, fmt('Hold %s to talk nearby', key))
+        else
+            note(parent, tr('Pick a talk key in the voice settings'))
+        end
+    end
+end
+
 -- public rooms and events, from the relay's directory (only while unfolded)
 local function roomsSection(parent, s)
-    local h = header(parent, tr('ROOMS'), keyHint(2))
+    local h = markTarget(header(parent, tr('ROOMS'), keyHint(2)), 2)
     headerAction(h, roomsOpen and tr('Hide') or tr('Show'), function()
         roomsOpen = not roomsOpen
         if roomsOpen then
@@ -658,8 +719,10 @@ local function roomsSection(parent, s)
     if not roomsOpen then
         return
     end
+    -- the level note only for whom it stops (like near's): read when drawn
     local cfg = s.cfg
-    if cfg and cfg.psl > 0 then
+    local player = g_game.getLocalPlayer()
+    if cfg and cfg.psl > 0 and not (player and player:getLevel() >= cfg.psl) then
         note(parent, fmt('Talking in public rooms: level %d+', cfg.psl))
     end
     local events = {}
@@ -687,10 +750,8 @@ local function roomsSection(parent, s)
     if #s.dir == 0 then
         note(parent, tr('Loading the rooms...'))
     end
-    -- the relay plays our own voice back after 1.5 s
-    if hasAudio() and not (joined and joined.kind == 'echo') then
-        dirRow(parent, s, 'echo', '# ' .. tr('Echo test'), false)
-    end
+    -- no "Echo test" row any more (2026-11-12, simpler): the panel's Test
+    -- button plays the microphone back
 end
 
 -- asks the relay for the room list now and every 15 s while it shows
@@ -721,11 +782,12 @@ function UI.refresh()
     if not s or s.state ~= ST.ONLINE then
         return
     end
-    for _, name in ipairs({ 'party', 'guild', 'rooms' }) do
+    for _, name in ipairs({ 'party', 'guild', 'near', 'rooms' }) do
         boxes[name] = g_ui.createWidget('VoiceMembers', list)
     end
     partySection(boxes.party, s)
     guildSection(boxes.guild, s)
+    nearSection(boxes.near, s)
     UI.refreshRooms()
 end
 
@@ -823,7 +885,9 @@ function UI.onEvent(what, a, b, c)
             row:destroy()
             sec.rows[b.sid] = nil
             sec.shown = sec.shown - 1
-            if sec.hidden > 0 then
+            if sec.hidden > 0 and a.slot == S.SLOT_NEAR then
+                UI.fillRow(sec) -- near: people walk past all the time, never a redraw
+            elseif sec.hidden > 0 then
                 UI.scheduleRefresh(REFILL_MS) -- someone hidden gets the free row
             end
         elseif sec.hidden > 0 then
@@ -835,9 +899,21 @@ function UI.onEvent(what, a, b, c)
     end
 end
 
+-- a hidden member of the room takes a free row, in place
+function UI.fillRow(sec)
+    for sid, m in pairs(sec.room.members) do
+        if not sec.rows[sid] then
+            createRow(sec, m)
+            sec.hidden = sec.hidden - 1
+            updateMore(sec)
+            return
+        end
+    end
+end
+
 function UI.onSpeaking(sid, on, member)
     if visible() then
-        for slot = 0, 2 do
+        for slot = 0, S.LAST_SLOT do
             local sec = sections[slot]
             local row = sec and sec.rows[sid]
             if row then
@@ -858,7 +934,7 @@ end
 function UI.onTalk(slot)
     local s = session()
     if visible() and s.sid then
-        for i = 0, 2 do
+        for i = 0, S.LAST_SLOT do
             local sec = sections[i]
             local row = sec and sec.rows[s.sid]
             if row then
@@ -1160,7 +1236,9 @@ function UI.notice(kind, a, b)
     elseif kind == 'err' then
         local s = session()
         -- refused while talking in a room already joined (level, stage)
-        if a == 'room_denied' and b and s and s:roomById(b) then
+        if a == 'room_denied' and b == S.NEAR_ROOM and s and s.near and s:roomById(b) then
+            notify(fmt('Voice: talking nearby needs level %d.', s.near.lvl))
+        elseif a == 'room_denied' and b and s and s:roomById(b) then
             notify(tr('Voice: you cannot talk in this room.'))
         elseif ERR_TEXT[a] then
             notify(tr(ERR_TEXT[a]))
@@ -1204,7 +1282,8 @@ function UI.memberMenu(roomId, sid, pos)
     local me = room.members[s.sid]
     local myFlags = me and me.flags or 0
     local staff = S.hasFlag(myFlags, S.F_STAFF)
-    if staff or S.hasFlag(myFlags, S.F_MODERATOR) then
+    -- near has no moderators of its own: only the staff
+    if staff or (S.hasFlag(myFlags, S.F_MODERATOR) and room.kind ~= 'near') then
         menu:addSeparator()
         -- the party leader may only mute in the party room
         if staff or room.kind ~= 'party' then
@@ -1349,7 +1428,7 @@ function UI.reportWindowFor(roomId, sid)
             return
         end
         w.sendButton:setEnabled(false)
-        w.status:setColor('#a39cbc')
+        w.status:setColor('#909090')
         w.status:setText(tr('Sending...'))
         removeEvent(reportWait)
         reportWait = scheduleEvent(function()

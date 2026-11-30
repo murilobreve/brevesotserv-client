@@ -43,6 +43,27 @@
 #include "paperdoll.h"
 #include <fmt/format.h>
 #include <framework/util/stats.h>
+#ifdef FRAMEWORK_SOUND
+#include <framework/sound/soundmanager.h>
+#endif
+
+// A sound effect the server names in a magic effect packet (Tibia's own: a
+// hit, a spell, a creature's noise), quieter the farther from the player and
+// on another floor.
+static void playSoundEffectAt(const Position& pos, const uint16_t soundId)
+{
+#ifdef FRAMEWORK_SOUND
+    float gain = 1.f;
+    if (const auto& player = g_game.getLocalPlayer()) {
+        const auto& own = player->getPosition();
+        const int distance = std::max<int>(std::abs(pos.x - own.x), std::abs(pos.y - own.y));
+        gain = std::max<float>(0.2f, 1.f - distance * 0.08f);
+        if (pos.z != own.z)
+            gain *= 0.4f;
+    }
+    g_sounds.playSoundEffect(soundId, gain);
+#endif
+}
 
 void ProtocolGame::parseMessage(const InputMessagePtr& msg)
 {
@@ -1960,14 +1981,14 @@ void ProtocolGame::parseMagicEffect(const InputMessagePtr& msg)
 
                 case Otc::MAGIC_EFFECTS_CREATE_SOUND_MAIN_EFFECT: {
                     msg->getU8(); // Source
-                    msg->getU16(); // Sound ID
+                    playSoundEffectAt(pos, msg->getU16());
                     break;
                 }
 
                 case Otc::MAGIC_EFFECTS_CREATE_SOUND_SECONDARY_EFFECT: {
                     msg->getU8(); // ENUM
                     msg->getU8(); // Source
-                    msg->getU16(); // Sound ID
+                    playSoundEffectAt(pos, msg->getU16());
                     break;
                 }
                 default:

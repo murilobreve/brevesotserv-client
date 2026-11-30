@@ -322,6 +322,9 @@ void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, con
         if (nameProgram)
             g_drawPool.resetShaderProgram();
 
+        if (m_boosts && (m_boosts->heat[0] || m_boosts->heat[1] || m_boosts->heat[2]))
+            drawBoostBadges(textRect);
+
         if (m_text) {
             auto extraTextSize = m_text->getTextSize();
             Rect extraTextRect = Rect(p.x - extraTextSize.width() / 2.0, p.y + 15, extraTextSize);
@@ -389,6 +392,11 @@ void Creature::internalDraw(Point dest, const Color& color)
 
     Point originalDest = dest;
 
+    // the creature's own shader (the server's: a rare tier, an outfit), else
+    // the Hunt Board's shader of a very strong monster
+    const uint8_t shaderId = m_shaderId ? m_shaderId : m_strongShaderId;
+    const bool hasShader = shaderId > 0 && g_shaders.getShaderById(shaderId);
+
     if (!m_jumpOffset.isNull()) {
         const auto& jumpOffset = m_jumpOffset * g_drawPool.getScaleFactor();
         dest -= Point(std::round(jumpOffset.x), std::round(jumpOffset.y));
@@ -429,7 +437,7 @@ void Creature::internalDraw(Point dest, const Color& color)
             }
 
             const auto& datType = getThingType();
-            const bool useFramebuffer = !replaceColorShader && hasShader() && g_shaders.getShaderById(m_shaderId)->useFramebuffer();
+            const bool useFramebuffer = !replaceColorShader && hasShader && g_shaders.getShaderById(shaderId)->useFramebuffer();
 
             const auto& drawCreature = [&](const Point& dest) {
                 // yPattern => creature addon
@@ -438,8 +446,8 @@ void Creature::internalDraw(Point dest, const Color& color)
                     if (yPattern > 0 && !(m_outfit.getAddons() & (1 << (yPattern - 1))))
                         continue;
 
-                    if (!replaceColorShader && hasShader() && !useFramebuffer) {
-                        g_drawPool.setShaderProgram(g_shaders.getShaderById(m_shaderId), true/*, shaderAction*/);
+                    if (!replaceColorShader && hasShader && !useFramebuffer) {
+                        g_drawPool.setShaderProgram(g_shaders.getShaderById(shaderId), true/*, shaderAction*/);
                     }
 
                     datType->draw(dest, 0, m_numPatternX, yPattern, m_numPatternZ, animationPhase, color);
@@ -460,13 +468,34 @@ void Creature::internalDraw(Point dest, const Color& color)
                 const auto& p = (Point(size) - Point(datType->getExactHeight())) / 2;
                 const auto& destFB = Rect(dest - p, Size{ size });
 
-                g_drawPool.setShaderProgram(g_shaders.getShaderById(m_shaderId), true/*, shaderAction*/);
+                g_drawPool.setShaderProgram(g_shaders.getShaderById(shaderId), true/*, shaderAction*/);
 
                 g_drawPool.bindFrameBuffer(destFB.size());
                 drawCreature(p);
                 g_drawPool.releaseFrameBuffer(destFB);
                 g_drawPool.resetShaderProgram();
-            } else drawCreature(dest);
+            } else {
+                // a mount with a front layer is a car the rider sits in. His legs hang beside a mount, so
+                // from the top of that layer down nothing of him is drawn past the car's right side or
+                // under it; what is over the car there, the front layer covers
+                bool seated = false;
+                if (const auto mountType = getMountThingType(); mountType && mountType->getNumPatternY() > 1 && !g_drawPool.getClipRect().isValid()) {
+                    const int mountPhase = getCurrentAnimationPhase(true);
+                    const Rect car = mountType->getDrawRect(mountDest, 0, m_numPatternX, 0, 0, mountPhase);
+                    const Rect front = mountType->getDrawRect(mountDest, 0, m_numPatternX, 1, 0, mountPhase);
+                    if (car.isValid() && front.isValid() && front.top() > 0 && car.right() >= 0 && car.bottom() >= front.top()) {
+                        seated = true;
+                        const int far = 1 << 14;
+                        g_drawPool.setClipRect(Rect(0, 0, far, front.top()));
+                        drawCreature(dest);
+                        g_drawPool.setClipRect(Rect(0, front.top(), car.right() + 1, car.bottom() - front.top() + 1));
+                        drawCreature(dest);
+                        g_drawPool.resetClipRect();
+                    }
+                }
+                if (!seated)
+                    drawCreature(dest);
+            }
 
             for (const auto& paperdoll : m_paperdolls)
                 paperdoll->draw(dest, animationPhase, hasDrawableMount(), true, true, color);
@@ -498,8 +527,8 @@ void Creature::internalDraw(Point dest, const Color& color)
             if (m_outfit.isEffect())
                 animationPhase = std::min<int>(animationPhase + 1, animationPhases);
 
-            if (!replaceColorShader && hasShader())
-                g_drawPool.setShaderProgram(g_shaders.getShaderById(m_shaderId), true/*, shaderAction*/);
+            if (!replaceColorShader && hasShader)
+                g_drawPool.setShaderProgram(g_shaders.getShaderById(shaderId), true/*, shaderAction*/);
             getThingType()->draw(dest - (getDisplacement() * g_drawPool.getScaleFactor()), 0, 0, 0, 0, animationPhase, color);
         }
     }
@@ -679,10 +708,21 @@ void Creature::onDisappear()
         self->m_oldPosition = {};
         self->m_disappearEvent = nullptr;
 
-        if (g_game.getAttackingCreature() == self)
-            g_game.cancelAttack();
-        else if (g_game.getFollowingCreature() == self)
-            g_game.cancelFollow();
+        // the target is let go only if it is still gone a moment later: in
+        // a box full of corpses the server can take a monster off a crowded
+        // tile and put it back in a later packet, and the attack (and the
+        // red square) used to drop right away. A real disappearance (death,
+        // out of sight) is also cancelled by the server itself.
+        if (g_game.getAttackingCreature() == self || g_game.getFollowingCreature() == self) {
+            g_dispatcher.scheduleEvent([self] {
+                if (!self->m_removed)
+                    return;
+                if (g_game.getAttackingCreature() == self)
+                    g_game.cancelAttack();
+                else if (g_game.getFollowingCreature() == self)
+                    g_game.cancelFollow();
+            }, 1000);
+        }
     });
 
     Thing::onDisappear();
@@ -1422,6 +1462,101 @@ void Creature::setRateText(const std::string& text)
         m_rateText.setFont(font ? font : g_gameConfig.getStaticTextFont());
     }
     m_rateText.setText(text);
+}
+
+namespace
+{
+    // data/images/game/huntboard/boost_badges.png: 9x7 cells (the bag and
+    // the crystal 7 wide in the middle), a row per badge and heat (loot 1-4,
+    // rare monsters 1-4, then experience 1-4), 6 frames each (0 at rest, 1-5
+    // the glint of the top heat)
+    constexpr int BOOST_W = 9;
+    constexpr int BOOST_H = 7;
+    constexpr int BOOST_GAP = 1;
+    constexpr int BOOST_HEATS = 4;
+    constexpr int BOOST_GLINT_FRAMES = 5;
+    constexpr int BOOST_GLINT_FRAME_MS = 70;
+    constexpr int BOOST_GLINT_EVERY_MS = 2600;
+    // the badges as stored: loot, rare monsters, experience; as drawn, the
+    // experience comes first
+    constexpr int BOOST_XP = 2;
+    constexpr int BOOST_ORDER[3] = { BOOST_XP, 0, 1 };
+    // the highest rate of each (tenths): loot 3x, rare monsters 4x,
+    // experience 5x; the Hunt Board sends the real ones
+    // (Creature::setBoostMaxima)
+    int s_boostMax[3] = { 30, 40, 50 };
+
+    // A rate (tenths) as the badge's heat: 0 when it rounds to 1x (no
+    // badge), else 1-4 by how near it is to the highest rate: green, yellow,
+    // orange, red at the top. Experience 2x 3x 4x 5x are 1 2 3 4.
+    uint8_t boostHeat(const int tenths, const int top)
+    {
+        if ((tenths + 5) / 10 < 2)
+            return 0;
+        const double closeness = static_cast<double>(tenths - 10) / std::max(1, top - 10);
+        return static_cast<uint8_t>(std::clamp<int>(static_cast<int>(closeness * BOOST_HEATS + 0.5), 1, BOOST_HEATS));
+    }
+}
+
+void Creature::setBoostMaxima(const int lootTenths, const int rareTenths, const int xpTenths)
+{
+    const int maxima[3] = { lootTenths, rareTenths, xpTenths };
+    for (int i = 0; i < 3; ++i) {
+        if (maxima[i] > 10)
+            s_boostMax[i] = maxima[i];
+    }
+}
+
+void Creature::setBoostBadges(const int lootTenths, const int rareTenths, const int xpTenths)
+{
+    const uint8_t heat[3] = { boostHeat(lootTenths, s_boostMax[0]), boostHeat(rareTenths, s_boostMax[1]), boostHeat(xpTenths, s_boostMax[2]) };
+    if (!m_boosts) {
+        if (!heat[0] && !heat[1] && !heat[2])
+            return;
+        m_boosts = std::make_unique<BoostBadges>();
+    }
+    for (int i = 0; i < 3; ++i)
+        m_boosts->heat[i] = heat[i];
+}
+
+void Creature::setStrongShader(const std::string_view name)
+{
+    m_strongShaderId = 0;
+    if (name.empty())
+        return;
+    if (const auto& shader = g_shaders.getShader(name))
+        m_strongShaderId = shader->getId();
+}
+
+// The badges sit on the name, centred, experience first: the letters XP, a
+// loot bag and crystals (rare monsters). No number: the colour says how near
+// the rate is to the top (green, yellow, orange, red). A red badge glints
+// every few seconds, each creature at its own moment.
+void Creature::drawBoostBadges(const Rect& nameRect)
+{
+    static const TexturePtr texture = g_textures.getTexture("/images/game/huntboard/boost_badges");
+    if (!texture)
+        return;
+
+    int count = 0;
+    for (const uint8_t heat : m_boosts->heat)
+        count += heat ? 1 : 0;
+    const int width = count * BOOST_W + (count - 1) * BOOST_GAP;
+
+    const auto elapsed = (g_clock.millis() + getId() * 137) % BOOST_GLINT_EVERY_MS;
+    const int glint = elapsed < BOOST_GLINT_FRAMES * BOOST_GLINT_FRAME_MS ? 1 + static_cast<int>(elapsed / BOOST_GLINT_FRAME_MS) : 0;
+
+    int x = nameRect.center().x - width / 2;
+    const int y = nameRect.top() - BOOST_H;
+    for (const int i : BOOST_ORDER) {
+        const int heat = m_boosts->heat[i];
+        if (!heat)
+            continue;
+        const int frame = heat == BOOST_HEATS ? glint : 0;
+        g_drawPool.addTexturedRect(Rect(x, y, BOOST_W, BOOST_H), texture,
+                                   Rect(frame * BOOST_W, (i * BOOST_HEATS + heat - 1) * BOOST_H, BOOST_W, BOOST_H));
+        x += BOOST_W + BOOST_GAP;
+    }
 }
 
 void Creature::setText(const std::string& text, const Color& color)

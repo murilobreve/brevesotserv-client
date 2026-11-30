@@ -37,7 +37,7 @@ local ELEMENTS = {
     agony = { '#c43b8f', 'Agonia' },
     healing = { '#7ee08a', 'Cura' },
     speed = { '#e6d28a', 'Velocidade' },
-    other = { '#a39a8b', 'Outros' },
+    other = { '#909090', 'Outros' },
 }
 local ABILITY_ORDER = { 'physical', 'earth', 'fire', 'energy', 'ice', 'holy', 'death', 'lifedrain', 'manadrain', 'drown', 'agony', 'healing', 'speed', 'other' }
 -- the element grid: the eight of the bestiary always, these two when not 100%
@@ -70,7 +70,7 @@ local BANDS = {
     { 'Semi-raro', 1000 }, { 'Raro', 501 }, { 'Muito raro', 0 },
 }
 
-local GOOD, BAD, DIM, WARM = '#8fdc5e', '#ef7a62', '#9789b3', '#f3dcae'
+local GOOD, BAD, DIM, WARM = '#8fdc5e', '#ef7a62', '#909090', '#f3dcae'
 
 local function T(text, ...)
     return WIKI_TEXT.T(text, ...)
@@ -279,7 +279,7 @@ local function fillList(box)
         if cell.sort then
             local active = cell.sort == filter.sort
             cell:setText(cell.label .. (active and (filter.desc and ' v' or ' ^') or ''))
-            cell:setColor(active and '#f3dcae' or '#b4afc3')
+            cell:setColor(active and '#f3dcae' or '#c0c0c0')
         end
     end
     box.head.chance:setVisible(WIKI_TEXT.plain(filter.loot:trim()):len() >= 2)
@@ -525,7 +525,13 @@ local function monsterBlocks(d)
             table.insert(immune, ELEMENTS[cell.key][2])
         end
     end
+    -- a monster sees the invisible when it is immune to invisibility: its own
+    -- row, so the answer is there for every monster
+    local seesInvisible = false
     for _, condition in ipairs(d.immune or {}) do
+        if condition == 'invisible' then
+            seesInvisible = true
+        end
         table.insert(immune, IMMUNE[condition] or titleCase(condition))
     end
     local passes = {}
@@ -534,6 +540,7 @@ local function monsterBlocks(d)
     if flags.walkPoison then table.insert(passes, 'veneno') end
     table.insert(blocks, { 'table', widths = { 150, 396 }, rows = {
         { T('Imunidades'), #immune > 0 and T(table.concat(immune, ', ')) or { T('Nenhuma'), DIM } },
+        { T('Vê invisível'), yesNo(seesInvisible) },
         { T('Pode ser puxado'), yesNo(flags.pushable) },
         { T('Passa por'), #passes > 0 and T(titleCase(table.concat(passes, ', '))) or { T('Nada'), DIM } },
         { T('Empurra objetos'), yesNo(flags.pushItems) },
@@ -854,12 +861,12 @@ function WIKI_BUILDERS.elements(parent, block)
             widget:setTooltip(T('Imune'))
         elseif cell.value < 100 then
             widget.value:setColor('#f1c84b')
-            widget:setBackgroundColor('#2c261080')
+            widget:setBackgroundColor('#36363680')
             widget:setBorderColor('#5b4d17')
             widget:setTooltip(T('Resiste: toma %d%% do dano', cell.value))
         elseif cell.value > 100 then
             widget.value:setColor(GOOD)
-            widget:setBackgroundColor('#1b2b1580')
+            widget:setBackgroundColor('#36363680')
             widget:setBorderColor('#3a5a2a')
             widget:setTooltip(T('Fraco: toma %d%% do dano', cell.value))
         end
@@ -885,11 +892,11 @@ function WIKI_BUILDERS.loot(parent, block)
         local value = WikiItems.valueOf(tonumber(item.id) or 0)
         if value > 0 then
             cell.chance:setText(T('%s   NPC: %s', chance, num(value)))
-            cell:setTooltip(T('%s - %s. Um NPC paga %s gold. Clique para abrir o item.', name, chance, num(value)))
         else
             cell.chance:setText(chance)
-            cell:setTooltip(T('%s - %s. Clique para abrir o item.', name, chance))
         end
+        -- what the item is, under the mouse (items.lua: WikiItems.hover)
+        WikiItems.hover(cell, item.id, name, T('Chance: %s por kill. Clique para abrir o item.', chance))
         cell.onClick = function() show('i:' .. item.id) end
     end
 end
@@ -969,7 +976,7 @@ function WIKI_BUILDERS.huntlist(parent)
         fillHunts(box)
     end
     box.tools.near:setText(T('Perto do meu level'))
-    box.tools.near:setTooltip(T('Só as hunts de 55%% a 110%% do seu level, a mesma faixa da tarefa diária.'))
+    box.tools.near:setTooltip(T('Só as hunts de 55%% a 110%% do seu level, a mesma faixa da task livre.'))
     box.tools.near.onClick = function()
         huntFilter.near = not huntFilter.near
         fillHunts(box)

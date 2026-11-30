@@ -16,7 +16,7 @@ local confirm = function(title, message, callback) Forge.confirm(title, message,
 function showXpBadge(xp)
     if modules.game_brevespanel and modules.game_brevespanel.setFeatureState then
         -- the row sits under the Rarity title: a short name leaves room for the badge
-        modules.game_brevespanel.setFeatureLabel('bonus', tr('Forge'), '#dfdfdf')
+        modules.game_brevespanel.setFeatureLabel('bonus', tr('Roulette'), '#dfdfdf')
         modules.game_brevespanel.setFeatureState('bonus', tr('%d XP', xp), '#e0c060')
     end
 end
@@ -274,6 +274,8 @@ local function onOpcode(protocol, opcode, data)
         showLootBanner(data)
     elseif action == 'revive' then
         showRevive(data)
+        -- a rare monster or boss rises: the bell for a Lord of Death
+        MythosSound.later(data.tier == 'deathlord' and 'deathlord' or 'rare', 700)
     elseif action == 'xp' then
         -- the balance, after every change: shown on the Mythos bar; past a
         -- multiple of 50 a notice offers the window without opening it
@@ -305,7 +307,7 @@ local function onOpcode(protocol, opcode, data)
             local code = type(result) == 'table' and result.code
             if code == 'bought' or code == 'coins' or code == 'points' or code == 'pack' then
                 shopWindow.status:setText(window.bottomBar.status:getText())
-                shopWindow.status:setColor(data.ok == false and '#ff6464' or '#7fd35a')
+                shopWindow.status:setColor(data.ok == false and '#ff6464' or '#60f860')
             end
         end
         if not window:isVisible() then
@@ -381,7 +383,7 @@ fillShop = function()
         else
             row.buy:setEnabled(enough)
             row.buy:setTooltip(enough and tr('Buy %d Rarity XP for %d Hunt Points.', pack.xp, pack.price)
-                or tr('You have %d Hunt Points, %d short. The daily task and the Hunter\'s Trail give more.', have, pack.price - have))
+                or tr('You have %d Hunt Points, %d short. The Linked Tasks and the free task give more.', have, pack.price - have))
             row.buy.onClick = function()
                 confirm(tr('Buy Rarity XP'), tr('Buy %d Rarity XP for %d Hunt Points?', pack.xp, pack.price), function()
                     send({ action = 'buyXp', pack = pack.id })

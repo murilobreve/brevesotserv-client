@@ -1,3 +1,7 @@
+// The Mythos bar keeps its own look (the owner, 2026-11-27: "so deixe a barra
+// antiga"): gold-trimmed sections and its dark buttons, not the Tibia kit of
+// our windows. The strip of pages below (BrevesHubStrip) is of the windows.
+
 // one button per server feature, in a line under its section's title; its
 // width follows the text (brevespanel.lua), or only the icon on a narrow screen
 BrevesFeatureButton < UIButton
@@ -32,6 +36,19 @@ BrevesFeatureButton < UIButton
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 4
     phantom: true
+
+  // the row's count as boxes (countBoxes), where the row has room and no name
+  UIWidget
+    id: count
+    anchors.left: icon.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    height: 8
+    phantom: true
+    visible: false
+    layout:
+      type: horizontalBox
+      spacing: 3
 
   // a state such as ON / OFF
   Label
@@ -93,6 +110,95 @@ BrevesFeatureButton < UIButton
       color: #8d8270
       background-color: #00000060
       border-color: #4a3d28
+
+  // what the quick action does, drawn over its left end (setFeatureAction):
+  // the portal of a teleport. The action's text leaves it the room
+  UIWidget
+    id: actionIcon
+    size: 11 11
+    anchors.left: action.left
+    anchors.verticalCenter: action.verticalCenter
+    margin-left: 3
+    phantom: true
+    visible: false
+
+// one box of a row's count
+BrevesCountBox < UIWidget
+  size: 8 8
+  border-width: 1
+  border-color: #a08a56
+  phantom: true
+
+// the row the bar wants seen first (Teleports: hunts, bosses and quests):
+// gold text in a gold frame, at the rows' own height
+BrevesPrimaryButton < BrevesFeatureButton
+  font: Verdana Bold-11px
+  color: #ffe7b0
+  background-color: #d9a43a30
+  border-width: 1
+  border-color: #d9b45a
+  $hover !on:
+    background-color: #f1d39948
+    color: #ffffff
+    border-color: #ffe7b0
+  $pressed:
+    background-color: #f1d39960
+  $on:
+    background-color: #f1d39955
+    color: #ffffff
+    border-color: #ffe7b0
+
+// The pages of the teleports (Hunts, Bosses, Quests) under the title bar of
+// each of their windows: the strip of pages of Tibia's Cyclopedia. A page is
+// a button with its icon and name and, for bosses and quests, how many wait;
+// the page that shows stays pressed (brevespanel.lua: attachHub).
+BrevesHubStrip < UIWidget
+  height: 36
+  background-color: #404040
+  border-width-top: 1
+  border-color-top: black
+  border-width-left: 1
+  border-color-left: black
+  border-width-bottom: 1
+  border-color-bottom: #747474
+  border-width-right: 1
+  border-color-right: #747474
+
+BrevesHubTab < Button
+  size: 150 28
+  padding: 0
+  font: verdana-11px-antialised
+  color: #c0c0c0
+  text-offset: 8 0
+  change-cursor-image: true
+  cursor: pointer
+
+  $hover !checked:
+    color: #ffffff
+
+  $checked:
+    color: #ffffff
+
+  UIWidget
+    id: icon
+    size: 16 16
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 10
+    phantom: true
+
+  Label
+    id: count
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    height: 14
+    text-auto-resize: true
+    text-align: center
+    font: verdana-11px-antialised
+    color: #60f860
+    phantom: true
+    visible: false
 
 // the "+N" that rises from a badge when its number goes up
 // sized from its text in brevespanel.lua (auto resize misreads the TTF font)
@@ -178,6 +284,23 @@ BrevesSector < UIWidget
     ttf-font-size: 12
     phantom: true
 
+  // the pill of one of the section's rows (setFeatureFlag), after the title
+  Label
+    id: flag
+    anchors.left: title.right
+    anchors.verticalCenter: header.verticalCenter
+    margin-left: 8
+    height: 12
+    text-auto-resize: true
+    text-align: center
+    padding: 0 4 0 4
+    font: verdana-9px-bold
+    color: #ffffff
+    border-width: 1
+    border-color: #ffffffcc
+    phantom: true
+    visible: false
+
   UIWidget
     id: rows
     anchors.top: header.bottom
@@ -196,9 +319,7 @@ BrevesSector < UIWidget
 BrevesBar < UIWidget
   id: brevespanel
   height: 53
-  background-color: #0d091570
-  border-width-top: 1
-  border-color-top: #6a522699
+  background-color: #00000000
   focusable: false
   phantom: true
 
@@ -262,7 +383,7 @@ BrevesBar < UIWidget
     color: #c9a96a
     cursor: pointer
     visible: false
-    !text: tr('Mythos: Tasks, Hunts, Rarity, Tools and VIP. Click to open.')
+    !text: tr('Mythos: Today, Hunt, Challenge, Evolve, Tools and VIP. Click to open.')
     @onClick: modules.game_brevespanel.toggleCollapsed()
     $hover:
       color: #ffe7b0
@@ -304,7 +425,7 @@ BrevesNewsRow < UIWidget
     margin-left: 10
     text-auto-resize: true
     font: verdana-11px-rounded
-    color: #f3dcae
+    color: #dfdfdf
 
   Label
     id: text
@@ -316,7 +437,7 @@ BrevesNewsRow < UIWidget
     text-wrap: true
     text-auto-resize: true
     font: verdana-11px-monochrome
-    color: #cbc0e0
+    color: #c0c0c0
 
   MythosButton
     id: open
@@ -340,8 +461,8 @@ BrevesNewsWindow < MythosWindow
     text-wrap: true
     text-auto-resize: true
     font: verdana-11px-monochrome
-    color: #e6e0f2
-    !text: tr('The server has new systems. They are all in the Mythos bar, under the game screen and above your spells.')
+    color: #dfdfdf
+    !text: tr('Everything is in the Mythos bar, under the game screen.')
 
   MythosSeparator
     id: topSep
@@ -391,7 +512,7 @@ BrevesNotice < MythosBox
     text-wrap: true
     text-auto-resize: true
     font: verdana-11px-rounded
-    color: #e9e6f0
+    color: #dfdfdf
     phantom: true
 
   MythosPrimaryButton
@@ -418,9 +539,9 @@ BrevesNotice < MythosBox
 // the gold rim runs down to a point over the row
 BrevesCalloutTip < UIWidget
   size: 12 12
-  background-color: #21202b
+  background-color: #484848
   border-width: 1
-  border-color: #b69a60
+  border-color: #c0c0c0
   rotation: 45
   phantom: true
   focusable: false
@@ -446,7 +567,7 @@ BrevesCallout < UIButton
     id: box
     anchors.fill: parent
     margin-bottom: 8
-    image-source: /images/mythos/notice
+    image-source: /images/ui/window_headless
     image-border: 4
     phantom: true
 
@@ -458,7 +579,7 @@ BrevesCallout < UIButton
     anchors.right: box.right
     margin: 3 3 0 3
     height: 2
-    background-color: #b296f5
+    background-color: #c0c0c0
     phantom: true
 
   Label
@@ -469,12 +590,13 @@ BrevesCallout < UIButton
     margin-top: 8
     margin-left: 12
     height: 18
-    ttf-font: cinzel-bold
-    ttf-font-size: 14
-    color: #f1d399
+    font: Verdana Bold-11px
+    color: #dfdfdf
     phantom: true
 
-  UIButton
+  Button
+    padding: 0
+    text-offset: 0 0
     id: closeButton
     anchors.top: box.top
     anchors.right: box.right
@@ -483,12 +605,11 @@ BrevesCallout < UIButton
     size: 16 16
     text: x
     font: verdana-11px-rounded
-    color: #c9a96a
+    color: #dfdfdf
     cursor: pointer
     !tooltip: tr('Close')
     $hover:
-      color: #ffe7b0
-      background-color: #f1d39922
+      color: #dfdfdf
 
   // the site's divider: a gold rod with the violet crystal in the middle
   UIWidget
@@ -509,7 +630,7 @@ BrevesCallout < UIButton
     text-wrap: true
     text-auto-resize: true
     font: verdana-11px-rounded
-    color: #e9e6f0
+    color: #dfdfdf
     phantom: true
 
   Label
@@ -521,5 +642,5 @@ BrevesCallout < UIButton
     text-wrap: true
     text-auto-resize: true
     font: verdana-11px-antialised
-    color: #b296f5
+    color: #ffffff
     phantom: true

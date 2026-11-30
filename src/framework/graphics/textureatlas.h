@@ -104,6 +104,8 @@ private:
         std::vector<AtlasRegion*> textures;
     };
     void createNewLayer(bool smooth);
+    // the size of a layer: the atlas's, or a smaller one for smooth textures
+    Size layerSize(bool smooth) const;
 
     std::optional<FreeRegion> findBestRegion(int width, int height, bool smooth) {
         auto sizeIt = m_filterGroups[smooth].freeRegionsBySize.lower_bound(width * height);

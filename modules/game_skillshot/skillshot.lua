@@ -15,8 +15,9 @@
 -- with the spells it has art for (ART) and the server then sends their
 -- moments to draw (hook.lua, meteor.lua, palm.lua, arrow.lua,
 -- judgement.lua, wall.lua, orb.lua, seed.lua, shard.lua, crack.lua, step.lua,
--- leap.lua, beam.lua, spear.lua, kick.lua, and the Translocacao's
--- transloc.lua) instead of the Tibia effects; the Ascensão relics too
+-- leap.lua, beam.lua, spear.lua, kick.lua, the Translocacao's
+-- transloc.lua, and stun.lua: the stars over the ones a spell stunned)
+-- instead of the Tibia effects; the Ascensão relics too
 -- (relic.lua: the Arco do Amanhecer's beam, the Olhar Fulminante, the
 -- Coração da Supernova). All have the art v2: layers the engine animates
 -- by the designer's curves (layers.lua).
@@ -24,7 +25,12 @@
 -- fx "rare_<tier>", scripts/rarity/spells.lua).
 
 local OPCODE = 131
-local ART = { 'hook', 'meteor', 'palm', 'arrow', 'judgement', 'wall', 'orb', 'seed', 'shard', 'crack', 'step', 'leap', 'beam', 'spear', 'kick', 'transloc', 'relic' }
+local ART = { 'hook', 'meteor', 'palm', 'arrow', 'judgement', 'wall', 'orb', 'seed', 'shard', 'crack', 'step', 'leap', 'beam', 'spear', 'kick', 'transloc', 'relic',
+    -- the art v3: the stars of a stun, the Chute's running dragon (the server
+    -- then sends `run` and `end` for the v2's `trail` and `land`), the
+    -- Raizes' eruption, the Gancho's shield (the server then sends its
+    -- `shield`, `absorb` and `shieldEnd`)
+    'stun', 'kick2', 'seed2', 'hook2' }
 for _, fx in ipairs(rareArtNames()) do
     table.insert(ART, fx)
 end
@@ -123,6 +129,19 @@ local function sendAim(text)
     protocol:sendExtendedJSONOpcode(OPCODE, { x = pos.x, y = pos.y, z = pos.z, t = fromTarget and 1 or nil })
 end
 
+-- For the Heal Bot's caster: says a skillshot aimed at `pos` (the monster
+-- being attacked), whatever the mouse is on. False when it could not be said.
+function castAt(text, pos)
+    local protocol = g_game.getProtocolGame()
+    if not protocol or not pos or not words[normalize(text)] then
+        return false
+    end
+    protocol:sendExtendedJSONOpcode(OPCODE, { x = pos.x, y = pos.y, z = pos.z })
+    local talk = originalTalk or g_game.talk
+    talk(text)
+    return true
+end
+
 local function onOpcode(protocol, opcode, data)
     if type(data) ~= 'table' then
         return
@@ -157,6 +176,8 @@ local function onOpcode(protocol, opcode, data)
         onSpearArt(data)
     elseif data.fx == 'kick' then
         onKickArt(data)
+    elseif data.fx == 'stun' then
+        onStunArt(data)
     elseif data.fx == 'transloc' then
         onTranslocArt(data)
     elseif data.fx == 'relic' then
@@ -194,6 +215,7 @@ function clearArt()
     clearBeamArt()
     clearSpearArt()
     clearKickArt()
+    clearStunArt()
     clearTranslocArt()
     clearRelicArt()
     clearRareArt()
@@ -233,6 +255,7 @@ function init()
     registerBeamArt()
     registerSpearArt()
     registerKickArt()
+    registerStunArt()
     registerTranslocArt()
     registerRelicArt()
     registerRareArt()
@@ -251,6 +274,11 @@ function init()
             sendAim(text)
         end
         return originalTalkChannel(mode, channel, text, ...)
+    end
+    -- loaded with the game already on (the module reloaded): the words
+    -- are asked for now, there is no game start to come
+    if g_game.isOnline() then
+        warmUp()
     end
 end
 
@@ -272,6 +300,7 @@ function terminate()
     unregisterBeamArt()
     unregisterSpearArt()
     unregisterKickArt()
+    unregisterStunArt()
     unregisterTranslocArt()
     unregisterRelicArt()
     unregisterRareArt()

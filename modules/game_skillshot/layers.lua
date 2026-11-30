@@ -48,7 +48,8 @@
 --                        an echo behind it }) and the trail
 --                        (name, its longest in sqm, how far behind) follow
 --                        the steps; flight.step(to, ms), flight.stop(fade),
---                        flight.arrivesIn() (ms to the end of its step)
+--                        flight.arrivesIn() (ms to the end of its step),
+--                        flight.angle() (the way of its last step)
 -- placed is { tile, effect } (detachArt takes it off).
 
 LAYER_SCALE, LAYER_STRETCH, LAYER_OPACITY, LAYER_X, LAYER_Y, LAYER_ROTATION, LAYER_LIGHT = 0, 1, 2, 3, 4, 5, 6
@@ -159,7 +160,10 @@ function newLayerSet(base, path, label)
             lights[moment] = lights[moment] or {}
             table.insert(lights[moment], key)
         elseif name == '(tremor)' then
+            -- "leve 120 ms" under suavizacao; the v3 files put the strength
+            -- alone under luz
             local strength, ms = row.suavizacao:match('^(%S+)%s+(%d+)')
+            strength = strength or (TREMOR[row.luz] and row.luz) or row.suavizacao
             tremors[moment] = { strength = TREMOR[strength or ''] or TREMOR.leve, ms = tonumber(ms) or 120 }
         else
             key.scale = tonumber(row.escala) or 1
@@ -493,6 +497,10 @@ function newLayerSet(base, path, label)
         function flight.arrivesIn()
             local last = flight.points[#flight.points]
             return math.max(0, last.t - (g_clock.millis() - flight.start))
+        end
+        -- the way of its last step, degrees clockwise from east
+        function flight.angle()
+            return flight.points[#flight.points].angle or 0
         end
         -- where the head is now (where its last step ends)
         function flight.at()

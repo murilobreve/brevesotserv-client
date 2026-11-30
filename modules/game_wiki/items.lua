@@ -36,12 +36,14 @@ local CATEGORIES = {
 local STATS = {
     Attack = 'Ataque', Defence = 'Defesa', Armor = 'Armadura', Range = 'Alcance', ['Hit Chance'] = 'Chance de acerto',
     Volume = 'Capacidade', Protection = 'Proteção', Spell = 'Magia', Reflection = 'Reflexão de dano',
-    ['Magic Shield'] = 'Escudo mágico', Speed = 'Velocidade', ['Magic level'] = 'Magic level',
+    ['Magic Shield'] = 'Escudo mágico', Speed = 'Velocidade', ['Magic level'] = 'Magic level', Hands = 'Mãos',
 }
+-- the server's values of the Hands stat
+local HANDS = { ['Two-handed'] = 'Duas mãos', ['One-handed'] = 'Uma mão' }
 
 local VOCATIONS = { K = 'Knight', P = 'Paladin', S = 'Sorcerer', D = 'Druid', M = 'Monk' }
 
-local GOOD, DIM, WARM, GOLD = '#8fdc5e', '#9789b3', '#f3dcae', '#e2c35a'
+local GOOD, DIM, WARM, GOLD = '#8fdc5e', '#909090', '#f3dcae', '#e2c35a'
 
 local list -- { { id, name, cat, level, voc, flags, sum, value, words }, ... }
 local byId = {}
@@ -215,7 +217,7 @@ local function fillList(box, page)
         end
         local sources = sourcesText(row)
         line.source:setText(sources ~= '' and sources or T('não se consegue aqui'))
-        line.source:setColor(sources ~= '' and DIM or '#6c6380')
+        line.source:setColor(sources ~= '' and DIM or '#707070')
         line.onClick = function() show('i:' .. row.id) end
     end
     local count = #found == 1 and T('1 item') or T('%s itens', num(#found))
@@ -277,7 +279,7 @@ local function statRows(d)
     local rows = {}
     for _, stat in ipairs(d.stats or {}) do
         local label = STATS[stat.label] or stat.label
-        table.insert(rows, { T(label), L(stat.value ~= '' and stat.value or '-') })
+        table.insert(rows, { T(label), L(HANDS[stat.value] or (stat.value ~= '' and stat.value or '-')) })
     end
     local wield = d.wield or {}
     local needs = {}
@@ -451,7 +453,7 @@ function WIKI_BUILDERS.itemhead(parent, block)
         if i > 4 then
             break
         end
-        table.insert(left, line((STATS[stat.label] or stat.label) .. ':', L(stat.value)))
+        table.insert(left, line((STATS[stat.label] or stat.label) .. ':', L(HANDS[stat.value] or stat.value)))
     end
     if #left == 0 then
         table.insert(left, line('Peso:', T('%s oz', weight(d.weight))))
@@ -619,6 +621,143 @@ WIKI_HANDLERS.item = function(data)
     refresh('i:' .. id)
 end
 
+-- ---------------------------------------------------------------- tooltips of other windows
+
+-- The loot of the Bosses window, of a monster's page and of a quest showed
+-- an item's name and nothing else: to know what a drop is the player had to
+-- open its page. Hovering one now shows what the item is (its stats, who can
+-- use it, its weight, what an NPC pays), from a small answer of the server
+-- (action "tip") asked once per item and kept for the session.
+local tips = {} -- item id -> the server's data, or { missing = true }
+local tipAsked = {} -- item id -> when
+local tipWidgets = {} -- item id -> { widget -> { title, extra } }
+local TIP_ASK_AGAIN = 1500
+local TIP_LINE = 64 -- a tooltip does not wrap: longer lines are cut
+
+local function cut(text)
+    text = tostring(text or '')
+    if #text > TIP_LINE then
+        return text:sub(1, TIP_LINE - 3):gsub('%s+$', '') .. '...'
+    end
+    return text
+end
+
+local function tipText(id, title, extra)
+    local d = tips[id] or pages[id]
+    local lines = { title }
+    local value = WikiItems.valueOf(id)
+    if d and not d.missing then
+        for _, row in ipairs(statRows(d)) do
+            table.insert(lines, cut(row[1] .. ': ' .. row[2]))
+        end
+        value = tonumber(d.value) or value
+    elseif byId[id] and byId[id].sum ~= '' then
+        table.insert(lines, cut(byId[id].sum))
+    end
+    if value > 0 then
+        table.insert(lines, T('Um NPC paga: %s gold', num(value)))
+    end
+    if extra and extra ~= '' then
+        table.insert(lines, extra)
+    end
+    return table.concat(lines, '\n')
+end
+
+local function askTip(id)
+    local now = g_clock.millis()
+    if tips[id] or pages[id] or (tipAsked[id] and now - tipAsked[id] < TIP_ASK_AGAIN) then
+        return
+    end
+    tipAsked[id] = now
+    WIKI_REQUEST({ action = 'tip', id = id })
+end
+
+-- widget: what the player hovers; title: the item's name as that window
+-- shows it; extra: a last line of that window's own (the drop chance, "click
+-- to open"). The tooltip is the name at once, and the stats as they come.
+--
+-- tipWidgets holds the widgets themselves, never as weak keys (2026-11-28, a
+-- crash of the Windows client on a click in a boss's loot): a widget the
+-- garbage collector has finalised stays in a weak-keyed table until the
+-- collection after, with its object already released, and the next answer
+-- of the server called a method on it. A widget leaves the table when it is
+-- destroyed (onDestroy), and what is left of a destroyed one is dropped when
+-- the table is read.
+local function forgetTip(widget)
+    local id = widget.wikiTipId
+    local list = id and tipWidgets[id]
+    if list then
+        list[widget] = nil
+        if not next(list) then
+            tipWidgets[id] = nil
+        end
+    end
+end
+
+function WikiItems.hover(widget, id, title, extra)
+    id = tonumber(id) or 0
+    if not widget or id <= 0 then
+        return
+    end
+    -- (a widget shown again for another item: its old entry goes)
+    if widget.wikiTipId and widget.wikiTipId ~= id then
+        forgetTip(widget)
+    end
+    widget.wikiTipId = id
+    tipWidgets[id] = tipWidgets[id] or {}
+    tipWidgets[id][widget] = { title, extra }
+    widget:setTooltip(tipText(id, title, extra))
+    if widget.wikiTipHooked then
+        return
+    end
+    widget.wikiTipHooked = true
+    connect(widget, {
+        onDestroy = forgetTip,
+        onHoverChange = function(self, hovered)
+            local item = self.wikiTipId
+            if not hovered or not item then
+                return
+            end
+            askTip(item)
+            -- the server drops a request that comes right after another (the
+            -- mouse ran over a row of items): once more while the mouse stays
+            scheduleEvent(function()
+                if not tips[item] and not pages[item] and not self:isDestroyed() and self:isHovered() and self.wikiTipId == item then
+                    tipAsked[item] = nil
+                    askTip(item)
+                end
+            end, 500)
+        end,
+    })
+end
+
+WIKI_HANDLERS.tip = function(data)
+    local id = tonumber(data.id)
+    if not id then
+        return
+    end
+    tips[id] = type(data.data) == 'table' and data.data or { missing = true }
+    local gone = {}
+    for widget, text in pairs(tipWidgets[id] or {}) do
+        if widget:isDestroyed() or widget.wikiTipId ~= id then
+            gone[#gone + 1] = widget
+        else
+            local tooltip = tipText(id, text[1], text[2])
+            widget:setTooltip(tooltip)
+            -- the one under the mouse shows it now, not on the next hover
+            if widget:isHovered() then
+                g_tooltip.display(tooltip)
+            end
+        end
+    end
+    for _, widget in ipairs(gone) do
+        tipWidgets[id][widget] = nil
+    end
+    if tipWidgets[id] and not next(tipWidgets[id]) then
+        tipWidgets[id] = nil
+    end
+end
+
 -- ---------------------------------------------------------------- imbuements
 
 local imbuements -- the server's list: { { name, group, levels = { { level, name, text, items } } } }
@@ -710,4 +849,5 @@ end
 function WikiItems.reset()
     list, byId, listAsked, pages, asked, filters = nil, {}, nil, {}, {}, {}
     imbuements, imbuementBases, imbuementsAsked = nil, nil, nil
+    tips, tipAsked, tipWidgets = {}, {}, {}
 end

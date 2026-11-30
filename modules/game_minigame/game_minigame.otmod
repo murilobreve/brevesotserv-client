@@ -1,0 +1,9 @@
+Module
+  name: game_minigame
+  description: The server events: the Eventos window (War Room, Bomb Arena, football, one each hour), and in a minigame the action key and a small panel
+  author: Mythos
+  website: http://25.18.172.192
+  sandboxed: true
+  scripts: [ events, minigame ]
+  @onLoad: init()
+  @onUnload: terminate()

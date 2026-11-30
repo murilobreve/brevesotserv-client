@@ -1,3 +1,164 @@
+PartyLootTab < Button
+  height: 17
+  font: verdana-11px-monochrome
+  text-offset: 0 1
+  color: #9d9d9d
+  $on:
+    color: #ffffff
+
+PartyLootSmallButton < Button
+  height: 17
+  font: verdana-11px-monochrome
+  text-offset: 0 1
+
+PartyLootText < Label
+  font: verdana-11px-monochrome
+  color: #a8a8a8
+  text-auto-resize: true
+
+PartyLootWrap < Label
+  font: verdana-11px-monochrome
+  color: #a8a8a8
+  text-wrap: true
+  text-auto-resize: true
+  margin-top: 2
+
+PartyLootRow < UIWidget
+  height: 36
+  margin-top: 2
+  background-color: #ffffff0a
+  Item
+    id: item
+    size: 32 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 1
+    virtual: true
+    phantom: true
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: item.right
+    anchors.right: parent.right
+    margin-left: 4
+    margin-top: 3
+    margin-right: 2
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    phantom: true
+  Label
+    id: value
+    anchors.bottom: parent.bottom
+    anchors.left: item.right
+    anchors.right: claim.left
+    margin-left: 4
+    margin-bottom: 3
+    margin-right: 2
+    font: verdana-11px-monochrome
+    color: #e8d27a
+    phantom: true
+  PartyLootSmallButton
+    id: claim
+    width: 40
+    height: 15
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 2
+    margin-bottom: 2
+
+PartyLootSum < UIWidget
+  height: 14
+  Label
+    id: label
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    font: verdana-11px-monochrome
+    color: #9d9d9d
+    text-auto-resize: true
+    phantom: true
+  Label
+    id: amount
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    font: verdana-11px-monochrome
+    color: #c0c0c0
+    text-auto-resize: true
+    phantom: true
+
+PartyLootPerson < UIWidget
+  height: 29
+  margin-top: 3
+  UIWidget
+    id: dot
+    size: 7 7
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-top: 4
+    background-color: #6a6a6a
+    phantom: true
+  Label
+    id: name
+    anchors.left: dot.right
+    anchors.right: amount.left
+    anchors.top: parent.top
+    margin-left: 4
+    margin-right: 2
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    phantom: true
+  Label
+    id: amount
+    anchors.right: parent.right
+    anchors.top: parent.top
+    font: Verdana Bold-11px
+    text-auto-resize: true
+    phantom: true
+  Label
+    id: spent
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin-left: 11
+    font: verdana-11px-monochrome
+    color: #c88a5a
+    text-auto-resize: true
+    phantom: true
+  Label
+    id: looted
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    font: verdana-11px-monochrome
+    color: #8a8a8a
+    text-auto-resize: true
+    phantom: true
+
+PartyLootMember < UIWidget
+  height: 15
+  margin-top: 1
+  UIWidget
+    id: dot
+    size: 7 7
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    background-color: #6a6a6a
+    phantom: true
+  Label
+    id: name
+    anchors.left: dot.right
+    anchors.right: amount.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    margin-right: 2
+    font: verdana-11px-monochrome
+    color: #c0c0c0
+    phantom: true
+  Label
+    id: amount
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    font: Verdana Bold-11px
+    text-auto-resize: true
+    phantom: true
+
 LeaderInfo < UIWidget
   size: 151 63
   margin-top: 5
@@ -205,11 +366,37 @@ MiniWindow
     color: #9d9d9dff
     !text: tr('Party Hunt')
 
+  Panel
+    id: tabBar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 18 18 0 5
+    height: 16
+
+    PartyLootTab
+      id: summaryTab
+      !text: tr('Resumo')
+      anchors.top: parent.top
+      anchors.left: parent.left
+      width: 60
+      @onClick: modules.game_analyser.PartyLoot.showTab('summary')
+
+    PartyLootTab
+      id: lootTab
+      !text: tr('Loot')
+      anchors.top: parent.top
+      anchors.left: prev.right
+      margin-left: 2
+      width: 60
+      @onClick: modules.game_analyser.PartyLoot.showTab('loot')
+
   ScrollablePanel
     id: contentsPanel
     anchors.fill: parent
-    margin: 16 18 5 5
+    margin: 38 18 5 5
     vertical-scrollbar: miniwindowScrollBar
+
 
     Label
       id: sessionLabel
@@ -354,6 +541,106 @@ MiniWindow
       margin-top: 5
       layout:
         type: verticalBox
+
+  ScrollablePanel
+    id: lootPanel
+    anchors.fill: parent
+    margin: 38 18 5 5
+    visible: false
+    layout:
+      type: verticalBox
+
+    UIWidget
+      id: header
+      height: 15
+
+      Label
+        id: count
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        font: verdana-11px-monochrome
+        color: #a8a8a8
+        text-auto-resize: true
+
+      UIWidget
+        id: goldIcon
+        size: 9 9
+        image-auto-resize: true
+        image-source: /game_cyclopedia/images/icon_gold
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 2
+
+      Label
+        id: total
+        anchors.right: goldIcon.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 4
+        font: Verdana Bold-11px
+        color: #e8d27a
+        text-auto-resize: true
+
+    Panel
+      id: actions
+      height: 17
+      margin-top: 3
+
+      PartyLootSmallButton
+        id: split
+        !text: tr('Dividir loot')
+        anchors.fill: parent
+        @onClick: modules.game_analyser.PartyLoot.send('propose')
+
+      PartyLootSmallButton
+        id: accept
+        !text: tr('Aceitar')
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.horizontalCenter
+        margin-right: 1
+        color: #7be07b
+        visible: false
+        @onClick: modules.game_analyser.PartyLoot.send('accept')
+
+      PartyLootSmallButton
+        id: cancel
+        !text: tr('Cancelar')
+        anchors.top: parent.top
+        anchors.left: parent.horizontalCenter
+        anchors.right: parent.right
+        margin-left: 1
+        visible: false
+        @onClick: modules.game_analyser.PartyLoot.send('cancel')
+
+    Panel
+      id: proposal
+      visible: false
+      margin-top: 4
+      padding: 4
+      background-color: #00000066
+      border-width: 1
+      border-color: #3c3c3c
+      layout:
+        type: verticalBox
+        fit-children: true
+
+    Label
+      id: dropsTitle
+      margin-top: 6
+      font: verdana-11px-monochrome
+      color: #9d9d9d
+      !text: tr('Drops')
+      text-auto-resize: true
+
+    HorizontalSeparator
+      margin-top: 2
+
+    Panel
+      id: drops
+      margin-top: 1
+      layout:
+        type: verticalBox
+        fit-children: true
 
   UIWidget
     id: miniborder

@@ -317,8 +317,274 @@ local function buyShop(kind, id)
     return true
 end
 
+-- ------------------------------------------------------- Addons for items
+-- The selected outfit's addons that Varkhal trades for items: what each asks
+-- for and how much of it the player has, and "Obter addon" takes them right
+-- here (server: scripts/outfit_shop/outfit_shop.lua, the same opcode).
+
+-- the fonts draw one glyph per byte (Latin-1); the server's JSON is UTF-8
+local function latin1(text)
+    return (tostring(text):gsub('[\194\195][\128-\191]', function(pair)
+        local a, b = pair:byte(1, 2)
+        return string.char((a - 194) * 64 + b)
+    end))
+end
+
+local function money(value)
+    local text = tostring(math.floor(tonumber(value) or 0)):reverse():gsub('(%d%d%d)', '%1.'):reverse()
+    return (text:gsub('^%.', ''))
+end
+
+local addonLookType = nil
+local addonAskedAt = 0
+local addonAnswered = false
+local addonRetry = nil
+local addonData = nil -- the server's last answer for addonLookType
+local addonWindow = nil
+
+function closeAddonWindow()
+    if addonWindow then
+        addonWindow:destroy()
+        addonWindow = nil
+    end
+end
+
+-- the addons of `lookType`, or of the outfit being worn/previewed when nil:
+-- they show from the moment the window opens, on every tab. The same outfit
+-- asked again within a second (colour clicks redraw the list) is skipped
+-- unless `force` (after taking an addon).
+local function requestAddons(lookType, force)
+    lookType = tonumber(lookType) or (tempOutfit and tonumber(tempOutfit.type))
+    if not lookType or lookType == 0 then
+        return
+    end
+    local now = g_clock.millis()
+    -- the server ignores the same request again within 150 ms
+    if lookType == addonLookType and now - addonAskedAt < (force and 300 or 1000) then
+        return
+    end
+    if lookType ~= addonLookType then
+        -- another outfit: the lines and the window wait for its answer
+        addonData = nil
+        local area = window and window.configure and window.configure.addonArea
+        if area then
+            area:setVisible(false)
+        end
+        closeAddonWindow()
+    end
+    addonLookType, addonAskedAt, addonAnswered = lookType, now, false
+    sendShop({ action = 'addons', lookType = lookType })
+    -- no answer (dropped by the cooldown, or lost): ask once more
+    removeEvent(addonRetry)
+    addonRetry = scheduleEvent(function()
+        addonRetry = nil
+        if window and not addonAnswered and addonLookType == lookType then
+            addonAskedAt = g_clock.millis()
+            sendShop({ action = 'addons', lookType = lookType })
+        end
+    end, 1500)
+end
+
+-- what an addon still lacks, in words, and how many of its items are in
+local function addonProgress(addon)
+    local missing, have, total = {}, 0, 0
+    for _, item in ipairs(addon.items or {}) do
+        total = total + 1
+        if item.have >= item.count then
+            have = have + 1
+        else
+            missing[#missing + 1] = string.format('%dx %s', item.count - item.have, item.name)
+        end
+    end
+    if (addon.gold or 0) > 0 then
+        total = total + 1
+        if (addon.haveGold or 0) >= addon.gold then
+            have = have + 1
+        else
+            missing[#missing + 1] = money(addon.gold - (addon.haveGold or 0)) .. ' gold'
+        end
+    end
+    return missing, have, total
+end
+
+local function renderAddonWindow()
+    if not addonWindow or not addonData then
+        return
+    end
+    addonWindow:setText(latin1('Addons por itens'))
+    addonWindow.close:setText(tr('Close'))
+    addonWindow.boxes:destroyChildren()
+    -- five items a row: the window grows with the longest list (the Mage's
+    -- first addon asks for thirteen)
+    local rows = 2
+    for _, addon in ipairs(addonData.addons or {}) do
+        if not addon.owned then
+            rows = math.max(rows, math.ceil(#(addon.items or {}) / 5))
+        end
+    end
+    addonWindow:setHeight(356 + (rows - 2) * 56)
+    for _, addon in ipairs(addonData.addons or {}) do
+        local box = g_ui.createWidget('AddonShopBox', addonWindow.boxes)
+        box:setText(latin1(tr('Addon %d', addon.addon)))
+        box.items:setHeight(rows * 56 - 4)
+        box.where:setText(latin1('Onde conseguir'))
+        box.where:setTooltip(latin1('Abre os Hunts só com os monstros que dropam os itens deste addon, com o teleporte.'))
+        local hunts = modules.game_huntboard
+        if addon.owned or not addon.key or not (hunts and hunts.showAddonHunt) then
+            box.where:hide()
+        else
+            local key = addon.key
+            box.where.onClick = function()
+                closeAddonWindow()
+                destroy()
+                hunts.showAddonHunt(key)
+            end
+        end
+        if addon.owned then
+            box.items:hide()
+            box.gold:setText('')
+            box.state:setText(latin1('Você já tem este addon.'))
+            box.state:setColor('#60f860')
+            box.take:hide()
+        else
+            for _, item in ipairs(addon.items or {}) do
+                local cell = g_ui.createWidget('AddonShopCell', box.items)
+                cell.item:setItemId(item.id)
+                local enough = item.have >= item.count
+                cell.count:setText(string.format('%d/%d', math.min(item.have, item.count), item.count))
+                cell.count:setColor(enough and '#60f860' or '#f75f5f')
+                -- the item's stats under the mouse (the Wiki's tooltip)
+                local title = latin1(tostring(item.name or '')):gsub('^%l', string.upper)
+                local extra = latin1(string.format('Você tem %d de %d', item.have, item.count))
+                local wiki = modules.game_wiki
+                if wiki and wiki.WikiItems and wiki.WikiItems.hover then
+                    wiki.WikiItems.hover(cell, item.id, title, extra)
+                else
+                    cell:setTooltip(title .. '\n' .. extra)
+                end
+            end
+            if (addon.gold or 0) > 0 then
+                local enough = (addon.haveGold or 0) >= addon.gold
+                box.gold:setText(latin1(string.format('Custa também %s gold', money(addon.gold))))
+                box.gold:setColor(enough and '#c0c0c0' or '#f75f5f')
+            else
+                box.gold:setText('')
+            end
+            local missing = addonProgress(addon)
+            if addon.premium and not addon.ready and #missing == 0 then
+                box.state:setText(latin1('Só para contas premium.'))
+                box.state:setColor('#f7a55f')
+            elseif #missing > 0 then
+                -- the first few by name; each item says its own under the mouse
+                local shown = {}
+                for i = 1, math.min(4, #missing) do
+                    shown[i] = missing[i]
+                end
+                local text = 'Faltam: ' .. table.concat(shown, ', ')
+                if #missing > #shown then
+                    text = text .. string.format(' e mais %d', #missing - #shown)
+                end
+                box.state:setText(latin1(text .. '.'))
+                box.state:setColor('#909090')
+            else
+                box.state:setText(latin1('Tudo pronto: os itens saem da sua mochila.'))
+                box.state:setColor('#60f860')
+            end
+            box.take:setEnabled(addon.ready and true or false)
+            local number = addon.addon
+            box.take.onClick = function()
+                askShop(latin1(tr('Addon %d', number)), latin1('Entregar os itens e liberar o addon?'), function()
+                    sendShop({ action = 'addon', lookType = addonLookType, addon = number })
+                end)
+            end
+        end
+    end
+end
+
+-- the window with what each addon asks for (the Configure panel's button)
+function openAddonWindow()
+    if not addonData or not window then
+        return
+    end
+    if not addonWindow then
+        addonWindow = g_ui.createWidget('AddonShopWindow', rootWidget)
+    end
+    renderAddonWindow()
+    addonWindow:show()
+    addonWindow:raise()
+    addonWindow:focus()
+end
+
+local function showAddons(data)
+    local area = window and window.configure and window.configure.addonArea
+    if not area or tonumber(data.lookType) ~= addonLookType then
+        return
+    end
+    addonAnswered = true
+    addonData = data
+    if not area.line1 then
+        g_ui.createWidget('AddonShopLine', area):setId('line1')
+        g_ui.createWidget('AddonShopLine', area):setId('line2')
+        local open = g_ui.createWidget('AddonShopOpen', area)
+        open:setId('open')
+        open.onClick = openAddonWindow
+    end
+    local lines = { area.line1, area.line2 }
+    local count, open = 0, 0
+    for index, line in ipairs(lines) do
+        local addon = (data.addons or {})[index]
+        line:setVisible(addon ~= nil)
+        if addon then
+            count = count + 1
+            line.title:setText(latin1(tr('Addon %d', addon.addon)))
+            if addon.owned then
+                line.state:setText(latin1('já tem'))
+                line.state:setColor('#60f860')
+            else
+                open = open + 1
+                local _, have, total = addonProgress(addon)
+                if addon.ready then
+                    line.state:setText(latin1('pronto'))
+                    line.state:setColor('#60f860')
+                else
+                    line.state:setText(string.format('%d/%d', have, total))
+                    line.state:setColor('#f7a55f')
+                end
+            end
+        end
+    end
+    area.open:setText(latin1(open > 0 and 'Obter addons' or 'Ver addons'))
+    area.open:setTooltip(latin1('O que cada addon desta roupa pede, e o que você já tem.'))
+    area:setVisible(count > 0)
+    renderAddonWindow()
+end
+
 local function onShopMessage(protocol, opcode, data)
     if type(data) ~= 'table' then
+        return
+    end
+    if data.action == 'addons' then
+        showAddons(data)
+        return
+    elseif data.action == 'addonResult' then
+        local lookType = tonumber(data.lookType)
+        if data.ok then
+            local entry = lookType and shopEntry('outfit', lookType)
+            if entry then
+                entry[3] = tonumber(data.addons) or entry[3]
+            end
+            local focused = window and window.selectionList:getFocusedChild()
+            if focused and tonumber(focused:getId()) == lookType and shownKind() == 'outfit' then
+                local creature = focused.outfit and focused.outfit:getCreature()
+                if creature then
+                    local outfit = creature:getOutfit()
+                    outfit.addons = tonumber(data.addons) or outfit.addons
+                    creature:setOutfit(outfit)
+                end
+                configureAddons(tonumber(data.addons) or 0)
+            end
+        end
+        tellShop(latin1(tr('Addon %d', tonumber(data.addon) or 0)), latin1(data.message or ''))
         return
     end
     storeCoins = tonumber(data.coins) or storeCoins
@@ -753,10 +1019,14 @@ function create(player, outfitList, creatureMount, mountList, familiarList, wing
         end
     end
     sendShop({ action = 'prices' })
+    requestAddons(tempOutfit and tempOutfit.type, true)
 end
 
 function destroy()
     closeShopBox()
+    removeEvent(addonRetry)
+    addonRetry, addonLookType, addonData = nil, nil, nil
+    closeAddonWindow()
     if window then
         floor = nil
         movementCheck = nil
@@ -1041,6 +1311,7 @@ function onAppearanceChange(widget, selectedWidget)
 end
 
 function showPresets()
+    requestAddons(nil)
     window.listSearch:hide()
     window.selectionList:hide()
     window.selectionScroll:hide()
@@ -1158,9 +1429,12 @@ function showOutfits()
     window.selectionScroll:show()
     window.listSearch:show()
     updateBuyBar()
+    -- the outfit focused above got no onOutfitSelect: its addons now
+    requestAddons(focused)
 end
 
 function showMounts()
+    requestAddons(nil)
     window.presetsList:hide()
     window.presetsScroll:hide()
     window.presetButtons:hide()
@@ -1227,6 +1501,7 @@ function showMounts()
 end
 
 function showFamiliars()
+    requestAddons(nil)
     window.presetsList:hide()
     window.presetsScroll:hide()
     window.presetButtons:hide()
@@ -1277,6 +1552,7 @@ function showFamiliars()
 end
 
 function showShaders()
+    requestAddons(nil)
     window.presetsList:hide()
     window.presetsScroll:hide()
     window.presetButtons:hide()
@@ -1341,6 +1617,7 @@ function showShaders()
 end
 
 function showHealthBars()
+    requestAddons(nil)
     window.presetsList:hide()
     window.presetsScroll:hide()
     window.presetButtons:hide()
@@ -1398,6 +1675,7 @@ function showHealthBars()
 end
 
 function showTitle()
+    requestAddons(nil)
     window.presetsList:hide()
     window.presetsScroll:hide()
     window.presetButtons:hide()
@@ -1465,6 +1743,7 @@ function onPresetSelect(list, focusedChild, unfocusedChild, reason)
         settings.currentPreset = presetId
 
         updatePreview()
+        requestAddons(tempOutfit.type)
 
         updateAppearanceTexts(tempOutfit)
 
@@ -1532,6 +1811,7 @@ function onOutfitSelect(list, focusedChild, unfocusedChild, reason)
             updatePreview()
         end
         updateAppearanceText("outfit", focusedChild.name:getText())
+        requestAddons(outfitType)
     end
     updateBuyBar()
 end

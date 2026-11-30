@@ -51,21 +51,21 @@ WIKI_GRADES = {
 WIKI_TIERS = {
     pale = {
         name = 'Pale', color = '#c9d6e3', shader = 'Rarity - Pale', outfit = 34, monster = 'Dragon',
-        chance = '1,2%', hp = 'x1,75', attack = 'x1,93', defense = 'x1', xp = 'x3,85',
+        chance = '1,2%', hp = 'x1,75', attack = 'x1,1', defense = 'x1', xp = 'x3,85',
         loot = 'x3', rolls = '+1', gold = 'x10', affix = '0,45 por morte', skull = 'Branca',
         grades = { 66, 28, 5.2, 0.75, 0.05 },
         arrival = '"You sense something pale stirring..." e um brilho azul no corpo.',
     },
     ashen = {
         name = 'Ashen', color = '#9aa0a8', shader = 'Rarity - Ashen', outfit = 55, monster = 'Behemoth',
-        chance = '0,8%', hp = 'x2,15', attack = 'x2,37', defense = 'x1', xp = 'x4,73',
+        chance = '0,8%', hp = 'x2,15', attack = 'x1,15', defense = 'x1', xp = 'x4,73',
         loot = 'x6', rolls = '+1', gold = 'x30', affix = '0,72 por morte', skull = 'Vermelha',
         grades = { 50, 33, 12.5, 3.9, 0.6 },
         arrival = 'Fogo no chão, fumaça em volta e "*the ground scorches*".',
     },
     obsidian = {
         name = 'Obsidian', color = '#9b7bff', shader = 'Rarity - Obsidian', outfit = 121, monster = 'Hydra',
-        chance = '0,4%', hp = 'x2,65', attack = 'x2,92', defense = 'x1', xp = 'x5,83',
+        chance = '0,6%', hp = 'x2,65', attack = 'x1,2', defense = 'x1', xp = 'x5,83',
         loot = 'x12', rolls = '+2', gold = 'x50', affix = '0,9 por morte', skull = 'Preta',
         grades = { 33, 32, 23, 8, 4 },
         arrival = 'Explosões, anéis de morte e "IT HAS ARRIVED!".',
@@ -73,7 +73,7 @@ WIKI_TIERS = {
     deathlord = {
         name = 'Lord of Death', color = '#e04848', shader = 'Rarity - Lord of Death', outfit = 25, monster = 'Minotaur',
         effect = 20,
-        chance = '0,16%', hp = 'x3,30', attack = 'x3,63', defense = 'x1', xp = 'x7,26',
+        chance = '0,2%', hp = 'x3,30', attack = 'x1,3', defense = 'x1', xp = 'x7,26',
         loot = 'x20', rolls = '+3', gold = 'x50', affix = '1,16 por morte', skull = 'Preta',
         grades = { 20, 20, 20, 28, 12 },
         arrival = 'A luz some, o pentagrama preto aparece e tudo em volta morre.',
@@ -115,7 +115,8 @@ WIKI_GROUPS = {
     { section = 'mythos', title = 'Monstros raros', pages = { 'tiers', 'pale', 'ashen', 'obsidian', 'deathlord', 'huntboard' } },
     { section = 'mythos', title = 'Itens raros', pages = { 'items', 'grades', 'quality', 'pools' } },
     { section = 'mythos', title = 'Bônus', pages = { 'affixes', 'stacking', 'experience' } },
-    { section = 'mythos', title = 'Sistemas Mythos', pages = { 'rates', 'hunttasks', 'bosses', 'ascensao', 'vip' } },
+    { section = 'mythos', title = 'Sistemas Mythos', pages = { 'rates', 'hunttasks', 'bosses', 'ascensao', 'bless', 'vip' } },
+    { section = 'mythos', title = 'Progresso', pages = { 'contract', 'maestria', 'seals', 'season', 'presence' } },
     { section = 'mythos', title = 'Loot', pages = { 'autoloot' } },
 }
 
@@ -157,7 +158,12 @@ WIKI_PAGES.mythos = {
             { page = 'items', title = 'Itens raros', text = 'De Communis a Mythicus, com 1 a 5 bônus sorteados.', item = 3288, shader = 'Rarity - Legendary' },
             { page = 'affixes', title = 'Bônus', text = 'Cada bônus, quanto rola e como eles somam.', item = 3296, shader = 'Rarity - Mythic' },
             { page = 'huntboard', title = 'Hunt Board', text = 'Rates de XP e loot de cada monstro, sorteadas a cada 2 horas.', outfit = 121 },
-            { page = 'hunttasks', title = 'Hunt Tasks', text = 'A task diária, a Trilha do Caçador e os Hunt Points.', item = 3043 },
+            { page = 'hunttasks', title = 'Hunt Tasks', text = 'As Linked Tasks, a task livre e os Hunt Points.', item = 3043 },
+            { page = 'contract', title = 'Contrato do dia', text = 'Três objetivos por dia, o baú, o cofre da semana e o que fazer depois.', item = 2854 },
+            { page = 'maestria', title = 'Maestria', text = 'Graus comprados com gold: +1% para sempre.', item = 3043 },
+            { page = 'seals', title = 'Selos e troféus', text = 'O que a caça deixa no personagem: dano contra o monstro e outfits.', outfit = 289 },
+            { page = 'season', title = 'Temporada e divisões', text = 'A escada do mês e a melhor hora de caça da semana.', item = 3155 },
+            { page = 'presence', title = 'Presença, Fôlego e Alfa', text = 'Prêmios por estar online, XP guardado e o Alfa de cada hunt.', outfit = 34 },
             { page = 'bosses', title = 'Bosses', text = 'Mais de 100 bosses pela janela Bosses, que podem surgir raros.', outfit = 12 },
             { page = 'ascensao', title = 'Ascensão', text = 'Os caminhos de cada vocação e seus skillshots.', item = 3155 },
             { page = 'rates', title = 'Rates e experiência', text = 'As rates do servidor e o que as aumenta.', item = 239 },
@@ -248,7 +254,7 @@ WIKI_PAGES.hunttasks = {
     menu = 'Hunt Tasks',
     title = 'Hunt Tasks (Szuszkin)',
     blocks = {
-        { 'lead', 'O Szuszkin, em Ventera, dá uma tarefa diária de caça e a Trilha do Caçador, uma sequência de monstros do mais fraco ao mais forte. As tarefas pagam experiência, Hunt Points e charm points; os pontos compram itens na loja dele.' },
+        { 'lead', 'As Tasks são as Linked Tasks, uma sequência de monstros do mais fraco ao mais forte, e a task livre, com o monstro que você escolher (até 3 por dia, por uma recompensa menor). As tasks pagam experiência, Hunt Points e charm points; os pontos compram itens na Loja de Tasks.' },
         { 'tasksinfo' },
         { 'links', { 'hunts', 'npcs' } },
     },
@@ -273,7 +279,7 @@ WIKI_PAGES.bosses = {
         { 'p', 'De uma área protegida, ou fora de combate, escolha o boss e vá para a sala dele. O time fica nos pisos marcados e alguém puxa a alavanca: todos entram na arena e o boss aparece. Quando ele morre, abre um portal de volta para o templo onde vocês entraram.' },
         { 'table', widths = { 150, 370 }, head = { 'Regra', 'Como é' },
           rows = {
-              { 'Nível', 'Cada boss pede um nível de todo o time. Nos bosses das arenas novas é o nível em que um time de 2 ou 3 mata o boss com folga; nos mais fortes (Ferumbras, Orshabaal, Ghazbaran, Morgaroth...) é a metade disso, para um time maior' },
+              { 'Nível', 'Cada boss tem um nível calculado pela vida e pelo dano que ele tem de verdade no servidor: é o nível recomendado que a janela mostra. A alavanca abre para o time todo na metade desse nível, para quem quer tentar antes com um time maior' },
               { 'Espera', '4 horas entre duas lutas contra o mesmo boss das arenas novas; nos outros, a espera do mapa oficial. A janela mostra a de cada boss' },
               { 'Tempo', '20 minutos para matar o boss; depois a arena esvazia' },
               { 'Time', 'De 1 a 5 jogadores, nos pisos marcados' },
@@ -290,7 +296,214 @@ WIKI_PAGES.bosses = {
               { 'Obsidian', '5%', '+120%', '+35%', '2 rolagens extras, gold x4, 1 item raro e 10% de outro' },
               { 'Lord of Death', '1%', '+170%', '+50%', '3 rolagens extras, gold x5, 1 item raro, e 20% de chance de um 2º e de um 3º' },
           } },
-        { 'p', 'A chance vale por luta, e um VIP no time aumenta todas. As rolagens extras multiplicam a chance de cada item do loot do boss (até 50% por rolagem; itens abaixo de 0,3% não sobem). O item raro é uma peça do loot da bag que vira rara, ou uma peça comum quando a bag não tem equipamento. As magias do tier batem conforme o nível da alavanca. O boss raro não renasce, não mata os monstros em volta, e morrer para ele não traz a maldição do Lord of Death.' },
+        { 'p', 'A chance vale por luta, e um VIP no time aumenta todas. As rolagens extras multiplicam a chance de cada item do loot do boss (até 50% por rolagem; itens abaixo de 0,3% não sobem). O item raro é uma peça do loot da bag que vira rara, ou uma peça comum quando a bag não tem equipamento. As magias do tier batem conforme o nível do boss. O boss raro não renasce, não mata os monstros em volta, e morrer para ele não traz a maldição do Lord of Death.' },
+    },
+}
+
+-- The progress systems of the server's scripts/mythos (the owner, 2026-11-29:
+-- the bar in doors, "caçar tem que ser o mais importante"). The numbers are
+-- those files' own config tables: contract.lua, maestria.lua, seals.lua,
+-- trophies.lua, season.lua, divisions.lua, presence.lua, alpha.lua,
+-- milestones.lua, points.lua and hunt_tasks/00_config.lua (daily.degrees).
+-- Keep them in sync when one of them is rebalanced.
+WIKI_PAGES.contract = {
+    menu = 'Contrato do dia',
+    title = 'Contrato do dia e cofre da semana',
+    blocks = {
+        { 'lead', 'A barra do Mythos tem três portas: Caçar, Desafiar e Evoluir. Todo dia o botão Hoje traz um contrato com um objetivo de cada porta. Fechar os três abre o baú do dia.' },
+        { 'table', widths = { 110, 430 }, head = { 'Porta', 'O objetivo do dia pode ser' },
+          rows = {
+              { 'Caçar', 'Completar uma task, completar uma task no degrau Heroico ou Mythos, matar 250 monstros do seu level ou matar 3 monstros raros' },
+              { 'Desafiar', 'Vencer um boss (o pódio da War Room também conta) ou vencer um boss no Heroico ou no Mythos' },
+              { 'Evoluir', 'Usar a Roleta, a loja de Hunt Points ou a Maestria' },
+          } },
+        { 'h', 'O baú do dia' },
+        { 'p', '15 Hunt Points e 100 Rarity XP. Cada dia seguido soma 1 ponto ao baú, até 5.' },
+        { 'h', 'Contratos guardados' },
+        { 'p', 'O dia que termina com o contrato aberto fica guardado, até 2. Depois de fechar o de hoje, abra o guardado na janela: quem joga só no sábado faz os contratos da semana.' },
+        { 'h', 'Cofre da semana' },
+        { 'p', 'Os contratos fechados na semana (de segunda a domingo) abrem opções no cofre da semana seguinte. Você escolhe uma.' },
+        { 'table', widths = { 270, 270 }, head = { 'Contratos na semana', 'Opções no cofre' },
+          rows = { { '1', '1' }, { '3', '2' }, { '5', '3' } } },
+        { 'p', 'O cofre pode trazer Hunt Points, Rarity XP, poções de XP, exercise weapons, gold, Prey Wildcards e, mais raramente, um Pergaminho de Ascensão, um Pergaminho de Raridade, uma Bag You Desire ou uma Bag of Mythical.' },
+        { 'note', 'Depois do contrato nada trava. As Linked Tasks não têm limite por dia; a task livre paga cheio 3 vezes por dia (4 com VIP) e, depois disso, metade dos pontos e um quarto da experiência; bosses, War Room, eventos e a hunt continuam pagando.' },
+        { 'h', 'Hunt Points de todas as portas' },
+        { 'table', widths = { 330, 210 }, head = { 'De onde', 'Hunt Points' },
+          rows = {
+              { 'Boss vencido no Heroico', '5' },
+              { 'Boss vencido no Mythos', '15' },
+              { 'Pódio da War Room (os 3 primeiros do dia)', '10' },
+              { 'Baú do dia', '15, mais 1 por dia seguido' },
+              { 'Marco de level (a cada 50 levels)', 'level dividido por 5' },
+          } },
+        { 'p', 'O Mythos VIP soma 25% a todos eles, como nas tasks.' },
+        { 'links', { 'hunttasks', 'maestria', 'season' } },
+    },
+}
+
+WIKI_PAGES.maestria = {
+    menu = 'Maestria',
+    title = 'Maestria',
+    blocks = {
+        { 'lead', 'A Maestria é para onde vai o gold de quem já tem equipamento: quatro trilhas de dez graus, cada grau um bônus pequeno para sempre. Nenhuma delas dá dano: o que dá força é caçar.' },
+        { 'table', widths = { 100, 190, 250 }, head = { 'Trilha', 'Cada grau', 'O feito que ela pede' },
+          rows = {
+              { 'Fortuna', '+1% de gold no loot', 'Etapas das Linked Tasks' },
+              { 'Sabedoria', '+1% de experiência', 'Tasks no degrau Heroico ou Mythos' },
+              { 'Faro', '+2% de chance de monstro raro', 'Monstros raros mortos' },
+              { 'Forja', '-2% no gold da Roleta', 'Bosses vencidos no Heroico ou no Mythos' },
+          } },
+        { 'h', 'Preço e level' },
+        { 'p', 'O grau custa 1 milhão de gold vezes o grau ao quadrado e pede level 100 vezes o grau.' },
+        { 'table', widths = { 80, 150, 150, 160 }, head = { 'Grau', 'Level', 'Preço', 'Total da trilha' },
+          rows = {
+              { '1', '100', '1 mi', '1 mi' },
+              { '3', '300', '9 mi', '14 mi' },
+              { '5', '500', '25 mi', '55 mi' },
+              { '8', '800', '64 mi', '204 mi' },
+              { '10', '1000', '100 mi', '385 mi' },
+          } },
+        { 'note', 'Os bônus multiplicam com o resto. Fortuna 5, Mythos VIP e uma hunt com loot em 1,3x: 1,05 x 1,10 x 1,30 = 1,50x de gold.' },
+        { 'links', { 'contract', 'seals', 'vip' } },
+    },
+}
+
+WIKI_PAGES.seals = {
+    menu = 'Selos e troféus',
+    title = 'Selos de monstro, troféus e marcos de level',
+    blocks = {
+        { 'lead', 'O que você caça fica no personagem. Cada task feita dá o selo do monstro, e os grandes feitos dão outfits que ninguém vende.' },
+        { 'h', 'Os três degraus da task livre' },
+        { 'table', widths = { 90, 240, 100, 110 }, head = { 'Degrau', 'Regra', 'Hunt Points', 'Selo' },
+          rows = {
+              { 'Normal', 'Matar a quantidade', 'x1', 'nível 1' },
+              { { 'Heroico', '#b9a3ff' }, 'Dentro do tempo da task (level 100)', 'x1,5', 'nível 2' },
+              { { 'Mythos', '#ff7b7b' }, 'Num tempo menor e sem morrer (level 200)', 'x2,5', 'nível 3' },
+          } },
+        { 'p', 'Se o tempo acabar, ou se você morrer no Mythos, a task continua como Normal com as kills feitas: o que está em jogo é o bônus. O relógio só anda com você online.' },
+        { 'h', 'O selo' },
+        { 'p', 'Cada nível do selo é +1% de dano contra aquele monstro (e os que valem para a task dele), para sempre. No nível 3, +3% no loot dele. Uma Linked Task dá o selo de nível 1.' },
+        { 'h', 'Troféus' },
+        { 'table', widths = { 130, 250, 160 }, head = { 'Troféu', 'Como se ganha', 'Completo' },
+          rows = {
+              { 'Caçador (outfit Demon Hunter)', 'Um terço das Linked Tasks: o outfit. Dois terços: o primeiro add-on. Todas: o segundo.', { '+2% de dano em monstros', '#63c08a' } },
+              { 'Matador (outfit Fiend Slayer)', '5 bosses diferentes no Heroico: o outfit. 10: o primeiro add-on. 10 no Mythos: o segundo.', { '+2% de dano em bosses', '#63c08a' } },
+          } },
+        { 'p', 'O bônus vale com qualquer outfit vestido. Os outfits da Store são só visuais.' },
+        { 'h', 'Marcos de level' },
+        { 'p', 'A cada 50 levels: Hunt Points (level dividido por 5), Rarity XP (igual ao level) e gold (level x 1.000). A cada 100, uma exercise weapon da sua vocação. Quem já tinha passado de marcos quando eles chegaram recebe o último que alcançou.' },
+        { 'h', 'Recordes de boss' },
+        { 'p', 'Cada vitória num boss de alavanca mostra o seu tempo, o seu recorde e o recorde da semana no servidor, por dificuldade.' },
+        { 'links', { 'hunttasks', 'bosses', 'maestria' } },
+    },
+}
+
+WIKI_PAGES.season = {
+    menu = 'Temporada e divisões',
+    title = 'Temporada do mês e divisões da semana',
+    blocks = {
+        { 'lead', 'Duas disputas em que todo mundo que joga ganha: a temporada, uma escada de 30 níveis por mês, e as divisões, que comparam a sua melhor hora de caça da semana.' },
+        { 'h', 'Temporada' },
+        { 'p', 'Tudo dá XP de temporada, e caçar dá mais. Cada 1.200 XP é um nível. Os prêmios aparecem desde o primeiro dia e são pegos na janela. A segunda trilha é do Mythos VIP.' },
+        { 'table', widths = { 330, 210 }, head = { 'O que você faz', 'XP de temporada' },
+          rows = {
+              { 'Matar um monstro do seu level', '1' },
+              { 'Matar um monstro raro', '5' },
+              { 'Cada Hunt Point ganho', '10' },
+              { 'Fechar o contrato do dia', '300' },
+              { 'Vencer um boss (Roleta, Heroico, Mythos)', '100, 200, 400' },
+              { 'Pódio da War Room', '100' },
+              { 'Cada hora online', '20' },
+          } },
+        { 'p', 'Prêmios da trilha livre: Rarity XP, Hunt Points, gold, poções de XP e exercise weapons; no nível 10 um Pergaminho de Ascensão, no 20 um Pergaminho de Raridade e no 30 uma Bag You Desire.' },
+        { 'h', 'Divisões' },
+        { 'p', 'Sua nota é a melhor hora de caça da semana: a experiência base dos monstros que você matou numa hora cheia. Vale a melhor hora, não o total de horas, e bônus comprados não entram na conta. Você compete com personagens da sua faixa de level: 8 a 149, 150 a 299, 300 a 499, 500 a 799 e 800 ou mais.' },
+        { 'table', widths = { 100, 220, 220 }, head = { 'Divisão', 'Quem', 'Prêmio na virada da semana' },
+          rows = {
+              { 'Mythos', 'Os 10% do topo da faixa', '150 Hunt Points e 500 Rarity XP' },
+              { 'Ouro', 'Os 20% seguintes', '80 Hunt Points e 300 Rarity XP' },
+              { 'Prata', 'Os 30% seguintes', '40 Hunt Points e 150 Rarity XP' },
+              { 'Bronze', 'Todos os outros que caçaram', '15 Hunt Points' },
+          } },
+        { 'p', 'Os três primeiros de uma faixa com 5 contas ou mais ganham também 50, 30 e 20 Mythos Coins. Os prêmios chegam no seu próximo login.' },
+        { 'links', { 'contract', 'huntboard', 'vip' } },
+    },
+}
+
+WIKI_PAGES.presence = {
+    menu = 'Presença, Fôlego e Alfa',
+    title = 'Presença, Fôlego, servidor cheio e o Alfa',
+    blocks = {
+        { 'lead', 'Estar online vale prêmio, mesmo treinando, e quanto mais gente online, melhor para todo mundo.' },
+        { 'h', 'Presença' },
+        { 'table', widths = { 200, 340 }, head = { 'Online no dia', 'Prêmio (na Store Inbox)' },
+          rows = {
+              { '1 hora', '1 exercise weapon (500 cargas)' },
+              { '3 horas', '1 exercise weapon e 100 Rarity XP' },
+              { '6 horas', '1 exercise weapon e 10 Hunt Points' },
+              { '10 horas', '2 exercise weapons e 1 poção de XP' },
+          } },
+        { 'p', 'Quem treina com exercise weapon não é desconectado por inatividade. Contam até 4 personagens por endereço.' },
+        { 'h', 'Fôlego' },
+        { 'p', 'Cada hora online sem caçar guarda 10 minutos de +25% de experiência para a próxima caça, até 2 horas guardadas. O Fôlego só é gasto enquanto você está matando monstros.' },
+        { 'h', 'Servidor cheio' },
+        { 'table', widths = { 200, 170, 170 }, head = { 'Jogadores online', 'Experiência', 'Loot' },
+          rows = {
+              { '30', '+3%', '-' },
+              { '60', '+5%', '+3%' },
+              { '100', '+8%', '+5%' },
+              { '150', '+10%', '+8%' },
+          } },
+        { 'h', 'O Alfa da hunt' },
+        { 'p', 'Cada monstro com hunt tem um contador com as kills de todos os jogadores. Quando ele enche, o Alfa nasce ao lado de quem deu a última kill: aquele monstro como Obsidian, com o dobro da vida. Quem fez 2% das kills (no mínimo 10) desde o último Alfa recebe 10 Hunt Points, Rarity XP e XP de temporada quando ele cai, online ou não. O loot de Obsidian fica com quem matar.' },
+        { 'p', 'O rastreador ao lado do mapa mostra quanto falta para o Alfa da hunt em que você está.' },
+        { 'links', { 'tiers', 'season', 'contract' } },
+    },
+}
+
+WIKI_PAGES.bless = {
+    menu = 'Bênçãos (bless)',
+    title = 'Bênçãos (bless)',
+    -- the numbers: the server's data/libs/systems/blessing.lua (prices and
+    -- losses), scripts/vip/vip.lua (blessDiscount), scripts/rarity/
+    -- 00_config.lua (deathCurse) and config.lua (adventurersBlessingLevel)
+    blocks = {
+        { 'lead', 'As bênçãos protegem você na morte: com todas elas você não perde nenhum item e perde muito menos experiência e skills. No Mythos é simples: digite !bless e pague.' },
+        { 'h', 'Como pegar' },
+        { 'p', 'Digite !bless no chat, em qualquer lugar, fora de combate. Aparece uma janela com o preço; ao confirmar, você recebe de uma vez todas as bênçãos que faltam. O gold sai da mochila ou do banco. Não precisa visitar NPC nem fazer quest.' },
+        { 'table', widths = { 170, 370 }, head = { 'Regra', 'Como é' },
+          rows = {
+              { 'Até o nível 150', { 'Grátis: você recebe todas as bênçãos ao entrar no jogo', '#63c08a' } },
+              { 'Acima do nível 150', 'Paga com gold pelo !bless, depois de cada morte' },
+              { 'Mythos VIP', { '30% de desconto no preço', '#f7a55f' } },
+              { 'Onde ver', 'Clique no ícone de bênçãos do inventário (ao lado do colar): dourado ou verde = protegido, cinza = falta bênção' },
+              { 'Depois de morrer', 'As bênçãos são gastas na morte. Digite !bless de novo antes de voltar a caçar' },
+          } },
+        { 'h', 'Quanto custa' },
+        { 'p', 'O preço sobe com o nível. Valores para comprar todas as 8 bênçãos de uma vez:' },
+        { 'table', widths = { 120, 210, 210 }, head = { 'Nível', 'Preço', 'Com Mythos VIP (-30%)' },
+          rows = {
+              { '200', '234.000 gold', { '163.800 gold', '#f7a55f' } },
+              { '300', '305.500 gold', { '213.850 gold', '#f7a55f' } },
+              { '500', '420.500 gold', { '294.350 gold', '#f7a55f' } },
+              { '1000', '708.000 gold', { '495.600 gold', '#f7a55f' } },
+          } },
+        { 'h', 'O que você perde ao morrer' },
+        { 'p', 'Cada bênção tira 8% da perda de experiência e skills. Os itens dependem de quantas bênçãos você tem (sem amulet of loss):' },
+        { 'table', widths = { 150, 195, 195 }, head = { 'Bênçãos', 'Perder a mochila', 'Perder cada item equipado' },
+          rows = {
+              { 'Nenhuma', { '100%', '#f75f5f' }, { '10%', '#f75f5f' } },
+              { '1', '70%', '7%' },
+              { '2', '45%', '4,5%' },
+              { '3', '25%', '2,5%' },
+              { '4', '10%', '1%' },
+              { '5 ou mais (o !bless dá todas)', { '0%', '#63c08a' }, { '0%', '#63c08a' } },
+          } },
+        { 'p', 'Quem morre com caveira vermelha ou preta perde tudo, com ou sem bênção.' },
+        { 'h', 'Atenção: Lord of Death' },
+        { 'note', 'Se um Lord of Death matar você, há 70% de chance de a maldição dele cobrar, além da perda normal da morte, a experiência de 2 levels inteiros do seu level. Os itens seguem a regra normal: as bênçãos e o amulet of loss protegem como em qualquer morte.' },
+        { 'p', 'A maldição vale só para o Lord of Death das hunts. Pale, Ashen e Obsidian não têm maldição, e morrer para um boss raro da janela Bosses também não.' },
+        { 'links', { 'deathlord', 'vip' } },
     },
 }
 
@@ -324,13 +537,14 @@ WIKI_PAGES.tiers = {
         { 'table', widths = { 110, 64, 58, 58, 52, 52, 58 },
           head = { 'Tier', 'Chance', 'Vida', 'Ataque', 'XP', 'Loot', 'Ouro' },
           rows = {
-              { { 'Pale', '#c9d6e3' }, '1,2%', 'x1,75', 'x1,93', 'x3,85', 'x3', 'x10' },
-              { { 'Ashen', '#9aa0a8' }, '0,8%', 'x2,15', 'x2,37', 'x4,73', 'x6', 'x30' },
-              { { 'Obsidian', '#9b7bff' }, '0,4%', 'x2,65', 'x2,92', 'x5,83', 'x12', 'x50' },
-              { { 'Lord of Death', '#e04848' }, '0,16%', 'x3,30', 'x3,63', 'x7,26', 'x20', 'x50' },
+              { { 'Pale', '#c9d6e3' }, '1,2%', 'x1,75', 'x1,1', 'x3,85', 'x3', 'x10' },
+              { { 'Ashen', '#9aa0a8' }, '0,8%', 'x2,15', 'x1,15', 'x4,73', 'x6', 'x30' },
+              { { 'Obsidian', '#9b7bff' }, '0,6%', 'x2,65', 'x1,2', 'x5,83', 'x12', 'x50' },
+              { { 'Lord of Death', '#e04848' }, '0,2%', 'x3,30', 'x1,3', 'x7,26', 'x20', 'x50' },
           } },
-        { 'p', 'Na Hunt Task (diária e Trilha do Caçador), um monstro raro conta como várias mortes, pela XP dele: Pale 3, Ashen 4, Obsidian 5 e Lord of Death 7.' },
-        { 'p', 'Um monstro raro tem mais vida e bate mais forte (as colunas Vida e Ataque), mas armadura e defesa são as do monstro normal, então o seu dano entra inteiro.' },
+        { 'p', 'Nas Tasks (Linked Tasks e task livre), um monstro raro conta como várias mortes, pela XP dele: Pale 3, Ashen 4, Obsidian 5 e Lord of Death 7.' },
+        { 'p', 'Um monstro raro tem bem mais vida, mas o golpe e as magias normais dele batem quase como os do monstro comum (a coluna Ataque). Armadura e defesa são as do monstro normal, então o seu dano entra inteiro.' },
+        { 'note', 'O perigo são as magias do tier: cada uma aparece marcada no chão antes de cair e bate muito forte. Saia da marca.' },
         { 'p', 'A chance é por morte de monstro. O sorteio começa pela camada mais alta, então um mesmo monstro nunca vira duas coisas ao mesmo tempo. Loot multiplica a chance de cada item da lista do próprio monstro nas rolagens extras, até no máximo 50% por rolagem, para o corpo não vir sempre com os mesmos itens; itens muito raros (abaixo de 0,3% de chance) não são multiplicados.' },
         { 'p', 'Ouro multiplica o ouro que o monstro dá normalmente: um Dragon Lord Obsidian deixa uns 4.600 de ouro em vez de uns 90. Ele vem em crystal e platinum coins.' },
         { 'p', 'O monstro que volta com tier não pertence a nenhum spawn: se ficar 5 minutos sem nenhum jogador a até 10 sqm, ele some.' },
@@ -360,7 +574,7 @@ local function tierPage(key, menu, extra)
 end
 
 WIKI_PAGES.pale = tierPage('pale', 'Pale', {
-    { 'p', 'A camada mais comum: 1,2% das mortes (1 em 83). Tem 1,75 vez a vida, bate quase o dobro, dá quase 4 vezes a XP e o triplo de loot. Em 45% das vezes ele deixa um item raro.' },
+    { 'p', 'A camada mais comum: 1,2% das mortes (1 em 83). Tem 1,75 vez a vida, bate pouco mais que o monstro comum, dá quase 4 vezes a XP e o triplo de loot. As magias dele, marcadas no chão, são o que machuca. Em 45% das vezes ele deixa um item raro.' },
     { 'p', 'Ele tem caveira branca e uma cor fria, quase sem saturação.' },
     { 'links', { 'tiers', 'ashen' } },
 })
@@ -372,18 +586,18 @@ WIKI_PAGES.ashen = tierPage('ashen', 'Ashen', {
 })
 
 WIKI_PAGES.obsidian = tierPage('obsidian', 'Obsidian', {
-    { 'p', 'Roxo e azul, com caveira preta. Aparece em 0,4% das mortes (1 em 250).' },
+    { 'p', 'Roxo e azul, com caveira preta. Aparece em 0,6% das mortes (1 em 167).' },
     { 'p', 'Em 90% das vezes ele deixa um item raro. O corpo tem 2 rolagens extras de loot. Um terço dos raros já sai Praeclarus ou melhor.' },
     { 'links', { 'ashen', 'deathlord' } },
 })
 
 WIKI_PAGES.deathlord = tierPage('deathlord', 'Lord of Death', {
-    { 'p', 'O monstro mais raro do jogo: 1 em 625 mortes. Deixa um item raro sempre e, em 16% das vezes, um segundo; 40% deles saem Legendarius ou Mythicus. Fica todo preto, com o pentagrama preto embaixo dele.' },
+    { 'p', 'O monstro mais raro do jogo: 1 em 500 mortes. Deixa um item raro sempre e, em 16% das vezes, um segundo; 40% deles saem Legendarius ou Mythicus. Fica todo preto, com o pentagrama preto embaixo dele.' },
     { 'h', 'Quando ele chega' },
     { 'p', 'Todo outro monstro a até 6 sqm, no mesmo andar, morre na hora. Eles não dão loot nem XP e voltam pelo respawn normal. Bosses e summons de jogadores não morrem.' },
     { 'h', 'Se ele matar você' },
-    { 'note', 'Em 70% das mortes, nem bless nem amulet of loss protegem. Você perde o backpack e todo container que estiver usando, e cada outro item equipado tem 30% de chance de cair no corpo.' },
-    { 'p', 'Vale quando ele dá o último golpe ou quando foi quem mais causou dano. Nos outros 30% das vezes a morte segue a regra normal de bless e AOL.' },
+    { 'note', 'Em 70% das mortes para ele, a maldição cobra a experiência de 2 levels inteiros do seu level, além da perda normal. Os itens seguem a regra normal das bênçãos.' },
+    { 'p', 'Vale quando ele dá o último golpe ou quando foi quem mais causou dano. Nos outros 30% das vezes não há perda extra.' },
     { 'h', 'O prêmio' },
     { 'p', 'Os itens raros podem sair de qualquer grau, mas 40% deles saem Legendarius ou Mythicus, mesmo de monstro fraco. Se o monstro não tiver equipamento na lista de loot dele (um rato, por exemplo), o corpo recebe equipamentos comuns sorteados, já raros.' },
     { 'links', { 'obsidian', 'grades' } },
@@ -393,25 +607,26 @@ WIKI_PAGES.huntboard = {
     menu = 'Hunt Board e raros',
     title = 'Hunt Board e monstros raros',
     blocks = {
-        { 'lead', 'A cada rotação do Hunt Board, alguns monstros ganham rate de XP acima de 1x. Esses monstros também viram raros com mais frequência.' },
-        { 'h', 'A conta' },
-        { 'p', 'Chance do raro = chance normal x (1 + (rate - 1) / 6). Na rate mais alta, 5x, a chance fica 1,67 vez maior. Rate 1x não muda nada.' },
-        { 'table', widths = { 80, 90, 70, 70, 80, 100 },
-          head = { 'Rate', 'Multiplicador', 'Pale', 'Ashen', 'Obsidian', 'Lord of Death' },
+        { 'lead', 'A cada rotação do Hunt Board, cada monstro sorteia três bônus separados: XP, loot e chance de monstros raros.' },
+        { 'h', 'XP' },
+        { 'p', 'A rate de XP vai de 1x a 3x. Cerca de dois em cada três monstros ficam em 1x e as rates altas são raras: só 4% passam de 2x. A média fica perto de 1,2x.' },
+        { 'h', 'Monstros raros' },
+        { 'p', 'A chance de o monstro voltar Pale, Ashen ou Obsidian tem o seu próprio sorteio, de 1x a 4x, com média perto de 1,2x. O Lord of Death mantém a chance dele.' },
+        { 'table', widths = { 80, 70, 70, 80, 100 },
+          head = { 'Rate de raros', 'Pale', 'Ashen', 'Obsidian', 'Lord of Death' },
           rows = {
-              { '1x', 'x1', '1,2%', '0,8%', '0,4%', '0,16%' },
-              { '2x', 'x1,17', '1,4%', '0,93%', '0,47%', '0,19%' },
-              { '3x', 'x1,33', '1,6%', '1,07%', '0,53%', '0,21%' },
-              { '4x', 'x1,5', '1,8%', '1,2%', '0,6%', '0,24%' },
-              { { '5x', '#ffd27a' }, { 'x1,67', '#ffd27a' }, '2%', '1,33%', '0,67%', '0,27%' },
+              { '1x', '1,2%', '0,8%', '0,6%', '0,2%' },
+              { '2x', '2,4%', '1,6%', '1,2%', '0,2%' },
+              { '3x', '3,6%', '2,4%', '1,8%', '0,2%' },
+              { { '4x', '#ffd27a' }, '4,8%', '3,2%', '2,4%', '0,2%' },
           } },
         { 'h', 'Loot' },
-        { 'p', 'O loot tem o seu próprio sorteio, separado da XP: de 1x a 3x. Um monstro pode estar com XP alta e loot normal, ou o contrário. Nenhum monstro fica abaixo de 1x: um terço fica em 1x, outro terço perto de 1,5x, e o resto vai ficando mais raro até 3x. Acima de 1x o monstro rola o loot mais vezes; itens únicos nunca saem duas vezes.' },
+        { 'p', 'O loot tem o seu próprio sorteio, separado da XP: de 1x a 3x, com média perto de 1,2x. Um monstro pode estar com XP alta e loot em 1x, ou o contrário. Acima de 1x o monstro rola o loot mais vezes; itens únicos nunca saem duas vezes.' },
         { 'h', 'Força' },
-        { 'p', 'Acima de 1x o monstro também fica mais forte: vida x (1 + (rate - 1) x 0,35) e dano x (1 + (rate - 1) x 0,15). A 4x ele tem 2,05 vezes a vida e bate 1,45 vez mais forte; a 5x, 2,4 vezes a vida e 1,6 vez o dano. É vida de verdade: o seu dano entra inteiro.' },
+        { 'p', 'Com XP acima de 1x o monstro também bate mais forte: dano x (1 + (rate - 1) x 0,125). A 2x ele bate 1,125 vez mais forte; a 3x, 1,25 vez. A vida dele não muda. Um monstro raro (Pale, Ashen, Obsidian, Lord of Death) bate mais forte na mesma medida e ainda ganha vida: 1,5 vez a 2x e 2 vezes a 3x, além da força do próprio tier.' },
         { 'p', 'O Hunt Board (no painel Mythos, à direita) mostra a rate de cada monstro agora. A rotação muda a cada 2 horas.' },
-        { 'p', 'A rate também aparece ao lado da barra de vida de cada monstro. A cor avisa o quanto ele está forte: cinza perto de 1x, amarelo perto de 2x, laranja perto de 3,5x e vermelho em 5x. A partir de 4x vem com um ponto de exclamação, como 4.6x!.' },
-        { 'p', 'Um monstro raro (Pale, Ashen, Obsidian, Lord of Death) não ganha essa força extra do Hunt Board: fica só com a força do grau dele.' },
+        { 'p', 'Os três bônus do sorteio aparecem em cima do nome de cada monstro, a partir de 2x, cada um com um ícone e o valor arredondado ao lado (2x, 3x, 4x). Em 1x não aparece nada.' },
+        { 'p', 'A estrela é a rate de XP: clara em 2x e laranja em 3x. As moedas douradas são o loot e os cristais azuis são a chance de monstros raros: quanto maior o bônus, mais moedas ou cristais. No valor mais alto (XP 3x, loot 3x, raros 4x) o ícone brilha de tempos em tempos.' },
         { 'h', 'Prêmios do ranking' },
         { 'p', 'A hora só paga quando foi uma disputa de verdade: o primeiro precisa de 300 kills ou 10 milhões de XP na hora, e o ranking precisa de 3 contas concorrentes, de 3 conexões diferentes, cada uma com 100 kills ou 3,3 milhões de XP. Contam só os monstros que o próprio personagem feriu: a XP dividida da party não faz de ninguém um concorrente.' },
         { 'p', 'Uma conta leva no máximo 75 coins por dia dos prêmios de hora; passando disso, o prêmio vai para a próxima conta do ranking. Cada conta leva um prêmio por período.' },
@@ -444,15 +659,17 @@ WIKI_PAGES.items = {
         { 'h', 'Cada item tem o seu jeito' },
         { 'p', 'Os bônus de um item dependem uns dos outros. O item sorteia uma força só, dentro da faixa do grau, e essa força é dividida entre os bônus ao acaso. Um bônus que leva uma parte grande deixa menos para os outros: uma espada com Attack muito alto costuma ter os outros bônus mais baixos, e outra espada do mesmo grau pode ter tudo equilibrado. Em média, cada grau continua com a mesma força.' },
         { 'h', 'Menos bônus, bônus mais fortes' },
-        { 'p', 'O número de bônus também é sorteado. Um Mythicus pode ter de 1 a 5, e a força do grau é a mesma: com menos bônus, cada um recebe mais. Num Mythicus de 2 bônus, cada bônus fica em média com 86% da faixa; num de 5, com 44%.' },
-        { 'p', 'Por isso um item com menos bônus pode passar do máximo da tabela de cada tipo de item, até 1,5 vez a faixa. Um bônus que vai de 1 a 20 (como Fire Resist num item de qualidade 0%) chega a:' },
-        { 'table', widths = { 110, 70, 70, 70, 70, 70 }, head = { 'Grau', '1 bônus', '2 bônus', '3 bônus', '4 bônus', '5 bônus' },
+        { 'p', 'O número de bônus também é sorteado. Um Mythicus pode ter de 1 a 5, e a força do grau é a mesma: com menos bônus, cada um recebe mais. Num Mythicus de 2 bônus, cada bônus fica em média com 52% da faixa; num de 5, com 36%. Os valores altos são raros: a maioria dos itens fica na parte de baixo da faixa do grau.' },
+        { 'p', 'Nenhum bônus passa do topo da faixa do grau, tenha o item um bônus ou cinco: o grau define o teto. Um bônus que vai de 1 a 20 (como Fire Resist num item de qualidade 0%) chega no máximo a:' },
+        { 'table', widths = { 140, 90 }, head = { 'Grau', 'Teto' },
           rows = {
-              { { 'Rarus', '#4f8fe8' }, '15', '11', '', '', '' },
-              { { 'Praeclarus', '#a679e6' }, '21', '21', '14', '', '' },
-              { { 'Legendarius', '#e2a443' }, '25', '25', '23', '17', '' },
-              { { 'Mythicus', '#e8e4ff' }, '30', '30', '30', '25', '20' },
+              { { 'Communis', '#63c08a' }, '11' },
+              { { 'Rarus', '#4f8fe8' }, '11' },
+              { { 'Praeclarus', '#a679e6' }, '15' },
+              { { 'Legendarius', '#e2a443' }, '18' },
+              { { 'Mythicus', '#e8e4ff' }, '20' },
           } },
+        { 'p', 'Os itens sorteados antes de 26/11/2026 mantêm os valores que tinham, mesmo os que passavam do topo (um item de poucos bônus chegava a 1,5 vez a faixa).' },
         { 'table', widths = { 140, 74, 60, 80, 86, 70 }, head = { 'Quantos bônus', '1', '2', '3', '4', '5' },
           rows = {
               { { 'Communis', '#63c08a' }, '100%', '', '', '', '' },
@@ -511,7 +728,7 @@ WIKI_PAGES.quality = {
           } },
         { 'p', 'A descrição do item mostra a qualidade dele, por exemplo Base quality 95% (bonuses up to x2.91).' },
         { 'h', 'Limite de um item' },
-        { 'p', 'Um item com todos os bônus do grau não passa de 2/3 do teto de um bônus: Healing Received para em 66%, uma resistência em 33%. Menos bônus continuam deixando os outros mais fortes: o limite sobe junto, e um Mythicus de um bônus só chega ao teto inteiro. Armor, Defense e Attack não passam do valor do próprio item, ou 1,5 vez com menos bônus.' },
+        { 'p', 'Num item de qualidade alta as faixas crescem, mas um bônus sozinho não passa de 2/3 do teto antigo do bônus (Healing Received para em 66%, uma resistência em 33%), vezes o topo da faixa do grau: Communis 50%, Rarus 55%, Praeclarus 75%, Legendarius 90%, Mythicus 100%. Armor, Defense e Attack não passam do valor do próprio item.' },
         { 'h', 'Itens que você já tinha' },
         { 'p', 'Os raros que já existiam ganharam o multiplicador do item uma vez, no mesmo lugar da faixa, e nenhum bônus diminuiu. Um Armor, Defense ou Attack antigo maior que a nova faixa continua como estava.' },
         { 'p', 'O Finisher saiu: um item que tinha ganhou outro bônus do seu tipo no lugar, no mesmo lugar da faixa.' },
@@ -538,7 +755,7 @@ WIKI_PAGES.pools = {
             { 'Attack', '8% a 50%', 'do ataque da arma, com o elemento' }, { 'Melee Skills', '2% a 15%', 'sword, axe, club e porrada juntas; armas de punho: Fist Skill' },
             { 'Critical Hit Chance', '1% a 10%', '' }, { 'Critical Hit Damage', '2% a 38%', '' },
             { 'Life Leech', '1% a 12%', '' },
-            { 'Attack Speed', '3% a 25%', 'duas mãos: 5% a 35%' }, { 'Cleave Damage', '5% a 23%', 'duas mãos: 8% a 38%' },
+            { 'Attack Speed', '3% a 45%', 'duas mãos: 5% a 68%' }, { 'Cleave Damage', '5% a 23%', 'duas mãos: 8% a 38%' },
             { 'Attack Spell Damage', '5% a 23%', '' }, { 'Bônus de magia', '8% a 53%', 'até dois; knight (fist: monk); cura: 5% a 35%' },
             { 'Onslaught', '1% a 6%', 'golpe fatal, +60% de dano' },
         }),
@@ -546,7 +763,7 @@ WIKI_PAGES.pools = {
         poolTable({
             { 'Attack', '1 a 20', '' }, { 'Distance Skill', '2% a 15%', '' },
             { 'Critical Hit Chance', '1% a 10%', '' }, { 'Critical Hit Damage', '2% a 38%', '' },
-            { 'Attack Speed', '3% a 25%', 'duas mãos: 5% a 35%' }, { 'Long Shot Damage', '4% a 20%', 'em monstros a 3 sqm ou mais' },
+            { 'Attack Speed', '3% a 45%', 'duas mãos: 5% a 68%' }, { 'Long Shot Damage', '4% a 20%', 'em monstros a 3 sqm ou mais' },
             { 'Splinter Chance', '5% a 23%', 'duas mãos: 8% a 18%' },
             { 'Attack Spell Damage', '5% a 23%', '' }, { 'Bônus de magia', '8% a 53%', 'até dois; paladin' },
             { 'Life Leech', '1% a 12%', '' }, { 'Mana Leech', '2% a 20%', '' },
@@ -597,20 +814,26 @@ WIKI_PAGES.pools = {
             { 'Attack Spell Damage', '3% a 15%', '' }, { 'Life Leech', '1% a 6%', '' }, { 'Mana Leech', '1% a 10%', '' },
             { 'Healing Received', '5% a 20%', '' }, { 'Dodge Chance', '1% a 4%', '' },
         }),
-        { 'p', 'Physical Resist vai até 14% por item (o total no personagem para em 15%): é a resistência mais forte.' },
+        { 'p', 'Physical Resist vai até 14% por item: é a resistência mais forte.' },
         { 'links', { 'quality', 'affixes', 'stacking' } },
     },
 }
 
+-- the rows still carry the cap each bonus had (third value); the total
+-- caps are off on the server (RarityConfig.capTotals), so it is not shown
 local function affixTable(rows)
-    return { 'table', widths = { 120, 330, 60 }, head = { 'Bônus', 'O que faz', 'Teto' }, rows = rows }
+    local shown = {}
+    for i, row in ipairs(rows) do
+        shown[i] = { row[1], row[2] }
+    end
+    return { 'table', widths = { 120, 390 }, head = { 'Bônus', 'O que faz' }, rows = shown }
 end
 
 WIKI_PAGES.affixes = {
     menu = 'Lista de bônus',
     title = 'Lista de bônus',
     blocks = {
-        { 'lead', 'Todos os bônus que um item raro pode ter. O teto é o máximo que todos os seus itens juntos podem dar, já contando o bônus de quem achou. Na janela Rarity Bonuses e na roleta, o (i) ao lado de um bônus explica o que ele faz.' },
+        { 'lead', 'Todos os bônus que um item raro pode ter. O total dos bônus de ataque não tem teto: o que todos os seus itens juntos dão não é cortado. Os defensivos têm: Life Leech 35%, resistência a um elemento 50% (física 20%) e Cooldown Reduction 30%. Bônus em porcentagem de vários itens se combinam com retorno decrescente (veja Como os bônus somam); o servidor para Attack Speed, Dodge e Cleave Damage em 100%. Na janela Rarity Bonuses e na roleta, o (i) ao lado de um bônus explica o que ele faz.' },
         { 'h', 'Ataque' },
         affixTable({
             { 'Attack', 'Ataque a mais na arma. Nas armas corpo a corpo é uma parte do ataque da própria arma.', '' },
@@ -622,13 +845,14 @@ WIKI_PAGES.affixes = {
             { 'Critical Hit Damage', 'Dano a mais no golpe crítico.', '100%' },
             { 'Life Leech', 'Parte do dano volta como vida.', '35%' },
             { 'Mana Leech', 'Parte do dano volta como mana.', '40%' },
-            { 'Attack Speed', 'Ataca mais rápido. Só vem da arma: até 50% numa arma de duas mãos Mythicus com poucos bônus.', '50%' },
-            { 'Cleave Damage', 'Golpes corpo a corpo e magias corpo a corpo de alvo único (exori ico, exori gran ico, exori hur e os golpes de alvo único do monk) acertam os dois sqm ao lado do alvo com essa parte do dano.', '45%' },
+            { 'Attack Speed', 'Ataca mais rápido. Só vem da arma: até 100% numa arma de duas mãos Mythicus com um bônus só, e até 66% numa de uma mão.', '100%' },
+            { 'Cleave Damage', 'Golpes corpo a corpo e magias corpo a corpo de alvo único (exori ico, exori gran ico, exori hur e os golpes de alvo único do monk) acertam os dois sqm ao lado do alvo com essa parte do dano. Um item chega a 75% com um bônus só e a 50% com todos os bônus do grau.', '75%' },
             { 'Long Shot Damage', 'Dano a mais nos ataques e magias em monstros a 3 sqm ou mais de você. Vem de arcos e bestas.', '30%' },
             { 'Splinter Chance', 'Chance de o ataque básico de arma de distância, wand ou rod estilhaçar: o mesmo dano acerta todos os monstros nos 8 sqm em volta do alvo. Vale também com diamond, burst e poison arrow e viper star (no monstro atacado).', '38%' },
             { 'Wand/Rod Damage', 'Dano a mais no ataque de wand e rod. No máximo quadruplica o dano.', '300%' },
             { 'Dano de magia do elemento', 'Mais dano das magias e runas de um elemento (Fire, Earth, Energy, Ice, Holy ou Death Spell Damage). Vem de wands, rods e spellbooks.', '75%' },
         }),
+        { 'p', 'Item que cai e item roletado sorteiam do mesmo jeito, com as mesmas faixas. A única diferença é o item que você mesmo achou: enquanto você usa, todos os bônus dele ficam 20% mais fortes.' },
         { 'h', 'Magia' },
         affixTable({
             { 'Magic Level', 'Porcentagem do seu ML base. ML 100 com +5% vira 105.', '75%' },
@@ -636,7 +860,7 @@ WIKI_PAGES.affixes = {
             { 'Cooldown Reduction', 'Cooldowns das magias mais curtos, e a espera entre duas magias de ataque ou de cura encurta metade disso (20% deixa os 2 s em 1,8 s). Vem de wands, rods, spellbooks, capacetes, armaduras e calças.', '20%' },
             { 'Ally Healing', 'Cura a mais em outro jogador (exura sio, mass healing). Não vale em você.', '40%' },
             { 'Attack Spell Damage', 'Dano a mais em todas as magias de ataque (as faladas, não runas). Vem das armas e dos spellbooks.', '60%' },
-            { 'Bônus de magia', 'Dano a mais em uma magia ou runa, ou cura a mais se for magia de cura (teto 100%). Soma com Attack Spell Damage.', '150%' },
+            { 'Bônus de magia', 'Dano a mais em uma magia ou runa, ou cura a mais se for magia de cura. Soma com Attack Spell Damage.', '150%' },
         }),
         { 'h', 'Bônus de magia por vocação' },
         { 'p', 'Cada arma só rola magias da vocação que usa ela. No item aparece com as palavras da magia, por exemplo +18% Exori Gran Damage ou +20% Exura Vita Healing. Espadas, machados e clavas rolam magias de knight, armas de punho de monk, arcos e bestas de paladin, wands de sorcerer, rods de druid, e spellbooks da vocação do livro.' },
@@ -690,6 +914,10 @@ WIKI_PAGES.affixes = {
           } },
         { 'p', 'O preço depende também do item: quanto melhor ele é no seu slot (armor, ataque ou defesa comparados aos melhores, level exigido e slots de imbuement), mais caro fica refazer, selar um bônus ou ascender. Vai de 0,6x a 5x o preço da tabela: anel ou amuleto sem level 0,6x, plate armor 1,25x, golden armor 2,3x, magic plate armor 2,75x, falcon plate 4,7x, itens soul 5x. Refazer um Mythicus custa 871 numa plate armor e 3500 num soulshell.' },
         { 'p', 'A Store também vende Rarity XP na categoria Rarity: 500 por 250 coins, 1500 por 700 e 5000 por 2200.' },
+        { 'h', 'Subir o grau' },
+        { 'p', 'Na aba Upgrade da roleta o item sobe um grau, por gold e Rarity XP. Se der certo, ele mantém os bônus que tinha e ganha um bônus novo do grau novo. Pode não acontecer nada, e o item pode quebrar e sumir; a barra de proteção diminui a chance de quebrar por um preço maior.' },
+        { 'h', 'Desmanchar' },
+        { 'p', 'O botão Desmanchar da roleta destrói o item raro e devolve Rarity XP: 5 (Communis), 15 (Rarus), 40 (Praeclarus), 100 (Legendarius) ou 250 (Mythicus), vezes o mesmo multiplicador do item que encarece o refazer. Serve para os raros que você não vai usar nem vender.' },
         { 'h', 'Vender itens raros' },
         { 'p', 'Nenhum NPC compra item raro na janela de troca, nem no vender tudo, então um raro nunca é vendido sem querer. Para vender, fale hi e depois raros (ou rare) ao Gersao, no templo de Ventera.' },
         { 'p', 'Abre uma janela com os itens raros das suas mochilas que o Gersao compra, com os bônus de cada um e o preço: o que o Gersao paga pelo item comum, mais 300 gold, vezes o grau (Communis x1, Rarus x2, Praeclarus x3, Legendarius x4, Mythicus x5). Uma espada que ele compra por 100 sai por 400 Communis e 2.000 Mythicus. Marque um por um ou use os botões de grau (por exemplo, Communis marca todos os Communis), confira o total e clique em Vender marcados. O ouro vai para o banco.' },
@@ -710,14 +938,14 @@ WIKI_PAGES.stacking = {
               { 'Dodge 4% + 4% + 4%', '12%', '11,5%' },
               { 'Fire Resist 10% + 10%', '20%', '19%' },
               { 'Critical Hit Chance 10% + 10%', '20%', '19%' },
-              { 'Onslaught 5% + 5%', '10%', '9% (teto)' },
+              { 'Onslaught 5% + 5%', '10%', '9,75%' },
           } },
-        { 'p', 'Bônus fixos, como Attack, Armor e Speed, somam direto. Depois de combinar, o total para no teto do bônus.' },
+        { 'p', 'Bônus fixos, como Attack, Armor e Speed, somam direto. O total não tem teto: em porcentagem, cada item a mais rende um pouco menos que o anterior, e o total chega perto de 100% sem passar.' },
         { 'h', 'Com imbuements e a forja' },
         { 'p', 'Os bônus de raridade somam com os imbuements, e com a Exaltation Forge. Crit e leech da raridade se juntam aos do Strike e do Vampirism/Void.' },
-        { 'note', 'A chance de crítico total pode chegar a 60%: os 10% do Strike mais até 50% da raridade.' },
+        { 'note', 'A chance de crítico da raridade se junta aos 10% do Strike.' },
         { 'h', 'Bônus de quem achou' },
-        { 'p', 'Os 20% a mais do item que você mesmo achou entram antes do teto. Um item seu não passa do teto por causa disso.' },
+        { 'p', 'Os 20% a mais do item que você mesmo achou entram no valor do item, antes de combinar com os outros.' },
         { 'links', { 'affixes', 'experience' } },
     },
 }
@@ -793,8 +1021,8 @@ WIKI_PAGES.hunts = {
     menu = 'Hunts por nível',
     title = 'Hunts por nível',
     blocks = {
-        { 'lead', 'Todas as hunts que o Hunts TP do Hunt Board alcança, do nível mais baixo ao mais alto. O nível é o recomendado pelas Hunt Tasks para o monstro; "Perto de" é a cidade mais perto da hunt.' },
-        { 'p', '"Perto do meu level" mostra só as hunts de 55% a 110% do seu level, a mesma faixa que a tarefa diária usa. Clique num monstro para ver a página dele.' },
+        { 'lead', 'Todas as hunts que o Hunts TP do Hunt Board alcança, do nível mais baixo ao mais alto. O nível é o recomendado pelas Hunt Tasks para o monstro, já contando o ritmo do servidor: aqui o XP sobe bem mais rápido que skill e magic level, então um monstro pede mais nível do que no Tibia normal (um Dragon pede 165, um Demon 440); "Perto de" é a cidade mais perto da hunt.' },
+        { 'p', '"Perto do meu level" mostra só as hunts de 55% a 110% do seu level. Clique num monstro para ver a página dele.' },
         { 'huntlist' },
         { 'links', { 'travel', 'huntboard' } },
     },
@@ -813,7 +1041,7 @@ WIKI_PAGES.travel = {
         } },
         { 'p', 'O Gersao, no templo de Ventera, compra o loot pelo melhor preço. A promoção da vocação se compra com o comando !promotion.' },
         { 'h', 'Hunts TP' },
-        { 'p', 'Na janela do Hunt Board, o Hunts TP leva direto até a hunt de qualquer monstro que tem teleport de hunt, sem passar pelas salas. É de graça, tem 30 segundos de espera entre um teleport e outro e só funciona fora de luta: numa área protegida ou sem o sinal de batalha, nunca com PZ. A janela de Hunt Tasks usa o mesmo teleport para a tarefa diária e para a Trilha do Caçador.' },
+        { 'p', 'Na janela do Hunt Board, o Hunts TP leva direto até a hunt de qualquer monstro que tem teleport de hunt, sem passar pelas salas. É de graça, tem 30 segundos de espera entre um teleport e outro e só funciona fora de luta: numa área protegida ou sem o sinal de batalha, nunca com PZ. A janela de Tasks usa o mesmo teleport para a task livre e para as Linked Tasks.' },
         { 'h', 'Cidades' },
         { 'p', 'A sala das cidades, no prédio de teleports, tem teleports para Melrose, Cidade Real, Carlin, Basco, Namrah, Paw Port, Storvik, Torvena, Astier e Pinegarden, além do Castle. Nas cidades, o teleport "Voltar" leva de volta para Ventera.' },
         { 'links', { 'hunts', 'npcs' } },

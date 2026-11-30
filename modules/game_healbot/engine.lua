@@ -21,7 +21,7 @@ local FULL_MESSAGE = 'You are full.'
 
 local tickEvent
 local running = false
-local getConfig, onAction
+local getConfig, onAction, onAlert
 local spellUntil, groupUntil, potionUntil = {}, {}, 0
 -- spell id -> until when it is skipped as not learned (the server said so)
 local unlearned = {}
@@ -40,6 +40,27 @@ local NOT_LEARNED = 'You need to learn this spell first.'
 
 local function now()
     return g_clock.millis()
+end
+
+-- A part of the tick that fails (a creature that left the map between two
+-- calls, a field a saved config does not have) must not take the rest with
+-- it: each part runs on its own, so a fault in the caster never stops a heal
+-- or a potion. The fault goes to the log once every ten seconds, not ten
+-- times a second.
+local ERROR_EVERY = 10 * 1000
+local errorAt = {}
+
+local function guarded(part, fn, ...)
+    local ok, result = pcall(fn, ...)
+    if ok then
+        return result
+    end
+    local t = now()
+    if t - (errorAt[part] or -ERROR_EVERY) >= ERROR_EVERY then
+        errorAt[part] = t
+        g_logger.error(string.format('[healbot] %s: %s', part, tostring(result)))
+    end
+    return nil
 end
 
 local function percent(value, max)
@@ -176,10 +197,13 @@ end
 
 local function woundedFriend(player, rule)
     local pos = player:getPosition()
+    if not pos then
+        return nil
+    end
     local best
-    for _, creature in ipairs(g_map.getSpectators(pos, false)) do
-        if creature:isPlayer() and not creature:isLocalPlayer() then
-            local cpos = creature:getPosition()
+    for _, creature in ipairs(g_map.getSpectators(pos, false) or {}) do
+        local cpos = creature:isPlayer() and not creature:isLocalPlayer() and creature:getPosition()
+        if cpos then
             local hp = creature:getHealthPercent()
             if math.abs(cpos.x - pos.x) <= 7 and math.abs(cpos.y - pos.y) <= 5 and hp > 0 and hp < rule.below
                 and isTarget(rule, creature) and (not best or hp < best:getHealthPercent()) then
@@ -188,6 +212,342 @@ local function woundedFriend(player, rule)
         end
     end
     return best
+end
+
+-- ---------------------------------------------------------------------------
+-- the caster: attack spells and runes on the monster being attacked
+-- ---------------------------------------------------------------------------
+
+local RUNE_WAIT = 2000 -- a rune shares the attack spells' 2 s
+local ATTACK_GROUP = 1
+local AROUND_SELF, AROUND_TARGET, RUNE_RANGE = 3, 2, 7
+local runeUntil = 0
+
+local function isWildMonster(creature)
+    if not creature or not creature:isMonster() or creature:getHealthPercent() <= 0 then
+        return false
+    end
+    -- never a summon: the player's own or another player's (the vocation
+    -- familiars too; the name covers a server that sends them as monsters)
+    local kind = creature.getType and creature:getType()
+    if kind == CreatureTypeSummonOwn or kind == CreatureTypeSummonOther then
+        return false
+    end
+    if creature.getMasterId and (creature:getMasterId() or 0) ~= 0 then
+        return false
+    end
+    return not creature:getName():lower():find("familiar", 1, true)
+end
+
+local function monstersAround(centre, radius)
+    local count = 0
+    for _, creature in ipairs(g_map.getSpectatorsInRange(centre, false, radius, radius) or {}) do
+        if isWildMonster(creature) then
+            count = count + 1
+        end
+    end
+    return count
+end
+
+-- another player in sight who is not of the party: an area spell could hit
+-- him. The caster and the auto attack both ask, ten times a second: the
+-- screen is looked at once every STRANGER_EVERY
+local STRANGER_EVERY = 200
+local strangerAt, strangerSeen = -STRANGER_EVERY, false
+
+local function strangerInSight(player)
+    local t = now()
+    if t - strangerAt < STRANGER_EVERY then
+        return strangerSeen
+    end
+    strangerAt, strangerSeen = t, false
+    local pos = player:getPosition()
+    for _, creature in ipairs(pos and g_map.getSpectators(pos, false) or {}) do
+        if creature:isPlayer() and not creature:isLocalPlayer() and not isPartyMember(creature) then
+            strangerSeen = true
+            break
+        end
+    end
+    return strangerSeen
+end
+
+local function distance(a, b)
+    return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y))
+end
+
+local function castRunes(player, preset, target, here, there, t)
+    if runeUntil > t or (groupUntil[ATTACK_GROUP] or 0) > t or distance(here, there) > RUNE_RANGE then
+        return false
+    end
+    local around
+    local targetHp = target:getHealthPercent()
+    for _, rule in ipairs(preset.runes) do
+        local rune = rule.on and HealData.rune(rule.item)
+        if rune and targetHp >= (tonumber(rule.hp) or 0) and player:getLevel() >= rune.level
+            and itemCount(player, rune.id) > 0 then
+            around = around or monstersAround(there, AROUND_TARGET)
+            if around >= (tonumber(rule.count) or 1) then
+                g_game.useInventoryItemWith(rune.id, target)
+                runeUntil = t + RUNE_WAIT
+                groupUntil[ATTACK_GROUP] = math.max(groupUntil[ATTACK_GROUP] or 0, t + RUNE_WAIT)
+                if onAction then
+                    onAction(tr('Used %s', rune.name))
+                end
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- an aimed spell of the Ascensão, at the target: said through
+-- game_skillshot, which tells the server where it goes; a two-step spell
+-- is said again when its moment comes
+local aimedUntil = {}
+local AIMED_MARGIN = 500
+
+local function castAimed(spell, aim, target, here, there, t)
+    local skillshot = modules.game_skillshot
+    if not skillshot or not skillshot.castAt or not skillshot.castAt(spell.words, there) then
+        return false
+    end
+    spellUntil[spell.id] = t + (spell.exhaustion or 1000)
+    -- a little over the spell's cooldown: said the instant it ends here, the
+    -- server (which heard the last cast a moment later) still refused it,
+    -- and the second cast then started the spell instead of finishing it
+    aimedUntil[spell.id] = t + (aim.cooldown or spell.exhaustion or 1000) + AIMED_MARGIN
+    for group, delay in pairs(spell.group) do
+        groupUntil[group] = math.max(groupUntil[group] or 0, t + delay)
+    end
+    table.insert(castLog, 1, { spell = spell, time = t })
+    castLog[6] = nil
+    if onAction then
+        onAction(tr('Used %s', spell.words))
+    end
+    if aim.recast then
+        local targetId = target:getId()
+        scheduleEvent(function()
+            if not g_game.isOnline() or not running then
+                return
+            end
+            local again = g_map.getCreatureById(targetId)
+            local pos = again and again:getPosition()
+            skillshot.castAt(spell.words, pos and pos.z == there.z and pos or there)
+        end, aim.recast(distance(here, there)))
+    end
+    return true
+end
+
+-- For each way the character can face: how far ahead and how far to the
+-- side a tile `dx, dy` away from it lies.
+local FACINGS = {
+    { dir = Directions.North, ahead = function(dx, dy) return -dy, dx end },
+    { dir = Directions.East, ahead = function(dx, dy) return dx, dy end },
+    { dir = Directions.South, ahead = function(dx, dy) return dy, dx end },
+    { dir = Directions.West, ahead = function(dx, dy) return -dx, dy end },
+}
+local WAVE_SIGHT = 8 -- the longest beam
+
+local function inWave(shape, ahead, side)
+    side = math.abs(side)
+    if ahead == 0 then
+        return side >= 1 and side <= (shape.beside or 0)
+    end
+    local half = shape.rows[ahead]
+    return half ~= nil and side <= half
+end
+
+-- The way to face for a wave to hit the target, and how many monsters it
+-- hits then; nil when the target is out of it whichever way (in a diagonal,
+-- too far). Of two ways that hit the target, the one with more monsters;
+-- the same number, the way the character already faces.
+local function waveFacing(shape, player, target, here, there)
+    local facing = player:getDirection()
+    local monsters, best, bestCount
+    for _, way in ipairs(FACINGS) do
+        if inWave(shape, way.ahead(there.x - here.x, there.y - here.y)) then
+            monsters = monsters or g_map.getSpectatorsInRange(here, false, WAVE_SIGHT, WAVE_SIGHT) or {}
+            local count = 0
+            for _, creature in ipairs(monsters) do
+                local pos = isWildMonster(creature) and creature:getPosition()
+                if pos and inWave(shape, way.ahead(pos.x - here.x, pos.y - here.y)) then
+                    count = count + 1
+                end
+            end
+            if not best or count > bestCount or (count == bestCount and way.dir == facing) then
+                best, bestCount = way.dir, count
+            end
+        end
+    end
+    return best, bestCount or 0
+end
+
+local function castSpells(player, preset, target, here, there, mp, t)
+    local aroundSelf, aroundTarget
+    local targetHp = target:getHealthPercent()
+    for _, rule in ipairs(preset.spells) do
+        local spell = rule.on and HealData.spell(rule.spell)
+        local need = tonumber(rule.count) or 1
+        -- `hp`: not on a monster that is almost dead (a long cooldown or a
+        -- costly spell kept for the next one)
+        if spell and mp >= (tonumber(rule.below) or 0) and targetHp >= (tonumber(rule.hp) or 0) then
+            local aim = HealData.aimed(spell)
+            local wave = not aim and HealData.directional(spell)
+            if aim then
+                aroundTarget = aroundTarget or monstersAround(there, AROUND_TARGET)
+                if aroundTarget >= need and distance(here, there) <= (spell.range or 1)
+                    and (aimedUntil[spell.id] or 0) <= t and spellReady(player, spell, t)
+                    and castAimed(spell, aim, target, here, there, t) then
+                    return true
+                end
+            elseif wave then
+                -- a wave, a beam, a sweep: turned to the target first
+                if spellReady(player, spell, t) then
+                    local dir, count = waveFacing(wave, player, target, here, there)
+                    if dir and count >= need then
+                        if player:getDirection() ~= dir then
+                            g_game.turn(dir)
+                        end
+                        cast(spell, t)
+                        return true
+                    end
+                end
+            else
+                local ranged = (spell.range or -1) > 0
+                local count
+                if ranged then
+                    aroundTarget = aroundTarget or monstersAround(there, AROUND_TARGET)
+                    count = aroundTarget
+                else
+                    aroundSelf = aroundSelf or monstersAround(here, AROUND_SELF)
+                    count = aroundSelf
+                end
+                if count >= need and (not ranged or distance(here, there) <= spell.range)
+                    and spellReady(player, spell, t) then
+                    cast(spell, t)
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- The first rule that fits, from the top: enough mana, enough monsters (around
+-- the character for a spell cast on itself, around the target for a spell
+-- with a range and for a rune, inside the wave for one cast the way the
+-- character faces) and its cooldown over. Only with a monster
+-- being attacked; with another player in sight it waits, if asked to, and
+-- with the character's health under `safeHp` too (the mana is the heals').
+local function pickAttack(player, cfg, hp, mp, t)
+    local caster = cfg.caster
+    if not caster or not caster.on then
+        return false
+    end
+    if caster.safeOn and hp < (tonumber(caster.safeHp) or 0) then
+        return false
+    end
+    local target = g_game.getAttackingCreature()
+    if not isWildMonster(target) then
+        return false
+    end
+    local here, there = player:getPosition(), target:getPosition()
+    if not here or not there or here.z ~= there.z then
+        return false
+    end
+    if caster.noPlayers and strangerInSight(player) then
+        return false
+    end
+    -- the preset in use: its spells and its runes
+    local preset = caster.presets and (caster.presets[tonumber(caster.current) or 1] or caster.presets[1])
+    if not preset then
+        return false
+    end
+    if caster.runesFirst then
+        return castRunes(player, preset, target, here, there, t) or castSpells(player, preset, target, here, there, mp, t)
+    end
+    return castSpells(player, preset, target, here, there, mp, t) or castRunes(player, preset, target, here, there, t)
+end
+
+-- the caster's auto attack (caster.autoAttack): with no monster being
+-- attacked, a wild one on screen that can be reached and seen: the nearest
+-- (caster.pick 'near'), the one with the least health ('weak': it dies
+-- first) or the one with the most ('strong'); never in a protection zone,
+-- never with a stranger on screen if the caster waits for them
+local AUTO_ATTACK_EVERY = 400
+
+-- a monster can be walked up to: a path to one of the tiles around it (the
+-- path finder never takes the monster's own tile as a goal)
+local function reachable(here, there)
+    for dx = -1, 1 do
+        for dy = -1, 1 do
+            if dx ~= 0 or dy ~= 0 then
+                local goal = { x = there.x + dx, y = there.y + dy, z = there.z }
+                if goal.x == here.x and goal.y == here.y then
+                    return true
+                end
+                local _, result = g_map.findPath(here, goal, 60, 0)
+                if result == PathFindResults.Ok then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+local autoAttackAt = 0
+
+local function autoAttack(player, cfg, t)
+    local caster = cfg.caster
+    if not caster or not caster.on or not caster.autoAttack or t < autoAttackAt then
+        return
+    end
+    autoAttackAt = t + AUTO_ATTACK_EVERY
+    if isWildMonster(g_game.getAttackingCreature()) or hasState(player, PlayerStates.Pz) then
+        return
+    end
+    if caster.noPlayers and strangerInSight(player) then
+        return
+    end
+    local here = player:getPosition()
+    if not here then
+        return
+    end
+    local found = {}
+    for _, creature in ipairs(g_map.getSpectators(here, false) or {}) do
+        local there = isWildMonster(creature) and creature:getPosition()
+        if there and there.z == here.z then
+            found[#found + 1] = {
+                creature = creature,
+                pos = there,
+                distance = distance(here, there),
+                health = creature:getHealthPercent(),
+                id = creature:getId(),
+            }
+        end
+    end
+    -- the best first; of two as good, the nearer (and always the same one:
+    -- the id settles what is left)
+    local pick = caster.pick
+    table.sort(found, function(a, b)
+        if pick == 'weak' and a.health ~= b.health then
+            return a.health < b.health
+        elseif pick == 'strong' and a.health ~= b.health then
+            return a.health > b.health
+        end
+        if a.distance ~= b.distance then
+            return a.distance < b.distance
+        end
+        return a.id < b.id
+    end)
+    -- the first that can be seen and walked up to: the path is only looked
+    -- for until one is found
+    for _, entry in ipairs(found) do
+        if g_map.isSightClear(here, entry.pos) and (entry.distance <= 1 or reachable(here, entry.pos)) then
+            g_game.attack(entry.creature)
+            return
+        end
+    end
 end
 
 -- one spell per tick: own health first, then friends, then support
@@ -237,21 +597,54 @@ local function pickSpell(player, cfg, hp, mp, t)
         return cast(haste, t)
     end
 
+    -- the magic shield at `below` percent of health or less (100: always),
+    -- and exana vita once the health is back over the other rule's
     local shield = support.shield.on and HealData.spell(support.shield.spell)
-    if shield and not hasState(player, PlayerStates.ManaShield) and not hasState(player, PlayerStates.NewManaShield)
-        and spellReady(player, shield, t) then
+    local shielded = hasState(player, PlayerStates.ManaShield) or hasState(player, PlayerStates.NewManaShield)
+    local shieldAt = tonumber(support.shield.below) or 100
+    if shield and not shielded and hp <= shieldAt and spellReady(player, shield, t) then
         return cast(shield, t)
+    end
+    local unshield = support.unshield
+    if unshield and unshield.on and shielded then
+        local offAt = tonumber(unshield.below) or 90
+        -- never where the shield rule would put it right back
+        if hp >= offAt and (not shield or offAt > shieldAt) then
+            local off = HealData.unshieldSpell(HealData.vocation(player))
+            if off and spellReady(player, off, t) then
+                return cast(off, t)
+            end
+        end
+    end
+
+    -- the caster, once nobody needs healing or a support spell
+    if guarded('caster', pickAttack, player, cfg, hp, mp, t) then
+        return
     end
 
     -- last: only mana nobody else needs goes to training
     return training()
 end
 
+-- A rule whose potion is over does nothing, and nothing said so: the player
+-- found out dead. Now the first time a rule wants its potion and there is
+-- none left, the screen says it (and again every POTION_ALERT_EVERY while it
+-- goes on). Off in the Potions page.
+local POTION_ALERT_EVERY = 30 * 1000
+local potionAlertAt = {}
+
 local function pickPotion(player, cfg, hp, mp, t)
     for _, rule in ipairs(cfg.potions) do
         local potion = rule.on and HealData.potion(rule.item)
-        if potion and (rule.stat == 'mp' and mp or hp) < rule.below and potionReady(player, potion, t) then
-            return drink(player, potion, t)
+        if potion and (rule.stat == 'mp' and mp or hp) < rule.below then
+            if potionReady(player, potion, t) then
+                return drink(player, potion, t)
+            end
+            if cfg.support.potionAlert and onAlert and itemCount(player, potion.id) <= 0
+                and t - (potionAlertAt[potion.id] or -POTION_ALERT_EVERY) >= POTION_ALERT_EVERY then
+                potionAlertAt[potion.id] = t
+                onAlert(tr('Heal Bot: you have no %s left!', potion.name))
+            end
         end
     end
 end
@@ -320,19 +713,20 @@ local function tick()
     local t = now()
     -- ticked, it keeps the character online with the bot itself off too
     if cfg.support.antiIdle then
-        antiIdle(player, t)
+        guarded('anti idle', antiIdle, player, t)
     end
     if not running then
         return
     end
     local hp = percent(player:getHealth(), player:getMaxHealth())
     local mp = percent(player:getMana(), player:getMaxMana())
+    guarded('auto attack', autoAttack, player, cfg, t)
     -- spells and potions are separate exhausts in Tibia, so both can go off
-    pickSpell(player, cfg, hp, mp, t)
-    local drank = pickPotion(player, cfg, hp, mp, t)
+    guarded('spells', pickSpell, player, cfg, hp, mp, t)
+    local drank = guarded('potions', pickPotion, player, cfg, hp, mp, t)
     -- a meal waits for a tick with no potion
     if cfg.support.food and not drank then
-        feed(player, t)
+        guarded('food', feed, player, t)
     end
 end
 
@@ -351,19 +745,22 @@ end
 
 function HealEngine.reset()
     spellUntil, groupUntil, potionUntil = {}, {}, 0
+    aimedUntil, runeUntil = {}, 0
     unlearned, confirmed, castLog = {}, {}, {}
     lastTurn = now()
     local player = g_game.getLocalPlayer()
     regen, regenAt = player and player:getRegenerationTime() or 0, now()
     filling, ateAt, fullUntil, mealCheckAt = false, nil, 0, 0
+    potionAlertAt, errorAt = {}, {}
+    strangerAt = -STRANGER_EVERY
 end
 
 function HealEngine.forget(spellId)
     unlearned[spellId] = nil
 end
 
-function HealEngine.init(configGetter, actionCallback)
-    getConfig, onAction = configGetter, actionCallback
+function HealEngine.init(configGetter, actionCallback, alertCallback)
+    getConfig, onAction, onAlert = configGetter, actionCallback, alertCallback
     connect(g_game, {
         onSpellCooldown = onSpellCooldown,
         onSpellGroupCooldown = onSpellGroupCooldown,
@@ -371,7 +768,9 @@ function HealEngine.init(configGetter, actionCallback)
         onTextMessage = onTextMessage,
     })
     connect(LocalPlayer, { onRegenerationChange = onRegenerationChange })
-    tickEvent = cycleEvent(tick, TICK)
+    tickEvent = cycleEvent(function()
+        guarded('tick', tick)
+    end, TICK)
 end
 
 function HealEngine.terminate()

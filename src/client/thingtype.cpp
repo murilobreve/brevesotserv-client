@@ -758,6 +758,28 @@ void ThingType::drawWithFrameBuffer(const TexturePtr& texture, const Rect& scree
     g_drawPool.resetShaderProgram();
 }
 
+Rect ThingType::getDrawRect(const Point& dest, const int layer, const int xPattern, const int yPattern, const int zPattern, const int animationPhase)
+{
+    if (m_null || m_animationPhases == 0)
+        return {};
+
+    const int animationFrameId = animationPhase % m_animationPhases;
+    if (!getTexture(animationFrameId))
+        return {};
+
+    const auto& textureData = m_textureData[animationFrameId];
+    const uint32_t frameIndex = getTextureIndex(layer, xPattern, yPattern, zPattern);
+    if (frameIndex >= textureData.pos.size())
+        return {};
+
+    // the same rect draw() uses
+    const auto& textureRect = textureData.pos[frameIndex].rects;
+    if (!textureRect.isValid())
+        return {};
+
+    return { dest + (textureData.pos[frameIndex].offsets - m_displacement - (m_size.toPoint() - Point(1)) * g_gameConfig.getSpriteSize()) * g_drawPool.getScaleFactor(), textureRect.size() * g_drawPool.getScaleFactor() };
+}
+
 void ThingType::draw(const Point& dest, const int layer, const int xPattern, const int yPattern, const int zPattern, const int animationPhase, const Color& color, const bool drawThings, LightView* lightView)
 {
     // items:
@@ -1054,13 +1076,19 @@ int ThingType::getExactSize(const int layer, const int xPattern, const int yPatt
     if (m_null)
         return 0;
 
+    // a phase the thing does not have, or a texture still loading on
+    // another thread (no frames yet): no size for now
+    if (animationPhase < 0 || animationPhase >= static_cast<int>(m_textureData.size()))
+        return 0;
+
     if (!getTexture(animationPhase)) // we must calculate it anyway.
         return 0;
 
-    const int frameIndex = getTextureIndex(layer, xPattern, yPattern, zPattern);
     const auto& pos = m_textureData[animationPhase].pos;
+    if (pos.empty())
+        return 0;
 
-    const auto& textureDataPos = pos[std::min<int>(frameIndex, pos.size() - 1)];
+    const auto& textureDataPos = pos[std::min<size_t>(getTextureIndex(layer, xPattern, yPattern, zPattern), pos.size() - 1)];
     const auto& size = textureDataPos.originRects.size() - textureDataPos.offsets.toSize();
     return std::max<int>(size.width(), size.height());
 }
@@ -1081,10 +1109,19 @@ int ThingType::getExactHeight()
     if (m_exactHeight != 0)
         return m_exactHeight;
 
-    getTexture(0);
-    const int frameIndex = getTextureIndex(0, 0, 0, 0);
+    // With async texture loading the texture is built on another thread:
+    // until it is there its frames are not either, and reading them closed
+    // the client (a creature drawn through a framebuffer shader, as the
+    // outline, on the first frame of an outfit not loaded yet: the avatar of
+    // Transcendence). 0 for now, not kept: asked again on the next frame.
+    if (m_animationPhases == 0 || m_textureData.empty() || !getTexture(0))
+        return 0;
 
-    const auto& textureDataPos = m_textureData[0].pos[frameIndex];
+    const auto& pos = m_textureData[0].pos;
+    if (pos.empty())
+        return 0;
+
+    const auto& textureDataPos = pos[std::min<size_t>(getTextureIndex(0, 0, 0, 0), pos.size() - 1)];
     const Size& size = textureDataPos.originRects.size() - textureDataPos.offsets.toSize();
     return m_exactHeight = size.height();
 }

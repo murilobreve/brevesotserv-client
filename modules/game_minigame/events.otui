@@ -1,0 +1,122 @@
+// Eventos: every event of the server's turn (one opens each hour), what it
+// is, when it opens next and the button to take part. A list and its choice
+// side by side, as the Quest Log.
+
+EventRow < BrevesRow
+  height: 38
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 5
+    margin-left: 8
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  Label
+    id: status
+    anchors.top: name.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 2
+    margin-left: 8
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+EventFact < Label
+  anchors.left: parent.left
+  anchors.right: parent.right
+  anchors.top: prev.bottom
+  margin-top: 8
+  font: verdana-11px-antialised
+  color: #c0c0c0
+  text-wrap: true
+  text-auto-resize: true
+
+MythosWindow
+  id: eventsWindow
+  size: 640 420
+  @onEscape: modules.game_minigame.hideEvents()
+
+  BrevesSection
+    id: listBox
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.bottom: upcoming.top
+    margin-bottom: 8
+    width: 216
+
+    BrevesList
+      id: list
+      anchors.fill: parent
+
+  BrevesSection
+    id: detail
+    anchors.top: listBox.top
+    anchors.left: listBox.right
+    anchors.right: parent.right
+    anchors.bottom: listBox.bottom
+    margin-left: 8
+
+    Label
+      id: about
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      font: verdana-11px-antialised
+      color: #c0c0c0
+      text-wrap: true
+      text-auto-resize: true
+
+    EventFact
+      id: how
+      color: #909090
+
+    EventFact
+      id: prize
+
+    EventFact
+      id: players
+
+    EventFact
+      id: status
+
+    EventFact
+      id: rule
+      color: #909090
+
+    MythosPrimaryButton
+      id: go
+      anchors.left: parent.left
+      anchors.bottom: parent.bottom
+      size: 190 26
+      @onClick: modules.game_minigame.eventGo()
+
+  // the next hours of the turn
+  Label
+    id: upcoming
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-bottom: 8
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: close.top
+    margin-bottom: 8
+
+  MythosButton
+    id: close
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 76 26
+    @onClick: modules.game_minigame.hideEvents()

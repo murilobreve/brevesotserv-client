@@ -1,28 +1,29 @@
--- Estilhaco de Gelo: the designer's art v2 (images/estilhaco, "Ascensao -
--- artes v2", layers.lua). The server sends (scripts/skillshot/druid.lua,
--- fx "shard"):
---   fly     the faceted orb goes on a sqm through what it meets, `ms` a
---           sqm, its cold glow around it, little crystals falling behind
---   graze   frost at the feet of whom it passes through
---   burst   said again: it shatters (3x3), a cold flash, a ring of ice and
+-- Estilhaco de Gelo: the designer's art (images/estilhaco: the shatter
+-- from "Ascensao - artes v2", the lance from the v3, layers.lua). One
+-- press: a fast lance of ice. The server sends (scripts/skillshot/
+-- druid.lua, fx "shard"):
+--   fly     the long faceted lance goes on a sqm, `ms` a sqm, turned to
+--           its way, its cold glow around it, a streak of mist and
+--           crystals behind it
+--   burst   on the first one it meets: it shatters (3x3), a cold flash, a ring of ice and
 --           a mist, ice splinters thrown out, the map lit; the stunned
 --           (ids) get a crown of crystals turning over their heads, each
 --           for its own time (mss; `ms` with no mss)
---   fade    not said again: it melts at the end of its way
--- The preview flies from (-4, 0); the shatter is at (2, 0).
+--   fade    it met nobody: it melts at the end of its way
 
 local SHARD_FORGET_MS = 2000
 local CRYSTALS = 1 / 6 -- a share of the preview's crystals for each sqm (it flies 6)
+local TRAIL = { name = 'lanca_rastro', length = 4, lag = 0.4 }
 local CROWN_TURN = 0.1 -- degrees a ms: the preview's half turn in 1.8 s
 local LIGHT = layerLight('#8FD3FF')
 
 local art = newLayerSet(4000, '/game_skillshot/images/estilhaco/', 'Estilhaco')
-art.add('orbe', { size = { 64, 64 }, anchor = { 32, 32 } })
-art.add('orbe_brilho', { size = { 96, 96 }, anchor = { 48, 48 }, additive = true })
+art.add('lanca_rastro', { size = { 256, 32 }, anchor = { 128, 16 }, additive = true })
+art.add('lanca', { size = { 96, 48 }, anchor = { 48, 24 } })
+art.add('lanca_brilho', { size = { 96, 48 }, anchor = { 48, 24 }, additive = true })
 for index = 1, 2 do
     art.add('cristal_' .. index, { size = { 32, 32 }, anchor = { 16, 16 }, additive = true })
 end
-art.add('geada', { size = { 64, 64 }, anchor = { 32, 32 }, ground = true })
 art.add('estilhaco_nucleo', { size = { 128, 128 }, anchor = { 64, 64 }, additive = true })
 art.add('estilhaco_onda', { size = { 192, 192 }, anchor = { 96, 96 }, ground = true })
 art.add('nevoa', { size = { 192, 192 }, anchor = { 96, 96 } })
@@ -32,7 +33,7 @@ for index = 1, 3 do
 end
 art.add('desfazendo', { size = { 64, 64 }, anchor = { 32, 32 }, frames = 'once', ms = 480 })
 
-local HEADS = { orbe = {}, orbe_brilho = {} }
+local HEADS = { lanca = { face = true }, lanca_brilho = { face = true } }
 
 local shards = {} -- cast id -> { flight, forget }
 local crowns = {} -- creature id -> placed crown
@@ -83,23 +84,20 @@ local handlers = {}
 function handlers.fly(data)
     local shard = shards[data.c]
     if not shard then
-        shard = { flight = art.flight(data.f, HEADS) }
+        shard = { flight = art.flight(data.f, HEADS, TRAIL) }
         shards[data.c] = shard
     end
     removeEvent(shard.forget)
     shard.forget = scheduleEvent(function()
         forget(data.c, 150)
     end, SHARD_FORGET_MS)
-    shard.flight.step(data.t, tonumber(data.ms) or 200)
+    shard.flight.step(data.t, tonumber(data.ms) or 40)
     art.particles('voo', data.f, { count = CRYSTALS, angle = layerAngle(data.t, data.f) })
 end
 
-function handlers.graze(data)
-    art.play('geada', data.p, { moment = 'passa' })
-end
 
 function handlers.burst(data)
-    forget(data.c)
+    forget(data.c, 40)
     local center = data.p
     art.play('estilhaco_nucleo', center, { moment = 'estilhaço', light = { keys = art.lightKeys('estilhaço'), color = LIGHT } })
     art.play('estilhaco_onda', center, { moment = 'estilhaço' })

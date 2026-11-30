@@ -1,0 +1,315 @@
+// War Room: the window of the war town (the server's scripts/war_room). The
+// round on top, what the War Room is in four rows and the vocation on the
+// left, the ranking on the right, and the one button below: go in, or back.
+
+// one fact of the War Room: its name on the left, what it is on the right
+WarFact < UIWidget
+  height: 26
+  background-color: #404040
+  border-width: 1
+  border-color: #272727
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #dfdfdf
+
+  Label
+    id: text
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+// a piece of a kit: the item in a slot, its count when it is a stack
+WarKitItem < BrevesCell
+  size: 36 36
+
+  UIItem
+    id: item
+    anchors.centerIn: parent
+    size: 32 32
+    virtual: true
+    phantom: true
+
+// a vocation: the picked one stays pressed in
+WarVocation < MythosTab
+  size: 50 24
+
+// a line of the ranking
+WarRow < BrevesRow
+  height: 20
+
+  Label
+    id: place
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    width: 18
+    font: verdana-11px-antialised
+    color: #909090
+
+  Label
+    id: name
+    anchors.left: place.right
+    anchors.right: vocation.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    font: verdana-11px-antialised
+    color: #dfdfdf
+    text-wrap: false
+
+  Label
+    id: vocation
+    anchors.right: kills.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: 62
+    font: verdana-11px-antialised
+    color: #909090
+
+  Label
+    id: kills
+    anchors.right: deaths.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: 36
+    text-align: right
+    font: verdana-11px-antialised
+    color: #60f860
+
+  Label
+    id: deaths
+    anchors.right: gold.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: 50
+    text-align: right
+    font: verdana-11px-antialised
+    color: #f75f5f
+
+  Label
+    id: gold
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    width: 0
+    text-align: right
+    font: verdana-11px-antialised
+    color: #e8c77a
+
+MythosWindow
+  id: warRoomWindow
+  size: 700 482
+  @onEscape: modules.game_warroom.hide()
+
+  // the round: running and how long, or when the next one starts
+  BrevesPanelBox
+    id: round
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 50
+
+    Label
+      id: title
+      anchors.top: parent.top
+      anchors.left: parent.left
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #dfdfdf
+
+    Label
+      id: text
+      anchors.top: title.bottom
+      anchors.left: parent.left
+      margin-top: 4
+      text-auto-resize: true
+      font: verdana-11px-antialised
+      color: #909090
+
+    Label
+      id: clock
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #dfdfdf
+
+  Label
+    id: message
+    anchors.top: round.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    height: 15
+    font: verdana-11px-antialised
+
+  BrevesSection
+    id: about
+    anchors.top: message.bottom
+    anchors.left: parent.left
+    anchors.bottom: bottomSep.top
+    margin-top: 2
+    margin-bottom: 8
+    width: 336
+
+    UIWidget
+      id: facts
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      // four facts: 4 x 26 and 3 x 4
+      height: 116
+      layout:
+        type: verticalBox
+        spacing: 4
+
+    Label
+      id: pickTitle
+      anchors.top: facts.bottom
+      anchors.left: parent.left
+      margin-top: 12
+      text-auto-resize: true
+      font: verdana-11px-antialised
+      color: #909090
+
+    UIWidget
+      id: vocations
+      anchors.top: pickTitle.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 4
+      height: 24
+      layout:
+        type: horizontalBox
+        spacing: 4
+
+    // the picked vocation's kit: what it wears, then what it carries
+    UIWidget
+      id: kit
+      anchors.top: vocations.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 8
+      height: 76
+      layout:
+        type: grid
+        cell-size: 36 36
+        cell-spacing: 4
+        num-columns: 8
+
+    MythosButton
+      id: refill
+      anchors.left: parent.left
+      anchors.bottom: parent.bottom
+      size: 130 22
+      @onClick: modules.game_warroom.refill()
+
+  BrevesSection
+    id: board
+    anchors.top: about.top
+    anchors.left: about.right
+    anchors.right: parent.right
+    anchors.bottom: about.bottom
+    margin-left: 8
+
+    BrevesHeader
+      id: header
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+
+      Label
+        id: kills
+        anchors.right: deaths.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 36
+        text-align: right
+        font: verdana-11px-antialised
+        color: #dfdfdf88
+
+      Label
+        id: deaths
+        anchors.right: gold.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 50
+        text-align: right
+        font: verdana-11px-antialised
+        color: #dfdfdf88
+
+      Label
+        id: gold
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 7
+        width: 0
+        text-align: right
+        font: verdana-11px-antialised
+        color: #dfdfdf88
+
+    BrevesList
+      id: list
+      anchors.top: header.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: own.top
+      margin-bottom: 6
+
+    Label
+      id: empty
+      anchors.centerIn: list
+      text-auto-resize: true
+      font: verdana-11px-antialised
+      color: #909090
+
+    Label
+      id: own
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      height: 14
+      font: verdana-11px-antialised
+      color: #c0c0c0
+
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: go.top
+    margin-bottom: 8
+
+  // the gold of the rounds waiting for the player's own character
+  Label
+    id: prize
+    anchors.left: parent.left
+    anchors.verticalCenter: go.verticalCenter
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #e8c77a
+
+  MythosButton
+    id: claim
+    anchors.left: prize.right
+    anchors.verticalCenter: go.verticalCenter
+    margin-left: 8
+    size: 76 22
+    @onClick: modules.game_warroom.claim()
+
+  MythosButton
+    id: close
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 76 26
+    @onClick: modules.game_warroom.hide()
+
+  MythosPrimaryButton
+    id: go
+    anchors.right: close.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    size: 210 26
+    @onClick: modules.game_warroom.go()

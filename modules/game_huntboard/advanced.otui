@@ -5,18 +5,18 @@
 
 AdvLabel < Label
   font: verdana-11px-antialised
-  color: #cbc0e0
+  color: #c0c0c0
   text-auto-resize: true
 
 AdvPreviewRow < Label
   height: 17
   font: verdana-11px-monochrome
-  color: #cbc0e0
+  color: #c0c0c0
   text-auto-resize: false
 
 AdvEdit < MythosTextEdit
   size: 64 22
-  placeholder-color: #75688f
+  placeholder-color: #707070
   @onTextChange: modules.game_huntboard.onAdvancedEdited()
 
 // one step: its number, what it does, then the boxes of that kind
@@ -24,9 +24,9 @@ AdvEdit < MythosTextEdit
 AdvStepRow < Panel
   height: 30
   margin-bottom: 2
-  background-color: #1a1326
+  background-color: #484848
   border-width: 1
-  border-color: #33264d
+  border-color: #272727
 
   Label
     id: number
@@ -34,8 +34,8 @@ AdvStepRow < Panel
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 6
     width: 18
-    font: verdana-11px-rounded
-    color: #e2a443
+    font: verdana-11px-antialised
+    color: #f7a55f
 
   MythosComboBox
 
@@ -110,7 +110,7 @@ AdvStepRow < Panel
     anchors.left: value1.right
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 6
-    color: #9789b3
+    color: #909090
 
   MythosButton
     id: up
@@ -149,9 +149,9 @@ MythosWindow
     anchors.right: parent.right
     text-auto-resize: false
     text-wrap: true
-    height: 30
-    color: #9789b3
-    !text: tr('The steps run from top to bottom over the monsters the simple filters let through: keep the ones that match, sort them, keep only the first ones... Each step works on what the step above left.')
+    height: 0
+    color: #909090
+    text:
 
   AdvLabel
     id: presetLabel
@@ -198,7 +198,7 @@ MythosWindow
     anchors.left: savedBox.right
     anchors.verticalCenter: presetLabel.verticalCenter
     margin-left: 4
-    size: 52 22
+    size: 70 22
     !text: tr('Load')
 
   MythosButton
@@ -206,7 +206,7 @@ MythosWindow
     anchors.left: savedUse.right
     anchors.verticalCenter: presetLabel.verticalCenter
     margin-left: 4
-    size: 60 22
+    size: 64 22
     !text: tr('Delete')
 
   MythosSeparator
@@ -241,8 +241,8 @@ MythosWindow
   AdvLabel
     id: emptySteps
     anchors.centerIn: steps
-    color: #75688f
-    !text: tr('No steps yet: add one below, or pick a ready-made filter above.')
+    color: #707070
+    !text: tr('No steps yet')
 
   MythosButton
     id: addFilter
@@ -274,7 +274,7 @@ MythosWindow
     id: result
     anchors.right: parent.right
     anchors.verticalCenter: addFilter.verticalCenter
-    color: #7fd35a
+    color: #60f860
 
   // the first monsters of the result, as the Hunts TP list shows them
   AdvLabel
@@ -282,7 +282,7 @@ MythosWindow
     anchors.left: parent.left
     anchors.bottom: preview.top
     margin-bottom: 4
-    color: #e2a443
+    color: #f7a55f
     !text: tr('Result (first monsters of the list):')
 
   MythosButton
@@ -300,9 +300,9 @@ MythosWindow
     anchors.bottom: sep2.top
     margin-bottom: 8
     height: 162
-    background-color: #120d1c
+    background-color: #363636
     border-width: 1
-    border-color: #33264d
+    border-color: #272727
     padding: 3 6 3 6
     layout:
       type: verticalBox
@@ -319,7 +319,7 @@ MythosWindow
     anchors.left: parent.left
     anchors.bottom: parent.bottom
     size: 170 24
-    placeholder-color: #75688f
+    placeholder-color: #707070
     !placeholder: tr('Name to save...')
 
   MythosButton

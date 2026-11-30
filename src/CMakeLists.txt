@@ -611,6 +611,23 @@ if (WASM)
   )
 endif()
 
+# RNNoise (vendored, framework/voice/rnnoise): the native engine's noise
+# suppression. Plain C; two generic global names renamed so they cannot clash.
+set(_RNNOISE_SOURCES
+        framework/voice/rnnoise/denoise.c
+        framework/voice/rnnoise/rnn.c
+        framework/voice/rnnoise/rnn_data.c
+        framework/voice/rnnoise/pitch.c
+        framework/voice/rnnoise/kiss_fft.c
+        framework/voice/rnnoise/celt_lpc.c
+)
+# plain C: no C++ precompiled header (MSVC: "STL1003: expected C++ compiler")
+# and no unity batch, as the vendored minizip below
+set_source_files_properties(${_RNNOISE_SOURCES} PROPERTIES
+        COMPILE_DEFINITIONS "_USE_MATH_DEFINES;common=mythos_rnnoise_common;compute_rnn=mythos_rnnoise_compute_rnn"
+        SKIP_PRECOMPILE_HEADERS ON
+        SKIP_UNITY_BUILD_INCLUSION ON)
+
 if (TOGGLE_FRAMEWORK_VOICE)
   if (WASM)
     set(_VOICE_SOURCES framework/voice/voicemanager.cpp framework/voice/voiceengine_web.cpp)
@@ -622,6 +639,8 @@ if (TOGGLE_FRAMEWORK_VOICE)
             framework/voice/jitterbuffer.cpp
             framework/voice/voicecapture_openal.cpp
             framework/voice/voiceplayback_openal.cpp
+            framework/voice/voicedsp.cpp
+            ${_RNNOISE_SOURCES}
     )
   else()
     set(_VOICE_SOURCES framework/voice/voicemanager.cpp framework/voice/voiceengine_null.cpp)
@@ -1097,6 +1116,12 @@ elseif(WASM)
           -sINITIAL_MEMORY=2097152000
           --preload-file=../init.lua@init.lua
           --preload-file=../config.ini@config.ini
+          # Tibia's sound effects (99 MB of .ogg, over a third of the package)
+          # stay out of the browser game: nothing plays them (the sound ids
+          # the server sends are read and dropped), and the page keeps the
+          # whole package in memory for as long as the game is open. The
+          # catalog and its .dat stay, so g_sounds.loadClientFiles still works.
+          "--exclude-file=*/data/sounds/*/sound-*.ogg"
           --preload-file=../data@data
           --preload-file=../mods@mods
           --preload-file=../modules@modules

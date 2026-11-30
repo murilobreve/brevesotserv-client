@@ -10,6 +10,12 @@ Writes data/things/custom/ for the client (catalog-content.json, the sprite
 sheets, appearances-custom.dat) and adds the outfits to the server's
 data/items/appearances.dat (the server only lets a mount use a registered
 looktype, and reads the items' flags from there).
+
+Only the cars' art changed (same mounts, same number of frames):
+  python3 build_mounts.py ../../data/things/custom - --mounts-only
+rewrites just the mounts' sheets and their outfits in the pack; every other
+sheet, item and the 7.4 creatures stay as they are, and the server is not
+touched (its copy of the looktypes only registers them).
 """
 import json, lzma, struct, sys, hashlib
 import numpy as np
@@ -29,11 +35,19 @@ ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art')
 
 # Each car is art/<folder>/<direction>.png, one 64x64 frame per direction in
 # Tibia's angle. It goes in two layers: y pattern 0 is the whole car, under
-# the rider; y pattern 1 is the part from `cut` down (doors, hood, rear), which
-# the client draws over the rider so he sits in the car. `offset` moves the
-# art so the seat is under the rider; a cut of 64 leaves the front layer empty
-# (the cars are open with a saddle, the rider sits on top). Outfit ids are far
-# above the official.
+# the rider; y pattern 1 is drawn over the rider. That front layer is
+# art/<folder>/<direction>_frente.png when the folder has one (doors or a
+# hood in front of the rider), else the part of the car from `cut` down; a
+# cut of 64 leaves it empty. The Fusca is drawn by tools/spriter/fusca.py
+# since 2026-11-30, in the official vehicles' view (the ground flat, seen
+# from above), a convertible with the rider in it and its walking phases
+# drawn: never edit its files by hand, change the model and run it again.
+# The Uno and the Gol are still the first drawings, a side view with a
+# saddle on the roof (no official mount is seen from beside: redo them the
+# Fusca's way before touching them). `offset` moves both layers. Outfit ids are far above the official. A folder may also bring its
+# eight walking phases drawn, <direction>_<0..7>.png and
+# <direction>_frente_<0..7>.png (art/carrinho, drawn by tools/spriter);
+# without them the standing frame bobs.
 MOUNTS = [
     {'id': 2900, 'name': 'Blue Fusca', 'folder': 'fusca',
      'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
@@ -133,24 +147,37 @@ def make_ref_item(item, ref, sprite_ids):
     return o
 
 
-def car(mount, d, bob=0):
-    art = np.array(Image.open(os.path.join(ART, mount['folder'], NAMES[d] + '.png')).convert('RGBA'))
+def car(mount, d, bob=0, phase=None):
+    folder = os.path.join(ART, mount['folder'])
+    # a folder with <direction>_0.png .. _7.png has its walking phases drawn
+    # (tools/spriter draws them: wheels turning, the bob already in them)
+    tail = ''
+    if phase is not None and os.path.exists(os.path.join(folder, f'{NAMES[d]}_{phase}.png')):
+        tail, bob = f'_{phase}', 0
+    art = np.array(Image.open(os.path.join(folder, NAMES[d] + tail + '.png')).convert('RGBA'))
+    front_file = os.path.join(folder, NAMES[d] + '_frente' + tail + '.png')
+    drawn_front = np.array(Image.open(front_file).convert('RGBA')) if os.path.exists(front_file) else None
     back, front = np.zeros_like(art), np.zeros_like(art)
     dx, dy = mount['offset'][d][0], mount['offset'][d][1] - bob
     for y, x in np.argwhere(art[..., 3] > 0):
         X, Y = x + dx, y + dy
         if 0 <= X < 64 and 0 <= Y < 64:
             back[Y, X] = art[y, x]
-            if y >= mount['cut'][d]:
+            if drawn_front is None and y >= mount['cut'][d]:
                 front[Y, X] = art[y, x]
+    if drawn_front is not None:
+        for y, x in np.argwhere(drawn_front[..., 3] > 0):
+            X, Y = x + dx, y + dy
+            if 0 <= X < 64 and 0 <= Y < 64:
+                front[Y, X] = drawn_front[y, x]
     return [Image.fromarray(back), Image.fromarray(front)]
 
 
 def mount_frames(mount):
     """idle (y0: N E S W, y1: N E S W), then the same for each moving phase"""
     frames = []
-    for bob in [0] + BOBS:
-        layers = {d: car(mount, d, bob) for d in DIRS}
+    for phase, bob in [(None, 0)] + list(enumerate(BOBS)):
+        layers = {d: car(mount, d, bob, phase) for d in DIRS}
         for y in range(2):
             for d in DIRS:
                 frames.append(layers[d][y])
@@ -265,6 +292,34 @@ for first in range(0, len(frames), 36):
     cip = sheet_bytes(frames[first:first + 36])
     sheets.append(('sprites-mounts-' + hashlib.sha256(cip).hexdigest()[:16] + '.bmp.lzma', cip, FIRST_SPRITE + first, FIRST_SPRITE + min(first + 36, len(frames)) - 1))
 
+if len(sys.argv) > 3 and sys.argv[3] == '--mounts-only':
+    catalog = json.load(open(os.path.join(CLIENT_DIR, 'catalog-content.json')))
+    old_mounts = [e for e in catalog if e.get('type') == 'sprite' and e['file'].startswith('sprites-mounts-')]
+    if [(e['firstspriteid'], e['lastspriteid']) for e in old_mounts] != [(first, last) for _n, _c, first, last in sheets]:
+        raise SystemExit('the mounts need other sprite ids than the pack has: run the whole build')
+    for e in old_mounts:
+        path = os.path.join(CLIENT_DIR, e['file'])
+        if os.path.exists(path):
+            os.remove(path)
+    by_first = {first: name for name, _c, first, _l in sheets}
+    for name, cip, _first, _last in sheets:
+        with open(os.path.join(CLIENT_DIR, name), 'wb') as f:
+            f.write(cip)
+    for e in old_mounts:
+        e['file'] = by_first[e['firstspriteid']]
+    with open(os.path.join(CLIENT_DIR, 'catalog-content.json'), 'w') as f:
+        json.dump(catalog, f, indent=2)
+    custom = A.Appearances()
+    custom.ParseFromString(open(os.path.join(CLIENT_DIR, 'appearances-custom.dat'), 'rb').read())
+    fresh = {o.id: o for o in outfits}
+    kept = [fresh.get(o.id, o) for o in custom.outfit]
+    del custom.outfit[:]
+    custom.outfit.extend(kept)
+    with open(os.path.join(CLIENT_DIR, 'appearances-custom.dat'), 'wb') as f:
+        f.write(custom.SerializeToString())
+    print('ok, mounts only:', ', '.join(f'{n} ({len(c)} bytes)' for n, c, _, _ in sheets))
+    sys.exit(0)
+
 # the items go on 32x32 sheets after the mount sprites
 small, objects = [], []
 first_small = FIRST_SPRITE + len(frames)
@@ -276,12 +331,13 @@ for first in range(0, len(small), 144):
     cip = sheet_bytes(small[first:first + 144], 32)
     small_sheets.append(('sprites-items-' + hashlib.sha256(cip).hexdigest()[:16] + '.bmp.lzma', cip, first_small + first, first_small + min(first + 144, len(small)) - 1))
 
-# effects added to the pack by hand (the Last Stand text) are kept as they
-# are: their appearances, sheet files and sprite ids
+# effects added to the pack by hand (the Last Stand text) and the 7.4
+# creatures (build_creatures74.py: run it again after this) keep their sheet
+# files and sprite ids
 old_catalog = []
 if os.path.exists(os.path.join(CLIENT_DIR, 'catalog-content.json')):
     old_catalog = json.load(open(os.path.join(CLIENT_DIR, 'catalog-content.json')))
-kept_sheets = [e for e in old_catalog if e.get('type') == 'sprite' and e['file'].startswith('sprites-effects-')]
+kept_sheets = [e for e in old_catalog if e.get('type') == 'sprite' and e['file'].startswith(('sprites-effects-', 'sprites-creatures-'))]
 old_custom = A.Appearances()
 if os.path.exists(os.path.join(CLIENT_DIR, 'appearances-custom.dat')):
     old_custom.ParseFromString(open(os.path.join(CLIENT_DIR, 'appearances-custom.dat'), 'rb').read())
@@ -337,7 +393,7 @@ dat_name = 'appearances-custom.dat'
 
 os.makedirs(CLIENT_DIR, exist_ok=True)
 for f in os.listdir(CLIENT_DIR):
-    if f.startswith('sprites-') and not f.startswith('sprites-effects-'):
+    if f.startswith('sprites-') and not f.startswith(('sprites-effects-', 'sprites-creatures-')):
         os.remove(os.path.join(CLIENT_DIR, f))
 for name, cip, _first, _last, _t in sized_sheets:
     with open(os.path.join(CLIENT_DIR, name), 'wb') as f:

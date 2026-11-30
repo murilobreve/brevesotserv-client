@@ -284,6 +284,140 @@ function HealData.shieldSpells(vocation)
     end)
 end
 
+-- exana vita, which takes the magic shield off (nil for a vocation
+-- without it)
+function HealData.unshieldSpell(vocation)
+    return vocationSpells(vocation, function(spell)
+        return spell.words == 'exana vita'
+    end)[1]
+end
+
+-- The caster: the attack spells it may cast on its own, never one that asks
+-- for a name. The aimed spells of the Ascensão go at the monster being
+-- attacked (game_skillshot's castAt) instead of where the mouse points:
+--   cooldown : the spell's own, for those the server times in Lua (the
+--              cooldown the client hears of is the short one that lets the
+--              second cast through)
+--   recast   : a two-step spell is said again after this many ms (`sqm` to
+--              the target): the Raio Arcano at full strength, never before
+--              the server takes the spell again (half a second)
+-- Since 2026-11-29 only the Raio Arcano and the Lança Ricochete are timed
+-- in Lua; the others are one press with the cooldown the client hears of.
+-- The Muralha Glacial is left out: a wall across the way is no attack.
+local AIMED = {
+    ['exori tera ico'] = {},
+    ['exani gran ico'] = {},
+    ['exori grip'] = {},
+    ['exori gran san vis'] = {},
+    ['exevo gran san vis'] = {},
+    ['exori con vis'] = { cooldown = 10000 },
+    ['exevo gran vis'] = { cooldown = 14000, recast = function() return 1600 end },
+    ['exevo meteor'] = {},
+    ['exevo vis mort'] = {},
+    ['exori frigo vis'] = {},
+    ['exori tera vis'] = {},
+    ['exori sonic pug'] = {},
+    ['exori dra pug'] = {},
+    ['exani tera pug'] = {},
+}
+local NOT_CAST = { ['exevo frigo grav'] = true }
+
+-- the Ascensão's spells by their names in its window: the caster lists them
+-- first (they are the strongest a character has) and by name
+local ASCENSAO = {
+    ['exori tera ico'] = 'Corte Sísmico', ['exani gran ico'] = 'Salto do Titã',
+    ['exori grip'] = 'Gancho do Carrasco', ['exori gran san vis'] = 'Flecha do Crepúsculo',
+    ['exevo gran san vis'] = 'Chuva de Juízo', ['exori con vis'] = 'Lança Ricochete',
+    ['exevo gran vis'] = 'Raio Arcano', ['exevo meteor'] = 'Meteoro',
+    ['exevo vis mort'] = 'Esfera do Vazio', ['exori frigo vis'] = 'Estilhaço de Gelo',
+    ['exori tera vis'] = 'Raízes Errantes', ['exori sonic pug'] = 'Palma Sônica',
+    ['exori dra pug'] = 'Chute do Dragão', ['exani tera pug'] = 'Passo Fantasma',
+}
+
+-- the Ascensão name of a spell, nil for the others
+function HealData.ascensao(spell)
+    return spell and ASCENSAO[spell.words] or nil
+end
+
+-- The spells that go the way the character faces (waves, beams, sweeps): the
+-- caster turns the character for them. `rows` is how many tiles to each side
+-- of the middle a row reaches, from the row in front of the character
+-- outwards; `beside` how many tiles to each side of the character itself are
+-- hit as well. The server's areas (register_spells.lua), without the larger
+-- ones the Wheel gives.
+local WAVE = { rows = { 0, 1, 1, 2 } }
+local SQUARE_WAVE = { rows = { 0, 0, 1, 1, 1 } }
+local FRONT_SWEEP = { rows = { 1 } }
+local DIRECTIONAL = {
+    ['exevo flam hur'] = WAVE,
+    ['exevo frigo hur'] = WAVE,
+    ['exevo infir flam hur'] = WAVE,
+    ['exevo infir frigo hur'] = WAVE,
+    ['exevo dis flam hur'] = WAVE,
+    ['exevo gran flam hur'] = { rows = { 0, 1, 1, 2, 2 } },
+    ['exevo gran frigo hur'] = { rows = { 0, 1, 1 } },
+    ['exevo tera hur'] = SQUARE_WAVE,
+    ['exevo vis hur'] = SQUARE_WAVE,
+    ['exevo vis lux'] = { rows = { 0, 0, 0, 0, 0 } },
+    ['exevo gran vis lux'] = { rows = { 0, 0, 0, 0, 0, 0, 0, 0 } },
+    ['exevo max mort'] = { rows = { 0, 0, 0, 0, 0, 0 } },
+    ['exori min'] = FRONT_SWEEP,
+    ['exori infir min'] = FRONT_SWEEP,
+    ['exori mas pug'] = { rows = { 1, 1, 0 }, beside = 1 },
+    ['exori gran mas pug'] = { rows = { 2, 1, 1, 0 }, beside = 1 },
+    ['exori mas nia'] = { rows = { 2, 2, 2, 1 }, beside = 2 },
+}
+local ATTACK_GROUP = 1
+
+-- how the caster handles an aimed spell, nil for a plain one
+function HealData.aimed(spell)
+    return spell and AIMED[spell.words] or nil
+end
+
+-- the tiles a spell cast the way the character faces hits, nil for the others
+function HealData.directional(spell)
+    return spell and DIRECTIONAL[spell.words] or nil
+end
+
+function HealData.attackSpells(vocation)
+    local list = vocationSpells(vocation, function(spell)
+        return Spells.getPrimaryGroup(spell) == ATTACK_GROUP and spell.type == 'Instant' and not spell.parameter
+            and not NOT_CAST[spell.words]
+    end)
+    -- the Ascensão's first, in the order of their paths
+    local first, rest = {}, {}
+    for _, spell in ipairs(list) do
+        table.insert(ASCENSAO[spell.words] and first or rest, spell)
+    end
+    for _, spell in ipairs(rest) do
+        first[#first + 1] = spell
+    end
+    return first
+end
+
+-- the runes the caster throws at the target (client ids)
+HealData.runes = {
+    { id = 3155, name = 'Sudden death rune', level = 45 },
+    { id = 3191, name = 'Great fireball rune', level = 30 },
+    { id = 3161, name = 'Avalanche rune', level = 30 },
+    { id = 3202, name = 'Thunderstorm rune', level = 28 },
+    { id = 3175, name = 'Stone shower rune', level = 28 },
+    { id = 3200, name = 'Explosion rune', level = 31 },
+    { id = 3158, name = 'Icicle rune', level = 28 },
+    { id = 3198, name = 'Heavy magic missile rune', level = 25 },
+    { id = 3189, name = 'Fireball rune', level = 27 },
+    { id = 3182, name = 'Holy missile rune', level = 27 },
+}
+
+function HealData.rune(id)
+    for _, rune in ipairs(HealData.runes) do
+        if rune.id == id then
+            return rune
+        end
+    end
+    return nil
+end
+
 -- spells that only spend mana on the caster (utana vid, utevo lux, the
 -- heals): what the bot casts to train magic level. Runes are left out:
 -- they need a blank rune in the hand

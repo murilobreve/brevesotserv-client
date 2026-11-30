@@ -22,4 +22,5 @@ Module
     dofile 'tile'
     dofile 'items'
     dofile 'races'
+    dofile 'mythossound'
     dofiles 'ui'

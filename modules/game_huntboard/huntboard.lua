@@ -37,7 +37,6 @@ local SORTS = {
     { key = 'gold', label = 'Most gold per kill' },
     { key = 'xpPerHp', label = 'Most XP per health' },
     { key = 'level', label = 'Lowest recommended level' },
-    { key = 'spawns', label = 'Most spawns' },
     { key = 'exp', label = 'Base experience' },
     { key = 'hp', label = 'Most health' },
     { key = 'tp', label = 'Most hunts with TP' },
@@ -58,6 +57,10 @@ local MEDALS = {
 }
 
 local window
+local filtersShown = false -- the filter panel and the detail columns (setFiltersShown)
+local quickReady = false -- the level of the player went into the list once
+local listStale = false -- rates came with the window closed: the list is built when it shows
+local updateQuickBar
 local toolbarButton -- old single button, when game_brevespanel is missing
 local sectionButtons = {} -- rates / board rows in the Mythos panel
 local toast
@@ -66,7 +69,7 @@ local tickEvent
 
 local currentTab = 'rates'
 local currentPeriod = 'hour'
-local rates = { monsters = {}, nextAt = 0, interval = 7200, max = 100, lootMax = 30, slot = -1 }
+local rates = { monsters = {}, nextAt = 0, interval = 7200, max = 100, lootMax = 30, rareMax = 40, slot = -1 }
 local filtered = {}
 local currentSort = 'combined'
 local sortDesc = true -- the biggest first; a second click on a column title reverses it
@@ -82,6 +85,14 @@ local lastSendAt = 0
 local tpReadyAt = 0 -- os.time() when the next hunt teleport is allowed
 local tpButtons = {} -- the TP buttons of the page on screen
 local tpMessageEvent
+
+-- the hunts of an addon's items (the server's huntboard/04_addon_hunts.lua):
+-- the addons the character can still take, and the one picked with, for
+-- each monster of the list, the items it drops for it
+local addonList = {} -- { k = key, n = outfit, a = 1 | 2 }
+local addonHunt -- the server's answer for the picked addon, plus byMonster
+local addonWanted -- the key to pick once the server answers
+local sortBeforeAddon -- { key, desc }: the order the list goes back to
 
 -- ---------------------------------------------------------------- helpers
 
@@ -129,7 +140,6 @@ local ELEMENTS = {
 -- only monsters deal, is in the tooltip with the rest.
 local ELEMENT_COLUMNS = { 'physical', 'earth', 'fire', 'death', 'energy', 'holy', 'ice' }
 local IMMUNE_MARK = '\215' -- the multiplication sign of the fonts (cp1252)
-local NORMAL_MARK = '\183' -- the middle dot
 
 -- the element filter: weak to it (takes more than 100%), or at least no
 -- resistance (100% or more)
@@ -179,20 +189,51 @@ local function elementChange(entry)
     return string.format('%+d%%', entry.taken - 100)
 end
 
-local function elementCell(taken)
-    if not taken or taken == 100 then
-        return NORMAL_MARK, '#4d4463'
-    elseif taken == 0 then
-        return IMMUNE_MARK, '#a3abb5'
-    end
-    return string.format('%+d', taken - 100), taken > 100 and '#7fd35a' or '#f1c84b'
+-- The elements of a row as a few marks (huntboard.otui, ElementChip): the
+-- weaknesses first, the biggest first, then a gap and what not to use, the
+-- immunities and the strongest resistances first (the order of `list`).
+-- An element the monster takes normal damage from has no mark.
+local CHIP_ELEMENT = {}
+for _, key in ipairs(ELEMENT_COLUMNS) do
+    CHIP_ELEMENT[key] = true
 end
+local CHIP_STEP, CHIP_GAP = 17, 6
 
-local function fillElementCells(cells, taken)
-    for _, key in ipairs(ELEMENT_COLUMNS) do
-        local text, color = elementCell(taken and taken[key])
-        cells[key]:setText(text)
-        cells[key]:setColor(color)
+local function fillElementChips(holder, list)
+    if not list then
+        return
+    end
+    local x, weakDone = 0, false
+    for _, entry in ipairs(list) do
+        if CHIP_ELEMENT[entry.key] and entry.taken ~= 100 then
+            local weak, immune = entry.taken > 100, entry.taken == 0
+            if not weak and not weakDone then
+                weakDone = true
+                x = x > 0 and x + CHIP_GAP or 0
+            end
+            local chip = g_ui.createWidget('ElementChip', holder)
+            chip:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            chip:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+            chip:setMarginLeft(x)
+            chip.icon:setImageSource('/game_cyclopedia/images/bestiary/icons/monster-icon-' .. entry.key .. '-resist')
+            local name = tr(ELEMENTS[entry.key][1])
+            if weak then
+                -- a big weakness stands out
+                chip:setBorderColor(entry.taken >= 115 and '#60f860' or '#3f8a36')
+                chip:setBackgroundColor('#484848')
+                chip:setTooltip(tr('%s: it takes %d%% more damage', name, entry.taken - 100))
+            elseif immune then
+                chip:setBorderColor('#272727')
+                chip.icon:setOpacity(0.35)
+                chip:setTooltip(tr('%s: immune', name))
+            else
+                chip:setBorderColor(entry.taken <= 60 and '#d9772e' or '#8a6a2a')
+                chip:setBackgroundColor('#484848')
+                chip.icon:setOpacity(0.75)
+                chip:setTooltip(tr('%s: it takes %d%% less damage', name, 100 - entry.taken))
+            end
+            x = x + CHIP_STEP
+        end
     end
 end
 
@@ -241,34 +282,12 @@ local function serverNow()
     return os.time() + timeOffset
 end
 
--- the server's rates go up to 5x (HuntBoard.config.rates.max)
-local RATE_COLORS = {
-    { 1, 235, 235, 235 },
-    { 2, 255, 236, 96 },
-    { 3.5, 255, 158, 40 },
-    { 5, 255, 52, 52 },
-}
-local RATE_ALERT = 4 -- from here the label also gets a "!"
-
-local function rateColor(rate)
-    if rate <= RATE_COLORS[1][1] then
-        local c = RATE_COLORS[1]
-        return string.format('#%02x%02x%02x', c[2], c[3], c[4])
-    end
-    for i = 2, #RATE_COLORS do
-        local lo, hi = RATE_COLORS[i - 1], RATE_COLORS[i]
-        if rate <= hi[1] or i == #RATE_COLORS then
-            local t = math.min(1, (rate - lo[1]) / (hi[1] - lo[1]))
-            local function mix(k)
-                return math.floor(lo[k] + (hi[k] - lo[k]) * t + 0.5)
-            end
-            return string.format('#%02x%02x%02x', mix(2), mix(3), mix(4))
-        end
-    end
-end
+-- from this experience rate (rounded) a monster counts as very strong: red
+-- star with a "!", and the strong shader (the server's rates go up to 5x)
+local RATE_ALERT = 4
 
 -- inside this window XP is violet and loot gold, brighter the higher the
--- rate; red stays for real danger (the heat scale above is for the map)
+-- rate; red stays for real danger (the very strong monster on the map)
 local function ramp(t, from, to)
     local function mix(k)
         return math.floor(from[k] + (to[k] - from[k]) * t + 0.5)
@@ -276,13 +295,34 @@ local function ramp(t, from, to)
     return string.format('#%02x%02x%02x', mix(1), mix(2), mix(3))
 end
 
+-- (a rate under 1x, should the server's bands have one again: it takes
+-- something away, so it is the kit's red, deeper the lower it is. The server
+-- rolls none under 1x since 2026-11-28)
+local function lowTone(tenths)
+    return ramp(math.max(0, math.min(1, (10 - tenths) / 5)), { 144, 144, 144 }, { 247, 95, 95 })
+end
+
 local function xpTone(tenths)
-    return ramp(math.max(0, math.min(1, (tenths - 10) / 90)), { 120, 108, 140 }, { 196, 170, 255 })
+    if tenths < 10 then
+        return lowTone(tenths)
+    end
+    return ramp(math.max(0, math.min(1, (tenths - 10) / 90)), { 144, 144, 144 }, { 255, 255, 255 })
 end
 
 -- loot goes from 1x to 3x (its own roll since 2026-10-31)
 local function lootTone(tenths)
-    return ramp(math.max(0, math.min(1, (tenths - 10) / 20)), { 138, 122, 85 }, { 235, 205, 130 })
+    if tenths < 10 then
+        return lowTone(tenths)
+    end
+    return ramp(math.max(0, math.min(1, (tenths - 10) / 20)), { 144, 144, 144 }, { 255, 255, 255 })
+end
+
+-- rare monsters go from 1x to 4x
+local function rareTone(tenths)
+    if tenths < 10 then
+        return lowTone(tenths)
+    end
+    return ramp(math.max(0, math.min(1, (tenths - 10) / 30)), { 144, 144, 144 }, { 255, 255, 255 })
 end
 
 local function multText(tenths)
@@ -386,7 +426,7 @@ local function parseAmount(text)
     return value and math.floor(value * multiplier + 0.5) or false
 end
 
-local INPUT_COLOR, BAD_INPUT_COLOR = '#e6e2ee', '#ff7a6b'
+local INPUT_COLOR, BAD_INPUT_COLOR = '#dfdfdf', '#f75f5f'
 
 -- the two boxes of a range; a box that is not a number turns red and is
 -- left out
@@ -410,7 +450,7 @@ end
 -- every choice of the filters panel, read once per filtering
 local function readFilters(section)
     local filters = {
-        search = section.searchEdit:getText():lower():trim(),
+        search = window.ratesPanel.quickBar.searchEdit:getText():lower():trim(),
         show = comboKey(section.showBox, 'tp'),
         rate = comboKey(section.rateBox, 'any'),
     }
@@ -425,7 +465,12 @@ local function readFilters(section)
 end
 
 local function matchesFilter(monster, filters)
-    if (filters.show == 'tp' and monster.tp <= 0) or (filters.show == 'noBosses' and monster.boss == 1) then
+    -- an addon picked: only the monsters that drop what it still asks for,
+    -- the ones with no teleport of their own too
+    if addonHunt and not addonHunt.byMonster[monster.lname] then
+        return false
+    end
+    if (filters.show == 'tp' and monster.tp <= 0 and not addonHunt) or (filters.show == 'noBosses' and monster.boss == 1) then
         return false
     end
     if filters.search ~= '' and not monster.lname:find(filters.search, 1, true) then
@@ -450,10 +495,33 @@ local function matchesFilter(monster, filters)
         return false
     end
     -- the level of a monster an older server does not send stays in
-    if monster.lvl and not inRange(monster.lvl, filters.levelMin, filters.levelMax) then
+    -- (with an addon picked every level shows: the item may drop from one
+    -- monster only)
+    if monster.lvl and not addonHunt and not inRange(monster.lvl, filters.levelMin, filters.levelMax) then
         return false
     end
     return true
+end
+
+-- the chance, in percent, that `monster` drops an item of the picked addon
+-- at its loot rate of this roll (`chance` is out of 100000)
+local function addonChance(monster, chance)
+    return math.min(100, chance / 1000 * (monster.loot or 10) / 10)
+end
+
+local function chanceText(percent)
+    if percent >= 10 then
+        return string.format('%d%%', math.floor(percent + 0.5))
+    elseif percent >= 1 then
+        return string.format('%.1f%%', percent)
+    end
+    return string.format('%.2f%%', percent)
+end
+
+-- the best of them for the list's order
+local function addonBest(monster)
+    local drops = addonHunt and addonHunt.byMonster[monster.lname]
+    return drops and addonChance(monster, drops[1].c) or 0
 end
 
 -- Every column of the list sorts (a click on its title, a second one
@@ -463,6 +531,7 @@ local SORT_SPECS = {
     combined = { function(m) return m.xp + m.loot end, true, function(m) return m.perKill end },
     xp = { function(m) return m.xp end, true, function(m) return m.perKill end },
     loot = { function(m) return m.loot end, true, function(m) return m.goldPerKill or 0 end },
+    rare = { function(m) return m.rare end, true, function(m) return m.xp end },
     perKill = { function(m) return m.perKill end, true },
     gold = { function(m) return m.goldPerKill end, true },
     xpPerHp = { function(m) return m.xpPerHp end, true },
@@ -472,6 +541,8 @@ local SORT_SPECS = {
     exp = { function(m) return m.exp end, true },
     name = { function(m) return m.lname end, false },
     tp = { function(m) return m.tp > 0 and (m.tpHunts and #m.tpHunts or 1) or 0 end, true },
+    -- an addon picked: the best chance of one of its items first
+    addon = { function(m) return addonBest(m) end, true, function(m) return m.spawns end },
 }
 -- an element's column: the damage the monster takes from it, the weakest first
 for _, key in ipairs(ELEMENT_COLUMNS) do
@@ -515,6 +586,7 @@ local SORT_HEADS = {
     { 'sortGoldKill', 'gold', 'Gold/kill', 'Gold per kill at this loot rate, at the prices Gersao pays.' },
     { 'sortXpRate', 'xp', 'XP rate', 'The experience rate of this roll.' },
     { 'sortLootRate', 'loot', 'Loot rate', 'The loot rate of this roll.' },
+    { 'sortRareRate', 'rare', 'Rare', 'How much more often this monster comes back Pale, Ashen or Obsidian in this roll.' },
     { 'sortTp', 'tp', 'TP', 'The monsters with a hunt teleport first.' },
 }
 
@@ -529,14 +601,8 @@ local function updateSortHeads()
         if widget then
             local active = entry[2] == currentSort
             widget:setText(tr(entry[3]) .. (active and (sortDesc and ' v' or ' ^') or ''))
-            widget:setColor(active and '#f3dcae' or '#9789b3')
+            widget:setColor(active and '#f3dcae' or '#909090')
         end
-    end
-    for _, key in ipairs(ELEMENT_COLUMNS) do
-        local cell = head.elementHead[key]
-        local active = currentSort == 'el:' .. key
-        cell:setBackgroundColor(active and '#ffffff26' or '#00000000')
-        cell:setBorderWidth(active and 1 or 0)
     end
 end
 
@@ -559,7 +625,16 @@ end
 local function updateTpButtons()
     local left = math.max(0, tpReadyAt - os.time())
     for _, button in ipairs(tpButtons) do
-        if left > 0 then
+        if button.go then
+            -- the simple view's one button says what it does
+            if left > 0 then
+                button:setText(tr('Wait %d seconds', left))
+            elseif button.hunts > 1 then
+                button:setText(tr('Choose the hunt (%d)', button.hunts))
+            else
+                button:setText(tr('Teleport to the hunt'))
+            end
+        elseif left > 0 then
             button:setText(left .. 's')
         elseif button.hunts > 1 then
             button:setText(string.format('%s (%d)', tr('TP'), button.hunts))
@@ -592,12 +667,12 @@ local function showTpMessage(text)
         removeEvent(tpMessageEvent)
     end
     label:setText(text)
-    label:setColor('#ff7a6b')
+    label:setColor('#f75f5f')
     tpMessageEvent = scheduleEvent(function()
         tpMessageEvent = nil
         if window then
             label:setText(label.pageText or '')
-            label:setColor('#cbc0e0')
+            label:setColor('#c0c0c0')
         end
     end, 6000)
 end
@@ -624,7 +699,7 @@ end
 local function huntText(index, hunt)
     local z = tonumber(hunt[2]) or 7
     local floor = z == 7 and tr('ground floor') or tr('floor %+d', 7 - z)
-    return string.format('%d. %s', index, tr('Near %s  -  %s  -  %d spawns', latin1(hunt[1] or '?'), floor, tonumber(hunt[3]) or 0))
+    return string.format('%d. %s', index, tr('Near %s  -  %s', latin1(hunt[1] or '?'), floor))
 end
 
 -- a monster with more than one hunt: the player picks where to go
@@ -642,6 +717,191 @@ local function chooseHunt(monster)
     menu:display()
 end
 
+-- ---------------------------------------------------------------- simple view
+
+-- The list as most players want it (the owner, 2026-11-19: "less information
+-- right in front of the player"): each hunt is a name, its level and how
+-- good it is in this roll; the chosen one shows the rest on the right, with
+-- one button. The table with every column is behind "Table and filters".
+local selectedName -- the hunt shown on the right
+local cards = {} -- lname -> its row of the list
+
+-- the colour of a level against the player's, and what it means
+local function fitOf(lvl)
+    local mine = g_game.getLocalPlayer() and g_game.getLocalPlayer():getLevel() or 0
+    lvl = tonumber(lvl) or 0
+    if lvl == 0 then
+        return '#c0c0c0', ''
+    elseif mine >= lvl then
+        return '#60f860', tr('Good for your level')
+    elseif mine >= lvl * 0.75 then
+        return '#f7a55f', tr('A little above your level')
+    end
+    return '#f75f5f', tr('Far above your level')
+end
+
+local function tile(widget, key, value, color)
+    widget.key:setText(key)
+    widget.value:setText(value)
+    widget.value:setColor(color or '#dfdfdf')
+end
+
+local function showDetail(monster)
+    local detail = window.ratesPanel.simplePanel.detail
+    detail:setVisible(monster ~= nil)
+    if not monster then
+        return
+    end
+    selectedName = monster.lname
+    for lname, card in pairs(cards) do
+        card:setChecked(lname == selectedName)
+    end
+    detail.pedestal.creature:setOutfit(outfitOf(monster))
+    -- the monster's name is the panel's caption
+    detail.name:setText('')
+    detail:setText(monster.name)
+    local color, fit = fitOf(monster.lvl)
+    detail.level:setText(monster.lvl and tr('Level %d', monster.lvl) or '')
+    detail.level:setColor(color)
+    detail.fit:setText(fit)
+    tile(detail.xpTile, tr('XP rate'), multText(monster.xp), xpTone(monster.xp))
+    tile(detail.lootTile, tr('Loot rate'), multText(monster.loot), lootTone(monster.loot))
+    tile(detail.rareTile, tr('Rare monsters'), multText(monster.rare), rareTone(monster.rare))
+    tile(detail.killTile, tr('XP per kill'), formatNumber(monster.perKill))
+    tile(detail.goldTile, tr('Gold per kill'), monster.goldPerKill and formatNumber(monster.goldPerKill) or '-', '#f7a55f')
+    tile(detail.spawnTile, tr('Health'), formatShort(monster.hpNow))
+    -- up to four lines: tougher at this rate, weak to, resists, immune to
+    local lines = {}
+    if monster.dmgMult > 1 then
+        -- the health only when the rate raises it (the server's
+        -- strength.hp: 0 since 2026-11-19, the rate raises the damage only)
+        if monster.hpMult > 1 then
+            lines[#lines + 1] = { tr('Stronger at this rate: health x%.1f, damage x%.1f', monster.hpMult, monster.dmgMult), '#f7a55f' }
+        else
+            lines[#lines + 1] = { tr('Hits harder at this rate: damage x%.1f', monster.dmgMult), '#f7a55f' }
+        end
+    end
+    local weak, resists, immune = {}, {}, {}
+    for _, entry in ipairs(monster.elements or {}) do
+        if CHIP_ELEMENT[entry.key] and entry.taken ~= 100 then
+            local name = tr(ELEMENTS[entry.key][1])
+            if entry.taken == 0 then
+                immune[#immune + 1] = name
+            elseif entry.taken > 100 then
+                weak[#weak + 1] = name
+            else
+                resists[#resists + 1] = name
+            end
+        end
+    end
+    if #weak > 0 then
+        lines[#lines + 1] = { tr('Weak to: %s', table.concat(weak, ', ')), '#60f860' }
+    end
+    if #resists > 0 then
+        lines[#lines + 1] = { tr('Resists: %s', table.concat(resists, ', ')), '#f7a55f' }
+    end
+    if #immune > 0 then
+        lines[#lines + 1] = { tr('Immune to: %s', table.concat(immune, ', ')), '#909090' }
+    end
+    for i = 1, 4 do
+        local label = detail['line' .. i]
+        label:setText(lines[i] and lines[i][1] or '')
+        label:setColor(lines[i] and lines[i][2] or '#909090')
+    end
+    -- an addon picked: what this monster drops for it
+    local note = ''
+    local drops = addonHunt and addonHunt.byMonster[monster.lname]
+    if drops then
+        local parts = { tr('For the %s addon %d:', addonHunt.n, addonHunt.a) }
+        for i = 1, math.min(4, #drops) do
+            local drop = drops[i]
+            parts[#parts + 1] = tr('%s: %s a kill (you have %d of %d)', drop.name, chanceText(addonChance(monster, drop.c)), math.min(drop.have, drop.count), drop.count)
+        end
+        if #drops > 4 then
+            parts[#parts + 1] = tr('and %d more.', #drops - 4)
+        end
+        -- no teleport of its own: the hunt it lives in, when one leads there
+        if monster.tp <= 0 then
+            parts[#parts + 1] = drops.via and tr('It lives in the %s hunt: the teleport goes there.', drops.via) or tr('No hunt teleport leads to it.')
+        end
+        if addonHunt.summary ~= '' then
+            parts[#parts + 1] = addonHunt.summary
+        end
+        note = table.concat(parts, '\n')
+    end
+    detail.addonNote:setText(note)
+    -- the one action: the monster's own hunt, or the one it lives in
+    local go = detail.go
+    local goName = monster.tp > 0 and monster.name or (drops and drops.via)
+    go:setVisible(goName ~= nil)
+    detail.goIcon:setVisible(goName ~= nil)
+    if goName then
+        go.go = true
+        go.hunts = monster.tp > 0 and monster.tpHunts and #monster.tpHunts or 1
+        go.onClick = function()
+            if go.hunts > 1 then
+                chooseHunt(monster)
+            else
+                teleportTo(goName)
+            end
+        end
+        go:setTooltip(tr('Teleport to the %s hunt (every 30 seconds)', goName))
+        local kept = {}
+        for _, button in ipairs(tpButtons) do
+            if button ~= go then
+                kept[#kept + 1] = button
+            end
+        end
+        kept[#kept + 1] = go
+        tpButtons = kept
+        updateTpButtons()
+    end
+end
+
+local function renderCards(first, last)
+    local panel = window.ratesPanel.simplePanel
+    local list = panel.cardList
+    list:destroyChildren()
+    cards = {}
+    local chosen
+    for i = first, last do
+        local monster = filtered[i]
+        local card = g_ui.createWidget('HuntCard', list)
+        card.frame.creature:setOutfit(outfitOf(monster))
+        card.name:setText(monster.name)
+        if monster.xp >= 25 or monster.loot >= 25 then
+            card.name:setColor('#f7a55f')
+        end
+        card.level:setText(monster.lvl and tr('Level %d', monster.lvl) or '')
+        card.level:setColor((fitOf(monster.lvl)))
+        -- an addon picked: the item of it this monster drops best
+        local drops = addonHunt and addonHunt.byMonster[monster.lname]
+        if drops then
+            local text = string.format('%s %s', drops[1].name, chanceText(addonChance(monster, drops[1].c)))
+            if #drops > 1 then
+                text = text .. string.format('  +%d', #drops - 1)
+            end
+            card.level:setText(text)
+            card.level:setColor('#8fd0ff')
+        end
+        card.xp:setText(tr('XP %s', multText(monster.xp)))
+        card.xp:setColor(xpTone(monster.xp))
+        card.loot:setText(tr('Loot %s', multText(monster.loot)))
+        card.onClick = function()
+            showDetail(monster)
+        end
+        cards[monster.lname] = card
+        if monster.lname == selectedName then
+            chosen = monster
+        end
+    end
+    -- the hunt that was open stays; else the first of the page
+    showDetail(chosen or filtered[first])
+    panel.cardEmpty:setVisible(#filtered == 0)
+    panel.cardEmpty:setText(#rates.monsters == 0 and tr('Loading monster rates...') or addonHunt and addonHunt.emptyText or tr('No monster matches your filters.'))
+    panel.cardScroll:setValue(0)
+end
+
 local function renderPage()
     if not window then
         return
@@ -655,49 +915,63 @@ local function renderPage()
     page = math.max(1, math.min(page, pages))
     local first = (page - 1) * PAGE_SIZE + 1
     local last = math.min(#filtered, page * PAGE_SIZE)
-    for i = first, last do
+    if not filtersShown then
+        renderCards(first, last)
+    end
+    for i = first, filtersShown and last or first - 1 do
         local monster = filtered[i]
         local row = g_ui.createWidget(i % 2 == 0 and 'RateRowEven' or 'RateRow', list)
-        row.rank:setText('#' .. i)
-        if i <= 3 and sortDesc and not NO_MEDALS[currentSort] then
-            row.rank:setColor(MEDALS[i].text)
-        end
         row.creature:setOutfit(outfitOf(monster))
         row.name:setText(monster.boss == 1 and (monster.name .. '  [boss]') or monster.name)
-        if monster.xp >= 40 or monster.loot >= 25 then
-            row.name:setColor('#ffb020')
+        if monster.xp >= 25 or monster.loot >= 25 then
+            row.name:setColor('#f7a55f')
         elseif monster.boss == 1 then
             row.name:setColor('#e07bff')
         end
-        row.info:setText(tr('%d spawns', monster.spawns))
-        fillElementCells(row.elements, monster.taken)
+        fillElementChips(row.elements, monster.elements)
         -- a column each: level, health (while this rate lasts), XP and gold
         -- per kill, the XP and loot rates
         row.level:setText(monster.lvl and tostring(monster.lvl) or '-')
+        -- the same colours as the Quests and Bosses windows: green at or
+        -- above the recommended level, orange not far below it, red below
+        local mine = g_game.getLocalPlayer() and g_game.getLocalPlayer():getLevel() or 0
+        local lvl = tonumber(monster.lvl) or 0
+        row.level:setColor(lvl == 0 and '#c0c0c0' or mine >= lvl and '#60f860' or mine >= lvl * 0.75 and '#f7a55f' or '#f75f5f')
         row.health:setText(formatShort(monster.hpNow))
-        row.health:setColor(monster.hpMult > 1 and '#ef9a62' or '#cbc0e0')
+        row.health:setColor(monster.hpMult > 1 and '#f7a55f' or '#c0c0c0')
         row.perKill:setText(formatShort(monster.perKill))
         row.perKill:setColor(xpTone(monster.xp))
         row.goldKill:setText(monster.goldPerKill and formatShort(monster.goldPerKill) or '-')
         setBar(row.xpBar, monster.xp)
         setBar(row.lootBar, monster.loot, rates.lootMax, lootTone)
+        setBar(row.rareBar, monster.rare, rates.rareMax, rareTone)
         local tooltip = tr('%s\nExperience: %s x %.1f = %s per kill (before your own bonuses)\nLoot: %.1fx the normal drop chances', monster.name,
             formatNumber(monster.exp), monster.xp / 10, formatNumber(monster.perKill), monster.loot / 10)
         if monster.goldPerKill then
             tooltip = tooltip .. '\n' .. tr('Gold: %s x %.1f = %s per kill (average, at the prices Gersao pays)',
                 formatNumber(monster.gold), monster.loot / 10, formatNumber(monster.goldPerKill))
         end
+        if monster.rare > 10 then
+            tooltip = tooltip .. '\n' .. tr('Rare monsters: %.1fx more Pale, Ashen and Obsidian', monster.rare / 10)
+        elseif monster.rare < 10 then
+            tooltip = tooltip .. '\n' .. tr('Rare monsters: %.1fx, fewer Pale, Ashen and Obsidian than usual', monster.rare / 10)
+        end
         if monster.lvl then
             tooltip = tooltip .. '\n' .. tr('Recommended level: %d', monster.lvl)
         end
         if monster.dmgMult > 1 then
-            tooltip = tooltip .. '\n' .. tr('Tougher while this rate lasts: health x%.2f, damage x%.2f', monster.hpMult, monster.dmgMult)
+            if monster.hpMult > 1 then
+                tooltip = tooltip .. '\n' .. tr('Tougher while this rate lasts: health x%.2f, damage x%.2f', monster.hpMult, monster.dmgMult)
+            else
+                tooltip = tooltip .. '\n' .. tr('Hits harder while this rate lasts: damage x%.2f', monster.dmgMult)
+            end
         end
         if monster.elements then
             tooltip = tooltip .. '\n' .. elementLines(monster.elements)
         end
         row:setTooltip(tooltip)
         row.tp:setVisible(monster.tp > 0)
+        row.tpIcon:setVisible(monster.tp > 0)
         if monster.tp > 0 then
             row.tp.hunts = monster.tpHunts and #monster.tpHunts or 1
             if row.tp.hunts > 1 then
@@ -716,7 +990,7 @@ local function renderPage()
     end
     updateTpButtons()
 
-    panel.rateEmpty:setVisible(#filtered == 0)
+    panel.rateEmpty:setVisible(filtersShown and #filtered == 0)
     panel.rateEmpty:setText(#rates.monsters == 0 and tr('Loading monster rates...') or tr('No monster matches your filters.'))
     -- a TP refusal on show keeps the label until it goes
     panel.pageLabel.pageText = tr('Page %d of %d  (%d of %d monsters)', page, pages, #filtered, #rates.monsters)
@@ -726,6 +1000,72 @@ local function renderPage()
     panel.prevPage:setEnabled(page > 1)
     panel.nextPage:setEnabled(page < pages)
     panel.rateScroll:setValue(0)
+end
+
+-- ---------------------------------------------------------------- quick bar
+
+-- The list opens simple (the owner, 2026-11-19): the hunts of the player's
+-- level, best rate first, with three orders and a name to search. "Filters"
+-- opens the whole filter panel and the detail columns (health, elements);
+-- the client remembers it open.
+local FILTERS_KEY = 'huntboard-filters-shown'
+local MINE_KEY = 'huntboard-my-level-off'
+
+local function myLevelRange()
+    local player = g_game.getLocalPlayer()
+    if not player then
+        return nil
+    end
+    local level = player:getLevel()
+    return tostring(math.floor(level * MY_LEVEL[1])), tostring(math.floor(level * MY_LEVEL[2]))
+end
+
+-- the chips show what the list is doing, whoever set it (a chip, the
+-- filter panel, a column title)
+updateQuickBar = function()
+    if not window then
+        return
+    end
+    local bar = window.ratesPanel.quickBar
+    local section = window.ratesPanel.filterSection
+    local low, high = section.levelMin:getText(), section.levelMax:getText()
+    local mineLow, mineHigh = myLevelRange()
+    bar.mineChip:setChecked(mineLow ~= nil and low == mineLow and high == mineHigh)
+    bar.allChip:setChecked(low == '' and high == '')
+    bar.sortBest:setChecked(currentSort == 'combined' and sortDesc)
+    bar.sortXp:setChecked(currentSort == 'perKill' and sortDesc)
+    bar.sortGold:setChecked(currentSort == 'gold' and sortDesc)
+    bar.filtersButton:setText(filtersShown and tr('Simple view') or tr('Table and filters'))
+end
+
+local function setLevelRange(low, high)
+    local section = window.ratesPanel.filterSection
+    section.levelMin:setText(low or '')
+    section.levelMax:setText(high or '')
+end
+
+function setFiltersShown(shown)
+    filtersShown = shown and true or false
+    if not window then
+        return
+    end
+    local panel = window.ratesPanel
+    panel.filterSection:setVisible(filtersShown)
+    panel.filterSection:setHeight(filtersShown and 84 or 0)
+    panel.filterSection:setMarginTop(filtersShown and 6 or 0)
+    -- the table with every column goes with the filters; without them, the
+    -- simple view (renderCards)
+    panel.rateHeader:setVisible(filtersShown)
+    panel.rateList:setVisible(filtersShown)
+    panel.rateScroll:setVisible(filtersShown)
+    panel.simplePanel:setVisible(not filtersShown)
+end
+
+function toggleFilters()
+    setFiltersShown(not filtersShown)
+    g_settings.set(FILTERS_KEY, filtersShown)
+    updateQuickBar()
+    renderPage()
 end
 
 local function applyFilters()
@@ -752,10 +1092,11 @@ local function applyFilters()
     if button then
         local count = advancedActiveCount and advancedActiveCount() or 0
         button:setText(count > 0 and tr('Advanced (%d)', count) or tr('Advanced'))
-        button:setColor(count > 0 and '#7fd35a' or '#e6e2ee')
+        button:setColor(count > 0 and '#60f860' or '#dfdfdf')
     end
     page = 1
     updateSortHeads()
+    updateQuickBar()
     renderPage()
 end
 
@@ -796,13 +1137,36 @@ local function setupFilterPanel()
             widget:setTooltip(tr('Monsters for your level: %d to %d.', math.floor(level * MY_LEVEL[1]), math.floor(level * MY_LEVEL[2])))
         end
     end
+    local bar = window.ratesPanel.quickBar
+    bar.mineChip:setTooltip(tr('The hunts for your level.'))
+    bar.allChip:setTooltip(tr('The hunts of every level.'))
+    bar.sortBest:setTooltip(tr('XP rate and loot rate together, the best first.'))
+    bar.sortXp:setTooltip(tr('The most experience per kill first.'))
+    bar.sortGold:setTooltip(tr('The most gold per kill first.'))
+    bar.filtersButton:setTooltip(tr('The table with every column and every filter.'))
+    bar.mineChip.onClick = function()
+        setLevelRange(myLevelRange())
+        g_settings.set(MINE_KEY, false)
+        applyFilters()
+    end
+    bar.allChip.onClick = function()
+        setLevelRange()
+        g_settings.set(MINE_KEY, true)
+        applyFilters()
+    end
+    for id, key in pairs({ sortBest = 'combined', sortXp = 'perKill', sortGold = 'gold' }) do
+        bar[id].onClick = function()
+            setSort(key, false)
+            applyFilters()
+        end
+    end
     section.advancedButton.onClick = function()
         openAdvanced()
     end
     section.advancedButton:setTooltip(tr('Filters that stack like a spreadsheet: keep only, sort by, keep the first N... over what the filters here let through.'))
     section.clearButton.onClick = function()
         advancedClear()
-        section.searchEdit:setText('')
+        window.ratesPanel.quickBar.searchEdit:setText('')
         for _, id in ipairs(RANGE_BOXES) do
             section[id]:setText('')
         end
@@ -812,18 +1176,8 @@ local function setupFilterPanel()
         applyFilters()
     end
 
-    -- the Cyclopedia's icon of each element over its column; a click sorts
-    -- by it, the weakest first
     local sortHint = tr('Click to sort, click again to reverse.')
-    local head = window.ratesPanel.rateHeader.elementHead
-    for _, key in ipairs(ELEMENT_COLUMNS) do
-        head[key].icon:setImageSource('/game_cyclopedia/images/bestiary/icons/monster-icon-' .. key .. '-resist')
-        head[key]:setTooltip(tr('%s damage on the monster:\n+10 = it takes 10%% more\n-15 = it takes 15%% less\n%s = immune', tr(ELEMENTS[key][1]), IMMUNE_MARK) .. '\n' .. sortHint)
-        head[key].onClick = function()
-            setSort('el:' .. key, true)
-            applyFilters()
-        end
-    end
+    window.ratesPanel.rateHeader.elementHead:setTooltip(tr('Green: the monster takes more damage from the element.\nAmber: it resists it.\nGrey: it is immune.'))
     -- every other column title sorts too
     local titles = window.ratesPanel.rateHeader
     for _, entry in ipairs(SORT_HEADS) do
@@ -861,17 +1215,17 @@ local function fillColumn(column, category, entries, mine)
         row.info:setText(tr('Level %d %s', entry.level or 0, entry.vocation or ''))
         row.value:setText(valueText(category, entry.value))
         if entry.me then
-            row:setBackgroundColor('#7fd35a22')
-            row.name:setColor('#7fd35a')
+            row:setBackgroundColor('#60f86022')
+            row.name:setColor('#60f860')
         end
     end
     column.empty:setVisible(#(entries or {}) == 0)
     if mine and (mine[category] or 0) > 0 then
         column.mine:setText(tr('You: #%d with %s', mine[category .. 'Rank'] or 0, valueText(category, mine[category])))
-        column.mine:setColor('#7fd35a')
+        column.mine:setColor('#60f860')
     else
         column.mine:setText(tr('You have not scored in this period yet.'))
-        column.mine:setColor('#7a7a7a')
+        column.mine:setColor('#909090')
     end
 end
 
@@ -909,7 +1263,7 @@ local function renderBoard()
             entry.name or '?', entry.position or 1, entry.category == 'kills' and tr('kills') or tr('experience'),
             valueText(entry.category, entry.value), formatNumber(entry.coins)))
         if entry.period == 'month' then
-            line:setColor('#ffb020')
+            line:setColor('#f7a55f')
         elseif entry.period == 'day' then
             line:setColor('#3d9bff')
         end
@@ -917,7 +1271,7 @@ local function renderBoard()
     if #(board.recent or {}) == 0 then
         local line = g_ui.createWidget('HistoryLine', panel.history)
         line:setText(tr('No period has closed yet.'))
-        line:setColor('#7a7a7a')
+        line:setColor('#909090')
     end
 end
 
@@ -1023,25 +1377,39 @@ end
 
 -- ---------------------------------------------------------------- rate next to the monsters
 
--- experience rate (tenths) of each monster, by lower-case name
+-- the rates (tenths) of each monster, by lower-case name: { xp, loot, rare }
 local rateByName = {}
 
--- the label's colour by rate: light grey at 1x, yellow, orange, red at 5x
+-- the shader of a very strong monster (experience rate RATE_ALERT or more):
+-- game_shaders' "Hunt - Strong", a red heartbeat. A rare tier's own shader
+-- comes before it (Creature::setStrongShader).
+local STRONG_SHADER = 'Hunt - Strong'
+
+-- What a monster shows of its rates: icons above its name
+-- (Creature::setBoostBadges), from 2x, no number: the colour says how near
+-- the rate is to the highest (green, yellow, orange, red at the top):
+--   experience  the letters XP and, from RATE_ALERT, the strong shader:
+--               that rate also makes the monster tougher
+--   loot        a loot bag
+--   rare        crystals: the chance of a rare monster
 local function labelCreature(creature)
     if not creature or not creature.setRateText or not creature:isMonster() then
         return
     end
-    local tenths = rateByName[creature:getName():lower()]
-    if not tenths then
-        creature:setRateText('')
+    -- the number beside the health bar gave way to the icons above the name
+    creature:setRateText('')
+    -- clients from before the badges and the shader have neither
+    if not creature.setBoostBadges then
         return
     end
-    local rate = tenths / 10
-    creature:setRateText(string.format(rate >= RATE_ALERT and '%.1fx!' or '%.1fx', rate))
-    -- clients from before the colours keep the plain label
-    if creature.setRateColor then
-        creature:setRateColor(rateColor(rate))
+    local entry = rateByName[creature:getName():lower()]
+    if not entry then
+        creature:setBoostBadges(0, 0, 0)
+        creature:setStrongShader('')
+        return
     end
+    creature:setBoostBadges(entry.loot, entry.rare, entry.xp)
+    creature:setStrongShader(math.floor(entry.xp / 10 + 0.5) >= RATE_ALERT and STRONG_SHADER or '')
 end
 
 local function labelAll()
@@ -1108,6 +1476,11 @@ function handlers.rates(data)
     rates.interval = data.interval or 7200
     rates.max = data.max or 100
     rates.lootMax = data.lootMax or 30
+    rates.rareMax = data.rareMax or 40
+    -- the top of each rate, for the colour of the icons on the monsters
+    if Creature and Creature.setBoostMaxima then
+        Creature.setBoostMaxima(rates.lootMax, rates.rareMax, rates.max)
+    end
     local fields = data.fields or {}
     local index = {}
     for i, name in ipairs(fields) do
@@ -1131,6 +1504,8 @@ function handlers.rates(data)
         end
         monster.xp = tonumber(monster.xp) or 10
         monster.loot = tonumber(monster.loot) or 10
+        -- rare monsters rate (1x-4x); 1x with a server that does not send it
+        monster.rare = tonumber(monster.rare) or 10
         monster.elements, monster.taken = parseElements(monster.elements)
         monster.perKill = math.floor(monster.exp * monster.xp / 10)
         -- the Hunt Tasks' recommended level; nil with a server that does not send it
@@ -1159,24 +1534,27 @@ function handlers.rates(data)
     rates.monsters = monsters
     rateByName = {}
     for _, monster in ipairs(monsters) do
-        rateByName[monster.lname] = monster.xp
+        rateByName[monster.lname] = { xp = monster.xp, loot = monster.loot, rare = monster.rare }
     end
     labelAll()
+    -- (the list is built when the window shows: the rates come a few seconds
+    -- after the login and again at every roll, in the middle of a hunt, and
+    -- sorting the whole list and building a page of rows behind a closed
+    -- window was work nobody saw)
     if window then
         updateFooter()
-        applyFilters()
+        if window:isVisible() then
+            applyFilters()
+        else
+            listStale = true
+        end
     end
     pointNewRates()
-    -- the best rate of the roll over the Teleports row
+    -- no best rate over the Teleports row (the owner, 2026-11-19): the row
+    -- is the bar's gold one, and the window opens sorted by the best rate
     local panel = modules.game_brevespanel
     if panel and panel.setFeatureFlag then
-        local best = 0
-        for _, monster in ipairs(rates.monsters) do
-            if monster.tp > 0 then
-                best = math.max(best, monster.xp)
-            end
-        end
-        panel.setFeatureFlag('rates', best > 10 and string.format('x%.1f', best / 10) or nil, '#c8541c')
+        panel.setFeatureFlag('rates', nil)
     end
 end
 
@@ -1233,6 +1611,151 @@ end
 -- the server sends it under this name (old clients crashed on the toast)
 handlers.coinsToast = handlers.coins
 
+-- ---------------------------------------------------------------- addon hunts
+
+local function addonLabel(entry)
+    return tr('%s addon %d', entry.n, entry.a)
+end
+
+-- the list of the top bar: nothing picked, then every addon the character
+-- can still take for items
+local function fillAddonBox()
+    local box = window and window.addonBox
+    if not box then
+        return
+    end
+    local current = addonHunt and addonHunt.k or 0
+    box.filling = true
+    box:clearOptions()
+    box:addOption(tr('Hunts for an addon...'), 0)
+    local listed = false
+    for _, entry in ipairs(addonList) do
+        box:addOption(addonLabel(entry), entry.k)
+        listed = listed or entry.k == current
+    end
+    if current ~= 0 and not listed then
+        box:addOption(addonLabel(addonHunt), current)
+    end
+    box:setCurrentOptionByData(current, true)
+    box.filling = false
+end
+
+-- an addon of the list picked (0: none): the server says which monsters
+-- drop its items
+function pickAddon(key)
+    key = tonumber(key) or 0
+    if key == 0 then
+        addonWanted = nil
+        if addonHunt then
+            addonHunt = nil
+            if currentSort == 'addon' and sortBeforeAddon then
+                currentSort, sortDesc = sortBeforeAddon[1], sortBeforeAddon[2]
+            end
+            sortBeforeAddon = nil
+        end
+        fillAddonBox()
+        applyFilters()
+        return
+    end
+    addonWanted = key
+    send({ action = 'addonHunt', k = key })
+end
+
+-- from the Customise Character window: the hunts of one of its addons
+function showAddonHunt(key)
+    if not window or not tonumber(key) then
+        return
+    end
+    if not window:isVisible() then
+        currentTab = 'rates'
+        toggle()
+    elseif currentTab ~= 'rates' then
+        selectTab('rates')
+    end
+    window:raise()
+    window:focus()
+    pickAddon(key)
+end
+
+function handlers.addonList(data)
+    addonList = type(data.addons) == 'table' and data.addons or {}
+    for _, entry in ipairs(addonList) do
+        entry.n = latin1(tostring(entry.n or ''))
+    end
+    fillAddonBox()
+end
+
+function handlers.addonHunt(data)
+    if tonumber(data.k) ~= addonWanted then
+        return
+    end
+    data.k = tonumber(data.k)
+    data.n = latin1(tostring(data.n or ''))
+    data.a = tonumber(data.a) or 1
+    local items = type(data.items) == 'table' and data.items or {}
+    -- the items still missing; all of them when nothing is
+    local anyMissing = false
+    for _, item in ipairs(items) do
+        if (item.have or 0) < (item.count or 1) then
+            anyMissing = true
+        end
+    end
+    local byMonster, bossOnly, nowhere = {}, {}, {}
+    for _, item in ipairs(items) do
+        local have, count = tonumber(item.have) or 0, tonumber(item.count) or 1
+        if not anyMissing or have < count then
+            local name = latin1(tostring(item.name or ''))
+            local drops = type(item.drops) == 'table' and item.drops or {}
+            for _, drop in ipairs(drops) do
+                local lname = tostring(drop[1]):lower()
+                byMonster[lname] = byMonster[lname] or {}
+                table.insert(byMonster[lname], { name = name, c = tonumber(drop[2]) or 0, have = have, count = count })
+                if type(drop[3]) == 'string' and drop[3] ~= '' then
+                    byMonster[lname].via = latin1(drop[3])
+                end
+            end
+            -- the lever bosses that drop it, whether a hunt has it or not
+            local bosses = type(item.bosses) == 'table' and item.bosses or {}
+            if #bosses > 0 then
+                bossOnly[#bossOnly + 1] = string.format('%s (%s)', name, latin1(table.concat(bosses, ', ')))
+            elseif #drops == 0 then
+                nowhere[#nowhere + 1] = name
+            end
+        end
+    end
+    for _, drops in pairs(byMonster) do
+        table.sort(drops, function(a, b)
+            return a.c > b.c
+        end)
+    end
+    data.byMonster = byMonster
+    -- what the list cannot show: the items only a boss drops, the gold
+    local lines = {}
+    if data.owned then
+        lines[#lines + 1] = tr('You already have this addon.')
+    end
+    if #bossOnly > 0 then
+        lines[#lines + 1] = tr('From bosses (the Bosses tab): %s.', table.concat(bossOnly, '; '))
+    end
+    if #nowhere > 0 then
+        lines[#lines + 1] = tr('No monster drops: %s.', table.concat(nowhere, ', '))
+    end
+    if (tonumber(data.gold) or 0) > 0 then
+        lines[#lines + 1] = tr('It also costs %s gold.', formatNumber(data.gold))
+    end
+    data.summary = table.concat(lines, '\n')
+    data.emptyText = (next(byMonster) and tr('No monster matches your filters.') or tr('No hunt monster drops what the %s addon %d still asks for.', data.n, data.a))
+        .. (data.summary ~= '' and ('\n' .. data.summary) or '')
+
+    if not addonHunt then
+        sortBeforeAddon = { currentSort, sortDesc }
+    end
+    addonHunt = data
+    currentSort, sortDesc = 'addon', true
+    fillAddonBox()
+    applyFilters()
+end
+
 -- answer to a TP (and, on opening, the wait left)
 function handlers.teleport(data)
     tpReadyAt = os.time() + (tonumber(data.wait) or 0)
@@ -1281,7 +1804,7 @@ end
 -- with the Mythos panel, Hunt Rates and Leaderboard open as two windows
 -- (the same window showing one section, without the tabs)
 local SECTIONS = {
-    rates = { title = 'Hunts TP', intro = 'Every hunt with its XP, its loot and gold per kill, and a TP' },
+    rates = { title = 'Hunts TP', intro = 'Pick a hunt and teleport to it.' },
     board = { title = 'Leaderboard', intro = 'Top hunters of the hour, day and month' },
 }
 
@@ -1289,14 +1812,9 @@ function updateFooter()
     if not window then
         return
     end
-    local hours = math.floor(rates.interval / 3600)
-    if not next(sectionButtons) then
-        window.footer:setText(tr('Rates re-roll every %d hours for every monster. Leaderboard winners are paid in Mythos Coins when the period ends.', hours))
-    elseif currentTab == 'rates' then
-        window.footer:setText(tr('Rates re-roll every %d hours for every monster.', hours))
-    else
-        window.footer:setText(tr('Leaderboard winners are paid in Mythos Coins when the period ends.'))
-    end
+    -- no explanation at the foot of the window: the countdown and the
+    -- columns' tooltips say it
+    window.footer:setText('')
 end
 
 local function updateSectionButtons()
@@ -1312,6 +1830,7 @@ function selectTab(tab)
     window.boardTab:setChecked(tab == 'board')
     window.ratesPanel:setVisible(tab == 'rates')
     window.boardPanel:setVisible(tab == 'board')
+    window.addonBox:setVisible(tab == 'rates')
     local split = next(sectionButtons) ~= nil
     window.ratesTab:setVisible(not split)
     window.boardTab:setVisible(not split)
@@ -1319,6 +1838,11 @@ function selectTab(tab)
     if split then
         window:setText(tr(SECTIONS[tab].title))
         window.sectionIntro:setText(tr(SECTIONS[tab].intro))
+    end
+    -- the title bar holds the tabs of the hub (Hunts, Bosses, Quests,
+    -- Ranking): the lit one says which this is
+    if modules.game_brevespanel and modules.game_brevespanel.setHubCurrent then
+        modules.game_brevespanel.setHubCurrent(window, tab == 'board' and 'board' or 'rates')
     end
     updateFooter()
     updateSectionButtons()
@@ -1343,6 +1867,21 @@ end
 function show()
     if not window then
         return
+    end
+    -- the first time a character opens it: the hunts of its level, unless
+    -- the player chose every level before
+    if not quickReady and g_game.getLocalPlayer() then
+        quickReady = true
+        setFiltersShown(g_settings.getBoolean(FILTERS_KEY))
+        if not g_settings.getBoolean(MINE_KEY) then
+            setLevelRange(myLevelRange())
+        end
+        applyFilters()
+        listStale = false
+    end
+    if listStale then
+        listStale = false
+        applyFilters()
     end
     window:show()
     window:raise()
@@ -1376,6 +1915,8 @@ function toggle()
     show()
     selectTab(currentTab)
     send({ action = 'open', period = currentPeriod })
+    -- the addons the character can still take, for the list of the top bar
+    send({ action = 'addonList' })
 end
 
 -- open the window on one section, or close it when that section is showing
@@ -1435,6 +1976,10 @@ local function onGameStart()
         sectionButtons.rates = modules.game_brevespanel.addFeature('rates', toggleRates)
         sectionButtons.board = modules.game_brevespanel.addFeature('board', toggleBoard)
     end
+    -- Hunts, Bosses and Quests as tabs in the title bar (the bar has one row for the three)
+    if modules.game_brevespanel and modules.game_brevespanel.attachHub then
+        modules.game_brevespanel.attachHub(window, currentTab == 'board' and 'board' or 'rates', hide)
+    end
     if not next(sectionButtons) and not toolbarButton and modules.game_mainpanel then
         toolbarButton = modules.game_mainpanel.addToggleButton('huntBoardButton', tr('Hunt Board (rates & leaderboard)'),
             '/game_huntboard/images/button', toggle, false, 21)
@@ -1454,11 +1999,22 @@ local function onGameEnd()
     rates.monsters = {}
     rates.nextAt = 0
     boards = {}
+    quickReady = false -- the next character has its own level
+    addonList, addonHunt, addonWanted, sortBeforeAddon = {}, nil, nil, nil
 end
 
 function init()
     window = g_ui.displayUI('huntboard')
     window:hide()
+
+    -- the hunts of an addon's items
+    window.addonBox.onOptionChange = function(box, _, key)
+        if not box.filling then
+            pickAddon(key)
+        end
+    end
+    window.addonBox:setTooltip(tr('Pick an addon: the list shows the monsters that drop the items it still asks for, and takes you to their hunt.'))
+    fillAddonBox()
 
     local section = window.ratesPanel.filterSection
     setupCombo(section.showBox, SHOWS)
@@ -1472,6 +2028,7 @@ function init()
     end
     advancedInit()
     setupFilterPanel()
+    setFiltersShown(false)
     updateOnline()
 
     ProtocolGame.registerExtendedJSONOpcode(HUNT_OPCODE, onHuntOpcode)

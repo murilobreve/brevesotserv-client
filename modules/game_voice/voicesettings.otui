@@ -3,17 +3,17 @@
 
 VoiceSettingLabel < Label
   font: verdana-11px-antialised
-  color: #c9c0cf
+  color: #c0c0c0
   text-auto-resize: true
 
 VoiceSettingSection < Label
-  font: verdana-11px-rounded
-  color: #f3dcae
+  font: verdana-11px-antialised
+  color: #dfdfdf
   text-auto-resize: true
 
 VoiceSettingCheck < QtCheckBox
   font: verdana-11px-antialised
-  color: #d1ccd9
+  color: #c0c0c0
   margin-top: 6
   anchors.left: parent.left
   anchors.right: parent.right
@@ -35,7 +35,7 @@ VoiceKeyRow < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     width: 92
     font: verdana-11px-antialised
-    color: #c9c0cf
+    color: #c0c0c0
 
   UIWidget
     id: value
@@ -45,15 +45,16 @@ VoiceKeyRow < UIWidget
     margin-left: 6
     margin-right: 4
     height: 20
-    image-source: /images/mythos/input
-    image-border: 3
+    image-source: /images/ui/textedit
+    image-border: 1
     font: verdana-11px-antialised
-    color: #e6e2ee
+    color: #dfdfdf
     text-align: center
     focusable: true
 
     $focus:
-      image-source: /images/mythos/input_focus
+      image-source: /images/ui/textedit
+      image-border: 1
 
   VoiceSmallButton
     id: change
@@ -63,7 +64,7 @@ VoiceKeyRow < UIWidget
 
 VoiceSettingsWindow < MythosWindow
   !text: tr('Voice settings')
-  size: 574 420
+  size: 574 466
   @onEscape: modules.game_voice.VoiceSettings.hide()
 
   // audio
@@ -81,7 +82,7 @@ VoiceSettingsWindow < MythosWindow
       anchors.left: parent.left
       anchors.right: parent.right
       font: verdana-11px-antialised
-      color: #f3dcae
+      color: #dfdfdf
       !text: tr('Voice on')
 
     VoiceSettingLabel
@@ -131,7 +132,7 @@ VoiceSettingsWindow < MythosWindow
       anchors.right: parent.right
       margin-top: 3
       height: 4
-      background-color: #24212e
+      background-color: #484848
 
       UIWidget
         id: fill
@@ -228,19 +229,20 @@ VoiceSettingsWindow < MythosWindow
       id: keysTitle
       anchors.top: parent.top
       anchors.left: parent.left
-      !text: tr('Push-to-talk keys')
+      !text: tr('Push-to-talk key')
 
     VoiceKeyRow
       id: keyParty
       anchors.top: prev.bottom
 
-    VoiceKeyRow
-      id: keyGuild
+    VoiceSettingLabel
+      id: keyNote
       anchors.top: prev.bottom
-
-    VoiceKeyRow
-      id: keyRoom
-      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 2
+      height: 0
+      text:
 
     VoiceSettingLabel
       id: keyStatus
@@ -248,7 +250,7 @@ VoiceSettingsWindow < MythosWindow
       anchors.left: parent.left
       anchors.right: parent.right
       margin-top: 2
-      color: #e0604a
+      color: #f75f5f
       text-wrap: true
 
     VoiceSettingLabel
@@ -277,6 +279,11 @@ VoiceSettingsWindow < MythosWindow
       !text: tr('Join the guild room by itself')
 
     VoiceSettingCheck
+      id: autoNear
+      anchors.top: prev.bottom
+      !text: tr('Join Near you by itself')
+
+    VoiceSettingCheck
       id: overheadIcon
       anchors.top: prev.bottom
       !text: tr('Show an icon over who is talking')
@@ -297,7 +304,7 @@ VoiceSettingsWindow < MythosWindow
       anchors.left: parent.left
       anchors.right: parent.right
       margin-top: 10
-      color: #8f88a3
+      color: #909090
       text-wrap: true
 
   MythosButton

@@ -1,0 +1,444 @@
+-- War Room: a town where everyone fights as the same character (the server's
+-- scripts/war_room and scripts/lib/war_room.lua). The window shows the round
+-- of the hour, what the War Room is, the vocations and the ranking, and takes
+-- the player to the account's war character and back: the server answers
+-- "switch" with the character's name and the client logs into it
+-- (CharacterList.loginAs).
+local OPCODE = 145
+local REFRESH_SECONDS = 5 -- the open window asks for the ranking again
+
+local window
+local panelButton
+local toolbarButton
+local state -- the server's last "state"
+local receivedAt = 0 -- os.time() when it came: the clock counts from there
+local picked -- the vocation picked for going in (the player's own character)
+local tickEvent
+local messageEvent
+local ticks = 0
+
+-- the fonts draw one glyph per byte (Latin-1); this file and the server's JSON are UTF-8
+local function latin1(text)
+    return (tostring(text):gsub('[\194\195][\128-\191]', function(pair)
+        local a, b = pair:byte(1, 2)
+        return string.char((a - 194) * 64 + b)
+    end))
+end
+
+local function tr(text, ...)
+    text = latin1(text)
+    if select('#', ...) > 0 then
+        return string.format(text, ...)
+    end
+    return text
+end
+
+local function formatNumber(value)
+    local text = tostring(math.floor(tonumber(value) or 0))
+    while true do
+        local replaced, count = text:gsub('^(-?%d+)(%d%d%d)', '%1.%2')
+        text = replaced
+        if count == 0 then
+            return text
+        end
+    end
+end
+
+-- 150000 -> "150k"
+local function shortGold(value)
+    value = tonumber(value) or 0
+    if value >= 1000 and value % 1000 == 0 then
+        return (value / 1000) .. 'k'
+    end
+    return formatNumber(value)
+end
+
+local function clock(seconds)
+    seconds = math.max(0, math.floor(seconds))
+    -- (the round is in the War Room's hours of the events' turn: up to hours away)
+    if seconds >= 3600 then
+        return string.format('%d:%02d:%02d', math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
+    end
+    return string.format('%02d:%02d', math.floor(seconds / 60), seconds % 60)
+end
+
+local function send(data)
+    local protocol = g_game.getProtocolGame()
+    if protocol then
+        protocol:sendExtendedJSONOpcode(OPCODE, data)
+    end
+end
+
+local function showMessage(text, ok)
+    if not window then
+        return
+    end
+    if messageEvent then
+        removeEvent(messageEvent)
+    end
+    window.message:setText(latin1(text or ''))
+    window.message:setColor(ok and '#60f860' or '#f75f5f')
+    messageEvent = scheduleEvent(function()
+        messageEvent = nil
+        if window then
+            window.message:setText('')
+        end
+    end, 6000)
+end
+
+local function vocationName(key)
+    for _, entry in ipairs(state and state.vocations or {}) do
+        if entry[1] == key then
+            return entry[2]
+        end
+    end
+    return key or ''
+end
+
+-- seconds left of the round, or to the next one, counted down here
+local function roundLeft()
+    local round = state and state.round
+    if not round then
+        return 0
+    end
+    return math.max(0, (round.left or 0) - (os.time() - receivedAt))
+end
+
+local function renderRound()
+    if not window or not state then
+        return
+    end
+    local round = state.round or {}
+    local box = window.round
+    local inside = tonumber(state.inside) or 0
+    local people = inside == 1 and tr('1 jogador na arena') or tr('%d jogadores na arena', inside)
+    if round.running then
+        box.title:setText(tr('Rodada valendo prêmio'))
+        box.title:setColor('#e8c77a')
+        box.text:setText(people)
+        box.clock:setText(tr('termina em %s', clock(roundLeft())))
+        box.clock:setColor('#e8c77a')
+    else
+        box.title:setText(tr('Treino livre'))
+        box.title:setColor('#dfdfdf')
+        box.text:setText(tr('%s · rodada de %d minutos nas horas da War Room (veja em Eventos)', people, round.minutes or 15))
+        box.clock:setText(tr('próxima rodada em %s', clock(roundLeft())))
+        box.clock:setColor('#dfdfdf')
+    end
+    -- (the bar's row is the Eventos window's: game_minigame/events.lua sets its badge)
+end
+
+local function fact(name, text, color)
+    local widget = g_ui.createWidget('WarFact', window.about.facts)
+    widget.name:setText(tr(name))
+    widget.text:setText(text)
+    if color then
+        widget.text:setColor(color)
+    end
+end
+
+local function render()
+    if not window then
+        return
+    end
+    if not state then
+        -- nothing from the server yet: say so, an empty window looked broken
+        window.round.title:setText(tr('Carregando a War Room...'))
+        window.close:setText(tr('Fechar'))
+        window.go:setText('')
+        window.go:setEnabled(false)
+        return
+    end
+    renderRound()
+    local war = state.war
+    local rewards = state.rewards or {}
+    local top = rewards.top or {}
+    window.about:setText(tr('Todos iguais'))
+    window.about.facts:destroyChildren()
+    -- the vocation: picked before going in; changed at the temple once inside
+    local current = war and state.vocation or picked or state.vocation or (state.vocations and state.vocations[1] and state.vocations[1][1])
+    picked = current
+    local chosen
+    for _, entry in ipairs(state.vocations or {}) do
+        if entry[1] == current then
+            chosen = entry
+        end
+    end
+    fact(tr('Level %d', state.level or 0), chosen and tr('%s de vida · %s de mana', formatNumber(chosen[3]), formatNumber(chosen[4])) or '')
+    fact('Morte', tr('volta à zona segura, sem perder nada'))
+    fact('Prêmio', tr('%s, %s e %s gold; %s por kill', shortGold(top[1]), shortGold(top[2]), shortGold(top[3]), shortGold(rewards.perKill)), '#e8c77a')
+    fact('Rodada', tr('paga com %d jogadores ou mais', rewards.minPlayers or 0))
+
+    window.about.pickTitle:setText(war and tr('Vocação (troque na zona segura)') or tr('Entrar como'))
+    local box = window.about.vocations
+    box:destroyChildren()
+    for _, entry in ipairs(state.vocations or {}) do
+        local key = entry[1]
+        local tab = g_ui.createWidget('WarVocation', box)
+        tab:setText(entry[2])
+        tab:setChecked(key == current)
+        -- (five names in 270 px: each as wide as its word)
+        tab:setWidth(tab:getTextSize().width + 14)
+        tab.onClick = function()
+            if war then
+                if key ~= state.vocation then
+                    send({ action = 'vocation', vocation = key })
+                end
+            else
+                picked = key
+                addEvent(render)
+            end
+        end
+    end
+    -- its kit, the same for everyone of that vocation
+    local kit = window.about.kit
+    kit:destroyChildren()
+    local function piece(id, name, count)
+        id = tonumber(id) or 0
+        local cell = g_ui.createWidget('WarKitItem', kit)
+        cell.item:setItemId(id)
+        local title = tostring(name or ''):gsub('^%l', string.upper)
+        local extra
+        if count and count > 1 then
+            cell.item:setItemCount(math.min(100, count))
+            extra = tr('%d no kit', count)
+        end
+        -- the item's stats under the mouse (the Wiki's tooltip), as in a boss's loot
+        local wiki = modules.game_wiki
+        if wiki and wiki.WikiItems and wiki.WikiItems.hover then
+            wiki.WikiItems.hover(cell, id, title, extra)
+        else
+            cell:setTooltip(extra and (title .. '\n' .. extra) or title)
+        end
+    end
+    for _, entry in ipairs(chosen and chosen[5] or {}) do
+        piece(entry[1], entry[2])
+    end
+    for _, entry in ipairs(chosen and chosen[6] or {}) do
+        piece(entry[1], entry[3], entry[2])
+    end
+    window.about.refill:setText(tr('Repor kit e vida'))
+    window.about.refill:setVisible(war and true or false)
+    window.about.refill:setEnabled(state.safe and true or false)
+    window.about.refill:setTooltip(state.safe and '' or tr('Só na zona segura, fora de combate'))
+
+    -- the ranking: this round's or the practice's; with none, the last round's
+    local board = window.board
+    local rows, last = state.ranking or {}, false
+    if #rows == 0 and state.last and state.last.rows and #state.last.rows > 0 and not (state.round and state.round.running) then
+        rows, last = state.last.rows, true
+    end
+    board:setText(last and tr('Última rodada') or (state.round and state.round.running) and tr('Placar da rodada') or tr('Placar do treino'))
+    board.header:setText(tr('Jogador'))
+    board.header.kills:setText(tr('Kills'))
+    board.header.deaths:setText(tr('Mortes'))
+    board.header.gold:setText(last and tr('Gold') or '')
+    board.header.gold:setWidth(last and 62 or 0)
+    board.list:destroyChildren()
+    for index, row in ipairs(rows) do
+        local widget = g_ui.createWidget(index % 2 == 0 and 'WarRow' or 'WarRow', board.list)
+        widget:setBackgroundColor(index % 2 == 0 and '#ffffff0a' or '#00000000')
+        widget.place:setText(index)
+        widget.name:setText(row[1] or '')
+        -- (with the gold's column the vocation gives its room to the name)
+        widget.vocation:setText(last and '' or vocationName(row[2]))
+        widget.vocation:setWidth(last and 0 or 62)
+        widget.kills:setText(row[3] or 0)
+        widget.deaths:setText(row[4] or 0)
+        widget.gold:setWidth(last and 62 or 0)
+        widget.gold:setText(last and (row[5] or 0) > 0 and formatNumber(row[5]) or '')
+    end
+    board.empty:setVisible(#rows == 0)
+    board.empty:setText(tr('Ninguém lutou ainda.'))
+    if last and not state.last.paid then
+        board.own:setText(tr('Sem prêmio: a rodada teve %d jogador(es).', state.last.players or 0))
+    elseif state.me then
+        local place = (state.me[3] or 0) > 0 and tr('%d° lugar · ', state.me[3]) or ''
+        board.own:setText(tr('Você: %s%d kills, %d mortes', place, state.me[1] or 0, state.me[2] or 0))
+    else
+        board.own:setText('')
+    end
+
+    -- the gold of the rounds and the one button
+    local pending = tonumber(state.pending) or 0
+    window.prize:setText(pending > 0 and tr('Prêmio a receber: %s gold', formatNumber(pending)) or '')
+    window.claim:setText(tr('Receber'))
+    window.claim:setVisible(pending > 0 and not war)
+    window.close:setText(tr('Fechar'))
+    if war then
+        window.go:setText(state.main and tr('Voltar para %s', state.main) or tr('Voltar ao meu personagem'))
+        window.go:setEnabled(true)
+        window.go:setTooltip(tr('Sai da War Room e entra no seu personagem'))
+    else
+        window.go:setText(tr('Entrar como %s', vocationName(current)))
+        window.go:setEnabled(not state.why)
+        window.go:setTooltip(state.why and latin1(state.why) or tr('Troca para o seu personagem de guerra. O seu personagem fica como está.'))
+    end
+end
+
+-- is the character in the game the account's war character? (the Mythos
+-- bar asks: its other rows do nothing there)
+function isWarCharacter()
+    return state ~= nil and state.war ~= nil
+end
+
+-- the one button: into the War Room, or back to the player's own character
+function go()
+    if not state then
+        return
+    end
+    if state.war then
+        send({ action = 'leave' })
+    else
+        send({ action = 'enter', vocation = picked })
+    end
+end
+
+function refill()
+    send({ action = 'refill' })
+end
+
+function claim()
+    send({ action = 'claim' })
+end
+
+local handlers = {}
+
+function handlers.state(data)
+    local first = state == nil
+    state = data
+    receivedAt = os.time()
+    -- a war character has just come into the game: its window opens by
+    -- itself, with the vocations and the way back
+    if first and data.war and window and not window:isVisible() then
+        show()
+        return
+    end
+    render()
+end
+
+function handlers.message(data)
+    showMessage(data.text, data.ok)
+end
+
+-- the server found (or made) the character to change to
+function handlers.switch(data)
+    if type(data.name) ~= 'string' or data.name == '' then
+        return
+    end
+    local list = modules.client_entergame and modules.client_entergame.CharacterList
+    if not list or not list.loginAs or not list.loginAs(data.name) then
+        showMessage(tr('Saia do jogo e escolha %s na lista de personagens.', data.name), true)
+        return
+    end
+    hide()
+end
+
+local function onOpcode(protocol, opcode, data)
+    local handler = type(data) == 'table' and handlers[data.action]
+    if handler then
+        handler(data)
+    end
+end
+
+local function tick()
+    ticks = ticks + 1
+    renderRound()
+    if window and window:isVisible() and (ticks % REFRESH_SECONDS == 0 or roundLeft() == 0) then
+        send({ action = 'state' })
+    end
+end
+
+local function setOn(value)
+    if panelButton then
+        panelButton:setOn(value)
+    end
+    if toolbarButton then
+        toolbarButton:setOn(value)
+    end
+end
+
+function show()
+    if not window then
+        return
+    end
+    window:show()
+    window:raise()
+    window:focus()
+    setOn(true)
+    if not tickEvent then
+        tickEvent = cycleEvent(tick, 1000)
+    end
+    render()
+    send({ action = 'state' })
+end
+
+function hide()
+    if not window then
+        return
+    end
+    window:hide()
+    setOn(false)
+    if tickEvent then
+        removeEvent(tickEvent)
+        tickEvent = nil
+    end
+end
+
+function toggle()
+    if window and window:isVisible() then
+        hide()
+    else
+        show()
+    end
+end
+
+local function onGameStart()
+    state, picked = nil, nil
+    -- (no button of its own: the bar's row opens the Eventos window,
+    -- game_minigame/events.lua, and its War Room row opens this one)
+    -- once, quietly, for the bar's row (a round running, players in the
+    -- town) and for a war character's window; each client at its own moment
+    scheduleEvent(function()
+        if g_game.isOnline() and not state then
+            send({ action = 'state' })
+        end
+    end, g_game.spreadDelay and g_game.spreadDelay(2500, 6000) or 2500)
+end
+
+local function onGameEnd()
+    hide()
+    state = nil
+end
+
+function init()
+    window = g_ui.displayUI('warroom')
+    window:hide()
+    window:setText(tr('War Room'))
+    ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
+    connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    if g_game.isOnline() then
+        onGameStart()
+    end
+end
+
+function terminate()
+    disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
+    for _, event in ipairs({ tickEvent, messageEvent }) do
+        removeEvent(event)
+    end
+    tickEvent, messageEvent = nil, nil
+    if panelButton then
+        panelButton:destroy()
+        panelButton = nil
+    end
+    if toolbarButton then
+        toolbarButton:destroy()
+        toolbarButton = nil
+    end
+    if window then
+        window:destroy()
+        window = nil
+    end
+end

@@ -3,61 +3,61 @@
 // rare boss roulette, over the map, when the lever is pulled (server:
 // boss_tiers.lua, "rareRoll").
 
-BossTab < UIButton
-  height: 26
+// a page of the chosen boss (Loot, Sua party, Dificuldade). As wide as its
+// word; the padding gives it its 24 px (text-auto-resize takes the height
+// from the text too), and the text keeps its place when the tab is pressed,
+// or the tab would grow a pixel
+BossTab < Button
+  text-offset: 0 0
   text-auto-resize: true
-  padding: 0 14
+  padding: 5 14
   font: verdana-11px-antialised
-  color: #b9b0a3
-  background-color: alpha
-  border-width: 1
-  border-color: #00000000
+  color: #c0c0c0
   change-cursor-image: true
   cursor: pointer
 
   $hover !on:
-    color: #ece6dc
-    border-color: #3a3140
+    color: #ffffff
+
+  $pressed:
+    text-offset: 0 0
 
   $on:
-    color: #f3d38a
-    background-color: #2a2219
-    border-color: #6b5631
+    color: #ffffff
+    text-offset: 0 0
 
 BossBox < UIWidget
-  background-color: #141117
+  background-color: #363636
   border-width: 1
-  border-color: #2e2833
+  border-color: #272727
 
 BossTitle < Label
   font: verdana-11px-antialised
-  color: #a59d92
+  color: #909090
   text-auto-resize: true
 
 BossDim < Label
   font: verdana-11px-antialised
-  color: #8f877c
+  color: #909090
 
-BossChip < UIButton
-  height: 22
+BossChip < Button
+  text-offset: 0 0
   text-auto-resize: true
-  padding: 0 9
+  padding: 4 9
   font: verdana-11px-antialised
-  color: #b9b0a3
-  background-color: alpha
-  border-width: 1
-  border-color: #3a3140
+  color: #c0c0c0
   change-cursor-image: true
   cursor: pointer
 
   $hover !on:
-    color: #ece6dc
-    border-color: #6b5631
+    color: #ffffff
+
+  $pressed:
+    text-offset: 0 0
 
   $on:
-    color: #f3d38a
-    background-color: #2a2219
-    border-color: #8a6d36
+    color: #ffffff
+    text-offset: 0 0
 
 BossChips < UIWidget
   height: 48
@@ -68,50 +68,76 @@ BossChips < UIWidget
     flow: true
     fit-children: true
 
-BossGoButton < UIButton
+BossGoButton < Button
+  padding: 0
+  text-offset: 0 0
   height: 36
   font: Verdana Bold-11px
-  color: #f3d38a
-  background-color: #2a2219
-  border-width: 1
-  border-color: #8a6d36
+  color: #dfdfdf
   change-cursor-image: true
   cursor: pointer
 
   $hover !disabled:
-    background-color: #3a2e1f
-    border-color: #b08a42
-    color: #ffe9b5
+    color: #dfdfdf
 
   $disabled:
-    color: #7d7466
-    background-color: #1b1816
-    border-color: #3a3330
+    color: #707070
     change-cursor-image: false
 
+// the boss's state in words, in its colour (no badge: Tibia writes it)
 BossPill < Label
   height: 16
   text-auto-resize: true
-  text-align: center
-  padding: 0 6
   font: verdana-11px-antialised
-  border-width: 1
   phantom: true
+
+// a quick choice over the list: one of two, the one in use in gold
+BossQuick < Button
+  padding: 0
+  text-offset: 0 0
+  height: 24
+  font: verdana-11px-antialised
+  color: #c0c0c0
+  change-cursor-image: true
+  cursor: pointer
+  $hover !checked:
+    color: #ffffff
+  $checked:
+    color: #dfdfdf
+
+// one difficulty on the bar over the list (bosses.lua: renderDiffBar): the
+// picked one is pressed in and takes its colour
+BossDiffPick < Button
+  padding: 0
+  text-offset: 0 0
+  size: 108 26
+  font: Verdana Bold-11px
+  color: #909090
+  change-cursor-image: true
+  cursor: pointer
+
+  $hover !on:
+    color: #dfdfdf
+
+  $pressed:
+    text-offset: 0 0
+
+  $on:
+    text-offset: 0 0
 
 // one boss of the list
 BossRow < UIWidget
-  height: 48
-  background-color: #141117
-  border-width: 1
-  border-color: #221e26
+  height: 46
+  background-color: alpha
+  border-width-bottom: 1
+  border-color-bottom: #00000040
   focusable: true
 
   $hover !focus:
-    background-color: #1d1922
+    background-color: #ffffff12
 
   $focus:
-    background-color: #1e1a24
-    border-color: #6b5631
+    background-color: #585858
 
   UIWidget
     id: frame
@@ -119,9 +145,9 @@ BossRow < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 5
     size: 40 40
-    background-color: #17131a
+    background-color: #404040
     border-width: 1
-    border-color: #2a2430
+    border-color: #272727
     phantom: true
 
     UICreature
@@ -142,15 +168,18 @@ BossRow < UIWidget
     change-cursor-image: true
     cursor: pointer
 
-  // the boss's state, no text: green ready, gold waiting, orange in a fight,
-  // red level too low (the tooltip says it)
-  UIWidget
+  // the boss's state in words and in its colour: green ready, gold waiting
+  // (the time left), orange in a fight, red level too low
+  Label
     id: status
     anchors.right: star.left
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 8
-    size: 12 12
-    image-source: /game_bosses/images/pip
+    width: 66
+    height: 14
+    text-align: right
+    font: verdana-11px-antialised
+    phantom: true
 
   Label
     id: name
@@ -162,7 +191,7 @@ BossRow < UIWidget
     margin-top: 8
     height: 14
     font: Verdana Bold-11px
-    color: #ece6dc
+    color: #dfdfdf
     phantom: true
 
   Label
@@ -174,12 +203,12 @@ BossRow < UIWidget
     margin-right: 6
     height: 14
     font: verdana-11px-antialised
-    color: #a59d92
+    color: #909090
     phantom: true
 
 BossLootIcon < UIWidget
   size: 20 20
-  background-color: #17131a
+  background-color: #404040
   border-width: 1
 
   UIItem
@@ -190,9 +219,9 @@ BossLootIcon < UIWidget
 
 BossStatTile < UIWidget
   height: 40
-  background-color: #17141a
+  background-color: #404040
   border-width: 1
-  border-color: #2a2430
+  border-color: #272727
 
   Label
     id: key
@@ -202,7 +231,7 @@ BossStatTile < UIWidget
     margin-top: 5
     text-auto-resize: true
     font: verdana-11px-antialised
-    color: #a59d92
+    color: #909090
 
   Label
     id: value
@@ -211,14 +240,14 @@ BossStatTile < UIWidget
     margin-top: 2
     text-auto-resize: true
     font: Verdana Bold-11px
-    color: #ece6dc
+    color: #dfdfdf
 
 // a rare, strong piece of the loot
 BossStrongItem < UIWidget
   height: 44
-  background-color: #17141a
+  background-color: #404040
   border-width: 1
-  border-color: #2a2430
+  border-color: #272727
 
   UIWidget
     id: frame
@@ -226,7 +255,7 @@ BossStrongItem < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 5
     size: 36 36
-    background-color: #17131a
+    background-color: #404040
     border-width: 1
     phantom: true
 
@@ -247,7 +276,7 @@ BossStrongItem < UIWidget
     margin-top: 6
     height: 14
     font: verdana-11px-antialised
-    color: #ece6dc
+    color: #dfdfdf
     phantom: true
 
   Label
@@ -278,7 +307,7 @@ BossFreqItem < UIWidget
     width: 46
     text-align: right
     font: Verdana Bold-11px
-    color: #ece6dc
+    color: #dfdfdf
 
   UIWidget
     id: track
@@ -286,7 +315,7 @@ BossFreqItem < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 6
     size: 90 6
-    background-color: #241f28
+    background-color: #484848
     phantom: true
 
     UIWidget
@@ -295,7 +324,7 @@ BossFreqItem < UIWidget
       anchors.top: parent.top
       anchors.bottom: parent.bottom
       width: 0
-      background-color: #a59d92
+      background-color: #909090
       phantom: true
 
   Label
@@ -306,13 +335,13 @@ BossFreqItem < UIWidget
     margin-left: 6
     margin-right: 6
     font: verdana-11px-antialised
-    color: #d6cfc2
+    color: #c0c0c0
 
 BossPartyRow < UIWidget
   height: 26
-  background-color: #17141a
+  background-color: #404040
   border-width: 1
-  border-color: #2a2430
+  border-color: #272727
 
   UIWidget
     id: dot
@@ -330,7 +359,7 @@ BossPartyRow < UIWidget
     margin-left: 7
     text-auto-resize: true
     font: Verdana Bold-11px
-    color: #ece6dc
+    color: #dfdfdf
 
   Label
     id: text
@@ -339,14 +368,14 @@ BossPartyRow < UIWidget
     margin-right: 8
     text-auto-resize: true
     font: verdana-11px-antialised
-    color: #b9b0a3
+    color: #909090
 
 // one boss of Your waits: the ring fills up to the moment it frees
 BossWaitTile < UIWidget
   size: 142 146
-  background-color: #17141a
+  background-color: #404040
   border-width: 1
-  border-color: #2a2430
+  border-color: #272727
 
   UIWidget
     id: track
@@ -356,7 +385,7 @@ BossWaitTile < UIWidget
     size: 76 76
     image-source: /game_bosses/images/ring
     image-clip: 1520 0 76 76
-    image-color: #2a2430
+    image-color: #585858
     phantom: true
 
     UIWidget
@@ -385,7 +414,7 @@ BossWaitTile < UIWidget
     text-align: center
     text-wrap: true
     font: verdana-11px-antialised
-    color: #ece6dc
+    color: #dfdfdf
     phantom: true
 
   Label
@@ -428,7 +457,7 @@ BossLegendRow < UIWidget
     margin-left: 8
     text-auto-resize: true
     font: verdana-11px-antialised
-    color: #d6cfc2
+    color: #c0c0c0
 
   Label
     id: chance
@@ -436,7 +465,7 @@ BossLegendRow < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     text-auto-resize: true
     font: Verdana Bold-11px
-    color: #ece6dc
+    color: #dfdfdf
 
 // the wheel of the rare boss: 100 ticks around, the needle, the boss inside
 BossWheel < UIWidget
@@ -448,7 +477,7 @@ BossWheel < UIWidget
     anchors.centerIn: parent
     size: 150 150
     image-source: /game_bosses/images/disc
-    image-color: #0f0d10
+    image-color: #363636
     phantom: true
 
   UICreature
@@ -478,9 +507,9 @@ BossWheel < UIWidget
 // the roulette over the map, between the pull of the lever and the arena
 BossRoulette < UIWidget
   size: 340 410
-  background-color: #0f0d10ee
+  background-color: #363636ee
   border-width: 1
-  border-color: #6b5631
+  border-color: #747474
   phantom: true
   focusable: false
 
@@ -491,7 +520,7 @@ BossRoulette < UIWidget
     margin-top: 12
     text-auto-resize: true
     font: verdana-11px-antialised
-    color: #a59d92
+    color: #909090
 
   Label
     id: boss
@@ -499,9 +528,8 @@ BossRoulette < UIWidget
     anchors.horizontalCenter: parent.horizontalCenter
     margin-top: 4
     text-auto-resize: true
-    ttf-font: cinzel-bold
-    ttf-font-size: 17
-    color: #ece6dc
+    font: Verdana Bold-11px
+    color: #dfdfdf
 
   BossWheel
     id: wheel
@@ -515,9 +543,8 @@ BossRoulette < UIWidget
     anchors.horizontalCenter: parent.horizontalCenter
     margin-top: 6
     text-auto-resize: true
-    ttf-font: cinzel-bold
-    ttf-font-size: 22
-    color: #ece6dc
+    font: Verdana Bold-11px
+    color: #dfdfdf
 
   Label
     id: effects
@@ -531,248 +558,151 @@ BossRoulette < UIWidget
     text-align: center
     text-wrap: true
     font: verdana-11px-antialised
-    color: #c9c1b4
+    color: #c0c0c0
 
 MythosWindow
   id: bossesWindow
-  size: 980 640
+  // the detail column's grids (3 stats, 2 loot cells) are 330 px wide
+  size: 778 664
   @onEscape: modules.game_bosses.hide()
 
-  UIButton
-    id: closeX
+  // the one filter (the owner, 2026-11-27: "talvez so um filtro de search,
+  // na barra de cima"): a boss, a quest or an item of the loot
+  MythosTextEdit
+    id: quickSearch
     anchors.top: parent.top
-    anchors.right: parent.right
-    margin-top: -34
-    margin-right: -8
-    size: 22 22
-    text: X
-    font: Verdana Bold-11px
-    color: #d6cfc2
-    background-color: #2a2219
-    border-width: 1
-    border-color: #6b5631
+    anchors.left: parent.left
+    width: 250
+    placeholder: Buscar boss, quest ou item do loot
+    placeholder-color: #707070
+    @onTextChange: modules.game_bosses.onSearch(self:getText())
+
+  Button
+    padding: 0
+    text-offset: 0 0
+    id: favChip
+    anchors.verticalCenter: quickSearch.verticalCenter
+    anchors.left: quickSearch.right
+    margin-left: 6
+    size: 92 22
+    font: verdana-11px-antialised
+    color: #909090
     change-cursor-image: true
     cursor: pointer
-    @onClick: modules.game_bosses.hide()
+    @onClick: modules.game_bosses.toggleFavorites()
 
-    $hover:
-      color: #ffffff
-      background-color: #3d2f20
-      border-color: #a8884a
+
+    $on:
+      color: #dfdfdf
 
   Label
     id: summary
-    anchors.top: parent.top
+    anchors.verticalCenter: quickSearch.verticalCenter
     anchors.right: parent.right
     text-auto-resize: true
     font: verdana-11px-antialised
-    color: #9fd99a
+    color: #60f860
 
   Label
     id: message
-    anchors.top: summary.bottom
+    anchors.top: quickSearch.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 5
+    margin-top: 4
     height: 15
     font: verdana-11px-antialised
 
+  // the difficulty of the pulls this player makes, one for every boss: the
+  // list and the chosen boss show what the picked one asks
   UIWidget
-    id: pages
+    id: diffBar
     anchors.top: message.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.bottom: parent.bottom
     margin-top: 3
+    height: 30
+
+    UIWidget
+      id: picks
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 332 26
+      layout:
+        type: horizontalBox
+        spacing: 4
+
+    Label
+      id: note
+      anchors.top: parent.top
+      anchors.left: picks.right
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-left: 10
+      text-wrap: true
+      text-align: left
+      font: verdana-11px-antialised
+      color: #909090
+
+  UIWidget
+    id: pages
+    anchors.top: diffBar.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-top: 6
+    margin-bottom: 8
 
     // ------------------------------------------------------------- Hall
     UIWidget
       id: hall
       anchors.fill: parent
 
-      BossBox
-        id: filters
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        width: 214
-        padding: 10
-
-        BossTitle
-          id: filtersTitle
-          anchors.top: parent.top
-          anchors.left: parent.left
-
-        UIButton
-          id: clear
-          anchors.top: parent.top
-          anchors.right: parent.right
-          height: 14
-          text-auto-resize: true
-          font: verdana-11px-antialised
-          color: #e8c77a
-          change-cursor-image: true
-          cursor: pointer
-          @onClick: modules.game_bosses.clearFilters()
-
-        BossDim
-          id: searchLabel
-          anchors.top: filtersTitle.bottom
-          anchors.left: parent.left
-          margin-top: 9
-          text-auto-resize: true
-
-        MythosTextEdit
-          id: search
-          placeholder: ex.: Forgotten Knowledge
-          placeholder-color: #75688f
-          anchors.top: searchLabel.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 3
-          @onTextChange: modules.game_bosses.refreshList()
-
-        BossDim
-          id: itemLabel
-          anchors.top: search.bottom
-          anchors.left: parent.left
-          margin-top: 7
-          text-auto-resize: true
-
-        MythosTextEdit
-          id: itemSearch
-          placeholder: ex.: falcon, eldritch
-          placeholder-color: #75688f
-          anchors.top: itemLabel.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 3
-          @onTextChange: modules.game_bosses.searchItem(self:getText())
-
-        BossDim
-          id: stateLabel
-          anchors.top: itemSearch.bottom
-          anchors.left: parent.left
-          margin-top: 8
-          text-auto-resize: true
-
-        UIWidget
-          id: states
-          anchors.top: stateLabel.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 4
-          height: 22
-          layout:
-            type: horizontalBox
-            spacing: 4
-
-        BossDim
-          id: catLabel
-          anchors.top: states.bottom
-          anchors.left: parent.left
-          margin-top: 8
-          text-auto-resize: true
-
-        UIWidget
-          id: cats
-          anchors.top: catLabel.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 4
-          height: 74
-          layout:
-            type: grid
-            cell-size: 62 22
-            cell-spacing: 4
-            num-columns: 3
-
-        BossDim
-          id: xpLabel
-          anchors.top: cats.bottom
-          anchors.left: parent.left
-          margin-top: 6
-          text-auto-resize: true
-
-        UIWidget
-          id: xps
-          anchors.top: xpLabel.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 4
-          height: 48
-          layout:
-            type: grid
-            cell-size: 94 22
-            cell-spacing: 4
-            num-columns: 2
-
-        BossDim
-          id: questLabel
-          anchors.top: xps.bottom
-          anchors.left: parent.left
-          margin-top: 6
-          text-auto-resize: true
-
-        MythosComboBox
-          id: quest
-          anchors.top: questLabel.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 3
-          menu-scroll: true
-          menu-height: 300
-          menu-scroll-step: 20
-          @onOptionChange: modules.game_bosses.refreshList()
-
-        UIWidget
-          id: toggles
-          anchors.top: quest.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          anchors.bottom: parent.bottom
-          margin-top: 8
-          layout:
-            type: verticalBox
-            spacing: 4
-
       UIWidget
         id: middle
         anchors.top: parent.top
-        anchors.left: filters.right
+        anchors.left: parent.left
         anchors.bottom: parent.bottom
-        margin-left: 10
         width: 386
 
-        Label
-          id: count
+        // the quick choice, always there: the bosses the player's level
+        // reaches, or all of them (bosses.lua: setMine)
+        BossQuick
+          id: mineChip
           anchors.top: parent.top
           anchors.left: parent.left
-          margin-top: 6
-          text-auto-resize: true
-          font: verdana-11px-antialised
-          color: #b9b0a3
+          width: 84
+          !text: tr('Para mim')
+          @onClick: modules.game_bosses.setMine(true)
 
-        UIButton
+        BossQuick
+          id: allChip
+          anchors.top: parent.top
+          anchors.left: prev.right
+          margin-left: 4
+          width: 60
+          !text: tr('Todos')
+          @onClick: modules.game_bosses.setMine(false)
+
+        Button
+          padding: 0
+          text-offset: 0 0
           id: dir
           anchors.top: parent.top
           anchors.right: parent.right
           size: 26 24
           font: Verdana Bold-11px
-          color: #e8c77a
-          background-color: #19151c
-          border-width: 1
-          border-color: #3a3140
+          color: #dfdfdf
           change-cursor-image: true
           cursor: pointer
           @onClick: modules.game_bosses.flipSort()
 
+        // 20 px beside the 24 px buttons: on their middle line
         MythosComboBox
           id: sort
-          anchors.top: parent.top
+          anchors.verticalCenter: dir.verticalCenter
           anchors.right: dir.left
           margin-right: 4
-          width: 150
+          width: 126
           @onOptionChange: modules.game_bosses.refreshList()
 
         BossDim
@@ -784,23 +714,25 @@ MythosWindow
 
         ScrollablePanel
           id: list
-          anchors.top: sort.bottom
+          anchors.top: dir.bottom
           anchors.left: parent.left
           anchors.right: listScroll.left
           anchors.bottom: parent.bottom
-          margin-top: 6
-          margin-right: 3
+          margin-top: 4
+          background-color: #404040
+          border-width: 1
+          border-color: #00000077
+          padding: 1
           vertical-scrollbar: listScroll
           layout:
             type: verticalBox
-            spacing: 4
 
         VerticalScrollBar
           id: listScroll
-          anchors.top: sort.bottom
+          anchors.top: dir.bottom
           anchors.right: parent.right
           anchors.bottom: parent.bottom
-          margin-top: 6
+          margin-top: 4
           step: 66
           pixels-scroll: true
 
@@ -810,35 +742,33 @@ MythosWindow
           text-auto-resize: true
           visible: false
 
-      BossBox
+      // the chosen boss, in a panel captioned with its name (the Quest Log's
+      // right panel)
+      BrevesSection
         id: detail
         anchors.top: parent.top
         anchors.left: middle.right
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         margin-left: 10
-        padding: 10
+        padding: 28 10 10 10
 
+        // the boss in a dark box, as a creature of the Bestiary
         UIWidget
           id: pedestal
           anchors.top: parent.top
           anchors.left: parent.left
-          size: 96 96
+          size: 80 80
+          background-color: #1b1b1b
+          border-width-top: 1
+          border-color-top: #000000
+          border-width-left: 1
+          border-color-left: #000000
+          border-width-bottom: 1
+          border-color-bottom: #747474
+          border-width-right: 1
+          border-color-right: #747474
           phantom: true
-
-          UIWidget
-            id: aura
-            anchors.fill: parent
-            image-source: /game_bosses/images/aura
-            phantom: true
-
-          UIWidget
-            id: disc
-            anchors.centerIn: parent
-            size: 80 80
-            image-source: /game_bosses/images/disc
-            image-color: #151118
-            phantom: true
 
           UICreature
             id: creature
@@ -847,34 +777,33 @@ MythosWindow
             creature-size: 72
             phantom: true
 
-        BossPill
-          id: status
-          anchors.top: pedestal.top
-          anchors.left: pedestal.right
-          margin-left: 10
-          margin-top: 10
-
+        // (the name is the panel's caption; this keeps its place in the
+        // layout and is not drawn)
         Label
           id: name
-          anchors.top: status.bottom
-          anchors.left: status.left
+          anchors.top: pedestal.top
+          anchors.left: pedestal.right
           anchors.right: parent.right
-          margin-top: 5
-          height: 22
-          ttf-font: cinzel-bold
-          ttf-font-size: 16
-          color: #ece6dc
+          margin-left: 10
+          height: 0
+          visible: false
+
+        BossPill
+          id: status
+          anchors.top: name.bottom
+          anchors.left: name.left
+          margin-top: 3
 
         Label
           id: quest
-          anchors.top: name.bottom
-          anchors.left: status.left
+          anchors.top: status.bottom
+          anchors.left: name.left
           anchors.right: parent.right
           margin-top: 2
           height: 28
           text-wrap: true
           font: verdana-11px-antialised
-          color: #a59d92
+          color: #909090
 
         UIWidget
           id: stats
@@ -893,8 +822,9 @@ MythosWindow
           id: subtabs
           anchors.top: stats.bottom
           anchors.left: parent.left
+          anchors.right: parent.right
           margin-top: 8
-          size: 300 24
+          height: 24
           layout:
             type: horizontalBox
             spacing: 4
@@ -905,7 +835,7 @@ MythosWindow
           anchors.left: parent.left
           anchors.right: parent.right
           height: 1
-          background-color: #2e2833
+          background-color: #585858
 
         UIWidget
           id: loot
@@ -970,6 +900,92 @@ MythosWindow
             text-wrap: true
             font: verdana-11px-antialised
 
+        // how the fight goes: what this boss does that a team has to know
+        // (the server's boss_guides.lua), or that there is nothing to know
+        UIWidget
+          id: guide
+          anchors.top: line.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: go.top
+          margin-top: 8
+          margin-bottom: 6
+          visible: false
+
+          Label
+            id: title
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            font: verdana-11px-antialised
+            color: #909090
+            text-auto-resize: true
+
+          // (a long one scrolls: Oberon's nine replies, Timira's rooms)
+          ScrollablePanel
+            id: body
+            anchors.top: title.bottom
+            anchors.left: parent.left
+            anchors.right: bodyScroll.left
+            anchors.bottom: parent.bottom
+            margin-top: 6
+            margin-right: 4
+            // (the wrapped text ran a letter under the scrollbar without it)
+            padding-right: 10
+            vertical-scrollbar: bodyScroll
+            layout:
+              type: verticalBox
+
+            Label
+              id: text
+              text-wrap: true
+              text-auto-resize: true
+              text-align: topLeft
+              font: verdana-11px-antialised
+              color: #dfdfdf
+
+          VerticalScrollBar
+            id: bodyScroll
+            anchors.top: title.bottom
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            margin-top: 6
+            step: 28
+            pixels-scroll: true
+
+        // what the difficulty picked on the bar asks and pays at this boss
+        UIWidget
+          id: diff
+          anchors.top: line.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: go.top
+          margin-top: 6
+          margin-bottom: 6
+          visible: false
+
+          UIWidget
+            id: rows
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            // six rows: 6 x 26 and 5 x 4
+            height: 176
+            layout:
+              type: verticalBox
+              spacing: 4
+
+          Label
+            id: note
+            anchors.top: rows.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            margin-top: 6
+            anchors.bottom: parent.bottom
+            text-wrap: true
+            font: verdana-11px-antialised
+            color: #909090
+
         MythosButton
           id: wiki
           anchors.left: parent.left
@@ -985,3 +1001,28 @@ MythosWindow
           anchors.bottom: parent.bottom
           margin-left: 8
           @onClick: modules.game_bosses.goSelected()
+
+        // a teleport: the portal of the Teleports row of the bar
+        UIWidget
+          id: goIcon
+          anchors.left: go.left
+          anchors.verticalCenter: go.verticalCenter
+          margin-left: 12
+          size: 16 16
+          image-source: /game_brevespanel/images/teleport
+          phantom: true
+
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-bottom: 8
+
+  MythosButton
+    id: closeButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    width: 60
+    !text: tr('Close')
+    @onClick: modules.game_bosses.hide()

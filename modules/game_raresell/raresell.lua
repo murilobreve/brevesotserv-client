@@ -280,7 +280,7 @@ local function onOpcode(protocol, opcode, data)
     local message = resultText(data.result) or data.message
     if message then
         window.status:setText(message)
-        window.status:setColor(data.ok == false and '#ff6464' or '#7fd35a')
+        window.status:setColor(data.ok == false and '#ff6464' or '#60f860')
     else
         window.status:setText('')
     end

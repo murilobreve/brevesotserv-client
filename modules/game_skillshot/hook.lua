@@ -1,6 +1,7 @@
--- Gancho do Carrasco: the designer's art v2 (images/gancho, "Ascensao -
--- artes v2", layers.lua). The server sends each moment of a cast
--- (scripts/skillshot, fx "hook"):
+-- Gancho do Carrasco: the designer's art (images/gancho: the hook from
+-- "Ascensao - artes v2", the shield from the v3, layers.lua). The server
+-- sends each moment of a cast (scripts/skillshot, fx "hook"; a client
+-- that reports "hook2" has the shield):
 --   fly   the hook goes on a sqm, `ms` a sqm, turned to its way, a red
 --         streak behind it and the chain laid link by link from the knight
 --   hit   a big spark, a ring of impact, metal sparks, the map lit; the
@@ -10,6 +11,11 @@
 --         player held again lately, is not: ms 0)
 --   miss  it falls short where it is, turning, a little dust; the chain
 --         pulls back
+--   shield     a hook that landed leaves a shell of steel around the
+--              knight (id) for `ms`, ember runes turning slowly on it
+--   absorb     the shield took a hit: a flash on it
+--   shieldEnd  the shield was spent: it breaks in plates, with sparks (it
+--              breaks by itself when its time ends)
 -- The preview throws from (-4, 0) at 75 ms a sqm and hits at (3, 0).
 
 local HOOK_FORGET_MS = 1000 -- a cast with no news for this long is cleared
@@ -30,12 +36,22 @@ end
 art.add('puxao_arrasto', { size = { 64, 64 }, anchor = { 32, 32 }, frames = 'loop', ms = 360 })
 art.add('puxao_anel', { size = { 128, 128 }, anchor = { 64, 64 }, ground = true })
 art.add('erro_poeira', { size = { 64, 64 }, anchor = { 32, 32 } })
+art.add('escudo_casca', { size = { 128, 128 }, anchor = { 64, 64 } })
+art.add('escudo_runas', { size = { 128, 128 }, anchor = { 64, 64 }, additive = true })
+art.add('escudo_golpe', { size = { 128, 128 }, anchor = { 64, 64 }, additive = true })
+art.add('escudo_quebra', { size = { 128, 128 }, anchor = { 64, 64 }, frames = 'once', ms = 350 })
+for index = 1, 2 do
+    art.add('escudo_fagulha_' .. index, { size = { 32, 32 }, anchor = { 16, 16 }, additive = true })
+end
 
 -- the hook turns a little as it flies (a quarter turn in 600 ms)
 local HEADS = { gancho = { face = true, keys = { { t = 0, scale = 1, rot = 0 }, { t = 600, scale = 1, rot = 90 } } } }
 
 -- cast id -> { flight, origin, links = { { placed, keys, at } }, laid, forget }
 local casts = {}
+local shields = {} -- knight id -> { placed = { ... }, ending }
+local SHIELD_FULL_MS = 6000 -- the designer's curve of the shield
+local HELD_FULL_MS = 2000 -- and of the ring at the feet of the one held
 
 function registerHookArt()
     art.register()
@@ -54,9 +70,31 @@ local function forget(id)
     end
 end
 
+-- the shell and its runes off the knight; `broken`: in plates, with sparks
+local function dropShield(id, broken)
+    local shield = shields[id]
+    if not shield then
+        return
+    end
+    shields[id] = nil
+    removeEvent(shield.ending)
+    for _, placed in ipairs(shield.placed) do
+        detachArt(placed)
+    end
+    local knight = broken and g_map.getCreatureById(id)
+    local at = knight and layerCreaturePosition(id)
+    if at then
+        art.play('escudo_quebra', knight, { moment = 'fim' })
+        art.particles('fim', at)
+    end
+end
+
 function clearHookArt()
     for id in pairs(casts) do
         forget(id)
+    end
+    for id in pairs(shields) do
+        dropShield(id)
     end
 end
 
@@ -174,6 +212,8 @@ function handlers.pull(data)
         keys[index] = copy
     end
     art.play('puxao_arrasto', from, { keys = keys, angle = angle })
+    local held = tonumber(data.ms) or 0
+    local arrives = 400 * length / 6
     local ring = {}
     for index, key in ipairs(art.keys('puxão', 'puxao_anel') or {}) do
         local copy = {}
@@ -181,18 +221,59 @@ function handlers.pull(data)
             copy[field] = value
         end
         copy.x = 0
-        copy.t = key.t * length / 6
+        -- it closes as the creature gets there, then stays while it is held
+        copy.t = math.min(key.t, 400) * length / 6 + math.max(0, key.t - 400) * math.max(held, 600) / HELD_FULL_MS
         ring[index] = copy
     end
     art.play('puxao_anel', to, { keys = ring })
-    if (tonumber(data.ms) or 0) > 0 then
-        art.play('puxao_anel', to, { moment = 'preso', shift = 400 * length / 6, scaleTime = math.max(0.5, tonumber(data.ms) / 600) })
+    if held > 0 then
+        art.play('puxao_anel', to, { moment = 'preso', shift = arrives, scaleTime = math.max(0.15, held / HELD_FULL_MS) })
+    end
+end
+
+function handlers.shield(data)
+    local id = tonumber(data.id)
+    local knight = id and g_map.getCreatureById(id)
+    if not knight then
+        return
+    end
+    dropShield(id)
+    local ms = math.max(500, math.min(30000, tonumber(data.ms) or SHIELD_FULL_MS))
+    local shield = { placed = {} }
+    for _, name in ipairs({ 'escudo_casca', 'escudo_runas' }) do
+        local placed = art.play(name, knight, { moment = 'escudo', scaleTime = ms / SHIELD_FULL_MS })
+        if placed then
+            table.insert(shield.placed, placed)
+        end
+    end
+    shield.ending = scheduleEvent(function()
+        dropShield(id, true)
+    end, ms)
+    shields[id] = shield
+end
+
+function handlers.absorb(data)
+    local id = tonumber(data.id)
+    local knight = id and shields[id] and g_map.getCreatureById(id)
+    if knight and layerCreaturePosition(id) then
+        art.play('escudo_golpe', knight, { moment = 'absorve' })
+    end
+end
+
+function handlers.shieldEnd(data)
+    if tonumber(data.id) then
+        dropShield(tonumber(data.id), true)
     end
 end
 
 function onHookArt(data)
     local handler = handlers[data.k]
-    if handler and type(data.c) == 'number' and (data.p or (data.f and data.t)) then
+    if not handler then
+        return
+    end
+    if data.k == 'shield' or data.k == 'absorb' or data.k == 'shieldEnd' then
+        handler(data)
+    elseif type(data.c) == 'number' and (data.p or (data.f and data.t)) then
         handler(data)
     end
 end

@@ -20,11 +20,12 @@ local toolbarButton
 local state -- last "state" from the server
 local receivedAt = 0 -- os.time() when it came: the waits count down from there
 local selectedName
-local subtab = 'loot'
-local filters = { states = {}, cats = {}, xpMin = 0, mine = false, party = false, fav = false }
-local sortDesc = true
+local subtab = 'diff' -- the chosen boss opens on its difficulty (the owner, 2026-11-29); the loot is a tab away
+local filters = { mine = false, fav = false }
+local sortDesc = false -- the list opens by level, the lowest on top (the owner, 2026-11-29)
 local favorites = {}
 local lootCache = {} -- boss name -> its loot (server "loot")
+local guideCache = {} -- boss name -> how its fight goes (with the loot)
 local itemQuery = '' -- the item searched in the loot
 local itemFound -- set of boss names whose loot has it (server "search")
 local rows = {} -- boss name -> row of the list
@@ -44,9 +45,10 @@ local CATS = {
     { 'weapon', 'Arma' }, { 'armor', 'Armadura' }, { 'helmet', 'Elmo' }, { 'legs', 'Calça' },
     { 'boots', 'Botas' }, { 'shield', 'Escudo' }, { 'jewel', 'Joia' },
 }
+-- the first one is the order the window opens with
 local SORTS = {
-    { 'xp', 'Experiência' }, { 'hp', 'Vida' }, { 'ready', 'Libera primeiro' },
-    { 'level', 'Nível mínimo' }, { 'name', 'Nome' }, { 'fav', 'Favoritos primeiro' },
+    { 'level', 'Level' }, { 'xp', 'Experiência' }, { 'hp', 'Vida' }, { 'ready', 'Libera primeiro' },
+    { 'name', 'Nome' }, { 'fav', 'Favoritos primeiro' },
 }
 
 -- ---------------------------------------------------------------- helpers
@@ -124,7 +126,7 @@ local function rareColor(chance)
     elseif chance < 10 then
         return '#4f8fe8'
     end
-    return '#a59d92'
+    return '#909090'
 end
 
 local function titleCase(text)
@@ -175,8 +177,51 @@ local function formatWait(seconds)
     return string.format('%d min', math.max(1, minutes))
 end
 
+local function longWait(seconds)
+    local days = math.floor(seconds / 86400)
+    if days > 0 then
+        return string.format('%d d %d h', days, math.floor(seconds % 86400 / 3600))
+    end
+    return formatWait(seconds)
+end
+
+-- The difficulty of the pulls this player makes (the server's
+-- scripts/custom/boss_difficulty.lua), picked on the bar over the list: 1
+-- Boss Roleta (the server's key "normal"), 2 Heroico, 3 Mythos ("mythic").
+-- It is one choice for every boss, so the whole window follows it: the level
+-- each boss asks, the week's wait, who is ready.
+local function diffIndex()
+    local info = state and state.difficulty
+    if info and info.levels then
+        for index, entry in ipairs(info.levels) do
+            if entry.key == info.current then
+                return index, entry
+            end
+        end
+        return 1, info.levels[1]
+    end
+    return 1, nil
+end
+
+-- the level the lever asks of every member in the picked difficulty
+local function gateOf(boss)
+    local index = diffIndex()
+    if index > 1 and boss.dgate and boss.dgate[index - 1] then
+        return boss.dgate[index - 1]
+    end
+    return boss.level or 0
+end
+
+-- what is left of the week's wait of a Heroico or Mythos boss already faced
+local function lockLeft(boss)
+    local index = diffIndex()
+    local wait = index > 1 and boss.dwait and boss.dwait[index - 1] or 0
+    return math.max(0, wait - (os.time() - receivedAt))
+end
+
 local function canFight(boss)
-    return boss.level == 0 or (state and state.level or 0) >= boss.level
+    local gate = gateOf(boss)
+    return gate == 0 or (state and state.level or 0) >= gate
 end
 
 -- players in the arena now
@@ -192,40 +237,60 @@ local function busyLeft(boss)
     return math.max(0, boss.busyLeft - (os.time() - receivedAt))
 end
 
+-- The same colours in every Mythos window for "can I do this?": green at or
+-- above the recommended level, orange between the lever's level and it, red
+-- below the lever's level.
+local READY, RISKY, LOCKED = '#60f860', '#f7a55f', '#f75f5f'
+
+local function recommended(boss)
+    -- Heroico and Mythos ask the level they are made for
+    if diffIndex() > 1 then
+        return gateOf(boss)
+    end
+    return math.max(tonumber(boss.suggested) or 0, boss.level or 0)
+end
+
+local function readiness(boss)
+    local level = state and state.level or 0
+    if level < gateOf(boss) then
+        return LOCKED
+    end
+    return level >= recommended(boss) and READY or RISKY
+end
+
 -- the boss's state for the player: key, text, colour, background, border
 local function statusOf(boss)
     if not canFight(boss) then
-        return 'level', tr('Nível %d', boss.level), '#ff9c8a', '#2a1515', '#5a2a2a'
+        return 'level', tr('Level %d', gateOf(boss)), '#f75f5f', '#484848', '#5a2a2a'
     end
-    local left = waitLeft(boss)
+    local left = math.max(waitLeft(boss), lockLeft(boss))
     if left > 0 then
-        return 'wait', formatWait(left), '#e8c77a', '#2a2219', '#5c4a2c'
+        return 'wait', longWait(left), '#e8c77a', '#484848', '#5c4a2c'
     end
     if busy(boss) > 0 then
-        return 'busy', tr('Em luta'), '#ffb36b', '#2a1d10', '#5a3d1e'
+        return 'busy', tr('Em luta'), '#f7a55f', '#484848', '#5a3d1e'
     end
-    return 'ready', tr('Pronto'), '#9fd99a', '#152015', '#2f4a2f'
+    return 'ready', tr('Pronto'), '#60f860', '#404040', '#2f4a2f'
 end
 
 local function isReady(boss)
-    return canFight(boss) and waitLeft(boss) == 0 and busy(boss) == 0
+    return canFight(boss) and waitLeft(boss) == 0 and lockLeft(boss) == 0 and busy(boss) == 0
 end
 
 local function paintPill(pill, boss)
     local _, text, color, back, border = statusOf(boss)
     pill:setText(text)
     pill:setColor(color)
-    pill:setBackgroundColor(back)
-    pill:setBorderColor(border)
 end
 
--- the list's state mark: a coloured dot, its text in the tooltip
+-- the list's state, in words and in its colour: Pronto, the wait left, Em
+-- luta, or the level the lever asks
 local function paintDot(dot, boss)
     local key, text, color = statusOf(boss)
     if dot.stateKey ~= key or dot.stateText ~= text then
         dot.stateKey, dot.stateText = key, text
-        dot:setImageColor(color)
-        dot:setTooltip(text)
+        dot:setText(text)
+        dot:setColor(color)
     end
 end
 
@@ -241,8 +306,12 @@ local function warningsOf(boss)
     if wait > 0 then
         lines[#lines + 1] = tr('Você já fez esse boss: a alavanca libera para você em %s.', formatWait(wait))
     end
+    local lock = lockLeft(boss)
+    if lock > 0 then
+        lines[#lines + 1] = tr('Você já enfrentou esse boss nesta dificuldade: libera para você em %s.', longWait(lock))
+    end
     if not canFight(boss) then
-        lines[#lines + 1] = tr('A alavanca pede nível %d de todo o time.', boss.level)
+        lines[#lines + 1] = tr('A alavanca pede level %d de todo o time.', gateOf(boss))
     end
     return lines
 end
@@ -255,7 +324,7 @@ local function teamOf(boss)
         if memberWait > 0 then
             list[#list + 1] = { member[1], tr('espera %s', formatWait(memberWait)), '#e8c77a' }
         elseif member[3] == 1 then
-            list[#list + 1] = { member[1], tr('não tem o nível %d', boss.level), '#ff9c8a' }
+            list[#list + 1] = { member[1], tr('não tem o level %d', boss.level), '#f75f5f' }
         end
     end
     return list
@@ -277,7 +346,7 @@ local function showMessage(text, ok)
         removeEvent(messageEvent)
     end
     window.message:setText(text or '')
-    window.message:setColor(ok and '#9fd99a' or '#ff9c8a')
+    window.message:setColor(ok and '#60f860' or '#f75f5f')
     messageEvent = scheduleEvent(function()
         messageEvent = nil
         if window then
@@ -386,6 +455,12 @@ local function spinWheel(wheel, slices, key, duration, onDone)
         local eased = 1 - (1 - p) ^ 3
         wheel.angle = from + (target - from) * eased
         wheel.needle:setRotation(wheel.angle % 360)
+        -- a tick for every twelfth of a turn the needle passes: fast, then slower
+        local notch = math.floor(wheel.angle / 30)
+        if wheel.notch ~= notch then
+            wheel.notch = notch
+            MythosSound.play('tick', 0.5)
+        end
         if p >= 1 then
             if onDone then
                 onDone()
@@ -416,37 +491,19 @@ local function bossLoot(boss)
     return lootCache[boss.name]
 end
 
+-- One search for everything (the owner, 2026-11-27): the text is looked for
+-- in the boss's name and quest here, and in the loot by the server (from 3
+-- letters: `itemFound`). A boss passes with either.
 local function passes(boss)
-    local query = window.pages.hall.filters.search:getText():lower()
-    if query ~= '' and not (boss.name .. ' ' .. (boss.quest or '')):lower():find(query, 1, true) then
-        return false
-    end
-    if itemQuery ~= '' and itemFound and not itemFound[boss.name] then
-        return false
-    end
-    if next(filters.states) and not filters.states[(statusOf(boss))] then
-        return false
-    end
-    if next(filters.cats) then
-        local cats, any = catsOf(boss), false
-        for key in pairs(filters.cats) do
-            any = any or cats[key]
-        end
-        if not any then
+    local query = window.quickSearch:getText():lower():gsub('^%s+', ''):gsub('%s+$', '')
+    if query ~= '' then
+        local named = (boss.name .. ' ' .. (boss.quest or '')):lower():find(query, 1, true)
+        local drops = itemQuery == query and itemFound and itemFound[boss.name]
+        if not named and not drops then
             return false
         end
     end
-    if (boss.experience or 0) < filters.xpMin then
-        return false
-    end
-    local option = window.pages.hall.filters.quest:getCurrentOption()
-    if option and option.data and option.data ~= '' and boss.quest ~= option.data then
-        return false
-    end
     if filters.mine and not canFight(boss) then
-        return false
-    end
-    if filters.party and #teamOf(boss) > 0 then
         return false
     end
     if filters.fav and not favorites[boss.name] then
@@ -457,15 +514,16 @@ end
 
 local function sortKey()
     local option = window.pages.hall.middle.sort:getCurrentOption()
-    return option and option.data or 'xp'
+    return option and option.data or 'level'
 end
 
 local SORT_VALUE = {
     xp = function(b) return b.experience or 0 end,
     hp = function(b) return b.health or 0 end,
-    ready = function(b) return -(waitLeft(b) + (busy(b) > 0 and (busyLeft(b) or 1800) or 0)) end,
+    ready = function(b) return -(math.max(waitLeft(b), lockLeft(b)) + (busy(b) > 0 and (busyLeft(b) or 1800) or 0)) end,
     rare = function(b) return -(tonumber(b.rare) or 100) end,
-    level = function(b) return b.level or 0 end,
+    -- the level the row shows (the recommended one), not the lever's gate
+    level = function(b) return recommended(b) end,
     fav = function(b) return favorites[b.name] and 1 or 0 end,
 }
 
@@ -497,100 +555,8 @@ end
 
 local renderDetail
 
-local function chipStyle(widget, on)
-    widget:setOn(on and true or false)
-end
-
--- the chips are made once; a click only flips their state (a chip must never
--- be destroyed inside its own click)
-local chipSets = nil
-
-local function buildChips()
-    local f = window.pages.hall.filters
-    chipSets = {}
-    local function add(parent, text, autoSize, isOn, onClick)
-        local chip = g_ui.createWidget('BossChip', parent)
-        chip:setText(tr(text))
-        if not autoSize then
-            chip:setTextAutoResize(false)
-        end
-        chip.activeFn = isOn
-        chip.onClick = function()
-            onClick()
-            refreshList()
-        end
-        chipSets[#chipSets + 1] = chip
-    end
-    f.states:destroyChildren()
-    for _, entry in ipairs({ { 'ready', 'Pronto' }, { 'wait', 'Esperando' }, { 'busy', 'Em luta' } }) do
-        add(f.states, entry[2], true, function() return filters.states[entry[1]] end, function()
-            filters.states[entry[1]] = not filters.states[entry[1]] or nil
-        end)
-    end
-    f.cats:destroyChildren()
-    for _, entry in ipairs(CATS) do
-        add(f.cats, entry[2], false, function() return filters.cats[entry[1]] end, function()
-            filters.cats[entry[1]] = not filters.cats[entry[1]] or nil
-        end)
-    end
-    f.xps:destroyChildren()
-    for _, entry in ipairs({ { 0, 'Qualquer' }, { 50000, '50 mil' }, { 70000, '70 mil' }, { 1000000, '1 milhão' } }) do
-        add(f.xps, entry[2], false, function() return filters.xpMin == entry[1] end, function()
-            filters.xpMin = entry[1]
-        end)
-    end
-    f.toggles:destroyChildren()
-    for _, entry in ipairs({ { 'mine', 'Só o que meu nível alcança' }, { 'party', 'Minha party toda pode entrar' }, { 'fav', 'Só favoritos' } }) do
-        add(f.toggles, entry[2], true, function() return filters[entry[1]] end, function()
-            filters[entry[1]] = not filters[entry[1]]
-        end)
-    end
-end
-
 local function fillFilters()
-    local f = window.pages.hall.filters
-    if not chipSets then
-        buildChips()
-    end
-    for _, chip in ipairs(chipSets) do
-        chipStyle(chip, chip.activeFn())
-    end
-    local active = (f.search:getText() ~= '' and 1 or 0) + (itemQuery ~= '' and 1 or 0) + (filters.xpMin > 0 and 1 or 0)
-        + (filters.mine and 1 or 0) + (filters.party and 1 or 0) + (filters.fav and 1 or 0)
-    for _ in pairs(filters.states) do active = active + 1 end
-    for _ in pairs(filters.cats) do active = active + 1 end
-    local option = f.quest:getCurrentOption()
-    if option and option.data and option.data ~= '' then
-        active = active + 1
-    end
-    f.clear:setText(tr('Limpar (%d)', active))
-end
-
-local function fillQuests()
-    local combo = window.pages.hall.filters.quest
-    local names, seen = {}, {}
-    for _, boss in ipairs(state and state.bosses or {}) do
-        if boss.quest and boss.quest ~= '' and not seen[boss.quest] then
-            seen[boss.quest] = true
-            names[#names + 1] = boss.quest
-        end
-    end
-    table.sort(names)
-    if combo.questCount == #names then
-        return
-    end
-    local current = combo:getCurrentOption()
-    quietCombo = true
-    combo:clearOptions()
-    combo:addOption(tr('Todas as quests'), '')
-    for _, name in ipairs(names) do
-        combo:addOption(name, name)
-    end
-    combo.questCount = #names
-    if current and current.data and current.data ~= '' then
-        combo:setCurrentOption(current.text, true)
-    end
-    quietCombo = false
+    window.favChip:setOn(filters.fav and true or false)
 end
 
 local function fillRow(row, boss)
@@ -599,9 +565,6 @@ local function fillRow(row, boss)
         row.filled = true
         row.frame.creature:setOutfit(outfitOf(boss.outfit))
         row.name:setText(boss.name)
-        -- the level the lever asks, then the numbers; the quest is in the detail
-        local level = (boss.level or 0) > 0 and tr('Nv %d', boss.level) or tr('Nv livre')
-        row.info:setText(tr('%s · %s XP · %s vida', level, shortNumber(boss.experience), shortNumber(boss.health)))
         row.star.onClick = function()
             favorites[boss.name] = not favorites[boss.name] or nil
             saveFavorites()
@@ -617,6 +580,15 @@ local function fillRow(row, boss)
         end
     end
     paintDot(row.status, boss)
+    -- only the level in the row (2026-11-19): the experience and the health
+    -- are on the right, with the rest of the chosen boss. It is the level of
+    -- the difficulty picked on the bar, so it changes with it
+    local levelText = recommended(boss) > 0 and tr('Level %d', recommended(boss)) or tr('Level livre')
+    if row.levelText ~= levelText then
+        row.levelText = levelText
+        row.info:setText(levelText)
+    end
+    row.info:setColor(recommended(boss) > 0 and readiness(boss) or '#909090')
     local fav = favorites[boss.name] and true or false
     if row.fav ~= fav then
         row.fav = fav
@@ -671,8 +643,10 @@ function refreshList()
             row:setVisible(false)
         end
     end
-    middle.count:setText(tr('%d de %d bosses', #bosses, #state.bosses))
-    middle.empty:setText(tr('Nenhum boss com esses filtros.'))
+    -- the quick choice over the list: the bosses the player's level reaches, or all
+    middle.mineChip:setChecked(filters.mine and true or false)
+    middle.allChip:setChecked(not filters.mine)
+    middle.empty:setText(tr('Nenhum boss encontrado.'))
     middle.empty:setVisible(#bosses == 0)
     local focus = keep or (bosses[1] and rows[bosses[1].name])
     if focus then
@@ -689,14 +663,21 @@ function refreshList()
     renderDetail()
 end
 
-function clearFilters()
-    filters = { states = {}, cats = {}, xpMin = 0, mine = false, party = false, fav = false }
-    local f = window.pages.hall.filters
-    f.search:setText('')
-    f.itemSearch:setText('')
-    itemQuery, itemFound = '', nil
-    f.quest:setCurrentIndex(1, true)
+-- the quick choice over the list (bosses.otui: mineChip, allChip)
+function setMine(mine)
+    filters.mine = mine and true or false
     refreshList()
+end
+
+function toggleFavorites()
+    filters.fav = not filters.fav
+    refreshList()
+end
+
+-- the search box: the name and the quest at once, the loot when the server answers
+function onSearch(text)
+    refreshList()
+    searchItem(text)
 end
 
 function flipSort()
@@ -729,6 +710,132 @@ local function setSubtab(name)
     renderDetail()
 end
 
+-- What the difficulty picked on the bar asks and pays at this boss, row by
+-- row (the first tab of the chosen boss).
+local function renderDifficulty(panel, boss)
+    local info = state and state.difficulty
+    panel.rows:destroyChildren()
+    if not info or not info.levels then
+        panel.note:setText(tr('Dificuldades indisponíveis neste servidor.'))
+        return
+    end
+    local index, level = diffIndex()
+    local function row(name, text, color)
+        local widget = g_ui.createWidget('BossPartyRow', panel.rows)
+        widget.name:setText(tr(name))
+        widget.text:setText(text)
+        widget.dot:setImageColor(color or '#6b5631')
+    end
+    local mine = state.level or 0
+    if index == 1 then
+        local gate = boss.level or 0
+        row('Level', gate > 0 and tr('%d ou mais', gate) or tr('livre'), mine >= gate and '#60f860' or '#f75f5f')
+        row('Entrada', tr('grátis'))
+        row('Boss', tr('como ele é, sem vida ou dano a mais'))
+        row('Roleta', tr('na alavanca, pode trazer o boss raro'))
+        row('Recompensa', tr('o loot do boss; mais se ele vier raro'))
+        local left = waitLeft(boss)
+        if left > 0 then
+            row('Espera', tr('falta %s', formatWait(left)), '#e8c77a')
+        else
+            row('Espera', tr('%s depois de enfrentar', formatWait(boss.wait or 0)), '#60f860')
+        end
+    else
+        local gate = boss.dgate and boss.dgate[index - 1] or 0
+        local wait = boss.dwait and boss.dwait[index - 1] or 0
+        wait = math.max(0, wait - (os.time() - receivedAt))
+        local price = math.floor((boss.power or 0) * (level.goldPerLevel or 0))
+        row('Level', tr('%d ou mais', gate), mine >= gate and '#60f860' or '#f75f5f')
+        row('Entrada', tr('%s gold por jogador', formatNumber(price)))
+        -- six rows fit above the note, so the fight's time goes with the boss
+        local stats = tr('vida %s, dano %s', multiplier(level.health or 1), multiplier(level.damage or 1))
+        if (level.time or 1) > 1 then
+            stats = stats .. tr(', tempo %s', multiplier(level.time))
+        end
+        row('Boss', stats)
+        -- about what a mark of the difficulty's tier spells takes at this
+        -- boss, the weakest and the strongest spell (by the boss's level)
+        local hit = boss.dhit and boss.dhit[index - 1]
+        if type(hit) == 'table' and (hit[2] or 0) > 0 then
+            row('Magias', tr('%s a %s de dano por marca', formatNumber(hit[1]), formatNumber(hit[2])))
+        else
+            row('Magias', tr('de tier, pela força do boss'))
+        end
+        local items = level.items or 0
+        row('Recompensa', items > 100 and tr('1 raro por bag, %d%% de outro', items - 100) or items == 100 and tr('1 item raro por bag') or tr('%d%% de um item raro por bag', items))
+        if wait > 0 then
+            row('Espera', tr('falta %s', longWait(wait)), '#e8c77a')
+        else
+            row('Espera', tr('%d dias depois de enfrentar', level.lockDays or 7), '#60f860')
+        end
+    end
+    panel.note:setText(tr('Heroico e Mythos: todos do time precisam escolher a mesma dificuldade. Em qualquer uma, o boss ganha %d%% de vida por jogador a mais.', math.floor((info.teamHealth or 0) * 100 + 0.5)))
+end
+
+-- The bar over the list: the three difficulties, always in sight (the owner,
+-- 2026-11-29: "não tá tão claro a questão da dificuldade, uma forma simples de
+-- mostrar que tem o normal, o heroico e o mítico; talvez seja a primeira
+-- coisa que apareça"). The names come from the server ("Roleta", "Heroico",
+-- "Mythos"); the note says in one line what the picked one is.
+local DIFF_COLORS = { normal = '#e8c77a', heroic = '#b9a3ff', mythic = '#ff7b7b' }
+local updateStatuses
+
+local function diffNote(entry)
+    if not entry.health then
+        return tr('O boss como ele é. Na alavanca, a roleta sorteia se ele vem raro: Pale, Ashen, Obsidian ou Lord of Death.')
+    end
+    local items = entry.items or 0
+    local reward = items > 100 and tr('1 item raro por bag e %d%% de outro', items - 100) or items == 100 and tr('1 item raro por bag')
+        or tr('%d%% de um item raro por bag', items)
+    return tr('Vida %s e dano %s, sem roleta. %s. Cada boss 1 vez a cada %d dias, com entrada em gold.', multiplier(entry.health),
+        multiplier(entry.damage or 1), reward, entry.lockDays or 7)
+end
+
+local function renderDiffBar()
+    local bar = window and window.diffBar
+    if not bar then
+        return
+    end
+    local info = state and state.difficulty
+    local levels = info and info.levels or {}
+    local picks = bar.picks
+    if picks:getChildCount() ~= #levels then
+        picks:destroyChildren()
+        for _, entry in ipairs(levels) do
+            local pick = g_ui.createWidget('BossDiffPick', picks)
+            pick:setText(tr('Boss %s', latin1(entry.name)))
+            pick.onClick = function()
+                local now = state and state.difficulty
+                if not now or entry.key == now.current then
+                    return
+                end
+                now.current = entry.key
+                send({ action = 'difficulty', key = entry.key })
+                -- (after the click: the rows of the list are painted again)
+                addEvent(function()
+                    renderDiffBar()
+                    refreshList()
+                    updateStatuses()
+                    renderDetail()
+                end)
+            end
+        end
+    end
+    local current
+    for index, entry in ipairs(levels) do
+        local pick = picks:getChildByIndex(index)
+        local on = entry.key == info.current
+        pick:setOn(on)
+        pick:setColor(on and (DIFF_COLORS[entry.key] or '#ffffff') or '#909090')
+        pick:setBorderWidth(on and 1 or 0)
+        pick:setBorderColor(DIFF_COLORS[entry.key] or '#ffffff')
+        if on then
+            current = entry
+        end
+    end
+    bar.note:setText(current and diffNote(current) or '')
+end
+
 renderDetail = function()
     if not window then
         return
@@ -739,31 +846,73 @@ renderDetail = function()
         child:setVisible(boss ~= nil)
     end
     if not boss then
+        -- (the panel's caption is the boss's name: none chosen, none shown)
+        d:setText('')
         return
     end
     local key = statusOf(boss)
-    local aura = key == 'ready' and '#9fd99a' or key == 'busy' and '#ffb36b' or key == 'wait' and '#e8c77a' or '#ff9c8a'
-    d.pedestal.aura:setImageColor(aura)
     d.pedestal.creature:setOutfit(outfitOf(boss.outfit))
     paintPill(d.status, boss)
-    d.name:setText(boss.name)
-    d.quest:setText(tr('%s · nível %s · espera %s', boss.quest or '', boss.level > 0 and tostring(boss.level) or tr('livre'), formatWait(boss.wait or 0)))
+    -- the boss's name is the panel's caption
+    d.name:setText('')
+    d:setText(boss.name)
+    local levelText = recommended(boss) > 0 and tr('level %d', recommended(boss)) or tr('level livre')
+    d.quest:setText(tr('%s · %s · espera %s', boss.quest or '', levelText, formatWait(boss.wait or 0)))
+    d.quest:setTooltip(gateOf(boss) > 0 and tr('Level recomendado: %d. A alavanca abre no level %d.', recommended(boss), gateOf(boss)) or '')
+    d.quest:setColor(recommended(boss) > 0 and readiness(boss) or '#909090')
     d.stats:destroyChildren()
-    for _, stat in ipairs({ { 'EXPERIÊNCIA', shortNumber(boss.experience) }, { 'VIDA', shortNumber(boss.health) },
+    -- (the health is the picked difficulty's)
+    local _, picked = diffIndex()
+    local health = (boss.health or 0) * (picked and picked.health or 1)
+    for _, stat in ipairs({ { 'EXPERIÊNCIA', shortNumber(boss.experience) }, { 'VIDA', shortNumber(health) },
         { 'JOGADORES', boss.players > 1 and tr('%d ou mais', boss.players) or tr('1 a 5') } }) do
         local tile = g_ui.createWidget('BossStatTile', d.stats)
         tile.key:setText(tr(stat[1]))
         tile.value:setText(stat[2])
     end
     d.subtabs:destroyChildren()
-    for _, entry in ipairs({ { 'loot', 'Loot' }, { 'party', 'Sua party' } }) do
+    -- (a server from before the fights' texts sends no `guides`: no tab then,
+    -- or every fight would read as a plain one)
+    local hasDiff = state.difficulty and state.difficulty.levels and true or false
+    if (not state.guides and subtab == 'guide') or (not hasDiff and subtab == 'diff') then
+        subtab = hasDiff and 'diff' or 'loot'
+    end
+    local tabs = {}
+    if hasDiff then
+        tabs[#tabs + 1] = { 'diff', 'Dificuldade' }
+    end
+    if state.guides then
+        tabs[#tabs + 1] = { 'guide', 'A luta' }
+    end
+    tabs[#tabs + 1] = { 'loot', 'Loot' }
+    tabs[#tabs + 1] = { 'party', 'Sua party' }
+    for _, entry in ipairs(tabs) do
         local tab = g_ui.createWidget('BossTab', d.subtabs)
         tab:setText(tr(entry[2]))
         tab:setOn(subtab == entry[1])
+        -- a fight with something to know: its tab in the gold of a notice
+        if entry[1] == 'guide' and boss.guide and subtab ~= 'guide' then
+            tab:setColor('#e8c77a')
+        end
         tab.onClick = function() addEvent(function() setSubtab(entry[1]) end) end
     end
     d.loot:setVisible(subtab == 'loot')
+    d.guide:setVisible(subtab == 'guide')
     d.party:setVisible(subtab == 'party')
+    d.diff:setVisible(subtab == 'diff')
+    renderDifficulty(d.diff, boss)
+    -- how the fight goes: the text comes with the boss's loot
+    local guide = guideCache[boss.name]
+    if not boss.guide then
+        d.guide.title:setText(tr('Luta direta'))
+        d.guide.body.text:setText(tr('O boss ataca sozinho: não há nada de especial para fazer nesta luta.'))
+    elseif guide then
+        d.guide.title:setText(tr('O que esta luta tem de diferente'))
+        d.guide.body.text:setText(latin1(guide))
+    else
+        d.guide.title:setText(tr('O que esta luta tem de diferente'))
+        d.guide.body.text:setText(lootCache[boss.name] and tr('O servidor não mandou a explicação desta luta.') or tr('Carregando...'))
+    end
 
     -- the loot: asked once per boss
     local loot = bossLoot(boss)
@@ -810,7 +959,17 @@ renderDetail = function()
             card.name:setText(label)
             card.chance:setText(percent(item.chance))
             card.chance:setColor(color)
-            card:setTooltip(titleCase(item.name))
+            -- what the item is, under the mouse (the Wiki's item data), and
+            -- its page with a click
+            local wiki = modules.game_wiki
+            if wiki and wiki.WikiItems and wiki.WikiItems.hover then
+                wiki.WikiItems.hover(card, item.id, titleCase(item.name), tr('Chance: %s. Clique para abrir o item na Wiki.', percent(item.chance)))
+                card.onClick = function()
+                    wiki.show('i:' .. item.id)
+                end
+            else
+                card:setTooltip(titleCase(item.name))
+            end
         end
     end
 
@@ -835,10 +994,10 @@ renderDetail = function()
     end
     if #warnings > 0 then
         p.note:setText(table.concat(warnings, '\n'))
-        p.note:setColor('#ffb36b')
+        p.note:setColor('#f7a55f')
     else
-        p.note:setText(tr('Ninguém da sua party está impedido. De uma área protegida, ou fora de combate, você vai à sala da alavanca; puxem juntos nos pisos marcados.'))
-        p.note:setColor('#9fd99a')
+        p.note:setText(tr('Ninguém da sua party está impedido.'))
+        p.note:setColor('#60f860')
     end
 
     d.wiki:setText(tr('Ver na Wiki'))
@@ -901,9 +1060,10 @@ local function showRoulette(data)
         if not roulette then
             return
         end
+        MythosSound.event(key == 'normal' and 'plain' or key == 'deathlord' and 'deathlord' or 'win', 0)
         if key == 'normal' then
             roulette.result:setText(reward and tr('Sem raridade') or tr('Normal'))
-            roulette.result:setColor('#d6cfc2')
+            roulette.result:setColor('#c0c0c0')
             roulette.effects:setText(reward and tr('Um item comum, sem bônus de raridade.') or tr('Um boss comum, com o loot de sempre.'))
         else
             local color = TIER_COLORS[key] or '#ece6dc'
@@ -944,7 +1104,7 @@ function showPage()
 end
 
 -- the waits count down without asking the server again
-local function updateStatuses()
+updateStatuses = function()
     if not state then
         return
     end
@@ -994,12 +1154,17 @@ local handlers = {}
 function handlers.state(data)
     state = data
     receivedAt = os.time()
+    renderDiffBar()
     if window and window:isVisible() then
-        fillQuests()
         -- the rows are kept: only their state and the order change
         refreshList()
     end
     updateStatuses()
+end
+
+-- the boss of the fight the player is in, over the map (bossbar.lua)
+function handlers.bar(data)
+    BossBar.onData(data)
 end
 
 function handlers.message(data)
@@ -1012,6 +1177,7 @@ end
 function handlers.loot(data)
     if type(data.name) == 'string' then
         lootCache[data.name] = data.items or {}
+        guideCache[data.name] = type(data.guide) == 'string' and data.guide or nil
         if window and window:isVisible() and data.name == selectedName then
             renderDetail()
         end
@@ -1078,7 +1244,6 @@ function show()
     if not tickEvent then
         tickEvent = cycleEvent(tick, 1000)
     end
-    fillQuests()
     refreshList()
     send({ action = 'open' })
 end
@@ -1109,6 +1274,9 @@ local function onGameStart()
     if not panelButton and modules.game_brevespanel then
         panelButton = modules.game_brevespanel.addFeature('bosses', toggle)
     end
+    if modules.game_brevespanel and modules.game_brevespanel.attachHub then
+        modules.game_brevespanel.attachHub(window, 'bosses', hide)
+    end
     if not panelButton and not toolbarButton and modules.game_mainpanel then
         toolbarButton = modules.game_mainpanel.addToggleButton('bossesButton', tr('Bosses'),
             '/game_brevespanel/images/bosses', toggle, false, 23)
@@ -1127,7 +1295,7 @@ local function onGameEnd()
     hide()
     state = nil
     selectedName = nil
-    rows, lootCache = {}, {}
+    rows, lootCache, guideCache = {}, {}, {}
     itemQuery, itemFound = '', nil
     if searchEvent then
         removeEvent(searchEvent)
@@ -1135,8 +1303,7 @@ local function onGameEnd()
     end
     if window then
         -- (with no state, the change of text redraws nothing)
-        window.pages.hall.filters.search:setText('')
-        window.pages.hall.filters.itemSearch:setText('')
+        window.quickSearch:setText('')
     end
     rouletteQueue = {}
     if roulette then
@@ -1148,25 +1315,19 @@ local function onGameEnd()
 end
 
 function init()
+    BossBar.init()
     window = g_ui.displayUI('bosses')
     window:hide()
     window:setText(tr('Salão dos Bosses'))
-    window.closeX:setTooltip(tr('Fechar'))
-    local f = window.pages.hall.filters
-    f.filtersTitle:setText(tr('FILTROS'))
-    f.searchLabel:setText(tr('Boss ou quest'))
-    f.itemLabel:setText(tr('Deixa cair o item'))
-    f.stateLabel:setText(tr('Estado para você'))
-    f.catLabel:setText(tr('Equipamento que dá'))
-    f.xpLabel:setText(tr('Experiência mínima'))
-    f.questLabel:setText(tr('Quest'))
-    f.quest:addOption(tr('Todas as quests'), '')
+    if window.quickSearch.setPlaceholder then window.quickSearch:setPlaceholder(tr('Buscar boss, quest ou item do loot')) end
+    window.favChip:setText(tr('Favoritos'))
+    window.favChip:setTooltip(tr('Só os bosses que você marcou com a estrela'))
     local m = window.pages.hall.middle
-    m.sortLabel:setText(tr('Ordenar'))
+    m.sortLabel:setText('')
     for _, entry in ipairs(SORTS) do
         m.sort:addOption(tr(entry[2]), entry[1])
     end
-    m.dir:setText('v')
+    m.dir:setText(sortDesc and 'v' or '^')
     m.dir:setTooltip(tr('Inverter a ordem'))
 
     ProtocolGame.registerExtendedJSONOpcode(BOSS_OPCODE, onBossOpcode)
@@ -1177,6 +1338,7 @@ function init()
 end
 
 function terminate()
+    BossBar.terminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     ProtocolGame.unregisterExtendedJSONOpcode(BOSS_OPCODE)
     for _, event in ipairs({ tickEvent, messageEvent, searchEvent, rouletteEvent }) do

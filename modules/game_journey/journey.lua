@@ -15,6 +15,10 @@
 -- starts the tour, brings it back (reopen).
 
 local OPCODE = 136
+-- the recommended hunt card over the map is off (the owner, 2026-11-19: no
+-- such notices over the game): the journey window and the bar still lead to
+-- the hunts
+local HUNT_CARD = false
 local IDLE_SECONDS = 25 -- standing still in a protection zone, before the card
 local CARD_COOLDOWN = 10 * 60 -- seconds between two idle cards
 local PORTAL_RANGE = 2 -- sqm from the hunts teleport of a temple
@@ -81,15 +85,16 @@ local function updateBar()
     local spins = journey.spins or {}
     local count = tonumber(spins.count) or 0
     bar.setFeatureHighlight('bonus', not hidden and spins.worn and count > 0 and not steps.roulette or false)
-    local flag
+    local flag, short
     if hidden then
         flag = nil
     elseif spins.worn and count == 1 then
-        flag = tr('1 SPIN')
+        flag, short = tr('1 SPIN'), '1'
     elseif spins.worn and count > 1 then
-        flag = tr('%s SPINS', count > 99 and '99+' or tostring(count))
+        short = count > 99 and '99+' or tostring(count)
+        flag = tr('%s SPINS', short)
     end
-    bar.setFeatureFlag('bonus', flag, '#d8483e')
+    bar.setFeatureFlag('bonus', flag, '#d8483e', short)
 end
 
 -- ---------------------------------------------------------------- the window
@@ -133,10 +138,10 @@ local function fillStep(widget, index, done, active)
     widget:setOpacity(done and 0.7 or 1)
     widget.icon:setImageSource(def.icon)
     widget.title:setText(tr(def.title))
-    widget.title:setColor(done and '#ab9fc6' or '#ffd682')
+    widget.title:setColor(done and '#c0c0c0' or '#ffd682')
     widget.mark:setImageSource(done and '/game_journey/images/step_done' or (active and '/game_journey/images/step_active' or '/game_journey/images/step_next'))
     widget.number:setText(done and '' or tostring(index))
-    widget.number:setColor(active and '#1d1206' or '#e6e0f2')
+    widget.number:setColor(active and '#363636' or '#dfdfdf')
     widget.bar:hide()
     local text, button, onClick
     if def.key == 'hunt' then
@@ -184,13 +189,17 @@ end
 
 local REWARD_HEIGHT = 30 -- two lines of verdana-11px-rounded
 
+local layoutPending = false
+
 local function layoutWindow()
-    if not window then
+    if not window or layoutPending then
         return
     end
+    layoutPending = true
     local contents = window.contentsPanel
     -- the text wraps to the width it has: measured once it is laid out
     scheduleEvent(function()
+        layoutPending = false
         if not window or window:isDestroyed() then
             return
         end
@@ -344,6 +353,9 @@ end
 
 local function showCard(hunt)
     hideCard()
+    if not HUNT_CARD then
+        return
+    end
     local interface = modules.game_interface
     local root = interface and interface.getRootPanel and interface.getRootPanel()
     if not hunt or not root or not g_game.isOnline() then
@@ -498,7 +510,7 @@ end
 local function check()
     checkEvent = scheduleEvent(check, 5000)
     local player = g_game.getLocalPlayer()
-    if not player or not journey or allDone() or card or rareWindow or cardDismissed or isHidden() then
+    if not HUNT_CARD or not player or not journey or allDone() or card or rareWindow or cardDismissed or isHidden() then
         return
     end
     if os.time() - lastMoveAt < IDLE_SECONDS or os.time() - cardShownAt < CARD_COOLDOWN then
@@ -547,6 +559,25 @@ function handlers.card(data)
     end
 end
 
+-- The window refilled once a packet: the server sends `spins` after every
+-- Rarity XP change (a rare kill) and the tasks tell every kill, with this
+-- window open during a new player's hunt. Now at most once every FILL_EVERY.
+local FILL_EVERY = 100
+local fillPending = false
+
+local function fillSoon()
+    if fillPending then
+        return
+    end
+    fillPending = true
+    scheduleEvent(function()
+        fillPending = false
+        if window and not window:isDestroyed() and window:isVisible() and journey then
+            fillWindow()
+        end
+    end, FILL_EVERY)
+end
+
 function handlers.spins(data)
     if not journey then
         return
@@ -554,7 +585,7 @@ function handlers.spins(data)
     journey.spins = data.spins or {}
     updateBar()
     if window and window:isVisible() then
-        fillWindow()
+        fillSoon()
     end
 end
 
@@ -576,7 +607,7 @@ end
 function onTaskState(state)
     taskState = state
     if window and window:isVisible() and journey then
-        fillWindow()
+        fillSoon()
     end
 end
 

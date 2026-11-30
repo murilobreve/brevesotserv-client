@@ -1115,6 +1115,10 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_sounds", "isEaxEnabled", &SoundManager::isEaxEnabled, &g_sounds);
     g_lua.bindSingletonFunction("g_sounds", "loadClientFiles", &SoundManager::loadClientFiles, &g_sounds);
     g_lua.bindSingletonFunction("g_sounds", "getAudioFileNameById", &SoundManager::getAudioFileNameById, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "playSoundEffect", &SoundManager::playSoundEffect, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "hasSoundEffect", &SoundManager::hasSoundEffect, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "setSoundEffectsGain", &SoundManager::setSoundEffectsGain, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "getSoundEffectsGain", &SoundManager::getSoundEffectsGain, &g_sounds);
 
     g_lua.registerClass<SoundSource>();
     g_lua.bindClassStaticFunction<SoundSource>("create", [] { return std::make_shared<SoundSource>(); });
@@ -1169,6 +1173,7 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_voice", "setOutputVolume", &VoiceManager::setOutputVolume, &g_voice);
     g_lua.bindSingletonFunction("g_voice", "setUserVolume", &VoiceManager::setUserVolume, &g_voice);
     g_lua.bindSingletonFunction("g_voice", "setSlotVolume", &VoiceManager::setSlotVolume, &g_voice);
+    g_lua.bindSingletonFunction("g_voice", "setUserSpatial", &VoiceManager::setUserSpatial, &g_voice);
     g_lua.bindSingletonFunction("g_voice", "setDeafened", &VoiceManager::setDeafened, &g_voice);
     g_lua.bindSingletonFunction("g_voice", "setSelfMuted", &VoiceManager::setSelfMuted, &g_voice);
     g_lua.bindSingletonFunction("g_voice", "setMeter", &VoiceManager::setMeter, &g_voice);
