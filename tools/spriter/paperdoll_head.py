@@ -17,6 +17,15 @@
 # walk. Tibia draws them big and thin at this size (the Knight's horned addon
 # sticks 5 or 6 pixels out of the head with a stroke 1 or 2 pixels wide), so
 # they are drawn so too.
+#
+# Where the icon itself shows what sticks out of its dome (IconParts: horns,
+# wings, a crest, a spike, a lamp, eyestalks), those pixels replace the
+# strokes: shrunk to the head's size and laid on the drawn helmet in every way
+# (Protruding, lay_parts: as in the icon facing south, mirrored facing north,
+# the near one turned backward facing east and west). A hat with a wide brim
+# is a flat ellipse round the head under its crown (BrimHat), a monocle an
+# eyepiece and a chain on one eye (Monocle), and a flat back gets a seam and
+# the light across it (back_relief).
 import math
 
 import numpy as np
@@ -1136,7 +1145,6 @@ class BrimHat:
         self.filled = info["rgb"][iy, ix]
         xs = np.nonzero(info["alpha"].any(0))[0]
         self.mid_x = (xs.min() + xs.max() + 1) / 2.0
-        rows = info["rgb"][max(info["top"], info["brim"] - 2):info["brim"] + 1]
         self.palette = kmeans(self.filled[body], min(6, int(body.sum())))
 
     def snap(self, rgb):
@@ -1288,7 +1296,7 @@ class Part:
         return part
 
 
-def part_pixels(mask, colours, root, scale, palette=None, cover=0.3, ss=4):
+def part_pixels(mask, colours, root, scale, palette=None, cover=0.3, ss=4, whole=None):
     """an icon's part (mask, its colours without the outline) laid at the screen's scale: offsets from the root
     (icon pixels, x y) and colours. A screen pixel is the part's where `cover` of its area falls on it (thin lines
     stay), coloured by the mean of its samples, snapped to the part's own colours"""
@@ -1312,7 +1320,12 @@ def part_pixels(mask, colours, root, scale, palette=None, cover=0.3, ss=4):
             hit = np.zeros(xi.shape, bool)
             hit[ok] = mask[yi[ok], xi[ok]]
             if hit.mean() < cover:
-                continue
+                # a thin blade: its outline counts too, so that it does not vanish at the head's size
+                full = np.zeros(xi.shape, bool)
+                if whole is not None:
+                    full[ok] = whole[yi[ok], xi[ok]]
+                if full.mean() < 0.5 or not hit.any():
+                    continue
             c = colours[yi[hit], xi[hit]].mean(0)
             if palette is not None and len(palette):
                 c = palette[nearest(c[None], palette)[0]]
@@ -1457,7 +1470,6 @@ class IconParts:
                 fx = max(fx, 1.0)
             else:
                 fy = min(fy, 0.0)
-            colours = np.array(rgb)
             # every point of the part coloured by its nearest pixel that is not outline
             own = pm if pm.any() else m
             _, (iy, ix) = ndimage.distance_transform_edt(~own, return_indices=True)
@@ -1465,7 +1477,7 @@ class IconParts:
             palette = np.unique(np.round(rgb[own]), axis=0)
             if len(palette) > 5:
                 palette = kmeans(rgb[own], 5)
-            self.parts.append({"mask": pm if pm.sum() >= 4 else m, "colours": colours, "root": root,
+            self.parts.append({"mask": pm if pm.sum() >= 4 else m, "colours": colours, "root": root, "whole": m,
                                "merge": bool((spike & m).any() or (band & m).sum() > 0.5 * m.sum()),
                                "sink": 2.0 if (band & m).sum() > 0.5 * m.sum() else (1.0 if (spike & m).any() else 0.0),
                                "where": where, "at": (float(np.clip(fx, -0.2, 1.2)), float(np.clip(fy, -0.3, 1.0))),
@@ -1489,7 +1501,7 @@ class IconParts:
         out = []
         height = (self.core_box[3] - self.core_box[1]) * scale
         for p in self.parts:
-            offs, rgb = part_pixels(p["mask"], p["colours"], p["root"], scale, p["palette"])
+            offs, rgb = part_pixels(p["mask"], p["colours"], p["root"], scale, p["palette"], whole=p["whole"])
             if len(offs):
                 part = Part(offs, rgb, p["where"], p["at"], p["at"][1] * height + p["sink"])
                 part.merge = p["merge"]

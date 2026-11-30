@@ -276,7 +276,11 @@ class PairedHelmet:
         ordered = bright[np.argsort(luma(bright))]
         n = len(ordered)
         self.back_ramp = ordered[int(n * 0.1):max(int(n * 0.1) + 1, int(n * 0.95))]
-        self.all_sorted = bright[np.argsort(luma(bright))]
+        # every colour of its large groups, darkest first (a few red eyes or gems do not go on the back)
+        sizes = np.bincount(labels, minlength=3)
+        common = bright[sizes[labels] >= 0.15 * len(bright)]
+        common = common if len(common) >= 6 else bright
+        self.all_sorted = common[np.argsort(luma(common))]
         # the example's brightness over all its frames: what is mid-tone for it
         lumas = np.concatenate([luma(v[v[..., 3] > 0][:, :3].astype(np.float32)) for v in example["frames"].values()])
         self.ex_mid = float(np.median(lumas[lumas > 45])) if (lumas > 45).any() else 128.0
