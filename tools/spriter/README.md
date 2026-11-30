@@ -1,8 +1,7 @@
 # Sprite tools
 
 Drawing sprites the way the official ones are drawn, starting from what the
-official ones measure instead of from taste. A prototype: one mount so far
-(the steam buggy of `tools/custom-assets/art/carrinho`).
+official ones measure instead of from taste. A prototype.
 
 The idea, in three steps:
 
@@ -34,14 +33,20 @@ way the client draws them: look at that picture before believing a frame.
     python carrinho.py tibia-mounts.json ../custom-assets/art/carrinho
     python check_style.py tibia-mounts.json ../custom-assets/art/carrinho
 
-A new mount is a new file like `carrinho.py`: its model, where the rider
-sits in it (`SEAT`), its ramps. `SEAT_AT` is where a rider's seat is in the
+Two things are drawn so far, both as art only: the steam buggy
+(`carrinho.py`, boxes and cylinders) and the sports car (`esportivo.py
+<style> <outdir> [red|yellow|blue|silver]`, a round body made from a side
+profile, a plan and a rounded cross section).
+
+A new mount is a new file like those: its model, where the rider sits in it
+(`SEAT`), its ramps. `SEAT_AT` (in `voxel_sprite.py`) is where a rider's seat is in the
 frame each way; it was measured on the client's riders and is the same for
 every mount, because the client draws the rider at a fixed place and the
 mount under him.
 
 What it does not do: animals and anything organic (fur, muscles, cloth in
 the wind) are not boxes and cylinders, and the result still looks cleaner
-and more regular than a hand painted official sprite. The buggy is art in
-`tools/custom-assets/art/`, not a mount of the game: `build_mounts.py` reads
-its drawn walking phases, but it is not in its `MOUNTS` list.
+and more regular than a hand painted official sprite. The buggy and the
+sports car are art in `tools/custom-assets/art/`, not mounts of the game:
+`build_mounts.py` reads their drawn walking phases, but they are not in its
+`MOUNTS` list.

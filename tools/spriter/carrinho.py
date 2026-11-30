@@ -13,18 +13,12 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image
 
-from voxel_sprite import box, cylinder_z, planks, render, turned_point, ELEVATION
+from voxel_sprite import BOBS, NAMES, box, cylinder_z, frame_point, in_front, planks, puff, render
 
 WOOD, SEAM, WOOD_DARK, BRASS, LEATHER, STEEL, IRON, GLOW, HOLLOW, STITCH = range(1, 11)
-BOBS = [0, 0, 1, 1, 0, 0, 1, 1]
-NAMES = {"N": "norte", "E": "leste", "S": "sul", "W": "oeste"}
 SEAT = (21.5, 16.0, 12.0)  # where the rider sits, in the model
 CHIMNEY = (7.5, 9.5, 29.0)  # its mouth
-# where a rider's seat is in the 64 x 64 frame, each way (measured on the client's riders: the rider is
-# always drawn at the same place, it is the mount that goes under him)
-SEAT_AT = {"E": (31, 45), "W": (41, 45), "S": (39, 39), "N": (38, 46)}
 # the colours, dark to light, are the most used of the official machines (Tin Lizzard 375, Uniwheel 389,
 # Walker 606), picked by hue from their sprites
 RAMPS = {
@@ -112,33 +106,6 @@ def buggy(phase):
     return model
 
 
-# the chimney's steam, as the official machines puff it: cream, no black line
-PUFFS = [
-    [".oo.", "oOOo", "oOO+", ".o+."],
-    ["..oo..", ".oOOo.", "oOOOO+", "oOOO++", ".o++o."],
-    ["..ooo..", ".oOOOo.", "oOOOOOo", "oOOOO++", ".oOO++.", "..o++.."],
-    [".oo....", "oOOo...", "oOO+.o.", ".o+.oOo", "....o+."],
-    ["oo...", "o+...", "....o", "...o+"],
-]
-PUFF_COLOURS = {"O": (252, 249, 243, 255), "o": (220, 191, 146, 255), "+": (162, 152, 130, 255)}
-
-
-def puff(image, phase, mouth, back):
-    pixels = image.load()
-    for born in (0, 4):
-        age = (phase - born) % 8
-        if age > 4:
-            continue
-        shape = PUFFS[age]
-        left = int(round(mouth[0] + back[0] * age * 2.2)) - len(shape[0]) // 2
-        top = int(round(mouth[1] - 2 - age * 2.6 + back[1] * age)) - len(shape) // 2
-        for row, text in enumerate(shape):
-            for col, char in enumerate(text):
-                x, y = left + col, top + row
-                if char in PUFF_COLOURS and 0 <= x < 64 and 0 <= y < 64:
-                    pixels[x, y] = PUFF_COLOURS[char]
-
-
 def frames(style):
     ramps = RAMPS
     materials = {
@@ -153,22 +120,18 @@ def frames(style):
         GLOW: {"ramp": ramps["glow"], "lift": 0.6},
         HOLLOW: {"ramp": ramps["wood"], "gain": 0.15},
     }
-    sin_e, cos_e = math.sin(ELEVATION), math.cos(ELEVATION)
     out = {}
     for facing in "NESW":
         for phase in range(-1, 8):
             model = buggy(max(0, phase))
             bob = BOBS[phase] if phase >= 0 else 0
-            whole, front = render(model, materials, facing, seat=SEAT, seat_at=SEAT_AT[facing], lift=bob, outline=tuple(style["outline"][0]))
+            whole, front = render(model, materials, facing, seat=SEAT, lift=bob, outline=tuple(style["outline"][0]))
             if phase >= 0:
-                seat = turned_point(model.shape, SEAT, facing)
-                mouth = turned_point(model.shape, CHIMNEY, facing)
-                at = (SEAT_AT[facing][0] + mouth[0] - seat[0], SEAT_AT[facing][1] - bob + (mouth[1] - seat[1]) * sin_e - (mouth[2] - seat[2]) * cos_e)
+                mouth = frame_point(model.shape, SEAT, CHIMNEY, facing, bob)
                 back = {"E": (-1, 0), "W": (1, 0), "S": (0, -0.6), "N": (0, 0.6)}[facing]
-                # the steam is behind the rider when the chimney is: it goes on the layer the chimney is on
-                puff(front if mouth[1] > seat[1] + 1.5 else whole, phase, at, back)
-                if mouth[1] > seat[1] + 1.5:
-                    puff(whole, phase, at, back)
+                puff(whole, phase, mouth, back)
+                if in_front(model.shape, SEAT, CHIMNEY, facing):  # the steam hides the rider when the chimney does
+                    puff(front, phase, mouth, back)
             out[(facing, phase)] = (whole, front)
     return out
 

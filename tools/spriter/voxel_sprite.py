@@ -21,6 +21,11 @@ ELEVATION = math.radians(38)
 LIGHT = np.array([-0.55, 0.45, 0.70])  # toward the light: west, the viewer, above
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
 TURNS = {"E": 0, "N": 1, "W": 2, "S": 3}  # quarter turns of the model, counter clockwise from above
+NAMES = {"N": "norte", "E": "leste", "S": "sul", "W": "oeste"}
+BOBS = [0, 0, 1, 1, 0, 0, 1, 1]  # how many pixels a mount is lifted, each walking phase
+# where a rider's seat is in the 64 x 64 frame, each way (measured on the client's riders: the rider is
+# always drawn at the same place, it is the mount that goes under him)
+SEAT_AT = {"E": (31, 45), "W": (41, 45), "S": (39, 39), "N": (38, 46)}
 
 
 def turned(model, facing):
@@ -35,6 +40,18 @@ def turned_point(shape, point, facing):
     for _ in range(TURNS[facing]):
         x, y, nx, ny = y, nx - x, ny, nx
     return x, y, z
+
+
+def frame_point(shape, seat, point, facing, lift=0):
+    """where a point of the model is in the frame, the seat being on SEAT_AT"""
+    at, to = turned_point(shape, seat, facing), turned_point(shape, point, facing)
+    return (SEAT_AT[facing][0] + to[0] - at[0],
+            SEAT_AT[facing][1] - lift + (to[1] - at[1]) * math.sin(ELEVATION) - (to[2] - at[2]) * math.cos(ELEVATION))
+
+
+def in_front(shape, seat, point, facing):
+    """is a point of the model between the rider and the viewer"""
+    return turned_point(shape, point, facing)[1] > turned_point(shape, seat, facing)[1] + 1.5
 
 
 def _blur(volume, radius):
@@ -57,12 +74,16 @@ def ramp_colour(ramp, shade):
     return tuple(int(round(ramp[low][i] * (1 - part) + ramp[high][i] * part)) for i in range(3))
 
 
-def render(model, materials, facing="E", size=64, seat=None, seat_at=(30, 40), lift=0, outline=(0, 0, 0)):
-    """seat: the point of the model the rider sits on; it lands on seat_at in the frame, lift pixels higher"""
+def render(model, materials, facing="E", size=64, seat=None, seat_at=None, lift=0, outline=(0, 0, 0), soft=1, seam=1.2):
+    """seat: the point of the model the rider sits on; it lands on seat_at in the frame (SEAT_AT of the
+    facing when not given), lift pixels higher. soft: how round the edges are lit (more for curved bodies);
+    seam: how far apart in depth two materials must be for a dark line between them"""
+    if seat_at is None:
+        seat_at = SEAT_AT[facing]
     grid = turned(model, facing)
     nx, ny, nz = grid.shape
     solid = grid > 0
-    smooth = _blur(solid, 1)
+    smooth = _blur(solid, soft)
     gx, gy, gz = np.gradient(smooth)
     far = _blur(solid, 2)
 
@@ -108,6 +129,10 @@ def render(model, materials, facing="E", size=64, seat=None, seat_at=(30, 40), l
         open_air = 1.0 - min(1.0, float(far[ax, ay, az]) * 1.6)
         spec = materials[int(material[y, x])]
         shade[y, x] = (0.06 + 0.66 * lit + 0.20 * open_air) * spec.get("gain", 1.0) + spec.get("lift", 0.0)
+        if "shine" in spec:  # polished things: a bright spot where the light bounces to the viewer
+            half = LIGHT - view
+            half = half / np.linalg.norm(half)
+            shade[y, x] += spec["shine"] * max(0.0, float(normal @ half)) ** 14
         if "grain" in spec:  # the uneven surface of wood and leather: the same speck on the same voxel, every phase
             speck = ((int(cx) * 73856093) ^ (int(cy) * 19349663) ^ (int(cz) * 83492791)) % 1000 / 1000.0
             shade[y, x] += (speck - 0.5) * 2 * spec["grain"]
@@ -120,7 +145,7 @@ def render(model, materials, facing="E", size=64, seat=None, seat_at=(30, 40), l
             if ox >= size or oy >= size or not hit[oy, ox]:
                 continue
             gap = depth[oy, ox] - depth[y, x]
-            if abs(gap) > 3.0 or (material[oy, ox] != material[y, x] and abs(gap) > 1.2):
+            if abs(gap) > 3.0 or (material[oy, ox] != material[y, x] and abs(gap) > seam):
                 if gap > 0:  # this pixel is in front, its right or lower edge: away from the light
                     line[oy, ox] = True
                     shade[y, x] -= 0.07
@@ -187,3 +212,31 @@ def planks(model, wood, seam, every=4):
                 top = z + 1 >= nz or model[x, y, z + 1] == 0
                 if (top and y % every == 1) or (not top and z % every == 2):
                     model[x, y, z] = seam
+
+
+# the steam and the smoke of the official machines: cream, without a black line, growing and thinning
+PUFFS = [
+    [".oo.", "oOOo", "oOO+", ".o+."],
+    ["..oo..", ".oOOo.", "oOOOO+", "oOOO++", ".o++o."],
+    ["..ooo..", ".oOOOo.", "oOOOOOo", "oOOOO++", ".oOO++.", "..o++.."],
+    [".oo....", "oOOo...", "oOO+.o.", ".o+.oOo", "....o+."],
+    ["oo...", "o+...", "....o", "...o+"],
+]
+PUFF_COLOURS = {"O": (252, 249, 243, 255), "o": (220, 191, 146, 255), "+": (162, 152, 130, 255)}
+
+
+def puff(image, phase, mouth, drift, rise=2.6, born=(0, 4), colours=PUFF_COLOURS):
+    """the clouds a mouth (a point of the frame) puffs at a walking phase; drift: pixels a phase, sideways and down"""
+    pixels = image.load()
+    for start in born:
+        age = (phase - start) % 8
+        if age > 4:
+            continue
+        shape = PUFFS[age]
+        left = int(round(mouth[0] + drift[0] * age * 2.2)) - len(shape[0]) // 2
+        top = int(round(mouth[1] - 2 - age * rise + drift[1] * age)) - len(shape) // 2
+        for row, text in enumerate(shape):
+            for col, char in enumerate(text):
+                x, y = left + col, top + row
+                if char in colours and 0 <= x < image.width and 0 <= y < image.height:
+                    pixels[x, y] = colours[char]
