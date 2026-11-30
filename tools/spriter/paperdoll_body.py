@@ -18,7 +18,7 @@ from body_puppet import LEGS, NEAR, TORSO
 from outfit_parts import luma
 from paperdoll import (DragonScaleMail, LeatherArmor, PlateArmor, across, ball, joint, leather_ramp, lengthwise,
                        shifted, toward)
-from paperdoll_kit import Generic, clusters, hsv_of, icon, ramp_of, words
+from paperdoll_kit import Generic, IconTexture, clusters, hsv_of, icon, ramp_of, shade_like, words
 
 DARK_NAMES = ("dark", "demon", "devil", "skull", "bone", "death", "soul", "norcferatu", "ghazbaran", "dread",
               "underworld", "nightmare", "doom", "hell", "tusk", "lord", "infernal", "vampire", "zaoan")
@@ -150,28 +150,167 @@ def spikes(joints, side, centre, count=2, length=3.0):
     return out
 
 
-# ------------------------------------------------------------------ armours
+# ------------------------------------------------------------------ the icon's own pixels
 
-class Plate(BodyItem, PlateArmor):
-    """a breastplate with pauldrons (spiked for dark ones, large and rimmed for royal ones), bands across the
-    belly and a belt; an emblem, a collar and rims in the accent colour, a glowing seam down the chest when the
-    icon glows"""
+def encode(rgb):
+    rgb = np.clip(np.round(np.asarray(rgb, float)), 0, 255).astype(np.int64)
+    return (rgb[..., 0] << 16) | (rgb[..., 1] << 8) | rgb[..., 2]
+
+
+class Skinned:
+    """a mixin: the item's layer drawn after its own sprite (paperdoll_kit.IconTexture). Every shape of the layer
+    reads the icon where that part of the item is drawn (chest_uv, arm_uv... give u, v for a shape).
+
+    The icon is posterized into its own colour groups (its metal, its trim, its gems, a skull's bone): each group
+    a ramp of TONES colours taken at the brightness quantiles of its pixels, each pixel of the icon its group and
+    how much lighter or darker than its group's middle it is. On the body a pixel takes its group's ramp at the
+    tone the body's light gives it (the rank of the light, as every layer), moved by that offset (DETAIL): the
+    pattern of the icon in clean ramps of a few tones, lit as the body is.
+
+    The engine paints from ramps: one ramp, "skin", holds every group's tones, each twice (darkened, as drawn):
+    index 2 (g TONES + tone) + 1, the one before it darker, which is the tone the engine falls on at the shape's
+    rim (its 0.6 step down)."""
+    TONES = 6
+    RIM = 0.7
+    DETAIL = 1.1
+    GROUPS = 5
+    shine = 0.0
+
+    def skin_ramp(self, sprites):
+        self.tex = body_scale(IconTexture.of(sprites, self.item_id))
+        self.shape = Outline(self.tex)
+        colours = self.tex.filled.reshape(-1, 3)
+        inside = self.tex.alpha.reshape(-1)
+        pixels = colours[inside] if inside.sum() >= 8 else colours
+        labels, centres = clusters(pixels, self.GROUPS)
+        # every colour of the texture (inside or not) to its nearest group
+        h, sat, v = hsv_of(colours)
+        weight = np.clip(sat * 1.6, 0, 1)
+        points = np.stack([np.cos(2 * np.pi * h) * weight, np.sin(2 * np.pi * h) * weight, v * 0.7], 1)
+        group = np.argmin(((points[:, None, :] - centres[None]) ** 2).sum(-1), 1)
+        ramps, offsets = [], np.zeros(len(colours))
+        values = luma(colours)
+        for g in range(len(centres)):
+            members = pixels[labels == g]
+            if len(members) < 2:
+                members = colours[group == g] if (group == g).sum() >= 2 else pixels
+            ramps.append(quantile_ramp(members, self.TONES, 0.92))
+            lv = luma(members)
+            mid, spread = np.median(lv), max(12.0, np.std(lv))
+            sel = group == g
+            offsets[sel] = np.clip((values[sel] - mid) / spread, -1.6, 1.6)
+        self.skin_group = group.reshape(self.tex.filled.shape[:2])
+        self.skin_offset = offsets.reshape(self.tex.filled.shape[:2])
+        ramps = np.array(ramps)  # (groups, tones, 3)
+        pairs = np.stack([ramps * self.RIM, ramps], 2)  # (groups, tones, 2, 3)
+        self.skin_groups = len(ramps)
+        return pairs.reshape(-1, 3)
+
+    def skin(self, px, u, v, light=0):
+        """the "skin" ramp and the shift that makes the engine take, for each pixel, the tone of the icon's group at
+        (u, v) that the body's light and the icon's own offset give"""
+        x = np.clip((np.asarray(u, float) * self.tex.w).astype(int), 0, self.tex.w - 1)
+        y = np.clip((np.asarray(v, float) * self.tex.h).astype(int), 0, self.tex.h - 1)
+        g = self.skin_group[y, x]
+        T = self.TONES
+        lit = px["shade"] * (T - 1) - 0.5 * bool(px["far"]) + light * 0.8
+        tone = np.clip(np.round(lit + self.skin_offset[y, x] * self.DETAIL), 0, T - 1).astype(int)
+        target = 2 * (g * T + tone) + 1
+        top = self.skin_groups * T * 2 - 1
+        base = top / 2 + (px["shade"] * (top + 1) - 0.5 - top / 2) * self.contrast
+        return "skin", target - base
+
+
+def body_scale(tex, chest_px=10.0, chest_share=0.56):
+    """the icon brought to the body's size before it is laid on it (an armour's chest, half of its icon's width,
+    is some 10 pixels wide on the body): each new pixel is the colour of the old ones under it nearest to their
+    mean, so the icon's own colours are kept and a skull or an emblem stays a shape instead of scattered dots"""
+    from PIL import Image
+    f = float(np.clip(chest_px / max(1.0, chest_share * tex.w), 0.35, 1.0))
+    if f > 0.95:
+        return tex
+    w, h = max(2, int(round(tex.w * f))), max(2, int(round(tex.h * f)))
+    out = np.zeros((h, w, 4), np.uint8)
+    for y in range(h):
+        y0, y1 = int(y / f), max(int(y / f) + 1, int(np.ceil((y + 1) / f)))
+        for x in range(w):
+            x0, x1 = int(x / f), max(int(x / f) + 1, int(np.ceil((x + 1) / f)))
+            block = tex.rgb[y0:y1, x0:x1].reshape(-1, 3)
+            inside = tex.alpha[y0:y1, x0:x1].reshape(-1)
+            if inside.mean() < 0.5:
+                continue
+            pixels = block[inside]
+            mean = pixels.mean(0)
+            out[y, x, :3] = pixels[np.argmin(((pixels - mean) ** 2).sum(1))]
+            out[y, x, 3] = 255
+    if (out[..., 3] > 0).sum() < 4:
+        return tex
+    return IconTexture(Image.fromarray(out), peel=False)
+
+
+class Outline:
+    """where the item is in its (scaled) icon, row by row: its middle and half width at each row, the first row
+    wide enough to be the item and not a hanger or a hook above it, its last row"""
+
+    def __init__(self, tex):
+        alpha = tex.alpha
+        h, w = alpha.shape
+        rows = np.arange(h)
+        left = np.where(alpha.any(1), alpha.argmax(1), 0).astype(float)
+        right = np.where(alpha.any(1), w - 1 - alpha[:, ::-1].argmax(1), 0).astype(float)
+        width = np.where(alpha.any(1), right - left + 1, 0)
+        wide = width >= 0.4 * width.max()
+        self.top = int(rows[wide].min()) if wide.any() else 0
+        self.bottom = int(rows[alpha.any(1)].max()) if alpha.any() else h - 1
+        self.centre = (left + right + 1) / 2 / w
+        self.half = width / 2 / w
+        self.h, self.w = h, w
+
+    def v(self, f):
+        """f from 0 (the item's first row) to 1 (its last) as v of the icon"""
+        return (self.top + np.clip(f, 0, 1) * (self.bottom - self.top) + 0.5) / self.h
+
+    def row(self, v):
+        return np.clip((np.asarray(v) * self.h).astype(int), 0, self.h - 1)
+
+    def across(self, v, s, cap=0.3):
+        """u at v for s from -1 to 1 across the item's core (its middle, at most `cap` of the icon each side)"""
+        r = self.row(v)
+        return self.centre[r] + s * np.minimum(self.half[r], cap)
+
+    def side(self, v, left, inset=0.06):
+        """u of the item's left or right edge at v, a little inside"""
+        r = self.row(v)
+        return np.where(left, self.centre[r] - self.half[r] + inset, self.centre[r] + self.half[r] - inset)
+
+
+def mirror(px, way):
+    """across a shape from the viewer's left to right: s, turned so that the icon is not seen mirrored"""
+    return px["s"] if way in (1, 2) else -px["s"]
+
+
+class SkinnedArmour(Skinned, BodyItem, PlateArmor):
+    """an armour: the chest is the middle of its icon (the emblem, the skull, the scales), the pauldrons its top
+    corners, the arms its sides; from behind, the chest's flanks (the same material, no emblem). Dark and demonic
+    names get spikes on the pauldrons, royal ones larger pauldrons; leather and robes none"""
     archetype = "plate"
+    pauldrons = True
+    chest = (None, 0.24, 0.15, 0.95)  # the icon on the chest: -, its core's half width, from and to of its height
 
     def __init__(self, sprites, entry, pal):
         name = entry["name"]
-        self.spiked = words(name, *DARK_NAMES)
+        self.spiked = self.pauldrons and words(name, *DARK_NAMES)
         self.royal = words(name, *ROYAL_NAMES)
         BodyItem.__init__(self, sprites, entry, pal)
+        self.shine = 0.0
 
     def colours(self, sprites):
-        accent = self.pal.get("accent")
-        belt = accent if accent is not None and self.pal.get("accent_kind") != "glow" else leather_ramp(sprites, 3361, 0.75)
-        return {"main": self.pal["main"], "belt": belt, "trim": self.trim_ramp(1.05),
-                "spike": shifted(self.pal["main"], 0.6)}
+        return {"skin": self.skin_ramp(sprites), "main": self.pal["main"], "spike": shifted(self.pal["main"], 0.6)}
 
     def extras(self, joints, radii, way):
         out = []
+        if not self.pauldrons:
+            return out
         radius = 3.3 if self.royal else 3.0
         for side in "lr":
             centre = toward(joint(joints, side + "_shoulder"), joint(joints, side + "_elbow"), 0.15)
@@ -180,45 +319,60 @@ class Plate(BodyItem, PlateArmor):
                 out += spikes(joints, side, centre)
         return out
 
+    def chest_uv(self, px):
+        """the chest: the item's core from its top row (chest[2]) to chest[3] of its height; from behind, the
+        core's flanks, mirrored about the spine (the same material, no emblem)"""
+        _, cap, f0, f1 = self.chest
+        v = self.shape.v(f0 + px["t"] * (f1 - f0))
+        s = mirror(px, px["way"])
+        if not px["front"]:
+            s = np.sign(s + 1e-6) * (0.55 + 0.45 * np.abs(s))
+        return self.shape.across(v, s, cap), v
+
+    def arm_uv(self, name, px):
+        left = name.startswith("l")
+        f = (0.45 + px["t"] * 0.4) if "forearm" in name else (0.12 + px["t"] * 0.35)
+        v = self.shape.v(f)
+        return self.shape.side(v, left, 0.05 + 0.04 * (px["s"] + 1)), v
+
     def paint(self, name, px):
         if name.startswith("spike"):
             return "spike", 1.6 - 1.6 * px["t"]
-        names, shift = PlateArmor.paint(self, name, px)
-        accent = self.has_accent()
         if name.startswith("pauldron"):
-            rim = px["edge"] > (0.72 if self.royal else 0.8)
-            ramp = "trim" if (accent or self.royal) else "main"
-            return np.where(rim, ramp, "main"), np.where(rim, 0.1, 0.5 * (px["edge"] < 0.4))
+            left = name.endswith("l")
+            n = px["normal"]
+            v = self.shape.v(0.12 + n[:, 1] * 0.1)
+            u = self.shape.side(v, left, 0.12) + n[:, 0] * 0.1
+            return self.skin(px, u, v, light=1 if self.royal else 0)
         if name == "torso":
-            names = np.broadcast_to(np.asarray(names), px["t"].shape).astype(object)
-            shift = np.broadcast_to(np.asarray(shift, float), px["t"].shape).copy()
-            if accent:
-                collar = (px["t"] * px["length"] < 1.2) & px["front"]
-                names = np.where(collar, "trim", names)
-                shift = np.where(collar, 0.3, shift)
-                if self.pal.get("accent_kind") == "glow":
-                    seam = lengthwise(px, 0.0, 0.6) & (px["t"] > 0.12) & (px["t"] < 0.8) & px["front"]
-                    names = np.where(seam, "trim", names)
-                    shift = np.where(seam, 1.0, shift)
-                else:
-                    gem = emblem(px)
-                    names = np.where(gem, "trim", names)
-                    shift = np.where(gem, 0.9, shift)
-            return names.astype(str), shift
-        return names, shift
+            return self.skin(px, *self.chest_uv(px))
+        if "arm" in name:
+            return self.skin(px, *self.arm_uv(name, px))
+        return self.skin(px, 0.5 + px["s"] * 0.2, 0.5 + px["t"] * 0.2)
 
 
-class Leather(BodyItem, LeatherArmor):
-    """a jerkin of leather or hide: laced in front, a belt with a buckle"""
+class Plate(SkinnedArmour):
+    archetype = "plate"
+
+
+class Scale(SkinnedArmour):
+    archetype = "scale"
+
+
+class Chain(SkinnedArmour):
+    archetype = "chain"
+
+
+class Leather(SkinnedArmour):
+    """a jerkin: no pauldrons, the sleeves to the elbows"""
     archetype = "leather"
-
-    def colours(self, sprites):
-        main = self.pal["main"]
-        return {"main": main, "dark": shifted(main, 0.55), "buckle": self.trim_ramp(1.2)}
+    pauldrons = False
+    shells = {"torso": (0.6, 0, 1), "l_upper_arm": (0.55, 0, 0.7), "r_upper_arm": (0.55, 0, 0.7)}
+    chest = (None, 0.3, 0.05, 0.95)
 
 
 class Fur(Leather):
-    """leather or hide with a thick fur collar over the shoulders"""
+    """leather or hide with a thick fur collar over the shoulders (its colour the icon's lightest)"""
     archetype = "fur"
 
     def colours(self, sprites):
@@ -235,57 +389,27 @@ class Fur(Leather):
     def keep(self, name, px):
         if name != "fur_collar":
             return None
-        # a ragged edge: tufts
         tuft = (np.floor(px["t"] * px["size"][0] * 1.2) % 2 == 0)
         return (px["edge"] < 0.8) | tuft
 
     def paint(self, name, px):
         if name == "fur_collar":
-            tuft = (np.floor(px["t"] * px["length"] * 1.2) + np.floor((px["s"] + 1) * 1.5)) % 2 == 0
-            return "fur", 0.8 * tuft - 0.6 * (px["edge"] > 0.75)
+            return self.skin(px, 0.5 + px["s"] * 0.4, 0.04 + px["edge"] * 0.1, light=1)
         return Leather.paint(self, name, px)
-
-
-class Scale(BodyItem, DragonScaleMail):
-    """scales from the collar to the belt, an emblem on the chest"""
-    archetype = "scale"
-
-    def colours(self, sprites):
-        return {"main": self.pal["main"], "gold": self.trim_ramp(1.15)}
-
-
-class Chain(BodyItem, PlateArmor):
-    """a mail of rings: rows of rings offset from each other, pauldrons, a belt"""
-    archetype = "chain"
-
-    def colours(self, sprites):
-        accent = self.pal.get("accent")
-        belt = accent if accent is not None else leather_ramp(sprites, 3361, 0.75)
-        return {"main": self.pal["main"], "belt": belt}
-
-    def paint(self, name, px):
-        names, shift = PlateArmor.paint(self, name, px)
-        if name.startswith("pauldron"):
-            return names, shift
-        row = np.floor(px["t"] * px["length"])
-        col = np.floor((px["s"] + 1) * px["radius"] + 0.5 * (row % 2))
-        ring = (col % 2 == 0)
-        shift = np.where(np.asarray(names) == "belt", shift, -2.2 * ring + 0.8 * (~ring))
-        return names, shift
 
 
 # ------------------------------------------------------------------ clothes
 
-class Robe(BodyItem, PlateArmor):
-    """a robe, a dress, a mantle: the torso and the sleeves covered and a skirt down to the shins; a collar, a
-    hem, cuffs and a sash in the accent colour (a coat: the skirt to the middle of the thighs)"""
+class Robe(SkinnedArmour):
+    """a robe, a dress, a mantle: the torso, long sleeves and a skirt to the shins, all of the icon (the upper half
+    on the chest, the lower half on the skirt, its sides on the sleeves)"""
     archetype = "robe"
+    pauldrons = False
     long = 0.82
     shells = {"torso": (0.6, 0, 1), "l_upper_arm": (0.55, 0, 1), "r_upper_arm": (0.55, 0, 1),
               "l_forearm": (0.6, 0, 1), "r_forearm": (0.6, 0, 1)}
-
-    def colours(self, sprites):
-        return {"main": self.pal["main"], "trim": self.trim_ramp(1.0)}
+    chest = (None, 0.3, 0.0, 0.48)
+    skirt = (None, 0.42, 0.48, 1.0)
 
     def extras(self, joints, radii, way):
         pelvis = joint(joints, "pelvis")
@@ -296,22 +420,18 @@ class Robe(BodyItem, PlateArmor):
         end_r = start_r + 0.6 + apart * 0.42 * self.long
         return [(NEAR[way] + "_foot", ("skirt", LEGS, "stroke", (pelvis, end, start_r, end_r)))]
 
+    def arm_uv(self, name, px):
+        left = name.startswith("l")
+        f = (0.3 + px["t"] * 0.3) if "forearm" in name else (0.05 + px["t"] * 0.25)
+        v = self.shape.v(f)
+        return self.shape.side(v, left, 0.04 + 0.03 * (px["s"] + 1)), v
+
     def paint(self, name, px):
-        t = px["t"]
         if name == "skirt":
-            hem_ = hem(px)
-            fold = lengthwise(px, 0.35, 0.45) | lengthwise(px, -0.35, 0.45)
-            return np.where(hem_, "trim", "main"), np.where(hem_, 0.2, -0.9 * fold)
-        if name == "torso":
-            collar = (t * px["length"] < 1.1)
-            sash = across(px, (px["length"] * 0.86,), width=0.7)
-            middle = lengthwise(px, 0.0, 0.5) & px["front"] & (t > 0.1)
-            trim = collar | sash | middle
-            return np.where(trim, "trim", "main"), np.where(trim, 0.3, 0.0)
-        if "forearm" in name:
-            cuff = t > 0.75
-            return np.where(cuff, "trim", "main"), np.where(cuff, 0.2, 0.0)
-        return "main", np.zeros_like(t)
+            _, cap, f0, f1 = self.skirt
+            v = self.shape.v(f0 + np.clip(px["t"], 0, 1) * (f1 - f0))
+            return self.skin(px, self.shape.across(v, mirror(px, px["way"]), cap), v)
+        return SkinnedArmour.paint(self, name, px)
 
     def covers(self, name, t):
         # what the skirt hides of the legs: the thighs (to the middle for a coat); the shins show below it
@@ -322,61 +442,52 @@ class Robe(BodyItem, PlateArmor):
         return PlateArmor.covers(self, name, t)
 
 
+class Dress(Robe):
+    """a dress, a gown: a robe with short puffed sleeves, the arms bare below them"""
+    archetype = "dress"
+    shells = {"torso": (0.6, 0, 1), "l_upper_arm": (0.6, 0, 0.5), "r_upper_arm": (0.6, 0, 0.5)}
+
+    def covers(self, name, t):
+        if "forearm" in name:
+            return np.zeros_like(t, dtype=bool)
+        if "upper_arm" in name:
+            return t < 0.45
+        return Robe.covers(self, name, t)
+
+
 class Coat(Robe):
-    """a coat or a tunic to the middle of the thighs: lapels down the front, buttons, a belt"""
+    """a coat or a tunic to the middle of the thighs"""
     archetype = "coat"
     long = 0.42
-
-    def paint(self, name, px):
-        if name == "torso":
-            t, s = px["t"], px["s"]
-            down = t * px["length"]
-            lapel = (np.abs(np.abs(s * px["radius"]) - (0.5 + 0.35 * down)) < 0.55) & (down < 3.5) & px["front"]
-            middle = lengthwise(px, 0.0, 0.45) & px["front"] & (down >= 3.0)
-            buttons = middle & (np.floor(down) % 2 == 0)
-            belt = across(px, (px["length"] * 0.86,), width=0.6)
-            names = np.where(lapel | buttons | belt, "trim", "main")
-            shift = np.where(lapel, 0.2, np.where(buttons, 0.8, np.where(belt, -0.2, -1.0 * middle)))
-            return names, shift
-        return Robe.paint(self, name, px)
+    chest = (None, 0.3, 0.0, 0.6)
+    skirt = (None, 0.42, 0.6, 1.0)
 
 
 class Shirt(Robe):
     """a shirt, a vest: the torso and the upper arms, no skirt"""
     archetype = "shirt"
     shells = {"torso": (0.6, 0, 1), "l_upper_arm": (0.5, 0, 0.85), "r_upper_arm": (0.5, 0, 0.85)}
+    chest = (None, 0.3, 0.05, 0.95)
 
     def extras(self, joints, radii, way):
         return []
-
-    def paint(self, name, px):
-        if name == "torso":
-            collar = px["t"] * px["length"] < 1.0
-            hem = px["t"] * px["length"] > px["length"] - 1.0
-            return "main", np.where(collar | hem, -0.8, 0.0)
-        if "upper_arm" in name:
-            return "main", np.where(px["t"] > 0.75, -0.7, 0.0)
-        return "main", np.zeros_like(px["t"])
 
     def covers(self, name, t):
         return PlateArmor.covers(self, name, t)
 
 
-class Cape(BodyItem, PlateArmor):
-    """a cape or a cloak hanging from the shoulders down the back: over the body when its back is to the viewer
-    (facing north or west), behind it otherwise, only its sides showing; a collar over the shoulders"""
+class Cape(SkinnedArmour):
+    """a cape or a cloak hanging from the shoulders down the back: the whole icon on it, over the body when its back
+    is to the viewer (facing north or west), behind it otherwise, only its sides showing; a collar over the
+    shoulders"""
     archetype = "cape"
+    pauldrons = False
     shells = {"torso": (0.55, 0, 0.3), "l_upper_arm": (0.6, 0, 0.5), "r_upper_arm": (0.6, 0, 0.5)}
     long = 0.7
 
     def __init__(self, sprites, entry, pal):
         self.fur = words(entry["name"], "fur", "mammoth", "bear", "swan", "feather")
-        BodyItem.__init__(self, sprites, entry, pal)
-
-    def colours(self, sprites):
-        out = {"main": self.pal["main"], "trim": self.trim_ramp(0.95)}
-        out["fur"] = np.clip(np.asarray(self.pal["main"]) * 1.25 + 10, 0, 255)
-        return out
+        SkinnedArmour.__init__(self, sprites, entry, pal)
 
     def extras(self, joints, radii, way):
         neck = joint(joints, "neck")
@@ -384,7 +495,6 @@ class Cape(BodyItem, PlateArmor):
         back = {2: np.array([-0.6, -0.6]), 1: np.array([-1.0, 0.0]), 0: np.array([0.5, 0.5]), 3: np.array([0.9, 0.0])}[way]
         top = neck + (ankles - neck) * 0.08 + back * 0.6
         bottom = neck + (ankles - neck) * self.long + back * 1.2
-        # wider than the back, so that facing south or east its sides show beside the shoulders and the legs
         cape = ("cape", TORSO, "stroke", (top, bottom, radii["chest"] * 1.2, radii["chest"] * 1.45))
         far = "l" if NEAR[way] == "r" else "r"
         out = [((far + "_hand") if way in (1, 2) else "torso", cape)]
@@ -400,36 +510,26 @@ class Cape(BodyItem, PlateArmor):
         return (px["edge"] < 0.8) | tuft
 
     def paint(self, name, px):
-        t = px["t"]
         if name == "cape":
-            fold = lengthwise(px, 0.4, 0.45) | lengthwise(px, -0.15, 0.45) | lengthwise(px, -0.65, 0.4)
-            return "main", np.where(hem(px, 1.2), -1.3, -1.0 * fold)
+            s = mirror(px, px["way"])
+            behind = 0 if px["way"] in (0, 3) else -1
+            v = self.shape.v(0.04 + np.clip(px["t"], 0, 1) * 0.94)
+            return self.skin(px, self.shape.across(v, s, 0.5), v, light=behind)
         if name == "fur_collar":
-            tuft = (np.floor(t * px["length"] * 1.2) + np.floor((px["s"] + 1) * 1.5)) % 2 == 0
-            return "fur", 0.8 * tuft - 0.6 * (px["edge"] > 0.75)
-        if name == "torso":
-            clasp = emblem(px, at=0.12, size=1.0)
-            return np.where(clasp, "trim", "main"), np.where(clasp, 0.8, 0.2)
+            return self.skin(px, 0.5 + px["s"] * 0.4, 0.05 + px["edge"] * 0.08, light=1)
+        if name == "torso":  # the cape's top over the shoulders
+            return self.skin(px, 0.5 + mirror(px, px["way"]) * 0.4, 0.04 + px["t"] * 0.2)
         if "upper_arm" in name:
-            return "main", np.where(px["t"] > 0.4, -0.8, 0.2)
-        return "main", np.zeros_like(t)
+            return self.skin(px, (0.06 if name.startswith("l") else 0.94) + px["s"] * 0.05, 0.1 + px["t"] * 0.3)
+        return self.skin(px, 0.5 + px["s"] * 0.3, 0.3 + px["t"] * 0.3)
 
     def covers(self, name, t):
         return PlateArmor.covers(self, name, t)
 
 
 class ArmouredCape(Plate):
-    """a plate armour with a cape behind it (a paladin's armour): the plate in the dark of the icon, the cape in
-    its colour"""
+    """a plate armour with a cape behind it (a paladin's armour): both of the icon, the cape from its sides"""
     archetype = "plate with a cape"
-
-    def colours(self, sprites):
-        out = Plate.colours(self, sprites)
-        out["cape"] = self.pal["main"]
-        dark = self.pal.get("plate")
-        if dark is not None:
-            out["main"] = dark
-        return out
 
     def extras(self, joints, radii, way):
         out = Plate.extras(self, joints, radii, way)
@@ -444,19 +544,17 @@ class ArmouredCape(Plate):
 
     def paint(self, name, px):
         if name == "cape":
-            fold = lengthwise(px, 0.4, 0.45) | lengthwise(px, -0.3, 0.45)
-            return "cape", -1.0 * fold
+            s = mirror(px, px["way"])
+            u = np.where(s < 0, 0.04 + (s + 1) * 0.08, 0.96 - (1 - s) * 0.08)
+            return self.skin(px, u, 0.3 + np.clip(px["t"], 0, 1) * 0.65)
         return Plate.paint(self, name, px)
 
 
-class Harness(BodyItem, LeatherArmor):
+class Harness(SkinnedArmour):
     """straps of leather crossing the chest and a belt, the body seen between them"""
     archetype = "harness"
+    pauldrons = False
     shells = {"torso": (0.5, 0, 1)}
-
-    def colours(self, sprites):
-        main = self.pal["main"]
-        return {"main": main, "dark": shifted(main, 0.6), "buckle": self.trim_ramp(1.2)}
 
     def keep(self, name, px):
         if name != "torso":
@@ -468,26 +566,19 @@ class Harness(BodyItem, LeatherArmor):
         collar = down < 1.0
         return strap | belt | collar
 
-    def paint(self, name, px):
-        return "main", -0.6 * (px["edge"] > 0.8)
-
     def covers(self, name, t):
         return np.zeros_like(t, dtype=bool)
 
 
-class Bracers(BodyItem, PlateArmor):
-    """bracers: the forearms only"""
+class Bracers(SkinnedArmour):
+    """bracers: the forearms only, each half of the icon on one"""
     archetype = "bracers"
+    pauldrons = False
     shells = {"l_forearm": (0.6, 0.1, 1), "r_forearm": (0.6, 0.1, 1)}
 
-    def colours(self, sprites):
-        return {"main": self.pal["main"], "belt": self.pal["main"]}
-
-    def extras(self, joints, radii, way):
-        return []
-
-    def paint(self, name, px):
-        return "main", -1.4 * across(px, (px["length"] * 0.5,), bulge=0.3)
+    def arm_uv(self, name, px):
+        left = name.startswith("l")
+        return (0.25 if left else 0.75) + px["s"] * 0.2, 0.1 + px["t"] * 0.8
 
 
 # ------------------------------------------------------------------ choosing
@@ -517,14 +608,11 @@ def choose(sprites, entry, pal):
     if words(name, "cape", "cloak") and not words(name, "robe"):
         return Cape(sprites, entry, pal)
     if words(name, "paladin"):
-        both = plate_and_cape(sprites, entry, pal)
-        item = ArmouredCape(sprites, entry, pal)
-        if both is not None:
-            item.pal["plate"], item.pal["main"] = both
-            item.ramps = item.colours(sprites)
-        return item
+        return ArmouredCape(sprites, entry, pal)
     if words(name, "shirt", "t-shirt", "vest", "blouse"):
         return Shirt(sprites, entry, pal)
+    if words(name, "dress", "gown") and not words(name, "robe"):
+        return Dress(sprites, entry, pal)
     if words(name, "robe", "dress", "gown", "mantle", "toga", "kimono", "habit", "vestment", "raiment", "shroud",
              "sherwani", "frock", "garb", "bloodhide"):
         return Robe(sprites, entry, pal)
