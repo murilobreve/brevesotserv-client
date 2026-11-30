@@ -707,7 +707,47 @@ def make_x5(sprites, entry):
         return Still(item_id, st)
     if isinstance(frames, (list, tuple)):
         frames = dict(zip(FRAMES, frames))
-    return Animated(item_id, frames)
+    # mounted, the rider is another drawing (sitting, arms forward): the learnt motion tears a torso there
+    # (paperdoll_x5_flow's validation), so the mounted frames stay the integrator's (official mould) ones
+    mounted = integrated(sprites, item_id, CANDIDATE.get(item_id))
+    if mounted is not None:
+        frames = {f: (mounted[f] if f[3] else frames[f]) for f in FRAMES}
+    return Animated(item_id, drop_drift(sprites, frames))
+
+
+def drop_drift(sprites, frames, most=16, reach=3):
+    """walking, a thin tip can lag behind its piece (the demon armor's pauldron spike): a small piece that the
+    motion tore off the figure (paperdoll_x5_critic.detached, at most `most` px) is moved back, by the shortest
+    shift of at most `reach` px that makes it touch the layer again; erased if none does. Never a standing frame."""
+    from scipy import ndimage
+    import paperdoll_x5_critic as C
+    import paperdoll_x5_final as FIN
+    body = FIN.body_of(sprites)
+    shifts = sorted(((dy, dx) for dy in range(-reach, reach + 1) for dx in range(-reach, reach + 1)
+                     if (dy, dx) != (0, 0)), key=lambda s: (abs(s[0]) + abs(s[1]), s))
+    out = dict(frames)
+    for f, layer in frames.items():
+        if not f[1] or f[3]:
+            continue
+        det = C.detached(np.asarray(layer), C.ctx(body, f))
+        if not 0 < det.sum() <= most:
+            continue
+        layer = np.array(layer, copy=True)
+        piece = layer.copy()
+        piece[~det] = 0
+        layer[det] = 0
+        rest = layer[..., 3] > 0
+        near = ndimage.binary_dilation(rest, structure=np.ones((3, 3), bool))
+        ys, xs = np.nonzero(det)
+        for dy, dx in shifts:
+            ty, tx = ys + dy, xs + dx
+            if ty.min() < 0 or tx.min() < 0 or ty.max() > 63 or tx.max() > 63:
+                continue
+            if near[ty, tx].any() and not rest[ty, tx].any():
+                layer[ty, tx] = piece[ys, xs]
+                break
+        out[f] = layer
+    return out
 
 
 if __name__ == "__main__":

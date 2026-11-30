@@ -17,9 +17,27 @@
 #      +-R of the prior under which the standing pixel equals the true pixel in the most official pieces (exact
 #      colour and mask channel), minus pixels it would make opaque where the official art is empty; scores smoothed
 #      over 3x3 neighbours so neighbouring pixels move together.
-# Tables: paperdoll_x5_flow.npz (<slot>_map: (72, 64, 64, 2) int8 source offsets dy, dx).
+#   Pieces are aligned before learning (each official outfit places its part a pixel or two differently, mounted
+#   most of all; the map is gauged on the median piece, which sits within ~1px of the Citizen = our base body).
+#   Afterwards specks of <= 2 pixels torn off the piece are dropped (despeck).
+# Tables: paperdoll_x5_flow.npz (<slot>_map: (72, 64, 64, 2) int8 source offsets dy, dx; <slot>_part: the same with
+# the mounted frames by rigid whole shapes, animate(..., mounted="rigid"); <slot>_rigid: frames where cross-validation
+# preferred rigid shapes to the per-pixel map, already folded into _map).
 #
-#   python paperdoll_x5_flow.py learn <data.npz> [slots]        tables from all pieces (writes paperdoll_x5_flow.npz)
+# VALIDATION (2-fold by look, pieces of 124 heads / 197 torsos / 302 legs / 203 feet of male official outfits, exact
+# colour+mask agreement over the union of both silhouettes; "tolerant" = after each piece's own best +-2px shift):
+#                 walking exact / IoU (tolerant)   mounted exact / IoU (tolerant)    copy-standing walking exact
+#   head          0.645 / 0.904 (0.884)            0.144 / 0.699 (0.453)             0.416
+#   body (torso)  0.443 / 0.830 (0.552)            0.081 / 0.611 (0.146)             0.286
+#   legs          0.272 / 0.681 (0.334)            0.039 / 0.409 (0.061)             0.196
+#   feet          0.205 / 0.491 (0.248)            0.080 / 0.344 (0.145)             0.106
+# Walking is usable (heads near the ceiling, torsos plausible); feet and legs are redrawn per phase by Tibia's
+# artists and cannot be reached by moving pixels; MOUNTED torso/legs/feet are a different drawing (sitting rider,
+# arms forward) and come out torn: they need a hand touch. Tried and dropped: turning pixels with their bone (worse),
+# gauging on the Citizen's own alignment (noisier), exemplar (kNN) motion (no gain), redrawing the outline (worse),
+# filling pinholes (neutral; the official art has as many).
+#
+#   python paperdoll_x5_flow.py learn <data.npz> [slots] [report.json]   tables from all pieces (paperdoll_x5_flow.npz)
 #   python paperdoll_x5_flow.py validate <data.npz> <out dir>    2-fold cross-validation (split by look), numbers + sheets
 #   python paperdoll_x5_flow.py art <art dir> <out dir>          animate every hand-drawn <id>.npz (S, E, N, W)
 import json
@@ -43,9 +61,9 @@ SLOT_SHAPES = {
     "feet": ("shin", "foot"),
 }
 PRIOR_MODE = os.environ.get("FLOW_PRIOR", "shear")  # shear: pixels ride their bone without turning; rigid: turned
-KNN = os.environ.get("FLOW_KNN", "1") == "1"
+KNN = os.environ.get("FLOW_KNN", "0") == "1"   # exemplar motion (tried: no gain, see validate)
 METHOD_SHOWN = "knn" if KNN else "learnt 0"
-GAUGE = os.environ.get("FLOW_GAUGE", "citizen")
+GAUGE = os.environ.get("FLOW_GAUGE", "median")  # citizen: tried, the Citizen's own alignment is too noisy
 CITIZEN = "/tmp/claude-0/-home-user/982a56b6-c70a-5d10-ad60-91d56c2c99f2/scratchpad/pd/x5/flow/citizen.npz"
 R = 3            # the learnt correction's reach around the prior, in pixels
 FP_COST = 0.6    # a pixel made opaque where the official art is empty costs this much of an exact match
@@ -185,6 +203,41 @@ def outline(picture, standing):
     return out
 
 
+def tidy(picture):
+    """pinholes and specks left by moving pixels: an empty pixel with 3 or 4 opaque 4-neighbours takes the colour of
+    the one among them most like the others (fills a disocclusion from its own part), an opaque pixel with no
+    opaque 8-neighbour is dropped"""
+    out = picture.copy()
+    a = out[..., 3] > 0
+    pad = np.pad(a, 1)
+    n4 = pad[:-2, 1:-1].astype(int) + pad[2:, 1:-1] + pad[1:-1, :-2] + pad[1:-1, 2:]
+    n8 = n4 + pad[:-2, :-2] + pad[:-2, 2:] + pad[2:, :-2] + pad[2:, 2:]
+    out[a & (n8 == 0)] = 0
+    ys, xs = np.nonzero(~a & (n4 >= 3))
+    for y, x in zip(ys, xs):
+        nb = [out[yy, xx] for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1))
+              if 0 <= yy < 64 and 0 <= xx < 64 and out[yy, xx, 3] > 0]
+        cols = np.array(nb, np.float32)
+        k = int(np.argmin(np.abs(cols[:, None, :3] - cols[None, :, :3]).sum((1, 2))))
+        out[y, x] = nb[k]
+    return out
+
+
+def despeck(picture, standing, size=2):
+    """drop the specks moving pixels tears off (8-connected bits of at most `size` pixels), unless the standing
+    frame itself has such bits"""
+    lab, n = ndimage.label(standing[..., 3] > 0, structure=np.ones((3, 3)))
+    if n and (np.bincount(lab.ravel())[1:] <= size).any():
+        return picture
+    lab, n = ndimage.label(picture[..., 3] > 0, structure=np.ones((3, 3)))
+    if n < 2:
+        return picture
+    counts = np.bincount(lab.ravel())
+    out = picture.copy()
+    out[(counts[lab] <= size) & (lab > 0)] = 0
+    return out
+
+
 def tables():
     if "tables" not in _cache:
         with np.load(TABLES) as f:
@@ -192,12 +245,14 @@ def tables():
     return _cache["tables"]
 
 
-def animate(standing, slot, sprites=None, maps=None):
+def animate(standing, slot, sprites=None, maps=None, clean=True, mounted="flow"):
     """all 72 frames of a worn piece from its 4 standing frames ({way: 64x64x4}); sprites is not needed (kept for the
     shared interface). maps: (72, 64, 64, 2) offsets to use instead of the learnt table (validation)"""
     ways = {WAY_NAMES.get(k, k): np.asarray(v, np.uint8)[..., :4] for k, v in standing.items()}
     if maps is None:
         maps = tables()[slot + "_map"]
+        if mounted == "rigid" and slot + "_part" in tables():
+            maps = tables()[slot + "_part"]  # the same as _map on foot
     out = {}
     for i, f in enumerate(frames()):
         src = ways.get(f[0])
@@ -209,7 +264,7 @@ def animate(standing, slot, sprites=None, maps=None):
             continue
         pic = warp(src, maps[i])
         pic[pic[..., 3] == 0] = 0
-        out[f] = pic
+        out[f] = despeck(pic, src) if clean else pic
     return out
 
 
@@ -354,6 +409,26 @@ def fit_frame(source, target, frame, slot, groups, n_groups, lams=(LAMBDA,)):
     return out
 
 
+def learn_rigid(data_path, slots=SLOTS, log=print):
+    """<slot>_part: the mounted frames by whole shapes moved rigidly (each shape of the slot copied in one piece by
+    its best common correction): fewer torn pixels than the per-pixel map, less agreement (see validate)"""
+    d = np.load(data_path)
+    out = dict(np.load(TABLES))
+    for slot in slots:
+        data = d[slot + "_frames"]
+        maps = out[slot + "_map"].copy()
+        for i, f in enumerate(frames()):
+            if not f[3] or f == standing_of(f):
+                continue
+            st = frames().index(standing_of(f))
+            ev = evidence(codes(data[:, st]), codes(data[:, i]), prior(f, slot), np.zeros(len(data), int), 1)[0]
+            maps[i] = choose(scores(ev, len(data)), f, slot, lam=1)
+        out[slot + "_part"] = maps
+        log("rigid", slot)
+    np.savez_compressed(TABLES, **out)
+    _cache.pop("tables", None)
+
+
 K_NEAR = 10      # exemplars a piece borrows its motion from
 BETA = 0.5       # weight of the motion of all official pieces against the exemplars'
 
@@ -381,18 +456,29 @@ def knn_scores(sim_row, source, aligned, base, k=K_NEAR):
     return scores(ev, 1) / w.sum()
 
 
-def learn(data_path, slots=SLOTS, log=print):
+def learn(data_path, slots=SLOTS, report=None, log=print):
+    """the tables from all official pieces; with a validation report, a frame whose per-pixel map did worse in
+    cross-validation than whole shapes moved rigidly ("part") takes the rigid one"""
     d = np.load(data_path)
     out = dict(np.load(TABLES)) if os.path.exists(TABLES) else {}
+    rep = json.load(open(report)) if report else {}
     for slot in slots:
         data = d[slot + "_frames"]
         maps = np.zeros((72, 64, 64, 2), np.int8)
+        rigid = []
         for i, f in enumerate(frames()):
             if f == standing_of(f):
                 continue
             st = frames().index(standing_of(f))
             fit = fit_frame(codes(data[:, st]), codes(data[:, i]), f, slot, np.zeros(len(data), int), 1)
             maps[i] = fit["full"]
+            pf = rep.get(slot, {}).get("per frame", {})
+            if pf and pf["part"][str(f)] > pf["learnt 0"][str(f)]:
+                ev = evidence(codes(data[:, st]), codes(data[:, i]), prior(f, slot), np.zeros(len(data), int), 1)[0]
+                maps[i] = choose(scores(ev, len(data)), f, slot, lam=1)
+                rigid.append(f)
+        out[slot + "_rigid"] = np.array([frames().index(f) for f in rigid], np.int16)
+        log(slot, "rigid frames", len(rigid))
         out[slot + "_map"] = maps
         log("learnt", slot, len(data))
     np.savez_compressed(TABLES, **out)
@@ -435,7 +521,7 @@ def validate(data_path, out_dir, slots=SLOTS, folds=2, lams=(LAMBDA,), log=print
         rng = np.random.RandomState(5)
         fold_of_look = dict(zip(looks, rng.permutation(len(looks)) % folds))
         groups = np.array([fold_of_look[k] for k in keys[:, 0]])
-        methods = ["copy", "prior", "part"] + ["learnt %g" % lam for lam in lams] + (["knn"] if KNN else [])
+        methods = ["copy", "prior", "part"] + ["learnt %g" % lam for lam in lams] + ["learnt %g +outline" % lams[0]] + (["knn"] if KNN else [])
         stats = {}
         per_frame = {}
         per_piece = np.zeros((len(data), 72))
@@ -459,8 +545,20 @@ def validate(data_path, out_dir, slots=SLOTS, folds=2, lams=(LAMBDA,), log=print
                     m = choose(sc, f, slot, lam=0)
                     knn_pred[j] = gather(source[j:j + 1], m)[0]
                     knn_pic[j] = warp(data[j, st], m)
+            # the ceiling of moving whole pixels: true pixels some standing pixel within reach of the prior equals
+            hit = np.zeros(truth.shape, bool)
+            for dlt in DELTAS:
+                hit |= gather(source, prior(f, slot) + dlt) == fit["aligned"]
+            hit &= fit["aligned"] > 0
+            acc = stats.setdefault(("ceiling", "raw", kind_of(f)), np.zeros(3))
+            acc += (hit.sum(), hit.sum(), (fit["aligned"] > 0).sum())
             for name in methods:
-                if name == "knn":
+                if name.endswith("+outline"):
+                    pic = preds["learnt %g" % lams[0], i]
+                    pic = np.stack([outline(pic[j], data[j, st]) for j in range(len(pic))])
+                    preds[name, i] = pic
+                    pred = codes(pic)
+                elif name == "knn":
                     pred = knn_pred
                     preds["knn", i] = knn_pic
                 elif name == "copy":
@@ -564,12 +662,12 @@ def slot_of(item_id):
         root = ET.parse("/home/user/brevesotserv/data/items/items.xml").getroot()
         for it in root.iter("item"):
             for a in it.iter("attribute"):
-                if a.get("key") == "slotType":
+                if a.get("key") in ("slotType", "slot") and a.get("value") in ("head", "body", "armor", "legs", "feet"):
                     ids = [int(it.get("id"))] if it.get("id") else list(range(int(it.get("fromid")), int(it.get("toid")) + 1))
                     for i in ids:
                         slots[i] = a.get("value")
         _cache["slots"] = slots
-    return {"head": "head", "body": "body", "legs": "legs", "feet": "feet"}.get(_cache["slots"].get(item_id), "body")
+    return {"head": "head", "armor": "body", "body": "body", "legs": "legs", "feet": "feet"}.get(_cache["slots"].get(item_id), "body")
 
 
 class Animated:
@@ -594,15 +692,50 @@ def make_x5(sprites, entry):
         return None
     with np.load(path) as f:
         standing = {k: f[k] for k in ("S", "E", "N", "W") if k in f.files}
-    return Animated(standing, slot_of(entry["id"]))
+    slot = entry.get("slot") if entry.get("slot") in SLOTS else slot_of(entry["id"])
+    return Animated(standing, slot)
+
+
+def strips(out_path, ids, art_dir=ART_DIR, z=2, crop=48):
+    """for every hand-drawn item: the body wearing it, standing S E N W, the 8 walking phases facing S and E, and
+    mounted standing S E N W (each mounted cell the whole 64x64 frame)"""
+    from PIL import Image, ImageDraw
+    import paperdoll_all as A
+    if "body" not in A._state:
+        A._init(os.path.join(HERE, "..", "..", "data", "things", "1525"),
+                "/tmp/claude-0/-home-user/982a56b6-c70a-5d10-ad60-91d56c2c99f2/scratchpad/mapper", BODY_JSON)
+    body = A._state["body"]
+    cols = [(w, False, 0, False) for w in (2, 1, 0, 3)] + [(2, True, p, False) for p in range(8)] + \
+           [(1, True, p, False) for p in range(8)] + [(w, False, 0, True) for w in (2, 1, 0, 3)]
+    cell = crop * z
+    img = Image.new("RGB", (len(cols) * cell, len(ids) * (cell + 14) + 14), (88, 120, 60))
+    dr = ImageDraw.Draw(img)
+    dr.text((2, 1), "standing S E N W | walking S phases 0-7 | walking E phases 0-7 | mounted S E N W (whole frame)",
+            fill=(255, 255, 255))
+    for r, iid in enumerate(ids):
+        with np.load(os.path.join(art_dir, "%d.npz" % iid)) as f:
+            standing = {k: f[k] for k in ("S", "E", "N", "W") if k in f.files}
+        slot = slot_of(iid)
+        out = animate(standing, slot)
+        y0 = 14 + r * (cell + 14)
+        dr.text((2, y0), "%d (%s)" % (iid, slot), fill=(255, 255, 255))
+        for c, fr in enumerate(cols):
+            p = Image.fromarray(A.wearing(body, out[fr], fr, []))
+            p = p.resize((cell, cell), Image.NEAREST) if fr[3] else p.crop((64 - crop, 64 - crop, 64, 64)).resize((cell, cell), Image.NEAREST)
+            img.paste(p, (c * cell, y0 + 14), p)
+    img.save(out_path)
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "learn":
-        learn(sys.argv[2], sys.argv[3].split(",") if len(sys.argv) > 3 else SLOTS)
+        learn(sys.argv[2], sys.argv[3].split(",") if len(sys.argv) > 3 else SLOTS, sys.argv[4] if len(sys.argv) > 4 else None)
     elif cmd == "validate":
         validate(sys.argv[2], sys.argv[3], sys.argv[4].split(",") if len(sys.argv) > 4 else SLOTS,
                  lams=tuple(float(x) for x in sys.argv[5].split(",")) if len(sys.argv) > 5 else (LAMBDA,))
+    elif cmd == "rigid":
+        learn_rigid(sys.argv[2], sys.argv[3].split(","))
     elif cmd == "art":
         run_art(sys.argv[2], sys.argv[3])
+    elif cmd == "strips":
+        strips(sys.argv[2], [int(x) for x in sys.argv[3].split(",")])
