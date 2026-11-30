@@ -381,15 +381,15 @@ class Shoes(Generic, LeatherBoots):
         return "main", -1.3 * sole(px) if "foot" in name else np.zeros_like(px["t"])
 
 
-def hue_ramp(sprites, item, select, fallback):
-    """a ramp from the icon's pixels that select(h, s, v) keeps"""
+def hue_ramp(sprites, item, select, fallback, share=0.2):
+    """a ramp from the icon's pixels that select(h, s, v) keeps, when they are at least `share` of the icon"""
     from paperdoll_kit import hsv_of, icon
     picture = np.array(icon(sprites, item)).astype(np.float32)
     pixels = picture[picture[..., 3] > 0][:, :3]
     pixels = pixels[luma(pixels) > 40]
     h, s_, v = hsv_of(pixels)
     chosen = pixels[select(h, s_, v)]
-    return ramp_of(chosen) if len(chosen) >= 8 else fallback
+    return ramp_of(chosen) if len(chosen) >= max(8, share * len(pixels)) else fallback
 
 
 class Slippers(Shoes):
