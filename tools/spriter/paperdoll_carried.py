@@ -1,28 +1,26 @@
-# What is carried on the back in the paper doll: weapons and shields, drawn
-# from the item's own sprite (see paperdoll_kit.py).
+# What is carried in the paper doll: weapons and shields, drawn from the item's own sprite (see paperdoll_kit.py).
 #
-# A weapon is carried as the official outfits carry theirs (the Warrior's
-# sword, outfit 134 addon 2; the Barbarian's axe, 143 addon 1): along the
-# spine, the grip over the shoulder and the blade or the head down the back,
-# the body hiding it going east and south (the client draws it behind then).
-# Item sprites do not all point the same way (most blades lie from the bottom
-# right to the top left, the giant sword from the bottom left to the top
-# right, maces and rods stand upright), so each is first turned so that its
-# grip (the lower end of its long axis) is up and to the left and its head down
-# and to the right, then made the size an outfit carries a thing of its kind
-# (long along the spine, not wider than the back), and its grip put where the
-# Warrior's hilt is in that frame. The hilt takes 24 places over the 72 frames
-# (the bob of the walk, on foot and mounted), so a weapon costs some 24 sprites.
+# One object in the four ways. Tibia draws a figure going east as the mirror (across the screen's diagonal) of the
+# one going south, and west of north; what is carried follows that rule: drawn facing south and west, mirrored
+# (transposed) facing east and north, its place beside the head mirrored too.
 #
-# A shield hangs in the middle of the upper back, its place kept from the
-# hilt's in each frame (24 sprites too); a weapon goes over it.
+# On the back (OnBack), along the spine as the Warrior carries his sword (outfit 134, addon 2): a sword's or a
+# dagger's grip up, an axe's, a club's, a pole's head and a crossbow's prod up (the heavier end of the sprite), its
+# upper end over the shoulder BESIDE the head (its inner edge a few pixels across the spine from the head's middle),
+# never on it, an axe's blade turned outward; drawn behind the body going east and south (only what sticks out
+# shows), over it going north and west. The walk's bob is the Warrior's hilt's (24 places over the 72 frames).
+# Bows lie across the back (SlungBow), below the head going north and west.
+# In the hands (Held, 72 places, the body in front cut away): a shield on the near forearm (the left facing south
+# and west, the right facing east and north), its top leaning as the figure does, about half its sprite's size; a
+# wand or a rod in the other hand, held out beside the body (raised facing east, as the Mage holds his, outfit 130);
+# a book, a jar, a stein (OffHand) hanging from the shield's hand.
 import math
 import os
 
 import numpy as np
 from PIL import Image
 
-from outfit_parts import OnTheBack, frame_of, luma, shrunk
+from outfit_parts import OnTheBack, frame_of, luma
 from paperdoll_kit import icon, words
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -126,20 +124,6 @@ def hilt_anchor(sprites):
     if "hilt" not in _anchor:
         _anchor["hilt"] = OnTheBack(sprites, 3281, 24)
     return _anchor["hilt"]
-
-
-def long_axis(alpha):
-    """the long axis of a sprite's pixels: (centre, unit vector toward its lower end, length, width)"""
-    ys, xs = np.nonzero(alpha)
-    points = np.stack([xs + 0.5, ys + 0.5], 1).astype(float)
-    centre = points.mean(0)
-    values, vectors = np.linalg.eigh((points - centre).T @ (points - centre))
-    axis = vectors[:, 1]
-    if axis[1] < 0 or (abs(axis[1]) < 1e-6 and axis[0] < 0):
-        axis = -axis  # toward the lower end: Tibia draws the grip of a weapon at the bottom of its sprite
-    along = (points - centre) @ axis
-    across = (points - centre) @ np.array([-axis[1], axis[0]])
-    return centre, axis, float(along.max() - along.min() + 1), float(across.max() - across.min() + 1)
 
 
 # sprites whose grip is at the top (most have it at the bottom): turned half round first
@@ -375,6 +359,13 @@ class OnBack(Carried):
             if (diff - total) % 2:
                 diff += 1
             x, y = (total + diff) // 2, (total - diff) // 2
+            # inside the frame, a pixel to spare for the walk's bob: a wide head comes in toward the spine (behind
+            # the head facing south), a long one up along it
+            w, h = self.picture.size
+            while x + w > 62 and y + h < 62:
+                x, y = x - 1, y + 1
+            while y < 2 and x + w < 62:
+                x, y = x + 1, y + 1
             rel = (x - hx, y - hy)  # from the head's middle, facing south
             frame = (way, False, 0, mounted)
             wx, wy = joints[frame]["head"]
@@ -399,7 +390,7 @@ HEAD_U = 7.5  # the head's top, along the spine above its middle (the outline in
 # shoulder blade, only its top peeking over the shoulder facing south), how far across the spine from the head's
 # middle the inner edge of its part beside the head is (the part above the head's middle and `BESIDE` pixels
 # below it), how many degrees its upper end leans out (slung from one shoulder toward the other hip)
-PLACE = {"blade": (2.0, 3.0, 0), "dagger": (0.0, 3.0, 0), "heavy": (-4.0, 4.5, 8), "pole": (4.0, 3.5, 5),
+PLACE = {"blade": (2.0, 4.5, 0), "dagger": (0.0, 4.5, 0), "heavy": (-4.0, 4.5, 8), "pole": (4.0, 3.5, 5),
          "crossbow": (-4.0, 4.5, 8)}
 BESIDE = {"heavy": 4.0, "crossbow": 4.0, "blade": -3.0, "dagger": -3.0}  # a sword's grip is beside it, not its guard
 
@@ -443,8 +434,11 @@ class SlungBow(Carried):
             head = (gx + 0.5 - hx) ** 2 + (gy + 0.5 - hy) ** 2 < HEAD_RADIUS ** 2
             self._peek[key] = (0, 0)
             for k in range(0, 7):
-                if int(((self.draw(k, k, standing)[..., 3] > 0) & head).sum()) <= 2:
-                    self._peek[key] = (k, k)
+                layer = self.draw(k, k, standing)[..., 3] > 0
+                if layer[62:, :].any() or layer[:, 62:].any():  # no lower than the frame's edge
+                    break
+                self._peek[key] = (k, k)
+                if int((layer & head).sum()) <= 2:
                     break
         return self._peek[key]
 
@@ -501,18 +495,6 @@ def in_front_of(side, frame, after):
         cut = names.index("%s_%s" % (side, after))
         _front[key] = rasterize(items[cut + 1:]) > 0 if cut + 1 < len(items) else np.zeros((64, 64), bool)
     return _front[key]
-
-
-def pointing(square, angle):
-    """a sprite turned grip up and left / head down and right (head at 45 degrees on the screen, y down) turned
-    again so that its head points at `angle` (snapped to 45 degrees)"""
-    turn = (round((angle - 45) / 45.0) * 45) % 360
-    if turn == 0:
-        return square
-    if turn % 90 == 0:
-        return square.rotate(-turn, expand=True)  # right angles keep every pixel
-    big = square.resize((square.width * 4, square.height * 4), Image.NEAREST)
-    return big.rotate(-turn, resample=Image.NEAREST, expand=True)
 
 
 class Held(Carried):
@@ -602,14 +584,6 @@ class InHand(Held):
         x = int(round(wrist[0] - grip[0] - 0.5 - d[0] / max(1e-6, np.linalg.norm(d)) * 0.5))
         y = int(round(wrist[1] - grip[1] - 0.5 - d[1] / max(1e-6, np.linalg.norm(d)) * 0.5))
         return picture, (x, y)
-
-
-def shrunk_to(picture, size, keep=0.3):
-    """a sprite turned at four times its size brought back to about `size` pixels"""
-    box = picture.getbbox()
-    picture = picture.crop(box) if box else picture
-    scale = size / float(max(picture.size))
-    return shrink_item(picture, scale, keep)
 
 
 def upright(sprites, entry, size, keep=0.3):
@@ -704,37 +678,6 @@ OFF_HAND = ("mirror", "song", "gourd", "rattle", "chime", "brain", "jar", "spiri
 
 def off_hand(name):
     return any(word in name for word in OFF_HAND)
-
-
-class Shield(Carried):
-    """a shield on the back: its sprite, smaller, hanging in the middle of the upper back; the body hides most of
-    it going east and south"""
-    archetype = "shield on the back"
-    SIZE = 13
-
-    def __init__(self, sprites, entry, pal=None):
-        Carried.__init__(self, sprites, entry, pal)
-        picture = icon(sprites, entry["id"])
-        box = picture.getbbox() or (0, 0, 32, 32)
-        picture = picture.crop(box)
-        side = max(picture.size)
-        square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-        square.alpha_composite(picture, ((side - picture.width) // 2, (side - picture.height) // 2))
-        scale = self.SIZE / float(side)
-        small = shrink_item(square, scale)
-        self.picture = small.crop(small.getbbox())
-        self.anchor = hilt_anchor(sprites)
-        self.offsets = back_offsets(sprites)
-
-    def frame(self, frame):
-        out = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-        at = self.anchor.hilt(frame)
-        if at is not None:
-            dx, dy = self.offsets[(frame[0], frame[3])]
-            x = int(round(at[0] + dx - self.picture.width / 2))
-            y = int(round(at[1] + dy - self.picture.height / 2))
-            out.alpha_composite(self.picture, (max(0, x), max(0, y)))
-        return np.array(out)
 
 
 BEHIND = {0: True, 1: False, 2: False, 3: True}  # on the back: drawn over the body facing north and west only
