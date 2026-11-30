@@ -162,7 +162,7 @@ def encode(rgb):
     return (rgb[..., 0] << 16) | (rgb[..., 1] << 8) | rgb[..., 2]
 
 
-def group_ramp(pixels, tones=6, least=70.0):
+def group_ramp(pixels, tones=6, least=70.0, low=0.04, high=0.96):
     """a ramp, darkest first, of one colour group of the icon: its tones at the brightness quantiles of its
     pixels; a group flatter than `least` is spread around its middle by mixing toward white and black (which
     keeps its hue: multiplying a near black that is barely green made it a bright green)"""
@@ -172,7 +172,7 @@ def group_ramp(pixels, tones=6, least=70.0):
     n = len(pixels)
     out = []
     for i in range(tones):
-        q = 0.04 + 0.92 * i / (tones - 1)
+        q = low + (high - low) * i / (tones - 1)
         lo, hi = int(max(0, (q - 0.1) * n)), int(min(n, (q + 0.1) * n + 1))
         out.append(pixels[lo:max(hi, lo + 1)].mean(axis=0))
     out = np.array(out)
@@ -193,6 +193,34 @@ def nearest_group(colours, centres):
     weight = np.clip(sat * 1.6, 0, 1)
     points = np.stack([np.cos(2 * np.pi * h) * weight, np.sin(2 * np.pi * h) * weight, v * 0.7], -1)
     return np.argmin(((points[..., None, :] - centres) ** 2).sum(-1), -1)
+
+
+def materials(colours, flat, inside, count, apart=0.14):
+    """for each colour group, the material it belongs to: groups whose colours (hue and saturation, not
+    brightness) are close are one material"""
+    chroma = []
+    for g in range(count):
+        members = colours[(flat == g) & inside]
+        if len(members) == 0:
+            members = colours[flat == g] if (flat == g).any() else colours
+        h, sat, v = hsv_of(members)
+        hue, sat_m = float(np.median(h)), float(np.median(sat))
+        chroma.append(np.array([np.cos(2 * np.pi * hue), np.sin(2 * np.pi * hue)]) * min(sat_m, 0.6) * 1.2)
+    family = list(range(count))
+    for a in range(count):
+        for b in range(a + 1, count):
+            if np.linalg.norm(chroma[a] - chroma[b]) < apart:
+                fa, fb = family[a], family[b]
+                family = [fa if f == fb else f for f in family]
+    return np.array(family)
+
+
+def busy(group, alpha):
+    """the share of an icon's pixels beside a pixel of another group (right or below)"""
+    a = alpha[:, :-1] & alpha[:, 1:]
+    b = alpha[:-1] & alpha[1:]
+    changes = ((group[:, :-1] != group[:, 1:]) & a).sum() + ((group[:-1] != group[1:]) & b).sum()
+    return changes / max(1, a.sum() + b.sum())
 
 
 def clean_groups(group, alpha, count):
@@ -223,6 +251,10 @@ class Skinned:
     TONES = 5
     RIM = 0.68
     GROUPS = 4
+    RAMP = (0.16, 0.985)  # the brightness quantiles of a material's pixels its ramp spans (its darkest pixels are
+    # the icon's shadows and lines: the body's light and the outline draw those)
+    STEPS = 0.5  # how much of the icon's own light and shade (over five of its pixels) the layer keeps
+    PASSES = 2  # times the lone pixels of the icon's groups are given to their neighbours
     shine = 0.0
 
     def skin_ramp(self, sprites):
@@ -234,38 +266,55 @@ class Skinned:
         colours = self.tex.filled.reshape(-1, 3)
         inside = self.tex.alpha.reshape(-1)
         pixels = colours[inside] if inside.sum() >= 8 else colours
-        labels, centres = clusters(pixels, self.GROUPS)
+        # as many groups as the icon carries at the body's size: a busy icon (a mosaic of three colours a pixel
+        # apart) gets fewer, so the layer shows areas, not a scatter
+        for count in range(self.GROUPS, 1, -1):
+            labels, centres = clusters(pixels, count)
+            group = nearest_group(colours, centres).reshape(hgt, wid)
+            for _ in range(self.PASSES):
+                group = clean_groups(group, self.tex.alpha, len(centres))
+            if busy(group, self.tex.alpha) < 0.42:
+                break
         self.centres = centres
-        group = nearest_group(colours, centres).reshape(hgt, wid)
-        group = clean_groups(group, self.tex.alpha, len(centres))
         flat = group.reshape(-1)
         values = luma(colours)
+        # groups of one material (the same hue, lighter or darker: a plate's shadows, its highlights) share one ramp
+        # over all their pixels, so the body's light, not the icon's, says how light the plate is; groups of
+        # another colour (a gold trim, a gem, a red soul) keep theirs
+        family = materials(colours, flat, inside, len(centres))
         ramps, offsets = [], np.zeros(len(colours))
+        self.metal = np.zeros(len(centres), bool)
         for g in range(len(centres)):
-            members = colours[(flat == g) & inside]
+            kin = family == family[g]
+            members = colours[np.isin(flat, np.nonzero(kin)[0]) & inside]
             if len(members) < 2:
                 members = colours[flat == g] if (flat == g).sum() >= 2 else pixels
-            ramp = group_ramp(members, self.TONES)
+            ramp = group_ramp(members, self.TONES, low=self.RAMP[0], high=self.RAMP[1])
             ramps.append(ramp)
             lv = luma(members)
             mid, step = np.median(lv), max(14.0, (luma(ramp)[-1] - luma(ramp)[0]) / (self.TONES - 1))
             sel = flat == g
             offsets[sel] = (values[sel] - mid) / step
+            hh, ss, vv = hsv_of(members)
+            gold = 0.07 < float(np.median(hh)) < 0.18 and float(np.median(ss)) > 0.35
+            self.metal[g] = float(np.median(ss)) < 0.22 or gold
         off = offsets.reshape(hgt, wid)
         smooth = ndimage.uniform_filter(off, 3)
         self.skin_line = (off - smooth < -0.9) & (off < -0.4) & self.tex.alpha
-        self.skin_offset = np.clip(np.round(smooth * 0.8), -1, 1)
+        wide = ndimage.uniform_filter(off, 5)
+        self.skin_offset = np.clip(np.round(wide * self.STEPS), -1, 1)
         self.skin_group = group
         ramps = np.array(ramps)  # (groups, tones, 3)
         self.skin_ramps = ramps
         pairs = np.stack([ramps * self.RIM, ramps], 2)  # (groups, tones, 2, 3)
         self.skin_groups = len(ramps)
         self.stamp = find_emblem(self)
-        return pairs.reshape(-1, 3)
+        glints = ramps[:, -1] + (255 - ramps[:, -1]) * 0.45  # one for each group, after all the pairs
+        return np.concatenate([pairs.reshape(-1, 3), glints])
 
     def skin_index(self, px, target):
         """the shift that makes the engine take index `target` of the skin ramp"""
-        top = self.skin_groups * self.TONES * 2 - 1
+        top = self.skin_groups * self.TONES * 2 + self.skin_groups - 1
         base = top / 2 + (px["shade"] * (top + 1) - 0.5 - top / 2) * self.contrast
         return "skin", target - base
 
@@ -276,14 +325,41 @@ class Skinned:
         x = np.clip((np.asarray(u, float) * self.tex.w).astype(int), 0, self.tex.w - 1)
         y = np.clip((np.asarray(v, float) * self.tex.h).astype(int), 0, self.tex.h - 1)
         g = self.skin_group[y, x]
+        offset = self.skin_offset[y, x].astype(float)
+        dark = self.skin_line[y, x]
+        g, offset, dark = settle(px, g, offset, dark, len(self.centres))
         T = self.TONES
         lit = px["shade"] * (T - 1) - 0.6 * bool(px["far"]) + light * 0.8
-        tone = np.clip(np.round(lit + self.skin_offset[y, x] + extra), 0, T - 1).astype(int)
-        dark = self.skin_line[y, x]
+        tone = np.clip(np.round(lit + offset + extra), 0, T - 1).astype(int)
         if line is not None:
             dark = dark | line
         target = 2 * (g * T + tone) + 1 - dark
+        # metal shines where the light is strongest: the glint, past the ramp's lightest tone (the last entries)
+        glint = self.metal[g] & (px["shade"] > 0.975) & (tone == T - 1) & ~dark & (np.asarray(extra) >= 0)
+        target = np.where(glint, self.skin_groups * T * 2 + g, target)
         return self.skin_index(px, target)
+
+
+def settle(px, group, offset, line, count, reach=1.6):
+    """the icon read on one shape, made calm in the shape's own pixels: a pixel whose group has fewer than three of
+    the pixels around it (within `reach`, itself included) takes the group most of them have, the icon's steps of
+    light are averaged over them, and a line pixel with no other line pixel beside it is dropped. (Sampling the
+    icon pixel by pixel jumps between its colours where the shape's pixels map to points of it far apart.)"""
+    n = len(group)
+    if n < 4:
+        return group, offset, line
+    along = px["t"] * px["length"]
+    across_ = px["s"] * px["radius"]
+    d2 = (along[:, None] - along[None]) ** 2 + (across_[:, None] - across_[None]) ** 2
+    near = d2 <= reach * reach
+    votes = np.stack([(near & (group[None] == k)).sum(1) for k in range(count)], 1)
+    own = votes[np.arange(n), group]
+    best = votes.argmax(1)
+    group = np.where((own < 3) & (votes[np.arange(n), best] >= 3), best, group)
+    same = near & (group[None] == group[:, None])
+    offset = np.round((same * offset[None]).sum(1) / np.maximum(1, same.sum(1)))
+    line = line & ((near & line[None]).sum(1) >= 2)
+    return group, offset, line
 
 
 def find_emblem(item, most=7):
@@ -348,8 +424,8 @@ def find_emblem(item, most=7):
                            [2, 3, 3, 0, 3, 2, 2],
                            [0, 2, 0, 2, 0, 2, 0]])
         grp = np.where(mask == 1, motif, np.where(mask == 2, main, -1))
-        tone = np.where(mask == 1, np.clip(bright, 0, T - 1), 0)
-        return {"group": grp, "tone": tone}
+        tone = np.where(mask == 1, np.where(bright >= 3, T - 1, T - 2), 0)
+        return {"group": grp, "tone": tone, "dark": mask == 2, "fixed": True, "white": (mask == 1) & (bright >= 4)}
     most = 5
     f = min(1.0, most / float(max(bh, bw)))
     th, tw = max(3, int(round(bh * f))), max(3, int(round(bw * f)))
@@ -539,6 +615,21 @@ class SkinnedArmour(Skinned, BodyItem, PlateArmor):
 
     emblem_height = 0.36
 
+    def stamp_mask(self, px, key):
+        """which torso pixels fall on the emblem's cells marked `key` (the same placement as emblem_at)"""
+        stamp = self.stamp
+        if stamp is None or key not in stamp:
+            return np.zeros(len(px["t"]), bool)
+        saved = stamp["group"]
+        stamp["group"] = np.where(stamp[key], 1, -1)
+        g, _ = self.emblem_at(px)
+        stamp["group"] = saved
+        return g == 1
+
+    def stamp_dark(self, px):
+        """which torso pixels the emblem draws darkened (a skull's eyes)"""
+        return self.stamp_mask(px, "dark").astype(int)
+
     def paint(self, name, px):
         if name.startswith("spike"):
             return "spike", 1.6 - 1.6 * px["t"]
@@ -556,7 +647,7 @@ class SkinnedArmour(Skinned, BodyItem, PlateArmor):
             u, v = self.chest_uv(px)
             extra, line = 0, None
             if self.structure:
-                band = across(px, (px["length"] * 0.55, px["length"] * 0.72), bulge=0.9, width=0.5)
+                band = across(px, (px["length"] * 0.55, px["length"] * 0.72), bulge=0.9, width=0.8)
                 ridge = lengthwise(px, 0.0, 0.5) & (t < 0.45) & px["front"]
                 extra = np.where(band, -1, np.where(ridge, 1, 0))
                 line = band
@@ -564,15 +655,17 @@ class SkinnedArmour(Skinned, BodyItem, PlateArmor):
             g, tone = self.emblem_at(px)
             if (g >= 0).any():
                 T = self.TONES
-                lit = np.clip(np.round((px["shade"] - 0.5) * 1.2), -1, 1)
-                target = 2 * (g * T + np.clip(tone + lit, 0, T - 1).astype(int)) + 1
+                lit = 0 if self.stamp.get("fixed") else np.clip(np.round((px["shade"] - 0.5) * 1.2), -1, 1)
+                target = 2 * (g * T + np.clip(tone + lit, 0, T - 1).astype(int)) + 1 - self.stamp_dark(px)
+                if "white" in self.stamp:  # the bone's lightest, past the ramp (the glint's entry)
+                    target = np.where(self.stamp_mask(px, "white"), self.skin_groups * T * 2 + g, target)
                 _, emb = self.skin_index(px, target)
                 shift = np.where(g >= 0, emb, shift)
             return ramp, shift
         if "arm" in name:
             u, v = self.arm_uv(name, px)
             if self.structure:
-                ring = across(px, ((0.8,) if "forearm" in name else (px["length"] * 0.6,)), bulge=0.3, width=0.5)
+                ring = across(px, ((0.8,) if "forearm" in name else (px["length"] * 0.6,)), bulge=0.3, width=0.8)
                 return self.skin(px, u, v, extra=np.where(ring, -1, 0), line=ring)
             return self.skin(px, u, v)
         return self.skin(px, 0.5 + px["s"] * 0.2, 0.5 + px["t"] * 0.2)
@@ -729,7 +822,8 @@ class Cape(SkinnedArmour):
         back = {2: np.array([-0.6, -0.6]), 1: np.array([-1.0, 0.0]), 0: np.array([0.5, 0.5]), 3: np.array([0.9, 0.0])}[way]
         top = neck + (ankles - neck) * 0.08 + back * 0.6
         bottom = neck + (ankles - neck) * self.long + back * 1.2
-        cape = ("cape", TORSO, "stroke", (top, bottom, radii["chest"] * 1.2, radii["chest"] * 1.45))
+        # wider than the body below the shoulders, so that facing south or east its sides show past the figure
+        cape = ("cape", TORSO, "stroke", (top, bottom, radii["chest"] * 1.25, radii["chest"] * 1.75))
         far = "l" if NEAR[way] == "r" else "r"
         out = [((far + "_hand") if way in (1, 2) else "torso", cape)]
         if self.fur:
@@ -811,11 +905,18 @@ class Bracers(SkinnedArmour):
     archetype = "bracers"
     pauldrons = False
     structure = False
-    shells = {"l_forearm": (0.6, 0.1, 1), "r_forearm": (0.6, 0.1, 1)}
+    shells = {"l_forearm": (0.95, 0.05, 1), "r_forearm": (0.95, 0.05, 1)}
 
     def arm_uv(self, name, px):
         left = name.startswith("l")
         return (0.25 if left else 0.75) + px["s"] * 0.2, 0.1 + px["t"] * 0.8
+
+    def paint(self, name, px):
+        if "forearm" in name:
+            u, v = self.arm_uv(name, px)
+            cuff = (px["t"] < 0.18) | (px["t"] > 0.88)  # a rim at both ends: a bracer, not a sleeve
+            return self.skin(px, u, v, extra=np.where(cuff, 1, 0), line=None)
+        return SkinnedArmour.paint(self, name, px)
 
 
 # ------------------------------------------------------------------ choosing
