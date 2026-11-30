@@ -44,7 +44,11 @@ ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art')
 # drawn: never edit its files by hand, change the model and run it again.
 # The Uno and the Gol are still the first drawings, a side view with a
 # saddle on the roof (no official mount is seen from beside: redo them the
-# Fusca's way before touching them). `offset` moves both layers. Outfit ids are far above the official. A folder may also bring its
+# Fusca's way before touching them). `offset` moves both layers.
+# The client seats the rider of a mount that has a front layer (creature.cpp,
+# internalDraw): from the top row of that layer down, nothing of him is drawn
+# past the car's right side or under it, so his feet do not hang outside. A
+# front layer that starts too high cuts his arms, too low leaves the feet. Outfit ids are far above the official. A folder may also bring its
 # eight walking phases drawn, <direction>_<0..7>.png and
 # <direction>_frente_<0..7>.png (art/carrinho, drawn by tools/spriter);
 # without them the standing frame bobs.

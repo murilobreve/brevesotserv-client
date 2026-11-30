@@ -32,6 +32,13 @@ The idea, in three steps:
 `tibia_sprites.py` reads the client's sprites (an outfit's frames, its
 mounted pose, its shift) and has `ride()`, which puts a rider on a mount the
 way the client draws them: look at that picture before believing a frame.
+A rider's sprite is of someone astride, his legs hanging beside the mount:
+on a car, going north or south, a foot showed two to five pixels past its
+side (measured on the 252 outfits with a mounted pose). So the client seats
+the rider of a mount with a front layer: from the top row of that layer
+down it draws him only as far as the car's right side and its bottom
+(`creature.cpp`), and `ride()` does the same. The layer the renderer gives
+(`render()`'s second image) is what covers his legs over the car.
 
     pip install pillow numpy protobuf grpcio-tools
     python -m grpc_tools.protoc -I ../../src/protobuf --python_out=<pb2 dir> appearances.proto
