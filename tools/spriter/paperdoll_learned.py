@@ -211,9 +211,16 @@ class LearnedPlate:
 
     def frame(self, frame):
         i = FRAMES.index(frame)
-        light, part = self.light[i].astype(float), self.part[i]
+        light, part = self.light[i].astype(float), self.part[i].copy()
         out = np.zeros((64, 64, 4), np.uint8)
-        armour = part > 0
+        # what of the donor is not armour on our body: anything over the head, anything more than 2 pixels outside
+        # the figure, thin strips outside it (the donor's weapon, a strap)
+        fig = self.figure(frame)
+        head = self.head(frame)
+        armour = (part > 0) & ndimage.binary_dilation(fig, iterations=2) & ~head
+        outside = armour & ~fig
+        armour &= fig | ndimage.binary_opening(outside, structure=np.ones((2, 2)))
+        part[~armour] = NONE
         if not armour.any():
             return out
         t = np.searchsorted(self.ranks, light, side="right") / max(1, len(self.ranks))
@@ -252,6 +259,14 @@ class LearnedPlate:
         out[armour, :3] = np.clip(colour[armour], 0, 255).astype(np.uint8)
         out[armour, 3] = 255
         return out
+
+    def head(self, frame):
+        """the Citizen's head (hair and face) in this frame, a pixel wider"""
+        cache = self.__dict__.setdefault("_heads", {})
+        if frame not in cache:
+            from fit_body import target
+            cache[frame] = ndimage.binary_dilation(target(self.sprites, CITIZEN, frame) == 1)
+        return cache[frame]
 
     def figure(self, frame):
         """the Citizen's (the body's) pixels in this frame"""

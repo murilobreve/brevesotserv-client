@@ -78,22 +78,71 @@ def shoulder_breadth(sprites, item):
     return max(rows) / middle
 
 
-def colours(pal):
-    """the ramps of the harness: main (the plates), trim (rims, rivets, the gorget's edge), dark (the seams)"""
-    main = np.asarray(pal["main"], float)
+def material(sprites, item, pal):
+    """the metal of an item read from its sprite: chrome (a dark plate whose edges shine white or cyan, as the magic
+    plate armor's), gold (lifted: a shrunk gold reads brown) or plain; its ramps: main (the plates), hi (the
+    edges that catch the light), trim (rims, rivets: the accent when it is a colour of its own), tasset (the
+    lower plates: the accent when the sprite has one, a violet sheen on the magic plate armor)"""
+    from outfit_parts import luma
+    from paperdoll_kit import ramp_of
+    a = np.array(icon(sprites, item)).astype(np.float32)
+    px = a[a[..., 3] > 0][:, :3]
+    L = luma(px)
+    px, L = px[L > 25], L[L > 25]
+    if len(px) < 12:
+        main = np.asarray(pal["main"], float)
+        return {"kind": "plain", "main": main, "hi": lighter(main[-1:], 0.55)[0], "trim": lighter(main, 0.25),
+                "tasset": main}
+    h, sat, v = hsv_of(px)
+    bright = L > 200
+    mid = (L > 30) & (L <= 200)
+    kind = "plain"
+    hue_mid = float(np.median(h[mid])) if mid.any() else 0.0
+    sat_mid = float(np.median(sat[mid])) if mid.any() else 0.0
+    if 0.07 < hue_mid < 0.18 and sat_mid > 0.42:
+        kind = "gold"
+    elif bright.mean() > 0.05 and mid.any() and float(np.median(L[mid])) < 120 and sat_mid < 0.5:
+        kind = "chrome"
+    if kind == "chrome":
+        main = ramp_of(px[(L > 25) & (L < 160)])
+        main = np.clip(main * np.array([0.92, 0.97, 1.08]), 0, 255)  # its blue
+        hi = px[bright].mean(0) if bright.sum() >= 3 else lighter(main[-1:], 0.7)[0]
+    elif kind == "gold":
+        g = px[(h > 0.06) & (h < 0.2) & (sat > 0.35)]
+        main = ramp_of(g if len(g) >= 6 else px)
+        hh, ss, vv = hsv_of(main)
+        import colorsys
+        lifted = [colorsys.hsv_to_rgb(float(x), min(1.0, float(y) * 1.12), min(1.0, float(z) * 1.18 + 0.04))
+                  for x, y, z in zip(hh, ss, vv)]
+        main = np.array(lifted) * 255
+        hi = np.array([255.0, 248.0, 200.0])
+    else:
+        main = ramp_of(px[mid]) if mid.sum() >= 6 else np.asarray(pal["main"], float)
+        hi = px[bright].mean(0) if bright.sum() >= 3 else lighter(main[-1:], 0.6)[0]
     trim = None
     if pal.get("accent") is not None:
         accent = np.asarray(pal["accent"], float)
-        h, s, v = hsv_of(accent)
+        ah, asat, av = hsv_of(accent)
         hm, sm, vm = hsv_of(main)
-        warm = (np.median(s) > 0.35) and (abs(float(np.median(h) - np.median(hm))) > 0.05 or np.median(sm) < 0.2)
-        if warm and np.median(v) > 0.3:
+        if np.median(asat) > 0.35 and np.median(av) > 0.3 and (abs(float(np.median(ah) - np.median(hm))) > 0.05
+                                                              or np.median(sm) < 0.2):
             trim = accent
     if trim is None:
-        trim = lighter(main, 0.25)  # a brighter edge of the same metal
-    # seams and the pauldrons' ring: near black, of the metal's hue (the official outfits' plates are ringed so)
-    return {"main": main, "trim": trim, "dark": darker(main, 0.55), "ink": np.repeat(darker(main[:1], 0.62), 6, 0),
-            "black": np.zeros((6, 3)) + 8}
+        trim = lighter(main, 0.3) if kind != "chrome" else np.array([lighter(main[k:k + 1], 0.35 + 0.1 * k)[0] for k in range(6)])
+    # the lower plates: violet where the sprite has violet (the magic plate armor's sheen), else the plates
+    violet = (h > 0.68) & (h < 0.86) & (sat > 0.3) & (L > 30)
+    tasset = ramp_of(px[violet]) * 0.5 + main * 0.5 if violet.sum() >= 4 else main
+    return {"kind": kind, "main": np.asarray(main, float), "hi": np.asarray(hi, float), "trim": np.asarray(trim, float),
+            "tasset": np.asarray(tasset, float)}
+
+
+def colours(mat):
+    """the ramps of the harness from its material"""
+    main = mat["main"]
+    hi = np.asarray(mat["hi"], float)
+    return {"main": main, "trim": mat["trim"], "tasset": mat["tasset"], "dark": darker(main, 0.55),
+            "ink": np.repeat(darker(main[:1], 0.62), 6, 0), "black": np.zeros((6, 3)) + 8,
+            "hi": np.array([lighter(hi[None], 0.0)[0] * (0.82 + 0.036 * k) for k in range(6)]).clip(0, 255)}
 
 
 class Plate3D:
@@ -106,7 +155,10 @@ class Plate3D:
         self.key = "item_%d" % entry["id"]
         self.item_id, self.name = entry["id"], entry["name"]
         self.pal = pal or palette(sprites, entry["id"])
-        self.ramps = colours(self.pal)
+        self.mat = material(sprites, entry["id"], self.pal)
+        self.ramps = colours(self.mat)
+        self.style = pauldron_style(self.name, self.mat)
+        self.tassets = tasset_count(sprites, entry["id"], self.name)
         self.body = body_of(sprites)
         breadth = shoulder_breadth(sprites, entry["id"])
         self.pauldron = float(np.clip(3.0 + (breadth - 1.15) * 1.6, 3.0, 4.2))
