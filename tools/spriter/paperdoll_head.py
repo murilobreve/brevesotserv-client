@@ -1266,6 +1266,7 @@ class Part:
         self.drop = drop  # the root's height under the top of the helmet's box, in pixels (else root[1] of its height)
         self.out = -1 if where == "left" else 1
         self.merge = False  # the dome's own top (a spike, a fin): no line between it and the dome
+        self.sink = 0.0  # how far its root goes into the dome (pixels): a spike or a band that is the dome's top
 
     def mirrored(self):
         """seen from behind: left and right swapped"""
@@ -1273,7 +1274,7 @@ class Part:
         offsets = self.offsets.copy()
         offsets[:, 0] = -offsets[:, 0] - 1
         part = Part(offsets, self.rgb, where, (1 - self.root[0], self.root[1]), self.drop)
-        part.merge = self.merge
+        part.merge, part.sink = self.merge, self.sink
         return part
 
     def squeezed(self, factor, backward):
@@ -1292,8 +1293,55 @@ class Part:
         keys = list(seen)
         idx = [seen[k] for k in keys]
         part = Part(np.array(keys, int), self.rgb[idx], self.where, self.root, self.drop)
-        part.merge = self.merge
+        part.merge, part.sink = self.merge, self.sink
         return part
+
+
+MIN_PART = 4.0  # screen pixels: a part smaller than this across (a short spike) is drawn this big
+SIDE_MAX = (0.45, 0.8)  # a part at the side at most this share of the head's width (its reach) and height
+TOP_MAX = (1.3, 0.85)  # what stands on top: of the head's width and height
+
+
+def joined(offs, rgb, sample):
+    """a part's pixels made one piece that starts at its root (0, 0): a thin stalk (an eyestalk, a horn's neck)
+    lost at the head's size is drawn again, a straight line in the colour the icon has there (sample(dx, dy))"""
+    if not len(offs):
+        return offs, rgb
+    lo = offs.min(0) - 1
+    shape = offs.max(0) - lo + 2
+    grid = np.zeros((shape[1], shape[0]), bool)
+    grid[offs[:, 1] - lo[1], offs[:, 0] - lo[0]] = True
+    lab, n = ndimage.label(grid, structure=np.ones((3, 3)))
+    pix = {(int(x), int(y)) for x, y in offs}
+    extra = []
+
+    def line(a, b):
+        steps = int(max(abs(b[0] - a[0]), abs(b[1] - a[1])))
+        for k in range(1, steps):
+            q = (int(round(a[0] + (b[0] - a[0]) * k / steps)), int(round(a[1] + (b[1] - a[1]) * k / steps)))
+            if q not in pix:
+                pix.add(q)
+                extra.append(q)
+
+    comps = [offs[lab[offs[:, 1] - lo[1], offs[:, 0] - lo[0]] == i] for i in range(1, n + 1)]
+    # the piece nearest the root, joined to it; every other piece joined to the nearest one already joined
+    comps.sort(key=lambda c: np.hypot(c[:, 0], c[:, 1]).min())
+    first = comps[0][np.argmin(np.hypot(comps[0][:, 0], comps[0][:, 1]))]
+    if max(abs(first[0]), abs(first[1])) > 1:
+        line((0, 0), tuple(first))
+        pix.add((0, 0))
+        extra.append((0, 0))
+    done = [comps[0]]
+    for c in comps[1:]:
+        have = np.concatenate(done)
+        d = np.hypot(c[:, None, 0] - have[None, :, 0], c[:, None, 1] - have[None, :, 1])
+        i, j = np.unravel_index(np.argmin(d), d.shape)
+        line(tuple(have[j]), tuple(c[i]))
+        done.append(c)
+    if not extra:
+        return offs, rgb
+    more = np.array(extra, int)
+    return np.concatenate([offs, more]), np.concatenate([rgb, np.array([sample(x, y) for x, y in extra], float)])
 
 
 def part_pixels(mask, colours, root, scale, palette=None, cover=0.3, ss=4, whole=None):
@@ -1331,7 +1379,14 @@ def part_pixels(mask, colours, root, scale, palette=None, cover=0.3, ss=4, whole
                 c = palette[nearest(c[None], palette)[0]]
             offs.append((dx, dy))
             out.append(c)
-    return np.array(offs, int).reshape(-1, 2), np.array(out, float).reshape(-1, 3)
+
+    def sample(dx, dy):
+        xi = int(np.clip(math.floor(root[0] + (dx + 0.5) / scale), 0, w - 1))
+        yi = int(np.clip(math.floor(root[1] + (dy + 0.5) / scale), 0, h - 1))
+        c = colours[yi, xi]
+        return palette[nearest(c[None], palette)[0]] if palette is not None and len(palette) else c
+
+    return joined(np.array(offs, int).reshape(-1, 2), np.array(out, float).reshape(-1, 3), sample)
 
 
 class IconParts:
@@ -1461,6 +1516,10 @@ class IconParts:
                 where = "left" if centre_x < mid_x else "right"
             if where == "top" and not top or where != "top" and not sides:
                 continue
+            width, tall = int(np.ptp(xs)) + 1, int(np.ptp(ys)) + 1
+            if core_half is None and where != "top" and centre_y >= cy0 + 0.25 * ch and m.sum() >= 20 \
+                    and tall >= 2.5 * width and max(cx0 - xs.min(), xs.max() + 1 - cx1) <= 2:
+                continue  # a tall sliver along the dome's side (a mask's cheek) is the dome's own edge, not a part
             # the root on the dome's box: on its edge for a side part, on its top for one on top
             fx = (root[0] - cx0) / max(1.0, cw)
             fy = (root[1] - cy0) / max(1.0, ch)
@@ -1478,6 +1537,7 @@ class IconParts:
             if len(palette) > 5:
                 palette = kmeans(rgb[own], 5)
             self.parts.append({"mask": pm if pm.sum() >= 4 else m, "colours": colours, "root": root, "whole": m,
+                               "size": (width, tall),
                                "merge": bool((spike & m).any() or (band & m).sum() > 0.5 * m.sum()),
                                "sink": 2.0 if (band & m).sum() > 0.5 * m.sum() else (1.0 if (spike & m).any() else 0.0),
                                "where": where, "at": (float(np.clip(fx, -0.2, 1.2)), float(np.clip(fy, -0.3, 1.0))),
@@ -1496,15 +1556,28 @@ class IconParts:
     def core_width(self):
         return float(self.core_box[2] - self.core_box[0])
 
-    def baked(self, scale):
-        """the parts at the screen's scale, as seen from the front"""
+    def baked(self, scale, head=None):
+        """the parts at the screen's scale, as seen from the front. head: the drawn helmet's box (width, height)
+        facing south, which bounds each part's size: a part too small to read at the head's size is drawn bigger
+        (MIN_PART), one bigger than the head allows smaller (ram horns curl round the sides of a head, they are
+        not as big as it)"""
         out = []
         height = (self.core_box[3] - self.core_box[1]) * scale
         for p in self.parts:
-            offs, rgb = part_pixels(p["mask"], p["colours"], p["root"], scale, p["palette"], whole=p["whole"])
+            own = scale
+            w, h = p.get("size", (1, 1))
+            if max(w, h) * own < MIN_PART:
+                own = min(scale * 2.2, MIN_PART / max(w, h))
+            if head is not None:
+                bw, bh = head
+                if p["where"] == "top":
+                    own = min(own, TOP_MAX[0] * bw / w, TOP_MAX[1] * bh / h)
+                else:
+                    own = min(own, SIDE_MAX[0] * bw / w, SIDE_MAX[1] * bh / h)
+            offs, rgb = part_pixels(p["mask"], p["colours"], p["root"], own, p["palette"], whole=p["whole"])
             if len(offs):
                 part = Part(offs, rgb, p["where"], p["at"], p["at"][1] * height + p["sink"])
-                part.merge = p["merge"]
+                part.merge, part.sink = p["merge"], p["sink"]
                 out.append(part)
         return out
 
@@ -1551,13 +1624,56 @@ def parts_of_layer(layer, frame):
     return parts, box
 
 
-SIDE_SQUEEZE = 0.8  # a side part seen from the side: how much of its reach is left (it points back)
+SIDE_SQUEEZE = 0.55  # a side part seen from the side: how much of its reach across is left (it points at us)
+FLAT_SQUEEZE = 0.3  # a straight spike out to the side (much longer than tall) seen end on: a short stub
 TOP_SQUEEZE = 0.6
+
+
+def rising(part):
+    """whether a side part goes up from its root more than out (an eyestalk, a horn up) rather than out"""
+    dx, dy = part.offsets[:, 0] + 0.5, part.offsets[:, 1] + 0.5
+    return float(-dy.mean()) > float(np.abs(dx).mean())
+
+
+def flat_out(part):
+    """a straight spike out to the side: far longer than it is tall"""
+    reach = float(np.abs(part.offsets[:, 0] + 0.5).max())
+    return reach >= 1.8 * (np.ptp(part.offsets[:, 1]) + 1)
+
+
+def on_surface(alpha, x, y, centre, limit=10):
+    """(x, y) moved along the line from the helmet's centre to the helmet's outermost pixel: outward from inside it,
+    inward from outside (a part's root on the box's corner falls outside a round or pointed dome, and its part
+    floated there; on the line to the centre it lands on the dome's shoulder)"""
+    def solid(p):
+        xi, yi = int(math.floor(p[0])), int(math.floor(p[1]))
+        return 0 <= xi < 64 and 0 <= yi < 64 and alpha[yi, xi]
+
+    d = np.array([x - centre[0], y - centre[1]], float)
+    n = float(np.hypot(*d))
+    if n < 1e-6:
+        return x, y
+    d = d / n * 0.5
+    p = np.array([x, y], float)
+    if solid(p):
+        for _ in range(2 * limit):
+            if not solid(p + d):
+                break
+            p = p + d
+    else:
+        for _ in range(2 * limit):
+            p = p - d
+            if solid(p):
+                break
+        else:
+            return x, y
+    return float(p[0]), float(p[1])
 
 
 def lay_parts(layer, frame, parts, box=None, ways=(0, 1, 2, 3), darker=0.86, cut=None):
     """the layer with the parts (as seen from the front, Part) laid on its helmet in this frame's way; `cut`: a
-    mask of the layer's own pixels taken away first (a donor's horn redrawn)"""
+    mask of the layer's own pixels taken away first (a donor's horn redrawn). Each part's root sits on the
+    helmet's own outline (on_surface), so that nothing floats beside a round dome"""
     way = frame[0]
     out = layer.copy()
     if cut is not None:
@@ -1568,47 +1684,61 @@ def lay_parts(layer, frame, parts, box=None, ways=(0, 1, 2, 3), darker=0.86, cut
         box = layer_box(out, frame)
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
-    placed = []  # (offsets on the screen, colours)
+    alpha = out[..., 3] > 0
+    placed = []  # (part, root x, root y, shade)
 
     def height(p):
         """the root's height: as far under the helmet's top as facing south (the boxes differ in height)"""
         return y0 + (p.drop if p.drop is not None else p.root[1] * bh)
 
+    def sink(p):
+        return p.sink
+
+    centre = ((x0 + x1) / 2.0, (y0 + y1) / 2.0)
+
+    def front(p, shade):
+        rx, ry = on_surface(alpha, x0 + p.root[0] * bw, height(p) - sink(p), centre)
+        if p.where != "top" and rising(p):
+            ry -= 1.0  # an eyestalk's foot shows over the dome's outline
+        placed.append((p, rx, ry + sink(p), shade))
+
     if way == 2:
         for p in parts:
-            placed.append((p, x0 + p.root[0] * bw, height(p), 1.0))
+            front(p, 1.0)
     elif way == 0:
         for p in parts:
-            q = p.mirrored()
-            placed.append((q, x0 + q.root[0] * bw, height(q), darker))
+            front(p.mirrored(), darker)
     else:
         backward = -1 if way == 1 else 1
         sides = [p for p in parts if p.where != "top"]
         if sides:
             # the near side's part: facing east the figure's right (the icon's left), facing west its left; the
-            # other when that one is much the smaller (a horn hidden behind the dome facing south)
+            # other when that one is much the smaller (a horn hidden behind the dome facing south). Seen from the
+            # side, what went out to the side points at us: its reach across shortened (a straight spike to a
+            # stub), its height kept, its root on the side of the head a little behind the middle of the profile
             want = "left" if way == 1 else "right"
             biggest = max(len(q.offsets) for q in sides)
             pick = [p for p in sides if p.where == want and len(p.offsets) >= 0.6 * biggest] or sides
             p = max(pick, key=lambda q: len(q.offsets))
-            q = p.squeezed(SIDE_SQUEEZE, backward)
-            # its root on the side of the head, near the back of the helmet's profile at its height: what reached
-            # out to the side reaches back past the helmet
+            q = p.squeezed(FLAT_SQUEEZE if flat_out(p) else SIDE_SQUEEZE, backward)
             y = int(np.clip(math.floor(height(p)), 0, 63))
-            row = np.nonzero(out[y, :, 3] > 0)[0]
+            row = np.nonzero(alpha[y])[0]
             row = row[np.abs(row + 0.5 - (x0 + x1) / 2.0) <= bw * 0.5 + 3]
             if len(row):
-                back = row.min() if backward < 0 else row.max() + 1
-                cx = back - backward * 2.0
+                cx = (row.min() + row.max() + 1) / 2.0 + backward * 0.15 * (row.max() + 1 - row.min())
             else:
-                cx = x0 + bw * (0.5 + 0.3 * backward)
-            placed.append((q, cx, height(p), 0.95))
+                cx = x0 + bw * (0.5 + 0.15 * backward)
+            ry = height(p)
+            if rising(p):
+                cx, ry = on_surface(alpha, cx, ry, (cx, ry + 1.0))
+            placed.append((q, cx, ry, 0.95))
         for p in parts:
             if p.where != "top":
                 continue
             q = p.squeezed(TOP_SQUEEZE, 1)
             cx = x0 + bw * (0.5 + (p.root[0] - 0.5) * 0.3 * (-backward))
-            placed.append((q, cx, height(p), 0.95))
+            cx, ry = on_surface(alpha, cx, height(p) - sink(p), (cx, height(p) + 1.0))
+            placed.append((q, cx, ry + sink(p), 0.95))
     new = np.zeros((64, 64), bool)
     merged = np.zeros((64, 64), bool)
     for part, rx, ry, shade in placed:
@@ -1728,11 +1858,11 @@ class Protruding:
                 self._baked = []
                 return self._baked
             scale = self._scale
+            stand = (2, False, 0, False)
+            x0, y0, x1, y1 = self.box(stand, self.base(stand))
             if scale is None:
-                stand = (2, False, 0, False)
-                x0, _, x1, _ = self.box(stand, self.base(stand))
                 scale = (x1 - x0) / max(4.0, self.icon_parts.core_width)
-            self._baked = self.icon_parts.baked(scale)
+            self._baked = self.icon_parts.baked(scale, head=(x1 - x0, y1 - y0))
         return self._baked
 
     def frame(self, frame):

@@ -305,7 +305,32 @@ def materials(colours, flat, inside, count, apart=0.14):
             if np.linalg.norm(chroma[a] - chroma[b]) < apart:
                 fa, fb = family[a], family[b]
                 family = [fa if f == fb else f for f in family]
-    return np.array(family)
+    return split_trims(colours, flat, inside, np.array(family))
+
+
+def split_trims(colours, flat, inside, family, black=50.0, apart=80.0):
+    """a black cloth with light trims of its own hue (a black cape with silver clasps, a black shirt with a white
+    skull) is two materials, not one lit from black to white: a family whose groups are mostly (by their pixels)
+    darker than `black` keeps those, and its groups lighter by `apart` and more become a material of their own. (A
+    lit plate, whose dark groups are its shadows, is mostly of its middle tones and stays one)"""
+    values = luma(colours)
+    out = family.copy()
+    for f in np.unique(family):
+        members = np.nonzero(family == f)[0]
+        if len(members) < 2:
+            continue
+        sizes = np.array([((flat == g) & inside).sum() for g in members])
+        medians = np.array([np.median(values[(flat == g) & inside]) if s else 0.0 for g, s in zip(members, sizes)])
+        dark = medians < black
+        if sizes.sum() == 0 or np.median(hsv_of(colours[np.isin(flat, members) & inside])[1]) > 0.25:
+            continue  # a coloured cloth's dark groups are its shadows
+        if not dark.any() or dark.all() or sizes[dark].sum() < 0.55 * sizes.sum():
+            continue
+        dark_l = np.median(values[np.isin(flat, members[dark]) & inside])
+        light = (~dark) & (medians > dark_l + apart)
+        if light.any():
+            out[members[light]] = out.max() + 1
+    return out
 
 
 def busy(group, alpha):

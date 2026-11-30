@@ -24,6 +24,7 @@ from outfit_parts import OnTheBack, frame_of, luma
 from paperdoll_kit import icon, words
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT2 = math.sqrt(2)
 
 
 def shrink_item(picture, scale, keep=0.3):
@@ -150,14 +151,6 @@ def turned(picture):
     return rotated, True
 
 
-def spine_extent(alpha):
-    """length along the spine (the diagonal down and right) and width across it of a turned sprite"""
-    ys, xs = np.nonzero(alpha)
-    along = (xs + ys) / math.sqrt(2)
-    across = (xs - ys) / math.sqrt(2)
-    return float(along.max() - along.min() + 1), float(across.max() - across.min() + 1)
-
-
 # distance weapons that shoot arrows though their name says no bow (items.xml's ammotype "arrow")
 BOWS_BY_NAME = {"soulbleeder"}
 
@@ -185,11 +178,6 @@ def kind_of(entry):
     return "blade"
 
 
-# (length on the screen's diagonal, one-handed / two-handed; widest across the back)
-SIZES = {"blade": ((19, 24), 11), "heavy": ((18, 20), 14), "pole": ((23, 24), 9), "dagger": ((14, 15), 8),
-         "wand": ((15, 15), 8), "rod": ((17, 18), 9), "bow": ((21, 22), 10), "crossbow": ((18, 19), 14)}
-
-
 def canonical(sprites, entry):
     """the item's sprite turned grip up and left, head down and right, on a square"""
     picture = icon(sprites, entry["id"])
@@ -203,18 +191,6 @@ def canonical(sprites, entry):
     square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     square.alpha_composite(picture, ((side - picture.width) // 2, (side - picture.height) // 2))
     return square
-
-
-def fitted(square, along, across, keep=0.3):
-    """a turned sprite made the size an outfit carries it: `along` pixels on the screen's diagonal, at most
-    `across` wide"""
-    length, width = spine_extent(np.array(square)[..., 3] > 0)
-    scale = min(along * math.sqrt(2) / length, across / width)
-    small = shrink_item(square, scale, keep)
-    return small.crop(small.getbbox())
-
-
-ROOT2 = math.sqrt(2)
 
 
 def along_across(alpha):
@@ -377,12 +353,12 @@ class Laid:
 # behind the head's middle it lies (on the back), how many degrees it leans from the spine (from the left shoulder
 # toward the right hip), its length (one-handed, two-handed) and its widest
 SLING = {
-    "blade": dict(up=3.0, left=6.0, back=8.0, tilt=20, length=(26, 31), width=11),
-    "dagger": dict(up=1.0, left=6.0, back=8.0, tilt=20, length=(19, 21), width=8),
-    "heavy": dict(up=0.0, left=5.0, back=8.0, tilt=20, length=(25, 28), width=14),
-    "pole": dict(up=7.0, left=5.0, back=8.0, tilt=15, length=(32, 34), width=10),
-    "crossbow": dict(up=0.0, left=4.0, back=8.0, tilt=15, length=(23, 24), width=16),
-    "bow": dict(up=3.0, left=8.0, back=8.0, tilt=35, length=(27, 28), width=11),
+    "blade": dict(up=7.0, left=3.0, back=6.0, tilt=10, length=(26, 31), width=11),
+    "dagger": dict(up=3.0, left=3.0, back=6.0, tilt=10, length=(19, 21), width=8),
+    "heavy": dict(up=2.0, left=3.0, back=6.0, tilt=10, length=(25, 28), width=14),
+    "pole": dict(up=9.0, left=3.0, back=6.0, tilt=10, length=(32, 34), width=10),
+    "crossbow": dict(up=2.0, left=3.0, back=6.0, tilt=10, length=(23, 24), width=16),
+    "bow": dict(up=6.0, left=5.0, back=8.0, tilt=10, length=(27, 28), width=11),
 }
 
 
@@ -406,7 +382,8 @@ class Slung(Carried):
         if self.head_up:
             square = blade_outward(heavier_end_up(square.transpose(Image.ROTATE_180)))
         keep = {"crossbow": 0.25, "bow": 0.22}.get(self.kind, 0.3)
-        self.laid = Laid(square, "middle" if self.kind == "bow" else "shaft", keep)
+        # a bow's middle, an axe's head (its blade and its back), on the sling; a sword's blade, a pole's shaft
+        self.laid = Laid(square, "middle" if self.kind in ("bow", "heavy") else "shaft", keep)
         sling = SLING[self.kind]
         self.sling = sling
         length = sling["length"][1 if entry.get("two_handed") else 0]
@@ -503,70 +480,38 @@ class Held(Carried):
         return out
 
 
-def turned_to(square, angle, length, width, keep=0.22):
-    """a sprite turned grip up and left / head down and right, turned again so that its head points at `angle`
-    (screen degrees, y down, a multiple of 45) and made `length` pixels long, at most `width` wide: a turn by right
-    angles of the fitted sprite keeps every pixel, a turn by 45 degrees is done at four times its size and shrunk
-    afterwards"""
-    turn = (angle - 45) % 360
-    if turn % 90 == 0:
-        small = fitted(square, length / ROOT2, width, keep)
-        return small.rotate(-turn, expand=True) if turn else small
-    big = square.resize((square.width * 4, square.height * 4), Image.NEAREST)
-    big = big.rotate(-turn, resample=Image.NEAREST, expand=True)
-    big = big.crop(big.getbbox())
-    ys, xs = np.nonzero(np.array(big)[..., 3] > 0)
-    d = np.array([math.cos(math.radians(angle)), math.sin(math.radians(angle))])
-    along = (xs * d[0] + ys * d[1])
-    across = (-xs * d[1] + ys * d[0])
-    scale = min(length / (along.max() - along.min() + 1), width / (across.max() - across.min() + 1))
-    small = shrink_item(big, scale, keep)
-    return small.crop(small.getbbox())
-
-
 class InHand(Held):
-    """a wand or a rod in the hand that holds no shield (the far one: a shield is on the near arm), held out so that
-    it shows beside the body: out to the side facing south and north, raised facing east (as the Mage holds his,
-    outfit 130, addon 1) and west; it swings with the arm"""
+    """a wand or a rod in the left hand, as the Mage holds his (outfit 130, addon 1): across the front of the body
+    facing south (its head to the left, a little down), raised facing east, out to the left and a little up facing
+    west and north; raised up and to the left on a mount. It swings with the arm (72 places); the body in front of
+    the hand is cut away"""
     archetype = "in the hand"
-    side, after = "r", "hand"
-    # by way: the hand that holds it and where its head points (screen degrees, y down)
-    HOLD = {2: ("r", 180), 1: ("l", 270), 0: ("l", 180), 3: ("r", 270)}
+    side, after = "l", "hand"
+    ANGLE = {2: 171, 1: 262, 0: 200, 3: 206}  # by way, where its head points (screen degrees, y down): the Mage's
+    MOUNTED = {2: 220, 1: 230, 0: 225, 3: 205}  # on a mount he raises it, up and to the left
     LENGTH = {"wand": 15, "rod": 17}  # pixels: the Mage's wand is 14
 
     def __init__(self, sprites, entry, pal=None):
         Carried.__init__(self, sprites, entry, pal)
         self.kind = kind_of(entry)
-        self.square = canonical(sprites, entry)
+        self.laid = Laid(canonical(sprites, entry), "shaft", 0.22)
+        self.scale = min(self.LENGTH[self.kind] / self.laid.length, 7.0 / self.laid.width)
         self.turns = {}
 
-    def hand(self, frame):
-        return self.HOLD[frame[0]][0]
+    def angle(self, frame):
+        return (self.MOUNTED if frame[3] else self.ANGLE)[frame[0]]
 
-    def place(self, frame):
-        _, joints = body()
-        j = joints[frame]
-        side = self.hand(frame)
-        wrist, elbow = np.array(j[side + "_wrist"]), np.array(j[side + "_elbow"])
-        if frame[3]:  # on a mount: along the raised forearm
-            d = wrist - elbow
-            angle = math.degrees(math.atan2(d[1], d[0]))
-        else:
-            angle = self.HOLD[frame[0]][1]
-            d = np.array([math.cos(math.radians(angle)), math.sin(math.radians(angle))])
-        snapped = int(round(angle / 45.0) * 45) % 360
-        if snapped not in self.turns:
-            picture = turned_to(self.square, snapped, self.LENGTH[self.kind], 7)
-            a = np.array(picture)[..., 3] > 0
-            ys, xs = np.nonzero(a)
-            u = np.array([math.cos(math.radians(snapped)), math.sin(math.radians(snapped))])
-            k = int(np.argmin(xs * u[0] + ys * u[1]))  # the grip: the end opposite the head
-            self.turns[snapped] = (picture, (int(xs[k]), int(ys[k])))
-        picture, grip = self.turns[snapped]
-        # the grip a pixel inside the fist, so the hand drawn over it holds it
-        x = int(round(wrist[0] - grip[0] - 0.5 - d[0] / max(1e-6, np.linalg.norm(d)) * 0.5))
-        y = int(round(wrist[1] - grip[1] - 0.5 - d[1] / max(1e-6, np.linalg.norm(d)) * 0.5))
-        return picture, (x, y)
+    def frame(self, frame):
+        angle = self.angle(frame)
+        if angle not in self.turns:
+            t = math.radians(angle)
+            along, across = np.array([math.cos(t), math.sin(t)]), np.array([math.sin(t), -math.cos(t)])
+            # the grip a pixel inside the fist (the hand is drawn over it), drawn at a whole pixel and moved
+            self.turns[angle] = self.laid.draw(np.array([32.0, 32.0]) - along * 1.5, along, across, self.scale)
+        wrist = np.array(body()[1][frame]["l_wrist"])
+        out = shifted(self.turns[angle], int(math.floor(wrist[0])) - 32, int(math.floor(wrist[1])) - 32)
+        out[in_front_of("l", frame, self.after)] = 0
+        return out
 
 
 def upright(sprites, entry, size, keep=0.3):
@@ -695,6 +640,16 @@ OFF_HAND = ("mirror", "song", "gourd", "rattle", "chime", "brain", "jar", "spiri
             "death gaze", "skull", "bell", "flask", "potion", "censer", "music")
 
 
+class Instrument(OffHand):
+    """an instrument carried as a weapon (the musician's bow is a lyre, not a bow to sling): held as the off-hand
+    things are, hanging from the near hand, where it shows in every way"""
+    archetype = "instrument in the hand"
+    SIZE = 13
+
+
+INSTRUMENTS = ("musician", "lyre", "lute", "harp", "flute", "drum", "horn of")
+
+
 def off_hand(name):
     return any(word in name for word in OFF_HAND)
 
@@ -708,7 +663,9 @@ def choose(sprites, entry, pal):
         item = OffHand(sprites, entry, pal) if off_hand(entry["name"]) else OnTheArm(sprites, entry, pal)
     else:
         kind = kind_of(entry)
-        if kind in ("wand", "rod"):
+        if any(word in entry["name"] for word in INSTRUMENTS):
+            item = Instrument(sprites, entry, pal)
+        elif kind in ("wand", "rod"):
             item = InHand(sprites, entry, pal)
         else:
             item = Slung(sprites, entry, pal, kind=kind)
