@@ -20,9 +20,10 @@ METAL_WORDS = ("gold", "brass", "bronze", "steel", "iron", "plate", "crown", "kn
                "soulshank", "calcei", "spats", "treader", "falcon", "depth", "gnome", "ornate", "warrior",
                "draken", "magma", "yalahari", "soulstrider", "demon", "hellforged", "ferumbras")
 # the items paperdoll.py draws by hand that this module draws itself, in their own sprite's pixels (one style for
-# the slot): leather legs, leather boots, steel boots (the plate legs and the demon legs keep their drawing: brighter,
-# with their knee spikes)
-TAKES_HAND_MADE = {3559, 3552, 3554}
+# the slot): leather legs, leather boots, steel boots. The plate legs and the demon legs keep their drawing (brighter,
+# with their knee spikes), raised to the waist as every other legs item is (RAISED)
+RAISED = {3557, 3389}
+TAKES_HAND_MADE = {3559, 3552, 3554} | RAISED
 SHORT_WORDS = ("breeches", "shorts", "culottes", "lederhosen", "knee", "pantaloon")
 RAGGED_WORDS = ("fur", "mammoth", "hide", "bast", "leaf", "straw", "grass", "wereboar", "tatty", "makeshift")
 
@@ -82,7 +83,73 @@ def ragged(px, density=0.42):
 
 # ------------------------------------------------------------------ legs
 
-class PlateGreaves(Generic, PlateLegs):
+# trousers, greaves and skirts begin at the waist, where a belt sits: WAIST pixels above the pelvis joint, along the
+# torso (where the official bare-chested outfits, the Monk 1824, 143 and 152, have their belt and trousers begin).
+# The puppet's torso is drawn over the hips, so the legs' own shells start some 3 pixels lower, at the crotch: a band
+# over the bottom of the torso (drawn after it) takes them up to the waist
+WAIST = 1.5
+BELT = 2.0  # pixels: the icon's waistband (the rows above its legs) is this tall on the body
+
+
+def torso_axis(joints):
+    """the pelvis joint, the unit vector down the torso and the torso's length"""
+    neck, pelvis = joint(joints, "neck"), joint(joints, "pelvis")
+    length = max(1e-6, float(np.linalg.norm(pelvis - neck)))
+    return pelvis, (pelvis - neck) / length, length
+
+
+class Waisted:
+    """legs that begin at the waist: a band ("waist") over the bottom of the torso, from WAIST pixels above the pelvis
+    to the hips, and the torso's skin below that line covered"""
+    waist_band = True  # a kilt has its skirt there instead
+    waist_thickness = 0.45
+
+    def extras(self, joints, radii, way):
+        out = list(super().extras(joints, radii, way))
+        pelvis, down, length = torso_axis(joints)
+        self._torso_length = length
+        if self.waist_band:
+            t = 1 - WAIST / length
+            top_r = radii["chest"] + (radii["waist"] - radii["chest"]) * t
+            out.append(("torso", ("waist", LEGS, "stroke", (pelvis - down * WAIST, pelvis, top_r + self.waist_thickness,
+                                                            radii["waist"] + self.waist_thickness))))
+        return out
+
+    def keep(self, name, px):
+        if name == "waist":
+            return np.asarray(px["t"]) > 0.0  # a straight top: the round cap above the waist line goes
+        return super().keep(name, px)
+
+    def covers(self, name, t):
+        out = super().covers(name, t)
+        if name == "torso":
+            out = out | (t >= 1 - WAIST / getattr(self, "_torso_length", 10.0))
+        return out
+
+    def waist_paint(self, px, trim=True, trim_name="trim"):
+        """the waist band: a darker line at its top (the belt's edge), the trim colour if the item has one"""
+        top = px["t"] * px["length"] < 0.9
+        names = np.where(top & trim & (trim_name in self.ramps), trim_name, "main")
+        return names, np.where(top, -0.6, 0.2)
+
+
+def raised_hand_made(sprites, entry):
+    """an item drawn by hand in paperdoll.py (the plate legs, the demon legs) as it is, with the waist band"""
+    import paperdoll
+    hand = paperdoll.HAND_MADE[entry["id"]]
+
+    class Raised(Waisted, hand):
+        archetype = "hand made, to the waist"
+
+        def paint(self, name, px):
+            if name == "waist":
+                return self.waist_paint(px, trim_name="gold")
+            return hand.paint(self, name, px)
+
+    return Raised(sprites)
+
+
+class PlateGreaves(Waisted, Generic, PlateLegs):
     """plate legs: faulds across the hips, plates down the thighs, knee cops, a ridge down the shins"""
     archetype = "plate legs"
 
@@ -93,6 +160,8 @@ class PlateGreaves(Generic, PlateLegs):
 
     def paint(self, name, px):
         trim = self.pal["accent"] is not None
+        if name == "waist":
+            return self.waist_paint(px, trim)
         if name.startswith("knee"):
             rim = px["edge"] > 0.72
             return np.where(rim & trim, "trim", "main"), 0.7 * (px["edge"] < 0.45) - np.where(rim & ~np.bool_(trim), 1.6, 0.0)
@@ -119,7 +188,7 @@ class ChainLegs(PlateGreaves):
 
     def paint(self, name, px):
         names, shift = PlateGreaves.paint(self, name, px)
-        if name.startswith("knee"):
+        if name.startswith("knee") or name == "waist":
             return names, shift
         a = np.floor(px["t"] * px["length"])
         b = np.floor((px["s"] + 1) * px["radius"])
@@ -131,13 +200,13 @@ class ScaleLegs(PlateGreaves):
 
     def paint(self, name, px):
         names, shift = PlateGreaves.paint(self, name, px)
-        if name.startswith("knee") or name == "hips":
+        if name.startswith("knee") or name in ("hips", "waist"):
             return names, shift
         edge, top = DragonScaleMail.scales(px, 2.1, 2.4)
         return names, shift * 0.4 - 1.6 * edge + 0.6 * top
 
 
-class Trousers(Generic, LeatherLegs):
+class Trousers(Waisted, Generic, LeatherLegs):
     """trousers of cloth or leather: a waist band, a seam down the side, cuffs in the accent colour"""
     archetype = "trousers"
     short = False
@@ -152,12 +221,11 @@ class Trousers(Generic, LeatherLegs):
         return {"main": self.pal["main"], "trim": self.accent("main", 0.72)}
 
     def paint(self, name, px):
+        if name == "waist":
+            return self.waist_paint(px)
         t = px["t"]
         shift = np.zeros_like(t)
         names = np.full(t.shape, "main", dtype=object)
-        if name == "hips":
-            band = across(px, (0.6,), bulge=0.0, width=0.8) | (px["edge"] > 0.85) & (t < 0.5)
-            names[band] = "trim"
         if "thigh" in name or "shin" in name:
             shift -= 1.3 * lengthwise(px, 0.55, 0.45)
         if "thigh" in name:
@@ -181,48 +249,84 @@ class FurShorts(Shorts):
 
     def paint(self, name, px):
         names, shift = Trousers.paint(self, name, px)
+        if name == "waist":
+            return names, shift
         return names, shift - 1.4 * ragged(px)
 
 
-class Kilt(Generic, LeatherLegs):
-    """a kilt, a skirt, a loincloth: pleats from the hips to the knees, a hem in the accent colour"""
+class Kilt(Waisted, Generic, LeatherLegs):
+    """a kilt, a skirt, a loincloth: hangs from the waist to the knees (reach: how far toward them), wider at the hem
+    than the legs (flare, pixels each side past the knees), pleats down it, a hem in the accent colour. It follows
+    the knees, so it swings as they do when walking. Its top and its hem are straight (the round ends of its
+    shape are cut off)"""
     archetype = "kilt"
-    shells = {"hips": (0.6, 0, 1), "l_thigh": (0.45, 0, 0.5), "r_thigh": (0.45, 0, 0.5)}
-    reach = 0.85
+    shells = {"hips": (0.6, 0, 1), "l_thigh": (0.45, 0, 0.6), "r_thigh": (0.45, 0, 0.6)}
+    waist_band = False
+    reach = 1.0
+    flare = 1.3
+    top_out = 0.55  # pixels past the waist at the top
+    pleats = True
 
     def colours(self, sprites):
         return {"main": self.pal["main"], "trim": self.accent("main", 0.7)}
 
-    def extras(self, joints, radii, way):
-        pelvis = joint(joints, "pelvis")
+    def skirt(self, joints, radii):
+        pelvis, down, length = torso_axis(joints)
         knees = (joint(joints, "l_knee") + joint(joints, "r_knee")) / 2
         apart = np.linalg.norm(joint(joints, "l_knee") - joint(joints, "r_knee"))
-        end = pelvis + (knees - pelvis) * self.reach
-        return [(NEAR[way] + "_foot", ("skirt", LEGS, "stroke",
-                                       (pelvis, end, radii["hip"] * 1.2, radii["hip"] * 1.15 + apart * 0.25)))]
+        top = pelvis - down * WAIST
+        hem = pelvis + (knees - pelvis) * self.reach
+        t = 1 - WAIST / length
+        top_r = radii["chest"] + (radii["waist"] - radii["chest"]) * t + self.top_out
+        hem_r = max(top_r + 0.6, apart / 2 + radii["thigh"] + self.flare)
+        return top, hem, top_r, hem_r
+
+    def extras(self, joints, radii, way):
+        out = Waisted.extras(self, joints, radii, way)
+        top, hem, top_r, hem_r = self.skirt(joints, radii)
+        out.append(("torso", ("skirt", LEGS, "stroke", (top, hem, top_r, hem_r))))
+        return out
+
+    def keep(self, name, px):
+        if name == "skirt":
+            t = np.asarray(px["t"])
+            return (t > 0.0) & (t < 1.0)
+        return Waisted.keep(self, name, px)
 
     def paint(self, name, px):
         if name == "skirt":
             hem = px["t"] * px["length"] > px["length"] - 1.2
-            pleat = (np.floor((px["s"] + 1) * px["radius"] / 1.5) % 2 == 0)
+            pleat = (np.floor((px["s"] + 1) * px["radius"] / 1.5) % 2 == 0) if self.pleats else np.zeros_like(hem)
             shift = np.where(hem, 0.0, -0.9 * pleat)
             if has(self.name, *RAGGED_WORDS):
                 shift = shift - 1.2 * ragged(px)
             return np.where(hem, "trim", "main"), shift
-        if name == "hips":
-            band = px["t"] < 0.5
-            return np.where(band & (px["edge"] > 0.8), "trim", "main"), np.zeros_like(px["t"])
         return "main", np.zeros_like(px["t"])
 
     def covers(self, name, t):
         if name in ("l_thigh", "r_thigh", "hips"):
             return np.ones_like(t, dtype=bool)
-        return np.zeros_like(t, dtype=bool)
+        return Waisted.covers(self, name, t)
 
 
 class Loincloth(Kilt):
+    """a loincloth: a short flap, to the middle of the thighs"""
     archetype = "loincloth"
-    reach = 0.6
+    reach = 0.75
+    flare = 0.6
+
+
+class Tabard(Kilt):
+    """a long cloth that hangs in front and behind from the waist to below the knees (the yalahari leg piece): as
+    wide as the hips, no flare"""
+    archetype = "tabard"
+    reach = 1.4
+    top_out = 0.2
+    pleats = False
+
+    def skirt(self, joints, radii):
+        top, hem, top_r, hem_r = Kilt.skirt(self, joints, radii)
+        return top, hem, top_r, top_r + 0.7
 
 
 # ------------------------------------------------------------------ feet
@@ -635,10 +739,19 @@ def leg_mapper(skin, top, bottom, t_end):
     def shin(name, px):
         return skin.side[name[0]], across01(px), knee + np.clip(px["t"] / max(0.05, t_end), 0, 1) * (bottom - knee)
 
+    # the icon's top rows (its waistband, a belt) on the band above the pelvis; the waist's round end below it and
+    # the hips, which it mostly hides, show the top of the legs (the cloth the waistband holds)
     def hips(name, px):
-        return skin.tex, 1 - px["t"], np.clip(across01(px) * top, 0, 0.999)
+        return skin.tex, 1 - px["t"], np.clip(top + across01(px) * (knee - top) * 0.3, 0, 0.999)
 
-    return {"hips": hips, "l_thigh": thigh, "r_thigh": thigh, "l_shin": shin, "r_shin": shin}
+    def waist(name, px):
+        # pixels down from the waist line: along the band, then out from the pelvis on its round end
+        t = np.asarray(px["t"])
+        down = t * px["length"] + (t >= 1) * np.asarray(px["edge"]) * px["radius"]
+        v = top * np.clip(down / BELT, 0, 1) + np.clip(down - BELT, 0, None) / 12.0 * (knee - top)
+        return skin.tex, across01(px), np.clip(v, 0, 0.999)
+
+    return {"hips": hips, "waist": waist, "l_thigh": thigh, "r_thigh": thigh, "l_shin": shin, "r_shin": shin}
 
 
 def boot_mapper(skin, t0, shaft=0.62):
@@ -659,16 +772,17 @@ def skin_mappers(item, skin):
         return leg_mapper(skin, skin.crotch(), 1.0, 0.95)
     if kind in ("shorts", "fur shorts"):
         return leg_mapper(skin, skin.crotch(), 1.0, 0.42)
-    if kind in ("kilt", "loincloth"):
-        def skirt(name, px):
-            return skin.tex, across01(px), 0.12 + px["t"] * 0.88
+    if kind in ("kilt", "loincloth", "tabard"):
+        def skirt(name, px):  # the whole icon, from its waistband to its hem
+            return skin.tex, across01(px), px["t"]
 
         def hips(name, px):
             return skin.tex, 1 - px["t"], np.clip(across01(px) * 0.2, 0, 0.999)
         return {"skirt": skirt, "hips": hips}
     if kind in ("metal boots", "boots", "winged boots", "flame boots"):
         t0 = item.shells["l_shin"][1]
-        return boot_mapper(skin, t0)
+        # the icon's share that is shaft: more of it for a tall boot
+        return boot_mapper(skin, t0, shaft=0.4 + 0.3 * getattr(item, "shaft", 0.6))
     if kind == "shoes":
         return boot_mapper(skin, item.shells["l_shin"][1], shaft=0.3)
     if kind == "slippers" and not has(item.name, "bunny", "rabbit", "yeti", "demon"):
@@ -676,10 +790,23 @@ def skin_mappers(item, skin):
     return {}
 
 
+def shaft_height(item, skin):
+    """how tall the boot's shaft is, 0 (a shoe: the ankle) to 1 (to the knee), from the icon's height: Tibia draws
+    every pair of boots at one scale, low boots and shoes some 17 to 20 pixels high (leather boots 20, crocodile
+    boots 18), boots to the middle of the shin 23 to 25 (golden, steel, terra boots), boots to the knee 27 and more
+    (crystal, guardian, dragon scale boots, metal spats). Flames and wings make an icon taller than its boot"""
+    height = skin.raw.h
+    frac = float(np.clip((height - 17) / 10.0, 0, 1))
+    if item.archetype in ("flame boots", "winged boots"):
+        frac = min(frac, 0.45)
+    return frac
+
+
 def tall_boots(item, skin):
-    """a boot as tall as the icon's: the shaft goes up the shin as far as the icon's boot is tall"""
-    ratio = skin.aspect()
-    t0 = float(np.clip(1.05 - 0.38 * ratio, 0.25, 0.7))
+    """a boot as tall as the icon's: the shaft goes up the shin as far as the icon's boot is tall (to the knee: the
+    shell starts at the knee joint, its round top over the knee)"""
+    item.shaft = shaft_height(item, skin)
+    t0 = float(np.clip(0.8 - 0.8 * item.shaft, 0.0, 0.8))
     for side in "lr":
         thick, _, t1 = item.shells[side + "_shin"]
         item.shells = dict(item.shells)
@@ -709,7 +836,7 @@ def skinned(item, sprites):
         names, shift = skin.names(tex, u, v)
         if "foot" in name:
             shift = shift - 0.8 * sole(px)
-        if name == "skirt":
+        if name == "skirt" and getattr(item, "pleats", False):
             pleat = (np.floor((px["s"] + 1) * px["radius"] / 1.5) % 2 == 0)
             shift = shift - 0.7 * pleat
         return names, shift
@@ -720,15 +847,19 @@ def skinned(item, sprites):
 
 
 def choose(sprites, entry, pal):
+    if entry["id"] in RAISED:
+        return raised_hand_made(sprites, entry)
     return skinned(choose_archetype(sprites, entry, pal), sprites)
 
 
 def choose_archetype(sprites, entry, pal):
     name = entry["name"]
     if entry["slot"] == "legs":
-        if has(name, "loincloth", "sarong") or words(name, "fauld"):
-            return Loincloth(sprites, entry, pal) if has(name, "loincloth") else Kilt(sprites, entry, pal)
-        if has(name, "kilt", "skirt"):
+        if has(name, "leg piece", "tabard"):
+            return Tabard(sprites, entry, pal)
+        if has(name, "loincloth"):
+            return Loincloth(sprites, entry, pal)
+        if has(name, "kilt", "skirt", "sarong", "culet") or words(name, "fauld"):
             return Kilt(sprites, entry, pal)
         if has(name, "chain"):
             return ChainLegs(sprites, entry, pal)
