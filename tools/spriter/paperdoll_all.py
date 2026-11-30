@@ -53,6 +53,11 @@ def render(entry):
         else:
             frames = {f: paperdoll.draw_item(body, item, f) for f in FRAMES}
         archetype = getattr(item, "archetype", "hand made")
+        if entry["slot"] == "shield":
+            # Tibia-ized (paperdoll_v4_stylepass): a shield is an icon resampled, the pass takes its noise out
+            from paperdoll_v4_stylepass import stylise
+            frames = stylise(frames, "shield", {f: body.base(f)["picture"] for f in FRAMES})
+            archetype += " + stylepass"
         entry = dict(entry, behind=behind_ways(item, entry["slot"]))
     except Exception as error:  # one item that fails is reported, the others go on
         return entry, None, "error: %s" % error, None

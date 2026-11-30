@@ -172,6 +172,33 @@ def words(name, *keys):
     return any(re.search(r"\b" + key, name) for key in keys)
 
 
+# v4: the items drawn from an official outfit's own art, recoloured, because side by side with the engines
+# above it looked better (the comparison sheets of the v4 exploration). Only these ids: on the others the
+# official donor reads as that outfit's part, not as the item.
+#   paperdoll_v4_retrieval_head: hats and helmets an official outfit wears (santa hat, pirate hat, the
+#       Dragon Slayer's helm for the elite draken, the Lupine Warden's wolf head)
+#   paperdoll_v4_retrieval_body: robes and dresses with the folds and sleeves of the official robes
+#   paperdoll_v4_retrieval_legs: plain cloth trousers with the Citizen's folds
+V4_ENGINES = {
+    "head": ("paperdoll_v4_retrieval_head", {6531, 6096, 11689, 22062}),
+    "body": ("paperdoll_v4_retrieval_body", {3566, 3568, 3570, 7991, 8038, 8045, 10438, 32585, 44623, 44624,
+                                             50255}),
+    "legs": ("paperdoll_v4_retrieval_legs", {645, 3559, 9383}),
+}
+
+
+def v4_item(sprites, entry):
+    """the v4 engine's drawing of an entry it is chosen for (V4_ENGINES), or None"""
+    name, ids = V4_ENGINES.get(entry["slot"], (None, ()))
+    if entry["id"] not in ids:
+        return None
+    import importlib
+    try:
+        return importlib.import_module(name).make_v4(sprites, entry)
+    except Exception:  # the v4 engine failing keeps the item on the live engines
+        return None
+
+
 def make(sprites, entry, pal=None):
     """the drawing of one catalog entry: an Item (worn) or a Carried (a weapon, a shield on the back)"""
     import paperdoll
@@ -183,6 +210,16 @@ def make(sprites, entry, pal=None):
         import paperdoll_legs as module
     else:
         import paperdoll_carried as module
+    # what is worn is a mould: a piece of an official outfit painted in the item's colours (paperdoll_molds.py)
+    if entry["slot"] in ("head", "body", "legs", "feet"):
+        import paperdoll_molds
+        moulded = paperdoll_molds.make_mould(sprites, entry)
+        if moulded is not None:
+            return moulded
+    # the items an official outfit already draws best (v4 engines, by item: see V4_ENGINES)
+    official = v4_item(sprites, entry)
+    if official is not None:
+        return official
     # an item drawn by hand in paperdoll.py keeps its drawing, unless its slot's module takes it over
     # (TAKES_HAND_MADE: the ids it draws itself)
     hand = paperdoll.HAND_MADE.get(entry["id"])
