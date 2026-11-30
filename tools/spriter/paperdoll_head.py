@@ -982,8 +982,46 @@ def face_opening(sprites, item):
     return mid >= 0.78 and mid - whole >= 0.18
 
 
+# Which helmet engine draws what, picked side by side on the same helmets (all five engines against this
+# module's own drawing): the hybrid (an official helmet's shape painted with the item's pixels) for horns and
+# wings, the example-based one (the nearest official headgear worn on an outfit) for dragons, the golden
+# helmet, jesters and werewolves, the icon raised in 3D for skulls and the helmets of the ancients; the rest
+# stays with the archetypes below.
+HYBRID_NAMES = ("viking", "horned", "devil", "winged", "krimhorn", "ragnir", "antler",
+                "maliceforged", "hellstalker")
+PAIRS_NAMES = ("dragon scale helmet", "draken", "golden helmet", "jester", "werewolf", "mystic turban")
+ICON3D_NAMES = ("skull helmet", "helmet of the ancients")
+
+
+def other_engine(sprites, entry, pal):
+    """the helmet drawn by another engine, when one of them is the better for it, else None"""
+    name = entry["name"]
+    try:
+        if any(key in name for key in HYBRID_NAMES):
+            import paperdoll_head_hybrid
+            item = paperdoll_head_hybrid.choose_helmet(sprites, entry, pal)
+            if item is not None:
+                return item
+        if any(key in name for key in PAIRS_NAMES) and "enchanted" not in name:
+            import paperdoll_head_pairs
+            item = paperdoll_head_pairs.choose_helmet(sprites, entry, pal)
+            if item is not None:
+                return item
+        if any(key in name for key in ICON3D_NAMES):
+            import paperdoll_head_icon
+            item = paperdoll_head_icon.choose_helmet(sprites, entry, pal)
+            if item is not None:
+                return item
+    except Exception:  # an engine that fails on an item leaves it to the archetypes
+        return None
+    return None
+
+
 def choose(sprites, entry, pal):
     name = entry["name"]
+    item = other_engine(sprites, entry, pal)
+    if item is not None:
+        return item
     if words(name, "monocle", "goggles", "spectacles", "glasses"):
         return Glasses(sprites, entry, pal)
     if words(name, "crown", "tiara", "circlet", "diadem", "headband", "wreath", "halo", "laurel", "regalia",
