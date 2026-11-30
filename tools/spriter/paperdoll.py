@@ -848,6 +848,14 @@ def draw_item(body, item, frame):
         index = np.where(must, index[iy, ix], index)
         item_px = item_px | must
 
+    # crumbs: pieces of 1 or 2 pixels cut off from the rest (a shell's sliver between a hand and the body) are
+    # dropped, they show as specks that come and go along the walk; an item that is only crumbs keeps them
+    pieces, count = ndimage.label(item_px, structure=np.ones((3, 3)))
+    if count > 1:
+        sizes = ndimage.sum(item_px, pieces, range(1, count + 1))
+        crumbs = np.isin(pieces, 1 + np.nonzero(sizes <= 2)[0])
+        if crumbs.sum() < item_px.sum():
+            item_px = item_px & ~crumbs
     out = np.zeros((64, 64, 4), np.uint8)
     out[item_px, :3] = np.clip(colour[item_px], 0, 255)
     out[item_px, 3] = 255
