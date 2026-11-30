@@ -26,6 +26,8 @@ last version.
     python3 pixel.py stamp mesa.pix 6,5 logo.txt               a block of letters ("." leaves the pixel)
     python3 pixel.py shift mesa.pix 1 0 | mirror mesa.pix h|v
     python3 pixel.py outline mesa.pix K                         an outline around the whole shape
+    python3 pixel.py shade mesa.pix dc --from 3,2 --to 20,17 [--range 0.10 -0.12] [--noise 0.025]
+                                                               a light gradient and grain on letters (new colours)
     python3 pixel.py undo mesa.pix | history mesa.pix
     python3 pixel.py lint mesa.pix                              what breaks Tibia's look
     python3 pixel.py preview mesa.pix out.png [--ref 2319] [--scene table]
@@ -296,9 +298,8 @@ def lint(sprite):
                 lonely.append((x, y))
     if lonely:
         notes.append("lonely pixels (unlike their 4 neighbours): %s" % " ".join("%d,%d" % p for p in lonely[:40]))
-    used = {c for r in sprite.grid for c in r} - {"."}
-    if len(used) > 24:
-        notes.append("%d colours: official items of this size use about 8 to 20" % len(used))
+    # (no limit on colours: the official small table has some 240, its grain;
+    # few flat colours read as a lower resolution, see `shade`)
     # light from the top left: the upper left half is brighter than the lower right
     img = np.array(sprite.image()).astype(float)
     lum = (0.3 * img[..., 0] + 0.59 * img[..., 1] + 0.11 * img[..., 2])
@@ -331,6 +332,10 @@ def main():
     p = sub.add_parser("shift"); p.add_argument("file"); p.add_argument("dx", type=int); p.add_argument("dy", type=int)
     p = sub.add_parser("mirror"); p.add_argument("file"); p.add_argument("axis", choices=["h", "v"])
     p = sub.add_parser("outline"); p.add_argument("file"); p.add_argument("letter")
+    p = sub.add_parser("shade"); p.add_argument("file"); p.add_argument("letters")
+    p.add_argument("--from", dest="start", default="0,0"); p.add_argument("--to", dest="end", default="31,31")
+    p.add_argument("--range", nargs=2, type=float, default=[0.10, -0.12]); p.add_argument("--noise", type=float, default=0.025)
+    p.add_argument("--steps", type=int, default=7)
     p = sub.add_parser("undo"); p.add_argument("file")
     p = sub.add_parser("history"); p.add_argument("file")
     p = sub.add_parser("lint"); p.add_argument("file")
@@ -436,6 +441,46 @@ def main():
         sprite.grid = [[before.get(x - a.dx, y - a.dy) for x in range(w)] for y in range(h)]
     elif a.cmd == "mirror":
         sprite.grid = [row[::-1] for row in before.grid] if a.axis == "h" else [row[:] for row in before.grid[::-1]]
+    elif a.cmd == "shade":
+        # the official sprites are not flat: a light gradient across a surface and
+        # a little grain on each pixel (the small table has some 240 colours, a
+        # flat fill of 6 reads as a lower resolution). Each pixel of `letters`
+        # gets its colour lighter or darker along --from -> --to (--range: the
+        # change at each end) plus a grain that is the same for the same pixel;
+        # the results are rounded to --steps levels and become new letters.
+        (x0, y0), (x1, y1) = point(a.start), point(a.end)
+        dx, dy = x1 - x0, y1 - y0
+        length = max(1e-6, dx * dx + dy * dy)
+        made = {}
+        free = [ch for ch in LETTERS if ch not in sprite.palette]
+        for y in range(h):
+            for x in range(w):
+                ch = before.get(x, y)
+                if ch not in a.letters:
+                    continue
+                t = min(1.0, max(0.0, ((x - x0) * dx + (y - y0) * dy) / length))
+                grain = (((x * 73856093) ^ (y * 19349663)) % 1000 / 1000.0 - 0.5) * 2 * a.noise
+                amount = a.range[0] + (a.range[1] - a.range[0]) * t + grain
+                amount = round(amount * a.steps / 0.3) * 0.3 / a.steps
+                base = sprite.palette[ch]
+                if amount >= 0:
+                    rgb = tuple(int(round(c + (255 - c) * amount)) for c in base)
+                else:
+                    rgb = tuple(int(round(c * (1 + amount))) for c in base)
+                if rgb == base:
+                    continue
+                key = (ch, rgb)
+                if key not in made:
+                    same = [l for l, v in sprite.palette.items() if v == rgb]
+                    if same:
+                        made[key] = same[0]
+                    else:
+                        if not free:
+                            sys.exit("no letters left for new colours")
+                        made[key] = free.pop(0)
+                        sprite.palette[made[key]] = rgb
+                sprite.grid[y][x] = made[key]
+        print("shade: %d new colours" % len(set(made.values())))
     elif a.cmd == "outline":
         for y in range(h):
             for x in range(w):
