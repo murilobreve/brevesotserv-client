@@ -264,11 +264,12 @@ class Kilt(Waisted, Generic, LeatherLegs):
     archetype = "kilt"
     shells = {"hips": (0.6, 0, 1)}
     waist_band = False
-    reach = 1.0
+    reach = 0.95
     flare = 1.5
-    top_out = 0.3  # pixels past the waist at the top
-    hips_out = 0.9  # how much of the flare is already there at the hips: a bell, not a cone
+    top_out = 0.0  # pixels past the waist at the top
+    hips_out = 0.55  # how much of the flare is already there at the hips: a bell, not a cone
     pleats = True
+    hem_round = 1.6  # pixels the hem's corners are above its middle
     period = 3  # diagonal rows of pixels from one pleat to the next (2 would be a checkerboard)
     crease = 1.2  # how much darker a pleat's crease is (tones)
 
@@ -280,7 +281,13 @@ class Kilt(Waisted, Generic, LeatherLegs):
         knees = (joint(joints, "l_knee") + joint(joints, "r_knee")) / 2
         apart = np.linalg.norm(joint(joints, "l_knee") - joint(joints, "r_knee"))
         top = pelvis - down * WAIST
-        hem = pelvis + (knees - pelvis) * self.reach
+        # as long as the leg that reaches farthest (the puppet's far thigh is foreshortened facing west, and the
+        # middle of the knees comes close to the hips when one leg swings back: the skirt keeps its length), turned
+        # half toward the knees: it swings with them
+        reach = max(np.linalg.norm(joint(joints, side + "_knee") - pelvis) for side in "lr") * self.reach
+        toward = (knees - pelvis) / max(1e-6, float(np.linalg.norm(knees - pelvis)))
+        swing = toward * 0.6 + down * 0.4
+        hem = pelvis + swing / max(1e-6, float(np.linalg.norm(swing))) * reach
         t = 1 - WAIST / length
         top_r = radii["chest"] + (radii["waist"] - radii["chest"]) * t + self.top_out
         hem_r = max(top_r + 0.9, apart / 2 + radii["thigh"] + self.flare)
@@ -325,13 +332,19 @@ class Kilt(Waisted, Generic, LeatherLegs):
             return 1.8 * (noise - np.floor(noise))
         return (pleat % 2) * 1.0
 
+    def hem_cut(self, px):
+        """pixels the hem is above its lowest point: a round hem (its middle lowest, as the bottom of a round skirt
+        seen from above) and uneven"""
+        rel, _ = self.across(px)
+        return self.hem_round * rel ** 2 + self.hem_jag(px)
+
     def keep(self, name, px):
         if name == "skirt":
             t = np.asarray(px["t"], float)
             length, _ = px["size"]
             top_r, hem_r = self._skirt_r
             inside = np.abs(np.asarray(px["s"], float)) * hem_r <= self.profile(t) + 0.15
-            return inside & (t > 0.0) & (t * length < length - self.hem_jag(px))
+            return inside & (t > 0.0) & (t * length < length - self.hem_cut(px))
         return Waisted.keep(self, name, px)
 
     def folds(self, px):
@@ -339,7 +352,7 @@ class Kilt(Waisted, Generic, LeatherLegs):
         t = np.asarray(px["t"], float)
         rel, row = self.across(px)
         along = t * px["length"]
-        hem = along > px["length"] - 1.3 - self.hem_jag(px)
+        hem = along > px["length"] - 1.3 - self.hem_cut(px)
         shift = -0.7 * hem
         if self.pleats:
             phase = row % self.period
@@ -376,9 +389,10 @@ class Tabard(Kilt):
     """a long cloth that hangs in front and behind from the waist to below the knees (the yalahari leg piece): as
     wide as the hips, no flare"""
     archetype = "tabard"
-    reach = 1.4
+    reach = 1.3
     top_out = 0.2
     hips_out = 0.5
+    hem_round = 0.6
     pleats = False
 
     def hem_jag(self, px):
@@ -669,6 +683,41 @@ def despeckled(rgb, rounds=2):
     return rgb
 
 
+def one_boot(full):
+    """one boot of the icon's pair, whole, as its own texture (None: the pair is one shape that cannot be parted):
+    the two largest pieces when the boots stand apart, else the two sides of the narrowest column between them;
+    the larger of the two (the boot in front, which hides part of the other)"""
+    from PIL import Image
+    from scipy import ndimage
+    a = full.alpha
+    h, w = a.shape
+    pieces, count = ndimage.label(a, structure=np.ones((3, 3)))
+    sizes = ndimage.sum(a, pieces, range(1, count + 1)) if count else np.zeros(0)
+    parts = []
+    if count >= 2 and np.sort(sizes)[-2] >= 0.25 * a.sum():
+        order = np.argsort(-sizes)
+        parts = [pieces == order[0] + 1, pieces == order[1] + 1]
+    else:
+        columns = a.sum(0).astype(float)
+        lo, hi = int(w * 0.3), int(np.ceil(w * 0.7)) + 1
+        x = lo + int(np.argmin(columns[lo:hi]))
+        if columns[x] > 0.55 * np.median(columns[columns > 0]):
+            return None
+        left, right = a.copy(), a.copy()
+        left[:, x:] = False
+        right[:, :x] = False
+        parts = [left, right]
+    part = max(parts, key=lambda m: (m.sum(), np.nonzero(m)[1].mean() if m.any() else 0))
+    if part.sum() < 0.3 * a.sum():
+        return None
+    ys, xs = np.nonzero(part)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    out = np.zeros((y1 - y0, x1 - x0, 4), np.uint8)
+    out[..., :3] = np.clip(full.filled[y0:y1, x0:x1], 0, 255)
+    out[..., 3] = part[y0:y1, x0:x1] * 255
+    return IconTexture(Image.fromarray(out), peel=False)
+
+
 class Skin:
     """the item's icon laid on its layer's shapes. mappers: {shape name: f(px) -> (texture, u, v)}"""
     SCALE = (0.42, 0.5)  # the icon's size on the body: a leg of trousers is some 5 pixels wide and 14 long
@@ -679,7 +728,17 @@ class Skin:
         self.raw = full
         fx, fy = self.SCALE
         self.tex = reduced(full, fx, fy, palette)
-        if full.w >= 6:
+        self.boot_h = full.h
+        boot = one_boot(full) if getattr(item, "slot", "") == "feet" and full.w >= 6 else None
+        if boot is not None:
+            # a pair of boots: the whole one of the two (the one in front), on both feet, so that the two feet
+            # wear the same boot (the icon's halves cut boots that overlap or stand one behind the other: the
+            # boots of homecoming, the void boots, the oriental shoes)
+            fb = fx * 1.6 * (full.w / 2.0) / max(1, boot.w)
+            one = reduced(boot, fb, fy, palette)
+            self.side = {"r": one, "l": one}
+            self.boot_h = boot.h
+        elif full.w >= 6:
             # the icon shows the pair (two legs, two boots) as worn by a figure facing the viewer: its left half is
             # the wearer's right
             self.side = {"r": reduced(full.half("left"), fx * 1.6, fy, palette),
@@ -725,11 +784,66 @@ class Skin:
             if is_bright_family(group):
                 self.rel[sel] += 0.25  # gold shows its light: the icon's browns are its shadows
 
+    def plain_cloth(self, names):
+        """the icon's families of one hue as the largest of them: on cloth they are its shading (a fold, a shadow),
+        which the layer draws itself; families of another colour (a belt, beads, gold, a gem) stay"""
+        from paperdoll_kit import hsv_of
+        if not hasattr(self, "_merge"):
+            pixels = self.raw.rgb[self.raw.alpha]
+            idx = np.clip(np.searchsorted(self.codes, _code(pixels)), 0, len(self.codes) - 1)
+            counts = {}
+            for j in self.family[idx]:
+                counts["fam%d" % j] = counts.get("fam%d" % j, 0) + 1
+            main = max((k for k in counts if k in self.ramps), key=counts.get)
+
+            def hue(name):
+                h, sat, val = hsv_of(np.asarray(self.ramps[name])[2:4].mean(0)[None])
+                return h[0], sat[0]
+
+            def alike(a, b):
+                (ha, sa), (hb, sb) = hue(a), hue(b)
+                if sa < 0.15 or sb < 0.15:
+                    return sa < 0.15 and sb < 0.15
+                return min(abs(ha - hb), 1 - abs(ha - hb)) < 0.05
+            merged = [k for k in self.ramps if k.startswith("fam") and alike(k, main)]
+            self._merge = {k: ("cloth" if k in merged else k) for k in self.ramps if k.startswith("fam")}
+            fams = self.family[idx]
+            group = pixels[np.isin(np.array(["fam%d" % j for j in fams]), merged)]
+            # one ramp over all of them, from the darkest to the lightest: the light of the body picks the tone
+            self.ramps["cloth"] = ramp_of(group) if len(group) >= 6 else self.ramps[main]
+            if skin_like(group):
+                self.ramps["cloth"] = np.clip(self.ramps["cloth"] * 0.78, 0, 255)
+        return np.array([self._merge.get(str(n), str(n)) for n in np.ravel(names)]).reshape(np.shape(names))
+
     def names(self, tex, u, v):
         rgb, _ = tex.sample(np.clip(u, 0, 0.999), np.clip(v, 0, 0.999))
         idx = np.clip(np.searchsorted(self.codes, _code(rgb)), 0, len(self.codes) - 1)
         rel = np.clip(self.rel[idx] * 1.7, -1.5, 1.2)
         return np.array(["fam%d" % j for j in self.family[idx]]), np.round(rel * 2) / 2
+
+    def belt(self, top):
+        """a belt across the icon's top rows (above `top`, 0 to 1): most of them in families other than the legs'
+        own, gold on the knight legs. Its ramp is put in self.ramps["belt"] (None: no belt)"""
+        a = self.raw.alpha
+        h = a.shape[0]
+        rows = max(1, int(round(top * h)))
+        idx = np.clip(np.searchsorted(self.codes, _code(self.raw.filled)), 0, len(self.codes) - 1)
+        fam = self.family[idx]
+        legs = fam[rows:int(h * 0.9)][a[rows:int(h * 0.9)]]
+        if not len(legs):
+            return None
+        main = np.bincount(legs).argmax()
+        band_f, band_px = fam[:rows][a[:rows]], self.raw.rgb[:rows][a[:rows]]
+        other = band_f != main
+        if other.sum() < 6 or other.mean() < 0.35:
+            return None
+        group = band_px[other]
+        group = group[luma(group) > 30] if (luma(group) > 30).sum() >= 6 else group
+        ramp = ramp_of(group)
+        if is_bright_family(group) or (luma(group) > 120).mean() > 0.3:
+            ramp = lifted(ramp, 0.35)
+        self.ramps["belt"] = ramp
+        return ramp
 
     def crotch(self, default=0.14):
         """where the legs begin, from the icon's top (0 to 1): below its waistband (the top rows whose colour is
@@ -799,17 +913,43 @@ def leg_mapper(skin, top, bottom, t_end):
     def shin(name, px):
         return skin.side[name[0]], across01(px), knee + np.clip(px["t"] / max(0.05, t_end), 0, 1) * (bottom - knee)
 
-    # the icon's top rows (its waistband, a belt) on the band above the pelvis; the waist's round end below it and
-    # the hips, which it mostly hides, show the top of the legs (the cloth the waistband holds)
-    def hips(name, px):
-        return skin.tex, 1 - px["t"], np.clip(top + across01(px) * (knee - top) * 0.3, 0, 0.999)
+    belt = skin.belt(top)
 
+    def leg_tops(out, v):
+        """the top of the legs of the icon (each half at its own side, out from the middle: 0 the middle, 1 the
+        outside), not the icon's middle, where a gap between the legs or a shadow is"""
+        out = np.clip(np.asarray(out, float), 0, 1)
+        names_l, shift_l = skin.names(skin.side["l"], out * 0.999, v)
+        names_r, shift_r = skin.names(skin.side["r"], (1 - out) * 0.999, v)
+        return names_l, shift_l, names_r, shift_r
+
+    # the hips, which the waist mostly hides, and the waist's round end below its band: the top of the legs (the
+    # cloth the waistband holds), each side from its own leg
+    def hips(name, px):
+        t = np.asarray(px["t"], float)
+        v = np.clip(top + across01(px) * (knee - top) * 0.3, 0, 0.999)
+        names_l, shift_l, names_r, shift_r = leg_tops(np.abs(t - 0.5) * 2, v)
+        near_l = t < 0.5  # the hips run from the left hip (t 0) to the right one
+        return {"names": np.where(near_l, names_l, names_r), "shift": np.where(near_l, shift_l, shift_r)}
+
+    # the band above the pelvis: the icon's belt where it has one (a band of another colour across its top: gold on
+    # the knight legs), its buckle in the middle; else its top rows
     def waist(name, px):
         # pixels down from the waist line: along the band, then out from the pelvis on its round end
         t = np.asarray(px["t"])
         down = t * px["length"] + (t >= 1) * np.asarray(px["edge"]) * px["radius"]
-        v = top * np.clip(down / BELT, 0, 1) + np.clip(down - BELT, 0, None) / 12.0 * (knee - top)
-        return skin.tex, across01(px), np.clip(v, 0, 0.999)
+        s = np.asarray(px["s"], float)
+        v = np.clip(top + np.clip(down - BELT, 0, None) / 12.0 * (knee - top), 0, 0.999)
+        names_l, shift_l, names_r, shift_r = leg_tops(np.abs(s), v)
+        names, shift = np.where(s < 0, names_l, names_r), np.where(s < 0, shift_l, shift_r)
+        band = down < BELT
+        if belt is not None:
+            names = np.where(band, "belt", names)
+            shift = np.where(band, np.where(down < 0.8, -0.7, 0.4) + 1.0 * (np.abs(s) < 0.22), shift)
+        else:
+            top_names, top_shift = skin.names(skin.tex, across01(px), np.clip(top * down / BELT, 0, 0.999))
+            names, shift = np.where(band, top_names, names), np.where(band, top_shift, shift)
+        return {"names": names, "shift": shift}
 
     return {"hips": hips, "waist": waist, "l_thigh": thigh, "r_thigh": thigh, "l_shin": shin, "r_shin": shin}
 
@@ -873,6 +1013,73 @@ def tall_boots(item, skin):
         item.shells[side + "_shin"] = (thick, t0, t1)
 
 
+def colour_alike(a, b, light=0.3, hue=0.06):
+    """two colours (or groups' mean colours) of one hue and about one lightness: one cloth"""
+    from paperdoll_kit import hsv_of
+    (ha,), (sa,), (va,) = hsv_of(np.asarray(a, float)[None])
+    (hb,), (sb,), (vb,) = hsv_of(np.asarray(b, float)[None])
+    if abs(va - vb) > light:
+        return False
+    if sa < 0.18 or sb < 0.18:
+        return sa < 0.18 and sb < 0.18
+    return min(abs(ha - hb), 1 - abs(ha - hb)) < hue
+
+
+def apron_of(skin):
+    """a cloth that hangs in front, over the legs, from the icon (a tabard, an apron, a strip between the legs:
+    the soulstrider's red tabard, the falcon greaves' strip): the middle of the icon filled down from the crotch for
+    a good part of its height, in colours that are not those of the legs below it. (left, right, top, bottom) of it
+    in the icon, 0 to 1, or None"""
+    a, rgb = skin.raw.alpha, skin.raw.rgb
+    h, w = a.shape
+    if w < 12 or h < 18:
+        return None
+    c = w // 2
+    y0, y1 = int(round(max(skin.crotch(), 0.18) * h)), int(h * 0.8)
+    low = rgb[int(h * 0.75):int(h * 0.97)][a[int(h * 0.75):int(h * 0.97)]]
+    low = low[luma(low) > 30]
+    if len(low) < 8:
+        return None
+    labels, _ = clusters(low, 3)
+    legs = [low[labels == j].mean(0) for j in range(3) if (labels == j).mean() > 0.15]
+
+    def cloth(y, x):  # a pixel of the apron: of none of the legs' colours (the outline is no colour)
+        return bool(a[y, x]) and luma(rgb[y, x][None])[0] > 30 and not any(
+            colour_alike(rgb[y, x], leg, light=0.3, hue=0.07) for leg in legs)
+
+    middle = [x for x in (c - 1, c, c + 1) if 0 <= x < w]
+    rows = [y for y in range(y0, y1) if sum(cloth(y, x) for x in middle) >= 2]
+    if len(rows) < 0.3 * h or len(rows) < 0.7 * (y1 - y0):
+        return None
+    # its width (the run of it around the middle, row by row) and where it ends
+    lefts, rights, last, misses = [], [], y0, 0
+    for y in range(max(0, y0 - max(1, int(h * 0.12))), h):
+        if sum(cloth(y, x) for x in middle) < 2:
+            misses += y > y0
+            if misses >= 2:
+                break
+            continue
+        misses = 0
+        left = right = c
+        while left > 0 and (cloth(y, left - 1) or (left > 1 and cloth(y, left - 2))):
+            left -= 1
+        while right < w - 1 and (cloth(y, right + 1) or (right < w - 2 and cloth(y, right + 2))):
+            right += 1
+        lefts.append(left), rights.append(right + 1)
+        last = y + 1
+    if last - y0 < 0.25 * h:
+        return None
+    box = (float(np.percentile(lefts, 30)) / w, float(np.percentile(rights, 70)) / w,
+           max(0.0, (y0 - h * 0.12) / h), last / h)
+    # its pixels: the legs under it are drawn without it
+    mask = np.zeros_like(a)
+    for y in range(int(box[2] * h), last):
+        for x in range(int(min(lefts) - 1), int(max(rights) + 1)):
+            if 0 <= x < w and cloth(y, x):
+                mask[y, x] = True
+    return box, mask
+
+
 def skinned(item, sprites):
     """the item drawn in its icon's own pixels where a mapper says how; its patterns (knee cops, wings, flames,
     ears, fins) as they were"""
@@ -892,19 +1099,100 @@ def skinned(item, sprites):
         mapper = mappers.get(name)
         if mapper is None:
             return plain(name, px)
-        tex, u, v = mapper(name, px)
-        names, shift = skin.names(tex, u, v)
+        mapped = mapper(name, px)
+        if isinstance(mapped, dict):
+            names, shift = mapped["names"], mapped["shift"]
+        else:
+            names, shift = skin.names(*mapped)
         if "foot" in name:
             shift = shift - 0.8 * sole(px)
         if name == "skirt":
             # the icon's colours, its own shading softened: the pleats read first
             folds, hem = item.folds(px)
-            shift = np.round(shift * 0.5 * 2) / 2 + folds
+            names = skin.plain_cloth(names)
+            item.ramps.setdefault("cloth", skin.ramps["cloth"])
+            shift = np.round(shift * 0.3 * 2) / 2 + folds
         return names, shift
 
     item.paint = paint
     item.skin = skin
+    if item.slot == "legs" and item.archetype not in ("kilt", "loincloth", "tabard"):
+        found = apron_of(skin)
+        if found is not None:
+            with_apron(item, skin, found[0], found[1], mappers)
     return item
+
+
+# what is in front of the figure, by the way it faces (0 N, 1 E, 2 S, 3 W): Tibia's x right, y down
+AHEAD = {0: np.array([0.0, -1.0]), 1: np.array([1.0, 0.0]), 2: np.array([0.0, 1.0]), 3: np.array([-1.0, 0.0])}
+
+
+def with_apron(item, skin, box, mask, mappers):
+    """a cloth hanging in front of the legs (box: where it is in the icon, see apron_of), drawn over them from the
+    waist, in the icon's own pixels of it: as wide as it is there facing south, a narrow edge in front of the legs
+    facing east or west, hidden behind the body facing north. It hangs toward the knees, so it swings with them,
+    and its hem is the icon's (ragged on the soulstrider)"""
+    from PIL import Image
+    left, right, top, bottom = box
+    crotch = skin.crotch()
+    a = skin.raw
+    x0, x1 = int(round(left * a.w)), max(int(round(left * a.w)) + 1, int(round(right * a.w)))
+    y0, y1 = int(round(top * a.h)), max(int(round(top * a.h)) + 2, int(round(bottom * a.h)))
+    crop = np.zeros((y1 - y0, x1 - x0, 4), np.uint8)
+    crop[..., :3] = np.clip(a.filled[y0:y1, x0:x1], 0, 255)
+    crop[..., 3] = a.alpha[y0:y1, x0:x1] * 255
+    part = IconTexture(Image.fromarray(crop), peel=False)
+    width = max(3.0, (right - left) * 10.0)  # the icon's two legs are some 10 pixels across the hips
+    share = max(0.3, (bottom - max(top, crotch)) / max(0.3, 1 - crotch))  # of the leg's length, hips to ankles
+    palette = np.unique(np.round(a.rgb[a.alpha]).reshape(-1, 3), axis=0).astype(np.float32)
+    tex = reduced(part, width / part.w, share * 15.0 / part.h, palette)
+    # the legs under it: the icon without it, each pixel of it taking the colour of the nearest pixel of the legs
+    under = np.zeros((a.h, a.w, 4), np.uint8)
+    under[..., :3] = np.clip(a.filled, 0, 255)
+    under[..., 3] = (a.alpha & ~mask) * 255
+    if (under[..., 3] > 0).sum() > 30:
+        bare = IconTexture(Image.fromarray(under), peel=False)
+        fx, fy = Skin.SCALE
+        skin.side = {"r": reduced(bare.half("left"), fx * 1.6, fy, palette),
+                     "l": reduced(bare.half("right"), fx * 1.6, fy, palette)}
+    extras, keep = item.extras, item.keep
+
+    def apron_extras(joints, radii, way):
+        out = list(extras(joints, radii, way))
+        if way == 0:
+            return out  # its back is all that shows: the body hides it
+        pelvis, down, _ = torso_axis(joints)
+        legs = max(np.linalg.norm(joint(joints, side + "_ankle") - pelvis) for side in "lr")
+        knees = (joint(joints, "l_knee") + joint(joints, "r_knee")) / 2
+        toward = (knees - pelvis) / max(1e-6, float(np.linalg.norm(knees - pelvis)))
+        swing = toward * 0.5 + down * 0.5
+        swing = swing / max(1e-6, float(np.linalg.norm(swing)))
+        side_on = way in (1, 3)
+        ahead = AHEAD[way] * (1.4 if side_on else 0.6)
+        start = pelvis - down * WAIST * 0.6 + ahead
+        hem = start + swing * legs * share
+        r = 0.9 if side_on else width / 2
+        out.append(("torso", ("apron", LEGS, "stroke", (start, hem, r, r * 1.1))))
+        return out
+
+    def apron_keep(name, px):
+        if name != "apron":
+            return keep(name, px)
+        t, u = np.asarray(px["t"], float), across01(px)
+        if px["way"] in (1, 3):
+            u = 0.5 + (u - 0.5) * 0.35  # its edge: the middle of it
+        _, on = tex.sample(np.clip(u, 0, 0.999), np.clip(t, 0, 0.999))
+        return (t > 0) & (t < 1) & (on | (t < 0.2))
+
+    def apron(name, px):
+        u = across01(px)
+        if px["way"] in (1, 3):
+            u = 0.5 + (u - 0.5) * 0.35
+        return tex, np.clip(u, 0, 0.999), np.clip(np.asarray(px["t"], float), 0, 0.999)
+
+    item.extras, item.keep = apron_extras, apron_keep
+    mappers["apron"] = apron
+    item.apron = box
 
 
 def choose(sprites, entry, pal):

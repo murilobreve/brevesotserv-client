@@ -192,6 +192,13 @@ def group_ramp(pixels, tones=6, least=70.0, low=0.04, high=0.96):
     return out
 
 
+# armours whose icon is lit far more than its own ramp's middle (a pale gold, an ivory plate catching the light all
+# over): the tones the body's light gives their pixels moved up by this many steps
+LIFT = {8057: 1.0, 21166: 1.0}
+# and those whose metal is paler than its shadows say (a pale gold): each ramp's tones mixed this far toward its
+# lightest, its darkest left for the lines
+PALE = {8057: 0.35, 21166: 0.2}
+
 SKIN_HUE = 0.085  # the body's skin (paperdoll.Body.skin_ramp): hue 0.08-0.09, saturation 0.35-0.58, light
 # the body's skin ramp (paperdoll.Body.skin_ramp), darkest first
 SKIN = np.array([[147, 103, 61], [167, 120, 75], [186, 138, 89], [201, 156, 110], [221, 174, 123],
@@ -338,6 +345,7 @@ class Skinned:
     # the icon's shadows and lines: the body's light and the outline draw those)
     STEPS = 0.5  # how much of the icon's own light and shade (over five of its pixels) the layer keeps
     PASSES = 2  # times the lone pixels of the icon's groups are given to their neighbours
+    SKIN_NEAR = 8.0  # how near the skin a ramp may come before skin_guard moves it (hide and fur: farther)
     shine = 0.0
 
     def skin_ramp(self, sprites):
@@ -372,7 +380,7 @@ class Skinned:
             members = colours[np.isin(flat, np.nonzero(kin)[0]) & inside]
             if len(members) < 2:
                 members = colours[flat == g] if (flat == g).sum() >= 2 else pixels
-            ramp = skin_guard(group_ramp(members, self.TONES, low=self.RAMP[0], high=self.RAMP[1]))
+            ramp = skin_guard(group_ramp(members, self.TONES, low=self.RAMP[0], high=self.RAMP[1]), self.SKIN_NEAR)
             ramps.append(ramp)
             lv = luma(members)
             mid, step = np.median(lv), max(14.0, (luma(ramp)[-1] - luma(ramp)[0]) / (self.TONES - 1))
@@ -388,6 +396,10 @@ class Skinned:
         self.skin_offset = np.clip(np.round(wide * self.STEPS), -1, 1)
         self.skin_group = group
         ramps = np.array(ramps)  # (groups, tones, 3)
+        pale = PALE.get(self.item_id, 0.0)
+        if pale:
+            mix = np.r_[0.0, np.full(self.TONES - 1, pale)][None, :, None]
+            ramps = ramps + (ramps[:, -1:] - ramps) * mix
         self.skin_ramps = ramps
         pairs = np.stack([ramps * self.RIM, ramps], 2)  # (groups, tones, 2, 3)
         self.skin_groups = len(ramps)
@@ -412,7 +424,7 @@ class Skinned:
         dark = self.skin_line[y, x]
         g, offset, dark = settle(px, g, offset, dark, len(self.centres))
         T = self.TONES
-        lit = px["shade"] * (T - 1) - 0.6 * bool(px["far"]) + light * 0.8
+        lit = px["shade"] * (T - 1) - 0.6 * bool(px["far"]) + (light + LIFT.get(self.item_id, 0.0)) * 0.8
         tone = np.clip(np.round(lit + offset + extra), 0, T - 1).astype(int)
         if line is not None:
             dark = dark | line
@@ -767,8 +779,10 @@ class Chain(SkinnedArmour):
 
 
 class Leather(SkinnedArmour):
-    """a jerkin: no pauldrons, the sleeves to the elbows"""
+    """a jerkin: no pauldrons, the sleeves to the elbows. Leather, hide and fur are tan and brown as skin is, smooth
+    and without the folds or the plate lines that tell cloth and metal from it: kept farther from the skin"""
     archetype = "leather"
+    SKIN_NEAR = 14.0
     structure = False
     pauldrons = False
     shells = {"torso": (0.6, 0, 1), "l_upper_arm": (0.55, 0, 0.7), "r_upper_arm": (0.55, 0, 0.7)}
@@ -822,9 +836,16 @@ class Robe(SkinnedArmour):
         pelvis = joint(joints, "pelvis")
         ankles = (joint(joints, "l_ankle") + joint(joints, "r_ankle")) / 2
         apart = np.linalg.norm(joint(joints, "l_ankle") - joint(joints, "r_ankle"))
-        end = pelvis + (ankles - pelvis) * self.long
         start_r = radii["hip"] * 1.35
-        end_r = start_r + 0.6 + apart * 0.42 * self.long
+        if riding(joints, way):
+            # astride a mount the skirt lies over the thighs and falls over the knees down the mount's flanks, no
+            # further: toward the ankles it would hang between the legs, through the mount
+            knees = (joint(joints, "l_knee") + joint(joints, "r_knee")) / 2
+            end = pelvis + (knees - pelvis) * (0.9 + 0.5 * self.long)
+            end_r = start_r + 0.8 + np.linalg.norm(joint(joints, "l_knee") - joint(joints, "r_knee")) * 0.3
+        else:
+            end = pelvis + (ankles - pelvis) * self.long
+            end_r = start_r + 0.6 + apart * 0.42 * self.long
         return [(NEAR[way] + "_foot", ("skirt", LEGS, "stroke", (pelvis, end, start_r, end_r)))]
 
     def arm_uv(self, name, px):
@@ -892,6 +913,93 @@ class Shirt(Robe):
         return PlateArmor.covers(self, name, t)
 
 
+_STANDING = {}
+LEG_JOINTS = ("l_knee", "r_knee", "l_ankle", "r_ankle", "pelvis")
+
+
+def legs_shape(joints):
+    """where the legs' joints are from the neck: what tells a rider's frame from a walker's"""
+    neck = joint(joints, "neck")
+    return np.concatenate([joint(joints, n) - neck for n in LEG_JOINTS])
+
+
+def standing_frames():
+    """each way's standing frames, on foot and mounted, of the fitted body (tibia-body.json beside this module):
+    {(way, mounted): joints}"""
+    if not _STANDING:
+        import os
+        from fit_body import load
+        try:
+            _, frames = load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tibia-body.json"))
+        except (OSError, ValueError, KeyError):
+            return _STANDING
+        for way in range(4):
+            for mounted in (False, True):
+                if (way, False, 0, mounted) in frames:
+                    _STANDING[(way, mounted)] = frames[(way, False, 0, mounted)]
+    return _STANDING
+
+
+def riding(joints, way):
+    """is this frame a mounted one: its legs nearer the way's mounted standing frame than its standing one (all 72
+    frames of the fitted body are told apart so, by 2.7 pixels at least)"""
+    frames = standing_frames()
+    if (way, True) not in frames or (way, False) not in frames:
+        return False
+    legs = legs_shape(joints)
+    return bool(np.linalg.norm(legs - legs_shape(frames[(way, True)])) <
+                np.linalg.norm(legs - legs_shape(frames[(way, False)])))
+
+
+def hanging_end(joints, way, sway=0.3):
+    """the point a cape hangs toward (its wearer's ankles), steadied: the standing frame's drop below the neck (on
+    foot or mounted, whichever this frame's legs are nearer) and only `sway` of the walk's own swing, so that a
+    cape does not swing with every step, as the official capes do not"""
+    neck = joint(joints, "neck")
+    ankles = lambda j: (joint(j, "l_ankle") + joint(j, "r_ankle")) / 2 - joint(j, "neck")
+    actual = ankles(joints)
+    standing = standing_frames().get((way, riding(joints, way)))
+    if standing is None:
+        return neck + actual
+    drop = ankles(standing)
+    return neck + drop + sway * (actual - drop)
+
+
+def cape_beyond(px):
+    """how far past the cape's lower end each pixel is, in pixels (0 above it): the stroke's round end, cut into a
+    hem"""
+    radius = px["size"][1] * 1.15 if "size" in px else px["radius"] * 1.15
+    end = px["t"] >= 0.999
+    return np.where(end, np.sqrt(np.clip(px["edge"] ** 2 - px["s"] ** 2, 0, None)) * radius, 0.0)
+
+
+def cape_folds(px, folds_from=0.18):
+    """a cape's cloth as the official capes draw it: folds hanging down it (each lit on its left, in shadow on its
+    right, wider and deeper toward the hem, none over the shoulders), its left edge lit and its right in shade,
+    and a dark hem whose line rises and falls with the folds. Returns the tone to add and the hem's line"""
+    t = np.clip(px["t"], 0, 1)
+    width = 2 * px["radius"]
+    count = max(2, int(round(width / 3.2)))
+    f = (px["s"] + 1) / 2 * count
+    phase = f % 1.0
+    depth = np.clip((t - folds_from) / 0.35, 0, 1)
+    fold = np.where(phase < 0.3, 1.0, np.where(phase < 0.62, 0.0, -1.0)) * depth
+    side = np.where(px["s"] < -0.78, 0.6, np.where(px["s"] > 0.8, -0.8, 0.0))
+    beyond = cape_beyond(px)
+    tip = phase < 0.62  # a fold's ridge hangs a pixel lower than the hollow beside it
+    hem = (beyond > 0.2) | ((px["t"] * px["length"] > px["length"] - 0.8) & ~tip)
+    return fold + side, hem
+
+
+def cape_keep(px):
+    """the cape's round lower end cut into a hem: a pixel past the end only under a fold's ridge"""
+    width = 2 * px["size"][1]
+    count = max(2, int(round(width / 3.2)))
+    phase = ((px["s"] + 1) / 2 * count) % 1.0
+    beyond = cape_beyond(px)
+    return beyond < np.where(phase < 0.62, 1.4, 0.5)
+
+
 class Cape(SkinnedArmour):
     """a cape or a cloak hanging from the shoulders down the back: the whole icon on it, over the body when its back
     is to the viewer (facing north or west), behind it otherwise, only its sides showing; a collar over the
@@ -900,7 +1008,7 @@ class Cape(SkinnedArmour):
     pauldrons = False
     structure = False
     shells = {"torso": (0.55, 0, 0.3), "l_upper_arm": (0.6, 0, 0.5), "r_upper_arm": (0.6, 0, 0.5)}
-    long = 0.7
+    long = 0.8
 
     def __init__(self, sprites, entry, pal):
         self.fur = words(entry["name"], "fur", "mammoth", "bear", "swan", "feather")
@@ -909,7 +1017,7 @@ class Cape(SkinnedArmour):
     def extras(self, joints, radii, way):
         self.frame_joints, self.frame_radii = joints, radii
         neck = joint(joints, "neck")
-        ankles = (joint(joints, "l_ankle") + joint(joints, "r_ankle")) / 2
+        ankles = hanging_end(joints, way)
         back = {2: np.array([-0.6, -0.6]), 1: np.array([-1.0, 0.0]), 0: np.array([0.5, 0.5]), 3: np.array([0.9, 0.0])}[way]
         top = neck + (ankles - neck) * 0.08 + back * 0.6
         bottom = neck + (ankles - neck) * self.long + back * 1.2
@@ -923,6 +1031,8 @@ class Cape(SkinnedArmour):
         return out
 
     def keep(self, name, px):
+        if name == "cape":
+            return cape_keep(px)
         if name != "fur_collar":
             return None
         tuft = (np.floor(px["t"] * px["size"][0] * 1.2) % 2 == 0)
@@ -933,7 +1043,8 @@ class Cape(SkinnedArmour):
             s = mirror(px, px["way"])
             behind = 0 if px["way"] in (0, 3) else -1
             v = self.shape.v(0.04 + np.clip(px["t"], 0, 1) * 0.94)
-            return self.skin(px, self.shape.across(v, s, 0.5), v, light=behind)
+            extra, hem = cape_folds(px)
+            return self.skin(px, self.shape.across(v, s, 0.5), v, light=behind, extra=np.round(extra), line=hem)
         if name == "fur_collar":
             return self.skin(px, 0.5 + px["s"] * 0.4, 0.05 + px["edge"] * 0.08, light=1)
         if name == "torso":  # the cape's top over the shoulders
@@ -954,7 +1065,7 @@ class ArmouredCape(Plate):
         self.frame_joints, self.frame_radii = joints, radii
         out = Plate.extras(self, joints, radii, way)
         neck = joint(joints, "neck")
-        ankles = (joint(joints, "l_ankle") + joint(joints, "r_ankle")) / 2
+        ankles = hanging_end(joints, way)
         back = {2: np.array([-0.6, -0.6]), 1: np.array([-1.0, 0.0]), 0: np.array([0.5, 0.5]), 3: np.array([0.9, 0.0])}[way]
         cape = ("cape", TORSO, "stroke", (neck + back * 0.6, neck + (ankles - neck) * 0.68 + back * 1.2,
                                           radii["chest"] * 0.95, radii["chest"] * 1.2))
@@ -962,17 +1073,22 @@ class ArmouredCape(Plate):
         out.append(((far + "_hand") if way in (1, 2) else "torso", cape))
         return out
 
+    def keep(self, name, px):
+        return cape_keep(px) if name == "cape" else None
+
     def paint(self, name, px):
         if name == "cape":
             s = mirror(px, px["way"])
             u = np.where(s < 0, 0.04 + (s + 1) * 0.08, 0.96 - (1 - s) * 0.08)
-            return self.skin(px, u, 0.3 + np.clip(px["t"], 0, 1) * 0.65)
+            extra, hem = cape_folds(px)
+            return self.skin(px, u, 0.3 + np.clip(px["t"], 0, 1) * 0.65, extra=np.round(extra), line=hem)
         return Plate.paint(self, name, px)
 
 
 class Harness(SkinnedArmour):
     """straps of leather crossing the chest and a belt, the body seen between them"""
     archetype = "harness"
+    SKIN_NEAR = 14.0
     pauldrons = False
     structure = False
     shells = {"torso": (0.5, 0, 1)}
@@ -994,6 +1110,7 @@ class Harness(SkinnedArmour):
 class Bracers(SkinnedArmour):
     """bracers: the forearms only, each half of the icon on one"""
     archetype = "bracers"
+    SKIN_NEAR = 14.0
     pauldrons = False
     structure = False
     shells = {"l_forearm": (0.95, 0.05, 1), "r_forearm": (0.95, 0.05, 1)}
@@ -1293,7 +1410,7 @@ class Motif(Plate):
             a, b = joint(joints, "l_hip") + down * 1.0, joint(joints, "r_hip") + down * 1.0
             out.append((NEAR[way] + "_foot", ("skirt", LEGS, "stroke", (a, b, radii["hip"] + 0.9, radii["hip"] + 0.9))))
         if self.spec.get("cape"):
-            ankles = (joint(joints, "l_ankle") + joint(joints, "r_ankle")) / 2
+            ankles = hanging_end(joints, way)
             back = {2: np.array([-0.6, -0.6]), 1: np.array([-1.0, 0.0]), 0: np.array([0.5, 0.5]),
                     3: np.array([0.9, 0.0])}[way]
             cape = ("cape", TORSO, "stroke", (neck + back * 0.6, neck + (ankles - neck) * 0.66 + back * 1.2,
@@ -1303,6 +1420,8 @@ class Motif(Plate):
         return out
 
     def keep(self, name, px):
+        if name == "cape":
+            return cape_keep(px)
         if name == "mantle":
             return tufts(px, 1.2)
         if name == "skirt":  # tongues of flame: its lower half cut in points
@@ -1368,8 +1487,8 @@ class Motif(Plate):
             tongue = np.floor(t * px["length"] * 0.8) % 2 == 0
             return np.where(tongue & (px["edge"] > 0.5), tip, ramp), np.where(px["edge"] < 0.5, 0.6, -0.2)
         if name == "cape":
-            fold = np.floor((px["s"] + 1) * px["radius"] * 0.8) % 2 == 0
-            return "cape", np.where(fold, 0.4, -0.6) - 0.8 * (np.abs(px["s"]) > 0.85)
+            extra, hem = cape_folds(px)
+            return "cape", extra - 1.4 * hem
         if name == "torso":
             names = np.full(len(t), "plate", dtype=object)
             shift = np.zeros(len(t))

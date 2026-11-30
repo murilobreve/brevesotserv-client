@@ -67,53 +67,17 @@ def shrink_item(picture, scale, keep=0.3):
     return result.crop(result.getbbox()) if result.getbbox() else result
 
 
-_silhouette = {}
-
-
-def silhouette(sprites, frame):
-    """the pixels of the body in a frame (the Citizen's, whose drawing the paper doll body keeps)"""
-    key = (frame[0], frame[1], frame[2], frame[3])
-    if key not in _silhouette:
-        _silhouette[key] = np.array(frame_of(sprites, 128, frame))[..., 3] > 0
-    return _silhouette[key]
-
-
 class Carried:
     """a layer that is the item's sprite on the back: frame(frame) -> 64 x 64 RGBA"""
     archetype = "carried"
-    PEEK = 0  # facing east and south the body hides what is on the back: at least this many pixels should show
 
     def __init__(self, sprites, entry, pal=None):
         self.sprites, self.entry = sprites, entry
         self.key = "item_%d" % entry["id"]
         self.item_id, self.name, self.slot = entry["id"], entry["name"], entry["slot"]
-        self._peek = {}
 
     def frame(self, frame):
         raise NotImplementedError
-
-    def peek(self, frame, draw):
-        """the shift (up and to the left, toward where the back is) that lets at least PEEK pixels of a thing on
-        the back show beside the body going east and south, the least that does; worked out once a way (on foot
-        and mounted, from the standing frame) and kept for the walk, so the thing still takes its 24 places.
-        draw(dx, dy, frame) -> the layer's pixels moved by (dx, dy)"""
-        if not self.PEEK or frame[0] not in (1, 2):
-            return 0, 0
-        key = (frame[0], frame[3])
-        if key not in self._peek:
-            standing = (frame[0], False, 0, frame[3])
-            body = silhouette(self.sprites, standing)
-            best, best_seen = (0, 0), -1
-            for k in range(0, 7):
-                layer = draw(-k, -k, standing)
-                seen = int(((layer[..., 3] > 0) & ~body).sum())
-                if seen >= self.PEEK:
-                    best = (-k, -k)
-                    break
-                if seen > best_seen + 2:
-                    best, best_seen = (-k, -k), seen
-            self._peek[key] = best
-        return self._peek[key]
 
 
 _anchor = {}
@@ -282,194 +246,179 @@ def blade_outward(picture):
     return picture
 
 
-def tilted(square, degrees):
-    """a sprite lying on the diagonal turned so that its upper end leans `degrees` toward the up and right side
-    (slung from one shoulder toward the other hip): turned at four times its size, nearest neighbour, to be shrunk
-    afterwards"""
-    if not degrees:
-        return square
-    big = square.resize((square.width * 4, square.height * 4), Image.NEAREST)
-    big = big.rotate(-degrees, resample=Image.NEAREST, expand=True)
-    return big.crop(big.getbbox())
+# Tibia's oblique projection: the world's east is drawn to the right, its south down, and height up and to the left
+# (a figure's height runs along the screen's diagonal, its width across the screen). A thing on the back is placed in
+# the body's own space, (left, back, up) in pixels from the middle of the head, and projected in each way: facing
+# south the body's left is east (screen right) and its back north (up); facing east its left is north and its back
+# west; facing north, west and south; facing west, south and east. So the same 3D sling is seen from the front
+# (south: behind the body, only what sticks out above the shoulder shows), from the back (north: lying on the back),
+# and in profile (east and west: along the back side of the body, its upper end above the shoulder behind the head).
+LEFT = {0: (-1.0, 0.0), 1: (0.0, -1.0), 2: (1.0, 0.0), 3: (0.0, 1.0)}
+BACK = {0: (0.0, 1.0), 1: (-1.0, 0.0), 2: (0.0, -1.0), 3: (1.0, 0.0)}
+UP = (-1.0 / ROOT2, -1.0 / ROOT2)
 
 
-# the ways in which a thing on the back is drawn mirrored across the spine's diagonal (Tibia draws the figure going
-# east as the mirror of the one going south, and west as the mirror of north): drawn as it is facing south and
-# west, upper end beside the head up and to the right, mirrored facing east and north, upper end down and left
-MIRRORED = {0: True, 1: True, 2: False, 3: False}
+def on_screen(way, left, back, up):
+    """a vector of the body's space (left, back, up) on the screen, in one way"""
+    return np.array(LEFT[way]) * left + np.array(BACK[way]) * back + np.array(UP) * up
 
 
-def paste(out, picture, x, y):
-    """a picture onto a 64 x 64 RGBA array at (x, y), clipped at the edges (not moved back inside)"""
-    p = np.array(picture)
-    h, w = p.shape[:2]
-    x0, y0, x1, y1 = max(0, x), max(0, y), min(64, x + w), min(64, y + h)
-    if x1 <= x0 or y1 <= y0:
-        return out
-    part = p[y0 - y:y1 - y, x0 - x:x1 - x]
-    solid = part[..., 3] > 0
-    out[y0:y1, x0:x1][solid] = part[solid]
+def shifted(picture, dx, dy):
+    """a 64 x 64 RGBA array moved by whole pixels, what leaves the frame dropped"""
+    out = np.zeros_like(picture)
+    h, w = picture.shape[:2]
+    sx0, sx1 = max(0, -dx), min(w, w - dx)
+    sy0, sy1 = max(0, -dy), min(h, h - dy)
+    if sx1 > sx0 and sy1 > sy0:
+        out[sy0 + dy:sy1 + dy, sx0 + dx:sx1 + dx] = picture[sy0:sy1, sx0:sx1]
     return out
 
 
-class OnBack(Carried):
-    """a weapon on the back, along the spine (the diagonal down and to the right), as the Warrior carries his
-    sword (outfit 134, addon 2): its upper end (a sword's grip; an axe's, a club's, a halberd's head; a crossbow's
-    prod) over the shoulder, beside the head and a little above it, never on it; drawn behind the body going east
-    and south (only what sticks out shows), over it going north and west.
+def outlined(out):
+    """Tibia's black edge around the solid pixels of a 64 x 64 RGBA array"""
+    solid = out[..., 3] > 0
+    edge = np.zeros_like(solid)
+    edge[1:, :] |= solid[:-1, :]
+    edge[:-1, :] |= solid[1:, :]
+    edge[:, 1:] |= solid[:, :-1]
+    edge[:, :-1] |= solid[:, 1:]
+    edge &= ~solid
+    out[edge] = (0, 0, 0, 255)
+    return out
 
-    One object in the four ways: the picture is placed facing south (upper end up and to the right of the head,
-    its inner edge `CLEAR` pixels across the spine from the head's middle, its top `RISE` pixels above the head),
-    drawn the same going west and mirrored across the diagonal going east and north, as Tibia mirrors the figure
-    itself (its place beside the head mirrored too). The walk's bob is the Warrior's hilt's (24 places)."""
+
+class Laid:
+    """a sprite whose long axis runs along the diagonal (canonical: upper end up and to the left, as `canonical`
+    turns it), measured along that axis (u, from the upper end) and across it (v, + up and to the right), so that it
+    can be laid on any plane of the body: `draw(origin, along, across, scale)` resamples it (each new pixel the most
+    common colour of the samples that fall inside the item, kept where they cover `keep` of it, then the black edge)
+    with the item's point (u, v) going to origin + along * u * scale + across * (v - axis) * scale"""
+
+    def __init__(self, square, axis="shaft", keep=0.3):
+        a = np.array(square)
+        self.inside = (a[..., 3] > 0) & (luma(a[..., :3].astype(np.float32)) > 14)
+        if not self.inside.any():
+            self.inside = a[..., 3] > 0
+        self.code = (a[..., 0].astype(np.int64) << 16) | (a[..., 1].astype(np.int64) << 8) | a[..., 2]
+        ys, xs = np.nonzero(self.inside)
+        u, v = (xs + ys + 1) / ROOT2, (xs - ys) / ROOT2
+        self.top = float(u.min()) - 0.5
+        self.length = float(u.max() - u.min()) + 1.0
+        if axis == "shaft":  # the handle, the blade, the stock: the middle of the lower part
+            low = u > u.min() + (u.max() - u.min()) * 0.6
+            self.axis = float(np.median(v[low])) if low.any() else float(np.median(v))
+        else:
+            self.axis = float(v.min() + v.max()) / 2.0
+        self.v_low, self.v_high = float(v.min()) - 0.5, float(v.max()) + 0.5
+        self.width = self.v_high - self.v_low
+        self.keep = keep
+
+    def draw(self, origin, along, across, scale, samples=4):
+        along, across, origin = np.asarray(along, float), np.asarray(across, float), np.asarray(origin, float)
+        corners = [origin + along * a * scale + across * b * scale
+                   for a in (0.0, self.length) for b in (self.v_low - self.axis, self.v_high - self.axis)]
+        corners = np.array(corners)
+        x0, y0 = np.floor(corners.min(0)).astype(int) - 1
+        x1, y1 = np.ceil(corners.max(0)).astype(int) + 2
+        x0, y0, x1, y1 = max(0, x0), max(0, y0), min(64, x1), min(64, y1)
+        out = np.zeros((64, 64, 4), np.uint8)
+        if x1 <= x0 or y1 <= y0:
+            return out
+        inverse = np.linalg.inv(np.array([[along[0], across[0]], [along[1], across[1]]]) * scale)
+        steps = (np.arange(samples) + 0.5) / samples
+        gy, gx = np.mgrid[y0:y1, x0:x1]
+        qx = gx[..., None, None] + steps[None, None, None, :] - origin[0]
+        qy = gy[..., None, None] + steps[None, None, :, None] - origin[1]
+        qx, qy = np.broadcast_arrays(qx, qy)
+        u = inverse[0, 0] * qx + inverse[0, 1] * qy + self.top
+        v = inverse[1, 0] * qx + inverse[1, 1] * qy + self.axis
+        sx, sy = np.floor((u + v) / ROOT2).astype(int), np.floor((u - v) / ROOT2).astype(int)
+        h, w = self.inside.shape
+        valid = (sx >= 0) & (sy >= 0) & (sx < w) & (sy < h)
+        sx, sy = np.where(valid, sx, 0), np.where(valid, sy, 0)
+        valid &= self.inside[sy, sx]
+        codes = self.code[sy, sx]
+        n = samples * samples
+        flat_valid, flat_codes = valid.reshape(y1 - y0, x1 - x0, n), codes.reshape(y1 - y0, x1 - x0, n)
+        cover = flat_valid.mean(-1)
+        for ty, tx in zip(*np.nonzero(cover >= self.keep)):
+            values, counts = np.unique(flat_codes[ty, tx][flat_valid[ty, tx]], return_counts=True)
+            c = int(values[counts.argmax()])
+            out[y0 + ty, x0 + tx] = ((c >> 16) & 255, (c >> 8) & 255, c & 255, 255)
+        return outlined(out)
+
+
+# by kind, how it is slung, in the body's space (pixels; the head's middle is 0, its top 7.5 up, the shoulders some
+# 6 below, the hips some 15): the upper end's height and how far to the left (over the left shoulder) it is, how far
+# behind the head's middle it lies (on the back), how many degrees it leans from the spine (from the left shoulder
+# toward the right hip), its length (one-handed, two-handed) and its widest
+SLING = {
+    "blade": dict(up=9.0, left=3.0, back=6.0, tilt=20, length=(26, 31), width=11),
+    "dagger": dict(up=6.0, left=3.0, back=6.0, tilt=20, length=(19, 21), width=8),
+    "heavy": dict(up=5.0, left=3.0, back=6.0, tilt=20, length=(25, 28), width=14),
+    "pole": dict(up=13.0, left=3.0, back=6.0, tilt=15, length=(32, 34), width=10),
+    "crossbow": dict(up=5.0, left=2.0, back=6.0, tilt=15, length=(23, 24), width=16),
+    "bow": dict(up=10.0, left=6.0, back=6.0, tilt=40, length=(30, 31), width=11),
+}
+
+
+class Slung(Carried):
+    """a weapon slung on the back, as the Warrior carries his sword (outfit 134, addon 2) and the Barbarian his axe
+    (outfit 143, addon 1): a straight sling in the body's space from above the left shoulder toward the right hip
+    (SLING), the item's picture laid flat on the back along it (an axe's blade, a crossbow's prod, a sword's grip at
+    the upper end, the blade outward), projected in each way (see LEFT, BACK, UP). Drawn behind the body going south
+    and east (only what sticks out shows), over it going north and west (the back is seen). Placed on the standing
+    frame of each way from the fitted head, it moves in the walk as the Warrior's sword does (24 places)."""
     archetype = "weapon on the back"
 
-    def __init__(self, sprites, entry, pal=None, head_up=False, kind=None):
+    def __init__(self, sprites, entry, pal=None, kind=None):
         Carried.__init__(self, sprites, entry, pal)
         self.kind = kind or kind_of(entry)
-        self.head_up = head_up
-        lengths, widest = SIZES[self.kind]
-        along = lengths[1] if entry.get("two_handed") else lengths[0]
+        self.head_up = self.kind in ("heavy", "pole", "crossbow")
         square = canonical(sprites, entry)
-        if head_up:
+        if self.head_up:
             square = blade_outward(heavier_end_up(square.transpose(Image.ROTATE_180)))
-        self.RISE, self.CLEAR, self.TILT = PLACE[self.kind]
-        square = tilted(square, self.TILT)
-        self.picture = fitted(square, along, widest, 0.25 if self.kind == "crossbow" else 0.3)
-        self.mirror = self.picture.transpose(Image.TRANSPOSE)
+        keep = {"crossbow": 0.25, "bow": 0.22}.get(self.kind, 0.3)
+        self.laid = Laid(square, "middle" if self.kind == "bow" else "shaft", keep)
+        sling = SLING[self.kind]
+        self.sling = sling
+        length = sling["length"][1 if entry.get("two_handed") else 0]
+        self.scale = min(length / self.laid.length, sling["width"] / self.laid.width)
         self.anchor = hilt_anchor(sprites)
-        self._places = {}
+        self._standing = {}
 
-    def place(self, way, mounted):
-        """the picture's top left in the standing frame of a way, and that frame's hilt"""
+    def line(self, way, mounted):
+        """the upper end on the screen, and the screen vectors of the item's axis (down it) and of its width (toward
+        the body's left), in the standing frame of a way"""
+        s = self.sling
+        head = np.array(body()[1][(way, False, 0, mounted)]["head"])
+        t = math.radians(s["tilt"])
+        top = head + on_screen(way, s["left"], s["back"], s["up"])
+        along = on_screen(way, -math.sin(t), 0.0, -math.cos(t))
+        across = on_screen(way, math.cos(t), 0.0, -math.sin(t))
+        return top, along, across
+
+    def standing(self, way, mounted):
         key = (way, mounted)
-        if key not in self._places:
-            _, joints = body()
-            standing = (2, False, 0, mounted)
-            hx, hy = joints[standing]["head"]
-            uh, vh = (hx + hy) / ROOT2, (hx - hy) / ROOT2
-            alpha = np.array(self.picture)[..., 3] > 0
-            ys, xs = np.nonzero(alpha)
-            # the top `RISE` above the head's top (the head reaches HEAD_U above its middle)
-            total = int(round(ROOT2 * (uh - HEAD_U - self.RISE) - (xs + ys + 1).min()))
-            # the part of it beside the head (above the head's middle and a little below) clear of it
-            top = (xs + ys + 1) < ROOT2 * (uh + BESIDE.get(self.kind, 0.0)) - total
-            inner = (xs - ys)[top].min() if top.any() else (xs - ys).min()
-            diff = int(math.ceil(ROOT2 * (vh + self.CLEAR) - inner))
-            if (diff - total) % 2:
-                diff += 1
-            x, y = (total + diff) // 2, (total - diff) // 2
-            # inside the frame, a pixel to spare for the walk's bob: a wide head comes in toward the spine (behind
-            # the head facing south), a long one up along it
-            w, h = self.picture.size
-            while x + w > 62 and y + h < 62:
-                x, y = x - 1, y + 1
-            while y < 2 and x + w < 62:
-                x, y = x + 1, y + 1
-            rel = (x - hx, y - hy)  # from the head's middle, facing south
-            frame = (way, False, 0, mounted)
-            wx, wy = joints[frame]["head"]
-            if MIRRORED[way]:
-                rel = (rel[1], rel[0])
-            self._places[key] = ((int(round(wx + rel[0])), int(round(wy + rel[1]))), self.anchor.hilt(frame))
-        return self._places[key]
+        if key not in self._standing:
+            top, along, across = self.line(way, mounted)
+            self._standing[key] = self.laid.draw(top, along, across, self.scale)
+        return self._standing[key]
 
     def frame(self, frame):
-        out = np.zeros((64, 64, 4), np.uint8)
-        (x, y), hilt = self.place(frame[0], frame[3])
-        at = self.anchor.hilt(frame)
-        if hilt is not None and at is not None:
-            x, y = x + at[0] - hilt[0], y + at[1] - hilt[1]
-        return paste(out, self.mirror if MIRRORED[frame[0]] else self.picture, x, y)
-
-
-HEAD_U = 7.5  # the head's top, along the spine above its middle (the outline included)
-# by kind: (how far above the head's top the upper end reaches, how far across the spine from the head's middle
-# the upper part's inner edge is)
-# by kind: how far above the head's top its upper end reaches (below it when negative: an axe's head on the
-# shoulder blade, only its top peeking over the shoulder facing south), how far across the spine from the head's
-# middle the inner edge of its part beside the head is (the part above the head's middle and `BESIDE` pixels
-# below it), how many degrees its upper end leans out (slung from one shoulder toward the other hip)
-PLACE = {"blade": (2.0, 4.5, 0), "dagger": (0.0, 4.5, 0), "heavy": (-4.0, 4.5, 8), "pole": (4.0, 3.5, 5),
-         "crossbow": (-4.0, 4.5, 8)}
-BESIDE = {"heavy": 4.0, "crossbow": 4.0, "blade": -3.0, "dagger": -3.0}  # a sword's grip is beside it, not its guard
-
-
-class SlungBow(Carried):
-    """a bow or a crossbow slung across the back, from the shoulder to the other hip (across the spine, where a
-    sword lies along it), its middle on the upper back"""
-    archetype = "bow across the back"
-
-    def __init__(self, sprites, entry, pal=None):
-        Carried.__init__(self, sprites, entry, pal)
-        self.kind = kind_of(entry)
-        square = canonical(sprites, entry)
-        if self.kind == "crossbow":
-            self.picture = fitted(square, 20, 17, 0.25)  # a crossbow: its stock down the spine, its bow across it
-            self.PEEK = 16
-        else:
-            self.picture = fitted(square, 24, 12, 0.22).transpose(Image.ROTATE_90)  # a bow along the other diagonal
-            self.PEEK = 12
-        self.anchor = hilt_anchor(sprites)
-        self.offsets = back_offsets(sprites)
-
-    def draw(self, dx, dy, frame):
-        out = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-        at = self.anchor.hilt(frame)
-        if at is not None:
-            ox, oy = self.offsets[(frame[0], frame[3])]
-            x = int(round(at[0] + ox - self.picture.width / 2)) + dx
-            y = int(round(at[1] + oy - self.picture.height / 2 - 1)) + dy
-            out.alpha_composite(self.picture, (max(0, x), max(0, y)))
-        return np.array(out)
-
-    def clear_of_head(self, frame):
-        """going north and west it is drawn over the body: moved down the back (down and right) until it no longer
-        lies over the back of the head, the least that does (worked out on the standing frame, kept for the walk)"""
-        key = ("head", frame[0], frame[3])
-        if key not in self._peek:
-            standing = (frame[0], False, 0, frame[3])
-            hx, hy = body()[1][standing]["head"]
-            gy, gx = np.mgrid[0:64, 0:64]
-            head = (gx + 0.5 - hx) ** 2 + (gy + 0.5 - hy) ** 2 < HEAD_RADIUS ** 2
-            self._peek[key] = (0, 0)
-            for k in range(0, 7):
-                layer = self.draw(k, k, standing)[..., 3] > 0
-                if layer[62:, :].any() or layer[:, 62:].any():  # no lower than the frame's edge
-                    break
-                self._peek[key] = (k, k)
-                if int((layer & head).sum()) <= 2:
-                    break
-        return self._peek[key]
-
-    def frame(self, frame):
-        dx, dy = self.clear_of_head(frame) if frame[0] in (0, 3) else self.peek(frame, self.draw)
-        return self.draw(dx, dy, frame)
-
-
-HEAD_RADIUS = 6.0  # the head's, about its middle (the fitted ellipse is 5.9 by 5.2)
-_back = {}
-
-
-def back_offsets(sprites):
-    """from the Warrior's hilt to the middle of the upper back, for each way, on foot and mounted (from the
-    fitted body's standing frames: a third of the way from the neck to the pelvis)"""
-    if "offsets" not in _back:
-        _, joints = body()
-        anchor = hilt_anchor(sprites)
-        offsets = {}
-        for way in range(4):
-            for mounted in (False, True):
-                frame = (way, False, 0, mounted)
-                j = joints[frame]
-                centre = np.array(j["neck"]) + (np.array(j["pelvis"]) - np.array(j["neck"])) * 0.4
-                at = anchor.hilt(frame) or (32, 32)
-                offsets[(way, mounted)] = (centre[0] - at[0], centre[1] - at[1])
-        _back["offsets"] = offsets
-    return _back["offsets"]
+        picture = self.standing(frame[0], frame[3])
+        at, rest = self.anchor.hilt(frame), self.anchor.hilt((frame[0], False, 0, frame[3]))
+        if at is None or rest is None:
+            return picture.copy()
+        return shifted(picture, at[0] - rest[0], at[1] - rest[1])
 
 
 _body = {}
+
+
+# the arm a shield or what else is held in the other hand is on: the near one, the left facing south and west, the
+# right facing east and north (Tibia draws a figure going east as the mirror of one going south, and north of west)
+RIGHT_ARM = {0: True, 1: True, 2: False, 3: False}
 
 
 def body():
@@ -627,7 +576,7 @@ class OnTheArm(Held):
         self.mirror = self.picture.transpose(Image.TRANSPOSE)
 
     def hand(self, frame):
-        return "r" if MIRRORED[frame[0]] else "l"
+        return "r" if RIGHT_ARM[frame[0]] else "l"
 
     def place(self, frame):
         _, joints = body()
@@ -637,7 +586,7 @@ class OnTheArm(Held):
         centre = elbow + (wrist - elbow) * 0.6
         # a third of the way in toward the middle of the chest (held before the body), and inside the frame
         centre = centre + ((np.array(j["neck"]) + np.array(j["pelvis"])) / 2 - centre) * 0.3
-        picture = self.mirror if MIRRORED[frame[0]] else self.picture
+        picture = self.mirror if RIGHT_ARM[frame[0]] else self.picture
         x = int(round(centre[0] - picture.width / 2))
         y = int(round(centre[1] - picture.height / 2))
         return picture, (max(0, min(64 - picture.width, x)), max(0, min(64 - picture.height, y)))
@@ -657,7 +606,7 @@ class OffHand(Held):
         self.mirror = self.picture.transpose(Image.FLIP_LEFT_RIGHT)
 
     def hand(self, frame):
-        return "r" if MIRRORED[frame[0]] else "l"
+        return "r" if RIGHT_ARM[frame[0]] else "l"
 
     def place(self, frame):
         _, joints = body()
@@ -665,7 +614,7 @@ class OffHand(Held):
         side = self.hand(frame)
         wrist, elbow = np.array(j[side + "_wrist"]), np.array(j[side + "_elbow"])
         centre = wrist + (wrist - elbow) * 0.35 + np.array([0.0, 1.5])
-        picture = self.mirror if MIRRORED[frame[0]] else self.picture
+        picture = self.mirror if RIGHT_ARM[frame[0]] else self.picture
         x = int(round(centre[0] - picture.width / 2))
         y = int(round(centre[1] - picture.height / 2))
         return picture, (max(0, min(64 - picture.width, x)), max(0, min(64 - picture.height, y)))
@@ -689,17 +638,12 @@ def choose(sprites, entry, pal):
         item = OffHand(sprites, entry, pal) if off_hand(entry["name"]) else OnTheArm(sprites, entry, pal)
     else:
         kind = kind_of(entry)
-        if kind == "bow":
-            item = SlungBow(sprites, entry, pal)
-        elif kind in ("wand", "rod"):
+        if kind in ("wand", "rod"):
             item = InHand(sprites, entry, pal)
         else:
-            # swords and daggers grip up; axes, clubs, poles and crossbows head (prod) up
-            item = OnBack(sprites, entry, pal, head_up=kind in ("heavy", "pole", "crossbow"), kind=kind)
-            if kind == "crossbow":
-                item.archetype = "crossbow on the back"
-            elif item.head_up:
-                item.archetype = "weapon on the back, head up"
+            item = Slung(sprites, entry, pal, kind=kind)
+            item.archetype = {"bow": "bow on the back", "crossbow": "crossbow on the back",
+                              "heavy": "weapon on the back, head up", "pole": "pole on the back"}.get(kind, item.archetype)
     # how the client draws the layer, by way: True over the body, False behind it
     item.on_top = EVERYWHERE if isinstance(item, Held) else BEHIND
     return item
