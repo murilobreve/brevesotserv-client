@@ -603,6 +603,59 @@ MythosStepBox < UIWidget
     text-wrap: false
     phantom: true
 
+// a day of the first week: its prize and whether it was taken, is today's
+// or tomorrow's (seven in a row: 622 wide with the row's spacing)
+MythosDayBox < UIWidget
+  size: 82 44
+  image-source: /images/ui/panel_flat
+  image-border: 1
+  $on:
+    border-width: 1
+    border-color: #60f860
+
+  UIWidget
+    id: cell
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+    size: 28 28
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.fill: parent
+      virtual: true
+      phantom: true
+
+    MythosIcon
+      id: icon
+      anchors.fill: parent
+      visible: false
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: cell.right
+    anchors.right: parent.right
+    margin-top: 7
+    margin-left: 3
+    height: 13
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    phantom: true
+
+  Label
+    id: value
+    anchors.top: title.bottom
+    anchors.left: title.left
+    anchors.right: parent.right
+    margin-top: 2
+    height: 13
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+    phantom: true
+
 // ---------------------------------------------------------------- the other pages' cards
 // (rows of cards inside the list: 608 wide, the list's width without its bar)
 
