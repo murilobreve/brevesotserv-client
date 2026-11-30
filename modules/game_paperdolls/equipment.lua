@@ -34,6 +34,7 @@ local ASK_MAX = 40 -- ids in one question
 
 local layers = {} -- outfit id -> its entry in LAYERS
 local worn = {} -- creature id -> { [layer] = true }, as the server last said
+local missing = {} -- layers this client's things do not have (an older pack): looked for once, not on every change
 local toAsk = {}
 local askEvent = nil
 
@@ -73,10 +74,12 @@ local function apply(creature)
         return
     end
     for look in pairs(wanted) do
-        if creature:getPaperdollById(look) == nil then
+        if not missing[look] and creature:getPaperdollById(look) == nil then
             local paperdoll = g_paperdolls.getById(look)
             if paperdoll then
                 creature:attachPaperdoll(paperdoll:clone())
+            else
+                missing[look] = true
             end
         end
     end
@@ -153,14 +156,27 @@ controller:registerExtendedOpcode(EquipmentDolls.OPCODE, onOpcode)
 controller:registerEvents(Creature, { onAppear = onSeen, onOutfitChange = onOutfitChange })
 controller:registerEvents(LocalPlayer, { onAppear = onSeen, onOutfitChange = onOutfitChange })
 
+local function forget()
+    worn, toAsk, missing = {}, {}, {}
+    if askEvent then
+        removeEvent(askEvent)
+        askEvent = nil
+    end
+end
+
 local gameEnd = controller.onGameEnd
 function controller:onGameEnd()
     if gameEnd then
         gameEnd(self)
     end
-    worn, toAsk = {}, {}
-    if askEvent then
-        removeEvent(askEvent)
-        askEvent = nil
+    forget()
+end
+
+-- a question scheduled when the module is reloaded or closed is not sent from a module that is gone
+local terminate = controller.onTerminate
+function controller:onTerminate()
+    forget()
+    if terminate then
+        terminate(self)
     end
 end
