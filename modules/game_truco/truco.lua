@@ -111,7 +111,7 @@ local function renderLobby()
     local lobby = window.lobby
     window:setText(L('Truco'))
     lobby.note:setText((note and os.time() - noteAt < NOTE_SECONDS) and note or '')
-    lobby.intro:setText(L('A taverna do truco: três salas, uma mesa de quatro cadeiras em cada. Norte e Sul jogam juntos contra Leste e Oeste; com dois sentados em lados diferentes dá para jogar 1 contra 1. Escolha uma cadeira livre.'))
+    lobby.intro:setText(L('A taverna do truco: três salas, uma mesa de quatro cadeiras em cada. Com quatro, Norte e Sul jogam juntos contra Leste e Oeste; com dois, em qualquer cadeira, é 1 contra 1. Escolha uma cadeira livre.'))
     local inside = hub and hub.inside
     for index = 1, 3 do
         local row = lobby['table' .. index]
