@@ -39,6 +39,7 @@ CITIZEN = 128
 BASE_LOOK = 3200  # the body with nothing on
 FIRST_LAYER = 3201  # the items' layers, in the order of ITEMS
 DARK = 52  # luma under which a pixel of the Citizen is his outline or a drawn line: kept as it is
+BARE_SKIN = 1824  # the Monk (male): an official figure with a bare chest and arms, whose skin the body takes
 
 
 # ------------------------------------------------------------------ colours
@@ -83,6 +84,12 @@ def shifted(ramp, factor):
 
 # ------------------------------------------------------------------ the body
 
+def ranked(values):
+    """each value's rank among them, 0 to 1"""
+    order = np.asarray(values).argsort().argsort()
+    return (order + 0.5) / max(1, len(order))
+
+
 class Body:
     """the fitted puppet, the light it is lit by and the base (the body with nothing on) in every frame"""
 
@@ -98,14 +105,31 @@ class Body:
         self.cache = {}
 
     def _skin(self):
+        """skin as Tibia shades it: the bare chest and arms of the Monk and the Citizen's face and hands, the pixels
+        of a skin's hue only (no lips, no blush), sorted by brightness; skin_ramp: 7 tones evenly spaced from them"""
         pixels = []
-        for frame in FRAMES:
-            p = np.array(frame_of(self.sprites, CITIZEN, frame)).astype(np.float32)
-            lab = mask_labels(frame_of(self.sprites, CITIZEN, frame, layer=1))
-            sel = (p[..., 3] > 0) & (lab == 0) & (p[..., 0] > p[..., 1] + 12) & (p[..., 1] > p[..., 2]) & (p[..., 0] > 60)
-            pixels.append(p[sel][:, :3])
+        for look in (BARE_SKIN, CITIZEN):
+            for frame in FRAMES:
+                p = np.array(frame_of(self.sprites, look, frame)).astype(np.float32)
+                if p[..., 3].max() == 0:
+                    continue
+                lab = mask_labels(frame_of(self.sprites, look, frame, layer=1))
+                h, s, v = hsv(p[..., :3])
+                sel = ((p[..., 3] > 0) & (lab == 0) & (p[..., 0] > p[..., 1] + 8) & (p[..., 1] >= p[..., 2])
+                       & (h > 0.035) & (h < 0.115) & (s > 0.14) & (s < 0.62) & (luma(p[..., :3]) > 64))
+                pixels.append(p[sel][:, :3])
         pixels = np.concatenate(pixels)
-        return pixels[np.argsort(luma(pixels))]
+        pixels = pixels[np.argsort(luma(pixels))]
+        values = luma(pixels)
+        low, high = np.percentile(values, 2), np.percentile(values, 99)
+        ramp = []
+        for i in range(7):
+            wanted = low + (high - low) * i / 6
+            near = np.argsort(np.abs(values - wanted))[:max(5, len(pixels) // 10)]
+            c = np.median(pixels[near], axis=0)
+            ramp.append(np.clip(c * wanted / max(1.0, luma(c[None])[0]), 0, 255))
+        self.skin_ramp = np.array(ramp)
+        return pixels
 
     def _light(self):
         """how the official sprites are lit: the Citizen's shirt's brightness against the puppet's normals
@@ -142,46 +166,92 @@ class Body:
         return body_shapes(self.joints[frame], self.radii, frame[0])
 
     def base(self, frame):
-        """the body with nothing on, in one frame: picture, mask, the Citizen's parts (zones) and his face"""
+        """the body with nothing on, in one frame: the Citizen's figure (his outline, face, hands, hair) with his
+        shirt, trousers and shoes turned to skin shaded as an official bare figure is, the lines of his clothes gone
+        and the lines where his limbs cross kept in a dark skin tone, and short pants in the legs' colour"""
         if frame in self.cache:
             return self.cache[frame]
+        ramp = self.skin_ramp
         picture = np.array(frame_of(self.sprites, CITIZEN, frame)).astype(np.float32)
         mask = np.array(frame_of(self.sprites, CITIZEN, frame, layer=1))
         labels = mask_labels(frame_of(self.sprites, CITIZEN, frame, layer=1))
         zones = citizen_target(self.sprites, CITIZEN, frame)
         alpha = picture[..., 3] > 0
-        dark = luma(picture[..., :3]) < DARK
-        out, out_mask = picture.copy(), np.zeros_like(mask)
-        out_mask[labels == 1] = mask[labels == 1]  # the hair keeps its colour
-        for zone in (2, 3, 4):
-            sel = (labels == zone) & alpha & ~dark
-            if not sel.any():
-                continue
-            values = luma(picture[sel][:, :3])
-            lo, hi = np.percentile(values, 3), np.percentile(values, 99)
-            q = np.clip((values - lo) / max(1.0, hi - lo), 0, 1) * 0.9 + 0.04
-            out[sel, :3] = self.skin_at(q)
-        det = rasterize(self.puppet(frame), detail=True)
-        pants = np.zeros((64, 64), bool)
-        for i, name in enumerate(det["names"]):
-            if name == "hips":
-                pants |= det["index"] == i
-            elif name.endswith("_thigh"):
-                pants |= (det["index"] == i) & (det["t"] < 0.42)
-        pants &= (labels == 3) & ~dark
-        out[pants, :3] = picture[pants, :3]
-        out_mask[pants] = mask[pants]
-        # every pixel of the figure gets a zone (its outline too) and the nearest shape of the puppet
+        lum = luma(picture[..., :3])
+        dark = lum < DARK
+        edge = alpha & ~ndimage.binary_erosion(alpha)  # the silhouette's ring: its outline stays black
         zone_full = zones.copy()
         if (zones > 0).any():
             _, (iy, ix) = ndimage.distance_transform_edt(zones == 0, return_indices=True)
             zone_full = np.where(alpha, zones[iy, ix], 0)
-        _, (jy, jx) = ndimage.distance_transform_edt(det["index"] < 0, return_indices=True)
-        nearest = det["index"][jy, jx]
+        det = rasterize(self.puppet(frame), detail=True)
+        index, names = det["index"], det["names"]
+        _, (jy, jx) = ndimage.distance_transform_edt(index < 0, return_indices=True)
+        nearest = index[jy, jx]
+        out, out_mask = picture.copy(), np.zeros_like(mask)
+        out_mask[labels == 1] = mask[labels == 1]  # the hair keeps its colour
+
+        # where two shapes of the puppet meet (an arm over the chest, one leg over the other)
+        head_shape = np.array([n == "head" for n in names] + [False])
+        seam = np.zeros((64, 64), bool)
+        for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+            other = np.roll(np.roll(nearest, dy, 0), dx, 1)
+            seam |= (other != nearest) & ~head_shape[other] & ~head_shape[nearest]
+        seam &= alpha
+
+        clothes = alpha & ((labels >= 2) | ((zone_full >= 2) & (zone_full <= 4) & (labels == 0) & dark))
+        clothes &= ~((labels == 0) & ~dark)  # the hands and the face are skin already
+        # the shade of each pixel: the Citizen's own (his folds) blended with the puppet's light (round limbs)
+        light = det["normal"] @ self.item_light
+        lit = clothes & ~dark
+        value = np.zeros((64, 64))
+        if lit.any():
+            value[lit] = 0.35 * ranked(lum[lit]) + 0.65 * ranked(light[lit])
+            smooth = ndimage.median_filter(np.where(lit, value, np.nan), size=3, mode="nearest")
+            value[lit] = ranked(np.where(np.isnan(smooth[lit]), value[lit], smooth[lit]))
+        # mostly middle tones as on the Monk's chest, the lightest only where the light is strongest
+        level = np.clip(np.floor(1.1 + value * 4.7 + (value > 0.9)), 0, 6).astype(int)
+        out[lit, :3] = ramp[level[lit]]
+        # the lines of his clothes: the ones between limbs stay as dark skin, the others become skin
+        lines = clothes & dark & ~edge
+        limb = lines & seam
+        out[limb, :3] = ramp[0] * 0.78
+        flat = lines & ~seam
+        if flat.any() and lit.any():
+            _, (ky, kx) = ndimage.distance_transform_edt(~lit, return_indices=True)
+            near_level = np.clip(level[ky, kx] - 1, 0, 6)
+            out[flat, :3] = ramp[near_level[flat]]
+
+        # short pants: the hips and the top of the thighs, in the legs' colour (a grey the mask tints)
+        pants = np.zeros((64, 64), bool)
+        for i, name in enumerate(names):
+            if name == "hips":
+                pants |= nearest == i
+            elif name.endswith("_thigh"):
+                pants |= (nearest == i) & (det["t"][jy, jx] < 0.40)
+        pants &= alpha & ~edge & (zone_full >= 2) & (zone_full <= 3) & ((labels >= 2) | dark)
+        if pants.any():
+            grey = np.array([[96, 96, 96], [128, 128, 128], [160, 160, 160], [192, 192, 192], [222, 222, 222]], float)
+            pv = ranked(light[pants])
+            g = np.clip(np.round(0.5 + pv * 3.6), 0, 4).astype(int)
+            ys, xs = np.nonzero(pants)
+            # a darker band at its top and its hems, where it meets skin
+            skin_near = np.zeros((64, 64), bool)
+            for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+                skin_near |= np.roll(np.roll(alpha & ~pants & ~edge, dy, 0), dx, 1)
+            rim = skin_near[ys, xs]
+            g = np.where(rim, np.maximum(g - 2, 0), g)
+            out[ys, xs, :3] = grey[g]
+            out_mask[pants] = (0, 255, 0, 255)
+            border = pants & seam & dark
+            out[border, :3] = (60, 60, 60)
+            out_mask[border] = 0
+
+        out_dark = luma(out[..., :3]) < DARK
         result = {
-            "picture": out.astype(np.uint8), "mask": out_mask, "alpha": alpha, "dark": dark & alpha,
+            "picture": np.clip(out, 0, 255).astype(np.uint8), "mask": out_mask, "alpha": alpha, "dark": out_dark & alpha,
             "zones": zone_full, "face": (zones == 1) & (labels == 0) & alpha,
-            "nearest": nearest, "nearest_t": det["t"][jy, jx], "names": det["names"],
+            "nearest": nearest, "nearest_t": det["t"][jy, jx], "names": names,
         }
         self.cache[frame] = result
         return result
