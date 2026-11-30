@@ -858,8 +858,37 @@ class Circlet(Stamp):
             return "tiara"
         return "crown"
 
+    wide = 1.0
+
     def width_of(self, radii):
-        return 2 * radii["head_b"] + {"crown": 2.2, "tiara": 2.0, "wreath": 2.4, "band": 1.6}[self.kind()]
+        return (2 * radii["head_b"] + {"crown": 2.2, "tiara": 2.0, "wreath": 2.4, "band": 1.6}[self.kind()]) * self.wide
+
+    def without(self, parts, wide=1.0):
+        """the band alone: what sticks out at its sides (IconParts, in the icon's pixels) is left to Protruding"""
+        raw = np.array(icon(self.sprites, self.item_id)).astype(np.float32)
+        alpha = raw[..., 3] > 0
+        edge = alpha & ~ndimage.binary_erosion(alpha)
+        peeled = alpha & ~(edge & (luma(raw[..., :3]) < 40))
+        if not peeled.any():
+            peeled = alpha
+        ys, xs = np.nonzero(peeled)
+        oy, ox = ys.min(), xs.min()
+        drop = np.zeros_like(alpha)
+        for p in parts.parts:
+            drop |= p["mask"]
+        drop = ndimage.binary_dilation(drop) & ~parts.core
+        skin = self.skin
+        cut = drop[oy:oy + skin.h, ox:ox + skin.w]
+        skin.tex.alpha = skin.tex.alpha & ~cut
+        for y in range(skin.h):
+            xs = np.nonzero(skin.tex.alpha[y])[0]
+            if len(xs):
+                skin.row_x0[y], skin.row_x1[y] = xs.min(), xs.max() + 1
+            else:
+                skin.row_x0[y], skin.row_x1[y] = skin.w // 2, skin.w // 2
+        self.wide = wide
+        if hasattr(self, "_band"):
+            del self._band
 
     def anchor_row(self):
         """the sprite's band: its lowest dense rows (a fraction of its height)"""
@@ -982,11 +1011,644 @@ def face_opening(sprites, item):
     return mid >= 0.78 and mid - whole >= 0.18
 
 
+# ------------------------------------------------------------------ a monocle
+
+class Monocle:
+    """a monocle: a tiny eyepiece on the figure's right eye (a ring round the eye, its glass on it) and a chain
+    hanging from it down the cheek, in the icon's colours; facing north and west that eye does not show, nor does
+    the monocle"""
+    slot = "head"
+    archetype = "monocle"
+
+    def __init__(self, sprites, entry):
+        from paperdoll_head_icon import body_for
+        self.sprites, self.entry = sprites, entry
+        self.key = "item_%d" % entry["id"]
+        self.item_id, self.name = entry["id"], entry["name"]
+        self.on_top = {0: True, 1: True, 2: True, 3: True}
+        self.body = body_for(sprites)
+        a = np.array(icon(sprites, entry["id"])).astype(np.float32)
+        px = a[a[..., 3] > 0][:, :3]
+        px = px[value(px) >= 60]
+        groups = kmeans(px, 2) if len(px) >= 2 else np.array([[200, 60, 30], [220, 180, 90]], float)
+        labels = nearest(px, groups)
+        redness = groups[:, 0] - groups[:, 1]  # the glass: the redder group; the chain and rim: the other
+        glass, metal = int(np.argmax(redness)), int(np.argmin(redness))
+        lens = px[labels == glass] if (labels == glass).any() else groups[[glass]]
+        self.glass = lens[np.argmax(lens[:, 0] - lens[:, 2] * 0.5 + value(lens) * 0.3)]  # its brightest red
+        metal_px = px[labels == metal] if (labels == metal).any() else groups[[metal]]
+        # the rim and the chain darker than the icon's gold: they lie on skin, as light as the gold
+        self.metal = np.percentile(metal_px, 60, axis=0) * 0.78
+        self.metal_dark = self.metal * 0.5
+
+    # the figure's right eye on the head's shell (s across, t up from the chin, as FACE), measured on the Citizen
+    EYE = {2: (-0.65, 0.38), 1: (0.13, 0.2)}
+
+    def eye(self, frame):
+        """the figure's right eye on the screen in this frame, or None where it does not show"""
+        if frame[0] not in self.EYE:
+            return None
+        from paperdoll_head_hybrid import head_frame
+        head, _, up, side, a, b = head_frame(frame)
+        s, t = self.EYE[frame[0]]
+        p = head + up * (a * (2 * t - 1)) + side * (b * s)
+        return int(math.floor(p[0])), int(math.floor(p[1]))
+
+    def frame(self, frame):
+        out = np.zeros((64, 64, 4), np.uint8)
+        at = self.eye(frame)
+        if at is None:
+            return out
+        ex, ey = at
+
+        def put(x, y, rgb):
+            if 0 <= x < 64 and 0 <= y < 64:
+                out[y, x, :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+                out[y, x, 3] = 255
+
+        # the rim round the eye (lit at the top left), the glass on it
+        for dx, dy in ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)):
+            put(ex + dx, ey + dy, self.metal if dx + dy < 0 else self.metal_dark)
+        put(ex, ey, shade_like(self.glass[None], np.array([1.15]))[0])
+        # the chain: from the rim's lower outer corner down the cheek, a link light, a link dark
+        out_x = -1  # the figure's right: the screen's left facing south, the back of the head facing east
+        x, y = ex + out_x, ey + 2
+        for k in range(5):
+            put(x, y, self.metal if k % 2 == 0 else self.metal_dark)
+            y += 1
+            if k % 2 == 1:
+                x += out_x
+        return out
+
+
+# ------------------------------------------------------------------ a hat with a wide brim
+
+def brim_of(picture):
+    """an icon read as a hat with a wide brim, or None: its pixels without the outline, the brim's row (the widest of
+    its lower part), how wide the brim is against the crown, and whether a fringe hangs under it"""
+    a = np.array(picture.convert("RGBA")).astype(np.float32)
+    alpha = a[..., 3] > 0
+    if alpha.sum() < 30:
+        return None
+    rgb = a[..., :3]
+    edge = alpha & ~ndimage.binary_erosion(alpha)
+    body = alpha & ~(edge & (value(rgb) < 45))
+    ys, xs = np.nonzero(alpha)
+    y0, y1 = ys.min(), ys.max() + 1
+    widths = np.array([(np.ptp(np.nonzero(alpha[y])[0]) + 1) if alpha[y].any() else 0 for y in range(alpha.shape[0])])
+    lower = (np.arange(alpha.shape[0]) >= y0 + 0.3 * (y1 - y0))
+    brim = int(np.argmax(np.where(lower, widths, -1)))
+    crown_h = brim - y0
+    if crown_h < 3:
+        return None
+    mid_row = int(round(brim - 0.6 * crown_h))
+    ratio = widths[brim] / max(1.0, widths[mid_row])
+    below = [y for y in range(brim + 1, y1) if widths[y] >= 0.55 * widths[brim]]
+    return {"rgb": rgb, "alpha": alpha, "body": body, "brim": brim, "top": y0, "bottom": y1, "ratio": float(ratio),
+            "widths": widths, "fringe": len(below) >= 4, "fringe_rows": (brim + 1, max(below) + 1 if below else brim + 1)}
+
+
+class BrimHat:
+    """a hat with a wide brim (a straw cone, a sedge hat, a jade hat): its brim a flat ellipse round the head, wider
+    than the head and the same in every way (it is round), its crown the icon's rows above the brim laid upright on
+    it (mirrored from behind), a fringe that hangs under the brim (a jade hat's strings) round the back and the sides
+    but not over the face"""
+    slot = "head"
+    archetype = "brimmed hat"
+
+    def __init__(self, sprites, entry, info):
+        self.sprites, self.entry, self.info = sprites, entry, info
+        self.key = "item_%d" % entry["id"]
+        self.item_id, self.name = entry["id"], entry["name"]
+        self.on_top = {0: True, 1: True, 2: True, 3: True}
+        from paperdoll_head_hybrid import body_joints
+        radii, _ = body_joints()
+        b = radii["head_b"]
+        brim_w = info["widths"][info["brim"]]
+        self.rx = float(np.clip(b * info["ratio"] * 0.85, b + 2.5, 2.0 * b))
+        self.ry = max(2.0, self.rx * 0.36)
+        self.scale = 2 * self.rx / brim_w
+        body = info["body"]
+        # every point coloured by the nearest pixel of the hat (the outline peeled off)
+        _, (iy, ix) = ndimage.distance_transform_edt(~body, return_indices=True)
+        self.filled = info["rgb"][iy, ix]
+        xs = np.nonzero(info["alpha"].any(0))[0]
+        self.mid_x = (xs.min() + xs.max() + 1) / 2.0
+        rows = info["rgb"][max(info["top"], info["brim"] - 2):info["brim"] + 1]
+        self.palette = kmeans(self.filled[body], min(6, int(body.sum())))
+
+    def snap(self, rgb):
+        return self.palette[nearest(rgb, self.palette)]
+
+    def frame(self, frame):
+        from paperdoll_head_hybrid import head_frame
+        info = self.info
+        way = frame[0]
+        head, _, up, side, a, b = head_frame(frame)
+        out = np.zeros((64, 64, 4), np.uint8)
+        c = head + up * (a * 0.5)
+        cx, cy = c[0], c[1]
+        flip = way in (0, 3)
+        gy, gx = np.mgrid[0:64, 0:64]
+        X, Y = gx + 0.5 - cx, gy + 0.5 - cy
+        # the crown: the icon's rows above the brim, upright, the brim's row on the ellipse's middle
+        iy = info["brim"] + Y / self.scale
+        ix = self.mid_x + (-X if flip else X) / self.scale
+        xi, yi = np.floor(ix).astype(int), np.floor(iy).astype(int)
+        inside = (xi >= 0) & (xi < info["alpha"].shape[1]) & (yi >= info["top"]) & (yi <= info["brim"])
+        crown = np.zeros((64, 64), bool)
+        crown[inside] = info["alpha"][yi[inside], xi[inside]] & (Y[inside] <= 0)
+        ell = (X / self.rx) ** 2 + (Y / self.ry) ** 2 <= 1.0
+        # the icon is seen from the front, a little from below: its rows next to the brim show the hat's underside.
+        # Seen from above, the brim and the crown's foot show the top: the colours of a row up the crown's slope
+        ref = int(round(info["brim"] - 0.35 * (info["brim"] - info["top"])))
+        top_of = crown & (yi <= ref)
+        brim = (ell | crown) & ~top_of
+        hat = crown | ell
+        colour = np.zeros((64, 64, 3))
+        colour[top_of] = self.filled[yi[top_of], xi[top_of]]
+        # the brim: the slope's colours across it, lit from the upper left, its front edge darker
+        u = np.clip(X / self.rx, -1, 1)
+        half = max(1.0, info["widths"][ref] / 2.0 - 1)
+        bx = self.mid_x + (-u if flip else u) * half
+        bxi = np.clip(np.floor(bx).astype(int), 0, info["alpha"].shape[1] - 1)
+        byi = np.full_like(bxi, ref)
+        base = self.filled[byi, bxi]
+        r = np.sqrt((X / self.rx) ** 2 + (Y / self.ry) ** 2)
+        light = 1.0 + 0.22 * np.clip(-(X / self.rx) - (Y / self.ry), -1.5, 1.5) / 1.5
+        rim = (r > 0.78) & (Y > 0)
+        light = np.where(rim, light * 0.72, light)
+        colour[brim] = shade_like(base[brim], light[brim])
+        # a fringe under the brim, round the back and the sides
+        if info["fringe"]:
+            f0, f1 = info["fringe_rows"]
+            length = int(round((f1 - f0) * self.scale * 0.75))
+            edge_y = cy + self.ry * np.sqrt(np.clip(1 - (X / self.rx) ** 2, 0, 1))
+            drop = (gy + 0.5 > edge_y) & (gy + 0.5 <= edge_y + length) & (np.abs(X) < self.rx * 0.92)
+            face = np.zeros_like(drop)
+            if way == 2:
+                face = np.abs(X) < b * 0.75
+            elif way in (1, 3):
+                face = (X * (1 if way == 1 else -1)) > -1.0
+            drop &= ~face & ~hat
+            fy = f0 + np.clip((gy + 0.5 - edge_y) / max(1, length), 0, 0.999) * (f1 - f0)
+            fx = self.mid_x + (-u if flip else u) * (info["widths"][info["brim"]] / 2.0 - 1)
+            fyi = np.clip(fy.astype(int), 0, info["alpha"].shape[0] - 1)
+            fxi = np.clip(np.floor(fx).astype(int), 0, info["alpha"].shape[1] - 1)
+            colour[drop] = self.filled[fyi[drop], fxi[drop]] * 0.9
+            hat = hat | drop
+        colour[hat] = self.snap(colour[hat].reshape(-1, 3)) if hat.any() else colour[hat]
+        colour[brim] = shade_like(colour[brim], light[brim])
+        out[hat, :3] = np.clip(colour[hat], 0, 255).astype(np.uint8)
+        out[hat, 3] = 255
+        ring = ndimage.binary_dilation(hat, structure=np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]])) & ~hat
+        out[ring, :3] = 0
+        out[ring, 3] = 255
+        return out
+
+
+# ------------------------------------------------------------------ what sticks out of the icon, in 2.5D
+#
+# Horns, wings, a crest, a spike, a lamp, eyestalks: the parts of the icon outside its main dome. The archetypes
+# draw the dome; these parts are then laid on the drawn helmet in every way, at the size of the body's head:
+#   south  as in the icon, each part's root on the same place of the helmet's box (its edge, its top);
+#   north  the same, mirrored (seen from behind), a little darker;
+#   east and west  the two side parts overlap into one (the near one) at the middle of the head's profile, as tall
+#          as in front, its outward reach turned backward and shortened; what stands on top keeps its height, its
+#          spread squeezed (two eyestalks overlap).
+# A part is a little picture at the screen's scale (offsets from its root, colours) with Tibia's outline drawn anew.
+
+def head_box(frame):
+    """the box of the fitted head on the screen in a frame (x0, y0, x1, y1)"""
+    from paperdoll_head_hybrid import head_frame
+    head, _, up, side, a, b = head_frame(frame)
+    ex = math.hypot(a * up[0], b * side[0]) + 0.5
+    ey = math.hypot(a * up[1], b * side[1]) + 0.5
+    return head[0] - ex, head[1] - ey, head[0] + ex, head[1] + ey
+
+
+def layer_box(layer, frame, with_head=True):
+    """the box of the helmet drawn in a layer (its thick part near the head, strokes left out), grown to the head's
+    own box (a mask or a band covers less than the head; horns go on the head)"""
+    from paperdoll_head_hybrid import head_frame
+    head, _, _, _, a, b = head_frame(frame)
+    alpha = layer[..., 3] > 0
+    gy, gx = np.mgrid[0:64, 0:64]
+    near = np.hypot(gx + 0.5 - head[0], gy + 0.5 - head[1]) < max(a, b) + 4
+    thick = ndimage.binary_opening(alpha & near, structure=np.ones((3, 3)))
+    box = list(head_box(frame)) if with_head else None
+    if thick.any():
+        ys, xs = np.nonzero(thick)
+        own = [xs.min(), ys.min(), xs.max() + 1, ys.max() + 1]
+        box = own if box is None else [min(box[0], own[0]), min(box[1], own[1]), max(box[2], own[2]),
+                                       max(box[3], own[3])]
+    return box
+
+
+class Part:
+    """one part sticking out of a helmet, seen from the front at the screen's scale: offsets (dx, dy) of its pixels
+    from its root, their colours; where it is ("left", "right", "top"), its root as fractions of the helmet's box,
+    and which way it reaches out (+1 to the right of the picture, -1 to the left)"""
+
+    def __init__(self, offsets, rgb, where, root, drop=None):
+        self.offsets, self.rgb = np.asarray(offsets, int).reshape(-1, 2), np.asarray(rgb, float).reshape(-1, 3)
+        self.where, self.root = where, root
+        self.drop = drop  # the root's height under the top of the helmet's box, in pixels (else root[1] of its height)
+        self.out = -1 if where == "left" else 1
+        self.merge = False  # the dome's own top (a spike, a fin): no line between it and the dome
+
+    def mirrored(self):
+        """seen from behind: left and right swapped"""
+        where = {"left": "right", "right": "left"}.get(self.where, self.where)
+        offsets = self.offsets.copy()
+        offsets[:, 0] = -offsets[:, 0] - 1
+        part = Part(offsets, self.rgb, where, (1 - self.root[0], self.root[1]), self.drop)
+        part.merge = self.merge
+        return part
+
+    def squeezed(self, factor, backward):
+        """its reach across the screen shortened (factor), turned so that it reaches `backward` (+1 or -1): from
+        the side, a horn that went out to the side goes back, a little"""
+        offsets = self.offsets.astype(float).copy()
+        dx = offsets[:, 0] + 0.5
+        if self.where in ("left", "right"):
+            dx = dx * self.out * backward  # outward becomes backward
+        x = np.floor(dx * factor).astype(int)
+        # where pixels fall on one place, the farthest one from the root (the horn's outline) wins
+        order = np.argsort(np.abs(dx))
+        seen = {}
+        for i in order:
+            seen[(x[i], int(offsets[i, 1]))] = i
+        keys = list(seen)
+        idx = [seen[k] for k in keys]
+        part = Part(np.array(keys, int), self.rgb[idx], self.where, self.root, self.drop)
+        part.merge = self.merge
+        return part
+
+
+def part_pixels(mask, colours, root, scale, palette=None, cover=0.3, ss=4):
+    """an icon's part (mask, its colours without the outline) laid at the screen's scale: offsets from the root
+    (icon pixels, x y) and colours. A screen pixel is the part's where `cover` of its area falls on it (thin lines
+    stay), coloured by the mean of its samples, snapped to the part's own colours"""
+    ys, xs = np.nonzero(mask)
+    if len(xs) == 0:
+        return np.zeros((0, 2), int), np.zeros((0, 3))
+    h, w = mask.shape
+    lo_x = int(math.floor((xs.min() - root[0]) * scale)) - 1
+    hi_x = int(math.ceil((xs.max() + 1 - root[0]) * scale)) + 1
+    lo_y = int(math.floor((ys.min() - root[1]) * scale)) - 1
+    hi_y = int(math.ceil((ys.max() + 1 - root[1]) * scale)) + 1
+    offs, out = [], []
+    sub = (np.arange(ss) + 0.5) / ss
+    for dy in range(lo_y, hi_y + 1):
+        for dx in range(lo_x, hi_x + 1):
+            px = root[0] + (dx + sub[None, :]) / scale
+            py = root[1] + (dy + sub[:, None]) / scale
+            px, py = np.broadcast_arrays(px, py)
+            xi, yi = np.floor(px).astype(int), np.floor(py).astype(int)
+            ok = (xi >= 0) & (xi < w) & (yi >= 0) & (yi < h)
+            hit = np.zeros(xi.shape, bool)
+            hit[ok] = mask[yi[ok], xi[ok]]
+            if hit.mean() < cover:
+                continue
+            c = colours[yi[hit], xi[hit]].mean(0)
+            if palette is not None and len(palette):
+                c = palette[nearest(c[None], palette)[0]]
+            offs.append((dx, dy))
+            out.append(c)
+    return np.array(offs, int).reshape(-1, 2), np.array(out, float).reshape(-1, 3)
+
+
+class IconParts:
+    """what sticks out of an item's icon: its parts at the sides and on top (not what hangs below), each with its
+    colours, its root (where it leaves the dome) and where that root is on the dome's box.
+
+    core_half: the dome is the middle columns (this fraction of the width each side of the middle) instead of what
+    an opening leaves (a band with big wings or horns, thicker than it is). sides, top: which parts are taken."""
+
+    def __init__(self, picture, core_half=None, sides=True, top=True, narrow_top=True, accent_horns=False):
+        a = np.array(picture.convert("RGBA")).astype(np.float32)
+        alpha = a[..., 3] > 0
+        rgb = a[..., :3]
+        lum = value(rgb)
+        edge = alpha & ~ndimage.binary_erosion(alpha)
+        body = alpha & ~(edge & (lum < 45))  # the outline peeled off
+        self.parts = []
+        if alpha.sum() < 20:
+            self.core_box = (0, 0, 1, 1)
+            return
+        ys, xs = np.nonzero(alpha)
+        H, W = ys.max() - ys.min() + 1, xs.max() - xs.min() + 1
+        mid_x = (xs.min() + xs.max() + 1) / 2.0
+        gy, gx = np.mgrid[0:alpha.shape[0], 0:alpha.shape[1]]
+        if core_half is not None:
+            core = alpha & (np.abs(gx + 0.5 - mid_x) <= core_half * W)
+        else:
+            r = max(2, int(round(min(H, W) * 0.14)))
+            yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+            disk = xx * xx + yy * yy <= r * r + 0.5
+            core = ndimage.binary_opening(np.pad(alpha, r + 1), structure=disk)[r + 1:-r - 1, r + 1:-r - 1]
+            lab, n = ndimage.label(core)
+            if n > 1:
+                sizes = ndimage.sum(core, lab, range(1, n + 1))
+                core = lab == 1 + int(np.argmax(sizes))
+            if core.sum() < 0.3 * alpha.sum():
+                core = alpha
+            core = ndimage.binary_dilation(core) & alpha
+        cys, cxs = np.nonzero(core)
+        cx0, cx1, cy0, cy1 = cxs.min(), cxs.max() + 1, cys.min(), cys.max() + 1
+        spike = np.zeros_like(alpha)
+        if narrow_top and top:
+            # a dome that ends in a spike, a fin or a lamp: its top rows much narrower than the dome (a spike: a few
+            # rows under half its width; a tall pointed fin: a quarter of its height under two thirds of its width)
+            widths = core.sum(1)
+
+            def narrow_run(share):
+                run = 0
+                for y in range(cy0, cy1):
+                    if widths[y] <= share * widths.max():
+                        run += 1
+                    else:
+                        break
+                return run
+
+            run = narrow_run(0.45)
+            if run >= 3 and narrow_run(0.66) >= 0.25 * (cy1 - cy0):
+                run = narrow_run(0.66)
+            if run >= max(3, 0.15 * (cy1 - cy0)):
+                spike[cy0:cy0 + run] = core[cy0:cy0 + run]
+                core = core & ~spike
+                cy0 = cy0 + run
+        accent = np.zeros_like(alpha)
+        if accent_horns:
+            # horns of another colour at the dome's upper corners, as thick as the dome there (an opening keeps them):
+            # what is far from the dome's main colour in its upper outer corners, on its outline
+            lab_rgb = rgb[core & body & (lum >= 45)]
+            if len(lab_rgb) > 20:
+                main = np.median(lab_rgb, 0)
+                far = np.linalg.norm(rgb - main, axis=-1) > 90
+                corner = (gy < cy0 + 0.4 * (cy1 - cy0)) & (np.abs(gx + 0.5 - mid_x) > 0.15 * (cx1 - cx0))
+                cand = core & body & far & corner & (lum >= 60)
+                lab, n = ndimage.label(cand)
+                outer = ndimage.binary_dilation(~alpha, iterations=2)
+                for i in range(1, n + 1):
+                    m = lab == i
+                    if m.sum() >= 4 and (m & outer).any():
+                        accent |= m
+                        core = core & ~ndimage.binary_dilation(m, iterations=1) | (core & ~alpha)
+                cys, cxs = np.nonzero(core)
+                if len(cxs):
+                    cx0, cx1, cy0, cy1 = cxs.min(), cxs.max() + 1, cys.min(), cys.max() + 1
+        self.core_box = (cx0, cy0, cx1, cy1)
+        self.core = core
+        rest = alpha & ~core
+        lab, n = ndimage.label(rest, structure=np.ones((3, 3)))
+        dist = ndimage.distance_transform_edt(~core)
+        cw, ch = float(cx1 - cx0), float(cy1 - cy0)
+        for i in range(1, n + 1):
+            m = lab == i
+            pm = m & body
+            if pm.sum() < 4:
+                continue
+            ys, xs = np.nonzero(m)
+            out_px = (xs < cx0 - 1).sum() + (xs > cx1).sum() + (ys < cy0 - 1).sum()
+            if out_px < 3 and not (m & accent).any():
+                continue
+            centre_y, centre_x = ys.mean(), xs.mean()
+            if centre_y > cy0 + 0.6 * ch:
+                continue  # what hangs below (cheek guards, a chin strap, a lamp's cord) is the dome's
+            near = dist[ys, xs] <= dist[ys, xs].min() + 1.0
+            root = (float(xs[near].mean()) + 0.5, float(ys[near].mean()) + 0.5)
+            if (spike & m).any() or (centre_y < cy0 + 0.15 * ch and cx0 + 0.15 * cw <= centre_x < cx1 - 0.15 * cw):
+                where = "top"
+            else:
+                where = "left" if centre_x < mid_x else "right"
+            if where == "top" and not top or where != "top" and not sides:
+                continue
+            # the root on the dome's box: on its edge for a side part, on its top for one on top
+            fx = (root[0] - cx0) / max(1.0, cw)
+            fy = (root[1] - cy0) / max(1.0, ch)
+            if where == "left":
+                fx = min(fx, 0.0)
+            elif where == "right":
+                fx = max(fx, 1.0)
+            else:
+                fy = min(fy, 0.0)
+            colours = np.array(rgb)
+            # every point of the part coloured by its nearest pixel that is not outline
+            own = pm if pm.any() else m
+            _, (iy, ix) = ndimage.distance_transform_edt(~own, return_indices=True)
+            colours = rgb[iy, ix]
+            palette = np.unique(np.round(rgb[own]), axis=0)
+            if len(palette) > 5:
+                palette = kmeans(rgb[own], 5)
+            self.parts.append({"mask": pm if pm.sum() >= 4 else m, "colours": colours, "root": root,
+                               "merge": bool((spike & m).any()),
+                               "where": where, "at": (float(np.clip(fx, -0.2, 1.2)), float(np.clip(fy, -0.3, 1.0))),
+                               "count": int(m.sum()), "palette": palette})
+
+    def __bool__(self):
+        return bool(self.parts)
+
+    @property
+    def core_width(self):
+        return float(self.core_box[2] - self.core_box[0])
+
+    def baked(self, scale):
+        """the parts at the screen's scale, as seen from the front"""
+        out = []
+        height = (self.core_box[3] - self.core_box[1]) * scale
+        for p in self.parts:
+            offs, rgb = part_pixels(p["mask"], p["colours"], p["root"], scale, p["palette"])
+            if len(offs):
+                part = Part(offs, rgb, p["where"], p["at"], p["at"][1] * height + (1.0 if p["merge"] else 0.0))
+                part.merge = p["merge"]
+                out.append(part)
+        return out
+
+
+def parts_of_layer(layer, frame):
+    """what sticks out of a drawn helmet (a layer seen from the front): its thin parts outside the head's box, as
+    Parts (offsets from their roots, colours without the outline), and the box they were measured on"""
+    box = layer_box(layer, frame, with_head=False)
+    alpha = layer[..., 3] > 0
+    if box is None:
+        return [], None
+    rgb = layer[..., :3].astype(float)
+    lum = value(rgb)
+    x0, y0, x1, y1 = box
+    gy, gx = np.mgrid[0:64, 0:64]
+    inside = (gx >= x0) & (gx < x1) & (gy >= y0) & (gy < y1)
+    rest = alpha & ~inside
+    lab, n = ndimage.label(rest, structure=np.ones((3, 3)))
+    parts = []
+    mid = (x0 + x1) / 2.0
+    for i in range(1, n + 1):
+        m = lab == i
+        if m.sum() < 3:
+            continue
+        ys, xs = np.nonzero(m)
+        if ys.mean() > y0 + 0.6 * (y1 - y0):
+            continue
+        own = m & (lum >= 40)
+        if not own.any():
+            continue
+        # the root: where it meets the box
+        d = np.minimum.reduce([np.maximum(x0 - xs, 0) + np.maximum(xs - x1 + 1, 0), np.maximum(y0 - ys, 0)])
+        near = d <= d.min() + 1
+        root = (float(xs[near].mean()) + 0.5, float(ys[near].mean()) + 0.5)
+        if ys.mean() < y0 and x0 <= xs.mean() < x1:
+            where = "top"
+        else:
+            where = "left" if xs.mean() < mid else "right"
+        fx = (root[0] - x0) / max(1.0, x1 - x0)
+        fy = (root[1] - y0) / max(1.0, y1 - y0)
+        oy, ox = np.nonzero(own)
+        offs = np.stack([ox - int(math.floor(root[0])), oy - int(math.floor(root[1]))], 1)
+        parts.append(Part(offs, rgb[oy, ox], where, (float(fx), float(fy))))
+    return parts, box
+
+
+SIDE_SQUEEZE = 0.8  # a side part seen from the side: how much of its reach is left (it points back)
+TOP_SQUEEZE = 0.6
+
+
+def lay_parts(layer, frame, parts, box=None, ways=(0, 1, 2, 3), darker=0.86, cut=None):
+    """the layer with the parts (as seen from the front, Part) laid on its helmet in this frame's way; `cut`: a
+    mask of the layer's own pixels taken away first (a donor's horn redrawn)"""
+    way = frame[0]
+    out = layer.copy()
+    if cut is not None:
+        out[cut] = 0
+    if way not in ways or not parts:
+        return out
+    if box is None:
+        box = layer_box(out, frame)
+    x0, y0, x1, y1 = box
+    bw, bh = x1 - x0, y1 - y0
+    placed = []  # (offsets on the screen, colours)
+
+    def height(p):
+        """the root's height: as far under the helmet's top as facing south (the boxes differ in height)"""
+        return y0 + (p.drop if p.drop is not None else p.root[1] * bh)
+
+    if way == 2:
+        for p in parts:
+            placed.append((p, x0 + p.root[0] * bw, height(p), 1.0))
+    elif way == 0:
+        for p in parts:
+            q = p.mirrored()
+            placed.append((q, x0 + q.root[0] * bw, height(q), darker))
+    else:
+        backward = -1 if way == 1 else 1
+        sides = [p for p in parts if p.where != "top"]
+        if sides:
+            # the near side's part: facing east the figure's right (the icon's left), facing west its left; the
+            # other when that one is much the smaller (a horn hidden behind the dome facing south)
+            want = "left" if way == 1 else "right"
+            biggest = max(len(q.offsets) for q in sides)
+            pick = [p for p in sides if p.where == want and len(p.offsets) >= 0.6 * biggest] or sides
+            p = max(pick, key=lambda q: len(q.offsets))
+            q = p.squeezed(SIDE_SQUEEZE, backward)
+            # its root on the side of the head, near the back of the helmet's profile at its height: what reached
+            # out to the side reaches back past the helmet
+            y = int(np.clip(math.floor(height(p)), 0, 63))
+            row = np.nonzero(out[y, :, 3] > 0)[0]
+            row = row[np.abs(row + 0.5 - (x0 + x1) / 2.0) <= bw * 0.5 + 3]
+            if len(row):
+                back = row.min() if backward < 0 else row.max() + 1
+                cx = back - backward * 2.0
+            else:
+                cx = x0 + bw * (0.5 + 0.3 * backward)
+            placed.append((q, cx, height(p), 0.95))
+        for p in parts:
+            if p.where != "top":
+                continue
+            q = p.squeezed(TOP_SQUEEZE, 1)
+            cx = x0 + bw * (0.5 + (p.root[0] - 0.5) * 0.3 * (-backward))
+            placed.append((q, cx, height(p), 0.95))
+    new = np.zeros((64, 64), bool)
+    merged = np.zeros((64, 64), bool)
+    for part, rx, ry, shade in placed:
+        xs = int(math.floor(rx)) + part.offsets[:, 0]
+        ys = int(math.floor(ry)) + part.offsets[:, 1]
+        ok = (xs >= 0) & (xs < 64) & (ys >= 0) & (ys < 64)
+        out[ys[ok], xs[ok], :3] = np.clip(part.rgb[ok] * shade, 0, 255).astype(np.uint8)
+        out[ys[ok], xs[ok], 3] = 255
+        new[ys[ok], xs[ok]] = True
+        if part.merge:
+            merged[ys[ok], xs[ok]] = True
+    if new.any():
+        # Tibia's outline round the new parts: black on nothing, a dark line where they cross the helmet
+        ring = ndimage.binary_dilation(new, structure=np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]])) & ~new
+        empty = ring & (out[..., 3] == 0)
+        out[empty, :3] = 0
+        out[empty, 3] = 255
+        over = ring & ~empty & (layer[..., 3] > 0) & ~ndimage.binary_dilation(merged)
+        out[over, :3] = (out[over, :3].astype(float) * 0.45).astype(np.uint8)
+    return out
+
+
+class Protruding:
+    """a head item (an archetype of this module or another engine's) with the parts that stick out of its icon laid
+    on it in every way (lay_parts). scale: icon pixels to screen pixels (else the drawn helmet's width facing
+    south over the icon's dome)"""
+
+    def __init__(self, sprites, inner, parts, scale=None, cut_sticking=False, ways=(0, 1, 2, 3)):
+        self.inner, self.sprites, self.icon_parts = inner, sprites, parts
+        self.entry = getattr(inner, "entry", None)
+        self.key, self.item_id, self.name = inner.key, inner.item_id, inner.name
+        self.slot = "head"
+        self.archetype = getattr(inner, "archetype", "hand made") + " + parts"
+        self.on_top = {0: True, 1: True, 2: True, 3: True}
+        self.cut_sticking, self.ways = cut_sticking, ways
+        self._scale = scale
+        self._baked = None
+
+    def base(self, frame):
+        if hasattr(self.inner, "frame"):
+            return self.inner.frame(frame)
+        import paperdoll
+        from paperdoll_head_icon import body_for
+        return paperdoll.draw_item(body_for(self.sprites), self.inner, frame)
+
+    def box(self, frame, layer):
+        """the helmet's box in a frame: a donor's dome (the hybrid engine), else the drawn layer's"""
+        if self.cut_sticking:
+            from paperdoll_head_hybrid import core_box, donor
+            return core_box(donor(self.sprites, self.inner.kind, frame))
+        return layer_box(layer, frame)
+
+    def baked(self):
+        if self._baked is None:
+            scale = self._scale
+            if scale is None:
+                stand = (2, False, 0, False)
+                x0, _, x1, _ = self.box(stand, self.base(stand))
+                scale = (x1 - x0) / max(4.0, self.icon_parts.core_width)
+            self._baked = self.icon_parts.baked(scale)
+        return self._baked
+
+    def frame(self, frame):
+        layer = self.base(frame)
+        if self.cut_sticking:
+            # the donor's own horns go: the icon's parts take their place
+            from paperdoll_head_hybrid import donor
+            d = donor(self.sprites, self.inner.kind, frame)
+            cut = d["sticking"] & ~d["core"]
+            cut = ndimage.binary_dilation(cut, structure=np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]])) & d["helm"] \
+                & ~(d["core"] & ~d["edge"])
+            layer = layer.copy()
+            layer[cut] = 0
+        return lay_parts(layer, frame, self.baked(), box=self.box(frame, layer), ways=self.ways)
+
+
 # Which helmet engine draws what, picked side by side on the same helmets (all five engines against this
 # module's own drawing): the hybrid (an official helmet's shape painted with the item's pixels) for horns and
 # wings, the example-based one (the nearest official headgear worn on an outfit) for dragons, the golden
 # helmet, jesters and werewolves, the icon raised in 3D for skulls and the helmets of the ancients; the rest
 # stays with the archetypes below.
+OWN_HORNS = ("krimhorn",)  # hybrid helmets drawn with their icon's own horns instead of the donor's
 HYBRID_NAMES = ("viking", "horned", "devil", "winged", "krimhorn", "ragnir", "antler",
                 "maliceforged", "hellstalker")
 PAIRS_NAMES = ("dragon scale helmet", "draken", "golden helmet", "jester", "werewolf", "mystic turban")
@@ -1000,6 +1662,11 @@ def other_engine(sprites, entry, pal):
         if any(key in name for key in HYBRID_NAMES):
             import paperdoll_head_hybrid
             item = paperdoll_head_hybrid.choose_helmet(sprites, entry, pal)
+            if item is not None and words(name, *OWN_HORNS):
+                # its icon's horns are not the donor's: a pole on top, straight spikes at the sides
+                parts = IconParts(icon(sprites, entry["id"]))
+                if parts:
+                    return Protruding(sprites, item, parts, cut_sticking=True)
             if item is not None:
                 return item
         if any(key in name for key in PAIRS_NAMES) and "enchanted" not in name:
@@ -1017,11 +1684,54 @@ def other_engine(sprites, entry, pal):
     return None
 
 
+# icons whose dome is a band between big wings or horns thicker than it: the dome is the middle columns
+# (the half width, and the drawn dome's width in head widths: the regalia's skull is small between its horns)
+CORE_HALF = {"charmer's tiara": (0.3, 1.0), "arcanomancer regalia": (0.2, 0.62)}
+PART_DECOR = {"horns", "horns_up", "wings", "spike", "lamp", "unihorn"}
+
+
+def with_parts(sprites, entry, item):
+    """the item with what sticks out of its icon laid on it (Protruding), or the item as it is when its icon has
+    nothing sticking out (or the archetype draws it already: hats, caps, hoods, wraps)"""
+    if not isinstance(item, (ClosedHelmet, OpenHelmet, Mask, Circlet)) or isinstance(item, Glasses):
+        return item
+    name = entry["name"]
+    circlet = isinstance(item, Circlet)
+    feats = getattr(item, "feats", set())
+    half, wide = CORE_HALF.get(name, (None, 1.0))
+    parts = IconParts(icon(sprites, entry["id"]), core_half=half, sides=True,
+                      top=not circlet and "plume" not in feats, narrow_top=not circlet,
+                      accent_horns=words(name, *HORN_WORDS, "demon", "fang"))
+    if circlet:
+        parts.parts = [p for p in parts.parts if p["count"] >= 12]
+    if not parts:
+        return item
+    # the parts replace the strokes the archetype would draw for them
+    item.feats = set(feats) - PART_DECOR
+    item.auto = False
+    scale = None
+    if circlet:
+        item.without(parts, wide)
+        scale = 1.0 / item.layout(body_radii())[0]
+    return Protruding(sprites, item, parts, scale=scale)
+
+
+def body_radii():
+    from paperdoll_head_hybrid import body_joints
+    return body_joints()[0]
+
+
 def choose(sprites, entry, pal):
+    return with_parts(sprites, entry, choose_item(sprites, entry, pal))
+
+
+def choose_item(sprites, entry, pal):
     name = entry["name"]
     item = other_engine(sprites, entry, pal)
     if item is not None:
         return item
+    if words(name, "monocle"):
+        return Monocle(sprites, entry)
     if words(name, "monocle", "goggles", "spectacles", "glasses"):
         return Glasses(sprites, entry, pal)
     if words(name, "crown", "tiara", "circlet", "diadem", "headband", "wreath", "halo", "laurel", "regalia",
@@ -1030,14 +1740,22 @@ def choose(sprites, entry, pal):
         return Circlet(sprites, entry, pal)
     if words(name, "bandana"):
         return Wrap(sprites, entry, pal)
+    if words(name, "demonfang"):
+        return ClosedHelmet(sprites, entry, pal)  # a headpiece like the dreadfire's of its set, not a face mask
     if words(name, "mask", "veil", "visage", "mengu"):
         return Mask(sprites, entry, pal)
     if words(name, "turban"):
         return Turban(sprites, entry, pal)
     if words(name, "jester"):
         return Cap(sprites, entry, pal)
-    if words(name, "hat", "tricorn", "fedora", "sombrero", "beret"):
-        return Hat(sprites, entry, pal)
+    if words(name, "hat", "tricorn", "fedora", "sombrero", "beret") or words(name, "brass helmet"):
+        hat = Hat(sprites, entry, pal) if not words(name, "brass helmet") else None
+        if hat is None or hat.kind() == "cone":
+            info = brim_of(icon(sprites, entry["id"]))
+            if info is not None and info["ratio"] >= 1.4:
+                return BrimHat(sprites, entry, info)
+        if hat is not None:
+            return hat
     if words(name, "cape", "cowl", "hood"):
         return Hood(sprites, entry, pal)
     if words(name, "earmuff", "earmuffs"):

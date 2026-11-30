@@ -212,7 +212,51 @@ class HybridHelmet:
         self.on_top = {0: True, 1: True, 2: True, 3: True}
         self.skin = Skin(sprites, entry["id"])
 
+    # facing east and west the donors' horns are drawn as a tall thin hook over the head, unlike the short horns
+    # spread to the sides facing south: there they are redrawn from the south frame's horns (paperdoll_head.lay_parts:
+    # the near horn, as tall as in front, its reach turned backward)
+    SIDE_FROM_FRONT = ("horns", "bighorns")
+
     def frame(self, frame):
+        way = frame[0]
+        if self.kind not in self.SIDE_FROM_FRONT or way not in (1, 3):
+            return self.painted(frame)
+        from paperdoll_head import lay_parts
+        layer = self.painted(frame)
+        d = donor(self.sprites, self.kind, frame)
+        cut = d["sticking"] & ~d["core"]
+        cut = ndimage.binary_dilation(cut, structure=np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]])) & d["helm"] & ~(d["core"] & ~d["edge"])
+        return lay_parts(layer, frame, self.front_parts(frame), box=core_box(d), cut=cut)
+
+    def front_parts(self, frame):
+        """the horns of the south frame at the same step: Parts (paperdoll_head) measured on the donor's dome"""
+        from paperdoll_head import Part
+        south = (2,) + tuple(frame[1:])
+        d = donor(self.sprites, self.kind, south)
+        layer = self.painted(south)
+        x0, y0, x1, y1 = core_box(d)
+        stick = d["sticking"] & ~d["core"] & (luma(layer[..., :3].astype(np.float32)) >= 40)
+        lab, n = ndimage.label(stick, structure=np.ones((3, 3)))
+        parts = []
+        mid = (x0 + x1) / 2.0
+        for i in range(1, n + 1):
+            m = lab == i
+            if m.sum() < 3:
+                continue
+            ys, xs = np.nonzero(m)
+            if ys.mean() > y0 + 0.6 * (y1 - y0):
+                continue
+            # the root: its pixels nearest the dome
+            dist = ndimage.distance_transform_edt(~d["core"])
+            near = dist[ys, xs] <= dist[ys, xs].min() + 1.0
+            rx, ry = float(xs[near].mean()) + 0.5, float(ys[near].mean()) + 0.5
+            where = "left" if xs.mean() < mid else "right"
+            offs = np.stack([xs - int(np.floor(rx)), ys - int(np.floor(ry))], 1)
+            parts.append(Part(offs, layer[ys, xs, :3].astype(float), where,
+                              ((rx - x0) / max(1.0, x1 - x0), (ry - y0) / max(1.0, y1 - y0)), ry - y0))
+        return parts
+
+    def painted(self, frame):
         d = donor(self.sprites, self.kind, frame)
         out = np.zeros((64, 64, 4), np.uint8)
         helm = d["helm"]
@@ -266,6 +310,14 @@ class HybridHelmet:
         edge_px = helm & ~ndimage.binary_erosion(helm, structure=np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]]))
         out[edge_px, :3] = 0
         return out
+
+
+def core_box(d):
+    """the box of a donor's dome in a frame (x0, y0, x1, y1)"""
+    ys, xs = np.nonzero(d["core"])
+    if len(xs) == 0:
+        ys, xs = np.nonzero(d["helm"])
+    return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
 
 
 def kind_for(sprites, entry, pal=None):

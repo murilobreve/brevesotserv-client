@@ -309,10 +309,17 @@ class PairedHelmet:
             lit = np.where(ratio[:, None] > 1, base + (255 - base) * (ratio[:, None] - 1) * 0.55, base * (0.35 + 0.65 * ratio[:, None]))
             colour[ys, xs] = lit
         else:
-            # the back: the example's brightness ranked onto the sprite's main colour
-            t = np.clip((L[ys, xs] - self.ex_low) / max(1.0, self.ex_high - self.ex_low), 0, 1)
-            idx = np.clip((t * (len(self.back_ramp) - 1)).astype(int), 0, len(self.back_ramp) - 1)
-            colour[ys, xs] = self.back_ramp[idx]
+            # the back: the example's brightness ranked onto the sprite's colours, darks included, so the back keeps
+            # the example's plates and shading (a linear map onto the light colours alone came out one flat blob)
+            inner = mask & ~dark
+            iy, ix = np.nonzero(inner)
+            if len(ix):
+                order = np.argsort(np.argsort(L[iy, ix] + 0.01 * (ix - iy)))
+                rank = (order + 0.5) / len(order)
+                ramp = self.all_sorted
+                t = 0.04 + 0.93 * rank
+                colour[iy, ix] = ramp[np.clip((t * (len(ramp) - 1)).astype(int), 0, len(ramp) - 1)]
+            colour[mask & dark] = self.back_ramp[0]
         colour[dark] = np.clip(colour[dark] * 0.3, 0, 60)
         outline = edge & (L < 70)
         colour[outline] = (0, 0, 0)
