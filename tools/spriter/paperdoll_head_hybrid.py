@@ -62,15 +62,50 @@ _DONOR_CACHE = {}
 
 def donor(sprites, kind, frame):
     """the donor's helm in one frame: rgba (64x64x4 uint8), luma, and its parts: helm, core (on the head),
-    sticking (horns, wings, crest), ink (outline and dark lines, the visor)"""
+    sticking (horns, wings, crest), ink (outline and dark lines, the visor).
+
+    Mounted, a donor's helm may sit a pixel or two off our body's head where it sits right on foot (the Knight's
+    horned helm facing north and west: the hair showed under it): it is moved to where it is on the head on foot,
+    in the same way and step"""
     key = (kind, frame)
     if key in _DONOR_CACHE:
         return _DONOR_CACHE[key]
+    out = _donor(sprites, kind, frame)
+    if frame[3]:
+        def offset(d, f):
+            ys, xs = np.nonzero(d["core"])
+            if len(xs) == 0:
+                return None
+            head = head_frame(f)[0]
+            return np.array([xs.mean() - head[0], ys.mean() - head[1]])
+
+        foot = tuple(frame[:3]) + (False,)
+        a, b = offset(donor(sprites, kind, foot), foot), offset(out, frame)
+        if a is not None and b is not None:
+            shift = np.round(a - b).astype(int)
+            if np.abs(shift).max() >= 1:
+                out = _donor(sprites, kind, frame, shift=(int(shift[0]), int(shift[1])))
+    _DONOR_CACHE[key] = out
+    return out
+
+
+def shifted(picture, shift):
+    """a 64x64 picture moved by (dx, dy) pixels, what leaves it dropped"""
+    dx, dy = shift
+    if (dx, dy) == (0, 0):
+        return picture
+    moved = np.zeros_like(picture)
+    moved[max(0, dy):64 + min(0, dy), max(0, dx):64 + min(0, dx)] = \
+        picture[max(0, -dy):64 + min(0, -dy), max(0, -dx):64 + min(0, -dx)]
+    return moved
+
+
+def _donor(sprites, kind, frame, shift=(0, 0)):
     look, addon = DONORS[kind]
-    picture = np.array(frame_of(sprites, look, frame, addon=addon)).astype(np.float32)
+    picture = shifted(np.array(frame_of(sprites, look, frame, addon=addon)).astype(np.float32), shift)
     alpha = picture[..., 3] > 0
     if kind == "round":
-        labels = mask_labels(frame_of(sprites, look, frame, addon=0, layer=1))
+        labels = shifted(np.asarray(mask_labels(frame_of(sprites, look, frame, addon=0, layer=1))), shift)
         helm = alpha & (labels == MASK_HEAD)
         # its outline: the dark pixels around it
         ring = ndimage.binary_dilation(helm, iterations=1) & alpha & ~helm & (luma(picture[..., :3]) < 70)
@@ -111,10 +146,8 @@ def donor(sprites, kind, frame):
     # outline and dark lines (a visor): dark for this donor, which may be a dark helm all over
     ref = float(np.median(l[helm])) if helm.any() else 128.0
     ink = helm & (((l < 52) & edge) | (l < min(52.0, 0.42 * ref)))
-    out = {"rgba": picture.astype(np.uint8), "luma": l, "helm": helm, "core": core, "sticking": sticking,
-           "ink": ink, "edge": edge}
-    _DONOR_CACHE[key] = out
-    return out
+    return {"rgba": picture.astype(np.uint8), "luma": l, "helm": helm, "core": core, "sticking": sticking,
+            "ink": ink, "edge": edge}
 
 
 class Skin:

@@ -22,7 +22,10 @@
 # wings, a crest, a spike, a lamp, eyestalks), those pixels replace the
 # strokes: shrunk to the head's size and laid on the drawn helmet in every way
 # (Protruding, lay_parts: as in the icon facing south, mirrored facing north,
-# the near one turned backward facing east and west). A hat with a wide brim
+# facing east and west the near one seen end on, a straight spike only a
+# stub), each root on the helmet's or the head's own outline, no part smaller
+# than a few pixels or bigger than the head allows. A gryphon's mask gets its
+# beak in profile (Beaked). A hat with a wide brim
 # is a flat ellipse round the head under its crown (BrimHat), a monocle an
 # eyepiece and a chain on one eye (Monocle), and a flat back gets a seam and
 # the light across it (back_relief).
@@ -1327,9 +1330,13 @@ class BrimHat:
 # draw the dome; these parts are then laid on the drawn helmet in every way, at the size of the body's head:
 #   south  as in the icon, each part's root on the same place of the helmet's box (its edge, its top);
 #   north  the same, mirrored (seen from behind), a little darker;
-#   east and west  the two side parts overlap into one (the near one) at the middle of the head's profile, as tall
-#          as in front, its outward reach turned backward and shortened; what stands on top keeps its height, its
-#          spread squeezed (two eyestalks overlap).
+#   east and west  the two side parts overlap into one (the near one) a little behind the middle of the head's
+#          profile, as tall as in front; what went out to the side now points at the viewer, so its reach across is
+#          shortened (SIDE_SQUEEZE; a straight spike to a stub, FLAT_SQUEEZE); what stands on top keeps its height,
+#          its spread squeezed (two eyestalks overlap).
+# In every way a part's root is moved onto the outline of the helmet or of the head under it (on_surface), a thin
+# stalk lost at the head's size is drawn again (joined), and a side part the icon shows on one side only is
+# mirrored to the other (IconParts.mirror_missing).
 # A part is a little picture at the screen's scale (offsets from its root, colours) with Tibia's outline drawn anew.
 
 def head_box(frame):
@@ -1402,8 +1409,8 @@ class Part:
 
 
 MIN_PART = 4.0  # screen pixels: a part smaller than this across (a short spike) is drawn this big
-SIDE_MAX = (0.45, 0.8)  # a part at the side at most this share of the head's width (its reach) and height
-TOP_MAX = (1.3, 0.85)  # what stands on top: of the head's width and height
+SIDE_MAX = (0.4, 0.75)  # a part at the side at most this share of the head's width (its reach) and height
+TOP_MAX = (1.7, 0.85)  # what stands on top: of the head's width and height (a demon helmet's fins are wider than it)
 
 
 def joined(offs, rgb, sample):
@@ -1500,7 +1507,8 @@ class IconParts:
     core_half: the dome is the middle columns (this fraction of the width each side of the middle) instead of what
     an opening leaves (a band with big wings or horns, thicker than it is). sides, top: which parts are taken."""
 
-    def __init__(self, picture, core_half=None, sides=True, top=True, narrow_top=True, accent_horns=False):
+    def __init__(self, picture, core_half=None, sides=True, top=True, narrow_top=True, accent_horns=False,
+                 symmetric=True):
         a = np.array(picture.convert("RGBA")).astype(np.float32)
         alpha = a[..., 3] > 0
         rgb = a[..., :3]
@@ -1618,6 +1626,9 @@ class IconParts:
                 where = "top"
             else:
                 where = "left" if centre_x < mid_x else "right"
+            beside = where == "top" and abs(centre_x - mid_x) > 0.3 * W
+            if beside:
+                where = "left" if centre_x < mid_x else "right"  # a wing up at the side is a side's part
             if where == "top" and not top or where != "top" and not sides:
                 continue
             width, tall = int(np.ptp(xs)) + 1, int(np.ptp(ys)) + 1
@@ -1642,10 +1653,35 @@ class IconParts:
                 palette = kmeans(rgb[own], 5)
             self.parts.append({"mask": pm if pm.sum() >= 4 else m, "colours": colours, "root": root, "whole": m,
                                "size": (width, tall),
-                               "merge": bool((spike & m).any() or (band & m).sum() > 0.5 * m.sum()),
-                               "sink": 2.0 if (band & m).sum() > 0.5 * m.sum() else (1.0 if (spike & m).any() else 0.0),
+                               "merge": not beside and bool((spike & m).any() or (band & m).sum() > 0.5 * m.sum()),
+                               "sink": 0.0 if beside else 2.0 if (band & m).sum() > 0.5 * m.sum()
+                               else (1.0 if (spike & m).any() else 0.0),
                                "where": where, "at": (float(np.clip(fx, -0.2, 1.2)), float(np.clip(fy, -0.3, 1.0))),
                                "count": int(m.sum()), "palette": palette})
+        if symmetric and core_half is None:
+            self.mirror_missing(mid_x)
+
+    def mirror_missing(self, mid_x):
+        """a helmet is the same on both sides: a side part the icon shows on one side only (drawn in perspective,
+        the other wing hidden behind the dome) is copied, mirrored, to the other"""
+        have = {p["where"] for p in self.parts}
+        for p in list(self.parts):
+            other = {"left": "right", "right": "left"}.get(p["where"])
+            if other is None or other in have:
+                continue
+            h, w = p["mask"].shape
+            xs = np.arange(w)
+            src = np.clip(np.round(2 * mid_x - 1 - xs).astype(int), 0, w - 1)  # the column each one mirrors
+            q = dict(p)
+            for key in ("mask", "whole"):
+                q[key] = np.zeros_like(p[key])
+                q[key][:, src] = p[key][:, xs]
+            q["colours"] = p["colours"].copy()
+            q["colours"][:, src] = p["colours"][:, xs]
+            q["root"] = (2 * mid_x - p["root"][0], p["root"][1])
+            q["at"] = (1.0 - p["at"][0], p["at"][1])
+            q["where"] = other
+            self.parts.append(q)
 
     @classmethod
     def empty(cls):
@@ -1739,6 +1775,15 @@ def rising(part):
     return float(-dy.mean()) > float(np.abs(dx).mean())
 
 
+HUG = 0.3  # how much of a curled side part's width lies over the side of the head
+
+
+def curled(part):
+    """a side part much taller than it is wide that does not rise from its root (a ram's horn hanging in a curl
+    beside the head): it hugs the head's side instead of standing off it"""
+    return np.ptp(part.offsets[:, 1]) + 1 >= 1.6 * (np.ptp(part.offsets[:, 0]) + 1)
+
+
 def flat_out(part):
     """a straight spike out to the side: far longer than it is tall"""
     reach = float(np.abs(part.offsets[:, 0] + 0.5).max())
@@ -1788,7 +1833,13 @@ def lay_parts(layer, frame, parts, box=None, ways=(0, 1, 2, 3), darker=0.86, cut
         box = layer_box(out, frame)
     x0, y0, x1, y1 = box
     bw, bh = x1 - x0, y1 - y0
-    alpha = out[..., 3] > 0
+    # what a part may sit on: the helmet, and the head under it (a band or a mask covers less than the head, and
+    # a tiara's wings sit on the head's sides)
+    from paperdoll_head_hybrid import head_frame
+    head, _, up, side, a, b = head_frame(frame)
+    gy, gx = np.mgrid[0:64, 0:64]
+    rel = np.stack([gx + 0.5 - head[0], gy + 0.5 - head[1]], -1)
+    alpha = (out[..., 3] > 0) | ((rel @ up / (a + 0.5)) ** 2 + (rel @ side / (b + 0.5)) ** 2 <= 1.0)
     placed = []  # (part, root x, root y, shade)
 
     def height(p):
@@ -1804,6 +1855,8 @@ def lay_parts(layer, frame, parts, box=None, ways=(0, 1, 2, 3), darker=0.86, cut
         rx, ry = on_surface(alpha, x0 + p.root[0] * bw, height(p) - sink(p), centre)
         if p.where != "top" and rising(p):
             ry -= 1.0  # an eyestalk's foot shows over the dome's outline
+        elif p.where != "top" and curled(p):
+            rx -= p.out * HUG * (np.ptp(p.offsets[:, 0]) + 1)  # a ram's horn curls round the side of the head
         placed.append((p, rx, ry + sink(p), shade))
 
     if way == 2:
@@ -1943,6 +1996,8 @@ class Protruding:
         self._baked = None
 
     def base(self, frame):
+        if self.cut_sticking and hasattr(self.inner, "painted"):
+            return self.inner.painted(frame)  # the donor's helm without its horns redrawn facing east and west
         if hasattr(self.inner, "frame"):
             return self.inner.frame(frame)
         import paperdoll
@@ -1986,16 +2041,17 @@ class Protruding:
 
 
 # Which helmet engine draws what, picked side by side on the same helmets (all five engines against this
-# module's own drawing): the hybrid (an official helmet's shape painted with the item's pixels) for horns and
-# wings, the example-based one (the nearest official headgear worn on an outfit) for dragons, the golden
-# helmet, jesters and werewolves, the icon raised in 3D for skulls and the helmets of the ancients; the rest
-# stays with the archetypes below.
+# module's own drawing): the hybrid (an official helmet's shape painted with the item's pixels) for horns,
+# the example-based one (the nearest official headgear worn on an outfit) for dragons, the golden helmet,
+# jesters and werewolves, the icon raised in 3D for skulls; the rest stays with the archetypes below, with what
+# sticks out of the icon laid on them (winged helmets: the wings donor's pot helm sat askew on the head and its
+# wings were bigger than it; the helmets of the ancients: their icon raised in 3D was a jumble facing east)
 RELIEF_NAMES = ("golden helmet",)  # example helmets whose back gets back_relief (the Golden's back is smooth)
 OWN_HORNS = ("krimhorn",)  # hybrid helmets drawn with their icon's own horns instead of the donor's
-HYBRID_NAMES = ("viking", "horned", "devil", "winged", "krimhorn", "ragnir", "antler",
+HYBRID_NAMES = ("viking", "horned", "devil", "krimhorn", "ragnir", "antler",
                 "maliceforged", "hellstalker")
 PAIRS_NAMES = ("dragon scale helmet", "draken", "golden helmet", "jester", "werewolf", "mystic turban")
-ICON3D_NAMES = ("skull helmet", "helmet of the ancients")
+ICON3D_NAMES = ("skull helmet",)
 
 
 def other_engine(sprites, entry, pal):
@@ -2054,9 +2110,11 @@ def with_parts(sprites, entry, item):
         return item  # a crown's points, a wreath's flowers, a headdress's feathers: its stamp shows them as they are
     feats = getattr(item, "feats", set())
     half, wide = CORE_HALF.get(name, (None, 1.0))
+    if half is None and words(name, "wing", "winged") and not circlet:
+        half = 0.3  # a winged helmet's wings are as thick as its dome where they leave it: the dome is its middle
     parts = IconParts(icon(sprites, entry["id"]), core_half=half, sides=True,
                       top=not circlet and "plume" not in feats, narrow_top=not circlet,
-                      accent_horns=words(name, *HORN_WORDS, "demon", "fang"))
+                      accent_horns=words(name, *HORN_WORDS, "demon", "fang"), symmetric=not words(name, "broken"))
     if circlet:
         parts.parts = [p for p in parts.parts if p["count"] >= 12]
     relief = False
