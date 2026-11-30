@@ -921,6 +921,11 @@ class Mask(Base):
     shells = {"head": (0.4, 0, 1)}
     width = 1.15  # the sprite's width in head widths
 
+    def features(self):
+        # what a mask has (horns, wings, a beak) is in its own sprite, stamped on the face or laid on it as parts:
+        # nothing is added by its name (a gryphon mask has a beak, not wings)
+        return set()
+
     def own_extras(self, joints, radii, way):
         if way not in FACE:
             return []
@@ -968,6 +973,105 @@ class Mask(Base):
 
     def covers(self, name, t):
         return np.zeros_like(t, dtype=bool)
+
+
+BEAK_WORDS = ("gryphon", "griffin", "eagle", "falcon", "hawk", "crow", "raven", "owl", "bird", "beak", "plague")
+
+
+def snout_of(picture):
+    """a beak or a snout under a mask's middle (its last rows much narrower than the mask, centred): its length and
+    width in icon pixels and its colours (darkest first), or None"""
+    a = np.array(picture.convert("RGBA")).astype(np.float32)
+    alpha = a[..., 3] > 0
+    if alpha.sum() < 40:
+        return None
+    ys, xs = np.nonzero(alpha)
+    mid = (xs.min() + xs.max() + 1) / 2.0
+    widths = alpha.sum(1)
+    top, bottom = ys.min(), ys.max()
+    run = 0
+    for y in range(bottom, top, -1):
+        row = np.nonzero(alpha[y])[0]
+        if len(row) and widths[y] <= 0.3 * widths.max() and abs((row.min() + row.max() + 1) / 2.0 - mid) <= 2.5 \
+                and row.max() + 1 - row.min() == len(row):
+            run += 1
+        else:
+            break
+    if run < 4 or run > 0.45 * (bottom - top + 1):
+        return None
+    rows = slice(bottom - run + 1, bottom + 1)
+    body = alpha.copy()
+    body[: bottom - run + 1] = False
+    rgb = a[..., :3][body & (value(a[..., :3]) >= 45)]
+    if len(rgb) < 4:
+        return None
+    colours = np.array(sorted(map(tuple, kmeans(rgb, min(3, len(rgb)))), key=lambda c: float(np.mean(c))), float)
+    return {"length": run, "width": float(widths[rows].mean()), "colours": colours}
+
+
+class Beaked:
+    """a mask with a beak (or a snout) under its middle: the mask as its archetype draws it (the beak is in its
+    stamp facing south), and facing east, where the face is seen from the side, the beak sticking out of the
+    face's front, hooked down at its tip"""
+
+    def __init__(self, inner, snout, scale):
+        self.inner, self.snout, self.scale = inner, snout, scale
+        self.entry = getattr(inner, "entry", None)
+        self.key, self.item_id, self.name = inner.key, inner.item_id, inner.name
+        self.slot = "head"
+        self.archetype = getattr(inner, "archetype", "mask") + " + beak"
+        self.on_top = {0: True, 1: True, 2: True, 3: True}
+        self.sprites = getattr(inner, "sprites", None)
+
+    def base(self, frame):
+        import paperdoll
+        from paperdoll_head_icon import body_for
+        return paperdoll.draw_item(body_for(self.sprites), self.inner, frame)
+
+    def frame(self, frame):
+        layer = self.base(frame)
+        if frame[0] != 1:
+            return layer
+        alpha = layer[..., 3] > 0
+        if not alpha.any():
+            return layer
+        from paperdoll_head_hybrid import head_frame
+        head, _, up, side, a, b = head_frame(frame)
+        ys = np.nonzero(alpha.any(1))[0]
+        y = int(round(ys.min() + 0.62 * (ys.max() + 1 - ys.min())))
+        row = np.nonzero(alpha[y])[0]
+        if not len(row):
+            return layer
+        # the face's front: the head's own edge at that row (the mask may stop short of it)
+        gx = np.arange(64) + 0.5
+        rel = np.stack([gx - head[0], np.full(64, y + 0.5 - head[1])], 1)
+        inside = (rel @ up / (a + 0.5)) ** 2 + (rel @ side / (b + 0.5)) ** 2 <= 1.0
+        x = int(max(row.max(), np.nonzero(inside)[0].max() if inside.any() else row.max()))
+        length = int(np.clip(round(self.snout["length"] * self.scale * 0.8), 2, 4))
+        dark, mid, light = self.snout["colours"][0], self.snout["colours"][len(self.snout["colours"]) // 2], \
+            self.snout["colours"][-1]
+        out = layer.copy()
+        new = np.zeros((64, 64), bool)
+        # the upper edge lit, the under side dark, the tip bent down
+        for k in range(1, length + 1):
+            down = 1 if k == length else 0
+            for dy, c in ((0, light if k < length else mid), (1, dark)):
+                if k == length and dy == 0:
+                    continue
+                yy, xx = y + dy + down - (1 if k == length else 0), x + k
+                if 0 <= xx < 64 and 0 <= yy < 64:
+                    out[yy, xx, :3] = np.clip(c, 0, 255).astype(np.uint8)
+                    out[yy, xx, 3] = 255
+                    new[yy, xx] = True
+        tip_y, tip_x = y + 1, x + length
+        if 0 <= tip_x < 64 and 0 <= tip_y + 1 < 64:
+            out[tip_y + 1, tip_x, :3] = np.clip(dark, 0, 255).astype(np.uint8)
+            out[tip_y + 1, tip_x, 3] = 255
+            new[tip_y + 1, tip_x] = True
+        ring = ndimage.binary_dilation(new, structure=np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]])) & ~new & ~alpha
+        out[ring, :3] = 0
+        out[ring, 3] = 255
+        return out
 
 
 class Glasses(Mask):
@@ -1940,6 +2044,11 @@ def with_parts(sprites, entry, item):
     if not isinstance(item, (ClosedHelmet, OpenHelmet, Mask, Circlet)) or isinstance(item, Glasses):
         return item
     name = entry["name"]
+    if isinstance(item, Mask) and words(name, *BEAK_WORDS):
+        snout = snout_of(icon(sprites, entry["id"]))
+        if snout is not None:
+            item.sprites = sprites
+            return Beaked(item, snout, HEAD_PIXELS / 24.0)
     circlet = isinstance(item, Circlet)
     if circlet and name not in CORE_HALF:
         return item  # a crown's points, a wreath's flowers, a headdress's feathers: its stamp shows them as they are

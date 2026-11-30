@@ -197,10 +197,10 @@ def group_ramp(pixels, tones=6, least=70.0, low=0.04, high=0.96):
 
 # armours whose icon is lit far more than its own ramp's middle (a pale gold, an ivory plate catching the light all
 # over): the tones the body's light gives their pixels moved up by this many steps
-LIFT = {8057: 1.0, 21166: 1.0}
+LIFT = {}
 # and those whose metal is paler than its shadows say (a pale gold): each ramp's tones mixed this far toward its
 # lightest, its darkest left for the lines
-PALE = {8057: 0.35, 21166: 0.2}
+PALE = {}
 
 SKIN_HUE = 0.085  # the body's skin (paperdoll.Body.skin_ramp): hue 0.08-0.09, saturation 0.35-0.58, light
 # the body's skin ramp (paperdoll.Body.skin_ramp), darkest first
@@ -288,10 +288,10 @@ def nearest_group(colours, centres):
     return np.argmin(((points[..., None, :] - centres) ** 2).sum(-1), -1)
 
 
-def materials(colours, flat, inside, count, apart=0.14):
+def materials(colours, flat, inside, count, apart=0.14, shades=True):
     """for each colour group, the material it belongs to: groups whose colours (hue and saturation, not
-    brightness) are close are one material"""
-    chroma = []
+    brightness) are close are one material, and (`shades`: of a metal armour) a gold and its brown shade"""
+    chroma, stats = [], []
     for g in range(count):
         members = colours[(flat == g) & inside]
         if len(members) == 0:
@@ -299,13 +299,24 @@ def materials(colours, flat, inside, count, apart=0.14):
         h, sat, v = hsv_of(members)
         hue, sat_m = float(np.median(h)), float(np.median(sat))
         chroma.append(np.array([np.cos(2 * np.pi * hue), np.sin(2 * np.pi * hue)]) * min(sat_m, 0.6) * 1.2)
+        stats.append((hue, sat_m, float(np.median(luma(members))), int(((flat == g) & inside).sum())))
     family = list(range(count))
     for a in range(count):
         for b in range(a + 1, count):
-            if np.linalg.norm(chroma[a] - chroma[b]) < apart:
+            if np.linalg.norm(chroma[a] - chroma[b]) < apart or (shades and gold_and_shade(stats[a], stats[b])):
                 fa, fb = family[a], family[b]
                 family = [fa if f == fb else f for f in family]
     return split_trims(colours, flat, inside, np.array(family))
+
+
+def gold_and_shade(a, b):
+    """two groups (hue, saturation, lightness, pixels) that are a gold or bronze and its own shade: both of gold's
+    hues, the darker one richer (Tibia shades gold with brown) and fewer than the lighter (a gold plate's shadows,
+    not a brown leather with a gold buckle, whose leather is the most)"""
+    light, dark = (a, b) if a[2] >= b[2] else (b, a)
+    golden = lambda g: 0.05 < g[0] < 0.17 and g[1] > 0.3
+    return (golden(light) and golden(dark) and abs(light[0] - dark[0]) < 0.06 and dark[1] >= light[1]
+            and dark[3] < light[3] and light[2] - dark[2] > 30)
 
 
 def split_trims(colours, flat, inside, family, black=50.0, apart=80.0):
@@ -331,6 +342,19 @@ def split_trims(colours, flat, inside, family, black=50.0, apart=80.0):
         if light.any():
             out[members[light]] = out.max() + 1
     return out
+
+
+def black_cloth(members, black=50.0, reach=75.0):
+    """the pixels a black cloth's ramp is read from: of a material mostly black and grey (a dark lord's cape, a black
+    shirt), its blacks and dark greys only: its few light greys (a fold's sheen in the icon, a hood) would stretch
+    the ramp to a grey that the body's light then puts all over it. Others: all their pixels"""
+    if len(members) < 12:
+        return members
+    values = luma(members)
+    if np.median(values) >= black or np.median(hsv_of(members)[1]) > 0.25:
+        return members
+    dark = values < reach
+    return members[dark] if dark.sum() >= 8 else members
 
 
 def busy(group, alpha):
@@ -375,6 +399,7 @@ class Skinned:
     PASSES = 2  # times the lone pixels of the icon's groups are given to their neighbours
     SKIN_NEAR = 8.0  # how near the skin a ramp may come before skin_guard moves it (hide and fur: farther)
     shine = 0.0
+    cloth = False  # robes, capes: only their gold shines
 
     def skin_ramp(self, sprites):
         from scipy import ndimage
@@ -400,7 +425,7 @@ class Skinned:
         # groups of one material (the same hue, lighter or darker: a plate's shadows, its highlights) share one ramp
         # over all their pixels, so the body's light, not the icon's, says how light the plate is; groups of
         # another colour (a gold trim, a gem, a red soul) keep theirs
-        family = materials(colours, flat, inside, len(centres))
+        family = materials(colours, flat, inside, len(centres), shades=not self.cloth)
         ramps, offsets = [], np.zeros(len(colours))
         self.metal = np.zeros(len(centres), bool)
         for g in range(len(centres)):
@@ -408,6 +433,7 @@ class Skinned:
             members = colours[np.isin(flat, np.nonzero(kin)[0]) & inside]
             if len(members) < 2:
                 members = colours[flat == g] if (flat == g).sum() >= 2 else pixels
+            members = black_cloth(members)
             ramp = skin_guard(group_ramp(members, self.TONES, low=self.RAMP[0], high=self.RAMP[1]), self.SKIN_NEAR)
             ramps.append(ramp)
             lv = luma(members)
@@ -416,13 +442,15 @@ class Skinned:
             offsets[sel] = (values[sel] - mid) / step
             hh, ss, vv = hsv_of(members)
             gold = 0.07 < float(np.median(hh)) < 0.18 and float(np.median(ss)) > 0.35
-            self.metal[g] = float(np.median(ss)) < 0.22 or gold
+            # what shines: grey and gold metal (not a black, cloth or leather), and on clothes their gold only
+            self.metal[g] = gold or (float(np.median(ss)) < 0.22 and float(np.median(lv)) >= 50 and not self.cloth)
         off = offsets.reshape(hgt, wid)
         smooth = ndimage.uniform_filter(off, 3)
         self.skin_line = (off - smooth < -0.9) & (off < -0.4) & self.tex.alpha
         wide = ndimage.uniform_filter(off, 5)
         self.skin_offset = np.clip(np.round(wide * self.STEPS), -1, 1)
         self.skin_group = group
+        self.skin_family = family
         ramps = np.array(ramps)  # (groups, tones, 3)
         pale = PALE.get(self.item_id, 0.0)
         if pale:
@@ -441,15 +469,33 @@ class Skinned:
         base = top / 2 + (px["shade"] * (top + 1) - 0.5 - top / 2) * self.contrast
         return "skin", target - base
 
-    def skin(self, px, u, v, light=0, extra=0, line=None):
+    def plain_back(self):
+        """the icon as the back of a cape shows it: its ornaments (a clasp, a chain, a skull, a belt's buckle: groups
+        of another material than its cloth, inside the icon away from its rim and below its collar) are on its
+        front, so they are its cloth there, with no light of their own"""
+        if not hasattr(self, "_plain_back"):
+            from scipy import ndimage
+            alpha, group = self.tex.alpha, self.skin_group
+            main = int(np.bincount(group[alpha], minlength=self.skin_groups).argmax())
+            family = np.asarray(self.skin_family)
+            rows = np.arange(alpha.shape[0])[:, None]
+            collar = self.shape.top + 0.22 * (self.shape.bottom - self.shape.top)
+            inner = ndimage.binary_erosion(alpha, iterations=2)
+            ornament = inner & (family[group] != family[main]) & (rows > collar)
+            self._plain_back = (np.where(ornament, main, group), np.where(ornament, 0, self.skin_offset),
+                                self.skin_line & ~ornament)
+        return self._plain_back
+
+    def skin(self, px, u, v, light=0, extra=0, line=None, back=False):
         """the "skin" ramp and the shift that makes the engine take, for each pixel, the tone of the icon's group at
         (u, v) that the body's light, the icon's own steps and `extra` give (darkened where `line` or the icon has
         a line)"""
         x = np.clip((np.asarray(u, float) * self.tex.w).astype(int), 0, self.tex.w - 1)
         y = np.clip((np.asarray(v, float) * self.tex.h).astype(int), 0, self.tex.h - 1)
-        g = self.skin_group[y, x]
-        offset = self.skin_offset[y, x].astype(float)
-        dark = self.skin_line[y, x]
+        groups, offsets, lines = self.plain_back() if back else (self.skin_group, self.skin_offset, self.skin_line)
+        g = groups[y, x]
+        offset = offsets[y, x].astype(float)
+        dark = lines[y, x]
         g, offset, dark = settle(px, g, offset, dark, len(self.centres))
         T = self.TONES
         lit = px["shade"] * (T - 1) - 0.6 * bool(px["far"]) + (light + LIFT.get(self.item_id, 0.0)) * 0.8
@@ -851,6 +897,7 @@ class Robe(SkinnedArmour):
     """a robe, a dress, a mantle: the torso, long sleeves and a skirt to the shins, all of the icon (the upper half
     on the chest, the lower half on the skirt, its sides on the sleeves)"""
     archetype = "robe"
+    cloth = True
     pauldrons = False
     structure = False
     long = 0.82
@@ -1033,6 +1080,7 @@ class Cape(SkinnedArmour):
     is to the viewer (facing north or west), behind it otherwise, only its sides showing; a collar over the
     shoulders"""
     archetype = "cape"
+    cloth = True
     pauldrons = False
     structure = False
     shells = {"torso": (0.55, 0, 0.3), "l_upper_arm": (0.6, 0, 0.5), "r_upper_arm": (0.6, 0, 0.5)}
@@ -1081,7 +1129,8 @@ class Cape(SkinnedArmour):
                 rows = rows + 0.5 * (column % 2)
                 tip = (rows % 1.0) > 0.62
                 extra = np.where(tip, -1.0, np.where((rows % 1.0) < 0.3, 1.0, 0.0)) + np.clip(extra, -1, 0) * 0.5
-            return self.skin(px, self.shape.across(v, s, 0.5), v, light=behind, extra=np.round(extra), line=hem)
+            return self.skin(px, self.shape.across(v, s, 0.5), v, light=behind, extra=np.round(extra), line=hem,
+                             back=True)
         if name == "fur_collar":
             return self.skin(px, 0.5 + px["s"] * 0.4, 0.05 + px["edge"] * 0.08, light=1)
         if name == "torso":  # the cape's top over the shoulders
@@ -1125,6 +1174,7 @@ class ArmouredCape(Plate):
 class Harness(SkinnedArmour):
     """straps of leather crossing the chest and a belt, the body seen between them"""
     archetype = "harness"
+    crumbs = 6  # a strap's bit between a swinging hand and the chest (paperdoll.draw_item drops such pieces)
     SKIN_NEAR = 14.0
     pauldrons = False
     structure = False

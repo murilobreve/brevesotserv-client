@@ -611,6 +611,7 @@ class DragonScaleMail(Item):
     key, item_id, name, slot = "dragon_scale_mail", 3386, "dragon scale mail", "body"
     shells = {"torso": (0.8, 0, 1), "l_upper_arm": (0.7, 0, 1), "r_upper_arm": (0.7, 0, 1)}
     contrast, shine = 0.95, 0.4
+    crumbs = 6  # a sliver of the far sleeve or a pauldron between the swinging arm and the body, a few frames
 
     def colours(self, sprites):
         green = ramp_from(sprites, self.item_id, lambda h, s, v: (h > 0.2) & (h < 0.45) & (s > 0.3))
@@ -853,7 +854,7 @@ def draw_item(body, item, frame):
     pieces, count = ndimage.label(item_px, structure=np.ones((3, 3)))
     if count > 1:
         sizes = ndimage.sum(item_px, pieces, range(1, count + 1))
-        crumbs = np.isin(pieces, 1 + np.nonzero(sizes <= 2)[0])
+        crumbs = np.isin(pieces, 1 + np.nonzero(sizes <= getattr(item, "crumbs", 2))[0])
         if crumbs.sum() < item_px.sum():
             item_px = item_px & ~crumbs
     out = np.zeros((64, 64, 4), np.uint8)
