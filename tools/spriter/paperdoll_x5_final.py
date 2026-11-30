@@ -575,7 +575,9 @@ def art_candidate(sprites, entry):
         return None
     # the drawings are only standing frames: without the learnt motion (paperdoll_x5_flow.npz, validated) they
     # would stand still on a walking body
-    if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "paperdoll_x5_flow.npz")):
+    # (a helmet moves rigidly with the head: paperdoll_x5_art_head carries it by the fitted head, no flow needed)
+    if entry["slot"] != "head" and not os.path.exists(
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "paperdoll_x5_flow.npz")):
         return None
     for name in ART_ENGINES:
         if importlib.util.find_spec(name) is None:
