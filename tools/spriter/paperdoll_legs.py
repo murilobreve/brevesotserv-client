@@ -12,7 +12,8 @@ import numpy as np
 from body_puppet import FEET, LEGS, NEAR
 from paperdoll import (DragonScaleMail, LeatherBoots, LeatherLegs, PlateLegs, SteelBoots, across, ball, joint,
                        lengthwise)
-from paperdoll_kit import Generic, words
+from outfit_parts import luma
+from paperdoll_kit import Generic, IconTexture, clusters, ramp_of, shade_like, words
 
 METAL_WORDS = ("gold", "brass", "bronze", "steel", "iron", "plate", "crown", "knight", "dwarven", "chain",
                "crystal", "guardian", "ocrea", "greave", "fauld", "zaoan", "alloy", "metal", "silver", "royal",
@@ -394,7 +395,234 @@ class Slippers(Shoes):
         return "main", 0.3 - 1.0 * (px["edge"] > 0.85)
 
 
+# ------------------------------------------------------------------ the item's own pixels
+
+# every colour of the icon becomes a ramp of its own: the light of the body picks how light or dark a pixel is,
+# the icon picks its colour, so the layer shows the item's own details (its plates, studs, gems, stitches)
+FACTORS = np.array([0.66, 0.8, 0.92, 1.04, 1.14, 1.26])
+SKIN_CONTRAST = 0.55
+
+
+def _code(rgb):
+    rgb = np.clip(np.round(np.asarray(rgb, float)), 0, 255).astype(np.int64)
+    return rgb[..., 0] * 65536 + rgb[..., 1] * 256 + rgb[..., 2]
+
+
+def reduced(tex, fx, fy, palette):
+    """the texture at the size it is drawn on the body: each pixel the average of the icon's pixels it stands
+    for, put back to the nearest colour of the icon (a thin dark line of the icon does not darken the whole
+    layer, and no colour the icon does not have comes in)"""
+    from PIL import Image
+    w, h = max(2, int(round(tex.w * fx))), max(2, int(round(tex.h * fy)))
+    rgba = np.zeros((tex.h, tex.w, 4), np.uint8)
+    rgba[..., :3] = np.clip(tex.filled, 0, 255)
+    rgba[..., 3] = 255
+    small = np.array(Image.fromarray(rgba).resize((w, h), Image.BOX)).astype(np.float32)[..., :3]
+    mask = np.array(Image.fromarray((tex.alpha * 255).astype(np.uint8)).resize((w, h), Image.BOX)) > 100
+    flat = small.reshape(-1, 3)
+    d = ((flat[:, None, :] - palette[None, :, :]) ** 2).sum(-1)
+    snapped = palette[np.argmin(d, 1)].reshape(h, w, 3)
+    out = np.zeros((h, w, 4), np.uint8)
+    out[..., :3] = np.clip(snapped, 0, 255)
+    out[..., 3] = np.where(mask | ~mask.any(), 255, 0)
+    return IconTexture(Image.fromarray(out), peel=False)
+
+
+class Skin:
+    """the item's icon laid on its layer's shapes. mappers: {shape name: f(px) -> (texture, u, v)}"""
+    SCALE = (0.42, 0.5)  # the icon's size on the body: a leg of trousers is some 5 pixels wide and 14 long
+
+    def __init__(self, sprites, item):
+        full = IconTexture.of(sprites, item.item_id)
+        palette = np.unique(np.round(full.rgb[full.alpha]).reshape(-1, 3), axis=0).astype(np.float32)
+        self.raw = full
+        fx, fy = self.SCALE
+        self.tex = reduced(full, fx, fy, palette)
+        if full.w >= 6:
+            # the icon shows the pair (two legs, two boots) as worn by a figure facing the viewer: its left half is
+            # the wearer's right
+            self.side = {"r": reduced(full.half("left"), fx * 1.6, fy, palette),
+                         "l": reduced(full.half("right"), fx * 1.6, fy, palette)}
+        else:
+            self.side = {"r": self.tex, "l": self.tex}
+        # the icon's colours in families (its metal, its leather, its gems...): a family is a ramp, the body's
+        # light picks the tone in it, and each pixel of the icon keeps how much lighter or darker it is than its
+        # family's middle (a stud, a seam, a plate's edge stay where the icon has them)
+        pixels = full.rgb[full.alpha]
+        k = 4 if len(pixels) > 120 else 3
+        labels, _ = clusters(pixels, k)
+        sizes = np.bincount(labels, minlength=k)
+        codes = _code(pixels)
+        self.codes, first = np.unique(codes, return_index=True)
+        family = labels[first]
+        # tiny families join the nearest big one by brightness
+        big = [j for j in range(k) if sizes[j] >= max(6, 0.06 * len(pixels))] or [int(np.argmax(sizes))]
+        middle = {j: float(np.median(luma(pixels[labels == j]))) for j in range(k) if sizes[j]}
+        for j in range(k):
+            if j not in big and sizes[j]:
+                family[family == j] = min(big, key=lambda b: abs(middle[b] - middle[j]))
+        self.family = family
+        self.ramps, self.rel = {}, np.zeros(len(self.codes))
+        lum = luma(np.stack([self.codes // 65536, (self.codes // 256) % 256, self.codes % 256], 1).astype(float))
+        pixel_family = family[np.searchsorted(self.codes, codes)]
+        for j in big:
+            group = pixels[pixel_family == j]
+            if len(group) == 0:
+                continue
+            ramp = ramp_of(group)
+            if is_bright_family(group):
+                ramp = lifted(ramp, 0.25)
+            self.ramps["fam%d" % j] = ramp
+            values = luma(group)
+            lo, mid, hi = np.percentile(values, 15), np.median(values), np.percentile(values, 85)
+            sel = family == j
+            self.rel[sel] = (lum[sel] - mid) / max(12.0, hi - lo)
+            if is_bright_family(group):
+                self.rel[sel] += 0.25  # gold shows its light: the icon's browns are its shadows
+
+    def names(self, tex, u, v):
+        rgb, _ = tex.sample(np.clip(u, 0, 0.999), np.clip(v, 0, 0.999))
+        idx = np.clip(np.searchsorted(self.codes, _code(rgb)), 0, len(self.codes) - 1)
+        return np.array(["fam%d" % j for j in self.family[idx]]), np.clip(self.rel[idx] * 2.2, -1.8, 1.4)
+
+    def crotch(self, default=0.14):
+        """where the legs begin, from the icon's top (0 to 1): below its waistband (the top rows whose colour is
+        not the legs' own: a belt, a sash), or where its two legs part; above it the waist goes on the hips"""
+        a = self.raw.alpha
+        h, w = a.shape
+        idx = np.clip(np.searchsorted(self.codes, _code(self.raw.filled)), 0, len(self.codes) - 1)
+        fam = self.family[idx]
+        rows = []
+        for y in range(h):
+            values = fam[y][a[y]]
+            rows.append(np.bincount(values).argmax() if len(values) else -1)
+        legs = np.array([r for r in rows[int(h * 0.35):int(h * 0.9)] if r >= 0])
+        if len(legs):
+            main = np.bincount(legs).argmax()
+            for y in range(0, int(h * 0.45)):
+                if rows[y] == main:
+                    if y / h > 0.06:
+                        return max(default, y / h)
+                    break
+        middle = a[:, max(0, int(w * 0.46)):max(1, int(np.ceil(w * 0.54)))]
+        for y in range(1, h):
+            if not middle[y].any():
+                top = y / h
+                return top if 0.08 < top < 0.5 else default
+        return default
+
+    def aspect(self):
+        """height over width of one boot (or leg) of the icon"""
+        t = self.raw.half("left") if self.raw.w >= 6 else self.raw
+        return t.h / max(1.0, t.w)
+
+
+def is_bright_family(group):
+    """gold, brass, a light metal: the family's light end is what the icon shows most"""
+    from paperdoll_kit import hsv_of
+    h, sat, v = hsv_of(group)
+    return (np.median(v) > 0.6 and 0.07 < np.median(h) < 0.18 and np.median(sat) > 0.4)
+
+
+def across01(px):
+    return (np.asarray(px["s"]) + 1) / 2
+
+
+def leg_mapper(skin, top, bottom, t_end):
+    """thigh and shin of a leg along the icon's half from v=top (the hips) to v=bottom; the shin's shell ends at
+    t_end"""
+    knee = top + (bottom - top) * 0.5
+
+    def thigh(name, px):
+        return skin.side[name[0]], across01(px), top + px["t"] * (knee - top)
+
+    def shin(name, px):
+        return skin.side[name[0]], across01(px), knee + np.clip(px["t"] / max(0.05, t_end), 0, 1) * (bottom - knee)
+
+    def hips(name, px):
+        return skin.tex, 1 - px["t"], np.clip(across01(px) * top, 0, 0.999)
+
+    return {"hips": hips, "l_thigh": thigh, "r_thigh": thigh, "l_shin": shin, "r_shin": shin}
+
+
+def boot_mapper(skin, t0, shaft=0.62):
+    """a boot of the icon's pair on each foot: its shaft up the shin from t0, its foot on the foot"""
+
+    def shin(name, px):
+        return skin.side[name[0]], across01(px), np.clip((px["t"] - t0) / max(0.05, 1 - t0), 0, 1) * shaft
+
+    def foot(name, px):
+        return skin.side[name[0]], 0.12 + px["t"] * 0.8, shaft + across01(px) * (1 - shaft)
+
+    return {"l_shin": shin, "r_shin": shin, "l_foot": foot, "r_foot": foot}
+
+
+def skin_mappers(item, skin):
+    kind = item.archetype
+    if kind in ("plate legs", "chain legs", "scale legs", "trousers"):
+        return leg_mapper(skin, skin.crotch(), 1.0, 0.95)
+    if kind in ("shorts", "fur shorts"):
+        return leg_mapper(skin, skin.crotch(), 1.0, 0.42)
+    if kind in ("kilt", "loincloth"):
+        def skirt(name, px):
+            return skin.tex, across01(px), 0.12 + px["t"] * 0.88
+
+        def hips(name, px):
+            return skin.tex, 1 - px["t"], np.clip(across01(px) * 0.2, 0, 0.999)
+        return {"skirt": skirt, "hips": hips}
+    if kind in ("metal boots", "boots", "winged boots", "flame boots"):
+        t0 = item.shells["l_shin"][1]
+        return boot_mapper(skin, t0)
+    if kind in ("shoes", "slippers"):
+        return boot_mapper(skin, item.shells["l_shin"][1], shaft=0.3)
+    return {}
+
+
+def tall_boots(item, skin):
+    """a boot as tall as the icon's: the shaft goes up the shin as far as the icon's boot is tall"""
+    ratio = skin.aspect()
+    t0 = float(np.clip(1.05 - 0.38 * ratio, 0.25, 0.7))
+    for side in "lr":
+        thick, _, t1 = item.shells[side + "_shin"]
+        item.shells = dict(item.shells)
+        item.shells[side + "_shin"] = (thick, t0, t1)
+
+
+def skinned(item, sprites):
+    """the item drawn in its icon's own pixels where a mapper says how; its patterns (knee cops, wings, flames,
+    ears, fins) as they were"""
+    try:
+        skin = Skin(sprites, item)
+    except Exception:
+        return item
+    if item.archetype in ("metal boots", "boots", "winged boots", "flame boots"):
+        tall_boots(item, skin)
+    mappers = skin_mappers(item, skin)
+    if not mappers:
+        return item
+    item.ramps.update(skin.ramps)
+    plain = item.paint
+
+    def paint(name, px):
+        mapper = mappers.get(name)
+        if mapper is None:
+            return plain(name, px)
+        tex, u, v = mapper(name, px)
+        names, shift = skin.names(tex, u, v)
+        if "foot" in name:
+            shift = shift - 0.8 * sole(px)
+        return names, shift
+
+    item.paint = paint
+    item.skin = skin
+    return item
+
+
 def choose(sprites, entry, pal):
+    return skinned(choose_archetype(sprites, entry, pal), sprites)
+
+
+def choose_archetype(sprites, entry, pal):
     name = entry["name"]
     if entry["slot"] == "legs":
         if has(name, "loincloth", "sarong") or words(name, "fauld"):
