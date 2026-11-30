@@ -690,7 +690,14 @@ class Mask(Base):
     def keep(self, name, px):
         if name != "head":
             return None
-        front = px["face"] | ((px["t"] < 0.72) & px["front"] & (np.abs(px["s"]) < 0.9))
+        # the face and the front of the head around it, as far up as the brow and a little over the cheeks
+        if px["way"] in FACE:
+            sf, _ = FACE[px["way"]]
+            front = px["face"] | ((px["t"] < 0.8) & (np.abs(px["s"] - sf) < 0.85))
+        else:
+            front = px["face"] & False
+        if not front.any():
+            return front
         if px["way"] in FACE:
             _, on = self.skin.head(px["s"], px["t"], px["way"])
             front &= on | ~px["face"]
