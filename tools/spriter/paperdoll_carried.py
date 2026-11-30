@@ -1,26 +1,26 @@
 # What is carried in the paper doll: weapons and shields, drawn from the item's own sprite (see paperdoll_kit.py).
 #
-# One object in the four ways. Tibia draws a figure going east as the mirror (across the screen's diagonal) of the
-# one going south, and west of north; what is carried follows that rule: drawn facing south and west, mirrored
-# (transposed) facing east and north, its place beside the head mirrored too.
-#
-# On the back (OnBack), along the spine as the Warrior carries his sword (outfit 134, addon 2): a sword's or a
-# dagger's grip up, an axe's, a club's, a pole's head and a crossbow's prod up (the heavier end of the sprite), its
-# upper end over the shoulder BESIDE the head (its inner edge a few pixels across the spine from the head's middle),
-# never on it, an axe's blade turned outward; drawn behind the body going east and south (only what sticks out
-# shows), over it going north and west. The walk's bob is the Warrior's hilt's (24 places over the 72 frames).
-# Bows lie across the back (SlungBow), below the head going north and west.
-# In the hands (Held, 72 places, the body in front cut away): a shield on the near forearm (the left facing south
-# and west, the right facing east and north), its top leaning as the figure does, about half its sprite's size; a
-# wand or a rod in the other hand, held out beside the body (raised facing east, as the Mage holds his, outfit 130);
-# a book, a jar, a stein (OffHand) hanging from the shield's hand.
+# One object in the four ways, seen in Tibia's oblique projection: the world's east is drawn to the right, its south
+# down and height up and to the left, so a figure's height runs along the screen's diagonal and its width across the
+# screen. What is carried is placed in the body's own space and projected in each way, its sprite resampled onto
+# the plane it lies in (not turned by 45 degrees, which makes horizontal edges diagonal):
+# - on the back (Slung), as the Warrior carries his sword (outfit 134, addon 2) and the Barbarian his axe (143,
+#   addon 1): a sling from above the left shoulder toward the right hip, the item flat on the back along it (a
+#   sword's grip, an axe's or a pole's head, a crossbow's prod at the upper end, an axe's blade outward). Facing
+#   south it is behind the body and only its upper end peeks over the shoulder; facing north it lies on the back;
+#   facing east and west it runs along the back side, its upper end above the shoulder behind the head. The walk's
+#   bob is the Warrior's sword's (24 places over the 72 frames);
+# - a shield on the near forearm (OnTheArm), its face a plane of the body: horizontal edges horizontal, vertical
+#   edges leaning down the height axis, its emblem kept;
+# - a wand or a rod in the left hand as the Mage holds his (outfit 130, addon 1; InHand), what else is held in the
+#   other hand (a book, a jar, a stein, the musician's lyre: OffHand, Instrument) hanging from the near hand.
 import math
 import os
 
 import numpy as np
 from PIL import Image
 
-from outfit_parts import OnTheBack, frame_of, luma
+from outfit_parts import OnTheBack, luma
 from paperdoll_kit import icon, words
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -355,13 +355,16 @@ class Laid:
 SLING = {
     "blade": dict(up=7.0, left=3.0, back=6.0, tilt=10, length=(26, 31), width=11),
     "dagger": dict(up=3.0, left=3.0, back=6.0, tilt=10, length=(19, 21), width=8),
-    "heavy": dict(up=2.0, left=3.0, back=6.0, tilt=10, length=(25, 28), width=14),
+    "heavy": dict(up=1.0, left=4.0, back=9.0, tilt=10, length=(25, 28), width=14),
     "pole": dict(up=9.0, left=3.0, back=6.0, tilt=10, length=(32, 34), width=10),
-    "crossbow": dict(up=2.0, left=3.0, back=6.0, tilt=10, length=(23, 24), width=16),
+    "crossbow": dict(up=1.0, left=4.0, back=9.0, tilt=10, length=(23, 24), width=16),
     "bow": dict(up=6.0, left=5.0, back=8.0, tilt=10, length=(27, 28), width=11),
 }
 
 
+# what of the item lies on the sling: a bow's middle; a sword's blade, an axe's or a pole's shaft, so that an axe's
+# head reaches out over the shoulder
+AXIS = {"bow": "middle"}
 MARGIN = 2.5  # pixels kept between a thing on the back and the frame's top and left edges
 
 
@@ -382,8 +385,7 @@ class Slung(Carried):
         if self.head_up:
             square = blade_outward(heavier_end_up(square.transpose(Image.ROTATE_180)))
         keep = {"crossbow": 0.25, "bow": 0.22}.get(self.kind, 0.3)
-        # a bow's middle, an axe's head (its blade and its back), on the sling; a sword's blade, a pole's shaft
-        self.laid = Laid(square, "middle" if self.kind in ("bow", "heavy") else "shaft", keep)
+        self.laid = Laid(square, AXIS.get(self.kind, "shaft"), keep)
         sling = SLING[self.kind]
         self.sling = sling
         length = sling["length"][1 if entry.get("two_handed") else 0]
