@@ -449,6 +449,14 @@ class Skinned:
         self.skin_line = (off - smooth < -0.9) & (off < -0.4) & self.tex.alpha
         wide = ndimage.uniform_filter(off, 5)
         self.skin_offset = np.clip(np.round(wide * self.STEPS), -1, 1)
+        # a gold and its brown shade made one material (gold_and_shade): the icon's shading is its light, not a
+        # pattern; at the body's size it is specks of brown in the gold, so the body's light alone lights it
+        apart = materials(colours, flat, inside, len(centres), shades=False)
+        shaded = [g for g in range(len(centres)) if (family == family[g]).sum() > (apart == apart[g]).sum()]
+        if shaded:
+            mask = np.isin(group, shaded)
+            self.skin_line = self.skin_line & ~mask
+            self.skin_offset = np.where(mask, 0, self.skin_offset)
         self.skin_group = group
         self.skin_family = family
         ramps = np.array(ramps)  # (groups, tones, 3)
@@ -457,9 +465,14 @@ class Skinned:
             mix = np.r_[0.0, np.full(self.TONES - 1, pale)][None, :, None]
             ramps = ramps + (ramps[:, -1:] - ramps) * mix
         self.skin_ramps = ramps
-        pairs = np.stack([ramps * self.RIM, ramps], 2)  # (groups, tones, 2, 3)
         self.skin_groups = len(ramps)
         self.stamp = find_emblem(self)
+        if not self.cloth and (self.stamp is None or self.stamp.get("shade")):
+            gem = find_gem(self)
+            if gem is not None:  # a gem of its own colour: one more ramp, after the groups'
+                ramps = np.concatenate([ramps, gem[0][None]])
+                self.skin_ramps, self.skin_groups, self.stamp = ramps, len(ramps), gem[1]
+        pairs = np.stack([ramps * self.RIM, ramps], 2)  # (groups, tones, 2, 3)
         glints = ramps[:, -1] + (255 - ramps[:, -1]) * 0.45  # one for each group, after all the pairs
         return np.concatenate([pairs.reshape(-1, 3), glints])
 
@@ -624,7 +637,67 @@ def find_emblem(item, most=7):
     from scipy import ndimage as _nd
     ring = _nd.binary_dilation(on) & ~on
     grp = np.where(ring, main, grp)
-    return {"group": grp, "tone": tone}
+    # a motif of the armour's own material (a gold plate's brown shade around its gem) is no motif of its own
+    shade = item.skin_family[motif] == item.skin_family[main]
+    return {"group": grp, "tone": tone, "shade": bool(shade)}
+
+
+GEM = np.array([[4, 3],
+                [3, 2]])  # a gem's facets as Tibia lights them (the upper left lit), its tone in each cell
+
+
+def find_gem(item):
+    """a gem set in the middle of an armour's sprite (a red stone on a gold plate), which at the body's size falls
+    into the plate's colour groups: a blob of vivid pixels of a hue far from the armour's, near the middle of its
+    upper half. Returns its ramp and its stamp (a cut stone of two by two, its shadow below it) or None"""
+    from scipy import ndimage
+    tex = item.full
+    alpha = tex.alpha
+    hgt, wid = alpha.shape
+    if alpha.sum() < 60:
+        return None
+    h, sat, val = hsv_of(tex.filled)
+    hue = float(np.median(h[alpha]))
+    away = np.abs(((h - hue) + 0.5) % 1.0 - 0.5)
+    yy, xx = np.mgrid[0:hgt, 0:wid]
+    ys, xs = np.nonzero(alpha)
+    cx = (xs.min() + xs.max()) / 2
+    window = alpha & (np.abs(xx - cx) < wid * 0.2) & (yy > ys.min() + 0.15 * (ys.max() - ys.min())) & \
+        (yy < ys.min() + 0.7 * (ys.max() - ys.min()))
+    vivid = window & (sat > 0.5) & (val > 0.35) & (away > 0.055)
+    parts, n = ndimage.label(vivid, structure=np.ones((3, 3)))
+    best, best_score = None, 0.0
+    for k in range(1, n + 1):
+        comp = parts == k
+        size = int(comp.sum())
+        if size < 5 or size > 0.15 * window.sum():
+            continue
+        cys, cxs = np.nonzero(comp)
+        bh, bw = np.ptp(cys) + 1, np.ptp(cxs) + 1
+        if size < 0.35 * bh * bw or max(bh, bw) > 2.2 * min(bh, bw):
+            continue  # a streak of lava, a line of glow: no stone
+        cy_, cx_ = np.argwhere(comp).mean(0)
+        score = size / (1 + abs(cx_ - cx) / wid * 6)
+        if score > best_score:
+            best, best_score = comp, score
+    if best is None:
+        return None
+    stone = tex.filled[best].astype(float)
+    hs, ss, vs = hsv_of(stone)
+    vivid = ss * vs
+    rich = vivid >= np.quantile(vivid, 0.7)
+    core = np.median(stone[rich], 0)  # its most vivid pixels: the stone's own colour, the others its facets
+    ramp = np.array([core * 0.4, core * 0.7, core * 0.85, core, core + (255 - core) * 0.35])
+    g = item.skin_groups  # the gem's ramp comes after the groups'
+    main = int(np.bincount(item.skin_group[item.tex.alpha], minlength=item.skin_groups).argmax())
+    on = GEM >= 0
+    grp = np.where(on, g, -1)
+    # the setting: the plate's darkest along the stone's lower right, where it casts its shadow
+    shadow = np.array([[0, 0, 1], [0, 0, 1], [1, 1, 0]], bool)
+    grp = np.pad(grp, ((0, 1), (0, 1)), constant_values=-1)
+    tone = np.pad(np.where(on, GEM, 0), ((0, 1), (0, 1)))
+    grp = np.where(shadow & (grp < 0), main, grp)
+    return ramp, {"group": grp, "tone": tone, "dark": shadow & (tone == 0), "fixed": True}
 
 
 def body_scale(tex, chest_px=10.0, chest_share=0.56):
@@ -905,9 +978,10 @@ class Robe(SkinnedArmour):
               "l_forearm": (0.6, 0, 1), "r_forearm": (0.6, 0, 1)}
     chest = (None, 0.3, 0.0, 0.48)
     skirt = (None, 0.42, 0.48, 1.0)
+    anchored = True  # the skirt's pattern printed on the body (skirt_place), not stretched over the moving skirt
 
-    def extras(self, joints, radii, way):
-        self.frame_joints, self.frame_radii = joints, radii
+    def skirt_stroke(self, joints, radii, way):
+        """the skirt: from the pelvis toward the ankles (over the knees astride a mount), its radius at both ends"""
         pelvis = joint(joints, "pelvis")
         ankles = (joint(joints, "l_ankle") + joint(joints, "r_ankle")) / 2
         apart = np.linalg.norm(joint(joints, "l_ankle") - joint(joints, "r_ankle"))
@@ -921,7 +995,37 @@ class Robe(SkinnedArmour):
         else:
             end = pelvis + (ankles - pelvis) * self.long
             end_r = start_r + 0.6 + apart * 0.42 * self.long
-        return [(NEAR[way] + "_foot", ("skirt", LEGS, "stroke", (pelvis, end, start_r, end_r)))]
+        return pelvis, end, start_r, end_r
+
+    def extras(self, joints, radii, way):
+        self.frame_joints, self.frame_radii = joints, radii
+        stroke = self.skirt_stroke(joints, radii, way)
+        # the cloth's pattern is printed on the body, not on the moving skirt: its place is read in the standing
+        # frame's skirt hung from this frame's pelvis (on foot or mounted, as this frame is)
+        standing = standing_frames().get((way, riding(joints, way)), joints)
+        self.skirt_now, self.skirt_rest = stroke, self.skirt_stroke(standing, radii, way)
+        return [(NEAR[way] + "_foot", ("skirt", LEGS, "stroke", stroke))]
+
+    def skirt_place(self, px):
+        """for each skirt pixel, how far down the standing skirt it is (0 the waist, 1 the hem, its round end
+        included) and where across it (-1 to 1), from its place on the screen: the same cloth stays at the same
+        place on the body however the legs swing the hem"""
+        a, b, ra, rb = self.skirt_now
+        t = np.clip(px["t"], 0, 1)
+        point = a[None] + t[:, None] * (b - a)[None] + px["normal"][:, :2] * (ra + (rb - ra) * t)[:, None]
+        a0, b0, ra0, rb0 = self.skirt_rest
+        length = max(1e-6, float(np.linalg.norm(b0 - a0)))
+        unit = (b0 - a0) / length
+        perp = np.array([-unit[1], unit[0]])
+        d = point - a[None]
+        along, side = d @ unit, d @ perp
+        # past the hem's line, in the skirt's round end, as skirt_progress measures it: the distance from the end
+        cap = (ra0 + rb0) / 2 * 1.15
+        rim = np.linalg.norm(d - unit[None] * length, axis=1) / max(rb0, 1e-6)
+        reach = np.where(along > length, length + rim * cap, along)
+        down = np.clip(reach / (length + cap), 0, 1)
+        radius = ra0 + (rb0 - ra0) * np.clip(along / length, 0, 1)
+        return down, np.clip(side / np.maximum(radius, 1e-6), -1, 1)
 
     def arm_uv(self, name, px):
         left = name.startswith("l")
@@ -932,8 +1036,9 @@ class Robe(SkinnedArmour):
     def paint(self, name, px):
         if name == "skirt":
             _, cap, f0, f1 = self.skirt
-            v = self.shape.v(f0 + skirt_progress(px) * (f1 - f0))
-            return self.skin(px, self.shape.across(v, mirror(px, px["way"]), cap), v)
+            down, side = self.skirt_place(px) if self.anchored else (skirt_progress(px), px["s"])
+            v = self.shape.v(f0 + down * (f1 - f0))
+            return self.skin(px, self.shape.across(v, side if px["way"] in (1, 2) else -side, cap), v)
         return SkinnedArmour.paint(self, name, px)
 
     def covers(self, name, t):
@@ -1765,7 +1870,7 @@ class Glowing:
         shift = np.broadcast_to(np.asarray(shift, float), (n,)).copy()
         if name == "skirt":
             length = px["length"] + px["radius"] * 1.15
-            down = skirt_progress(px) * length
+            down = (self.skirt_place(px)[0] if self.anchored else skirt_progress(px)) * length
         else:
             length = px["length"]
             down = px["t"] * length

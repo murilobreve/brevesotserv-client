@@ -370,11 +370,17 @@ MARGIN = 2.5  # pixels kept between a thing on the back and the frame's top and 
 
 class Slung(Carried):
     """a weapon slung on the back, as the Warrior carries his sword (outfit 134, addon 2) and the Barbarian his axe
-    (outfit 143, addon 1): a straight sling in the body's space from above the left shoulder toward the right hip
-    (SLING), the item's picture laid flat on the back along it (an axe's blade, a crossbow's prod, a sword's grip at
-    the upper end, the blade outward), projected in each way (see LEFT, BACK, UP). Drawn behind the body going south
-    and east (only what sticks out shows), over it going north and west (the back is seen). Placed on the standing
-    frame of each way from the fitted head, it moves in the walk as the Warrior's sword does (24 places)."""
+    (outfit 143, addon 1). Where it is comes from a straight sling in the body's space (SLING: its upper end above
+    the left shoulder, behind the head; the line toward the right hip), projected in each way (see LEFT, BACK, UP);
+    how it is drawn is Tibia's: the sprite keeps its shape and faces the viewer in every way (billboarded, as the
+    official addons show their weapon's face going east and west too), turned only so that its long axis follows
+    the projected line (snapped to the nearest eighth of a turn, which keeps the sprite's pixels: the sling's line
+    is never far from one), an axe's blade, a hammer's beak turned away from the head. In each way the upper end is
+    then moved (PUSH) until it is clear of the head: beside the head over the left shoulder going south, behind
+    the head's back going east, down the back toward the shoulder going west (over the body there, it never lies
+    over the back of the head); going north it lies on the back as the sling puts it. Drawn behind the body going
+    south and east (only what sticks out shows), over it going north and west. Placed on the standing frame of each
+    way, it moves in the walk as the Warrior's sword does (24 places)."""
     archetype = "weapon on the back"
 
     def __init__(self, sprites, entry, pal=None, kind=None):
@@ -393,30 +399,89 @@ class Slung(Carried):
         self.anchor = hilt_anchor(sprites)
         self._standing = {}
 
-    def line(self, way, mounted):
-        """the upper end on the screen, and the screen vectors of the item's axis (down it) and of its width (toward
-        the body's left), in the standing frame of a way"""
-        s = self.sling
-        head = np.array(body()[1][(way, False, 0, mounted)]["head"])
-        t = math.radians(s["tilt"])
-        top = head + on_screen(way, s["left"], s["back"], s["up"])
-        along = on_screen(way, -math.sin(t), 0.0, -math.cos(t))
-        across = on_screen(way, math.cos(t), 0.0, -math.sin(t))
-        # inside the frame with pixels to spare for the walk (on a mount the figure sits high and far to the left):
-        # moved down the back, along the spine, as little as that takes
-        laid, k = self.laid, self.scale
-        corners = np.array([top + along * a * k + across * b * k for a in (0.0, laid.length)
-                            for b in (laid.v_low - laid.axis, laid.v_high - laid.axis)])
-        low = corners.min(0)
-        shift = max(0.0, MARGIN - low[0], MARGIN - low[1])
-        return top + shift, along, across
+    def axes(self, top, bottom, head):
+        """the screen vectors of the item's axis (down it, from the upper end toward the lower) and of its width
+        (toward its blade: away from the head), unit long: the sprite is not squashed"""
+        d = bottom - top
+        angle = math.atan2(d[1], d[0])
+        if SNAP:
+            angle = round(angle / (math.pi / 4)) * (math.pi / 4)
+        along = np.array([math.cos(angle), math.sin(angle)])
+        across = np.array([-along[1], along[0]])
+        near_head = top + along * self.laid.length * self.scale * 0.2
+        if np.dot(across, near_head - head) < 0:
+            across = -across
+        return along, across
+
+    def along_item(self, picture, top, along):
+        """(rows, columns, u) of a drawn item's pixels, u how far down the item each is (in the sprite's pixels)"""
+        ys, xs = np.nonzero(picture[..., 3] > 0)
+        u = ((xs + 0.5 - top[0]) * along[0] + (ys + 0.5 - top[1]) * along[1]) / self.scale
+        return ys, xs, u
+
+    def clear(self, way, picture, top, along, frame):
+        """how clear of the head the upper end is in a way (see PUSH): (clear enough, a score to keep the best)"""
+        whole, head, cap = puppet_masks(frame)
+        if way == 3:  # over the body: nothing on the back of the head, a pixel of the background left between
+            over = int(((picture[..., 3] > 0) & grown(head)).sum())
+            return over == 0, -over
+        ys, xs, u = self.along_item(picture, top, along)
+        upper = u < self.laid.length * UPPER
+        total = int(upper.sum())
+        if total == 0:
+            return True, 1.0
+        shown = float((~whole[ys[upper], xs[upper]]).sum()) / total
+        capped = float(cap[ys[upper], xs[upper]].sum()) / total if way == 2 else 0.0  # south: not on the head
+        return shown >= SHOWN and capped <= CAPPED, shown - capped
 
     def standing(self, way, mounted):
         key = (way, mounted)
         if key not in self._standing:
-            top, along, across = self.line(way, mounted)
-            self._standing[key] = self.laid.draw(top, along, across, self.scale)
+            frame = (way, False, 0, mounted)
+            joints = body()[1][frame]
+            s = self.sling
+            head = np.array(joints["head"])
+            # the sling's line: its upper end, and the way it runs (going south and west, where the upper end is
+            # moved out beside the head, straight down the screen, so that it still runs down the body toward the
+            # right hip: the line toward it, snapped, but the same for every item and on the mount too)
+            t = math.radians(s["tilt"])
+            start = head + on_screen(way, s["left"], s["back"], s["up"])
+            run = on_screen(way, -math.sin(t), 0.0, -math.cos(t))
+            push = PUSH[way]
+            push = np.zeros(2) if push is None else push(joints)
+            best = None
+            for k in range(0, 20):
+                top = start + push * k
+                aim = top + (np.array([0.0, 1.0]) if way in UPRIGHT else run)
+                along, across = self.axes(top, aim, head)
+                top = top + self.inside(top, along, across)
+                drawn = self.laid.draw(top, along, across, self.scale)
+                done, score = self.clear(way, drawn, top, along, frame)
+                if best is None or score > best[0]:
+                    best = (score, drawn, top, along)
+                if done or not push.any():
+                    best = (score, drawn, top, along)
+                    break
+            _, picture, top, along = best
+            if way == 2:
+                # going south only the upper end shows over the shoulder: the rest, behind the body, would only
+                # peek out between the legs and the arms as stray pixels
+                ys, xs, u = self.along_item(picture, top, along)
+                low = u > self.laid.length * HIDDEN
+                picture = picture.copy()
+                picture[ys[low], xs[low]] = 0
+            self._standing[key] = picture
         return self._standing[key]
+
+    def inside(self, top, along, across):
+        """the least move that keeps the item inside the frame with pixels to spare for the walk"""
+        laid, k = self.laid, self.scale
+        corners = np.array([top + along * a * k + across * b * k for a in (0.0, laid.length)
+                            for b in (laid.v_low - laid.axis, laid.v_high - laid.axis)])
+        low, high = corners.min(0), corners.max(0)
+        dx = max(0.0, MARGIN - low[0]) or -max(0.0, high[0] - (64 - MARGIN))
+        dy = max(0.0, MARGIN - low[1])
+        return np.array([dx, dy])
 
     def frame(self, frame):
         picture = self.standing(frame[0], frame[3])
@@ -424,6 +489,58 @@ class Slung(Carried):
         if at is None or rest is None:
             return picture.copy()
         return shifted(picture, at[0] - rest[0], at[1] - rest[1])
+
+
+UPRIGHT = (2, 3)  # going south and west the line runs straight down the screen (see Slung.standing)
+SNAP = True  # the item's axis turned by eighths of a turn only (its pixels kept)
+UPPER = 0.4  # the upper part of an item, a share of its length: what has to show
+SHOWN = 0.7  # going south and east, the share of the upper part that the body may not hide
+HIDDEN = 0.55  # going south, what is further down the item than this share of its length is not drawn
+CAPPED = 0.15  # going south, the share of it that may stand on the head (in its cap)
+
+
+def _toward(a, b):
+    def push(joints):
+        d = np.array(joints[b]) - np.array(joints[a])
+        n = float(np.hypot(*d))
+        return d / n if n > 1e-6 else np.zeros(2)
+    return push
+
+
+# where the upper end is moved, a pixel at a time, until it is clear of the head (Slung.clear), by way: going south
+# toward the left shoulder (beside the head), going east toward the back, going west down to the left shoulder
+PUSH = {0: None, 1: lambda joints: np.array([-1.0, 0.0]), 2: _toward("head", "l_shoulder"),
+        3: lambda joints: np.array([1.0, 0.0])}
+
+_masks = {}
+
+
+def grown(mask):
+    """a mask grown by a pixel (up, down, left and right)"""
+    out = mask.copy()
+    out[1:, :] |= mask[:-1, :]
+    out[:-1, :] |= mask[1:, :]
+    out[:, 1:] |= mask[:, :-1]
+    out[:, :-1] |= mask[:, 1:]
+    return out
+
+
+def puppet_masks(frame):
+    """the fitted puppet in a frame, 64 x 64 masks: the whole body, its head grown by a pixel for the hair, and the
+    head with what is above it on the screen (a cap: the place where something sticking up behind the head is read
+    as worn on it)"""
+    if frame not in _masks:
+        from body_puppet import rasterize, shapes
+        radii, joints = body()
+        items = shapes(joints[frame], radii, frame[0])
+        whole = rasterize(items) > 0
+        head = rasterize([item for item in items if item[0] == "head"]) > 0
+        head = grown(head)
+        cap = head.copy()
+        for k in range(1, 12):
+            cap[:-k, :] |= head[k:, :]
+        _masks[frame] = (whole | head, head, cap)
+    return _masks[frame]
 
 
 _body = {}
@@ -490,7 +607,8 @@ class InHand(Held):
     archetype = "in the hand"
     side, after = "l", "hand"
     ANGLE = {2: 171, 1: 262, 0: 200, 3: 206}  # by way, where its head points (screen degrees, y down): the Mage's
-    MOUNTED = {2: 220, 1: 230, 0: 225, 3: 205}  # on a mount he raises it, up and to the left
+    MOUNTED = {2: 200, 1: 230, 0: 245, 3: 180}  # on a mount he raises it, up and to the left (beside the head:
+    # held out further than his, whose orb is over the face going south and west)
     LENGTH = {"wand": 15, "rod": 17}  # pixels: the Mage's wand is 14
 
     def __init__(self, sprites, entry, pal=None):
