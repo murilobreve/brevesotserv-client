@@ -2160,6 +2160,10 @@ def hand_made_with_parts(sprites, entry):
 def choose(sprites, entry, pal):
     if entry["id"] == 3387:
         return hand_made_with_parts(sprites, entry)
+    import paperdoll_head_ring
+    ring = paperdoll_head_ring.choose(sprites, entry)
+    if ring is not None:
+        return ring
     return with_parts(sprites, entry, choose_item(sprites, entry, pal))
 
 

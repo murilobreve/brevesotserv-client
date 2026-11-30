@@ -893,7 +893,8 @@ class SkinnedArmour(Skinned, BodyItem, PlateArmor):
                 ridge = lengthwise(px, 0.0, 0.5) & (t < 0.45) & px["front"]
                 extra = np.where(band, -1, np.where(ridge, 1, 0))
                 line = band
-            ramp, shift = self.skin(px, u, v, extra=extra, line=line)
+            # a robe's back is its cloth and the trims along its edges; what is in the middle of its icon is its front
+            ramp, shift = self.skin(px, u, v, extra=extra, line=line, back=self.cloth and not px["front"])
             g, tone = self.emblem_at(px)
             if (g >= 0).any():
                 T = self.TONES
@@ -1038,7 +1039,8 @@ class Robe(SkinnedArmour):
             _, cap, f0, f1 = self.skirt
             down, side = self.skirt_place(px) if self.anchored else (skirt_progress(px), px["s"])
             v = self.shape.v(f0 + down * (f1 - f0))
-            return self.skin(px, self.shape.across(v, side if px["way"] in (1, 2) else -side, cap), v)
+            return self.skin(px, self.shape.across(v, side if px["way"] in (1, 2) else -side, cap), v,
+                             back=not px["front"])
         return SkinnedArmour.paint(self, name, px)
 
     def covers(self, name, t):
@@ -1288,12 +1290,15 @@ class Harness(SkinnedArmour):
     def keep(self, name, px):
         if name != "torso":
             return None
+        # two to three pixels wide: draw_item darkens a strap's pixels along the skin, and a narrower one was only that
+        # dark line; no collar (around the neck it was a dark lump under the chin and on the nape)
         down = px["t"] * px["size"][0]
         across_ = px["s"] * px["size"][1]
-        strap = (np.abs(across_ - (down - px["size"][0] * 0.4) * 0.9) < 0.9) | (np.abs(across_ + (down - px["size"][0] * 0.4) * 0.9) < 0.9)
-        belt = np.abs(px["t"] - 0.86) * px["size"][0] < 0.9
-        collar = down < 1.0
-        return strap | belt | collar
+        cross = down - px["size"][0] * 0.34  # the straps cross on the breastbone
+        strap = (np.abs(across_ - cross * 1.1) < 1.0) | (np.abs(across_ + cross * 1.1) < 1.0)
+        belt = np.abs(px["t"] - 0.86) * px["size"][0] < 1.3
+        # (not in the torso's round ends, whose pixels all have |s| 1: they filled the belly with strap)
+        return ((strap & (down > 0.6)) | belt) & (px["t"] > 0.001) & (px["t"] < 0.999)
 
     def covers(self, name, t):
         return np.zeros_like(t, dtype=bool)
