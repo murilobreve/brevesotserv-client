@@ -28,8 +28,9 @@ from paperdoll_kit import Generic, IconTexture, icon, ramp_of, shade_like, words
 from outfit_parts import luma
 
 # the items drawn by hand in paperdoll.py that this module draws itself (paperdoll_kit.make): the steel helmet and
-# the leather helmet read as their sprites here; the demon helmet's hand-made fins and T still read better
-TAKES_HAND_MADE = {3351, 3355}
+# the leather helmet read as their sprites here; the demon helmet keeps its hand-made dome and T, its fins are its
+# icon's crest laid on it in every way (hand_made_with_parts)
+TAKES_HAND_MADE = {3351, 3355, 3387}
 
 SLIT = np.array([[14, 14, 16], [22, 22, 26], [30, 30, 34], [38, 38, 44], [46, 46, 52], [54, 54, 60]], float)
 BONE = np.array([[92, 80, 60], [130, 116, 90], [168, 154, 124], [200, 188, 158], [226, 216, 190], [246, 240, 222]], float)
@@ -1103,7 +1104,8 @@ def brim_of(picture):
         return None
     mid_row = int(round(brim - 0.6 * crown_h))
     ratio = widths[brim] / max(1.0, widths[mid_row])
-    below = [y for y in range(brim + 1, y1) if widths[y] >= 0.55 * widths[brim]]
+    # a fringe: wide rows under the brim, filled (not a strap's loop)
+    below = [y for y in range(brim + 1, y1) if widths[y] >= 0.55 * widths[brim] and alpha[y].sum() >= 0.6 * widths[y]]
     return {"rgb": rgb, "alpha": alpha, "body": body, "brim": brim, "top": y0, "bottom": y1, "ratio": float(ratio),
             "widths": widths, "fringe": len(below) >= 4, "fringe_rows": (brim + 1, max(below) + 1 if below else brim + 1)}
 
@@ -1357,6 +1359,26 @@ class IconParts:
             core = ndimage.binary_dilation(core) & alpha
         cys, cxs = np.nonzero(core)
         cx0, cx1, cy0, cy1 = cxs.min(), cxs.max() + 1, cys.min(), cys.max() + 1
+        band = np.zeros_like(alpha)
+        if top and core_half is None:
+            # a crest that spreads at the top, wider than the dome under it (a demon helmet's fins): its rows
+            full = np.array([np.ptp(np.nonzero(alpha[y])[0]) + 1 if alpha[y].any() else 0
+                             for y in range(alpha.shape[0])])
+            y_top = ys.min()
+            below = full[y_top + max(2, int(0.2 * H)):y_top + int(0.7 * H)]
+            ref = float(np.median(below)) if len(below) else 0.0
+            run, started = 0, False
+            for y in range(y_top, y_top + int(0.35 * H)):
+                solid = alpha[y].sum() >= 0.75 * full[y]  # one band, not horns apart from the dome
+                if full[y] >= 1.25 * ref > 0 and solid:
+                    run, started = y - y_top + 1, True
+                elif started or y - y_top >= 2:
+                    break  # the band's rows follow one another from the top (its first row may be its tip)
+            if 2 <= run:
+                band[y_top:y_top + run] = alpha[y_top:y_top + run]
+                core = core & ~band
+                cys, cxs = np.nonzero(core)
+                cx0, cx1, cy0, cy1 = cxs.min(), cxs.max() + 1, cys.min(), cys.max() + 1
         spike = np.zeros_like(alpha)
         if narrow_top and top:
             # a dome that ends in a spike, a fin or a lamp: its top rows much narrower than the dome (a spike: a few
@@ -1419,7 +1441,8 @@ class IconParts:
                 continue  # what hangs below (cheek guards, a chin strap, a lamp's cord) is the dome's
             near = dist[ys, xs] <= dist[ys, xs].min() + 1.0
             root = (float(xs[near].mean()) + 0.5, float(ys[near].mean()) + 0.5)
-            if (spike & m).any() or (centre_y < cy0 + 0.15 * ch and cx0 + 0.15 * cw <= centre_x < cx1 - 0.15 * cw):
+            if (spike & m).any() or (band & m).sum() > 0.5 * m.sum() \
+                    or (centre_y < cy0 + 0.15 * ch and cx0 + 0.15 * cw <= centre_x < cx1 - 0.15 * cw):
                 where = "top"
             else:
                 where = "left" if centre_x < mid_x else "right"
@@ -1443,9 +1466,16 @@ class IconParts:
             if len(palette) > 5:
                 palette = kmeans(rgb[own], 5)
             self.parts.append({"mask": pm if pm.sum() >= 4 else m, "colours": colours, "root": root,
-                               "merge": bool((spike & m).any()),
+                               "merge": bool((spike & m).any() or (band & m).sum() > 0.5 * m.sum()),
+                               "sink": 2.0 if (band & m).sum() > 0.5 * m.sum() else (1.0 if (spike & m).any() else 0.0),
                                "where": where, "at": (float(np.clip(fx, -0.2, 1.2)), float(np.clip(fy, -0.3, 1.0))),
                                "count": int(m.sum()), "palette": palette})
+
+    @classmethod
+    def empty(cls):
+        out = cls.__new__(cls)
+        out.parts, out.core_box = [], (0, 0, 1, 1)
+        return out
 
     def __bool__(self):
         return bool(self.parts)
@@ -1461,7 +1491,7 @@ class IconParts:
         for p in self.parts:
             offs, rgb = part_pixels(p["mask"], p["colours"], p["root"], scale, p["palette"])
             if len(offs):
-                part = Part(offs, rgb, p["where"], p["at"], p["at"][1] * height + (1.0 if p["merge"] else 0.0))
+                part = Part(offs, rgb, p["where"], p["at"], p["at"][1] * height + p["sink"])
                 part.merge = p["merge"]
                 out.append(part)
         return out
@@ -1589,10 +1619,71 @@ def lay_parts(layer, frame, parts, box=None, ways=(0, 1, 2, 3), darker=0.86, cut
     return out
 
 
+def back_relief(layer, frame, strength=1.4):
+    """a helmet seen from behind or the side made less flat: the light from the upper left across its dome, its rim
+    darker, and a ridge (a light line with its shadow) down the middle of its back facing north, along its top facing
+    east and west"""
+    way = frame[0]
+    if way not in (0, 1, 3):
+        return layer
+    out = layer.copy()
+    rgb = out[..., :3].astype(float)
+    lum = value(rgb)
+    alpha = out[..., 3] > 0
+    box = layer_box(layer, frame, with_head=False)
+    if box is None:
+        return layer
+    x0, y0, x1, y1 = box
+    m = alpha & (lum > 45)
+    m &= (np.mgrid[0:64, 0:64][1] >= x0 - 1) & (np.mgrid[0:64, 0:64][1] < x1 + 1)
+    if m.sum() < 10:
+        return layer
+    gy, gx = np.mgrid[0:64, 0:64]
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    dx, dy = (gx + 0.5 - cx) / max(1.0, (x1 - x0) / 2.0), (gy + 0.5 - cy) / max(1.0, (y1 - y0) / 2.0)
+    factor = 1.0 + strength * 0.2 * np.clip(-(dx + dy) / 1.4, -1, 1)
+    inner = ndimage.binary_erosion(alpha)
+    factor = np.where(m & ~inner, factor * 0.85, factor)
+    if way == 0:
+        rx = int(math.floor(cx))
+        rows = (gy < y0 + 0.62 * (y1 - y0))
+        # a seam down the middle of the back (a dark line, as Tibia draws the joins of plates), lit on its left
+        factor = np.where(m & rows & (gx == rx) & inner, factor * (1 - 0.32 * strength), factor)
+        factor = np.where(m & rows & (gx == rx - 1) & inner, factor * (1 + 0.15 * strength), factor)
+    else:
+        for x in range(int(x0 + 0.15 * (x1 - x0)), int(math.ceil(x1 - 0.15 * (x1 - x0)))):
+            col = np.nonzero(m[:, x])[0]
+            if len(col) < 4:
+                continue
+            top = col.min()
+            if inner[top + 1, x]:
+                factor[top + 1, x] *= 1 + 0.15 * strength
+            if inner[top + 2, x]:
+                factor[top + 2, x] *= 1 - 0.27 * strength
+    rgb[m] = shade_like(rgb[m], factor[m])
+    out[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+    return out
+
+
+def flat_back(layer):
+    """whether a helmet's back is one flat colour (its brightness hardly varies)"""
+    rgb = layer[..., :3].astype(float)
+    m = (layer[..., 3] > 0) & (value(rgb) > 45)
+    if m.sum() < 10:
+        return False
+    v = luma(rgb[m])
+    return float(v.std() / max(1.0, v.mean())) < FLAT
+
+
+FLAT = 0.33  # under this spread of brightness (over its mean), a helmet's back is flat
+
+
 class Protruding:
     """a head item (an archetype of this module or another engine's) with the parts that stick out of its icon laid
     on it in every way (lay_parts). scale: icon pixels to screen pixels (else the drawn helmet's width facing
     south over the icon's dome)"""
+
+    relief = False  # back_relief facing north and west (a flat back)
 
     def __init__(self, sprites, inner, parts, scale=None, cut_sticking=False, ways=(0, 1, 2, 3)):
         self.inner, self.sprites, self.icon_parts = inner, sprites, parts
@@ -1621,6 +1712,9 @@ class Protruding:
 
     def baked(self):
         if self._baked is None:
+            if not self.icon_parts:
+                self._baked = []
+                return self._baked
             scale = self._scale
             if scale is None:
                 stand = (2, False, 0, False)
@@ -1640,6 +1734,8 @@ class Protruding:
                 & ~(d["core"] & ~d["edge"])
             layer = layer.copy()
             layer[cut] = 0
+        if self.relief and frame[0] in (0, 3):
+            layer = back_relief(layer, frame)
         return lay_parts(layer, frame, self.baked(), box=self.box(frame, layer), ways=self.ways)
 
 
@@ -1648,6 +1744,7 @@ class Protruding:
 # wings, the example-based one (the nearest official headgear worn on an outfit) for dragons, the golden
 # helmet, jesters and werewolves, the icon raised in 3D for skulls and the helmets of the ancients; the rest
 # stays with the archetypes below.
+RELIEF_NAMES = ("golden helmet",)  # example helmets whose back gets back_relief (the Golden's back is smooth)
 OWN_HORNS = ("krimhorn",)  # hybrid helmets drawn with their icon's own horns instead of the donor's
 HYBRID_NAMES = ("viking", "horned", "devil", "winged", "krimhorn", "ragnir", "antler",
                 "maliceforged", "hellstalker")
@@ -1672,6 +1769,11 @@ def other_engine(sprites, entry, pal):
         if any(key in name for key in PAIRS_NAMES) and "enchanted" not in name:
             import paperdoll_head_pairs
             item = paperdoll_head_pairs.choose_helmet(sprites, entry, pal)
+            if item is not None and any(key in name for key in RELIEF_NAMES):
+                # the example's back reads as one smooth blob: a ridge and its light drawn on it
+                out = Protruding(sprites, item, IconParts.empty())
+                out.relief, out.archetype = True, item.archetype
+                return out
             if item is not None:
                 return item
         if any(key in name for key in ICON3D_NAMES):
@@ -1697,6 +1799,8 @@ def with_parts(sprites, entry, item):
         return item
     name = entry["name"]
     circlet = isinstance(item, Circlet)
+    if circlet and name not in CORE_HALF:
+        return item  # a crown's points, a wreath's flowers, a headdress's feathers: its stamp shows them as they are
     feats = getattr(item, "feats", set())
     half, wide = CORE_HALF.get(name, (None, 1.0))
     parts = IconParts(icon(sprites, entry["id"]), core_half=half, sides=True,
@@ -1704,16 +1808,26 @@ def with_parts(sprites, entry, item):
                       accent_horns=words(name, *HORN_WORDS, "demon", "fang"))
     if circlet:
         parts.parts = [p for p in parts.parts if p["count"] >= 12]
-    if not parts:
+    relief = False
+    if not circlet and not isinstance(item, Mask):
+        import paperdoll
+        from paperdoll_head_icon import body_for
+        relief = flat_back(paperdoll.draw_item(body_for(sprites), item, (0, False, 0, False)))
+    if not parts and not relief:
         return item
-    # the parts replace the strokes the archetype would draw for them
-    item.feats = set(feats) - PART_DECOR
-    item.auto = False
+    if parts:
+        # the parts replace the strokes the archetype would draw for them
+        item.feats = set(feats) - PART_DECOR
+        item.auto = False
     scale = None
     if circlet:
         item.without(parts, wide)
         scale = 1.0 / item.layout(body_radii())[0]
-    return Protruding(sprites, item, parts, scale=scale)
+    out = Protruding(sprites, item, parts, scale=scale)
+    out.relief = relief
+    if not parts:
+        out.archetype = getattr(item, "archetype", "?")
+    return out
 
 
 def body_radii():
@@ -1721,7 +1835,22 @@ def body_radii():
     return body_joints()[0]
 
 
+def hand_made_with_parts(sprites, entry):
+    """a helmet drawn by hand in paperdoll.py, its own strokes for what sticks out (fins) replaced by its icon's
+    parts laid on it in every way (the hand-made fins went missing facing north)"""
+    import paperdoll
+    cls = paperdoll.HAND_MADE[entry["id"]]
+    finless = type(cls.__name__ + "Dome", (cls,), {"extras": lambda self, joints, radii, way: []})
+    item = finless(sprites)
+    item.entry = entry
+    item.archetype = "hand made"
+    parts = IconParts(icon(sprites, entry["id"]))
+    return Protruding(sprites, item, parts) if parts else cls(sprites)
+
+
 def choose(sprites, entry, pal):
+    if entry["id"] == 3387:
+        return hand_made_with_parts(sprites, entry)
     return with_parts(sprites, entry, choose_item(sprites, entry, pal))
 
 

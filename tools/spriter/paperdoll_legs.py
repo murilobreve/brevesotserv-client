@@ -255,17 +255,22 @@ class FurShorts(Shorts):
 
 
 class Kilt(Waisted, Generic, LeatherLegs):
-    """a kilt, a skirt, a loincloth: hangs from the waist to the knees (reach: how far toward them), wider at the hem
-    than the legs (flare, pixels each side past the knees), pleats down it, a hem in the accent colour. It follows
-    the knees, so it swings as they do when walking. Its top and its hem are straight (the round ends of its
-    shape are cut off)"""
+    """a kilt, a skirt, a loincloth: hangs from the waist to the knees (reach: how far toward them). Its outline is
+    a skirt's, not a box's: close at the waist, out over the hips, then flaring a little to the hem (flare: pixels
+    each side past the knees), as the official skirts are (the Shaman 154, the Norseman 251). Pleats run down it
+    (a dark crease and a lit fold, the light from the upper left), fanning out toward the hem, and the hem is uneven
+    (every other pleat a pixel longer; ragged for straw, bast, fur) and darker, in the accent colour. It follows
+    the knees, so it swings as they do when walking"""
     archetype = "kilt"
-    shells = {"hips": (0.6, 0, 1), "l_thigh": (0.45, 0, 0.6), "r_thigh": (0.45, 0, 0.6)}
+    shells = {"hips": (0.6, 0, 1)}
     waist_band = False
     reach = 1.0
-    flare = 1.3
-    top_out = 0.55  # pixels past the waist at the top
+    flare = 1.5
+    top_out = 0.3  # pixels past the waist at the top
+    hips_out = 0.9  # how much of the flare is already there at the hips: a bell, not a cone
     pleats = True
+    period = 3  # diagonal rows of pixels from one pleat to the next (2 would be a checkerboard)
+    crease = 1.2  # how much darker a pleat's crease is (tones)
 
     def colours(self, sprites):
         return {"main": self.pal["main"], "trim": self.accent("main", 0.7)}
@@ -278,34 +283,85 @@ class Kilt(Waisted, Generic, LeatherLegs):
         hem = pelvis + (knees - pelvis) * self.reach
         t = 1 - WAIST / length
         top_r = radii["chest"] + (radii["waist"] - radii["chest"]) * t + self.top_out
-        hem_r = max(top_r + 0.6, apart / 2 + radii["thigh"] + self.flare)
+        hem_r = max(top_r + 0.9, apart / 2 + radii["thigh"] + self.flare)
         return top, hem, top_r, hem_r
+
+    def profile(self, t):
+        """the skirt's half width (pixels) at t (0 waist, 1 hem): out fast over the hips, then slowly to the hem"""
+        top_r, hem_r = self._skirt_r
+        t = np.clip(np.asarray(t, float), 0, 1)
+        return top_r + (hem_r - top_r) * (self.hips_out * np.sqrt(t) + (1 - self.hips_out) * t)
 
     def extras(self, joints, radii, way):
         out = Waisted.extras(self, joints, radii, way)
         top, hem, top_r, hem_r = self.skirt(joints, radii)
-        out.append(("torso", ("skirt", LEGS, "stroke", (top, hem, top_r, hem_r))))
+        self._skirt_r = (top_r, hem_r)
+        # a cylinder as wide as the hem: profile() cuts the skirt's outline out of it, its round normals shade it
+        out.append(("torso", ("skirt", LEGS, "stroke", (top, hem, hem_r, hem_r))))
         return out
+
+    def across(self, px):
+        """-1 to 1 across the skirt's own width at each pixel's height, and which pleat each pixel is on: the pleats
+        run along the figure, one every `period` diagonal rows of pixels (Tibia's figures lie along the diagonal,
+        so a pleat is a clean diagonal line, as on the Shaman's skirt)"""
+        top_r, hem_r = self._skirt_r
+        t = np.asarray(px["t"], float)
+        d = np.asarray(px["s"], float) * hem_r
+        rel = d / np.maximum(self.profile(t), 0.5)
+        rows = d * np.sqrt(2.0)  # pixel centres a diagonal apart are 1 apart here
+        if rows.size:
+            angle = 2 * np.pi * (rows % 1.0)
+            offset = (np.arctan2(np.sin(angle).mean(), np.cos(angle).mean()) / (2 * np.pi)) % 1.0
+        else:
+            offset = 0.0
+        return np.clip(rel, -1, 1), np.floor(rows - offset + 0.5).astype(int)
+
+    def hem_jag(self, px):
+        """pixels the hem is shorter at each pixel: every other pleat, or ragged"""
+        _, row = self.across(px)
+        pleat = np.floor_divide(row, self.period)
+        if has(self.name, *RAGGED_WORDS) or self.archetype == "loincloth":
+            noise = np.sin(pleat * 12.9898 + 4.1) * 43758.5453
+            return 1.8 * (noise - np.floor(noise))
+        return (pleat % 2) * 1.0
 
     def keep(self, name, px):
         if name == "skirt":
-            t = np.asarray(px["t"])
-            return (t > 0.0) & (t < 1.0)
+            t = np.asarray(px["t"], float)
+            length, _ = px["size"]
+            top_r, hem_r = self._skirt_r
+            inside = np.abs(np.asarray(px["s"], float)) * hem_r <= self.profile(t) + 0.15
+            return inside & (t > 0.0) & (t * length < length - self.hem_jag(px))
         return Waisted.keep(self, name, px)
+
+    def folds(self, px):
+        """the shift of the pleats and the hem: a dark crease, a lit fold beside it, the hem a tone darker"""
+        t = np.asarray(px["t"], float)
+        rel, row = self.across(px)
+        along = t * px["length"]
+        hem = along > px["length"] - 1.3 - self.hem_jag(px)
+        shift = -0.7 * hem
+        if self.pleats:
+            phase = row % self.period
+            fade = np.clip((along - 1.5) / 1.5, 0, 1)  # the pleats start below the waist
+            shift = shift + fade * (np.where(phase == 0, -self.crease, 0.0) + np.where(phase == 1, 0.6, 0.0))
+        # the side away from the light (lower left of the figure) a little darker
+        return shift - 0.35 * (rel > 0.6), hem
 
     def paint(self, name, px):
         if name == "skirt":
-            hem = px["t"] * px["length"] > px["length"] - 1.2
-            pleat = (np.floor((px["s"] + 1) * px["radius"] / 1.5) % 2 == 0) if self.pleats else np.zeros_like(hem)
-            shift = np.where(hem, 0.0, -0.9 * pleat)
+            shift, hem = self.folds(px)
             if has(self.name, *RAGGED_WORDS):
-                shift = shift - 1.2 * ragged(px)
+                shift = shift - 1.0 * ragged(px)
             return np.where(hem, "trim", "main"), shift
         return "main", np.zeros_like(px["t"])
 
     def covers(self, name, t):
-        if name in ("l_thigh", "r_thigh", "hips"):
+        # the base's short pants (the hips, the top of the thighs) are under the skirt; the legs below show
+        if name == "hips":
             return np.ones_like(t, dtype=bool)
+        if name in ("l_thigh", "r_thigh"):
+            return t <= 0.42
         return Waisted.covers(self, name, t)
 
 
@@ -322,7 +378,11 @@ class Tabard(Kilt):
     archetype = "tabard"
     reach = 1.4
     top_out = 0.2
+    hips_out = 0.5
     pleats = False
+
+    def hem_jag(self, px):
+        return np.zeros_like(np.asarray(px["t"], float))
 
     def skirt(self, joints, radii):
         top, hem, top_r, hem_r = Kilt.skirt(self, joints, radii)
@@ -836,9 +896,10 @@ def skinned(item, sprites):
         names, shift = skin.names(tex, u, v)
         if "foot" in name:
             shift = shift - 0.8 * sole(px)
-        if name == "skirt" and getattr(item, "pleats", False):
-            pleat = (np.floor((px["s"] + 1) * px["radius"] / 1.5) % 2 == 0)
-            shift = shift - 0.7 * pleat
+        if name == "skirt":
+            # the icon's colours, its own shading softened: the pleats read first
+            folds, hem = item.folds(px)
+            shift = np.round(shift * 0.5 * 2) / 2 + folds
         return names, shift
 
     item.paint = paint

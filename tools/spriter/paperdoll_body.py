@@ -193,32 +193,81 @@ def group_ramp(pixels, tones=6, least=70.0, low=0.04, high=0.96):
 
 
 SKIN_HUE = 0.085  # the body's skin (paperdoll.Body.skin_ramp): hue 0.08-0.09, saturation 0.35-0.58, light
+# the body's skin ramp (paperdoll.Body.skin_ramp), darkest first
+SKIN = np.array([[147, 103, 61], [167, 120, 75], [186, 138, 89], [201, 156, 110], [221, 174, 123],
+                 [238, 192, 140], [252, 210, 163]], float)
+_XYZ = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
+_WHITE = np.array([0.9505, 1.0, 1.089])
 
 
-def skin_guard(ramp):
-    """a ramp kept apart from the bare skin it is worn over: a brown or a tan as light as skin (a leather jerkin,
-    a girl's peach dress) read as the body itself. A saturated one (leather, hide) is made darker and a little
-    richer, so it reads as leather against the skin; a pale one (cream, ivory, warm grey) loses most of its warmth,
-    so it reads as cloth or steel. Other colours are left as they are"""
+def to_lab(rgb):
+    c = np.asarray(rgb, float) / 255
+    c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92)
+    xyz = c @ _XYZ.T / _WHITE
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def from_lab(lab):
+    lab = np.asarray(lab, float)
+    fy = (lab[..., 0] + 16) / 116
+    f = np.stack([fy + lab[..., 1] / 500, fy, fy - lab[..., 2] / 200], -1)
+    xyz = np.where(f > 0.2069, f ** 3, (f - 16 / 116) / 7.787) * _WHITE
+    c = xyz @ np.linalg.inv(_XYZ).T
+    c = np.where(c > 0.0031308, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - 0.055, 12.92 * c)
+    return np.clip(c * 255, 0, 255)
+
+
+def skin_distance(ramp):
+    """how far each colour is from the nearest tone of the bare skin: its redness and yellowness (Lab's a, b) and,
+    less, its lightness (the body's light moves the lightness of both)"""
+    d = to_lab(ramp)[..., None, :] - to_lab(SKIN)
+    d[..., 0] *= 0.35
+    return np.linalg.norm(d, axis=-1).min(-1)
+
+
+def skin_guard(ramp, near=8.0):
+    """a ramp kept apart from the bare skin it is worn over, only where it would read as the skin itself: most of
+    its light tones as red-orange as the skin is (Lab's a and b within `near` of a skin tone; a beige, a khaki,
+    an ivory or a cream is yellower and greyer than skin, and a robe of those stays what its icon is). A rich
+    one (leather, bronze, a tan) is made darker and a little richer, so it reads as leather against the skin; a
+    pale one (a peach, an ivory near pink) loses the red of the skin and keeps its yellow: a beige, still warm.
+    How much grows as it gets nearer the skin"""
     ramp = np.asarray(ramp, float)
-    h, s, v = hsv_of(ramp)
-    dh = np.abs((h - SKIN_HUE + 0.5) % 1.0 - 0.5)
-    gold = (h > 0.1) & (s > 0.55)  # gold, brass: far more saturated than skin of its hue, it stays as it is
-    near = (dh < 0.048) & (s > 0.14) & (s < 0.74) & (v > 0.5) & ~gold
-    if near.sum() < max(2, 0.6 * (v > 0.5).sum()):  # most of its light tones as skin is
+    lab = to_lab(ramp)
+    d = skin_distance(ramp)
+    light = lab[:, 0] > 48
+    if light.sum() < 2:
         return ramp
-    sat = float(np.mean(s[len(ramp) // 2:]))  # its lights: a cream's are pale even where its shadows are brown
-    if sat >= 0.4:
+    distance = float(np.median(d[light]))
+    amount = float(np.clip((near + 2.0 - distance) / 4.0, 0, 1))
+    if amount <= 0:
+        return ramp
+    chroma = float(np.median(np.hypot(lab[light, 1], lab[light, 2])))
+    if chroma >= 32:
+        v = ramp.max(1) / 255
         top = float(v.max())
-        factor = min(1.0, 0.64 / max(top, 1e-6))
-        # the lights brought down to `factor`, the darks less (they are apart from the skin already)
+        factor = 1 - (1 - min(1.0, 0.64 / max(top, 1e-6))) * amount
         scale = np.linspace(1 - (1 - factor) * 0.6, factor, len(ramp))
         out = ramp * scale[:, None]
         grey = luma(out)[:, None]
-        return np.clip(grey + (out - grey) * 1.15, 0, 255)
-    grey = luma(ramp)[:, None]
-    cool = grey + (ramp - grey) * 0.45
-    return np.clip(cool + np.array([-2.0, 0.0, 4.0]), 0, 255)
+        return np.clip(grey + (out - grey) * (1 + 0.15 * amount), 0, 255)
+    out = lab.copy()
+    out[:, 1] = lab[:, 1] * (1 - 0.7 * amount)  # the skin's red out
+    out[:, 2] = lab[:, 2] * (1 - 0.1 * amount)
+    return from_lab(out)
+
+
+def leather_guard(ramp):
+    """skin_guard's first form, for the hand-made leather armour (its browns as light as the body's skin): its
+    lights brought down and made a little richer"""
+    ramp = np.asarray(ramp, float)
+    v = ramp.max(1) / 255
+    factor = min(1.0, 0.64 / max(float(v.max()), 1e-6))
+    scale = np.linspace(1 - (1 - factor) * 0.6, factor, len(ramp))
+    out = ramp * scale[:, None]
+    grey = luma(out)[:, None]
+    return np.clip(grey + (out - grey) * 1.15, 0, 255)
 
 
 def nearest_group(colours, centres):
@@ -968,7 +1017,7 @@ class LeatherJerkin(LeatherArmor):
     archetype = "leather (hand made)"
 
     def colours(self, sprites):
-        main = skin_guard(leather_ramp(sprites, self.item_id, 1.0))
+        main = leather_guard(leather_ramp(sprites, self.item_id, 1.0))
         return {"main": main, "dark": shifted(main, 0.6), "buckle": gold_ramp(sprites, 3364)}
 
     def paint(self, name, px):
@@ -1121,9 +1170,10 @@ class FeatherMantle(Leather):
 
 # ------------------------------------------------------------------ armours with motifs of their own
 
-def pick_ramp(sprites, item, hue=None, sat=(0.0, 1.0), val=(0.0, 1.0)):
+def pick_ramp(sprites, item, hue=None, sat=(0.0, 1.0), val=(0.0, 1.0), quantiles=False):
     """a ramp of the item sprite's pixels of a hue range (lo > hi wraps past red), saturation and value ranges;
-    None where the icon has too few of them"""
+    None where the icon has too few of them. With `quantiles` its tones are at the pixels' brightness quantiles
+    (quantile_ramp: the body's middle tone is the icon's middle, not the middle of its darkest and lightest)"""
     picture = np.array(icon(sprites, item)).astype(np.float32)
     pixels = picture[picture[..., 3] > 0][:, :3]
     pixels = pixels[luma(pixels) > 24]
@@ -1134,7 +1184,7 @@ def pick_ramp(sprites, item, hue=None, sat=(0.0, 1.0), val=(0.0, 1.0)):
         keep &= ((h >= lo) & (h <= hi)) if lo <= hi else ((h >= lo) | (h <= hi))
     if keep.sum() < 6:
         return None
-    return ramp_of(pixels[keep])
+    return quantile_ramp(pixels[keep]) if quantiles else ramp_of(pixels[keep])
 
 
 # what the late armours carry that their icon at the body's size loses: glowing orbs on the chest and the
@@ -1188,7 +1238,7 @@ def motif_spec(entry):
     for element, hue in HEARTS.items():
         if not name.startswith(element + "heart"):
             continue
-        ramps = {"plate": (None, (0.0, 0.36), (0.12, 0.62)), "glow": (hue, (0.45, 1), (0.45, 1))}
+        ramps = {"plate": (None, (0.0, 0.36), (0.12, 1.0), True), "glow": (hue, (0.45, 1), (0.45, 1))}
         if words(name, "cuirass"):
             return {"ramps": ramps, "pauldron": ("plate", 2.3, "plate"), "stripes": "glow", "spine": "glow"}
         if words(name, "platemail"):
@@ -1212,8 +1262,8 @@ class Motif(Plate):
 
     def colours(self, sprites):
         out = Plate.colours(self, sprites)
-        for key, (hue, sat, val) in self.spec["ramps"].items():
-            ramp = pick_ramp(sprites, self.item_id, hue, sat, val)
+        for key, how in self.spec["ramps"].items():
+            ramp = pick_ramp(sprites, self.item_id, *how)
             out[key] = ramp if ramp is not None else np.asarray(self.pal["main"], float)
         return out
 
@@ -1323,6 +1373,9 @@ class Motif(Plate):
         if name == "torso":
             names = np.full(len(t), "plate", dtype=object)
             shift = np.zeros(len(t))
+            trims = np.zeros(len(t), bool)  # raised trims, embossed after (lit on their upper left)
+            glows = np.zeros(len(t), bool)  # lines of glow, set in the plate after
+            hot = np.zeros(len(t), bool)
             # the plate's lines: a band across the belly, a ridge down the chest
             band = across(px, (px["length"] * 0.62,), bulge=0.9, width=0.7)
             shift = np.where(band, -1.6, shift)
@@ -1336,27 +1389,41 @@ class Motif(Plate):
             if spec.get("frame") and front:  # trims down the chest's sides
                 side = (np.abs(np.abs(px["s"]) - 0.72) < 0.14) & (t > 0.15) & (t < 0.85)
                 names = np.where(side, spec["frame"], names)
-                shift = np.where(side, 0.2, shift)
-            if spec.get("stripes") and front:  # two lines of glow down the chest
-                lines = (np.abs(np.abs(px["s"]) - 0.32) < 0.13) & (t > 0.12) & (t < 0.9)
+                shift = np.where(side, 0.0, shift)
+                trims |= side
+            if spec.get("mail"):  # rings of mail, rows of them as Tibia draws mail: lit links over a dark row
+                shift = shift + self.mail(px, "torso")
+            if spec.get("stripes") and front:  # two slits of glow down the chest, beside its ridge
+                lines = (np.abs(np.abs(px["s"] * px["radius"]) - 1.7) < 0.5) & (t > 0.14) & (t < 0.78)
                 names = np.where(lines, spec["stripes"], names)
-                shift = np.where(lines, self.at(px, 4 + (t < 0.5)), shift)
-            if spec.get("mail"):  # rings of mail: a checker of light and shade
-                ring = (np.floor(down) + np.floor((px["s"] + 1) * px["radius"])) % 2 == 0
-                shift = np.where(ring, shift + 0.5, shift - 0.5)
+                glows |= lines
+                hot |= lines & (t > 0.25) & (t < 0.55)
+                ridge = lengthwise(px, 0.0, 0.6) & (t < 0.85) & front
+                shift = np.where(ridge & ~lines, 1.0, shift)
             if spec.get("vee") and front:  # a V of glow across the chest
                 at = spec.get("vee_at", 0.5)
                 vee = np.abs(down - (px["length"] * at + np.abs(px["s"]) * px["radius"] * 0.45)) < 0.6
+                if spec.get("vee_at", 0.5) < 0.3:  # under the collar: two slits, not a line across
+                    vee &= (np.abs(px["s"] * px["radius"]) > 0.9) & (np.abs(px["s"] * px["radius"]) < 3.2)
                 names = np.where(vee, spec["vee"], names)
-                shift = np.where(vee, self.at(px, 4), shift)
+                glows |= vee
+                hot |= vee & (np.abs(px["s"] * px["radius"]) < 1.6)
             if spec.get("plaque") and front:  # a plaque down the middle of the chest
                 plaque = (np.abs(px["s"] * px["radius"]) < 1.3) & (t > 0.3) & (t < 0.8)
                 names = np.where(plaque, spec["plaque"], names)
-                shift = np.where(plaque, 0.6 + 0.8 * (np.abs(px["s"] * px["radius"]) < 0.5), shift)
-            if spec.get("spine") and not front:
-                spine = lengthwise(px, 0.0, 0.55) & (t > 0.1) & (t < 0.92)
+                shift = np.where(plaque, 0.4, shift)
+                trims |= plaque
+            if spec.get("spine") and not front:  # a seam down the back, glowing in its upper half or a trim
+                spine = lengthwise(px, 0.0, 0.5) & (t > 0.12) & (t < 0.8)
                 names = np.where(spine, spec["spine"], names)
-                shift = np.where(spine, 0.6, shift)
+                if spec["spine"] == "glow":
+                    spine &= t < 0.55
+                    names = np.where(spine, "glow", np.where(names == "glow", "plate", names))
+                    glows |= spine
+                else:  # a seam between the back's plates: a groove, lit along its lower right
+                    names = np.where(spine, "plate", names)
+                    groove = lengthwise(px, -0.25, 0.3) & spine
+                    shift = np.where(groove, shift - 1.3, np.where(spine & (px["s"] > 0), shift + 0.8, shift))
             if spec.get("mask") and front:  # the master archer's: a red mask on the chest, two eyes lit in it
                 mask, light = self.orbs(px, ((0.44, 0.0),), 3.4)
                 eyes, glint = self.orbs(px, ((0.36, -1.4), (0.36, 1.4)), 1.0)
@@ -1367,13 +1434,17 @@ class Motif(Plate):
                 belt = across(px, (px["length"] * 0.88,), bulge=0.9, width=0.75)
                 names = np.where(belt, spec["belt"], names)
                 shift = np.where(belt, 0.0, shift)
+                trims |= belt
             if spec.get("collar"):  # a ring around the neck, seen from every side
                 x, y = self.torso_xy(px)
                 neck = joint(self.frame_joints, "neck")
                 d = np.hypot(x + 0.5 - neck[0], y + 0.5 - neck[1])
                 ring = (d >= 1.5) & (d < 2.5)
                 names = np.where(ring, spec["collar"], names)
-                shift = np.where(ring, 0.5, shift)
+                shift = np.where(ring, 0.3, shift)
+                trims |= ring
+            names, shift = self.glow_lines(px, "torso", names, shift, glows, hot)
+            shift = self.emboss(px, "torso", names, shift, trims)
             if spec.get("pecs") and front:
                 pecs, light = self.orbs(px, ((0.36, -2.0), (0.36, 2.0)), 1.75)
                 tone = np.where(light == 2, 5, np.where(light == 1, 4, np.where(light == 0, 3, 1)))
@@ -1383,12 +1454,136 @@ class Motif(Plate):
         if "arm" in name:
             ring = across(px, ((0.8,) if "forearm" in name else (px["length"] * 0.6,)), bulge=0.3, width=0.8)
             arms = spec.get("arms", "plate")
-            names = np.where(("forearm" in name) & (t > 0.7) & bool(spec.get("belt")), spec.get("belt", arms), arms)
+            cuff = ("forearm" in name) & (t > 0.7) & bool(spec.get("belt"))
+            names = np.where(cuff, spec.get("belt", arms), arms)
             if spec.get("mail"):
-                links = (np.floor(down) + np.floor((px["s"] + 1) * px["radius"])) % 2 == 0
-                return names, np.where(links, 0.5, -0.5)
-            return names, np.where(ring, -1.4, 0.2)
+                return names, self.mail(px, name) - 0.3
+            shift = np.where(ring, -1.4, 0.2)
+            return names, self.emboss(px, name, names, shift, cuff)
         return "plate", 0.0
+
+    # -- the screen: where a shape's pixels are, to draw lines lit as Tibia's are (from the upper left)
+
+    def shape_xy(self, name, px):
+        """the screen pixel of each pixel of the torso or an arm (its shell as draw_item makes it)"""
+        if name == "torso":
+            return self.torso_xy(px)
+        j, r = self.frame_joints, self.frame_radii
+        side = name[0]
+        if "upper_arm" in name:
+            a, b, ra, rb = joint(j, side + "_shoulder"), joint(j, side + "_elbow"), r["upper_arm"], r["upper_arm"] * 0.92
+        else:
+            a, b, ra, rb = joint(j, side + "_elbow"), joint(j, side + "_wrist"), r["forearm"], r["forearm"] * 0.9
+        thick, t0, t1 = self.shells.get(name, (0.6, 0, 1))
+        a, b = a + (b - a) * t0, a + (b - a) * t1
+        ra, rb = ra + thick, rb + thick
+        ab = b - a
+        unit = ab / max(1e-6, np.linalg.norm(ab))
+        perp = np.array([-unit[1], unit[0]])
+        t = np.clip(px["t"], 0, 1)
+        p = a[None] + t[:, None] * ab[None] + (px["s"] * (ra + (rb - ra) * t))[:, None] * perp[None]
+        return np.round(p[:, 0] - 0.5).astype(int), np.round(p[:, 1] - 0.5).astype(int)
+
+    def neighbours(self, px, name, mask):
+        """for each pixel: is the pixel above or left of it in `mask`, and the one below or right"""
+        x, y = self.shape_xy(name, px)
+        grid = np.zeros((68, 68), bool)
+        x, y = np.clip(x + 2, 1, 66), np.clip(y + 2, 1, 66)
+        grid[y[mask], x[mask]] = True
+        upleft = grid[y - 1, x] | grid[y, x - 1]
+        downright = grid[y + 1, x] | grid[y, x + 1]
+        return upleft, downright
+
+    def emboss(self, px, name, names, shift, trims):
+        """raised trims: lit a tone on their upper left edge, a tone darker on their lower right, and the plate just
+        past their lower right in their shadow"""
+        if not trims.any():
+            return shift
+        upleft, downright = self.neighbours(px, name, trims)
+        lit = trims & ~upleft
+        dark = trims & ~downright & ~lit
+        cast = ~trims & upleft & (names == "plate")
+        return shift - 0.5 * trims + 1.0 * lit - 0.6 * dark - 1.0 * cast
+
+    def glow_lines(self, px, name, names, shift, glows, hot):
+        """lines of glow set in the plate: a channel whose core glows (its hottest tone where `hot`, a tone less
+        elsewhere), the plate along its upper left a tone darker (the channel's wall in its shadow)"""
+        if not glows.any():
+            return names, shift
+        upleft, downright = self.neighbours(px, name, glows)
+        shift = np.where(glows, self.at(px, np.where(hot, 5, 4)), shift)
+        wall = ~glows & downright & (names == "plate")
+        return names, np.where(wall, shift - 1.2, shift)
+
+    def mail(self, px, name):
+        """rings of mail on the screen: rows of links lit on a dark row, each row's links between the last's"""
+        x, y = self.shape_xy(name, px)
+        row = y % 2 == 0
+        link = (x + y // 2) % 2 == 0
+        return np.where(row, np.where(link, 1.0, 0.0), -1.0)
+
+
+class Glowing:
+    """a mixin for the soul tabards and the mind raiments: chevrons of their element's glow down the front (a V
+    under the collar, a second one on a raiment's skirt), each a core of the glow's hottest tones over a line of
+    its deep tone, as the icon draws them"""
+    chevrons = {"torso": (0.36,), "skirt": ()}
+    TOP = 5
+
+    def element(self):
+        for element, hue in HEARTS.items():
+            if self.name.startswith(element):
+                return hue
+        return None
+
+    def colours(self, sprites):
+        out = super().colours(sprites)
+        # its brightest pixels of the element's hue (a raiment's cape is of that hue too, darker)
+        ramp = pick_ramp(sprites, self.item_id, self.element(), (0.3, 1), (0.8, 1))
+        if ramp is None:
+            ramp = pick_ramp(sprites, self.item_id, self.element(), (0.45, 1), (0.45, 1))
+        out["glow"] = ramp if ramp is not None else np.asarray(self.pal["main"], float)
+        return out
+
+    def at(self, px, tone):
+        top = self.TOP
+        return np.asarray(tone, float) - (top / 2 + (px["shade"] * (top + 1) - 0.5 - top / 2) * self.contrast)
+
+    def paint(self, name, px):
+        ramp, shift = super().paint(name, px)
+        places = self.chevrons.get(name, ())
+        if not places or not px["front"]:
+            return ramp, shift
+        n = len(px["t"])
+        names = np.full(n, ramp, dtype=object) if isinstance(ramp, str) else np.asarray(ramp, dtype=object).copy()
+        shift = np.broadcast_to(np.asarray(shift, float), (n,)).copy()
+        if name == "skirt":
+            length = px["length"] + px["radius"] * 1.15
+            down = skirt_progress(px) * length
+        else:
+            length = px["length"]
+            down = px["t"] * length
+        side = np.abs(px["s"] * px["radius"])
+        for at in places:
+            apex = at * length + 1.2  # a V: its point at `at` of the shape, its arms rising to the sides
+            line = apex - side * 0.6
+            near = side < 3.4
+            core = near & (np.abs(down - line) < 0.55)
+            under = near & ~core & (down - line >= 0.55) & (down - line < 1.45)
+            names = np.where(core | under, "glow", names)
+            shift = np.where(core, self.at(px, np.where(side < 1.2, 5, 4)), np.where(under, self.at(px, 1), shift))
+        return names, shift
+
+
+class GlowCoat(Glowing, Coat):
+    """a soul tabard: a coat with a V of its element's glow under the collar"""
+    archetype = "coat with a glowing V"
+
+
+class GlowRobe(Glowing, Robe):
+    """a mind raiment: a robe with chevrons of its element's glow down its front"""
+    archetype = "robe with glowing chevrons"
+    chevrons = {"torso": (0.62,), "skirt": (0.42,)}
 
 
 def plate_and_cape(sprites, entry, pal):
@@ -1428,6 +1623,10 @@ def choose(sprites, entry, pal):
         return Motif(sprites, entry, pal)
     if words(name, "leopard"):
         return LeopardArmour(sprites, entry, pal)
+    if re.match(r"(fire|earth|thunder|frost)soul tabard", name):
+        return GlowCoat(sprites, entry, pal)
+    if re.match(r"(fire|earth|thunder|frost)mind raiment", name):
+        return GlowRobe(sprites, entry, pal)
     if words(name, "native"):
         return FeatherMantle(sprites, entry, pal)
     if words(name, "bracer", "bracers", "gauntlet", "vambrace"):
