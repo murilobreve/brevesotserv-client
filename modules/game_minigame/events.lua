@@ -81,6 +81,14 @@ end
 -- what is said of an event's state, and its colour; `short` for a row of
 -- the list, which has no room for the countdown of an open event
 local function statusOf(event, short)
+    if event.truco then
+        -- the tavern is always open
+        local games, players = tonumber(event.games) or 0, tonumber(event.players) or 0
+        if games > 0 then
+            return games == 1 and L('Sempre aberto · 1 partida agora') or L('Sempre aberto · %d partidas agora', games), '#60f860'
+        end
+        return players > 0 and L('Sempre aberto · %d na taverna', players) or L('Sempre aberto'), '#60f860'
+    end
     if short and event.live then
         return L('Valendo agora'), '#60f860'
     elseif short and event.open then
@@ -131,7 +139,9 @@ local function renderDetail()
     detail.how:setText(event.how or '')
     detail.prize:setText(L('Prêmio: %s', event.prize or ''))
     local players = tonumber(event.players) or 0
-    if event.war then
+    if event.truco then
+        detail.players:setText(L('Na taverna agora: %d (%d sentados às mesas)', players, tonumber(event.seated) or 0))
+    elseif event.war then
         detail.players:setText(players == 1 and L('Na arena agora: 1 jogador') or L('Na arena agora: %d jogadores', players))
     elseif event.open or event.live then
         detail.players:setText(L('Jogadores: %d (de %d a %d)', players, event.min or 0, event.max or 0))
@@ -143,7 +153,7 @@ local function renderDetail()
     detail.status:setColor(color)
     -- a game the player may open himself, outside its hours: the rule, and
     -- why not now when he cannot
-    local closed = not event.war and not event.open and not event.live
+    local closed = not event.war and not event.truco and not event.open and not event.live
     if closed and event.rule then
         detail.rule:setText(event.why and (event.rule .. ' ' .. event.why) or event.rule)
     else
@@ -152,7 +162,10 @@ local function renderDetail()
     local go = detail.go
     go:setVisible(true)
     go:setTooltip('')
-    if event.war then
+    if event.truco then
+        go:setText(L('Abrir o Truco'))
+        go:setEnabled(true)
+    elseif event.war then
         go:setText(L('Abrir a War Room'))
         go:setEnabled(true)
     elseif event.joined then
@@ -252,7 +265,12 @@ function eventGo()
     if not event then
         return
     end
-    if event.war then
+    if event.truco then
+        hideEvents()
+        if modules.game_truco then
+            modules.game_truco.show()
+        end
+    elseif event.war then
         hideEvents()
         if modules.game_warroom then
             modules.game_warroom.show()

@@ -1,0 +1,9 @@
+Module
+  name: game_truco
+  description: Truco - the card tables of the tavern (three rooms, four chairs each), from the Eventos window
+  author: Mythos
+  website: https://mythosot.com.br
+  sandboxed: true
+  scripts: [ truco ]
+  @onLoad: init()
+  @onUnload: terminate()
