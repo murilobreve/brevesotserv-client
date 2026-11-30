@@ -157,6 +157,34 @@ def warp(picture, off):
     return out
 
 
+def _ring(alpha):
+    """opaque pixels with an empty 4-neighbour (or the frame's edge)"""
+    pad = np.pad(alpha, 1)
+    inner = pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:]
+    return alpha & ~inner
+
+
+def outline(picture, standing):
+    """Tibia's 1px outline kept: when the standing frame's silhouette is drawn in dark pixels (most pieces), every
+    pixel of the moved picture's silhouette that came from inside the piece takes the outline's colour (the most
+    common dark colour of the standing ring); channels beyond RGBA (a mask) are cleared there"""
+    a = standing[..., 3] > 0
+    ring = _ring(a)
+    if ring.sum() < 4:
+        return picture
+    lum = standing[..., :3].astype(np.float32) @ np.array([0.299, 0.587, 0.114], np.float32)
+    dark = ring & (lum < 60)
+    if dark.sum() < 0.6 * ring.sum():
+        return picture
+    colours, counts = np.unique(standing[dark].reshape(dark.sum(), -1), axis=0, return_counts=True)
+    ink = colours[np.argmax(counts)]
+    out = picture.copy()
+    plum = out[..., :3].astype(np.float32) @ np.array([0.299, 0.587, 0.114], np.float32)
+    fix = _ring(out[..., 3] > 0) & (plum >= 60)
+    out[fix] = ink
+    return out
+
+
 def tables():
     if "tables" not in _cache:
         with np.load(TABLES) as f:
