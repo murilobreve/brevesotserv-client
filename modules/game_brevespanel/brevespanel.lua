@@ -139,8 +139,9 @@ local styleButton
 local iconRoom -- the spaces that leave an action's icon its room (styleButton)
 local placeCallout, closeCallout -- the callout over a row (point)
 
--- the rows that work on a war character (addFeature)
-local WAR_ROWS = { warroom = true, ascensao = true, healbot = true, loot = true, messages = true, fullscreen = true }
+-- the rows that work on a war character (addFeature); the Heal Bot and its
+-- loot are not among them: everyone plays there without the bot
+local WAR_ROWS = { warroom = true, ascensao = true, messages = true, fullscreen = true }
 
 local function featureOf(id)
     for index, feature in ipairs(FEATURES) do
@@ -541,13 +542,19 @@ function addFeature(id, callback)
     end
     -- On the account's war character (modules/game_warroom) the server
     -- answers the War Room's window alone: the other Mythos windows would
-    -- open empty, so their rows say why instead. The heal bot, the interface
-    -- settings and the fullscreen are the client's own and stay.
+    -- open empty, so their rows say why instead. The interface settings and
+    -- the fullscreen are the client's own and stay. The heal bot is the
+    -- client's too, but off there (the owner, 2026-11-30: everyone plays
+    -- without the bot; game_healbot's setWarLock), and its row says so.
     callbacks[id] = function(...)
         local war = modules.game_warroom
         if not WAR_ROWS[id] and war and war.isWarCharacter and war.isWarCharacter() then
             if modules.game_textmessage then
-                modules.game_textmessage.displayStatusMessage(tr('In the War Room only its own window works. Go back to your character to use this one.'))
+                local text = tr('In the War Room only its own window works. Go back to your character to use this one.')
+                if id == 'healbot' or id == 'loot' then
+                    text = tr('Na War Room todos jogam sem bot: o Heal Bot volta no seu personagem.')
+                end
+                modules.game_textmessage.displayStatusMessage(text)
             end
             return
         end

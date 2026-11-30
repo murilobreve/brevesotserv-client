@@ -16,6 +16,10 @@ local picked -- the vocation picked for going in (the player's own character)
 local tickEvent
 local messageEvent
 local ticks = 0
+-- the character the client is changing to (handlers.switch) and whether it
+-- is a war character: kept across the login, so the Heal Bot is off from the
+-- war character's first moment, before the server's state comes
+local switchingTo
 
 -- the fonts draw one glyph per byte (Latin-1); this file and the server's JSON are UTF-8
 local function latin1(text)
@@ -65,6 +69,9 @@ end
 local function send(data)
     local protocol = g_game.getProtocolGame()
     if protocol then
+        -- this build turns the Heal Bot off on a war character: the server
+        -- lets in no client that does not say so (scripts/war_room)
+        data.nb = 1
         protocol:sendExtendedJSONOpcode(OPCODE, data)
     end
 end
@@ -171,6 +178,11 @@ local function render()
     local mine = tonumber(state.myLevel) or 0
     fact('Kill', mine > (state.level or 0) and tr('+%d levels · você é level %d', perKill, mine) or tr('+%d levels: vida, mana e Ascensão', perKill), '#60f860')
     fact('Morte', tr('sem perder itens; metade dos levels ganhos'))
+    -- everyone plays by hand in there (the owner, 2026-11-30); the server
+    -- sends bot = 1 only if it lets the bot run
+    if state.bot ~= 1 then
+        fact('Bot', tr('desligado: todos jogam na mão'), '#f75f5f')
+    end
     fact('Prêmio', tr('%s, %s e %s gold; %s por kill', shortGold(top[1]), shortGold(top[2]), shortGold(top[3]), shortGold(rewards.perKill)), '#e8c77a')
     fact('Rodada', tr('paga com %d jogadores ou mais', rewards.minPlayers or 0))
 
@@ -322,9 +334,21 @@ local function render()
 end
 
 -- is the character in the game the account's war character? (the Mythos
--- bar asks: its other rows do nothing there)
+-- bar asks: its other rows do nothing there; and the Heal Bot, which is off
+-- there). Before the server's state, the character the client switched to.
 function isWarCharacter()
-    return state ~= nil and state.war ~= nil
+    if state then
+        return state.war ~= nil
+    end
+    return switchingTo ~= nil and switchingTo.war and switchingTo.name == g_game.getCharacterName()
+end
+
+-- the Heal Bot off on a war character, unless the server lets it run
+local function lockBot()
+    local healbot = modules.game_healbot
+    if healbot and healbot.setWarLock then
+        healbot.setWarLock(state ~= nil and state.war ~= nil and state.bot ~= 1)
+    end
 end
 
 -- the one button: into the War Room, or back to the player's own character
@@ -362,6 +386,7 @@ function handlers.state(data)
     local first = state == nil
     state = data
     receivedAt = os.time()
+    lockBot()
     -- a war character has just come into the game: its window opens by
     -- itself, with the vocations and the way back
     if first and data.war and window and not window:isVisible() then
@@ -380,6 +405,7 @@ function handlers.switch(data)
     if type(data.name) ~= 'string' or data.name == '' then
         return
     end
+    switchingTo = { name = data.name, war = not (state and state.war) }
     local list = modules.client_entergame and modules.client_entergame.CharacterList
     if not list or not list.loginAs or not list.loginAs(data.name) then
         showMessage(tr('Saia do jogo e escolha %s na lista de personagens.', data.name), true)
@@ -452,9 +478,11 @@ local function onGameStart()
     -- (no button of its own: the bar's row opens the Eventos window,
     -- game_minigame/events.lua, and its War Room row opens this one)
     -- once, quietly, for the bar's row (a round running, players in the
-    -- town) and for a war character's window; each client at its own moment
+    -- town) and for a war character's window; each client at its own moment.
+    -- On a war character once more after the state the server pushed: the
+    -- server takes this request as the word that the bot is off here (nb)
     scheduleEvent(function()
-        if g_game.isOnline() and not state then
+        if g_game.isOnline() and (not state or state.war) then
             send({ action = 'state' })
         end
     end, g_game.spreadDelay and g_game.spreadDelay(2500, 6000) or 2500)
