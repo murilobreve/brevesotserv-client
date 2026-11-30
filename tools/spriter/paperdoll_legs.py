@@ -18,7 +18,11 @@ from paperdoll_kit import Generic, IconTexture, clusters, ramp_of, shade_like, w
 METAL_WORDS = ("gold", "brass", "bronze", "steel", "iron", "plate", "crown", "knight", "dwarven", "chain",
                "crystal", "guardian", "ocrea", "greave", "fauld", "zaoan", "alloy", "metal", "silver", "royal",
                "soulshank", "calcei", "spats", "treader", "falcon", "depth", "gnome", "ornate", "warrior",
-               "draken", "magma", "yalahari", "soulstrider")
+               "draken", "magma", "yalahari", "soulstrider", "demon", "hellforged", "ferumbras")
+# the items paperdoll.py draws by hand that this module draws itself, in their own sprite's pixels (one style for
+# the slot): leather legs, leather boots, steel boots (the plate legs and the demon legs keep their drawing: brighter,
+# with their knee spikes)
+TAKES_HAND_MADE = {3559, 3552, 3554}
 SHORT_WORDS = ("breeches", "shorts", "culottes", "lederhosen", "knee", "pantaloon")
 RAGGED_WORDS = ("fur", "mammoth", "hide", "bast", "leaf", "straw", "grass", "wereboar", "tatty", "makeshift")
 
@@ -226,7 +230,7 @@ class Loincloth(Kilt):
 class MetalBoots(Generic, SteelBoots):
     """boots of metal: the shin to the middle covered, a cuff at the top, a ridge in front, a dark sole"""
     archetype = "metal boots"
-    shells = {"l_foot": (0.6, 0, 1), "r_foot": (0.6, 0, 1), "l_shin": (0.65, 0.4, 1), "r_shin": (0.65, 0.4, 1)}
+    shells = {"l_foot": (0.75, 0, 1), "r_foot": (0.75, 0, 1), "l_shin": (0.78, 0.4, 1), "r_shin": (0.78, 0.4, 1)}
 
     def colours(self, sprites):
         gold = is_gold(self.pal) or has(self.name, "gold", "brass", "bronze")
@@ -252,7 +256,7 @@ class MetalBoots(Generic, SteelBoots):
 class Boots(Generic, LeatherBoots):
     """boots of leather or cloth: a turned-down cuff, a sole"""
     archetype = "boots"
-    shells = {"l_foot": (0.55, 0, 1), "r_foot": (0.55, 0, 1), "l_shin": (0.6, 0.48, 1), "r_shin": (0.6, 0.48, 1)}
+    shells = {"l_foot": (0.7, 0, 1), "r_foot": (0.7, 0, 1), "l_shin": (0.72, 0.48, 1), "r_shin": (0.72, 0.48, 1)}
 
     def colours(self, sprites):
         return {"main": self.pal["main"], "trim": self.accent("main", 1.15)}
@@ -274,7 +278,7 @@ class Boots(Generic, LeatherBoots):
 
 
 class WingedBoots(Boots):
-    """boots with a small wing at each ankle (boots of haste, winged boots)"""
+    """boots with a wing at each ankle (boots of haste, winged boots): two white feathers swept back"""
     archetype = "winged boots"
 
     def colours(self, sprites):
@@ -288,14 +292,15 @@ class WingedBoots(Boots):
             ankle, knee, toe = joint(joints, side + "_ankle"), joint(joints, side + "_knee"), joint(joints, side + "_toe")
             up = (knee - ankle) / max(1e-6, np.linalg.norm(knee - ankle))
             back = (ankle - toe) / max(1e-6, np.linalg.norm(ankle - toe))
-            root = ankle + up * 1.6
-            tip = root + up * 2.0 + back * 2.6
-            out.append((side + "_foot", ("wing_" + side, FEET, "stroke", (root, tip, 1.3, 0.5))))
+            root = ankle + up * 1.8
+            out.append((side + "_foot", ("wing_%s0" % side, FEET, "stroke", (root, root + up * 2.6 + back * 3.6, 1.7, 0.6))))
+            out.append((side + "_foot", ("wing_%s1" % side, FEET, "stroke", (root - up * 0.8, root + up * 0.8 + back * 3.4, 1.2, 0.5))))
         return out
 
     def paint(self, name, px):
         if name.startswith("wing"):
-            return "wing", 0.8 - 1.6 * (px["edge"] > 0.75) - 0.8 * across(px, (1.2,), bulge=0.2, width=0.45)
+            vane = across(px, (1.6, 3.0), bulge=0.2, width=0.45)
+            return "wing", 0.9 - 1.8 * (px["edge"] > 0.8) - 1.0 * vane
         return Boots.paint(self, name, px)
 
 
@@ -327,33 +332,44 @@ class FlameBoots(Boots):
 
 
 class FishTail(Generic, SteelBoots):
-    """a fish tail over both legs: scales from the knees down and a fin at the feet"""
+    """a fish tail: one tail of scales over both legs from the knees down, a forked fin at the feet"""
     archetype = "fish tail"
     shells = {"l_foot": (0.7, 0, 1), "r_foot": (0.7, 0, 1), "l_shin": (0.75, 0, 1), "r_shin": (0.75, 0, 1)}
 
     def colours(self, sprites):
-        return {"main": self.pal["main"]}
+        return {"main": self.pal["main"], "fin": np.clip(np.asarray(self.pal["main"]) * 1.12, 0, 255)}
 
     def extras(self, joints, radii, way):
-        toes = (joint(joints, "l_toe") + joint(joints, "r_toe")) / 2
+        knees = (joint(joints, "l_knee") + joint(joints, "r_knee")) / 2
         ankles = (joint(joints, "l_ankle") + joint(joints, "r_ankle")) / 2
-        out = (toes - ankles) / max(1e-6, np.linalg.norm(toes - ankles))
-        side = np.array([-out[1], out[0]])
-        tip = toes + out * 1.5
-        return [(NEAR[way] + "_foot", ("fin_a", FEET, "stroke", (tip, tip + side * 3.0 + out * 1.5, 1.4, 0.6))),
-                (NEAR[way] + "_foot", ("fin_b", FEET, "stroke", (tip, tip - side * 3.0 + out * 1.5, 1.4, 0.6)))]
+        toes = (joint(joints, "l_toe") + joint(joints, "r_toe")) / 2
+        apart = np.linalg.norm(joint(joints, "l_ankle") - joint(joints, "r_ankle"))
+        down = (ankles - knees) / max(1e-6, np.linalg.norm(ankles - knees))
+        side = np.array([-down[1], down[0]])
+        tail = ("tail", LEGS, "stroke", (knees - down * 1.0, ankles + down * 0.6, radii["shin"] * 1.6 + apart * 0.35,
+                                         radii["shin"] * 1.0 + apart * 0.25))
+        tip = ankles + down * 1.6 + (toes - ankles) * 0.3
+        return [(NEAR[way] + "_foot", tail),
+                (NEAR[way] + "_foot", ("fin_a", FEET, "stroke", (tip, tip + side * 3.4 + down * 2.0, 1.5, 0.6))),
+                (NEAR[way] + "_foot", ("fin_b", FEET, "stroke", (tip, tip - side * 3.4 + down * 2.0, 1.5, 0.6)))]
 
     def paint(self, name, px):
         if name.startswith("fin"):
-            return "main", 0.6 - 1.4 * (px["edge"] > 0.75)
+            ribs = lengthwise(px, 0.0, 0.4)
+            return "fin", 0.6 - 1.6 * (px["edge"] > 0.78) - 0.9 * ribs
         edge, top = DragonScaleMail.scales(px, 2.0, 2.2)
         return "main", -1.4 * edge + 0.6 * top
+
+    def covers(self, name, t):
+        if name in ("l_shin", "r_shin", "l_foot", "r_foot"):
+            return np.ones_like(t, dtype=bool)
+        return np.zeros_like(t, dtype=bool)
 
 
 class Shoes(Generic, LeatherBoots):
     """shoes and sandals: the feet only (sandals with straps)"""
     archetype = "shoes"
-    shells = {"l_foot": (0.5, 0, 1), "r_foot": (0.5, 0, 1), "l_shin": (0.45, 0.86, 1), "r_shin": (0.45, 0.86, 1)}
+    shells = {"l_foot": (0.62, 0, 1), "r_foot": (0.62, 0, 1), "l_shin": (0.55, 0.84, 1), "r_shin": (0.55, 0.84, 1)}
 
     def colours(self, sprites):
         return {"main": self.pal["main"], "trim": self.accent("main", 1.1)}
@@ -365,34 +381,65 @@ class Shoes(Generic, LeatherBoots):
         return "main", -1.3 * sole(px) if "foot" in name else np.zeros_like(px["t"])
 
 
+def hue_ramp(sprites, item, select, fallback):
+    """a ramp from the icon's pixels that select(h, s, v) keeps"""
+    from paperdoll_kit import hsv_of, icon
+    picture = np.array(icon(sprites, item)).astype(np.float32)
+    pixels = picture[picture[..., 3] > 0][:, :3]
+    pixels = pixels[luma(pixels) > 40]
+    h, s_, v = hsv_of(pixels)
+    chosen = pixels[select(h, s_, v)]
+    return ramp_of(chosen) if len(chosen) >= 8 else fallback
+
+
 class Slippers(Shoes):
-    """soft slippers: thick round feet; bunny and yeti slippers get ears"""
+    """soft slippers: thick round feet; bunny slippers pink with long ears, yeti slippers white and furry"""
     archetype = "slippers"
-    shells = {"l_foot": (0.85, 0, 1), "r_foot": (0.85, 0, 1), "l_shin": (0.55, 0.85, 1), "r_shin": (0.55, 0.85, 1)}
+    shells = {"l_foot": (1.0, 0, 1), "r_foot": (1.0, 0, 1), "l_shin": (0.7, 0.82, 1), "r_shin": (0.7, 0.82, 1)}
+    EAR = np.array([[150, 70, 100], [196, 104, 140], [228, 140, 172], [244, 170, 198], [252, 196, 216], [255, 222, 234]], float)
 
     def colours(self, sprites):
         main = self.pal["main"]
-        if has(self.name, "bunny", "yeti"):
-            # the slipper is the icon's white or grey: the light group of its colours
-            main = self.pal["all"] if self.pal["value"] < 0.5 else main
-        return {"main": main, "ear": np.array([[150, 110, 120], [190, 140, 155], [222, 170, 185], [240, 196, 208], [250, 216, 226], [255, 232, 240]], float)}
+        if has(self.name, "bunny", "rabbit"):
+            main = hue_ramp(sprites, self.item_id, lambda h, s, v: (s > 0.12) & ((h > 0.8) | (h < 0.03)) & (v > 0.55), main)
+        elif has(self.name, "yeti"):
+            main = hue_ramp(sprites, self.item_id, lambda h, s, v: (s < 0.2) & (v > 0.7), light_ramp())
+        elif has(self.name, "demon"):
+            main = hue_ramp(sprites, self.item_id, lambda h, s, v: (s > 0.35) & (h > 0.2) & (h < 0.45), main)
+        return {"main": main, "ear": self.EAR, "dark": np.clip(np.asarray(main) * 0.5, 0, 255)}
 
     def extras(self, joints, radii, way):
-        if not has(self.name, "bunny", "yeti", "rabbit"):
+        bunny = has(self.name, "bunny", "rabbit")
+        if not (bunny or has(self.name, "yeti", "demon")):
             return []
         out = []
         for side in "lr":
             ankle, knee, toe = joint(joints, side + "_ankle"), joint(joints, side + "_knee"), joint(joints, side + "_toe")
             up = (knee - ankle) / max(1e-6, np.linalg.norm(knee - ankle))
-            root = toe + (ankle - toe) * 0.35
-            out.append((side + "_foot", ("ear_" + side, FEET, "stroke", (root, root + up * 2.8, 0.9, 0.6))))
+            fwd = (toe - ankle) / max(1e-6, np.linalg.norm(toe - ankle))
+            root = toe + (ankle - toe) * 0.3
+            if bunny:
+                out.append((side + "_foot", ("ear_%s0" % side, FEET, "stroke", (root, root + up * 3.8 - fwd * 0.8, 1.1, 0.7))))
+            else:  # horns or tufts: short
+                out.append((side + "_foot", ("ear_%s0" % side, FEET, "stroke", (root, root + up * 2.0 + fwd * 0.6, 0.9, 0.4))))
         return out
 
     def paint(self, name, px):
         if name.startswith("ear"):
-            inner = np.abs(px["s"]) < 0.35
-            return np.where(inner, "ear", "main"), np.where(inner, 0.0, 0.6)
-        return "main", 0.3 - 1.0 * (px["edge"] > 0.85)
+            if has(self.name, "bunny", "rabbit"):
+                inner = np.abs(px["s"]) < 0.4
+                return np.where(inner, "ear", "main"), np.where(inner, 0.2, 0.6)
+            return "main", 0.6 - 1.0 * px["t"]
+        names = np.full(px["t"].shape, "main", dtype=object)
+        shift = 0.3 - 1.0 * (px["edge"] > 0.85)
+        if "foot" in name and px["front"]:
+            # a face on the toe: two dark eyes
+            eyes = (np.abs(px["t"] - 0.72) < 0.1) & (np.abs(np.abs(px["s"]) - 0.4) < 0.18)
+            names[eyes] = "dark"
+            shift = np.where(eyes, 0.0, shift)
+        if has(self.name, "yeti"):
+            shift = shift - 0.9 * ragged(px, 0.3)
+        return names.astype(str), shift
 
 
 # ------------------------------------------------------------------ the item's own pixels
@@ -422,10 +469,40 @@ def reduced(tex, fx, fy, palette):
     flat = small.reshape(-1, 3)
     d = ((flat[:, None, :] - palette[None, :, :]) ** 2).sum(-1)
     snapped = palette[np.argmin(d, 1)].reshape(h, w, 3)
+    snapped = despeckled(snapped)
     out = np.zeros((h, w, 4), np.uint8)
     out[..., :3] = np.clip(snapped, 0, 255)
     out[..., 3] = np.where(mask | ~mask.any(), 255, 0)
     return IconTexture(Image.fromarray(out), peel=False)
+
+
+def despeckled(rgb, rounds=2):
+    """a colour that stands alone (none of its four neighbours has it, three of them share another) takes its
+    neighbours' colour: the icon's single-pixel glints and specks are noise at this size"""
+    rgb = np.asarray(rgb, float).copy()
+    h, w = rgb.shape[:2]
+    if h < 3 or w < 3:
+        return rgb
+    for _ in range(rounds):
+        code = _code(rgb)
+        pad = np.pad(code, 1, mode="edge")
+        padc = np.pad(rgb, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        nb = [pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]]
+        nbc = [padc[:-2, 1:-1], padc[2:, 1:-1], padc[1:-1, :-2], padc[1:-1, 2:]]
+        alone = np.ones((h, w), bool)
+        for n in nb:
+            alone &= n != code
+        changed = False
+        for k in range(4):
+            same = sum((nb[j] == nb[k]).astype(int) for j in range(4))
+            pick = alone & (same >= 3)
+            if pick.any():
+                rgb[pick] = nbc[k][pick]
+                alone &= ~pick
+                changed = True
+        if not changed:
+            break
+    return rgb
 
 
 class Skin:
@@ -472,6 +549,10 @@ class Skin:
             ramp = ramp_of(group)
             if is_bright_family(group):
                 ramp = lifted(ramp, 0.25)
+            elif skin_like(group):
+                ramp = np.clip(ramp * 0.78, 0, 255)  # straw, bast, pale hide: kept off the colour of the skin
+            elif metal_family(group):
+                ramp = lifted(ramp, 0.3)  # steel shows its light: the icon's darks are its shading
             self.ramps["fam%d" % j] = ramp
             values = luma(group)
             lo, mid, hi = np.percentile(values, 15), np.median(values), np.percentile(values, 85)
@@ -483,7 +564,8 @@ class Skin:
     def names(self, tex, u, v):
         rgb, _ = tex.sample(np.clip(u, 0, 0.999), np.clip(v, 0, 0.999))
         idx = np.clip(np.searchsorted(self.codes, _code(rgb)), 0, len(self.codes) - 1)
-        return np.array(["fam%d" % j for j in self.family[idx]]), np.clip(self.rel[idx] * 2.2, -1.8, 1.4)
+        rel = np.clip(self.rel[idx] * 1.7, -1.5, 1.2)
+        return np.array(["fam%d" % j for j in self.family[idx]]), np.round(rel * 2) / 2
 
     def crotch(self, default=0.14):
         """where the legs begin, from the icon's top (0 to 1): below its waistband (the top rows whose colour is
@@ -515,6 +597,20 @@ class Skin:
         """height over width of one boot (or leg) of the icon"""
         t = self.raw.half("left") if self.raw.w >= 6 else self.raw
         return t.h / max(1.0, t.w)
+
+
+def metal_family(group):
+    """grey steel or silver: little colour, a wide range of light"""
+    from paperdoll_kit import hsv_of
+    h, sat, v = hsv_of(group)
+    return np.median(sat) < 0.22 and np.median(v) > 0.35
+
+
+def skin_like(group):
+    """a pale warm family (straw, bast, light hide) that would vanish on the bare skin"""
+    from paperdoll_kit import hsv_of
+    h, sat, v = hsv_of(group)
+    return 0.03 < np.median(h) < 0.15 and 0.12 < np.median(sat) < 0.6 and np.median(v) > 0.55
 
 
 def is_bright_family(group):
@@ -573,7 +669,9 @@ def skin_mappers(item, skin):
     if kind in ("metal boots", "boots", "winged boots", "flame boots"):
         t0 = item.shells["l_shin"][1]
         return boot_mapper(skin, t0)
-    if kind in ("shoes", "slippers"):
+    if kind == "shoes":
+        return boot_mapper(skin, item.shells["l_shin"][1], shaft=0.3)
+    if kind == "slippers" and not has(item.name, "bunny", "rabbit", "yeti", "demon"):
         return boot_mapper(skin, item.shells["l_shin"][1], shaft=0.3)
     return {}
 
@@ -611,6 +709,9 @@ def skinned(item, sprites):
         names, shift = skin.names(tex, u, v)
         if "foot" in name:
             shift = shift - 0.8 * sole(px)
+        if name == "skirt":
+            pleat = (np.floor((px["s"] + 1) * px["radius"] / 1.5) % 2 == 0)
+            shift = shift - 0.7 * pleat
         return names, shift
 
     item.paint = paint

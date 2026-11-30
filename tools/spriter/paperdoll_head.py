@@ -33,6 +33,13 @@ DARK_HORN = np.array([[28, 16, 14], [48, 26, 22], [72, 38, 30], [100, 54, 40], [
 RED_PLUME = np.array([[70, 12, 12], [110, 20, 18], [150, 30, 26], [188, 46, 38], [216, 72, 58], [236, 110, 92]], float)
 LAMP = np.array([[120, 60, 10], [170, 96, 16], [210, 140, 30], [240, 186, 60], [252, 222, 110], [255, 246, 180]], float)
 
+DARK = 72  # a pixel whose brightest channel is under this is a line or an opening (a saturated red is not)
+
+
+def value(rgb):
+    return np.asarray(rgb, float).max(-1)
+
+
 HORN_WORDS = ("viking", "horn", "horned", "devil", "bull", "antler", "ram", "krimhorn", "ragnir", "minotaur",
               "dreadfire", "maliceforged", "hellstalker", "fiend", "satyr", "goat")
 WING_WORDS = ("wing", "winged", "eagle", "gryphon", "griffin", "angel", "valkyrie", "batwing", "harpy")
@@ -233,11 +240,11 @@ class IconSkin:
             if len(xs):
                 self.row_x0[y], self.row_x1[y] = xs.min(), xs.max() + 1
         # the visor: dark pixels inside the core, away from its edge
-        lum = luma(rgb)
+        lum = value(rgb)
         inner = ndimage.binary_erosion(alpha, iterations=1)
         core = np.zeros_like(alpha)
         core[self.cy0:self.cy1, self.cx0:self.cx1] = True
-        dark = inner & core & (lum < 62)
+        dark = inner & core & (lum < DARK)
         self.visor = bool(dark.sum() >= 3)
         if self.visor:
             ys, xs = np.nonzero(dark)
@@ -247,7 +254,7 @@ class IconSkin:
             self.uf, self.vf = 0.5, 0.62
         self.uf, self.vf = float(np.clip(self.uf, 0.3, 0.7)), float(np.clip(self.vf, 0.4, 0.8))
         # the back: the dark inside filled with the colours around it
-        keep = alpha & ~(inner & (lum < 62))
+        keep = alpha & ~(inner & (lum < DARK))
         if keep.any():
             _, (iy, ix) = ndimage.distance_transform_edt(~keep, return_indices=True)
             self.back_rgb = tex.rgb[iy, ix]
@@ -291,21 +298,25 @@ class IconSkin:
                                 "offset": (base_x - (self.cx0 + self.cx1) / 2) / size}
         # the sprite seen from the size of a head: each colour the mean of its neighbours of about its brightness
         # (the noise of a 24 pixel sprite on 12 pixels goes, its dark lines and openings stay)
-        self.smooth = smoothed(tex.filled, alpha)
-        self.back_smooth = smoothed(self.back_rgb, alpha)
-        # every colour of the sprite: its ramp (the colour in the middle, darker and lighter steps around it)
-        found = np.concatenate([self.smooth[alpha], self.back_smooth[alpha]] + [v for v in self.strips.values()])
-        found = np.unique(np.round(found / 4) * 4, axis=0)
-        if len(found) > 14:
-            found = kmeans(found, 14)
-        self.colours = found
-        self.ramps = {"c%d" % i: shade_like(np.repeat(c[None], len(TONES), 0), np.array(TONES)) for i, c in enumerate(found)}
+        smooth = smoothed(tex.filled, alpha)
+        back_smooth = smoothed(self.back_rgb, alpha)
+        # a few colours only (as a Tibia sprite at this size has): the sprite's colours in at most PALETTE groups
+        found = np.concatenate([smooth[alpha], back_smooth[alpha]])
+        self.colours = palette_of(found, PALETTE)
+        # then the sprite in blocks as big as a pixel of the head (the core is laid over some HEAD_PIXELS pixels):
+        # each block the colour most of its pixels have, so that the layer shows areas, not specks
+        block = max(1.0, (self.cx1 - self.cx0) / HEAD_PIXELS)
+        self.block = block
+        self.smooth = blocky(smooth, alpha, self.colours, block, (self.cx0, self.cy0))
+        self.back_smooth = blocky(back_smooth, alpha, self.colours, block, (self.cx0, self.cy0))
+        for key in list(self.strips):
+            self.strips[key] = self.colours[nearest(self.strips[key], self.colours)]
+        self.ramps = {"c%d" % i: shade_like(np.repeat(c[None], len(TONES), 0), np.array(TONES))
+                      for i, c in enumerate(self.colours)}
 
     def names(self, rgb):
         """the ramp of each colour: the sprite's colour nearest to it"""
-        rgb = np.asarray(rgb, float).reshape(-1, 3)
-        d = ((rgb[:, None, :] - self.colours[None]) ** 2).sum(-1)
-        return np.array(["c%d" % i for i in np.argmin(d, 1)])
+        return np.array(["c%d" % i for i in nearest(rgb, self.colours)])
 
     def at(self, u, v, back=False):
         """the colour at (u, v) of the core (0 to 1 each way; outside it, the sprite's edge)"""
@@ -343,11 +354,53 @@ class IconSkin:
         return self.at(u, v, back=True)
 
 
-def smoothed(rgb, alpha, dark=62.0, spread=55.0):
+def stamp_at(skin, dx, dy, way, filled=False):
+    """the sprite laid upright on the screen, one block of it a pixel: the colour at (dx, dy) screen pixels from
+    the face's centre (facing south or east: the front, its visor there) or from the head's centre (facing north or
+    west: the back). Facing east the front is narrower (seen half from the side)"""
+    dx, dy = np.asarray(dx, float), np.asarray(dy, float)
+    block = skin.block
+    if way in FACE:
+        ref_x = skin.cx0 + skin.uf * (skin.cx1 - skin.cx0)
+        ref_y = skin.cy0 + skin.vf * (skin.cy1 - skin.cy0)
+        squash = 1.0 if way == 2 else 1.45
+        source = skin.back_smooth if filled else skin.smooth
+    else:
+        ref_x = (skin.cx0 + skin.cx1) / 2.0
+        ref_y = skin.cy0 + 0.42 * (skin.cy1 - skin.cy0)
+        squash = 1.0
+        dx = dx * (1 if way == 0 else -1)
+        source = skin.back_smooth
+    x = ref_x + (dx * squash) * block
+    y = ref_y + dy * block
+    # the middle of the block it falls in: one colour a pixel, the blocks' grid kept
+    x = skin.cx0 + (np.floor((x - skin.cx0) / block) + 0.5) * block
+    y = skin.cy0 + (np.floor((y - skin.cy0) / block) + 0.5) * block
+    xi = np.clip(x.astype(int), 0, skin.w - 1)
+    yi = np.clip(y.astype(int), 0, skin.h - 1)
+    return source[yi, xi], skin.tex.alpha[yi, xi]
+
+
+def stamp_any(skin, dx, dy, anchor, block, source, flip=False, squash=1.0):
+    """the sprite laid upright: the colour and whether the item is there at (dx, dy) screen pixels from the screen
+    point standing for `anchor` (x, y in the sprite's pixels), `block` sprite pixels a screen pixel"""
+    dx, dy = np.asarray(dx, float), np.asarray(dy, float)
+    if flip:
+        dx = -dx
+    x = anchor[0] + (dx * squash + 0.5) * block
+    y = anchor[1] + (dy + 0.5) * block
+    xi = np.floor(x).astype(int)
+    yi = np.floor(y).astype(int)
+    inside = (xi >= 0) & (xi < skin.w) & (yi >= 0) & (yi < skin.h)
+    xc, yc = np.clip(xi, 0, skin.w - 1), np.clip(yi, 0, skin.h - 1)
+    return source[yc, xc], skin.tex.alpha[yc, xc] & inside
+
+
+def smoothed(rgb, alpha, dark=DARK, spread=55.0):
     """each pixel the mean of its 3 x 3 neighbours on the item whose brightness is within `spread` of its own;
     dark pixels (lines, openings) are kept as they are"""
     rgb = np.asarray(rgb, float)
-    lum = luma(rgb)
+    lum = value(rgb)
     total = np.zeros_like(rgb)
     weight = np.zeros(lum.shape)
     h, w = lum.shape
@@ -364,6 +417,99 @@ def smoothed(rgb, alpha, dark=62.0, spread=55.0):
             weight += ok
     out = np.where(weight[..., None] > 0, total / np.maximum(weight, 1)[..., None], rgb)
     return np.where((lum < dark)[..., None], rgb, out)
+
+
+PALETTE = 6  # colours of a headgear's sprite kept
+HEAD_PIXELS = 12.0  # pixels across a head on the body: the sprite's core is shrunk to about that
+
+
+def nearest(rgb, colours):
+    rgb = np.asarray(rgb, float).reshape(-1, 3)
+    return np.argmin(((rgb[:, None, :] - colours[None]) ** 2).sum(-1), 1)
+
+
+def palette_of(pixels, k):
+    """at most k colours standing for the pixels: their dark lines kept as a colour of their own, the rest in
+    groups (k-means), groups closer than a few steps merged"""
+    pixels = np.asarray(pixels, float)
+    lum = value(pixels)
+    dark = pixels[lum < DARK]
+    light = pixels[lum >= DARK]
+    centres = []
+    if len(dark) >= max(3, 0.03 * len(pixels)):
+        centres.append(dark.mean(0))
+    rest = k - len(centres)
+    if len(light):
+        uniq = np.unique(np.round(light / 4) * 4, axis=0)
+        groups = kmeans(light, min(rest, len(uniq)))
+        # weight: drop groups almost no pixel falls in
+        labels = nearest(light, groups)
+        counts = np.bincount(labels, minlength=len(groups))
+        groups = groups[counts >= max(2, 0.02 * len(light))]
+        centres.extend(list(groups))
+    centres = np.array(centres) if centres else pixels[:1]
+    merged = []
+    for c in centres[np.argsort(luma(centres))]:
+        if merged and np.linalg.norm(merged[-1] - c) < 22:
+            merged[-1] = (merged[-1] + c) / 2
+        else:
+            merged.append(c)
+    return np.array(merged)
+
+
+def blocky(rgb, alpha, colours, block, origin):
+    """the sprite in blocks of `block` pixels (from `origin`), each the colour of the sprite most of its item
+    pixels are nearest to (a dark line weighs a little more, so that visors and seams stay)"""
+    h, w = alpha.shape
+    idx = nearest(rgb.reshape(-1, 3), colours).reshape(h, w)
+    dark = value(colours) < DARK
+    ox, oy = origin
+    bx = np.floor((np.arange(w) - ox) / block).astype(int)
+    by = np.floor((np.arange(h) - oy) / block).astype(int)
+    bx -= bx.min()
+    by -= by.min()
+    out = colours[idx].copy()
+    k = len(colours)
+    votes = np.zeros((by.max() + 1, bx.max() + 1, k))
+    weights = np.where(dark, 1.4, 1.0)
+    for y in range(h):
+        for x in range(w):
+            if alpha[y, x]:
+                votes[by[y], bx[x], idx[y, x]] += weights[idx[y, x]]
+    best = np.argmax(votes, -1)
+    has = votes.sum(-1) > 0
+    best = despeckled(best, has)
+    for y in range(h):
+        for x in range(w):
+            if has[by[y], bx[x]]:
+                out[y, x] = colours[best[by[y], bx[x]]]
+    return out
+
+
+def despeckled(grid, has, rounds=2):
+    """blocks of a colour none of their four neighbours has, among neighbours that mostly agree, take the
+    neighbours' colour: specks go, lines (which have neighbours of their colour along them) stay"""
+    grid = grid.copy()
+    h, w = grid.shape
+    for _ in range(rounds):
+        changed = False
+        new = grid.copy()
+        for y in range(h):
+            for x in range(w):
+                if not has[y, x]:
+                    continue
+                around = [grid[y + dy, x + dx] for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1))
+                          if 0 <= y + dy < h and 0 <= x + dx < w and has[y + dy, x + dx]]
+                if len(around) < 3 or grid[y, x] in around:
+                    continue
+                values, counts = np.unique(around, return_counts=True)
+                if counts.max() >= len(around) - 1:
+                    new[y, x] = values[np.argmax(counts)]
+                    changed = True
+        grid = new
+        if not changed:
+            break
+    return grid
 
 
 def kmeans(points, k, rounds=10):
@@ -402,7 +548,51 @@ class Base(Decorated, Generic, Item):
         return out
 
     def extras(self, joints, radii, way):
+        # draw_item asks for the extras first: the frame's joints are kept for the paint of its pixels
+        self._frame = (joints, radii, way)
         return self.own_extras(joints, radii, way) + self.decor(joints, radii, way) + self.auto_extras(joints, radii, way)
+
+    def head_screen(self, s, t, thickness=None):
+        """the screen position of points (s, t) of the head's shell in the current frame"""
+        joints, radii, way = self._frame
+        head, up, side = head_axes(joints)
+        if thickness is None:
+            thickness = self.shells.get("head", (0.5, 0, 1))[0]
+        ra, rb = radii["head_a"] + thickness, radii["head_b"] + thickness
+        u = 2 * np.asarray(t, float) - 1
+        v = np.asarray(s, float)
+        angle = math.atan2(up[1], up[0])
+        ca, sa = math.cos(angle), math.sin(angle)
+        x = head[0] + u * ra * ca - v * rb * sa
+        y = head[1] + u * ra * sa + v * rb * ca
+        return x, y
+
+    def stamped(self, s, t, way):
+        """the sprite's colours at these points of the head, laid upright on the screen (stamp_at)"""
+        x, y = self.head_screen(s, t)
+        if way in FACE:
+            fx, fy = self.head_screen(np.array([FACE[way][0]]), np.array([FACE[way][1]]))
+        else:
+            fx, fy = self.head_screen(np.array([0.0]), np.array([0.5]))
+        return stamp_at(self.skin, np.floor(x) - np.floor(fx[0]), np.floor(y) - np.floor(fy[0]), way,
+                        filled=getattr(self, "opening", False))
+
+    def shape_screen(self, name, px):
+        """the screen position of the pixels of a shape of this frame (the head's shell or an extra of its own)"""
+        if name == "head":
+            return self.head_screen(px["s"], px["t"])
+        kind, data = self._geo[name]
+        t, s = np.asarray(px["t"], float), np.asarray(px["s"], float)
+        if kind == "ellipse":
+            c, ra, rb, angle = data
+            ca, sa = math.cos(angle), math.sin(angle)
+            u = 2 * t - 1
+            return c[0] + u * ra * ca - s * rb * sa, c[1] + u * ra * sa + s * rb * ca
+        a, b, ra, rb = np.array(data[0], float), np.array(data[1], float), data[2], data[3]
+        ab = b - a
+        unit = ab / max(1e-6, np.linalg.norm(ab))
+        r = ra + (rb - ra) * t
+        return a[0] + ab[0] * t - s * r * unit[1], a[1] + ab[1] * t + s * r * unit[0]
 
     def own_extras(self, joints, radii, way):
         return []
@@ -491,7 +681,7 @@ class Base(Decorated, Generic, Item):
         if name == "drape":
             rgb = self.skin.row(px["s"], 0.8 + 0.18 * px["t"])
             return self.coloured(rgb, -0.4)
-        rgb, _ = self.skin.head(px["s"], px["t"], px["way"])
+        rgb, _ = self.stamped(px["s"], px["t"], px["way"])
         return self.coloured(rgb)
 
 
@@ -512,6 +702,7 @@ class Hood(Base):
     """a hood, a cowl, a coif: the head covered but the face, the cloth falling over the neck"""
     archetype = "hood"
     drape = True
+    opening = True  # the sprite's dark middle is the opening for the face: the front is filled around it
     shells = {"head": (0.6, 0, 1)}
 
 
@@ -745,6 +936,23 @@ def dark_middle(sprites, item):
     return float((luma(picture[middle][:, :3]) < 55).mean()) > 0.25
 
 
+def face_opening(sprites, item):
+    """whether the icon's dark middle is an opening for the face (a hood, a coif: much darker than the rest of
+    the sprite), not a visor or a dark metal"""
+    picture = np.array(icon(sprites, item)).astype(np.float32)
+    alpha = picture[..., 3] > 0
+    if alpha.sum() < 20:
+        return False
+    ys, xs = np.nonzero(alpha)
+    cy, cx = (ys.min() + ys.max()) / 2, (xs.min() + xs.max()) / 2
+    h, w = ys.max() - ys.min() + 1, xs.max() - xs.min() + 1
+    yy, xx = np.mgrid[0:picture.shape[0], 0:picture.shape[1]]
+    middle = alpha & (np.abs(yy - cy - h * 0.08) < h * 0.22) & (np.abs(xx - cx) < w * 0.2)
+    v = picture[..., :3].max(-1)
+    mid, whole = float((v[middle] < DARK).mean()), float((v[alpha] < DARK).mean())
+    return mid >= 0.78 and mid - whole >= 0.18
+
+
 def choose(sprites, entry, pal):
     name = entry["name"]
     if words(name, "monocle", "goggles", "spectacles", "glasses"):
@@ -768,6 +976,12 @@ def choose(sprites, entry, pal):
         return Hood(sprites, entry, pal)
     if words(name, "helmet", "helm", "casque", "visor", "head", "headguard", "headpiece", "galea", "skullguard",
              "crest", "spangenhelm"):
+        if face_opening(sprites, entry["id"]):
+            if pal["material"] == "metal":
+                helmet = OpenHelmet(sprites, entry, pal)
+                helmet.opening = True
+                return helmet
+            return Hood(sprites, entry, pal)
         if dark_middle(sprites, entry["id"]):
             return ClosedHelmet(sprites, entry, pal)
         return OpenHelmet(sprites, entry, pal)
