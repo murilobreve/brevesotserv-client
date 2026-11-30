@@ -33,9 +33,17 @@ PREFIX = 'sprites-props-'
 
 # `drop`: flags of the official item the prop must not have (a shop that
 # buys it, a furniture kit it packs into); `set`: flags it gets on top
+# `look: 'ref'`: no picture of ours, the official item's own sprites (an
+# official thing that behaves otherwise)
 PROPS = [
     # (the Truco tavern's yellow bar table, 60150, was tried here and taken
     # back on 2026-11-30: the owner, "ta muito ruim esquece")
+    # the Bomb Arena's bomb: the explosive barrel with its fuse lit (23486;
+    # the owner: "usa outro barril como bomba para ficar mais diferenciado"),
+    # but nobody walks into it ("n pode passar emcima da bomba n?"); who
+    # stands on it when it is dropped walks off, as in the classic game
+    {'id': 60151, 'name': 'powder barrel', 'ref': 23486, 'look': 'ref',
+     'drop': ['npcsaledata', 'wrap'], 'set': {'unpass': True, 'unmove': True}},
 ]
 
 
@@ -65,6 +73,8 @@ def make_prop(A, prop, ref, sprite_id):
         o.flags.ClearField(flag)
     for flag, value in prop.get('set', {}).items():
         setattr(o.flags, flag, value)
+    if sprite_id is None:  # the official item's own look
+        return o
     del o.frame_group[1:]
     info = o.frame_group[0].sprite_info
     del info.sprite_id[:]
@@ -105,6 +115,10 @@ def main():
     first = max(e['lastspriteid'] for e in catalog if e['type'] == 'sprite') + 1
     pictures, client_props, server_props = [], [], []
     for prop in PROPS:
+        if prop.get('look') == 'ref':
+            client_props.append(make_prop(A, prop, official[prop['ref']], None))
+            server_props.append(make_prop(A, prop, server_refs[prop['ref']], None))
+            continue
         picture = picture_of(prop)
         if picture.size != (32, 32):
             raise ValueError(f"{prop['file']}: {picture.size}, a prop is 32x32")
@@ -113,11 +127,13 @@ def main():
         client_props.append(make_prop(A, prop, official[prop['ref']], sprite_id))
         server_props.append(make_prop(A, prop, server_refs[prop['ref']], sprite_id))
 
-    data = sheet_bytes(pictures, 32)
-    name = PREFIX + hashlib.sha256(data).hexdigest()[:16] + '.bmp.lzma'
-    open(os.path.join(pack_dir, name), 'wb').write(data)
-    catalog.append({'type': 'sprite', 'file': name, 'spritetype': 0, 'firstspriteid': first,
-                    'lastspriteid': first + len(pictures) - 1, 'area': 32})
+    name = '(no sheet: every prop has an official look)'
+    if pictures:
+        data = sheet_bytes(pictures, 32)
+        name = PREFIX + hashlib.sha256(data).hexdigest()[:16] + '.bmp.lzma'
+        open(os.path.join(pack_dir, name), 'wb').write(data)
+        catalog.append({'type': 'sprite', 'file': name, 'spritetype': 0, 'firstspriteid': first,
+                        'lastspriteid': first + len(pictures) - 1, 'area': 32})
     pack.object.extend(client_props)
     open(os.path.join(pack_dir, dat_name), 'wb').write(pack.SerializeToString())
     json.dump(catalog, open(catalog_path, 'w'), indent=2)
@@ -127,7 +143,7 @@ def main():
     server.object.extend(kept)
     server.object.extend(server_props)
     open(server_dat, 'wb').write(server.SerializeToString())
-    print('ok', len(PROPS), 'props, sprites', first, 'to', first + len(pictures) - 1, 'in', name)
+    print('ok', len(PROPS), 'props,', len(pictures), 'new sprites', name)
 
 
 if __name__ == '__main__':

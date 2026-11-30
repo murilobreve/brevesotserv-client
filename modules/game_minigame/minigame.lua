@@ -23,6 +23,8 @@ local clockText = ''
 local deadline = 0
 local clockEvent
 local bound = false
+local boundChat -- the chat's input the key is also bound on
+local lastAct = 0
 
 local function mapPanel()
     return modules.game_interface and modules.game_interface.getMapPanel()
@@ -56,6 +58,12 @@ local function onSpace()
     if text:gsub(' ', '') ~= '' then
         return
     end
+    -- (bound on the chat's input and on the root: one press, one action)
+    local now = g_clock.millis()
+    if now - lastAct < 80 then
+        return true
+    end
+    lastAct = now
     local protocol = g_game.getProtocolGame()
     if protocol then
         protocol:sendExtendedOpcode(OPCODE, 'act')
@@ -69,6 +77,7 @@ local function onSpace()
             end
         end, 1)
     end
+    return true
 end
 
 local function bind(on)
@@ -76,10 +85,23 @@ local function bind(on)
         return
     end
     bound = on
+    -- the chat's input too: with the chat on (the owner, 2026-11-30: "o space
+    -- tbm n funciona" with the chat on) the key must not depend on the input
+    -- passing it on to the root
+    local console = modules.game_console
+    local input = console and console.consoleTextEdit
     if on then
         g_keyboard.bindKeyDown('Space', onSpace)
+        if input then
+            g_keyboard.bindKeyDown('Space', onSpace, input)
+            boundChat = input
+        end
     else
         g_keyboard.unbindKeyDown('Space', onSpace)
+        if boundChat then
+            g_keyboard.unbindKeyDown('Space', onSpace, boundChat)
+            boundChat = nil
+        end
     end
 end
 
