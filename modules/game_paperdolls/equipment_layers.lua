@@ -767,7 +767,7 @@ EquipmentDolls.LAYERS = {
     { look = 3963, name = "glutton's mace", priority = 6, behind = { 1, 2 } },
     { look = 3964, name = "pointed rabbitslayer", priority = 6, behind = { 1, 2 } },
     { look = 3965, name = "stale bread of ancientness", priority = 6, behind = { 1, 2 } },
-    { look = 3966, name = "musician's bow", priority = 6, behind = { 1, 2 } },
+    { look = 3966, name = "musician's bow", priority = 6 },
     { look = 3967, name = "scythe of the reaper", priority = 6, behind = { 1, 2 } },
     { look = 3968, name = "club of the fury", priority = 6, behind = { 1, 2 } },
     { look = 3969, name = "farmer's avenger", priority = 6, behind = { 1, 2 } },
