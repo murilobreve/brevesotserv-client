@@ -2,9 +2,13 @@
 #   legs: plate greaves (faulds over the hips, knee cops, a ridge down the
 #         shins), chain legs (a dotted weave), scale legs, trousers (a waist
 #         band, a seam, cuffs), breeches and shorts (to the knee), fur and
-#         leaf shorts (a ragged texture), kilts and loincloths (pleats);
-#   feet: metal boots (a cuff, a ridge, a dark sole), boots of leather or
-#         cloth (a turned-down cuff, a sole), winged boots, shoes, sandals
+#         leaf shorts (a ragged texture), kilts and loincloths (a skirt's
+#         outline, pleats, an uneven hem), a tabard; any of them with a cloth
+#         hanging in front when the icon has one (apron_of: the soulstrider);
+#   feet: one boot of the icon's pair on both feet (one_boot), as tall as the
+#         icon's (to the knee: up over it, a rim at the top); metal boots (a
+#         cuff, a ridge, a dark sole), boots of leather or cloth (a
+#         turned-down cuff, a sole), winged boots, shoes, sandals
 #         (straps), slippers (thick and soft; bunny slippers get ears).
 # choose() picks one by the item's name and its icon's colours.
 import numpy as np
@@ -258,7 +262,7 @@ class Kilt(Waisted, Generic, LeatherLegs):
     """a kilt, a skirt, a loincloth: hangs from the waist to the knees (reach: how far toward them). Its outline is
     a skirt's, not a box's: close at the waist, out over the hips, then flaring a little to the hem (flare: pixels
     each side past the knees), as the official skirts are (the Shaman 154, the Norseman 251). Pleats run down it
-    (a dark crease and a lit fold, the light from the upper left), fanning out toward the hem, and the hem is uneven
+    (a dark crease and a lit fold, the light from the upper left), straight diagonal lines, and the hem is round and uneven
     (every other pleat a pixel longer; ragged for straw, bast, fur) and darker, in the accent colour. It follows
     the knees, so it swings as they do when walking"""
     archetype = "kilt"
@@ -802,8 +806,10 @@ class Skin:
 
             def alike(a, b):
                 (ha, sa), (hb, sb) = hue(a), hue(b)
-                if sa < 0.15 or sb < 0.15:
-                    return sa < 0.15 and sb < 0.15
+                if sa < 0.15 or sb < 0.15:  # greys: one only when about as light (bone and the gaps between)
+                    va = hsv_of(np.asarray(self.ramps[a])[2:4].mean(0)[None])[2][0]
+                    vb = hsv_of(np.asarray(self.ramps[b])[2:4].mean(0)[None])[2][0]
+                    return sa < 0.15 and sb < 0.15 and abs(va - vb) < 0.3
                 return min(abs(ha - hb), 1 - abs(ha - hb)) < 0.05
             merged = [k for k in self.ramps if k.startswith("fam") and alike(k, main)]
             self._merge = {k: ("cloth" if k in merged else k) for k in self.ramps if k.startswith("fam")}
@@ -1153,7 +1159,10 @@ def skinned(item, sprites):
             shift = shift - 0.8 * sole(px)
         if getattr(item, "top_shell", None) and name.endswith("_" + item.top_shell):
             shift = shift + rim(item, name, px)
-        if name == "skirt":
+        if name == "skirt" and not item.pleats:
+            folds, hem = item.folds(px)  # a tabard: the icon as it is, a darker hem
+            shift = shift + folds
+        elif name == "skirt":
             # the icon's colours, its own shading softened: the pleats read first
             folds, hem = item.folds(px)
             names = skin.plain_cloth(names)
