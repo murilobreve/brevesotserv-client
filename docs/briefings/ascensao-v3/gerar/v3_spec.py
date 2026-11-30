@@ -41,7 +41,7 @@ SPELLS = [
          curvas="A âncora é o centro da criatura; ponha as estrelas a +0,9 sqm de altura (y_sqm). O jogo estica a duração até o "
                 "`ms` do servidor: desenhe a curva para 1500 ms com entrada em 80 ms e saída nos últimos 200 ms."),
     # ------------------------------------------------------------ knight
-    dict(voc="knight", key="corte", resumo="Sem carga: falta o gesto do golpe e a execução (alvo com pouca vida).", nome="Corte Sísmico", caminho="Reaver · alvo único", words="exori tera ico", prio="B",
+    dict(voc="knight", key="corte", entregue=True, resumo="Sem carga: falta o gesto do golpe e a execução (alvo com pouca vida).", nome="Corte Sísmico", caminho="Reaver · alvo único", words="exori tera ico", prio="B",
          agora="NÃO tem mais carga. Um aperto: a fenda corre do knight na direção do mouse (45 ms por sqm, até 5 sqm) e "
                "estoura embaixo do PRIMEIRO monstro que encontrar — só ele leva o dano, o maior do knight. Se o alvo estiver "
                "abaixo de 30% de vida, o golpe é 50% mais forte (execução).",
@@ -61,7 +61,7 @@ SPELLS = [
          ],
          curvas="`corte`: refaça a curva das fendas para 45 ms por sqm (era 60). `golpe`: 0 → 120 ms. `execução`: núcleo 0 → 400 ms, "
                 "a cratera fica até 1200 ms. Tremor: médio no acerto, forte na execução."),
-    dict(voc="knight", key="salto", resumo="Só conferir: 350 ms no ar em vez de 600.", nome="Salto do Titã", caminho="Juggernaut · área", words="exani gran ico", prio="C",
+    dict(voc="knight", key="salto", entregue=True, resumo="Só conferir: 350 ms no ar em vez de 600.", nome="Salto do Titã", caminho="Juggernaut · área", words="exani gran ico", prio="C",
          agora="Mesma magia, mais rápida: o knight fica 350 ms no ar (eram 600), cai até 5 sqm adiante, fere e ATORDOA por "
                "1 s quem estiver a até 2 sqm. Não empurra mais ninguém.",
          momentos="salto (350 ms) → queda (5×5) → atordoado nos atingidos (efeito geral acima).",
@@ -70,7 +70,7 @@ SPELLS = [
                  "em 350 ms; se ficar corrido demais com 12 frames, mande uma versão de 8.",
          camadas=[],
          curvas="Nenhuma camada nova. O jogo já encolhe o tempo do `salto` para 350 ms (scaleTime)."),
-    dict(voc="knight", key="gancho", resumo="Falta o escudo que o knight ganha por 6 s.", nome="Gancho do Carrasco", caminho="Bastion · utilidade", words="exori grip", prio="B",
+    dict(voc="knight", key="gancho", entregue=True, resumo="Falta o escudo que o knight ganha por 6 s.", nome="Gancho do Carrasco", caminho="Bastion · utilidade", words="exori grip", prio="B",
          agora="O gancho voa mais rápido (60 ms por sqm, até 7 sqm), puxa o primeiro monstro para o lado do knight, ATORDOA "
                "por 2 s e — novo — deixa no knight um ESCUDO de 15% da vida dele por 6 s (absorve dano de monstros).",
          momentos="voo → acerto → puxão (a criatura chega ao lado, atordoada 2000 ms) → escudo no knight (6000 ms) → o escudo "
@@ -90,7 +90,7 @@ SPELLS = [
          curvas="`escudo`: entra em 150 ms, fica até 6000 ms (o jogo corta antes se o escudo for gasto). `absorve`: 0 → 150 ms. "
                 "`fim`: 0 → 350 ms. `voo`: refaça para 60 ms por sqm (era 90)."),
     # ------------------------------------------------------------ monk
-    dict(voc="monk", key="palma", resumo="O acerto virou o momento principal: curva nova e rastro.", nome="Palma Sônica", caminho="Tigerclaw · alvo único", words="exori sonic pug", prio="B",
+    dict(voc="monk", key="palma", entregue=True, resumo="O acerto virou o momento principal: curva nova e rastro.", nome="Palma Sônica", caminho="Tigerclaw · alvo único", words="exori sonic pug", prio="B",
          agora="NÃO tem mais marca nem salto. Um aperto: a onda voa (50 ms por sqm, até 7 sqm) e acerta o primeiro monstro "
                "com o golpe mais forte do monk. Gera 2 de harmonia.",
          momentos="voo → acerto (o golpe forte) ; ou erro.",
@@ -128,7 +128,7 @@ SPELLS = [
          ],
          curvas="`partida`: como hoje (dragao + brilho, 0 → 520 ms no 1º sqm). `corrida`: 450 ms para os 5 sqm (x_sqm 0 → 5), a "
                 "faixa entra junto e some até 900 ms. `batida`: como hoje. `fim`: 0 → 400 ms no último sqm. Tremor leve na partida."),
-    dict(voc="monk", key="passo", resumo="Falta a onda 3×3 que mostra quem fica atordoado na chegada.", nome="Passo Fantasma", caminho="Serene · utilidade", words="exani tera pug", prio="B",
+    dict(voc="monk", key="passo", entregue=True, resumo="Falta a onda 3×3 que mostra quem fica atordoado na chegada.", nome="Passo Fantasma", caminho="Serene · utilidade", words="exani tera pug", prio="B",
          agora="NÃO atravessa mais monstro. Um aperto: o monk some e reaparece no sqm do mouse (até 4 sqm) e ATORDOA por "
                "1,5 s quem estiver colado no ponto de chegada (os 8 sqm em volta). Não tem mais sequência nem bônus.",
          momentos="passo (some em `f`, risco até `t`, chega) → atordoado nos vizinhos da chegada (efeito geral).",
@@ -142,7 +142,7 @@ SPELLS = [
          ],
          curvas="`chegada`: a onda abre de 0,2 a 1,0 em 180 ms e some até 450 ms; tremor leve."),
     # ------------------------------------------------------------ druid
-    dict(voc="druid", key="estilhaco", resumo="O orbe lento virou um projétil rápido: uma lança de gelo.", nome="Estilhaço de Gelo", caminho="Frostfang · alvo único", words="exori frigo vis", prio="B",
+    dict(voc="druid", key="estilhaco", entregue=True, resumo="O orbe lento virou um projétil rápido: uma lança de gelo.", nome="Estilhaço de Gelo", caminho="Frostfang · alvo único", words="exori frigo vis", prio="B",
          agora="NÃO é mais o orbe lento que se estoura no segundo aperto. Um aperto: um estilhaço RÁPIDO (40 ms por sqm, até "
                "8 sqm) acerta o primeiro monstro com o golpe mais forte do druid, estoura ali (3×3), atordoa por 1,5 s e fere "
                "de leve os vizinhos.",
@@ -176,7 +176,7 @@ SPELLS = [
          curvas="`erupção`: raízes em 250 ms, o chão fica até 2500 ms e some em 300 ms; tremor leve. As camadas de `preso` não mudam "
                 "(o jogo já usa 2500 ms)."),
     # ------------------------------------------------------------ sorcerer
-    dict(voc="sorcerer", key="esfera", resumo="Falta mostrar o puxão: fios até o centro, a abertura e o lento.", nome="Esfera do Vazio", caminho="Arcanist · utilidade", words="exevo vis mort", prio="B",
+    dict(voc="sorcerer", key="esfera", entregue=True, resumo="Falta mostrar o puxão: fios até o centro, a abertura e o lento.", nome="Esfera do Vazio", caminho="Arcanist · utilidade", words="exevo vis mort", prio="B",
          agora="NÃO voa mais. Um aperto: o vazio se abre no sqm do mouse (até 7 sqm), IMPLODE, puxa para o centro tudo que "
                "estiver a até 2 sqm e deixa lento por 3 s. Serve para juntar o bando antes do Meteoro.",
          momentos="implosão (260 ms) → puxão (cada criatura é arrastada para perto do centro) → explosão (2 sqm) → lento (3000 ms nos atingidos).",
@@ -198,8 +198,9 @@ VOC_ORDER = ["geral", "knight", "monk", "druid", "sorcerer"]
 
 # as previas paradas da janela da Ascensao (288x144, as do briefing v2) que
 # precisam ser refeitas porque mostram a magia antiga
-# as pedidas que ja chegaram e estao no jogo (a Etapa 1, 2026-11-29)
-PREVIAS_ENTREGUES = {"chute", "raizes"}
+# as pedidas que ja chegaram e estao no jogo (a Etapa 1 em 2026-11-29, as
+# Etapas 2 e 3 em 2026-11-30: todas)
+PREVIAS_ENTREGUES = {"chute", "raizes", "corte", "gancho", "palma", "passo", "estilhaco", "esfera"}
 
 PREVIAS = [
     ("corte", "Corte Sísmico", "Sem o anel de carga: o arco do golpe à esquerda, a fenda correndo e o estouro no alvo."),

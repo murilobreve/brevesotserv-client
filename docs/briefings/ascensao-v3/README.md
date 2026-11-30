@@ -61,3 +61,28 @@ Etapa 1" (como o jogo usa cada camada). Os briefings antigos (Renascimento 1 e
 2, ET de Varginha, Ascensão v2) usam de referência a arte v1 que saiu do
 repositório: para gerá-los de novo, aponte `CLIENT_MODULES` para um `modules/`
 do commit anterior a `16486c55` (o ET também procura `tools/` ao lado dele).
+
+## Etapas 2 e 3 no jogo (2026-11-30)
+
+O designer entregou o resto ("Mythos Ascensão v3 — Etapas 2 e 3": seis magias
+com as camadas da v2 que continuam, as novas, os csv mesclados e as seis
+prévias; do Salto só o vídeo de conferência, sem arquivo novo). O briefing está
+completo: todas as fichas ficam `entregue=True`.
+
+- **Corte Sísmico** (`crack.lua`): `swing` (o arco do golpe na frente do
+  knight, virado para a mira) e `x` no `cut` que acerta um alvo abaixo de 30%
+  (a `execução` no lugar do `acerto`). Saíram as camadas da carga.
+- **Gancho do Carrasco** (`hook.lua`, cliente que avisa `hook2`): `shield`
+  (casca e runas presas ao knight pelo `ms`), `absorb` (o clarão a cada golpe
+  absorvido) e `shieldEnd` (gasto antes do tempo; no fim do tempo o cliente
+  quebra sozinho). O anel de `preso` passou a 2000 ms na curva.
+- **Palma Sônica** (`palm.lua`): o `onda_rastro` atrás da onda e o `acerto`
+  com a palma (virada para o lado de onde a onda veio), a onda no chão, a
+  tinta e o tremor. Saíram o selo e o avanço.
+- **Passo Fantasma** (`step.lua`): a `chegada_onda` e o brilho no 3×3 da
+  chegada, com tremor. Saíram o corte e o bônus.
+- **Estilhaço de Gelo** (`shard.lua`): a `lanca`, o brilho e o `lanca_rastro`
+  no lugar do orbe. Saiu a geada.
+- **Esfera do Vazio** (`orb.lua`): a `abertura` no aperto; `pull` (um fio do
+  centro até onde cada puxado estava, `w`, e o `lento_anel` nos pés dos lentos,
+  `ids`, pelo `ms`). Saíram o orbe voando e o seu fim.

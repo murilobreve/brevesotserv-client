@@ -28,8 +28,9 @@ local OPCODE = 131
 local ART = { 'hook', 'meteor', 'palm', 'arrow', 'judgement', 'wall', 'orb', 'seed', 'shard', 'crack', 'step', 'leap', 'beam', 'spear', 'kick', 'transloc', 'relic',
     -- the art v3: the stars of a stun, the Chute's running dragon (the server
     -- then sends `run` and `end` for the v2's `trail` and `land`), the
-    -- Raizes' eruption
-    'stun', 'kick2', 'seed2' }
+    -- Raizes' eruption, the Gancho's shield (the server then sends its
+    -- `shield`, `absorb` and `shieldEnd`)
+    'stun', 'kick2', 'seed2', 'hook2' }
 for _, fx in ipairs(rareArtNames()) do
     table.insert(ART, fx)
 end
