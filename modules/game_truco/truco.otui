@@ -10,23 +10,30 @@ TrucoCard < UIWidget
   image-smooth: false
   phantom: true
 
-// a card of the hand: pressed to play it
+// a card of the hand: pressed to play it (on: his turn to play, green edge)
 TrucoHandCard < UIButton
   size: 50 70
   image-source: /game_truco/images/cards/back
   image-smooth: false
   opacity: 1
   $hover !disabled:
-    margin-top: -6
+    margin-top: 0
+  $on !disabled:
+    border-width: 2
+    border-color: #60f860
   $disabled:
     opacity: 0.75
 
-// a seat's name by the felt
+// a seat's name by the felt (on: that seat has to act now, green edge)
 TrucoSeat < Label
   font: verdana-11px-antialised
   color: #dfdfdf
   text-auto-resize: true
   phantom: true
+  padding: 2 6
+  $on:
+    border-width: 2
+    border-color: #60f860
 
 // a chair of a table in the lobby
 TrucoChair < MythosButton
@@ -91,7 +98,7 @@ TrucoTableRow < UIWidget
 MythosWindow
   id: trucoWindow
   size: 660 500
-  @onEscape: modules.game_truco.hide()
+  @onEscape: modules.game_truco.onEscape()
 
   // ------------------------------------------------------------ the lobby
   UIWidget
@@ -214,7 +221,7 @@ MythosWindow
       anchors.left: parent.left
       margin-top: 6
       width: 410
-      height: 236
+      height: 226
       background-color: #1d4a2c
       border-width: 2
       border-color: #5a3c1e
@@ -306,49 +313,71 @@ MythosWindow
       Label
         id: center
         anchors.centerIn: parent
-        text-auto-resize: true
+        width: 380
+        text-wrap: true
+        text-vertical-auto-resize: true
+        text-align: center
         font: Verdana Bold-11px
         color: #ffffff
         phantom: true
 
-    // whose turn it is and how long it has
-    Label
+    // whose turn it is, what is expected and how long it has: the bar
+    // under the text empties with the time (the review, 2026-11-30: the
+    // turn was a grey line nobody noticed)
+    UIWidget
       id: status
       anchors.top: felt.bottom
       anchors.left: parent.left
-      margin-top: 6
-      width: 410
-      text-align: center
-      font: Verdana Bold-11px
-      color: #dfdfdf
+      margin-top: 4
+      size: 410 30
+      background-color: #404040
+      border-width: 1
+      border-color: #272727
+
+      Label
+        id: text
+        anchors.fill: parent
+        margin-bottom: 5
+        text-align: center
+        font: Verdana Bold-11px
+        color: #c0c0c0
+
+      UIWidget
+        id: fill
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        margin: 0 1 1 1
+        height: 4
+        width: 0
+        phantom: true
 
     // the hand
     TrucoHandCard
       id: hand1
       anchors.top: status.bottom
       anchors.left: parent.left
-      margin-top: 12
+      margin-top: 6
       margin-left: 6
 
     TrucoHandCard
       id: hand2
       anchors.top: status.bottom
       anchors.left: hand1.right
-      margin-top: 12
+      margin-top: 6
       margin-left: 8
 
     TrucoHandCard
       id: hand3
       anchors.top: status.bottom
       anchors.left: hand2.right
-      margin-top: 12
+      margin-top: 6
       margin-left: 8
 
     CheckBox
       id: cover
       anchors.top: status.bottom
       anchors.left: hand3.right
-      margin-top: 14
+      margin-top: 8
       margin-left: 12
       width: 210
       font: verdana-11px-antialised
