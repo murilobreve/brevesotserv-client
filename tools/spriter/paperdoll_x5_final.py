@@ -570,7 +570,12 @@ def art_candidate(sprites, entry):
     """a builder for the item's hand-drawn layer, or None (no drawing, or no paperdoll_x5_flow yet)"""
     import importlib
     import importlib.util
+    import os
     if importlib.util.find_spec("paperdoll_x5_flow") is None:
+        return None
+    # the drawings are only standing frames: without the learnt motion (paperdoll_x5_flow.npz, validated) they
+    # would stand still on a walking body
+    if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "paperdoll_x5_flow.npz")):
         return None
     for name in ART_ENGINES:
         if importlib.util.find_spec(name) is None:
