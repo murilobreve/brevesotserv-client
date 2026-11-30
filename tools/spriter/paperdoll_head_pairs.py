@@ -194,13 +194,13 @@ def kind_of(sprites, entry):
 
     if has("pumpkin"):
         return "pumpkin"
-    if has("skull", "bone", "death", "lich"):
+    if has("skull", "bone", "death", "lich") and not has("bonelord"):
         return "skull"
     if has("dragon", "draken", "drake"):
         return "dragon"
     if has("horn", "viking", "devil", "demon", "bull", "ram", "antler", "krimhorn", "ragnir", "maliceforged"):
         return "horned"
-    if has("wolf", "werewolf", "bear", "boar", "fox", "cat", "gryphon", "rabbit", "bunny", "lion", "tiger", "beast"):
+    if has("wolf", "werewolf", "bear", "boar", "fox", "gryphon", "rabbit", "bunny", "beast"):
         return "animal"
     if has("crown", "tiara", "circlet", "diadem", "headdress"):
         return "crown"
@@ -325,6 +325,10 @@ THRESHOLD = 0.75
 
 
 def hinted(entry):
+    """a hint names an example, unless the item is a crown (the golden crown is not the Golden's helmet)"""
+    import re
+    if re.search(r"\b(crown|tiara|circlet|diadem)", entry["name"]):
+        return False
     return any(word in entry["name"] for word, _ in HINT)
 
 

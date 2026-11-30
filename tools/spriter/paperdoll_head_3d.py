@@ -318,10 +318,10 @@ class Helm3D:
         parts = [("dome", lambda p: sd_ellipsoid(p, C, dome_r))]
         if self.kind == "hat":
             brim_c = C + up * (R * 0.25)
-            wide = 1.75 if words(self.name, "witch", "magician", "mage", "wizard") else 1.55
+            wide = 1.35 if words(self.name, "witch", "magician", "mage", "wizard") else 1.25
             parts = [("dome", lambda p: sd_ellipsoid(p, C, np.array([R * 0.97, R * 0.97, R * 0.97]))),
-                     ("brim", lambda p, c=brim_c: sd_ellipsoid(p, c, np.array([R * wide, R * wide, R * 0.22])))]
-            tip = C + up * (R * 2.6) - fwd * (R * 0.55)
+                     ("brim", lambda p, c=brim_c: sd_ellipsoid(p, c, np.array([R * wide, R * wide, R * 0.16])))]
+            tip = C + up * (R * 3.1) - fwd * (R * 0.7)
             pointed = words(self.name, "witch", "magician", "mage", "wizard", "pointed")
             parts.append(("cone", lambda p, t=tip: sd_capsule(p, brim_c + up * (R * 0.1), t, R * 0.85, 0.35 if pointed else R * 0.55)))
         if self.horns is not None:
@@ -488,17 +488,23 @@ NOT_HELMET = ("crown", "tiara", "circlet", "diadem", "mask", "hood", "cowl", "co
               "wreath", "spectacles", "monocle", "goggles", "turban", "cap", "wig")
 
 
-def choose_helmet(sprites, entry, pal=None):
-    """a modelled helmet (or a hat) for a head item, or None for what it does not model (crowns, masks, hoods)"""
+def choose_helmet(sprites, entry, pal=None, everything=False):
+    """a modelled helmet for a head item, or None. Side by side with the stamped helmets of paperdoll_head.py (v3)
+    the model wins where the sprite has things sticking out at its sides (horns, wings: they become parts with a
+    depth, the far one behind the head) and loses on plain domes, plumes and hats: by default only helmets with
+    side protrusions are modelled (everything=True models every helmet and hat)"""
     if entry.get("slot") != "head":
         return None
     name = entry["name"]
     if any(words(name, w) for w in NOT_HELMET):
         return None
     if words(name, "hat", "tricorn"):
-        return Helm3D(sprites, entry, pal, kind="hat")
-    if any(words(name, w) for w in HELMET_WORDS):
-        return Helm3D(sprites, entry, pal)
+        return Helm3D(sprites, entry, pal, kind="hat") if everything else None
+    if not any(words(name, w) for w in HELMET_WORDS):
+        return None
+    helm = Helm3D(sprites, entry, pal)
+    if everything or helm.horns is not None:
+        return helm
     return None
 
 
@@ -527,7 +533,7 @@ def showcase(sprites, ids, out_path, items_xml=None):
         e = entries.get(i)
         if e is None:
             continue
-        new = choose_helmet(sprites, e) or Helm3D(sprites, e)
+        new = choose_helmet(sprites, e, everything=True) or Helm3D(sprites, e)
         old = make(sprites, e)
         rows.append((e, old, new))
     sheet = Image.new("RGB", (cw * (1 + len(frames)), len(rows) * 2 * (cw + 22)), (88, 120, 60))
