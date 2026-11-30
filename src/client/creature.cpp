@@ -474,7 +474,28 @@ void Creature::internalDraw(Point dest, const Color& color)
                 drawCreature(p);
                 g_drawPool.releaseFrameBuffer(destFB);
                 g_drawPool.resetShaderProgram();
-            } else drawCreature(dest);
+            } else {
+                // a mount with a front layer is a car the rider sits in. His legs hang beside a mount, so
+                // from the top of that layer down nothing of him is drawn past the car's right side or
+                // under it; what is over the car there, the front layer covers
+                bool seated = false;
+                if (const auto mountType = getMountThingType(); mountType && mountType->getNumPatternY() > 1 && !g_drawPool.getClipRect().isValid()) {
+                    const int mountPhase = getCurrentAnimationPhase(true);
+                    const Rect car = mountType->getDrawRect(mountDest, 0, m_numPatternX, 0, 0, mountPhase);
+                    const Rect front = mountType->getDrawRect(mountDest, 0, m_numPatternX, 1, 0, mountPhase);
+                    if (car.isValid() && front.isValid() && front.top() > 0 && car.right() >= 0 && car.bottom() >= front.top()) {
+                        seated = true;
+                        const int far = 1 << 14;
+                        g_drawPool.setClipRect(Rect(0, 0, far, front.top()));
+                        drawCreature(dest);
+                        g_drawPool.setClipRect(Rect(0, front.top(), car.right() + 1, car.bottom() - front.top() + 1));
+                        drawCreature(dest);
+                        g_drawPool.resetClipRect();
+                    }
+                }
+                if (!seated)
+                    drawCreature(dest);
+            }
 
             for (const auto& paperdoll : m_paperdolls)
                 paperdoll->draw(dest, animationPhase, hasDrawableMount(), true, true, color);

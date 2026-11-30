@@ -73,6 +73,8 @@ public:
     int getWidth() { return m_size.width(); }
     int getHeight() { return m_size.height(); }
     int getExactSize(int layer = 0, int xPattern = 0, int yPattern = 0, int zPattern = 0, int animationPhase = 0);
+    // where the drawn part of a frame lands for a draw at dest; not valid for an empty frame or one still loading
+    Rect getDrawRect(const Point& dest, int layer, int xPattern, int yPattern, int zPattern, int animationPhase);
     int getRealSize() { return m_realSize; }
     int getLayers() { return m_layers; }
     int getNumPatternX() { return m_numPatternX; }

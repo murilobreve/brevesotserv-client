@@ -1,0 +1,449 @@
+// Truco: the window of the tavern's card tables (the server's scripts/truco).
+// Two faces: the tavern's three tables to pick a chair from (lobby), and the
+// table the player sits at or watches (game): the felt with the four seats,
+// the cards on it and the vira, his hand under it, the buttons, the log.
+
+// a card: its picture is set by the script
+TrucoCard < UIWidget
+  size: 50 70
+  image-source: /game_truco/images/cards/back
+  image-smooth: false
+  phantom: true
+
+// a card of the hand: pressed to play it
+TrucoHandCard < UIButton
+  size: 50 70
+  image-source: /game_truco/images/cards/back
+  image-smooth: false
+  opacity: 1
+  $hover !disabled:
+    margin-top: -6
+  $disabled:
+    opacity: 0.75
+
+// a seat's name by the felt
+TrucoSeat < Label
+  font: verdana-11px-antialised
+  color: #dfdfdf
+  text-auto-resize: true
+  phantom: true
+
+// a chair of a table in the lobby
+TrucoChair < MythosButton
+  size: 104 22
+  font: verdana-11px-antialised
+
+// a table of the tavern in the lobby
+TrucoTableRow < UIWidget
+  height: 62
+  background-color: #404040
+  border-width: 1
+  border-color: #272727
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 6
+    margin-left: 8
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #dfdfdf
+
+  Label
+    id: status
+    anchors.top: parent.top
+    anchors.left: name.right
+    margin-top: 6
+    margin-left: 10
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  TrucoChair
+    id: seat1
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-left: 8
+    margin-bottom: 7
+
+  TrucoChair
+    id: seat2
+    anchors.bottom: parent.bottom
+    anchors.left: prev.right
+    margin-left: 6
+    margin-bottom: 7
+
+  TrucoChair
+    id: seat3
+    anchors.bottom: parent.bottom
+    anchors.left: prev.right
+    margin-left: 6
+    margin-bottom: 7
+
+  TrucoChair
+    id: seat4
+    anchors.bottom: parent.bottom
+    anchors.left: prev.right
+    margin-left: 6
+    margin-bottom: 7
+
+MythosWindow
+  id: trucoWindow
+  size: 660 500
+  @onEscape: modules.game_truco.hide()
+
+  // ------------------------------------------------------------ the lobby
+  UIWidget
+    id: lobby
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-bottom: 6
+
+    Label
+      id: intro
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      font: verdana-11px-antialised
+      color: #c0c0c0
+      text-wrap: true
+      text-auto-resize: true
+
+    TrucoTableRow
+      id: table1
+      anchors.top: intro.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 10
+
+    TrucoTableRow
+      id: table2
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+
+    TrucoTableRow
+      id: table3
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+
+    Label
+      id: rules
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 10
+      font: verdana-11px-antialised
+      color: #909090
+      text-wrap: true
+      text-auto-resize: true
+
+    // what the server answered (why he could not sit or go in)
+    Label
+      id: note
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 12
+      font: Verdana Bold-11px
+      color: #f7a55f
+      text-wrap: true
+      text-auto-resize: true
+
+  // ------------------------------------------------------------ a table
+  UIWidget
+    id: game
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-bottom: 6
+
+    // the score and what the hand is worth
+    BrevesPanelBox
+      id: score
+      anchors.top: parent.top
+      anchors.left: parent.left
+      width: 410
+      height: 44
+
+      Label
+        id: us
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        text-auto-resize: true
+        font: Verdana Bold-11px
+        color: #60f860
+
+      Label
+        id: them
+        anchors.left: prev.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 14
+        text-auto-resize: true
+        font: Verdana Bold-11px
+        color: #f7a55f
+
+      Label
+        id: worth
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        text-auto-resize: true
+        font: Verdana Bold-11px
+        color: #e8c77a
+
+      Label
+        id: rounds
+        anchors.right: prev.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 14
+        text-auto-resize: true
+        font: verdana-11px-antialised
+        color: #c0c0c0
+
+    // the table: a seat on each side, its card in front of it
+    UIWidget
+      id: felt
+      anchors.top: score.bottom
+      anchors.left: parent.left
+      margin-top: 6
+      width: 410
+      height: 236
+      background-color: #1d4a2c
+      border-width: 2
+      border-color: #5a3c1e
+
+      TrucoCard
+        id: vira
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 22
+        margin-left: 10
+        visible: false
+
+      Label
+        id: viraLabel
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 6
+        margin-left: 10
+        text-auto-resize: true
+        font: verdana-11px-antialised
+        color: #c9d8c0
+
+      Label
+        id: manilha
+        anchors.top: vira.bottom
+        anchors.left: parent.left
+        margin-top: 4
+        margin-left: 10
+        width: 90
+        font: verdana-11px-antialised
+        color: #e8c77a
+        text-wrap: true
+        text-auto-resize: true
+
+      TrucoSeat
+        id: seatTop
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        margin-top: 6
+
+      TrucoSeat
+        id: seatBottom
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        margin-bottom: 6
+
+      TrucoSeat
+        id: seatLeft
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        margin-left: 10
+        margin-bottom: 30
+
+      TrucoSeat
+        id: seatRight
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-right: 10
+        margin-bottom: 30
+
+      TrucoCard
+        id: playTop
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        margin-top: 24
+        visible: false
+
+      TrucoCard
+        id: playBottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        margin-bottom: 24
+        visible: false
+
+      TrucoCard
+        id: playLeft
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.right: playTop.left
+        margin-right: 34
+        visible: false
+
+      TrucoCard
+        id: playRight
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.left: playTop.right
+        margin-left: 34
+        visible: false
+
+      Label
+        id: center
+        anchors.centerIn: parent
+        text-auto-resize: true
+        font: Verdana Bold-11px
+        color: #ffffff
+        phantom: true
+
+    // whose turn it is and how long it has
+    Label
+      id: status
+      anchors.top: felt.bottom
+      anchors.left: parent.left
+      margin-top: 6
+      width: 410
+      text-align: center
+      font: Verdana Bold-11px
+      color: #dfdfdf
+
+    // the hand
+    TrucoHandCard
+      id: hand1
+      anchors.top: status.bottom
+      anchors.left: parent.left
+      margin-top: 12
+      margin-left: 6
+
+    TrucoHandCard
+      id: hand2
+      anchors.top: status.bottom
+      anchors.left: hand1.right
+      margin-top: 12
+      margin-left: 8
+
+    TrucoHandCard
+      id: hand3
+      anchors.top: status.bottom
+      anchors.left: hand2.right
+      margin-top: 12
+      margin-left: 8
+
+    CheckBox
+      id: cover
+      anchors.top: status.bottom
+      anchors.left: hand3.right
+      margin-top: 14
+      margin-left: 12
+      width: 210
+      font: verdana-11px-antialised
+      color: #c0c0c0
+
+    // the partner's cards, while a mao de onze is decided
+    Label
+      id: partnerLabel
+      anchors.top: cover.bottom
+      anchors.left: hand3.right
+      margin-top: 4
+      margin-left: 12
+      text-auto-resize: true
+      font: verdana-11px-antialised
+      color: #909090
+
+    UIWidget
+      id: partner
+      anchors.top: partnerLabel.bottom
+      anchors.left: hand3.right
+      margin-top: 2
+      margin-left: 12
+      size: 120 36
+      layout:
+        type: horizontalBox
+        spacing: 4
+
+    // what the player can do now
+    MythosPrimaryButton
+      id: act1
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+      width: 98
+
+    MythosButton
+      id: act2
+      anchors.bottom: parent.bottom
+      anchors.left: prev.right
+      margin-left: 6
+      width: 98
+
+    MythosButton
+      id: act3
+      anchors.bottom: parent.bottom
+      anchors.left: prev.right
+      margin-left: 6
+      width: 98
+
+    MythosButton
+      id: signs
+      anchors.bottom: parent.bottom
+      anchors.left: prev.right
+      margin-left: 6
+      width: 98
+
+    // the log
+    BrevesPanelBox
+      id: logBox
+      anchors.top: parent.top
+      anchors.left: score.right
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-left: 8
+
+      Label
+        id: log
+        anchors.fill: parent
+        font: verdana-11px-antialised
+        color: #c0c0c0
+        text-wrap: true
+        text-align: bottomLeft
+
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: close.top
+    margin-bottom: 8
+
+  MythosButton
+    id: tavern
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    width: 150
+
+  MythosButton
+    id: stand
+    anchors.left: tavern.right
+    anchors.bottom: parent.bottom
+    margin-left: 6
+    width: 120
+
+  MythosButton
+    id: close
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    width: 90
+    @onClick: modules.game_truco.hide()
