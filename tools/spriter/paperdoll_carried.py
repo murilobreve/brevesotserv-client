@@ -2,14 +2,15 @@
 #
 # One object in the four ways, seen in Tibia's oblique projection: the world's east is drawn to the right, its south
 # down and height up and to the left, so a figure's height runs along the screen's diagonal and its width across the
-# screen. What is carried is placed in the body's own space and projected in each way, its sprite resampled onto
-# the plane it lies in (not turned by 45 degrees, which makes horizontal edges diagonal):
+# screen. What is carried is placed in the body's own space and projected in each way:
 # - on the back (Slung), as the Warrior carries his sword (outfit 134, addon 2) and the Barbarian his axe (143,
-#   addon 1): a sling from above the left shoulder toward the right hip, the item flat on the back along it (a
-#   sword's grip, an axe's or a pole's head, a crossbow's prod at the upper end, an axe's blade outward). Facing
-#   south it is behind the body and only its upper end peeks over the shoulder; facing north it lies on the back;
-#   facing east and west it runs along the back side, its upper end above the shoulder behind the head. The walk's
-#   bob is the Warrior's sword's (24 places over the 72 frames);
+#   addon 1): a sling from above the left shoulder toward the right hip gives where its ends are and what the body
+#   hides; the item itself is drawn as Tibia draws its addons, facing the viewer in every way (billboarded: the
+#   sprite keeps its shape and is only turned, by eighths of a turn, to follow the line), its head (an axe's blade,
+#   a hammer's beak) turned away from the head. Facing south it is behind the body and its upper end peeks over the
+#   left shoulder beside the head; facing north it lies on the back; facing east its upper end sticks out behind
+#   the head; facing west it runs down the back beside the head, never over it. The walk's bob is the Warrior's
+#   sword's (24 places over the 72 frames);
 # - a shield on the near forearm (OnTheArm), its face a plane of the body: horizontal edges horizontal, vertical
 #   edges leaning down the height axis, its emblem kept;
 # - a wand or a rod in the left hand as the Mage holds his (outfit 130, addon 1; InHand), what else is held in the
@@ -371,16 +372,18 @@ MARGIN = 2.5  # pixels kept between a thing on the back and the frame's top and 
 class Slung(Carried):
     """a weapon slung on the back, as the Warrior carries his sword (outfit 134, addon 2) and the Barbarian his axe
     (outfit 143, addon 1). Where it is comes from a straight sling in the body's space (SLING: its upper end above
-    the left shoulder, behind the head; the line toward the right hip), projected in each way (see LEFT, BACK, UP);
-    how it is drawn is Tibia's: the sprite keeps its shape and faces the viewer in every way (billboarded, as the
-    official addons show their weapon's face going east and west too), turned only so that its long axis follows
-    the projected line (snapped to the nearest eighth of a turn, which keeps the sprite's pixels: the sling's line
-    is never far from one), an axe's blade, a hammer's beak turned away from the head. In each way the upper end is
-    then moved (PUSH) until it is clear of the head: beside the head over the left shoulder going south, behind
-    the head's back going east, down the back toward the shoulder going west (over the body there, it never lies
-    over the back of the head); going north it lies on the back as the sling puts it. Drawn behind the body going
-    south and east (only what sticks out shows), over it going north and west. Placed on the standing frame of each
-    way, it moves in the walk as the Warrior's sword does (24 places)."""
+    the left shoulder, behind the head; the line toward the right hip), projected in each way (see LEFT, BACK, UP).
+    How it is drawn is Tibia's: the sprite keeps its shape and faces the viewer in every way (billboarded, as the
+    official addons show their weapon's face going east and west too), only turned, by eighths of a turn (which
+    keeps the sprite's pixels), so that its long axis follows the line, an axe's blade, a hammer's beak turned away
+    from the head (BLADE). Then, in each way, the upper end is moved (PUSH) until the item is clear of the head:
+    going south beside the head over the left shoulder, the line running down and to the left behind the head and
+    the body (RUN; only its upper part is drawn, the rest is behind the body), never on top of the head; going east
+    out behind the back of the head; going west to the back, beside the head and as high, the line straight down
+    the back (over the body there, it never lies over the back of the head); going north it lies on the back as
+    the sling puts it. Drawn behind the body going south and east (only what sticks out shows), over it going
+    north and west. Placed on the standing frame of each way, it moves in the walk as the Warrior's sword does
+    (24 places)."""
     archetype = "weapon on the back"
 
     def __init__(self, sprites, entry, pal=None, kind=None):
@@ -399,17 +402,20 @@ class Slung(Carried):
         self.anchor = hilt_anchor(sprites)
         self._standing = {}
 
-    def axes(self, top, bottom, head):
+    def axes(self, way, top, bottom, head):
         """the screen vectors of the item's axis (down it, from the upper end toward the lower) and of its width
-        (toward its blade: away from the head), unit long: the sprite is not squashed"""
+        (toward its blade: away from the head, or as BLADE sets it), unit long: the sprite is not squashed"""
         d = bottom - top
         angle = math.atan2(d[1], d[0])
         if SNAP:
             angle = round(angle / (math.pi / 4)) * (math.pi / 4)
         along = np.array([math.cos(angle), math.sin(angle)])
         across = np.array([-along[1], along[0]])
-        near_head = top + along * self.laid.length * self.scale * 0.2
-        if np.dot(across, near_head - head) < 0:
+        if way in BLADE:
+            side = np.asarray(BLADE[way], float)
+        else:
+            side = top - head
+        if np.dot(across, side) < 0:
             across = -across
         return along, across
 
@@ -441,19 +447,19 @@ class Slung(Carried):
             joints = body()[1][frame]
             s = self.sling
             head = np.array(joints["head"])
-            # the sling's line: its upper end, and the way it runs (going south and west, where the upper end is
-            # moved out beside the head, straight down the screen, so that it still runs down the body toward the
-            # right hip: the line toward it, snapped, but the same for every item and on the mount too)
+            # the sling's line: its upper end, and the way it runs (set going south and west, see RUN)
             t = math.radians(s["tilt"])
             start = head + on_screen(way, s["left"], s["back"], s["up"])
+            if way == 3:  # going west as high above the head's middle as going south (beside the head, not at the waist)
+                start[1] = head[1] + on_screen(2, s["left"], s["back"], s["up"])[1]
             run = on_screen(way, -math.sin(t), 0.0, -math.cos(t))
             push = PUSH[way]
             push = np.zeros(2) if push is None else push(joints)
             best = None
             for k in range(0, 20):
                 top = start + push * k
-                aim = top + (np.array([0.0, 1.0]) if way in UPRIGHT else run)
-                along, across = self.axes(top, aim, head)
+                aim = top + RUN.get(way, run)
+                along, across = self.axes(way, top, aim, head)
                 top = top + self.inside(top, along, across)
                 drawn = self.laid.draw(top, along, across, self.scale)
                 done, score = self.clear(way, drawn, top, along, frame)
@@ -486,12 +492,20 @@ class Slung(Carried):
     def frame(self, frame):
         picture = self.standing(frame[0], frame[3])
         at, rest = self.anchor.hilt(frame), self.anchor.hilt((frame[0], False, 0, frame[3]))
-        if at is None or rest is None:
-            return picture.copy()
-        return shifted(picture, at[0] - rest[0], at[1] - rest[1])
+        out = picture.copy() if at is None or rest is None else shifted(picture, at[0] - rest[0], at[1] - rest[1])
+        if frame[0] == 3:  # going west the walk's bob may still bring it to the head's edge: the head is in front
+            out[puppet_masks(frame)[1]] = 0
+        return out
 
 
-UPRIGHT = (2, 3)  # going south and west the line runs straight down the screen (see Slung.standing)
+# going south and west the line runs a set way from the upper end, the same for every item and on the mount too
+# (see Slung.standing): going south down and to the left, behind the head and the body toward the right hip (the
+# body's right is the screen's left), so that the upper end peeks over the shoulder beside the head with a little of
+# its handle; going west straight down the back
+RUN = {2: np.array([-1.0, 1.0]), 3: np.array([0.0, 1.0])}
+# going south and east the line points at the head, so that away from the head is no side of it: the blade is
+# turned toward the shoulder going south (down and to the right), toward the back going east (down and to the left)
+BLADE = {2: (1.0, 1.0), 1: (-1.0, 1.0)}
 SNAP = True  # the item's axis turned by eighths of a turn only (its pixels kept)
 UPPER = 0.4  # the upper part of an item, a share of its length: what has to show
 SHOWN = 0.7  # going south and east, the share of the upper part that the body may not hide
@@ -508,7 +522,7 @@ def _toward(a, b):
 
 
 # where the upper end is moved, a pixel at a time, until it is clear of the head (Slung.clear), by way: going south
-# toward the left shoulder (beside the head), going east toward the back, going west down to the left shoulder
+# toward the left shoulder (beside the head), going east and west toward the back (screen left, screen right)
 PUSH = {0: None, 1: lambda joints: np.array([-1.0, 0.0]), 2: _toward("head", "l_shoulder"),
         3: lambda joints: np.array([1.0, 0.0])}
 
@@ -607,7 +621,7 @@ class InHand(Held):
     archetype = "in the hand"
     side, after = "l", "hand"
     ANGLE = {2: 171, 1: 262, 0: 200, 3: 206}  # by way, where its head points (screen degrees, y down): the Mage's
-    MOUNTED = {2: 200, 1: 230, 0: 245, 3: 180}  # on a mount he raises it, up and to the left (beside the head:
+    MOUNTED = {2: 200, 1: 230, 0: 205, 3: 180}  # on a mount he raises it, up and to the left (beside the head:
     # held out further than his, whose orb is over the face going south and west)
     LENGTH = {"wand": 15, "rod": 17}  # pixels: the Mage's wand is 14
 
