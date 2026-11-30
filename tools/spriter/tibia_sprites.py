@@ -2,6 +2,7 @@
 # (a creature, a mount) or of an item, read from data/things/<version>.
 #   sprites = TibiaSprites("<client>/data/things/1525", "<dir with appearances_pb2.py>")
 #   sprites.outfit_frames(looktype) -> { "directions": [[frame, ...] x4], "phases", "layers", "pattern" }
+#   sprites.outfit_frame(looktype, direction, phase, addon, mounted, layer, moving) -> one 64 x 64 picture
 #   ride(mount frame, rider frame, mount shift) -> the two as the client draws them
 # appearances_pb2.py comes from src/protobuf/appearances.proto:
 #   python -m grpc_tools.protoc -I <client>/src/protobuf --python_out=<dir> appearances.proto
@@ -97,6 +98,29 @@ class TibiaSprites:
                 frames.append(self.sprite(info.sprite_id[index]) if index < len(info.sprite_id) else None)
             directions.append(frames)
         return {"directions": directions, "phases": phases, "layers": layers, "pattern": (pw, ph, pd)}
+
+
+    def outfit_frame(self, looktype, direction, phase=0, addon=0, mounted=False, layer=0, moving=False):
+        """one picture of an outfit: direction 0..3 (N, E, S, W), addon 0 (the outfit) 1 or 2, layer 0 (the
+        picture) or 1 (the mask of its four colours: yellow head, red body, green legs, blue feet)"""
+        thing = self.outfits.get(looktype)
+        if thing is None:
+            return None
+        groups = list(thing.frame_group)
+        group = next((g for g in groups if g.fixed_frame_group == (1 if moving else 0)), groups[-1 if moving else 0])
+        info = group.sprite_info
+        pw, ph, pd, layers = max(1, info.pattern_width), max(1, info.pattern_height), max(1, info.pattern_depth), max(1, info.layers)
+        phases = max(1, len(info.animation.sprite_phase)) if info.HasField("animation") else 1
+        if addon >= ph or layer >= layers or direction >= pw:
+            return None
+        z = 1 if mounted and pd > 1 else 0
+        index = ((((phase % phases) * pd + z) * ph + addon) * pw + direction) * layers + layer
+        image = self.sprite(info.sprite_id[index]) if index < len(info.sprite_id) else None
+        if image is None:
+            return None
+        frame = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        frame.alpha_composite(image, (64 - image.width, 64 - image.height))
+        return frame
 
 
 def ride(mount, rider, mount_shift=(0, 0), front=None, seated=None):

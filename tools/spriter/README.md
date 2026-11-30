@@ -69,6 +69,44 @@ frame each way; it was measured on the client's riders and is the same for
 every mount, because the client draws the rider at a fixed place and the
 mount under him.
 
+## Equipment on the character (a prototype)
+
+What a character wears, shown on him, made of the official outfits' own
+pixels instead of new drawings (a designer's Dragon Scale set drawn over the
+Citizen was tried and taken back on 2026-11-07: an item needs 144 sprites
+that agree with the body in every frame).
+
+1. **Learn** (`learn_outfits.py`, result in `tibia-outfits.json`): the
+   outfits share one skeleton and one walk (238 of 252 move with the Citizen
+   within a pixel, the rest within 1.3), so a part of one fits another; the
+   Citizen's colour masks say where head, torso, legs and feet are in every
+   frame.
+2. **Make** (`outfit_parts.py`): a piece of equipment is a part of a donor
+   outfit (plate armor and plate legs: the Knight's; steel helmet: the Retro
+   Knight's closed helm), its grey pixels in the colours of the item's own
+   sprite; a weapon is the item's sprite, smaller, where the Warrior carries
+   his sword on his back, hidden by the body going east and south.
+3. **See** (`boneco.py`): the male Citizen with every combination of plate
+   armor, plate legs, steel helmet and giant sword, as whole outfits
+   3101-3115 in a COPY of the pack (`pack_outfits.py`; the server refuses a
+   looktype its `data/items/appearances.dat` does not have:
+   `register_on_server`, on a local server only).
+
+    cp -r ../../data/things/custom /tmp/pack
+    python boneco.py ../../data/things/1525 <pb2 dir> /tmp/out /tmp/pack
+
+It was seen in the game on a local server (the pieces going on one by one,
+the four ways, walking, on a horse) and on other male outfits and the female
+Citizen outside it. Not done: the female sword, a weapon in the hand,
+shields, which outfit part stands for which item beyond these four (a table
+someone has to write; the colours come by themselves), and the way to show
+it on ANY outfit: these are whole outfits, one for each combination, and the
+client's paperdolls draw over an outfit but cannot take its own torso away.
+That needs the client to put the parts together itself, from the same map of
+the body.
+
+## Limits
+
 What it does not do: animals and anything organic (fur, muscles, cloth in
 the wind) are not boxes and cylinders, and the result still looks cleaner
 and more regular than a hand painted official sprite. The buggy and the

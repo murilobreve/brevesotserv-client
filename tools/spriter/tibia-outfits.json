@@ -1,0 +1,3275 @@
+{
+ "reference": {
+  "male": 128,
+  "female": 136
+ },
+ "outfits": {
+  "136": {
+   "name": "Citizen",
+   "sex": "female",
+   "figure": {
+    "away": 0.0,
+    "wobble": 0.0
+   },
+   "head": {
+    "away": 0.0,
+    "wobble": 0.0
+   },
+   "fits": true
+  },
+  "137": {
+   "name": "Hunter",
+   "sex": "female",
+   "figure": {
+    "away": 1.9,
+    "wobble": 0.35
+   },
+   "head": {
+    "away": 4.2,
+    "wobble": 0.48
+   },
+   "fits": true
+  },
+  "138": {
+   "name": "Mage",
+   "sex": "female",
+   "figure": {
+    "away": 1.4,
+    "wobble": 0.32
+   },
+   "head": {
+    "away": 5.0,
+    "wobble": 0.59
+   },
+   "fits": true
+  },
+  "139": {
+   "name": "Knight",
+   "sex": "female",
+   "figure": {
+    "away": 2.1,
+    "wobble": 0.3
+   },
+   "head": {
+    "away": 3.8,
+    "wobble": 1.1
+   },
+   "fits": true
+  },
+  "140": {
+   "name": "Noblewoman",
+   "sex": "female",
+   "figure": {
+    "away": 1.8,
+    "wobble": 0.36
+   },
+   "head": {
+    "away": 3.2,
+    "wobble": 1.32
+   },
+   "fits": true
+  },
+  "141": {
+   "name": "Summoner",
+   "sex": "female",
+   "figure": {
+    "away": 2.3,
+    "wobble": 0.32
+   },
+   "head": {
+    "away": 5.3,
+    "wobble": 0.52
+   },
+   "fits": true
+  },
+  "142": {
+   "name": "Warrior",
+   "sex": "female",
+   "figure": {
+    "away": 2.9,
+    "wobble": 0.26
+   },
+   "head": {
+    "away": 2.4,
+    "wobble": 0.33
+   },
+   "fits": true
+  },
+  "147": {
+   "name": "Barbarian",
+   "sex": "female",
+   "figure": {
+    "away": 2.4,
+    "wobble": 0.34
+   },
+   "head": {
+    "away": 2.5,
+    "wobble": 0.68
+   },
+   "fits": true
+  },
+  "148": {
+   "name": "Druid",
+   "sex": "female",
+   "figure": {
+    "away": 1.3,
+    "wobble": 0.31
+   },
+   "head": {
+    "away": 3.6,
+    "wobble": 0.57
+   },
+   "fits": true
+  },
+  "149": {
+   "name": "Wizard",
+   "sex": "female",
+   "figure": {
+    "away": 3.7,
+    "wobble": 0.4
+   },
+   "head": {
+    "away": 3.7,
+    "wobble": 0.57
+   },
+   "fits": true
+  },
+  "150": {
+   "name": "Oriental",
+   "sex": "female",
+   "figure": {
+    "away": 1.3,
+    "wobble": 0.25
+   },
+   "head": {
+    "away": 2.4,
+    "wobble": 0.57
+   },
+   "fits": true
+  },
+  "155": {
+   "name": "Pirate",
+   "sex": "female",
+   "figure": {
+    "away": 4.2,
+    "wobble": 0.24
+   },
+   "head": {
+    "away": 6.9,
+    "wobble": 0.71
+   },
+   "fits": true
+  },
+  "156": {
+   "name": "Assassin",
+   "sex": "female",
+   "figure": {
+    "away": 1.9,
+    "wobble": 0.35
+   },
+   "head": {
+    "away": 2.6,
+    "wobble": 0.47
+   },
+   "fits": true
+  },
+  "157": {
+   "name": "Beggar",
+   "sex": "female",
+   "figure": {
+    "away": 2.5,
+    "wobble": 0.24
+   },
+   "head": {
+    "away": 7.7,
+    "wobble": 0.48
+   },
+   "fits": true
+  },
+  "158": {
+   "name": "Shaman",
+   "sex": "female",
+   "figure": {
+    "away": 5.0,
+    "wobble": 0.24
+   },
+   "head": {
+    "away": 2.7,
+    "wobble": 0.3
+   },
+   "fits": true
+  },
+  "252": {
+   "name": "Norsewoman",
+   "sex": "female",
+   "figure": {
+    "away": 2.3,
+    "wobble": 0.28
+   },
+   "head": {
+    "away": 4.9,
+    "wobble": 0.4
+   },
+   "fits": true
+  },
+  "269": {
+   "name": "Nightmare",
+   "sex": "female",
+   "figure": {
+    "away": 3.6,
+    "wobble": 0.3
+   },
+   "head": {
+    "away": 3.8,
+    "wobble": 0.32
+   },
+   "fits": true
+  },
+  "270": {
+   "name": "Jester",
+   "sex": "female",
+   "figure": {
+    "away": 4.1,
+    "wobble": 0.45
+   },
+   "head": {
+    "away": 4.2,
+    "wobble": 0.52
+   },
+   "fits": true
+  },
+  "279": {
+   "name": "Brotherhood",
+   "sex": "female",
+   "figure": {
+    "away": 1.7,
+    "wobble": 0.49
+   },
+   "head": {
+    "away": 2.9,
+    "wobble": 0.96
+   },
+   "fits": true
+  },
+  "288": {
+   "name": "Demon Hunter",
+   "sex": "female",
+   "figure": {
+    "away": 4.6,
+    "wobble": 0.36
+   },
+   "head": {
+    "away": 3.1,
+    "wobble": 0.75
+   },
+   "fits": true
+  },
+  "324": {
+   "name": "Yalaharian",
+   "sex": "female",
+   "figure": {
+    "away": 10.7,
+    "wobble": 0.43
+   },
+   "head": {
+    "away": 9.7,
+    "wobble": 0.55
+   },
+   "fits": true
+  },
+  "329": {
+   "name": "Newly Wed",
+   "sex": "female",
+   "figure": {
+    "away": 4.9,
+    "wobble": 0.59
+   },
+   "head": {
+    "away": 15.0,
+    "wobble": 0.45
+   },
+   "fits": true
+  },
+  "336": {
+   "name": "Warmaster",
+   "sex": "female",
+   "figure": {
+    "away": 12.3,
+    "wobble": 0.38
+   },
+   "head": {
+    "away": 9.9,
+    "wobble": 0.38
+   },
+   "fits": true
+  },
+  "366": {
+   "name": "Wayfarer",
+   "sex": "female",
+   "figure": {
+    "away": 4.6,
+    "wobble": 0.5
+   },
+   "head": {
+    "away": 2.5,
+    "wobble": 0.5
+   },
+   "fits": true
+  },
+  "431": {
+   "name": "Afflicted",
+   "sex": "female",
+   "figure": {
+    "away": 3.1,
+    "wobble": 0.4
+   },
+   "head": {
+    "away": 4.9,
+    "wobble": 0.48
+   },
+   "fits": true
+  },
+  "433": {
+   "name": "Elementalist",
+   "sex": "female",
+   "figure": {
+    "away": 9.2,
+    "wobble": 0.49
+   },
+   "head": {
+    "away": 7.7,
+    "wobble": 0.83
+   },
+   "fits": true
+  },
+  "464": {
+   "name": "Deepling",
+   "sex": "female",
+   "figure": {
+    "away": 11.9,
+    "wobble": 0.48
+   },
+   "head": {
+    "away": 15.4,
+    "wobble": 0.41
+   },
+   "fits": true
+  },
+  "466": {
+   "name": "Insectoid",
+   "sex": "female",
+   "figure": {
+    "away": 6.8,
+    "wobble": 0.4
+   },
+   "head": {
+    "away": 5.6,
+    "wobble": 0.34
+   },
+   "fits": true
+  },
+  "471": {
+   "name": "Entrepreneur",
+   "sex": "female",
+   "figure": {
+    "away": 2.0,
+    "wobble": 0.22
+   },
+   "head": {
+    "away": 2.2,
+    "wobble": 0.48
+   },
+   "fits": true
+  },
+  "513": {
+   "name": "Crystal Warlord",
+   "sex": "female",
+   "figure": {
+    "away": 2.8,
+    "wobble": 0.24
+   },
+   "head": {
+    "away": 2.8,
+    "wobble": 0.26
+   },
+   "fits": true
+  },
+  "514": {
+   "name": "Soil Guardian",
+   "sex": "female",
+   "figure": {
+    "away": 1.7,
+    "wobble": 0.27
+   },
+   "head": {
+    "away": 1.5,
+    "wobble": 0.45
+   },
+   "fits": true
+  },
+  "542": {
+   "name": "Demon",
+   "sex": "female",
+   "figure": {
+    "away": 5.6,
+    "wobble": 0.34
+   },
+   "head": {
+    "away": 7.4,
+    "wobble": 0.26
+   },
+   "fits": true
+  },
+  "575": {
+   "name": "Cave Explorer",
+   "sex": "female",
+   "figure": {
+    "away": 5.2,
+    "wobble": 0.41
+   },
+   "head": {
+    "away": 6.6,
+    "wobble": 0.41
+   },
+   "fits": true
+  },
+  "578": {
+   "name": "Dream Warden",
+   "sex": "female",
+   "figure": {
+    "away": 2.1,
+    "wobble": 0.37
+   },
+   "head": {
+    "away": 2.1,
+    "wobble": 0.34
+   },
+   "fits": true
+  },
+  "618": {
+   "name": "Glooth Engineer",
+   "sex": "female",
+   "figure": {
+    "away": 3.9,
+    "wobble": 0.4
+   },
+   "head": {
+    "away": 4.7,
+    "wobble": 0.55
+   },
+   "fits": true
+  },
+  "620": {
+   "name": "Jersey",
+   "sex": "female",
+   "figure": {
+    "away": 2.5,
+    "wobble": 0.23
+   },
+   "head": {
+    "away": 2.7,
+    "wobble": 0.32
+   },
+   "fits": true
+  },
+  "632": {
+   "name": "Champion",
+   "sex": "female",
+   "figure": {
+    "away": 5.0,
+    "wobble": 0.3
+   },
+   "head": {
+    "away": 4.4,
+    "wobble": 0.33
+   },
+   "fits": true
+  },
+  "635": {
+   "name": "Conjurer",
+   "sex": "female",
+   "figure": {
+    "away": 18.6,
+    "wobble": 0.45
+   },
+   "head": {
+    "away": 13.5,
+    "wobble": 0.32
+   },
+   "fits": true
+  },
+  "636": {
+   "name": "Beastmaster",
+   "sex": "female",
+   "figure": {
+    "away": 9.9,
+    "wobble": 0.64
+   },
+   "head": {
+    "away": 7.0,
+    "wobble": 1.36
+   },
+   "fits": true
+  },
+  "664": {
+   "name": "Chaos Acolyte",
+   "sex": "female",
+   "figure": {
+    "away": 5.0,
+    "wobble": 0.32
+   },
+   "head": {
+    "away": 7.2,
+    "wobble": 0.26
+   },
+   "fits": true
+  },
+  "666": {
+   "name": "Death Herald",
+   "sex": "female",
+   "figure": {
+    "away": 8.9,
+    "wobble": 0.97
+   },
+   "head": {
+    "away": 9.5,
+    "wobble": 1.77
+   },
+   "fits": true
+  },
+  "683": {
+   "name": "Ranger",
+   "sex": "female",
+   "figure": {
+    "away": 8.7,
+    "wobble": 0.83
+   },
+   "head": {
+    "away": 11.6,
+    "wobble": 0.68
+   },
+   "fits": true
+  },
+  "694": {
+   "name": "Ceremonial Garb",
+   "sex": "female",
+   "figure": {
+    "away": 8.5,
+    "wobble": 0.4
+   },
+   "head": {
+    "away": 8.6,
+    "wobble": 0.67
+   },
+   "fits": true
+  },
+  "696": {
+   "name": "Puppeteer",
+   "sex": "female",
+   "figure": {
+    "away": 17.4,
+    "wobble": 0.39
+   },
+   "head": {
+    "away": 20.0,
+    "wobble": 0.52
+   },
+   "fits": true
+  },
+  "698": {
+   "name": "Spirit Caller",
+   "sex": "female",
+   "figure": {
+    "away": 5.2,
+    "wobble": 0.6
+   },
+   "head": {
+    "away": 1.8,
+    "wobble": 0.77
+   },
+   "fits": true
+  },
+  "724": {
+   "name": "Evoker",
+   "sex": "female",
+   "figure": {
+    "away": 13.5,
+    "wobble": 0.7
+   },
+   "head": {
+    "away": 8.5,
+    "wobble": 3.43
+   },
+   "fits": true
+  },
+  "732": {
+   "name": "Seaweaver",
+   "sex": "female",
+   "figure": {
+    "away": 18.1,
+    "wobble": 0.5
+   },
+   "head": {
+    "away": 12.4,
+    "wobble": 1.36
+   },
+   "fits": true
+  },
+  "745": {
+   "name": "Recruiter",
+   "sex": "female",
+   "figure": {
+    "away": 9.7,
+    "wobble": 1.17
+   },
+   "head": {
+    "away": 3.8,
+    "wobble": 0.91
+   },
+   "fits": false
+  },
+  "749": {
+   "name": "Sea Dog",
+   "sex": "female",
+   "figure": {
+    "away": 8.4,
+    "wobble": 0.26
+   },
+   "head": {
+    "away": 7.5,
+    "wobble": 0.8
+   },
+   "fits": true
+  },
+  "759": {
+   "name": "Royal Pumpkin",
+   "sex": "female",
+   "figure": {
+    "away": 7.2,
+    "wobble": 0.57
+   },
+   "head": {
+    "away": 10.2,
+    "wobble": 0.36
+   },
+   "fits": true
+  },
+  "845": {
+   "name": "Rift Warrior",
+   "sex": "female",
+   "figure": {
+    "away": 15.0,
+    "wobble": 0.53
+   },
+   "head": {
+    "away": 16.5,
+    "wobble": 0.52
+   },
+   "fits": true
+  },
+  "852": {
+   "name": "Winter Warden",
+   "sex": "female",
+   "figure": {
+    "away": 9.4,
+    "wobble": 0.64
+   },
+   "head": {
+    "away": 10.5,
+    "wobble": 0.58
+   },
+   "fits": true
+  },
+  "874": {
+   "name": "Philosopher",
+   "sex": "female",
+   "figure": {
+    "away": 6.6,
+    "wobble": 0.48
+   },
+   "head": {
+    "away": 9.4,
+    "wobble": 0.48
+   },
+   "fits": true
+  },
+  "885": {
+   "name": "Arena Champion",
+   "sex": "female",
+   "figure": {
+    "away": 4.9,
+    "wobble": 0.4
+   },
+   "head": {
+    "away": 5.7,
+    "wobble": 0.64
+   },
+   "fits": true
+  },
+  "900": {
+   "name": "Lupine Warden",
+   "sex": "female",
+   "figure": {
+    "away": 4.4,
+    "wobble": 0.61
+   },
+   "head": {
+    "away": 2.5,
+    "wobble": 0.56
+   },
+   "fits": true
+  },
+  "909": {
+   "name": "Grove Keeper",
+   "sex": "female",
+   "figure": {
+    "away": 4.3,
+    "wobble": 0.64
+   },
+   "head": {
+    "away": 6.2,
+    "wobble": 0.53
+   },
+   "fits": true
+  },
+  "929": {
+   "name": "Festive",
+   "sex": "female",
+   "figure": {
+    "away": 2.5,
+    "wobble": 0.54
+   },
+   "head": {
+    "away": 3.8,
+    "wobble": 0.3
+   },
+   "fits": true
+  },
+  "956": {
+   "name": "Pharaoh",
+   "sex": "female",
+   "figure": {
+    "away": 3.7,
+    "wobble": 0.57
+   },
+   "head": {
+    "away": 2.4,
+    "wobble": 0.3
+   },
+   "fits": true
+  },
+  "958": {
+   "name": "Trophy Hunter",
+   "sex": "female",
+   "figure": {
+    "away": 6.3,
+    "wobble": 0.48
+   },
+   "head": {
+    "away": 7.7,
+    "wobble": 0.43
+   },
+   "fits": true
+  },
+  "963": {
+   "name": "Retro Warrior",
+   "sex": "female",
+   "figure": {
+    "away": 1.2,
+    "wobble": 0.92
+   },
+   "head": {
+    "away": 6.6,
+    "wobble": 1.06
+   },
+   "fits": true
+  },
+  "965": {
+   "name": "Retro Summoner",
+   "sex": "female",
+   "figure": {
+    "away": 1.6,
+    "wobble": 0.78
+   },
+   "head": {
+    "away": 2.6,
+    "wobble": 1.06
+   },
+   "fits": true
+  },
+  "967": {
+   "name": "Retro Noblewoman",
+   "sex": "female",
+   "figure": {
+    "away": 1.6,
+    "wobble": 0.73
+   },
+   "head": {
+    "away": 5.9,
+    "wobble": 1.11
+   },
+   "fits": true
+  },
+  "969": {
+   "name": "Retro Mage",
+   "sex": "female",
+   "figure": {
+    "away": 2.0,
+    "wobble": 0.8
+   },
+   "head": {
+    "away": 3.7,
+    "wobble": 1.02
+   },
+   "fits": true
+  },
+  "971": {
+   "name": "Retro Knight",
+   "sex": "female",
+   "figure": {
+    "away": 2.6,
+    "wobble": 0.74
+   },
+   "head": {
+    "away": 3.0,
+    "wobble": 1.06
+   },
+   "fits": true
+  },
+  "973": {
+   "name": "Retro Hunter",
+   "sex": "female",
+   "figure": {
+    "away": 1.9,
+    "wobble": 0.94
+   },
+   "head": {
+    "away": 2.9,
+    "wobble": 1.06
+   },
+   "fits": true
+  },
+  "975": {
+   "name": "Retro Citizen",
+   "sex": "female",
+   "figure": {
+    "away": 1.9,
+    "wobble": 0.82
+   },
+   "head": {
+    "away": 2.0,
+    "wobble": 1.06
+   },
+   "fits": true
+  },
+  "1020": {
+   "name": "Herbalist",
+   "sex": "female",
+   "figure": {
+    "away": 14.0,
+    "wobble": 0.72
+   },
+   "head": {
+    "away": 9.0,
+    "wobble": 1.01
+   },
+   "fits": true
+  },
+  "1024": {
+   "name": "Sun Priest",
+   "sex": "female",
+   "figure": {
+    "away": 3.3,
+    "wobble": 0.34
+   },
+   "head": {
+    "away": 4.2,
+    "wobble": 0.56
+   },
+   "fits": true
+  },
+  "1043": {
+   "name": "Makeshift Warrior",
+   "sex": "female",
+   "figure": {
+    "away": 2.5,
+    "wobble": 0.41
+   },
+   "head": {
+    "away": 3.4,
+    "wobble": 0.46
+   },
+   "fits": true
+  },
+  "1050": {
+   "name": "Siege Master",
+   "sex": "female",
+   "figure": {
+    "away": 10.6,
+    "wobble": 0.4
+   },
+   "head": {
+    "away": 8.7,
+    "wobble": 0.45
+   },
+   "fits": true
+  },
+  "1057": {
+   "name": "Mercenary",
+   "sex": "female",
+   "figure": {
+    "away": 17.0,
+    "wobble": 0.49
+   },
+   "head": {
+    "away": 9.0,
+    "wobble": 0.59
+   },
+   "fits": true
+  },
+  "1070": {
+   "name": "Battle Mage",
+   "sex": "female",
+   "figure": {
+    "away": 9.3,
+    "wobble": 0.82
+   },
+   "head": {
+    "away": 10.0,
+    "wobble": 0.37
+   },
+   "fits": true
+  },
+  "1095": {
+   "name": "Discoverer",
+   "sex": "female",
+   "figure": {
+    "away": 12.6,
+    "wobble": 1.0
+   },
+   "head": {
+    "away": 7.3,
+    "wobble": 0.61
+   },
+   "fits": false
+  },
+  "1103": {
+   "name": "Sinister Archer",
+   "sex": "female",
+   "figure": {
+    "away": 13.1,
+    "wobble": 1.31
+   },
+   "head": {
+    "away": 14.7,
+    "wobble": 0.86
+   },
+   "fits": false
+  },
+  "1128": {
+   "name": "Pumpkin Mummy",
+   "sex": "female",
+   "figure": {
+    "away": 2.0,
+    "wobble": 0.5
+   },
+   "head": {
+    "away": 5.8,
+    "wobble": 0.85
+   },
+   "fits": true
+  },
+  "1147": {
+   "name": "Dream Warrior",
+   "sex": "female",
+   "figure": {
+    "away": 10.6,
+    "wobble": 1.22
+   },
+   "head": {
+    "away": 7.5,
+    "wobble": 0.82
+   },
+   "fits": false
+  },
+  "1162": {
+   "name": "Percht Raider",
+   "sex": "female",
+   "figure": {
+    "away": 18.8,
+    "wobble": 1.08
+   },
+   "head": {
+    "away": 16.6,
+    "wobble": 1.58
+   },
+   "fits": false
+  },
+  "1174": {
+   "name": "Owl Keeper",
+   "sex": "female",
+   "figure": {
+    "away": 8.3,
+    "wobble": 0.67
+   },
+   "head": {
+    "away": 7.2,
+    "wobble": 0.89
+   },
+   "fits": true
+  },
+  "1187": {
+   "name": "Guidon Bearer",
+   "sex": "female",
+   "figure": {
+    "away": 18.3,
+    "wobble": 0.89
+   },
+   "head": {
+    "away": 12.8,
+    "wobble": 0.53
+   },
+   "fits": true
+  },
+  "1203": {
+   "name": "Void Master",
+   "sex": "female",
+   "figure": {
+    "away": 14.1,
+    "wobble": 1.05
+   },
+   "head": {
+    "away": 6.7,
+    "wobble": 1.44
+   },
+   "fits": false
+  },
+  "1205": {
+   "name": "Veteran Paladin",
+   "sex": "female",
+   "figure": {
+    "away": 4.1,
+    "wobble": 0.65
+   },
+   "head": {
+    "away": 3.9,
+    "wobble": 0.29
+   },
+   "fits": true
+  },
+  "1207": {
+   "name": "Lion of War",
+   "sex": "female",
+   "figure": {
+    "away": 9.9,
+    "wobble": 0.47
+   },
+   "head": {
+    "away": 10.1,
+    "wobble": 0.96
+   },
+   "fits": true
+  },
+  "1211": {
+   "name": "Golden",
+   "sex": "female",
+   "figure": {
+    "away": 2.4,
+    "wobble": 0.24
+   },
+   "head": {
+    "away": 1.6,
+    "wobble": 0.3
+   },
+   "fits": true
+  },
+  "1244": {
+   "name": "Hand of the Inquisition",
+   "sex": "female",
+   "figure": {
+    "away": 2.2,
+    "wobble": 0.26
+   },
+   "head": {
+    "away": 4.0,
+    "wobble": 0.69
+   },
+   "fits": true
+  },
+  "1246": {
+   "name": "Breezy Garb",
+   "sex": "female",
+   "figure": {
+    "away": 2.9,
+    "wobble": 0.58
+   },
+   "head": {
+    "away": 3.8,
+    "wobble": 0.86
+   },
+   "fits": true
+  },
+  "1252": {
+   "name": "Orcsoberfest Garb",
+   "sex": "female",
+   "figure": {
+    "away": 2.3,
+    "wobble": 0.73
+   },
+   "head": {
+    "away": 3.4,
+    "wobble": 0.77
+   },
+   "fits": true
+  },
+  "1271": {
+   "name": "Poltergeist",
+   "sex": "female",
+   "figure": {
+    "away": 4.1,
+    "wobble": 0.51
+   },
+   "head": null,
+   "fits": true
+  },
+  "1280": {
+   "name": "Herder",
+   "sex": "female",
+   "figure": {
+    "away": 6.8,
+    "wobble": 0.49
+   },
+   "head": {
+    "away": 4.3,
+    "wobble": 0.45
+   },
+   "fits": true
+  },
+  "1283": {
+   "name": "Falconer",
+   "sex": "female",
+   "figure": {
+    "away": 6.3,
+    "wobble": 0.37
+   },
+   "head": {
+    "away": 1.2,
+    "wobble": 0.25
+   },
+   "fits": true
+  },
+  "1289": {
+   "name": "Dragon Slayer",
+   "sex": "female",
+   "figure": {
+    "away": 2.3,
+    "wobble": 0.25
+   },
+   "head": {
+    "away": 1.3,
+    "wobble": 0.29
+   },
+   "fits": true
+  },
+  "1293": {
+   "name": "Trailblazer",
+   "sex": "female",
+   "figure": {
+    "away": 10.2,
+    "wobble": 0.63
+   },
+   "head": {
+    "away": 13.7,
+    "wobble": 0.79
+   },
+   "fits": true
+  },
+  "1323": {
+   "name": "Revenant",
+   "sex": "female",
+   "figure": {
+    "away": 2.9,
+    "wobble": 0.45
+   },
+   "head": {
+    "away": 3.9,
+    "wobble": 0.48
+   },
+   "fits": true
+  },
+  "1332": {
+   "name": "Jouster",
+   "sex": "female",
+   "figure": {
+    "away": 10.3,
+    "wobble": 0.39
+   },
+   "head": {
+    "away": 8.9,
+    "wobble": 0.55
+   },
+   "fits": true
+  },
+  "1339": {
+   "name": "Moth Cape",
+   "sex": "female",
+   "figure": {
+    "away": 4.8,
+    "wobble": 0.62
+   },
+   "head": {
+    "away": 5.2,
+    "wobble": 0.47
+   },
+   "fits": true
+  },
+  "1372": {
+   "name": "Rascoohan",
+   "sex": "female",
+   "figure": {
+    "away": 2.3,
+    "wobble": 0.41
+   },
+   "head": {
+    "away": 3.0,
+    "wobble": 0.56
+   },
+   "fits": true
+  },
+  "1383": {
+   "name": "Merry Garb",
+   "sex": "female",
+   "figure": {
+    "away": 5.4,
+    "wobble": 0.47
+   },
+   "head": {
+    "away": 5.7,
+    "wobble": 0.48
+   },
+   "fits": true
+  },
+  "1385": {
+   "name": "Rune Master",
+   "sex": "female",
+   "figure": {
+    "away": 4.9,
+    "wobble": 0.36
+   },
+   "head": {
+    "away": 6.2,
+    "wobble": 0.28
+   },
+   "fits": true
+  },
+  "1387": {
+   "name": "Citizen of Issavi",
+   "sex": "female",
+   "figure": {
+    "away": 5.3,
+    "wobble": 0.71
+   },
+   "head": {
+    "away": 4.0,
+    "wobble": 0.8
+   },
+   "fits": true
+  },
+  "1416": {
+   "name": "Forest Warden",
+   "sex": "female",
+   "figure": {
+    "away": 1.9,
+    "wobble": 0.33
+   },
+   "head": {
+    "away": 2.0,
+    "wobble": 0.61
+   },
+   "fits": true
+  },
+  "1437": {
+   "name": "Royal Bounacean Advisor",
+   "sex": "female",
+   "figure": {
+    "away": 5.3,
+    "wobble": 0.69
+   },
+   "head": {
+    "away": 12.4,
+    "wobble": 1.21
+   },
+   "fits": true
+  },
+  "1445": {
+   "name": "Dragon Knight",
+   "sex": "female",
+   "figure": {
+    "away": 11.9,
+    "wobble": 0.7
+   },
+   "head": {
+    "away": 12.6,
+    "wobble": 0.26
+   },
+   "fits": true
+  },
+  "1450": {
+   "name": "Arbalester",
+   "sex": "female",
+   "figure": {
+    "away": 3.3,
+    "wobble": 0.51
+   },
+   "head": {
+    "away": 5.2,
+    "wobble": 0.49
+   },
+   "fits": true
+  },
+  "1456": {
+   "name": "Royal Costume",
+   "sex": "female",
+   "figure": {
+    "away": 2.9,
+    "wobble": 0.43
+   },
+   "head": {
+    "away": 3.4,
+    "wobble": 0.48
+   },
+   "fits": true
+  },
+  "1461": {
+   "name": "Formal Dress",
+   "sex": "female",
+   "figure": {
+    "away": 1.8,
+    "wobble": 0.71
+   },
+   "head": {
+    "away": 4.1,
+    "wobble": 0.77
+   },
+   "fits": true
+  },
+  "1490": {
+   "name": "Ghost Blade",
+   "sex": "female",
+   "figure": {
+    "away": 4.1,
+    "wobble": 0.34
+   },
+   "head": {
+    "away": 2.2,
+    "wobble": 0.46
+   },
+   "fits": true
+  },
+  "1501": {
+   "name": "Nordic Chieftain",
+   "sex": "female",
+   "figure": {
+    "away": 5.2,
+    "wobble": 0.6
+   },
+   "head": {
+    "away": 4.9,
+    "wobble": 0.66
+   },
+   "fits": true
+  },
+  "1569": {
+   "name": "Fire-Fighter",
+   "sex": "female",
+   "figure": {
+    "away": 5.9,
+    "wobble": 0.67
+   },
+   "head": {
+    "away": 7.0,
+    "wobble": 0.65
+   },
+   "fits": true
+  },
+  "1576": {
+   "name": "Fencer",
+   "sex": "female",
+   "figure": {
+    "away": 3.4,
+    "wobble": 0.27
+   },
+   "head": {
+    "away": 3.0,
+    "wobble": 0.26
+   },
+   "fits": true
+  },
+  "1582": {
+   "name": "Shadowlotus Disciple",
+   "sex": "female",
+   "figure": {
+    "away": 4.7,
+    "wobble": 0.46
+   },
+   "head": {
+    "away": 4.2,
+    "wobble": 0.68
+   },
+   "fits": true
+  },
+  "1598": {
+   "name": "Ancient Aucar",
+   "sex": "female",
+   "figure": {
+    "away": 10.3,
+    "wobble": 0.74
+   },
+   "head": {
+    "away": 10.3,
+    "wobble": 1.04
+   },
+   "fits": true
+  },
+  "1613": {
+   "name": "Frost Tracer",
+   "sex": "female",
+   "figure": {
+    "away": 5.5,
+    "wobble": 0.41
+   },
+   "head": {
+    "away": 6.7,
+    "wobble": 0.47
+   },
+   "fits": true
+  },
+  "1619": {
+   "name": "Armoured Archer",
+   "sex": "female",
+   "figure": {
+    "away": 2.7,
+    "wobble": 0.26
+   },
+   "head": {
+    "away": 1.9,
+    "wobble": 0.27
+   },
+   "fits": true
+  },
+  "1663": {
+   "name": "Decaying Defender",
+   "sex": "female",
+   "figure": {
+    "away": 5.1,
+    "wobble": 0.39
+   },
+   "head": {
+    "away": 5.6,
+    "wobble": 0.56
+   },
+   "fits": true
+  },
+  "1676": {
+   "name": "Darklight Evoker",
+   "sex": "female",
+   "figure": {
+    "away": 11.7,
+    "wobble": 0.26
+   },
+   "head": {
+    "away": 12.0,
+    "wobble": 0.43
+   },
+   "fits": true
+  },
+  "1681": {
+   "name": "Flamefury Mage",
+   "sex": "female",
+   "figure": {
+    "away": 7.5,
+    "wobble": 0.31
+   },
+   "head": {
+    "away": 7.2,
+    "wobble": 0.23
+   },
+   "fits": true
+  },
+  "1714": {
+   "name": "Doom Knight",
+   "sex": "female",
+   "figure": {
+    "away": 3.0,
+    "wobble": 0.49
+   },
+   "head": {
+    "away": 2.7,
+    "wobble": 0.28
+   },
+   "fits": true
+  },
+  "1723": {
+   "name": "Draccoon Herald",
+   "sex": "female",
+   "figure": {
+    "away": 4.0,
+    "wobble": 0.84
+   },
+   "head": {
+    "away": 2.8,
+    "wobble": 0.78
+   },
+   "fits": true
+  },
+  "1726": {
+   "name": "Celestial Avenger",
+   "sex": "female",
+   "figure": {
+    "away": 5.1,
+    "wobble": 0.36
+   },
+   "head": {
+    "away": 2.7,
+    "wobble": 0.51
+   },
+   "fits": true
+  },
+  "1746": {
+   "name": "Blade Dancer",
+   "sex": "female",
+   "figure": {
+    "away": 11.0,
+    "wobble": 0.43
+   },
+   "head": {
+    "away": 13.2,
+    "wobble": 0.76
+   },
+   "fits": true
+  },
+  "1775": {
+   "name": "Rootwalker",
+   "sex": "female",
+   "figure": {
+    "away": 10.1,
+    "wobble": 0.49
+   },
+   "head": {
+    "away": 10.0,
+    "wobble": 0.48
+   },
+   "fits": true
+  },
+  "1777": {
+   "name": "Beekeeper",
+   "sex": "female",
+   "figure": {
+    "away": 2.0,
+    "wobble": 0.4
+   },
+   "head": {
+    "away": 3.6,
+    "wobble": 0.48
+   },
+   "fits": true
+  },
+  "1808": {
+   "name": "Fiend Slayer",
+   "sex": "female",
+   "figure": {
+    "away": 2.1,
+    "wobble": 0.39
+   },
+   "head": {
+    "away": 3.0,
+    "wobble": 0.26
+   },
+   "fits": true
+  },
+  "1832": {
+   "name": "Winged Druid",
+   "sex": "female",
+   "figure": {
+    "away": 4.8,
+    "wobble": 0.27
+   },
+   "head": {
+    "away": 5.2,
+    "wobble": 0.38
+   },
+   "fits": true
+  },
+  "1825": {
+   "name": "Monk",
+   "sex": "female",
+   "figure": {
+    "away": 4.2,
+    "wobble": 0.56
+   },
+   "head": {
+    "away": 4.4,
+    "wobble": 0.41
+   },
+   "fits": true
+  },
+  "1838": {
+   "name": "Martial Artist",
+   "sex": "female",
+   "figure": {
+    "away": 2.6,
+    "wobble": 0.27
+   },
+   "head": {
+    "away": 2.7,
+    "wobble": 0.25
+   },
+   "fits": true
+  },
+  "1861": {
+   "name": "Illuminator",
+   "sex": "female",
+   "figure": {
+    "away": 6.3,
+    "wobble": 1.03
+   },
+   "head": {
+    "away": 5.3,
+    "wobble": 1.11
+   },
+   "fits": false
+  },
+  "128": {
+   "name": "Citizen",
+   "sex": "male",
+   "figure": {
+    "away": 0.0,
+    "wobble": 0.0
+   },
+   "head": {
+    "away": 0.0,
+    "wobble": 0.0
+   },
+   "fits": true
+  },
+  "129": {
+   "name": "Hunter",
+   "sex": "male",
+   "figure": {
+    "away": 1.1,
+    "wobble": 0.31
+   },
+   "head": {
+    "away": 7.6,
+    "wobble": 0.33
+   },
+   "fits": true
+  },
+  "130": {
+   "name": "Mage",
+   "sex": "male",
+   "figure": {
+    "away": 4.8,
+    "wobble": 0.58
+   },
+   "head": {
+    "away": 5.6,
+    "wobble": 0.37
+   },
+   "fits": true
+  },
+  "131": {
+   "name": "Knight",
+   "sex": "male",
+   "figure": {
+    "away": 2.0,
+    "wobble": 0.27
+   },
+   "head": {
+    "away": 3.5,
+    "wobble": 0.38
+   },
+   "fits": true
+  },
+  "132": {
+   "name": "Nobleman",
+   "sex": "male",
+   "figure": {
+    "away": 1.3,
+    "wobble": 0.34
+   },
+   "head": {
+    "away": 4.0,
+    "wobble": 0.44
+   },
+   "fits": true
+  },
+  "133": {
+   "name": "Summoner",
+   "sex": "male",
+   "figure": {
+    "away": 3.0,
+    "wobble": 0.3
+   },
+   "head": {
+    "away": 3.8,
+    "wobble": 0.41
+   },
+   "fits": true
+  },
+  "134": {
+   "name": "Warrior",
+   "sex": "male",
+   "figure": {
+    "away": 1.7,
+    "wobble": 0.35
+   },
+   "head": {
+    "away": 4.7,
+    "wobble": 0.55
+   },
+   "fits": true
+  },
+  "143": {
+   "name": "Barbarian",
+   "sex": "male",
+   "figure": {
+    "away": 1.6,
+    "wobble": 0.36
+   },
+   "head": {
+    "away": 3.1,
+    "wobble": 0.63
+   },
+   "fits": true
+  },
+  "144": {
+   "name": "Druid",
+   "sex": "male",
+   "figure": {
+    "away": 2.3,
+    "wobble": 0.25
+   },
+   "head": {
+    "away": 5.3,
+    "wobble": 0.5
+   },
+   "fits": true
+  },
+  "145": {
+   "name": "Wizard",
+   "sex": "male",
+   "figure": {
+    "away": 1.8,
+    "wobble": 0.33
+   },
+   "head": {
+    "away": 3.6,
+    "wobble": 0.29
+   },
+   "fits": true
+  },
+  "146": {
+   "name": "Oriental",
+   "sex": "male",
+   "figure": {
+    "away": 1.2,
+    "wobble": 0.29
+   },
+   "head": {
+    "away": 5.1,
+    "wobble": 0.85
+   },
+   "fits": true
+  },
+  "151": {
+   "name": "Pirate",
+   "sex": "male",
+   "figure": {
+    "away": 2.1,
+    "wobble": 0.28
+   },
+   "head": {
+    "away": 2.5,
+    "wobble": 0.31
+   },
+   "fits": true
+  },
+  "152": {
+   "name": "Assassin",
+   "sex": "male",
+   "figure": {
+    "away": 2.3,
+    "wobble": 0.35
+   },
+   "head": {
+    "away": 2.4,
+    "wobble": 0.62
+   },
+   "fits": true
+  },
+  "153": {
+   "name": "Beggar",
+   "sex": "male",
+   "figure": {
+    "away": 2.0,
+    "wobble": 0.42
+   },
+   "head": {
+    "away": 14.8,
+    "wobble": 1.43
+   },
+   "fits": true
+  },
+  "154": {
+   "name": "Shaman",
+   "sex": "male",
+   "figure": {
+    "away": 3.7,
+    "wobble": 0.52
+   },
+   "head": {
+    "away": 4.8,
+    "wobble": 0.75
+   },
+   "fits": true
+  },
+  "251": {
+   "name": "Norseman",
+   "sex": "male",
+   "figure": {
+    "away": 3.0,
+    "wobble": 0.44
+   },
+   "head": {
+    "away": 5.9,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "268": {
+   "name": "Nightmare",
+   "sex": "male",
+   "figure": {
+    "away": 4.3,
+    "wobble": 0.43
+   },
+   "head": {
+    "away": 3.3,
+    "wobble": 0.39
+   },
+   "fits": true
+  },
+  "273": {
+   "name": "Jester",
+   "sex": "male",
+   "figure": {
+    "away": 4.1,
+    "wobble": 0.65
+   },
+   "head": {
+    "away": 3.8,
+    "wobble": 0.51
+   },
+   "fits": true
+  },
+  "278": {
+   "name": "Brotherhood",
+   "sex": "male",
+   "figure": {
+    "away": 3.6,
+    "wobble": 0.44
+   },
+   "head": {
+    "away": 3.3,
+    "wobble": 0.52
+   },
+   "fits": true
+  },
+  "289": {
+   "name": "Demon Hunter",
+   "sex": "male",
+   "figure": {
+    "away": 2.2,
+    "wobble": 0.3
+   },
+   "head": {
+    "away": 2.8,
+    "wobble": 0.37
+   },
+   "fits": true
+  },
+  "325": {
+   "name": "Yalaharian",
+   "sex": "male",
+   "figure": {
+    "away": 10.2,
+    "wobble": 0.49
+   },
+   "head": {
+    "away": 9.1,
+    "wobble": 0.3
+   },
+   "fits": true
+  },
+  "328": {
+   "name": "Newly Wed",
+   "sex": "male",
+   "figure": {
+    "away": 1.3,
+    "wobble": 0.29
+   },
+   "head": {
+    "away": 1.8,
+    "wobble": 0.14
+   },
+   "fits": true
+  },
+  "335": {
+   "name": "Warmaster",
+   "sex": "male",
+   "figure": {
+    "away": 12.2,
+    "wobble": 0.4
+   },
+   "head": {
+    "away": 7.5,
+    "wobble": 0.3
+   },
+   "fits": true
+  },
+  "367": {
+   "name": "Wayfarer",
+   "sex": "male",
+   "figure": {
+    "away": 4.9,
+    "wobble": 0.38
+   },
+   "head": {
+    "away": 12.7,
+    "wobble": 1.65
+   },
+   "fits": true
+  },
+  "430": {
+   "name": "Afflicted",
+   "sex": "male",
+   "figure": {
+    "away": 2.7,
+    "wobble": 0.3
+   },
+   "head": {
+    "away": 3.2,
+    "wobble": 0.33
+   },
+   "fits": true
+  },
+  "432": {
+   "name": "Elementalist",
+   "sex": "male",
+   "figure": {
+    "away": 8.5,
+    "wobble": 0.58
+   },
+   "head": {
+    "away": 7.0,
+    "wobble": 0.67
+   },
+   "fits": true
+  },
+  "463": {
+   "name": "Deepling",
+   "sex": "male",
+   "figure": {
+    "away": 10.0,
+    "wobble": 0.38
+   },
+   "head": {
+    "away": 11.0,
+    "wobble": 0.16
+   },
+   "fits": true
+  },
+  "465": {
+   "name": "Insectoid",
+   "sex": "male",
+   "figure": {
+    "away": 5.9,
+    "wobble": 0.43
+   },
+   "head": {
+    "away": 5.8,
+    "wobble": 0.31
+   },
+   "fits": true
+  },
+  "472": {
+   "name": "Entrepreneur",
+   "sex": "male",
+   "figure": {
+    "away": 1.7,
+    "wobble": 0.28
+   },
+   "head": {
+    "away": 2.8,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "512": {
+   "name": "Crystal Warlord",
+   "sex": "male",
+   "figure": {
+    "away": 2.2,
+    "wobble": 0.27
+   },
+   "head": {
+    "away": 2.7,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "516": {
+   "name": "Soil Guardian",
+   "sex": "male",
+   "figure": {
+    "away": 2.6,
+    "wobble": 0.31
+   },
+   "head": {
+    "away": 2.8,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "541": {
+   "name": "Demon",
+   "sex": "male",
+   "figure": {
+    "away": 2.8,
+    "wobble": 0.52
+   },
+   "head": {
+    "away": 3.1,
+    "wobble": 0.37
+   },
+   "fits": true
+  },
+  "574": {
+   "name": "Cave Explorer",
+   "sex": "male",
+   "figure": {
+    "away": 7.7,
+    "wobble": 0.33
+   },
+   "head": {
+    "away": 7.0,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "577": {
+   "name": "Dream Warden",
+   "sex": "male",
+   "figure": {
+    "away": 3.0,
+    "wobble": 0.31
+   },
+   "head": {
+    "away": 2.4,
+    "wobble": 0.3
+   },
+   "fits": true
+  },
+  "610": {
+   "name": "Glooth Engineer",
+   "sex": "male",
+   "figure": {
+    "away": 2.2,
+    "wobble": 0.3
+   },
+   "head": {
+    "away": 4.6,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "619": {
+   "name": "Jersey",
+   "sex": "male",
+   "figure": {
+    "away": 1.0,
+    "wobble": 0.31
+   },
+   "head": {
+    "away": 1.4,
+    "wobble": 0.31
+   },
+   "fits": true
+  },
+  "633": {
+   "name": "Champion",
+   "sex": "male",
+   "figure": {
+    "away": 5.3,
+    "wobble": 0.38
+   },
+   "head": {
+    "away": 4.4,
+    "wobble": 0.27
+   },
+   "fits": true
+  },
+  "634": {
+   "name": "Conjurer",
+   "sex": "male",
+   "figure": {
+    "away": 11.1,
+    "wobble": 0.51
+   },
+   "head": {
+    "away": 7.1,
+    "wobble": 0.57
+   },
+   "fits": true
+  },
+  "637": {
+   "name": "Beastmaster",
+   "sex": "male",
+   "figure": {
+    "away": 8.9,
+    "wobble": 0.45
+   },
+   "head": {
+    "away": 7.4,
+    "wobble": 0.53
+   },
+   "fits": true
+  },
+  "665": {
+   "name": "Chaos Acolyte",
+   "sex": "male",
+   "figure": {
+    "away": 7.4,
+    "wobble": 0.57
+   },
+   "head": {
+    "away": 9.1,
+    "wobble": 0.31
+   },
+   "fits": true
+  },
+  "667": {
+   "name": "Death Herald",
+   "sex": "male",
+   "figure": {
+    "away": 7.7,
+    "wobble": 0.32
+   },
+   "head": {
+    "away": 9.0,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "684": {
+   "name": "Ranger",
+   "sex": "male",
+   "figure": {
+    "away": 9.8,
+    "wobble": 1.23
+   },
+   "head": {
+    "away": 11.1,
+    "wobble": 0.97
+   },
+   "fits": false
+  },
+  "695": {
+   "name": "Ceremonial Garb",
+   "sex": "male",
+   "figure": {
+    "away": 8.5,
+    "wobble": 0.35
+   },
+   "head": {
+    "away": 7.1,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "697": {
+   "name": "Puppeteer",
+   "sex": "male",
+   "figure": {
+    "away": 15.7,
+    "wobble": 0.38
+   },
+   "head": {
+    "away": 17.3,
+    "wobble": 0.59
+   },
+   "fits": true
+  },
+  "699": {
+   "name": "Spirit Caller",
+   "sex": "male",
+   "figure": {
+    "away": 5.8,
+    "wobble": 0.51
+   },
+   "head": {
+    "away": 3.8,
+    "wobble": 0.31
+   },
+   "fits": true
+  },
+  "725": {
+   "name": "Evoker",
+   "sex": "male",
+   "figure": {
+    "away": 16.8,
+    "wobble": 0.96
+   },
+   "head": {
+    "away": 15.4,
+    "wobble": 0.27
+   },
+   "fits": true
+  },
+  "733": {
+   "name": "Seaweaver",
+   "sex": "male",
+   "figure": {
+    "away": 18.4,
+    "wobble": 0.41
+   },
+   "head": {
+    "away": 13.1,
+    "wobble": 0.64
+   },
+   "fits": true
+  },
+  "746": {
+   "name": "Recruiter",
+   "sex": "male",
+   "figure": {
+    "away": 10.3,
+    "wobble": 1.24
+   },
+   "head": {
+    "away": 3.2,
+    "wobble": 0.97
+   },
+   "fits": false
+  },
+  "750": {
+   "name": "Sea Dog",
+   "sex": "male",
+   "figure": {
+    "away": 8.6,
+    "wobble": 0.42
+   },
+   "head": {
+    "away": 6.7,
+    "wobble": 0.31
+   },
+   "fits": true
+  },
+  "760": {
+   "name": "Royal Pumpkin",
+   "sex": "male",
+   "figure": {
+    "away": 8.8,
+    "wobble": 0.22
+   },
+   "head": {
+    "away": 8.4,
+    "wobble": 0.26
+   },
+   "fits": true
+  },
+  "846": {
+   "name": "Rift Warrior",
+   "sex": "male",
+   "figure": {
+    "away": 13.6,
+    "wobble": 0.7
+   },
+   "head": {
+    "away": 13.4,
+    "wobble": 0.86
+   },
+   "fits": true
+  },
+  "853": {
+   "name": "Winter Warden",
+   "sex": "male",
+   "figure": {
+    "away": 9.4,
+    "wobble": 0.72
+   },
+   "head": {
+    "away": 10.2,
+    "wobble": 0.94
+   },
+   "fits": true
+  },
+  "873": {
+   "name": "Philosopher",
+   "sex": "male",
+   "figure": {
+    "away": 5.8,
+    "wobble": 0.61
+   },
+   "head": {
+    "away": 5.9,
+    "wobble": 0.18
+   },
+   "fits": true
+  },
+  "884": {
+   "name": "Arena Champion",
+   "sex": "male",
+   "figure": {
+    "away": 5.2,
+    "wobble": 0.69
+   },
+   "head": {
+    "away": 5.7,
+    "wobble": 0.31
+   },
+   "fits": true
+  },
+  "899": {
+   "name": "Lupine Warden",
+   "sex": "male",
+   "figure": {
+    "away": 4.5,
+    "wobble": 0.48
+   },
+   "head": {
+    "away": 2.0,
+    "wobble": 0.44
+   },
+   "fits": true
+  },
+  "908": {
+   "name": "Grove Keeper",
+   "sex": "male",
+   "figure": {
+    "away": 4.0,
+    "wobble": 0.71
+   },
+   "head": {
+    "away": 2.3,
+    "wobble": 0.46
+   },
+   "fits": true
+  },
+  "931": {
+   "name": "Festive",
+   "sex": "male",
+   "figure": {
+    "away": 1.2,
+    "wobble": 0.33
+   },
+   "head": {
+    "away": 2.2,
+    "wobble": 0.33
+   },
+   "fits": true
+  },
+  "955": {
+   "name": "Pharaoh",
+   "sex": "male",
+   "figure": {
+    "away": 3.8,
+    "wobble": 0.74
+   },
+   "head": {
+    "away": 2.4,
+    "wobble": 0.63
+   },
+   "fits": true
+  },
+  "957": {
+   "name": "Trophy Hunter",
+   "sex": "male",
+   "figure": {
+    "away": 6.0,
+    "wobble": 0.5
+   },
+   "head": {
+    "away": 4.7,
+    "wobble": 0.37
+   },
+   "fits": true
+  },
+  "962": {
+   "name": "Retro Warrior",
+   "sex": "male",
+   "figure": {
+    "away": 1.3,
+    "wobble": 0.72
+   },
+   "head": {
+    "away": 3.8,
+    "wobble": 1.07
+   },
+   "fits": true
+  },
+  "964": {
+   "name": "Retro Summoner",
+   "sex": "male",
+   "figure": {
+    "away": 1.3,
+    "wobble": 0.8
+   },
+   "head": {
+    "away": 1.6,
+    "wobble": 1.1
+   },
+   "fits": true
+  },
+  "966": {
+   "name": "Retro Nobleman",
+   "sex": "male",
+   "figure": {
+    "away": 1.2,
+    "wobble": 0.76
+   },
+   "head": {
+    "away": 2.5,
+    "wobble": 1.15
+   },
+   "fits": true
+  },
+  "968": {
+   "name": "Retro Mage",
+   "sex": "male",
+   "figure": {
+    "away": 1.5,
+    "wobble": 0.81
+   },
+   "head": {
+    "away": 4.4,
+    "wobble": 1.11
+   },
+   "fits": true
+  },
+  "970": {
+   "name": "Retro Knight",
+   "sex": "male",
+   "figure": {
+    "away": 0.8,
+    "wobble": 0.57
+   },
+   "head": {
+    "away": 2.1,
+    "wobble": 0.68
+   },
+   "fits": true
+  },
+  "972": {
+   "name": "Retro Hunter",
+   "sex": "male",
+   "figure": {
+    "away": 1.0,
+    "wobble": 0.68
+   },
+   "head": {
+    "away": 2.6,
+    "wobble": 1.07
+   },
+   "fits": true
+  },
+  "974": {
+   "name": "Retro Citizen",
+   "sex": "male",
+   "figure": {
+    "away": 0.7,
+    "wobble": 0.75
+   },
+   "head": {
+    "away": 1.5,
+    "wobble": 1.07
+   },
+   "fits": true
+  },
+  "1021": {
+   "name": "Herbalist",
+   "sex": "male",
+   "figure": {
+    "away": 14.3,
+    "wobble": 0.77
+   },
+   "head": {
+    "away": 8.7,
+    "wobble": 0.45
+   },
+   "fits": true
+  },
+  "1023": {
+   "name": "Sun Priest",
+   "sex": "male",
+   "figure": {
+    "away": 3.0,
+    "wobble": 0.25
+   },
+   "head": {
+    "away": 3.9,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "1042": {
+   "name": "Makeshift Warrior",
+   "sex": "male",
+   "figure": {
+    "away": 6.0,
+    "wobble": 0.19
+   },
+   "head": {
+    "away": 6.6,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "1051": {
+   "name": "Siege Master",
+   "sex": "male",
+   "figure": {
+    "away": 10.6,
+    "wobble": 0.42
+   },
+   "head": {
+    "away": 4.4,
+    "wobble": 0.34
+   },
+   "fits": true
+  },
+  "1056": {
+   "name": "Mercenary",
+   "sex": "male",
+   "figure": {
+    "away": 13.8,
+    "wobble": 0.51
+   },
+   "head": {
+    "away": 8.0,
+    "wobble": 0.33
+   },
+   "fits": true
+  },
+  "1069": {
+   "name": "Battle Mage",
+   "sex": "male",
+   "figure": {
+    "away": 8.7,
+    "wobble": 0.76
+   },
+   "head": {
+    "away": 8.2,
+    "wobble": 0.33
+   },
+   "fits": true
+  },
+  "1094": {
+   "name": "Discoverer",
+   "sex": "male",
+   "figure": {
+    "away": 11.9,
+    "wobble": 1.2
+   },
+   "head": {
+    "away": 6.4,
+    "wobble": 1.21
+   },
+   "fits": false
+  },
+  "1102": {
+   "name": "Sinister Archer",
+   "sex": "male",
+   "figure": {
+    "away": 13.5,
+    "wobble": 1.09
+   },
+   "head": {
+    "away": 13.4,
+    "wobble": 0.32
+   },
+   "fits": false
+  },
+  "1127": {
+   "name": "Pumpkin Mummy",
+   "sex": "male",
+   "figure": {
+    "away": 0.7,
+    "wobble": 0.26
+   },
+   "head": null,
+   "fits": true
+  },
+  "1146": {
+   "name": "Dream Warrior",
+   "sex": "male",
+   "figure": {
+    "away": 10.4,
+    "wobble": 0.88
+   },
+   "head": {
+    "away": 3.7,
+    "wobble": 0.35
+   },
+   "fits": true
+  },
+  "1161": {
+   "name": "Percht Raider",
+   "sex": "male",
+   "figure": {
+    "away": 15.9,
+    "wobble": 0.83
+   },
+   "head": {
+    "away": 15.1,
+    "wobble": 0.69
+   },
+   "fits": true
+  },
+  "1173": {
+   "name": "Owl Keeper",
+   "sex": "male",
+   "figure": {
+    "away": 10.9,
+    "wobble": 0.74
+   },
+   "head": {
+    "away": 9.4,
+    "wobble": 0.91
+   },
+   "fits": true
+  },
+  "1186": {
+   "name": "Guidon Bearer",
+   "sex": "male",
+   "figure": {
+    "away": 17.5,
+    "wobble": 0.59
+   },
+   "head": {
+    "away": 9.7,
+    "wobble": 0.22
+   },
+   "fits": true
+  },
+  "1202": {
+   "name": "Void Master",
+   "sex": "male",
+   "figure": {
+    "away": 15.0,
+    "wobble": 0.94
+   },
+   "head": {
+    "away": 6.6,
+    "wobble": 0.76
+   },
+   "fits": true
+  },
+  "1204": {
+   "name": "Veteran Paladin",
+   "sex": "male",
+   "figure": {
+    "away": 3.8,
+    "wobble": 1.03
+   },
+   "head": {
+    "away": 4.3,
+    "wobble": 0.94
+   },
+   "fits": false
+  },
+  "1206": {
+   "name": "Lion of War",
+   "sex": "male",
+   "figure": {
+    "away": 9.6,
+    "wobble": 0.54
+   },
+   "head": {
+    "away": 12.0,
+    "wobble": 1.26
+   },
+   "fits": true
+  },
+  "1210": {
+   "name": "Golden",
+   "sex": "male",
+   "figure": {
+    "away": 1.6,
+    "wobble": 0.17
+   },
+   "head": {
+    "away": 2.1,
+    "wobble": 0.18
+   },
+   "fits": true
+  },
+  "1243": {
+   "name": "Hand of the Inquisition",
+   "sex": "male",
+   "figure": {
+    "away": 2.5,
+    "wobble": 0.6
+   },
+   "head": {
+    "away": 2.6,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "1245": {
+   "name": "Breezy Garb",
+   "sex": "male",
+   "figure": {
+    "away": 1.9,
+    "wobble": 0.49
+   },
+   "head": {
+    "away": 1.7,
+    "wobble": 0.32
+   },
+   "fits": true
+  },
+  "1251": {
+   "name": "Orcsoberfest Garb",
+   "sex": "male",
+   "figure": {
+    "away": 1.9,
+    "wobble": 0.59
+   },
+   "head": {
+    "away": 3.1,
+    "wobble": 0.63
+   },
+   "fits": true
+  },
+  "1270": {
+   "name": "Poltergeist",
+   "sex": "male",
+   "figure": {
+    "away": 5.3,
+    "wobble": 0.76
+   },
+   "head": null,
+   "fits": true
+  },
+  "1279": {
+   "name": "Herder",
+   "sex": "male",
+   "figure": {
+    "away": 6.0,
+    "wobble": 0.5
+   },
+   "head": {
+    "away": 2.4,
+    "wobble": 0.26
+   },
+   "fits": true
+  },
+  "1282": {
+   "name": "Falconer",
+   "sex": "male",
+   "figure": {
+    "away": 6.2,
+    "wobble": 0.53
+   },
+   "head": {
+    "away": 2.6,
+    "wobble": 1.04
+   },
+   "fits": true
+  },
+  "1288": {
+   "name": "Dragon Slayer",
+   "sex": "male",
+   "figure": {
+    "away": 1.1,
+    "wobble": 0.21
+   },
+   "head": {
+    "away": 2.8,
+    "wobble": 0.41
+   },
+   "fits": true
+  },
+  "1292": {
+   "name": "Trailblazer",
+   "sex": "male",
+   "figure": {
+    "away": 13.0,
+    "wobble": 0.66
+   },
+   "head": {
+    "away": 9.8,
+    "wobble": 0.63
+   },
+   "fits": true
+  },
+  "1322": {
+   "name": "Revenant",
+   "sex": "male",
+   "figure": {
+    "away": 2.2,
+    "wobble": 0.35
+   },
+   "head": {
+    "away": 3.2,
+    "wobble": 0.31
+   },
+   "fits": true
+  },
+  "1331": {
+   "name": "Jouster",
+   "sex": "male",
+   "figure": {
+    "away": 9.7,
+    "wobble": 0.36
+   },
+   "head": {
+    "away": 8.5,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "1338": {
+   "name": "Moth Cape",
+   "sex": "male",
+   "figure": {
+    "away": 5.5,
+    "wobble": 0.58
+   },
+   "head": {
+    "away": 4.8,
+    "wobble": 0.34
+   },
+   "fits": true
+  },
+  "1371": {
+   "name": "Rascoohan",
+   "sex": "male",
+   "figure": {
+    "away": 2.0,
+    "wobble": 0.28
+   },
+   "head": {
+    "away": 2.5,
+    "wobble": 0.33
+   },
+   "fits": true
+  },
+  "1382": {
+   "name": "Merry Garb",
+   "sex": "male",
+   "figure": {
+    "away": 5.7,
+    "wobble": 0.46
+   },
+   "head": {
+    "away": 5.1,
+    "wobble": 0.32
+   },
+   "fits": true
+  },
+  "1384": {
+   "name": "Rune Master",
+   "sex": "male",
+   "figure": {
+    "away": 6.5,
+    "wobble": 0.36
+   },
+   "head": {
+    "away": 4.4,
+    "wobble": 0.27
+   },
+   "fits": true
+  },
+  "1386": {
+   "name": "Citizen of Issavi",
+   "sex": "male",
+   "figure": {
+    "away": 2.0,
+    "wobble": 0.46
+   },
+   "head": {
+    "away": 8.2,
+    "wobble": 0.63
+   },
+   "fits": true
+  },
+  "1415": {
+   "name": "Forest Warden",
+   "sex": "male",
+   "figure": {
+    "away": 1.9,
+    "wobble": 0.24
+   },
+   "head": {
+    "away": 1.8,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "1436": {
+   "name": "Royal Bounacean Advisor",
+   "sex": "male",
+   "figure": {
+    "away": 7.5,
+    "wobble": 1.13
+   },
+   "head": {
+    "away": 5.5,
+    "wobble": 1.18
+   },
+   "fits": false
+  },
+  "1444": {
+   "name": "Dragon Knight",
+   "sex": "male",
+   "figure": {
+    "away": 9.3,
+    "wobble": 0.77
+   },
+   "head": {
+    "away": 10.0,
+    "wobble": 0.61
+   },
+   "fits": true
+  },
+  "1449": {
+   "name": "Arbalester",
+   "sex": "male",
+   "figure": {
+    "away": 4.4,
+    "wobble": 0.62
+   },
+   "head": {
+    "away": 4.6,
+    "wobble": 0.63
+   },
+   "fits": true
+  },
+  "1457": {
+   "name": "Royal Costume",
+   "sex": "male",
+   "figure": {
+    "away": 3.9,
+    "wobble": 1.13
+   },
+   "head": {
+    "away": 3.3,
+    "wobble": 0.99
+   },
+   "fits": false
+  },
+  "1460": {
+   "name": "Formal Dress",
+   "sex": "male",
+   "figure": {
+    "away": 3.1,
+    "wobble": 0.82
+   },
+   "head": {
+    "away": 4.5,
+    "wobble": 0.94
+   },
+   "fits": true
+  },
+  "1489": {
+   "name": "Ghost Blade",
+   "sex": "male",
+   "figure": {
+    "away": 4.0,
+    "wobble": 0.32
+   },
+   "head": {
+    "away": 1.7,
+    "wobble": 0.41
+   },
+   "fits": true
+  },
+  "1500": {
+   "name": "Nordic Chieftain",
+   "sex": "male",
+   "figure": {
+    "away": 6.0,
+    "wobble": 0.3
+   },
+   "head": {
+    "away": 3.5,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "1568": {
+   "name": "Fire-Fighter",
+   "sex": "male",
+   "figure": {
+    "away": 7.4,
+    "wobble": 0.74
+   },
+   "head": {
+    "away": 6.5,
+    "wobble": 0.63
+   },
+   "fits": true
+  },
+  "1575": {
+   "name": "Fencer",
+   "sex": "male",
+   "figure": {
+    "away": 3.2,
+    "wobble": 0.67
+   },
+   "head": {
+    "away": 2.6,
+    "wobble": 0.78
+   },
+   "fits": true
+  },
+  "1581": {
+   "name": "Shadowlotus Disciple",
+   "sex": "male",
+   "figure": {
+    "away": 5.2,
+    "wobble": 0.45
+   },
+   "head": {
+    "away": 4.4,
+    "wobble": 0.49
+   },
+   "fits": true
+  },
+  "1597": {
+   "name": "Ancient Aucar",
+   "sex": "male",
+   "figure": {
+    "away": 10.1,
+    "wobble": 0.57
+   },
+   "head": {
+    "away": 10.6,
+    "wobble": 0.34
+   },
+   "fits": true
+  },
+  "1612": {
+   "name": "Frost Tracer",
+   "sex": "male",
+   "figure": {
+    "away": 4.9,
+    "wobble": 0.22
+   },
+   "head": {
+    "away": 5.1,
+    "wobble": 0.33
+   },
+   "fits": true
+  },
+  "1618": {
+   "name": "Armoured Archer",
+   "sex": "male",
+   "figure": {
+    "away": 1.4,
+    "wobble": 0.28
+   },
+   "head": {
+    "away": 3.6,
+    "wobble": 0.0
+   },
+   "fits": true
+  },
+  "1662": {
+   "name": "Decaying Defender",
+   "sex": "male",
+   "figure": {
+    "away": 5.3,
+    "wobble": 0.44
+   },
+   "head": {
+    "away": 4.9,
+    "wobble": 0.45
+   },
+   "fits": true
+  },
+  "1675": {
+   "name": "Darklight Evoker",
+   "sex": "male",
+   "figure": {
+    "away": 12.5,
+    "wobble": 0.5
+   },
+   "head": {
+    "away": 12.6,
+    "wobble": 0.63
+   },
+   "fits": true
+  },
+  "1680": {
+   "name": "Flamefury Mage",
+   "sex": "male",
+   "figure": {
+    "away": 6.9,
+    "wobble": 0.42
+   },
+   "head": {
+    "away": 4.4,
+    "wobble": 0.41
+   },
+   "fits": true
+  },
+  "1713": {
+   "name": "Doom Knight",
+   "sex": "male",
+   "figure": {
+    "away": 3.1,
+    "wobble": 0.59
+   },
+   "head": {
+    "away": 1.7,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "1722": {
+   "name": "Draccoon Herald",
+   "sex": "male",
+   "figure": {
+    "away": 4.7,
+    "wobble": 0.59
+   },
+   "head": {
+    "away": 3.9,
+    "wobble": 0.63
+   },
+   "fits": true
+  },
+  "1725": {
+   "name": "Celestial Avenger",
+   "sex": "male",
+   "figure": {
+    "away": 3.5,
+    "wobble": 0.29
+   },
+   "head": {
+    "away": 7.0,
+    "wobble": 0.35
+   },
+   "fits": true
+  },
+  "1745": {
+   "name": "Blade Dancer",
+   "sex": "male",
+   "figure": {
+    "away": 7.5,
+    "wobble": 0.32
+   },
+   "head": {
+    "away": 7.4,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "1774": {
+   "name": "Rootwalker",
+   "sex": "male",
+   "figure": {
+    "away": 9.5,
+    "wobble": 0.39
+   },
+   "head": {
+    "away": 9.2,
+    "wobble": 0.16
+   },
+   "fits": true
+  },
+  "1776": {
+   "name": "Beekeeper",
+   "sex": "male",
+   "figure": {
+    "away": 1.0,
+    "wobble": 0.25
+   },
+   "head": {
+    "away": 2.0,
+    "wobble": 0.33
+   },
+   "fits": true
+  },
+  "1809": {
+   "name": "Fiend Slayer",
+   "sex": "male",
+   "figure": {
+    "away": 0.9,
+    "wobble": 0.17
+   },
+   "head": {
+    "away": 1.3,
+    "wobble": 0.15
+   },
+   "fits": true
+  },
+  "1831": {
+   "name": "Winged Druid",
+   "sex": "male",
+   "figure": {
+    "away": 7.0,
+    "wobble": 0.45
+   },
+   "head": {
+    "away": 7.2,
+    "wobble": 0.31
+   },
+   "fits": true
+  },
+  "1824": {
+   "name": "Monk",
+   "sex": "male",
+   "figure": {
+    "away": 4.3,
+    "wobble": 0.35
+   },
+   "head": {
+    "away": 3.2,
+    "wobble": 0.41
+   },
+   "fits": true
+  },
+  "1837": {
+   "name": "Martial Artist",
+   "sex": "male",
+   "figure": {
+    "away": 1.7,
+    "wobble": 0.25
+   },
+   "head": {
+    "away": 1.2,
+    "wobble": 0.17
+   },
+   "fits": true
+  },
+  "1860": {
+   "name": "Illuminator",
+   "sex": "female",
+   "figure": {
+    "away": 4.3,
+    "wobble": 0.35
+   },
+   "head": {
+    "away": 5.5,
+    "wobble": 0.23
+   },
+   "fits": true
+  }
+ }
+}
