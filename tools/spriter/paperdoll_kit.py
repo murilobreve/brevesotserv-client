@@ -175,10 +175,6 @@ def words(name, *keys):
 def make(sprites, entry, pal=None):
     """the drawing of one catalog entry: an Item (worn) or a Carried (a weapon, a shield on the back)"""
     import paperdoll
-    hand = paperdoll.HAND_MADE.get(entry["id"])
-    if hand is not None:
-        return hand(sprites)
-    pal = pal or palette(sprites, entry["id"])
     if entry["slot"] == "head":
         import paperdoll_head as module
     elif entry["slot"] == "body":
@@ -187,6 +183,12 @@ def make(sprites, entry, pal=None):
         import paperdoll_legs as module
     else:
         import paperdoll_carried as module
+    # an item drawn by hand in paperdoll.py keeps its drawing, unless its slot's module takes it over
+    # (TAKES_HAND_MADE: the ids it draws itself)
+    hand = paperdoll.HAND_MADE.get(entry["id"])
+    if hand is not None and entry["id"] not in getattr(module, "TAKES_HAND_MADE", ()):
+        return hand(sprites)
+    pal = pal or palette(sprites, entry["id"])
     return module.choose(sprites, entry, pal)
 
 
