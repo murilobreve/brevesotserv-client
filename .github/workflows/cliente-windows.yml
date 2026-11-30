@@ -1,0 +1,69 @@
+# Builds the Windows client (DirectX, the one the site gives the players) from main on a GitHub
+# Windows machine, packs it as compilar-cliente-directx.bat does (tools/empacotar-cliente.ps1) and
+# keeps the zip as an artifact of the run (Actions > this run > Artifacts > Mythos-DirectX), for
+# whoever cannot compile on their own PC. It does not publish anything to the players.
+name: Cliente Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/funny-maxwell-kpy7sn]
+    paths:
+      - ".github/workflows/cliente-windows.yml"
+
+permissions:
+  contents: read
+
+env:
+  VCPKG_COMMIT: 9e593bb18ea69cc5095e012465dcd675a822ed0d
+  VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\.vcpkg-cache
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: vcpkg
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:VCPKG_DEFAULT_BINARY_CACHE" | Out-Null
+          git clone --filter=blob:none https://github.com/microsoft/vcpkg.git "$env:RUNNER_TEMP\vcpkg"
+          git -C "$env:RUNNER_TEMP\vcpkg" checkout -q "$env:VCPKG_COMMIT"
+          & "$env:RUNNER_TEMP\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+          "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: vcpkg cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: vcpkg-win-directx-${{ env.VCPKG_COMMIT }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/**', 'overlay-ports/**') }}-${{ github.run_id }}
+          restore-keys: |
+            vcpkg-win-directx-${{ env.VCPKG_COMMIT }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/**', 'overlay-ports/**') }}-
+            vcpkg-win-directx-${{ env.VCPKG_COMMIT }}-
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: configure
+        shell: pwsh
+        # the runner has Visual Studio 2022 (toolset v143); the PCs of the team, 2026 (v145)
+        run: cmake --preset windows-release-directx -DVCPKG_PLATFORM_TOOLSET=v143 -DOPTIONS_ENABLE_SCCACHE=OFF
+
+      - name: build
+        shell: pwsh
+        run: cmake --build --preset windows-release-directx
+
+      - name: pack
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\empacotar-cliente.ps1 -Exe "build\windows-release-directx\bin\otclient.exe" -Nome "Mythos DirectX" -ZipNome "Mythos-DirectX.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mythos-DirectX
+          path: dist/Mythos-DirectX.zip
+          retention-days: 14
