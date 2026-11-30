@@ -99,13 +99,29 @@ class TibiaSprites:
         return {"directions": directions, "phases": phases, "layers": layers, "pattern": (pw, ph, pd)}
 
 
-def ride(mount, rider, mount_shift=(0, 0), front=None):
+def ride(mount, rider, mount_shift=(0, 0), front=None, seated=None):
     """a rider on a mount as the client draws them: the mount, moved up and left by its own shift, the rider
-    over it, then the mount's front layer (our cars' y pattern 1) over the rider"""
+    over it, then the mount's front layer (our cars' y pattern 1) over the rider. seated: as the client draws
+    a rider of a mount with a front layer (true when a front is given): from the top of the front layer down,
+    nothing of him shows past the mount's right side or under it"""
     pad = 16
+    if seated is None:
+        seated = front is not None
     out = Image.new("RGBA", (64 + pad, 64 + pad), (0, 0, 0, 0))
-    out.alpha_composite(mount.convert("RGBA"), (pad - mount_shift[0] + 64 - mount.width, pad - mount_shift[1] + 64 - mount.height))
-    out.alpha_composite(rider.convert("RGBA"), (pad + 64 - rider.width, pad + 64 - rider.height))
+    place = (pad - mount_shift[0] + 64 - mount.width, pad - mount_shift[1] + 64 - mount.height)
+    out.alpha_composite(mount.convert("RGBA"), place)
+    man = Image.new("RGBA", out.size, (0, 0, 0, 0))
+    man.alpha_composite(rider.convert("RGBA"), (pad + 64 - rider.width, pad + 64 - rider.height))
+    box, cover = mount.getbbox(), front.getbbox() if front is not None else None
+    if seated and box and cover:
+        top = place[1] + cover[1]
+        right, bottom = place[0] + box[2], place[1] + box[3]
+        pixels = man.load()
+        for y in range(top, man.height):
+            for x in range(man.width):
+                if x >= right or y >= bottom:
+                    pixels[x, y] = (0, 0, 0, 0)
+    out.alpha_composite(man)
     if front is not None:
         out.alpha_composite(front.convert("RGBA"), (pad - mount_shift[0], pad - mount_shift[1]))
     return out
