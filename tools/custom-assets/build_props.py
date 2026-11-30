@@ -34,11 +34,8 @@ PREFIX = 'sprites-props-'
 # `drop`: flags of the official item the prop must not have (a shop that
 # buys it, a furniture kit it packs into); `set`: flags it gets on top
 PROPS = [
-    # the Truco tavern's tables (the owner, 2026-11-30: a yellow bar table,
-    # "usa a da direita para se basear e so colocar a cor e o simbolo"): the
-    # small table 2319 redrawn in pixel.py, its shape and angle kept
-    {'id': 60150, 'name': 'bar table', 'ref': 2319, 'file': 'mesa_bar',
-     'drop': ['npcsaledata', 'wrap'], 'set': {'unmove': True}},
+    # (the Truco tavern's yellow bar table, 60150, was tried here and taken
+    # back on 2026-11-30: the owner, "ta muito ruim esquece")
 ]
 
 
@@ -79,6 +76,8 @@ def make_prop(A, prop, ref, sprite_id):
 
 def main():
     pb2_dir, pack_dir, official_dir, server_dat = sys.argv[1:5]
+    if not PROPS:
+        sys.exit('no props to build (PROPS is empty)')
     sys.path.insert(0, pb2_dir)
     import appearances_pb2 as A
 

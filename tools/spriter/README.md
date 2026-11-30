@@ -21,8 +21,7 @@ the version before it. Work as a pixel artist works, in small steps:
    side) before calling it done; `undo` freely.
 
 A finished item goes into the game with `tools/custom-assets/build_props.py`,
-which reads `art/props/<name>.pix` (the Truco tavern's bar table, 60150, is
-the first one).
+which reads `art/props/<name>.pix`.
 
 
 Drawing sprites the way the official ones are drawn, starting from what the
