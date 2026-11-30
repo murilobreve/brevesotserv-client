@@ -1,5 +1,30 @@
 # Sprite tools
 
+## pixel.py: the pixel editor (start here for a small sprite)
+
+A 32x32 item drawn by code from a picture (scaled down, recoloured, or a
+voxel model) came out wrong more than once: the angle, the blur (the owner,
+2026-11-30: "ta fora a perspectiva", "ficou muito ruim"). `pixel.py` is an
+editor for the agent instead: a sprite is a text file, a palette of letters
+and a grid of them, so every pixel has an address, and each command keeps
+the version before it. Work as a pixel artist works, in small steps:
+
+1. start from the official item nearest in shape (`new x.pix --from-item
+   <id> --colors 10`): its angle and outline are already right;
+2. change a few things at a time (`replace` by role, `set`, `line`,
+   `stamp` a symbol, `outline`), then `preview x.pix out.png --ref <id>
+   --scene table` and look at it: the sprite large with its coordinates,
+   its real size, in a room of the game beside official things, the
+   official one in the same room, the version before (changed pixels
+   ringed in cyan);
+3. `lint` (outline gaps, noise, too many colours, light from the wrong
+   side) before calling it done; `undo` freely.
+
+A finished item goes into the game with `tools/custom-assets/build_props.py`,
+which reads `art/props/<name>.pix` (the Truco tavern's bar table, 60150, is
+the first one).
+
+
 Drawing sprites the way the official ones are drawn, starting from what the
 official ones measure instead of from taste. A prototype.
 
