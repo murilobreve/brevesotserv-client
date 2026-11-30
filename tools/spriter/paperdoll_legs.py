@@ -353,7 +353,7 @@ class Kilt(Waisted, Generic, LeatherLegs):
         rel, row = self.across(px)
         along = t * px["length"]
         hem = along > px["length"] - 1.3 - self.hem_cut(px)
-        shift = -0.7 * hem
+        shift = -0.7 * hem - 0.8 * (along < 1.2)  # a darker hem, and a waistband at the top
         if self.pleats:
             phase = row % self.period
             fade = np.clip((along - 1.5) / 1.5, 0, 1)  # the pleats start below the waist
@@ -809,10 +809,11 @@ class Skin:
             self._merge = {k: ("cloth" if k in merged else k) for k in self.ramps if k.startswith("fam")}
             fams = self.family[idx]
             group = pixels[np.isin(np.array(["fam%d" % j for j in fams]), merged)]
+            group = group[luma(group) > 40] if (luma(group) > 40).sum() >= 6 else group  # not its black lines
             # one ramp over all of them, from the darkest to the lightest: the light of the body picks the tone
             self.ramps["cloth"] = ramp_of(group) if len(group) >= 6 else self.ramps[main]
-            if skin_like(group):
-                self.ramps["cloth"] = np.clip(self.ramps["cloth"] * 0.78, 0, 255)
+            if skin_like(group) or skin_like(self.ramps["cloth"][2:5]):
+                self.ramps["cloth"] = np.clip(self.ramps["cloth"] * 0.74, 0, 255)  # straw, bast: off the skin
         return np.array([self._merge.get(str(n), str(n)) for n in np.ravel(names)]).reshape(np.shape(names))
 
     def names(self, tex, u, v):
@@ -954,16 +955,40 @@ def leg_mapper(skin, top, bottom, t_end):
     return {"hips": hips, "waist": waist, "l_thigh": thigh, "r_thigh": thigh, "l_shin": shin, "r_shin": shin}
 
 
-def boot_mapper(skin, t0, shaft=0.62):
-    """a boot of the icon's pair on each foot: its shaft up the shin from t0, its foot on the foot"""
+def boot_mapper(skin, t0, shaft=0.62, t_top=None):
+    """a boot of the icon's pair on each foot: its shaft up the shin from t0 (and on up the thigh from t_top, a
+    boot over the knee), its foot on the foot. The icon's top rows (the cuff) at the top of the shaft"""
+    # the share of the shaft above the knee, the thigh's and the shin's lengths taken alike
+    above = 0.0 if t_top is None else (1 - t_top) / ((1 - t_top) + (1 - t0))
+
+    def thigh(name, px):
+        return skin.side[name[0]], across01(px), np.clip((px["t"] - t_top) / max(0.05, 1 - t_top), 0, 1) * above * shaft
 
     def shin(name, px):
-        return skin.side[name[0]], across01(px), np.clip((px["t"] - t0) / max(0.05, 1 - t0), 0, 1) * shaft
+        return skin.side[name[0]], across01(px), (above + (1 - above) * np.clip((px["t"] - t0) / max(0.05, 1 - t0), 0, 1)) * shaft
+
+    toes = {side: toe_side(tex) for side, tex in skin.side.items()}
 
     def foot(name, px):
-        return skin.side[name[0]], 0.12 + px["t"] * 0.8, shaft + across01(px) * (1 - shaft)
+        # from the heel at the ankle to the toe: the icon's boots point their toes to one side
+        along = 0.12 + px["t"] * 0.8
+        u = 1 - along if toes[name[0]] < 0 else along
+        return skin.side[name[0]], u, shaft + across01(px) * (1 - shaft)
 
-    return {"l_shin": shin, "r_shin": shin, "l_foot": foot, "r_foot": foot}
+    out = {"l_shin": shin, "r_shin": shin, "l_foot": foot, "r_foot": foot}
+    if t_top is not None:
+        out.update({"l_thigh": thigh, "r_thigh": thigh})
+    return out
+
+
+def toe_side(tex):
+    """-1 when a boot's toe points left in its icon (the foot's lowest rows lie left of its shaft), else 1"""
+    a = tex.alpha
+    h = a.shape[0]
+    shaft, foot = np.nonzero(a[:max(1, int(h * 0.45))])[1], np.nonzero(a[int(h * 0.75):])[1]
+    if not len(shaft) or not len(foot):
+        return 1
+    return -1 if foot.mean() < shaft.mean() - 0.3 else 1
 
 
 def skin_mappers(item, skin):
@@ -982,7 +1007,8 @@ def skin_mappers(item, skin):
     if kind in ("metal boots", "boots", "winged boots", "flame boots"):
         t0 = item.shells["l_shin"][1]
         # the icon's share that is shaft: more of it for a tall boot
-        return boot_mapper(skin, t0, shaft=0.4 + 0.3 * getattr(item, "shaft", 0.6))
+        thigh = item.shells.get("l_thigh")
+        return boot_mapper(skin, t0, shaft=0.4 + 0.3 * getattr(item, "shaft", 0.6), t_top=thigh[1] if thigh else None)
     if kind == "shoes":
         return boot_mapper(skin, item.shells["l_shin"][1], shaft=0.3)
     if kind == "slippers" and not has(item.name, "bunny", "rabbit", "yeti", "demon"):
@@ -995,7 +1021,7 @@ def shaft_height(item, skin):
     every pair of boots at one scale, low boots and shoes some 17 to 20 pixels high (leather boots 20, crocodile
     boots 18), boots to the middle of the shin 23 to 25 (golden, steel, terra boots), boots to the knee 27 and more
     (crystal, guardian, dragon scale boots, metal spats). Flames and wings make an icon taller than its boot"""
-    height = skin.raw.h
+    height = getattr(skin, "boot_h", skin.raw.h)
     frac = float(np.clip((height - 17) / 10.0, 0, 1))
     if item.archetype in ("flame boots", "winged boots"):
         frac = min(frac, 0.45)
@@ -1007,10 +1033,26 @@ def tall_boots(item, skin):
     shell starts at the knee joint, its round top over the knee)"""
     item.shaft = shaft_height(item, skin)
     t0 = float(np.clip(0.8 - 0.8 * item.shaft, 0.0, 0.8))
+    item.shells = dict(item.shells)
     for side in "lr":
         thick, _, t1 = item.shells[side + "_shin"]
-        item.shells = dict(item.shells)
         item.shells[side + "_shin"] = (thick, t0, t1)
+        # a boot to the knee reads as one only when it goes over it: the body shows little shin, so its shaft goes
+        # on up the thigh to just below the short pants (the base's, to 0.4 of the thigh)
+        if item.shaft >= KNEE_HIGH:
+            item.shells[side + "_thigh"] = (thick * 0.9, 1 - 0.42 * (item.shaft - KNEE_HIGH) / (1 - KNEE_HIGH), 1.0)
+    item.top_shell = "thigh" if item.shaft >= KNEE_HIGH else "shin"
+
+
+KNEE_HIGH = 0.8  # a shaft this tall (see shaft_height) is a boot to the knee
+
+
+def rim(item, name, px):
+    """the top of a boot's shaft: a lit rim a pixel high, a shadow under it (its cuff turned over), so a boot reads
+    as a boot and its height shows; the higher the boot, the plainer it reads"""
+    top = item.shells[name][1]
+    down = (np.asarray(px["t"], float) - top) * px["length"]
+    return np.where(down < 1.0, 1.0, np.where(down < 2.0, -0.9, 0.0))
 
 
 def colour_alike(a, b, light=0.3, hue=0.06):
@@ -1036,12 +1078,12 @@ def apron_of(skin):
         return None
     c = w // 2
     y0, y1 = int(round(max(skin.crotch(), 0.18) * h)), int(h * 0.8)
-    low = rgb[int(h * 0.75):int(h * 0.97)][a[int(h * 0.75):int(h * 0.97)]]
+    low = rgb[int(h * 0.84):int(h * 0.98)][a[int(h * 0.84):int(h * 0.98)]]
     low = low[luma(low) > 30]
     if len(low) < 8:
         return None
     labels, _ = clusters(low, 3)
-    legs = [low[labels == j].mean(0) for j in range(3) if (labels == j).mean() > 0.15]
+    legs = [low[labels == j].mean(0) for j in range(3) if (labels == j).mean() > 0.2]
 
     def cloth(y, x):  # a pixel of the apron: of none of the legs' colours (the outline is no colour)
         return bool(a[y, x]) and luma(rgb[y, x][None])[0] > 30 and not any(
@@ -1072,11 +1114,14 @@ def apron_of(skin):
     box = (float(np.percentile(lefts, 30)) / w, float(np.percentile(rights, 70)) / w,
            max(0.0, (y0 - h * 0.12) / h), last / h)
     # its pixels: the legs under it are drawn without it
-    mask = np.zeros_like(a)
-    for y in range(int(box[2] * h), last):
-        for x in range(int(min(lefts) - 1), int(max(rights) + 1)):
-            if 0 <= x < w and cloth(y, x):
-                mask[y, x] = True
+    from scipy import ndimage
+    every = np.zeros_like(a)
+    for y in range(int(box[2] * h), min(h, last + 1)):
+        for x in range(w):
+            every[y, x] = cloth(y, x)
+    pieces, _ = ndimage.label(every, structure=np.ones((3, 3)))
+    touching = np.unique(pieces[:, max(0, c - 1):c + 2][pieces[:, max(0, c - 1):c + 2] > 0])
+    mask = np.isin(pieces, touching)  # all of it that hangs from the middle, its flaring sides too
     return box, mask
 
 
@@ -1106,6 +1151,8 @@ def skinned(item, sprites):
             names, shift = skin.names(*mapped)
         if "foot" in name:
             shift = shift - 0.8 * sole(px)
+        if getattr(item, "top_shell", None) and name.endswith("_" + item.top_shell):
+            shift = shift + rim(item, name, px)
         if name == "skirt":
             # the icon's colours, its own shading softened: the pleats read first
             folds, hem = item.folds(px)
@@ -1147,6 +1194,16 @@ def with_apron(item, skin, box, mask, mappers):
     palette = np.unique(np.round(a.rgb[a.alpha]).reshape(-1, 3), axis=0).astype(np.float32)
     tex = reduced(part, width / part.w, share * 15.0 / part.h, palette)
     # the legs under it: the icon without it, each pixel of it taking the colour of the nearest pixel of the legs
+    # (and its shading: the pixels of its own colour families near it)
+    idx = np.clip(np.searchsorted(skin.codes, _code(a.filled)), 0, len(skin.codes) - 1)
+    fam = skin.family[idx]
+    counts = np.bincount(fam[mask], minlength=fam.max() + 1)
+    own = np.nonzero(counts > 0.2 * max(1, mask.sum()))[0]
+    legs_fam = np.bincount(fam[int(a.h * 0.84):][a.alpha[int(a.h * 0.84):]], minlength=fam.max() + 1)
+    own = [f for f in own if legs_fam[f] < 0.3 * max(1, legs_fam.sum())]
+    rows = np.zeros_like(mask)
+    rows[y0:min(a.h, y1 + 1)] = True
+    mask = mask | (rows & np.isin(fam, own) & a.alpha)
     under = np.zeros((a.h, a.w, 4), np.uint8)
     under[..., :3] = np.clip(a.filled, 0, 255)
     under[..., 3] = (a.alpha & ~mask) * 255

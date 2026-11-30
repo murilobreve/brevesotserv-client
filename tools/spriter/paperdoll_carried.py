@@ -263,6 +263,32 @@ def on_screen(way, left, back, up):
     return np.array(LEFT[way]) * left + np.array(BACK[way]) * back + np.array(UP) * up
 
 
+def inside_of(a):
+    """the item's own pixels in an RGBA array: not its black outline (the near black pixels at its edge, that the
+    shrinking draws again), but the dark lines inside it (an emblem, a cross) kept"""
+    solid = a[..., 3] > 0
+    dark = solid & (luma(a[..., :3].astype(np.float32)) <= 14)
+    out = np.zeros_like(solid)
+    padded = np.pad(solid, 1)
+    for dy, dx in ((0, 1), (2, 1), (1, 0), (1, 2)):
+        out |= ~padded[dy:dy + solid.shape[0], dx:dx + solid.shape[1]]
+    inside = solid & ~(dark & out)
+    return inside if inside.any() else solid
+
+
+def paste(out, picture, x, y):
+    """a picture onto a 64 x 64 RGBA array at (x, y), clipped at the edges (not moved back inside)"""
+    p = np.array(picture)
+    h, w = p.shape[:2]
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(64, x + w), min(64, y + h)
+    if x1 <= x0 or y1 <= y0:
+        return out
+    part = p[y0 - y:y1 - y, x0 - x:x1 - x]
+    solid = part[..., 3] > 0
+    out[y0:y1, x0:x1][solid] = part[solid]
+    return out
+
+
 def shifted(picture, dx, dy):
     """a 64 x 64 RGBA array moved by whole pixels, what leaves the frame dropped"""
     out = np.zeros_like(picture)
@@ -296,9 +322,7 @@ class Laid:
 
     def __init__(self, square, axis="shaft", keep=0.3):
         a = np.array(square)
-        self.inside = (a[..., 3] > 0) & (luma(a[..., :3].astype(np.float32)) > 14)
-        if not self.inside.any():
-            self.inside = a[..., 3] > 0
+        self.inside = inside_of(a)
         self.code = (a[..., 0].astype(np.int64) << 16) | (a[..., 1].astype(np.int64) << 8) | a[..., 2]
         ys, xs = np.nonzero(self.inside)
         u, v = (xs + ys + 1) / ROOT2, (xs - ys) / ROOT2
@@ -353,13 +377,16 @@ class Laid:
 # behind the head's middle it lies (on the back), how many degrees it leans from the spine (from the left shoulder
 # toward the right hip), its length (one-handed, two-handed) and its widest
 SLING = {
-    "blade": dict(up=9.0, left=3.0, back=6.0, tilt=20, length=(26, 31), width=11),
-    "dagger": dict(up=6.0, left=3.0, back=6.0, tilt=20, length=(19, 21), width=8),
-    "heavy": dict(up=5.0, left=3.0, back=6.0, tilt=20, length=(25, 28), width=14),
-    "pole": dict(up=13.0, left=3.0, back=6.0, tilt=15, length=(32, 34), width=10),
-    "crossbow": dict(up=5.0, left=2.0, back=6.0, tilt=15, length=(23, 24), width=16),
-    "bow": dict(up=10.0, left=6.0, back=6.0, tilt=40, length=(30, 31), width=11),
+    "blade": dict(up=3.0, left=6.0, back=8.0, tilt=20, length=(26, 31), width=11),
+    "dagger": dict(up=1.0, left=6.0, back=8.0, tilt=20, length=(19, 21), width=8),
+    "heavy": dict(up=0.0, left=5.0, back=8.0, tilt=20, length=(25, 28), width=14),
+    "pole": dict(up=7.0, left=5.0, back=8.0, tilt=15, length=(32, 34), width=10),
+    "crossbow": dict(up=0.0, left=4.0, back=8.0, tilt=15, length=(23, 24), width=16),
+    "bow": dict(up=3.0, left=8.0, back=8.0, tilt=35, length=(27, 28), width=11),
 }
+
+
+MARGIN = 2.5  # pixels kept between a thing on the back and the frame's top and left edges
 
 
 class Slung(Carried):
@@ -396,7 +423,14 @@ class Slung(Carried):
         top = head + on_screen(way, s["left"], s["back"], s["up"])
         along = on_screen(way, -math.sin(t), 0.0, -math.cos(t))
         across = on_screen(way, math.cos(t), 0.0, -math.sin(t))
-        return top, along, across
+        # inside the frame with pixels to spare for the walk (on a mount the figure sits high and far to the left):
+        # moved down the back, along the spine, as little as that takes
+        laid, k = self.laid, self.scale
+        corners = np.array([top + along * a * k + across * b * k for a in (0.0, laid.length)
+                            for b in (laid.v_low - laid.axis, laid.v_high - laid.axis)])
+        low = corners.min(0)
+        shift = max(0.0, MARGIN - low[0], MARGIN - low[1])
+        return top + shift, along, across
 
     def standing(self, way, mounted):
         key = (way, mounted)
@@ -547,15 +581,59 @@ def upright(sprites, entry, size, keep=0.3):
     return small.crop(small.getbbox())
 
 
+def warped(picture, ex, ey, keep=0.3, samples=4):
+    """a picture drawn with its x axis along the screen vector `ex` and its y axis along `ey` (per pixel of the
+    picture): each new pixel the most common colour of the samples that fall inside the item, kept where they cover
+    `keep` of it, then Tibia's black edge; cropped"""
+    a = np.array(picture.convert("RGBA"))
+    inside = inside_of(a)
+    code = (a[..., 0].astype(np.int64) << 16) | (a[..., 1].astype(np.int64) << 8) | a[..., 2]
+    h, w = inside.shape
+    m = np.array([[ex[0], ey[0]], [ex[1], ey[1]]], float)
+    corners = np.array([m @ np.array([x, y]) for x in (0, w) for y in (0, h)])
+    x0, y0 = np.floor(corners.min(0)).astype(int) - 1
+    x1, y1 = np.ceil(corners.max(0)).astype(int) + 2
+    inverse = np.linalg.inv(m)
+    steps = (np.arange(samples) + 0.5) / samples
+    gy, gx = np.mgrid[y0:y1, x0:x1]
+    qx, qy = np.broadcast_arrays(gx[..., None, None] + steps[None, None, None, :],
+                                 gy[..., None, None] + steps[None, None, :, None])
+    sx = np.floor(inverse[0, 0] * qx + inverse[0, 1] * qy).astype(int)
+    sy = np.floor(inverse[1, 0] * qx + inverse[1, 1] * qy).astype(int)
+    valid = (sx >= 0) & (sy >= 0) & (sx < w) & (sy < h)
+    sx, sy = np.where(valid, sx, 0), np.where(valid, sy, 0)
+    valid &= inside[sy, sx]
+    n = samples * samples
+    valid, codes = valid.reshape(y1 - y0, x1 - x0, n), code[sy, sx].reshape(y1 - y0, x1 - x0, n)
+    out = np.zeros((y1 - y0 + 2, x1 - x0 + 2, 4), np.uint8)
+    for ty, tx in zip(*np.nonzero(valid.mean(-1) >= keep)):
+        values, counts = np.unique(codes[ty, tx][valid[ty, tx]], return_counts=True)
+        c = int(values[counts.argmax()])
+        out[ty + 1, tx + 1] = ((c >> 16) & 255, (c >> 8) & 255, c & 255, 255)
+    solid = out[..., 3] > 0
+    edge = np.zeros_like(solid)
+    edge[1:, :] |= solid[:-1, :]
+    edge[:-1, :] |= solid[1:, :]
+    edge[:, 1:] |= solid[:, :-1]
+    edge[:, :-1] |= solid[:, 1:]
+    out[edge & ~solid] = (0, 0, 0, 255)
+    result = Image.fromarray(out, "RGBA")
+    return result.crop(result.getbbox()) if result.getbbox() else result
+
+
 class OnTheArm(Held):
     """a shield on the forearm that is the near one (the left facing south and west, the right facing east and
-    north), as the official outfits hold theirs (outfit 268, addon 2) and as Tibia draws a figure going east as the
-    mirror of one going south (and north of west): its face out, over the body, the picture mirrored across the
-    diagonal going east and north. It leans as the figure does (its top up and to the left) and is the sprite's
-    size at about half (an outfit's shield is some 16 pixels: a tower shield stays big, a buckler small)"""
+    north), its face out, over the body, as the official outfits hold theirs (outfit 268, addon 2; 1206, 1331).
+    Its face is a plane of the body's space seen in Tibia's oblique projection, as theirs are: its horizontal
+    edges stay horizontal and its vertical edges follow the height axis (down and to the right), so the sprite is
+    sheared, not turned, and its emblem reads in every way. About half the sprite's size (an outfit's shield is
+    some 16 pixels tall: a tower shield stays big, a buckler small)"""
     archetype = "shield on the arm"
     side, after = "l", "hand"
-    SCALE, LARGEST, TILT = 0.55, 17, 45
+    SCALE, LARGEST = 0.55, 17
+    # each row of the face goes this many pixels right and down: the height axis leans the face as the figure
+    # leans (more and the face turns to a sliver lying on the diagonal, its emblem lost; none and it stands flat)
+    SLANT = (0.4, 1.0)
 
     def __init__(self, sprites, entry, pal=None):
         Carried.__init__(self, sprites, entry, pal)
@@ -563,17 +641,9 @@ class OnTheArm(Held):
         box = picture.getbbox() or (0, 0, 32, 32)
         extent = max(box[2] - box[0], box[3] - box[1])
         size = max(8, min(self.LARGEST, int(round(extent * self.SCALE))))
-        picture = picture.crop(box)
-        big = picture.resize((picture.width * 4, picture.height * 4), Image.NEAREST)
-        big = big.rotate(self.TILT, resample=Image.NEAREST, expand=True)
-        big = big.crop(big.getbbox())
-        side = max(big.size)
-        square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-        square.alpha_composite(big, ((side - big.width) // 2, (side - big.height) // 2))
-        # its largest side, not its turned box's, is `size`
-        small = shrink_item(square, size / (4.0 * extent), 0.3)
-        self.picture = small.crop(small.getbbox())
-        self.mirror = self.picture.transpose(Image.TRANSPOSE)
+        k = size / float(extent)
+        self.picture = warped(picture.crop(box), (k, 0.0), (k * self.SLANT[0], k * self.SLANT[1]), 0.3)
+        self.mirror = self.picture
 
     def hand(self, frame):
         return "r" if RIGHT_ARM[frame[0]] else "l"
