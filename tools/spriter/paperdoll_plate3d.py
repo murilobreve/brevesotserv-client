@@ -145,6 +145,34 @@ def colours(mat):
             "hi": np.array([lighter(hi[None], 0.0)[0] * (0.82 + 0.036 * k) for k in range(6)]).clip(0, 255)}
 
 
+def pauldron_style(name, mat):
+    """curled (the magic plate armor's horn-like pauldrons), winged (a golden armour's fans of plates) or disc"""
+    if "magic plate" in name:
+        return "curled"
+    if mat["kind"] == "gold" or words(name, "golden", "winged", "angel", "seraph"):
+        return "winged"
+    return "disc"
+
+
+def tasset_count(sprites, item, name):
+    """how many pointed plates hang below the belt: the points the sprite's lowest rows show (the magic plate
+    armor's three), none for a plain cuirass"""
+    a = np.array(icon(sprites, item))[..., 3] > 0
+    ys, xs = np.nonzero(a)
+    if len(ys) < 20:
+        return 0
+    bottom = ys.max()
+    h = bottom - ys.min() + 1
+    row = a[bottom - max(1, int(h * 0.08))]
+    runs = np.diff(np.concatenate([[0], row.astype(int), [0]]))
+    points = int((runs == 1).sum())
+    width = (xs.max() - xs.min() + 1)
+    narrow = row.sum() < width * 0.55
+    if points >= 2 and narrow:
+        return min(points, 3)
+    return 0
+
+
 class Plate3D:
     """a plate armour modelled as pieces on the body; frame(frame) -> 64 x 64 RGBA"""
     archetype = "plate (modelled)"
@@ -206,6 +234,20 @@ class Plate3D:
             centre = sh + outward * 1.3 + unit(el - sh) * 0.4 - down * 0.7
             angle = math.atan2(*(el - sh)[::-1])
             items = [(side + "_pauldron", TORSO, "ellipse", (centre, self.pauldron + 0.5, self.pauldron * 0.92 + 0.5, angle))]
+            up = unit(outward - down * 1.1)
+            if self.style == "curled":
+                # a horn of plate rising from the pauldron's top and curling outward, as the magic plate armor's
+                root = centre + up * (self.pauldron * 0.6)
+                mid = root + up * 2.6 + outward * 0.6
+                tip = mid + outward * 2.0 + down * 0.6
+                items.append((side + "_curl0", TORSO, "stroke", (root, mid, 1.45, 1.1)))
+                items.append((side + "_curl1", TORSO, "stroke", (mid, tip, 1.1, 0.55)))
+            elif self.style == "winged":
+                # plates fanned out and down from the shoulder
+                for k, turn in enumerate((-0.5, 0.0, 0.5)):
+                    d = unit(outward * 1.0 + down * (0.55 + turn))
+                    root = centre + d * (self.pauldron * 0.4)
+                    items.append((side + "_fan%d" % k, TORSO, "stroke", (root, root + d * 3.4, 1.35, 0.45)))
             if self.spiked:
                 up = unit(outward - down * 0.8)
                 for k, lean in enumerate((-0.35, 0.35)):
@@ -222,6 +264,16 @@ class Plate3D:
         # the cuirass, the gorget and the fauld
         chest, waist = r["chest"], r["waist"]
         out.append((("fauld", LEGS, "stroke", (pelvis - down * 0.9, pelvis + down * 0.5, waist + 0.7, waist + 0.9)), "fauld"))
+        # pointed plates hanging below the belt (tassets), over the thighs
+        if self.tassets:
+            across = np.array([-down[1], down[0]])
+            offsets = (-1.0, 1.0) if self.tassets == 2 else (-1.2, 0.0, 1.2)
+            for k, o in enumerate(offsets):
+                side = "l" if o < 0 else ("r" if o > 0 else "")
+                knee = j[side + "_knee"] if side else (j["l_knee"] + j["r_knee"]) / 2
+                root = pelvis + down * 0.3 + across * o * r["hip"] * 0.9
+                tip = root + unit(knee - root) * 4.2
+                out.append((("tasset%d" % k, LEGS, "stroke", (root, tip, 1.7, 0.45)), "tasset%d" % k))
         out.append((("cuirass", TORSO, "stroke", (neck + down * 0.2, pelvis - down * 0.6, chest + 0.5, waist + 0.3)), "cuirass"))
         out.append((("gorget", TORSO, "stroke", (neck - down * 0.2, neck + down * 0.6, chest * 0.5, chest * 0.55)), "gorget"))
         # in front: the near arm's plates and its pauldron over them
@@ -279,6 +331,13 @@ class Plate3D:
             rivet = rim & ((np.abs(ang + 2.3) < 0.3) | (np.abs(ang + 0.8) < 0.3))
             names = np.where(rivet, "trim", names)
             shift = np.where(rivet, 2.5, shift)
+        elif "_curl" in name or "_fan" in name:
+            # a ridge along the plate catching the light, its lower edge dark
+            names = np.full(t.shape, "main", dtype=object)
+            shift = 0.6 - 1.2 * (edge > 0.85) + 0.8 * (np.abs(s) < 0.35)
+        elif name.startswith("tasset"):
+            names = np.full(t.shape, "tasset", dtype=object)
+            shift = 0.4 * (np.abs(s) < 0.3) - 1.0 * (edge > 0.85)
         elif "spike" in name:
             names = np.full(t.shape, "trim", dtype=object)
             shift = 1.2 - 1.6 * t
@@ -341,11 +400,24 @@ class Plate3D:
                 # cel shading, as the official plates: a shadow, a body and a light tone per piece, the shifts of
                 # the patterns on top
                 m = self.middle if ramp_name == "main" else 2.6
+                if self.mat["kind"] == "chrome" and ramp_name in ("main", "tasset"):
+                    m = min(m, 2.2)
                 band = np.where(shade[pick] < 0.3, m - 1.6, np.where(shade[pick] < 0.72, m, m + 1.2))
                 level = np.clip(np.round(band * top / 5 + shift[pick]), 0, top)
                 c = ramp[level.astype(int)]
                 g = glint[pick] & (shift[pick] >= 0)
                 c[g] = lighter(ramp[-1:], 0.55)[0]
+                # the edges that face the light shine in the item's own highlight (the magic plate armor's
+                # white-cyan rims); on chrome every lit edge, on other metals only the brightest
+                if ramp_name in ("main", "tasset", "trim"):
+                    nrm = px["normal"][pick]
+                    facing = nrm[:, :2] @ unit(self.body.item_light[:2])
+                    rim_at = 0.72 if self.mat["kind"] == "chrome" else 0.86
+                    rim = (px["edge"][pick] > rim_at) & (facing > (0.15 if self.mat["kind"] == "chrome" else 0.45))
+                    rim &= shift[pick] > -0.5
+                    if rim.any():
+                        hi = self.ramps["hi"]
+                        c[rim] = hi[np.clip(np.round(shade[pick][rim] * 5), 0, 5).astype(int)]
                 colour[ys[pick], xs[pick]] = c
         # the cuirass covers the chest the body shows: the skin of the shirt's place not reached gets the nearest plate
         shirt = (base["zones"] == 2) & base["alpha"] & ~base["dark"] & ~layer
@@ -356,6 +428,16 @@ class Plate3D:
             colour[fill] = colour[iy[fill], ix[fill]]
             index = np.where(fill, index[iy, ix], index)
             layer = layer | fill
+        # pinholes: gaps of one or two pixels enclosed by the armour take the nearest plate's colour
+        holes = ndimage.binary_fill_holes(layer) & ~layer
+        if holes.any():
+            lab, n = ndimage.label(holes)
+            small = np.isin(lab, 1 + np.nonzero(ndimage.sum(holes, lab, range(1, n + 1)) <= 2)[0])
+            if small.any():
+                _, (iy, ix) = ndimage.distance_transform_edt(~layer, return_indices=True)
+                colour[small] = colour[iy[small], ix[small]]
+                index = np.where(small, index[iy, ix], index)
+                layer = layer | small
         out = np.zeros((64, 64, 4), np.uint8)
         out[layer, :3] = np.clip(colour[layer], 0, 255)
         out[layer, 3] = 255

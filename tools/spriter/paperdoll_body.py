@@ -937,8 +937,21 @@ def plate_and_cape(sprites, entry, pal):
     return None
 
 
+# plate armours drawn by the plate engines, item by item where a side by side showed them better than the
+# archetypes below: the plate learnt from the official Warrior's armour (paperdoll_learned.py), which the owner
+# liked on the magic plate armor, and the modelled plate (paperdoll_plate3d.py)
+LEARNED_WARRIOR_IDS = {3366, 3370, 3381, 3380, 3383}  # magic plate, knight, crown, noble, dark armor
+PLATE3D_IDS = {3360}  # golden armor
+
+
 def choose(sprites, entry, pal):
     name = entry["name"]
+    if entry["id"] in LEARNED_WARRIOR_IDS:
+        from paperdoll_learned import LearnedPlate
+        return LearnedPlate(sprites, entry, pal, "plain")
+    if entry["id"] in PLATE3D_IDS:
+        from paperdoll_plate3d import Plate3D
+        return Plate3D(sprites, entry, pal)
     if words(name, "bracer", "bracers", "gauntlet", "vambrace"):
         return Bracers(sprites, entry, pal)
     if words(name, "harness", "buckle", "strap", "bandolier"):
