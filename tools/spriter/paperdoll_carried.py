@@ -22,23 +22,100 @@ import os
 import numpy as np
 from PIL import Image
 
-from outfit_parts import OnTheBack, frame_of, shrunk
+from outfit_parts import OnTheBack, frame_of, luma, shrunk
 from paperdoll_kit import icon, words
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+def shrink_item(picture, scale, keep=0.3):
+    """an item's sprite made smaller, as outfit_parts.shrunk (each new pixel the most common colour of the item's
+    inside under it, then Tibia's black edge around it again), but a pixel is kept where the inside covers `keep`
+    of it, not half: the one pixel wide limbs of a bow, a wand's shaft or a chain survive the shrinking instead
+    of leaving their outline alone"""
+    if scale >= 0.98:
+        return picture
+    a = np.array(picture.convert("RGBA"))
+    inside = (a[..., 3] > 0) & (luma(a[..., :3].astype(np.float32)) > 14)
+    h, w = inside.shape
+    size_y, size_x = int(math.ceil(h * scale)), int(math.ceil(w * scale))
+    out = np.zeros((size_y + 2, size_x + 2, 4), dtype=np.uint8)
+    for ty in range(size_y):
+        y0, y1 = ty / scale, (ty + 1) / scale
+        for tx in range(size_x):
+            x0, x1 = tx / scale, (tx + 1) / scale
+            votes, covered, area = {}, 0.0, 0.0
+            for sy in range(int(y0), min(h, int(math.ceil(y1)))):
+                wy = min(y1, sy + 1) - max(y0, sy)
+                for sx in range(int(x0), min(w, int(math.ceil(x1)))):
+                    wgt = wy * (min(x1, sx + 1) - max(x0, sx))
+                    area += wgt
+                    if inside[sy, sx]:
+                        covered += wgt
+                        key = (int(a[sy, sx, 0]), int(a[sy, sx, 1]), int(a[sy, sx, 2]))
+                        votes[key] = votes.get(key, 0.0) + wgt
+            if area > 0 and covered / area >= keep:
+                out[ty + 1, tx + 1, :3] = max(votes.items(), key=lambda kv: kv[1])[0]
+                out[ty + 1, tx + 1, 3] = 255
+    solid = out[..., 3] > 0
+    edge = np.zeros_like(solid)
+    edge[1:, :] |= solid[:-1, :]
+    edge[:-1, :] |= solid[1:, :]
+    edge[:, 1:] |= solid[:, :-1]
+    edge[:, :-1] |= solid[:, 1:]
+    edge &= ~solid
+    out[edge] = (0, 0, 0, 255)
+    result = Image.fromarray(out, "RGBA")
+    return result.crop(result.getbbox()) if result.getbbox() else result
+
+
+_silhouette = {}
+
+
+def silhouette(sprites, frame):
+    """the pixels of the body in a frame (the Citizen's, whose drawing the paper doll body keeps)"""
+    key = (frame[0], frame[1], frame[2], frame[3])
+    if key not in _silhouette:
+        _silhouette[key] = np.array(frame_of(sprites, 128, frame))[..., 3] > 0
+    return _silhouette[key]
+
+
 class Carried:
     """a layer that is the item's sprite on the back: frame(frame) -> 64 x 64 RGBA"""
     archetype = "carried"
+    PEEK = 0  # facing east and south the body hides what is on the back: at least this many pixels should show
 
     def __init__(self, sprites, entry, pal=None):
         self.sprites, self.entry = sprites, entry
         self.key = "item_%d" % entry["id"]
         self.item_id, self.name, self.slot = entry["id"], entry["name"], entry["slot"]
+        self._peek = {}
 
     def frame(self, frame):
         raise NotImplementedError
+
+    def peek(self, frame, draw):
+        """the shift (up and to the left, toward where the back is) that lets at least PEEK pixels of a thing on
+        the back show beside the body going east and south, the least that does; worked out once a way (on foot
+        and mounted, from the standing frame) and kept for the walk, so the thing still takes its 24 places.
+        draw(dx, dy, frame) -> the layer's pixels moved by (dx, dy)"""
+        if not self.PEEK or frame[0] not in (1, 2):
+            return 0, 0
+        key = (frame[0], frame[3])
+        if key not in self._peek:
+            standing = (frame[0], False, 0, frame[3])
+            body = silhouette(self.sprites, standing)
+            best, best_seen = (0, 0), -1
+            for k in range(0, 7):
+                layer = draw(-k, -k, standing)
+                seen = int(((layer[..., 3] > 0) & ~body).sum())
+                if seen >= self.PEEK:
+                    best = (-k, -k)
+                    break
+                if seen > best_seen + 2:
+                    best, best_seen = (-k, -k), seen
+            self._peek[key] = best
+        return self._peek[key]
 
 
 _anchor = {}
@@ -158,7 +235,7 @@ def kind_of(entry):
 
 # (length on the screen's diagonal, one-handed / two-handed; widest across the back)
 SIZES = {"blade": ((19, 24), 11), "heavy": ((19, 22), 14), "pole": ((23, 24), 9), "dagger": ((14, 15), 8),
-         "wand": ((15, 15), 8), "rod": ((17, 18), 9), "bow": ((21, 22), 10), "crossbow": ((18, 19), 13)}
+         "wand": ((15, 15), 8), "rod": ((17, 18), 9), "bow": ((21, 22), 10), "crossbow": ((19, 20), 14)}
 
 
 class Weapon(Carried):
@@ -176,20 +253,25 @@ class Weapon(Carried):
         wanted = lengths[1] if entry.get("two_handed") else lengths[0]
         # the length is the side of a diagonal sprite's box: along its axis, that times the square root of two
         scale = min(wanted * math.sqrt(2) / length, widest / width)
-        small = shrunk(square, scale) if scale < 0.98 else square
+        small = shrink_item(square, scale, 0.3)
         self.picture = small.crop(small.getbbox())
         a = np.array(self.picture)[..., 3] > 0
         ys, xs = np.nonzero(a)
         k = int(np.argmin(xs + ys))  # the grip's end: the pixel farthest up and left
         self.grip = (int(xs[k]), int(ys[k]))
+        self.PEEK = 6
 
-    def frame(self, frame):
+    def draw(self, dx, dy, frame):
         out = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
         at = self.anchor.hilt(frame)
         if at is not None:
-            x, y = at[0] - self.grip[0] + 1, at[1] - self.grip[1] + 1
+            x, y = at[0] - self.grip[0] + 1 + dx, at[1] - self.grip[1] + 1 + dy
             out.alpha_composite(self.picture, (max(0, x), max(0, y)))
         return np.array(out)
+
+    def frame(self, frame):
+        dx, dy = self.peek(frame, self.draw)
+        return self.draw(dx, dy, frame)
 
 
 def canonical(sprites, entry):
@@ -207,12 +289,12 @@ def canonical(sprites, entry):
     return square
 
 
-def fitted(square, along, across):
+def fitted(square, along, across, keep=0.3):
     """a turned sprite made the size an outfit carries it: `along` pixels on the screen's diagonal, at most
     `across` wide"""
     length, width = spine_extent(np.array(square)[..., 3] > 0)
     scale = min(along * math.sqrt(2) / length, across / width)
-    small = shrunk(square, scale) if scale < 0.98 else square
+    small = shrink_item(square, scale, keep)
     return small.crop(small.getbbox())
 
 
@@ -244,15 +326,20 @@ class HeavyWeapon(Carried):
         square = canonical(sprites, entry).transpose(Image.ROTATE_180)  # head up and left
         along = 22 if entry.get("two_handed") else 19
         self.picture = fitted(square, along, 16)
+        self.PEEK = 12
 
-    def frame(self, frame):
+    def draw(self, dx, dy, frame):
         out = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
         at = axe_anchor(self.sprites, frame)
         if at is None:
             at = hilt_anchor(self.sprites).hilt(frame)
         if at is not None:
-            out.alpha_composite(self.picture, (max(0, at[0] - 1), max(0, at[1] - 1)))
+            out.alpha_composite(self.picture, (max(0, at[0] - 1 + dx), max(0, at[1] - 1 + dy)))
         return np.array(out)
+
+    def frame(self, frame):
+        dx, dy = self.peek(frame, self.draw)
+        return self.draw(dx, dy, frame)
 
 
 class SlungBow(Carried):
@@ -265,21 +352,27 @@ class SlungBow(Carried):
         self.kind = kind_of(entry)
         square = canonical(sprites, entry)
         if self.kind == "crossbow":
-            self.picture = fitted(square, 20, 17)  # a crossbow: its stock down the spine, its bow across it
+            self.picture = fitted(square, 20, 17, 0.25)  # a crossbow: its stock down the spine, its bow across it
+            self.PEEK = 16
         else:
-            self.picture = fitted(square, 24, 12).transpose(Image.ROTATE_90)  # a bow along the other diagonal
+            self.picture = fitted(square, 24, 12, 0.22).transpose(Image.ROTATE_90)  # a bow along the other diagonal
+            self.PEEK = 12
         self.anchor = hilt_anchor(sprites)
         self.offsets = back_offsets(sprites)
 
-    def frame(self, frame):
+    def draw(self, dx, dy, frame):
         out = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
         at = self.anchor.hilt(frame)
         if at is not None:
-            dx, dy = self.offsets[(frame[0], frame[3])]
-            x = int(round(at[0] + dx - self.picture.width / 2))
-            y = int(round(at[1] + dy - self.picture.height / 2 - 1))
+            ox, oy = self.offsets[(frame[0], frame[3])]
+            x = int(round(at[0] + ox - self.picture.width / 2)) + dx
+            y = int(round(at[1] + oy - self.picture.height / 2 - 1)) + dy
             out.alpha_composite(self.picture, (max(0, x), max(0, y)))
         return np.array(out)
+
+    def frame(self, frame):
+        dx, dy = self.peek(frame, self.draw)
+        return self.draw(dx, dy, frame)
 
 
 _back = {}
@@ -367,12 +460,13 @@ class InHand(Held):
     """a wand or a rod in the hand (as the Mage holds his, outfit 130, addon 1): it swings with the arm"""
     archetype = "in the hand"
     side, after = "r", "hand"
-    HOLD = {0: 225, 1: 315, 2: 135, 3: 45}  # the way its head points, by way (screen degrees, y down)
+    HOLD = {0: 225, 1: 315, 2: 135, 3: 315}  # the way its head points, by way (screen degrees, y down); facing west
+    # the right hand is the far one: its head up over the back shows, down along the legs the body hid it
 
     def __init__(self, sprites, entry, pal=None):
         Carried.__init__(self, sprites, entry, pal)
         self.kind = kind_of(entry)
-        self.square = fitted(canonical(sprites, entry), 13 if self.kind == "wand" else 15, 7)
+        self.square = fitted(canonical(sprites, entry), 13 if self.kind == "wand" else 15, 7, 0.22)
         self.turns = {}
 
     def place(self, frame):
@@ -405,32 +499,39 @@ class InHand(Held):
         return picture, (x, y)
 
 
-def shrunk_to(picture, size):
+def shrunk_to(picture, size, keep=0.3):
     """a sprite turned at four times its size brought back to about `size` pixels"""
     box = picture.getbbox()
     picture = picture.crop(box) if box else picture
     scale = size / float(max(picture.size))
-    return shrunk(picture, scale) if scale < 0.98 else picture
+    return shrink_item(picture, scale, keep)
+
+
+def upright(sprites, entry, size, keep=0.3):
+    """the item's sprite as it is drawn (not turned), made `size` pixels at its largest"""
+    picture = icon(sprites, entry["id"])
+    box = picture.getbbox() or (0, 0, 32, 32)
+    picture = picture.crop(box)
+    side = max(picture.size)
+    square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    square.alpha_composite(picture, ((side - picture.width) // 2, (side - picture.height) // 2))
+    small = shrink_item(square, size / float(side), keep)
+    return small.crop(small.getbbox())
 
 
 class OnTheArm(Held):
     """a shield on the forearm, the way the official outfits hold theirs (outfit 268, addon 2): in front of the
-    body where that arm is the near one, behind it where it is the far one"""
+    body where that arm is the near one, behind it where it is the far one. Facing north the left arm is the far
+    one and the body hid the shield all but a rim: there it hangs on the back, between the shoulder blades"""
     archetype = "shield on the arm"
     side, after = "l", "hand"
     SIZE = 12
 
     def __init__(self, sprites, entry, pal=None):
         Carried.__init__(self, sprites, entry, pal)
-        picture = icon(sprites, entry["id"])
-        box = picture.getbbox() or (0, 0, 32, 32)
-        picture = picture.crop(box)
-        side = max(picture.size)
-        square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-        square.alpha_composite(picture, ((side - picture.width) // 2, (side - picture.height) // 2))
-        scale = self.SIZE / float(side)
-        small = shrunk(square, scale) if scale < 0.98 else square
-        self.picture = small.crop(small.getbbox())
+        self.picture = upright(sprites, entry, self.SIZE)
+        self.anchor = hilt_anchor(sprites)
+        self.offsets = back_offsets(sprites)
 
     def place(self, frame):
         _, joints = body()
@@ -438,6 +539,46 @@ class OnTheArm(Held):
         wrist, elbow = np.array(j[self.side + "_wrist"]), np.array(j[self.side + "_elbow"])
         centre = elbow + (wrist - elbow) * 0.6
         return self.picture, (int(round(centre[0] - self.picture.width / 2)), int(round(centre[1] - self.picture.height / 2)))
+
+    def frame(self, frame):
+        if frame[0] != 0:
+            return Held.frame(self, frame)
+        out = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        at = self.anchor.hilt(frame)
+        if at is not None:
+            dx, dy = self.offsets[(frame[0], frame[3])]
+            x = int(round(at[0] + dx - self.picture.width / 2))
+            y = int(round(at[1] + dy - self.picture.height / 2))
+            out.alpha_composite(self.picture, (max(0, x), max(0, y)))
+        return np.array(out)
+
+
+class OffHand(Held):
+    """what is held in the other hand and is no shield (a book of songs, a gourd rattle, chimes, a mirror, a jar,
+    a stein, a notepad): the item as it is drawn, small, hanging from the left hand"""
+    archetype = "in the other hand"
+    side, after = "l", "hand"
+    SIZE = 10
+
+    def __init__(self, sprites, entry, pal=None):
+        Carried.__init__(self, sprites, entry, pal)
+        self.picture = upright(sprites, entry, self.SIZE, 0.25)
+
+    def place(self, frame):
+        _, joints = body()
+        j = joints[frame]
+        wrist, elbow = np.array(j[self.side + "_wrist"]), np.array(j[self.side + "_elbow"])
+        centre = wrist + (wrist - elbow) * 0.35 + np.array([0.0, 1.5])
+        return self.picture, (int(round(centre[0] - self.picture.width / 2)), int(round(centre[1] - self.picture.height / 2)))
+
+
+OFF_HAND = ("mirror", "song", "gourd", "rattle", "chime", "brain", "jar", "spirit guide", "stein", "notepad",
+            "note", "tome", "grimoire", "codex", "orb", "lantern", "lamp", "idol", "totem", "scroll", "quill",
+            "death gaze", "skull", "bell", "flask", "potion", "censer", "music")
+
+
+def off_hand(name):
+    return any(word in name for word in OFF_HAND)
 
 
 class Shield(Carried):
@@ -455,7 +596,7 @@ class Shield(Carried):
         square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
         square.alpha_composite(picture, ((side - picture.width) // 2, (side - picture.height) // 2))
         scale = self.SIZE / float(side)
-        small = shrunk(square, scale) if scale < 0.98 else square
+        small = shrink_item(square, scale)
         self.picture = small.crop(small.getbbox())
         self.anchor = hilt_anchor(sprites)
         self.offsets = back_offsets(sprites)
@@ -477,12 +618,16 @@ EVERYWHERE = {0: True, 1: True, 2: True, 3: True}  # held: the body in front of 
 
 def choose(sprites, entry, pal):
     if entry["slot"] == "shield":
-        item = OnTheArm(sprites, entry, pal)
+        item = OffHand(sprites, entry, pal) if off_hand(entry["name"]) else OnTheArm(sprites, entry, pal)
     else:
         kind = kind_of(entry)
         if kind == "heavy":
             item = HeavyWeapon(sprites, entry, pal)
-        elif kind in ("bow", "crossbow"):
+        elif kind == "crossbow":
+            item = Weapon(sprites, entry, pal)  # along the spine, the stock over the shoulder as a sword's hilt
+            item.archetype = "crossbow along the back"
+            item.PEEK = 14
+        elif kind == "bow":
             item = SlungBow(sprites, entry, pal)
         elif kind in ("wand", "rod"):
             item = InHand(sprites, entry, pal)
