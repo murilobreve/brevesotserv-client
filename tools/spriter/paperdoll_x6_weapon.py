@@ -72,9 +72,13 @@ CITIZEN = 128
 GRIP_OVERRIDE = {
     8098: ((28.5, 21.0), (-1.0, -0.9)),  # demonwing axe: the thin handle beside a blade as long as the icon
     25952: ((17.5, 27.5), (0.0, -1.0)),  # earth heroic axe: an upright handle under a broad flat head
+    786: ((17.5, 27.5), (0.0, -1.0)),  # earth heroic axe (the same icon; its vines read as a flat handle on top)
     3345: ((20.5, 10.5), (-0.6, 1.0)),  # templar scytheblade: the stub of a handle on top, the blade below it
     7428: ((9.5, 26.5), (0.1, -1.0)),  # bonebreaker (a flail): the ring of its handle at the bottom left
+    21172: ((6.5, 26.5), (1.0, -1.0)),  # glooth whip: a short handle at the bottom left under a coiled lash
 }
+# sides no rule reads: the inferniarch slayers' serrated back bows out more than their hooked edge
+SIDE_OVERRIDE = {49879: 0, 49880: 0, 49881: 0}
 STEP = 0.25  # the sampling of handle_line, in icon pixels
 THIN = 6.5  # a handle's (or a narrow blade's) width at most, in icon pixels
 GAP = 8  # samples (2 pixels) of empty a run may jump
@@ -229,6 +233,7 @@ class Weapon(Held):
         self.side = heavy_side(self.icon, self.grip, self.axis)
         if family in BLADES:
             self.side = curve_side(self.icon, self.grip, self.axis) or self.side
+        self.side = SIDE_OVERRIDE.get(entry["id"], self.side)
 
     def draw(self, frame):
         card = self.card(frame)
