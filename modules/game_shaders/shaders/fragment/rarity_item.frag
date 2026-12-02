@@ -1,25 +1,48 @@
-// Rarity items, "Reliquias Vivas" (design kit itens-reliquias-vivas, v1).
+// Rarity items, "Reliquias Vivas" v2 (2026-12-02).
 // One source for the 40 item shaders "Rarity - <Grade> - <Element>":
 // shaders.lua puts "#define GRADE n" and "#define ELEMENT n" before it and
 // registers each variant (registerRarityItemShaders). The server picks the
 // name from the item's grade and its first element tag (Rarity.itemShaderName).
-// MYTHOS / RELIQUIAS VIVAS — candidate v1, grade layer strengthened so the
-// tier reads at a glance (tint, highlights, a reflection every 4 s, gold
-// sparks on Legendarius, a stronger opal on Mythicus)
-// Alpha and dark ink preserved. Nine texture reads: the pixel and eight
-// around it for the lit outline (RIM). At the border of the sprite's rect a
-// neighbour can be another sprite of the atlas: a few outline pixels then
-// stay unlit, nothing else.
-// GRADE 1..5; ELEMENT 0 none, 1 fire, 2 earth, 3 energy,
-// 4 ice, 5 holy, 6 death, 7 physical. Patterns use screen pixels.
-// The client supplies precision headers. No new uniforms required
-// (u_TextureMatrix is the vertex shader's, declared here to read its scale).
-// DOLL 1 is the same drawing on a paper doll layer (the piece worn on the
-// figure, game_paperdolls; "Rarity - <Grade> - <Element> - Doll"): a 64x64
-// layer that walks across the screen, where the icon's fine screen-pixel
-// hatching swims and stripes the piece. There the patterns are twice as wide,
-// the engraving lighter, and a Mythicus piece has a band of opal light
-// rising through it every 4 s, so it reads from afar without flashing.
+// With "#define DOLL 1" it is the same drawing on a paper doll layer, the
+// piece worn on the figure ("... - Doll", game_paperdolls), each piece with
+// its own grade and element.
+//
+// Rarity enriches the item, it does not repaint it: the item keeps its own
+// colours (a golden helmet stays gold, a red shield red), a little richer at
+// each grade. The grade is said by its edge and its light:
+//   1 JADE      a green outline, the ring of pixels inside it lit green,
+//               breathing every 5 s.
+//   2 SAPPHIRE  blue outline and ring; a thin reflection crosses it every 5 s.
+//   3 AMETHYST  violet outline and ring, breathing; a reflection every 4 s.
+//   4 SOLAR     the outline turns from ink to a lit sunset gold, the ring and
+//     GOLD      the highlights take a warm gold light; a broad shine sweeps it
+//               every 4 s (the metal brightens in its own hue, a thin white
+//               streak at its heart) and four-pointed glints flare and fade.
+//   5 LIVING    a lit outline of opal fire (rose, violet, sea green) that
+//     OPAL      flows along the edge; opal play on the highlights, following
+//               the shading; a band of opal light rises through it every 3 s;
+//               glints. No white wash: the item's colours stay under it.
+// Up to grade 3 the outline stays dark (the item still stands out on grass
+// and sand); from grade 4 it is light. The element (ELEMENT 1..7: fire,
+// earth, energy, ice, holy, death, physical) colours the lit ring and sends
+// small motes of light through the item, each element moving its own way
+// (fire and holy rise, death sinks, ice twinkles in place, energy jumps,
+// earth creeps, physical slides); more of them at higher grades.
+//
+// Everything is drawn in SPRITE pixels (v_TexCoord over the texel size), not
+// screen pixels: the same in the map's two options ("Antialiasing" draws the
+// map at 1 px per sprite pixel, "Smooth Retro" at 2), crisp pixel art, and it
+// moves with a walking figure instead of swimming across it. Patterns repeat
+// every 32 texels: the map's atlas places its sprites (32 or 64 px) at
+// multiples of 32, so a pattern stays put from one walking frame to the next
+// and runs on across the layers of one figure. A sprite's place in the atlas
+// is unknown, so nothing is centred on the sprite.
+// Nine texture reads: the pixel and eight around it for the outline and the
+// ring. At the border of the sprite's rect a neighbour can be another sprite
+// of the atlas: a few edge pixels then stay unlit, nothing else. Alpha is
+// kept; the darkest ink is kept out of the light. All time periods divide
+// 600 s, where u_Time wraps. The client supplies precision headers; no new
+// uniforms (u_TextureMatrix is the vertex shader's, read for the texel size).
 #ifndef GRADE
 #define GRADE 5
 #endif
@@ -36,161 +59,188 @@ uniform vec2 u_Resolution;
 uniform highp mat3 u_TextureMatrix;
 varying vec2 v_TexCoord;
 const float TAU = 6.28318530718;
+const float CELL = 0.19634954085; // TAU / 32: one turn every 32 sprite pixels
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 float wave(float x) { return 0.5 + 0.5 * sin(x); }
-float line(float x, float width) {
-    return 1.0 - smoothstep(width, width + 0.10, abs(sin(x)));
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+vec3 overlay(vec3 a, vec3 b) {
+    return mix(2.0 * a * b, 1.0 - 2.0 * (1.0 - a) * (1.0 - b), step(0.5, a));
 }
-// Keeps luminance while adding colour; avoids bleaching coloured sprites.
-vec3 pigment(vec3 c, vec3 hue, float weight) {
-    vec3 target = hue * (lum(c) / max(lum(hue), 0.10));
-    target /= max(1.0, max(target.r, max(target.g, target.b)));
-    return mix(c, target, weight);
-}
+// opal fire: rose, violet, sea green and back (never the full rainbow)
+vec3 opal(float x) { return vec3(0.62, 0.58, 0.88) + vec3(0.38, 0.34, 0.14) * cos(x + vec3(0.0, 2.3, 4.2)); }
 void main() {
     vec4 col = texture2D(u_Tex0, v_TexCoord);
-    vec2 p = gl_FragCoord.xy;
-#if DOLL
-    p *= 0.5;
-#endif
-    float t = mod(u_Time, 600.0);
-    float l = lum(col.rgb);
-    float ink = smoothstep(0.08, 0.34, l);
-    float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
-    float protect = 1.0 - 0.30 * smoothstep(0.15, 0.65, sat);
-    // the item's highlights: where the grade shows in every frame
-    float hl = smoothstep(0.40, 0.90, l);
-    float phase = p.x * 0.061 + p.y * 0.097;
-    float sweep = pow(wave((p.x + p.y * 0.65) * 0.30 - t * TAU / 4.0), 8.0);
-    float fine = line((p.x - p.y) * 0.61, 0.05);
-    float facet = line((p.x + p.y) * 0.39, 0.07) * fine;
-    vec3 jewel;
-    float tint;
-    float light;
-    float accent;
-    // the grade's own drawing in light (facets, engraving, threads, veins):
-    // it reads on any item, coloured or not, where a tint alone fades
-    float etch = 0.0;
-#if GRADE == 1
-    // CETIM DE JADE: soft polished surface, one quiet travelling reflection.
-    jewel = vec3(0.388, 0.753, 0.541);
-    tint = 0.34; light = 0.22 * sweep + 0.16 * hl; accent = 0.0;
-#elif GRADE == 2
-    // LAPIDACAO DE SAFIRA: fine crossed planes catch the blue reflection.
-    jewel = vec3(0.310, 0.561, 0.910);
-    tint = 0.46; light = 0.34 * sweep + 0.12 * fine + 0.22 * hl;
-    accent = 0.12 * facet;
-    etch = 0.42 * line((p.x - p.y) * 0.61, 0.30);
-#elif GRADE == 3
-    // GRAVURA DE AMETISTA: a crystalline engraving wakes beneath the surface.
-    jewel = vec3(0.651, 0.475, 0.902);
-    tint = 0.56; light = 0.44 * sweep + 0.18 * fine + 0.28 * hl;
-    accent = 0.38 * facet * wave(t * TAU / 5.0 + phase);
-    etch = 0.55 * max(line((p.x - p.y) * 0.61, 0.24), line((p.x + p.y) * 0.39, 0.24));
-#elif GRADE == 4
-    // FILIGRANA SOLAR: interlaced golden threads with breathing intersections.
-    jewel = vec3(0.886, 0.643, 0.263);
-    float thread = line(p.x * 0.54 + sin(p.y * 0.42) * 0.65, 0.07);
-    tint = 0.64; light = 0.55 * sweep + 0.32 * thread + 0.34 * hl;
-    // sparks: a few pixels flare gold, each at its own pace
-    vec2 cell = floor(p / 2.0);
-    float seed = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-    float spark = step(0.975, seed) * pow(wave(t * TAU / 3.0 + seed * 50.0), 8.0);
-    accent = 0.45 * facet * wave(t * TAU / 6.0 + phase) + 1.2 * spark * hl;
-    etch = 0.62 * line(p.x * 0.54 + sin(p.y * 0.42) * 0.65, 0.30) + 0.9 * spark;
-#else
-    // OPALA VIVA: prismatic veins and tiny internal stars; never a white fill.
-    vec3 opal = 0.62 + 0.32 * cos(vec3(0.0, 2.1, 4.2) + phase + t * TAU / 12.0);
-    jewel = mix(vec3(0.910, 0.894, 1.0), opal, 0.70);
-    float vein = line(p.x * 0.49 + sin(p.y * 0.37) * 0.9, 0.07);
-    float star = line(p.x * 0.81, 0.045) * line(p.y * 0.73, 0.045);
-    tint = 0.66; light = 0.70 * sweep + 0.42 * vein + 0.40 * hl;
-    accent = 0.65 * max(facet, star) * (0.35 + 0.65 * wave(t * TAU / 5.0 + phase));
-    etch = 0.66 * line(p.x * 0.49 + sin(p.y * 0.37) * 0.9, 0.30)
-         + 0.80 * line(p.x * 0.81, 0.16) * line(p.y * 0.73, 0.16) * (0.5 + 0.5 * wave(t * TAU / 5.0 + phase));
-#if DOLL
-    // the rising opal band: a soft crest, 4 s a pass (divides 600 s)
-    light += 0.30 * pow(wave(p.y * 0.16 - t * TAU / 4.0 + sin(p.x * 0.21) * 0.6), 6.0);
-#endif
-#endif
-#if DOLL
-    // on a whole piece of armour the grooves would read as stripes
-    etch *= 0.6;
-#endif
-    // The grade's glow (owner, 2026-11-16: "2 ou 3x mais brilhoso", more at
-    // every grade). GLOW multiplies the lights above; AURA is a light the
-    // whole item breathes every 3 s, FLASH a wide reflection that crosses
-    // it. 1 - exp(-x) keeps the drawing under any strength, and the colour
-    // is pushed back afterwards: light alone washes the jewel out.
-    float gr = float(GRADE);
-    float glow = 1.5 + 0.30 * gr;                       // lights x1.8 .. x3.0
-    float breath = pow(wave(t * TAU / 3.0 + phase * 0.25), 2.0);
-    float aura = (0.10 + 0.08 * gr) * (0.30 + 0.70 * breath);
-    float flash = pow(wave((p.x + p.y * 0.65) * 0.085 - t * TAU / 4.0), 10.0 - gr)
-                * (0.10 + 0.16 * gr);                    // wider and stronger by grade
-    vec3 shine = mix(jewel, vec3(1.0), 0.20 + 0.04 * gr);
-    vec3 c = pigment(col.rgb, jewel, tint * ink * protect);
-    float lit = (light + accent) * glow + flash + aura * (0.30 + 0.90 * hl + 0.40 * l);
-    c += (1.0 - c) * shine * (1.0 - exp(-lit)) * ink;
-    c = clamp(mix(vec3(lum(c)), c, 1.0 + 0.12 * gr), 0.0, 1.0);
-    // RIM: the outline of the item lights up. Its contour pixel takes the
-    // jewel's colour and keeps part of its dark, so the item still stands
-    // out on a light floor (sand); the pixel behind it takes the light.
-    // Four reads one texel away and four two away.
     vec2 px = abs(vec2(u_TextureMatrix[0][0], u_TextureMatrix[1][1]));
-    float edge1 = min(min(texture2D(u_Tex0, v_TexCoord + vec2(px.x, 0.0)).a, texture2D(u_Tex0, v_TexCoord - vec2(px.x, 0.0)).a),
-                      min(texture2D(u_Tex0, v_TexCoord + vec2(0.0, px.y)).a, texture2D(u_Tex0, v_TexCoord - vec2(0.0, px.y)).a));
-    float edge2 = min(min(texture2D(u_Tex0, v_TexCoord + vec2(2.0 * px.x, 0.0)).a, texture2D(u_Tex0, v_TexCoord - vec2(2.0 * px.x, 0.0)).a),
-                      min(texture2D(u_Tex0, v_TexCoord + vec2(0.0, 2.0 * px.y)).a, texture2D(u_Tex0, v_TexCoord - vec2(0.0, 2.0 * px.y)).a));
-    float rim = (0.16 + 0.15 * gr) * (0.45 + 0.55 * breath);   // 0.14 .. 0.91
-    c = mix(c, jewel, (1.0 - edge1) * min(rim * 0.62, 0.58));
-    c = mix(c, shine, (1.0 - edge2) * edge1 * min(rim * 0.80, 0.75));
-    // engraved: deep jewel grooves on bright metal, glowing seams on dark parts
-    vec3 etchColor = mix(mix(jewel, vec3(1.0), 0.45), jewel * 0.38, smoothstep(0.45, 0.75, l));
-    c = mix(c, etchColor, clamp(etch, 0.0, 1.0) * ink);
-    // Element signatures: spatial shapes differ as well as their hues.
-    // All temporal frequencies divide 600 seconds, making the time wrap continuous.
-    vec3 elementColor = jewel;
-    float pattern = 0.0;
-#if ELEMENT == 1
-    // IGNEUS: staggered rising ember seams, keeping the sprite's native flame.
-    elementColor = vec3(1.0, 0.416, 0.165);
-    pattern = pow(wave(p.y * 0.8 - t * TAU / 3.0 + sin(p.x * 0.7) * 2.0), 7.0)
-            * (0.3 + 0.7 * wave(p.x * 1.1));
-#elif ELEMENT == 2
-    // TERRENUS: fixed branching moss veins; a slow living pulse.
-    elementColor = vec3(0.424, 0.820, 0.227);
-    pattern = line(p.x * 0.55 + sin(p.y * 0.47) * 1.8, 0.16)
-            * (0.55 + 0.45 * wave(t * TAU / 10.0 + phase));
-#elif ELEMENT == 3
-    // FULMINEUS: a fixed zigzag conductor with a soft, infrequent charge.
-    elementColor = vec3(0.710, 0.420, 1.0);
-    float zig = abs(fract(p.y / 9.0) * 2.0 - 1.0) * 3.0;
-    pattern = line(p.x * 0.55 + zig, 0.07)
-            * (0.2 + 0.8 * pow(wave(t * TAU / 4.0 + phase * 0.4), 6.0));
-#elif ELEMENT == 4
-    // GLACIALIS: stationary frost lattice, gently catching light.
-    elementColor = vec3(0.322, 0.863, 1.0);
-    pattern = max(line((p.x + p.y) * 0.62, 0.055), line((p.x - p.y) * 0.62, 0.055))
-            * (0.50 + 0.50 * wave(t * TAU / 12.0 + phase));
-#elif ELEMENT == 5
-    // SACER: long oblique shafts, slow ceremonial movement.
-    elementColor = vec3(1.0, 0.847, 0.290);
-    pattern = pow(wave(p.x * 0.43 + p.y * 0.12 - t * TAU / 15.0), 9.0);
-#elif ELEMENT == 6
-    // MORTIFER: violet smoke enclosed in the material, never a black silhouette.
-    elementColor = vec3(0.541, 0.239, 0.749);
-    pattern = pow(wave(p.x * 0.29 + sin(p.y * 0.34 + t * TAU / 12.0) * 2.0
-                     + t * TAU / 15.0), 3.0);
-    c *= 1.0 - pattern * ink * 0.07;
-#elif ELEMENT == 7
-    // CORPORALIS: directional steel grain and a controlled cold reflection.
-    elementColor = vec3(0.722, 0.745, 0.776);
-    pattern = line((p.x + p.y * 0.23) * 1.2, 0.12)
-            * (0.35 + 0.65 * sweep);
+    // the sprite pixel, and where it is in its block of 32 x 32
+    vec2 q = floor(v_TexCoord / px);
+    vec2 m = mod(q, 32.0);
+    float t = mod(u_Time, 600.0);
+    vec3 c = col.rgb;
+    float l = lum(c);
+    float ink = smoothstep(0.07, 0.28, l);
+    float hi = smoothstep(0.42, 0.92, l);
+    float metal = 0.35 + 0.65 * smoothstep(0.12, 0.55, l);
+    float gr = float(GRADE);
+
+    // the outline (edge) and the ring just inside it, lit from the top left
+    float r1 = texture2D(u_Tex0, v_TexCoord + vec2(px.x, 0.0)).a;
+    float l1 = texture2D(u_Tex0, v_TexCoord - vec2(px.x, 0.0)).a;
+    float d1 = texture2D(u_Tex0, v_TexCoord + vec2(0.0, px.y)).a;
+    float u1 = texture2D(u_Tex0, v_TexCoord - vec2(0.0, px.y)).a;
+    float r2 = texture2D(u_Tex0, v_TexCoord + vec2(2.0 * px.x, 0.0)).a;
+    float l2 = texture2D(u_Tex0, v_TexCoord - vec2(2.0 * px.x, 0.0)).a;
+    float d2 = texture2D(u_Tex0, v_TexCoord + vec2(0.0, 2.0 * px.y)).a;
+    float u2 = texture2D(u_Tex0, v_TexCoord - vec2(0.0, 2.0 * px.y)).a;
+    float edge = 1.0 - min(min(r1, l1), min(d1, u1));
+    float ring = (1.0 - min(min(r2, l2), min(d2, u2))) * (1.0 - edge);
+    ring *= 0.45 + 0.55 * clamp((1.0 - u2) + 0.8 * (1.0 - l2) + 0.55 * (1.0 - r2) + 0.40 * (1.0 - d2), 0.0, 1.0);
+    // a blade or a strap three pixels wide is all ring: leave it its own colour
+    ring *= 1.0 - 0.85 * max((1.0 - l2) * (1.0 - r2), (1.0 - u2) * (1.0 - d2));
+#if DOLL
+    // a worn piece is narrow: a full ring would repaint it
+    ring *= 0.7;
 #endif
-    float power = 0.14 + 0.075 * float(GRADE);
-    c = pigment(c, elementColor, pattern * power * ink * protect);
-    c += (1.0 - c) * elementColor * pattern * power * 0.68 * ink;
+
+    vec3 gem;
+    float richness;   // saturation and contrast added to the item's own colours
+    float gleam;      // how much its highlights take the grade's light
+    float outV;       // how bright the outline is (dark ink up to grade 3, light from 4)
+    float rimLight;   // the lit ring inside the outline
+    float sheenAmp; float sheenPeriod; float sheenSharp;
+    float glintAmp;
+    float breath = 1.0;
+#if GRADE == 1
+    // JADE: a green edge that breathes
+    gem = vec3(0.36, 0.90, 0.52);
+    richness = 0.10; gleam = 0.20; outV = 0.46; rimLight = 0.72;
+    sheenAmp = 0.0; sheenPeriod = 5.0; sheenSharp = 10.0; glintAmp = 0.0;
+    breath = 0.65 + 0.35 * wave(t * TAU / 5.0);
+#elif GRADE == 2
+    // SAPPHIRE: a blue edge, a thin reflection every 5 s
+    gem = vec3(0.32, 0.62, 1.00);
+    richness = 0.16; gleam = 0.28; outV = 0.50; rimLight = 0.80;
+    sheenAmp = 0.45; sheenPeriod = 5.0; sheenSharp = 12.0; glintAmp = 0.0;
+#elif GRADE == 3
+    // AMETHYST: a violet edge that breathes, a reflection every 4 s
+    gem = vec3(0.74, 0.46, 1.00);
+    richness = 0.22; gleam = 0.36; outV = 0.56; rimLight = 0.86;
+    sheenAmp = 0.60; sheenPeriod = 4.0; sheenSharp = 10.0; glintAmp = 0.0;
+    breath = 0.75 + 0.25 * wave(t * TAU / 4.0 + 1.5);
+#elif GRADE == 4
+    // SOLAR GOLD: a lit gold edge, a broad warm shine and glints
+    gem = vec3(1.00, 0.76, 0.28);
+    richness = 0.24; gleam = 0.40; outV = 0.88; rimLight = 0.85;
+    sheenAmp = 0.80; sheenPeriod = 4.0; sheenSharp = 5.0; glintAmp = 1.0;
+#else
+    // LIVING OPAL: a lit edge of opal fire, a band of light rising, glints
+    gem = opal((m.x + m.y) * CELL + l * 2.0 - t * TAU / 8.0);
+    richness = 0.30; gleam = 0.45; outV = 0.80; rimLight = 1.0;
+    sheenAmp = 0.0; sheenPeriod = 4.0; sheenSharp = 8.0; glintAmp = 1.0;
+#endif
+    vec3 edgeCol = gem;
+#if GRADE == 4
+    // the edge burns a deeper, sunset gold than the light, so it reads on golden items too
+    edgeCol = vec3(1.0, 0.56, 0.14);
+    vec3 shine = mix(gem, vec3(1.0), 0.25);
+#else
+    vec3 shine = mix(gem, vec3(1.0), 0.45);
+#endif
+
+    // the element's own colour: the ring's light and the motes
+    vec3 element = gem;
+#if ELEMENT == 1
+    element = vec3(1.0, 0.45, 0.10);
+#elif ELEMENT == 2
+    element = vec3(0.50, 0.90, 0.20);
+#elif ELEMENT == 3
+    element = vec3(0.80, 0.55, 1.0);
+#elif ELEMENT == 4
+    element = vec3(0.40, 0.90, 1.0);
+#elif ELEMENT == 5
+    element = vec3(1.0, 0.92, 0.50);
+#elif ELEMENT == 6
+    element = vec3(0.50, 0.18, 0.62);
+#elif ELEMENT == 7
+    element = vec3(0.86, 0.88, 0.92);
+#endif
+
+    // the item's own colours, richer
+    vec3 rich = clamp(mix(vec3(l), c, 1.0 + richness), 0.0, 1.0);
+    rich = mix(rich, rich * rich * (3.0 - 2.0 * rich), richness);
+    c = mix(c, rich, ink);
+#if GRADE == 4
+    // warm light over the piece, the metal's own hue kept
+    c = mix(c, c * vec3(1.08, 1.0, 0.86), 0.30 * ink);
+#elif GRADE == 5
+    // opal: a play of colour on the highlights, following the shading
+    vec3 fire = opal(l * 6.0 + (m.x - m.y) * CELL + t * TAU / 10.0);
+    c = mix(c, overlay(c, fire), (0.18 + 0.40 * hi) * ink);
+#endif
+    // highlights take the grade's light
+    c = mix(c, max(c, shine), gleam * hi);
+
+    // the travelling reflection: the metal brightens in its own hue, a thin white streak at its heart
+    float sweep = wave((m.x + m.y) * CELL - t * TAU / sheenPeriod);
+    float glow = pow(sweep, sheenSharp) * sheenAmp * metal * ink;
+    c = c + (c + 0.12) * glow * 0.9;
+    c = mix(c, vec3(1.0, 0.99, 0.94), pow(sweep, sheenSharp * 12.0) * sheenAmp * 0.85 * metal * ink);
+#if GRADE == 5
+    // the band of opal light rising through the piece
+    float rise = wave((m.y + 0.35 * m.x) * CELL + t * TAU / 3.0);
+    vec3 bandCol = opal((m.x - m.y) * CELL * 2.0 + t * TAU / 6.0);
+    c += (1.0 - c) * bandCol * pow(rise, 6.0) * 0.55 * ink;
+    c = mix(c, mix(bandCol, vec3(1.0), 0.55), pow(rise, 40.0) * 0.85 * ink);
+#endif
+
+    // glints: a few points of light flare and fade, each at its own time
+    if (glintAmp > 0.0) {
+        vec2 cell = floor(m / 8.0);
+        float h = hash(cell);
+        vec2 centre = floor(vec2(fract(h * 17.0), fract(h * 31.0)) * 6.0) + 1.0;
+        vec2 dd = abs(mod(m, 8.0) - centre);
+        // a four-pointed star; its arms grow as it flares
+        float pulse = pow(wave(t * TAU / 4.0 + h * TAU * 5.0), 10.0) * step(0.40, fract(h * 7.0));
+        float reach = 1.0 + 3.2 * pulse;
+        float star = (dd.x < 0.5 || dd.y < 0.5) ? clamp(1.0 - (dd.x + dd.y) / reach, 0.0, 1.0) : 0.0;
+        star = max(star, (dd.x < 1.5 && dd.y < 1.5) ? 0.25 * pulse : 0.0);
+        c = mix(c, vec3(1.0, 0.98, 0.92), star * pulse * glintAmp * ink * (0.5 + 0.5 * metal));
+    }
+
+    // the outline takes the gem's colour; the ring inside it the light (the element's, if any)
+    c = mix(c, edgeCol * outV + c * 0.25, edge * 0.9 * col.a);
+#if ELEMENT == 0
+    vec3 ringCol = gem;
+#else
+    vec3 ringCol = mix(gem, element, 0.9);
+#endif
+    c = mix(c, clamp(ringCol * (0.72 + 0.40 * l), 0.0, 1.0), ring * rimLight * breath * (0.55 + 0.45 * ink));
+
+    // motes of the element: one in a block of 8 x 8, drifting its own way
+#if ELEMENT != 0
+    vec2 mc = floor(m / 8.0);
+    float mh = hash(mc + 3.7);
+    vec2 home = floor(vec2(fract(mh * 13.0), fract(mh * 29.0)) * 8.0);
+    float life = fract(t / 2.0 + mh);          // each mote lives 2 s
+    vec2 pos = home;
+#if ELEMENT == 1 || ELEMENT == 5
+    pos.y = mod(home.y - life * 8.0, 8.0);      // fire and holy rise
+#elif ELEMENT == 6
+    pos.y = mod(home.y + life * 4.0, 8.0);      // death sinks, slowly
+#elif ELEMENT == 2
+    pos.x = mod(home.x + floor(life * 3.0), 8.0); // earth creeps
+#elif ELEMENT == 3
+    pos = floor(vec2(fract(mh * 13.0 + floor(t * 2.0) * 0.37), fract(mh * 29.0 + floor(t * 2.0) * 0.61)) * 8.0); // energy jumps
+#elif ELEMENT == 7
+    pos.x = mod(home.x + life * 8.0, 8.0);      // physical: a spark slides
+#endif
+    vec2 md = abs(mod(m, 8.0) - floor(pos));
+    md = min(md, 8.0 - md); // the block wraps
+    // a small cross of light, its core white-hot
+    float mote = (md.x + md.y < 0.5) ? 1.0 : ((md.x < 0.5 || md.y < 0.5) && md.x + md.y < 1.5 ? 0.55 : 0.0);
+    float fade = sin(life * 3.14159265);
+    float show = step(0.55 - 0.07 * gr, fract(mh * 5.0));
+    vec3 moteCol = mix(element, vec3(1.0), 0.45 * step(0.9, mote));
+    c = mix(c, moteCol, mote * fade * show * (0.60 + 0.08 * gr) * smoothstep(0.03, 0.12, l));
+#endif
     gl_FragColor = vec4(clamp(c, 0.0, 1.0), col.a);
 }

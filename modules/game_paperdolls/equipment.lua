@@ -27,8 +27,9 @@
     changes; the client asks about the players it starts to see:
         ?<creature id>,<creature id>,...
 
-    A figure wearing Mythicus pieces stands in a soft pool of light (AURA),
-    wider and brighter the more pieces: one still picture under the figure,
+    A figure wearing Mythicus pieces stands in a soft pool of opal light
+    (AURAS), wider and brighter the more pieces; with Legendary pieces and no
+    Mythicus, a quieter warm one: one still picture under the figure,
     set when what he wears changes, nothing done per frame. No light source:
     an attached effect's light is centred on the tile's corner, not on him.
 ]]
@@ -72,28 +73,46 @@ for _, layer in ipairs(EquipmentDolls.LAYERS) do
     PaperdollManager.register(layer.look, layer.name, layer.look, config)
 end
 
--- the pool of light under a figure in Mythicus pieces: the forge window's soft glow, squashed flat on the floor,
--- centred under the feet (AURA_FEET: sprite px from the tile's top left corner, as the rare monsters' auras of
--- game_attachedeffects are placed), under the figure, in the map only
-local AURA_ID = 65022 -- an attached-effect id nothing else registers (game_voice has 65021, the modules' sets 1-5599)
-local AURA_IMAGE = '/game_raritybonus/images/forge/glow'
+-- the pool of light under a figure in rare pieces, centred under the feet (AURA_FEET: sprite px from the tile's top
+-- left corner, as the rare monsters' auras of game_attachedeffects are placed), under the figure, in the map only.
+-- Mythicus pieces: an opal pool (a pale core, a ring of opal fire); with none of those, Legendary pieces: a quieter
+-- warm one. Each picture is images/aura_*.png, made for this; the client squashes it flat on the floor.
+local AURAS = {
+    mythic = { id = 65022, image = '/game_paperdolls/images/aura_mythic', name = 'Mythicus Paper Doll' },
+    legendary = { id = 65023, image = '/game_paperdolls/images/aura_legendary', name = 'Legendary Paper Doll' },
+}
 local AURA_FEET = { 16, 25 }
--- a module reload finds it still registered
-g_attachedEffects.remove(AURA_ID)
-local auraReady = g_attachedEffects.registerByImage(AURA_ID, 'Mythicus Paper Doll', AURA_IMAGE, true) ~= nil
+for _, aura in pairs(AURAS) do
+    -- an attached-effect id nothing else registers (game_voice has 65021, the modules' sets 1-5599); a module
+    -- reload finds it still registered
+    g_attachedEffects.remove(aura.id)
+    aura.ready = g_attachedEffects.registerByImage(aura.id, aura.name, aura.image, true) ~= nil
+end
 
--- the aura for `count` Mythicus pieces worn (0: none); each piece more makes it a little wider and brighter
-local function setAura(creature, count)
-    local effect = creature:getAttachedEffectById(AURA_ID)
-    if count == 0 or not auraReady then
-        if effect then
-            creature:detachEffectById(AURA_ID)
+-- its size and opacity for `n` pieces (1..6): each piece more makes it a little wider and brighter
+local function auraLook(kind, n)
+    if kind == 'mythic' then
+        return 38 + 4 * n, 14 + 2 * n, 0.65 + 0.06 * n
+    end
+    return 34 + 2 * n, 12 + n, 0.30 + 0.04 * n
+end
+
+-- the aura for `mythic` Mythicus and `legendary` Legendary pieces worn (none: no aura)
+local function setAura(creature, mythic, legendary)
+    local kind = (mythic > 0 and 'mythic') or (legendary > 0 and 'legendary') or nil
+    for other, aura in pairs(AURAS) do
+        if other ~= kind and creature:getAttachedEffectById(aura.id) then
+            creature:detachEffectById(aura.id)
         end
+    end
+    local aura = kind and AURAS[kind]
+    if not aura or not aura.ready then
         return
     end
+    local effect = creature:getAttachedEffectById(aura.id)
     local attach = effect == nil
     if attach then
-        effect = g_attachedEffects.getById(AURA_ID)
+        effect = g_attachedEffects.getById(aura.id)
         if not effect then
             return
         end
@@ -101,11 +120,10 @@ local function setAura(creature, count)
         effect:setOnTop(false)
         effect:setCanDrawOnUI(false)
     end
-    local n = math.min(count, 6)
-    local width, height = 40 + 5 * n, 16 + 2 * n
+    local width, height, opacity = auraLook(kind, math.min(kind == 'mythic' and mythic or legendary, 6))
     effect:setSize({ width = width, height = height })
     effect:setOffset(math.floor(width / 2) - AURA_FEET[1], math.floor(height / 2) - AURA_FEET[2])
-    effect:setOpacity(0.20 + 0.04 * n)
+    effect:setOpacity(opacity)
     if attach then
         creature:attachEffect(effect)
     end
@@ -135,7 +153,7 @@ local function apply(creature)
             creature:detachPaperdollById(look)
         end
     end
-    local mythic = 0
+    local mythic, legendary = 0, 0
     if body then
         for look in pairs(wanted) do
             local paperdoll = not missing[look] and creature:getPaperdollById(look)
@@ -152,13 +170,16 @@ local function apply(creature)
                 -- every time: the same layer may now be a rarer copy of the item, or a common one
                 local shader = shaderOf(shaded[look])
                 paperdoll:setShader(shader)
-                if shader ~= '' and math.floor(shaded[look] / 10) == 5 then
+                local grade = shader ~= '' and math.floor(shaded[look] / 10) or 0
+                if grade == 5 then
                     mythic = mythic + 1
+                elseif grade == 4 then
+                    legendary = legendary + 1
                 end
             end
         end
     end
-    setAura(creature, mythic)
+    setAura(creature, mythic, legendary)
 end
 
 local function askNow()
