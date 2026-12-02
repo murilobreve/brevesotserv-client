@@ -16,7 +16,14 @@
     EquipmentDolls.OPCODE, as text:
         <creature id>:<layer>,<layer>,...;<creature id>:...
     a layer being its outfit's id, nothing after the colon when nothing is
-    worn. It says it to everyone who sees a player whenever what he wears
+    worn. When the item of a layer has a rarity shader (its inventory icon's),
+    the player's entry is followed by one more:
+        r<creature id>:<layer>=<grade><element>,...
+    grade 1-5 and element 0-8 as SHADER_GRADES and SHADER_ELEMENTS below; the
+    layer of that creature is drawn with "Rarity - <Grade>[ - <Element>]"
+    (game_shaders). A player's entry with no "r" entry after it has none. The
+    clients before this read only ^(%d+):([%d,]*)$ and skip the "r" entries.
+    It says it to everyone who sees a player whenever what he wears
     changes; the client asks about the players it starts to see:
         ?<creature id>,<creature id>,...
 ]]
@@ -32,8 +39,13 @@ EquipmentDolls.LAYERS = EquipmentDolls.LAYERS or {}
 local ASK_DELAY = 150 -- ms: the players that come into view together are asked about at once
 local ASK_MAX = 40 -- ids in one question
 
+-- the shaders the "r" entries name: game_shaders' rarity item shaders (element 0 is the plain grade one)
+local SHADER_GRADES = { 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic' }
+local SHADER_ELEMENTS = { 'None', 'Igneus', 'Terrenus', 'Fulmineus', 'Glacialis', 'Sacer', 'Mortifer', 'Corporalis' }
+
 local layers = {} -- outfit id -> its entry in LAYERS
 local worn = {} -- creature id -> { [layer] = true }, as the server last said
+local shaded = {} -- creature id -> { [layer] = shader name }, as the server last said
 local missing = {} -- layers this client's things do not have (an older pack): looked for once, not on every change
 local toAsk = {}
 local askEvent = nil
@@ -66,7 +78,9 @@ end
 -- the creature's layers made what the server said, while its outfit is the body (only the layers it has and the
 -- ones it should have are looked at: there are a thousand)
 local function apply(creature)
-    local wanted = worn[creature:getId()] or {}
+    local id = creature:getId()
+    local wanted = worn[id] or {}
+    local shaders = shaded[id] or {}
     local body = creature:getOutfit().type == EquipmentDolls.BASE
     for _, paperdoll in ipairs(creature:getPaperdolls()) do
         local look = paperdoll:getId()
@@ -74,19 +88,41 @@ local function apply(creature)
             creature:detachPaperdollById(look)
         end
     end
-    if not body then
-        return
-    end
-    for look in pairs(wanted) do
-        if not missing[look] and creature:getPaperdollById(look) == nil then
-            local paperdoll = g_paperdolls.getById(look)
+    if body then
+        for look in pairs(wanted) do
+            local paperdoll = not missing[look] and creature:getPaperdollById(look)
+            if paperdoll == nil then
+                local registered = g_paperdolls.getById(look)
+                if registered then
+                    -- this creature's own copy (Paperdoll::clone): a shader set on it is drawn on this creature only
+                    paperdoll = registered:clone()
+                    creature:attachPaperdoll(paperdoll)
+                else
+                    missing[look] = true
+                end
+            end
             if paperdoll then
-                creature:attachPaperdoll(paperdoll:clone())
-            else
-                missing[look] = true
+                -- set on every apply, "" taking it off (g_shaders has no shader of that name): an item that lost its
+                -- grade, or was swapped for a plain one, is drawn plain again
+                paperdoll:setShader(shaders[look] or '')
             end
         end
     end
+end
+
+-- "<grade><element>" of an "r" entry -> the shader's name, nil when this client does not know it
+local function shaderName(code)
+    local grade, element = code:match('^(%d)(%d)$')
+    grade = SHADER_GRADES[tonumber(grade or 0)]
+    element = tonumber(element or -1)
+    if not grade or element < 0 or element > #SHADER_ELEMENTS then
+        return nil
+    end
+    local name = 'Rarity - ' .. grade
+    if element > 0 then
+        name = name .. ' - ' .. SHADER_ELEMENTS[element]
+    end
+    return name
 end
 
 local function askNow()
@@ -136,6 +172,8 @@ local function onOutfitChange(creature, outfit, oldOutfit)
 end
 
 local function onOpcode(protocol, opcode, buffer)
+    -- the whole message first: a player's "r" entry comes after his layers, and he is drawn once
+    local told = {}
     for entry in buffer:gmatch('[^;]+') do
         local id, list = entry:match('^(%d+):([%d,]*)$')
         id = tonumber(id)
@@ -148,10 +186,29 @@ local function onOpcode(protocol, opcode, buffer)
                 end
             end
             worn[id] = set
-            local creature = g_map.getCreatureById(id)
-            if creature then
-                apply(creature)
+            shaded[id] = nil
+            told[id] = true
+        else
+            id, list = entry:match('^r(%d+):([%d,=]*)$')
+            id = tonumber(id)
+            if id then
+                local set = {}
+                for look, code in list:gmatch('(%d+)=(%d+)') do
+                    look = tonumber(look)
+                    local name = layers[look] and shaderName(code)
+                    if name then
+                        set[look] = name
+                    end
+                end
+                shaded[id] = next(set) and set or nil
+                told[id] = true
             end
+        end
+    end
+    for id in pairs(told) do
+        local creature = g_map.getCreatureById(id)
+        if creature then
+            apply(creature)
         end
     end
 end
@@ -161,7 +218,7 @@ controller:registerEvents(Creature, { onAppear = onSeen, onOutfitChange = onOutf
 controller:registerEvents(LocalPlayer, { onAppear = onSeen, onOutfitChange = onOutfitChange })
 
 local function forget()
-    worn, toAsk, missing = {}, {}, {}
+    worn, shaded, toAsk, missing = {}, {}, {}, {}
     if askEvent then
         removeEvent(askEvent)
         askEvent = nil
