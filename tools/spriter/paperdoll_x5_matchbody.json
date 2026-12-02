@@ -1,0 +1,2689 @@
+{
+ "10384": {
+  "addons": [],
+  "hand": true,
+  "look": 1581,
+  "region": "body"
+ },
+ "10438": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   71,
+   90,
+   110,
+   109
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 4.879
+ },
+ "10439": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   113,
+   94,
+   96,
+   94
+  ],
+  "look": 130,
+  "region": "robe",
+  "score": 3.735
+ },
+ "11651": {
+  "addons": [],
+  "channels": [
+   3,
+   2
+  ],
+  "colours": [
+   53,
+   95
+  ],
+  "look": 1444,
+  "region": "body",
+  "score": 2.733
+ },
+ "11686": {
+  "addons": [],
+  "channels": [
+   2,
+   4
+  ],
+  "colours": [
+   94,
+   98
+  ],
+  "look": 1210,
+  "region": "body",
+  "score": 4.875
+ },
+ "11687": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   78,
+   113,
+   116,
+   116
+  ],
+  "look": 130,
+  "region": "robe",
+  "score": 3.972
+ },
+ "11701": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   40,
+   39,
+   114,
+   2
+  ],
+  "look": 131,
+  "region": "robe",
+  "score": 4.485
+ },
+ "13993": {
+  "addons": [],
+  "channels": [
+   3,
+   4,
+   1,
+   2
+  ],
+  "colours": [
+   0,
+   85,
+   0,
+   0
+  ],
+  "look": 1489,
+  "region": "body",
+  "score": 3.271
+ },
+ "13994": {
+  "addons": [],
+  "channels": [
+   2,
+   1
+  ],
+  "colours": [
+   60,
+   0
+  ],
+  "look": 1618,
+  "region": "body",
+  "score": 3.008
+ },
+ "14086": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4
+  ],
+  "colours": [
+   86,
+   10,
+   79
+  ],
+  "look": 1713,
+  "region": "robe",
+  "score": 3.9
+ },
+ "16105": {
+  "addons": [],
+  "channels": [
+   4,
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   78,
+   78,
+   121,
+   59
+  ],
+  "look": 328,
+  "region": "robe",
+  "score": 3.968
+ },
+ "16110": {
+  "addons": [],
+  "channels": [
+   3,
+   4,
+   1,
+   2
+  ],
+  "colours": [
+   98,
+   86,
+   94,
+   9
+  ],
+  "look": 1489,
+  "region": "body",
+  "score": 5.727
+ },
+ "17829": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   76,
+   115,
+   116
+  ],
+  "look": 1575,
+  "region": "body",
+  "score": 2.803
+ },
+ "17846": {
+  "addons": [],
+  "channels": [
+   2,
+   1
+  ],
+  "colours": [
+   39,
+   76
+  ],
+  "look": 972,
+  "region": "body",
+  "score": 2.908
+ },
+ "19358": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   38,
+   19,
+   59,
+   78
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 2.498
+ },
+ "19372": {
+  "addons": [],
+  "channels": [
+   3,
+   2,
+   1
+  ],
+  "colours": [
+   26,
+   45,
+   0
+  ],
+  "look": 129,
+  "region": "body",
+  "score": 3.338
+ },
+ "19391": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   97,
+   10,
+   94,
+   0
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 4.719
+ },
+ "21164": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4
+  ],
+  "colours": [
+   80,
+   57,
+   11
+  ],
+  "look": 1713,
+  "region": "robe",
+  "score": 3.357
+ },
+ "21166": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   39,
+   2,
+   2
+  ],
+  "look": 134,
+  "region": "body",
+  "score": 3.479
+ },
+ "21167": {
+  "addons": [],
+  "channels": [
+   4,
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   39,
+   20,
+   116,
+   20
+  ],
+  "look": 1725,
+  "region": "body",
+  "score": 2.952
+ },
+ "22085": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   116,
+   58,
+   96,
+   116
+  ],
+  "look": 251,
+  "region": "robe",
+  "score": 3.402
+ },
+ "22518": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   76,
+   113,
+   0,
+   76
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 3.118
+ },
+ "22519": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   95,
+   76,
+   0
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 2.001
+ },
+ "22520": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   76,
+   57,
+   0
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 2.223
+ },
+ "22521": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   57,
+   19,
+   42,
+   19
+  ],
+  "look": 633,
+  "region": "body",
+  "score": 3.643
+ },
+ "22522": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   95,
+   20,
+   20
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 2.162
+ },
+ "22523": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   20,
+   95,
+   80
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 2.634
+ },
+ "22524": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   76,
+   76,
+   129,
+   76
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 3.594
+ },
+ "22525": {
+  "addons": [],
+  "channels": [
+   3,
+   2
+  ],
+  "colours": [
+   95,
+   57
+  ],
+  "look": 1444,
+  "region": "body",
+  "score": 2.116
+ },
+ "22526": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   76,
+   57,
+   90
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 2.953
+ },
+ "22527": {
+  "addons": [],
+  "channels": [
+   2,
+   3
+  ],
+  "colours": [
+   19,
+   86
+  ],
+  "look": 1713,
+  "region": "body",
+  "score": 3.236
+ },
+ "22528": {
+  "addons": [],
+  "channels": [
+   3,
+   2
+  ],
+  "colours": [
+   95,
+   57
+  ],
+  "look": 1444,
+  "region": "body",
+  "score": 2.228
+ },
+ "22529": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   76,
+   76,
+   0
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 2.434
+ },
+ "22530": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   57,
+   112,
+   131,
+   55
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 3.696
+ },
+ "22531": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   39,
+   95,
+   57,
+   57
+  ],
+  "look": 133,
+  "region": "robe",
+  "score": 3.995
+ },
+ "22532": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   76,
+   52,
+   128,
+   76
+  ],
+  "look": 1386,
+  "region": "robe",
+  "score": 4.071
+ },
+ "22533": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   124,
+   76,
+   124,
+   124
+  ],
+  "look": 133,
+  "region": "robe",
+  "score": 3.531
+ },
+ "22534": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   75,
+   57,
+   113,
+   113
+  ],
+  "look": 133,
+  "region": "robe",
+  "score": 3.046
+ },
+ "22535": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   81,
+   38,
+   56,
+   118
+  ],
+  "look": 1386,
+  "region": "robe",
+  "score": 3.501
+ },
+ "22536": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   76,
+   72,
+   56
+  ],
+  "look": 968,
+  "region": "robe",
+  "score": 3.524
+ },
+ "22537": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   76,
+   67,
+   37
+  ],
+  "look": 968,
+  "region": "robe",
+  "score": 3.233
+ },
+ "25779": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   19,
+   0,
+   0,
+   19
+  ],
+  "look": 131,
+  "region": "robe",
+  "score": 3.111
+ },
+ "27648": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   38,
+   75,
+   21,
+   38
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 2.72
+ },
+ "28475": {
+  "addons": [],
+  "channels": [
+   3,
+   4,
+   1,
+   2
+  ],
+  "colours": [
+   0,
+   85,
+   0,
+   0
+  ],
+  "look": 1489,
+  "region": "body",
+  "score": 3.471
+ },
+ "28719": {
+  "addons": [],
+  "channels": [
+   3,
+   4,
+   1,
+   2
+  ],
+  "colours": [
+   0,
+   19,
+   3,
+   19
+  ],
+  "look": 1489,
+  "region": "body",
+  "score": 2.486
+ },
+ "29418": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   20,
+   64,
+   64,
+   39
+  ],
+  "look": 1722,
+  "region": "body",
+  "score": 3.062
+ },
+ "29423": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   49,
+   125,
+   31,
+   125
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 3.564
+ },
+ "31578": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   59,
+   77,
+   58,
+   40
+  ],
+  "look": 251,
+  "region": "robe",
+  "score": 3.488
+ },
+ "31579": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   114,
+   25,
+   95,
+   95
+  ],
+  "look": 133,
+  "region": "robe",
+  "score": 3.333
+ },
+ "31583": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   114,
+   46,
+   114,
+   95
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 2.103
+ },
+ "32099": {
+  "addons": [],
+  "channels": [
+   2,
+   3
+  ],
+  "colours": [
+   0,
+   0
+  ],
+  "look": 132,
+  "region": "body",
+  "score": 2.317
+ },
+ "32585": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   0,
+   0,
+   19,
+   0
+  ],
+  "look": 964,
+  "region": "robe",
+  "score": 2.349
+ },
+ "32628": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   56,
+   58,
+   114,
+   56
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 2.51
+ },
+ "32705": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   37,
+   10,
+   76
+  ],
+  "look": 1575,
+  "region": "body",
+  "score": 3.415
+ },
+ "3357": {
+  "addons": [],
+  "hand": true,
+  "look": 134,
+  "region": "body"
+ },
+ "3358": {
+  "addons": [],
+  "channels": [
+   2,
+   1
+  ],
+  "colours": [
+   57,
+   0
+  ],
+  "look": 970,
+  "region": "body",
+  "score": 2.586
+ },
+ "3359": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   60,
+   3,
+   60
+  ],
+  "look": 134,
+  "region": "body",
+  "score": 3.427
+ },
+ "3360": {
+  "addons": [],
+  "hand": true,
+  "look": 1210,
+  "region": "body"
+ },
+ "3361": {
+  "addons": [],
+  "hand": true,
+  "look": 129,
+  "region": "body"
+ },
+ "3366": {
+  "addons": [],
+  "look": 134,
+  "pinned": true,
+  "region": "body"
+ },
+ "3370": {
+  "addons": [],
+  "hand": true,
+  "look": 131,
+  "region": "body"
+ },
+ "3377": {
+  "addons": [],
+  "channels": [
+   3,
+   2
+  ],
+  "colours": [
+   76,
+   40
+  ],
+  "look": 1444,
+  "region": "body",
+  "score": 2.822
+ },
+ "3378": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   39,
+   20,
+   20
+  ],
+  "look": 1575,
+  "region": "body",
+  "score": 2.193
+ },
+ "3379": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   75,
+   78,
+   78
+  ],
+  "look": 974,
+  "region": "body",
+  "score": 3.767
+ },
+ "3380": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   113,
+   97,
+   79
+  ],
+  "look": 134,
+  "region": "body",
+  "score": 4.024
+ },
+ "3381": {
+  "addons": [],
+  "hand": true,
+  "look": 970,
+  "region": "body"
+ },
+ "3383": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   57,
+   29,
+   57
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 2.204
+ },
+ "3386": {
+  "addons": [],
+  "hand": true,
+  "look": 1288,
+  "region": "body"
+ },
+ "3388": {
+  "addons": [],
+  "hand": true,
+  "look": 268,
+  "region": "body"
+ },
+ "3394": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   72,
+   115,
+   60
+  ],
+  "look": 134,
+  "region": "body",
+  "score": 5.208
+ },
+ "3397": {
+  "addons": [],
+  "hand": true,
+  "look": 633,
+  "region": "body"
+ },
+ "3399": {
+  "addons": [],
+  "channels": [
+   3,
+   2,
+   1
+  ],
+  "colours": [
+   41,
+   42,
+   61
+  ],
+  "look": 129,
+  "region": "body",
+  "score": 3.028
+ },
+ "3402": {
+  "addons": [],
+  "channels": [
+   3,
+   2,
+   1
+  ],
+  "colours": [
+   49,
+   98,
+   79
+  ],
+  "look": 129,
+  "region": "body",
+  "score": 4.815
+ },
+ "3404": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   1,
+   78,
+   57
+  ],
+  "look": 1575,
+  "region": "body",
+  "score": 3.702
+ },
+ "34094": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   30,
+   113,
+   11,
+   11
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 2.998
+ },
+ "34095": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4
+  ],
+  "colours": [
+   29,
+   116,
+   95
+  ],
+  "look": 1713,
+  "region": "robe",
+  "score": 2.225
+ },
+ "34096": {
+  "addons": [],
+  "channels": [
+   2,
+   3
+  ],
+  "colours": [
+   76,
+   30
+  ],
+  "look": 1713,
+  "region": "body",
+  "score": 2.154
+ },
+ "34157": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   59,
+   57,
+   3
+  ],
+  "look": 134,
+  "region": "body",
+  "score": 2.675
+ },
+ "3561": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   58,
+   40,
+   59
+  ],
+  "look": 974,
+  "region": "body",
+  "score": 2.196
+ },
+ "3562": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4
+  ],
+  "colours": [
+   50,
+   86,
+   50
+  ],
+  "look": 1568,
+  "region": "body",
+  "score": 3.294
+ },
+ "3563": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   63,
+   41,
+   40
+  ],
+  "look": 974,
+  "region": "body",
+  "score": 3.031
+ },
+ "3564": {
+  "addons": [],
+  "channels": [
+   2,
+   3
+  ],
+  "colours": [
+   113,
+   94
+  ],
+  "look": 132,
+  "region": "body",
+  "score": 2.51
+ },
+ "3565": {
+  "addons": [
+   1,
+   2
+  ],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   69,
+   23,
+   50,
+   50
+  ],
+  "look": 289,
+  "region": "robe",
+  "score": 4.318
+ },
+ "3566": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   75,
+   75,
+   131,
+   75
+  ],
+  "look": 964,
+  "region": "robe",
+  "score": 3.031
+ },
+ "3567": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   106,
+   68,
+   86,
+   68
+  ],
+  "look": 133,
+  "region": "robe",
+  "score": 3.498
+ },
+ "3568": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   3,
+   42,
+   42,
+   3
+  ],
+  "look": 130,
+  "region": "robe",
+  "score": 3.031
+ },
+ "3569": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   0,
+   12,
+   51
+  ],
+  "look": 968,
+  "region": "robe",
+  "score": 3.019
+ },
+ "3570": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   64,
+   121,
+   98,
+   45
+  ],
+  "look": 130,
+  "region": "robe",
+  "score": 2.825
+ },
+ "3571": {
+  "addons": [
+   1,
+   2
+  ],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   122,
+   122,
+   123,
+   122
+  ],
+  "look": 289,
+  "region": "robe",
+  "score": 2.715
+ },
+ "36663": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   47,
+   31,
+   12
+  ],
+  "look": 134,
+  "region": "body",
+  "score": 2.992
+ },
+ "37608": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   81,
+   63,
+   81
+  ],
+  "look": 134,
+  "region": "body",
+  "score": 3.045
+ },
+ "39147": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   29,
+   76,
+   29
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 2.045
+ },
+ "39164": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   58,
+   1,
+   59,
+   58
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 3.552
+ },
+ "39165": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   129,
+   58,
+   23,
+   76
+  ],
+  "look": 931,
+  "region": "body",
+  "score": 3.691
+ },
+ "40533": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   39,
+   11,
+   95
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 2.622
+ },
+ "40591": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   46,
+   1,
+   46
+  ],
+  "look": 1575,
+  "region": "body",
+  "score": 3.512
+ },
+ "44619": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   39,
+   11,
+   39
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 2.77
+ },
+ "44620": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   39,
+   39,
+   2,
+   39
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 2.665
+ },
+ "44621": {
+  "addons": [],
+  "channels": [
+   3,
+   2
+  ],
+  "colours": [
+   19,
+   79
+  ],
+  "look": 1444,
+  "region": "body",
+  "score": 4.503
+ },
+ "44622": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   0,
+   78,
+   60
+  ],
+  "look": 134,
+  "region": "body",
+  "score": 4.546
+ },
+ "44623": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   46,
+   48,
+   47
+  ],
+  "look": 968,
+  "region": "robe",
+  "score": 3.316
+ },
+ "44624": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   56,
+   39,
+   56,
+   56
+  ],
+  "look": 133,
+  "region": "robe",
+  "score": 3.404
+ },
+ "4836": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   3,
+   42,
+   42,
+   3
+  ],
+  "look": 130,
+  "region": "robe",
+  "score": 3.031
+ },
+ "50254": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   30,
+   54,
+   30,
+   30
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 3.0
+ },
+ "50255": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   39,
+   67,
+   39,
+   39
+  ],
+  "look": 133,
+  "region": "robe",
+  "score": 3.468
+ },
+ "50257": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   22,
+   76,
+   40
+  ],
+  "look": 968,
+  "region": "robe",
+  "score": 3.2
+ },
+ "50258": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   97,
+   58,
+   96,
+   78
+  ],
+  "look": 964,
+  "region": "robe",
+  "score": 3.522
+ },
+ "50259": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   57,
+   130,
+   20,
+   57
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 2.659
+ },
+ "50260": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   56,
+   76,
+   95,
+   75
+  ],
+  "look": 1722,
+  "region": "body",
+  "score": 2.567
+ },
+ "50261": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   20,
+   0,
+   39,
+   20
+  ],
+  "look": 931,
+  "region": "body",
+  "score": 2.47
+ },
+ "50262": {
+  "addons": [],
+  "channels": [
+   3,
+   2
+  ],
+  "colours": [
+   0,
+   78
+  ],
+  "look": 1444,
+  "region": "body",
+  "score": 3.707
+ },
+ "50263": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   78,
+   3,
+   113
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 4.545
+ },
+ "50264": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   78,
+   2,
+   75,
+   75
+  ],
+  "look": 1722,
+  "region": "body",
+  "score": 3.695
+ },
+ "50268": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   20,
+   59,
+   1,
+   1
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 2.737
+ },
+ "50275": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   66,
+   21,
+   19
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 2.79
+ },
+ "50276": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   57,
+   20,
+   20,
+   38
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 2.519
+ },
+ "50277": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   42,
+   39,
+   40,
+   40
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 3.112
+ },
+ "50278": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   124,
+   112,
+   124,
+   124
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 3.349
+ },
+ "50279": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   2,
+   0,
+   47,
+   92
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 4.316
+ },
+ "50280": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   48,
+   86,
+   38,
+   48
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 3.044
+ },
+ "51262": {
+  "addons": [],
+  "channels": [
+   2,
+   3
+  ],
+  "colours": [
+   30,
+   123
+  ],
+  "look": 1713,
+  "region": "body",
+  "score": 3.136
+ },
+ "51263": {
+  "addons": [],
+  "channels": [
+   4,
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   30,
+   112,
+   93,
+   30
+  ],
+  "look": 1725,
+  "region": "body",
+  "score": 2.944
+ },
+ "51264": {
+  "addons": [],
+  "channels": [
+   3,
+   2
+  ],
+  "colours": [
+   95,
+   112
+  ],
+  "look": 1444,
+  "region": "robe",
+  "score": 3.012
+ },
+ "51294": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   28,
+   37,
+   117,
+   9
+  ],
+  "look": 964,
+  "region": "robe",
+  "score": 3.966
+ },
+ "6095": {
+  "addons": [],
+  "channels": [
+   2,
+   3
+  ],
+  "colours": [
+   0,
+   19
+  ],
+  "look": 966,
+  "region": "body",
+  "score": 2.281
+ },
+ "7463": {
+  "addons": [
+   1,
+   2
+  ],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   77,
+   58,
+   115,
+   58
+  ],
+  "look": 289,
+  "region": "robe",
+  "score": 2.506
+ },
+ "7991": {
+  "addons": [],
+  "hand": true,
+  "look": 130,
+  "region": "robe"
+ },
+ "7993": {
+  "addons": [],
+  "channels": [
+   4,
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "look": 328,
+  "region": "robe",
+  "score": 1.92
+ },
+ "8037": {
+  "addons": [
+   1,
+   2
+  ],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   95,
+   0,
+   38,
+   95
+  ],
+  "look": 289,
+  "region": "robe",
+  "score": 2.446
+ },
+ "8038": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   50,
+   69,
+   85
+  ],
+  "look": 968,
+  "region": "robe",
+  "score": 4.257
+ },
+ "8039": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   77,
+   131,
+   77,
+   77
+  ],
+  "look": 964,
+  "region": "robe",
+  "score": 4.428
+ },
+ "8040": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   71,
+   53,
+   109,
+   71
+  ],
+  "look": 133,
+  "region": "robe",
+  "score": 3.658
+ },
+ "8041": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   122,
+   59,
+   122,
+   122
+  ],
+  "look": 931,
+  "region": "body",
+  "score": 4.677
+ },
+ "8042": {
+  "addons": [
+   1,
+   2
+  ],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   9,
+   2,
+   66,
+   66
+  ],
+  "look": 289,
+  "region": "robe",
+  "score": 3.731
+ },
+ "8043": {
+  "addons": [
+   1,
+   2
+  ],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   93,
+   55,
+   93,
+   93
+  ],
+  "look": 289,
+  "region": "robe",
+  "score": 3.045
+ },
+ "8044": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   58,
+   115,
+   78,
+   96
+  ],
+  "look": 133,
+  "region": "robe",
+  "score": 3.503
+ },
+ "8045": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   54,
+   73,
+   15,
+   73
+  ],
+  "look": 133,
+  "region": "robe",
+  "score": 3.243
+ },
+ "8046": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   2,
+   2,
+   77
+  ],
+  "look": 968,
+  "region": "robe",
+  "score": 5.257
+ },
+ "8047": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4
+  ],
+  "colours": [
+   0,
+   0,
+   79
+  ],
+  "look": 619,
+  "region": "body",
+  "score": 5.057
+ },
+ "8048": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   0,
+   1,
+   12,
+   0
+  ],
+  "look": 964,
+  "region": "robe",
+  "score": 4.963
+ },
+ "8049": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   75,
+   40,
+   79,
+   75
+  ],
+  "look": 633,
+  "region": "body",
+  "score": 3.411
+ },
+ "8050": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   9,
+   28,
+   76,
+   9
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 3.214
+ },
+ "8051": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   35,
+   95,
+   95,
+   16
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 3.112
+ },
+ "8052": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   122,
+   60,
+   97,
+   2
+  ],
+  "look": 1722,
+  "region": "body",
+  "score": 4.107
+ },
+ "8053": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   115,
+   96,
+   77,
+   78
+  ],
+  "look": 633,
+  "region": "body",
+  "score": 2.825
+ },
+ "8054": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   121,
+   122,
+   62,
+   121
+  ],
+  "look": 633,
+  "region": "body",
+  "score": 3.091
+ },
+ "8055": {
+  "addons": [],
+  "channels": [
+   4,
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   52,
+   52,
+   53,
+   52
+  ],
+  "look": 1725,
+  "region": "body",
+  "score": 3.475
+ },
+ "8056": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   48,
+   76,
+   38,
+   48
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 2.599
+ },
+ "8057": {
+  "addons": [],
+  "channels": [
+   2,
+   4
+  ],
+  "colours": [
+   3,
+   60
+  ],
+  "look": 1210,
+  "region": "body",
+  "score": 5.259
+ },
+ "8058": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   96,
+   96,
+   97,
+   96
+  ],
+  "look": 633,
+  "region": "body",
+  "score": 3.725
+ },
+ "8059": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   46,
+   45,
+   122
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 2.953
+ },
+ "8060": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   26,
+   121,
+   132,
+   121
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 4.161
+ },
+ "8061": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   76,
+   57,
+   19,
+   95
+  ],
+  "look": 268,
+  "region": "body",
+  "score": 1.496
+ },
+ "8062": {
+  "addons": [],
+  "channels": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "colours": [
+   95,
+   1,
+   0,
+   0
+  ],
+  "look": 144,
+  "region": "robe",
+  "score": 3.468
+ },
+ "8063": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   114,
+   94,
+   94
+  ],
+  "look": 131,
+  "region": "body",
+  "score": 3.976
+ },
+ "8064": {
+  "addons": [],
+  "channels": [
+   2,
+   3
+  ],
+  "colours": [
+   115,
+   113
+  ],
+  "look": 132,
+  "region": "body",
+  "score": 3.756
+ },
+ "811": {
+  "addons": [
+   1,
+   2
+  ],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   2,
+   119,
+   95,
+   59
+  ],
+  "look": 289,
+  "region": "robe",
+  "score": 3.285
+ },
+ "824": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   86,
+   86,
+   19,
+   86
+  ],
+  "look": 133,
+  "region": "robe",
+  "score": 4.537
+ },
+ "825": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   51,
+   19,
+   70,
+   51
+  ],
+  "look": 133,
+  "region": "robe",
+  "score": 3.473
+ },
+ "826": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   77,
+   78,
+   19,
+   76
+  ],
+  "look": 1243,
+  "region": "robe",
+  "score": 3.77
+ },
+ "8862": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   59,
+   0,
+   3
+  ],
+  "look": 134,
+  "region": "body",
+  "score": 3.289
+ },
+ "9015": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   1
+  ],
+  "colours": [
+   0,
+   0,
+   30
+  ],
+  "look": 968,
+  "region": "robe",
+  "score": 3.573
+ },
+ "9379": {
+  "addons": [],
+  "channels": [
+   3,
+   2,
+   4
+  ],
+  "colours": [
+   95,
+   95,
+   38
+  ],
+  "look": 1251,
+  "region": "body",
+  "score": 2.655
+ },
+ "9400": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   88,
+   88,
+   4,
+   50
+  ],
+  "look": 1243,
+  "region": "robe",
+  "score": 4.873
+ },
+ "9446": {
+  "addons": [],
+  "channels": [
+   2,
+   3,
+   4,
+   1
+  ],
+  "colours": [
+   88,
+   88,
+   4,
+   50
+  ],
+  "look": 1243,
+  "region": "robe",
+  "score": 4.873
+ }
+}

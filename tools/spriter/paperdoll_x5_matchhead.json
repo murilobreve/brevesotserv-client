@@ -1,0 +1,1206 @@
+{
+ "139": {
+  "look": 884,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a lamp on a dome: the Arena Champion's crest reads as the lamp, a brown closed dome"
+ },
+ "828": {
+  "look": 133,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a headband: the Summoner's thin ring"
+ },
+ "829": {
+  "look": 699,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a face mask with hair: the Spirit Caller's mask"
+ },
+ "830": {
+  "look": 957,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a plain open hood (the Trophy Hunter's), olive",
+  "colours": [
+   41,
+   95
+  ]
+ },
+ "875": {
+  "look": 884,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: as 139"
+ },
+ "894": {
+  "look": 273,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the jester's own hat"
+ },
+ "3011": {
+  "look": 138,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a big crown: the Mage's crown with its prongs"
+ },
+ "3022": {
+  "look": 133,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a thin ring with a gem"
+ },
+ "3210": {
+  "look": 132,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a top hat: the Nobleman's (the dome of the Wayfarer read as a mushroom)",
+  "colours": [
+   15
+  ]
+ },
+ "3226": {
+  "look": 963,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: an open coif-helmet"
+ },
+ "3229": {
+  "look": 1713,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: black and gold with curved horns"
+ },
+ "3230": {
+  "look": 1713,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: as 3229"
+ },
+ "3351": {
+  "look": 970,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: hand-set, kept: the Nightmare's visor brings a baked cyan glass the steel helmet has not"
+ },
+ "3352": {
+  "look": 963,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a coif with the face open"
+ },
+ "3353": {
+  "look": 970,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a round closed helmet"
+ },
+ "3354": {
+  "look": 1776,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a conical hat with a brim"
+ },
+ "3355": {
+  "look": 129,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a leather hood (hand-set, kept)"
+ },
+ "3356": {
+  "look": 541,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: dark with horns and gold (the Demon's)"
+ },
+ "3365": {
+  "look": 1210,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the golden helmet"
+ },
+ "3367": {
+  "look": 1713,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: dark iron with big horns (the Knight's horned helm comes out all white)"
+ },
+ "3368": {
+  "look": 1831,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: wings at the sides"
+ },
+ "3369": {
+  "look": 970,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a round closed bascinet"
+ },
+ "3373": {
+  "look": 512,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: dark, spikes flaring at the top"
+ },
+ "3374": {
+  "look": 970,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a closed iron helm (the Nightmare's cyan glass reads as a diving visor)"
+ },
+ "3375": {
+  "look": 970,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a closed iron helm"
+ },
+ "3376": {
+  "look": 1050,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a small studded closed helm"
+ },
+ "3384": {
+  "look": 1713,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: black, horned, gold trim (was a white open dome)"
+ },
+ "3385": {
+  "look": 1331,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: hand-set, kept"
+ },
+ "3387": {
+  "look": 541,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: hand-set, kept"
+ },
+ "3390": {
+  "look": 131,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: white horns out to the sides"
+ },
+ "3391": {
+  "look": 268,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: closed, a cross visor"
+ },
+ "3392": {
+  "look": 884,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a closed helmet with a crest on top, gold and red",
+  "colours": [
+   79,
+   94,
+   3
+  ]
+ },
+ "3393": {
+  "look": 970,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a closed helmet (purple)"
+ },
+ "3395": {
+  "look": 138,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: gold, ornate, flaring"
+ },
+ "3396": {
+  "look": 963,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: hand-set, kept"
+ },
+ "3400": {
+  "look": 1288,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the dragon slayer's helm"
+ },
+ "3403": {
+  "look": 698,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a tribal mask"
+ },
+ "3405": {
+  "look": 1415,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a tall pointed helmet"
+ },
+ "3406": {
+  "look": 138,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: upright prongs (feathers)"
+ },
+ "3407": {
+  "look": 138,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a tiara with prongs"
+ },
+ "3408": {
+  "look": 1288,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: green, with a crest of stalks (was a white skull)"
+ },
+ "3573": {
+  "look": 431,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a blue pointed wizard's hat"
+ },
+ "3574": {
+  "look": 146,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the turban"
+ },
+ "3575": {
+  "look": 1270,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a hood (was the spiky Brotherhood hood)",
+  "colours": [
+   61,
+   0
+  ]
+ },
+ "3576": {
+  "look": 151,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a cap with a peak"
+ },
+ "5460": {
+  "look": 268,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a diving helmet: a closed helmet with a glass visor"
+ },
+ "5741": {
+  "look": 145,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a white skull"
+ },
+ "5903": {
+  "look": 141,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a pointed hat with a brim and a red gem"
+ },
+ "5917": {
+  "look": 151,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the bandana"
+ },
+ "6096": {
+  "look": 155,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the pirate hat"
+ },
+ "6531": {
+  "look": 1382,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: the santa hat"
+ },
+ "6578": {
+  "look": 431,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a cone, red and gold",
+  "colours": [
+   94,
+   79
+  ]
+ },
+ "7458": {
+  "look": 251,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a fur hood (black and white)"
+ },
+ "7461": {
+  "look": 131,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: horns out to the sides"
+ },
+ "7462": {
+  "look": 131,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: white, horns out to the sides"
+ },
+ "7992": {
+  "look": 431,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a red pointed hat"
+ },
+ "8864": {
+  "look": 1210,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a gold face plate"
+ },
+ "9013": {
+  "look": 133,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a ring (wreath)"
+ },
+ "9103": {
+  "look": 141,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a pointed hat with a brim (dark)"
+ },
+ "9221": {
+  "look": 133,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a ring (wreath)"
+ },
+ "9374": {
+  "look": 1575,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: nothing closer (a cake), kept"
+ },
+ "9381": {
+  "look": 1127,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the pumpkin"
+ },
+ "9382": {
+  "look": 1050,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: nothing closer (flowers), kept"
+ },
+ "9399": {
+  "look": 268,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: as the steel helmet"
+ },
+ "9653": {
+  "look": 141,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a black witch hat with a brim"
+ },
+ "10385": {
+  "look": 1489,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: hand-set, kept"
+ },
+ "10451": {
+  "look": 1776,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a conical hat with a brim"
+ },
+ "11585": {
+  "look": 268,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: as 5460"
+ },
+ "11674": {
+  "look": 133,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a thin ring (the snake)"
+ },
+ "11689": {
+  "look": 1210,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a gold closed helmet (was the green dragon helm)"
+ },
+ "11700": {
+  "look": 1776,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a flat conical hat"
+ },
+ "12599": {
+  "look": 970,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a round closed cap-helmet, red"
+ },
+ "13995": {
+  "look": 1489,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a closed helmet with a cage visor and gold"
+ },
+ "14258": {
+  "look": 1489,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: as 13995"
+ },
+ "16104": {
+  "look": 957,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a hood"
+ },
+ "16109": {
+  "look": 1713,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: horned (gold horns, blue)"
+ },
+ "17852": {
+  "look": 1713,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: horned"
+ },
+ "20184": {
+  "look": 963,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: an open dome"
+ },
+ "21165": {
+  "look": 152,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a round cap"
+ },
+ "21892": {
+  "look": 970,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a round closed red helmet"
+ },
+ "22062": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head"
+ },
+ "22088": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head (as the werewolf helmet)"
+ },
+ "22113": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head (as the werewolf helmet)"
+ },
+ "22114": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head (as the werewolf helmet)"
+ },
+ "22115": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head (as the werewolf helmet)"
+ },
+ "22116": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head (as the werewolf helmet)"
+ },
+ "22127": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head (as the werewolf helmet)"
+ },
+ "22128": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head (as the werewolf helmet)"
+ },
+ "22129": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head (as the werewolf helmet)"
+ },
+ "22130": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head (as the werewolf helmet)"
+ },
+ "22132": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head (as the werewolf helmet)"
+ },
+ "22192": {
+  "look": 1722,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a wooden face mask"
+ },
+ "22754": {
+  "look": 1205,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a dark helmet-hood"
+ },
+ "22757": {
+  "look": 577,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a red hood"
+ },
+ "23474": {
+  "look": 133,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a ring with gems"
+ },
+ "23475": {
+  "look": 133,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: as 23474"
+ },
+ "24397": {
+  "look": 431,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a pointed hat, red and white"
+ },
+ "24405": {
+  "look": 1831,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: wings"
+ },
+ "25088": {
+  "look": 145,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a white face (was a brown mask)"
+ },
+ "26187": {
+  "look": 138,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a crown with prongs (leaves)"
+ },
+ "26188": {
+  "look": 138,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a crown with prongs (iron spikes)"
+ },
+ "26189": {
+  "look": 138,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a crown with prongs"
+ },
+ "26190": {
+  "look": 138,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a crown with prongs"
+ },
+ "27647": {
+  "look": 268,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: closed, a dark visor"
+ },
+ "28714": {
+  "look": 133,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a thin ring"
+ },
+ "28715": {
+  "look": 963,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a coif with the face open"
+ },
+ "29427": {
+  "look": 577,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a dark wrap over the head"
+ },
+ "30275": {
+  "look": 138,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a crown with prongs (flames)"
+ },
+ "30276": {
+  "look": 138,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a crown with prongs (icicles)"
+ },
+ "30397": {
+  "look": 577,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a hood"
+ },
+ "31369": {
+  "look": 1282,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a beaked mask: the falconer's bird head"
+ },
+ "31370": {
+  "look": 1489,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a mask over the eyes"
+ },
+ "31371": {
+  "look": 145,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a white face"
+ },
+ "31372": {
+  "look": 145,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a pale face"
+ },
+ "31577": {
+  "look": 884,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: closed with a crest"
+ },
+ "31582": {
+  "look": 145,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a skull"
+ },
+ "32100": {
+  "look": 1251,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: an alpine hat with a feather"
+ },
+ "32630": {
+  "look": 1270,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a ghostly hood, pale",
+  "colours": [
+   2,
+   2
+  ]
+ },
+ "32925": {
+  "look": 138,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a crown (was the golden helmet)"
+ },
+ "34156": {
+  "look": 1415,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a pointed spangenhelm, steel grey",
+  "colours": [
+   0,
+   41
+  ]
+ },
+ "36670": {
+  "look": 431,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a pointed cowl"
+ },
+ "36671": {
+  "look": 129,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a hood (cyan trims)"
+ },
+ "37164": {
+  "look": 1713,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: big curved horns (was the golden helmet without horns)"
+ },
+ "37336": {
+  "look": 967,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a white veil"
+ },
+ "37609": {
+  "look": 970,
+  "addons": [
+   0
+  ],
+  "region": "head",
+  "why": "looked: a round closed helmet, green"
+ },
+ "39148": {
+  "look": 268,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: closed with a visor"
+ },
+ "39149": {
+  "look": 1415,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a pointed helmet"
+ },
+ "39151": {
+  "look": 1279,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: ram's horns"
+ },
+ "39153": {
+  "look": 138,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a crown with prongs (the Fiend Slayer's antlers stay pink: baked)"
+ },
+ "40532": {
+  "look": 1776,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a dome with a wide brim"
+ },
+ "40588": {
+  "look": 1713,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: horned"
+ },
+ "44636": {
+  "look": 1245,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a round dome with a small brim"
+ },
+ "44637": {
+  "look": 1776,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a dome with a wide brim"
+ },
+ "49531": {
+  "look": 1808,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a demon helm with horns up"
+ },
+ "49532": {
+  "look": 541,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: dark, horned (the Fiend Slayer's horns stay pink: baked)"
+ },
+ "49533": {
+  "look": 542,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: horns out to the sides"
+ },
+ "49534": {
+  "look": 541,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: dark, demonic"
+ },
+ "50188": {
+  "look": 1776,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a wide conical hat"
+ },
+ "50189": {
+  "look": 1322,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a horned demon face"
+ },
+ "50190": {
+  "look": 151,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a bandana"
+ },
+ "50191": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head (as the werewolf helmet)"
+ },
+ "50192": {
+  "look": 899,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: the wolf's head (as the werewolf helmet)"
+ },
+ "50193": {
+  "look": 1776,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a conical hat with a brim"
+ },
+ "50194": {
+  "look": 151,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a bandana"
+ },
+ "50274": {
+  "look": 1776,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a wide conical hat"
+ },
+ "51260": {
+  "look": 1322,
+  "addons": [
+   2
+  ],
+  "region": "head",
+  "why": "looked: a horned skull"
+ },
+ "51261": {
+  "look": 577,
+  "addons": [
+   1
+  ],
+  "region": "head",
+  "why": "looked: a red hood"
+ }
+}

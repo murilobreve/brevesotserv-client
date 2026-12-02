@@ -3,6 +3,7 @@
 #   python paperdoll_all.py <things dir> <pb2 dir> <body json> <out dir>
 #       [--items <server items.xml>]     only the items the server has, named as it names them
 #       [--slots head,body,...]          only these slots (to look at the drawings; nothing is packed)
+#       [--without shield,weapon]        every slot but these: they get no layer at all (the pack is written)
 #       [--pack <pack dir>]              write the body and every layer as outfits there
 #       [--client-lua <file>]            the client's table of layers (modules/game_paperdolls/equipment_layers.lua)
 #       [--server-lua <file>]            the server's table of items (scripts/paperdoll/layers.lua)
@@ -35,7 +36,9 @@ def _init(things, pb2, body_json):
     import paperdoll
     sprites = TibiaSprites(things, pb2)
     _state["sprites"] = sprites
-    _state["body"] = paperdoll.Body(sprites, body_json)
+    # the base body of official skin and shorts (paperdoll_x5_basebody): same silhouette as paperdoll.Body
+    from paperdoll_x5_basebody import BaseBodyX5
+    _state["body"] = BaseBodyX5(sprites, body_json)
 
 
 def is_carried(item):
@@ -47,13 +50,16 @@ def render(entry):
     import paperdoll
     sprites, body = _state["sprites"], _state["body"]
     try:
-        item = make(sprites, entry)
+        # every layer as the v5 integration draws it (paperdoll_x5_final: official moulds, the item's colours,
+        # seams, the gate of paperdoll_x5_critic); it falls back to the engines of paperdoll_kit.make
+        from paperdoll_x5_final import make_final
+        item = make_final(sprites, entry)
         if is_carried(item):
             frames = {f: item.frame(f) for f in FRAMES}
         else:
             frames = {f: paperdoll.draw_item(body, item, f) for f in FRAMES}
         archetype = getattr(item, "archetype", "hand made")
-        if entry["slot"] == "shield":
+        if entry["slot"] == "shield" and not getattr(item, "final", False):
             # Tibia-ized (paperdoll_v4_stylepass): a shield is an icon resampled, the pass takes its noise out
             from paperdoll_v4_stylepass import stylise
             frames = stylise(frames, "shield", {f: body.base(f)["picture"] for f in FRAMES})
@@ -126,6 +132,7 @@ def main():
     parser.add_argument("--client-lua"), parser.add_argument("--server-lua")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2)))
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--without", default="")
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
     _init(args.things, args.pb2, args.body)
@@ -133,6 +140,7 @@ def main():
 
     entries = catalog(sprites, args.items)
     slots = args.slots.split(",") if args.slots else SLOT_ORDER
+    slots = [s for s in slots if s not in args.without.split(",")]
     entries = [e for e in entries if e["slot"] in slots]
     entries.sort(key=lambda e: (SLOT_ORDER.index(e["slot"]), e["id"]))
     # items alike (the same sprite, the same slot) share one layer
