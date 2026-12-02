@@ -207,6 +207,40 @@ layers he wears, and the client asks about the players it starts to see. Not
 done: a female body, a weapon in the hand (wands and rods would read better
 there), the layers clipped in a car like the rider (they show outside it).
 
+## In the hand (x6)
+
+The owner's test of 2026-12-02 ("com os bonecos andando com a arminha ...
+tinha que ser coerente com a perspectiva"): weapons, shields, bows, crossbows
+and quivers HELD, not on the back. `paperdoll_all.py --inhand` draws the
+weapon and shield slots with `paperdoll_x6_inhand.make_x6` (and takes the
+quivers into the catalog); without it everything is as before.
+
+- `paperdoll_x6_card.py`, the law: a held thing is ONE pose in the body's
+  space (right, forward, up), projected each way (`project`: the ground flat,
+  east +x, south +y, height up and left), so the four ways agree. `draw_card`
+  maps the item's own icon by one affine map (4x4 samples, the colour most
+  seen, the icon's dark edge left out, a black outline after), `fitted` keeps
+  it inside the 64x64 frame (a card it has to move far is a wrong pose),
+  `Held.joint` follows the hand through the walk, damped.
+- `paperdoll_x6_weapon.py`: one hand. The handle is read off the icon at any
+  angle (`handle_line`); the weapon points ahead, out and up (`AXIS`): left and
+  25 degrees down going south (the owner's references), along the hip going
+  east, upright past the body going north, hidden by the body going west as
+  the official Champion's (a stray piece past the body is not drawn:
+  `peeking`). An axe's edge is turned ahead and down (`EDGE`; "ta invertido").
+- `paperdoll_x6_shield.py`: on the left forearm, at three quarters, its face
+  to the viewer going south and west, its back (own rim, dark inside) past the
+  body going north and east. Its shape is chosen per way, as the official art.
+- `paperdoll_x6_ranged.py`: a crossbow in the right hand, level, seen from
+  above (two axes: the stock and the limbs), as the Arbalester 1449. A bow as
+  the Armoured Archer 1618 ("deveria ser que nem aquela sua imagem"): long,
+  across the figure's lean each way; the one family that is not one pose.
+- `paperdoll_x6_quiver.py`: behind the left shoulder, arrows in its mouth.
+
+Known limits: going east a weapon is short (one pose: its length there is its
+drop going south); the bare body's arm hangs, so the fist does not wrap the
+handle and a bow's grip is some pixels from the drawn hand.
+
 ## Limits
 
 What it does not do: animals and anything organic (fur, muscles, cloth in

@@ -49,9 +49,13 @@ def items_xml_table(path):
 SKIP_NAMES = re.compile(r"\b(spellbook|book|throwing|star|stone|snowball|arrow|bolt|quiver|torch|lamp)\b")
 
 
-def catalog(sprites, items_xml=None):
+QUIVER = re.compile(r"\bquiver\b")
+
+
+def catalog(sprites, items_xml=None, quivers=False):
     """every item worn in a paper doll slot. With the server's items.xml, only the items it has, named as it names
-    them, its fist weapons and ammunition left out"""
+    them, its fist weapons and ammunition left out. `quivers`: the quivers too (worn in the shield's slot;
+    paperdoll_x6_quiver draws them on the back), which SKIP_NAMES leaves out"""
     table = items_xml_table(items_xml) if items_xml else None
     entries = []
     for item_id, thing in sorted(sprites.objects.items()):
@@ -65,7 +69,7 @@ def catalog(sprites, items_xml=None):
             name, weapon = table[item_id][0].lower() or name, table[item_id][1]
             if weapon in ("fist", "ammunition", "missile", "spellbook"):
                 continue
-        if not name or SKIP_NAMES.search(name):
+        if not name or (SKIP_NAMES.search(name) and not (quivers and QUIVER.search(name))):
             continue
         slot = SLOTS[flags.clothes.slot]
         info = thing.frame_group[0].sprite_info

@@ -148,7 +148,7 @@ def main():
     _init(args.things, args.pb2, args.body, args.inhand)
     sprites, body = _state["sprites"], _state["body"]
 
-    entries = catalog(sprites, args.items)
+    entries = catalog(sprites, args.items, quivers=args.inhand)
     slots = args.slots.split(",") if args.slots else SLOT_ORDER
     slots = [s for s in slots if s not in args.without.split(",")]
     entries = [e for e in entries if e["slot"] in slots]

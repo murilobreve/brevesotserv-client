@@ -8,12 +8,13 @@
 # screen with the limbs from side to side; going east it points right with the limbs up and down; going north it
 # points up, past the body; going west the body is in front of it and it is not drawn (PEEK).
 #
-# A BOW is carried by its middle in the left hand, pointing ahead, raised a little and turned in across the belly,
-# its curve up: going south it slants from the left shoulder down across the thigh, as the Armoured Archer's
-# (1618) does; going west it rises ahead of the hips; going east and north the body is in front of it and its
-# upper half shows past the shoulder. (Held upright instead, tip to tip along the body, it either crosses the
-# face going south or lies flat at the feet going west: the view's slant makes "up" and "out to the left" cancel
-# going south; tried, 2026-12-02.)
+# A BOW is carried as the official Armoured Archer's (outfit 1618; the owner, 2026-12-02, of a bow carried in the
+# left hand across the thigh: "n gostei dos arcos, deveria ser que nem aquela sua imagem"): long, by its middle
+# in the right hand, level, and on the screen always across the figure's lean, as a "/": steep going south and
+# north, shallow going east and west. The official art turns it with the way (level and out to the right going
+# south and north, out to the left going east and west): the one family here whose pose is not one (`axes`).
+# Going south its far half passes behind the head and the shoulder (`tucked`); going east it lies in front of
+# the legs; going north it stands at the body's right; going west it is behind the shoulders, its ends past them.
 #
 # The crossbow is a card with TWO axes in the body's space (the stock and the limbs): one pose seen from four
 # sides. The bow has one (tip to tip) and turns its curve to the viewer, as the one-hand weapons their flat (a
@@ -36,13 +37,14 @@ RANGED_POSE = {
     "crossbow": dict(axis=(0.15, 1.0, 0.2), cross=(1.0, 0.0, 0.0), scale=0.5, hand="r", forearm=(0.0, 1.0, -0.8),
                      # the frame's edge is close: right of the fist going north, under it going east and south
                      nudge={0: (-4.0, 0.0), 1: (0.0, -3.0), 2: (0.0, -2.0), 3: (0.0, 0.0)}),
-    # ahead, raised a little and turned in across the belly: going south it slants from the left shoulder down
-    # across the thigh (the Armoured Archer 1618's slant), going west it rises ahead of the hips, going east and
-    # north the body is in front of it and its upper half shows past the shoulder
-    "bow": dict(axis=(0.3, 1.0, 0.3), cross=(0.0, 0.0, 1.0), scale=0.62, hand="l", forearm=(0.0, 1.0, 0.0), flat=True,
-                # the frame's edge is 5 pixels right of the fist going south; going west the bow is drawn close to the
-                # body (an arm stretched ahead is not drawn: 6 pixels further it floats beside the figure)
-                nudge={0: (0.0, 0.0), 1: (0.0, 0.0), 2: (-2.0, -1.0), 3: (6.0, 0.0)}),
+    # the Armoured Archer's: level, across the lean; `axes`: the way's own axis; the fist raised from the hanging
+    # arm's to where the archer holds it (`nudge`: going west the far arm is stretched ahead and up, behind the
+    # head); `on_top`: the right hand's, but going north the bow's near half is in front of the legs;
+    # `cross`: the curve out to the figure's right, away from the body, the string against it;
+    # `tucked`: the ways its far half (behind the grip) is hidden by the body though the layer is drawn over it
+    "bow": dict(axis=(0.45, 0.9, 0.0), axes={1: (-0.45, 0.9, 0.0), 3: (-0.45, 0.9, 0.0)}, cross=(1.0, 0.0, 0.0),
+                scale=0.8, hand="r", flat=True, on_top={0: True, 1: True, 2: True, 3: False}, tucked=(2,),
+                nudge={0: (-6.0, -3.0), 1: (-4.0, -5.0), 2: (-1.0, -4.0), 3: (-12.0, -12.0)}),
 }
 
 REACH = 2.0  # pixels from the wrist to the middle of the fist (a hanging arm: no `forearm` in the pose)
@@ -127,14 +129,14 @@ class Ranged(Held):
         self.pose = RANGED_POSE[family]
         self.archetype = "inhand " + family
         self.icon, self.grip, self.axis, self.cross = (crossbow_icon if family == "crossbow" else bow_icon)(sprites, entry)
-        self.on_top = dict(ON_TOP[self.pose["hand"]])
+        self.on_top = dict(self.pose.get("on_top") or ON_TOP[self.pose["hand"]])
         self._hidden = {}
         self.moved = {}  # how far fitted() had to move the card, each frame drawn (a check)
 
     def draw(self, frame):
         way = frame[0]
         pose = self.pose
-        axis3 = np.array(pose["axis"], float)
+        axis3 = np.array(pose.get("axes", {}).get(way, pose["axis"]), float)
         cross3 = np.array(pose["cross"], float)
         u = project(axis3 / np.linalg.norm(axis3), way) * pose["scale"]
         v = project(cross3 / np.linalg.norm(cross3), way) * pose["scale"]
@@ -162,6 +164,16 @@ class Ranged(Held):
         card = draw_card(self.icon, self.grip, across, along, anchor)
         if not self.on_top[way] and self.hidden(frame, card):
             card[...] = 0
+        if way in pose.get("tucked", ()):
+            # the half behind the grip is behind the body: what the body (and a pixel around it, where a helmet
+            # or an armour is drawn) covers of it is not drawn
+            body = self.body(frame)
+            if body is not None:
+                ys, xs = np.mgrid[0:card.shape[0], 0:card.shape[1]]
+                far = ((xs + 0.5 - anchor[0]) * u[0] + (ys + 0.5 - anchor[1]) * u[1]) < 0
+                pad = np.pad(body, 1)
+                near = pad[1:-1, 1:-1] | pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
+                card[far & near] = 0
         return outlined(card)
 
     def hidden(self, frame, card):
@@ -177,12 +189,18 @@ class Ranged(Held):
                 self._hidden[key] = self.peeking(card, frame) < PEEK
         return self._hidden[key]
 
-    def peeking(self, card, frame):
-        """how many of the card's pixels the bare body does not cover (its silhouette with its outline)"""
+    def body(self, frame):
+        """the bare body's silhouette in a frame (with its outline), or None when there is none to ask"""
         try:
             from paperdoll_x5_final import body_of
-            body = body_of(self.sprites).base(frame)["picture"][..., 3] > 0
+            return body_of(self.sprites).base(frame)["picture"][..., 3] > 0
         except Exception:
+            return None
+
+    def peeking(self, card, frame):
+        """how many of the card's pixels the bare body does not cover"""
+        body = self.body(frame)
+        if body is None:
             return PEEK  # no body to test against: draw it
         return int(((card[..., 3] > 0) & ~body).sum())
 
