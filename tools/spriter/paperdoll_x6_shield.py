@@ -46,6 +46,29 @@ OFFSET = (-1.0, 1.0, 0.0)
 # part that sticks out: left of the body from the waist down going north, over the far shoulder going east
 NUDGE = {0: (-5.0, -3.0), 1: (3.0, 5.0), 2: (-1.0, -1.0), 3: (5.0, 0.0)}
 
+# STYLE "plate" (above, one plate seen from four sides) or "wall": the same flush lean, but a shape per way as the
+# official outfits draw theirs (the per-way choice of shape the shields are allowed): every way a wall of Tibia
+# facing south, its width along the screen's x at the width the upright card had (the owner liked that face),
+# its height along the body's up (project(up), leaning 45 degrees with the figure). The face going south and
+# west, the back going north and east. The owner picks one; until then "plate".
+STYLE = "wall"
+WALL_WIDTH = 0.52    # screen pixels per icon pixel across (the upright card's 0.72 x 0.72)
+WALL_HEIGHT = 0.70   # body units of height per icon pixel (drawn 0.62 up and 0.62 left per unit)
+# per way: the face shows, the side where its thickness band goes (toward the body, as the upright card had it),
+# and the few pixels from the forearm's middle (north and east: see NUDGE)
+WALL = {
+    2: dict(face=True, edge=(-1, 0), nudge=(-3.0, 0.0), width=0.36),
+    3: dict(face=True, edge=(1, 0), nudge=(3.0, 0.0)),
+    0: dict(face=False, edge=None, nudge=(-5.0, -3.0)),
+    1: dict(face=False, edge=None, nudge=(3.0, 5.0)),
+}
+
+
+def wall_axes(way):
+    """the wall's two axes on the screen: an icon pixel right, an icon pixel down"""
+    width = WALL[way].get("width", WALL_WIDTH)
+    return np.array([width, 0.0]), -project((0.0, 0.0, 1.0), way) * WALL_HEIGHT
+
 
 def axes(way, turn=None, tilt=None, size=None):
     """the plate's two axes on the screen (an icon pixel right, an icon pixel down) and its face's normal on the
@@ -77,10 +100,18 @@ class Shield(Held):
 
     def draw(self, frame):
         way = frame[0]
+        middle = (self.joint(frame, "l_elbow") + self.joint(frame, "l_wrist")) / 2
+        if STYLE == "wall":
+            shape = WALL[way]
+            across, down = wall_axes(way)
+            anchor = np.round(middle + project(OFFSET, way) + np.array(shape["nudge"])) + 0.5
+            anchor = fitted(anchor, self.icon, self.origin, across, down)
+            card = draw_card(self.icon, self.origin, across, down, anchor)
+            card = self.thickness(card, shape["edge"]) if shape["face"] else self.back(card)
+            return outlined(card)
         across, down, normal = axes(way)
         # the viewer is at the south-east: the face shows when its normal looks that way
         face = normal[0] + normal[1] > 0
-        middle = (self.joint(frame, "l_elbow") + self.joint(frame, "l_wrist")) / 2
         anchor = np.round(middle + project(OFFSET, way) + np.array(NUDGE[way])) + 0.5
         # a flat plate has the same outline from both sides: the back is the same map, recoloured
         anchor = fitted(anchor, self.icon, self.origin, across, down)
