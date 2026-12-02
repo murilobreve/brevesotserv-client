@@ -4,6 +4,8 @@
 #       [--items <server items.xml>]     only the items the server has, named as it names them
 #       [--slots head,body,...]          only these slots (to look at the drawings; nothing is packed)
 #       [--without shield,weapon]        every slot but these: they get no layer at all (the pack is written)
+#       [--inhand]                       weapons and shields HELD (paperdoll_x6_inhand: one pose seen from four
+#                                        sides, the owner's test of 2026-12-02), not carried on the back
 #       [--pack <pack dir>]              write the body and every layer as outfits there
 #       [--client-lua <file>]            the client's table of layers (modules/game_paperdolls/equipment_layers.lua)
 #       [--server-lua <file>]            the server's table of items (scripts/paperdoll/layers.lua)
@@ -30,8 +32,9 @@ COLOURS = (78, 69, 58, 76)
 _state = {}
 
 
-def _init(things, pb2, body_json):
+def _init(things, pb2, body_json, inhand=False):
     sys.path.insert(0, pb2)
+    _state["inhand"] = inhand
     from tibia_sprites import TibiaSprites
     import paperdoll
     sprites = TibiaSprites(things, pb2)
@@ -39,6 +42,7 @@ def _init(things, pb2, body_json):
     # the base body of official skin and shorts (paperdoll_x5_basebody): same silhouette as paperdoll.Body
     from paperdoll_x5_basebody import BaseBodyX5
     _state["body"] = BaseBodyX5(sprites, body_json)
+    _state["body_json"] = body_json
 
 
 def is_carried(item):
@@ -52,14 +56,19 @@ def render(entry):
     try:
         # every layer as the v5 integration draws it (paperdoll_x5_final: official moulds, the item's colours,
         # seams, the gate of paperdoll_x5_critic); it falls back to the engines of paperdoll_kit.make
-        from paperdoll_x5_final import make_final
-        item = make_final(sprites, entry)
+        item = None
+        if _state.get("inhand") and entry["slot"] in ("weapon", "shield"):
+            from paperdoll_x6_inhand import make_x6
+            item = make_x6(sprites, entry, _state["body_json"])
+        if item is None:
+            from paperdoll_x5_final import make_final
+            item = make_final(sprites, entry)
         if is_carried(item):
             frames = {f: item.frame(f) for f in FRAMES}
         else:
             frames = {f: paperdoll.draw_item(body, item, f) for f in FRAMES}
         archetype = getattr(item, "archetype", "hand made")
-        if entry["slot"] == "shield" and not getattr(item, "final", False):
+        if entry["slot"] == "shield" and not getattr(item, "final", False) and not archetype.startswith("inhand"):
             # Tibia-ized (paperdoll_v4_stylepass): a shield is an icon resampled, the pass takes its noise out
             from paperdoll_v4_stylepass import stylise
             frames = stylise(frames, "shield", {f: body.base(f)["picture"] for f in FRAMES})
@@ -133,9 +142,10 @@ def main():
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2)))
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--without", default="")
+    parser.add_argument("--inhand", action="store_true")
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    _init(args.things, args.pb2, args.body)
+    _init(args.things, args.pb2, args.body, args.inhand)
     sprites, body = _state["sprites"], _state["body"]
 
     entries = catalog(sprites, args.items)
@@ -166,7 +176,7 @@ def main():
 
     table, done, failed = [], {s: [] for s in slots}, []
     look = FIRST_LAYER
-    with multiprocessing.Pool(args.workers, initializer=_init, initargs=(args.things, args.pb2, args.body)) as pool:
+    with multiprocessing.Pool(args.workers, initializer=_init, initargs=(args.things, args.pb2, args.body, args.inhand)) as pool:
         for n, (entry, stack, archetype, preview) in enumerate(pool.imap(render, unique, chunksize=2)):
             if stack is None:
                 failed.append((entry["id"], entry["name"], archetype))
