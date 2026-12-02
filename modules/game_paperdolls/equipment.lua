@@ -28,9 +28,9 @@
         ?<creature id>,<creature id>,...
 
     A figure wearing Mythicus pieces stands in a soft pool of light (AURA),
-    wider, brighter and with more light around it the more pieces: one
-    still picture under the figure and a light source, set when what he
-    wears changes, nothing done per frame.
+    wider and brighter the more pieces: one still picture under the figure,
+    set when what he wears changes, nothing done per frame. No light source:
+    an attached effect's light is centred on the tile's corner, not on him.
 ]]
 
 EquipmentDolls = EquipmentDolls or {}
@@ -78,7 +78,6 @@ end
 local AURA_ID = 65022 -- an attached-effect id nothing else registers (game_voice has 65021, the modules' sets 1-5599)
 local AURA_IMAGE = '/game_raritybonus/images/forge/glow'
 local AURA_FEET = { 16, 25 }
-local AURA_LIGHT = 173 -- the 8-bit colour of a pale opal (4, 4, 5)
 -- a module reload finds it still registered
 g_attachedEffects.remove(AURA_ID)
 local auraReady = g_attachedEffects.registerByImage(AURA_ID, 'Mythicus Paper Doll', AURA_IMAGE, true) ~= nil
@@ -107,7 +106,6 @@ local function setAura(creature, count)
     effect:setSize({ width = width, height = height })
     effect:setOffset(math.floor(width / 2) - AURA_FEET[1], math.floor(height / 2) - AURA_FEET[2])
     effect:setOpacity(0.20 + 0.04 * n)
-    effect:setLight({ color = AURA_LIGHT, intensity = 1 + math.ceil(n / 2) })
     if attach then
         creature:attachEffect(effect)
     end
@@ -152,8 +150,9 @@ local function apply(creature)
             end
             if paperdoll then
                 -- every time: the same layer may now be a rarer copy of the item, or a common one
-                paperdoll:setShader(shaderOf(shaded[look]))
-                if shaded[look] and math.floor(shaded[look] / 10) == 5 then
+                local shader = shaderOf(shaded[look])
+                paperdoll:setShader(shader)
+                if shader ~= '' and math.floor(shaded[look] / 10) == 5 then
                     mythic = mythic + 1
                 end
             end
