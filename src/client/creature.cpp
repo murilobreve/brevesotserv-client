@@ -93,12 +93,14 @@ void Creature::draw(const Point& dest, const bool drawThings, LightView* /*light
 
         auto _dest = dest + m_walkOffset * g_drawPool.getScaleFactor();
 
-        auto oldScaleFactor = g_drawPool.getScaleFactor();
-
-        g_drawPool.setScaleFactor(getScaleFactor() + (oldScaleFactor - 1.f));
-
-        if (oldScaleFactor != g_drawPool.getScaleFactor()) {
-            _dest -= ((Point(g_gameConfig.getSpriteSize()) + getDisplacement()) / 2) * (g_drawPool.getScaleFactor() - oldScaleFactor);
+        // a creature drawn bigger (a boss: modules/game_bossscale) grows the way Tibia's big sprites do: the
+        // bottom right corner of its picture's box stays where it is (its feet on its tile), the rest grows up
+        // and to the left. Its mount, paper dolls and attached effects are drawn inside and grow with it
+        const auto oldScaleFactor = g_drawPool.getScaleFactor();
+        const float scale = getScaleFactor();
+        if (scale != 1.f) {
+            g_drawPool.setScaleFactor(oldScaleFactor * scale);
+            _dest -= (Point(g_gameConfig.getSpriteSize()) - getDisplacement()) * (g_drawPool.getScaleFactor() - oldScaleFactor);
         }
 
         internalDraw(_dest);
@@ -108,7 +110,8 @@ void Creature::draw(const Point& dest, const bool drawThings, LightView* /*light
         else if (isHighlighted())
             internalDraw(_dest, getHighlightColor());
 
-        g_drawPool.setScaleFactor(oldScaleFactor);
+        if (scale != 1.f)
+            g_drawPool.setScaleFactor(oldScaleFactor);
     }
 
     // drawLight(dest, lightView);
@@ -183,7 +186,14 @@ void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, con
     const auto displacementY = g_game.getFeature(Otc::GameNegativeOffset) ? 0 : getDisplacementY();
 
     const auto& parentRect = mapRect.rect;
-    const auto& creatureOffset = Point(16 - displacementX, -displacementY - 2) + getDrawOffset();
+    Point creatureOffset(16 - displacementX, -displacementY - 2);
+    // a creature drawn bigger keeps its name and bars where they sit on its picture at the normal size: they
+    // move up and to the left with the picture, from the same corner (Creature::draw)
+    if (const float scale = getScaleFactor(); scale != 1.f) {
+        const Point anchor = Point(g_gameConfig.getSpriteSize()) - getDisplacement();
+        creatureOffset = anchor + (creatureOffset - anchor) * scale;
+    }
+    creatureOffset += getDrawOffset();
 
     Point p = dest - mapRect.drawOffset;
     p += (creatureOffset - Point(std::round(m_jumpOffset.x), std::round(m_jumpOffset.y))) * mapRect.scaleFactor;
