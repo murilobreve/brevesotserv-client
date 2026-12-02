@@ -17,6 +17,12 @@ local CASTER_PICK_NAMES = { near = 'Nearest', weak = 'Least health', strong = 'M
 -- the bot's own keys (Options, Hotkeys): none until the player sets them
 local KEY_CATEGORY = 'Heal Bot'
 local KEY_BOT, KEY_CASTER, KEY_PRESET = 'Ligar/desligar o bot', 'Ligar/desligar o Caster', 'Trocar o preset do Caster'
+-- On a war character of the War Room everyone plays by hand (the owner,
+-- 2026-11-30: "the players need to play without the bot"): setWarLock
+local WAR_TEXT = 'Na War Room todos jogam sem bot: o Heal Bot volta no seu personagem.'
+-- the bot of the player's own character as its last session left it, and the
+-- one to give back when it comes back from the War Room (load)
+local lastOwn, resume
 local PAGE_ICONS = {
     healing = '/images/icons/icon-healing',
     potions = '/images/icons/icon_health',
@@ -281,6 +287,10 @@ local function load()
     end
     local saved = (g_settings.getNode('healbot') or {})[characterKey()]
     cfg = defaults(player)
+    -- back from the War Room: the bot on or off as it was before going in
+    if resume and resume.key == characterKey() then
+        cfg.running = resume.running
+    end
     if type(saved) ~= 'table' then
         return
     end
@@ -1020,7 +1030,11 @@ end
 local function updateButton()
     if toolbarButton then
         toolbarButton:setOn(HealEngine.isRunning())
-        toolbarButton:setTooltip(HealEngine.isRunning() and tr('Heal Bot (on)') or tr('Heal Bot (off)'))
+        if HealEngine.blockedReason() then
+            toolbarButton:setTooltip(tr('Heal Bot (desligado na War Room)'))
+        else
+            toolbarButton:setTooltip(HealEngine.isRunning() and tr('Heal Bot (on)') or tr('Heal Bot (off)'))
+        end
     end
     if modules.game_brevespanel then
         modules.game_brevespanel.setFeatureState('healbot', HealEngine.isRunning() and 'ON' or 'OFF',
@@ -1052,6 +1066,14 @@ local function say(message)
 end
 
 function setRunning(value, keep)
+    -- blocked (a war character), every switch answers off; the player is told
+    -- when it was his click or key, and nothing is saved
+    if value and HealEngine.blockedReason() then
+        if not keep then
+            say(tr(WAR_TEXT))
+        end
+        value, keep = false, true
+    end
     HealEngine.setRunning(value)
     if cfg and not keep and cfg.running ~= HealEngine.isRunning() then
         cfg.running = HealEngine.isRunning()
@@ -1069,6 +1091,9 @@ function toggleBot()
     if not cfg or not g_game.isOnline() then
         return
     end
+    if HealEngine.blockedReason() then
+        return say(tr(WAR_TEXT))
+    end
     setRunning(not HealEngine.isRunning())
     say(HealEngine.isRunning() and tr('Heal Bot on') or tr('Heal Bot off'))
 end
@@ -1076,6 +1101,9 @@ end
 function toggleCaster()
     if not cfg or not g_game.isOnline() then
         return
+    end
+    if HealEngine.blockedReason() then
+        return say(tr(WAR_TEXT))
     end
     cfg.caster.on = not cfg.caster.on
     save()
@@ -1102,6 +1130,9 @@ end
 function nextPreset()
     if not cfg or not g_game.isOnline() then
         return
+    end
+    if HealEngine.blockedReason() then
+        return say(tr(WAR_TEXT))
     end
     local caster = cfg.caster
     local count = #caster.presets
@@ -1178,6 +1209,11 @@ function show()
     if not window or not g_game.isOnline() then
         return
     end
+    -- on a war character the window does not open: there is nothing to set
+    if HealEngine.blockedReason() then
+        say(tr(WAR_TEXT))
+        return
+    end
     usableKey = usableNow()
     fill()
     window:show()
@@ -1200,6 +1236,26 @@ function toggle()
     end
 end
 
+-- The War Room (modules/game_warroom asks it as the server's state comes,
+-- and onGameStart when the client is switching into a war character): the
+-- bot off on a war character, for its session, and nothing turns it on.
+function setWarLock(on)
+    on = on and true or false
+    if (HealEngine.blockedReason() ~= nil) == on then
+        return
+    end
+    if on then
+        resume = resume or lastOwn
+        HealEngine.setBlocked('war')
+        setRunning(false, true)
+        hide()
+    else
+        -- (only a wrong guess of onGameStart: the server said it is not one)
+        HealEngine.setBlocked(nil)
+        setRunning(cfg and cfg.running, true)
+    end
+end
+
 -- set once the vocation of this session is known: a later change is a
 -- promotion in the middle of the game
 local vocationKnown = false
@@ -1209,6 +1265,12 @@ local function onGameStart()
     vocationKnown = player ~= nil and (player:getVocation() or 0) ~= 0
     load()
     HealEngine.reset()
+    -- switching into a war character: blocked from its first tick, before
+    -- the server's state says so
+    local war = modules.game_warroom
+    if war and war.isWarCharacter and war.isWarCharacter() then
+        setWarLock(true)
+    end
     setRunning(cfg and cfg.running, true)
     window.status:setText('')
     if not toolbarButton and modules.game_brevespanel then
@@ -1274,7 +1336,12 @@ end
 
 local function onGameEnd()
     save()
+    if cfg and not HealEngine.blockedReason() then
+        lastOwn, resume = { key = characterKey(), running = HealEngine.isRunning() }, nil
+    end
     setRunning(false, true)
+    -- the block is of the war character's session only
+    HealEngine.setBlocked(nil)
     hide()
     cfg = nil
     vocationKnown = false

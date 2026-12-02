@@ -98,6 +98,16 @@ local function walk(dir)
         return
     end
 
+    -- the Bomb Arena walks the grid's four ways (game_minigame): a diagonal
+    -- becomes the last arrow pressed, or no step
+    local minigame = modules.game_minigame
+    if dir > West and minigame and minigame.blocksDiagonal and minigame.blocksDiagonal() then
+        dir = smartWalkDirs[1]
+        if not dir or dir > West then
+            return false
+        end
+    end
+
     if not player:canWalk() then
         if lastWalkDir ~= dir then
             nextWalkDir = dir
@@ -113,6 +123,10 @@ local function walk(dir)
         local toTile = g_map.getTile(toPos)
         if not toTile or not toTile:isWalkable() then
             if not canChangeFloor(toPos, 1) and not canChangeFloor(toPos, -1) then
+                -- a step against a barrel is the Bomb Arena's kick (game_minigame)
+                if minigame and minigame.onBlockedStep then
+                    minigame.onBlockedStep(dir, toTile)
+                end
                 return false
             end
         else

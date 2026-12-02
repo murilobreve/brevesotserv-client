@@ -3,6 +3,7 @@
 #   python paperdoll_all.py <things dir> <pb2 dir> <body json> <out dir>
 #       [--items <server items.xml>]     only the items the server has, named as it names them
 #       [--slots head,body,...]          only these slots (to look at the drawings; nothing is packed)
+#       [--without shield,weapon]        every slot but these: they get no layer at all (the pack is written)
 #       [--pack <pack dir>]              write the body and every layer as outfits there
 #       [--client-lua <file>]            the client's table of layers (modules/game_paperdolls/equipment_layers.lua)
 #       [--server-lua <file>]            the server's table of items (scripts/paperdoll/layers.lua)
@@ -131,6 +132,7 @@ def main():
     parser.add_argument("--client-lua"), parser.add_argument("--server-lua")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2)))
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--without", default="")
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
     _init(args.things, args.pb2, args.body)
@@ -138,6 +140,7 @@ def main():
 
     entries = catalog(sprites, args.items)
     slots = args.slots.split(",") if args.slots else SLOT_ORDER
+    slots = [s for s in slots if s not in args.without.split(",")]
     entries = [e for e in entries if e["slot"] in slots]
     entries.sort(key=lambda e: (SLOT_ORDER.index(e["slot"]), e["id"]))
     # items alike (the same sprite, the same slot) share one layer

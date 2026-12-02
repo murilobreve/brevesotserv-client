@@ -230,7 +230,70 @@ local function openRow(id)
     end
 end
 
+-- the first week of an account: seven days played, a prize each, what
+-- tomorrow brings in sight (scripts/mythos/welcome.lua)
+local function renderWelcome(w)
+    local days = w.days or {}
+    local total = #days
+    local nextDay = days[(w.taken or 0) + 1]
+    local status, statusColor
+    if (w.taken or 0) >= total then
+        status, statusColor = 'semana completa!', READY
+    elseif w.today then
+        status, statusColor = 'amanhã: ' .. (nextDay and nextDay.text or ''), BRIGHT
+    elseif (w.level or 0) < (w.minLevel or 0) then
+        status, statusColor = string.format('conta a partir do level %d', w.minLevel), DIM
+    else
+        status, statusColor = string.format('jogue 30 min hoje para pegar o dia %d', (w.taken or 0) + 1), RISKY
+    end
+    local cap = caption(string.format('PRIMEIRA SEMANA: %d DE %d DIAS', w.taken or 0, total), status)
+    cap.value:setColor(statusColor)
+    cap:setTooltip(tr(string.format('Cada dia que você joga 30 minutos (com um personagem level %d ou mais) paga um prêmio, um dia por vez.\nNão precisa ser seguido. Uma vez por conta; os itens vêm presos ao personagem.', w.minLevel or 20)))
+    local row = cardRow(44)
+    for index, day in ipairs(days) do
+        local box = g_ui.createWidget('MythosDayBox', row)
+        if day.item then
+            box.cell.item:setItemId(day.item)
+            if day.count then
+                box.cell.item:setItemCount(day.count)
+            end
+        else
+            box.cell.item:setVisible(false)
+            box.cell.icon:setVisible(true)
+            box.cell.icon:setImageSource(ICONS .. (day.icon or 'taskshop'))
+        end
+        box.title:setText(tr(string.format('Dia %d', index)))
+        local picture = day.item and box.cell.item or box.cell.icon
+        local label
+        if day.done then
+            picture:setOpacity(0.45)
+            box.title:setColor(READY)
+            label = 'pego'
+            box.value:setColor(READY)
+            if w.today and index == w.taken then
+                box:setOn(true)
+            end
+        elseif index == (w.taken or 0) + 1 then
+            label = w.today and 'amanhã' or 'hoje'
+            box.value:setColor(w.today and BRIGHT or RISKY)
+            box.title:setColor(BRIGHT)
+        else
+            picture:setOpacity(0.7)
+            box.title:setColor(DIM)
+            label = ''
+        end
+        box.value:setText(tr(label))
+        box:setTooltip(tr(string.format('Dia %d: %s', index, day.text or '')))
+    end
+end
+
+-- the window's height: the first week's row is extra, while it shows
+local BASE_HEIGHT, WELCOME_HEIGHT = 616, 68
+
 local function renderToday()
+    if state.welcome then
+        renderWelcome(state.welcome)
+    end
     local c = state.contract
     if c then
         caption('CONTRATO DO DIA', c.done and 'fechado' or ('fecha em ' .. duration(left(c.dayEnds))))
@@ -254,7 +317,7 @@ local function renderToday()
         chest.rarity:setText(string.format('+%d Rarity XP', c.chest.rarityXp))
         pips(chest.streak, c.streak or 0, c.streakMax or 5)
         chest.streakText:setText(tr('dias seguidos'))
-        chest:setTooltip(tr('Feche os três objetivos para abrir o baú.\nCada dia seguido soma 1 Hunt Point, até 5.'))
+        chest:setTooltip(tr('Feche os três objetivos para abrir o baú.\nCada dia seguido soma 1 Hunt Point, até 5. Um dia sem jogar não zera a sequência.'))
         if c.done and (c.kept or 0) > 0 then
             chest.state:setVisible(false)
             chest.next:setVisible(true)
@@ -373,6 +436,34 @@ local function renderToday()
         tile:setTooltip(tr('As kills de todos os jogadores numa hunt chamam o Alfa dela.\nQuem ajudou recebe o prêmio quando ele cai.'))
     end
     tile.onClick = function() openRow('rates') end
+
+    -- the server's goal of the week: one bar for everyone, three marks
+    local g = state.goal
+    if g then
+        local cap = caption('META DO SERVIDOR', 'a semana vira em ' .. duration(left(g.ends)))
+        cap:setTooltip(tr('As kills de monstros do seu level, de todos os jogadores, somam para a meta da semana.\nCada marca paga quem fez a sua parte de kills, online ou não.'))
+        local card = g_ui.createWidget('MythosGoalBar', cardRow(40))
+        setMeter(card.meter, 300, g.kills or 0, math.max(1, g.goal or 1), tr(string.format('%s / %s kills', formatNumber(g.kills or 0), formatNumber(g.goal or 0))), '#6e7f96')
+        card.mine:setText(tr(string.format('suas kills: %s', formatNumber(g.mine or 0))))
+        for index, mark in ipairs(g.marks or {}) do
+            local box = g_ui.createWidget('MythosGoalMark', card.marks)
+            local done = (g.mine or 0) >= (mark.kills or 0)
+            box.text:setText(tr(string.format('+%d pts', mark.points or 0)))
+            local status
+            if mark.taken then
+                box.text:setColor(READY)
+                box:setOn(true)
+                status = 'recebido'
+            elseif mark.reached then
+                box.text:setColor(RISKY)
+                status = string.format('o servidor chegou; faltam %s kills suas', formatNumber(math.max(0, (mark.kills or 0) - (g.mine or 0))))
+            else
+                box.text:setColor(done and TEXT or DIM)
+                status = string.format('o servidor precisa de %s kills%s', formatNumber(mark.at or 0), done and '; a sua parte está feita' or string.format('; a sua parte são %s kills', formatNumber(mark.kills or 0)))
+            end
+            box:setTooltip(tr(string.format('Marca %d: %s\n%s', index, mark.text or '', status)))
+        end
+    end
 
     if p then
         local folego = (p.folego or 0) > 0 and string.format('Fôlego: %s de +%d%% XP', duration(p.folego), p.folegoBonus or 0) or 'Fôlego vazio'
@@ -594,35 +685,84 @@ local function renderSeason()
         card.text:setText(tr(string.format('próximo nível: %s de %s XP', formatNumber(into), formatNumber(s.perLevel))))
         setMeter(card.meter, 250, into, s.perLevel, '')
     end
-    if s.canClaim then
+    -- behind the pace of the month: the season XP is multiplied
+    if s.catchUp then
+        local catch = caption(string.format('RECUPERAÇÃO: XP DE TEMPORADA x%d', s.catchUp), string.format('até alcançar o nível %d', s.pace or 0))
+        catch.name:setColor(READY)
+        catch:setTooltip(tr(string.format('Quem está atrás do ritmo do mês ganha %d vezes a XP de temporada até alcançá-lo.\nDá para completar a temporada mesmo começando no meio do mês.', s.catchUp)))
+    end
+    -- what waits to be taken, what was taken, and what the VIP's line holds
+    local list = s.list or {}
+    local freeTaken, vipTaken, waiting, vipReached = 0, 0, 0, 0
+    for _, entry in ipairs(list) do
+        local reached = entry.level <= level
+        freeTaken = freeTaken + (entry.freeTaken and 1 or 0)
+        vipTaken = vipTaken + (entry.vipTaken and 1 or 0)
+        if reached and not entry.freeTaken then
+            waiting = waiting + 1
+        end
+        if reached and not entry.vipTaken then
+            vipReached = vipReached + 1
+            if s.isVip then
+                waiting = waiting + 1
+            end
+        end
+    end
+    if waiting > 0 then
         card.button:setVisible(true)
-        card.button:setText(tr('Pegar prêmios'))
+        card.button:setText(tr(waiting == 1 and 'Pegar 1 prêmio' or string.format('Pegar %d prêmios', waiting)))
         card.button.onClick = function() send({ action = 'season_claim' }) end
     end
-    caption('PRÊMIOS', s.isVip and 'no canto: o prêmio do VIP' or 'no canto: o prêmio do VIP (você não é VIP)')
-    local cells
-    for index, entry in ipairs(s.list or {}) do
-        if (index - 1) % 10 == 0 then
-            cells = cardRow(60)
-            cells:getLayout():setSpacing(3)
-        end
-        local cell = g_ui.createWidget('MythosSeasonCell', cells)
-        cell.level:setText(tostring(entry.level))
-        setPicture(cell, entry.freeView)
-        local reached = entry.level <= level
+    local vipText
+    if s.isVip then
+        vipText = string.format('VIP: %d de %d pegos', vipTaken, #list)
+    elseif vipReached > 0 then
+        vipText = string.format('com Mythos VIP: mais %d %s agora', vipReached, vipReached == 1 and 'prêmio' or 'prêmios')
+    else
+        vipText = 'com Mythos VIP: um prêmio a mais por nível'
+    end
+    local legend = caption(string.format('PRÊMIOS: %d DE %d PEGOS', freeTaken, #list), vipText)
+    legend.value:setColor(s.isVip and TEXT or '#e8c77a')
+    legend:setTooltip(tr('Marcado: prêmio já pego.\nBorda verde: nível alcançado, pronto para pegar.\nCadeado: prêmio da linha VIP, só para quem tem Mythos VIP.'))
+
+    local function prize(parent, entry, view, text, taken, reached, locked)
+        local cell = g_ui.createWidget('MythosSeasonPrize', parent)
+        setPicture(cell, view)
         local picture = cell.item:isVisible() and cell.item or cell.icon
-        if entry.freeTaken then
-            picture:setOpacity(0.3)
+        local status
+        if locked then
+            -- (seen well enough to want it: it is what the VIP gives more)
+            cell.lock:setVisible(true)
+            picture:setOpacity(0.65)
+            status = 'só com Mythos VIP'
+        elseif taken then
+            cell.tick:setVisible(true)
+            picture:setOpacity(0.45)
+            status = 'já pego'
         elseif reached then
             cell:setOn(true)
-            cell.level:setColor(READY)
+            status = 'pronto para pegar'
         else
-            picture:setOpacity(0.75)
+            picture:setOpacity(0.8)
+            status = string.format('no nível %d', entry.level)
         end
-        if not s.isVip then
-            cell.vip:setOpacity(0.35)
+        cell:setTooltip(tr(string.format('%s\n%s', text or '', status)))
+    end
+
+    local block
+    for index, entry in ipairs(list) do
+        if (index - 1) % 10 == 0 then
+            block = g_ui.createWidget('MythosSeasonBlock', cardRow(94))
+            block.vipName:setColor(s.isVip and '#e8c77a' or DIM)
+            block.vipIcon:setOpacity(s.isVip and 1 or 0.5)
         end
-        cell:setTooltip(tr(string.format('Nível %d%s\nLivre: %s%s\nVIP: %s%s', entry.level, reached and '' or ' (ainda não)', entry.free, entry.freeTaken and ' (pego)' or '', entry.vip, entry.vipTaken and ' (pego)' or '')))
+        local reached = entry.level <= level
+        prize(block.free, entry, entry.freeView, entry.free, entry.freeTaken, reached, false)
+        local step = g_ui.createWidget('MythosSeasonStep', block.steps)
+        step.number:setText(tostring(entry.level))
+        step.rail:setOn(reached)
+        step.number:setColor(reached and READY or (entry.level == level + 1 and BRIGHT or DIM))
+        prize(block.vip, entry, entry.vipView, entry.vip, entry.vipTaken, reached, not s.isVip)
     end
 end
 
@@ -690,6 +830,7 @@ local function render()
     window.today:destroyChildren()
     -- Hoje is a panel of cards; the other pages are a list
     local cards = page == 'today' and state ~= nil
+    window:setHeight(BASE_HEIGHT + (cards and state.welcome and WELCOME_HEIGHT or 0))
     window.today:setVisible(cards)
     window.list:setVisible(not cards)
     window.listScroll:setVisible(not cards)
@@ -865,7 +1006,7 @@ function handlers.toast(data)
         end)
     end
     if MythosSound and MythosSound.event then
-        MythosSound.event((data.kind == 'trophy' or data.kind == 'vault' or data.kind == 'alpha') and 'win' or 'plain')
+        MythosSound.event((data.kind == 'trophy' or data.kind == 'vault' or data.kind == 'alpha' or data.kind == 'welcome') and 'win' or 'plain')
     end
     -- what was earned changed what the window shows
     if window and window:isVisible() then

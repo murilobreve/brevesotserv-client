@@ -16,6 +16,10 @@ local picked -- the vocation picked for going in (the player's own character)
 local tickEvent
 local messageEvent
 local ticks = 0
+-- the character the client is changing to (handlers.switch) and whether it
+-- is a war character: kept across the login, so the Heal Bot is off from the
+-- war character's first moment, before the server's state comes
+local switchingTo
 
 -- the fonts draw one glyph per byte (Latin-1); this file and the server's JSON are UTF-8
 local function latin1(text)
@@ -65,6 +69,9 @@ end
 local function send(data)
     local protocol = g_game.getProtocolGame()
     if protocol then
+        -- this build turns the Heal Bot off on a war character: the server
+        -- lets in no client that does not say so (scripts/war_room)
+        data.nb = 1
         protocol:sendExtendedJSONOpcode(OPCODE, data)
     end
 end
@@ -121,7 +128,8 @@ local function renderRound()
     else
         box.title:setText(tr('Treino livre'))
         box.title:setColor('#dfdfdf')
-        box.text:setText(tr('%s · rodada de %d minutos nas horas da War Room (veja em Eventos)', people, round.minutes or 15))
+        -- (short: the clock on the right shows hours, and the longer line ran under it)
+        box.text:setText(tr('%s · rodada de %d minutos (veja em Eventos)', people, round.minutes or 15))
         box.clock:setText(tr('próxima rodada em %s', clock(roundLeft())))
         box.clock:setColor('#dfdfdf')
     end
@@ -165,11 +173,22 @@ local function render()
         end
     end
     fact(tr('Level %d', state.level or 0), chosen and tr('%s de vida · %s de mana', formatNumber(chosen[3]), formatNumber(chosen[4])) or '')
-    fact('Morte', tr('volta à zona segura, sem perder nada'))
+    -- PvP Enforced: a kill gives levels, a death takes half of them
+    local perKill = state.enforced and state.enforced.perKill or 10
+    local mine = tonumber(state.myLevel) or 0
+    fact('Kill', mine > (state.level or 0) and tr('+%d levels · você é level %d', perKill, mine) or tr('+%d levels: vida, mana e Ascensão', perKill), '#60f860')
+    fact('Morte', tr('sem perder itens; metade dos levels ganhos'))
+    -- everyone plays by hand in there (the owner, 2026-11-30); the server
+    -- sends bot = 1 only if it lets the bot run
+    if state.bot ~= 1 then
+        fact('Bot', tr('desligado: todos jogam na mão'), '#f75f5f')
+    end
     fact('Prêmio', tr('%s, %s e %s gold; %s por kill', shortGold(top[1]), shortGold(top[2]), shortGold(top[3]), shortGold(rewards.perKill)), '#e8c77a')
     fact('Rodada', tr('paga com %d jogadores ou mais', rewards.minPlayers or 0))
 
-    window.about.pickTitle:setText(war and tr('Vocação (troque na zona segura)') or tr('Entrar como'))
+    -- (out of the square it is barred until death: the server's `barred`)
+    local where = state.barred and tr('depois de morrer') or tr('troque na zona segura')
+    window.about.pickTitle:setText(war and tr('Vocação (%s)', where) or tr('Entrar como'))
     local box = window.about.vocations
     box:destroyChildren()
     for _, entry in ipairs(state.vocations or {}) do
@@ -190,6 +209,36 @@ local function render()
             end
         end
     end
+    -- alone or in a team: picked in the square, once inside
+    local TEAM_COLORS = { red = '#ff7b7b', blue = '#7ba7ff' }
+    window.about.modeTitle:setText(war and tr('Lutar (%s)', state.barred and tr('depois de morrer') or tr('troque na zona segura')) or tr('Lá dentro: sozinho ou em time'))
+    local modes = window.about.modes
+    modes:destroyChildren()
+    for _, mode in ipairs({ { 'solo', 'Sozinho' }, { 'team', 'Em time' } }) do
+        local tab = g_ui.createWidget('WarVocation', modes)
+        tab:setText(tr(mode[2]))
+        tab:setWidth(tab:getTextSize().width + 14)
+        tab:setChecked(war and ((mode[1] == 'team') == (state.team ~= nil)) or false)
+        tab:setEnabled(war and true or false)
+        tab.onClick = function()
+            if war and ((mode[1] == 'team') ~= (state.team ~= nil)) then
+                send({ action = 'mode', mode = mode[1] })
+            end
+        end
+    end
+    -- who is in each team now; the player's own team in its colour
+    local parts, own = {}, nil
+    for _, team in ipairs(state.teams or {}) do
+        parts[#parts + 1] = string.format('%s %d', team[2], team[3] or 0)
+        if team[1] == state.team then
+            own = team
+        end
+    end
+    -- (the tab says "Em time"; the colour says which: the full sentence was cut at the panel's edge)
+    window.about.teams:setText(latin1(table.concat(parts, ' x ')))
+    window.about.teams:setColor(own and TEAM_COLORS[own[1]] or '#c0c0c0')
+    window.about.teams:setTooltip(tr('Quem é do seu time não leva o seu dano. O time com mais kills na rodada dá %s gold a cada membro que matou.', shortGold(rewards.teamBonus)))
+
     -- its kit, the same for everyone of that vocation
     local kit = window.about.kit
     kit:destroyChildren()
@@ -220,7 +269,10 @@ local function render()
     window.about.refill:setText(tr('Repor kit e vida'))
     window.about.refill:setVisible(war and true or false)
     window.about.refill:setEnabled(state.safe and true or false)
-    window.about.refill:setTooltip(state.safe and '' or tr('Só na zona segura, fora de combate'))
+    window.about.refill:setTooltip(state.safe and '' or (state.barred and tr('Você saiu da pracinha: só depois de morrer') or tr('Só na zona segura, fora de combate')))
+    window.about.ascend:setText(tr('Ascensão'))
+    window.about.ascend:setVisible(war and true or false)
+    window.about.ascend:setTooltip(tr('As magias miradas e os pontos do seu personagem de guerra. O reset é grátis aqui.'))
 
     -- the ranking: this round's or the practice's; with none, the last round's
     local board = window.board
@@ -239,10 +291,17 @@ local function render()
         local widget = g_ui.createWidget(index % 2 == 0 and 'WarRow' or 'WarRow', board.list)
         widget:setBackgroundColor(index % 2 == 0 and '#ffffff0a' or '#00000000')
         widget.place:setText(index)
-        widget.name:setText(row[1] or '')
-        -- (with the gold's column the vocation gives its room to the name)
-        widget.vocation:setText(last and '' or vocationName(row[2]))
-        widget.vocation:setWidth(last and 0 or 62)
+        -- the wanted one: the best streak, worth double levels to who kills it
+        local isWanted = not last and state.wanted ~= nil and row[1] == state.wanted
+        widget.name:setText(isWanted and tr('%s (Procurado)', row[1] or '') or (row[1] or ''))
+        widget.name:setTooltip(isWanted and tr('Quem matar o Procurado leva levels em dobro.') or '')
+        -- its team's colour (the last round's rows have the team after the gold)
+        widget.name:setColor(TEAM_COLORS[row[6] or ''] or '#dfdfdf')
+        -- (with the gold's column the vocation gives its room to the name);
+        -- the level its kills took it to, when over the War Room's
+        local level = not last and tonumber(row[5]) or 0
+        widget.vocation:setText(last and '' or (level > (state.level or 0) and string.format('%s %d', vocationName(row[2]), level) or vocationName(row[2])))
+        widget.vocation:setWidth(last and 0 or (level > (state.level or 0) and 86 or 62))
         widget.kills:setText(row[3] or 0)
         widget.deaths:setText(row[4] or 0)
         widget.gold:setWidth(last and 62 or 0)
@@ -277,9 +336,21 @@ local function render()
 end
 
 -- is the character in the game the account's war character? (the Mythos
--- bar asks: its other rows do nothing there)
+-- bar asks: its other rows do nothing there; and the Heal Bot, which is off
+-- there). Before the server's state, the character the client switched to.
 function isWarCharacter()
-    return state ~= nil and state.war ~= nil
+    if state then
+        return state.war ~= nil
+    end
+    return switchingTo ~= nil and switchingTo.war and switchingTo.name == g_game.getCharacterName()
+end
+
+-- the Heal Bot off on a war character, unless the server lets it run
+local function lockBot()
+    local healbot = modules.game_healbot
+    if healbot and healbot.setWarLock then
+        healbot.setWarLock(state ~= nil and state.war ~= nil and state.bot ~= 1)
+    end
 end
 
 -- the one button: into the War Room, or back to the player's own character
@@ -298,6 +369,15 @@ function refill()
     send({ action = 'refill' })
 end
 
+-- the Ascensão window of the war character
+function ascend()
+    local ascensao = modules.game_ascensao
+    if ascensao and ascensao.show then
+        hide()
+        ascensao.show()
+    end
+end
+
 function claim()
     send({ action = 'claim' })
 end
@@ -308,6 +388,7 @@ function handlers.state(data)
     local first = state == nil
     state = data
     receivedAt = os.time()
+    lockBot()
     -- a war character has just come into the game: its window opens by
     -- itself, with the vocations and the way back
     if first and data.war and window and not window:isVisible() then
@@ -326,6 +407,7 @@ function handlers.switch(data)
     if type(data.name) ~= 'string' or data.name == '' then
         return
     end
+    switchingTo = { name = data.name, war = not (state and state.war) }
     local list = modules.client_entergame and modules.client_entergame.CharacterList
     if not list or not list.loginAs or not list.loginAs(data.name) then
         showMessage(tr('Saia do jogo e escolha %s na lista de personagens.', data.name), true)
@@ -398,9 +480,11 @@ local function onGameStart()
     -- (no button of its own: the bar's row opens the Eventos window,
     -- game_minigame/events.lua, and its War Room row opens this one)
     -- once, quietly, for the bar's row (a round running, players in the
-    -- town) and for a war character's window; each client at its own moment
+    -- town) and for a war character's window; each client at its own moment.
+    -- On a war character once more after the state the server pushed: the
+    -- server takes this request as the word that the bot is off here (nb)
     scheduleEvent(function()
-        if g_game.isOnline() and not state then
+        if g_game.isOnline() and (not state or state.war) then
             send({ action = 'state' })
         end
     end, g_game.spreadDelay and g_game.spreadDelay(2500, 6000) or 2500)

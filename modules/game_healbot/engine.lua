@@ -21,6 +21,9 @@ local FULL_MESSAGE = 'You are full.'
 
 local tickEvent
 local running = false
+-- why the bot may not run at all (setBlocked: 'war' on a war character of the
+-- War Room, where everyone plays by hand), or nil
+local blocked = nil
 local getConfig, onAction, onAlert
 local spellUntil, groupUntil, potionUntil = {}, {}, 0
 -- spell id -> until when it is skipped as not learned (the server said so)
@@ -327,7 +330,7 @@ local function castAimed(spell, aim, target, here, there, t)
     if aim.recast then
         local targetId = target:getId()
         scheduleEvent(function()
-            if not g_game.isOnline() or not running then
+            if not g_game.isOnline() or not running or blocked then
                 return
             end
             local again = g_map.getCreatureById(targetId)
@@ -710,6 +713,11 @@ local function tick()
     if not cfg or not player or player:getHealth() <= 0 then
         return
     end
+    -- blocked, nothing at all runs: the anti idle is automation too, and a
+    -- war character left standing is kicked like anyone else
+    if blocked then
+        return
+    end
     local t = now()
     -- ticked, it keeps the character online with the bot itself off too
     if cfg.support.antiIdle then
@@ -736,7 +744,21 @@ function HealEngine.potionCount(id)
 end
 
 function HealEngine.setRunning(value)
-    running = value and true or false
+    running = value and not blocked and true or false
+end
+
+-- While blocked the bot never runs, whatever turns it on (the window, the
+-- bar's badge, a key, a preset): setRunning answers off. Lasts the session
+-- (healbot.lua unblocks it at the game's end).
+function HealEngine.setBlocked(reason)
+    blocked = reason
+    if reason then
+        running = false
+    end
+end
+
+function HealEngine.blockedReason()
+    return blocked
 end
 
 function HealEngine.isRunning()
