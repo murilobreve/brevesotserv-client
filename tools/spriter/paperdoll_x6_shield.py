@@ -41,11 +41,13 @@ SIZE = 0.62
 # its middle (the strap) from the left forearm's middle, in the body's space (right, forward, up): a little out
 # and ahead of the arm, so that it lies on the arm and the flank
 OFFSET = (-1.0, 1.0, 0.0)
-# a few pixels per way: south and west so that the frame's edge does not have to push it (fitted() moves a card
-# that leaves it); north and east because the far forearm's joints are a guess inside the body's outline (the
-# Citizen hides that arm, its wrist going east is up at the head), so the middle goes where 633 and 1457 put the
-# part that sticks out: left of the body from the waist down going north, over the far shoulder going east
-NUDGE = {0: (-7.0, -3.0), 1: (3.0, 5.0), 2: (-1.0, -1.0), 3: (5.0, 0.0)}
+# a few pixels per way: south so that the frame's edge does not have to push it (fitted() moves a card that
+# leaves it); west up and in along the arm, so the plate hangs from the forearm from the shoulder down and does not
+# lie over the thighs (the owner, 2026-12-02: "o angulo ta certo mas ta fora do braco"); north and east because
+# the far forearm's joints are a guess inside the body's outline (the Citizen hides that arm, its wrist going east
+# is up at the head), so the middle goes where 633 and 1457 put the part that sticks
+# out: left of the body from the waist down going north, over the far shoulder going east
+NUDGE = {0: (-7.0, -3.0), 1: (3.0, 5.0), 2: (-1.0, -1.0), 3: (-1.0, -3.0)}
 
 
 
