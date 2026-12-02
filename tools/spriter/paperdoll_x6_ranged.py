@@ -1,27 +1,30 @@
 # Paper doll x6 "inhand": bows and crossbows, on paperdoll_x6_card.
 #
-# Both are held with the forearm bent forward at the elbow (the fist from the elbow in the body's space, not the
-# bare body's hanging wrist, which hangs at the knee going west and at the frame's edge going south).
+# A crossbow is held with the forearm bent forward at the elbow (the fist from the elbow in the body's space, not
+# the bare body's hanging wrist, which hangs at the knee going west and at the frame's edge going south).
 #
 # A CROSSBOW is carried in the right hand as the official Arbalester's (outfit 1449): level, pointing ahead, its
 # limbs flat across, the fist at the hip. Tibia's view looks down on it: going south the stock points down the
 # screen with the limbs from side to side; going east it points right with the limbs up and down; going north it
 # points up, past the body; going west the body is in front of it and it is not drawn (PEEK).
 #
-# A BOW is carried as the official Armoured Archer's (outfit 1618; the owner, 2026-12-02, of a bow carried in the
-# left hand across the thigh: "n gostei dos arcos, deveria ser que nem aquela sua imagem"): long, by its middle
-# in the right hand, level, and on the screen always across the figure's lean, as a "/": steep going south and
-# north, shallow going east and west. The official art turns it with the way (level and out to the right going
-# south and north, out to the left going east and west): the one family here whose pose is not one (`axes`).
-# Going south its far half passes behind the head and the shoulder (`tucked`); going east it lies in front of
-# the legs; going north it stands at the body's right; going west it is behind the shoulders, its ends past them.
+# A BOW is the official Armoured Archer's own (outfit 1618, its second addon; the owner, 2026-12-02, after showing
+# the game to friends: "Only the BOW is still not in the correct hand, not the correct way ... maybe the bow can be
+# made a bit different, according to this outfit I sent you", translated): the archer's bow in each of the 72
+# frames, its shape, place and pose, painted in the item's colours (paperdoll_x6_mould), so that an icicle bow is
+# still icy and a composite hornbow brown and green. A card of the icon (the way before) was a chunky 32 x 32
+# picture beside the hanging fist, moved up to 12 pixels to where the archer holds his: it floated. The archer's
+# bow is a thin long arc, a dark outline round one or two pixels of wood, its string straight, longer than the
+# figure is tall, and our hanging right fist is at its grip going east and north, two pixels above it going south
+# (`SHIFT`). Layering as the archer's: going south the bow is behind the body (the upper limb behind the head, the
+# lower one below the right hand) and going west behind the body (its ends past the head and the back); going east
+# it lies in front of the legs and going north it stands at the right; in both the fist is drawn over the grip
+# (`FIST`: what the bow covers of the bare body's fist is not drawn, so the hand holds it).
 #
 # The crossbow is a card with TWO axes in the body's space (the stock and the limbs): one pose seen from four
-# sides. The bow has one (tip to tip) and turns its curve to the viewer, as the one-hand weapons their flat (a
-# curve drawn through the view's slant is no longer a bow: tried, 2026-12-02); `cross` only says which side of
-# the string the curve is on.
+# sides. (The bow was a card too, of one axis, turned per way: `bow_icon` and the "bow" pose are kept to compare.)
 #
-#   make_ranged(sprites, entry, family) -> Ranged (.frame(f), .on_top, .archetype)
+#   make_ranged(sprites, entry, family) -> Ranged or Bow (.frame(f), .on_top, .archetype)
 import numpy as np
 
 from paperdoll_x6_card import Held, draw_card, fitted, outlined, project
@@ -37,6 +40,7 @@ RANGED_POSE = {
     "crossbow": dict(axis=(0.15, 1.0, 0.2), cross=(1.0, 0.0, 0.0), scale=0.5, hand="r", forearm=(0.0, 1.0, -0.8),
                      # the frame's edge is close: right of the fist going north, under it going east and south
                      nudge={0: (-4.0, 0.0), 1: (0.0, -3.0), 2: (0.0, -2.0), 3: (0.0, 0.0)}),
+    # (no longer drawn: the bow is the archer's own now, `Bow` below; kept to compare, `Ranged(..., "bow")`)
     # the Armoured Archer's: level, across the lean; `axes`: the way's own axis; the fist raised from the hanging
     # arm's to where the archer holds it (`nudge`: going west the far arm is stretched ahead and up, behind the
     # head); `on_top`: the right hand's, but going north the bow's near half is in front of the legs;
@@ -205,7 +209,59 @@ class Ranged(Held):
         return int(((card[..., 3] > 0) & ~body).sum())
 
 
+# ------------------------------------------------------------------ the bow: the archer's, in the item's colours
+# the bow moved from the archer's place, on the screen, each way: going south our hanging fist is two pixels above
+# and left of the archer's grip (his arm reaches the wood, ours hangs), so the bow comes up to it
+SHIFT = {0: (0, 0), 1: (0, 0), 2: (-2, -2), 3: (0, 0)}
+# drawn over the body going east and north (in front of the legs, at the body's right), under it going south and
+# west (behind the head and the arm, behind the shoulders), as the archer's
+BOW_ON_TOP = {0: True, 1: True, 2: False, 3: False}
+FIST = 2.6  # pixels round the middle of the fist (a pixel past the wrist) where the body is drawn over the bow
+
+
+def shifted(picture, dx, dy):
+    """the picture moved by whole pixels, what leaves the frame dropped"""
+    out = np.zeros_like(picture)
+    h, w = picture.shape[:2]
+    out[max(0, dy):h + min(0, dy), max(0, dx):w + min(0, dx)] = picture[max(0, -dy):h - max(0, dy), max(0, -dx):w - max(0, dx)]
+    return out
+
+
+class Bow(Held):
+    archetype = "inhand bow"
+
+    def __init__(self, sprites, entry, body_json=None):
+        super().__init__(sprites, entry, body_json)
+        from paperdoll_x6_mould import archer, item_ramps
+        self.archer = archer(sprites)
+        ramps = item_ramps(sprites, entry)
+        self.ramps = {"wood": ramps["main"], "metal": ramps["accent"], "tips": ramps["accent"]}
+        self.on_top = dict(BOW_ON_TOP)
+
+    def draw(self, frame):
+        from paperdoll_x6_mould import painted
+        way = frame[0]
+        parts = self.archer.parts[frame]
+        mine = {name: parts[name] for name in ("wood", "metal", "tips")}  # the tips over the wood
+        picture = painted(self.archer.bow[frame], mine, self.ramps)
+        dx, dy = SHIFT[way]
+        picture = shifted(picture, dx, dy)
+        if self.on_top[way]:
+            # the hand in front of the grip: the frame's own fist (the body drawn under it is this frame's)
+            wrist, elbow = self.joints[frame]["r_wrist"], self.joints[frame]["r_elbow"]
+            arm = wrist - elbow
+            fist = wrist + arm / max(float(np.linalg.norm(arm)), 1e-6)
+            body = Ranged.body(self, frame)  # the bare body's silhouette, as the crossbow asks it
+            if body is not None:
+                ys, xs = np.mgrid[0:64, 0:64]
+                near = (xs + 0.5 - fist[0]) ** 2 + (ys + 0.5 - fist[1]) ** 2 <= FIST ** 2
+                picture[near & body] = 0
+        return picture
+
+
 def make_ranged(sprites, entry, family, body_json=None):
     if family not in RANGED_POSE:
         return None
+    if family == "bow":
+        return Bow(sprites, entry, body_json)
     return Ranged(sprites, entry, family, body_json)

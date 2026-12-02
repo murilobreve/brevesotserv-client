@@ -235,10 +235,15 @@ quivers into the catalog); without it everything is as before.
   90, the one he chose of 45, 75 and 90). Face going south and west, the back
   (own rim, dark inside) past the body going north and east.
 - `paperdoll_x6_ranged.py`: a crossbow in the right hand, level, seen from
-  above (two axes: the stock and the limbs), as the Arbalester 1449. A bow as
-  the Armoured Archer 1618 ("deveria ser que nem aquela sua imagem"): long,
-  across the figure's lean each way; the one family that is not one pose.
-- `paperdoll_x6_quiver.py`: behind the left shoulder, arrows in its mouth.
+  above (two axes: the stock and the limbs), as the Arbalester 1449. A BOW is
+  the official Armoured Archer's own bow (outfit 1618, addon 2) in each of the
+  72 frames, repainted in the item's colours (`paperdoll_x6_mould.py`): thin
+  and long, where the archer holds it, the figure's fist drawn over the grip
+  going east and north (the owner, of the bow as an icon card: "ainda não tá
+  na mão correta ... de acordo com esse outfit"). Every bow has that shape;
+  its colours tell it apart.
+- `paperdoll_x6_quiver.py`: the same archer's quiver from that addon, its
+  leather in the item's colours, its feathers kept.
 
 Known limits: going east a weapon is short (one pose: its length there is its
 drop going south, 0.41 of it); `SHORTEST` lets the view shorten it to 0.55 at
