@@ -228,9 +228,12 @@ quivers into the catalog); without it everything is as before.
   east, upright past the body going north, hidden by the body going west as
   the official Champion's (a stray piece past the body is not drawn:
   `peeking`). An axe's edge is turned ahead and down (`EDGE`; "ta invertido").
-- `paperdoll_x6_shield.py`: on the left forearm, at three quarters, its face
-  to the viewer going south and west, its back (own rim, dark inside) past the
-  body going north and east. Its shape is chosen per way, as the official art.
+- `paperdoll_x6_shield.py`: a flat plate in the body's space on the left
+  forearm: its height the body's up, so it lies along the figure's diagonal
+  (the owner: an upright card stood "em 90 graus" to the view while the figure
+  is diagonal; "rente ao boneco"), its face straight out of the arm (`TURN`
+  90, the one he chose of 45, 75 and 90). Face going south and west, the back
+  (own rim, dark inside) past the body going north and east.
 - `paperdoll_x6_ranged.py`: a crossbow in the right hand, level, seen from
   above (two axes: the stock and the limbs), as the Arbalester 1449. A bow as
   the Armoured Archer 1618 ("deveria ser que nem aquela sua imagem"): long,

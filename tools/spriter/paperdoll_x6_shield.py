@@ -8,20 +8,21 @@
 # projected by project() each way like everything else held, never a card facing the camera.
 #
 # The plate: its height is the body's up (drawn up and left, along the figure's diagonal, so it lies flush with
-# the body, as a wall of a Tibia house); its width is a level direction of the body's space; its face looks out
-# of the left arm and a little ahead (TURN, 75 degrees from ahead toward the left). That one answer gives the
-# four ways the official shields have (the Champion 633, the Royal Costume 1457, the Dragon Knight 1444):
+# the body, as a wall of a Tibia house); its width is a level direction of the body's space; its face looks
+# straight out of the left arm (TURN 90: the plate lies on the outside of the forearm, flat against the flank).
+# The owner chose that from a comparison on 2026-12-02 (he cropped the 90 columns going south and west; "as
+# outras partes vc decide"). The alternatives lost: 75 (turned a little ahead) kept a broader face going south
+# but made the shield a thin slab going west; 45 (halfway) gave a full face going south but a line going west.
+# One plate for the four ways, as the official shields (the Champion 633, the Royal Costume 1457, the Dragon
+# Knight 1444) draw theirs:
 #   south  the face to the viewer at three quarters, narrow and tall on the left flank, leaning with the body
-#          (633's tall red one, 1444's upright oval at the right); turned a little ahead of plain sideways so
-#          that the face keeps more of the sprite (90 degrees, the strict "out of the arm", reads narrower)
+#          (633's tall red one, 1444's upright oval at the right)
 #   west   the face to the viewer, lying flat and wide in front of the belly (1457's and 1444's slab at the bottom)
 #   north  its back, sticking out at the left of the body from the waist down (633, 1457)
 #   east   its back, sticking out above the far shoulder (633)
 # Going north and east the viewer is behind it: the body is drawn over it and what sticks out shows its back, the
 # shield's own rim around a dark inside (the Champion's dark red, the Nightmare 268's gold rim on black), never a
 # face. The same plate has the same outline from either side, so the back is the face's map recoloured.
-# Going west the plate is seen at a low angle (its width along the body's lean is short): readable, but thinner
-# than going south; 45 degrees would make it a line there, which is why the face is not turned further ahead.
 #
 #   make_shield(sprites, entry) -> Shield (.frame(f), .on_top, .archetype)
 import numpy as np
@@ -34,7 +35,7 @@ ON_TOP = {0: False, 1: False, 2: True, 3: True}
 # the body per unit of height (0: upright in the world, as the donors; leaning it back only made it stand taller
 # on the screen, past the head); SIZE: body units (screen pixels of the ground) per icon pixel: a little less area
 # than the upright card had (the owner liked its size), as the plate now stands taller on the screen
-TURN = 75.0
+TURN = 90.0
 TILT = 0.0
 SIZE = 0.62
 # its middle (the strap) from the left forearm's middle, in the body's space (right, forward, up): a little out
@@ -44,30 +45,8 @@ OFFSET = (-1.0, 1.0, 0.0)
 # that leaves it); north and east because the far forearm's joints are a guess inside the body's outline (the
 # Citizen hides that arm, its wrist going east is up at the head), so the middle goes where 633 and 1457 put the
 # part that sticks out: left of the body from the waist down going north, over the far shoulder going east
-NUDGE = {0: (-5.0, -3.0), 1: (3.0, 5.0), 2: (-1.0, -1.0), 3: (5.0, 0.0)}
+NUDGE = {0: (-7.0, -3.0), 1: (3.0, 5.0), 2: (-1.0, -1.0), 3: (5.0, 0.0)}
 
-# STYLE "plate" (above, one plate seen from four sides) or "wall": the same flush lean, but a shape per way as the
-# official outfits draw theirs (the per-way choice of shape the shields are allowed): every way a wall of Tibia
-# facing south, its width along the screen's x at the width the upright card had (the owner liked that face),
-# its height along the body's up (project(up), leaning 45 degrees with the figure). The face going south and
-# west, the back going north and east. The owner picks one; until then "plate".
-STYLE = "wall"
-WALL_WIDTH = 0.52    # screen pixels per icon pixel across (the upright card's 0.72 x 0.72)
-WALL_HEIGHT = 0.70   # body units of height per icon pixel (drawn 0.62 up and 0.62 left per unit)
-# per way: the face shows, the side where its thickness band goes (toward the body, as the upright card had it),
-# and the few pixels from the forearm's middle (north and east: see NUDGE)
-WALL = {
-    2: dict(face=True, edge=(-1, 0), nudge=(-3.0, 0.0), width=0.36),
-    3: dict(face=True, edge=(1, 0), nudge=(3.0, 0.0)),
-    0: dict(face=False, edge=None, nudge=(-5.0, -3.0)),
-    1: dict(face=False, edge=None, nudge=(3.0, 5.0)),
-}
-
-
-def wall_axes(way):
-    """the wall's two axes on the screen: an icon pixel right, an icon pixel down"""
-    width = WALL[way].get("width", WALL_WIDTH)
-    return np.array([width, 0.0]), -project((0.0, 0.0, 1.0), way) * WALL_HEIGHT
 
 
 def axes(way, turn=None, tilt=None, size=None):
@@ -101,14 +80,6 @@ class Shield(Held):
     def draw(self, frame):
         way = frame[0]
         middle = (self.joint(frame, "l_elbow") + self.joint(frame, "l_wrist")) / 2
-        if STYLE == "wall":
-            shape = WALL[way]
-            across, down = wall_axes(way)
-            anchor = np.round(middle + project(OFFSET, way) + np.array(shape["nudge"])) + 0.5
-            anchor = fitted(anchor, self.icon, self.origin, across, down)
-            card = draw_card(self.icon, self.origin, across, down, anchor)
-            card = self.thickness(card, shape["edge"]) if shape["face"] else self.back(card)
-            return outlined(card)
         across, down, normal = axes(way)
         # the viewer is at the south-east: the face shows when its normal looks that way
         face = normal[0] + normal[1] > 0
