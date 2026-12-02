@@ -28,10 +28,11 @@ from paperdoll_x6_card import Held, draw_card, fitted, outlined, project
 # axis: the icon's long line in the body's space (right, forward, up): the stock from butt to limbs, the bow from
 # tip to tip; cross: the icon's other line: the limbs, the belly (string -> grip); scale: icon -> screen pixels;
 # hand: whose fist holds it; forearm: that forearm, bent at the elbow, in the body's space (the fist from the
-# elbow, FOREARM long): both are held forward, level, as the Arbalester holds his crossbow
+# elbow, FOREARM long): held forward, as the Arbalester holds his crossbow
 RANGED_POSE = {
-    # level, pointing ahead and a little out to the right and up, the fist low ahead of the hip; as small as the Arbalester's (its limbs about
-    # 13 pixels across): bigger, it covers the legs going south and the head going north
+    # level, pointing ahead and a little out to the right and up, the fist low ahead of the hip (the forearm down
+    # at 40 degrees: level, the limbs peek past the face going west); as small as the Arbalester's (its limbs
+    # about 13 pixels across): bigger, it covers the legs going south and the head going north
     "crossbow": dict(axis=(0.15, 1.0, 0.2), cross=(1.0, 0.0, 0.0), scale=0.5, hand="r", forearm=(0.0, 1.0, -0.8),
                      # the frame's edge is close: right of the fist going north, under it going east and south
                      nudge={0: (-4.0, 0.0), 1: (0.0, -3.0), 2: (0.0, -2.0), 3: (0.0, 0.0)}),
@@ -39,8 +40,9 @@ RANGED_POSE = {
     # across the thigh (the Armoured Archer 1618's slant), going west it rises ahead of the hips, going east and
     # north the body is in front of it and its upper half shows past the shoulder
     "bow": dict(axis=(0.3, 1.0, 0.3), cross=(0.0, 0.0, 1.0), scale=0.62, hand="l", forearm=(0.0, 1.0, 0.0), flat=True,
-                # the frame's edge is 5 pixels right of the fist going south and 9 under it going west
-                nudge={0: (0.0, 0.0), 1: (0.0, 0.0), 2: (-2.0, -1.0), 3: (0.0, -2.0)}),
+                # the frame's edge is 5 pixels right of the fist going south; going west the bow is drawn close to the
+                # body (an arm stretched ahead is not drawn: 6 pixels further it floats beside the figure)
+                nudge={0: (0.0, 0.0), 1: (0.0, 0.0), 2: (-2.0, -1.0), 3: (6.0, 0.0)}),
 }
 
 REACH = 2.0  # pixels from the wrist to the middle of the fist (a hanging arm: no `forearm` in the pose)

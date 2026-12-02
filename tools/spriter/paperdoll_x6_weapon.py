@@ -40,6 +40,11 @@ WEAPON_POSE = {
     "spear": dict(axis=AXIS, scale=0.62, hand="r"),
     "wand": dict(axis=AXIS, scale=0.58, hand="r"),
 }
+# where a weapon's EDGE faces in the body's space (an axe's blade, a scythe's, a sabre's curve): ahead and down,
+# as the knuckles of the fist that holds it; the icon is mirrored about its handle when that puts its heavy
+# side there (the owner, 2026-12-02, of an axe held with its blade up: "tbm ta invertido")
+EDGE = (0.0, 1.0, -1.0)
+LOPSIDED = 1.0  # icon pixels the head's weight is off the handle's line for a weapon to have a side at all
 REACH = 2.0  # pixels from the wrist to the middle of the fist
 # the arm that holds is bent, not hanging as the bare body's: the fist's place from there, on the screen, each way
 # (going south off the chin, going east up from the knee to the hip)
@@ -169,6 +174,20 @@ def weapon_icon(sprites, entry):
     return rgba, grip, axis, float(high - low + 1)
 
 
+def heavy_side(icon, grip, axis):
+    """which side of the handle's line the weapon's head is on: +1 the side of (-axis.y, axis.x), -1 the other,
+    0 for a weapon with no side (a sword, a mace, a spear)"""
+    ys, xs = np.nonzero(icon[..., 3] > 0)
+    rel = np.stack([xs + 0.5, ys + 0.5], 1) - np.array(grip)
+    along = rel @ np.array(axis)
+    off = rel @ np.array([-axis[1], axis[0]])
+    head = along > along.max() * 0.45  # the handle's half says nothing
+    if not head.any():
+        return 0
+    mean = float(off[head].mean())
+    return 0 if abs(mean) < LOPSIDED else (1 if mean > 0 else -1)
+
+
 class Weapon(Held):
     def __init__(self, sprites, entry, family, body_json=None):
         super().__init__(sprites, entry, body_json)
@@ -177,6 +196,7 @@ class Weapon(Held):
         self.archetype = "inhand " + family
         self.icon, self.grip, self.axis, self.length = weapon_icon(sprites, entry)
         self.on_top = dict(ON_TOP[self.pose["hand"]])
+        self.side = heavy_side(self.icon, self.grip, self.axis)
 
     def draw(self, frame):
         card = self.card(frame)
@@ -203,6 +223,11 @@ class Weapon(Held):
         # the icon's own frame: its axis (grip -> head) and its normal; icon x and icon y on the screen
         a = self.axis
         n = np.array([-a[1], a[0]])
+        if self.side:
+            edge3 = np.array(EDGE, float)
+            edge3 = edge3 - (edge3 @ axis3) * axis3  # square to the weapon
+            if self.side * float(v @ project(edge3, way)) < 0:
+                v = -v  # the icon mirrored about its handle: the edge to its place
         across = u * a[0] + v * n[0]
         along = u * a[1] + v * n[1]
         # the fist is past the wrist, along the forearm
