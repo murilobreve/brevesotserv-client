@@ -101,7 +101,7 @@ def _bridged(on):
 
 
 def handle_line(alpha):
-    """the weapon's long axis in its icon, as a unit vector (sign not chosen): the longest straight run of pixels
+    """the weapon's long axis in its icon, as a unit vector (sign not chosen), and a point on that run's line: the longest straight run of pixels
     (a handle, a blade, a shaft; the long axis of all pixels is fooled by a big head), as
     paperdoll_carried.handle_angle finds it, but at any angle (every 5 degrees, not only the four pixel ways: an
     orcish axe's handle climbs two pixels for one), and the part of a run that is THIN across counts three times
@@ -114,7 +114,7 @@ def handle_line(alpha):
     centre = np.array([xs.mean() + 0.5, ys.mean() + 0.5])
     reach = math.hypot(h, w) / 2 + 1
     grid = np.arange(-reach, reach, STEP)
-    best, best_angle = -1e9, 0.0
+    best, best_angle, best_point = -1e9, 0.0, centre
     for degrees in range(0, 180, 5):
         angle = math.radians(degrees)
         d = np.array([math.cos(angle), math.sin(angle)])
@@ -135,12 +135,14 @@ def handle_line(alpha):
         for j in range(on.shape[1]):
             count[:, j] = (count[:, j - 1] + thin[:, j]) * bridged[:, j] if j else thin[:, j]
         ends = bridged & ~np.concatenate([bridged[:, 1:], np.zeros((on.shape[0], 1), bool)], 1)
-        score = np.where(ends, length + 2 * count * STEP, -1e9).max()
+        scores = np.where(ends, length + 2 * count * STEP, -1e9)
+        row = int(np.unravel_index(np.argmax(scores), scores.shape)[0])
+        score = scores.max()
         if degrees % 45 == 0:
             score *= 1.1
         if score > best:
-            best, best_angle = score, angle
-    return np.array([math.cos(best_angle), math.sin(best_angle)])
+            best, best_angle, best_point = score, angle, centre + n * grid[row]
+    return np.array([math.cos(best_angle), math.sin(best_angle)]), best_point
 
 
 def weapon_icon(sprites, entry):
@@ -158,7 +160,7 @@ def weapon_icon(sprites, entry):
         axis = np.array(head, float) / np.linalg.norm(head)
         along = points @ axis
         return rgba, np.array(grip, float), axis, float(along.max() - along.min() + 1)
-    axis = handle_line(alpha)
+    axis, on_line = handle_line(alpha)
     # the head is up (or, lying flat, at the right)
     if axis[1] > 0.2 or (abs(axis[1]) <= 0.2 and axis[0] < 0):
         axis = -axis
@@ -166,10 +168,13 @@ def weapon_icon(sprites, entry):
         axis = -axis
     along = points @ axis
     low, high = along.min(), along.max()
-    # the handle's own line: the middle of the pixels of the weapon's lower third
-    handle = points[along <= low + (high - low) * 0.3]
+    # the handle's own line: the middle of the pixels of the weapon's lower third that lie on the run handle_line
+    # found (a butcher's axe's lower third is its handle AND the foot of a blade as long as the icon, beside it:
+    # the middle of both was in the blade, and the fist held the blade's joint with the handle hanging loose)
     across = np.array([-axis[1], axis[0]])
-    line = float(np.median(handle @ across))
+    lower = points[along <= low + (high - low) * 0.3]
+    handle = lower[np.abs((lower - on_line) @ across) <= THIN / 2]
+    line = float(np.median((handle if len(handle) else lower) @ across))
     grip = axis * (low + (high - low) * 0.12) + across * line  # a hand's width from the pommel
     return rgba, grip, axis, float(high - low + 1)
 

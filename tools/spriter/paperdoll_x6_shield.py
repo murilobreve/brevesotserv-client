@@ -1,40 +1,66 @@
 # Paper doll x6 "inhand": a shield on the left forearm, on paperdoll_x6_card.
 #
-# The official shields (the Champion 633, the Royal Costume 1457, the Dragon Knight 1444) are a wall facing
-# south whatever the way: the width across the screen, the height along the figure's lean. Going south and west
-# the face is to the viewer and the shield is in front of the body (the left arm is the near one); going north
-# and east the viewer is behind it: the body is in front of it and only what sticks out past the body shows,
-# its back: the shield's own rim around a dark inside (the Champion's dark red, the Nightmare 268's gold rim on
-# black), never a face and never a filled hump of another colour.
+# The owner (2026-12-02), of the adamant shield going south when it was drawn upright on the screen: "Tem certeza
+# que o ângulo desse escudo está correto? Ele está a 90 graus da minha visão, mas o boneco está na DIAGONAL. Não
+# deveria estar rente ao boneco?" And after: "mas eu achei boa a sprite!, só a perspectiva". So the look stays (the
+# icon's own pixels by vote, its size against the figure, a one pixel darker band for its thickness, the back()
+# look) and only the geometry is the body's: the shield is a flat plate in the body's space (right, forward, up),
+# projected by project() each way like everything else held, never a card facing the camera.
+#
+# The plate: its height is the body's up (drawn up and left, along the figure's diagonal, so it lies flush with
+# the body, as a wall of a Tibia house); its width is a level direction of the body's space; its face looks out
+# of the left arm and a little ahead (TURN, 75 degrees from ahead toward the left). That one answer gives the
+# four ways the official shields have (the Champion 633, the Royal Costume 1457, the Dragon Knight 1444):
+#   south  the face to the viewer at three quarters, narrow and tall on the left flank, leaning with the body
+#          (633's tall red one, 1444's upright oval at the right); turned a little ahead of plain sideways so
+#          that the face keeps more of the sprite (90 degrees, the strict "out of the arm", reads narrower)
+#   west   the face to the viewer, lying flat and wide in front of the belly (1457's and 1444's slab at the bottom)
+#   north  its back, sticking out at the left of the body from the waist down (633, 1457)
+#   east   its back, sticking out above the far shoulder (633)
+# Going north and east the viewer is behind it: the body is drawn over it and what sticks out shows its back, the
+# shield's own rim around a dark inside (the Champion's dark red, the Nightmare 268's gold rim on black), never a
+# face. The same plate has the same outline from either side, so the back is the face's map recoloured.
+# Going west the plate is seen at a low angle (its width along the body's lean is short): readable, but thinner
+# than going south; 45 degrees would make it a line there, which is why the face is not turned further ahead.
 #
 #   make_shield(sprites, entry) -> Shield (.frame(f), .on_top, .archetype)
 import numpy as np
 
-from paperdoll_x6_card import Held, draw_card, fitted, opaque_box, outlined
+from paperdoll_x6_card import Held, draw_card, fitted, opaque_box, outlined, project
 
 ON_TOP = {0: False, 1: False, 2: True, 3: True}
-# a shield, each way: an icon pixel to the right moves `across` on the screen and one down moves `down`
-# (the height follows the figure's lean; the width is shortened: the shield is turned on the arm, seen at three
-# quarters, as in the owner's references); `face`: its face is to the viewer (the others show its back);
-# `shift`: its middle (the strap, the middle of the icon's shape) from the left forearm's middle, a few pixels so
-# that the frame's edge does not have to push it (fitted() moves a card that leaves the frame);
-# `edge`: where its thickness shows on the screen, beside the face (the owner's references draw that band on the
-# side toward the body going south)
-SCALE = 0.72
-SHIELD = {
-    # south: on the near forearm, covering the arm and the flank from the shoulder to the thigh; the forearm hangs
-    # at the screen's right, so the shield sits a little inward of it (the frame ends at x=63)
-    2: dict(across=(0.72, 0.09), down=(0.20, 0.92), face=True, shift=(-3.0, 0.0), edge=(-1, 0)),
-    # west: on the near forearm, in front of the belly; the forearm hangs low, so the middle is a little up
-    3: dict(across=(0.70, 0.0), down=(0.28, 0.88), face=True, shift=(-1.0, -2.0), edge=(1, 0)),
-    # north and east: the far forearm's joints are a guess inside the body's outline (the Citizen hides that arm),
-    # and a shield there would be hidden whole; the official ones stick out past the body, so the middle is moved
-    # outward to where 633 and 1457 put theirs (more than the few pixels the near ways need)
-    # north: behind the body, its back sticking out at the left, from the waist to the thigh (633, 1457)
-    0: dict(across=(0.62, 0.0), down=(0.28, 0.88), face=False, shift=(-7.0, -3.0), edge=None),
-    # east: behind the body, its back sticking out above the far shoulder (633); seen edge-wise, so narrow
-    1: dict(across=(0.44, 0.0), down=(0.28, 0.88), face=False, shift=(6.0, 3.0), edge=None),
-}
+# the shield is a flat plate in the body's space, strapped to the left forearm, projected by project() each way.
+# TURN: how far its face is turned from ahead toward the body's left (degrees); TILT: its top leaned back toward
+# the body per unit of height (0: upright in the world, as the donors; leaning it back only made it stand taller
+# on the screen, past the head); SIZE: body units (screen pixels of the ground) per icon pixel: a little less area
+# than the upright card had (the owner liked its size), as the plate now stands taller on the screen
+TURN = 75.0
+TILT = 0.0
+SIZE = 0.62
+# its middle (the strap) from the left forearm's middle, in the body's space (right, forward, up): a little out
+# and ahead of the arm, so that it lies on the arm and the flank
+OFFSET = (-1.0, 1.0, 0.0)
+# a few pixels per way: south and west so that the frame's edge does not have to push it (fitted() moves a card
+# that leaves it); north and east because the far forearm's joints are a guess inside the body's outline (the
+# Citizen hides that arm, its wrist going east is up at the head), so the middle goes where 633 and 1457 put the
+# part that sticks out: left of the body from the waist down going north, over the far shoulder going east
+NUDGE = {0: (-5.0, -3.0), 1: (3.0, 5.0), 2: (-1.0, -1.0), 3: (5.0, 0.0)}
+
+
+def axes(way, turn=None, tilt=None, size=None):
+    """the plate's two axes on the screen (an icon pixel right, an icon pixel down) and its face's normal on the
+    ground of the screen"""
+    t = np.radians(TURN if turn is None else turn)
+    k = TILT if tilt is None else tilt
+    s = SIZE if size is None else size
+    # the face looks ahead turned toward the left: normal = cos forward + sin left; the icon's right (as one
+    # facing the shield sees it) is then cos left - sin forward
+    width = (-np.cos(t), -np.sin(t), 0.0)
+    height = (0.0, -k, 1.0)
+    normal = (-np.sin(t), np.cos(t), 0.0)
+    across = project(width, way) * s
+    down = -project(height, way) * s
+    return across, down, project(normal, way)
 
 
 class Shield(Held):
@@ -50,19 +76,20 @@ class Shield(Held):
         self.origin = ((x0 + x1) / 2, (y0 + y1) / 2)
 
     def draw(self, frame):
-        shape = SHIELD[frame[0]]
-        across = np.array(shape["across"]) * SCALE
-        down = np.array(shape["down"]) * SCALE
+        way = frame[0]
+        across, down, normal = axes(way)
+        # the viewer is at the south-east: the face shows when its normal looks that way
+        face = normal[0] + normal[1] > 0
         middle = (self.joint(frame, "l_elbow") + self.joint(frame, "l_wrist")) / 2
-        anchor = np.round(middle + np.array(shape["shift"])) + 0.5
-        origin = self.origin
-        if not shape["face"]:
-            # the back is the shape mirrored: the strap's middle mirrors with it
-            origin = (self.icon.shape[1] - origin[0], origin[1])
-        anchor = fitted(anchor, self.icon[:, ::-1] if not shape["face"] else self.icon, origin, across, down)
-        card = draw_card(self.icon, origin, across, down, anchor, mirror=not shape["face"])
-        if shape["face"]:
-            card = self.thickness(card, shape["edge"])
+        anchor = np.round(middle + project(OFFSET, way) + np.array(NUDGE[way])) + 0.5
+        # a flat plate has the same outline from both sides: the back is the same map, recoloured
+        anchor = fitted(anchor, self.icon, self.origin, across, down)
+        card = draw_card(self.icon, self.origin, across, down, anchor)
+        if face:
+            # its thickness shows behind the face, on the side away from the viewer
+            back = -normal
+            step = (int(np.sign(back[0])), 0) if abs(back[0]) >= abs(back[1]) else (0, int(np.sign(back[1])))
+            card = self.thickness(card, step)
         else:
             card = self.back(card)
         return outlined(card)
