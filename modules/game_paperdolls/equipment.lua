@@ -16,16 +16,22 @@
     EquipmentDolls.OPCODE, as text:
         <creature id>:<layer>,<layer>,...;<creature id>:...
     a layer being its outfit's id, nothing after the colon when nothing is
-    worn. A layer whose item is a rarity item has its shader in a second
-    entry for the same creature, after its own:
-        <creature id>=<layer>.<grade><element>,...
-    two digits, rarity_item.frag's GRADE (1..5) and ELEMENT (0..7): the
-    layer is drawn with the doll variant of the item's own shader
-    (game_shaders, rarityDollShader). Older clients skip that entry (it is
-    not "<id>:"), an older server never sends it: no shader, as before.
+    worn. When the item of a layer has a rarity shader (its inventory icon's),
+    the player's entry is followed by one more:
+        r<creature id>:<layer>=<grade><element>,...
+    grade 1-5 and element 0-8 as SHADER_GRADES and SHADER_ELEMENTS below: the
+    item of that creature's layer has "Rarity - <Grade>[ - <Element>]"
+    (game_shaders). A player's entry with no "r" entry after it has none. The
+    clients before this read only ^(%d+):([%d,]*)$ and skip the "r" entries.
     It says it to everyone who sees a player whenever what he wears
     changes; the client asks about the players it starts to see:
         ?<creature id>,<creature id>,...
+
+    This client draws the layer with the doll variant of that shader
+    (game_shaders' rarityDollShader, made for a figure rather than an icon):
+    the same grade, element 0 and 1 both without an element ("None"), 2-8
+    Igneus..Corporalis. A game_shaders without the doll variant gets the item
+    shader the server named, as the clients before this did.
 
     A figure wearing Mythicus pieces stands in a soft pool of opal light
     (AURAS), wider and brighter the more pieces; with Legendary pieces and no
@@ -45,9 +51,13 @@ EquipmentDolls.LAYERS = EquipmentDolls.LAYERS or {}
 local ASK_DELAY = 150 -- ms: the players that come into view together are asked about at once
 local ASK_MAX = 40 -- ids in one question
 
+-- the shaders the "r" entries name: game_shaders' rarity item shaders (element 0 is the plain grade one)
+local SHADER_GRADES = { 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic' }
+local SHADER_ELEMENTS = { 'None', 'Igneus', 'Terrenus', 'Fulmineus', 'Glacialis', 'Sacer', 'Mortifer', 'Corporalis' }
+
 local layers = {} -- outfit id -> its entry in LAYERS
 local worn = {} -- creature id -> { [layer] = true }, as the server last said
-local shades = {} -- creature id -> { [layer] = shader code (51: Mythicus, Igneus) }, as the server last said
+local shaded = {} -- creature id -> { [layer] = { grade, element } of its "r" entry }, as the server last said
 local missing = {} -- layers this client's things do not have (an older pack): looked for once, not on every change
 local toAsk = {}
 local askEvent = nil
@@ -129,12 +139,31 @@ local function setAura(creature, mythic, legendary)
     end
 end
 
--- the doll shader of a code the server sent, '' for none (game_shaders makes them)
-local function shaderOf(code)
+-- "<grade><element>" of an "r" entry -> grade, element, nil when this client does not know them
+local function codeOf(code)
+    local grade, element = code:match('^(%d)(%d)$')
+    grade, element = tonumber(grade or 0), tonumber(element or -1)
+    if not SHADER_GRADES[grade] or element < 0 or element > #SHADER_ELEMENTS then
+        return nil
+    end
+    return grade, element
+end
+
+-- the item shader the server named: "Rarity - <Grade>[ - <Element>]"
+local function itemShader(grade, element)
+    local name = SHADER_GRADES[grade] and 'Rarity - ' .. SHADER_GRADES[grade]
+    if name and element > 0 then
+        name = SHADER_ELEMENTS[element] and name .. ' - ' .. SHADER_ELEMENTS[element]
+    end
+    return name
+end
+
+-- the shader a layer is drawn with: the doll variant of the item's (its element counted from None, the plain
+-- grade having none either), the item's own from a game_shaders that has no doll variant, '' when neither is known
+local function shaderOf(grade, element)
     local shaders = modules.game_shaders
-    local name = code and shaders and shaders.rarityDollShader and
-        shaders.rarityDollShader(math.floor(code / 10), code % 10)
-    return name or ''
+    local name = shaders and shaders.rarityDollShader and shaders.rarityDollShader(grade, math.max(element - 1, 0))
+    return name or itemShader(grade, element) or ''
 end
 
 local function isPlayer(creature)
@@ -144,8 +173,9 @@ end
 -- the creature's layers made what the server said, while its outfit is the body (only the layers it has and the
 -- ones it should have are looked at: there are a thousand)
 local function apply(creature)
-    local wanted = worn[creature:getId()] or {}
-    local shaded = shades[creature:getId()] or {}
+    local id = creature:getId()
+    local wanted = worn[id] or {}
+    local shaders = shaded[id] or {}
     local body = creature:getOutfit().type == EquipmentDolls.BASE
     for _, paperdoll in ipairs(creature:getPaperdolls()) do
         local look = paperdoll:getId()
@@ -158,27 +188,29 @@ local function apply(creature)
         for look in pairs(wanted) do
             local paperdoll = not missing[look] and creature:getPaperdollById(look)
             if paperdoll == nil then
-                paperdoll = g_paperdolls.getById(look)
-                if paperdoll then
-                    paperdoll = paperdoll:clone()
+                local registered = g_paperdolls.getById(look)
+                if registered then
+                    -- this creature's own copy (Paperdoll::clone): a shader set on it is drawn on this creature only
+                    paperdoll = registered:clone()
                     creature:attachPaperdoll(paperdoll)
                 else
                     missing[look] = true
                 end
             end
             if paperdoll then
-                -- every time: the same layer may now be a rarer copy of the item, or a common one
-                local shader = shaderOf(shaded[look])
-                paperdoll:setShader(shader)
-                local grade = shader ~= '' and math.floor(shaded[look] / 10) or 0
-                if grade == 5 then
+                -- set on every apply, "" taking it off (g_shaders has no shader of that name): an item that lost its
+                -- grade, or was swapped for a plain one, is drawn plain again
+                local shade = shaders[look]
+                paperdoll:setShader(shade and shaderOf(shade[1], shade[2]) or '')
+                if shade and shade[1] == 5 then
                     mythic = mythic + 1
-                elseif grade == 4 then
+                elseif shade and shade[1] == 4 then
                     legendary = legendary + 1
                 end
             end
         end
     end
+    -- no shaded layer worn, or not the body: no aura (the outfit change takes it off here)
     setAura(creature, mythic, legendary)
 end
 
@@ -229,7 +261,8 @@ local function onOutfitChange(creature, outfit, oldOutfit)
 end
 
 local function onOpcode(protocol, opcode, buffer)
-    local said, codes = {}, {}
+    -- the whole message first: a player's "r" entry comes after his layers, and he is drawn once
+    local told = {}
     for entry in buffer:gmatch('[^;]+') do
         local id, list = entry:match('^(%d+):([%d,]*)$')
         id = tonumber(id)
@@ -242,25 +275,26 @@ local function onOpcode(protocol, opcode, buffer)
                 end
             end
             worn[id] = set
-            said[id] = true
+            shaded[id] = nil
+            told[id] = true
         else
-            -- the shaders of that creature's layers ("<id>=<layer>.<code>,..."); anything else is skipped, as an
-            -- older client skips these
-            id, list = entry:match('^(%d+)=([%d.,]*)$')
+            id, list = entry:match('^r(%d+):([%d,=]*)$')
             id = tonumber(id)
             if id then
                 local set = {}
-                for look, code in list:gmatch('(%d+)%.(%d%d)') do
-                    set[tonumber(look)] = tonumber(code)
+                for look, code in list:gmatch('(%d+)=(%d+)') do
+                    look = tonumber(look)
+                    local grade, element = codeOf(code)
+                    if layers[look] and grade then
+                        set[look] = { grade, element }
+                    end
                 end
-                codes[id] = set
-                said[id] = true
+                shaded[id] = next(set) and set or nil
+                told[id] = true
             end
         end
     end
-    -- a creature's layers said without shaders have none (an older server never sends them)
-    for id in pairs(said) do
-        shades[id] = codes[id]
+    for id in pairs(told) do
         local creature = g_map.getCreatureById(id)
         if creature then
             apply(creature)
@@ -273,7 +307,7 @@ controller:registerEvents(Creature, { onAppear = onSeen, onOutfitChange = onOutf
 controller:registerEvents(LocalPlayer, { onAppear = onSeen, onOutfitChange = onOutfitChange })
 
 local function forget()
-    worn, shades, toAsk, missing = {}, {}, {}, {}
+    worn, shaded, toAsk, missing = {}, {}, {}, {}
     if askEvent then
         removeEvent(askEvent)
         askEvent = nil
