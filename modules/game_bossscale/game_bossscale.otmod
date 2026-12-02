@@ -1,0 +1,9 @@
+Module
+  name: game_bossscale
+  description: Bosses drawn bigger than the monsters that share their look (sizes from the server)
+  author: Mythos
+  website: https://mythosot.com.br
+  sandboxed: true
+  scripts: [ bossscale ]
+  @onLoad: controller:init()
+  @onUnload: controller:terminate()
