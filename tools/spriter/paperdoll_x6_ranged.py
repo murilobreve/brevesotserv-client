@@ -1,13 +1,19 @@
 # Paper doll x6 "inhand": bows and crossbows, on paperdoll_x6_card.
 #
-# A CROSSBOW is carried in the right hand as the official Arbalester's (outfit 1449): level, pointing ahead, its
-# limbs flat across. Tibia's view looks down on it: going south the stock points down the screen with the limbs
-# from side to side; going east it points right with the limbs up and down; going north it points up, past the
-# body; going west the body is in front of it.
+# Both are held with the forearm bent forward at the elbow (the fist from the elbow in the body's space, not the
+# bare body's hanging wrist, which hangs at the knee going west and at the frame's edge going south).
 #
-# A BOW is carried by its middle in the left hand, level, pointing ahead, its curve up and outward: going south
-# it stands down the screen at the figure's left arm, going west it lies across in front of the hips, going east
-# and north the body is in front of it and its ends show past it.
+# A CROSSBOW is carried in the right hand as the official Arbalester's (outfit 1449): level, pointing ahead, its
+# limbs flat across, the fist at the hip. Tibia's view looks down on it: going south the stock points down the
+# screen with the limbs from side to side; going east it points right with the limbs up and down; going north it
+# points up, past the body; going west the body is in front of it and it is not drawn (PEEK).
+#
+# A BOW is carried by its middle in the left hand, pointing ahead, raised a little and turned in across the belly,
+# its curve up: going south it slants from the left shoulder down across the thigh, as the Armoured Archer's
+# (1618) does; going west it rises ahead of the hips; going east and north the body is in front of it and its
+# upper half shows past the shoulder. (Held upright instead, tip to tip along the body, it either crosses the
+# face going south or lies flat at the feet going west: the view's slant makes "up" and "out to the left" cancel
+# going south; tried, 2026-12-02.)
 #
 # The crossbow is a card with TWO axes in the body's space (the stock and the limbs): one pose seen from four
 # sides. The bow has one (tip to tip) and turns its curve to the viewer, as the one-hand weapons their flat (a
@@ -18,18 +24,34 @@
 import numpy as np
 
 from paperdoll_x6_card import Held, draw_card, fitted, outlined, project
-from paperdoll_x6_weapon import NUDGE, ON_TOP, REACH
 
 # axis: the icon's long line in the body's space (right, forward, up): the stock from butt to limbs, the bow from
-# tip to tip; cross: the icon's other line: the limbs, the belly (string -> grip); scale: icon -> screen pixels
+# tip to tip; cross: the icon's other line: the limbs, the belly (string -> grip); scale: icon -> screen pixels;
+# hand: whose fist holds it; forearm: that forearm, bent at the elbow, in the body's space (the fist from the
+# elbow, FOREARM long): both are held forward, level, as the Arbalester holds his crossbow
 RANGED_POSE = {
-    "crossbow": dict(axis=(0.15, 1.0, 0.2), cross=(1.0, 0.0, 0.0), scale=0.62, hand="r"),
-    "bow": dict(axis=(0.0, 1.0, 0.2), cross=(0.0, 0.0, 1.0), scale=0.62, hand="l", flat=True),
+    # level, pointing ahead and a little out to the right and up, the fist low ahead of the hip; as small as the Arbalester's (its limbs about
+    # 13 pixels across): bigger, it covers the legs going south and the head going north
+    "crossbow": dict(axis=(0.15, 1.0, 0.2), cross=(1.0, 0.0, 0.0), scale=0.5, hand="r", forearm=(0.0, 1.0, -0.8),
+                     # the frame's edge is close: right of the fist going north, under it going east and south
+                     nudge={0: (-4.0, 0.0), 1: (0.0, -3.0), 2: (0.0, -2.0), 3: (0.0, 0.0)}),
+    # ahead, raised a little and turned in across the belly: going south it slants from the left shoulder down
+    # across the thigh (the Armoured Archer 1618's slant), going west it rises ahead of the hips, going east and
+    # north the body is in front of it and its upper half shows past the shoulder
+    "bow": dict(axis=(0.3, 1.0, 0.3), cross=(0.0, 0.0, 1.0), scale=0.62, hand="l", forearm=(0.0, 1.0, 0.0), flat=True,
+                # the frame's edge is 5 pixels right of the fist going south and 9 under it going west
+                nudge={0: (0.0, 0.0), 1: (0.0, 0.0), 2: (-2.0, -1.0), 3: (0.0, -2.0)}),
 }
 
-
-# the left fist's place from the hanging arm's, each way (going west up from the knee to the hip)
-NUDGE_LEFT = {0: (0.0, -2.0), 1: (0.0, 0.0), 2: (0.0, 0.0), 3: (0.0, -5.0)}
+REACH = 2.0  # pixels from the wrist to the middle of the fist (a hanging arm: no `forearm` in the pose)
+FOREARM = 9.0  # pixels in the body's space from the elbow to the middle of the fist (the bare body's forearm, 7-8)
+# which ways a thing in each hand is drawn over the body: the right hand is the near one going south and east,
+# the left going south and west; the other ways the body is in front of it
+ON_TOP = {"r": {0: False, 1: True, 2: True, 3: False}, "l": {0: False, 1: False, 2: True, 3: True}}
+# behind the body, a card that shows fewer pixels than this past the bare body is not drawn: a few stray pixels
+# at the edge of the body read as a smudge, not as the item (the official Arbalester hides it wholly going west;
+# its limbs' tip under the chin is 1-24 pixels, a bow's end past the shoulder going north and east 27 or more)
+PEEK = 26
 
 
 def _shape(icon):
@@ -54,18 +76,26 @@ def crossbow_icon(sprites, entry):
     from paperdoll_kit import icon as icon_of
     icon = np.array(icon_of(sprites, entry["id"]).convert("RGBA"))
     points, centre, major, minor = _shape(icon)
-    # the icons lie on a diagonal: the stock is the diagonal the shape mirrors about best
-    candidates = [np.array([1.0, 1.0]) / np.sqrt(2), np.array([1.0, -1.0]) / np.sqrt(2), major, minor]
-    stock = max(candidates, key=lambda a: _symmetry(points, centre, a))
+    # the icons lie on a diagonal (the arbalest's and the naga's mirrored): the stock is the diagonal the shape
+    # mirrors about best (the long axis of all pixels is fooled by a big drum or a wide butt)
+    diagonals = [np.array([1.0, 1.0]) / np.sqrt(2), np.array([1.0, -1.0]) / np.sqrt(2)]
+    stock = max(diagonals, key=lambda a: _symmetry(points, centre, a))
+    normal = np.array([-stock[1], stock[0]])
+    across = (points - centre) @ normal
+    line = float(np.median(across))  # the stock's own line (the limbs are not always even on both sides)
+    across = across - line
     along = (points - centre) @ stock
-    across = (points - centre) @ np.array([-stock[1], stock[0]])
-    # the limbs' end is the wide one
-    wide_high = np.ptp(across[along > 0]) if (along > 0).any() else 0
-    wide_low = np.ptp(across[along < 0]) if (along < 0).any() else 0
-    if wide_low > wide_high:
-        stock, along = -stock, -along
-    # the hand under the stock, a third of the way from the butt
-    grip = centre + stock * (along.min() + (along.max() - along.min()) * 0.38)
+    # the limbs' end: the limbs bow forward from their tips, so the pixels halfway out to the side (the limbs,
+    # neither the stock nor the tips) lie on the limbs' side of the stock's middle. (The widest end is fooled by a
+    # drum or a wide butt, the tips' place by limbs swept back to the middle: both tried on the 34 icons.)
+    reach = float(np.abs(across).max())
+    limbs = (np.abs(across) > 0.35 * reach) & (np.abs(across) < 0.8 * reach)
+    if limbs.any() and along[limbs].mean() < (along.min() + along.max()) / 2:
+        stock = -stock
+        along = -along
+    # the hand under the stock, a third of the way from the butt (along is now negative at the butt)
+    low, high = along.min(), along.max()
+    grip = centre + normal * line + stock * (low + (high - low) * 0.38)
     return icon, grip, stock, np.array([-stock[1], stock[0]])
 
 
@@ -78,10 +108,13 @@ def bow_icon(sprites, entry):
     along = (points - centre) @ major
     tips = (points[along.argmin()] + points[along.argmax()]) / 2  # the middle of the string
     belly = minor if (centre - tips) @ minor >= 0 else -minor
-    # the grip: the curve's outside at the middle of the length
+    # the grip: the middle of the curve, where the length's middle crosses it: the pixels there that are more than
+    # halfway out from the string (the wood, not the string; for a bow drawn as a filled shape, a creature or a
+    # wing, its inner part, so the card does not hang off the hand by its edge)
     middle = np.abs((points - tips) @ major) < 2.5
     out = (points - tips) @ belly
-    grip = tips + belly * max(float(out[middle].max()) - 1.5, 0.0) if middle.any() else centre
+    wood = middle & (out > 0.5 * float(out[middle].max())) if middle.any() else middle
+    grip = points[wood].mean(0) if wood.any() else centre
     return icon, grip, major, belly
 
 
@@ -93,6 +126,8 @@ class Ranged(Held):
         self.archetype = "inhand " + family
         self.icon, self.grip, self.axis, self.cross = (crossbow_icon if family == "crossbow" else bow_icon)(sprites, entry)
         self.on_top = dict(ON_TOP[self.pose["hand"]])
+        self._hidden = {}
+        self.moved = {}  # how far fitted() had to move the card, each frame drawn (a check)
 
     def draw(self, frame):
         way = frame[0]
@@ -110,11 +145,44 @@ class Ranged(Held):
         along = u * a[1] + v * n[1]
         hand = pose["hand"]
         wrist, elbow = self.joint(frame, hand + "_wrist"), self.joint(frame, hand + "_elbow")
-        arm = wrist - elbow
-        fist = wrist + arm / max(float(np.linalg.norm(arm)), 1e-6) * REACH
-        fist = fist + np.array((NUDGE if hand == "r" else NUDGE_LEFT)[way])
-        anchor = fitted(np.round(fist) + 0.5, self.icon, self.grip, across, along)
-        return outlined(draw_card(self.icon, self.grip, across, along, anchor))
+        if pose.get("forearm") is not None:
+            # the forearm bent, in the body's space: the fist from the elbow
+            fore = np.array(pose["forearm"], float)
+            fist = elbow + project(fore / np.linalg.norm(fore), way) * FOREARM
+        else:
+            arm = wrist - elbow
+            fist = wrist + arm / max(float(np.linalg.norm(arm)), 1e-6) * REACH
+        if pose.get("nudge"):
+            fist = fist + np.array(pose["nudge"][way])
+        start = np.round(fist) + 0.5
+        anchor = fitted(start, self.icon, self.grip, across, along)
+        self.moved[frame] = tuple(anchor - start)
+        card = draw_card(self.icon, self.grip, across, along, anchor)
+        if not self.on_top[way] and self.hidden(frame, card):
+            card[...] = 0
+        return outlined(card)
+
+    def hidden(self, frame, card):
+        """behind the body, whether it is left out: decided once per way (standing), so that it does not blink
+        in and out while walking"""
+        way, moving, phase, mounted = frame
+        key = (way, mounted)
+        if key not in self._hidden:
+            stand = (way, False, 0, mounted)
+            if stand != frame:
+                self.frame(stand)
+            else:
+                self._hidden[key] = self.peeking(card, frame) < PEEK
+        return self._hidden[key]
+
+    def peeking(self, card, frame):
+        """how many of the card's pixels the bare body does not cover (its silhouette with its outline)"""
+        try:
+            from paperdoll_x5_final import body_of
+            body = body_of(self.sprites).base(frame)["picture"][..., 3] > 0
+        except Exception:
+            return PEEK  # no body to test against: draw it
+        return int(((card[..., 3] > 0) & ~body).sum())
 
 
 def make_ranged(sprites, entry, family, body_json=None):
