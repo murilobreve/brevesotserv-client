@@ -16,9 +16,21 @@
     EquipmentDolls.OPCODE, as text:
         <creature id>:<layer>,<layer>,...;<creature id>:...
     a layer being its outfit's id, nothing after the colon when nothing is
-    worn. It says it to everyone who sees a player whenever what he wears
+    worn. A layer whose item is a rarity item has its shader in a second
+    entry for the same creature, after its own:
+        <creature id>=<layer>.<grade><element>,...
+    two digits, rarity_item.frag's GRADE (1..5) and ELEMENT (0..7): the
+    layer is drawn with the doll variant of the item's own shader
+    (game_shaders, rarityDollShader). Older clients skip that entry (it is
+    not "<id>:"), an older server never sends it: no shader, as before.
+    It says it to everyone who sees a player whenever what he wears
     changes; the client asks about the players it starts to see:
         ?<creature id>,<creature id>,...
+
+    A figure wearing Mythicus pieces stands in a soft pool of light (AURA),
+    wider, brighter and with more light around it the more pieces: one
+    still picture under the figure and a light source, set when what he
+    wears changes, nothing done per frame.
 ]]
 
 EquipmentDolls = EquipmentDolls or {}
@@ -34,6 +46,7 @@ local ASK_MAX = 40 -- ids in one question
 
 local layers = {} -- outfit id -> its entry in LAYERS
 local worn = {} -- creature id -> { [layer] = true }, as the server last said
+local shades = {} -- creature id -> { [layer] = shader code (51: Mythicus, Igneus) }, as the server last said
 local missing = {} -- layers this client's things do not have (an older pack): looked for once, not on every change
 local toAsk = {}
 local askEvent = nil
@@ -59,6 +72,55 @@ for _, layer in ipairs(EquipmentDolls.LAYERS) do
     PaperdollManager.register(layer.look, layer.name, layer.look, config)
 end
 
+-- the pool of light under a figure in Mythicus pieces: the forge window's soft glow, squashed flat on the floor,
+-- centred under the feet (AURA_FEET: sprite px from the tile's top left corner, as the rare monsters' auras of
+-- game_attachedeffects are placed), under the figure, in the map only
+local AURA_ID = 65022 -- an attached-effect id nothing else registers (game_voice has 65021, the modules' sets 1-5599)
+local AURA_IMAGE = '/game_raritybonus/images/forge/glow'
+local AURA_FEET = { 16, 25 }
+local AURA_LIGHT = 173 -- the 8-bit colour of a pale opal (4, 4, 5)
+-- a module reload finds it still registered
+g_attachedEffects.remove(AURA_ID)
+local auraReady = g_attachedEffects.registerByImage(AURA_ID, 'Mythicus Paper Doll', AURA_IMAGE, true) ~= nil
+
+-- the aura for `count` Mythicus pieces worn (0: none); each piece more makes it a little wider and brighter
+local function setAura(creature, count)
+    local effect = creature:getAttachedEffectById(AURA_ID)
+    if count == 0 or not auraReady then
+        if effect then
+            creature:detachEffectById(AURA_ID)
+        end
+        return
+    end
+    local attach = effect == nil
+    if attach then
+        effect = g_attachedEffects.getById(AURA_ID)
+        if not effect then
+            return
+        end
+        effect:setPermanent(true) -- the server's creature updates take off only its own (temporary) effects
+        effect:setOnTop(false)
+        effect:setCanDrawOnUI(false)
+    end
+    local n = math.min(count, 6)
+    local width, height = 40 + 5 * n, 16 + 2 * n
+    effect:setSize({ width = width, height = height })
+    effect:setOffset(math.floor(width / 2) - AURA_FEET[1], math.floor(height / 2) - AURA_FEET[2])
+    effect:setOpacity(0.20 + 0.04 * n)
+    effect:setLight({ color = AURA_LIGHT, intensity = 1 + math.ceil(n / 2) })
+    if attach then
+        creature:attachEffect(effect)
+    end
+end
+
+-- the doll shader of a code the server sent, '' for none (game_shaders makes them)
+local function shaderOf(code)
+    local shaders = modules.game_shaders
+    local name = code and shaders and shaders.rarityDollShader and
+        shaders.rarityDollShader(math.floor(code / 10), code % 10)
+    return name or ''
+end
+
 local function isPlayer(creature)
     return creature and creature.isPlayer and creature:isPlayer()
 end
@@ -67,6 +129,7 @@ end
 -- ones it should have are looked at: there are a thousand)
 local function apply(creature)
     local wanted = worn[creature:getId()] or {}
+    local shaded = shades[creature:getId()] or {}
     local body = creature:getOutfit().type == EquipmentDolls.BASE
     for _, paperdoll in ipairs(creature:getPaperdolls()) do
         local look = paperdoll:getId()
@@ -74,19 +137,29 @@ local function apply(creature)
             creature:detachPaperdollById(look)
         end
     end
-    if not body then
-        return
-    end
-    for look in pairs(wanted) do
-        if not missing[look] and creature:getPaperdollById(look) == nil then
-            local paperdoll = g_paperdolls.getById(look)
+    local mythic = 0
+    if body then
+        for look in pairs(wanted) do
+            local paperdoll = not missing[look] and creature:getPaperdollById(look)
+            if paperdoll == nil then
+                paperdoll = g_paperdolls.getById(look)
+                if paperdoll then
+                    paperdoll = paperdoll:clone()
+                    creature:attachPaperdoll(paperdoll)
+                else
+                    missing[look] = true
+                end
+            end
             if paperdoll then
-                creature:attachPaperdoll(paperdoll:clone())
-            else
-                missing[look] = true
+                -- every time: the same layer may now be a rarer copy of the item, or a common one
+                paperdoll:setShader(shaderOf(shaded[look]))
+                if shaded[look] and math.floor(shaded[look] / 10) == 5 then
+                    mythic = mythic + 1
+                end
             end
         end
     end
+    setAura(creature, mythic)
 end
 
 local function askNow()
@@ -136,6 +209,7 @@ local function onOutfitChange(creature, outfit, oldOutfit)
 end
 
 local function onOpcode(protocol, opcode, buffer)
+    local said, codes = {}, {}
     for entry in buffer:gmatch('[^;]+') do
         local id, list = entry:match('^(%d+):([%d,]*)$')
         id = tonumber(id)
@@ -148,10 +222,28 @@ local function onOpcode(protocol, opcode, buffer)
                 end
             end
             worn[id] = set
-            local creature = g_map.getCreatureById(id)
-            if creature then
-                apply(creature)
+            said[id] = true
+        else
+            -- the shaders of that creature's layers ("<id>=<layer>.<code>,..."); anything else is skipped, as an
+            -- older client skips these
+            id, list = entry:match('^(%d+)=([%d.,]*)$')
+            id = tonumber(id)
+            if id then
+                local set = {}
+                for look, code in list:gmatch('(%d+)%.(%d%d)') do
+                    set[tonumber(look)] = tonumber(code)
+                end
+                codes[id] = set
+                said[id] = true
             end
+        end
+    end
+    -- a creature's layers said without shaders have none (an older server never sends them)
+    for id in pairs(said) do
+        shades[id] = codes[id]
+        local creature = g_map.getCreatureById(id)
+        if creature then
+            apply(creature)
         end
     end
 end
@@ -161,7 +253,7 @@ controller:registerEvents(Creature, { onAppear = onSeen, onOutfitChange = onOutf
 controller:registerEvents(LocalPlayer, { onAppear = onSeen, onOutfitChange = onOutfitChange })
 
 local function forget()
-    worn, toAsk, missing = {}, {}, {}
+    worn, shades, toAsk, missing = {}, {}, {}, {}
     if askEvent then
         removeEvent(askEvent)
         askEvent = nil
