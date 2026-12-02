@@ -241,7 +241,9 @@ quivers into the catalog); without it everything is as before.
 - `paperdoll_x6_quiver.py`: behind the left shoulder, arrows in its mouth.
 
 Known limits: going east a weapon is short (one pose: its length there is its
-drop going south); the bare body's arm hangs, so the fist does not wrap the
+drop going south, 0.41 of it); `SHORTEST` lets the view shorten it to 0.55 at
+most there (the owner: "aumenta apenas um pouco"), a third longer, the other
+ways untouched; the bare body's arm hangs, so the fist does not wrap the
 handle and a bow's grip is some pixels from the drawn hand.
 
 ## Limits

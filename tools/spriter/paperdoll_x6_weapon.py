@@ -28,6 +28,10 @@ from paperdoll_x6_card import Held, draw_card, fitted, outlined, project
 # The view cannot show a raised weapon long going east: its length there is its drop going south (a weapon that
 # points ahead going east points down going south, as the Champion's does; the owner wants it left).
 AXIS = (0.6, 0.87, 0.65)
+# the least part of its length the view may leave a weapon on the screen: one pose shortens it to 0.41 going east
+# (0.89 south, 1.04 north, 1.31 west), a stub at the hip there (the owner, 2026-12-02, of a serpent sword going
+# east: "aumenta apenas um pouco"); the other ways are longer than this and do not change
+SHORTEST = 0.55
 WEAPON_POSE = {
     "sword": dict(axis=AXIS, scale=0.60, hand="r"),
     "sabre": dict(axis=AXIS, scale=0.60, hand="r"),
@@ -253,6 +257,7 @@ class Weapon(Held):
         on_screen = project(axis3, way)  # a unit of the weapon's length on the screen
         length = float(np.linalg.norm(on_screen))
         direction = on_screen / max(length, 1e-6)
+        length = max(length, SHORTEST)  # going east (0.41 of it) the stub reads as nothing; the others are past it
         scale = pose["scale"]
         # along the weapon the view shortens it; across it (its flat) it keeps its width
         u = direction * scale * length
