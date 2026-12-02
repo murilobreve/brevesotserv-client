@@ -45,6 +45,10 @@ WEAPON_POSE = {
 # side there (the owner, 2026-12-02, of an axe held with its blade up: "tbm ta invertido")
 EDGE = (0.0, 1.0, -1.0)
 LOPSIDED = 1.0  # icon pixels the head's weight is off the handle's line for a weapon to have a side at all
+# a blade (BLADES) has its side from its curve: its edge is the outer side of the bow, as a sabre's; a curve of
+# CURVED icon pixels or more counts (a straight sword's is under one)
+BLADES = ("sword", "sabre", "dagger")
+CURVED = 1.5
 REACH = 2.0  # pixels from the wrist to the middle of the fist
 # the arm that holds is bent, not hanging as the bare body's: the fist's place from there, on the screen, each way
 # (going south off the chin, going east up from the knee to the hip)
@@ -193,6 +197,27 @@ def heavy_side(icon, grip, axis):
     return 0 if abs(mean) < LOPSIDED else (1 if mean > 0 else -1)
 
 
+def curve_side(icon, grip, axis):
+    """which side of the handle's line a curved blade bows out to (its edge), as heavy_side counts sides, or 0 for a
+    straight one: the middle of the blade measured off the chord from the grip to the tip. The weight of a curved
+    blade says little (a djinn blade's tip bends back to its line, and it was drawn with its edge up)"""
+    ys, xs = np.nonzero(icon[..., 3] > 0)
+    rel = np.stack([xs + 0.5, ys + 0.5], 1) - np.array(grip)
+    chord = rel[np.argmax(rel @ np.array(axis))]
+    chord = chord / max(float(np.linalg.norm(chord)), 1e-6)
+    along = rel @ chord
+    off = rel @ np.array([-chord[1], chord[0]])
+    blade = (along > along.max() * 0.35) & (along < along.max() * 0.9)
+    if not blade.any():
+        return 0
+    bow = float(off[blade].mean())
+    if abs(bow) < CURVED:
+        return 0
+    # the chord's own normal to the handle's
+    turn = float(np.array([-chord[1], chord[0]]) @ np.array([-axis[1], axis[0]]))
+    return 1 if bow * turn > 0 else -1
+
+
 class Weapon(Held):
     def __init__(self, sprites, entry, family, body_json=None):
         super().__init__(sprites, entry, body_json)
@@ -202,6 +227,8 @@ class Weapon(Held):
         self.icon, self.grip, self.axis, self.length = weapon_icon(sprites, entry)
         self.on_top = dict(ON_TOP[self.pose["hand"]])
         self.side = heavy_side(self.icon, self.grip, self.axis)
+        if family in BLADES:
+            self.side = curve_side(self.icon, self.grip, self.axis) or self.side
 
     def draw(self, frame):
         card = self.card(frame)
