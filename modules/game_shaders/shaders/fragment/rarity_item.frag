@@ -14,11 +14,20 @@
 // 4 ice, 5 holy, 6 death, 7 physical. Patterns use screen pixels.
 // The client supplies precision headers. No new uniforms required
 // (u_TextureMatrix is the vertex shader's, declared here to read its scale).
+// DOLL 1 is the same drawing on a paper doll layer (the piece worn on the
+// figure, game_paperdolls; "Rarity - <Grade> - <Element> - Doll"): a 64x64
+// layer that walks across the screen, where the icon's fine screen-pixel
+// hatching swims and stripes the piece. There the patterns are twice as wide,
+// the engraving lighter, and a Mythicus piece has a band of opal light
+// rising through it every 4 s, so it reads from afar without flashing.
 #ifndef GRADE
 #define GRADE 5
 #endif
 #ifndef ELEMENT
 #define ELEMENT 0
+#endif
+#ifndef DOLL
+#define DOLL 0
 #endif
 uniform sampler2D u_Tex0;
 uniform float u_Time;
@@ -41,6 +50,9 @@ vec3 pigment(vec3 c, vec3 hue, float weight) {
 void main() {
     vec4 col = texture2D(u_Tex0, v_TexCoord);
     vec2 p = gl_FragCoord.xy;
+#if DOLL
+    p *= 0.5;
+#endif
     float t = mod(u_Time, 600.0);
     float l = lum(col.rgb);
     float ink = smoothstep(0.08, 0.34, l);
@@ -96,6 +108,14 @@ void main() {
     accent = 0.65 * max(facet, star) * (0.35 + 0.65 * wave(t * TAU / 5.0 + phase));
     etch = 0.66 * line(p.x * 0.49 + sin(p.y * 0.37) * 0.9, 0.30)
          + 0.80 * line(p.x * 0.81, 0.16) * line(p.y * 0.73, 0.16) * (0.5 + 0.5 * wave(t * TAU / 5.0 + phase));
+#if DOLL
+    // the rising opal band: a soft crest, 4 s a pass (divides 600 s)
+    light += 0.30 * pow(wave(p.y * 0.16 - t * TAU / 4.0 + sin(p.x * 0.21) * 0.6), 6.0);
+#endif
+#endif
+#if DOLL
+    // on a whole piece of armour the grooves would read as stripes
+    etch *= 0.6;
 #endif
     // The grade's glow (owner, 2026-11-16: "2 ou 3x mais brilhoso", more at
     // every grade). GLOW multiplies the lights above; AURA is a light the

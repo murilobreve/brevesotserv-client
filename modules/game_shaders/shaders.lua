@@ -215,8 +215,22 @@ local function registerRarityItemShaders()
             local code = '#define GRADE ' .. grade .. '\n#define ELEMENT ' .. (element - 1) .. '\n' .. source
             g_shaders.createFragmentShaderFromCode(name, code, false)
             g_shaders.setupOutfitShader(name)
+            -- the same piece worn on a paper doll figure (rarityDollShader)
+            g_shaders.createFragmentShaderFromCode(name .. ' - Doll', '#define DOLL 1\n' .. code, false)
+            g_shaders.setupOutfitShader(name .. ' - Doll')
         end
     end
+end
+
+-- The shader of a rare piece worn on a paper doll figure (game_paperdolls):
+-- grade 1..5 and element 0..7 are rarity_item.frag's GRADE and ELEMENT, as
+-- the server's paper doll message sends them. Nil for anything else.
+function rarityDollShader(grade, element)
+    local gradeName, elementName = RARITY_GRADES[grade], RARITY_ELEMENTS[(element or -1) + 1]
+    if not gradeName or not elementName then
+        return nil
+    end
+    return 'Rarity - ' .. gradeName .. ' - ' .. elementName .. ' - Doll'
 end
 
 ShaderController = Controller:new()
