@@ -91,7 +91,14 @@ local AURAS = {
     mythic = { id = 65022, image = '/game_paperdolls/images/aura_mythic', name = 'Mythicus Paper Doll' },
     legendary = { id = 65023, image = '/game_paperdolls/images/aura_legendary', name = 'Legendary Paper Doll' },
 }
-local AURA_FEET = { 16, 25 }
+-- AURA_FEET, measured on the body's joints (tools/spriter/tibia-body.json, look 3200 fitted to them; frame px - 40,
+-- the 32 of a 64 px frame plus its displacement 8): the middle of both ankles and toes, standing, is N (17.9, 20.6),
+-- E (21.1, 17.3), S (17.5, 21.0), W (21.2, 17.6); the mean of the 8 walking phases is within 2.3 px of these.
+-- The engine turns only a thing's attached effect with its creature (Thing::setAttachedEffectDirection), so an image
+-- keeps the North offset and setDirOffset cannot follow the way faced: one point serves the four, the one nearest
+-- to all of them (at most 2.7 px off standing, 2.2 px off the walking means). { 16, 25 }, measured on South
+-- only, left the pool 4 px low facing N/S and 5 px left and 7.5 px low facing E/W (the owner, 2026-12-02: "torta").
+local AURA_FEET = { 19, 19 }
 for _, aura in pairs(AURAS) do
     -- an attached-effect id nothing else registers (game_voice has 65021, the modules' sets 1-5599); a module
     -- reload finds it still registered
