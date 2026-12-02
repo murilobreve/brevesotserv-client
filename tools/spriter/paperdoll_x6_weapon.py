@@ -109,8 +109,8 @@ def _bridged(on):
 
 
 def handle_line(alpha):
-    """the weapon's long axis in its icon, as a unit vector (sign not chosen), and a point on that run's line: the longest straight run of pixels
-    (a handle, a blade, a shaft; the long axis of all pixels is fooled by a big head), as
+    """the weapon's long axis in its icon, as a unit vector (sign not chosen), and a point on that run's line: the
+    longest straight run of pixels (a handle, a blade, a shaft; the long axis of all pixels is fooled by a big head), as
     paperdoll_carried.handle_angle finds it, but at any angle (every 5 degrees, not only the four pixel ways: an
     orcish axe's handle climbs two pixels for one), and the part of a run that is THIN across counts three times
     (a handle, a narrow blade): a run along the edge of an axe's broad head is long but thick, and loses to the
