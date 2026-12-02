@@ -7,6 +7,9 @@
 
 
 def family_of(entry):
+    """only what a hand holds (the v4 families name every other item a "sword")"""
+    if entry.get("slot") not in ("weapon", "shield"):
+        return None
     from paperdoll_v4_retrieval_carried import family_of as v4_family
     return v4_family(entry)
 
