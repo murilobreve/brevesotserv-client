@@ -227,9 +227,17 @@ MythosGoalChip < UIWidget
     size: 34 34
     phantom: true
 
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 32 32
+      virtual: true
+      phantom: true
+
     MythosIcon
       id: icon
       anchors.centerIn: parent
+      visible: false
 
   Label
     id: door

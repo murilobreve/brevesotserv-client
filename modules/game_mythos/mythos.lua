@@ -205,7 +205,10 @@ end
 
 local ICONS = '/game_brevespanel/images/'
 -- a goal's picture and where a click on its card goes (a row of the bar)
-local GOAL_ICON = { task = 'tasks', hardtask = 'tasks', kills = 'teleport', rare = 'rarity', boss = 'bosses', hardboss = 'bosses', grow = 'bonus' }
+-- a goal's picture is an item at its own size (the bar's 16 px icons doubled
+-- looked pixelated): a task's parchment, a skull for the kills, the exalted
+-- core of the rares, a demon trophy for a boss, the Hunt Points' gold token
+local GOAL_ITEM = { task = 19132, hardtask = 19132, kills = 3114, rare = 37110, boss = 7393, hardboss = 7393, grow = 22721 }
 local GOAL_ROW = { task = 'trail', hardtask = 'trail', kills = 'rates', rare = 'rates', boss = 'bosses', hardboss = 'bosses', grow = 'bonus' }
 local CHEST_ITEM = 2478
 
@@ -323,7 +326,7 @@ local function renderToday()
         local row = cardRow(64)
         for _, goal in ipairs(c.goals or {}) do
             local card = g_ui.createWidget('MythosGoalChip', row)
-            card.cell.icon:setImageSource(ICONS .. (GOAL_ICON[goal.kind] or 'tasks'))
+            setPicture(card.cell, { item = GOAL_ITEM[goal.kind] or 19132 })
             card.door:setText(tr(upper(DOOR_NAMES[goal.door] or goal.door)))
             card.text:setText(tr(goal.short or goal.text))
             card:setTooltip(tr(goal.text .. '\nClique para ir.'))
