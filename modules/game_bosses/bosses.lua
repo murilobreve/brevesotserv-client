@@ -21,7 +21,7 @@ local state -- last "state" from the server
 local receivedAt = 0 -- os.time() when it came: the waits count down from there
 local selectedName
 local subtab = 'diff' -- the chosen boss opens on its difficulty (the owner, 2026-11-29); the loot is a tab away
-local filters = { mine = false, fav = false }
+local filters = { ready = false, fav = false }
 local sortDesc = false -- the list opens by level, the lowest on top (the owner, 2026-11-29)
 local favorites = {}
 local lootCache = {} -- boss name -> its loot (server "loot")
@@ -45,9 +45,10 @@ local CATS = {
     { 'weapon', 'Arma' }, { 'armor', 'Armadura' }, { 'helmet', 'Elmo' }, { 'legs', 'Calça' },
     { 'boots', 'Botas' }, { 'shield', 'Escudo' }, { 'jewel', 'Joia' },
 }
--- the first one is the order the window opens with
+-- the first one is the order the window opens with: what the player can do
+-- now on top (the owner, 2026-12-03), each state by level, the lowest first
 local SORTS = {
-    { 'level', 'Level' }, { 'xp', 'Experiência' }, { 'hp', 'Vida' }, { 'ready', 'Libera primeiro' },
+    { 'ready', 'Prontos primeiro' }, { 'level', 'Level' }, { 'xp', 'Experiência' }, { 'hp', 'Vida' },
     { 'name', 'Nome' }, { 'fav', 'Favoritos primeiro' },
 }
 
@@ -258,19 +259,26 @@ local function readiness(boss)
     return level >= recommended(boss) and READY or RISKY
 end
 
--- the boss's state for the player: key, text, colour, background, border
+-- The boss's state for the player, one of four, each with its colour (the
+-- owner, 2026-12-03: "questão de indicativo", which boss can I do now):
+--   ready  Pronto            green   the lever takes him now
+--   busy   Em luta           orange  a team is in the arena
+--   wait   em 3h20           grey    his own wait (or the week's, Heroico/Mythos)
+--   level  Bloqueado         red     below the lever's level
+-- Returns key, the list's word, colour, and the chosen boss's longer line.
 local function statusOf(boss)
     if not canFight(boss) then
-        return 'level', tr('Level %d', gateOf(boss)), '#f75f5f', '#484848', '#5a2a2a'
+        return 'level', tr('Bloqueado'), '#f75f5f', tr('Abre no level %d', gateOf(boss))
     end
     local left = math.max(waitLeft(boss), lockLeft(boss))
     if left > 0 then
-        return 'wait', longWait(left), '#e8c77a', '#484848', '#5c4a2c'
+        return 'wait', tr('em %s', longWait(left)), '#909090', tr('Libera para você em %s', longWait(left))
     end
     if busy(boss) > 0 then
-        return 'busy', tr('Em luta'), '#f7a55f', '#484848', '#5a3d1e'
+        local free = busyLeft(boss)
+        return 'busy', tr('Em luta'), '#f7a55f', free and tr('Em luta: a sala libera em até %s', formatWait(free)) or tr('Em luta: um time está na sala')
     end
-    return 'ready', tr('Pronto'), '#60f860', '#404040', '#2f4a2f'
+    return 'ready', tr('Pronto'), '#60f860', tr('Pronto: pode ir agora')
 end
 
 local function isReady(boss)
@@ -278,19 +286,35 @@ local function isReady(boss)
 end
 
 local function paintPill(pill, boss)
-    local _, text, color, back, border = statusOf(boss)
+    local _, _, color, text = statusOf(boss)
     pill:setText(text)
     pill:setColor(color)
 end
 
--- the list's state, in words and in its colour: Pronto, the wait left, Em
--- luta, or the level the lever asks
+-- the colour of a row's second line: the level in the readiness colour
+-- while the boss is ready, else dimmed (one red a row: Bloqueado says it)
+local function infoColor(boss, key)
+    if key ~= 'ready' then
+        return '#909090'
+    end
+    return recommended(boss) > 0 and readiness(boss) or '#909090'
+end
+
+-- the list's state, in a word and in its colour; a boss that is not ready
+-- now is dimmed, so the ready ones stand out
 local function paintDot(dot, boss)
     local key, text, color = statusOf(boss)
     if dot.stateKey ~= key or dot.stateText ~= text then
+        local changed = dot.stateKey ~= key
         dot.stateKey, dot.stateText = key, text
         dot:setText(text)
         dot:setColor(color)
+        local row = dot:getParent()
+        if row and changed then
+            row.name:setColor(key == 'ready' and '#dfdfdf' or '#909090')
+            row.frame:setOpacity(key == 'ready' and 1 or 0.5)
+            row.info:setColor(infoColor(boss, key))
+        end
     end
 end
 
@@ -503,7 +527,7 @@ local function passes(boss)
             return false
         end
     end
-    if filters.mine and not canFight(boss) then
+    if filters.ready and not isReady(boss) then
         return false
     end
     if filters.fav and not favorites[boss.name] then
@@ -514,13 +538,26 @@ end
 
 local function sortKey()
     local option = window.pages.hall.middle.sort:getCurrentOption()
-    return option and option.data or 'level'
+    return option and option.data or 'ready'
 end
 
 local SORT_VALUE = {
     xp = function(b) return b.experience or 0 end,
     hp = function(b) return b.health or 0 end,
-    ready = function(b) return -(math.max(waitLeft(b), lockLeft(b)) + (busy(b) > 0 and (busyLeft(b) or 1800) or 0)) end,
+    -- ready, then in a fight, then waiting (the soonest free first), then
+    -- below the lever's level (the nearest first); ready and in a fight by
+    -- the level the row shows
+    ready = function(b)
+        local key = statusOf(b)
+        if key == 'ready' then
+            return recommended(b)
+        elseif key == 'busy' then
+            return 1e9 + recommended(b)
+        elseif key == 'wait' then
+            return 2e9 + math.max(waitLeft(b), lockLeft(b))
+        end
+        return 3e9 + gateOf(b)
+    end,
     rare = function(b) return -(tonumber(b.rare) or 100) end,
     -- the level the row shows (the recommended one), not the lever's gate
     level = function(b) return recommended(b) end,
@@ -583,12 +620,15 @@ local function fillRow(row, boss)
     -- only the level in the row (2026-11-19): the experience and the health
     -- are on the right, with the rest of the chosen boss. It is the level of
     -- the difficulty picked on the bar, so it changes with it
-    local levelText = recommended(boss) > 0 and tr('Level %d', recommended(boss)) or tr('Level livre')
+    -- (below the lever's level the line says the one that opens it, the one
+    -- number that matters then; the word at the right says Bloqueado)
+    local locked = not canFight(boss)
+    local levelText = locked and tr('Abre no level %d', gateOf(boss)) or recommended(boss) > 0 and tr('Level %d', recommended(boss)) or tr('Level livre')
     if row.levelText ~= levelText then
         row.levelText = levelText
         row.info:setText(levelText)
     end
-    row.info:setColor(recommended(boss) > 0 and readiness(boss) or '#909090')
+    row.info:setColor(infoColor(boss, (statusOf(boss))))
     local fav = favorites[boss.name] and true or false
     if row.fav ~= fav then
         row.fav = fav
@@ -643,10 +683,10 @@ function refreshList()
             row:setVisible(false)
         end
     end
-    -- the quick choice over the list: the bosses the player's level reaches, or all
-    middle.mineChip:setChecked(filters.mine and true or false)
-    middle.allChip:setChecked(not filters.mine)
-    middle.empty:setText(tr('Nenhum boss encontrado.'))
+    -- the quick choice over the list: the bosses the player can do now, or all
+    middle.readyChip:setChecked(filters.ready and true or false)
+    middle.allChip:setChecked(not filters.ready)
+    middle.empty:setText(filters.ready and tr('Nenhum boss pronto agora: veja Todos.') or tr('Nenhum boss encontrado.'))
     middle.empty:setVisible(#bosses == 0)
     local focus = keep or (bosses[1] and rows[bosses[1].name])
     if focus then
@@ -663,9 +703,9 @@ function refreshList()
     renderDetail()
 end
 
--- the quick choice over the list (bosses.otui: mineChip, allChip)
-function setMine(mine)
-    filters.mine = mine and true or false
+-- the quick choice over the list (bosses.otui: readyChip, allChip)
+function setReady(ready)
+    filters.ready = ready and true or false
     refreshList()
 end
 
@@ -1001,8 +1041,9 @@ renderDetail = function()
     end
 
     d.wiki:setText(tr('Ver na Wiki'))
-    local ready = isReady(boss)
-    d.go:setText(ready and tr('Ir para a sala do boss') or busy(boss) > 0 and tr('Ir para a sala (ocupada agora)') or tr('Ir para a sala do boss'))
+    -- (the line under the name says when the room is taken: "Ir para a sala
+    -- (ocupada agora)" ran under the portal)
+    d.go:setText(tr('Ir para a sala do boss'))
     d.go:setEnabled(true)
 end
 
@@ -1119,7 +1160,10 @@ updateStatuses = function()
         end
     end
     if window then
-        window.summary:setText(tr('%d bosses · %d prontos para você', #state.bosses, ready))
+        -- the counts on the quick choices (they were a line at the top right)
+        local middle = window.pages.hall.middle
+        middle.readyChip:setText(tr('Prontos agora (%d)', ready))
+        middle.allChip:setText(tr('Todos (%d)', #state.bosses))
         local boss = findBoss(selectedName)
         if boss then
             paintPill(window.pages.hall.detail.status, boss)

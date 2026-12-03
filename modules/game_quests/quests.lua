@@ -131,9 +131,6 @@ local function statusOf(quest)
     if quest.done then
         return tr('Done'), READY
     end
-    if not canGo(quest) then
-        return tr('Level %d', quest.level), LOCKED
-    end
     return '', '#909090'
 end
 
@@ -396,8 +393,9 @@ local function renderFacts(facts, quest)
     local text, color = stateOf(quest)
     fact(tr('State'), text, color)
     fact(tr('Recommended level'), tostring(recommended(quest)), readiness(quest) == RISKY and RISKY or nil)
-    if recommended(quest) > (quest.level or 0) then
-        fact(tr('Opens at level'), tostring(quest.level), not canGo(quest) and LOCKED or nil)
+    -- (below it the state already says the level that opens it)
+    if recommended(quest) > (quest.level or 0) and canGo(quest) then
+        fact(tr('Opens at level'), tostring(quest.level))
     end
     local total = 0
     for _, monster in ipairs(quest.monsters or {}) do
@@ -599,13 +597,17 @@ local function addRow(list, quest, even)
             row.frame.creature:setOutfit(outfitOf(main.outfit))
         end
         row.name:setText(nameOf(quest))
-        -- the level the quest really asks for, in the readiness colour
-        row.info:setText(tr('Level %d', recommended(quest)))
+        -- the level the quest really asks for, in the readiness colour; below
+        -- the level that opens it, that level (the one number that matters then)
+        row.info:setText(canGo(quest) and tr('Level %d', recommended(quest)) or tr('Opens at level %d', quest.level))
         row.info:setColor(readiness(quest))
     end
+    -- a quest done is out of the way: its name dimmed
+    local rest = quest.done and '#909090' or '#c0c0c0'
+    row.name:setColor(rest)
     row.onFocusChange = function(widget, focused)
         -- the chosen row in white, as Tibia's lists
-        widget.name:setColor(focused and '#ffffff' or '#c0c0c0')
+        widget.name:setColor(focused and '#ffffff' or rest)
         if focused then
             selectQuest(quest.key)
         end
@@ -617,6 +619,30 @@ local function addRow(list, quest, even)
     end
     rows[quest.key] = row
     return row
+end
+
+-- The list's order (the owner, 2026-12-03: a window of its own): what the
+-- character can do now first, then what opens at a higher level (the
+-- nearest first), then what is done; the server's order inside each
+local function ordered()
+    local list = {}
+    for index, quest in ipairs(state.quests) do
+        local group = quest.done and 3 or canGo(quest) and 1 or 2
+        list[#list + 1] = { quest = quest, group = group, level = group == 2 and (quest.level or 0) or 0, index = index }
+    end
+    table.sort(list, function(a, b)
+        if a.group ~= b.group then
+            return a.group < b.group
+        end
+        if a.level ~= b.level then
+            return a.level < b.level
+        end
+        return a.index < b.index
+    end)
+    for i, entry in ipairs(list) do
+        list[i] = entry.quest
+    end
+    return list
 end
 
 function refreshList()
@@ -635,7 +661,7 @@ function refreshList()
     rows = {}
     local first, firstKey, keep
     local count = 0
-    for _, quest in ipairs(state.quests) do
+    for _, quest in ipairs(ordered()) do
         if shown(quest) then
             count = count + 1
             local row = addRow(list, quest, count % 2 == 0)
