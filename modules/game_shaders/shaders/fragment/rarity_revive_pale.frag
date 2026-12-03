@@ -24,6 +24,10 @@ float heartbeat(float t)
 }
 void main()
 {
+    // the server plays the revive twice as fast as this was drawn for (the
+    // owner, 2026-12-03: 3.5 s, not 7): the beat and the breath keep their
+    // count over the stage
+    float clock = u_Time * 2.0;
     vec4 col = texture2D(u_Tex0, v_TexCoord);
     vec3 c = col.rgb;
     float l = luma(c);
@@ -32,9 +36,9 @@ void main()
     vec3 light = vec3(0.898, 0.957, 0.945);
     vec3 result = ramp(clamp(l * 1.15, 0.0, 1.0), shadow, mid * 0.85, light * 0.85);
     result = mix(result, vec3(l), 0.15);
-    result *= 0.94 + 0.06 * (0.5 + 0.5 * sin(u_Time * 2.5));
+    result *= 0.94 + 0.06 * (0.5 + 0.5 * sin(clock * 2.5));
     // each beat lights the body up in pearl
-    result = mix(result, light, heartbeat(u_Time) * 0.5 * smoothstep(0.1, 0.6, l));
+    result = mix(result, light, heartbeat(clock) * 0.5 * smoothstep(0.1, 0.6, l));
     result = mix(result, c, face(c) * 0.7);
     gl_FragColor = vec4(clamp(result, 0.0, 1.0), col.a);
 }

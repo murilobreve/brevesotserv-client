@@ -1,5 +1,5 @@
-// Rarity revive - Pale, rising (the last 1.5 s of the corpse and the first
-// 0.9 s of the monster): a pearl reflection climbs through the body like a
+// Rarity revive - Pale, rising (the last 0.75 s of the corpse and the first
+// 0.45 s of the monster): a pearl reflection climbs through the body like a
 // breathing curtain, over the lit parts only, so the shadows stay. No flash.
 uniform float u_Time;
 uniform sampler2D u_Tex0;
