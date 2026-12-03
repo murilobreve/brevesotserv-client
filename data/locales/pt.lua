@@ -1902,7 +1902,6 @@ locale = {
     ["+ Add rule"] = "+ Adicionar regra",
     ["Challenge"] = "Desafio",
     ["Opens at level %d"] = "Abre no level %d",
-    ["Recommended level: %d"] = "Level recomendado: %d",
     ["opens at %d"] = "abre no %d",
     ["No steps yet"] = "Nenhum passo ainda",
     ["Show the \"Using one of ... potions\" message"] = "Mostrar a mensagem \"Using one of ... potions\"",
