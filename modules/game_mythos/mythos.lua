@@ -60,11 +60,33 @@ local function upper(text)
     end))
 end
 
+-- The server drops a request that comes within 300 ms of the one before
+-- (scripts/mythos/hub.lua): a button pressed right after the page's poll
+-- was lost. A poll that close is skipped, a button's request waits its turn.
+local GAP_MS = 350
+local lastSent = 0
+
 local function send(data)
     local protocol = g_game.getProtocolGame()
-    if protocol then
-        protocol:sendExtendedJSONOpcode(OPCODE, data)
+    if not protocol then
+        return
     end
+    local wait = lastSent + GAP_MS - g_clock.millis()
+    if wait > 0 then
+        if data.action == 'state' then
+            return
+        end
+        lastSent = lastSent + GAP_MS
+        scheduleEvent(function()
+            local again = g_game.getProtocolGame()
+            if again then
+                again:sendExtendedJSONOpcode(OPCODE, data)
+            end
+        end, wait)
+        return
+    end
+    lastSent = g_clock.millis()
+    protocol:sendExtendedJSONOpcode(OPCODE, data)
 end
 
 local function formatNumber(value)
@@ -410,11 +432,11 @@ local function renderFeats()
             end
         end
         if nextPiece then
-            card.next:setText(tr((nextPiece.piece.text:gsub('^%l', string.upper))))
+            card.gain:setText(tr((nextPiece.piece.text:gsub('^%l', string.upper))))
             setMeter(card.meter, 200, nextPiece.piece.have, nextPiece.piece.need, string.format('%d / %d', nextPiece.piece.have, nextPiece.piece.need))
         else
-            card.next:setText(tr('Troféu completo'))
-            card.next:setColor(READY)
+            card.gain:setText(tr('Troféu completo'))
+            card.gain:setColor(READY)
             setMeter(card.meter, 200, 1, 1, tr('completo'))
         end
         local lines = { string.format('%s (outfit %s)', trophy.name, trophy.outfit) }
@@ -648,10 +670,16 @@ local function fillCell(cell, itemId, icon, tier)
     local hasItem = (tonumber(itemId) or 0) > 0
     cell.item:setVisible(hasItem)
     cell.icon:setVisible(not hasItem)
+    if not hasItem and icon ~= 'wildcards' then
+        -- Hunt Points: the gold token, as on the other pages (ICON_ART)
+        itemId, hasItem = ICON_ART.taskshop.item, true
+        cell.item:setVisible(true)
+        cell.icon:setVisible(false)
+    end
     if hasItem then
         cell.item:setItemId(itemId)
     else
-        cell.icon:setImageSource(icon == 'wildcards' and '/images/game/prey/prey_select' or '/game_brevespanel/images/taskshop')
+        cell.icon:setImageSource(ICON_ART.rates.image)
     end
     cell.bar:setBackgroundColor(TIER_COLORS[tonumber(tier) or 1] or TIER_COLORS[1])
     cell:setBorderColor('#272727')
@@ -910,7 +938,8 @@ renderChests = function()
         local count = counts[view.key] or 0
         card.cell.item:setItemId(view.item)
         card.cell.item:setOpacity(count > 0 and 1 or 0.4)
-        card.name:setText(tr(view.name))
+        -- (the caption says they are chests: "Madeira", not "Baú de Madeira")
+        card.name:setText(tr((view.name:gsub('^Baú de ', ''):gsub('^Baú ', ''))))
         card.name:setColor(count > 0 and BRIGHT or DIM)
         -- the source of the one that opens next
         local source
@@ -919,10 +948,10 @@ renderChests = function()
                 source = chest.source
             end
         end
-        card.count:setText(tr(count > 0 and string.format('%d  (%s)', count, source or '') or 'nenhum'))
-        card.count:setColor(count > 0 and TEXT or DIM)
+        card.count:setText(tr(count == 0 and 'nenhum' or (count == 1 and '1 para abrir' or string.format('%d para abrir', count))))
+        card.count:setColor(count > 0 and READY or DIM)
         card:setOn(view.key == chosenTier)
-        card:setTooltip(tr(string.format('%s: vale em média %d Hunt Points.', view.name, view.value or 0)))
+        card:setTooltip(tr(string.format('%s: vale em média %d Hunt Points.%s', view.name, view.value or 0, source and ('\nO próximo veio de: ' .. source) or '')))
         card.onClick = function()
             if reel.rolling then
                 return
@@ -936,6 +965,14 @@ renderChests = function()
     if not reel.result or reel.result.tier ~= chosenTier then
         reel.result = nil
         restStrip(chosen)
+        -- where the one that opens next came from
+        for _, chest in ipairs(c.list or {}) do
+            if chest.tier == chosenTier then
+                p.openRow.result:setColor(DIM)
+                p.openRow.result:setText(tr(string.format('%s: %s%s', chosen and chosen.name or '', chest.source or '', chest.safe and ' (seguro)' or '')))
+                break
+            end
+        end
     end
 
     -- the luck, said before the button
