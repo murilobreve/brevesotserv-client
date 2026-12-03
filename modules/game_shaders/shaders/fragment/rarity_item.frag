@@ -35,18 +35,20 @@
 // On a figure the six pieces touch: six lit outlines became a tangle of
 // coloured lines with no silhouette, and from grade 4 the whole character
 // glowed; the shine, the rising band, the glints and the motes of six layers,
-// each at its own time, washed it white every few seconds while walking. So
-// at the default 0.55 a worn piece keeps its design with less of each:
-//   - the outline from grade 4 is half lit (dark ink tinted with the grade
-//     near 0.25), so the figure keeps a dark silhouette; the ring inside it,
-//     a little thinner, is what says the grade;
-//   - the moving lights (shine, rising band) at a third of their strength
-//     (they fall with the square of the number) and at half pace, every
-//     period doubled; the ring breathes less;
-//   - glints in fewer places, smaller and softer; motes fewer and fainter,
-//     none of grades 1 and 2 at low strength;
-//   - less saturation added, the highlights take less of the grade's light,
-//     less warm light (gold) and opal play (Mythicus).
+// each at its own time, washed it white every few seconds while walking.
+// He was shown four strengths side by side (hoje 1.0, medio 0.8, suave 0.55,
+// discreto 0.25) and chose medio, 2026-12-03: "bota no medio". So at the
+// default 0.8 a worn piece keeps its design with a little less of each:
+//   - the outline from grade 4 is still mostly lit (it turns to dark ink
+//     tinted with the grade as the number falls, fully near 0.25); the ring
+//     inside it a little thinner;
+//   - the moving lights (shine, rising band) at about two thirds of their
+//     strength (they fall with the square of the number) and at half pace,
+//     every period doubled (below 0.95); the ring breathes less;
+//   - glints in fewer places, a little smaller and softer; motes fewer and
+//     fainter (none of grades 1 and 2 at low strength);
+//   - a little less saturation added, of the grade's light on the
+//     highlights, of warm light (gold) and of opal play (Mythicus).
 // At 1.0 the figure is exactly as it was on 2026-12-02. Inventory icons and
 // items on the floor (DOLL 0) do not read it and are unchanged.
 //
@@ -75,13 +77,14 @@
 #endif
 // How strong the rarity is on the FIGURE (the "... - Doll" variants only;
 // inventory icons and items on the floor never read it). 1.0 is the figure as
-// it was on 2026-12-02 ("hoje"); 0.55 is calmer ("suave", the default); 0.25
-// leaves almost only the tinted edge and a rare glint ("discreto"); 0.8 is in
-// between ("medio"). Any number from 0.0 to 1.0 works. game_shaders reads the
+// it was on 2026-12-02 ("hoje"); 0.8 is a little calmer ("medio", the
+// default: the owner's choice, 2026-12-03, "bota no medio"); 0.55 calmer
+// still ("suave"); 0.25 leaves almost only the tinted edge and a rare glint
+// ("discreto"). Any number from 0.0 to 1.0 works. game_shaders reads the
 // number on the next line for game_paperdolls' pool of light under the feet
 // (smaller and fainter with it): keep it a plain number.
 #ifndef DOLL_STRENGTH
-#define DOLL_STRENGTH 0.55
+#define DOLL_STRENGTH 0.8
 #endif
 uniform sampler2D u_Tex0;
 uniform float u_Time;

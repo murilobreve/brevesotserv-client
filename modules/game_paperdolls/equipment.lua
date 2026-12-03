@@ -109,7 +109,7 @@ end
 
 -- its size and opacity for `n` pieces (1..6): each piece more makes it a little wider and brighter. Scaled by the
 -- figure's strength (DOLL_STRENGTH of game_shaders' rarity_item.frag, the one number for the rarity on the figure):
--- at 1 as it was on 2026-12-02, at the default 0.55 about 13% smaller and a third fainter
+-- at 1 as it was on 2026-12-02, at the default 0.8 (the owner's "medio") 6% smaller and 14% fainter
 local function auraLook(kind, n)
     local width, height, opacity
     if kind == 'mythic' then
