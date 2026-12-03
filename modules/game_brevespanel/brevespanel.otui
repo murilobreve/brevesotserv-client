@@ -1,9 +1,10 @@
 // The Mythos bar keeps its own look (the owner, 2026-11-27: "so deixe a barra
-// antiga"): gold-trimmed sections and its dark buttons, not the Tibia kit of
-// our windows. The strip of pages below (BrevesHubStrip) is of the windows.
+// antiga"): its gold-trimmed doors, the menus over them and their dark rows,
+// not the Tibia kit of our windows. The strip of pages below (BrevesHubStrip)
+// is of the windows.
 
-// one button per server feature, in a line under its section's title; its
-// width follows the text (brevespanel.lua), or only the icon on a narrow screen
+// one row of a server feature: a row of a door's menu (BrevesMenuEntry), and
+// the base of the VIP button
 BrevesFeatureButton < UIButton
   height: 20
   font: verdana-11px-rounded
@@ -36,19 +37,6 @@ BrevesFeatureButton < UIButton
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 4
     phantom: true
-
-  // the row's count as boxes (countBoxes), where the row has room and no name
-  UIWidget
-    id: count
-    anchors.left: icon.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 8
-    height: 8
-    phantom: true
-    visible: false
-    layout:
-      type: horizontalBox
-      spacing: 3
 
   // a state such as ON / OFF
   Label
@@ -122,36 +110,11 @@ BrevesFeatureButton < UIButton
     phantom: true
     visible: false
 
-// one box of a row's count
-BrevesCountBox < UIWidget
-  size: 8 8
-  border-width: 1
-  border-color: #a08a56
-  phantom: true
-
-// the row the bar wants seen first (Teleports: hunts, bosses and quests):
-// gold text in a gold frame, at the rows' own height
-BrevesPrimaryButton < BrevesFeatureButton
-  font: Verdana Bold-11px
-  color: #ffe7b0
-  background-color: #d9a43a30
-  border-width: 1
-  border-color: #d9b45a
-  $hover !on:
-    background-color: #f1d39948
-    color: #ffffff
-    border-color: #ffe7b0
-  $pressed:
-    background-color: #f1d39960
-  $on:
-    background-color: #f1d39955
-    color: #ffffff
-    border-color: #ffe7b0
-
-// The pages of the teleports (Hunts, Bosses, Quests) under the title bar of
-// each of their windows: the strip of pages of Tibia's Cyclopedia. A page is
-// a button with its icon and name and, for bosses and quests, how many wait;
-// the page that shows stays pressed (brevespanel.lua: attachHub).
+// The pages of a door (Hunts, Tasks, Ranking; Bosses, Quests, Eventos) under
+// the title bar of each of its windows: the strip of pages of Tibia's
+// Cyclopedia. A page is a button with its icon and name and, for bosses,
+// quests and events, how many wait or whether one is open; the page that
+// shows stays pressed (brevespanel.lua: attachHub).
 BrevesHubStrip < UIWidget
   height: 36
   background-color: #404040
@@ -243,39 +206,78 @@ BrevesVipButton < BrevesFeatureButton
 BrevesVipHolder < UIWidget
   phantom: true
 
-// one of the four sections (Tasks, Hunts, Rarity, Tools): a framed block with
-// a gold-trimmed title and its buttons in a line under it
-BrevesSector < UIWidget
-  height: 47
+// a row of a door's menu: icon, name, what its module wrote over it (the
+// task's monster and kills), its badge and its quick action; the menu's width
+// follows its widest row (brevespanel.lua: sizeMenu)
+BrevesMenuEntry < BrevesFeatureButton
+  height: 22
+  focusable: false
+  text-offset: 25 0
+
+  Label
+    id: note
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    phantom: true
+    visible: false
+
+// the menu of a door, over the bar: the bar's own dark glass in a gold-trimmed
+// frame. It holds the mouse while it shows: a click off it closes it
+BrevesMenu < UIWidget
   image-source: /images/mythos/sector
   image-border: 4
-  phantom: true
+  background-color: #120c1ee0
+  padding: 6
+  focusable: false
 
   UIWidget
-    id: header
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    height: 22
-    // the site's dark gold button scaled evenly to 22px, so the trim above
-    // and below stays the same; only the middle stretches sideways
-    image-source: /images/mythos/sector_header
-    image-border-left: 20
-    image-border-right: 20
+    id: list
+    anchors.fill: parent
     phantom: true
+    layout:
+      type: verticalBox
+      spacing: 1
+
+// a door of the bar (Mythos, Hunt, Challenge, Evolve): the site's dark gold
+// button with the door's icon and name, the badge of what needs the player
+// first and, for the doors with a menu, a caret that says one opens
+BrevesDoor < UIButton
+  height: 22
+  image-source: /images/mythos/sector_header
+  image-border-left: 20
+  image-border-right: 20
+  image-color: #e8e8e8
+  change-cursor-image: true
+  cursor: pointer
+  focusable: false
+  $hover:
+    image-color: #ffffff
+  $on:
+    image-color: #ffffff
+
+  // the gold light over the door: a gain, a row that wants a click
+  UIWidget
+    id: glow
+    anchors.fill: parent
+    margin: 3 12 3 12
+    background-color: #f1d399
+    phantom: true
+    visible: false
 
   UIWidget
     id: icon
     size: 16 16
-    anchors.left: header.left
-    anchors.verticalCenter: header.verticalCenter
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
     margin-left: 18
     phantom: true
 
   Label
     id: title
     anchors.left: icon.right
-    anchors.verticalCenter: header.verticalCenter
+    anchors.verticalCenter: parent.verticalCenter
     margin-left: 6
     margin-top: 1
     text-auto-resize: true
@@ -284,12 +286,12 @@ BrevesSector < UIWidget
     ttf-font-size: 12
     phantom: true
 
-  // the pill of one of the section's rows (setFeatureFlag), after the title
+  // the pill of one of its rows (setFeatureFlag): the Roulette's spins
   Label
     id: flag
     anchors.left: title.right
-    anchors.verticalCenter: header.verticalCenter
-    margin-left: 8
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
     height: 12
     text-auto-resize: true
     text-align: center
@@ -302,23 +304,36 @@ BrevesSector < UIWidget
     visible: false
 
   UIWidget
-    id: rows
-    anchors.top: header.bottom
-    anchors.left: parent.left
+    id: caret
+    size: 8 8
     anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin: 2 4 3 4
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 18
+    image-source: /game_brevespanel/images/caret_up
+    image-color: #c9a96a
     phantom: true
-    layout:
-      type: horizontalBox
-      spacing: 2
+
+  // what needs the player first among its rows (brevespanel.lua: DOORS)
+  Label
+    id: badge
+    anchors.right: caret.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 5
+    height: 14
+    text-auto-resize: true
+    text-align: center
+    padding: 1 4 0 4
+    font: verdana-9px-bold
+    background-color: #00000080
+    phantom: true
+    visible: false
 
 // the Mythos bar: over the bottom of the game screen, just above the spell
 // bar, across the width of the map. Its background lets the game show
 // through, and a click off its buttons reaches the map.
 BrevesBar < UIWidget
   id: brevespanel
-  height: 53
+  height: 30
   background-color: #00000000
   focusable: false
   phantom: true
@@ -327,30 +342,28 @@ BrevesBar < UIWidget
     id: strip
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 3
-    height: 47
+    margin-top: 4
+    height: 24
     phantom: true
     layout:
       type: horizontalBox
-      spacing: 4
+      spacing: 6
       fit-children: true
 
-  // the sections that do not fit on the first line (a narrow map): the
-  // bar keeps every name and grows a second line instead
+  // the doors that do not fit on the first line (a very narrow map)
   UIWidget
     id: strip2
     anchors.top: strip.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 3
-    height: 47
+    margin-top: 2
+    height: 24
     phantom: true
     visible: false
     layout:
       type: horizontalBox
-      spacing: 4
+      spacing: 6
       fit-children: true
 
-  // starts the Mythos tour again (game_tutorial)
   // folds the bar to a thin line (open again on every login)
   UIButton
     id: collapseButton
@@ -383,18 +396,18 @@ BrevesBar < UIWidget
     color: #c9a96a
     cursor: pointer
     visible: false
-    !text: tr('Mythos: Today, Hunt, Challenge, Evolve, Tools and VIP. Click to open.')
+    !text: tr('Mythos: Hunt, Challenge, Evolve and VIP. Click to open.')
     @onClick: modules.game_brevespanel.toggleCollapsed()
     $hover:
       color: #ffe7b0
 
-  // on the left corner, under the fold button, clear of the VIP button
+  // starts the Mythos tour again (game_tutorial); beside the fold button
   UIButton
     id: tutorialButton
-    anchors.left: parent.left
-    anchors.top: collapseButton.bottom
+    anchors.left: collapseButton.right
+    anchors.top: parent.top
     margin-top: 4
-    margin-left: 5
+    margin-left: 4
     size: 12 14
     text: ?
     font: verdana-11px-rounded
