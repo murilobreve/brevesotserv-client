@@ -24,7 +24,7 @@ local STRIP_GAP = 8
 -- how much taller the Tasks tab is with the strip (hunttasks.lua: selectTab)
 TaskBuild.extraHeight = 66 + STRIP_GAP
 
-local CHEST_ITEMS = { 2478, 2472, 7160, 24875 }
+local CHEST_ITEMS = { 2469, 2472, 7160, 24875 }
 
 -- the fonts draw one glyph per byte (Latin-1); this file is UTF-8
 local function latin1(text)
