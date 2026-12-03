@@ -652,6 +652,9 @@ local CELL, CELL_GAP = 46, 4
 local REEL_MS, REEL_FRAME_MS = 5200, 25
 local reel = { rolling = false, waiting = false }
 local chosenTier
+-- the odds by grade show only when asked (the owner, 2026-12-03: "muita
+-- informação"); the luck line says the risk all the time
+local showOdds = false
 
 local function chanceText(value)
     local text = string.format('%.1f', tonumber(value) or 0)
@@ -984,9 +987,10 @@ renderChests = function()
     else
         luck = { string.format('Fora da proteção: %d%% de Mímico (vença: o baú sobe um nível; morra: ele se perde). Poeira: %d%%.', c.mimic or 0, c.dud or 0), RISKY }
     end
-    p.luck:setText(tr(luck[1]))
-    p.luck:setColor(luck[2])
-    p.luck:setTooltip(tr('Abrir numa zona de proteção é sempre seguro.\nFora dela, o baú pode ser um Mímico: um monstro raro do seu level acorda ao seu lado.\nVença-o (alguém pode ajudar) e o baú volta um nível melhor; se você morrer, ele se perde;\nse o Mímico for embora, o baú volta fechado.'))
+    local luckLabel = p.luckRow.luck
+    luckLabel:setText(tr(luck[1]))
+    luckLabel:setColor(luck[2])
+    luckLabel:setTooltip(tr('Abrir numa zona de proteção é sempre seguro.\nFora dela, o baú pode ser um Mímico: um monstro raro do seu level acorda ao seu lado.\nVença-o (alguém pode ajudar) e o baú volta um nível melhor; se você morrer, ele se perde;\nse o Mímico for embora, o baú volta fechado.'))
 
     local count = counts[chosenTier] or 0
     local button = p.openRow.open
@@ -1017,6 +1021,19 @@ renderChests = function()
         label:setTooltip(label:getText())
     end
     p.odds:setHeight(8 + 14 * math.max(1, #(chosen and chosen.tiers or {})))
+    p.odds:setVisible(showOdds)
+    local toggle = p.luckRow.oddsToggle
+    toggle:setText(tr(showOdds and 'esconder chances' or 'ver chances'))
+    toggle:setTooltip(tr(string.format('O que pode sair de um %s e a chance de cada prêmio.', chosen and chosen.name or 'baú')))
+    toggle.onClick = function()
+        showOdds = not showOdds
+        if not reel.rolling then
+            renderChests()
+        else
+            p.odds:setVisible(showOdds)
+            toggle:setText(tr(showOdds and 'esconder chances' or 'ver chances'))
+        end
+    end
 
     -- what gives the next chests
     p.aheadCaption.name:setText(tr('PRÓXIMOS BAÚS'))

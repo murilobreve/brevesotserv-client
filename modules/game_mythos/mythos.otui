@@ -1343,16 +1343,39 @@ MythosWindow
         anchors.verticalCenter: parent.verticalCenter
         size: 130 22
 
-    Label
-      id: luck
+    // the luck in one line, and the odds of the chosen tier on demand
+    UIWidget
+      id: luckRow
       height: 14
-      font: verdana-11px-antialised
-      color: #909090
-      text-wrap: false
+
+      Label
+        id: luck
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: oddsToggle.left
+        margin-right: 8
+        font: verdana-11px-antialised
+        color: #909090
+        text-wrap: false
+
+      UIButton
+        id: oddsToggle
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        font: verdana-11px-antialised
+        color: #909090
+        text-auto-resize: true
+        text-align: right
+
+        $hover:
+          color: #ffffff
 
     UIWidget
       id: odds
       height: 74
+      visible: false
       image-source: /images/ui/panel_flat
       image-border: 1
       padding: 4 8 4 8
