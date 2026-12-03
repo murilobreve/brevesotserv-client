@@ -1,0 +1,203 @@
+// The free task's relics and boss (taskboss.lua; the server's
+// scripts/hunt_tasks/08_boss.lua). Texts are set from the Lua file.
+
+// one relic held, or the place of one still to come
+TaskRelicCell < BrevesCell
+  size: 36 36
+
+  UIItem
+    id: item
+    anchors.centerIn: parent
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  Label
+    id: mark
+    anchors.fill: parent
+    text-align: center
+    font: verdana-11px-monochrome
+    color: #707070
+    phantom: true
+
+// under the free task's card: the relics held, the next pick and the boss
+TaskBuildStrip < BrevesSection
+  height: 66
+  padding: 22 8 6 8
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: -19
+    height: 14
+    text-align: center
+    font: verdana-11px-monochrome
+    color: #dfdfdf
+
+  TaskRelicCell
+    id: relic1
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  TaskRelicCell
+    id: relic2
+    anchors.top: parent.top
+    anchors.left: prev.right
+    margin-left: 4
+
+  Label
+    id: relicText
+    anchors.top: parent.top
+    anchors.left: relic2.right
+    anchors.bottom: relic2.bottom
+    margin-left: 8
+    width: 220
+    text-wrap: true
+    text-align: left
+    font: verdana-11px-monochrome
+    color: #c0c0c0
+
+  TaskRelicCell
+    id: chest
+    anchors.top: parent.top
+    anchors.left: relicText.right
+    margin-left: 8
+
+  Label
+    id: bossText
+    anchors.top: parent.top
+    anchors.left: chest.right
+    anchors.right: pick.left
+    anchors.bottom: chest.bottom
+    margin-left: 8
+    margin-right: 6
+    text-wrap: true
+    text-align: left
+    font: verdana-11px-monochrome
+    color: #c0c0c0
+
+  MythosPrimaryButton
+    id: pick
+    anchors.right: parent.right
+    anchors.verticalCenter: relic1.verticalCenter
+    size: 120 24
+    visible: false
+
+// one of the three relics of an offer
+TaskRelicOption < UIButton
+  size: 160 118
+  background-color: #1b1b1bd0
+  border-width: 1
+  border-color: #585858
+  change-cursor-image: true
+  cursor: pointer
+
+  $hover:
+    border-color: #c0c0c0
+
+  UIItem
+    id: item
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 4
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  Label
+    id: name
+    anchors.top: item.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 2
+    height: 14
+    text-align: center
+    font: verdana-11px-antialised
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: gain
+    anchors.top: name.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 2 4 0 4
+    height: 28
+    text-wrap: true
+    text-align: center
+    font: verdana-11px-monochrome
+    color: #60f860
+    phantom: true
+
+  Label
+    id: cost
+    anchors.top: gain.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 1 4 0 4
+    height: 28
+    text-wrap: true
+    text-align: center
+    font: verdana-11px-monochrome
+    color: #f7a55f
+    phantom: true
+
+// the offer, over the top of the map under the boss bar: never a modal, the
+// hunt goes on behind it; "Depois" leaves it in the Tasks window
+TaskRelicCard < UIWidget
+  size: 512 182
+  background-color: #363636e6
+  border-width: 1
+  border-color: #747474
+  phantom: true
+  focusable: false
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 14
+    text-align: center
+    font: verdana-11px-antialised
+    color: #ffffff
+    phantom: true
+
+  Panel
+    id: options
+    anchors.top: title.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 6
+    size: 496 118
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 8
+
+  MythosButton
+    id: later
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin: 0 8 6 0
+    size: 80 20
+
+  MythosButton
+    id: skip
+    anchors.bottom: parent.bottom
+    anchors.right: later.left
+    margin: 0 6 6 0
+    size: 80 20
+
+  Label
+    id: note
+    anchors.left: parent.left
+    anchors.right: skip.left
+    anchors.verticalCenter: skip.verticalCenter
+    margin-left: 8
+    height: 14
+    font: verdana-11px-monochrome
+    color: #909090
+    phantom: true
