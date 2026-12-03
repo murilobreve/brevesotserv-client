@@ -2100,6 +2100,11 @@ locale = {
     ["This creature can't be select on prey. Please choose another one."] = "Esta criatura não pode ser presa. Escolha outra.",
     ["You don't have any active monster on this prey slot."] = "Este espaço não tem nenhuma presa ativa.",
     ["To unlock this prey slot first you must buy it on store."] = "Para usar este espaço de presa, compre-o na Loja.",
+    -- the Mythos bar in doors, its menus and the tools in the right panel (game_brevespanel, 2026-12-03)
+    ["The free task and the Linked Tasks, with a free teleport to the monster."] = "A task livre e as Linked Tasks, com teleporte grátis até o monstro.",
+    ["Who kills the most monsters and who makes the most XP in the hour, the day and the month."] = "Quem mais mata monstros e quem mais faz XP na hora, no dia e no mês.",
+    ["Right click: turn it on or off."] = "Clique direito: liga ou desliga.",
+    ["Mythos: Hunt, Challenge, Evolve and VIP. Click to open."] = "Mythos: Caçar, Desafiar, Evoluir e VIP. Clique para abrir.",
   }
 }
 

@@ -2113,8 +2113,16 @@ function selectTab(tab)
     window.trailTab:setChecked(tab == 'trail')
     window.shopTab:setChecked(tab == 'shop')
     window.tasksPanel:setVisible(tab == 'tasks')
+    -- the pages of Caçar (Hunts, Tasks, Ranking) under the title bar; the
+    -- shop is Evoluir's, with no strip (game_brevespanel: attachHub)
+    local hub = modules.game_brevespanel
+    if hub and hub.attachHub and hub.setHubCurrent then
+        hub.attachHub(window, tab, hide)
+        hub.setHubCurrent(window, tab == 'shop' and 'taskshop' or tab)
+    end
+    local hubRoom = hub and hub.getHubRoom and hub.getHubRoom(window) or 0
     -- the two cards need less room than the lists of the other tabs
-    window:setHeight(tab == 'tasks' and 502 or 560)
+    window:setHeight((tab == 'tasks' and 502 or 560) + hubRoom)
     window.trailPanel:setVisible(tab == 'trail')
     window.shopPanel:setVisible(tab == 'shop')
     -- opened from one of the three panel rows: no tabs, the row says where.
