@@ -2100,6 +2100,11 @@ locale = {
     ["This creature can't be select on prey. Please choose another one."] = "Esta criatura não pode ser presa. Escolha outra.",
     ["You don't have any active monster on this prey slot."] = "Este espaço não tem nenhuma presa ativa.",
     ["To unlock this prey slot first you must buy it on store."] = "Para usar este espaço de presa, compre-o na Loja.",
+    -- Hunts: the addon filter in the quick bar (workstream HUNTS, 2026-12-03)
+    ["Addon: %s"] = "Addon: %s",
+    ["Only the monsters that drop what the %s still asks for, of every level, the best chance first.\nClick to go back to every hunt."] = "Só os monstros que dropam o que ainda falta para o %s, de todos os levels, a melhor chance primeiro.\nClique para voltar a todas as hunts.",
+    ["%d monsters drop what the %s addon %d still asks for, the best chance first"] = "%d monstros dropam o que falta para o addon %s %d, a melhor chance primeiro",
+    ["%d monsters drop what the %s addon %d still asks for"] = "%d monstros dropam o que falta para o addon %s %d",
   }
 }
 

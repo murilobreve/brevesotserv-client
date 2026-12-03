@@ -487,6 +487,7 @@ MythosWindow
     @onClick: modules.game_huntboard.selectTab('board')
 
   // section name when Hunt Rates and Leaderboard open as separate windows
+  // (the Leaderboard's; the Hunts' title row has the rates' clock instead)
   Label
     id: sectionIntro
     anchors.left: parent.left
@@ -495,6 +496,15 @@ MythosWindow
     font: verdana-11px-antialised
     color: #dfdfdf
     visible: false
+
+  // when the rates roll again (huntboard.lua, tick)
+  Label
+    id: countdown
+    anchors.left: parent.left
+    anchors.verticalCenter: ratesTab.verticalCenter
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
 
   // online reward progress (top right)
   UIWidget
@@ -540,28 +550,6 @@ MythosWindow
     color: #c0c0c0
     !text: tr('Online reward')
 
-  // the hunts of an addon's items (huntboard.lua, addon hunts): the addons
-  // the character can still take for items; one picked filters the list
-  MythosComboBox
-    id: addonBox
-    anchors.right: onlineTitle.left
-    anchors.verticalCenter: ratesTab.verticalCenter
-    margin-right: 24
-    size: 214 22
-    menu-scroll: true
-    menu-height: 300
-    menu-scroll-step: 25
-
-  // why the last minute did not count (filled by updateOnline)
-  Label
-    id: onlineNote
-    anchors.top: onlineBar.bottom
-    anchors.right: onlineBar.right
-    text-auto-resize: true
-    font: verdana-9px-rounded
-    color: #f7a55f
-    visible: false
-
   MythosSeparator
     id: topSep
     anchors.top: ratesTab.bottom
@@ -593,7 +581,7 @@ MythosWindow
         id: mineChip
         anchors.top: parent.top
         anchors.left: parent.left
-        width: 120
+        width: 112
         !text: tr('For my level')
 
       HuntChip
@@ -601,15 +589,15 @@ MythosWindow
         anchors.top: parent.top
         anchors.left: prev.right
         margin-left: 4
-        width: 104
+        width: 100
         !text: tr('Every level')
 
       HuntChip
         id: sortBest
         anchors.top: parent.top
         anchors.left: prev.right
-        margin-left: 18
-        width: 94
+        margin-left: 12
+        width: 90
         !text: tr('Best rate')
 
       HuntChip
@@ -617,7 +605,7 @@ MythosWindow
         anchors.top: parent.top
         anchors.left: prev.right
         margin-left: 4
-        width: 78
+        width: 72
         !text: tr('Most XP')
 
       HuntChip
@@ -625,25 +613,48 @@ MythosWindow
         anchors.top: parent.top
         anchors.left: prev.right
         margin-left: 4
-        width: 86
+        width: 78
         !text: tr('Most gold')
 
       MythosTextEdit
         id: searchEdit
         anchors.top: parent.top
         anchors.left: prev.right
-        margin-left: 18
-        size: 116 22
+        margin-left: 12
+        size: 110 22
         !placeholder: tr('Search monster...')
         placeholder-color: #707070
         @onTextChange: modules.game_huntboard.onFilterChanged()
 
+      // the hunts of an addon's items (huntboard.lua, addon hunts): a filter
+      // like the others. The list of the addons the character can still take
+      // for items; while one is picked, the chip in its place says which and
+      // clears it with a click
+      MythosComboBox
+        id: addonBox
+        anchors.top: parent.top
+        anchors.left: searchEdit.right
+        margin-left: 8
+        size: 176 22
+        menu-scroll: true
+        menu-height: 300
+        menu-scroll-step: 25
+
+      HuntChip
+        id: addonChip
+        anchors.top: parent.top
+        anchors.left: searchEdit.right
+        margin-left: 8
+        width: 176
+        checked: true
+        visible: false
+        @onClick: modules.game_huntboard.pickAddon(0)
 
       MythosButton
         id: filtersButton
         anchors.top: parent.top
         anchors.right: parent.right
-        size: 118 22
+        size: 110 22
         !text: tr('Table and filters')
         @onClick: modules.game_huntboard.toggleFilters()
 
@@ -814,7 +825,7 @@ MythosWindow
           margin-top: 8
           margin-bottom: 8
           font: verdana-11px-antialised
-          color: #8fd0ff
+          color: #c0c0c0
           text-wrap: true
           text-align: topLeft
           phantom: true
@@ -966,15 +977,6 @@ MythosWindow
         margin-right: 6
         size: 104 22
         !text: tr('Advanced')
-
-    Label
-      id: countdown
-      anchors.verticalCenter: quickBar.verticalCenter
-      anchors.right: quickBar.right
-      margin-right: 128
-      text-auto-resize: true
-      font: verdana-11px-monochrome
-      color: #60f860
 
     BrevesHeader
       id: rateHeader
