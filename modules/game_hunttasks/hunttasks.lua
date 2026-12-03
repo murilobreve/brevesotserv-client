@@ -1780,6 +1780,8 @@ local function render()
     end
     window.points:setText(tr('Hunt Points: %s', formatNumber(shownPoints())))
     renderDaily()
+    -- the free task's relics and boss (taskboss.lua)
+    TaskBuild.render(state)
     renderTrailCard()
     renderStreak()
     renderTrailList()
@@ -1973,6 +1975,7 @@ function handlers.progress(data)
     updateBadge()
     if window and window:isVisible() then
         renderDaily()
+        TaskBuild.render(state)
         renderTrailCard()
         renderTrailList()
     end
@@ -2090,7 +2093,7 @@ local function onTaskOpcode(protocol, opcode, data)
     if type(data) ~= 'table' then
         return
     end
-    local handler = handlers[data.action]
+    local handler = handlers[data.action] or TaskBuild.handlers[data.action]
     if handler then
         handler(convertStrings(data))
     end
@@ -2122,7 +2125,8 @@ function selectTab(tab)
     end
     local hubRoom = hub and hub.getHubRoom and hub.getHubRoom(window) or 0
     -- the two cards need less room than the lists of the other tabs
-    window:setHeight((tab == 'tasks' and 502 or 560) + hubRoom)
+    -- (and the strip of the free task's relics and boss: taskboss.lua)
+    window:setHeight((tab == 'tasks' and 502 + TaskBuild.extraHeight or 560) + hubRoom)
     window.trailPanel:setVisible(tab == 'trail')
     window.shopPanel:setVisible(tab == 'shop')
     -- opened from one of the three panel rows: no tabs, the row says where.
@@ -2244,6 +2248,7 @@ local function onGameEnd()
     state = nil
     -- the next character's level and day are its own
     choices, choicesFor, pickerDrawn, choicesAskedAt = nil, nil, nil, 0
+    TaskBuild.reset()
     pickedDegree, pointsDrawn = nil, nil
     reel.result, reel.data, reel.shownPoints, selectedOffer = nil, nil, nil, nil
     updateBadge()
@@ -2258,6 +2263,7 @@ function init()
     window:hide()
     window:setText(tr('Tasks'))
     window.footer:setText('')
+    TaskBuild.init(window, send)
 
     ProtocolGame.registerExtendedJSONOpcode(TASK_OPCODE, onTaskOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
@@ -2283,6 +2289,7 @@ function terminate()
     end
     stopDegreeClock()
     closeRerollBox()
+    TaskBuild.terminate()
     reel.rolling, reel.waiting = false, false
     stopReelEvents()
     if toolbarButton then
