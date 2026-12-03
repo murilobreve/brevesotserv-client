@@ -67,8 +67,13 @@ local function clock(seconds)
     return string.format('%d:%02d', math.floor(seconds / 60), seconds % 60)
 end
 
+-- "+ " or "- " before a text that does not start with a sign of its own
+local function signed(sign, text)
+    return text:find('^[%+%-]') and text or (sign .. text)
+end
+
 local function relicTooltip(relic)
-    return string.format('%s\n+ %s\n- %s', textOf(relic, 'name'), textOf(relic, 'gain'), textOf(relic, 'cost'))
+    return string.format('%s\n%s\n%s', textOf(relic, 'name'), signed('+ ', textOf(relic, 'gain')), signed('- ', textOf(relic, 'cost')))
 end
 
 local function send(data)
@@ -123,8 +128,8 @@ function TaskBuild.showOffer(slot, choices, monster)
         local option = g_ui.createWidget('TaskRelicOption', widget.options)
         option.item:setItemId(tonumber(relic.icon) or 0)
         option.name:setText(textOf(relic, 'name'))
-        option.gain:setText('+ ' .. textOf(relic, 'gain'))
-        option.cost:setText('- ' .. textOf(relic, 'cost'))
+        option.gain:setText(signed('+ ', textOf(relic, 'gain')))
+        option.cost:setText(signed('- ', textOf(relic, 'cost')))
         option:setTooltip(relicTooltip(relic))
         local key = relic.key
         option.onClick = function()
