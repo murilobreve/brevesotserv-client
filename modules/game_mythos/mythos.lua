@@ -23,6 +23,7 @@ local trackerData
 
 local PAGES = {
     { id = 'today', text = 'Hoje' },
+    { id = 'chests', text = 'Baús' },
     { id = 'maestria', text = 'Maestria' },
     { id = 'season', text = 'Temporada' },
     { id = 'feats', text = 'Conquistas' },
@@ -612,7 +613,399 @@ local function renderSeason()
     end
 end
 
-local RENDER = { today = renderToday, feats = renderFeats, maestria = renderMaestria, season = renderSeason }
+-- ------------------------------------------------------------------ Baús
+
+-- The chests the character earned (the server's scripts/mythos/chests.lua):
+-- the server rolls and delivers the prize, then sends the strip of prizes
+-- and where it stops ("chestResult"); the strip slides here and slows down
+-- until the prize is under the mark, as the Tasks shop's chests do (the
+-- owner, 2026-11-30: "tipo do CS"). The slide decides nothing: another page,
+-- the window closing or "Pular" only end it sooner. The cells are made once
+-- and moved as one (the strip's margin); the page is not redrawn while it
+-- slides (`reel.rolling`).
+
+-- the tiers of the prizes, in the grades' colours of the rarity windows
+local TIER_COLORS = { '#c0c0c0', '#63c08a', '#4f8fe8', '#af78ea', '#e2a443', '#e8e4ff' }
+local CELL, CELL_GAP = 46, 4
+local REEL_MS, REEL_FRAME_MS = 5200, 25
+local reel = { rolling = false, waiting = false }
+local chosenTier
+
+local function chanceText(value)
+    local text = string.format('%.1f', tonumber(value) or 0)
+    text = text:gsub('%.0$', '')
+    text = text:gsub('%.', ',')
+    return text .. '%'
+end
+
+local function reelParts()
+    local p = window.chestsPage
+    return p.reel, p.reel.strip, p.reel.marker, p.openRow.result
+end
+
+-- a cell of the strip: the prize's picture and its tier's colour
+local function fillCell(cell, itemId, icon, tier)
+    local hasItem = (tonumber(itemId) or 0) > 0
+    cell.item:setVisible(hasItem)
+    cell.icon:setVisible(not hasItem)
+    if hasItem then
+        cell.item:setItemId(itemId)
+    else
+        cell.icon:setImageSource(icon == 'wildcards' and '/images/game/prey/prey_select' or '/game_brevespanel/images/taskshop')
+    end
+    cell.bar:setBackgroundColor(TIER_COLORS[tonumber(tier) or 1] or TIER_COLORS[1])
+    cell:setBorderColor('#272727')
+end
+
+local function stripCells(count)
+    local _, strip = reelParts()
+    while strip:getChildCount() < count do
+        g_ui.createWidget('MythosReelCell', strip)
+    end
+    local cells = strip:getChildren()
+    for index, cell in ipairs(cells) do
+        cell:setVisible(index <= count)
+    end
+    strip:setWidth(count * (CELL + CELL_GAP))
+    return cells
+end
+
+local function stopReelEvents()
+    if reel.event then
+        removeEvent(reel.event)
+        reel.event = nil
+    end
+    if reel.waitEvent then
+        removeEvent(reel.waitEvent)
+        reel.waitEvent = nil
+    end
+end
+
+local renderChests
+
+-- the strip stops on the prize, now
+local function finishReel()
+    if not reel.rolling then
+        return
+    end
+    reel.rolling = false
+    stopReelEvents()
+    local data = reel.data
+    reel.result = data
+    if window and data then
+        local _, strip, _, result = reelParts()
+        strip:setMarginLeft(-math.floor(reel.target + 0.5))
+        local color = TIER_COLORS[tonumber(data.prize.tier) or 1] or TIER_COLORS[1]
+        local cell = strip:getChildren()[data.stop]
+        if cell then
+            cell:setBorderColor(color)
+        end
+        result:setColor(data.prize.dud and RISKY or color)
+        result:setText(tr(data.text or data.prize.label or ''))
+        if MythosSound and MythosSound.event then
+            local tier = tonumber(data.prize.tier) or 1
+            if tier >= 6 and MythosSound.play then
+                MythosSound.play('bell', 0.9)
+            end
+            MythosSound.event(tier >= 4 and 'win' or 'plain', 0)
+        end
+    end
+    -- the state that came while it slid
+    if window and window:isVisible() and page == 'chests' then
+        renderChests()
+    end
+end
+
+local function stepReel()
+    if not reel.rolling or not window then
+        return
+    end
+    local box, strip = reelParts()
+    local t = math.min(1, (g_clock.millis() - reel.startedAt) / REEL_MS)
+    -- fast at first, then slower and slower
+    local offset = math.floor(reel.target * (1 - (1 - t) ^ 4) + 0.5)
+    strip:setMarginLeft(-offset)
+    local under = math.floor((offset + box:getWidth() / 2) / (CELL + CELL_GAP))
+    if under ~= reel.lastCell then
+        reel.lastCell = under
+        local now = g_clock.millis()
+        if now - reel.lastTick >= 70 and MythosSound and MythosSound.play then
+            reel.lastTick = now
+            MythosSound.play('tick', 0.35)
+        end
+    end
+    if t >= 1 then
+        finishReel()
+    end
+end
+
+local function startReel(data)
+    local box, strip, marker, result = reelParts()
+    local cells = stripCells(#data.strip)
+    for index, cell in ipairs(data.strip) do
+        fillCell(cells[index], cell.i, cell.c, cell.t)
+        cells[index]:setTooltip('')
+    end
+    marker:setVisible(true)
+    result:setText('')
+    -- the prize's cell under the mark, a little off its middle
+    local middle = (data.stop - 1) * (CELL + CELL_GAP) + CELL / 2 + math.random(-15, 15)
+    reel.target = math.max(0, middle - box:getWidth() / 2)
+    reel.data, reel.result = data, nil
+    reel.startedAt, reel.lastCell, reel.lastTick = g_clock.millis(), 0, 0
+    reel.rolling = true
+    reel.waiting = false
+    strip:setMarginLeft(0)
+    stopReelEvents()
+    reel.event = cycleEvent(stepReel, REEL_FRAME_MS)
+    local button = window.chestsPage.openRow.open
+    button:setText(tr('Pular'))
+    button:setEnabled(true)
+end
+
+local function openChest(tier, safe)
+    if reel.rolling then
+        -- the button reads "Pular"; the second click of a double click on
+        -- "Abrir" is not a skip
+        if g_clock.millis() - (reel.sentAt or 0) >= 700 then
+            finishReel()
+        end
+        return
+    end
+    if reel.waiting then
+        return
+    end
+    reel.waiting, reel.result = true, nil
+    reel.sentAt = g_clock.millis()
+    local button = window.chestsPage.openRow.open
+    button:setEnabled(false)
+    button:setText(tr('Abrindo...'))
+    -- `safe`: the page said here is safe; the server refuses if it is not
+    -- any more (the player walked out of the protection zone since)
+    send({ action = 'chest_open', tier = tier, safe = safe and 1 or nil })
+    reel.waitEvent = scheduleEvent(function()
+        reel.waitEvent = nil
+        if reel.waiting then
+            reel.waiting = false
+            if window and window:isVisible() and page == 'chests' then
+                renderChests()
+            end
+        end
+    end, 6000)
+end
+
+local SHELTER_TEXT = {
+    pz = 'Zona de proteção: abrir aqui é seguro.',
+    boss = 'Na arena de um boss não há Mímico.',
+    event = 'Num evento não há Mímico.',
+    war = 'Na War Room não há Mímico.',
+}
+
+-- one tier as the strip draws it at rest: what it holds, the best first
+local function restStrip(view)
+    local _, strip, marker, result = reelParts()
+    local prizes = view and view.prizes or {}
+    local cells = stripCells(#prizes)
+    for index = 1, #prizes do
+        local prize = prizes[#prizes + 1 - index]
+        fillCell(cells[index], prize.item, prize.icon, prize.tier)
+        cells[index]:setTooltip(tr(tostring(prize.label) .. ' (' .. chanceText(prize.chance) .. ')'))
+    end
+    strip:setMarginLeft(4)
+    marker:setVisible(false)
+    if not reel.result then
+        result:setText('')
+    end
+end
+
+local function aheadRow(parent, line, tiers)
+    local row = g_ui.createWidget('MythosAheadRow', parent)
+    local tierView = line.tier and tiers[line.tier]
+    if tierView then
+        row.chest:setItemId(tierView.item)
+    else
+        row.chest:setItemId(CHEST_ITEM)
+        row.chest:setOpacity(0.35)
+    end
+    row.title:setText(tr(line.title or ''))
+    row.text:setText(tr(line.text or ''))
+    row.text:setColor(line.done and READY or TEXT)
+    local tip = line.tip or ''
+    if tierView then
+        tip = (tip ~= '' and (tip .. '\n') or '') .. 'Dá: ' .. tierView.name
+    end
+    row:setTooltip(tr(tip))
+    local steps = line.steps or {}
+    if line.need and #steps <= 4 then
+        setMeter(row.meter, 140, line.have, line.need, '', line.done and '#4f9e36' or nil)
+    else
+        row.meter:setVisible(false)
+    end
+    if line.days then
+        -- the first week's seven days take the room of the meter too
+        row.steps:setWidth(7 * 47)
+        row.title:setWidth(190)
+        row.text:setWidth(190)
+    end
+    for _, step in ipairs(steps) do
+        local box = g_ui.createWidget('MythosAheadStep', row.steps)
+        local stepTier = step.tier and tiers[step.tier]
+        if stepTier then
+            box.item:setItemId(stepTier.item)
+        elseif step.item or step.icon then
+            setPicture(box, step)
+        else
+            box.item:setVisible(false)
+        end
+        box.label:setText(tr(step.now or step.label or ''))
+        if step.done then
+            box:setOn(true)
+            box.label:setColor(READY)
+            box.item:setOpacity(0.5)
+        elseif step.now then
+            box.label:setColor(step.now == 'hoje' and RISKY or BRIGHT)
+        end
+        box:setTooltip(tr((step.tip or step.label or '') .. (step.done and '\n(feito)' or '')))
+    end
+    return row
+end
+
+renderChests = function()
+    local p = window.chestsPage
+    local c = state.chests
+    if not c then
+        return
+    end
+    if reel.rolling then
+        -- (drawn again when the strip stops)
+        return
+    end
+    local tiers, byKey = c.tiers or {}, {}
+    for _, view in ipairs(tiers) do
+        byKey[view.key] = view
+    end
+    local counts = c.counts or {}
+    local total = 0
+    for _, view in ipairs(tiers) do
+        total = total + (counts[view.key] or 0)
+    end
+    if not chosenTier or not byKey[chosenTier] or ((counts[chosenTier] or 0) == 0 and total > 0) then
+        chosenTier = nil
+        for _, view in ipairs(tiers) do
+            if not chosenTier and (counts[view.key] or 0) > 0 then
+                chosenTier = view.key
+            end
+        end
+        chosenTier = chosenTier or 'wood'
+    end
+    local chosen = byKey[chosenTier]
+
+    p.mineCaption.name:setText(tr('SEUS BAÚS'))
+    p.mineCaption.value:setText(tr(total == 0 and 'nenhum para abrir' or (total == 1 and '1 para abrir' or string.format('%d para abrir', total))))
+
+    -- one card a tier, the chosen one lit
+    p.tierRow:destroyChildren()
+    for _, view in ipairs(tiers) do
+        local card = g_ui.createWidget('MythosTierCard', p.tierRow)
+        local count = counts[view.key] or 0
+        card.cell.item:setItemId(view.item)
+        card.cell.item:setOpacity(count > 0 and 1 or 0.4)
+        card.name:setText(tr(view.name))
+        card.name:setColor(count > 0 and BRIGHT or DIM)
+        -- the source of the one that opens next
+        local source
+        for _, chest in ipairs(c.list or {}) do
+            if chest.tier == view.key and not source then
+                source = chest.source
+            end
+        end
+        card.count:setText(tr(count > 0 and string.format('%d  (%s)', count, source or '') or 'nenhum'))
+        card.count:setColor(count > 0 and TEXT or DIM)
+        card:setOn(view.key == chosenTier)
+        card:setTooltip(tr(string.format('%s: vale em média %d Hunt Points.', view.name, view.value or 0)))
+        card.onClick = function()
+            if reel.rolling then
+                return
+            end
+            chosenTier = view.key
+            reel.result = nil
+            renderChests()
+        end
+    end
+
+    if not reel.result or reel.result.tier ~= chosenTier then
+        reel.result = nil
+        restStrip(chosen)
+    end
+
+    -- the luck, said before the button
+    local luck
+    if c.fight then
+        luck = { string.format('Um Mímico está acordado: vença-o em %s e o baú sobe um nível.', clock(left(c.fight.left))), LOCKED }
+    elseif c.shelter then
+        luck = { string.format('%s Chance de Poeira (um pouco de gold): %d%%.', SHELTER_TEXT[c.shelter] or SHELTER_TEXT.pz, c.dud or 0), READY }
+    else
+        luck = { string.format('Fora da proteção: %d%% de Mímico (vença: o baú sobe um nível; morra: ele se perde). Poeira: %d%%.', c.mimic or 0, c.dud or 0), RISKY }
+    end
+    p.luck:setText(tr(luck[1]))
+    p.luck:setColor(luck[2])
+    p.luck:setTooltip(tr('Abrir numa zona de proteção é sempre seguro.\nFora dela, o baú pode ser um Mímico: um monstro raro do seu level acorda ao seu lado.\nVença-o (alguém pode ajudar) e o baú volta um nível melhor; se você morrer, ele se perde;\nse o Mímico for embora, o baú volta fechado.'))
+
+    local count = counts[chosenTier] or 0
+    local button = p.openRow.open
+    if reel.waiting then
+        button:setText(tr('Abrindo...'))
+        button:setEnabled(false)
+    else
+        button:setText(tr(count > 0 and ('Abrir ' .. (chosen and chosen.name or '')) or 'Nenhum para abrir'))
+        button:setEnabled(count > 0 and not c.fight)
+    end
+    local safe = c.shelter ~= nil
+    button.onClick = function()
+        openChest(chosenTier, safe)
+    end
+
+    -- the odds of the chosen tier, one line a grade (the shop's)
+    p.odds:destroyChildren()
+    for _, tier in ipairs(chosen and chosen.tiers or {}) do
+        local parts = {}
+        for _, prize in ipairs(chosen.prizes) do
+            if prize.tier == tier.tier then
+                parts[#parts + 1] = tostring(prize.label) .. ' ' .. chanceText(prize.chance)
+            end
+        end
+        local label = g_ui.createWidget('MythosOddsLine', p.odds)
+        label:setColor(TIER_COLORS[tier.tier] or TIER_COLORS[1])
+        label:setText(tr(tostring(tier.name) .. ' ' .. chanceText(tier.chance) .. ': ' .. table.concat(parts, ', ')))
+        label:setTooltip(label:getText())
+    end
+    p.odds:setHeight(8 + 14 * math.max(1, #(chosen and chosen.tiers or {})))
+
+    -- what gives the next chests
+    p.aheadCaption.name:setText(tr('PRÓXIMOS BAÚS'))
+    p.aheadCaption.value:setText('')
+    p.ahead:destroyChildren()
+    local rows = 0
+    for _, line in ipairs(c.ahead or {}) do
+        aheadRow(p.ahead, line, byKey)
+        rows = rows + 1
+    end
+    p.ahead:setHeight(math.max(0, rows * 44 - 4))
+end
+
+-- the server's answer to "Abrir": the strip
+local function onChestResult(data)
+    if not window or not data.strip or not data.stop then
+        return
+    end
+    if page ~= 'chests' then
+        openPage('chests')
+    end
+    chosenTier = data.tier or chosenTier
+    startReel(data)
+end
+
+local RENDER = { today = renderToday, chests = function() renderChests() end, feats = renderFeats, maestria = renderMaestria, season = renderSeason }
 
 local function render()
     if not window or not window:isVisible() then
@@ -627,12 +1020,14 @@ local function render()
     local scroll = window.listScroll:getValue()
     window.list:destroyChildren()
     window.today:destroyChildren()
-    -- Hoje is a panel of cards; the other pages are a list
+    -- Hoje and Baús are panels of their own; the other pages are a list
     local cards = page == 'today' and state ~= nil
+    local chests = page == 'chests' and state ~= nil
     window:setHeight(cards and (TODAY_HEIGHT + (state.welcome and WELCOME_HEIGHT or 0)) or BASE_HEIGHT)
     window.today:setVisible(cards)
-    window.list:setVisible(not cards)
-    window.listScroll:setVisible(not cards)
+    window.chestsPage:setVisible(chests)
+    window.list:setVisible(not cards and not chests)
+    window.listScroll:setVisible(not cards and not chests)
     rowCount = 0
     if not state then
         note('Carregando...', 1)
@@ -670,13 +1065,28 @@ local function updateRows()
     if trackerData and trackerData.contract then
         contract = trackerData.contract
     end
+    local chests = (trackerData and trackerData.chests) or (state and state.tracker and state.tracker.chests) or 0
     if contract and (contract.total or 0) > 0 then
-        if contract.closed then
+        if contract.closed and chests > 0 then
+            -- the day is done and chests wait on the Baús page
+            panel.setFeatureState('mythos', chests == 1 and tr('1 baú') or tr(string.format('%d baús', chests)), READY)
+        elseif contract.closed then
             panel.setFeatureState('mythos', 'OK', READY)
         else
             panel.setFeatureState('mythos', string.format('%d/%d', contract.done or 0, contract.total), (contract.done or 0) > 0 and RISKY or nil)
         end
     end
+end
+
+---For the bar (game_brevespanel): the day's contract and the chests that
+---wait, { done, total, closed, chests }, or nil before the server said.
+function summary()
+    local data = trackerData or (state and state.tracker)
+    if not data then
+        return nil
+    end
+    local contract = data.contract or {}
+    return { done = contract.done or 0, total = contract.total or 0, closed = contract.closed or false, chests = data.chests or 0 }
 end
 
 local function trackerOn()
@@ -770,10 +1180,20 @@ end
 
 function handlers.message(data)
     showMessage(data.text, data.ok)
+    if reel.waiting and not data.ok then
+        -- the chest did not open (a Mímico, a refusal): the button again
+        reel.waiting = false
+        if reel.waitEvent then
+            removeEvent(reel.waitEvent)
+            reel.waitEvent = nil
+        end
+    end
     if data.ok and MythosSound and MythosSound.play then
         MythosSound.play('plain', 0.6)
     end
 end
+
+handlers.chestResult = onChestResult
 
 function handlers.tracker(data)
     trackerData = data
@@ -792,6 +1212,8 @@ function handlers.toast(data)
             show()
             if data.kind == 'maestria' then
                 openPage('maestria')
+            elseif data.kind == 'chest' or data.kind == 'mimic' or data.kind == 'level' or data.kind == 'presence' or data.kind == 'welcome' then
+                openPage('chests')
             elseif data.kind == 'season' then
                 openPage('season')
             elseif data.kind == 'seal' or data.kind == 'trophy' then
@@ -802,7 +1224,7 @@ function handlers.toast(data)
         end)
     end
     if MythosSound and MythosSound.event then
-        MythosSound.event((data.kind == 'trophy' or data.kind == 'vault' or data.kind == 'welcome') and 'win' or 'plain')
+        MythosSound.event((data.kind == 'trophy' or data.kind == 'vault' or data.kind == 'welcome' or data.kind == 'mimic') and 'win' or 'plain')
     end
     -- what was earned changed what the window shows
     if window and window:isVisible() then
@@ -818,9 +1240,14 @@ local function onOpcode(protocol, opcode, data)
 end
 
 -- the countdowns of the page and the minutes online: once a second would
--- rebuild the list for nothing, every 30 s is what they need
+-- rebuild the list for nothing, every 30 s is what they need; the Baús page
+-- every 5 s (whether the character stands in a protection zone is said
+-- before its button)
+local ticks = 0
+
 local function tick()
-    if window and window:isVisible() and state then
+    ticks = ticks + 1
+    if window and window:isVisible() and state and not reel.rolling and (page == 'chests' or ticks % 6 == 0) then
         send({ action = 'state' })
     end
 end
@@ -845,7 +1272,7 @@ function show()
     window:focus()
     setOn(true)
     if not tickEvent then
-        tickEvent = cycleEvent(tick, 30000)
+        tickEvent = cycleEvent(tick, 5000)
     end
     render()
     send({ action = 'state' })
@@ -855,6 +1282,8 @@ function hide()
     if not window then
         return
     end
+    -- (a strip that slides stops: its prize is delivered already)
+    finishReel()
     window:hide()
     setOn(false)
     if tickEvent then
@@ -904,6 +1333,7 @@ end
 
 local function onGameEnd()
     hide()
+    reel.waiting, reel.result, chosenTier = false, nil, nil
     hideTracker()
     state, trackerData = nil, nil
 end
