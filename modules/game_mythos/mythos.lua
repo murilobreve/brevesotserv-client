@@ -1,15 +1,14 @@
--- Mythos: the day's contract and what is open now (Hoje), the character's
--- career (level path, trophies, seals, boss records), the Maestria, the
--- season and the week's divisions. The server's scripts/mythos, extended
--- opcode 147 with JSON:
+-- Mythos: the day's contract (Hoje), the character's career (level path,
+-- trophies, seals, boss records), the Maestria and the season. The server's
+-- scripts/mythos, extended opcode 147 with JSON:
 --   client -> { action = 'state' }
---   server -> { action = 'state', contract, agora, alpha, presence, path,
---               trophies, seals, records, maestria, season, division, tracker }
+--   server -> { action = 'state', contract, presence, path, trophies, seals,
+--               records, maestria, season, welcome, tracker }
 --   client -> { action = 'maestria', track } | { action = 'vault', pick }
 --             | { action = 'contract_next' } | { action = 'season_claim' }
 --   server -> { action = 'message', ok, text }, then the state again
 --   server -> { action = 'toast', kind, title, text }
---   server -> { action = 'tracker', contract, alpha }
+--   server -> { action = 'tracker', contract }
 -- Every page is one list of rows (mythos.otui). Texts are Portuguese, in
 -- UTF-8 here and from the server: latin1() at the boundary.
 
@@ -26,7 +25,6 @@ local PAGES = {
     { id = 'career', text = 'Carreira' },
     { id = 'maestria', text = 'Maestria' },
     { id = 'season', text = 'Temporada' },
-    { id = 'division', text = 'Divisões' },
 }
 
 -- state colours of the kit (AGENTS.md): done, close, missing
@@ -34,7 +32,6 @@ local READY, RISKY, LOCKED = '#60f860', '#f7a55f', '#f75f5f'
 local TEXT, DIM, BRIGHT = '#c0c0c0', '#909090', '#ffffff'
 local DOOR_NAMES = { hunt = 'Caçar', dare = 'Desafiar', grow = 'Evoluir' }
 local DIFF_NAMES = { normal = 'Roleta', heroic = 'Heroico', mythic = 'Mythos' }
-local DIVISION_NAMES = { mythos = 'Mythos', ouro = 'Ouro', prata = 'Prata', bronze = 'Bronze' }
 local MONTHS = { 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro' }
 
 -- the fonts draw one glyph per byte: this file and the server's JSON are UTF-8
@@ -288,13 +285,15 @@ local function renderWelcome(w)
 end
 
 -- the window's height: the first week's row is extra, while it shows
-local BASE_HEIGHT, WELCOME_HEIGHT = 616, 68
+-- (Hoje is shorter than the pages that scroll)
+local BASE_HEIGHT, TODAY_HEIGHT, WELCOME_HEIGHT = 616, 470, 68
 
 local function renderToday()
     if state.welcome then
         renderWelcome(state.welcome)
     end
     local c = state.contract
+    local p = state.presence
     if c then
         caption('CONTRATO DO DIA', c.done and 'fechado' or ('fecha em ' .. duration(left(c.dayEnds))))
         local row = cardRow(130)
@@ -382,95 +381,12 @@ local function renderToday()
         end
     end
 
-    caption('AGORA')
-    local row = cardRow(58)
-    local agora, p, alpha = state.agora, state.presence, state.alpha
-    local event = agora and agora.events and agora.events[1]
-    local tile = g_ui.createWidget('MythosTile', row)
-    tile.cell.icon:setImageSource(ICONS .. 'war')
-    tile.meter:setVisible(false)
-    if event then
-        local wait = left(event.inSeconds)
-        local nextEvent = agora.events[2]
-        tile.title:setText(tr(event.name))
-        tile.value:setText(tr(wait <= 0 and 'acontecendo agora' or ('em ' .. duration(wait))))
-        tile.value:setColor(wait <= 0 and READY or TEXT)
-        tile:setTooltip(tr('Um evento abre a cada hora.' .. (nextEvent and string.format('\nDepois: %s.', nextEvent.name) or '') .. '\nClique para ver os eventos.'))
-    else
-        tile.title:setText(tr('Eventos'))
-        tile.value:setText('')
-    end
-    tile.onClick = function() openRow('warroom') end
-
-    tile = g_ui.createWidget('MythosTile', row)
-    tile.cell.icon:setImageSource(ICONS .. 'board')
-    if p then
-        local bonus = (p.serverExperience or 0) > 0 and string.format('+%d%% XP', p.serverExperience) .. ((p.serverLoot or 0) > 0 and string.format(', +%d%% loot', p.serverLoot) or '') or nil
-        tile.title:setText(tr(string.format('%d online', p.online or 0)))
-        tile.value:setText(tr(bonus or (p.nextOnline and string.format('+%d%% XP com %d', p.nextExperience or 0, p.nextOnline) or 'bônus máximo')))
-        tile.value:setColor(bonus and READY or TEXT)
-        setMeter(tile.meter, 136, p.online or 0, p.nextOnline or (p.online or 1), '', READY)
-        tile:setTooltip(tr('Quanto mais gente online, mais experiência e loot para todos.'))
-    end
-
-    tile = g_ui.createWidget('MythosTile', row)
-    local here = alpha and alpha.here
-    if here then
-        if here.outfit and (here.outfit.type or 0) > 0 then
-            tile.cell.icon:setVisible(false)
-            tile.cell.creature:setVisible(true)
-            tile.cell.creature:setOutfit(here.outfit)
-        else
-            tile.cell.icon:setImageSource(ICONS .. 'rarity')
-        end
-        tile.title:setText(tr('Alfa: ' .. here.name))
-        tile.value:setText(tr(string.format('faltam %s kills', formatNumber(here.left))))
-        tile.value:setColor(here.mine >= here.least and READY or TEXT)
-        setMeter(tile.meter, 136, here.need - here.left, here.need, '', '#b9a3ff')
-        tile:setTooltip(tr(string.format('As kills de todos chamam o Alfa desta hunt.\nSuas kills: %d (com %d você recebe o prêmio).', here.mine, here.least)))
-    else
-        tile.cell.icon:setImageSource(ICONS .. 'rarity')
-        tile.title:setText(tr('Alfa da hunt'))
-        tile.value:setText(tr('cace para chamar um'))
-        tile.meter:setVisible(false)
-        tile:setTooltip(tr('As kills de todos os jogadores numa hunt chamam o Alfa dela.\nQuem ajudou recebe o prêmio quando ele cai.'))
-    end
-    tile.onClick = function() openRow('rates') end
-
-    -- the server's goal of the week: one bar for everyone, three marks
-    local g = state.goal
-    if g then
-        local cap = caption('META DO SERVIDOR', 'a semana vira em ' .. duration(left(g.ends)))
-        cap:setTooltip(tr('As kills de monstros do seu level, de todos os jogadores, somam para a meta da semana.\nCada marca paga quem fez a sua parte de kills, online ou não.'))
-        local card = g_ui.createWidget('MythosGoalBar', cardRow(40))
-        setMeter(card.meter, 300, g.kills or 0, math.max(1, g.goal or 1), tr(string.format('%s / %s kills', formatNumber(g.kills or 0), formatNumber(g.goal or 0))), '#6e7f96')
-        card.mine:setText(tr(string.format('suas kills: %s', formatNumber(g.mine or 0))))
-        for index, mark in ipairs(g.marks or {}) do
-            local box = g_ui.createWidget('MythosGoalMark', card.marks)
-            local done = (g.mine or 0) >= (mark.kills or 0)
-            box.text:setText(tr(string.format('+%d pts', mark.points or 0)))
-            local status
-            if mark.taken then
-                box.text:setColor(READY)
-                box:setOn(true)
-                status = 'recebido'
-            elseif mark.reached then
-                box.text:setColor(RISKY)
-                status = string.format('o servidor chegou; faltam %s kills suas', formatNumber(math.max(0, (mark.kills or 0) - (g.mine or 0))))
-            else
-                box.text:setColor(done and TEXT or DIM)
-                status = string.format('o servidor precisa de %s kills%s', formatNumber(mark.at or 0), done and '; a sua parte está feita' or string.format('; a sua parte são %s kills', formatNumber(mark.kills or 0)))
-            end
-            box:setTooltip(tr(string.format('Marca %d: %s\n%s', index, mark.text or '', status)))
-        end
-    end
-
     if p then
         local folego = (p.folego or 0) > 0 and string.format('Fôlego: %s de +%d%% XP', duration(p.folego), p.folegoBonus or 0) or 'Fôlego vazio'
         local cap = caption('PRESENÇA: ' .. duration((p.minutes or 0) * 60) .. ' online hoje', folego)
         cap.value:setColor((p.folego or 0) > 0 and READY or DIM)
         cap:setTooltip(tr('Fôlego: cada hora online sem caçar guarda 10 minutos de experiência a mais para a próxima caça.'))
-        row = cardRow(44)
+        local row = cardRow(44)
         for _, step in ipairs(p.steps or {}) do
             local box = g_ui.createWidget('MythosStepBox', row)
             if p.exerciseItem then
@@ -766,54 +682,7 @@ local function renderSeason()
     end
 end
 
-local DIVISION_COLORS = { mythos = '#ff7b7b', ouro = '#e8c77a', prata = '#c0c0c0', bronze = '#c08a5a' }
-
-local function renderDivision()
-    local d = state.division
-    if not d then
-        return
-    end
-    local cap = caption(string.format('DIVISÕES: LEVEL %d%s', d.from or 0, d.to and (' A ' .. d.to) or '+'), 'a semana vira em ' .. duration(left(d.ends)))
-    cap:setTooltip(tr('Sua nota é a melhor hora de caça da semana: a experiência base dos monstros\nque você matou numa hora cheia. Vale a melhor hora, não o total de horas.'))
-    local row = cardRow(52)
-    local card = g_ui.createWidget('MythosSummaryCard', row)
-    if d.position then
-        card.big:setText(tr(DIVISION_NAMES[d.division] or '?'))
-        card.big:setColor(DIVISION_COLORS[d.division] or BRIGHT)
-        card.text:setText(tr(string.format('%d° de %d na sua faixa    melhor hora: %s XP', d.position, d.players or 0, formatNumber(d.best))))
-    else
-        card.big:setText(tr('Sem divisão'))
-        card.text:setText(tr('cace uma hora para entrar'))
-    end
-    setMeter(card.meter, 250, d.hour or 0, math.max(1, d.best or 1), tr(string.format('hora atual: %s XP', shortNumber(d.hour or 0))), '#6e7f96')
-    caption('TOPO DA FAIXA')
-    if #(d.top or {}) == 0 then
-        note('Ninguém da sua faixa caçou esta semana ainda.', 1)
-    end
-    for index, entry in ipairs(d.top or {}) do
-        local rowLine = line(string.format('%d°  %s (level %d)', index, entry.name, entry.level), string.format('%s   %s', formatNumber(entry.best), DIVISION_NAMES[entry.division] or ''), DIVISION_COLORS[entry.division])
-        if entry.me then
-            rowLine.name:setColor(BRIGHT)
-        end
-    end
-    caption('PRÊMIOS NA VIRADA DA SEMANA')
-    local shown = 0
-    for _, division in ipairs(d.divisions or {}) do
-        local who = division.share >= 100 and 'os outros que caçaram' or string.format('os %d%% seguintes', division.share)
-        if shown == 0 then
-            who = string.format('os %d%% do topo', division.share)
-        end
-        shown = shown + 1
-        local rowLine = line(string.format('%s: %s', division.name, who), string.format('%d Hunt Points%s', division.points, division.rarityXp > 0 and string.format(', %d Rarity XP', division.rarityXp) or ''))
-        rowLine.name:setColor(DIVISION_COLORS[division.key] or TEXT)
-    end
-    local coins = d.coins or {}
-    if #coins > 0 then
-        line(string.format('1°, 2° e 3° (faixa com %d contas ou mais)', d.coinsMinPlayers or 0), string.format('%s Mythos Coins', table.concat(coins, ', ')))
-    end
-end
-
-local RENDER = { today = renderToday, career = renderCareer, maestria = renderMaestria, season = renderSeason, division = renderDivision }
+local RENDER = { today = renderToday, career = renderCareer, maestria = renderMaestria, season = renderSeason }
 
 local function render()
     if not window or not window:isVisible() then
@@ -830,7 +699,7 @@ local function render()
     window.today:destroyChildren()
     -- Hoje is a panel of cards; the other pages are a list
     local cards = page == 'today' and state ~= nil
-    window:setHeight(BASE_HEIGHT + (cards and state.welcome and WELCOME_HEIGHT or 0))
+    window:setHeight(cards and (TODAY_HEIGHT + (state.welcome and WELCOME_HEIGHT or 0)) or BASE_HEIGHT)
     window.today:setVisible(cards)
     window.list:setVisible(not cards)
     window.listScroll:setVisible(not cards)
@@ -905,9 +774,6 @@ local function renderTracker()
             local done = goal.have >= goal.need
             lines[#lines + 1] = { string.format('%s: %s de %s', DOOR_NAMES[goal.door] or goal.door, formatNumber(goal.have), formatNumber(goal.need)), done and READY or '#dfdfdf' }
         end
-    end
-    if data.alpha then
-        lines[#lines + 1] = { string.format('Alfa de %s: faltam %s', data.alpha.name, formatNumber(data.alpha.left)), data.alpha.mine >= data.alpha.least and READY or '#dfdfdf' }
     end
     if #lines == 0 then
         hideTracker()
@@ -1006,7 +872,7 @@ function handlers.toast(data)
         end)
     end
     if MythosSound and MythosSound.event then
-        MythosSound.event((data.kind == 'trophy' or data.kind == 'vault' or data.kind == 'alpha' or data.kind == 'welcome') and 'win' or 'plain')
+        MythosSound.event((data.kind == 'trophy' or data.kind == 'vault' or data.kind == 'welcome') and 'win' or 'plain')
     end
     -- what was earned changed what the window shows
     if window and window:isVisible() then

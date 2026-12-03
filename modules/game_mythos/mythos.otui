@@ -1,4 +1,4 @@
-// The Mythos window (the server's scripts/mythos, opcode 147): five pages
+// The Mythos window (the server's scripts/mythos, opcode 147): the pages
 // that are each one list of rows, built from the few row styles below.
 // And the tracker: the contract's lines beside the game's map.
 
@@ -497,72 +497,6 @@ MythosVaultSlot < UIWidget
     margin-bottom: 6
     height: 20
     visible: false
-
-// something going on right now: its picture, its name, where it stands
-MythosTile < UIWidget
-  size: 202 58
-  image-source: /images/ui/panel_flat
-  image-border: 1
-  $hover:
-    background-color: #ffffff12
-  $!hover:
-    background-color: #00000000
-
-  BrevesCell
-    id: cell
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 8
-    size: 42 42
-    phantom: true
-
-    MythosIcon
-      id: icon
-      anchors.centerIn: parent
-
-    UICreature
-      id: creature
-      anchors.centerIn: parent
-      size: 40 40
-      creature-size: 40
-      phantom: true
-      visible: false
-
-  Label
-    id: title
-    anchors.top: parent.top
-    anchors.left: cell.right
-    anchors.right: parent.right
-    margin-top: 8
-    margin-left: 8
-    margin-right: 6
-    height: 13
-    font: Verdana Bold-11px
-    color: #dfdfdf
-    text-wrap: false
-    phantom: true
-
-  Label
-    id: value
-    anchors.top: title.bottom
-    anchors.left: title.left
-    anchors.right: parent.right
-    margin-top: 2
-    margin-right: 6
-    height: 13
-    font: verdana-11px-antialised
-    color: #c0c0c0
-    text-wrap: false
-    phantom: true
-
-  MythosMeter
-    id: meter
-    anchors.left: title.left
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 6
-    height: 8
 
 // a step of the day's presence: the prize's picture, the hours, how far
 MythosStepBox < UIWidget
@@ -1072,56 +1006,6 @@ MythosSeasonBlock < UIWidget
     anchors.top: steps.bottom
     anchors.left: free.left
     anchors.right: free.right
-
-// The server's goal of the week (scripts/mythos/server_goal.lua): the bar of
-// everyone's kills, the character's own, and the three marks' prizes.
-MythosGoalMark < UIWidget
-  size: 62 24
-  image-source: /images/ui/panel_flat
-  image-border: 1
-  border-width: 0
-  border-color: #60f860
-  $on:
-    border-width: 1
-
-  Label
-    id: text
-    anchors.centerIn: parent
-    text-auto-resize: true
-    font: verdana-11px-antialised
-    color: #909090
-    phantom: true
-
-MythosGoalBar < UIWidget
-  size: 622 40
-  image-source: /images/ui/panel_flat
-  image-border: 1
-
-  MythosMeter
-    id: meter
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 10
-    width: 300
-
-  Label
-    id: mine
-    anchors.left: meter.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 10
-    text-auto-resize: true
-    font: verdana-11px-antialised
-    color: #c0c0c0
-
-  UIWidget
-    id: marks
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 8
-    size: 194 24
-    layout:
-      type: horizontalBox
-      spacing: 4
 
 // the season's level, how far the next is, the button that takes the prizes
 MythosSummaryCard < UIWidget
