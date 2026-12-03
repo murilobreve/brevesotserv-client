@@ -227,7 +227,7 @@ local function openRow(id)
     end
 end
 
--- the first week of an account: seven days played, a prize each, what
+-- the first week of a character: seven days played, a prize each, what
 -- tomorrow brings in sight (scripts/mythos/welcome.lua)
 local function renderWelcome(w)
     local days = w.days or {}
@@ -245,7 +245,7 @@ local function renderWelcome(w)
     end
     local cap = caption(string.format('PRIMEIRA SEMANA: %d DE %d DIAS', w.taken or 0, total), status)
     cap.value:setColor(statusColor)
-    cap:setTooltip(tr(string.format('Cada dia que você joga 30 minutos (com um personagem level %d ou mais) paga um prêmio, um dia por vez.\nNão precisa ser seguido. Uma vez por conta; os itens vêm presos ao personagem.', w.minLevel or 20)))
+    cap:setTooltip(tr(string.format('Cada dia que você joga 30 minutos (com um personagem level %d ou mais) paga um prêmio, um dia por vez.\nNão precisa ser seguido. Uma vez por personagem; os itens vêm presos a ele.', w.minLevel or 20)))
     local row = cardRow(44)
     for index, day in ipairs(days) do
         local box = g_ui.createWidget('MythosDayBox', row)
