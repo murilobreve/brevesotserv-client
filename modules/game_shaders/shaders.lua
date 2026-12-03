@@ -198,6 +198,8 @@ end
 local RARITY_ITEM_SOURCE = 'shaders/fragment/rarity_item.frag'
 local RARITY_GRADES = { 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic' }
 local RARITY_ELEMENTS = { 'None', 'Igneus', 'Terrenus', 'Fulmineus', 'Glacialis', 'Sacer', 'Mortifer', 'Corporalis' }
+-- the figure's strength, DOLL_STRENGTH of rarity_item.frag (read once from its source; 1 when not found)
+local dollStrength = 1
 
 local function registerRarityItemShaders()
     local path = resolvepath(RARITY_ITEM_SOURCE)
@@ -206,6 +208,8 @@ local function registerRarityItemShaders()
         return
     end
     local source = g_resources.readFileContents(path)
+    local strength = tonumber(source:match('#define%s+DOLL_STRENGTH%s+([%d%.]+)'))
+    dollStrength = strength and math.max(0, math.min(1, strength)) or 1
     for grade, gradeName in ipairs(RARITY_GRADES) do
         local plain = 'Rarity - ' .. gradeName
         g_shaders.createFragmentShaderFromCode(plain, '#define GRADE ' .. grade .. '\n#define ELEMENT 0\n' .. source, false)
@@ -231,6 +235,12 @@ function rarityDollShader(grade, element)
         return nil
     end
     return 'Rarity - ' .. gradeName .. ' - ' .. elementName .. ' - Doll'
+end
+
+-- How strong the rarity is on a paper doll figure, 0..1 (DOLL_STRENGTH in
+-- rarity_item.frag): game_paperdolls sizes the pool of light under the feet by it.
+function rarityDollStrength()
+    return dollStrength
 end
 
 ShaderController = Controller:new()

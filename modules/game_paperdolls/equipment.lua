@@ -36,7 +36,8 @@
     A figure wearing Mythicus pieces stands in a soft pool of opal light
     (AURAS), wider and brighter the more pieces; with Legendary pieces and no
     Mythicus, a quieter warm one: one still picture under the figure,
-    set when what he wears changes, nothing done per frame. No light source:
+    set when what he wears changes, nothing done per frame. Its size and
+    light follow the figure's strength (game_shaders' rarityDollStrength). No light source:
     an attached effect's light is centred on the tile's corner, not on him.
 ]]
 
@@ -106,12 +107,20 @@ for _, aura in pairs(AURAS) do
     aura.ready = g_attachedEffects.registerByImage(aura.id, aura.name, aura.image, true) ~= nil
 end
 
--- its size and opacity for `n` pieces (1..6): each piece more makes it a little wider and brighter
+-- its size and opacity for `n` pieces (1..6): each piece more makes it a little wider and brighter. Scaled by the
+-- figure's strength (DOLL_STRENGTH of game_shaders' rarity_item.frag, the one number for the rarity on the figure):
+-- at 1 as it was on 2026-12-02, at the default 0.55 about 13% smaller and a third fainter
 local function auraLook(kind, n)
+    local width, height, opacity
     if kind == 'mythic' then
-        return 38 + 4 * n, 14 + 2 * n, 0.65 + 0.06 * n
+        width, height, opacity = 38 + 4 * n, 14 + 2 * n, 0.65 + 0.06 * n
+    else
+        width, height, opacity = 34 + 2 * n, 12 + n, 0.30 + 0.04 * n
     end
-    return 34 + 2 * n, 12 + n, 0.30 + 0.04 * n
+    local shaders = modules.game_shaders
+    local strength = shaders and shaders.rarityDollStrength and shaders.rarityDollStrength() or 1
+    local size = 1 - 0.3 * (1 - strength)
+    return math.floor(width * size + 0.5), math.floor(height * size + 0.5), opacity * (1 - 0.7 * (1 - strength))
 end
 
 -- the aura for `mythic` Mythicus and `legendary` Legendary pieces worn (none: no aura)
