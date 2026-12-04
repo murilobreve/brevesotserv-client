@@ -990,7 +990,7 @@ renderChests = function()
     else
         luck = { string.format('Fora da proteção: %d%% de Mímico (vença: o baú sobe um nível; morra: ele se perde). Poeira: %d%%.', c.mimic or 0, c.dud or 0), RISKY }
     end
-    local luckLabel = p.luckRow.luck
+    local luckLabel = p.luck
     luckLabel:setText(tr(luck[1]))
     luckLabel:setColor(luck[2])
     luckLabel:setTooltip(tr('Abrir numa zona de proteção é sempre seguro.\nFora dela, o baú pode ser um Mímico: um monstro raro do seu level acorda ao seu lado.\nVença-o (alguém pode ajudar) e o baú volta um nível melhor; se você morrer, ele se perde;\nse o Mímico for embora, o baú volta fechado.'))
@@ -1025,7 +1025,7 @@ renderChests = function()
     end
     p.odds:setHeight(8 + 14 * math.max(1, #(chosen and chosen.tiers or {})))
     p.odds:setVisible(showOdds)
-    local toggle = p.luckRow.oddsToggle
+    local toggle = p.openRow.oddsToggle
     toggle:setText(tr(showOdds and 'esconder chances' or 'ver chances'))
     toggle:setTooltip(tr(string.format('O que pode sair de um %s e a chance de cada prêmio.', chosen and chosen.name or 'baú')))
     toggle.onClick = function()

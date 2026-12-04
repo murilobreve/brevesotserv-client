@@ -1337,7 +1337,7 @@ MythosWindow
       Label
         id: result
         anchors.left: parent.left
-        anchors.right: open.left
+        anchors.right: oddsToggle.left
         anchors.verticalCenter: parent.verticalCenter
         margin-left: 2
         margin-right: 8
@@ -1345,40 +1345,32 @@ MythosWindow
         color: #dfdfdf
         text-wrap: false
 
+      // the odds by grade on demand
+      UIButton
+        id: oddsToggle
+        anchors.right: open.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 12
+        height: 14
+        font: verdana-11px-antialised
+        color: #909090
+        text-auto-resize: true
+
+        $hover:
+          color: #ffffff
+
       MythosButton
         id: open
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         size: 130 22
 
-    // the luck in one line, and the odds of the chosen tier on demand
-    UIWidget
-      id: luckRow
+    Label
+      id: luck
       height: 14
-
-      Label
-        id: luck
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: oddsToggle.left
-        margin-right: 8
-        font: verdana-11px-antialised
-        color: #909090
-        text-wrap: false
-
-      UIButton
-        id: oddsToggle
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        font: verdana-11px-antialised
-        color: #909090
-        text-auto-resize: true
-        text-align: right
-
-        $hover:
-          color: #ffffff
+      font: verdana-11px-antialised
+      color: #909090
+      text-wrap: false
 
     UIWidget
       id: odds
