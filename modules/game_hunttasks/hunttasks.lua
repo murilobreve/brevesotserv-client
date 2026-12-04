@@ -777,6 +777,16 @@ local function renderPicker(card, daily)
                 picker.start.onClick()
                 return true
             end
+            -- the list focuses its first row as it is made, before the row
+            -- has its onFocusChange: a click on it (the only row a search
+            -- left) must still pick it
+            row.onClick = function()
+                if pickedName ~= choice.name then
+                    pickedName = choice.name
+                    row.name:setColor('#ffffff')
+                    renderPickerInfo(picker)
+                end
+            end
             if choice.name == pickedName then
                 shownPicked = true
                 list:focusChild(row, KeyboardFocusReason)
