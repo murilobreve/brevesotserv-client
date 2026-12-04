@@ -1864,7 +1864,7 @@ function updateBarTeleports()
         barTeleportEvent = nil
     end
     local left = teleportReadyAt - os.time()
-    local text = left > 0 and string.format('%d:%02d', math.floor(left / 60), left % 60) or tr('Go hunt')
+    local text = left > 0 and string.format('%d:%02d', math.floor(left / 60), left % 60) or tr('Ir caçar')
     local tooltip = tr('Leva você direto para a hunt deste monstro, de graça. Só fora de combate (em área protegida ou sem battle), uma vez a cada 2 minutos.')
     local daily = state and state.daily
     local dailyOn = state and state.teleportDaily and daily and daily.monster and not daily.done
