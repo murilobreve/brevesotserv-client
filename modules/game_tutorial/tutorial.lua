@@ -1,8 +1,9 @@
 -- Mythos tour: on the first login the screen goes dark around the real
 -- button of each step, a gold ring breathes around it and a bubble says what
 -- it does. Using the button itself (or Next) goes on: the player learns
--- where it is by using it. Five steps: the Mythos bar, Teleports, the task's
--- Go hunt, the Roulette and the Hunter's Journey (game_journey), which shows
+-- where it is by using it. Five steps: the Mythos bar, Teleports (Hunts in
+-- the Hunt door's menu), the task's Go hunt (in the same menu), the Roulette (in
+-- Evoluir's) and the Hunter's Journey (game_journey), which shows
 -- its hunt card when the tour ends. The small "?" next to the Mythos panel's
 -- title starts it again (and brings back a closed journey); Esc, the x or
 -- "Skip the tour" ends it.
@@ -40,6 +41,20 @@ local function visible(widget)
     return widget and not widget:isDestroyed() and widget:isVisible() and widget:getWidth() > 0 and widget:getHeight() > 0
 end
 
+-- a row of a door's menu (the bar of 2026-12-03): the row (or its quick
+-- action) while the menu is open, else the door that opens the menu
+local function rowTarget(id, action)
+    local panel = bar()
+    local row = panel and panel.getMenuRow and panel.getMenuRow(id)
+    if visible(row) then
+        if action and visible(row.action) then
+            return row.action
+        end
+        return row
+    end
+    return featureButton(id)
+end
+
 local function showPanel()
     local panel = rootWidget:recursiveGetChildById('brevespanel')
     if panel and not panel:isVisible() and bar() and bar().togglePanel then
@@ -57,26 +72,29 @@ local STEPS = {
     { title = 'Teleports',
       text = 'Every hunt, with a free TP. Click it.',
       opens = true,
+      follows = true,
       target = function()
-          return featureButton('rates')
+          return rowTarget('rates')
       end },
     { title = 'Go hunt',
       text = 'Free teleport to your task monster.',
       teleports = true,
+      follows = true,
       target = function()
           for _, id in ipairs({ 'tasks', 'trail' }) do
-              local button = featureButton(id)
-              if button and visible(button.action) then
-                  return button.action
+              local button = rowTarget(id, true)
+              if button and visible(button) and button:getId() == 'action' then
+                  return button
               end
           end
-          return featureButton('tasks') or featureButton('trail')
+          return rowTarget('tasks') or rowTarget('trail')
       end },
     { title = 'The Roulette',
       text = 'New bonuses for your rare items.',
       opens = true,
+      follows = true,
       target = function()
-          return featureButton('bonus')
+          return rowTarget('bonus')
       end },
     { title = "Hunter's Journey",
       text = 'Three steps, one reward. Good hunting!',
@@ -262,6 +280,12 @@ local function tick()
     elseif step.teleports and teleported() then
         next()
         return
+    end
+    -- a step about a row of a door's menu: the door, then the row once the
+    -- menu is open (the bubble would cover it)
+    if step.follows then
+        local now = step.target()
+        target = visible(now) and now or nil
     end
     -- above any window opened meanwhile
     if rootWidget:getLastChild() ~= arrow then
