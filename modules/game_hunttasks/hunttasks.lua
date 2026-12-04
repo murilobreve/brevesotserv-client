@@ -777,6 +777,16 @@ local function renderPicker(card, daily)
                 picker.start.onClick()
                 return true
             end
+            -- the list focuses its first row as it is made, before the row
+            -- has its onFocusChange: a click on it (the only row a search
+            -- left) must still pick it
+            row.onClick = function()
+                if pickedName ~= choice.name then
+                    pickedName = choice.name
+                    row.name:setColor('#ffffff')
+                    renderPickerInfo(picker)
+                end
+            end
             if choice.name == pickedName then
                 shownPicked = true
                 list:focusChild(row, KeyboardFocusReason)
@@ -1780,6 +1790,8 @@ local function render()
     end
     window.points:setText(tr('Hunt Points: %s', formatNumber(shownPoints())))
     renderDaily()
+    -- the free task's relics and boss (taskboss.lua)
+    TaskBuild.render(state)
     renderTrailCard()
     renderStreak()
     renderTrailList()
@@ -1862,7 +1874,7 @@ function updateBarTeleports()
         barTeleportEvent = nil
     end
     local left = teleportReadyAt - os.time()
-    local text = left > 0 and string.format('%d:%02d', math.floor(left / 60), left % 60) or tr('Go hunt')
+    local text = left > 0 and string.format('%d:%02d', math.floor(left / 60), left % 60) or tr('Ir caçar')
     local tooltip = tr('Leva você direto para a hunt deste monstro, de graça. Só fora de combate (em área protegida ou sem battle), uma vez a cada 2 minutos.')
     local daily = state and state.daily
     local dailyOn = state and state.teleportDaily and daily and daily.monster and not daily.done
@@ -1973,6 +1985,7 @@ function handlers.progress(data)
     updateBadge()
     if window and window:isVisible() then
         renderDaily()
+        TaskBuild.render(state)
         renderTrailCard()
         renderTrailList()
     end
@@ -2090,7 +2103,7 @@ local function onTaskOpcode(protocol, opcode, data)
     if type(data) ~= 'table' then
         return
     end
-    local handler = handlers[data.action]
+    local handler = handlers[data.action] or TaskBuild.handlers[data.action]
     if handler then
         handler(convertStrings(data))
     end
@@ -2113,8 +2126,17 @@ function selectTab(tab)
     window.trailTab:setChecked(tab == 'trail')
     window.shopTab:setChecked(tab == 'shop')
     window.tasksPanel:setVisible(tab == 'tasks')
+    -- the pages of Caçar (Hunts, Tasks, Ranking) under the title bar; the
+    -- shop is Evoluir's, with no strip (game_brevespanel: attachHub)
+    local hub = modules.game_brevespanel
+    if hub and hub.attachHub and hub.setHubCurrent then
+        hub.attachHub(window, tab, hide)
+        hub.setHubCurrent(window, tab == 'shop' and 'taskshop' or tab)
+    end
+    local hubRoom = hub and hub.getHubRoom and hub.getHubRoom(window) or 0
     -- the two cards need less room than the lists of the other tabs
-    window:setHeight(tab == 'tasks' and 502 or 560)
+    -- (and the strip of the free task's relics and boss: taskboss.lua)
+    window:setHeight((tab == 'tasks' and 502 + TaskBuild.extraHeight or 560) + hubRoom)
     window.trailPanel:setVisible(tab == 'trail')
     window.shopPanel:setVisible(tab == 'shop')
     -- opened from one of the three panel rows: no tabs, the row says where.
@@ -2236,6 +2258,7 @@ local function onGameEnd()
     state = nil
     -- the next character's level and day are its own
     choices, choicesFor, pickerDrawn, choicesAskedAt = nil, nil, nil, 0
+    TaskBuild.reset()
     pickedDegree, pointsDrawn = nil, nil
     reel.result, reel.data, reel.shownPoints, selectedOffer = nil, nil, nil, nil
     updateBadge()
@@ -2250,6 +2273,7 @@ function init()
     window:hide()
     window:setText(tr('Tasks'))
     window.footer:setText('')
+    TaskBuild.init(window, send)
 
     ProtocolGame.registerExtendedJSONOpcode(TASK_OPCODE, onTaskOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
@@ -2275,6 +2299,7 @@ function terminate()
     end
     stopDegreeClock()
     closeRerollBox()
+    TaskBuild.terminate()
     reel.rolling, reel.waiting = false, false
     stopReelEvents()
     if toolbarButton then

@@ -32,6 +32,10 @@ float heartbeat(float t)
 }
 void main()
 {
+    // the server plays the revive twice as fast as this was drawn for (the
+    // owner, 2026-12-03: 3.5 s, not 7): the beat and the breath keep their
+    // count over the stage
+    float clock = u_Time * 2.0;
     vec4 col = texture2D(u_Tex0, v_TexCoord);
     vec3 c = col.rgb;
     float l = luma(c);
@@ -42,10 +46,10 @@ void main()
     vec3 result = mix(shadow, vec3(0.25, 0.11, 0.15), smoothstep(0.05, 0.9, t));
     float v = abs(noise(gl_FragCoord.xy * 0.06) - 0.5);
     float vein = 1.0 - smoothstep(0.0, 0.05, v);
-    vein *= 0.4 + 0.3 * (0.5 + 0.5 * sin(u_Time * 1.8));
+    vein *= 0.4 + 0.3 * (0.5 + 0.5 * sin(clock * 1.8));
     result = mix(result, mid, vein * smoothstep(0.05, 0.25, l));
     // each beat the veins swell garnet, no flash: the dark stays dark
-    float beat = heartbeat(u_Time);
+    float beat = heartbeat(clock);
     result = mix(result, mix(mid, light, 0.4), beat * (1.0 - smoothstep(0.0, 0.12, v)) * smoothstep(0.05, 0.25, l));
     result = mix(result, mid * 0.6, beat * 0.25 * smoothstep(0.1, 0.6, l));
     result = mix(result, c, face(c) * 0.8);

@@ -874,15 +874,19 @@ local function renderCards(first, last)
         end
         card.level:setText(monster.lvl and tr('Level %d', monster.lvl) or '')
         card.level:setColor((fitOf(monster.lvl)))
-        -- an addon picked: the item of it this monster drops best
+        -- an addon picked: the item of it this monster drops best, after its
+        -- level (the list is of every level then)
         local drops = addonHunt and addonHunt.byMonster[monster.lname]
         if drops then
             local text = string.format('%s %s', drops[1].name, chanceText(addonChance(monster, drops[1].c)))
             if #drops > 1 then
                 text = text .. string.format('  +%d', #drops - 1)
             end
+            if monster.lvl then
+                text = tr('Level %d', monster.lvl) .. ' \183 ' .. text
+            end
             card.level:setText(text)
-            card.level:setColor('#8fd0ff')
+            card.level:setColor('#c0c0c0')
         end
         card.xp:setText(tr('XP %s', multText(monster.xp)))
         card.xp:setColor(xpTone(monster.xp))
@@ -994,6 +998,12 @@ local function renderPage()
     panel.rateEmpty:setText(#rates.monsters == 0 and tr('Loading monster rates...') or tr('No monster matches your filters.'))
     -- a TP refusal on show keeps the label until it goes
     panel.pageLabel.pageText = tr('Page %d of %d  (%d of %d monsters)', page, pages, #filtered, #rates.monsters)
+    if addonHunt and pages == 1 and currentSort == 'addon' then
+        -- why the list is what it is, while an addon is picked
+        panel.pageLabel.pageText = tr('%d monsters drop what the %s addon %d still asks for, the best chance first', #filtered, addonHunt.n, addonHunt.a)
+    elseif addonHunt and pages == 1 then
+        panel.pageLabel.pageText = tr('%d monsters drop what the %s addon %d still asks for', #filtered, addonHunt.n, addonHunt.a)
+    end
     if not tpMessageEvent then
         panel.pageLabel:setText(panel.pageLabel.pageText)
     end
@@ -1030,8 +1040,12 @@ updateQuickBar = function()
     local section = window.ratesPanel.filterSection
     local low, high = section.levelMin:getText(), section.levelMax:getText()
     local mineLow, mineHigh = myLevelRange()
-    bar.mineChip:setChecked(mineLow ~= nil and low == mineLow and high == mineHigh)
-    bar.allChip:setChecked(low == '' and high == '')
+    -- an addon picked shows every level (an item may drop from one monster
+    -- only): the chips say so, and the level ones wait until it is cleared
+    bar.mineChip:setChecked(not addonHunt and mineLow ~= nil and low == mineLow and high == mineHigh)
+    bar.allChip:setChecked(addonHunt ~= nil or (low == '' and high == ''))
+    bar.mineChip:setEnabled(not addonHunt)
+    bar.allChip:setEnabled(not addonHunt)
     bar.sortBest:setChecked(currentSort == 'combined' and sortDesc)
     bar.sortXp:setChecked(currentSort == 'perKill' and sortDesc)
     bar.sortGold:setChecked(currentSort == 'gold' and sortDesc)
@@ -1295,15 +1309,16 @@ local function updateOnline()
     local minutes = math.min(online.minutes, goal)
     bar.fill:setWidth(math.max(1, math.floor((bar:getWidth() - 2) * minutes / goal)))
     bar.value:setText(tr('%d / %d min', minutes, goal))
-    bar:setTooltip(tr('You get %d Mythos Coin(s) for every %d minutes hunting online.', online.amount, goal))
-    local note = window.onlineNote
-    if note then
-        local text = ONLINE_SKIP_TEXTS[online.skip]
-        note:setVisible(text ~= nil)
-        if text then
-            note:setText(tr(text, online.activeMinutes or 15))
-        end
+    -- why the last minute did not count: in the tooltip, and the bar greys
+    -- while it waits (it was an orange line under the bar, over the filters)
+    local skip = ONLINE_SKIP_TEXTS[online.skip]
+    bar.fill:setBackgroundColor(skip and '#707070' or '#f7a55f')
+    local tip = tr('You get %d Mythos Coin(s) for every %d minutes hunting online.', online.amount, goal)
+    if skip then
+        tip = tr(skip, online.activeMinutes or 15) .. '\n' .. tip
     end
+    bar:setTooltip(tip)
+    window.onlineTitle:setTooltip(tip)
 end
 
 local function tick()
@@ -1315,13 +1330,13 @@ local function tick()
     if rates.nextAt > 0 then
         local left = rates.nextAt - now
         if left <= 0 then
-            window.ratesPanel.countdown:setText(tr('Rolling new rates...'))
+            window.countdown:setText(tr('Rolling new rates...'))
             if left < -5 and left > -20 and currentTab == 'rates' then
                 rates.nextAt = 0
                 send({ action = 'rates' })
             end
         else
-            window.ratesPanel.countdown:setText(tr('New rates in %s', formatDuration(left)))
+            window.countdown:setText(tr('New rates in %s', formatDuration(left)))
         end
     end
     updateTpButtons()
@@ -1617,10 +1632,40 @@ local function addonLabel(entry)
     return tr('%s addon %d', entry.n, entry.a)
 end
 
--- the list of the top bar: nothing picked, then every addon the character
+-- the chip in the list's place while an addon is picked: "Addon: <name> x",
+-- a click clears it (the owner, 2026-12-03: the addon was "um pouco
+-- estranho", a list far from the other filters that changed the list, its
+-- order and the cards' text with nothing to say so)
+local function updateAddonChip()
+    local bar = window and window.ratesPanel.quickBar
+    if not bar then
+        return
+    end
+    local on = addonHunt ~= nil
+    bar.addonBox:setVisible(not on)
+    bar.addonChip:setVisible(on)
+    if not on then
+        return
+    end
+    local chip = bar.addonChip
+    local name = addonHunt.n
+    -- as much of the outfit's name as fits the chip; all of it in the tooltip
+    local function label(cut)
+        return tr('Addon: %s', (cut and (name:gsub('%s+$', '') .. '...') or name) .. ' ' .. addonHunt.a) .. '  ' .. IMMUNE_MARK
+    end
+    chip:setText(label(false))
+    while #name > 3 and chip:getTextSize().width > chip:getWidth() - 12 do
+        name = name:sub(1, -2)
+        chip:setText(label(true))
+    end
+    bar.addonChip:setTooltip(tr('Only the monsters that drop what the %s still asks for, of every level, the best chance first.\nClick to go back to every hunt.',
+        tr('%s addon %d', addonHunt.n, addonHunt.a)))
+end
+
+-- the list of the quick bar: nothing picked, then every addon the character
 -- can still take for items
 local function fillAddonBox()
-    local box = window and window.addonBox
+    local box = window and window.ratesPanel.quickBar.addonBox
     if not box then
         return
     end
@@ -1638,6 +1683,7 @@ local function fillAddonBox()
     end
     box:setCurrentOptionByData(current, true)
     box.filling = false
+    updateAddonChip()
 end
 
 -- an addon of the list picked (0: none): the server says which monsters
@@ -1830,11 +1876,14 @@ function selectTab(tab)
     window.boardTab:setChecked(tab == 'board')
     window.ratesPanel:setVisible(tab == 'rates')
     window.boardPanel:setVisible(tab == 'board')
-    window.addonBox:setVisible(tab == 'rates')
     local split = next(sectionButtons) ~= nil
     window.ratesTab:setVisible(not split)
     window.boardTab:setVisible(not split)
-    window.sectionIntro:setVisible(split)
+    -- the title row of the Hunts: when the rates roll again (the window's
+    -- title says what it is); the Leaderboard's keeps its one line
+    window.sectionIntro:setVisible(split and tab == 'board')
+    window.countdown:setVisible(tab == 'rates')
+    window.countdown:setMarginLeft(split and 0 or 296)
     if split then
         window:setText(tr(SECTIONS[tab].title))
         window.sectionIntro:setText(tr(SECTIONS[tab].intro))
@@ -2001,6 +2050,7 @@ local function onGameEnd()
     boards = {}
     quickReady = false -- the next character has its own level
     addonList, addonHunt, addonWanted, sortBeforeAddon = {}, nil, nil, nil
+    fillAddonBox()
 end
 
 function init()
@@ -2008,12 +2058,13 @@ function init()
     window:hide()
 
     -- the hunts of an addon's items
-    window.addonBox.onOptionChange = function(box, _, key)
+    local addonBox = window.ratesPanel.quickBar.addonBox
+    addonBox.onOptionChange = function(box, _, key)
         if not box.filling then
             pickAddon(key)
         end
     end
-    window.addonBox:setTooltip(tr('Pick an addon: the list shows the monsters that drop the items it still asks for, and takes you to their hunt.'))
+    addonBox:setTooltip(tr('Pick an addon: the list shows the monsters that drop the items it still asks for, and takes you to their hunt.'))
     fillAddonBox()
 
     local section = window.ratesPanel.filterSection

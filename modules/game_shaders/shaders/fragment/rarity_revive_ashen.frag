@@ -32,6 +32,10 @@ float heartbeat(float t)
 }
 void main()
 {
+    // the server plays the revive twice as fast as this was drawn for (the
+    // owner, 2026-12-03: 3.5 s, not 7): the beat and the breath keep their
+    // count over the stage
+    float clock = u_Time * 2.0;
     vec4 col = texture2D(u_Tex0, v_TexCoord);
     vec3 c = col.rgb;
     float l = luma(c);
@@ -41,10 +45,10 @@ void main()
     vec3 result = mix(shadow, vec3(0.36, 0.33, 0.33), smoothstep(0.05, 0.8, l));
     float n = noise(gl_FragCoord.xy * 0.08);
     float crack = smoothstep(0.60, 0.66, n) * (1.0 - smoothstep(0.66, 0.72, n));
-    crack *= 0.45 + 0.35 * (0.5 + 0.5 * sin(u_Time * 1.6));
+    crack *= 0.45 + 0.35 * (0.5 + 0.5 * sin(clock * 1.6));
     result = mix(result, mid, crack * smoothstep(0.08, 0.3, l));
     // each beat the embers flare: the cracks go amber, the coal glows copper
-    float beat = heartbeat(u_Time);
+    float beat = heartbeat(clock);
     result = mix(result, light, beat * crack * 0.8);
     result = mix(result, mid, beat * 0.3 * smoothstep(0.1, 0.6, l));
     result = mix(result, c, face(c) * 0.5);

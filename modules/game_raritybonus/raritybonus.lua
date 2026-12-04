@@ -150,12 +150,18 @@ local function reviveLayers(t, tierKey)
 end
 
 -- the server's real delay maps onto the 7 s of the curves; after the rise the
--- clock runs in real seconds
-local function designTime(elapsed, delay)
+-- clock runs `pace` times faster than real seconds (a rare monster: 2, since
+-- the owner's "2x mais rapido", 2026-12-03; a rare boss's arrival sends none: 1)
+local function designTime(elapsed, delay, pace)
     if elapsed < delay then
         return elapsed / delay * DESIGN_REVIVE
     end
-    return DESIGN_REVIVE + (elapsed - delay) / 1000
+    return DESIGN_REVIVE + (elapsed - delay) / 1000 * pace
+end
+
+-- how much faster than its design the server plays a revive (1 to 4)
+local function revivePace(data)
+    return math.max(1, math.min(4, tonumber(data.pace) or 1))
 end
 
 -- a corpse that is rising right now (lootfind.lua leaves it its floor)
@@ -215,6 +221,7 @@ local function showRevive(data)
         pos = pos,
         tier = data.tier,
         delay = math.max(1, tonumber(data.ms)),
+        pace = revivePace(data),
         starts = g_clock.millis(),
         effects = {},
         shift = 0,
@@ -234,7 +241,7 @@ local function showRevive(data)
         if revivals[key] ~= entry then
             return
         end
-        local t = designTime(g_clock.millis() - entry.starts, entry.delay)
+        local t = designTime(g_clock.millis() - entry.starts, entry.delay, entry.pace)
         if t >= DESIGN_REVIVE + DESIGN_SETTLE then
             dropRevive(key)
             return
@@ -275,7 +282,7 @@ local function onOpcode(protocol, opcode, data)
     elseif action == 'revive' then
         showRevive(data)
         -- a rare monster or boss rises: the bell for a Lord of Death
-        MythosSound.later(data.tier == 'deathlord' and 'deathlord' or 'rare', 700)
+        MythosSound.later(data.tier == 'deathlord' and 'deathlord' or 'rare', math.floor(700 / revivePace(data)))
     elseif action == 'xp' then
         -- the balance, after every change: shown on the Mythos bar; past a
         -- multiple of 50 a notice offers the window without opening it
