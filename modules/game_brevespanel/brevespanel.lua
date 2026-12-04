@@ -965,7 +965,8 @@ refreshHubs = function()
             -- the name is centred and the count on the right: a long count
             -- ("AO VIVO" beside "Eventos") widens the tab so they do not meet
             local width = HUB_TAB_WIDTH
-            if tab.count:isVisible() then
+            -- (explicitly: the window may be hidden while it is refreshed)
+            if tab.count:isExplicitlyVisible() then
                 width = math.max(width, 44 + tab:getTextSize().width + 2 * tab.count:getWidth())
             end
             tab:setWidth(width)
