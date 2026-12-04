@@ -68,8 +68,12 @@ local function clock(seconds)
 end
 
 -- "+ " or "- " before a text that does not start with a sign of its own
+-- ("+15%" beside "+10%": no space before a number)
 local function signed(sign, text)
-    return text:find('^[%+%-]') and text or (sign .. text)
+    if text:find('^[%+%-]') then
+        return text
+    end
+    return (text:find('^%d') and sign:gsub(' ', '') or sign) .. text
 end
 
 local function relicTooltip(relic)
