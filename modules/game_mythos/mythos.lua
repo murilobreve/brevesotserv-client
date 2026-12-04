@@ -888,6 +888,11 @@ local function aheadRow(parent, line, tiers)
             box.item:setItemId(stepTier.item)
         elseif step.item or step.icon then
             setPicture(box, step)
+        elseif step.kind then
+            -- a goal of the day's contract: its picture on Hoje, and room
+            -- for the door's name ("Desafiar")
+            setPicture(box, { item = GOAL_ITEM[step.kind] or 19132 })
+            box:setWidth(50)
         else
             box.item:setVisible(false)
         end
