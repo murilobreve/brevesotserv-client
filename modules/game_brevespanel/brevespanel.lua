@@ -874,6 +874,7 @@ local HUB_COUNT = { bosses = '%s bosses ready for you', quests = '%s quests to d
 -- the strip and the gap under it: the window grows by this much, so that
 -- what it holds keeps its room
 local HUB_ROOM = 44
+local HUB_TAB_WIDTH = 150 -- BrevesHubTab's
 
 local function hubPage(current)
     return HUB_ALIAS[current] or current
@@ -961,6 +962,13 @@ refreshHubs = function()
                 tab.count:setText(count)
                 tab.count:setColor(state.color or '#c0c0c0')
             end
+            -- the name is centred and the count on the right: a long count
+            -- ("AO VIVO" beside "Eventos") widens the tab so they do not meet
+            local width = HUB_TAB_WIDTH
+            if tab.count:isVisible() then
+                width = math.max(width, 44 + tab:getTextSize().width + 2 * tab.count:getWidth())
+            end
+            tab:setWidth(width)
             tab:setTooltip(tooltip)
         end
     end
