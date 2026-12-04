@@ -928,7 +928,10 @@ renderChests = function()
     for _, view in ipairs(tiers) do
         total = total + (counts[view.key] or 0)
     end
-    if not chosenTier or not byKey[chosenTier] or ((counts[chosenTier] or 0) == 0 and total > 0) then
+    -- the last chest of a tier just opened: its tier stays chosen, so its
+    -- prize stays on the line under the strip
+    local justOpened = reel.result and reel.result.tier == chosenTier
+    if not chosenTier or not byKey[chosenTier] or ((counts[chosenTier] or 0) == 0 and total > 0 and not justOpened) then
         chosenTier = nil
         for _, view in ipairs(tiers) do
             if not chosenTier and (counts[view.key] or 0) > 0 then
