@@ -460,8 +460,10 @@ end
 
 -- the text a door's badge shows now and the row it comes from
 local function doorBadge(info)
+    -- on a war character only the rows that work there speak on the door
+    local war = onWarCharacter()
     for _, id in ipairs(info.badges) do
-        if buttons[id] then
+        if buttons[id] and (not war or WAR_ROWS[id]) then
             local text, color = summaryOf(id)
             if text then
                 return text, color, id
@@ -527,7 +529,7 @@ local function styleDoor(info)
     -- a pill of one of its rows (the Roulette's spins), after the name
     local flag
     for _, feature in ipairs(FEATURES) do
-        if (feature.group == info.id) and flags[feature.id] and buttons[feature.id] then
+        if (feature.group == info.id) and flags[feature.id] and buttons[feature.id] and (not onWarCharacter() or WAR_ROWS[feature.id]) then
             flag = flags[feature.id]
             break
         end
