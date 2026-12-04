@@ -258,7 +258,8 @@ function TaskBuild.render(state)
         bossLines[1] = build.forfeit and tr('Sem chefe nesta task') or tr('Chefe ao fim: %s', preview.name or '')
         bossLines[2] = not build.forfeit and tr('Prêmio: %s', chestName or '') or nil
     else
-        bossLines[1] = tr('Chefe: acorda quando a task livre acabar.')
+        -- (one line: the timed bonus may take the second)
+        bossLines[1] = tr('Chefe: acorda no fim da task.')
     end
     if build.bonus then
         local bonus = tr('Bônus: +%d%% vs %s (%s)', math.floor((tonumber(build.bonus.pct) or 0) * 100 + 0.5), build.bonus.monster or '', clock(build.bonus.left))
