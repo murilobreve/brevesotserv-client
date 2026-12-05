@@ -331,7 +331,10 @@ local function fillResult(result)
     if tonumber(result.rank) then
         rank = say('%dยบ de %d nesta semana', '#%d of %d this week', result.rank, tonumber(result.of) or result.rank)
     end
-    if tonumber(result.record) then
+    if tonumber(result.record) and tonumber(result.rankAll) == 1 and tonumber(result.record) == tonumber(result.secs) then
+        -- (his own time is the record: no "recorde 0:09 (himself)")
+        rank = rank ~= '' and (rank .. '  \183  ' .. say('o recorde ้ seu', 'the record is yours')) or say('o recorde ้ seu', 'the record is yours')
+    elseif tonumber(result.record) then
         local record = say('recorde %s', 'record %s', timeText(result.record))
         if result.recordBy and result.recordBy ~= '' then
             record = record .. ' (' .. result.recordBy .. ')'

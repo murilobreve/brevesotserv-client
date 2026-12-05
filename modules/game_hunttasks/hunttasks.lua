@@ -375,7 +375,10 @@ local function degreeSeconds(choice, degree)
         return nil
     end
     local seconds = choice.secs * degree.time
-    seconds = math.min(state.paceMax or seconds, math.max(state.paceMin or 0, seconds))
+    seconds = math.max(state.paceMin or 0, seconds)
+    if state.paceMax then
+        seconds = math.min(state.paceMax, seconds)
+    end
     return math.floor(seconds / 300 + 0.5) * 300
 end
 
