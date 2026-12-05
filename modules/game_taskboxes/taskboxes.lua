@@ -126,7 +126,8 @@ local function drawBox(view)
     if not view.grades then
         local label = g_ui.createWidget('TaskBoxGrade', window.grades)
         label:setColor(DIM)
-        label:setText(tr('O prêmio já sai entregue.'))
+        -- (a grid cell of 140 px: a longer line is cut)
+        label:setText(tr('Prêmio já entregue.'))
     end
     return cells
 end
