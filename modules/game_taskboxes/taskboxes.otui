@@ -1,0 +1,240 @@
+// The window of a task boss's box (the server's scripts/task_boxes): the box
+// on top, the strip of prizes (gamelib PrizeReel) under it, then what the box
+// may give with each chance and, for an equipment box, the chance of each
+// rarity grade. Kit styles only (data/styles/50-breves.otui). ASCII here: the
+// texts are set from taskboxes.lua.
+
+// a cell of the strip: the prize's picture and its tier's colour
+TaskBoxCell < UIWidget
+  size: 46 46
+  background-color: #363636
+  border-width: 1
+  border-color: #272727
+
+  UIItem
+    id: item
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 5
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  UIWidget
+    id: icon
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 5
+    size: 32 32
+    phantom: true
+    visible: false
+
+  UIWidget
+    id: bar
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 0 1 1 1
+    height: 4
+    phantom: true
+
+// a prize of the list: its picture, its name and its chance
+TaskBoxRow < BrevesRow
+  height: 36
+
+  BrevesCell
+    id: frame
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 2
+    size: 34 34
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 32 32
+      virtual: true
+      phantom: true
+
+    UIWidget
+      id: icon
+      anchors.centerIn: parent
+      size: 32 32
+      phantom: true
+      visible: false
+
+  Label
+    id: chance
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    width: 60
+    text-align: right
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: frame.right
+    anchors.right: chance.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+// a grade and its chance, in the grade's colour
+TaskBoxGrade < Label
+  font: verdana-11px-antialised
+  text-auto-resize: true
+  phantom: true
+
+MythosWindow
+  id: taskBoxWindow
+  size: 440 520
+  @onEscape: modules.game_taskboxes.hide()
+
+  BrevesCell
+    id: picture
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 34 34
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 32 32
+      virtual: true
+      phantom: true
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: picture.right
+    anchors.right: parent.right
+    margin-left: 8
+    height: 16
+    font: verdana-11px-antialised
+    color: #ffffff
+
+  Label
+    id: facts
+    anchors.top: name.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-top: 2
+    height: 16
+    font: verdana-11px-antialised
+    color: #909090
+
+  // the strip: it slides left until the prize is under the mark
+  UIWidget
+    id: reel
+    anchors.top: picture.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 56
+    background-color: #1b1b1b
+    border-width: 1
+    border-color: #00000077
+    clipping: true
+
+    UIWidget
+      id: strip
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 5
+      margin-left: 4
+      height: 46
+      phantom: true
+      layout:
+        type: horizontalBox
+        spacing: 4
+
+    UIWidget
+      id: marker
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin: 1 0 1 0
+      width: 2
+      background-color: #f1d399
+      phantom: true
+      visible: false
+
+  // what came out, in its tier's colour
+  Label
+    id: result
+    anchors.top: reel.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    height: 16
+    text-align: center
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  BrevesSection
+    id: listPanel
+    anchors.top: result.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: grades.top
+    margin-top: 4
+    margin-bottom: 6
+    padding: 24 5 6 5
+
+    BrevesList
+      id: list
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: listScroll.left
+      anchors.bottom: parent.bottom
+      vertical-scrollbar: listScroll
+
+    MythosScrollBar
+      id: listScroll
+      anchors.top: parent.top
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      step: 36
+      pixels-scroll: true
+
+  // the rarity grade's chances of an equipment box (empty for the others)
+  UIWidget
+    id: grades
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-bottom: 8
+    height: 32
+    layout:
+      type: grid
+      cell-size: 140 16
+      cell-spacing: 0
+      flow: true
+
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-bottom: 8
+
+  MythosButton
+    id: openButton
+    anchors.right: closeButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    width: 120
+    @onClick: modules.game_taskboxes.openAnother()
+
+  MythosButton
+    id: closeButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    width: 60
+    @onClick: modules.game_taskboxes.hide()

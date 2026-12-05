@@ -620,7 +620,7 @@ local function setSort(key, toggle)
     end
 end
 
--- the buttons show the wait between two hunt teleports (30 s), and how
+-- the buttons show the wait between two hunt teleports (5 s), and how
 -- many hunts a monster with more than one has
 local function updateTpButtons()
     local left = math.max(0, tpReadyAt - os.time())
@@ -845,7 +845,7 @@ local function showDetail(monster)
                 teleportTo(goName)
             end
         end
-        go:setTooltip(tr('Teleport to the %s hunt (every 30 seconds)', goName))
+        go:setTooltip(tr('Teleport to the %s hunt (every 5 seconds)', goName))
         local kept = {}
         for _, button in ipairs(tpButtons) do
             if button ~= go then
@@ -979,12 +979,12 @@ local function renderPage()
         if monster.tp > 0 then
             row.tp.hunts = monster.tpHunts and #monster.tpHunts or 1
             if row.tp.hunts > 1 then
-                row.tp:setTooltip(tr('%d hunts of %s: click to pick one (a TP every 30 seconds)', row.tp.hunts, monster.name))
+                row.tp:setTooltip(tr('%d hunts of %s: click to pick one (a TP every 5 seconds)', row.tp.hunts, monster.name))
                 row.tp.onClick = function()
                     chooseHunt(monster)
                 end
             else
-                row.tp:setTooltip(tr('Teleport to the %s hunt (every 30 seconds)', monster.name))
+                row.tp:setTooltip(tr('Teleport to the %s hunt (every 5 seconds)', monster.name))
                 row.tp.onClick = function()
                     teleportTo(monster.name)
                 end

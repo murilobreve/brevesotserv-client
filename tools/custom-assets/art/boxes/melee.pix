@@ -1,0 +1,30 @@
+# palette (letter, colour; '.' is empty)
+K 000000
+P eeeef1
+O d5d5d5
+N a0a0a8
+J 6a6a70
+R cc1010
+G b08a3a
+g 6e5020  (unused)
+A 3a2a1a
+M 8a5a28
+E 593b00
+H c8c8cc
+L 58585e
+# grid (15x15)
+...KHHOK.....KP
+..KHOONJK...KPN
+..KHONNJK..KPNK
+..KONJLK..KPNK.
+...KJLMK.KPNK..
+....KKKEKPNK...
+...KGK.KPNK....
+....KGKPNEK....
+.....KRKKKMK...
+....KAKGK.KEK..
+...KAK.KGK.KMK.
+..KAK...K...KEK
+.KGK.........K.
+..K............
+...............

@@ -106,6 +106,17 @@ TaskRelicOption < UIButton
     virtual: true
     phantom: true
 
+  // the quality the numbers were rolled with (none: fixed numbers)
+  Label
+    id: quality
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin: 3 4 0 0
+    height: 12
+    text-auto-resize: true
+    font: verdana-11px-monochrome
+    phantom: true
+
   Label
     id: name
     anchors.top: item.bottom
@@ -201,3 +212,195 @@ TaskRelicCard < UIWidget
     font: verdana-11px-monochrome
     color: #909090
     phantom: true
+
+// one thing a task's boss pays (a box, a chest), its count in the corner
+TaskBossPay < BrevesCell
+  size: 34 34
+
+  UIItem
+    id: item
+    anchors.centerIn: parent
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  Label
+    id: count
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 0 2 1 0
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    color: #ffffff
+    phantom: true
+
+// a boss that waits for the player's click (the server's
+// hunt_tasks/09_boss_arena.lua): who it is, what it does, what it pays, the
+// tries and the 24 h, and the button
+TaskBossBlock < BrevesSection
+  height: 118
+  padding: 22 8 6 8
+
+  Label
+    id: header
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: -19
+    height: 14
+    text-align: center
+    font: verdana-11px-monochrome
+    color: #dfdfdf
+
+  BrevesCell
+    id: portrait
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 66 66
+    phantom: true
+
+  UICreature
+    id: creature
+    anchors.centerIn: portrait
+    size: 64 64
+    creature-size: 64
+    phantom: true
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: portrait.right
+    anchors.right: side.left
+    margin-left: 8
+    height: 14
+    font: verdana-11px-antialised
+    color: #ffffff
+
+  Label
+    id: title
+    anchors.top: name.bottom
+    anchors.left: name.left
+    anchors.right: name.right
+    height: 13
+    font: verdana-11px-monochrome
+    color: #c8b070
+
+  Label
+    id: does
+    anchors.top: title.bottom
+    anchors.left: name.left
+    anchors.right: name.right
+    anchors.bottom: parent.bottom
+    margin-top: 3
+    text-wrap: true
+    text-align: topLeft
+    font: verdana-11px-monochrome
+    color: #a8a8a8
+
+  Panel
+    id: side
+    anchors.top: parent.top
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    width: 300
+
+    Label
+      id: paysLabel
+      anchors.top: parent.top
+      anchors.left: parent.left
+      height: 13
+      text-auto-resize: true
+      font: verdana-11px-monochrome
+      color: #909090
+
+    Panel
+      id: pays
+      anchors.top: paysLabel.bottom
+      anchors.left: parent.left
+      margin-top: 2
+      size: 150 34
+      layout:
+        type: horizontalBox
+        spacing: 3
+
+    Label
+      id: bonus
+      anchors.top: pays.bottom
+      anchors.left: parent.left
+      anchors.right: go.left
+      margin-top: 2
+      height: 13
+      font: verdana-11px-monochrome
+      color: #909090
+
+    Label
+      id: tries
+      anchors.top: parent.top
+      anchors.right: parent.right
+      width: 140
+      height: 13
+      text-align: right
+      font: verdana-11px-monochrome
+      color: #c0c0c0
+
+    Label
+      id: left
+      anchors.top: tries.bottom
+      anchors.right: parent.right
+      width: 140
+      height: 13
+      text-align: right
+      font: verdana-11px-monochrome
+      color: #c0c0c0
+
+    MythosPrimaryButton
+      id: go
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      size: 140 26
+
+// the boss over the map, where the player looks while hunting: its face,
+// one line of state and the button (opens the Tasks window on a click)
+TaskBossTracker < UIWidget
+  size: 262 46
+  background-color: #1b1b1bd8
+  border-width: 1
+  border-color: #585858
+  focusable: false
+
+  UICreature
+    id: creature
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    size: 36 36
+    creature-size: 36
+    phantom: true
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: creature.right
+    anchors.right: go.left
+    margin: 6 4 0 4
+    height: 14
+    font: verdana-11px-antialised
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: line
+    anchors.top: name.bottom
+    anchors.left: name.left
+    anchors.right: name.right
+    height: 14
+    font: verdana-11px-monochrome
+    color: #c8b070
+    phantom: true
+
+  MythosPrimaryButton
+    id: go
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 5
+    size: 76 22

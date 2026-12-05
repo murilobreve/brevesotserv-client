@@ -22,8 +22,8 @@
 --            it blows), a fuse from the monster at `p` to each; the sparks
 --            set off at `lt`
 --   blast    ... coal `n` blew
---   dome     Obsidian, Redoma de Vidro: the crystals `t` around `p`, the door
---            `dr`; it shuts in `ms`
+--   dome     Obsidian, Redoma de Vidro: the crystals `t` around `p`, the doors
+--            `drs` (`dr` the first); it shuts in `ms`
 --   shut     ... it shut
 --   bell     Lord of Death, Dobre de Finados: the bell over the monster
 --   toll     ... these rings `t` are hit in `ms` (`nx`: the next toll's)
@@ -608,12 +608,16 @@ function handlers.dome(set, data)
     for index, spot in ipairs(spotsOf(data.t, p.z)) do
         cast.placed['crystal' .. index] = timed(set, 'redoma/cristal_cresce', spot, ms, FRAMES_CLOCK, ms + 100)
     end
-    if type(data.dr) == 'table' then
-        local door = set.place('redoma/porta', { x = data.dr.x, y = data.dr.y, z = p.z }, ms + 100)
-        if door then
-            -- the way out shows in the dark of a cave too
-            door.effect:setLight({ intensity = 3, color = 101 })
-            cast.placed.door = door
+    -- the doors `drs` (one or two; a server without it sends only `dr`)
+    local doors = type(data.drs) == 'table' and data.drs or { data.dr }
+    for index, spot in ipairs(doors) do
+        if type(spot) == 'table' then
+            local door = set.place('redoma/porta', { x = spot.x, y = spot.y, z = p.z }, ms + 100)
+            if door then
+                -- the way out shows in the dark of a cave too
+                door.effect:setLight({ intensity = 3, color = 101 })
+                cast.placed['door' .. index] = door
+            end
         end
     end
 end
