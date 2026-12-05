@@ -22,11 +22,8 @@ local function latin1(text)
     end))
 end
 
-local function tr(text, ...)
-    if select('#', ...) > 0 then
-        text = string.format(text, ...)
-    end
-    return latin1(text)
+local function say(pt, en, ...)
+    return TaskCall.say(pt, en, ...)
 end
 
 local function timeText(seconds)
@@ -111,7 +108,7 @@ local function line(parent, row)
     widget.time:setText(timeText(row.secs or 0))
     widget.medal:setBackgroundColor(MEDAL_COLORS[row.medal] or MEDAL_COLORS.bronze)
     local medal = TaskCall and TaskCall.medalName(row.medal) or ''
-    widget:setTooltip(row.at and tr('%s · %s · %s', timeText(row.secs or 0), medal, os.date('%d/%m/%Y', tonumber(row.at))) or '')
+    widget:setTooltip(row.at and string.format('%s \183 %s \183 %s', timeText(row.secs or 0), medal, os.date('%d/%m/%Y', tonumber(row.at))) or '')
     if row.me then
         widget:setBackgroundColor('#585858')
         widget.name:setColor('#ffffff')
@@ -129,14 +126,15 @@ function TaskRecords.render()
     local columns, mine = window.columns, window.mine
     columns:setVisible(mode ~= 'mine')
     mine:setVisible(mode == 'mine')
-    window.note:setText(tr('Ouro: em metade do tempo da task (o relógio do Difícil); Prata: em 3/4; Bronze: terminar. O tempo conta da primeira kill, só online.'))
+    window.note:setText(say('Ouro: em metade do tempo da task (o relógio do Difícil); Prata: em 3/4; Bronze: terminar. O tempo conta da primeira kill, só online.',
+        'Gold: in half the task\'s time (the Hard clock); Silver: in 3/4 of it; Bronze: finishing. The time counts from the first kill, online only.'))
     if mode == 'mine' then
-        window.caption:setText(tr('Seu melhor tempo em cada task'))
+        window.caption:setText(say('Seu melhor tempo em cada task', 'Your best time on each task'))
         mine:destroyChildren()
         local list = answer and answer.mine or {}
         if #list == 0 then
             local empty = g_ui.createWidget('TaskRecordLine', mine)
-            empty.name:setText(answer and tr('Nenhuma task terminada com tempo ainda.') or tr('Escolha um monstro para carregar.'))
+            empty.name:setText(answer and say('Nenhuma task terminada com tempo ainda.', 'No task finished with a time yet.') or say('Escolha um monstro para carregar.', 'Pick a monster to load.'))
         end
         for _, entry in ipairs(list) do
             local widget = line(mine, { name = entry.monster, secs = entry.secs })
@@ -148,7 +146,7 @@ function TaskRecords.render()
         end
         return
     end
-    window.caption:setText(picked and tr('%s: %s', picked, mode == 'week' and tr('esta semana') or tr('todos os tempos')) or tr('Escolha um monstro na lista'))
+    window.caption:setText(picked and (picked .. ': ' .. (mode == 'week' and say('esta semana', 'this week') or say('todos os tempos', 'all time'))) or say('Escolha um monstro na lista', 'Pick a monster in the list'))
     columns:destroyChildren()
     local width = math.floor(((columns:getWidth() > 0 and columns:getWidth() or 540) - 12) / 3)
     for _, key in ipairs(TaskTier.KEYS) do
@@ -165,7 +163,7 @@ function TaskRecords.render()
         local me = entry and entry[mode .. 'Me']
         if #rows == 0 then
             local empty = g_ui.createWidget('TaskRecordLine', column.lines)
-            empty.name:setText(answer and tr('Ninguém') or tr('...'))
+            empty.name:setText(answer and say('Ninguém', 'Nobody') or '...')
             empty.medal:setVisible(false)
         end
         local shownMe = false
@@ -191,7 +189,12 @@ end
 function TaskRecords.show(monster)
     if not window then
         window = g_ui.displayUI('records')
-        window:setText(tr('Recordes das tasks'))
+        window:setText(say('Recordes das tasks', 'Task records'))
+        window.weekTab:setText(say('Esta semana', 'This week'))
+        window.allTab:setText(say('Sempre', 'All time'))
+        window.mineTab:setText(say('Seus recordes', 'Your records'))
+        window.monsters:setText(say('Monstros', 'Monsters'))
+        window.closeButton:setText(say('Fechar', 'Close'))
     end
     picked = monster or picked
     answer = nil

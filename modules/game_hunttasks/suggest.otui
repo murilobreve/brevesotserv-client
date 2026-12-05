@@ -3,8 +3,10 @@
 // modal, it waits; the three difficulties to pick from, Pegar task, Agora
 // nao.
 
+// one difficulty to pick: its skulls and word, the three the same height
+// (the "Sugerido" tag is a line over the row: suggest.lua)
 TaskSuggestTier < MythosTab
-  size: 112 34
+  size: 112 26
 
   $checked:
     border-width: 2
@@ -15,20 +17,7 @@ TaskSuggestTier < MythosTab
 
   TaskTierChip
     id: chip
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 5
-
-  Label
-    id: tag
-    anchors.top: chip.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    height: 12
-    text-align: center
-    font: verdana-11px-monochrome
-    color: #ffffff
-    phantom: true
+    anchors.centerIn: parent
 
 TaskSuggestCard < UIWidget
   size: 400 132
@@ -76,12 +65,24 @@ TaskSuggestCard < UIWidget
     color: #c0c0c0
     phantom: true
 
-  Panel
-    id: tiers
+  // over the row: "Sugerido" above the advised difficulty
+  Label
+    id: tag
     anchors.top: frame.bottom
     anchors.left: parent.left
-    margin: 6 0 0 8
-    size: 344 34
+    margin: 3 0 0 8
+    size: 112 12
+    text-align: center
+    font: verdana-11px-monochrome
+    color: #ffffff
+    phantom: true
+
+  Panel
+    id: tiers
+    anchors.top: tag.bottom
+    anchors.left: parent.left
+    margin: 1 0 0 8
+    size: 344 26
     layout:
       type: horizontalBox
       spacing: 4

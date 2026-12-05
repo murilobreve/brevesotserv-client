@@ -68,6 +68,12 @@ local function tr(text, ...)
     return latin1(text)
 end
 
+-- a text in the player's language (taskcall.lua's: Latin-1, formatted);
+-- the parts of round 4 speak both, the rest of this window Portuguese
+local function say(pt, en, ...)
+    return TaskCall.say(pt, en, ...)
+end
+
 local function convertStrings(value)
     if type(value) == 'string' then
         return latin1(value)
@@ -495,9 +501,9 @@ local function nextMedal(kind)
     local gold = task.par * (tonumber(results.gold) or 0.5)
     local silver = task.par * (tonumber(results.silver) or 0.75)
     if time <= gold then
-        return tr('Ouro'), gold, MEDAL_COLORS.ouro
+        return say('Ouro', 'Gold'), gold, MEDAL_COLORS.ouro
     elseif time <= silver then
-        return tr('Prata'), silver, MEDAL_COLORS.prata
+        return say('Prata', 'Silver'), silver, MEDAL_COLORS.prata
     end
     return nil
 end
@@ -508,9 +514,9 @@ local function medalLine(kind)
     local medal, limit = nextMedal(kind)
     local now = time and clockText(time) or tr('00:00')
     if medal then
-        return tr('%s  \183  %s até %s', now, medal, clockText(limit))
+        return say('%s  \183  %s até %s', '%s  \183  %s by %s', now, medal, clockText(limit))
     end
-    return tr('%s  \183  Bronze ao terminar', now)
+    return say('%s  \183  Bronze ao terminar', '%s  \183  Bronze when done', now)
 end
 
 local function clockColor(left, key)
@@ -567,13 +573,13 @@ local function renderClock(box, kind)
         box.time:setColor('#c0c0c0')
         local medal, limit, color = nextMedal(kind)
         if time and medal then
-            box.note:setText(tr('%s até %s', medal, clockText(limit)))
+            box.note:setText(say('%s até %s', '%s by %s', medal, clockText(limit)))
             box.note:setColor(color)
         elseif time then
-            box.note:setText(tr('Bronze ao terminar. Sem relógio, sem risco.'))
+            box.note:setText(say('Bronze ao terminar. Sem relógio, sem risco.', 'Bronze when done. No clock, no risk.'))
             box.note:setColor('#909090')
         else
-            box.note:setText(tr('O tempo conta da primeira kill.'))
+            box.note:setText(say('O tempo conta da primeira kill.', 'The time counts from the first kill.'))
             box.note:setColor('#909090')
         end
         box.fill:setVisible(false)
@@ -742,18 +748,10 @@ local DEGREE_BOXES = {
 local DEGREE_BOXES_SHORT = { normal = '1 caixa', heroic = '2 caixas', mythic = '3 caixas (1 maior)' }
 
 -- "1 a 2 níveis": the experience a difficulty pays, Bronze to Ouro, in
--- levels of the character (the server's results.levels, 10_results.lua)
-local function levelsText(key)
-    local table_ = state and state.results and state.results.levels
-    local row = type(table_) == 'table' and table_[key]
-    if type(row) ~= 'table' then
-        return ''
-    end
-    local function n(v)
-        local text = string.format('%.1f', tonumber(v) or 0):gsub('%.0$', '')
-        return (text:gsub('%.', ','))
-    end
-    return tr('%s a %s níveis', n(row.bronze), n(row.ouro))
+-- levels of the character on a monster of `level` (tasktier.lua, as the
+-- server's 10_results.lua: its taper past level 400 included)
+local function levelsText(key, level)
+    return TaskTier.levelsText(state and state.results, key, level)
 end
 
 -- the difficulty a character of his level is advised to take against a
@@ -788,9 +786,9 @@ local function fillDegreeCard(button, key, info)
         return
     end
     TaskTier.fill(button.chip, key)
-    button.tag:setText(info.suggested == key and tr('Sugerido') or '')
+    button.tag:setText(info.suggested == key and say('Sugerido', 'Suggested') or '')
     if degree.open == false then
-        button.ask:setText(tr('Abre no level %d', degree.minLevel or 0))
+        button.ask:setText(say('Abre no level %d', 'Opens at level %d', degree.minLevel or 0))
         button.pay:setText('')
         button.levels:setText('')
         button.risk:setText('')
@@ -798,25 +796,25 @@ local function fillDegreeCard(button, key, info)
     end
     local clock
     if info.seconds then
-        clock = tr('%s no relógio', limitText(info.seconds))
+        clock = say('%s no relógio', '%s on the clock', limitText(info.seconds))
     elseif degree.time then
-        clock = tr('com relógio')
+        clock = say('com relógio', 'with a clock')
     else
-        clock = tr('sem relógio')
+        clock = say('sem relógio', 'no clock')
     end
-    button.ask:setText(info.need and tr('%d kills, %s', info.need, clock) or clock)
-    local points = info.points and tr('+%d pts', info.points) or tr('pts %s', timesText(degree.points))
+    button.ask:setText(info.need and (tostring(info.need) .. ' kills, ' .. clock) or clock)
+    local points = info.points and string.format('+%d pts', info.points) or ('pts ' .. timesText(degree.points))
     local boxes = tr(DEGREE_BOXES_SHORT[key] or '')
     -- (two lines on the chooser's narrow card, one on the Linked page's)
     button.pay:setText(points .. (boxes ~= '' and ((info.wide and ', ' or '\n') .. boxes) or ''))
-    button.levels:setText(levelsText(key))
+    button.levels:setText(levelsText(key, info.level))
     local risk
     if degree.time and degree.noDeath then
-        risk = info.kind == 'trail' and tr('relógio ou morte: etapa a zero') or tr('relógio ou morte: perde a task')
+        risk = info.kind == 'trail' and say('relógio ou morte: etapa a zero', 'clock or death: step back to zero') or say('relógio ou morte: perde a task', 'clock or death: task lost')
     elseif degree.time then
-        risk = info.kind == 'trail' and tr('estourou o relógio: etapa a zero') or tr('estourou o relógio: perde a task')
+        risk = info.kind == 'trail' and say('estourou o relógio: etapa a zero', 'clock runs out: step back to zero') or say('estourou o relógio: perde a task', 'clock runs out: task lost')
     else
-        risk = tr('sem risco')
+        risk = say('sem risco', 'no risk')
     end
     button.risk:setText(risk)
     button.risk:setColor(degree.time and '#f7a55f' or '#909090')
@@ -839,6 +837,7 @@ local function renderDegreeCards(picker, choice)
                 points = choice and (tonumber(by and by[key]) or choice.points or 0) or nil,
                 suggested = suggested,
                 kind = 'daily',
+                level = choice and choice.level,
             })
         end
     end
@@ -1043,7 +1042,7 @@ local function renderPicker(card, daily)
             local choice = choiceOf(entry.name)
             if choice and not seen[choice.name] then
                 seen[choice.name] = true
-                cells[#cells + 1] = { choice = choice, why = tr('%d mortos na última hora', entry.kills or 0) }
+                cells[#cells + 1] = { choice = choice, why = say('%d mortos na última hora', '%d killed in the last hour', entry.kills or 0) }
             end
         end
         local player = g_game.getLocalPlayer()
@@ -1054,12 +1053,12 @@ local function renderPicker(card, daily)
             end
             if not seen[choice.name] and (choice.level or 0) <= mine and (choice.level or 0) >= mine * 0.8 then
                 seen[choice.name] = true
-                cells[#cells + 1] = { choice = choice, why = tr('do seu level') }
+                cells[#cells + 1] = { choice = choice, why = say('do seu level', 'of your level') }
             end
         end
         if #cells > 0 then
             local row = g_ui.createWidget('TaskForYouRow', list)
-            row.caption:setText(tr('Para você'))
+            row.caption:setText(say('Para você', 'For you'))
             for _, cell in ipairs(cells) do
                 local button = g_ui.createWidget('TaskForYouCell', row.cells)
                 local choice = cell.choice
@@ -1405,6 +1404,7 @@ local function renderTrailDegrees(card, trail, step)
             suggested = suggested,
             kind = 'trail',
             wide = true,
+            level = step.level,
         })
     end
     local degree = degreeOf(picked)
@@ -3074,6 +3074,8 @@ function init()
     window.trackerCheck:setChecked(trackerOn())
     TaskBuild.init(window, send)
     TaskRecords.init(send)
+    window.suggestCheck:setText(say('Sugerir task ao caçar', 'Suggest a task while hunting'))
+    window.recordsButton:setText(say('Recordes', 'Records'))
     TaskSuggest.init(send)
 
     ProtocolGame.registerExtendedJSONOpcode(TASK_OPCODE, onTaskOpcode)

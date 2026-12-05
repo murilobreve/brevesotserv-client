@@ -64,6 +64,64 @@ function TaskTier.fill(chip, key, bare)
     return width
 end
 
+-- Tibia's experience to reach `level`
+local function expFor(level)
+    local l = math.max(1, math.floor(level)) - 1
+    return math.floor((50 * l * l * l - 150 * l * l + 400 * l) / 3)
+end
+
+local function gap(level)
+    return expFor(level + 1) - expFor(level)
+end
+
+local function along(points, x)
+    if type(points) ~= 'table' or #points == 0 then
+        return 1
+    end
+    if x <= points[1][1] then
+        return points[1][2]
+    end
+    for i = 2, #points do
+        local a, b = points[i - 1], points[i]
+        if x <= b[1] then
+            return a[2] + (b[2] - a[2]) * (x - a[1]) / (b[1] - a[1])
+        end
+    end
+    return points[#points][2]
+end
+
+-- The levels of his own a difficulty pays on a monster of `monsterLevel`,
+-- Bronze and Ouro, as the server's 10_results.lua: N x the taper at L x the
+-- experience of a level at L, L = min(his level, the monster's + margin),
+-- in his own levels. `results`: the state's (levels, taper, margin).
+function TaskTier.levelsRange(results, key, monsterLevel)
+    local row = type(results) == 'table' and type(results.levels) == 'table' and results.levels[key]
+    if type(row) ~= 'table' then
+        return nil
+    end
+    local player = g_game.getLocalPlayer()
+    local mine = math.max(1, player and player:getLevel() or 1)
+    local at = math.max(1, math.min(mine, math.floor((tonumber(monsterLevel) or mine) + (tonumber(results.margin) or 50))))
+    local factor = along(results.taper, at) * gap(at) / gap(mine)
+    return (tonumber(row.bronze) or 0) * factor, (tonumber(row.ouro) or 0) * factor
+end
+
+-- "1 a 2 níveis" / "1 to 2 levels" (Latin-1), or ''
+function TaskTier.levelsText(results, key, monsterLevel)
+    local low, high = TaskTier.levelsRange(results, key, monsterLevel)
+    if not low then
+        return ''
+    end
+    local function n(v)
+        local text = string.format(v < 10 and '%.1f' or '%.0f', v):gsub('%.0$', '')
+        return english() and text or (text:gsub('%.', ','))
+    end
+    if english() then
+        return string.format('%s to %s levels', n(low), n(high))
+    end
+    return string.format('%s a %s n\237veis', n(low), n(high))
+end
+
 -- A new chip in `parent` for `key` (the style lives in tasktier.otui).
 function TaskTier.chip(parent, key, bare)
     local chip = g_ui.createWidget('TaskTierChip', parent)

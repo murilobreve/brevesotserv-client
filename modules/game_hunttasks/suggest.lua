@@ -25,11 +25,8 @@ local function latin1(text)
     end))
 end
 
-local function tr(text, ...)
-    if select('#', ...) > 0 then
-        text = string.format(text, ...)
-    end
-    return latin1(text)
+local function say(pt, en, ...)
+    return TaskCall.say(pt, en, ...)
 end
 
 local function outfitOf(raw)
@@ -38,15 +35,7 @@ local function outfitOf(raw)
 end
 
 local function levelsOf(offer, key)
-    local row = offer.results and offer.results.levels and offer.results.levels[key]
-    if type(row) ~= 'table' then
-        return ''
-    end
-    local function n(v)
-        local text = string.format('%.1f', tonumber(v) or 0):gsub('%.0$', '')
-        return (text:gsub('%.', ','))
-    end
-    return tr('%s a %s níveis', n(row.bronze), n(row.ouro))
+    return TaskTier.levelsText(offer.results, key, offer.choice and offer.choice.level)
 end
 
 local function degreeOf(offer, key)
@@ -118,9 +107,9 @@ local function renderInfo()
     if degree.time and choice.secs then
         seconds = math.floor(choice.secs * degree.time / 300 + 0.5) * 300
     end
-    local clock = seconds and tr('%d min no relógio', math.floor(seconds / 60)) or tr('sem relógio')
-    card.info:setText(tr('%d kills, %s · +%d pts · %s', tonumber(choice.need) or 0, clock, tonumber(by[picked]) or tonumber(choice.points) or 0, levelsOf(offer, picked)))
-    card.take:setText(tr('Pegar task'))
+    local clock = seconds and say('%d min no relógio', '%d min on the clock', math.floor(seconds / 60)) or say('sem relógio', 'no clock')
+    card.info:setText(string.format('%d kills, %s \183 +%d pts \183 %s', tonumber(choice.need) or 0, clock, tonumber(by[picked]) or tonumber(choice.points) or 0, levelsOf(offer, picked)))
+    card.take:setText(say('Pegar task', 'Take the task'))
     for _, button in ipairs(card.tiers:getChildren()) do
         button:setChecked(button.tierKey == picked)
     end
@@ -134,19 +123,23 @@ local function show(offer)
     current = offer
     local choice = offer.choice or {}
     widget.creature:setOutfit(outfitOf(choice.outfit))
-    widget.title:setText(tr('Você já matou %d %s. Pegar a task?', tonumber(offer.kills) or 5, choice.label or offer.monster or ''))
+    widget.title:setText(say('Você já matou %d %s. Pegar a task?', 'You have killed %d %s. Take the task?', tonumber(offer.kills) or 5, choice.label or offer.monster or ''))
     local tip = suggested(offer)
     picked = 'normal'
     widget.tiers:destroyChildren()
-    for _, key in ipairs(TaskTier.KEYS) do
+    widget.tag:setText(say('Sugerido', 'Suggested'))
+    for index, key in ipairs(TaskTier.KEYS) do
         local degree = degreeOf(offer, key)
         local button = g_ui.createWidget('TaskSuggestTier', widget.tiers)
         button.tierKey = key
         TaskTier.fill(button.chip, key)
-        button.tag:setText(tip == key and tr('Sugerido') or '')
+        if tip == key then
+            -- (the tag over this one's place in the row)
+            widget.tag:setMarginLeft(8 + (index - 1) * 116)
+        end
         if degree and degree.open == false then
             button:setEnabled(false)
-            button.tag:setText(tr('level %d', degree.minLevel or 0))
+            button:setTooltip(say('Abre no level %d', 'Opens at level %d', degree.minLevel or 0))
         else
             button.onClick = function()
                 picked = key
@@ -160,15 +153,15 @@ local function show(offer)
         end
         TaskSuggest.hide()
     end
-    widget.no:setText(tr('Agora não'))
-    widget.no:setTooltip(tr('Não sugerir este monstro hoje.'))
+    widget.no:setText(say('Agora não', 'Not now'))
+    widget.no:setTooltip(say('Não sugerir este monstro hoje.', 'Do not suggest this monster today.'))
     widget.no.onClick = function()
         if sendFn and current then
             sendFn({ action = 'suggestNo', monster = current.monster })
         end
         TaskSuggest.hide()
     end
-    widget.note:setText(tr('As %d kills já contam.', tonumber(offer.kills) or 5))
+    widget.note:setText(say('As %d kills já contam.', 'The %d kills count already.', tonumber(offer.kills) or 5))
     renderInfo()
     widget:show()
     widget:raise()
