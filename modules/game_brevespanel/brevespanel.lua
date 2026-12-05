@@ -36,7 +36,7 @@ local FEATURES = {
     -- HUNT
     { id = 'rates', group = 'hunt', label = 'Hunts', icon = 'teleport', primary = true,
       tip = 'Every hunt, with a free TP.',
-      news = 'Every hunt in one list: the XP and loot rate of each monster, which change every 2 hours, and a TP to its hunt every 30 seconds.' },
+      news = 'Every hunt in one list: the XP and loot rate of each monster, which change every 2 hours, and a TP to its hunt every 5 seconds.' },
     -- (ids of the names they had: the daily task and the Hunter's Trail. The
     -- row shows the free task while one runs, else the Linked Tasks' step)
     { id = 'trail', group = 'hunt', label = 'Tasks', icon = 'tasks',
