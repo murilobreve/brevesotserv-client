@@ -105,7 +105,8 @@ local function renderInfo()
     local by = type(choice.pointsBy) == 'table' and choice.pointsBy or {}
     local seconds
     if degree.time and choice.secs then
-        seconds = math.floor(choice.secs * degree.time / 300 + 0.5) * 300
+        -- (as the server's HuntTask.dailySeconds: never under the least, no most)
+        seconds = math.floor(math.max(tonumber(offer.paceMin) or 0, choice.secs * degree.time) / 300 + 0.5) * 300
     end
     local clock = seconds and say('%d min no relógio', '%d min on the clock', math.floor(seconds / 60)) or say('sem relógio', 'no clock')
     card.info:setText(string.format('%d kills, %s \183 +%d pts \183 %s', tonumber(choice.need) or 0, clock, tonumber(by[picked]) or tonumber(choice.points) or 0, levelsOf(offer, picked)))
