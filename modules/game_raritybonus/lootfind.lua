@@ -460,7 +460,7 @@ local function fillCard(widget, data, grade)
         end
         local label = g_ui.createWidget('LootFindText', widget.bonuses)
         local value = tonumber(bonus.value) or 0
-        local text = string.format('+%s%s %s', math.floor(value) == value and tostring(math.floor(value)) or string.format('%.1f', value), bonus.unit or '', bonus.label or '')
+        local text = string.format('%s%s%s %s', bonus.sign or '+', math.floor(value) == value and tostring(math.floor(value)) or string.format('%.1f', value), bonus.unit or '', bonus.label or '')
         if bonus.perfect then
             text = text .. '  ' .. tr('perfect')
             label:setColor('#ffe7a6')

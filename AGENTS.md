@@ -124,3 +124,4 @@ Reference: `docs/client-assets-auto-install.md`
 - Write what changed for the player, never file, function or commit names. Visual changes get no line (look, layout, colour, animation, sprite, wording), nor do refactors, builds, deploy scripts and staff tools; a security fix says no more than "more protection". Several commits of one change are one line. The rules are repeated at the top of that file.
 - The long patch notes (`data/patches.php`, also the client's Novidades window) stay for the larger releases.
 - News are written by us too, in `docker/quickstart/myaac/plugins/brevesot/data/news.php` (the owner does not post in the admin panel): an opening, an event, a large release, a change of rules, a maintenance. The newest goes at the top with the next id, in Portuguese and English, in the team's voice and with the layout that file describes.
+- Rarity bonus text: server's `sign` or +, value, unit, label.
