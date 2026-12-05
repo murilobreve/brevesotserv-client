@@ -292,15 +292,15 @@ local function choiceOf(name)
 end
 
 -- The steps of a free task ("degraus", the bosses' ladder), picked with the
--- monster: Normal (kill the count), Heroico (within the task's time, more
--- Hunt Points) and Mythos (a shorter time and no death, more still). A step
+-- monster: Normal (kill the count), Difícil (within the task's time, more
+-- Hunt Points) and Insano (a shorter time and no death, more still). A step
 -- that fails leaves the task open as a Normal one with every kill made. The
 -- server sends them in the state (state.degrees: key, name, points, time,
 -- noDeath, minLevel, open); one of before sends none, and then there is only
 -- the Normal one and no row of steps in the picker.
-local DEGREE_COLORS = { normal = '#e8c77a', heroic = '#b9a3ff', mythic = '#ff7b7b' } -- the Bosses window's
+-- (names, skulls and colours: tasktier.lua, the same in every part of the game)
+local DEGREE_COLORS = TaskTier.COLORS
 local DEGREE_STYLES = { normal = 'TaskDegreeNormal', heroic = 'TaskDegreeHeroic', mythic = 'TaskDegreeMythic' }
-local DEGREE_NAMES = { normal = 'Normal', heroic = 'Heroico', mythic = 'Mythos' }
 -- the level of the monster's seal each step gives (the server's
 -- cfg.daily.degrees `seal`, which the state does not bring): +1% of damage
 -- against that monster a level, and its loot too from SEAL_LOOT_LEVEL
@@ -330,8 +330,8 @@ local function degreeOf(key)
 end
 
 local function degreeName(key)
-    local degree = degreeOf(key)
-    return degree and degree.name or tr(DEGREE_NAMES[key] or tostring(key or ''))
+    -- (the client's own word: a server of before still says Heroico / Mythos)
+    return TaskTier.name(key)
 end
 
 -- 1.5 -> "x1,5", 2 -> "x2"
@@ -410,13 +410,13 @@ end
 local function degreeTooltip(degree)
     local lines = {}
     if degree.time and degree.noDeath then
-        lines[#lines + 1] = tr('%s: termine a task dentro de um tempo mais curto e sem morrer.', degree.name)
+        lines[#lines + 1] = tr('%s: termine a task dentro de um tempo mais curto e sem morrer.', TaskTier.name(degree.key))
     elseif degree.time then
-        lines[#lines + 1] = tr('%s: termine a task dentro do tempo dela.', degree.name)
+        lines[#lines + 1] = tr('%s: termine a task dentro do tempo dela.', TaskTier.name(degree.key))
     elseif degree.noDeath then
-        lines[#lines + 1] = tr('%s: termine a task sem morrer.', degree.name)
+        lines[#lines + 1] = tr('%s: termine a task sem morrer.', TaskTier.name(degree.key))
     else
-        lines[#lines + 1] = tr('%s: mate a contagem, sem tempo.', degree.name)
+        lines[#lines + 1] = tr('%s: mate a contagem, sem tempo.', TaskTier.name(degree.key))
     end
     if (tonumber(degree.points) or 1) ~= 1 then
         lines[#lines + 1] = tr('Paga os Hunt Points %s.', timesText(degree.points))
@@ -435,7 +435,7 @@ end
 
 -- ---------------------------------------------------------------- the stopwatch
 
--- A timed task (Heroico, Mythos; the free task or the Linked step) shows its
+-- A timed task (Difícil, Insano; the free task or the Linked step) shows its
 -- time left where the player looks: its card (TaskClockBox), the tracker over
 -- the map, the bar's Tasks row and its door. One event a second runs while a
 -- task is timed, the window open or not. The time left is the step's seconds
@@ -664,7 +664,7 @@ local function isOpenTask(choice)
 end
 
 -- a text of some lines in a label of fixed height: in a smaller font when
--- it does not fit (a task of three monsters in the Mythos step)
+-- it does not fit (a task of three monsters in the Insano step)
 local function fitLines(label, text)
     label.fullFont = label.fullFont or label:getFont()
     label:setFont(label.fullFont)
@@ -686,7 +686,7 @@ local function renderDegreeCards(picker, choice)
         local key = button.degreeKey
         local degree = degreeOf(key)
         if degree and button.name then
-            button.name:setText(degree.name)
+            button.name:setText(TaskTier.name(degree.key))
             button.name:setColor(DEGREE_COLORS[key] or '#c0c0c0')
             if degree.open == false then
                 button.ask:setText(tr('Abre no level %d', degree.minLevel or 0))
@@ -729,7 +729,7 @@ local function renderPickerInfo(picker)
     if not choice then
         picker.sideTitle:setText(tr('Escolha um monstro na lista'))
         picker.start:setEnabled(false)
-        fitLines(picker.info, tr('Depois, a dificuldade: Normal não tem relógio; Heroico e Mythos têm relógio e pagam mais Hunt Points.'))
+        fitLines(picker.info, tr('Depois, a dificuldade: Normal não tem relógio; Difícil e Insano têm relógio e pagam mais Hunt Points.'))
         picker.warn:setText('')
         return
     end
@@ -787,7 +787,7 @@ local function renderDegrees(picker, daily, changing)
     end
     local parts = {}
     for i, degree in ipairs(list) do
-        parts[i] = table.concat({ tostring(degree.key), tostring(degree.name), tostring(degree.open), tostring(degree.minLevel),
+        parts[i] = table.concat({ tostring(degree.key), tostring(TaskTier.name(degree.key)), tostring(degree.open), tostring(degree.minLevel),
             tostring(degree.points), tostring(degree.time), tostring(degree.noDeath) }, ':')
     end
     local drawn = table.concat(parts, '|')
@@ -858,14 +858,14 @@ local function renderPicker(card, daily)
                 or tr('Trocar o monstro apaga as %d kills desta task.', daily.kills)
         end
         if seconds then
-            lines[#lines + 1] = tr('%s: mate %d %s em até %s%s.', entry.name, choice.need, choice.label, limitText(seconds), entry.noDeath and tr(', sem morrer') or '')
+            lines[#lines + 1] = tr('%s: mate %d %s em até %s%s.', TaskTier.name(entry.key), choice.need, choice.label, limitText(seconds), entry.noDeath and tr(', sem morrer') or '')
             lines[#lines + 1] = tr('O relógio corre enquanto você está online.')
             lines[#lines + 1] = riskText(entry)
         end
         if #lines > 0 then
             closeRerollBox()
             local question = table.concat(lines, '\n') .. '\n\n' .. tr('Continuar?')
-            rerollBox = displayGeneralBox(changing and tr('Trocar task') or tr('Task %s', entry and entry.name or ''), question, {
+            rerollBox = displayGeneralBox(changing and tr('Trocar task') or tr('Task %s', entry and TaskTier.name(entry.key) or ''), question, {
                 { text = tr('Sim'), callback = function()
                     closeRerollBox()
                     chooseTask(choice.name, degree)
@@ -1121,7 +1121,7 @@ local function renderDaily()
 end
 
 -- The current Linked step, on top of the Linked Tasks page: the step as the
--- free task's card, and the row that takes it at Normal, Heroico or Mythos
+-- free task's card, and the row that takes it at Normal, Difícil or Insano
 -- (the server's trailDegree: the same level gates, clock and Hunt Points as
 -- the free task; the step's kills start again from zero).
 local trailPicked -- the step chosen in the row (its key); nil: the step's own
@@ -1154,7 +1154,7 @@ local function takeTrailDegree(key)
         lines[#lines + 1] = tr('As %d kills desta etapa voltam a zero.', trail.kills)
     end
     if seconds then
-        lines[#lines + 1] = tr('%s: mate %d %s em até %s%s.', degree.name, step.need or 0, step.name or '?', limitText(seconds), degree.noDeath and tr(', sem morrer') or '')
+        lines[#lines + 1] = tr('%s: mate %d %s em até %s%s.', TaskTier.name(degree.key), step.need or 0, step.name or '?', limitText(seconds), degree.noDeath and tr(', sem morrer') or '')
         lines[#lines + 1] = tr('O relógio corre enquanto você está online.')
         lines[#lines + 1] = riskText(degree, 'trail')
     end
@@ -1168,7 +1168,7 @@ local function takeTrailDegree(key)
         return
     end
     closeRerollBox()
-    rerollBox = displayGeneralBox(tr('Linked Task %d como %s', trail.index or 0, degree.name),
+    rerollBox = displayGeneralBox(tr('Linked Task %d como %s', trail.index or 0, TaskTier.name(degree.key)),
         table.concat(lines, '\n') .. '\n\n' .. tr('Continuar?'), {
             { text = tr('Sim'), callback = go },
             { text = tr('Não'), callback = closeRerollBox },
@@ -1194,7 +1194,7 @@ local function renderTrailDegrees(card, trail, step)
     local row = card.degrees
     local parts = {}
     for i, degree in ipairs(list) do
-        parts[i] = table.concat({ tostring(degree.key), tostring(degree.name), tostring(degree.open), tostring(degree.minLevel) }, ':')
+        parts[i] = table.concat({ tostring(degree.key), tostring(TaskTier.name(degree.key)), tostring(degree.open), tostring(degree.minLevel) }, ':')
     end
     local drawn = table.concat(parts, '|')
     if trailDegreesDrawn ~= drawn or row:getChildCount() ~= #list then
@@ -1206,11 +1206,11 @@ local function renderTrailDegrees(card, trail, step)
             button.degreeKey = key
             button:setSize({ width = 88, height = 22 })
             if degree.open == false then
-                button:setText(tr('%s (lv %d)', degree.name, degree.minLevel or 0))
+                button:setText(tr('%s (lv %d)', TaskTier.name(degree.key), degree.minLevel or 0))
                 button:setTooltip(tr('Abre no level %d', degree.minLevel or 0))
                 button:setEnabled(false)
             else
-                button:setText(degree.name)
+                button:setText(TaskTier.name(degree.key))
                 button:setTooltip(degreeTooltip(degree))
                 button.onClick = function()
                     trailPicked = key
@@ -1226,9 +1226,9 @@ local function renderTrailDegrees(card, trail, step)
     local seconds = trailSeconds(trail, degree)
     local ask
     if seconds then
-        ask = tr('%s: mate %d em até %s%s.', degree.name, step.need or 0, limitText(seconds), degree.noDeath and tr(', sem morrer') or '')
+        ask = tr('%s: mate %d em até %s%s.', TaskTier.name(degree.key), step.need or 0, limitText(seconds), degree.noDeath and tr(', sem morrer') or '')
     else
-        ask = tr('%s: mate %d, sem relógio.', degree.name, step.need or 0)
+        ask = tr('%s: mate %d, sem relógio.', TaskTier.name(degree.key), step.need or 0)
     end
     local pays = tr('Paga +%d Hunt Points', trailPoints(step, picked))
     local seal = DEGREE_SEALS[picked]
@@ -1243,7 +1243,7 @@ local function renderTrailDegrees(card, trail, step)
         if (trail.kills or 0) > 0 then
             text = text .. ' ' .. tr('As %d kills de agora recomeçam do zero.', trail.kills)
         end
-        card.retake:setText(tr('Fazer como %s', degree.name))
+        card.retake:setText(tr('Fazer como %s', TaskTier.name(degree.key)))
         card.retake:setEnabled(true)
         card.retake.onClick = function()
             takeTrailDegree(picked)
@@ -2542,8 +2542,8 @@ function handlers.done(data)
     local points = tr('+%d Hunt Points', tonumber(data.points) or 0)
     if data.kind == 'daily' then
         title = tr('Task livre completa!')
-        -- done in a step: "Task Heroico completa!" (the banner's title has
-        -- room for 25 letters; "Task livre completa no degrau Heroico" has 37)
+        -- done in a step: "Task Difícil completa!" (the banner's title has
+        -- room for 25 letters)
         if type(data.degree) == 'string' and data.degree ~= 'normal' then
             local inStep = tr('Task %s completa!', degreeName(data.degree))
             if #inStep <= 25 then
@@ -2567,7 +2567,7 @@ function handlers.done(data)
     notifications.showTaskBanner(title, first .. '\n' .. second, outfit)
 end
 
--- a timed task lost (the time ran out, a Mythos death): a banner at the top
+-- a timed task lost (the time ran out, an Insano death): a banner at the top
 -- of the map, whether the window is open or not; the state follows
 function handlers.failed(data)
     local notifications = modules.game_notifications
@@ -2753,6 +2753,7 @@ local function onGameEnd()
 end
 
 function init()
+    g_ui.importStyle('tasktier')
     window = g_ui.displayUI('hunttasks')
     window:hide()
     window:setText(tr('Tasks'))

@@ -313,7 +313,7 @@ WIKI_PAGES.contract = {
         { 'lead', 'A barra do Mythos tem três portas: Caçar, Desafiar e Evoluir. Todo dia o botão Hoje traz um contrato com um objetivo de cada porta. Fechar os três abre o baú do dia.' },
         { 'table', widths = { 110, 430 }, head = { 'Porta', 'O objetivo do dia pode ser' },
           rows = {
-              { 'Caçar', 'Completar uma task, completar uma task no degrau Heroico ou Mythos, matar 250 monstros do seu level ou matar 3 monstros raros' },
+              { 'Caçar', 'Completar uma task, completar uma task no Difícil ou no Insano, matar 250 monstros do seu level ou matar 3 monstros raros' },
               { 'Desafiar', 'Vencer um boss (o pódio da War Room também conta) ou vencer um boss no Heroico ou no Mythos' },
               { 'Evoluir', 'Usar a Roleta, a loja de Hunt Points ou a Maestria' },
           } },
@@ -349,7 +349,7 @@ WIKI_PAGES.maestria = {
         { 'table', widths = { 100, 190, 250 }, head = { 'Trilha', 'Cada grau', 'O feito que ela pede' },
           rows = {
               { 'Fortuna', '+1% de loot', 'Etapas das Linked Tasks' },
-              { 'Sabedoria', '+1% de experiência', 'Tasks no degrau Heroico ou Mythos' },
+              { 'Sabedoria', '+1% de experiência', 'Tasks no Difícil ou no Insano' },
               { 'Faro', '+2% de chance de monstro raro', 'Monstros raros mortos' },
               { 'Forja', '-2% no gold da Roleta', 'Bosses vencidos no Heroico ou no Mythos' },
           } },
@@ -373,14 +373,14 @@ WIKI_PAGES.seals = {
     title = 'Selos de monstro, troféus e marcos de level',
     blocks = {
         { 'lead', 'O que você caça fica no personagem. Cada task feita dá o selo do monstro, e os grandes feitos dão outfits que ninguém vende.' },
-        { 'h', 'Os três degraus da task livre' },
-        { 'table', widths = { 90, 240, 100, 110 }, head = { 'Degrau', 'Regra', 'Hunt Points', 'Selo' },
+        { 'h', 'As três dificuldades da task' },
+        { 'table', widths = { 90, 240, 100, 110 }, head = { 'Dificuldade', 'Regra', 'Hunt Points', 'Selo' },
           rows = {
-              { 'Normal', 'Matar a quantidade', 'x1', 'nível 1' },
-              { { 'Heroico', '#b9a3ff' }, 'Dentro do tempo da task (level 100)', 'x1,5', 'nível 2' },
-              { { 'Mythos', '#ff7b7b' }, 'Num tempo menor e sem morrer (level 200)', 'x2,5', 'nível 3' },
+              { { 'Normal (1 caveira)', '#60f860' }, 'Matar a quantidade, sem relógio', 'x1', 'nível 1' },
+              { { 'Difícil (2 caveiras)', '#f7a55f' }, 'Dentro do tempo da task (level 100)', 'x1,5', 'nível 2' },
+              { { 'Insano (3 caveiras)', '#f75f5f' }, 'Num tempo menor e sem morrer (level 200)', 'x2,5', 'nível 3' },
           } },
-        { 'p', 'Se o tempo acabar, ou se você morrer no Mythos, a task continua como Normal com as kills feitas: o que está em jogo é o bônus. O relógio só anda com você online.' },
+        { 'p', 'Vale para a task livre e para cada Linked Task. Se o tempo acabar, ou se você morrer no Insano, a task é perdida com as kills feitas (uma Linked Task volta a zero). O relógio só anda com você online.' },
         { 'h', 'O selo' },
         { 'p', 'Cada nível do selo é +1% de dano contra aquele monstro (e os que valem para a task dele), para sempre. No nível 3, +3% no loot dele. Uma Linked Task dá o selo de nível 1.' },
         { 'h', 'Troféus' },

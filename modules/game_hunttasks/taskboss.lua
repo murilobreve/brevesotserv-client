@@ -387,7 +387,6 @@ end
 
 -- ---------------------------------------------------------------- the bosses
 
-local DEGREE_NAMES = { normal = 'Normal', heroic = 'Heroico', mythic = 'Mythos' }
 
 local function outfitOf(raw)
     raw = raw or {}
@@ -501,7 +500,7 @@ end
 
 local function fillBlock(block, boss)
     local kindName = boss.kind == 'linked' and tr('Chefe da Linked Task') or boss.kind == 'help' and tr('Chefe do grupo') or tr('Chefe da task livre')
-    block.header:setText(kindName .. tr(': %s · %s', boss.monster or '', DEGREE_NAMES[boss.degree] or ''))
+    block.header:setText(kindName .. tr(': %s · %s', boss.monster or '', TaskTier.name(boss.degree)))
     block.creature:setOutfit(outfitOf(boss.outfit))
     block.name:setText(boss.name or '')
     local title = isPortuguese() and boss.title or boss.titleEn or boss.title
@@ -517,9 +516,10 @@ local function fillBlock(block, boss)
             line = name .. ': ' .. (rest:match('.*;%s*(.-)$') or rest)
         end
         does[#does + 1] = (line:gsub('%.%s*$', ''))
-        -- (the twist's "Mythos - Ovos" is the ability Ovos: once)
+        -- (the twist's "Insano - Ovos" is the ability Ovos: once; a server
+        -- of before says "Mythos - Ovos")
         local short = name or line
-        local bare = short:gsub('^Mythos %- ', '')
+        local bare = short:gsub('^Mythos %- ', ''):gsub('^Insano %- ', ''):gsub('^Insane %- ', '')
         if not seen[bare] then
             seen[bare] = true
             names[#names + 1] = short

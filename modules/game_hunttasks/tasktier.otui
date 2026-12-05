@@ -1,0 +1,37 @@
+// A task's difficulty, the same everywhere (tasktier.lua): its skulls, one to
+// three of the game's own, and its word in its colour. TaskTier.fill sets the
+// skulls shown, the word and the width.
+TaskTierChip < UIWidget
+  size: 60 12
+  phantom: true
+
+  UIWidget
+    id: s1
+    size: 11 11
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    phantom: true
+
+  UIWidget
+    id: s2
+    size: 11 11
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 12
+    phantom: true
+
+  UIWidget
+    id: s3
+    size: 11 11
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 24
+    phantom: true
+
+  Label
+    id: word
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    phantom: true

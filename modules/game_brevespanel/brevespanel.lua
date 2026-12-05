@@ -44,7 +44,7 @@ local FEATURES = {
       news = 'The hunt monsters in order, from the weakest to the strongest, with a bonus every 5 steps.' },
     { id = 'tasks', group = 'hunt', label = 'Free Task', short = 'Task', icon = 'tasks', inside = 'trail',
       tip = 'Go hunt: free teleport to the monster.',
-      news = 'A monster you pick, in three steps: Normal, Heroico (within a time, more Hunt Points) and Mythos (a shorter time and no death). A task done gives the seal of its monster: more damage against it for good.' },
+      news = 'A monster you pick, in three difficulties: Normal, Hard (within a time, more Hunt Points) and Insane (a shorter time and no death). A task done gives the seal of its monster: more damage against it for good.' },
     { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking', icon = 'board',
       news = 'Who kills the most monsters and who makes the most XP in the hour, the day and the month. The top hunters win Mythos Coins.' },
     -- CHALLENGE

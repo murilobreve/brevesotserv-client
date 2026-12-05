@@ -39,7 +39,7 @@ TaskSpeciesCell < BrevesCell
     creature-size: 34
     phantom: true
 
-// The stopwatch of a timed task (Heroico, Mythos), on its card: the step,
+// The stopwatch of a timed task (Difícil, Insano), on its card: the step,
 // the time left in large figures, what happens at zero and a bar of the time
 // left. A Normal task says it has no clock. Orange in the last 5 minutes,
 // red in the last one (hunttasks.lua: renderClock).
@@ -407,7 +407,7 @@ TaskChoice < BrevesRow
 TaskChoiceEven < TaskChoice
   background-color: #ffffff0a
 
-// a step of the free task in the picker (Normal, Heroico, Mythos): the chosen
+// a step of the free task in the picker (Normal, Difícil, Insano): the chosen
 // one is pressed in and its name takes the ladder's colour, the Bosses
 // window's (a colour set from Lua is lost at the next hover)
 TaskDegree < MythosTab
@@ -415,15 +415,15 @@ TaskDegree < MythosTab
 
 TaskDegreeNormal < TaskDegree
   $checked:
-    color: #e8c77a
+    color: #60f860
 
 TaskDegreeHeroic < TaskDegree
   $checked:
-    color: #b9a3ff
+    color: #f7a55f
 
 TaskDegreeMythic < TaskDegree
   $checked:
-    color: #ff7b7b
+    color: #f75f5f
 
 // a step as a card of the free task's chooser: its name in the ladder's
 // colour, what it asks (the clock, no death) and what it pays (Hunt Points,
@@ -491,7 +491,7 @@ TaskDegreeCard < MythosTab
 
 // The current Linked step, on top of the Linked Tasks page: its monster, the
 // stopwatch when it is taken timed, the kills, the reward at the step chosen,
-// the row to take it as Normal / Heroico / Mythos with what that asks and
+// the row to take it as Normal / Difícil / Insano with what that asks and
 // pays, and the hunt teleport (hunttasks.lua: renderTrailCurrent)
 TrailCurrent < BrevesSection
   height: 238
