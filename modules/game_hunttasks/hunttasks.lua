@@ -2605,7 +2605,8 @@ updateTracker = function()
         rows[#rows + 1] = { 'TaskTrackerLine', line, color, kind }
         local left = timeLeft(kind)
         rows[#rows + 1] = { 'TaskTrackerTier', left and clockText(math.max(0, left)) or '', left and clockColor(left, task.degree) or '#ffffff', kind, task.degree or 'normal' }
-        if state and state.results and task.par then
+        -- (once its time runs: the first kill)
+        if state and state.results and task.par and runTime(kind) then
             local _, _, medalColor = nextMedal(kind)
             rows[#rows + 1] = { 'TaskTrackerMedal', medalLine(kind), medalColor or '#c0c0c0', kind }
         end
@@ -2837,6 +2838,10 @@ end
 -- letting clicks through (the whole reward text was in the middle of the
 -- screen, over the hunt; it now goes to the status line and the Server Log)
 function handlers.done(data)
+    -- (a server of round 4 follows with the TASK COMPLETA banner: taskcall.lua)
+    if data.big then
+        return
+    end
     local notifications = modules.game_notifications
     if not notifications or not notifications.showTaskBanner then
         return
@@ -2926,8 +2931,9 @@ function selectTab(tab)
     -- the two cards need less room than the lists of the other tabs
     -- (and the strip of the free task's relics and boss: taskboss.lua)
     -- (the Linked Tasks page: its current step over the list, as tall)
-    -- (the Linked page's step has its three difficulty cards: 96 px more)
-    window:setHeight((tab == 'shop' and 560 or (tab == 'trail' and 598 or 502) + TaskBuild.extraHeight) + hubRoom)
+    -- (the Linked page's step has its three difficulty cards: 86 px more;
+    -- the free task's relic strip and boss blocks are not on it)
+    window:setHeight((tab == 'shop' and 560 or tab == 'trail' and 588 or 502 + TaskBuild.extraHeight) + hubRoom)
     window.trailPanel:setVisible(tab == 'trail')
     window.shopPanel:setVisible(tab == 'shop')
     window.recordsButton:setVisible(tab ~= 'shop')

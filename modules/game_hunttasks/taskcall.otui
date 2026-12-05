@@ -28,7 +28,7 @@ TaskCallPay < BrevesCell
     phantom: true
 
 TaskCallBanner < UIWidget
-  size: 640 168
+  size: 640 182
   background-color: #363636ee
   border-width: 1
   border-color: #747474
@@ -178,12 +178,11 @@ TaskCallBanner < UIWidget
 
     Label
       id: why
-      anchors.verticalCenter: go.verticalCenter
-      anchors.left: later.right
+      anchors.top: bar.bottom
+      anchors.left: go.left
       anchors.right: parent.right
-      margin-left: 6
-      height: 26
-      text-wrap: true
+      margin-top: 3
+      height: 13
       font: verdana-11px-monochrome
       color: #909090
       phantom: true

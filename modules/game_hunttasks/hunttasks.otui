@@ -509,40 +509,89 @@ TaskDegreeCard < MythosTab
     phantom: true
 
 // the same card on the Linked page, wider: one line each
-TaskDegreeCardWide < TaskDegreeCard
-  height: 92
+TaskDegreeCardWide < MythosTab
+  height: 82
+  border-width: 0
+  border-color: #ffffff
+
+  $checked:
+    border-width: 2
+    border-color: #ffffff
+
+  $disabled:
+    opacity: 0.6
+
+  TaskTierChip
+    id: chip
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 6
 
   Label
     id: tag
     anchors.top: parent.top
-    anchors.left: parent.left
     anchors.right: parent.right
-    margin: 4 6 0 0
-    text-align: right
+    margin: 5 6 0 0
+    height: 12
+    text-auto-resize: true
+    font: verdana-11px-monochrome
+    color: #ffffff
+    phantom: true
 
   Label
     id: ask
     anchors.top: chip.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
     margin-top: 4
     height: 13
-    text-wrap: false
+    text-align: center
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
 
   Label
     id: pay
+    anchors.top: ask.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 1
     height: 13
-    text-wrap: false
+    text-align: center
+    font: verdana-11px-monochrome
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: levels
+    anchors.top: pay.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 1
+    height: 13
+    text-align: center
+    font: verdana-11px-antialised
+    color: #60f860
+    phantom: true
 
   Label
     id: risk
+    anchors.top: levels.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 1
     height: 13
-    text-wrap: false
+    text-align: center
+    font: verdana-11px-monochrome
+    color: #909090
+    phantom: true
 
 // The current Linked step, on top of the Linked Tasks page: its monster, the
 // stopwatch when it is taken timed, the kills, the reward at the step chosen,
 // the row to take it as Normal / Difícil / Insano with what that asks and
 // pays, and the hunt teleport (hunttasks.lua: renderTrailCurrent)
 TrailCurrent < BrevesSection
-  height: 334
+  height: 324
 
   BrevesCell
     id: portrait
@@ -630,7 +679,7 @@ TrailCurrent < BrevesSection
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 4
-    height: 92
+    height: 82
     layout:
       type: horizontalBox
       spacing: 4

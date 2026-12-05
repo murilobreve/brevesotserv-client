@@ -33,11 +33,6 @@ local function timeText(seconds)
     return TaskCall and TaskCall.timeText(seconds) or tostring(seconds)
 end
 
-local function dateText(at)
-    at = tonumber(at)
-    return at and os.date('%d/%m', at) or ''
-end
-
 -- the monsters of the tasks: the free task's list and the Linked steps
 local function monsters()
     local tasks = modules.game_hunttasks
@@ -59,10 +54,27 @@ local function monsters()
     return list
 end
 
+-- (a moment later: the server drops a request within 400 ms of the last,
+-- and opening the window also asks for the free task's list)
+local askEvent
 local function ask()
-    if picked and sendFn then
-        sendFn({ action = 'records', monster = picked })
+    if askEvent then
+        removeEvent(askEvent)
     end
+    askEvent = scheduleEvent(function()
+        askEvent = nil
+        if picked and sendFn then
+            sendFn({ action = 'records', monster = picked })
+            -- (a request dropped by the server's 400 ms rule: once more)
+            local asked = picked
+            askEvent = scheduleEvent(function()
+                askEvent = nil
+                if not answer and picked == asked and window and window:isVisible() and sendFn then
+                    sendFn({ action = 'records', monster = picked })
+                end
+            end, 2500)
+        end
+    end, 500)
 end
 
 function TaskRecords.renderList()
@@ -98,8 +110,8 @@ local function line(parent, row)
     widget.name:setText(row.name or '')
     widget.time:setText(timeText(row.secs or 0))
     widget.medal:setBackgroundColor(MEDAL_COLORS[row.medal] or MEDAL_COLORS.bronze)
-    widget.medal:setTooltip(TaskCall and TaskCall.medalName(row.medal) or '')
-    widget.date:setText(dateText(row.at))
+    local medal = TaskCall and TaskCall.medalName(row.medal) or ''
+    widget:setTooltip(row.at and tr('%s · %s · %s', timeText(row.secs or 0), medal, os.date('%d/%m/%Y', tonumber(row.at))) or '')
     if row.me then
         widget:setBackgroundColor('#585858')
         widget.name:setColor('#ffffff')
@@ -117,7 +129,7 @@ function TaskRecords.render()
     local columns, mine = window.columns, window.mine
     columns:setVisible(mode ~= 'mine')
     mine:setVisible(mode == 'mine')
-    window.note:setText(tr('Ouro: terminar em metade do tempo da task (o relógio do Difícil); Prata: em 3/4 dele; Bronze: terminar. O tempo conta da primeira kill, só online. Cada personagem aparece com o seu melhor tempo.'))
+    window.note:setText(tr('Ouro: em metade do tempo da task (o relógio do Difícil); Prata: em 3/4; Bronze: terminar. O tempo conta da primeira kill, só online.'))
     if mode == 'mine' then
         window.caption:setText(tr('Seu melhor tempo em cada task'))
         mine:destroyChildren()
@@ -153,7 +165,7 @@ function TaskRecords.render()
         local me = entry and entry[mode .. 'Me']
         if #rows == 0 then
             local empty = g_ui.createWidget('TaskRecordLine', column.lines)
-            empty.name:setText(answer and tr('Ninguém ainda') or tr('...'))
+            empty.name:setText(answer and tr('Ninguém') or tr('...'))
             empty.medal:setVisible(false)
         end
         local shownMe = false

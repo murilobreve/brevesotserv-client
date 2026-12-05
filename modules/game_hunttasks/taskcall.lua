@@ -45,8 +45,9 @@ local function english()
     return locale ~= nil and locale.name ~= 'pt'
 end
 
+-- (Latin-1: the fonts draw one glyph per byte)
 local function pick(pt, en)
-    return english() and en or pt
+    return latin1(english() and en or pt)
 end
 
 local function outfitOf(raw)
@@ -369,6 +370,8 @@ function TaskCall.show(message)
     fillBoss(boss)
     fillResult(result)
     -- one part alone: the banner as wide as it
+    -- (a win has no button nor bar: a shorter banner)
+    widget:setHeight(message.won and 150 or 182)
     if boss and result then
         widget:setWidth(640)
     else

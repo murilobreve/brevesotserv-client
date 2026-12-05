@@ -16,10 +16,9 @@ TaskRecordMonster < BrevesRow
     color: #c0c0c0
     phantom: true
 
-// one line of a top: place, name, time, medal, date
+// one line of a top: place, name, time, medal (the date in its tooltip)
 TaskRecordLine < UIWidget
   height: 15
-  phantom: true
 
   Label
     id: pos
@@ -54,20 +53,10 @@ TaskRecordLine < UIWidget
 
   UIWidget
     id: medal
-    anchors.right: date.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 5
-    size: 7 7
-    phantom: true
-
-  Label
-    id: date
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    width: 32
-    text-align: right
-    font: verdana-11px-monochrome
-    color: #909090
+    margin-right: 4
+    size: 7 7
     phantom: true
 
 // a difficulty's column: its skulls and word, then its lines
