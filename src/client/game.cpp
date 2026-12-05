@@ -1765,11 +1765,26 @@ std::string Game::formatCreatureName(const std::string_view name)
 {
     std::string formatedName{ name };
     if (getFeature(Otc::GameFormatCreatureName) && name.length() > 0) {
+        // every word's first letter up, but a small word inside a name as the
+        // server wrote it ("Lernaea, the Hydra Matriarch", "Lord of the
+        // Elements"), as Tibia draws them
+        static constexpr std::string_view keepLower[] = { "the", "of", "and" };
         bool upnext = true;
-        for (char& i : formatedName) {
-            const char ch = i;
+        for (size_t at = 0; at < formatedName.size(); ++at) {
+            const char ch = formatedName[at];
             if (upnext) {
-                i = std::toupper(ch);
+                bool small = false;
+                if (at > 0) {
+                    for (const auto word : keepLower) {
+                        const size_t len = word.size();
+                        if (formatedName.compare(at, len, word) == 0 && (at + len == formatedName.size() || formatedName[at + len] == ' ')) {
+                            small = true;
+                            break;
+                        }
+                    }
+                }
+                if (!small)
+                    formatedName[at] = std::toupper(ch);
                 upnext = false;
             }
             if (ch == ' ')
