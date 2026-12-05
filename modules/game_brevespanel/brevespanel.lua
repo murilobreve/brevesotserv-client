@@ -44,7 +44,7 @@ local FEATURES = {
       news = 'The hunt monsters in order, from the weakest to the strongest, with a bonus every 5 steps.' },
     { id = 'tasks', group = 'hunt', label = 'Free Task', short = 'Task', icon = 'tasks', inside = 'trail',
       tip = 'Go hunt: free teleport to the monster.',
-      news = 'A monster you pick, in three steps: Normal, Heroico (within a time, more Hunt Points) and Mythos (a shorter time and no death). A task done gives the seal of its monster: more damage against it for good.' },
+      news = 'A monster you pick, in three difficulties: Normal, Hard (within a time, more Hunt Points) and Insane (a shorter time and no death). A task done gives the seal of its monster: more damage against it for good.' },
     { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking', icon = 'board',
       news = 'Who kills the most monsters and who makes the most XP in the hour, the day and the month. The top hunters win Mythos Coins.' },
     -- CHALLENGE
@@ -260,6 +260,7 @@ end
 -- monster and kills) in its colour, its badge and its quick action on the
 -- right; returns how wide it wants to be
 local iconRoom -- the spaces that leave an action's icon its room
+local decors = {} -- feature id -> fn(button, right): setFeatureDecor
 local function styleButton(id)
     local button = buttons[id]
     local feature = featureOf(id)
@@ -318,6 +319,15 @@ local function styleButton(id)
         right = right + note:getWidth() + 10
     elseif note then
         note:hide()
+    end
+    -- a module's own small widget left of the note (the Tasks rows' skulls:
+    -- setFeatureDecor)
+    local decor = decors[src]
+    if decor then
+        local ok, width = pcall(decor, button, right)
+        if ok and tonumber(width) and width > 0 then
+            right = right + width + 6
+        end
     end
     return 23 + button:getTextSize().width + 8 + right
 end
@@ -1198,6 +1208,20 @@ function setFeatureLabel(id, text, color, short)
     if buttons[id] and not tools[id] then
         buttons[id]:setColor(labelColor(id))
     end
+    styleButton(id)
+    local row = rowOf(id)
+    if row ~= id then
+        styleButton(row)
+    end
+    resizeSoon()
+end
+
+-- a module's own widget on a row, placed by `fn(button, right)` left of the
+-- row's note (`right`: the room the note, badge and action take from the
+-- row's right edge); it returns the width it took, 0 for none. The Tasks
+-- rows' skulls (game_hunttasks). Called again whenever the row is restyled.
+function setFeatureDecor(id, fn)
+    decors[id] = fn
     styleButton(id)
     local row = rowOf(id)
     if row ~= id then

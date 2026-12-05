@@ -454,7 +454,7 @@ local function renderFeats()
     if seals then
         local by = seals.byLevel or {}
         local cap = caption('SELOS DE MONSTRO', string.format('%d selos', seals.total or 0))
-        cap:setTooltip(tr('Cada task feita dá o selo do monstro: +1% de dano contra ele por degrau (Normal, Heroico, Mythos), para sempre. No nível 3, +3% de loot.'))
+        cap:setTooltip(tr('Cada task feita dá o selo do monstro: +1% de dano contra ele por dificuldade (Normal, Difícil, Insano), para sempre. No nível 3, +3% de loot.'))
         if (seals.total or 0) == 0 then
             note('Complete a task de um monstro para ganhar o selo dele.', 1)
         end

@@ -276,6 +276,13 @@ TaskBossBlock < BrevesSection
     font: verdana-11px-antialised
     color: #ffffff
 
+  // the task's difficulty beside the name (taskboss.lua: fillBlock)
+  TaskTierChip
+    id: chip
+    anchors.top: name.top
+    anchors.left: name.left
+    margin-top: 1
+
   Label
     id: title
     anchors.top: name.bottom
@@ -387,6 +394,13 @@ TaskBossTracker < UIWidget
     font: verdana-11px-antialised
     color: #ffffff
     phantom: true
+
+  // its difficulty's skulls after the name (taskboss.lua: renderTracker)
+  TaskTierChip
+    id: chip
+    anchors.top: name.top
+    anchors.left: name.left
+    margin-top: 1
 
   Label
     id: line

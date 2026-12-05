@@ -96,6 +96,23 @@ function BossBar.onData(data)
         })
         bar.name:setText(tostring(data.name))
         local tag = DIFFS[data.diff] or TIERS[data.tier]
+        -- a task's boss: its difficulty's skulls and word (game_hunttasks'
+        -- TaskTier), not a lever's Heroico / Mythos
+        local tier = data.task and modules.game_hunttasks and modules.game_hunttasks.TaskTier
+        if tier then
+            tag = nil
+            if not bar.taskChip or bar.taskChip:isDestroyed() then
+                bar.taskChip = g_ui.createWidget('TaskTierChip', bar)
+                bar.taskChip:addAnchor(AnchorTop, 'name', AnchorTop)
+                bar.taskChip:addAnchor(AnchorRight, 'parent', AnchorRight)
+                bar.taskChip:setMarginTop(1)
+                bar.taskChip:setMarginRight(8)
+            end
+            tier.fill(bar.taskChip, data.task)
+            bar.taskChip:show()
+        elseif bar.taskChip and not bar.taskChip:isDestroyed() then
+            bar.taskChip:hide()
+        end
         bar.tag:setText(tag and tag[1] or '')
         bar.tag:setColor(tag and tag[2] or '#c0c0c0')
         bar:show()

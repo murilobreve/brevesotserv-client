@@ -1,0 +1,162 @@
+// The suggestion of a free task (suggest.lua; the server's hunt_tasks/
+// 11_suggest.lua), over the top of the map like the relic offer: never
+// modal, it waits; the three difficulties to pick from, Pegar task, Agora
+// nao.
+
+// one difficulty to pick: its skulls and word, the three the same height
+// (the "Sugerido" tag is a line over the row: suggest.lua)
+TaskSuggestTier < MythosTab
+  size: 112 26
+
+  $checked:
+    border-width: 2
+    border-color: #ffffff
+
+  $disabled:
+    opacity: 0.5
+
+  TaskTierChip
+    id: chip
+    anchors.centerIn: parent
+
+TaskSuggestCard < UIWidget
+  size: 400 132
+  background-color: #363636e6
+  border-width: 1
+  border-color: #747474
+  phantom: true
+  focusable: false
+
+  BrevesCell
+    id: frame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin: 8 0 0 8
+    size: 50 50
+    phantom: true
+
+  UICreature
+    id: creature
+    anchors.centerIn: frame
+    size: 48 48
+    creature-size: 48
+    phantom: true
+
+  Label
+    id: title
+    anchors.top: frame.top
+    anchors.left: frame.right
+    anchors.right: parent.right
+    margin: 2 8 0 8
+    height: 14
+    font: verdana-11px-antialised
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: info
+    anchors.top: title.bottom
+    anchors.left: title.left
+    anchors.right: title.right
+    margin-top: 2
+    height: 28
+    text-wrap: true
+    font: verdana-11px-monochrome
+    color: #c0c0c0
+    phantom: true
+
+  // over the row: "Sugerido" above the advised difficulty
+  Label
+    id: tag
+    anchors.top: frame.bottom
+    anchors.left: parent.left
+    margin: 3 0 0 8
+    size: 112 12
+    text-align: center
+    font: verdana-11px-monochrome
+    color: #ffffff
+    phantom: true
+
+  Panel
+    id: tiers
+    anchors.top: tag.bottom
+    anchors.left: parent.left
+    margin: 1 0 0 8
+    size: 344 26
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  MythosPrimaryButton
+    id: take
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin: 0 8 6 0
+    size: 100 22
+
+  MythosButton
+    id: no
+    anchors.bottom: parent.bottom
+    anchors.right: take.left
+    margin: 0 6 6 0
+    size: 80 22
+
+  Label
+    id: note
+    anchors.left: parent.left
+    anchors.right: no.left
+    anchors.verticalCenter: no.verticalCenter
+    margin-left: 8
+    height: 13
+    font: verdana-11px-monochrome
+    color: #909090
+    phantom: true
+
+// "Para você": the first row of the free task's list (hunttasks.lua): the
+// monsters he killed most in the last hour, then monsters of his level
+TaskForYouRow < UIWidget
+  height: 44
+  background-color: #ffffff0a
+
+  Label
+    id: caption
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    width: 60
+    text-wrap: true
+    font: verdana-11px-antialised
+    color: #dfdfdf
+    phantom: true
+
+  Panel
+    id: cells
+    anchors.left: caption.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    margin: 3 2 3 4
+    layout:
+      type: horizontalBox
+      spacing: 3
+
+TaskForYouCell < UIButton
+  size: 38 38
+  background-color: #1b1b1b
+  border-width: 1
+  border-color: #585858
+  change-cursor-image: true
+  cursor: pointer
+
+  $hover:
+    border-color: #c0c0c0
+
+  $checked:
+    border-color: #ffffff
+
+  UICreature
+    id: creature
+    anchors.centerIn: parent
+    size: 36 36
+    creature-size: 36
+    phantom: true
