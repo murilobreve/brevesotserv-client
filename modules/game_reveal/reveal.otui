@@ -42,6 +42,17 @@ RevealCard < UIWidget
       phantom: true
       focusable: false
 
+    // a prize with no item picture (Hunt Points, Prey Wildcards): the Tasks
+    // shop's own sign for it, as its strip draws those cells
+    UIWidget
+      id: icon
+      anchors.centerIn: parent
+      size: 32 32
+      image-source: /game_brevespanel/images/taskshop
+      phantom: true
+      focusable: false
+      visible: false
+
     UIWidget
       id: frame
       anchors.fill: parent

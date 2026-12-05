@@ -38,7 +38,8 @@ local POP_MS = 600        -- an instant kind (ms 0) still pops for this long
 local FADE_MS = 390       -- three steps of opacity, then gone
 local GZ_EVERY = 10000    -- one gz per player per 10 s (the server checks too)
 local GZ_YOUNGER = 15000  -- only for a reveal younger than this
-local NAME_ROOM = 14      -- screen px from the creature's point (the foot of its name) to the card
+local NAME_ROOM = 17      -- screen px from the creature's point (the foot of its name) to the card
+local MAX_TEXT = 168      -- a line's widest (px): a longer one ends in an ellipsis
 local MARK_ROOM = 30      -- the "+N" and "gz N" marks right of the slot
 local IMAGES = '/game_reveal/images/'
 local FRAMES = '/images/ui/item_rarity_frames'
@@ -78,7 +79,7 @@ local pops = {}       -- clicker's creature id -> the "gz!" over his head
 local overrides = {}  -- 'show' / 'share' -> the value an option just took
 local registered = {}
 local helloEvent
-local lastGz, selfPopAt = -GZ_EVERY, -10000
+local lastGz = -GZ_EVERY
 local handlerFailed = false
 local demoSerial = 0
 
@@ -94,10 +95,15 @@ local function latin1(text)
     end))
 end
 
+-- the server cuts titles at 24 characters and labels at 28, sometimes
+-- mid-word ("2 exercise weapons (500 carg"): a text that arrives at that
+-- length ends in an ellipsis (cp1252 0x85, in the font); never wrapped
 local function cut(text, most)
+    text = tostring(text or '')
+    local chars = select(2, text:gsub('[^\128-\191]', ''))
     text = latin1(text)
-    if #text > most then
-        text = text:sub(1, most - 1) .. '.'
+    if chars >= most then
+        text = text:gsub('%s+$', '') .. '\133'
     end
     return text
 end
@@ -445,14 +451,28 @@ end
 -- the card
 -- ---------------------------------------------------------------------------
 
-local rank -- (further down: which cards are full, which icon only)
+local rank, stagger -- (further down: which cards are full, which icon only)
 
 local function ui(card, id)
     return card.widget:recursiveGetChildById(id)
 end
 
-local function setFrame(card, level)
+-- the element of a rarity shader ("Rarity - Legendary - Mortifer"): the
+-- frame's corner gems, as ItemsDatabase.setItemRarityFrame draws them
+local function elementsOf(shader)
+    local element = type(shader) == 'string' and shader:match('^Rarity %- %a+ %- (%a+)$')
+    local colors = ItemsDatabase and ItemsDatabase.elementColors
+    if element and colors and colors[element] then
+        return { element }
+    end
+    return {}
+end
+
+local function setFrame(card, level, shader)
     local frame = ui(card, 'frame')
+    if ItemsDatabase and ItemsDatabase.setFrameGems then
+        ItemsDatabase.setFrameGems(frame, elementsOf(shader))
+    end
     if level == nil then
         frame:setVisible(false)
         return
@@ -472,6 +492,7 @@ end
 local function setPicture(card, id, count, level, shader)
     local slot = ui(card, 'item')
     id = tonumber(id) or 0
+    ui(card, 'icon'):setVisible(id <= 0)
     if id <= 0 then
         slot:setItemId(0)
         return
@@ -490,9 +511,27 @@ local function setPicture(card, id, count, level, shader)
     slot:setItem(item)
 end
 
+-- the text as it fits in MAX_TEXT px, cut with an ellipsis (cp1252 0x85)
+local function fit(label, text)
+    text = text or ''
+    label:setText(text)
+    if label:getTextSize().width <= MAX_TEXT then
+        return text
+    end
+    local base = text:gsub('\133$', '')
+    for n = #base - 1, 1, -1 do
+        local cut = base:sub(1, n):gsub('%s+$', '') .. '\133'
+        label:setText(cut)
+        if label:getTextSize().width <= MAX_TEXT then
+            return cut
+        end
+    end
+    return text
+end
+
 local function setLine(card, id, text, color)
     local label = ui(card, id)
-    label:setText(text or '')
+    label:setText(fit(label, text))
     if color then
         label:setColor(color)
     end
@@ -511,6 +550,7 @@ local function layout(card)
     local slot = ui(card, 'slot')
     slot:setSize({ width = S, height = S })
     ui(card, 'item'):setMargin(m)
+    ui(card, 'icon'):setSize({ width = S - 2 * m, height = S - 2 * m })
     local bar = ui(card, 'bar')
     bar:setWidth(S)
     local up = card.kind == 'up'
@@ -533,9 +573,12 @@ local function layout(card)
         -- in the map's top rows the card would leave the map: under his feet
         top = math.floor(37 * card.k + 0.5)
     end
-    widget:setMarginTop(top)
     card.top = top
-    card.centreY = top + S / 2
+    if card.under then
+        card.lift = 0
+    end
+    widget:setMarginTop(top - (card.lift or 0))
+    card.centreY = top - (card.lift or 0) + S / 2
 end
 
 local function setCompact(card, compact)
@@ -604,6 +647,7 @@ local function setTooltip(card, title)
 end
 
 local popGz
+local handlers = {}
 
 local function tryGz(card)
     local now = g_clock.millis()
@@ -617,8 +661,8 @@ local function tryGz(card)
     lastGz = now
     card.gzSent = true
     setTooltip(card, card.title)
-    selfPopAt = now
-    popGz(player:getId())
+    -- the server may refuse it (it decides who saw the card, the 10 s, one
+    -- per card): the "gz!" over our own head waits for its answer
     if card.r > 0 then
         local protocol = g_game.getProtocolGame()
         if protocol then
@@ -626,8 +670,9 @@ local function tryGz(card)
         end
     else
         -- a demo card: the server's answer, here
-        card.gz = card.gz + 1
-        setMarks(card)
+        scheduleEvent(function()
+            handlers.gz({ a = 'gz', r = card.r, id = card.id, from = player:getId(), n = card.gz + 1 })
+        end, 80)
     end
 end
 
@@ -656,9 +701,11 @@ local function land(card, again)
             ui(card, 'zone'):setBackgroundColor(COLORS.red)
         end
     elseif kind == 'mimic' then
+        -- what woke (the server's label: the monster's name) under the word
         item = p.i > 0 and p.i or card.box
-        title = p.l ~= '' and p.l or tr('Mimic!')
+        title = tr('Mimic!')
         color, hold, frameLevel, celebrateLevel = COLORS.red, HOLD.mimic, 0, nil
+        setLine(card, 'line2', p.l)
     elseif kind == 'dust' then
         item = p.i > 0 and p.i or card.box
         title = p.l ~= '' and p.l or tr('Dust')
@@ -676,9 +723,9 @@ local function land(card, again)
     end
     setPicture(card, item, p.c, rare and p.g or nil, shader)
     card.shownItem = item
-    setFrame(card, frameLevel)
+    setFrame(card, frameLevel, (kind == 'up' and card.ok <= 0 or rare) and p.sh or nil)
     setLine(card, 'line1', title, color)
-    if kind ~= 'up' then
+    if kind ~= 'up' and kind ~= 'mimic' then
         setLine(card, 'line2', card.oddsText or '')
     end
     card.title = title
@@ -704,12 +751,13 @@ local function buildTimeline(card)
         card.widget:setOpacity(0.35)
         if kind == 'up' then
             local before = LEVELS[card.beforeLevel].key
-            setPicture(card, card.p.i, 1, card.beforeLevel, before and ('Rarity - ' .. before:gsub('^%l', string.upper)) or nil)
-            setFrame(card, card.beforeLevel)
+            local shader = card.ok <= 0 and card.p.sh ~= '' and card.p.sh or (before and ('Rarity - ' .. before:gsub('^%l', string.upper))) or nil
+            setPicture(card, card.p.i, 1, card.beforeLevel > 0 and card.beforeLevel or nil, shader)
+            setFrame(card, card.beforeLevel, card.ok <= 0 and card.p.sh or nil)
             setLine(card, 'line2', card.percent)
         else
             setPicture(card, card.box, 1, nil, nil)
-            setFrame(card, card.box > 0 and 0 or nil)
+            setFrame(card, card.box > 0 and 0 or nil, nil)
         end
         setLine(card, 'line1', card.n, COLORS.title)
     end)
@@ -726,12 +774,13 @@ local function buildTimeline(card)
                 ui(card, 'zone'):setWidth(math.floor(zone * j / 3 + 0.5))
             end)
         end
+        -- full sweeps end to end at first, each narrower, closing on the roll
         local final = card.needleFraction
-        local amp = math.max(final, 1 - final)
         local times = spinTimes(from + 300, T)
         for i, at in ipairs(times) do
-            local a = amp * 0.72 ^ (i - 1)
-            local x = math.max(0, math.min(1, final + ((i % 2 == 1) and a or -a)))
+            local d = 0.78 ^ (i - 1)
+            local side = (i % 2 == 1) and 1 or -1
+            local x = math.max(0, math.min(1, 0.5 + (final - 0.5) * (1 - d) + side * d * 0.5))
             addStep(card, at, function()
                 local needle = ui(card, 'needle')
                 needle:setVisible(true)
@@ -750,7 +799,7 @@ local function buildTimeline(card)
                 end
                 local level = clampLevel(cell.t - 1)
                 setPicture(card, cell.i, 1, nil, nil)
-                setFrame(card, level)
+                setFrame(card, level, nil)
             end)
         end
     end
@@ -773,7 +822,7 @@ local function textWidth(card, texts)
     local widest = 0
     for _, text in ipairs(texts) do
         if text and text ~= '' then
-            label:setText(text)
+            label:setText(fit(label, text))
             widest = math.max(widest, label:getTextSize().width)
         end
     end
@@ -812,7 +861,7 @@ attach = function(card, tries)
         return
     end
     card.widget = widget
-    card.textWidth = textWidth(card, { card.n, card.p.l, card.oddsText, card.percent,
+    card.textWidth = textWidth(card, { card.n, card.p.l, card.oddsText, card.percent, card.kind == 'up' and tr('Failed') or nil,
         card.kind == 'up' and tr('Broke!') or nil, card.kind == 'mimic' and tr('Mimic!') or nil })
     ui(card, 'slot').onClick = function()
         tryGz(card)
@@ -827,6 +876,48 @@ end
 -- ---------------------------------------------------------------------------
 -- which cards are full: the nearest FULL_CARDS (his own first)
 -- ---------------------------------------------------------------------------
+
+-- two full cards side by side (openers a tile or two apart on about the
+-- same row) would cross their texts: the later one in a row hangs a card
+-- higher. Worked out only when the set of cards changes, never per frame.
+stagger = function(list)
+    local k = tileScale()
+    local placed = {}
+    local byX = {}
+    for _, card in ipairs(list) do
+        local creature = card.widget and not card.compact and g_map.getCreatureById(card.id)
+        local pos = creature and creature:getPosition()
+        if pos then
+            byX[#byX + 1] = { card = card, pos = pos }
+        elseif card.widget and (card.lift or 0) ~= 0 then
+            card.lift = 0
+            card.widget:setMarginTop(card.top)
+            card.centreY = card.top + card.S / 2
+        end
+    end
+    table.sort(byX, function(a, b) return a.pos.x < b.pos.x end)
+    for _, entry in ipairs(byX) do
+        local card, lift = entry.card, 0
+        local width = card.widget:getWidth()
+        local again = true
+        while again do
+            again = false
+            for _, other in ipairs(placed) do
+                local apart = math.abs(entry.pos.x - other.pos.x) * k * 32
+                if math.abs(entry.pos.y - other.pos.y) <= 1 and other.lift == lift and apart < (width + other.width) / 2 + 4 then
+                    lift = lift + other.height + 4
+                    again = true
+                end
+            end
+        end
+        placed[#placed + 1] = { pos = entry.pos, lift = lift, width = width, height = card.widget:getHeight() }
+        if (card.lift or 0) ~= lift and not card.under then
+            card.lift = lift
+            card.widget:setMarginTop(card.top - lift)
+            card.centreY = card.top - lift + card.S / 2
+        end
+    end
+end
 
 rank = function()
     local player = localPlayer()
@@ -852,6 +943,7 @@ rank = function()
     for i, card in ipairs(list) do
         setCompact(card, i > FULL_CARDS)
     end
+    stagger(list)
 end
 
 -- ---------------------------------------------------------------------------
@@ -868,7 +960,7 @@ local function parsePrize(p)
         t = math.max(0, math.min(6, math.floor(tonumber(p.t) or 0))),
         g = clampLevel(p.g),
         sh = type(p.sh) == 'string' and p.sh or '',
-        l = cut(type(p.l) == 'string' and p.l or '', 30),
+        l = cut(type(p.l) == 'string' and p.l or '', 28),
     }
 end
 
@@ -879,8 +971,6 @@ local function better(a, b)
     end
     return a.t > b.t
 end
-
-local handlers = {}
 
 function handlers.show(data)
     local id, r = tonumber(data.id), tonumber(data.r)
@@ -919,7 +1009,7 @@ function handlers.show(data)
     local card = {
         id = id, r = r, kind = kind, own = own, p = prize, cells = cells,
         box = math.max(0, math.floor(tonumber(data.box) or 0)),
-        n = cut(type(data.n) == 'string' and data.n or '', 26),
+        n = cut(type(data.n) == 'string' and data.n or '', 24),
         odds = tonumber(data.odds), ok = tonumber(data.ok) or 1,
         t0 = g_clock.millis(), T = math.max(POP_MS, math.min(10000, tonumber(data.ms) or 0)),
         k = k, s = s, S = math.floor(34 * s + 0.5), dx = dx, dy = dy,
@@ -944,6 +1034,10 @@ function handlers.show(data)
     elseif kind ~= 'mimic' and kind ~= 'dust' and levelOf(prize) >= 4 then
         card.oddsText = oddsText(card.odds)
         card.line2 = card.oddsText ~= nil
+    elseif kind == 'mimic' then
+        card.line2 = prize.l ~= ''
+        -- (ms 0: long enough to see the chest shudder before it bites)
+        card.T = math.max(card.T, 1200)
     end
     -- in the map's top rows the card hangs under his feet
     if dim and here then
@@ -989,8 +1083,7 @@ function handlers.gz(data)
         card.gz = math.max(card.gz, math.floor(tonumber(data.n) or 0))
         setMarks(card)
     end
-    local player = localPlayer()
-    if from and not (player and from == player:getId() and g_clock.millis() - selfPopAt < 3000) then
+    if from then
         popGz(from)
     end
 end
@@ -1100,7 +1193,11 @@ function onOption(which, value)
         end
     end
     if g_game.isOnline() then
-        sendHello()
+        -- one hello for a burst of changes (the server takes 4 a second)
+        if helloEvent then
+            removeEvent(helloEvent)
+        end
+        helloEvent = scheduleEvent(sendHello, 300)
     end
 end
 
@@ -1180,21 +1277,32 @@ end
 -- developer demo (console only): fake messages through the same handler
 -- ---------------------------------------------------------------------------
 
--- UTF-8, as the server's JSON
-local BAU, ASC, MIMICO = 'Ba\195\186', 'Ascens\195\163o', 'M\195\173mico!'
+-- the server's own messages, captured live (SERVER_NOTES, 2026-12-05);
+-- UTF-8 as it sends them. demo() changes only the opener, the serial and,
+-- when a level is asked, the prize
+local SAMPLES = {
+    shop = '{"cells":[[37110,3],[3377,3],[37110,3],[34109,6],[37110,4],[3377,3],[37110,4],[37110,3]],"r":2,"box":24875,"odds":22.5,"near":1,"a":"show","id":0,"ms":5200,"k":"shop","v":1,"p":{"g":3,"t":4,"c":1,"i":3282,"l":"morning star","sh":"Rarity - Epic - None"},"n":"Ba\195\186 de Ouro"}',
+    chest = '{"cells":[[3289,2],[28552,2],[37110,2],[3565,2],[37110,2],[3327,3],[3293,4],[37110,4]],"r":3,"box":7160,"odds":13,"near":1,"a":"show","id":0,"ms":5200,"k":"chest","v":1,"p":{"g":0,"t":3,"c":2,"i":9173,"l":"2 Po\195\167\195\181es de XP","sh":""},"n":"Ba\195\186 de Prata"}',
+    dust = '{"cells":[[3404,4],[37110,2],[0,3],[3290,4],[3405,5],[0,3],[9173,3],[3353,2]],"r":4,"box":7160,"odds":5,"near":1,"a":"show","id":0,"ms":5200,"k":"dust","v":1,"p":{"g":0,"t":1,"c":1,"i":3031,"l":"Poeira (5.000 gold)","sh":""},"n":"Ba\195\186 de Prata"}',
+    mimic = '{"cells":[],"r":5,"box":2472,"odds":8,"near":1,"a":"show","id":0,"ms":0,"k":"mimic","v":1,"p":{"g":0,"t":0,"c":1,"i":0,"l":"Pale Lizard Templar","sh":""},"n":"Ba\195\186 de Madeira"}',
+    up = '{"cells":[],"r":12,"box":3351,"odds":15,"near":1,"a":"show","id":0,"ms":3000,"ok":-1,"k":"up","v":1,"p":{"g":4,"t":5,"c":1,"i":3351,"l":"steel helmet","sh":"Rarity - Legendary - Mortifer"},"n":"Roleta: Mythicus"}',
+    scroll = '{"cells":[],"r":20,"box":28488,"odds":32,"near":1,"a":"show","id":0,"ms":0,"k":"scroll","v":1,"p":{"g":2,"t":3,"c":1,"i":3351,"l":"steel helmet","sh":"Rarity - Rare - None"},"n":"Pergaminho de Raridade"}',
+    asc = '{"cells":[],"r":21,"box":19132,"near":1,"a":"show","id":0,"ms":0,"k":"asc","v":1,"p":{"g":3,"t":4,"c":1,"i":3351,"l":"steel helmet","sh":"Rarity - Epic - None"},"n":"Pergaminho de Ascens\195\163o"}',
+    bag = '{"cells":[],"r":22,"box":39546,"near":1,"a":"show","id":0,"ms":0,"k":"bag","v":1,"p":{"g":5,"t":6,"c":1,"i":3430,"l":"copper shield","sh":"Rarity - Mythic - None"},"n":"Bag of Mythical"}',
+}
+-- a prize of each level for the chests, and the table's chance of it
 local DEMO_PRIZES = {
     [0] = { i = 3271, t = 1, g = 0, l = 'spike sword' },
-    [1] = { i = 3280, t = 2, g = 1, l = 'fire sword (Communis)' },
-    [2] = { i = 37110, t = 3, g = 0, l = '+500 Rarity XP' },
-    [3] = { i = 3071, t = 4, g = 3, l = 'wand of inferno (Praeclarus)' },
-    [4] = { i = 3288, t = 5, g = 4, l = 'magic sword (Legendarius)' },
-    [5] = { i = 3296, t = 6, g = 5, l = 'warlord sword (Mythicus)' },
+    [1] = { i = 3280, t = 2, g = 1, l = 'fire sword', sh = 'Rarity - Uncommon - None' },
+    [2] = { i = 0, t = 3, g = 0, l = '+150 Hunt Points' },
+    [3] = { i = 3071, t = 4, g = 3, l = 'wand of inferno', sh = 'Rarity - Epic - Igneus' },
+    [4] = { i = 3288, t = 5, g = 4, l = 'magic sword', sh = 'Rarity - Legendary - None' },
+    [5] = { i = 3296, t = 6, g = 5, l = 'warlord sword', sh = 'Rarity - Mythic - Sacer' },
 }
 local DEMO_ODDS = { [0] = 20, 12, 6, 3.5, 0.5, 0.1 }
-local DEMO_CELLS = { { 3271, 1 }, { 37110, 2 }, { 3280, 3 }, { 3071, 4 }, { 3031, 1 }, { 3288, 5 }, { 3079, 3 }, { 3296, 6 } }
 
 local function feed(message)
-    onOpcode(nil, OPCODE, json.encode(message))
+    onOpcode(nil, OPCODE, type(message) == 'string' and message or json.encode(message))
 end
 
 local function demoTarget(who)
@@ -1209,7 +1317,7 @@ local function demoTarget(who)
         local best, bestDist
         for _, creature in ipairs(g_map.getSpectators(player:getPosition(), false) or {}) do
             local d = distance(player:getPosition(), creature:getPosition())
-            if creature ~= player and not creature:isLocalPlayer() and alive(creature) and creature:getPosition().z == player:getPosition().z and (not bestDist or d < bestDist) then
+            if not creature:isLocalPlayer() and alive(creature) and creature:getPosition().z == player:getPosition().z and (not bestDist or d < bestDist) then
                 best, bestDist = creature, d
             end
         end
@@ -1218,41 +1326,31 @@ local function demoTarget(who)
     return player:getId()
 end
 
-local function demoPrize(level)
+function demoPrize(level)
     local base = DEMO_PRIZES[clampLevel(level)]
-    local prize = { i = base.i, c = 1, t = base.t, g = base.g, sh = '', l = base.l }
-    if base.g > 0 then
-        prize.sh = 'Rarity - ' .. LEVELS[base.g].key:gsub('^%l', string.upper)
-    end
-    return prize
+    return { i = base.i, c = 1, t = base.t, g = base.g, sh = base.sh or '', l = base.l }
 end
 
+-- kind and level as in demo(); `id` the opener
 function demoMessage(kind, level, id)
     demoSerial = demoSerial + 1
-    local given = tonumber(level)
-    level = given or 4
-    local message = { a = 'show', v = 1, r = -demoSerial, id = id, k = kind, near = 1 }
-    if kind == 'chest' or kind == 'shop' or kind == 'mimic' or kind == 'dust' then
-        local chests = { chest = { 2472, BAU .. ' de Madeira' }, shop = { 24875, BAU .. ' de Ouro' },
-            mimic = { 7160, BAU .. ' de Prata' }, dust = { 2469, BAU .. ' Simples' } }
-        message.box, message.n = chests[kind][1], chests[kind][2]
-        message.cells, message.ms = DEMO_CELLS, 5200
+    local message = json.decode(SAMPLES[kind] or SAMPLES.shop)
+    message.id, message.r = id, -demoSerial
+    level = tonumber(level)
+    if level and (kind == 'shop' or kind == 'chest') then
         message.p = demoPrize(level)
         message.odds = DEMO_ODDS[clampLevel(level)]
-        if kind == 'mimic' then
-            message.p = { i = 0, t = 1, g = 0, l = MIMICO }
-        elseif kind == 'dust' then
-            message.p = { i = 3031, c = 100, t = 1, g = 0, l = 'Poeira: 12.300 gold' }
+    elseif level and kind == 'up' then
+        -- 1 success (the helmet becomes Mythicus), 0 failed, -1 broke
+        message.ok = level > 0 and 1 or level
+        if level > 0 then
+            message.p.g, message.p.t, message.p.sh = 5, 6, 'Rarity - Mythic - None'
         end
-    elseif kind == 'up' then
-        -- level: 1 success, 0 failed, -1 broke
-        message.box, message.n, message.odds, message.ok, message.ms = 0, 'Legendarius', 23, level > 0 and 1 or level, 3000
-        message.p = { i = 3288, t = 5, g = level > 0 and 4 or 3, l = level > 0 and 'magic sword (Legendarius)' or 'magic sword (Praeclarus)' }
-        message.p.sh = 'Rarity - ' .. LEVELS[message.p.g].key:gsub('^%l', string.upper)
-    else
-        local boxes = { scroll = { 28488, 'Pergaminho de Raridade', 3 }, asc = { 19132, 'Pergaminho de ' .. ASC, 4 }, bag = { 39546, 'Bag of Mythical', 5 } }
-        message.box, message.n, message.ms = boxes[kind][1], boxes[kind][2], 0
-        message.p = demoPrize(given or boxes[kind][3])
+    elseif level and kind == 'scroll' then
+        local names = { 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic' }
+        local g = math.max(1, clampLevel(level))
+        message.p.g, message.p.t, message.p.sh = g, g + 1, 'Rarity - ' .. names[g] .. ' - None'
+        message.odds = ({ 40, 32, 18, 8, 2 })[g]
     end
     return message
 end
@@ -1272,7 +1370,7 @@ end
 
 local DEMO_ALL = {
     { 'chest', 0 }, { 'chest', 1 }, { 'shop', 2 }, { 'shop', 3 }, { 'shop', 4 }, { 'shop', 5 },
-    { 'up', 1 }, { 'up', 0 }, { 'up', -1 }, { 'mimic' }, { 'dust' }, { 'scroll', 3 }, { 'asc', 4 }, { 'bag', 5 },
+    { 'up', 1 }, { 'up', 0 }, { 'up', -1 }, { 'mimic' }, { 'dust' }, { 'chest' }, { 'scroll', 5 }, { 'asc' }, { 'bag' },
 }
 
 function demoAll()
@@ -1305,12 +1403,13 @@ function demoFold()
     if not r then
         return
     end
+    -- as the server: when each folded strip lands, the total and the best
     scheduleEvent(function()
-        feed({ a = 'more', r = r, id = id, more = 1, p = demoPrize(2) })
+        feed({ a = 'more', r = r, id = id, more = 1, p = demoPrize(3) })
     end, 6000)
     scheduleEvent(function()
         feed({ a = 'more', r = r, id = id, more = 3, p = demoPrize(5) })
-    end, 7000)
+    end, 7200)
 end
 
 function demoGz()
