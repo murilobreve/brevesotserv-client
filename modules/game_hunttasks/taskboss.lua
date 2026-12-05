@@ -601,11 +601,19 @@ local function ensureTracker()
     return tracker
 end
 
+-- a boss's phases in its room: the boss bar carries its clock and exit
+local ROOM = { fight = true, prep = true, won = true, helping = true }
+
 -- the pixels the boss's chip takes at the map's top right (0 when hidden):
 -- the bar's corner notices sit under it (game_brevespanel)
 function TaskBuild.cornerTaken()
     if tracker and not tracker:isDestroyed() and tracker:isVisible() then
         return tracker:getHeight() + tracker:getMarginTop()
+    end
+    -- in the room the chip is on the boss bar (onBossBar): under its line
+    local bossBar = modules.game_bosses and modules.game_bosses.BossBar
+    if bossBar and bossBar.isShown and bossBar.isShown() and ROOM[(pressing() or {}).phase] then
+        return 60
     end
     return 0
 end
@@ -626,7 +634,6 @@ end
 -- In the boss's room the boss bar (game_bosses/bossbar.lua) already names it
 -- and shows its health: the room's clock and its exit go on the bar's line
 -- and the chip steps aside. True when the bar took them.
-local ROOM = { fight = true, prep = true, won = true, helping = true }
 local function onBossBar(boss)
     local bossBar = modules.game_bosses and modules.game_bosses.BossBar
     if not bossBar or not bossBar.isShown or not bossBar.setRoom then

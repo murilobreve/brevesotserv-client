@@ -70,7 +70,7 @@ BossTopBar < UIWidget
     phantom: true
 
   // and its exit ("Sair da sala"), right of the health
-  Button
+  MythosPrimaryButton
     id: leave
     anchors.verticalCenter: track.verticalCenter
     anchors.right: parent.right

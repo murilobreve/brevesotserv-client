@@ -433,7 +433,7 @@ local function fillPrize(boss)
     if pct then
         part.bonus:setText(say('+%d%% de experiência e loot contra %s por %d min, para quem estava na sala.',
             '+%d%% experience and loot against %s for %d min, for everyone in the room.',
-            math.floor(pct * 100 + 0.5), boss.monster or '', tonumber(boss.bmin) or 0))
+            math.floor(pct * 100 + 0.5), boss.many or boss.monster or '', tonumber(boss.bmin) or 0))
     else
         part.bonus:setText('')
     end
@@ -519,7 +519,7 @@ function TaskCall.showWon(message)
         return false
     end
     TaskCall.show({ won = true, boss = { name = message.name, title = message.title, titleEn = message.titleEn,
-        monster = message.monster, degree = message.degree, outfit = message.outfit, pays = message.pays,
+        monster = message.monster, many = message.many, degree = message.degree, outfit = message.outfit, pays = message.pays,
         bpct = message.bpct, bmin = message.bmin, kind = 'free' } })
     return true
 end
