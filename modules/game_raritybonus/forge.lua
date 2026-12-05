@@ -1614,8 +1614,12 @@ function Forge.onBonuses(d)
         return
     end
     if busy() then
-        -- a refresh while the wheel or the bar moves: after them
-        pendingData = d
+        -- a refresh while the wheel or the bar moves: after them. Not over the
+        -- answer being shown: the server keeps the item as it was until the
+        -- wheel stops, so a refresh now has the old bonuses (and no pid)
+        if not (pendingData and type(pendingData.result) == 'table') then
+            pendingData = d
+        end
         return
     end
     if message then
