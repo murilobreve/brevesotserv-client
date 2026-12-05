@@ -134,8 +134,8 @@ function TaskRecords.render()
     local columns, mine = window.columns, window.mine
     columns:setVisible(mode ~= 'mine')
     mine:setVisible(mode == 'mine')
-    window.note:setText(say('Ouro: em metade do tempo da task (o relógio do Difícil); Prata: em 3/4; Bronze: terminar. O tempo conta da primeira kill, só online.',
-        'Gold: in half the task\'s time (the Hard clock); Silver: in 3/4 of it; Bronze: finishing. The time counts from the first kill, online only.'))
+    window.note:setText(say('Ouro: em metade do tempo esperado da task (o relógio do Difícil, sem o mínimo de 15 min); Prata: em 3/4; Bronze: terminar. O tempo conta da primeira kill, só online.',
+        'Gold: in half the task\'s expected time (the Hard clock, without its 15-min least); Silver: in 3/4 of it; Bronze: finishing. The time counts from the first kill, online only.'))
     if mode == 'mine' then
         window.caption:setText(say('Seu melhor tempo em cada task', 'Your best time on each task'))
         mine:destroyChildren()
