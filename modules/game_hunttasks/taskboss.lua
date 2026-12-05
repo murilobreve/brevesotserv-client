@@ -517,9 +517,11 @@ local function fillBlock(block, boss)
             line = name .. ': ' .. (rest:match('.*;%s*(.-)$') or rest)
         end
         does[#does + 1] = (line:gsub('%.%s*$', ''))
+        -- (the twist's "Mythos - Ovos" is the ability Ovos: once)
         local short = name or line
-        if not seen[short] then
-            seen[short] = true
+        local bare = short:gsub('^Mythos %- ', '')
+        if not seen[bare] then
+            seen[bare] = true
             names[#names + 1] = short
         end
     end
