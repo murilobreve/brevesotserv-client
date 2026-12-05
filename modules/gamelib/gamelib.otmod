@@ -23,4 +23,5 @@ Module
     dofile 'items'
     dofile 'races'
     dofile 'mythossound'
+    dofile 'prizereel'
     dofiles 'ui'

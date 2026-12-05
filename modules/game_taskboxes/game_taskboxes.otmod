@@ -1,0 +1,8 @@
+Module
+  name: game_taskboxes
+  description: Task boxes - the window that opens a task boss's box: the strip and the odds
+  author: Mythos
+  sandboxed: true
+  scripts: [ taskboxes ]
+  @onLoad: init()
+  @onUnload: terminate()

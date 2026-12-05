@@ -74,6 +74,7 @@ Module
     - game_bossscale
     - game_warroom
     - game_mythos
+    - game_taskboxes
     - game_quests
     - game_mythosvip
     - game_tutorial
