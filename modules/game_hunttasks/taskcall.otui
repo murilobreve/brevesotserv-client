@@ -1,0 +1,332 @@
+// "TASK COMPLETA": the banner at the top centre of the map when a task is
+// done (taskcall.lua; the server's TaskArena.call). Never modal: the banner
+// itself lets every click through, only its buttons take one. On the left
+// the call to the boss (its creature large, name and title, the skulls, what
+// it pays, ENFRENTAR AGORA and the 60 s bar); on the right the task's result
+// (the time, the line from 0 to the par with the medals' marks, the medal,
+// the rank, the personal best, the experience).
+
+TaskCallPay < BrevesCell
+  size: 34 34
+  phantom: false
+
+  UIItem
+    id: item
+    anchors.centerIn: parent
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  Label
+    id: count
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 0 2 1 0
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    color: #ffffff
+    phantom: true
+
+TaskCallBanner < UIWidget
+  size: 640 168
+  background-color: #363636ee
+  border-width: 1
+  border-color: #747474
+  phantom: true
+  focusable: false
+
+  Label
+    id: header
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 16
+    text-align: center
+    font: Verdana Bold-13px
+    color: #ffffff
+    phantom: true
+
+  // the task: its monster and its skulls, under the header
+  Panel
+    id: taskLine
+    anchors.top: header.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 2
+    size: 300 14
+    phantom: true
+
+    Label
+      id: monster
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      text-auto-resize: true
+      font: verdana-11px-antialised
+      color: #c0c0c0
+      phantom: true
+
+    TaskTierChip
+      id: chip
+      anchors.left: monster.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 6
+
+  // ---------------------------------------------------------- the boss
+  Panel
+    id: boss
+    anchors.top: taskLine.bottom
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin: 6 8 8 8
+    width: 304
+    phantom: true
+
+    BrevesCell
+      id: frame
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 76 76
+      phantom: true
+
+    UICreature
+      id: creature
+      anchors.centerIn: frame
+      size: 72 72
+      creature-size: 72
+      phantom: true
+
+    Label
+      id: caption
+      anchors.top: parent.top
+      anchors.left: frame.right
+      anchors.right: parent.right
+      margin-left: 8
+      height: 13
+      font: verdana-11px-monochrome
+      color: #909090
+      phantom: true
+
+    Label
+      id: name
+      anchors.top: caption.bottom
+      anchors.left: caption.left
+      anchors.right: parent.right
+      height: 14
+      font: Verdana Bold-11px
+      color: #ffffff
+      phantom: true
+
+    Label
+      id: title
+      anchors.top: name.bottom
+      anchors.left: caption.left
+      anchors.right: parent.right
+      height: 13
+      font: verdana-11px-monochrome
+      color: #c0c0c0
+      phantom: true
+
+    Panel
+      id: pays
+      anchors.top: title.bottom
+      anchors.left: caption.left
+      anchors.right: parent.right
+      margin-top: 3
+      height: 34
+      phantom: true
+      layout:
+        type: horizontalBox
+        spacing: 3
+
+    MythosPrimaryButton
+      id: go
+      anchors.top: frame.bottom
+      anchors.left: parent.left
+      margin-top: 4
+      size: 160 26
+      font: Verdana Bold-11px
+
+    MythosButton
+      id: later
+      anchors.verticalCenter: go.verticalCenter
+      anchors.left: go.right
+      margin-left: 6
+      size: 70 22
+
+    // the call's 60 s running out under the button
+    UIWidget
+      id: bar
+      anchors.top: go.bottom
+      anchors.left: go.left
+      anchors.right: later.right
+      margin-top: 3
+      height: 4
+      background-color: #1b1b1b
+      border-width: 1
+      border-color: #585858
+      phantom: true
+
+      UIWidget
+        id: fill
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        margin: 1
+        width: 10
+        background-color: #60f860
+        phantom: true
+
+    Label
+      id: why
+      anchors.verticalCenter: go.verticalCenter
+      anchors.left: later.right
+      anchors.right: parent.right
+      margin-left: 6
+      height: 26
+      text-wrap: true
+      font: verdana-11px-monochrome
+      color: #909090
+      phantom: true
+
+  // ---------------------------------------------------------- the result
+  UIWidget
+    id: rule
+    anchors.top: boss.top
+    anchors.bottom: parent.bottom
+    anchors.left: boss.right
+    margin: 0 0 10 6
+    width: 1
+    background-color: #585858
+    phantom: true
+
+  Panel
+    id: result
+    anchors.top: taskLine.bottom
+    anchors.left: rule.right
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 6 10 8 10
+    phantom: true
+
+    Label
+      id: caption
+      anchors.top: parent.top
+      anchors.left: parent.left
+      height: 13
+      text-auto-resize: true
+      font: verdana-11px-monochrome
+      color: #909090
+      phantom: true
+
+    Label
+      id: time
+      anchors.top: caption.bottom
+      anchors.left: parent.left
+      height: 18
+      text-auto-resize: true
+      font: Verdana Bold-13px
+      color: #ffffff
+      phantom: true
+
+    Label
+      id: medal
+      anchors.left: time.right
+      anchors.bottom: time.bottom
+      margin-left: 8
+      height: 14
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      phantom: true
+
+    Label
+      id: diff
+      anchors.right: parent.right
+      anchors.bottom: time.bottom
+      height: 14
+      text-auto-resize: true
+      font: verdana-11px-antialised
+      color: #909090
+      phantom: true
+
+    // 0 to the par: the Ouro and Prata marks, his time's marker
+    UIWidget
+      id: line
+      anchors.top: time.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 8
+      height: 4
+      background-color: #404040
+      phantom: true
+
+      UIWidget
+        id: gold
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: -3
+        size: 1 10
+        background-color: #e2a443
+        phantom: true
+
+      UIWidget
+        id: silver
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: -3
+        size: 1 10
+        background-color: #c0c0c0
+        phantom: true
+
+      UIWidget
+        id: marker
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: -3
+        size: 5 10
+        background-color: #ffffff
+        phantom: true
+
+    Label
+      id: marks
+      anchors.top: line.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 5
+      height: 13
+      font: verdana-11px-monochrome
+      color: #909090
+      phantom: true
+
+    Label
+      id: rank
+      anchors.top: marks.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 3
+      height: 13
+      font: verdana-11px-monochrome
+      color: #c0c0c0
+      phantom: true
+
+    Label
+      id: best
+      anchors.top: rank.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 1
+      height: 13
+      font: verdana-11px-monochrome
+      color: #c0c0c0
+      phantom: true
+
+    Label
+      id: exp
+      anchors.top: best.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 4
+      height: 14
+      font: Verdana Bold-11px
+      color: #60f860
+      phantom: true

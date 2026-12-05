@@ -602,7 +602,9 @@ local function renderTracker()
     if not widget then
         return
     end
-    if not boss then
+    -- (while the "TASK COMPLETA" banner calls, it is the boss's place; the
+    -- chip comes when it folds: taskcall.lua)
+    if not boss or (TaskCall and TaskCall.isShown()) then
         widget:hide()
         return
     end
@@ -696,6 +698,9 @@ end
 function TaskBuild.setBosses(list)
     bosses = type(list) == 'table' and list or {}
     bossesAt = g_clock.seconds()
+    if TaskCall then
+        TaskCall.onBosses(bosses)
+    end
     renderBlocks()
     renderTracker()
     if #bosses > 0 then
@@ -725,6 +730,15 @@ end
 function TaskBuild.handlers.taskBoss(data)
     local notifications = modules.game_notifications
     local banner = notifications and notifications.showTaskBanner
+    if data.phase == 'call' then
+        -- the big banner (taskcall.lua), with the task's result
+        TaskCall.show(data)
+        return
+    end
+    if data.phase == 'ready' and data.call and data.name then
+        -- (a server that calls: its banner follows in a moment)
+        return
+    end
     if data.phase == 'ready' and banner then
         if data.name then
             -- (two lines at most: a third went up under the title)
@@ -740,6 +754,12 @@ function TaskBuild.handlers.taskBoss(data)
     -- (the state follows from the server)
 end
 
+-- a task's result with no boss to call (Tudo ou Nada, no boss for it): the
+-- banner's right side alone
+function TaskBuild.handlers.taskResult(data)
+    TaskCall.show({ result = data.result })
+end
+
 -- the bosses alone: the tracker over the map, the window closed or open
 function TaskBuild.handlers.bossStatus(data)
     TaskBuild.setBosses(data.bosses)
@@ -751,9 +771,11 @@ function TaskBuild.init(taskWindow, sender)
     window = taskWindow
     sendFn = sender
     g_ui.importStyle('taskboss')
+    TaskCall.init(sender)
 end
 
 function TaskBuild.reset()
+    TaskCall.reset()
     hideCard()
     dismissed = {}
     lastBuild = nil
@@ -769,6 +791,7 @@ function TaskBuild.reset()
 end
 
 function TaskBuild.terminate()
+    TaskCall.terminate()
     if card and not card:isDestroyed() then
         card:destroy()
     end
