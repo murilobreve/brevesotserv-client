@@ -128,3 +128,52 @@ function TaskTier.chip(parent, key, bare)
     TaskTier.fill(chip, key, bare)
     return chip
 end
+
+-- A card over the map's top (the relic offer, the suggestion): centred under
+-- the boss bar, but never over the trackers of the map's top left (the
+-- task's, the Mythos contract's): right of them when it fits, else under
+-- them. Called when it shows and when a tracker changes (placeCards).
+local placed = {}
+local TOP_LEFT = { TaskTrackerBox = true, MythosTrackerBox = true }
+function TaskTier.placeCard(widget)
+    if not widget or widget:isDestroyed() then
+        return
+    end
+    placed[widget] = true
+    local map = widget:getParent()
+    if not map then
+        return
+    end
+    local top = 66
+    local left = math.floor((map:getWidth() - widget:getWidth()) / 2)
+    local right, bottom = 0, 0
+    for _, child in ipairs(map:getChildren()) do
+        if child ~= widget and child:isVisible() and TOP_LEFT[child:getStyleName()] then
+            -- (both hang from the map's top left by their margins)
+            right = math.max(right, child:getMarginLeft() + child:getWidth())
+            bottom = math.max(bottom, child:getMarginTop() + child:getHeight())
+        end
+    end
+    if right > 0 and left < right + 8 and bottom > top then
+        if right + 8 + widget:getWidth() <= map:getWidth() - 8 then
+            left = right + 8
+        else
+            top = bottom + 8
+        end
+    end
+    widget:breakAnchors()
+    widget:addAnchor(AnchorTop, 'parent', AnchorTop)
+    widget:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+    widget:setMarginTop(top)
+    widget:setMarginLeft(math.max(8, left))
+end
+
+function TaskTier.placeCards()
+    for widget in pairs(placed) do
+        if widget:isDestroyed() then
+            placed[widget] = nil
+        elseif widget:isVisible() then
+            TaskTier.placeCard(widget)
+        end
+    end
+end

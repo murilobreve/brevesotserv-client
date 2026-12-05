@@ -480,7 +480,8 @@ function TaskCall.show(message)
         widget.header:setText(kind == 'linked' and say('LINKED TASK COMPLETA', 'LINKED TASK COMPLETE') or say('TASK COMPLETA', 'TASK COMPLETE'))
     end
     local degree = (result and result.degree) or (boss and boss.degree) or 'normal'
-    local monster = (result and result.monster) or (boss and boss.monster) or ''
+    -- (the task's name in the plural when the server sends it: "Brimstone Bugs")
+    local monster = (result and (result.many or result.monster)) or (boss and (boss.many or boss.monster)) or ''
     widget.taskLine.monster:setText(monster)
     local chipWidth = TaskTier.fill(widget.taskLine.chip, degree)
     widget.taskLine:setWidth(widget.taskLine.monster:getTextSize().width + 6 + chipWidth)

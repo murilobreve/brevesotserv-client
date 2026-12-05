@@ -872,11 +872,11 @@ local function renderPickerInfo(picker)
     local seconds = degreeSeconds(choice, degree)
     local task
     if seconds then
-        task = tr('Mate %d %s em até %s%s.', choice.need, choice.label, limitText(seconds), degree.noDeath and tr(', sem morrer') or '')
+        task = tr('Mate %d %s em até %s%s.', choice.need, choice.many or choice.label, limitText(seconds), degree.noDeath and tr(', sem morrer') or '')
     elseif degree and degree.noDeath then
-        task = tr('Mate %d %s sem morrer.', choice.need, choice.label)
+        task = tr('Mate %d %s sem morrer.', choice.need, choice.many or choice.label)
     else
-        task = tr('Mate %d %s, sem relógio.', choice.need, choice.label)
+        task = tr('Mate %d %s, sem relógio.', choice.need, choice.many or choice.label)
     end
     local text = task .. ' '
         .. rewardText(choice.experience, string.format('+%d Hunt Points', choicePoints(choice)), choice.charms, choice.gold)
@@ -991,7 +991,7 @@ local function renderPicker(card, daily)
                 or tr('Trocar o monstro apaga as %d kills desta task.', daily.kills)
         end
         if seconds then
-            lines[#lines + 1] = tr('%s: mate %d %s em até %s%s.', TaskTier.name(entry.key), choice.need, choice.label, limitText(seconds), entry.noDeath and tr(', sem morrer') or '')
+            lines[#lines + 1] = tr('%s: mate %d %s em até %s%s.', TaskTier.name(entry.key), choice.need, choice.many or choice.label, limitText(seconds), entry.noDeath and tr(', sem morrer') or '')
             lines[#lines + 1] = tr('O relógio corre enquanto você está online.')
             lines[#lines + 1] = riskText(entry)
         end
@@ -1277,11 +1277,11 @@ local function renderDaily()
     -- monsters of its hunt that count ("Iks Chuka, Iks Pututu e Iks Aucar")
     if daily.variants and daily.variants ~= '' then
         card.extra:setText(note and (note .. '\n' .. tr('Valem: %s.', daily.variants))
-            or tr('Mate %d %s. Valem: %s.', daily.need, daily.monster, daily.variants))
+            or tr('Mate %d %s. Valem: %s.', daily.need, daily.many or daily.monster, daily.variants))
         card.name:setTooltip(tr('Valem: %s.', daily.variants))
     else
-        card.extra:setText(note and (note .. '\n' .. tr('Mate %d %s', daily.need, daily.monster))
-            or tr('Mate %d %s', daily.need, daily.monster))
+        card.extra:setText(note and (note .. '\n' .. tr('Mate %d %s', daily.need, daily.many or daily.monster))
+            or tr('Mate %d %s', daily.need, daily.many or daily.monster))
         card.name:setTooltip(tr('Conta para todos que ajudarem na kill e para a party.'))
     end
     card.action:setText(degreeList() and tr('Trocar task') or tr('Trocar monstro'))
@@ -1333,7 +1333,7 @@ local function takeTrailDegree(key)
         lines[#lines + 1] = tr('As %d kills desta etapa voltam a zero.', trail.kills)
     end
     if seconds then
-        lines[#lines + 1] = tr('%s: mate %d %s em até %s%s.', TaskTier.name(degree.key), step.need or 0, step.name or '?', limitText(seconds), degree.noDeath and tr(', sem morrer') or '')
+        lines[#lines + 1] = tr('%s: mate %d %s em até %s%s.', TaskTier.name(degree.key), step.need or 0, step.many or step.name or '?', limitText(seconds), degree.noDeath and tr(', sem morrer') or '')
         lines[#lines + 1] = tr('O relógio corre enquanto você está online.')
         lines[#lines + 1] = riskText(degree, 'trail')
     end
@@ -2674,6 +2674,8 @@ updateTracker = function()
     end
     tracker:setWidth(width + 14)
     tracker:setTooltip(tr('Clique para abrir a task'))
+    -- a card over the map's top steps beside it (its size settles first)
+    addEvent(TaskTier.placeCards)
 end
 
 -- the window's check box of the suggestion (11_suggest.lua: per character)

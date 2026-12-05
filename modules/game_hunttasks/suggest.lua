@@ -124,7 +124,7 @@ local function show(offer)
     current = offer
     local choice = offer.choice or {}
     widget.creature:setOutfit(outfitOf(choice.outfit))
-    widget.title:setText(say('Você já matou %d %s. Pegar a task?', 'You have killed %d %s. Take the task?', tonumber(offer.kills) or 5, choice.label or offer.monster or ''))
+    widget.title:setText(say('Você já matou %d %s. Pegar a task?', 'You have killed %d %s. Take the task?', tonumber(offer.kills) or 5, choice.many or choice.label or offer.monster or ''))
     local tip = suggested(offer)
     picked = 'normal'
     widget.tiers:destroyChildren()
@@ -166,6 +166,8 @@ local function show(offer)
     renderInfo()
     widget:show()
     widget:raise()
+    -- (beside the task's tracker, never over it)
+    TaskTier.placeCard(widget)
 end
 
 -- waits while another card is up, then shows

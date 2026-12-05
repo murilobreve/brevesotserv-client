@@ -190,6 +190,8 @@ function TaskBuild.showOffer(slot, choices, monster, kind)
     widget.note:setText(tr('Vale até o fim da task.'))
     widget:show()
     widget:raise()
+    -- (beside the task's tracker, never over it)
+    TaskTier.placeCard(widget)
 end
 
 -- ---------------------------------------------------------------- the strip
@@ -621,8 +623,35 @@ local function renderTracker()
     placeNotices()
 end
 
+-- In the boss's room the boss bar (game_bosses/bossbar.lua) already names it
+-- and shows its health: the room's clock and its exit go on the bar's line
+-- and the chip steps aside. True when the bar took them.
+local ROOM = { fight = true, prep = true, won = true, helping = true }
+local function onBossBar(boss)
+    local bossBar = modules.game_bosses and modules.game_bosses.BossBar
+    if not bossBar or not bossBar.isShown or not bossBar.setRoom then
+        return false
+    end
+    if not boss or not ROOM[boss.phase] or not bossBar.isShown() then
+        bossBar.setRoom(nil)
+        return false
+    end
+    local line = boss.phase == 'fight' and tr('Luta: %s', clock(since(boss.fightLeft))) or stateLine(boss)
+    local text, request = action(boss)
+    bossBar.setRoom(line, text, function()
+        press(boss)
+    end, request ~= nil)
+    return true
+end
+
 renderTrackerNow = function()
     local boss = pressing()
+    if onBossBar(boss) then
+        if tracker and not tracker:isDestroyed() then
+            tracker:hide()
+        end
+        return
+    end
     local widget = (boss or tracker) and ensureTracker()
     if not widget then
         return
