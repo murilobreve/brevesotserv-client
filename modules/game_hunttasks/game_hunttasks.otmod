@@ -4,6 +4,6 @@ Module
   author: Mythos
   website: http://25.18.172.192
   sandboxed: true
-  scripts: [ tasktier, taskcall, records, hunttasks, taskboss ]
+  scripts: [ tasktier, taskcall, records, suggest, hunttasks, taskboss ]
   @onLoad: init()
   @onUnload: terminate()

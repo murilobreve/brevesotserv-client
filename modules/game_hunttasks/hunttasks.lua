@@ -271,6 +271,7 @@ end
 local pickerOpen = false -- asked to change the monster of a task still open
 local pickedName -- the row chosen in the picker
 local choices -- the server's list, nil until it comes
+local forYou -- "Para você": the server's monsters killed most in the last hour
 local choicesAskedAt = 0
 local choicesFor -- the free tasks done when the list came: the first of a day pays more
 local pickerDrawn -- what the rows on screen were drawn from
@@ -1032,6 +1033,52 @@ local function renderPicker(card, daily)
     pickerDrawn = drawn
     pointsDrawn = pickedDegree
     list:destroyChildren()
+    -- "Para você": the monsters he killed most in the last hour (one click
+    -- picks, a double click takes), then monsters of his level
+    if query == '' and all and not changing then
+        local cells, seen = {}, {}
+        for _, entry in ipairs(forYou or {}) do
+            local choice = choiceOf(entry.name)
+            if choice and not seen[choice.name] then
+                seen[choice.name] = true
+                cells[#cells + 1] = { choice = choice, why = tr('%d mortos na última hora', entry.kills or 0) }
+            end
+        end
+        local player = g_game.getLocalPlayer()
+        local mine = player and player:getLevel() or 0
+        for _, choice in ipairs(all) do
+            if #cells >= 6 then
+                break
+            end
+            if not seen[choice.name] and (choice.level or 0) <= mine and (choice.level or 0) >= mine * 0.8 then
+                seen[choice.name] = true
+                cells[#cells + 1] = { choice = choice, why = tr('do seu level') }
+            end
+        end
+        if #cells > 0 then
+            local row = g_ui.createWidget('TaskForYouRow', list)
+            row.caption:setText(tr('Para você'))
+            for _, cell in ipairs(cells) do
+                local button = g_ui.createWidget('TaskForYouCell', row.cells)
+                local choice = cell.choice
+                button.creature:setOutfit(outfitOf(choice.outfit))
+                button:setTooltip(tr('%s (level %d, %d kills): %s', choice.label, choice.level or 0, choice.need or 0, cell.why))
+                button:setChecked(choice.name == pickedName)
+                button.onClick = function()
+                    pickedName = choice.name
+                    for _, other in ipairs(row.cells:getChildren()) do
+                        other:setChecked(other == button)
+                    end
+                    renderPickerInfo(picker)
+                end
+                button.onDoubleClick = function()
+                    pickedName = choice.name
+                    picker.start.onClick()
+                    return true
+                end
+            end
+        end
+    end
     local shownPicked = false
     local count, more = 0, 0
     -- the monster of the task being changed stays in the list where the
@@ -2611,6 +2658,14 @@ updateTracker = function()
     tracker:setTooltip(tr('Clique para abrir a task'))
 end
 
+-- the window's check box of the suggestion (11_suggest.lua: per character)
+function setSuggestOn(on)
+    if state and (not state.suggestOff) == on then
+        return
+    end
+    send({ action = 'suggestOff', off = not on })
+end
+
 -- the window's check box (hunttasks.otui)
 function setTrackerOn(on)
     g_settings.set('hunttask_tracker', on and true or false)
@@ -2633,11 +2688,20 @@ function handlers.state(data)
         end
     end
     state = data
+    TaskSuggest.onState(data)
+    if window then
+        window.suggestCheck:setChecked(not data.suggestOff)
+    end
     render()
     updateBadge()
     -- the stopwatch: its event while a task is timed, the tracker now
     syncClock()
     updateTracker()
+end
+
+-- a free task suggested while he hunts without one (suggest.lua)
+function handlers.suggest(data)
+    TaskSuggest.onOffer(data)
 end
 
 -- the Recordes window's answer (records.lua)
@@ -2651,6 +2715,7 @@ function handlers.choices(data)
         return
     end
     choices = data.list
+    forYou = type(data.forYou) == 'table' and data.forYou or nil
     choicesFor = state and state.dailyCount or 0
     TaskRecords.renderList()
     if window and state then
@@ -2977,6 +3042,8 @@ local function onGameEnd()
     -- the next character's level and day are its own
     choices, choicesFor, pickerDrawn, choicesAskedAt = nil, nil, nil, 0
     TaskBuild.reset()
+    TaskSuggest.reset()
+    forYou = nil
     pickedDegree, pointsDrawn, trailPicked = nil, nil, nil
     warned = {}
     syncClock()
@@ -2998,6 +3065,7 @@ function init()
     window.trackerCheck:setChecked(trackerOn())
     TaskBuild.init(window, send)
     TaskRecords.init(send)
+    TaskSuggest.init(send)
 
     ProtocolGame.registerExtendedJSONOpcode(TASK_OPCODE, onTaskOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
@@ -3026,6 +3094,7 @@ function terminate()
     closeRerollBox()
     TaskBuild.terminate()
     TaskRecords.terminate()
+    TaskSuggest.terminate()
     reel.rolling, reel.waiting = false, false
     stopReelEvents()
     if toolbarButton then

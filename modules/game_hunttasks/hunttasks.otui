@@ -1349,11 +1349,24 @@ MythosWindow
     id: trackerCheck
     anchors.left: parent.left
     anchors.verticalCenter: closeButton.verticalCenter
-    width: 260
+    width: 200
     font: verdana-11px-antialised
     color: #c0c0c0
     !text: tr('Mostrar as tasks no mapa')
     @onCheckChange: modules.game_hunttasks.setTrackerOn(self:isChecked())
+
+  // the suggestion of a free task while hunting (suggest.lua), per character
+  CheckBox
+    id: suggestCheck
+    anchors.left: trackerCheck.right
+    anchors.verticalCenter: closeButton.verticalCenter
+    margin-left: 8
+    width: 200
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    checked: true
+    !text: tr('Sugerir task ao ca\231ar')
+    @onCheckChange: modules.game_hunttasks.setSuggestOn(self:isChecked())
 
   MythosButton
     id: closeButton
