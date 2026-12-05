@@ -599,7 +599,29 @@ local function ensureTracker()
     return tracker
 end
 
+-- the pixels the boss's chip takes at the map's top right (0 when hidden):
+-- the bar's corner notices sit under it (game_brevespanel)
+function TaskBuild.cornerTaken()
+    if tracker and not tracker:isDestroyed() and tracker:isVisible() then
+        return tracker:getHeight() + tracker:getMarginTop()
+    end
+    return 0
+end
+
+local function placeNotices()
+    local panel = modules.game_brevespanel
+    if panel and panel.placeNotice then
+        panel.placeNotice()
+    end
+end
+
+local renderTrackerNow
 local function renderTracker()
+    renderTrackerNow()
+    placeNotices()
+end
+
+renderTrackerNow = function()
     local boss = pressing()
     local widget = (boss or tracker) and ensureTracker()
     if not widget then

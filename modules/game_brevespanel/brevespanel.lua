@@ -1452,6 +1452,18 @@ local function dropHeldNotices()
     end
 end
 
+-- under the waiting boss's chip when it shows (game_hunttasks TaskBuild),
+-- else in the corner itself
+function placeNotice()
+    if not notice or notice:isDestroyed() then
+        return
+    end
+    local tasks = modules.game_hunttasks
+    local build = tasks and tasks.TaskBuild
+    local taken = build and build.cornerTaken and build.cornerTaken() or 0
+    notice:setMarginTop(taken > 0 and taken + 6 or 8)
+end
+
 -- the banner came: the notice on screen waits with the others (it would
 -- sit on the banner's right end)
 function holdNotices()
@@ -1489,8 +1501,8 @@ function notify(id, text, buttonText, onOpen)
     notice = g_ui.createWidget('BrevesNotice', root)
     notice:addAnchor(AnchorTop, 'gameMapPanel', AnchorTop)
     notice:addAnchor(AnchorRight, 'gameMapPanel', AnchorRight)
-    notice:setMarginTop(8)
     notice:setMarginRight(8)
+    placeNotice()
     notice.text:setText(text)
     notice:setHeight(math.max(66, notice.text:getHeight() + 12 + 24))
     notice.openButton:setText(buttonText or tr('Open'))

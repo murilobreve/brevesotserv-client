@@ -123,7 +123,23 @@ local function stopCycle()
     end
 end
 
+-- the trackers at the map's top left (game_mythos, the tasks' own) would
+-- peek out under the banner's left end: faded out while it is up
+local SHADED = { MythosTrackerBox = true, TaskTrackerBox = true }
+local function shadeTrackers(on)
+    local map = modules.game_interface and modules.game_interface.getMapPanel()
+    if not map then
+        return
+    end
+    for _, child in ipairs(map:getChildren()) do
+        if SHADED[child:getStyleName()] then
+            child:setOpacity(on and 0 or 1)
+        end
+    end
+end
+
 function TaskCall.hide()
+    shadeTrackers(false)
     stopCycle()
     if waitEvent then
         removeEvent(waitEvent)
@@ -478,6 +494,7 @@ function TaskCall.show(message)
     widget:setOpacity(0)
     widget:show()
     widget:raise()
+    shadeTrackers(true)
     -- the bar's corner notices (game_brevespanel) wait while it is up
     local panel = modules.game_brevespanel
     if panel and panel.holdNotices then
@@ -529,6 +546,7 @@ function TaskCall.reset()
 end
 
 function TaskCall.terminate()
+    shadeTrackers(false)
     stopCycle()
     if banner and not banner:isDestroyed() then
         banner:destroy()
