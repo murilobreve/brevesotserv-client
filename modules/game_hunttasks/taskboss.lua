@@ -704,7 +704,8 @@ function TaskBuild.handlers.taskBoss(data)
     local banner = notifications and notifications.showTaskBanner
     if data.phase == 'ready' and banner then
         if data.name then
-            banner(tr('Chefe da task esperando!'), data.name .. '\n' .. tr('Clique em Enfrentar chefe (Tasks ou no canto do mapa). Ele espera 24 h.'))
+            -- (two lines at most: a third went up under the title)
+            banner(tr('Chefe da task esperando!'), data.name .. tr(' espera 24 h: clique em Enfrentar chefe.'))
         else
             banner(tr('Sala de chefe livre!'), tr('Clique em Entrar em até %d s.', tonumber(data.secs) or 60))
         end
