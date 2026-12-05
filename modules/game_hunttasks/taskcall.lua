@@ -478,6 +478,11 @@ function TaskCall.show(message)
     widget:setOpacity(0)
     widget:show()
     widget:raise()
+    -- the bar's corner notices (game_brevespanel) wait while it is up
+    local panel = modules.game_brevespanel
+    if panel and panel.holdNotices then
+        panel.holdNotices()
+    end
     stopCycle()
     cycle = cycleEvent(onCycle, 30)
     onCycle()

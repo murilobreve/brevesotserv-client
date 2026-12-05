@@ -1391,6 +1391,45 @@ end
 
 local notice, noticeEvent
 local NOTICE_SECONDS = 20
+-- the notices waiting for the "TASK COMPLETA" banner (game_hunttasks
+-- TaskCall), which takes the top of the map: { id, text, buttonText, onOpen }
+local heldNotices, heldEvent = {}, nil
+local shownArgs -- the notice on screen, to hold it again
+
+local function bannerUp()
+    local tasks = modules.game_hunttasks
+    local call = tasks and tasks.TaskCall
+    return call and call.isShown and call.isShown() or false
+end
+
+local function hold(args)
+    -- (the same feature's newer notice takes the older one's place)
+    for i = #heldNotices, 1, -1 do
+        if heldNotices[i][1] == args[1] then
+            table.remove(heldNotices, i)
+        end
+    end
+    heldNotices[#heldNotices + 1] = args
+end
+
+-- the next held notice, once the banner is gone and the corner is free
+local function releaseNotices()
+    heldEvent = nil
+    if #heldNotices == 0 or not g_game.isOnline() then
+        return
+    end
+    if bannerUp() or notice then
+        heldEvent = scheduleEvent(releaseNotices, 1000)
+        return
+    end
+    notify(unpack(table.remove(heldNotices, 1), 1, 4))
+end
+
+local function scheduleRelease(ms)
+    if not heldEvent and #heldNotices > 0 then
+        heldEvent = scheduleEvent(releaseNotices, ms or 1000)
+    end
+end
 
 function hideNotice()
     if noticeEvent then
@@ -1401,17 +1440,52 @@ function hideNotice()
         notice:destroy()
         notice = nil
     end
+    shownArgs = nil
+    scheduleRelease(1500)
+end
+
+local function dropHeldNotices()
+    heldNotices = {}
+    if heldEvent then
+        removeEvent(heldEvent)
+        heldEvent = nil
+    end
+end
+
+-- the banner came: the notice on screen waits with the others (it would
+-- sit on the banner's right end)
+function holdNotices()
+    if notice and shownArgs then
+        local args = shownArgs
+        hideNotice()
+        hold(args)
+    end
+    scheduleRelease(1000)
 end
 
 -- a small notice in the corner of the game screen with a button that opens
 -- the feature `id` (onOpen replaces the row's own action); it closes by
--- itself and never takes the focus from the game
+-- itself and never takes the focus from the game. While the "TASK COMPLETA"
+-- banner is up it waits, and shows when the banner has gone
 function notify(id, text, buttonText, onOpen)
     local root = modules.game_interface and modules.game_interface.getRootPanel()
     if not root or not g_game.isOnline() then
         return
     end
-    hideNotice()
+    if bannerUp() then
+        hold({ id, text, buttonText, onOpen })
+        scheduleRelease(1000)
+        return
+    end
+    if notice then
+        if noticeEvent then
+            removeEvent(noticeEvent)
+            noticeEvent = nil
+        end
+        notice:destroy()
+        notice = nil
+    end
+    shownArgs = { id, text, buttonText, onOpen }
     notice = g_ui.createWidget('BrevesNotice', root)
     notice:addAnchor(AnchorTop, 'gameMapPanel', AnchorTop)
     notice:addAnchor(AnchorRight, 'gameMapPanel', AnchorRight)
@@ -1701,6 +1775,7 @@ local function onGameEnd()
     closeMenu()
     hideNews()
     hideNotice()
+    dropHeldNotices()
     dropCallout()
 end
 
@@ -1722,6 +1797,7 @@ function terminate()
     end
     hideNews()
     hideNotice()
+    dropHeldNotices()
     dropCallout()
     -- the tools' icons are the right panel's: they go with this module
     for id in pairs(tools) do
