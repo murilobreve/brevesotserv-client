@@ -85,15 +85,23 @@ function TaskRecords.renderList()
         if query == '' or entry.label:lower():find(query, 1, true) then
             local row = g_ui.createWidget('TaskRecordMonster', list)
             row.name:setText(entry.label)
-            row.onFocusChange = function(widget, focused)
-                widget.name:setColor(focused and '#ffffff' or '#c0c0c0')
-                if focused and picked ~= entry.name then
+            local function pick()
+                if picked ~= entry.name then
                     picked = entry.name
                     answer = nil
                     TaskRecords.render()
                     ask()
                 end
             end
+            row.onFocusChange = function(widget, focused)
+                widget.name:setColor(focused and '#ffffff' or '#c0c0c0')
+                if focused then
+                    pick()
+                end
+            end
+            -- (a search that leaves one row focuses it as it is made, before
+            -- this handler: the click must pick it too)
+            row.onClick = pick
             if entry.name == picked then
                 list:focusChild(row, KeyboardFocusReason)
             end
@@ -137,12 +145,17 @@ function TaskRecords.render()
             empty.name:setText(answer and say('Nenhuma task terminada com tempo ainda.', 'No task finished with a time yet.') or say('Escolha um monstro para carregar.', 'Pick a monster to load.'))
         end
         for _, entry in ipairs(list) do
-            local widget = line(mine, { name = entry.monster, secs = entry.secs })
+            -- (the server keeps the names in lower case: "brimstone bug")
+            local name = tostring(entry.monster or ''):gsub("(%a)([%w']*)", function(first, rest)
+                return first:upper() .. rest
+            end)
+            local widget = line(mine, { name = name, secs = entry.secs })
             widget.medal:setVisible(false)
+            -- the skulls before the time, never over it
             local chip = TaskTier.chip(widget, entry.degree, true)
-            chip:addAnchor(AnchorRight, 'parent', AnchorRight)
+            chip:addAnchor(AnchorRight, 'time', AnchorLeft)
             chip:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
-            chip:setMarginRight(4)
+            chip:setMarginRight(6)
         end
         return
     end

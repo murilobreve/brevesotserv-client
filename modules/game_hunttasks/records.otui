@@ -45,7 +45,7 @@ TaskRecordLine < UIWidget
     anchors.right: medal.left
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 4
-    width: 42
+    width: 50
     text-align: right
     font: verdana-11px-monochrome
     color: #ffffff
