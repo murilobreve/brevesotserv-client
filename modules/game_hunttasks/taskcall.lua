@@ -159,6 +159,12 @@ local function renderBoss(now)
     local inner = part.bar:getWidth() - 2
     part.bar.fill:setWidth(math.max(1, math.floor(inner * left / math.max(1, data.secs or 60))))
     part.bar.fill:setBackgroundColor(left > 15 and '#60f860' or '#f7a55f')
+    if data.won then
+        if now - shownAt > 9000 then
+            TaskCall.hide()
+        end
+        return
+    end
     local phase = boss.phase or 'wait'
     if phase ~= 'wait' then
         -- the click was taken (a room, the queue, the party's invitation):
@@ -233,7 +239,7 @@ local function onCycle()
     if data.boss then
         renderBoss(now)
         -- PZ lock comes and goes: the server says again why (bossStatus)
-        if data and now >= pollAt then
+        if data and not data.won and now >= pollAt then
             pollAt = now + 2000
             send({ action = 'bossStatus' })
         end
@@ -315,6 +321,17 @@ local function fillBoss(boss)
         local name = english() and prize.nameEn or prize.name
         cell:setTooltip(count > 1 and string.format('%dx %s', count, name or '') or (name or ''))
     end
+    -- a boss beaten: the same picture, no call
+    part.go:setVisible(not data.won)
+    part.bar:setVisible(not data.won)
+    part.why:setVisible(not data.won)
+    if data.won then
+        part.caption:setText(pick('Chefe derrotado! O prêmio é seu:', 'Boss defeated! The prize is yours:'))
+        part.later:setText(pick('Fechar', 'Close'))
+        part.later.onClick = TaskCall.hide
+        part.later:setTooltip('')
+        return
+    end
     part.go.onClick = function()
         send({ action = 'bossGo', kind = boss.kind })
     end
@@ -341,6 +358,9 @@ function TaskCall.show(message)
     local result, boss = message.result, message.boss
     local kind = (boss and boss.kind) or (result and result.kind)
     widget.header:setText(kind == 'linked' and pick('LINKED TASK COMPLETA', 'LINKED TASK COMPLETE') or pick('TASK COMPLETA', 'TASK COMPLETE'))
+    if message.won then
+        widget.header:setText(pick('CHEFE DA TASK DERROTADO', 'TASK BOSS DEFEATED'))
+    end
     local degree = (boss and boss.degree) or (result and result.degree) or 'normal'
     local monster = (result and result.monster) or (boss and boss.monster) or ''
     widget.taskLine.monster:setText(monster)
@@ -372,10 +392,20 @@ function TaskCall.show(message)
     end
 end
 
+-- a task's boss beaten (taskBoss phase `won` with its name, monster,
+-- degree, outfit and pays): the banner's left side, no call, for a while
+function TaskCall.showWon(message)
+    if type(message) ~= 'table' or not message.name then
+        return false
+    end
+    TaskCall.show({ won = true, boss = { name = message.name, monster = message.monster, degree = message.degree, outfit = message.outfit, pays = message.pays, kind = 'free' } })
+    return true
+end
+
 -- the bosses' views came again (bossStatus): the one the banner shows, fresh
 -- (its phase, the reason it cannot go now)
 function TaskCall.onBosses(list)
-    if not data or not data.boss then
+    if not data or not data.boss or data.won then
         return
     end
     for _, view in ipairs(type(list) == 'table' and list or {}) do

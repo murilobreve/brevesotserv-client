@@ -500,9 +500,12 @@ end
 
 local function fillBlock(block, boss)
     local kindName = boss.kind == 'linked' and tr('Chefe da Linked Task') or boss.kind == 'help' and tr('Chefe do grupo') or tr('Chefe da task livre')
-    block.header:setText(kindName .. tr(': %s · %s', boss.monster or '', TaskTier.name(boss.degree)))
+    block.header:setText(kindName .. tr(': %s', boss.monster or ''))
     block.creature:setOutfit(outfitOf(boss.outfit))
     block.name:setText(boss.name or '')
+    -- the task's difficulty beside the name: its skulls and word
+    TaskTier.fill(block.chip, boss.degree)
+    block.chip:setMarginLeft(block.name:getTextSize().width + 8)
     local title = isPortuguese() and boss.title or boss.titleEn or boss.title
     block.title:setText(title or '')
     -- each mechanic by its name and what to do ("Onda: fique na fresta sem
@@ -611,6 +614,9 @@ local function renderTracker()
     widget.creature:setOutfit(outfitOf(boss.outfit))
     local more = #bosses > 1 and string.format(' (+%d)', #bosses - 1) or ''
     widget.name:setText((boss.name or '') .. more)
+    TaskTier.fill(widget.chip, boss.degree, true)
+    widget.chip:setMarginLeft(widget.name:getTextSize().width + 5)
+    widget.chip:setVisible(boss.degree ~= nil)
     widget.line:setText(stateLine(boss))
     widget:setTooltip(tooltipOf(boss) .. '\n' .. tr('Clique para abrir a janela de Tasks.'))
     local text, request = action(boss)
@@ -746,6 +752,9 @@ function TaskBuild.handlers.taskBoss(data)
         else
             banner(tr('Sala de chefe livre!'), tr('Clique em Entrar em até %d s.', tonumber(data.secs) or 60))
         end
+    elseif data.phase == 'won' and TaskCall.showWon(data) then
+        -- the big banner with the boss and its skulls (taskcall.lua)
+        return
     elseif data.phase == 'won' and banner then
         banner(tr('Chefe da task derrotado!'), tr('O prêmio é seu, e o bônus contra o monstro.'))
     elseif data.phase == 'lost' and banner and data.text then
