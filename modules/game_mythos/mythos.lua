@@ -641,10 +641,11 @@ end
 -- ------------------------------------------------------------------ Baús
 
 -- The chests the character earned (the server's scripts/mythos/chests.lua):
--- the server rolls and delivers the prize, then sends the strip of prizes
+-- the server rolls and records the prize, then sends the strip of prizes
 -- and where it stops ("chestResult"); the strip slides here and slows down
 -- until the prize is under the mark, as the Tasks shop's chests do (the
--- owner, 2026-11-30: "tipo do CS"). The slide decides nothing: another page,
+-- owner, 2026-11-30: "tipo do CS"), and the server gives the prize when it
+-- stops (PrizeReel.ended(pid); the owner, 2026-12-06: no spoiler). The slide decides nothing: another page,
 -- the window closing or "Pular" only end it sooner. The cells are made once
 -- and moved as one (the strip's margin); the page is not redrawn while it
 -- slides (`reel.rolling`).
@@ -726,6 +727,10 @@ local function finishReel()
     stopReelEvents()
     local data = reel.data
     reel.result = data
+    -- the server gives the prize now (gamelib prizereel.lua)
+    if data and PrizeReel and PrizeReel.ended then
+        PrizeReel.ended(data.pid)
+    end
     if window and data then
         local _, strip, _, result = reelParts()
         strip:setMarginLeft(-math.floor(reel.target + 0.5))
@@ -1061,6 +1066,10 @@ end
 -- the server's answer to "Abrir": the strip
 local function onChestResult(data)
     if not window or not data.strip or not data.stop then
+        -- no strip to show: the server gives it now
+        if PrizeReel and PrizeReel.ended then
+            PrizeReel.ended(data.pid)
+        end
         return
     end
     if page ~= 'chests' then
@@ -1347,7 +1356,7 @@ function hide()
     if not window then
         return
     end
-    -- (a strip that slides stops: its prize is delivered already)
+    -- (a strip that slides stops: its prize is given now)
     finishReel()
     window:hide()
     setOn(false)

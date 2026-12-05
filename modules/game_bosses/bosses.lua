@@ -1098,6 +1098,11 @@ local function showRoulette(data)
         key = 'normal'
     end
     spinWheel(roulette.wheel, slices, key, ms - 600, function()
+        -- a quest reward's grade is written on the item now (the server's
+        -- pending prize; the owner, 2026-12-06: no spoiler in the backpack)
+        if reward and PrizeReel and PrizeReel.ended then
+            PrizeReel.ended(data.pid)
+        end
         if not roulette then
             return
         end

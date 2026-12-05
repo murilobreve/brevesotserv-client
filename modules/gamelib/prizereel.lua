@@ -1,7 +1,13 @@
 -- PrizeReel: the strip of prizes that slides and slows down until the prize
 -- is under the mark (the owner, 2026-11-30: "tipo do CS, os itens que vão
--- vindo"). The server has already rolled and DELIVERED the prize: the strip
+-- vindo"). The server has already rolled and RECORDED the prize: the strip
 -- decides nothing, and anything may end it sooner (Pular, closing).
+-- The prize is GIVEN when the strip stops (the owner, 2026-12-06: no spoiler,
+-- nothing in the backpack before): PrizeReel.ended(pid) tells the server
+-- (extended opcode 159, the server's scripts/lib/pending_prize.lua); finish()
+-- says it for `data.pid`. Every animation of a prize says it when it stops or
+-- is skipped (game_hunttasks, game_mythos, game_raritybonus, game_bosses);
+-- the server gives it by itself a little later if nobody says.
 --
 -- The Tasks shop (game_hunttasks) and the Mythos window's Baús (game_mythos)
 -- each carry a copy of this (startReel/stepReel/finishReel, fillCell,
@@ -26,6 +32,17 @@ PrizeReel.__index = PrizeReel
 -- the tiers of the prizes, in the grades' colours of the rarity windows:
 -- Comum, Communis, Rarus, Praeclarus, Legendarius, Mythicus
 PrizeReel.TIER_COLORS = { '#c0c0c0', '#63c08a', '#4f8fe8', '#af78ea', '#e2a443', '#e8e4ff' }
+
+PrizeReel.OPCODE = 159
+
+---The animation of the prize `pid` ended or was skipped: the server gives it.
+function PrizeReel.ended(pid)
+    pid = tonumber(pid)
+    local protocol = g_game.getProtocolGame()
+    if pid and protocol then
+        protocol:sendExtendedOpcode(PrizeReel.OPCODE, tostring(pid))
+    end
+end
 
 function PrizeReel.tierColor(tier)
     return PrizeReel.TIER_COLORS[tonumber(tier) or 1] or PrizeReel.TIER_COLORS[1]
@@ -104,6 +121,7 @@ function PrizeReel:finish()
     self.rolling = false
     self:stopEvents()
     local data = self.data
+    PrizeReel.ended(data.pid)
     if not self.strip:isDestroyed() then
         self.strip:setMarginLeft(-math.floor(self.target + 0.5))
         local cell = self.strip:getChildren()[data.stop]

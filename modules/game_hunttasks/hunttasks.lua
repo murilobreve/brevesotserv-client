@@ -1642,10 +1642,12 @@ end
 -- ---------------------------------------------------------------- chests
 
 -- A chest of the shop (the owner, 2026-11-30: "tipo do CS, os itens que vão
--- vindo"): the server rolls and delivers the prize, then sends a strip of
+-- vindo"): the server rolls and records the prize, then sends a strip of
 -- prizes and where it stops ("chestResult"); the strip slides here and slows
--- down until the prize is under the mark. The slide decides nothing: closing
--- the window, another tab or "Pular" only end it sooner.
+-- down until the prize is under the mark, and the server gives the prize when
+-- it stops (PrizeReel.ended(pid); the owner, 2026-12-06: no spoiler). The
+-- slide decides nothing: closing the window, another tab or "Pular" only end
+-- it sooner.
 -- The cells are made once and moved as one (the strip's margin): the
 -- browser build is slow, nothing is rebuilt while it slides.
 
@@ -1734,6 +1736,10 @@ local function finishReel(quiet)
     stopReelEvents()
     local data = reel.data
     reel.result = data
+    -- the server gives the prize now (gamelib prizereel.lua)
+    if data and PrizeReel and PrizeReel.ended then
+        PrizeReel.ended(data.pid)
+    end
     if window and data then
         local _, strip, _, result = reelWidgets()
         strip:setMarginLeft(-math.floor(reel.target + 0.5))
@@ -1923,12 +1929,12 @@ local function showChestDetails(offer)
         note:setColor('#f75f5f')
         note:setText(tr('Faltam %s Hunt Points.', formatNumber(chest.price - shownPoints())))
     else
-        note:setText(tr('Equipamento: do seu level e da sua vocação. O prêmio já sai entregue.'))
+        note:setText(tr('Equipamento: do seu level e da sua vocação. O prêmio chega quando a faixa para.'))
     end
 end
 
 local function showOfferDetails(offer)
-    -- a strip still sliding ends here: its prize is delivered already
+    -- a strip still sliding ends here: its prize is given now
     finishReel(true)
     if not selectedOffer or selectedOffer.key ~= offer.key then
         reel.result = nil
@@ -2516,7 +2522,11 @@ function handlers.chestResult(data)
     local showing = window and window:isVisible() and currentTab == 'shop' and selectedOffer and selectedOffer.chest
         and selectedOffer.chest.key == data.key
     if not showing then
-        -- the window moved on: say what came, with no strip
+        -- the window moved on: say what came, with no strip (and the server
+        -- gives it now)
+        if PrizeReel and PrizeReel.ended then
+            PrizeReel.ended(data.pid)
+        end
         if window then
             showMessage(data.text, true)
         end
@@ -2665,7 +2675,7 @@ end
 
 function hide()
     closeRerollBox()
-    -- (the prize of a chest is delivered before its strip slides)
+    -- (a chest's strip still sliding ends: its prize is given now)
     finishReel(true)
     endChestWait()
     if not window then
