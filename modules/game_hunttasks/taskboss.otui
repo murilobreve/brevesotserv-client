@@ -106,6 +106,17 @@ TaskRelicOption < UIButton
     virtual: true
     phantom: true
 
+  // the quality the numbers were rolled with (none: fixed numbers)
+  Label
+    id: quality
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin: 3 4 0 0
+    height: 12
+    text-auto-resize: true
+    font: verdana-11px-monochrome
+    phantom: true
+
   Label
     id: name
     anchors.top: item.bottom

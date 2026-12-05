@@ -8,7 +8,11 @@
 --     "Depois" leaves the pick in the strip's "Escolher relíquia" button
 -- The server sends `state.build` with the state, `relicOffer` when an offer
 -- is made and `taskBoss` when the boss wakes, leaves or falls. The relics'
--- texts come in both languages from the server.
+-- texts come in both languages from the server, with their rolled numbers
+-- in them (one gain line, one cost line) and a quality (`q` 1 to 3: Comum,
+-- Polida, Radiante; none for a relic with fixed numbers) that colours the
+-- option's frame. An offer has a `kind`: "free" or "linked" (a Linked Task's,
+-- `state.build.linked`); the pick goes back with it.
 
 TaskBuild = {}
 
@@ -16,8 +20,8 @@ local window
 local sendFn
 local strip
 local card
-local cardSlot -- the offer the card shows
-local dismissed = {} -- slot -> true: "Depois" for that offer of this task
+local cardSlot -- the offer the card shows ("free1", "linked2"...)
+local dismissed = {} -- kind .. slot -> true: "Depois" for that offer of this task
 local lastBuild
 
 local STRIP_GAP = 8
@@ -25,6 +29,11 @@ local STRIP_GAP = 8
 TaskBuild.extraHeight = 66 + STRIP_GAP
 
 local CHEST_ITEMS = { 2469, 2472, 7160, 24875 }
+
+-- a relic's quality: its frame and its word (the kit's tier colours,
+-- game_mythos: grey, blue, gold)
+local QUALITY_COLORS = { '#909090', '#4f8fe8', '#e2a443' }
+local QUALITY_FRAMES = { '#585858', '#4f8fe8', '#e2a443' }
 
 -- the fonts draw one glyph per byte (Latin-1); this file is UTF-8
 local function latin1(text)
@@ -77,7 +86,12 @@ local function signed(sign, text)
 end
 
 local function relicTooltip(relic)
-    return string.format('%s\n%s\n%s', textOf(relic, 'name'), signed('+ ', textOf(relic, 'gain')), signed('- ', textOf(relic, 'cost')))
+    local name = textOf(relic, 'name')
+    local quality = textOf(relic, 'quality')
+    if quality ~= '' then
+        name = string.format('%s (%s)', name, quality)
+    end
+    return string.format('%s\n%s\n%s', name, signed('+ ', textOf(relic, 'gain')), signed('- ', textOf(relic, 'cost')))
 end
 
 local function send(data)
@@ -112,12 +126,12 @@ local function ensureCard()
     return card
 end
 
-local function pick(slot, key)
-    send({ action = 'relic', slot = slot, key = key })
+local function pick(slot, key, kind)
+    send({ action = 'relic', slot = slot, key = key, kind = kind })
     hideCard()
 end
 
-function TaskBuild.showOffer(slot, choices, monster)
+function TaskBuild.showOffer(slot, choices, monster, kind)
     if type(choices) ~= 'table' or #choices == 0 then
         return
     end
@@ -125,8 +139,10 @@ function TaskBuild.showOffer(slot, choices, monster)
     if not widget then
         return
     end
-    cardSlot = slot
-    widget.title:setText(tr('Relíquia da task%s (%d/3): escolha uma', monster and (' de ' .. monster) or '', slot))
+    kind = kind == 'linked' and 'linked' or 'free'
+    cardSlot = kind .. slot
+    local what = kind == 'linked' and 'Linked Task' or 'task'
+    widget.title:setText(tr('Relíquia da %s%s (%d/3): escolha uma', what, monster and (' de ' .. monster) or '', slot))
     widget.options:destroyChildren()
     for _, relic in ipairs(choices) do
         local option = g_ui.createWidget('TaskRelicOption', widget.options)
@@ -134,21 +150,25 @@ function TaskBuild.showOffer(slot, choices, monster)
         option.name:setText(textOf(relic, 'name'))
         option.gain:setText(signed('+ ', textOf(relic, 'gain')))
         option.cost:setText(signed('- ', textOf(relic, 'cost')))
+        local q = tonumber(relic.q)
+        option.quality:setText(q and textOf(relic, 'quality') or '')
+        option.quality:setColor(QUALITY_COLORS[q or 1] or QUALITY_COLORS[1])
+        option:setBorderColor(QUALITY_FRAMES[q or 1] or QUALITY_FRAMES[1])
         option:setTooltip(relicTooltip(relic))
         local key = relic.key
         option.onClick = function()
-            pick(slot, key)
+            pick(slot, key, kind)
         end
     end
     widget.skip:setText(tr('Pular'))
     widget.skip:setTooltip(tr('Ficar sem relíquia desta vez.'))
     widget.skip.onClick = function()
-        pick(slot, 'skip')
+        pick(slot, 'skip', kind)
     end
     widget.later:setText(tr('Depois'))
     widget.later:setTooltip(tr('Fechar e escolher depois, na janela de Tasks (até a task acabar).'))
     widget.later.onClick = function()
-        dismissed[slot] = true
+        dismissed[kind .. slot] = true
         hideCard()
     end
     widget.note:setText(tr('Vale até o fim da task.'))
@@ -198,7 +218,11 @@ function TaskBuild.render(state)
     end
     local running = daily and not daily.done and build.relics ~= nil
     if not running then
-        dismissed = {}
+        for id in pairs(dismissed) do
+            if id:find('^free') then
+                dismissed[id] = nil
+            end
+        end
     end
     widget.title:setText(tr('Relíquias e chefe da task livre'))
     widget.title:setTooltip(tr('Em 1/3 e 2/3 das kills da task livre: três relíquias sorteadas, escolha uma (ou pule). Cada uma dá e cobra, e vale até o fim da task.\nCom a task completa, o chefe dela acorda ao seu lado: derrote-o para ganhar um baú e um bônus contra o monstro.\nQuem ignora tudo isso não perde nada.'))
@@ -282,19 +306,45 @@ function TaskBuild.render(state)
         widget.pick:setText(tr('Escolher relíquia'))
         local offer = build.offer
         widget.pick.onClick = function()
-            dismissed[offer.slot] = nil
-            TaskBuild.showOffer(offer.slot, offer.choices, daily and daily.monster)
+            dismissed['free' .. offer.slot] = nil
+            TaskBuild.showOffer(offer.slot, offer.choices, daily and daily.monster, 'free')
         end
         -- a fresh offer the card does not show yet (one made while the
         -- client was away): shown once, unless put off
-        if cardSlot ~= offer.slot and not dismissed[offer.slot] and (not card or not card:isVisible()) then
-            TaskBuild.showOffer(offer.slot, offer.choices, daily and daily.monster)
+        if cardSlot ~= 'free' .. offer.slot and not dismissed['free' .. offer.slot] and (not card or not card:isVisible()) then
+            TaskBuild.showOffer(offer.slot, offer.choices, daily and daily.monster, 'free')
         end
     else
         widget.pick:setVisible(false)
-        if cardSlot then
+        if cardSlot and cardSlot:find('^free') then
             hideCard()
         end
+    end
+
+    -- a Linked Task's offer (its page draws the rest): the card, once
+    local linked = build.linked
+    local linkedOffer = linked and linked.offer
+    if linkedOffer then
+        local id = 'linked' .. linkedOffer.slot
+        if cardSlot ~= id and not dismissed[id] and (not card or not card:isVisible()) then
+            TaskBuild.showOffer(linkedOffer.slot, linkedOffer.choices, linked.monster, 'linked')
+        end
+    elseif cardSlot and cardSlot:find('^linked') then
+        hideCard()
+    end
+end
+
+---What the Tasks window's Linked page may draw: the running Linked Task's
+---relics, offer and next pick (nil without one), and a way to open its card.
+function TaskBuild.linked()
+    return lastBuild and lastBuild.linked
+end
+
+function TaskBuild.openLinkedOffer()
+    local linked = lastBuild and lastBuild.linked
+    if linked and linked.offer then
+        dismissed['linked' .. linked.offer.slot] = nil
+        TaskBuild.showOffer(linked.offer.slot, linked.offer.choices, linked.monster, 'linked')
     end
 end
 
@@ -303,8 +353,9 @@ end
 TaskBuild.handlers = {}
 
 function TaskBuild.handlers.relicOffer(data)
-    dismissed[tonumber(data.slot) or 0] = nil
-    TaskBuild.showOffer(tonumber(data.slot) or 1, data.choices, data.monster)
+    local kind = data.kind == 'linked' and 'linked' or 'free'
+    dismissed[kind .. (tonumber(data.slot) or 0)] = nil
+    TaskBuild.showOffer(tonumber(data.slot) or 1, data.choices, data.monster, kind)
 end
 
 function TaskBuild.handlers.taskBoss(data)
