@@ -9994,5 +9994,13 @@
     "firstspriteid": 1044920,
     "lastspriteid": 1044944,
     "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-boxes-c2de397507b04e29.bmp.lzma",
+    "spritetype": 0,
+    "firstspriteid": 1044945,
+    "lastspriteid": 1044974,
+    "area": 32
   }
 ]

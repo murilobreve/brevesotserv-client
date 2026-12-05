@@ -97,6 +97,7 @@ Reference: `docs/client-assets-auto-install.md`
 - The login form (`client_entergame/entergame.otui`, art in `/images/brevesui`) keeps the server's own art until the owner says otherwise.
 - Buttons: the kit's (`MythosButton`, `MythosTab`) write in the window's Verdana at `text-offset: 0 0`; the base `Button` has the small font at `0 2`, low in a taller button. `text-auto-resize: true` takes the height from the text too: a button as wide as its word gets its height from a padding (`padding: 5 14`) and keeps `text-offset: 0 0` in `$on`/`$pressed` or it grows a pixel. A menu row or a box holding a picture is a `UIButton` with a background, not a `Button`. Inside a window the font is `verdana-11px-antialised`; `verdana-11px-rounded` (outlined) is for text over the game or a bar.
 - Two widgets anchored to each other (`a.right: b.left` and `b.top: a.top`) hang the client with "recursively anchored": anchor a scroll bar to the panel, not to the list that is anchored to it.
+- Task boxes: `game_taskboxes`; strip: gamelib `PrizeReel`.
 
 ## Narrow Rules (recurring defects)
 
