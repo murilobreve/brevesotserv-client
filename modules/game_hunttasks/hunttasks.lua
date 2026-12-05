@@ -533,7 +533,12 @@ local function renderClock(box, kind)
         box.note:setText(tr('Tempo esgotado: a task foi perdida.'))
         box.note:setColor('#f75f5f')
     else
-        box.note:setText(riskText(degree, kind))
+        -- (one line: the Linked page's box is shorter)
+        if kind == 'trail' then
+            box.note:setText(degree and degree.noDeath and tr('Zerou ou morreu: etapa volta a 0.') or tr('Se zerar, a etapa volta a 0.'))
+        else
+            box.note:setText(riskText(degree, kind))
+        end
         box.note:setColor(left <= CLOCK_WARN and color or '#909090')
     end
     box.fill:setVisible(left > 0)
