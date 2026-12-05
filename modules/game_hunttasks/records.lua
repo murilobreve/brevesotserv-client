@@ -138,7 +138,7 @@ function TaskRecords.render()
     end
     window.caption:setText(picked and tr('%s: %s', picked, mode == 'week' and tr('esta semana') or tr('todos os tempos')) or tr('Escolha um monstro na lista'))
     columns:destroyChildren()
-    local width = math.floor((columns:getWidth() > 0 and columns:getWidth() or 540) - 12) / 3
+    local width = math.floor(((columns:getWidth() > 0 and columns:getWidth() or 540) - 12) / 3)
     for _, key in ipairs(TaskTier.KEYS) do
         local column = g_ui.createWidget('TaskRecordColumn', columns)
         column:setWidth(width)
