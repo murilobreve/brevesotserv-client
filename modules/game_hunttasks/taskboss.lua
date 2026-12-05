@@ -419,7 +419,7 @@ local function stateLine(boss)
     elseif boss.kind == 'help' then
         return tr('No grupo de %s', boss.owner or '')
     end
-    return tr('Espera %s · %d de %d tentativas', clock(since(boss.left)), tonumber(boss.triesLeft) or 0, tonumber(boss.tries) or 0)
+    return tr('Espera %s · %d/%d tentativas', clock(since(boss.left)), tonumber(boss.triesLeft) or 0, tonumber(boss.tries) or 0)
 end
 
 local function tooltipOf(boss)
@@ -475,13 +475,13 @@ local function fillBlock(block, boss)
         cell:setTooltip(count > 1 and string.format('%dx %s', count, name or '') or (name or ''))
     end
     if boss.bpct then
-        block.side.bonus:setText(tr('+%d%% xp e loot vs %s, %d min (grupo)', math.floor(boss.bpct * 100 + 0.5), boss.monster or '', tonumber(boss.bmin) or 0))
-        block.side.bonus:setTooltip(tr('Quem estiver na sala na vitória ganha o bônus contra o monstro.'))
+        block.side.bonus:setText(tr('+%d%% xp e loot, %d min', math.floor(boss.bpct * 100 + 0.5), tonumber(boss.bmin) or 0))
+        block.side.bonus:setTooltip(tr('+%d%% de experiência e loot contra %s por %d min, para quem estiver na sala na vitória.', math.floor(boss.bpct * 100 + 0.5), boss.monster or '', tonumber(boss.bmin) or 0))
     else
         block.side.bonus:setText('')
     end
-    if boss.kind == 'help' then
-        block.side.tries:setText(tr('Dono: %s', boss.owner or ''))
+    if boss.kind == 'help' or not boss.tries then
+        block.side.tries:setText(boss.kind == 'help' and tr('Dono: %s', boss.owner or '') or tr('Vencido!'))
         block.side.left:setText(stateLine(boss))
     else
         block.side.tries:setText(tr('Tentativas: %d de %d', tonumber(boss.triesLeft) or 0, tonumber(boss.tries) or 0))

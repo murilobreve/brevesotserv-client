@@ -351,7 +351,7 @@ TaskBossBlock < BrevesSection
 // the boss over the map, where the player looks while hunting: its face,
 // one line of state and the button (opens the Tasks window on a click)
 TaskBossTracker < UIWidget
-  size: 236 46
+  size: 262 46
   background-color: #1b1b1bd8
   border-width: 1
   border-color: #585858
