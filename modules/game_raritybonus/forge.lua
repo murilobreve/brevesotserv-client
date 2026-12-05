@@ -228,8 +228,10 @@ function Forge.xp()
     return rarityXp
 end
 
-local function plus(value, unit)
-    return '+' .. number(value) .. (unit or '')
+-- a bonus the server marks with a sign of its own reads "-30 Damage Taken"
+-- (Flat Mitigation); every other one "+N"
+local function plus(value, unit, sign)
+    return (sign or '+') .. number(value) .. (unit or '')
 end
 
 -- A bonus goes by the name the item and the Wiki give it. The client's
@@ -241,7 +243,7 @@ local function bonusName(bonus)
 end
 
 local function bonusText(bonus)
-    return plus(bonus.value, bonus.unit) .. ' ' .. bonusName(bonus)
+    return plus(bonus.value, bonus.unit, bonus.sign) .. ' ' .. bonusName(bonus)
 end
 
 -- 0 (lowest roll) to 1 (top) for a bonus, or nil when the server sent none
@@ -1032,13 +1034,13 @@ local function fillTotals()
             local full = cap and (t.capped or sum >= cap)
             row.name:setText(bonusName(t))
             row.name:setColor(full and '#dfdfdf' or '#c0c0c0')
-            row.total:setText(plus(sum, unit) .. (cap and (' / ' .. number(cap) .. unit) or ''))
+            row.total:setText(plus(sum, unit, t.sign) .. (cap and (' / ' .. number(cap) .. unit) or ''))
             row.total:setColor(full and '#dfdfdf' or '#dfdfdf')
             -- the items that give it, under the mouse
             local lines = { bonusName(t) }
             for _, src in ipairs(t.sources or {}) do
                 local it = items[tonumber(src.item) or 0]
-                table.insert(lines, titleCase(src.name or (it and it.name) or '') .. '  ' .. plus(src.value, unit))
+                table.insert(lines, titleCase(src.name or (it and it.name) or '') .. '  ' .. plus(src.value, unit, t.sign))
             end
             local desc = describe(t.key)
             if desc then
@@ -1571,8 +1573,8 @@ function Forge.onBonuses(d)
                 after = {}
                 for _, line in ipairs(res.rolled or {}) do
                     table.insert(after, {
-                        key = line.key, label = line.label, unit = line.unit, quality = line.quality, perfect = line.perfect,
-                        min = line.min, max = line.max, value = tonumber((line.text or ''):match('^%+(%-?[%d%.]+)')) or 0,
+                        key = line.key, label = line.label, unit = line.unit, sign = line.sign, quality = line.quality, perfect = line.perfect,
+                        min = line.min, max = line.max, value = tonumber((line.text or ''):match('^[%+%-](%-?[%d%.]+)')) or 0,
                     })
                 end
             end
