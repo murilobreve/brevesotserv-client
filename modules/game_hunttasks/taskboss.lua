@@ -509,7 +509,7 @@ local function fillBlock(block, boss)
     -- each mechanic by its name and what to do ("Onda: fique na fresta sem
     -- névoa"), one after the other: a roster boss has up to seven, and its
     -- whole lines are the tooltip
-    local does = {}
+    local does, names, seen = {}, {}, {}
     for _, mechanic in ipairs(boss.mechanics or {}) do
         local line = pair(mechanic)
         local name, rest = line:match('^(.-):%s*(.*)$')
@@ -517,14 +517,24 @@ local function fillBlock(block, boss)
             line = name .. ': ' .. (rest:match('.*;%s*(.-)$') or rest)
         end
         does[#does + 1] = (line:gsub('%.%s*$', ''))
+        local short = name or line
+        if not seen[short] then
+            seen[short] = true
+            names[#names + 1] = short
+        end
     end
-    local text = table.concat(does, ' \183 ')
+    local note = ''
     if boss.replacedBy and boss.phase == 'wait' then
-        text = text .. '\n' .. tr('Ao completar a task de %s, o chefe dela toma este lugar.', boss.replacedBy)
+        note = '\n' .. tr('Ao completar a task de %s, o chefe dela toma este lugar.', boss.replacedBy)
     elseif boss.ton then
-        text = text .. '\n' .. tr('Tudo ou Nada: morrer antes de vencê-lo o perde.')
+        note = '\n' .. tr('Tudo ou Nada: morrer antes de vencê-lo o perde.')
     end
-    block.does:setText(text)
+    block.does:setText(table.concat(does, ' \183 ') .. note)
+    -- a kit of five or six abilities and its phases runs past the block:
+    -- then only their names (the whole lines stay in the tooltip)
+    if block.does:getHeight() > 0 and block.does:getTextSize().height > block.does:getHeight() then
+        block.does:setText(table.concat(names, ' \183 ') .. note)
+    end
     block.does:setTooltip(tooltipOf(boss))
     -- what it pays
     block.side.paysLabel:setText(boss.kind == 'help' and tr('O prêmio é do dono da task') or tr('Paga ao dono da task:'))
