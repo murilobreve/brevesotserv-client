@@ -41,6 +41,7 @@ local GZ_YOUNGER = 15000  -- only for a reveal younger than this
 local NAME_ROOM = 17      -- screen px from the creature's point (the foot of its name) to the card
 local MAX_TEXT = 168      -- a line's widest (px): a longer one ends in an ellipsis
 local MARK_ROOM = 30      -- the "+N" and "gz N" marks right of the slot
+local COMPACT = 24        -- an icon-only card's slot (px at 1x)
 local IMAGES = '/game_reveal/images/'
 local FRAMES = '/images/ui/item_rarity_frames'
 
@@ -50,10 +51,10 @@ local FRAMES = '/images/ui/item_rarity_frames'
 local LEVELS = {
     [0] = { color = '#c0c0c0', hold = 1500 },
     [1] = { key = 'uncommon', color = '#63c08a', hold = 1500 },
-    [2] = { key = 'rare', color = '#4f8fe8', hold = 3000, glow = 'glow2', peak = .55, rest = .30 },
-    [3] = { key = 'epic', color = '#af78ea', hold = 3000, glow = 'glow3', peak = .70, rest = .38 },
-    [4] = { key = 'legendary', color = '#e2a443', hold = 5000, glow = 'glow4', peak = .85, rest = .45, beam = 'beam4', sparkles = 3 },
-    [5] = { key = 'mythic', color = '#e8e4ff', hold = 5000, glow = 'glow5', peak = 1, rest = .55, beam = 'beam5', ring = 'ring5', sparkles = 6 },
+    [2] = { key = 'rare', color = '#4f8fe8', hold = 3000, glow = 'glow2', peak = .85, rest = .55 },
+    [3] = { key = 'epic', color = '#af78ea', hold = 3000, glow = 'glow3', peak = .9, rest = .6 },
+    [4] = { key = 'legendary', color = '#e2a443', hold = 5000, glow = 'glow4', peak = 1, rest = .7, beam = 'beam4', sparkles = 3 },
+    [5] = { key = 'mythic', color = '#e8e4ff', hold = 5000, glow = 'glow5', peak = 1, rest = .75, beam = 'beam5', ring = 'ring5', sparkles = 6 },
 }
 local HOLD = { failed = 2000, broke = 3000, mimic = 3000, dust = 1500 }
 local COLORS = { title = '#c0c0c0', grey = '#909090', orange = '#f7a55f', red = '#f75f5f' }
@@ -351,6 +352,9 @@ local function effectOn(card, name, w, h, ax, ay, x, y, spec)
     for channel, keys in pairs(spec.curves) do
         effect:setCurve(channel, flat(keys))
     end
+    if spec.additive then
+        effect:setAdditive(true)
+    end
     if spec.motion then
         effect:setMotion(spec.motion[1], spec.motion[2], spec.motion[3], spec.motion[4])
     end
@@ -373,7 +377,7 @@ end
 -- the card's middle, in sprite px from the opener's tile corner
 local function cardCentre(card)
     local px, py = 16 - card.dx, -(card.dy + 2)
-    return px, py + card.centreY / card.k
+    return px + (card.nudge or 0) / card.k, py + card.centreY / card.k
 end
 
 local function celebrate(card, level, hold)
@@ -392,8 +396,10 @@ local function celebrate(card, level, hold)
             scale[#scale + 1] = key
         end
     end
+    -- (from Legendarius added to what is under it: a gold or white halo is
+    -- lost on the temple's gold sand when merely laid over it)
     effectOn(card, spec.glow, side, side, side / 2, side / 2, cx, cy, {
-        onTop = true, order = DRAW_ABOVE_ALL, ms = finish,
+        onTop = true, order = DRAW_ABOVE_ALL, ms = finish, additive = level >= 4,
         curves = {
             [CURVE_OPACITY] = { { 0, 0 }, { 130, spec.peak, EASE_OUT }, { 700, spec.rest, EASE_IN_OUT }, { hold, spec.rest }, { finish, 0, EASE_IN } },
             [CURVE_SCALE] = scale,
@@ -405,7 +411,7 @@ local function celebrate(card, level, hold)
         local beamSide = level >= 5 and 104 or 84
         local beamEnd = level >= 5 and 3400 or 2600
         effectOn(card, spec.beam, beamSide, beamSide, beamSide / 2, beamSide * 240 / 256, fx, fy, {
-            onTop = false, order = DRAW_CREATURES, ms = beamEnd,
+            onTop = false, order = DRAW_CREATURES, ms = beamEnd, additive = true,
             curves = {
                 [CURVE_OPACITY] = { { 0, 0 }, { 90, .8, EASE_OUT }, { 1400, .65 }, { beamEnd, 0, EASE_IN } },
                 [CURVE_SCALE] = { { 0, .3 }, { 420, 1, OUT_STRONG } },
@@ -545,7 +551,9 @@ end
 -- sizes, the parts shown in this mode, and where it hangs
 local function layout(card)
     local widget = card.widget
-    local S = card.S
+    -- an icon-only card (beyond the nearest four) is a smaller slot: the
+    -- crowd stays readable around the full ones
+    local S = card.compact and math.floor(COMPACT * card.s + 0.5) or card.S
     local m = math.floor(card.s + 0.5)
     local slot = ui(card, 'slot')
     slot:setSize({ width = S, height = S })
@@ -567,7 +575,7 @@ local function layout(card)
         height = S + (up and 6 or 0) + 1 + 14 + (card.line2 and 12 or 0)
     end
     widget:setSize({ width = width, height = height })
-    widget:setMarginLeft(-math.floor(width / 2))
+    widget:setMarginLeft(-math.floor(width / 2) + (card.nudge or 0))
     local top = -(NAME_ROOM + height)
     if card.under then
         -- in the map's top rows the card would leave the map: under his feet
@@ -575,7 +583,8 @@ local function layout(card)
     end
     card.top = top
     if card.under then
-        card.lift = 0
+        card.lift, card.nudge = 0, 0
+        widget:setMarginLeft(-math.floor(width / 2))
     end
     widget:setMarginTop(top - (card.lift or 0))
     card.centreY = top - (card.lift or 0) + S / 2
@@ -878,43 +887,96 @@ end
 -- ---------------------------------------------------------------------------
 
 -- two full cards side by side (openers a tile or two apart on about the
--- same row) would cross their texts: the later one in a row hangs a card
--- higher. Worked out only when the set of cards changes, never per frame.
-stagger = function(list)
-    local k = tileScale()
-    local placed = {}
-    local byX = {}
-    for _, card in ipairs(list) do
-        local creature = card.widget and not card.compact and g_map.getCreatureById(card.id)
-        local pos = creature and creature:getPosition()
-        if pos then
-            byX[#byX + 1] = { card = card, pos = pos }
-        elseif card.widget and (card.lift or 0) ~= 0 then
-            card.lift = 0
-            card.widget:setMarginTop(card.top)
-            card.centreY = card.top + card.S / 2
-        end
-    end
-    table.sort(byX, function(a, b) return a.pos.x < b.pos.x end)
-    for _, entry in ipairs(byX) do
-        local card, lift = entry.card, 0
-        local width = card.widget:getWidth()
-        local again = true
-        while again do
-            again = false
-            for _, other in ipairs(placed) do
-                local apart = math.abs(entry.pos.x - other.pos.x) * k * 32
-                if math.abs(entry.pos.y - other.pos.y) <= 1 and other.lift == lift and apart < (width + other.width) / 2 + 4 then
-                    lift = lift + other.height + 4
-                    again = true
-                end
+-- same row) would cross their texts: first they lean apart sideways (at
+-- most half a tile each, so each still stands over its owner), then the
+-- later one goes up only as far as needed to clear the other (its slot and
+-- its text are boxes of their own). Worked out only when the set of cards
+-- changes, never per frame.
+local function boxes(card, cx, cy, lift)
+    local top = cy + card.top - lift
+    local S = card.S
+    local textTop = top + S + (card.kind == 'up' and 7 or 1)
+    local textHeight = 14 + (card.line2 and 12 or 0)
+    local half = math.max(card.textWidth, S) / 2
+    return {
+        { cx - S / 2, top, cx + S / 2, top + S },
+        { cx - half, textTop, cx + half, textTop + textHeight },
+    }
+end
+
+local function crosses(a, b)
+    for _, p in ipairs(a) do
+        for _, q in ipairs(b) do
+            if p[1] < q[3] + 1 and q[1] < p[3] + 1 and p[2] < q[4] + 2 and q[2] < p[4] + 2 then
+                return true
             end
         end
-        placed[#placed + 1] = { pos = entry.pos, lift = lift, width = width, height = card.widget:getHeight() }
-        if (card.lift or 0) ~= lift and not card.under then
-            card.lift = lift
-            card.widget:setMarginTop(card.top - lift)
-            card.centreY = card.top - lift + card.S / 2
+    end
+    return false
+end
+
+stagger = function(list)
+    local tile = tileScale() * 32
+    local maxNudge = math.floor(tile / 2)
+    local entries = {}
+    for _, card in ipairs(list) do
+        local creature = card.widget and not card.compact and not card.under and g_map.getCreatureById(card.id)
+        local pos = creature and creature:getPosition()
+        if pos then
+            entries[#entries + 1] = { card = card, x = pos.x * tile, y = pos.y * tile, nudge = 0, lift = 0 }
+        end
+    end
+    table.sort(entries, function(a, b)
+        if a.x ~= b.x then
+            return a.x < b.x
+        end
+        return a.card.t0 < b.card.t0
+    end)
+    -- sideways: each pair of neighbours on about the same row leans apart
+    for i = 2, #entries do
+        local a, b = entries[i - 1], entries[i]
+        if math.abs(a.y - b.y) <= tile then
+            local need = (math.max(a.card.textWidth, a.card.S) + math.max(b.card.textWidth, b.card.S)) / 2 + 12 - ((b.x + b.nudge) - (a.x + a.nudge))
+            if need > 0 then
+                local left = math.min(maxNudge + a.nudge, math.ceil(need / 2))
+                a.nudge = a.nudge - left
+                b.nudge = math.min(maxNudge, b.nudge + (need - left))
+            end
+        end
+    end
+    -- upwards: the least lift (in small steps) that clears every card placed
+    local placed = {}
+    for _, entry in ipairs(entries) do
+        local card = entry.card
+        local limit = card.widget:getHeight() + 4
+        while entry.lift < limit do
+            local mine = boxes(card, entry.x + entry.nudge, entry.y, entry.lift)
+            local clear = true
+            for _, other in ipairs(placed) do
+                if crosses(mine, boxes(other.card, other.x + other.nudge, other.y, other.lift)) then
+                    clear = false
+                    break
+                end
+            end
+            if clear then
+                break
+            end
+            entry.lift = entry.lift + 4
+        end
+        placed[#placed + 1] = entry
+    end
+    for _, card in ipairs(list) do
+        card.newLift, card.newNudge = 0, 0
+    end
+    for _, entry in ipairs(entries) do
+        entry.card.newLift, entry.card.newNudge = math.floor(entry.lift), math.floor(entry.nudge)
+    end
+    for _, card in ipairs(list) do
+        if card.widget and ((card.lift or 0) ~= card.newLift or (card.nudge or 0) ~= card.newNudge) then
+            card.lift, card.nudge = card.newLift, card.newNudge
+            card.widget:setMarginTop(card.top - card.lift)
+            card.widget:setMarginLeft(-math.floor(card.widget:getWidth() / 2) + card.nudge)
+            card.centreY = card.top - card.lift + card.S / 2
         end
     end
 end
@@ -1004,7 +1066,9 @@ function handlers.show(data)
         end
     end
     local k, dim = tileScale()
-    local s = math.max(1, math.min(2, math.floor(k * 2) / 2))
+    -- the slot keeps the kit's 34 px (crisp, smaller than a tile at the
+    -- usual zooms) and doubles only on a map drawn 2.25x or more
+    local s = k >= 2.25 and 2 or 1
     local dx, dy = displacement(creature)
     local card = {
         id = id, r = r, kind = kind, own = own, p = prize, cells = cells,
