@@ -425,7 +425,6 @@ TaskDegreeMythic < TaskDegree
 // the monster's seal); the chosen one pressed in (hunttasks.lua)
 TaskDegreeCard < MythosTab
   height: 136
-  text: ''
   border-width: 0
   border-color: #ffffff
 
@@ -480,7 +479,7 @@ TaskDegreeCard < MythosTab
     height: 26
     text-align: center
     text-wrap: true
-    font: verdana-11px-antialised
+    font: verdana-11px-monochrome
     color: #ffffff
     phantom: true
 

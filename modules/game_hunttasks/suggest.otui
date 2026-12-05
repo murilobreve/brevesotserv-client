@@ -5,7 +5,6 @@
 
 TaskSuggestTier < MythosTab
   size: 112 34
-  text: ''
 
   $checked:
     border-width: 2

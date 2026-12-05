@@ -806,12 +806,13 @@ local function fillDegreeCard(button, key, info)
     end
     button.ask:setText(info.need and tr('%d kills, %s', info.need, clock) or clock)
     local points = info.points and tr('+%d pts', info.points) or tr('pts %s', timesText(degree.points))
-    local boxes = info.wide and DEGREE_BOXES[key] and tr(DEGREE_BOXES[key][1]) or tr(DEGREE_BOXES_SHORT[key] or '')
-    button.pay:setText(points .. (boxes ~= '' and (tr(' · ') .. boxes) or ''))
+    local boxes = tr(DEGREE_BOXES_SHORT[key] or '')
+    -- (two lines on the chooser's narrow card, one on the Linked page's)
+    button.pay:setText(points .. (boxes ~= '' and ((info.wide and ', ' or '\n') .. boxes) or ''))
     button.levels:setText(levelsText(key))
     local risk
     if degree.time and degree.noDeath then
-        risk = info.kind == 'trail' and tr('relógio ou morte: etapa a zero') or tr('estourou o relógio ou morreu: perde a task')
+        risk = info.kind == 'trail' and tr('relógio ou morte: etapa a zero') or tr('relógio ou morte: perde a task')
     elseif degree.time then
         risk = info.kind == 'trail' and tr('estourou o relógio: etapa a zero') or tr('estourou o relógio: perde a task')
     else
@@ -819,7 +820,8 @@ local function fillDegreeCard(button, key, info)
     end
     button.risk:setText(risk)
     button.risk:setColor(degree.time and '#f7a55f' or '#909090')
-    -- the rest (the seal, the whole rule) is the card's tooltip
+    -- the rest (the seal, the whole rule, the boxes in full) in its tooltip
+    button:setTooltip(degreeTooltip(degree) .. '\n' .. tr('O chefe da task paga %s.', DEGREE_BOXES[key] and DEGREE_BOXES[key][1] or ''))
 end
 
 -- The difficulty cards of the chooser, for the monster picked (or, before
@@ -2660,7 +2662,8 @@ end
 
 -- the window's check box of the suggestion (11_suggest.lua: per character)
 function setSuggestOn(on)
-    if state and (not state.suggestOff) == on then
+    -- (the box is set from the state; before one came it is not his click)
+    if not state or (not state.suggestOff) == on then
         return
     end
     send({ action = 'suggestOff', off = not on })
