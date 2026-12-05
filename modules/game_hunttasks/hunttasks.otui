@@ -494,7 +494,7 @@ TaskDegreeCard < MythosTab
 // the row to take it as Normal / Heroico / Mythos with what that asks and
 // pays, and the hunt teleport (hunttasks.lua: renderTrailCurrent)
 TrailCurrent < BrevesSection
-  height: 214
+  height: 238
 
   BrevesCell
     id: portrait
@@ -609,6 +609,26 @@ TrailCurrent < BrevesSection
     text-wrap: true
     font: verdana-11px-antialised
     color: #c0c0c0
+
+  // the step's relics (taskboss.lua: TaskBuild.linked), and its open offer
+  MythosButton
+    id: relicPick
+    anchors.top: desc.bottom
+    anchors.right: parent.right
+    margin-top: 2
+    size: 120 20
+    visible: false
+
+  Label
+    id: relics
+    anchors.top: relicPick.top
+    anchors.left: parent.left
+    anchors.right: relicPick.left
+    margin-right: 6
+    height: 20
+    text-align: left
+    font: verdana-11px-antialised
+    color: #c8b070
 
 // the tasks running, over the map's top left (hunttasks.lua: tracker): a
 // line per task and, for a timed one, its stopwatch; a click opens its page

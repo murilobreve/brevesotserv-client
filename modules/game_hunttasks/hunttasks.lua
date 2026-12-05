@@ -1257,6 +1257,46 @@ local function renderTrailDegrees(card, trail, step)
     card.desc:setColor(picked ~= current and seconds and '#f7a55f' or '#c0c0c0')
 end
 
+-- the step's relics, from the server's build (taskboss.lua: TaskBuild.linked):
+-- those held, when the next offer comes, and a button for an offer still open
+-- (its card shows over the map; "Depois" leaves it here)
+local function renderTrailRelics(card, step)
+    local linked = TaskBuild.linked and TaskBuild.linked()
+    local names = {}
+    for _, relic in ipairs(linked and linked.relics or {}) do
+        if relic.name then
+            names[#names + 1] = relic.quality and string.format('%s (%s)', relic.name, relic.quality) or relic.name
+        end
+    end
+    local open = linked and linked.offer
+    local text
+    if #names > 0 then
+        text = tr('Relíquias: %s', table.concat(names, ', '))
+    else
+        text = tr('Relíquias: nenhuma ainda')
+    end
+    if open then
+        text = text .. tr(' · uma oferta espera você')
+    elseif linked and linked.nextAt then
+        text = text .. tr(' · próxima em %d kills', linked.nextAt)
+    elseif not linked then
+        text = tr('Relíquias: em 1/3 e 2/3 das kills da etapa (%d e %d)', math.ceil((step.need or 0) / 3), math.ceil((step.need or 0) * 2 / 3))
+    end
+    if linked and linked.forfeit then
+        text = tr('Relíquias perdidas (Tudo ou Nada)')
+    end
+    card.relics:setText(text)
+    card.relicPick:setVisible(open ~= nil)
+    card.relicPick:setText(tr('Escolher relíquia'))
+    card.relicPick.onClick = function()
+        -- (the card is over the map, under this window)
+        if TaskBuild.openLinkedOffer then
+            hide()
+            TaskBuild.openLinkedOffer()
+        end
+    end
+end
+
 local function renderTrailCurrent()
     local card = window.trailPanel.current
     local trail = state.trail
@@ -1313,6 +1353,7 @@ local function renderTrailCurrent()
     end
     fitLines(card.reward, rewardLine)
     renderTrailDegrees(card, trail, step)
+    renderTrailRelics(card, step)
     updateTeleportButton(card.go, 'trail', state.teleportTrail)
 end
 

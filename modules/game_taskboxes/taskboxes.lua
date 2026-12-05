@@ -24,12 +24,12 @@ local function latin1(text)
     end))
 end
 
+-- (the arguments too: a box's `what` from the server is UTF-8)
 local function tr(text, ...)
-    text = latin1(text)
     if select('#', ...) > 0 then
-        return string.format(text, ...)
+        text = string.format(text, ...)
     end
-    return text
+    return latin1(text)
 end
 
 -- 46 -> "46%", 3.5 -> "3,5%", 0.04 -> "0,04%"
