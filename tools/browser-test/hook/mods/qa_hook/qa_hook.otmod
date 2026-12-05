@@ -1,0 +1,10 @@
+Module
+  name: qa_hook
+  description: QA test environment only - runs Lua sent by the local web server (/__qa/cmd)
+  author: qa-env
+  autoload: true
+  autoload-priority: 1000
+  sandboxed: false
+  scripts: [ qa_hook ]
+  @onLoad: QaHook.init()
+  @onUnload: QaHook.terminate()

@@ -1,0 +1,7 @@
+# local state of the browser test environment (README.md): never committed
+downloads/
+certs/
+logs/
+out/
+node_modules/
+__pycache__/

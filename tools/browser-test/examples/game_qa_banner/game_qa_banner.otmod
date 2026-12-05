@@ -1,0 +1,8 @@
+Module
+  name: game_qa_banner
+  description: QA test environment demo - a module that is not in otclient.data
+  author: qa-env
+  sandboxed: true
+  scripts: [ banner ]
+  @onLoad: init()
+  @onUnload: terminate()
