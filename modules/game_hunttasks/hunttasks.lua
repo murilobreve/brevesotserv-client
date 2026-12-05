@@ -745,7 +745,11 @@ local DEGREE_BOXES = {
     heroic = { '2 caixas', '2 boxes' },
     mythic = { '3 caixas, uma de nível maior', '3 boxes, one a level higher' },
 }
-local DEGREE_BOXES_SHORT = { normal = '1 caixa', heroic = '2 caixas', mythic = '3 caixas (1 maior)' }
+local DEGREE_BOXES_SHORT = {
+    normal = { '1 caixa', '1 box' },
+    heroic = { '2 caixas', '2 boxes' },
+    mythic = { '3 caixas (1 maior)', '3 boxes (1 higher)' },
+}
 
 -- "1 a 2 níveis": the experience a difficulty pays, Bronze to Ouro, in
 -- levels of the character on a monster of `level` (tasktier.lua, as the
@@ -804,7 +808,8 @@ local function fillDegreeCard(button, key, info)
     end
     button.ask:setText(info.need and (tostring(info.need) .. ' kills, ' .. clock) or clock)
     local points = info.points and string.format('+%d pts', info.points) or ('pts ' .. timesText(degree.points))
-    local boxes = tr(DEGREE_BOXES_SHORT[key] or '')
+    local short = DEGREE_BOXES_SHORT[key]
+    local boxes = short and say(short[1], short[2]) or ''
     -- (two lines on the chooser's narrow card, one on the Linked page's)
     button.pay:setText(points .. (boxes ~= '' and ((info.wide and ', ' or '\n') .. boxes) or ''))
     button.levels:setText(levelsText(key, info.level))
@@ -819,7 +824,8 @@ local function fillDegreeCard(button, key, info)
     button.risk:setText(risk)
     button.risk:setColor(degree.time and '#f7a55f' or '#909090')
     -- the rest (the seal, the whole rule, the boxes in full) in its tooltip
-    button:setTooltip(degreeTooltip(degree) .. '\n' .. tr('O chefe da task paga %s.', DEGREE_BOXES[key] and DEGREE_BOXES[key][1] or ''))
+    local full = DEGREE_BOXES[key]
+    button:setTooltip(degreeTooltip(degree) .. '\n' .. (full and say('O chefe da task paga %s.', 'The task\'s boss pays %s.', say(full[1], full[2])) or ''))
 end
 
 -- The difficulty cards of the chooser, for the monster picked (or, before

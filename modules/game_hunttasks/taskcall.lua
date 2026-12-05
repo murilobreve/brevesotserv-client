@@ -23,13 +23,15 @@ local data -- the message shown
 local shownAt = 0 -- g_clock.millis() when it came
 local cycle
 local pollAt = 0
+local waitEvent -- the banner waiting for the game's own notice
 local SLIDE_MS = 320
 local PULSE_MS = 700
 local ANIM_MS = 2000
 local WIDTH, MIN_WIDTH = 800, 640
 local MEDAL_COLORS = { ouro = '#e2a443', prata = '#c0c0c0', bronze = '#f7a55f' }
--- the game's own medals: gold, silver and bronze medal (items 9215 to 9217)
-local MEDAL_ITEMS = { ouro = 9215, prata = 9216, bronze = 9217 }
+-- the game's own trophies: the golden, silver and bronze warrior trophy
+-- (items 9209 to 9211; the medals 9215-9217 read as a red ribbon at 32 px)
+local MEDAL_ITEMS = { ouro = 9209, prata = 9210, bronze = 9211 }
 -- the line runs to past the par, so a slow time still has its place
 local LINE_END = 1.25
 
@@ -123,6 +125,10 @@ end
 
 function TaskCall.hide()
     stopCycle()
+    if waitEvent then
+        removeEvent(waitEvent)
+        waitEvent = nil
+    end
     data = nil
     if banner and not banner:isDestroyed() then
         banner:hide()
@@ -157,12 +163,23 @@ local function ensureBanner()
     return banner
 end
 
--- seconds left of the call
+-- seconds left of the call (from when it came, not when it showed)
 local function callLeft()
     if not data or not data.secs then
         return 0
     end
-    return math.max(0, data.secs - (g_clock.millis() - shownAt) / 1000)
+    return math.max(0, data.secs - (g_clock.millis() - (data.cameAt or shownAt)) / 1000)
+end
+
+-- the game's own notice at the top of the map (a level up the task's
+-- experience brought, game_notifications) is playing: the banner waits
+local function noticeBusy()
+    local notices = modules.game_notifications
+    local controller = notices and notices.notificationsController
+    if type(controller) ~= 'table' then
+        return false
+    end
+    return controller.state ~= nil and controller.state ~= 'idle' or (type(controller.queue) == 'table' and #controller.queue > 0)
 end
 
 -- the boss's part: the button, the bar, the line under it
@@ -355,7 +372,8 @@ local function fillBoss(boss)
     part.creature:setOutfit(outfitOf(boss.outfit))
     part.name:setText(boss.name or '')
     part.title:setText((english() and boss.titleEn or boss.title) or '')
-    fillPays(part.pays, boss.pays)
+    -- (a win's boxes are on its right, larger: the prize)
+    fillPays(part.pays, not data.won and boss.pays or nil)
     part.go:setVisible(calling)
     part.later:setVisible(calling)
     part.bar:setVisible(calling)
@@ -408,6 +426,19 @@ function TaskCall.show(message)
     if type(message) ~= 'table' or (not message.boss and not message.result) then
         return
     end
+    message.cameAt = message.cameAt or g_clock.millis()
+    -- (a level up's notice first: it holds the same place for a few seconds)
+    if waitEvent then
+        removeEvent(waitEvent)
+        waitEvent = nil
+    end
+    if noticeBusy() and g_clock.millis() - message.cameAt < 7000 then
+        waitEvent = scheduleEvent(function()
+            waitEvent = nil
+            TaskCall.show(message)
+        end, 300)
+        return
+    end
     local widget = ensureBanner()
     if not widget then
         return
@@ -438,6 +469,8 @@ function TaskCall.show(message)
     local map = mapPanel()
     local room = map and map:getWidth() or WIDTH
     widget:setWidth(math.max(MIN_WIDTH, math.min(WIDTH, room - 24)))
+    -- (a win has no button nor line to the par: shorter)
+    widget:setHeight(message.won and 196 or 236)
     fillBoss(boss)
     fillResult(not message.won and result or nil)
     fillPrize(boss)
