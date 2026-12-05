@@ -238,7 +238,7 @@ TaskBossPay < BrevesCell
 // hunt_tasks/09_boss_arena.lua): who it is, what it does, what it pays, the
 // tries and the 24 h, and the button
 TaskBossBlock < BrevesSection
-  height: 106
+  height: 118
   padding: 22 8 6 8
 
   Label

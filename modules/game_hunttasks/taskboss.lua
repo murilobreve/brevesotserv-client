@@ -31,7 +31,7 @@ local dismissed = {} -- kind .. slot -> true: "Depois" for that offer of this ta
 local lastBuild
 
 local STRIP_GAP = 8
-local BLOCK_HEIGHT = 106
+local BLOCK_HEIGHT = 118
 local STRIP_HEIGHT = 66 + STRIP_GAP
 -- how much taller the Tasks tab is with the strip and the bosses' blocks
 -- (hunttasks.lua: selectTab reads it; renderBosses changes it)
@@ -495,18 +495,25 @@ local function fillBlock(block, boss)
     block.name:setText(boss.name or '')
     local title = isPortuguese() and boss.title or boss.titleEn or boss.title
     block.title:setText(title or '')
+    -- each mechanic by its name and what to do ("Onda: fique na fresta sem
+    -- névoa"), one after the other: a roster boss has up to seven, and its
+    -- whole lines are the tooltip
     local does = {}
-    for index, mechanic in ipairs(boss.mechanics or {}) do
-        if index <= 4 then
-            does[#does + 1] = '- ' .. pair(mechanic)
+    for _, mechanic in ipairs(boss.mechanics or {}) do
+        local line = pair(mechanic)
+        local name, rest = line:match('^(.-):%s*(.*)$')
+        if name and rest ~= '' then
+            line = name .. ': ' .. (rest:match('.*;%s*(.-)$') or rest)
         end
+        does[#does + 1] = (line:gsub('%.%s*$', ''))
     end
+    local text = table.concat(does, ' \183 ')
     if boss.replacedBy and boss.phase == 'wait' then
-        does[#does + 1] = tr('Ao completar a task de %s, o chefe dela toma este lugar.', boss.replacedBy)
+        text = text .. '\n' .. tr('Ao completar a task de %s, o chefe dela toma este lugar.', boss.replacedBy)
     elseif boss.ton then
-        does[#does + 1] = tr('Tudo ou Nada: morrer antes de vencê-lo o perde.')
+        text = text .. '\n' .. tr('Tudo ou Nada: morrer antes de vencê-lo o perde.')
     end
-    block.does:setText(table.concat(does, '\n'))
+    block.does:setText(text)
     block.does:setTooltip(tooltipOf(boss))
     -- what it pays
     block.side.paysLabel:setText(boss.kind == 'help' and tr('O prêmio é do dono da task') or tr('Paga ao dono da task:'))
