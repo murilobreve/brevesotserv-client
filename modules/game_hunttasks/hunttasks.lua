@@ -2364,6 +2364,26 @@ function getState()
     return state
 end
 
+-- the free task's monsters, when the picker asked for them (records.lua)
+function getChoices()
+    return choiceList()
+end
+
+-- the Recordes window, on the monster of the page's task (records.lua)
+function openRecords()
+    local monster
+    if currentTab == 'trail' then
+        local trail = state and state.trail
+        local step = trail and trail.steps and trail.steps[trail.index or 0]
+        monster = step and step.name
+    else
+        local daily = state and state.daily
+        monster = daily and daily.key
+    end
+    askChoices()
+    TaskRecords.show(monster)
+end
+
 function teleport(which)
     send({ action = 'teleport', which = which })
 end
@@ -2620,6 +2640,11 @@ function handlers.state(data)
     updateTracker()
 end
 
+-- the Recordes window's answer (records.lua)
+function handlers.records(data)
+    TaskRecords.onAnswer(data)
+end
+
 -- the free task's list, asked by the picker (askChoices)
 function handlers.choices(data)
     if type(data.list) ~= 'table' then
@@ -2627,6 +2652,7 @@ function handlers.choices(data)
     end
     choices = data.list
     choicesFor = state and state.dailyCount or 0
+    TaskRecords.renderList()
     if window and state then
         render()
     end
@@ -2836,6 +2862,7 @@ function selectTab(tab)
     window:setHeight((tab == 'shop' and 560 or (tab == 'trail' and 598 or 502) + TaskBuild.extraHeight) + hubRoom)
     window.trailPanel:setVisible(tab == 'trail')
     window.shopPanel:setVisible(tab == 'shop')
+    window.recordsButton:setVisible(tab ~= 'shop')
     -- opened from one of the three panel rows: no tabs, the row says where.
     -- With no row for the Daily Task in the bar (2026-11-19) the tabs stay:
     -- they are the way to it
@@ -2970,6 +2997,7 @@ function init()
     window.footer:setText('')
     window.trackerCheck:setChecked(trackerOn())
     TaskBuild.init(window, send)
+    TaskRecords.init(send)
 
     ProtocolGame.registerExtendedJSONOpcode(TASK_OPCODE, onTaskOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
@@ -2997,6 +3025,7 @@ function terminate()
     destroyTracker()
     closeRerollBox()
     TaskBuild.terminate()
+    TaskRecords.terminate()
     reel.rolling, reel.waiting = false, false
     stopReelEvents()
     if toolbarButton then

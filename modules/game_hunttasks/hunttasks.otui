@@ -1363,6 +1363,16 @@ MythosWindow
     !text: tr('Fechar')
     @onClick: modules.game_hunttasks.hide()
 
+  // the tasks' times: every monster's top 10, his own bests (records.lua)
+  MythosButton
+    id: recordsButton
+    anchors.right: closeButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    size: 80 22
+    !text: tr('Recordes')
+    @onClick: modules.game_hunttasks.openRecords()
+
 StreakDot < UIWidget
   size: 44 22
   text-align: center

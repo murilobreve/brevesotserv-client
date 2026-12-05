@@ -1,0 +1,221 @@
+-- The Recordes window (round 4, the owner 2026-12-06: "um ranking de cada
+-- task e quanto tempo o cara terminou"): a monster of the tasks on the left,
+-- its three difficulties' top 10 on the right, this week or all time, his
+-- own line lit (and shown under the top when he is not in it), and "Seus
+-- recordes", his best time of every task he finished. Asks the server's
+-- hunt_tasks/10_results.lua with opcode 122 action `records`; the answer
+-- comes as action `records` (TaskBuild's handlers pass it here).
+
+TaskRecords = {}
+
+local window
+local sendFn
+local mode = 'week'
+local picked -- the monster's name (the server's key)
+local answer -- the server's last `records`
+local MEDAL_COLORS = { ouro = '#e2a443', prata = '#c0c0c0', bronze = '#f7a55f' }
+
+local function latin1(text)
+    return (tostring(text):gsub('[\194\195][\128-\191]', function(pair)
+        local a, b = pair:byte(1, 2)
+        return string.char((a - 194) * 64 + b)
+    end))
+end
+
+local function tr(text, ...)
+    if select('#', ...) > 0 then
+        text = string.format(text, ...)
+    end
+    return latin1(text)
+end
+
+local function timeText(seconds)
+    return TaskCall and TaskCall.timeText(seconds) or tostring(seconds)
+end
+
+local function dateText(at)
+    at = tonumber(at)
+    return at and os.date('%d/%m', at) or ''
+end
+
+-- the monsters of the tasks: the free task's list and the Linked steps
+local function monsters()
+    local tasks = modules.game_hunttasks
+    local state = tasks and tasks.getState and tasks.getState()
+    local seen, list = {}, {}
+    local function add(name, label)
+        if name and name ~= '' and not seen[name:lower()] then
+            seen[name:lower()] = true
+            list[#list + 1] = { name = name, label = label or name }
+        end
+    end
+    for _, step in ipairs(state and state.trail and state.trail.steps or {}) do
+        add(step.name, step.name)
+    end
+    for _, choice in ipairs(tasks and tasks.getChoices and tasks.getChoices() or {}) do
+        add(choice.name, choice.label)
+    end
+    table.sort(list, function(a, b) return a.label:lower() < b.label:lower() end)
+    return list
+end
+
+local function ask()
+    if picked and sendFn then
+        sendFn({ action = 'records', monster = picked })
+    end
+end
+
+function TaskRecords.renderList()
+    if not window then
+        return
+    end
+    local list = window.monsters.list
+    list:destroyChildren()
+    local query = window.monsters.search:getText():lower()
+    for _, entry in ipairs(monsters()) do
+        if query == '' or entry.label:lower():find(query, 1, true) then
+            local row = g_ui.createWidget('TaskRecordMonster', list)
+            row.name:setText(entry.label)
+            row.onFocusChange = function(widget, focused)
+                widget.name:setColor(focused and '#ffffff' or '#c0c0c0')
+                if focused and picked ~= entry.name then
+                    picked = entry.name
+                    answer = nil
+                    TaskRecords.render()
+                    ask()
+                end
+            end
+            if entry.name == picked then
+                list:focusChild(row, KeyboardFocusReason)
+            end
+        end
+    end
+end
+
+local function line(parent, row)
+    local widget = g_ui.createWidget('TaskRecordLine', parent)
+    widget.pos:setText(row.pos and (tostring(row.pos) .. '.') or '')
+    widget.name:setText(row.name or '')
+    widget.time:setText(timeText(row.secs or 0))
+    widget.medal:setBackgroundColor(MEDAL_COLORS[row.medal] or MEDAL_COLORS.bronze)
+    widget.medal:setTooltip(TaskCall and TaskCall.medalName(row.medal) or '')
+    widget.date:setText(dateText(row.at))
+    if row.me then
+        widget:setBackgroundColor('#585858')
+        widget.name:setColor('#ffffff')
+    end
+    return widget
+end
+
+function TaskRecords.render()
+    if not window then
+        return
+    end
+    window.weekTab:setChecked(mode == 'week')
+    window.allTab:setChecked(mode == 'all')
+    window.mineTab:setChecked(mode == 'mine')
+    local columns, mine = window.columns, window.mine
+    columns:setVisible(mode ~= 'mine')
+    mine:setVisible(mode == 'mine')
+    window.note:setText(tr('Ouro: terminar em metade do tempo da task (o relógio do Difícil); Prata: em 3/4 dele; Bronze: terminar. O tempo conta da primeira kill, só online. Cada personagem aparece com o seu melhor tempo.'))
+    if mode == 'mine' then
+        window.caption:setText(tr('Seu melhor tempo em cada task'))
+        mine:destroyChildren()
+        local list = answer and answer.mine or {}
+        if #list == 0 then
+            local empty = g_ui.createWidget('TaskRecordLine', mine)
+            empty.name:setText(answer and tr('Nenhuma task terminada com tempo ainda.') or tr('Escolha um monstro para carregar.'))
+        end
+        for _, entry in ipairs(list) do
+            local widget = line(mine, { name = entry.monster, secs = entry.secs })
+            widget.medal:setVisible(false)
+            local chip = TaskTier.chip(widget, entry.degree, true)
+            chip:addAnchor(AnchorRight, 'parent', AnchorRight)
+            chip:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+            chip:setMarginRight(4)
+        end
+        return
+    end
+    window.caption:setText(picked and tr('%s: %s', picked, mode == 'week' and tr('esta semana') or tr('todos os tempos')) or tr('Escolha um monstro na lista'))
+    columns:destroyChildren()
+    local width = math.floor((columns:getWidth() > 0 and columns:getWidth() or 540) - 12) / 3
+    for _, key in ipairs(TaskTier.KEYS) do
+        local column = g_ui.createWidget('TaskRecordColumn', columns)
+        column:setWidth(width)
+        TaskTier.fill(column.chip, key)
+        local entry
+        for _, degree in ipairs(answer and answer.degrees or {}) do
+            if degree.key == key then
+                entry = degree
+            end
+        end
+        local rows = entry and entry[mode] or {}
+        local me = entry and entry[mode .. 'Me']
+        if #rows == 0 then
+            local empty = g_ui.createWidget('TaskRecordLine', column.lines)
+            empty.name:setText(answer and tr('Ninguém ainda') or tr('...'))
+            empty.medal:setVisible(false)
+        end
+        local shownMe = false
+        for _, row in ipairs(rows) do
+            line(column.lines, row)
+            shownMe = shownMe or row.me ~= nil
+        end
+        -- his own line under the top when he is not in it
+        if me and not shownMe then
+            local dots = g_ui.createWidget('TaskRecordLine', column.lines)
+            dots.name:setText('...')
+            dots.medal:setVisible(false)
+            line(column.lines, me)
+        end
+    end
+end
+
+function TaskRecords.setMode(which)
+    mode = which
+    TaskRecords.render()
+end
+
+function TaskRecords.show(monster)
+    if not window then
+        window = g_ui.displayUI('records')
+        window:setText(tr('Recordes das tasks'))
+    end
+    picked = monster or picked
+    answer = nil
+    window:show()
+    window:raise()
+    window:focus()
+    TaskRecords.renderList()
+    TaskRecords.render()
+    ask()
+end
+
+function TaskRecords.hide()
+    if window then
+        window:hide()
+    end
+end
+
+function TaskRecords.onAnswer(data)
+    if not window or not window:isVisible() then
+        return
+    end
+    if data.monster and picked and data.monster:lower() ~= picked:lower() then
+        return
+    end
+    answer = data
+    TaskRecords.render()
+end
+
+function TaskRecords.init(sender)
+    sendFn = sender
+end
+
+function TaskRecords.terminate()
+    if window then
+        window:destroy()
+        window = nil
+    end
+    answer, picked, sendFn = nil, nil, nil
+end
