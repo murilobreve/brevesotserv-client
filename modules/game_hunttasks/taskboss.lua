@@ -302,7 +302,18 @@ function TaskBuild.render(state)
         local preview = build.preview
         chestItem = tonumber(preview.item) or 0
         local chestName = isPortuguese() and preview.chestName or preview.chestNameEn or preview.chestName
-        chestTip = tr('O baú que o chefe desta task paga, com as relíquias de agora.')
+        -- every box it pays (preview.pays: the server's TaskArena.pays), not the first alone
+        local names = {}
+        for _, prize in ipairs(type(preview.pays) == 'table' and preview.pays or {}) do
+            local name = isPortuguese() and prize.name or prize.nameEn or prize.name
+            local count = tonumber(prize.count) or 1
+            -- ("Caixa de Joias II" -> "Joias II": the line has room for two)
+            names[#names + 1] = (count > 1 and (count .. 'x ') or '') .. (tostring(name or ''):gsub('^Caixa de ', ''):gsub(' Box', ''))
+        end
+        if #names > 0 then
+            chestName = table.concat(names, ', ')
+        end
+        chestTip = tr('Caixas que o chefe desta task paga, com as relíquias de agora: %s.', chestName or '')
         bossLines[1] = build.forfeit and tr('Sem chefe nesta task') or tr('Chefe ao fim: %s', preview.name or '')
         bossLines[2] = not build.forfeit and tr('Prêmio: %s', chestName or '') or nil
     elseif type(build.bosses) == 'table' and #build.bosses > 0 then
