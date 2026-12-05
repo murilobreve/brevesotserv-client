@@ -61,7 +61,7 @@ PLAQUE = {'I': ('b07038', '7a4a20'), 'II': ('e8ecf0', '9aa0a8'), 'III': ('fff090
 KINDS = [
     ('wand', [(3071, 25, 26)]),  # wand of inferno
     ('rod', [(3067, 24, 26)]),  # hailstorm rod
-    ('melee', [(3318, 19, 25), (7385, 26, 24)]),  # knight axe, crimson sword
+    ('melee', [(3318, 15, 25), (7385, 26, 24)]),  # knight axe, crimson sword
     ('distance', [(3349, 25, 25)]),  # crossbow
     ('helmet', [(3392, 22, 26)]),  # royal helmet
     ('armor', [(3357, 25, 27)]),  # plate armor
@@ -72,22 +72,24 @@ KINDS = [
 # the special ones, one level each: (key, level of its crate, items)
 SPECIAL = [
     ('mystery', 'II', 'question'),
-    ('supply', 'I', [(238, 17, 25), (239, 24, 26)]),  # great mana and health potions
+    ('supply', 'I', [(268, 15, 19), (266, 22, 24)]),  # mana and health potions
     ('rarity', 'III', [(37110, 15, 18), (37110, 21, 22)]),  # exalted cores
 ]
 
 # the Misteriosa's mark: a question mark in gold, outlined
 QUESTION = [
-    '.KKKKK.',
-    'KYYYYYK',
-    'KYKKKYK',
-    '.K..KYK',
-    '...KYYK',
-    '..KYYK.',
-    '..KYK..',
-    '..KKK..',
-    '..KYK..',
-    '..KKK..',
+    '..KKKKK..',
+    '.KYYYYYK.',
+    'KYYKKKYYK',
+    'KYK...KYK',
+    '.K...KYYK',
+    '....KYYK.',
+    '...KYYK..',
+    '...KYK...',
+    '...KKK...',
+    '...KYK...',
+    '...KYK...',
+    '...KKK...',
 ]
 
 
@@ -155,7 +157,7 @@ def stand(a, picture, ax, ay):
 
 def question(a):
     colours = {'K': (40, 20, 10, 255), 'Y': (255, 214, 64, 255)}
-    top, left = 8, 10
+    top, left = 8, 9
     for y, row in enumerate(QUESTION):
         for x, ch in enumerate(row):
             if ch in colours:
