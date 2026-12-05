@@ -6,9 +6,14 @@
 --   - the relic offer: a card over the top of the map with three relics,
 --     Pular and Depois. It never takes the focus and lets the hunt go on;
 --     "Depois" leaves the pick in the strip's "Escolher relíquia" button
+--   - the bosses that wait (round 2, the server's 09_boss_arena.lua): a
+--     block under the strip for each (name and title, what it does, what it
+--     pays, tries and the 24 h, "Enfrentar chefe"), and the tracker over the
+--     map with the same button, shown while a boss waits or a fight is on
 -- The server sends `state.build` with the state, `relicOffer` when an offer
--- is made and `taskBoss` when the boss wakes, leaves or falls. The relics'
--- texts come in both languages from the server.
+-- is made, `taskBoss` when a boss waits, is won or lost, and `bossStatus`
+-- (the bosses alone, for the tracker, with the window never opened). The
+-- relics' and bosses' texts come in both languages from the server.
 
 TaskBuild = {}
 
@@ -21,8 +26,18 @@ local dismissed = {} -- slot -> true: "Depois" for that offer of this task
 local lastBuild
 
 local STRIP_GAP = 8
--- how much taller the Tasks tab is with the strip (hunttasks.lua: selectTab)
-TaskBuild.extraHeight = 66 + STRIP_GAP
+local BLOCK_HEIGHT = 106
+local STRIP_HEIGHT = 66 + STRIP_GAP
+-- how much taller the Tasks tab is with the strip and the bosses' blocks
+-- (hunttasks.lua: selectTab reads it; renderBosses changes it)
+TaskBuild.extraHeight = STRIP_HEIGHT
+
+local blocks = {} -- the boss blocks under the strip
+local tracker -- the boss over the map
+local bosses = {} -- the server's views (bossStatus, state.build.bosses)
+local bossesAt = 0 -- g_clock.seconds() when they came
+local bossCycle
+local confirmLeaveUntil = 0
 
 local CHEST_ITEMS = { 2469, 2472, 7160, 24875 }
 
@@ -201,7 +216,7 @@ function TaskBuild.render(state)
         dismissed = {}
     end
     widget.title:setText(tr('Relíquias e chefe da task livre'))
-    widget.title:setTooltip(tr('Em 1/3 e 2/3 das kills da task livre: três relíquias sorteadas, escolha uma (ou pule). Cada uma dá e cobra, e vale até o fim da task.\nCom a task completa, o chefe dela acorda ao seu lado: derrote-o para ganhar um baú e um bônus contra o monstro.\nQuem ignora tudo isso não perde nada.'))
+    widget.title:setTooltip(tr('Em 1/3 e 2/3 das kills da task livre: três relíquias sorteadas, escolha uma (ou pule). Cada uma dá e cobra, e vale até o fim da task.\nCom a task completa, o chefe dela espera 24 h: clique em Enfrentar chefe quando quiser, vá com seu grupo para uma sala só de vocês e volte para onde estava.\nQuem ignora tudo isso não perde nada.'))
 
     -- the relics held, or the places still to come
     local held = {}
@@ -240,6 +255,10 @@ function TaskBuild.render(state)
 
     -- the boss: awake, waiting, or what this task's will be
     local boss = build.boss
+    if type(build.bosses) == 'table' then
+        -- round 2: the blocks under the strip say it all
+        boss = nil
+    end
     local bossLines = {}
     local chestItem, chestTip = 0, ''
     if boss then
@@ -261,9 +280,11 @@ function TaskBuild.render(state)
         chestTip = tr('O baú que o chefe desta task paga, com as relíquias de agora.')
         bossLines[1] = build.forfeit and tr('Sem chefe nesta task') or tr('Chefe ao fim: %s', preview.name or '')
         bossLines[2] = not build.forfeit and tr('Prêmio: %s', chestName or '') or nil
+    elseif type(build.bosses) == 'table' and #build.bosses > 0 then
+        bossLines[1] = tr('Chefe esperando: veja abaixo.')
     else
         -- (one line: the timed bonus may take the second)
-        bossLines[1] = tr('Chefe: acorda no fim da task.')
+        bossLines[1] = tr('Chefe: no fim da task, numa sala só sua.')
     end
     if build.bonus then
         local bonus = tr('Bônus: +%d%% vs %s (%s)', math.floor((tonumber(build.bonus.pct) or 0) * 100 + 0.5), build.bonus.monster or '', clock(build.bonus.left))
@@ -275,6 +296,10 @@ function TaskBuild.render(state)
     end
     setCell(widget.chest, chestItem, chestItem > 0 and '' or '?', chestTip)
     widget.bossText:setText(table.concat(bossLines, '\n'))
+
+    if type(build.bosses) == 'table' then
+        TaskBuild.setBosses(build.bosses)
+    end
 
     -- the pick that waits
     if running and build.offer then
@@ -298,6 +323,314 @@ function TaskBuild.render(state)
     end
 end
 
+-- ---------------------------------------------------------------- the bosses
+
+local DEGREE_NAMES = { normal = 'Normal', heroic = 'Heroico', mythic = 'Mythos' }
+
+local function outfitOf(raw)
+    raw = raw or {}
+    return { type = raw[1] or 0, head = raw[2] or 0, body = raw[3] or 0, legs = raw[4] or 0, feet = raw[5] or 0, addons = raw[6] or 0, auxType = raw[7] or 0, mount = 0 }
+end
+
+-- a { pt, en } pair from the server (already Latin-1)
+local function pair(value)
+    if type(value) ~= 'table' then
+        return tostring(value or '')
+    end
+    if not isPortuguese() and value[2] then
+        return value[2]
+    end
+    return value[1] or ''
+end
+
+-- seconds gone since the bosses came
+local function elapsed()
+    return math.max(0, math.floor(g_clock.seconds() - bossesAt))
+end
+
+local function since(value)
+    if value == nil then
+        return nil
+    end
+    return math.max(0, (tonumber(value) or 0) - elapsed())
+end
+
+-- the most pressing boss for the tracker: a fight on, a room held, the line,
+-- then the free task's
+local ORDER = { fight = 1, prep = 1, won = 1, invite = 2, ready = 2, helping = 1, queue = 3, wait = 4 }
+local function pressing()
+    local best
+    for _, boss in ipairs(bosses) do
+        if not best or (ORDER[boss.phase] or 5) < (ORDER[best.phase] or 5) then
+            best = boss
+        end
+    end
+    return best
+end
+
+-- the button's text and what it sends, by the boss's state
+local function action(boss)
+    local phase = boss.phase
+    if phase == 'queue' then
+        return tr('Sair da fila'), { action = 'bossQueueLeave' }
+    elseif phase == 'ready' then
+        return tr('Entrar (%s)', clock(since(boss.hold))), { action = 'bossGo', kind = boss.kind }
+    elseif phase == 'invite' then
+        return tr('Chamando grupo'), nil
+    elseif phase == 'won' then
+        return tr('Voltar agora'), { action = 'bossLeave' }
+    elseif phase == 'prep' or phase == 'fight' or phase == 'helping' or boss.kind == 'help' then
+        if g_clock.seconds() < confirmLeaveUntil then
+            return tr('Confirmar saída'), { action = 'bossLeave' }
+        end
+        return tr('Sair da sala'), 'confirm'
+    end
+    return tr('Enfrentar chefe'), { action = 'bossGo', kind = boss.kind }
+end
+
+local function press(boss)
+    local _, request = action(boss)
+    if request == 'confirm' then
+        confirmLeaveUntil = g_clock.seconds() + 3
+        TaskBuild.refreshBosses()
+        return
+    end
+    if request then
+        confirmLeaveUntil = 0
+        send(request)
+    end
+end
+
+-- one line of state: the clock that matters now
+local function stateLine(boss)
+    local phase = boss.phase
+    if phase == 'fight' then
+        return tr('Luta: %s', clock(since(boss.fightLeft))) .. (boss.hp and tr(' · %d%%', boss.hp) or '')
+    elseif phase == 'prep' then
+        return tr('Chega em %d s', since(boss.comes) or 0)
+    elseif phase == 'won' then
+        return tr('Vencido! Volta em %d s', since(boss.back) or 0)
+    elseif phase == 'invite' then
+        return tr('Chamando o grupo...')
+    elseif phase == 'ready' then
+        return tr('Sala reservada para você!')
+    elseif phase == 'queue' then
+        return tr('Na fila: %dº', tonumber(boss.place) or 1)
+    elseif boss.kind == 'help' then
+        return tr('No grupo de %s', boss.owner or '')
+    end
+    return tr('Espera %s · %d/%d tentativas', clock(since(boss.left)), tonumber(boss.triesLeft) or 0, tonumber(boss.tries) or 0)
+end
+
+local function tooltipOf(boss)
+    local lines = { boss.name or '' }
+    local title = isPortuguese() and boss.title or boss.titleEn or boss.title
+    if title and title ~= '' then
+        lines[1] = lines[1] .. ', ' .. title
+    end
+    for _, mechanic in ipairs(boss.mechanics or {}) do
+        lines[#lines + 1] = '- ' .. pair(mechanic)
+    end
+    if boss.why and boss.phase == 'wait' then
+        lines[#lines + 1] = boss.why
+    end
+    return table.concat(lines, '\n')
+end
+
+local function fillBlock(block, boss)
+    local kindName = boss.kind == 'linked' and tr('Chefe da Linked Task') or boss.kind == 'help' and tr('Chefe do grupo') or tr('Chefe da task livre')
+    block.header:setText(kindName .. tr(': %s · %s', boss.monster or '', DEGREE_NAMES[boss.degree] or ''))
+    block.creature:setOutfit(outfitOf(boss.outfit))
+    block.name:setText(boss.name or '')
+    local title = isPortuguese() and boss.title or boss.titleEn or boss.title
+    block.title:setText(title or '')
+    local does = {}
+    for index, mechanic in ipairs(boss.mechanics or {}) do
+        if index <= 4 then
+            does[#does + 1] = '- ' .. pair(mechanic)
+        end
+    end
+    if boss.replacedBy and boss.phase == 'wait' then
+        does[#does + 1] = tr('Ao completar a task de %s, o chefe dela toma este lugar.', boss.replacedBy)
+    elseif boss.ton then
+        does[#does + 1] = tr('Tudo ou Nada: morrer antes de vencê-lo o perde.')
+    end
+    block.does:setText(table.concat(does, '\n'))
+    block.does:setTooltip(tooltipOf(boss))
+    -- what it pays
+    block.side.paysLabel:setText(boss.kind == 'help' and tr('O prêmio é do dono da task') or tr('Paga ao dono da task:'))
+    block.side.pays:destroyChildren()
+    for _, prize in ipairs(boss.pays or {}) do
+        local cell = g_ui.createWidget('TaskBossPay', block.side.pays)
+        local item = tonumber(prize.item) or 0
+        cell.item:setItemId(item)
+        cell.item:setVisible(item > 0)
+        local count = tonumber(prize.count) or 1
+        cell.count:setText(count > 1 and tostring(count) or '')
+        local name = isPortuguese() and prize.name or prize.nameEn or prize.name
+        if item == 0 then
+            cell.count:setText('')
+            cell:setText(tr('HP'))
+        end
+        cell:setTooltip(count > 1 and string.format('%dx %s', count, name or '') or (name or ''))
+    end
+    if boss.bpct then
+        block.side.bonus:setText(tr('+%d%% xp e loot, %d min', math.floor(boss.bpct * 100 + 0.5), tonumber(boss.bmin) or 0))
+        block.side.bonus:setTooltip(tr('+%d%% de experiência e loot contra %s por %d min, para quem estiver na sala na vitória.', math.floor(boss.bpct * 100 + 0.5), boss.monster or '', tonumber(boss.bmin) or 0))
+    else
+        block.side.bonus:setText('')
+    end
+    if boss.kind == 'help' or not boss.tries then
+        block.side.tries:setText(boss.kind == 'help' and tr('Dono: %s', boss.owner or '') or tr('Vencido!'))
+        block.side.left:setText(stateLine(boss))
+    else
+        block.side.tries:setText(tr('Tentativas: %d de %d', tonumber(boss.triesLeft) or 0, tonumber(boss.tries) or 0))
+        block.side.left:setText(boss.phase == 'wait' and tr('Espera: %s', clock(since(boss.left))) or stateLine(boss))
+        block.side.tries:setTooltip(tr('Uma luta é uma tentativa (a morte do dono, o tempo ou sair da sala a gastam). Uma queda do servidor não conta.'))
+        block.side.left:setTooltip(tr('O chefe espera 24 h desde o fim da task.'))
+    end
+    local text, request = action(boss)
+    block.side.go:setText(text)
+    block.side.go:setEnabled(request ~= nil)
+    local seconds = tonumber(boss.seconds) or 0
+    block.side.go:setTooltip(boss.phase == 'wait' and (boss.why or tr('Você e o grupo perto de você (quem aceitar) vão para uma sala só de vocês. Luta de %s. No fim, todos voltam para onde estavam.', clock(seconds))) or '')
+    block.side.go.onClick = function()
+        press(boss)
+    end
+end
+
+local function ensureTracker()
+    if tracker and not tracker:isDestroyed() then
+        return tracker
+    end
+    local mapPanel = modules.game_interface and modules.game_interface.getMapPanel()
+    if not mapPanel then
+        return nil
+    end
+    tracker = g_ui.createWidget('TaskBossTracker', mapPanel)
+    tracker:addAnchor(AnchorTop, 'parent', AnchorTop)
+    tracker:addAnchor(AnchorRight, 'parent', AnchorRight)
+    tracker:setMargin(8, 8, 0, 0)
+    tracker:hide()
+    return tracker
+end
+
+local function renderTracker()
+    local boss = pressing()
+    local widget = (boss or tracker) and ensureTracker()
+    if not widget then
+        return
+    end
+    if not boss then
+        widget:hide()
+        return
+    end
+    widget.creature:setOutfit(outfitOf(boss.outfit))
+    local more = #bosses > 1 and string.format(' (+%d)', #bosses - 1) or ''
+    widget.name:setText((boss.name or '') .. more)
+    widget.line:setText(stateLine(boss))
+    widget:setTooltip(tooltipOf(boss) .. '\n' .. tr('Clique para abrir a janela de Tasks.'))
+    local text, request = action(boss)
+    widget.go:setText(boss.phase == 'wait' and tr('Enfrentar') or text)
+    widget.go:setEnabled(request ~= nil)
+    widget.go.onClick = function()
+        press(boss)
+    end
+    widget.onClick = function()
+        local tasks = modules.game_hunttasks
+        if tasks and tasks.openSection then
+            tasks.openSection('tasks')
+        elseif tasks and tasks.show then
+            tasks.show()
+        end
+    end
+    widget:show()
+end
+
+-- the blocks under the strip, one per boss; the Tasks tab grows with them
+local function renderBlocks()
+    if not window or not strip or strip:isDestroyed() then
+        return
+    end
+    local panel = window.tasksPanel
+    while #blocks > #bosses do
+        table.remove(blocks):destroy()
+    end
+    local above = strip
+    for index, boss in ipairs(bosses) do
+        local block = blocks[index]
+        if not block or block:isDestroyed() then
+            block = g_ui.createWidget('TaskBossBlock', panel)
+            block:setId('taskBossBlock' .. index)
+            block:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            block:addAnchor(AnchorRight, 'parent', AnchorRight)
+            block:setMarginTop(STRIP_GAP)
+            blocks[index] = block
+        end
+        block:removeAnchor(AnchorTop)
+        block:addAnchor(AnchorTop, above:getId(), AnchorBottom)
+        fillBlock(block, boss)
+        above = block
+    end
+    if panel.streakTitle then
+        panel.streakTitle:removeAnchor(AnchorTop)
+        panel.streakTitle:addAnchor(AnchorTop, above:getId(), AnchorBottom)
+    end
+    local extra = STRIP_HEIGHT + #bosses * (BLOCK_HEIGHT + STRIP_GAP)
+    if extra ~= TaskBuild.extraHeight then
+        local delta = extra - TaskBuild.extraHeight
+        TaskBuild.extraHeight = extra
+        if window.tasksPanel:isVisible() then
+            window:setHeight(window:getHeight() + delta)
+        end
+    end
+end
+
+-- the clocks count down here between the server's messages
+local function startCycle()
+    if bossCycle then
+        return
+    end
+    bossCycle = cycleEvent(function()
+        if #bosses == 0 then
+            removeEvent(bossCycle)
+            bossCycle = nil
+            return
+        end
+        TaskBuild.refreshBosses()
+    end, 1000)
+end
+
+function TaskBuild.refreshBosses()
+    renderTracker()
+    if window and window:isVisible() then
+        for index, boss in ipairs(bosses) do
+            if blocks[index] and not blocks[index]:isDestroyed() then
+                fillBlock(blocks[index], boss)
+            end
+        end
+    end
+end
+
+function TaskBuild.setBosses(list)
+    bosses = type(list) == 'table' and list or {}
+    bossesAt = g_clock.seconds()
+    renderBlocks()
+    renderTracker()
+    if #bosses > 0 then
+        startCycle()
+    end
+end
+
+---For another tracker over the map (the Tasks' own): one line per boss.
+function TaskBuild.trackerLines()
+    local lines = {}
+    for _, boss in ipairs(bosses) do
+        lines[#lines + 1] = string.format('%s: %s', boss.name or '', stateLine(boss))
+    end
+    return lines
+end
+
 -- ---------------------------------------------------------------- messages
 
 TaskBuild.handlers = {}
@@ -310,12 +643,23 @@ end
 function TaskBuild.handlers.taskBoss(data)
     local notifications = modules.game_notifications
     local banner = notifications and notifications.showTaskBanner
-    if data.phase == 'waking' and banner then
-        banner(tr('Chefe da task acordando!'), tr('Em %d s, ao seu lado. Área protegida adia.', tonumber(data.secs) or 0))
+    if data.phase == 'ready' and banner then
+        if data.name then
+            banner(tr('Chefe da task esperando!'), data.name .. '\n' .. tr('Clique em Enfrentar chefe (Tasks ou no canto do mapa). Ele espera 24 h.'))
+        else
+            banner(tr('Sala de chefe livre!'), tr('Clique em Entrar em até %d s.', tonumber(data.secs) or 60))
+        end
     elseif data.phase == 'won' and banner then
-        banner(tr('Chefe da task derrotado!'), tr('Baú e bônus contra o monstro.'))
+        banner(tr('Chefe da task derrotado!'), tr('O prêmio é seu, e o bônus contra o monstro.'))
+    elseif data.phase == 'lost' and banner and data.text then
+        banner(tr('Chefe da task'), data.text)
     end
     -- (the state follows from the server)
+end
+
+-- the bosses alone: the tracker over the map, the window closed or open
+function TaskBuild.handlers.bossStatus(data)
+    TaskBuild.setBosses(data.bosses)
 end
 
 -- ---------------------------------------------------------------- lifecycle
@@ -330,6 +674,15 @@ function TaskBuild.reset()
     hideCard()
     dismissed = {}
     lastBuild = nil
+    bosses = {}
+    confirmLeaveUntil = 0
+    if bossCycle then
+        removeEvent(bossCycle)
+        bossCycle = nil
+    end
+    if tracker and not tracker:isDestroyed() then
+        tracker:hide()
+    end
 end
 
 function TaskBuild.terminate()
@@ -337,6 +690,20 @@ function TaskBuild.terminate()
         card:destroy()
     end
     card = nil
+    if bossCycle then
+        removeEvent(bossCycle)
+        bossCycle = nil
+    end
+    for _, block in ipairs(blocks) do
+        if not block:isDestroyed() then
+            block:destroy()
+        end
+    end
+    blocks = {}
+    if tracker and not tracker:isDestroyed() then
+        tracker:destroy()
+    end
+    tracker = nil
     if strip and not strip:isDestroyed() then
         strip:destroy()
     end
