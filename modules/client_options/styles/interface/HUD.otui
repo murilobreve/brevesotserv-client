@@ -74,6 +74,30 @@ UIWidget
   
         $!mobile:
           visible: false
+
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 7
+      height: 22
+
+      OptionCheckBox
+        id: showOthersReveals
+        !text: tr('Show other players\' reveals')
+        !tooltip: tr('When someone near you opens a chest or spins the Roleta, see what came out over their head.')
+
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 7
+      height: 22
+
+      OptionCheckBox
+        id: shareMyReveals
+        !text: tr('Share my reveals')
+        !tooltip: tr('Players near you see over your head what your chests and the Roleta give you.')
         
     SmallReversedQtPanel
       anchors.left: parent.left

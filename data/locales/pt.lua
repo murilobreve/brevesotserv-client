@@ -2115,6 +2115,16 @@ locale = {
     ["Only the monsters that drop what the %s still asks for, of every level, the best chance first.\nClick to go back to every hunt."] = "Só os monstros que dropam o que ainda falta para o %s, de todos os levels, a melhor chance primeiro.\nClique para voltar a todas as hunts.",
     ["%d monsters drop what the %s addon %d still asks for, the best chance first"] = "%d monstros dropam o que falta para o addon %s %d, a melhor chance primeiro",
     ["%d monsters drop what the %s addon %d still asks for"] = "%d monstros dropam o que falta para o addon %s %d",
+    -- social reveals over the opener's head (game_reveal, 2026-12-05)
+    ["Show other players' reveals"] = "Mostrar revelações dos outros",
+    ["Share my reveals"] = "Compartilhar as minhas",
+    ["When someone near you opens a chest or spins the Roleta, see what came out over their head."] = "Quando alguém perto abre um baú ou gira a Roleta, veja o que saiu sobre a cabeça dele.",
+    ["Players near you see over your head what your chests and the Roleta give you."] = "Quem está perto vê sobre a sua cabeça o que seus baús e a Roleta te dão.",
+    ["1 in %s"] = "1 em %s",
+    ["Click: send gz"] = "Clique: mandar gz",
+    ["Broke!"] = "Quebrou!",
+    ["Mimic!"] = "Mímico!",
+    ["Dust"] = "Poeira",
   }
 }
 

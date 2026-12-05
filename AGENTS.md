@@ -2,8 +2,8 @@
 
 ## AGENTS.md Loading Budget
 
-- Keep this root file limited to repository-wide invariants and precise routing gates; place detailed workflows in versioned documentation or skills.
-- Codex applies a combined instruction budget (32 KiB by default) across global, root, and nested guidance. Keep mandatory gates first and preserve headroom for narrower scopes.
+- This root file holds repository-wide invariants and precise routing gates; detailed workflows go in versioned documentation or skills.
+- Codex's combined instruction budget (32 KiB by default) spans global, root and nested guidance: keep mandatory gates first and leave headroom for narrower scopes.
 - Do not raise `project_doc_max_bytes` as the first response to oversized guidance; remove duplication and route conditional detail first.
 
 ## Client Assets Gate (Mandatory)
@@ -52,12 +52,13 @@ Reference: `docs/client-assets-auto-install.md`
 
 ## Browser Game (`browser/shell.html`, the WASM build)
 
-- The game thread stops whenever it asks the page something (`MAIN_THREAD_EM_ASM*` without `ASYNC`, a log line: stdout is the page's): nothing of that per frame, per packet or per widget. `g_platform.isMobile()` asks once; debug lines are never logged there (`fullLog` is ignored in `configmanager.cpp`).
-- What stops the game without an error has its own detection: a lost WebGL context (`BrowserWindow::poll` asks once a second and calls `window.mythosContextLost`), a tab the browser killed or discarded (the `mythos-session` note in localStorage, reported on the next visit; `document.wasDiscarded` shows the notice). An error from outside the game (a browser extension, "Script error.", ResizeObserver) is logged and does not show the crash screen (`foreignError`).
-- A page global gets a name the browser will never take: Chrome's own `window.crashReport` made `var crashReport` read-only and every report went out as `{}` for months. Test a change to the reports by reading the POST body to `/plugins/brevesot/crash.php`.
-- The package (`otclient.data`) stays in the page's memory while the game is open: Tibia's `.ogg` sound effects are left out (`--exclude-file` in `src/CMakeLists.txt`). Browser sounds are fetched when needed, never added back to the package.
-- An atlas's smooth texture layer is 2048 (`SMOOTH_LAYER_SIZE`), not the atlas's size (the map atlas kept a 256 MB one for a set that fits six, 96 MB). A 4096 map atlas drew 50% slower (more layers, more batches): keep 8192.
-- Validate with the release build served locally (COOP/COEP headers), not only by reading: lose the context from the worker (`WEBGL_lose_context`), kill the page (`Page.crash`) and open it again, and read `[memory]` in the console after a few minutes of teleporting between hunts.
+- The game thread stops whenever it asks the page something (`MAIN_THREAD_EM_ASM*` without `ASYNC`, a log line: stdout is the page's): nothing of that per frame, packet or widget. `g_platform.isMobile()` asks once; debug lines are never logged there (`configmanager.cpp` ignores `fullLog`).
+- What stops the game silently has its own detection: a lost WebGL context (`BrowserWindow::poll` checks once a second, calls `window.mythosContextLost`), a tab the browser killed or discarded (the `mythos-session` note in localStorage, reported next visit; `document.wasDiscarded` shows the notice). An error from outside the game (an extension, "Script error.", ResizeObserver) is logged without the crash screen (`foreignError`).
+- A page global needs a name the browser never takes (Chrome's `window.crashReport` made `var crashReport` read-only: reports went out as `{}` for months). Test a report change by reading the POST body to `/plugins/brevesot/crash.php`.
+- `otclient.data` stays in the page's memory while the game runs: Tibia's `.ogg` effects are left out (`--exclude-file`, `src/CMakeLists.txt`); browser sounds are fetched when needed, never packaged.
+- An atlas's smooth texture layer is 2048 (`SMOOTH_LAYER_SIZE`), not the atlas's size (the map atlas held 256 MB for a set that fits six, 96 MB). A 4096 map atlas drew 50% slower (more layers and batches): keep 8192.
+- To SEE a UI change in the real browser client before shipping it: `cd tools/browser-test && node shot.js --out out/x.png` (local only; its README).
+- Validate with the release build served locally (COOP/COEP headers), not only by reading: lose the context from the worker (`WEBGL_lose_context`), kill the page (`Page.crash`) and open it again, and read `[memory]` in the console after minutes of teleporting between hunts.
 
 ## Native Voice Engine (`src/framework/voice/voiceengine_native.cpp`)
 

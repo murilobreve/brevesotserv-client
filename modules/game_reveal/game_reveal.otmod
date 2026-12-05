@@ -1,0 +1,8 @@
+Module
+  name: game_reveal
+  description: Social reveals - a chest, a scroll or the Roleta opened by someone near you, shown over his head
+  author: Mythos
+  sandboxed: true
+  scripts: [ reveal ]
+  @onLoad: init()
+  @onUnload: terminate()

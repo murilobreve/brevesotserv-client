@@ -1,0 +1,143 @@
+// a reveal over the head of who opened it (reveal.lua): the slot (the kit's
+// dark picture box with the rarity frame), the upgrade's bar, one line of
+// text, an optional second line (the odds), and two small marks right of
+// the slot (folded results "+N", the gz count). Sizes are set by reveal.lua
+// (the slot follows the map's tile, 1x to 2x); text stays at the font's size.
+
+RevealText < UILabel
+  font: verdana-11px-rounded
+  color: #c0c0c0
+  text-align: center
+  height: 14
+  phantom: true
+  focusable: false
+
+RevealMark < UILabel
+  font: verdana-11px-rounded
+  color: #c0c0c0
+  text-align: left
+  height: 14
+  width: 30
+  phantom: true
+  focusable: false
+
+RevealCard < UIWidget
+  phantom: true
+  focusable: false
+
+  UIWidget
+    id: slot
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    size: 34 34
+    background-color: #1b1b1bd9
+    phantom: true
+    focusable: false
+
+    UIItem
+      id: item
+      anchors.fill: parent
+      margin: 1
+      virtual: true
+      phantom: true
+      focusable: false
+
+    // a prize with no item picture (Hunt Points, Prey Wildcards): the Tasks
+    // shop's own sign for it, as its strip draws those cells
+    UIWidget
+      id: icon
+      anchors.centerIn: parent
+      size: 32 32
+      image-source: /game_brevespanel/images/taskshop
+      phantom: true
+      focusable: false
+      visible: false
+
+    UIWidget
+      id: frame
+      anchors.fill: parent
+      image-source: /images/ui/item_rarity_frames
+      image-clip: 0 0 34 34
+      phantom: true
+      focusable: false
+
+  UIWidget
+    id: bar
+    anchors.top: slot.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 2
+    size: 34 4
+    background-color: #1b1b1bd9
+    phantom: true
+    focusable: false
+    visible: false
+
+    UIWidget
+      id: zone
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+      margin: 1
+      width: 0
+      background-color: #60f860
+      phantom: true
+      focusable: false
+
+    UIWidget
+      id: needle
+      anchors.verticalCenter: parent.verticalCenter
+      anchors.left: parent.left
+      size: 1 6
+      background-color: #ffffff
+      phantom: true
+      focusable: false
+      visible: false
+
+  RevealText
+    id: line1
+    anchors.top: slot.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 1
+
+  RevealText
+    id: line2
+    anchors.top: line1.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: -2
+    color: #909090
+
+  RevealMark
+    id: more
+    anchors.top: slot.top
+    anchors.left: slot.right
+    margin-left: 2
+    margin-top: -3
+    color: #ffffff
+
+  RevealMark
+    id: gz
+    anchors.bottom: slot.bottom
+    anchors.left: slot.right
+    margin-left: 2
+    margin-bottom: -2
+
+// the "gz!" a spectator sent, over his own head for a moment
+RevealGz < UIWidget
+  size: 26 18
+  image-source: /game_reveal/images/gz
+  phantom: true
+  focusable: false
+
+  UILabel
+    id: text
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 14
+    font: verdana-11px-rounded
+    color: #ffffff
+    text-align: center
+    phantom: true
+    focusable: false

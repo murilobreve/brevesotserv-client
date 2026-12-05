@@ -860,6 +860,24 @@ return {
             modules.game_actionbar.updateVisibleOptions('tooltip', value)
         end,
     },
+    -- the social reveals (game_reveal): see others' chests and Roleta over
+    -- their heads, and let them see mine; the server is told by a "hello"
+    showOthersReveals = {
+        value = true,
+        action = function(value)
+            if modules.game_reveal and modules.game_reveal.onOption then
+                modules.game_reveal.onOption('show', value)
+            end
+        end,
+    },
+    shareMyReveals = {
+        value = true,
+        action = function(value)
+            if modules.game_reveal and modules.game_reveal.onOption then
+                modules.game_reveal.onOption('share', value)
+            end
+        end,
+    },
     showSpellParameters = {
         value = true,
         action = function(value)
