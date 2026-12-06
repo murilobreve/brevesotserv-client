@@ -84,10 +84,7 @@ Cyclopedia.CityList = {
     { Title = "Pinegarden" },
     { Title = "Storvik" },
     { Title = "Torvena" },
-    { Title = "Ventera" },
-    -- the Yurots continent (server: world/custom/yurots.otbm, town 40, 2026-12-06);
-    -- a server without it answers an empty list
-    { Title = "Yur" }
+    { Title = "Ventera" }
 }
 
 Cyclopedia.SortList = {
