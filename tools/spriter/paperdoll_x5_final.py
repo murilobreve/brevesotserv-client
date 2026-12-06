@@ -92,10 +92,19 @@ def _mould(row):
     return int(row["look"]), tuple(int(a) for a in row.get("addons", ())), row["region"]
 
 
+# the old equipment the Ancient monsters drop (the custom pack's 7.4 sprites, tools/custom-assets/
+# build_creatures74.py OLD_ITEMS: each a copy of today's item `ref` with the old picture) is today's item in shape:
+# it takes that item's chosen mould and is painted in its own icon's colours. The owner (2026-12-06): "os itens OLD,
+# que vêm dos ANCIENTS ... estão faltando esses paperdolls". Without its twin's row, a generic mould by name drew
+# the silver old scale armor with green scales
+LOOKS_LIKE = {60060: 3377, 60071: 3380, 60132: 3562, 60142: 3566, 60064: 3558, 60072: 3554,
+              60062: 3367, 60068: 3384, 60133: 3353}
+
+
 def row_of(entry):
     """(row, source) the item's mould row ({look, addons, region, colours?, channels?}), or (None, None): no mould
     (the item keeps the live engine: glasses, fish tails, ...)"""
-    iid, slot = entry["id"], entry["slot"]
+    iid, slot = LOOKS_LIKE.get(entry["id"], entry["id"]), entry["slot"]
     key = str(iid)
     row, source = None, None
     if iid in REPLACE:

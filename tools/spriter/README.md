@@ -201,6 +201,25 @@ forearm (outfit 268); an item says in which ways it is drawn behind the body
 archetypes. Then `register_on_server` (looktypes 3200-4800) for the server's
 appearances.
 
+The custom pack's own items are in the catalog too (`with_custom` in
+`paperdoll_kit.py`, the pack given by `--custom`, else `--pack`): the old
+equipment the Ancient monsters drop (60060-60072, 60130-60142, the 7.4
+pictures of `tools/custom-assets/build_creatures74.py`), which the official
+appearances do not have (the owner, 2026-12-06: "os itens OLD, que vêm dos
+ANCIENTS ... estão faltando esses paperdolls"). A worn one takes the mould
+chosen for today's item it copies (`LOOKS_LIKE` in `paperdoll_x5_final.py`),
+painted in its own icon's colours.
+
+**Look numbers are kept.** A layer's look used to be its place in the
+catalog, so an item added in the middle moved every later look, and a client
+and a server a version apart drew the wrong item (a wand shown as a
+crossbow). `paperdoll_looks.json` (here) holds every look given, by slot and
+icon sprite with its items; a run keeps each layer's look, gives a new layer
+the next one after the highest ever given, and a layer gone leaves a hole (its
+row stays, `retired`). Without the file the first run reads the looks off
+`--server-lua`; `--renumber` numbers everything anew as before. Layers are
+drawn and packed in look order, so the kept ones get the same sprites.
+
 The server (`data-otservbr-global/scripts/paperdoll/equipment.lua` in
 brevesotserv, opcode 153) tells everyone near a player in the body which
 layers he wears, and the client asks about the players it starts to see. Not
@@ -244,6 +263,16 @@ quivers into the catalog); without it everything is as before.
   its colours tell it apart.
 - `paperdoll_x6_quiver.py`: the same archer's quiver from that addon, its
   leather in the item's colours, its feathers kept.
+- `paperdoll_x6_fist.py`: the Monk's weapons (weaponType "fist", in the
+  catalog with `--inhand`; the owner, 2026-12-06). The official Monk (1824,
+  1825) fights bare-handed, both fists and forearms wrapped, so claws, katars,
+  sais, kamas and gloves are a piece ON EACH FIST (the left one mirrored), one
+  pose down the hanging forearm and a little ahead; the hidden hand is left
+  out going east and west and cut by the body going north. Staves (jo, bo,
+  crescent moon spade) are `staff`s of `paperdoll_x6_weapon`; a nunchaku hangs
+  from the right fist by one stick, the other beside the body. Each piece's
+  grip and tip in its icon is in `FIST_PIECES` / `HANGING` (read off the icons
+  at 8x); a fist weapon not listed there gets no layer.
 
 Known limits: going east a weapon is short (one pose: its length there is its
 drop going south, 0.41 of it); `SHORTEST` lets the view shorten it to 0.55 at

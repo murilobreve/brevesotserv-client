@@ -13,6 +13,7 @@
 # items keep the classes drawn by hand in paperdoll.py (HAND_MADE).
 import colorsys
 import re
+import sys
 
 import numpy as np
 
@@ -52,10 +53,12 @@ SKIP_NAMES = re.compile(r"\b(spellbook|book|throwing|star|stone|snowball|arrow|b
 QUIVER = re.compile(r"\bquiver\b")
 
 
-def catalog(sprites, items_xml=None, quivers=False):
+def catalog(sprites, items_xml=None, quivers=False, fists=False):
     """every item worn in a paper doll slot. With the server's items.xml, only the items it has, named as it names
     them, its fist weapons and ammunition left out. `quivers`: the quivers too (worn in the shield's slot;
-    paperdoll_x6_quiver draws them on the back), which SKIP_NAMES leaves out"""
+    paperdoll_x6_quiver draws them on the back), which SKIP_NAMES leaves out. `fists`: the Monk's fist weapons
+    too, those paperdoll_x6_fist knows how to draw (the owner, 2026-12-06: "os itens de ataque do Monk ... estão
+    faltando esses paperdolls"). The objects are the sprites' own: with_custom() adds the custom pack's"""
     table = items_xml_table(items_xml) if items_xml else None
     entries = []
     for item_id, thing in sorted(sprites.objects.items()):
@@ -67,8 +70,12 @@ def catalog(sprites, items_xml=None, quivers=False):
             if item_id not in table:
                 continue
             name, weapon = table[item_id][0].lower() or name, table[item_id][1]
-            if weapon in ("fist", "ammunition", "missile", "spellbook"):
+            if weapon in ("ammunition", "missile", "spellbook"):
                 continue
+            if weapon == "fist":
+                from paperdoll_x6_fist import fist_family
+                if not (fists and fist_family({"id": item_id, "name": name, "weapon": weapon})):
+                    continue
         if not name or (SKIP_NAMES.search(name) and not (quivers and QUIVER.search(name))):
             continue
         slot = SLOTS[flags.clothes.slot]
@@ -76,6 +83,30 @@ def catalog(sprites, items_xml=None, quivers=False):
         entries.append({"id": item_id, "name": name, "slot": slot, "weapon": weapon,
                         "two_handed": flags.clothes.slot == 0, "icon": int(info.sprite_id[0])})
     return entries
+
+
+def with_custom(sprites, pack_dir):
+    """the sprites with the custom pack's own items as well (data/things/custom): the objects the official
+    appearances do not have and the sheets their pictures are in. The owner (2026-12-06): "os itens OLD, que vêm dos
+    ANCIENTS ... estão faltando esses paperdolls": the old equipment the Ancient monsters drop (60060-60072,
+    60130-60142, tools/custom-assets/build_creatures74.py) is in that pack only, so the catalog never saw it.
+    An official item the pack draws anew keeps its official picture here (the layers made from it stay as they
+    are), and the paper doll sheets themselves (pack_outfits.PREFIX) are left out: a run writes them anew."""
+    import json
+    import os
+    from pack_outfits import PREFIX
+    from tibia_sprites import TibiaSprites
+    if not pack_dir or not os.path.exists(os.path.join(pack_dir, "catalog-content.json")):
+        return sprites
+    pack = TibiaSprites(pack_dir, os.path.dirname(sys.modules["appearances_pb2"].__file__))
+    for item_id, thing in pack.objects.items():
+        if item_id not in sprites.objects:
+            sprites.objects[item_id] = thing
+    folder = os.path.abspath(pack_dir)
+    sheets = [(first, last, kind, os.path.join(folder, name)) for first, last, kind, name in pack.sheets
+              if not name.startswith(PREFIX)]
+    sprites.sheets = sorted(sprites.sheets + sheets)
+    return sprites
 
 
 def icon(sprites, item):

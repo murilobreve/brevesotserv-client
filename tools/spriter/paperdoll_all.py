@@ -9,6 +9,9 @@
 #       [--pack <pack dir>]              write the body and every layer as outfits there
 #       [--client-lua <file>]            the client's table of layers (modules/game_paperdolls/equipment_layers.lua)
 #       [--server-lua <file>]            the server's table of items (scripts/paperdoll/layers.lua)
+#       [--custom <pack dir>]            the custom pack whose own items get layers too (default: --pack)
+#       [--looks <file>]                 the registry of look numbers (default paperdoll_looks.json here)
+#       [--renumber]                     number every layer anew, in catalog order (as before the registry)
 #       [--workers N]
 # writes in <out dir>: layers.json and contact sheets (sheet_<slot>_<n>.png: each item's sprite, then the body
 # wearing it facing south and east).
@@ -26,18 +29,22 @@ from paperdoll_kit import PRIORITY, catalog, icon, make
 
 BASE_LOOK = 3200
 FIRST_LAYER = 3201
+LAST_LOOK = 4800  # the pack writer clears looks BASE_LOOK..here (more if the layers go past it)
+HERE = os.path.dirname(os.path.abspath(__file__))
+LOOKS = os.path.join(HERE, "paperdoll_looks.json")
 SLOT_ORDER = ["head", "body", "legs", "feet", "shield", "weapon"]
 COLOURS = (78, 69, 58, 76)
 
 _state = {}
 
 
-def _init(things, pb2, body_json, inhand=False):
+def _init(things, pb2, body_json, inhand=False, custom=None):
     sys.path.insert(0, pb2)
     _state["inhand"] = inhand
     from tibia_sprites import TibiaSprites
+    from paperdoll_kit import with_custom
     import paperdoll
-    sprites = TibiaSprites(things, pb2)
+    sprites = with_custom(TibiaSprites(things, pb2), custom)
     _state["sprites"] = sprites
     # the base body of official skin and shorts (paperdoll_x5_basebody): same silhouette as paperdoll.Body
     from paperdoll_x5_basebody import BaseBodyX5
@@ -130,6 +137,71 @@ def contact_sheets(out_dir, slot, done, sprites, per_sheet=48):
         sheet.save(os.path.join(out_dir, "sheet_%s_%02d.png" % (slot, n)))
 
 
+# ------------------------------------------------------------------ stable look numbers
+# A layer's look number was its place in the catalog, so an item added in the middle moved every later look by one,
+# and a client and a server a version apart drew the wrong item (a wand shown as a crossbow). Now a layer keeps its
+# look: the registry (paperdoll_looks.json) holds every look given, by what makes a layer (its slot and its icon's
+# sprite) with its items; a new layer gets the next look after the highest ever given, and a layer gone leaves a hole
+# (its row stays, "retired", so its number is never given to another item).
+
+def server_rows(path, sprites):
+    """the registry's rows read off the server's table (scripts/paperdoll/layers.lua): the looks in use before the
+    registry existed, each with its slot, its items and its icon (the icon of its first item in the sprites)"""
+    import re
+    rows = {}
+    for line in open(path, encoding="utf-8", errors="replace"):
+        match = re.match(r'\s*\[(\d+)\] = \{ (\d+), "(\w+)" \}, -- (.*)', line)
+        if not match:
+            continue
+        item_id, look, slot, name = int(match.group(1)), int(match.group(2)), match.group(3), match.group(4)
+        row = rows.setdefault(look, {"look": look, "slot": slot, "ids": [], "name": name.strip()})
+        row["ids"].append(item_id)
+    for row in rows.values():
+        thing = sprites.objects.get(row["ids"][0])
+        row["icon"] = int(thing.frame_group[0].sprite_info.sprite_id[0]) if thing is not None else None
+    return sorted(rows.values(), key=lambda row: row["look"])
+
+
+def known_looks(registry, server_lua, sprites):
+    """the looks given so far: the registry's, or, before there was one, the server table's"""
+    if registry and os.path.exists(registry):
+        return json.load(open(registry))["layers"]
+    if server_lua and os.path.exists(server_lua):
+        return server_rows(server_lua, sprites)
+    return []
+
+
+def number_layers(unique, known):
+    """each layer's look (layer["look"]): the one it had (by slot and icon, else by one of its items), or the next
+    after the highest ever given. Returns the registry's rows: every layer, then the looks no layer has now"""
+    by_key = {(row["slot"], row["icon"]): row for row in known if not row.get("retired")}
+    by_id = {item_id: row for row in known if not row.get("retired") for item_id in row["ids"]}
+    taken = set()
+    for layer in unique:
+        row = by_key.get((layer["slot"], layer["icon"]))
+        if row is None:
+            row = next((by_id[i] for i in layer["ids"] if i in by_id and by_id[i]["slot"] == layer["slot"]), None)
+        if row is not None and row["look"] not in taken:
+            layer["look"] = row["look"]
+            taken.add(row["look"])
+    top = max([row["look"] for row in known] + [FIRST_LAYER - 1])
+    for layer in unique:
+        if "look" not in layer:
+            top += 1
+            layer["look"] = top
+            taken.add(top)
+    rows = [{"look": layer["look"], "slot": layer["slot"], "icon": layer["icon"], "ids": layer["ids"],
+             "name": layer["name"]} for layer in unique]
+    rows += [dict(row, retired=True) for row in known if row["look"] not in taken]
+    return sorted(rows, key=lambda row: row["look"])
+
+
+def write_looks(path, rows):
+    """the registry, a row a line (a new layer is one new line in a diff)"""
+    lines = [json.dumps(row, ensure_ascii=False, sort_keys=True) for row in rows]
+    open(path, "w", encoding="utf-8").write('{"base": %d, "layers": [\n%s\n]}\n' % (BASE_LOOK, ",\n".join(lines)))
+
+
 def lua_string(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -143,12 +215,16 @@ def main():
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--without", default="")
     parser.add_argument("--inhand", action="store_true")
+    parser.add_argument("--custom")
+    parser.add_argument("--looks", default=LOOKS)
+    parser.add_argument("--renumber", action="store_true")
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    _init(args.things, args.pb2, args.body, args.inhand)
+    custom = args.custom or args.pack
+    _init(args.things, args.pb2, args.body, args.inhand, custom)
     sprites, body = _state["sprites"], _state["body"]
 
-    entries = catalog(sprites, args.items, quivers=args.inhand)
+    entries = catalog(sprites, args.items, quivers=args.inhand, fists=args.inhand)
     slots = args.slots.split(",") if args.slots else SLOT_ORDER
     slots = [s for s in slots if s not in args.without.split(",")]
     entries = [e for e in entries if e["slot"] in slots]
@@ -164,20 +240,31 @@ def main():
             unique.append(layer_of[key])
     if args.limit:
         unique = unique[:args.limit]
-    print("%d items, %d layers" % (len(entries), len(unique)), flush=True)
+    whole = not args.slots and not args.limit and not args.without
+    registry = None
+    if args.renumber or not whole:
+        for look, layer in enumerate(unique, FIRST_LAYER):
+            layer["look"] = look
+    else:
+        registry = number_layers(unique, known_looks(args.looks, args.server_lua, sprites))
+        # drawn and packed in look order: the layers kept get the same sprites as before, the new ones follow
+        unique.sort(key=lambda layer: layer["look"])
+    print("%d items, %d layers, looks up to %d" % (len(entries), len(unique), max([l["look"] for l in unique] + [0])),
+          flush=True)
 
     writer = None
     if args.pack and not args.slots:
         from pack_outfits import PackWriter
-        last = FIRST_LAYER + len(unique)
-        writer = PackWriter(args.pack, args.pb2, list(range(BASE_LOOK, max(last, 4800) + 1)))
+        last = max([layer["look"] for layer in unique] + [row["look"] for row in registry or []] + [FIRST_LAYER])
+        writer = PackWriter(args.pack, args.pb2, list(range(BASE_LOOK, max(last, LAST_LOOK) + 1)))
         writer.add({"id": BASE_LOOK, "name": "Body (paper doll base)",
                     "frames": {f: (Image.fromarray(body.base(f)["picture"]), Image.fromarray(body.base(f)["mask"])) for f in FRAMES}})
 
     table, done, failed = [], {s: [] for s in slots}, []
-    look = FIRST_LAYER
-    with multiprocessing.Pool(args.workers, initializer=_init, initargs=(args.things, args.pb2, args.body, args.inhand)) as pool:
+    initargs = (args.things, args.pb2, args.body, args.inhand, custom)
+    with multiprocessing.Pool(args.workers, initializer=_init, initargs=initargs) as pool:
         for n, (entry, stack, archetype, preview) in enumerate(pool.imap(render, unique, chunksize=2)):
+            look = entry["look"]
             if stack is None:
                 failed.append((entry["id"], entry["name"], archetype))
                 continue
@@ -188,11 +275,13 @@ def main():
                           "priority": PRIORITY[entry["slot"]], "archetype": archetype,
                           "behind": entry["behind"]})
             done[entry["slot"]].append((entry, archetype, preview))
-            look += 1
             if n % 100 == 0:
                 print("  %d/%d" % (n, len(unique)), flush=True)
     if writer:
         print("%d sprites in %s" % (writer.close(), args.pack))
+    if registry is not None and writer:
+        write_looks(args.looks, registry)
+        print("looks kept in", args.looks)
     for slot in slots:
         contact_sheets(args.out, slot, done[slot], sprites)
     json.dump({"base": BASE_LOOK, "layers": table, "failed": failed}, open(os.path.join(args.out, "layers.json"), "w"), indent=0)
