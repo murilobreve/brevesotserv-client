@@ -81,6 +81,11 @@ local PT = {
     ['Found by'] = 'Achado por',
     ['and'] = 'e',
     ["+%d%% stronger in its finder's hands"] = '+%d%% mais forte nas mãos de quem achou',
+    -- the flat bonuses as the server names them (RarityConfig.flatPhrases)
+    ['%s damage on every hit and spell'] = '%s de dano em cada golpe e magia',
+    ['%s damage taken from every monster hit'] = '%s de dano recebido em cada golpe de monstro',
+    ['(%s at your level, all of it from level %d)'] = '(%s no seu nível, inteiro a partir do nível %d)',
+    ['(%s at your level)'] = '(%s no seu nível)',
 }
 
 -- the fonts draw one glyph per byte (Latin-1); this file and the server's
@@ -285,12 +290,29 @@ local function bonusRow(widget, text, hasBar)
     return row
 end
 
+-- a flat bonus as a sentence ("+120 damage on every hit and spell") and,
+-- when the looker's level lets less of it through, what he gets now
+local function bonusLine(bonus)
+    if type(bonus.phrase) ~= 'string' or bonus.phrase == '' then
+        return bonus.text or ''
+    end
+    local function signed(v)
+        return (bonus.sign or '+') .. tostring(math.floor((tonumber(v) or 0) + 0.5))
+    end
+    local text = string.format(t(bonus.phrase), signed(bonus.value))
+    if tonumber(bonus.now) then
+        text = text .. ' ' .. (tonumber(bonus.fullLevel) and string.format(t('(%s at your level, all of it from level %d)'), signed(bonus.now), tonumber(bonus.fullLevel))
+            or string.format(t('(%s at your level)'), signed(bonus.now)))
+    end
+    return text
+end
+
 local function fillBonuses(widget, rarity)
     addSection(widget, t('Rarity bonuses'))
     for _, bonus in ipairs(rarity.bonuses or {}) do
         -- only the bonus in its colour: no quality bar nor percentage
         -- (2026-11-14, the owner's call; the colour says how good it is)
-        local row = bonusRow(widget, bonus.text or '', false)
+        local row = bonusRow(widget, bonusLine(bonus), false)
         local color = bonus.color or nil
         row.text:setColor(color or INK)
         row.gem:setImageColor(color or PLAIN_BAR)

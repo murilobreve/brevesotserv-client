@@ -242,8 +242,19 @@ local function bonusName(bonus)
     return bonus.label or ''
 end
 
+-- a flat bonus reads as a sentence the server names ("+120 damage on every
+-- hit and spell"), and says what the player's level lets through of it now
 local function bonusText(bonus)
-    return plus(bonus.value, bonus.unit, bonus.sign) .. ' ' .. bonusName(bonus)
+    local value = plus(bonus.value, bonus.unit, bonus.sign)
+    local text = (type(bonus.phrase) == 'string' and bonus.phrase ~= '') and tr(bonus.phrase, value)
+        or (value .. ' ' .. bonusName(bonus))
+    local now = tonumber(bonus.now)
+    if now then
+        local full = tonumber(bonus.fullLevel)
+        text = text .. ' ' .. (full and tr('(%s at your level, all of it from level %d)', plus(now, bonus.unit, bonus.sign), full)
+            or tr('(%s at your level)', plus(now, bonus.unit, bonus.sign)))
+    end
+    return text
 end
 
 -- 0 (lowest roll) to 1 (top) for a bonus, or nil when the server sent none
