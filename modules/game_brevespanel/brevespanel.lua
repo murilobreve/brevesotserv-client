@@ -45,7 +45,9 @@ local FEATURES = {
     { id = 'tasks', group = 'hunt', label = 'Free Task', short = 'Task', icon = 'tasks', inside = 'trail',
       tip = 'Go hunt: free teleport to the monster.',
       news = 'A monster you pick, in three difficulties: Normal, Hard (within a time, more Hunt Points) and Insane (a shorter time and no death). A task done gives the seal of its monster: more damage against it for good.' },
-    { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking', icon = 'board',
+    -- (`optional`: the server can switch it off, game_huntboard's setBoardOn;
+    -- with no row the news window leaves it out)
+    { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking', icon = 'board', optional = true,
       news = 'Who kills the most monsters and who makes the most XP in the hour, the day and the month. The top hunters win Mythos Coins.' },
     -- CHALLENGE
     { id = 'bosses', group = 'dare', label = 'Bosses', icon = 'bosses',
@@ -1545,7 +1547,7 @@ function showNews()
     end
     newsWindow = g_ui.createWidget('BrevesNewsWindow', rootWidget)
     for _, feature in ipairs(FEATURES) do
-        if not feature.browserOnly or g_platform.isBrowser() then
+        if (not feature.browserOnly or g_platform.isBrowser()) and not (feature.optional and not callbacks[feature.id]) then
             local row = g_ui.createWidget('BrevesNewsRow', newsWindow.rows)
             row.icon:setImageSource(iconPath(feature.icon))
             row.name:setText(tr(feature.label))

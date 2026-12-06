@@ -165,7 +165,7 @@ EnterGameWindow
       @onSetup: |
         self.bullet:setImageSource('/images/mythos/gem_gold')
         self.title:setText(tr('Mythos Coins'))
-        self.desc:setText(tr('Leaderboard prizes, 1 per hour online'))
+        self.desc:setText(tr('1 per hour hunting online'))
 
     BrevesFeature
       id: featMarket

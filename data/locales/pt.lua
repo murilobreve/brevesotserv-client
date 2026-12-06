@@ -1038,6 +1038,7 @@ locale = {
     ["Ice"] = "Gelo",
     ["Life drain"] = "Roubo de vida",
     ["Leaderboard prizes, 1 per hour online"] = "Prêmios no ranking e 1 por hora",
+    ["1 per hour hunting online"] = "1 por hora caçando online",
     ["Trade rare gear with other players"] = "Negocie itens raros com jogadores",
     ["Heal Bot"] = "Heal Bot",
     ["Heal Bot (on)"] = "Heal Bot (ligado)",

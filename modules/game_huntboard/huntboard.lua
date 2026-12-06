@@ -1,7 +1,10 @@
 -- Hunt Board: per-monster experience/loot rates that re-roll every few hours,
 -- with a TP to each monster's hunt (the Hunts TP list: one place for the hunt
 -- teleport rooms of every town), the hourly/daily/monthly hunting leaderboard
--- and the online coin reward.
+-- and the online coin reward. The leaderboard is the server's to switch off
+-- (huntboard/00_config.lua leaderboard.enabled; paused since 2026-12-06):
+-- then the rates say "leaderboard": false and the board { off = true }, and
+-- its Ranking row, hub tab and window tab go away (setBoardOn).
 -- Talks to the server scripts in data-otservbr-global/scripts/huntboard
 -- through extended opcode HUNT_OPCODE with JSON payloads.
 
@@ -68,6 +71,8 @@ local toastEvent
 local tickEvent
 
 local currentTab = 'rates'
+-- false while the server's leaderboard is off; an older server never says: on
+local boardOn = true
 local currentPeriod = 'hour'
 local rates = { monsters = {}, nextAt = 0, interval = 7200, max = 100, lootMax = 30, rareMax = 40, slot = -1 }
 local filtered = {}
@@ -1486,6 +1491,10 @@ end
 
 function handlers.rates(data)
     timeOffset = (data.now or os.time()) - os.time()
+    -- the server's leaderboard switch (nil from an older server: unchanged)
+    if data.leaderboard ~= nil then
+        setBoardOn(data.leaderboard ~= false)
+    end
     rates.slot = data.slot or -1
     rates.nextAt = data.nextAt or 0
     rates.interval = data.interval or 7200
@@ -1575,14 +1584,17 @@ end
 
 function handlers.board(data)
     timeOffset = (data.now or os.time()) - os.time()
-    boards[data.period or 'hour'] = data
+    setBoardOn(not data.off)
+    if not data.off then
+        boards[data.period or 'hour'] = data
+    end
     online.minutes = data.online or online.minutes
     online.goal = data.onlineGoal or online.goal
     online.amount = data.onlineAmount or online.amount
     online.skip = data.onlineSkip -- nil: the last minute counted
     online.activeMinutes = data.onlineActiveMinutes or online.activeMinutes
     updateOnline()
-    if data.period == currentPeriod then
+    if boardOn and data.period == currentPeriod then
         renderBoard()
     end
 end
@@ -1871,6 +1883,9 @@ local function updateSectionButtons()
 end
 
 function selectTab(tab)
+    if tab == 'board' and not boardOn then
+        tab = 'rates'
+    end
     currentTab = tab
     window.ratesTab:setChecked(tab == 'rates')
     window.boardTab:setChecked(tab == 'board')
@@ -1878,7 +1893,7 @@ function selectTab(tab)
     window.boardPanel:setVisible(tab == 'board')
     local split = next(sectionButtons) ~= nil
     window.ratesTab:setVisible(not split)
-    window.boardTab:setVisible(not split)
+    window.boardTab:setVisible(not split and boardOn)
     -- the title row of the Hunts: when the rates roll again (the window's
     -- title says what it is); the Leaderboard's keeps its one line
     window.sectionIntro:setVisible(split and tab == 'board')
@@ -1973,6 +1988,9 @@ function openSection(tab)
     if not window then
         return
     end
+    if tab == 'board' and not boardOn then
+        tab = 'rates'
+    end
     if window:isVisible() then
         if currentTab == tab then
             hide()
@@ -1993,6 +2011,33 @@ end
 
 function toggleBoard()
     openSection('board')
+end
+
+-- The server's leaderboard switch: off, the Ranking row of the Mythos bar (and
+-- with it the hub's Ranking tab and its news row) and the window's own tab
+-- go, and a window on the Ranking shows the Hunts; on, they come back.
+function setBoardOn(on)
+    on = on and true or false
+    if on == boardOn then
+        return
+    end
+    boardOn = on
+    boards = {}
+    local panel = modules.game_brevespanel
+    if on then
+        if sectionButtons.rates and not sectionButtons.board and panel and panel.addFeature then
+            sectionButtons.board = panel.addFeature('board', toggleBoard)
+        end
+    elseif sectionButtons.board then
+        sectionButtons.board:destroy()
+        sectionButtons.board = nil
+    end
+    if currentTab == 'board' and not on then
+        currentTab = 'rates'
+    end
+    if window and window:isVisible() then
+        selectTab(currentTab)
+    end
 end
 
 -- ---------------------------------------------------------------- lifecycle
@@ -2025,6 +2070,8 @@ local function onGameStart()
         sectionButtons.rates = modules.game_brevespanel.addFeature('rates', toggleRates)
         sectionButtons.board = modules.game_brevespanel.addFeature('board', toggleBoard)
     end
+    -- a new login: the Ranking is there until this server says it is off
+    setBoardOn(true)
     -- Hunts, Bosses and Quests as tabs in the title bar (the bar has one row for the three)
     if modules.game_brevespanel and modules.game_brevespanel.attachHub then
         modules.game_brevespanel.attachHub(window, currentTab == 'board' and 'board' or 'rates', hide)

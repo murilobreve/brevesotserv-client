@@ -651,9 +651,9 @@ WIKI_PAGES.huntboard = {
         { 'p', 'O Hunt Board (no painel Mythos, à direita) mostra a rate de cada monstro agora. A rotação muda a cada 2 horas.' },
         { 'p', 'Os três bônus do sorteio aparecem em cima do nome de cada monstro, a partir de 2x, cada um com um ícone e o valor arredondado ao lado (2x, 3x, 4x). Em 1x não aparece nada.' },
         { 'p', 'A estrela é a rate de XP: clara em 2x e laranja em 3x. As moedas douradas são o loot e os cristais azuis são a chance de monstros raros: quanto maior o bônus, mais moedas ou cristais. No valor mais alto (XP 3x, loot 3x, raros 4x) o ícone brilha de tempos em tempos.' },
-        { 'h', 'Prêmios do ranking' },
-        { 'p', 'A hora só paga quando foi uma disputa de verdade: o primeiro precisa de 300 kills ou 10 milhões de XP na hora, e o ranking precisa de 3 contas concorrentes, de 3 conexões diferentes, cada uma com 100 kills ou 3,3 milhões de XP. Contam só os monstros que o próprio personagem feriu: a XP dividida da party não faz de ninguém um concorrente.' },
-        { 'p', 'Uma conta leva no máximo 75 coins por dia dos prêmios de hora; passando disso, o prêmio vai para a próxima conta do ranking. Cada conta leva um prêmio por período.' },
+        -- (the ranking of the hour, day and month and its prizes were here:
+        -- paused by the server since 2026-12-06, huntboard leaderboard.enabled)
+        { 'h', 'Coin por hora online' },
         { 'p', 'A coin por hora online só conta enquanto você caça (XP de monstro nos últimos 15 minutos), para um personagem por conta e poucas contas por conexão. A janela do Hunt Board avisa embaixo da barra quando o seu tempo não está contando.' },
         { 'links', { 'tiers', 'experience' } },
     },
