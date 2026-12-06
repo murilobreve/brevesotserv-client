@@ -103,10 +103,14 @@ end
 
 -- (v = 2: this client asks for the free task's list by itself, action
 -- "choices", so the server leaves it out of the state)
+-- (tracker: whether the tracker over the map shows the task; with it off the
+-- server sends the progress line of every kill, as before 2026-12-06: S1 of
+-- Phase 1. A server of before ignores the field)
 local function send(data)
     local protocol = g_game.getProtocolGame()
     if protocol then
         data.v = 2
+        data.tracker = g_settings.getBoolean('hunttask_tracker', true) and 1 or 0
         protocol:sendExtendedJSONOpcode(TASK_OPCODE, data)
     end
 end
@@ -445,9 +449,9 @@ local function extraShareText()
     local points = tonumber(state and state.extraShare) or 0.5
     local experience = tonumber(state and state.extraExperience) or points
     if experience == points then
-        return tr(shareWord(points) .. ' da experiência e dos pontos')
+        return tr(shareWord(points) .. ' da experiência e dos Hunt Points')
     end
-    return tr(shareWord(points) .. ' dos pontos e ' .. shareWord(experience) .. ' da experiência')
+    return tr(shareWord(points) .. ' dos Hunt Points e ' .. shareWord(experience) .. ' da experiência')
 end
 
 -- the whole rule of a step, on its button
@@ -547,9 +551,9 @@ local function nextMedal(kind)
     local gold = task.par * (tonumber(results.gold) or 0.5)
     local silver = task.par * (tonumber(results.silver) or 0.75)
     if time <= gold then
-        return say('Ouro', 'Gold'), gold, MEDAL_COLORS.ouro
+        return say('Medalha de Ouro', 'Gold medal'), gold, MEDAL_COLORS.ouro
     elseif time <= silver then
-        return say('Prata', 'Silver'), silver, MEDAL_COLORS.prata
+        return say('Medalha de Prata', 'Silver medal'), silver, MEDAL_COLORS.prata
     end
     return nil
 end
@@ -562,7 +566,7 @@ local function medalLine(kind)
     if medal then
         return say('%s  \183  %s até %s', '%s  \183  %s by %s', now, medal, clockText(limit))
     end
-    return say('%s  \183  Bronze ao terminar', '%s  \183  Bronze when done', now)
+    return say('%s  \183  Medalha de Bronze ao terminar', '%s  \183  Bronze medal when done', now)
 end
 
 local function clockColor(left, key)
@@ -636,7 +640,7 @@ local function renderClock(box, kind)
             box.note:setText(say('%s até %s', '%s by %s', medal, clockText(limit)))
             box.note:setColor(color)
         elseif time then
-            box.note:setText(say('Bronze ao terminar. Sem relógio, sem risco.', 'Bronze when done. No clock, no risk.'))
+            box.note:setText(say('Medalha de Bronze ao terminar. Sem relógio, sem risco.', 'Bronze medal when done. No clock, no risk.'))
             box.note:setColor('#909090')
         else
             box.note:setText(say('O tempo conta da primeira kill.', 'The time counts from the first kill.'))
@@ -867,7 +871,7 @@ local function fillDegreeCard(button, key, info)
         clock = say('sem relógio', 'no clock')
     end
     button.ask:setText(info.need and (tostring(info.need) .. ' kills, ' .. clock) or clock)
-    local points = info.points and string.format('+%d pts', info.points) or ('pts ' .. timesText(degree.points))
+    local points = info.points and string.format('+%d Hunt Points', info.points) or ('Hunt Points ' .. timesText(degree.points))
     local short = DEGREE_BOXES_SHORT[key]
     local boxes = short and say(short[1], short[2]) or ''
     -- (two lines on the chooser's narrow card, one on the Linked page's)
@@ -968,7 +972,7 @@ local function renderRowPoints(list)
     pointsDrawn = pickedDegree
     for _, row in ipairs(list:getChildren()) do
         if row.choice then
-            row.points:setText(string.format('+%d pts', choicePoints(row.choice)))
+            row.points:setText(string.format('+%d Hunt Points', choicePoints(row.choice)))
         end
     end
 end
@@ -1184,7 +1188,7 @@ local function renderPicker(card, daily)
             row.name:setText(choice.label)
             row.info:setText(tr('Level %d', choice.level or 0) .. tr('  ·  ') .. tr('%d kills', choice.need or 0))
             row.info:setColor(readiness(choice.level))
-            row.points:setText(string.format('+%d pts', choicePoints(choice)))
+            row.points:setText(string.format('+%d Hunt Points', choicePoints(choice)))
             row.onFocusChange = function(widget, focused)
                 widget.name:setColor(focused and '#ffffff' or '#c0c0c0')
                 if focused then
@@ -1624,7 +1628,7 @@ local function renderTrailCurrent()
     local following = steps[trail.index + 1]
     local after = following and tr('Depois: %s (level %d)', following.name, following.level) or tr('Última etapa!')
     if step.milestone then
-        card.badge:setText(tr('Etapa de marco: +%d pontos de bônus.', trail.milestonePoints or 0) .. ' ' .. after)
+        card.badge:setText(tr('Etapa de marco: +%d Hunt Points de bônus.', trail.milestonePoints or 0) .. ' ' .. after)
         card.badge:setColor('#f7a55f')
     else
         card.badge:setText(after)
@@ -1669,7 +1673,7 @@ local function renderStreak()
     for day = 1, max do
         local dot = g_ui.createWidget('StreakDot', panel.streakDots)
         dot:setText(string.format('+%d', day * bonus))
-        dot:setTooltip(tr('Dia %d seguido: +%d pontos', day, day * bonus))
+        dot:setTooltip(tr('Dia %d seguido: +%d Hunt Points', day, day * bonus))
         if day <= streak then
             dot:setBackgroundColor('#f7a55f90')
             dot:setBorderColor('#ffe066')
@@ -1679,7 +1683,7 @@ local function renderStreak()
         if day == today then
             dot:setBorderColor('#ffffff')
             dot:setColor('#ffffff')
-            dot:setTooltip(tr('Hoje: +%d pontos', day * bonus))
+            dot:setTooltip(tr('Hoje: +%d Hunt Points', day * bonus))
         end
     end
     -- no explanation under the cards: each one says what it is
@@ -1881,8 +1885,8 @@ local OFFER_INFO = {
     -- the level and the cap are the server's HuntTaskConfig.coinsOffer
     coins = { name = '25 Mythos Coins', count = '25x', lines = { 'Coins para gastar na Store.', 'A partir do level 100.', 'Até 250 coins por semana por conta.' } },
     pouch = { name = 'Loot Pouch', lines = { 'Vai para a Store Inbox.' } },
-    rarityxp50 = { name = '50 Rarity XP', count = '50x', lines = { 'Para refazer os itens raros que você usa, na janela Rarity Bonuses: o item inteiro é sorteado de novo.', 'Também se ganha matando monstros Pale, Ashen, Obsidian e Lord of Death.' } },
-    rarityxp = { name = '500 Rarity XP', count = '500x', lines = { 'Para refazer os itens raros que você usa, na janela Rarity Bonuses: o item inteiro é sorteado de novo.', 'Também se ganha matando monstros Pale, Ashen, Obsidian e Lord of Death.' } },
+    rarityxp50 = { name = '50 Rarity XP', count = '50x', lines = { 'Para roletar os itens raros que você usa, na Roleta de Raridade: o item inteiro é sorteado de novo.', 'Também se ganha matando monstros Pale, Ashen, Obsidian e Lord of Death.' } },
+    rarityxp = { name = '500 Rarity XP', count = '500x', lines = { 'Para roletar os itens raros que você usa, na Roleta de Raridade: o item inteiro é sorteado de novo.', 'Também se ganha matando monstros Pale, Ashen, Obsidian e Lord of Death.' } },
     wildcards = { name = '5 Prey Wildcards', count = '5x', lines = { 'Para rerrolar e travar as suas presas na janela de Prey.' } },
     blessings = { name = 'Blessings', lines = { 'Todas as 7 blessings regulares que você ainda não tem (não inclui a Twist of Fate).', 'Fora de luta.' } },
     templo = { name = 'Temple Teleport', lines = { 'Leva você de volta ao templo na hora.', 'Fora de luta.' } },
@@ -2675,7 +2679,7 @@ local function updateBadge()
     setRowTier(panel, 'trail', trailTier)
     -- "feita", or a timed task's clock (the door shows it)
     updateBarClocks()
-    panel.setFeatureState('taskshop', state and (formatNumber(shownPoints()) .. ' pts') or nil, '#e2a443')
+    panel.setFeatureState('taskshop', state and (formatNumber(shownPoints()) .. ' Hunt Points') or nil, '#e2a443')
     updateBarTeleports()
 end
 
@@ -2836,8 +2840,13 @@ end
 
 -- the window's check box (hunttasks.otui)
 function setTrackerOn(on)
+    local was = g_settings.getBoolean('hunttask_tracker', true)
     g_settings.set('hunttask_tracker', on and true or false)
     updateTracker()
+    -- the server learns it with any request (send's `tracker`)
+    if was ~= (on and true or false) and g_game.isOnline() then
+        send({ action = 'open' })
+    end
 end
 
 -- ---------------------------------------------------------------- server messages
@@ -2927,9 +2936,13 @@ function handlers.progress(data)
     end
 end
 
--- the balance passed a multiple of 50: offer the shop without opening it
+-- the balance passed a multiple of 50: offer the shop without opening it.
+-- Off since 2026-12-06 (the owner's Phase 1, S5: Hunt Points show where they
+-- are won, the result banner and the chest's; no notice per 50): a server
+-- that still sends it is ignored. true brings the notice back.
+local POINTS_NOTICE = false
 function handlers.pointsReady(data)
-    if window and window:isVisible() or not modules.game_brevespanel then
+    if not POINTS_NOTICE or window and window:isVisible() or not modules.game_brevespanel then
         return
     end
     modules.game_brevespanel.notify('tasks',

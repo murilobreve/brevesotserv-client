@@ -215,7 +215,7 @@ function WIKI_BUILDERS.tasksinfo(parent)
     local low = math.max(least, math.floor((t.kills[1] or 0) * perKill + 0.5))
     local high = math.max(least, math.floor((t.kills[2] or 0) * perKill + 0.5))
     tableOf(parent, { 200, 346 }, nil, {
-        { T('Monstro'), T('Você escolhe entre todos os que têm teleporte de hunt, e pode trocar quando quiser. Abaixo de %d%% do seu level o monstro paga menos pontos', math.floor((window[1] or 0) * 100 + 0.5)) },
+        { T('Monstro'), T('Você escolhe entre todos os que têm teleporte de hunt, e pode trocar quando quiser. Abaixo de %d%% do seu level o monstro paga menos Hunt Points', math.floor((window[1] or 0) * 100 + 0.5)) },
         { T('Por dia'), T('%d tasks livres com o prêmio cheio; as seguintes pagam menos', t.perDay or 0) },
         { T('Kills'), T('%d a %d (mais spawns, mais kills)', t.kills[1] or 0, t.kills[2] or 0) },
         { T('Experiência'), T('Até %d%% de um level, no máximo o que as kills da task valem', math.floor((t.experience or 0) * 100 + 0.5)) },
@@ -236,7 +236,7 @@ function WIKI_BUILDERS.tasksinfo(parent)
     heading(parent, T('Loja do Szuszkin'))
     local rows = {}
     for _, offer in ipairs(t.shop or {}) do
-        table.insert(rows, { { T('%s pontos', num(offer[2])), GOLD }, L(offer[3]) })
+        table.insert(rows, { { T('%s Hunt Points', num(offer[2])), GOLD }, L(offer[3]) })
     end
     tableOf(parent, { 110, 436 }, nil, rows)
     paragraph(parent, T('Diga shop para o Szuszkin ou abra a janela de Hunt Tasks para comprar.'))

@@ -413,8 +413,8 @@ BrevesBar < UIWidget
     font: verdana-11px-rounded
     color: #8a7650
     cursor: pointer
-    !tooltip: tr('Tutorial: a quick tour of Mythos')
-    @onClick: if modules.game_tutorial then modules.game_tutorial.start() end
+    !tooltip: tr('What is new in Mythos, and the tour')
+    @onClick: modules.game_brevespanel.toggleNews()
     $hover:
       color: #ffe7b0
 
@@ -484,16 +484,30 @@ BrevesNewsWindow < MythosWindow
     anchors.right: parent.right
     margin-top: 8
 
-  UIWidget
+  // the rows scroll ("See all" lists every one); showNews fits the window
+  // to a few. Their width never follows the scroll bar's showing (a text
+  // wrapped at one width was cut at the other): room for it is always kept
+  UIScrollArea
     id: rows
     anchors.top: topSep.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: bottomSep.top
     margin-top: 8
+    margin-right: 16
+    vertical-scrollbar: rowsScroll
     layout:
       type: verticalBox
       spacing: 4
+
+  MythosScrollBar
+    id: rowsScroll
+    anchors.top: topSep.bottom
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-top: 8
+    step: 30
+    pixels-scroll: true
 
   MythosSeparator
     id: bottomSep
@@ -501,6 +515,25 @@ BrevesNewsWindow < MythosWindow
     anchors.right: parent.right
     anchors.bottom: closeButton.top
     margin-bottom: 8
+
+  // the tour (game_tutorial) and every row, from the bar's "?"
+  MythosButton
+    id: tourButton
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    height: 22
+    padding: 0 10
+    text-auto-resize: true
+    !text: tr('Take the tour')
+
+  MythosButton
+    id: allButton
+    anchors.left: tourButton.right
+    anchors.bottom: parent.bottom
+    margin-left: 6
+    height: 22
+    padding: 0 10
+    text-auto-resize: true
 
   MythosButton
     id: closeButton

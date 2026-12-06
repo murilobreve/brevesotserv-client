@@ -33,7 +33,9 @@ local PAGES = {
 local READY, RISKY, LOCKED = '#60f860', '#f7a55f', '#f75f5f'
 local TEXT, DIM, BRIGHT = '#c0c0c0', '#909090', '#ffffff'
 local DOOR_NAMES = { hunt = 'Caçar', dare = 'Desafiar', grow = 'Evoluir' }
-local DIFF_NAMES = { normal = 'Roleta', heroic = 'Heroico', mythic = 'Mythos' }
+-- a lever boss's difficulty: Normal / Difícil / Insano (the owner,
+-- 2026-12-06, D2 of Phase 1; they were Roleta / Heroico / Mythos)
+local DIFF_NAMES = { normal = 'Normal', heroic = 'Difícil', mythic = 'Insano' }
 local MONTHS = { 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro' }
 
 -- the fonts draw one glyph per byte: this file and the server's JSON are UTF-8

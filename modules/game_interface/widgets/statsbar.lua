@@ -326,7 +326,9 @@ local function loadIcon(bitChanged, content, topmenu)
             "- 10% chance of creature full heal instead of dying\n" ..
             "- Lose 10% of current HP and mana every 10 seconds"
     end
-    icon:setTooltip(tooltip)
+    -- (translated here: the Icons table is made, and its tr() run, before
+    -- the locale is loaded, so it holds the English text)
+    icon:setTooltip(tr(tooltip))
     icon:setImageSize(tosize("9 9"))
     icon:setMarginRight(-1)
     if topmenu then
@@ -843,7 +845,7 @@ function StatsBar.onHungryChange(regenerationTime, alert)
                 icon:setId(info.id)
                 icon:setImageSource("/images/game/states/player-state-flags")
                 icon:setImageClip(((info.clip - 1) * 9) .. ' 0 9 9')
-                icon:setTooltip(info.tooltip)
+                icon:setTooltip(tr(info.tooltip))
                 icon:setImageSize(tosize("9 9"))
                 if contentData.loadIconTransparent then
                     icon:setMarginTop(5)

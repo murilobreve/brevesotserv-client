@@ -31,7 +31,10 @@ local function say(pt, en, ...)
 end
 
 -- the fight's difficulty, or the roulette's tier of a Boss Roleta
-local DIFFS = { heroic = { 'HEROICO', '#b9a3ff' }, mythic = { 'MYTHOS', '#ff7b7b' } }
+-- (Normal / Difícil / Insano, the game's one ladder: the owner, 2026-12-06,
+-- D2 of Phase 1; they were HEROICO and MYTHOS. Written in capitals here:
+-- string.upper knows no accent)
+local DIFFS = { heroic = { 'DIFÍCIL', '#b9a3ff', 'HARD' }, mythic = { 'INSANO', '#ff7b7b', 'INSANE' } }
 local TIERS = {
     pale = { 'PALE', '#c9d6e3' }, ashen = { 'ASHEN', '#a7adb5' }, obsidian = { 'OBSIDIAN', '#a98bff' },
     deathlord = { 'LORD OF DEATH', '#ff6b6b' },
@@ -210,7 +213,7 @@ function BossBar.onData(data)
         elseif bar.taskChip and not bar.taskChip:isDestroyed() then
             bar.taskChip:hide()
         end
-        bar.tag:setText(tag and tag[1] or '')
+        bar.tag:setText(tag and ((tag[3] and not portuguese()) and tag[3] or tag[1]) or '')
         bar.tag:setColor(tag and tag[2] or '#c0c0c0')
         setWound(0)
         layoutRight()

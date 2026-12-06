@@ -22,7 +22,15 @@
 -- whose window has it as a tab. Their modules still call addFeature and
 -- setFeatureState as before.
 
-local NEWS_VERSION = 15
+-- The news window (Novidades). The owner, 2026-12-06 (Phase 1, "silenciar e
+-- limpar"): a new character never gets it (its first login is the outfit
+-- window alone); a returning player gets it only when a row is newer than
+-- what he saw, at most NEWS_ROWS rows, newest first. A row is new while its
+-- `since` (the NEWS_VERSION that added or rewrote it) is above the version
+-- the player saw; rows with no `since` are old. The "?" of the bar opens it
+-- any time, with "See all" for every row and the tour.
+local NEWS_VERSION = 16
+local NEWS_ROWS = 3
 
 -- rows are shown in this order in their menu, whatever order the modules
 -- load in
@@ -30,9 +38,17 @@ local FEATURES = {
     { id = 'vip', group = 'vip', label = 'Mythos VIP', icon = 'vip',
       news = 'Mythos VIP: +10%% experience, loot and training, the Fusca, Uno and Gol mounts and more. The row shows your days left and opens the Store.' },
     -- MYTHOS: the day's contract (game_mythos), a door with no menu
-    { id = 'mythos', group = 'today', label = 'Contract', short = 'Contract', icon = 'trail', primary = true,
+    -- (named Today since 2026-12-06, D1 of Phase 1: the door reads HOJE and
+    -- opens the page called Hoje; "Mythos" stays the server's, the VIP's and
+    -- the coins' name)
+    { id = 'mythos', group = 'today', label = 'Today', short = 'Today', icon = 'trail', primary = true,
       tip = 'The contract of the day, the weekly vault, the season and what is open right now.',
-      news = 'Today: three goals a day, one of each door, open the chest of the day. The contracts of a week open the vault, the season has a prize for every level, and the divisions rank your best hour of hunting.' },
+      -- what the door's badge counts (C5 of 2026-12-06: each badge says
+      -- what its number is): the contract, or the chests waiting
+      badgeTip = 'Goals of the contract of the day done, of 3; or the chests waiting to be opened.',
+      -- (2026-12-06: the door is Hoje now, and the divisions are closed)
+      since = 16,
+      news = 'The first door of the bar (it was called Mythos): three goals a day, one of each door, open the chest of the day. The contracts of a week open the vault, and the season has a prize for every level.' },
     -- HUNT
     { id = 'rates', group = 'hunt', label = 'Hunts', icon = 'teleport', primary = true,
       tip = 'Every hunt, with a free TP.',
@@ -41,35 +57,46 @@ local FEATURES = {
     -- row shows the free task while one runs, else the Linked Tasks' step)
     { id = 'trail', group = 'hunt', label = 'Tasks', icon = 'tasks',
       tip = 'The free task and the Linked Tasks, with a free teleport to the monster.',
-      news = 'The hunt monsters in order, from the weakest to the strongest, with a bonus every 5 steps.' },
+      badgeTip = 'Your task: its kills, or the time it has left.',
+      news = 'Linked Tasks: the hunt monsters in order, from the weakest to the strongest, with a bonus every 5 steps.' },
     { id = 'tasks', group = 'hunt', label = 'Free Task', short = 'Task', icon = 'tasks', inside = 'trail',
       tip = 'Go hunt: free teleport to the monster.',
-      news = 'A monster you pick, in three difficulties: Normal, Hard (within a time, more Hunt Points) and Insane (a shorter time and no death). A task done gives the seal of its monster: more damage against it for good.' },
+      badgeTip = 'Your task: its kills, or the time it has left.',
+      since = 16,
+      news = 'A monster you pick, in three difficulties: Normal, Hard and Insane. Relics at 1/3 and 2/3 of the kills, the task boss at the end and your time in the Records.' },
     -- (`optional`: the server can switch it off, game_huntboard's setBoardOn;
     -- with no row the news window leaves it out)
-    { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking', icon = 'board', optional = true,
-      news = 'Who kills the most monsters and who makes the most XP in the hour, the day and the month. The top hunters win Mythos Coins.' },
+    -- (no news row since 2026-12-06: its coin race is paused on the server)
+    { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking', icon = 'board', optional = true },
     -- CHALLENGE
     { id = 'bosses', group = 'dare', label = 'Bosses', icon = 'bosses',
       tip = 'The bosses and their lever rooms.',
+      badgeTip = 'Bosses you can fight now.',
       news = 'The bosses of the official quests, each in its own lever room: pick one, go there with your team and pull the lever. A win tells your time, your record and the record of the week.' },
     { id = 'quests', group = 'dare', label = 'Quests', icon = 'quests',
       tip = 'The quests of the map and their harder versions.',
+      badgeTip = 'Quests you can do now.',
       news = 'The quests of the teleport room, each with what it gives and a teleport to its start, and the harder versions of the Pits of Inferno and the Inquisition (Infernal and Abissal).' },
     -- (the id is still the War Room's, which this row first was. It opens
     -- game_minigame's Eventos window.)
     { id = 'warroom', group = 'dare', label = 'Eventos', short = 'Eventos', icon = 'war',
       tip = 'One event opens every hour: the War Room, the Bomb Arena and football.',
-      news = 'Events: one opens every hour, in turn. The War Room (everyone with the same level and items), the Bomb Arena and football, each with a prize in gold.' },
+      badgeTip = 'An event is open now.',
+      since = 16,
+      news = 'One opens every hour, in turn: the War Room (everyone with the same level and items), the Bomb Arena and football, each with a prize in gold. And Truco, at the tavern tables.' },
     -- EVOLVE: where what was earned is spent
     { id = 'bonus', group = 'grow', label = 'Roulette', icon = 'bonus',
       tip = 'New bonuses for your rare items.',
-      news = 'Every bonus of the rarity items you wear, the total of each one and the item it comes from.' },
+      badgeTip = 'The currency of the Rarity Roulette; it comes from chests, the contract of the day and breaking down rare items.',
+      news = 'New bonuses for your rare items, paid with Rarity XP, and the Upgrade to a better grade.' },
     { id = 'rarity', group = 'grow', label = 'Rarity Market', short = 'Market', icon = 'market',
+      badgeTip = 'Rare items put on sale since you last looked.',
       news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
     { id = 'ascensao', group = 'grow', label = 'Ascens\227o', short = 'Ascens\227o', icon = 'ascensao',
+      badgeTip = 'Ascens\227o points to spend.',
       news = 'Ascens\227o: from level 50 you earn 1 point every 10 levels for three paths of your vocation. The first circle of each path teaches one of the new aimed spells, and every circle makes it stronger, up to level 1500.' },
     { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
+      badgeTip = 'The currency of the Shop; it comes from tasks, bosses and the contract of the day.',
       news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins, the Bag of Mythical and more. Bosses, the War Room and the contract of the day pay Hunt Points too.' },
     { id = 'maestria', group = 'grow', label = 'Maestria', short = 'Maestria', icon = 'rarity',
       tip = 'Permanent bonuses bought with gold.',
@@ -93,7 +120,7 @@ local FEATURES = {
 -- else it opens the menu of its group. `badges`: the rows whose badge the
 -- door shows, the first that has one (what needs the player first)
 local DOORS = {
-    { id = 'today', label = 'Mythos', icon = 'trail', row = 'mythos', badges = { 'mythos' } },
+    { id = 'today', label = 'Today', icon = 'trail', row = 'mythos', badges = { 'mythos' } },
     { id = 'hunt', label = 'Hunt', icon = 'rates', badges = { 'trail', 'rates', 'board' } },
     { id = 'dare', label = 'Dare', icon = 'bosses', badges = { 'warroom', 'bosses', 'quests' } },
     { id = 'grow', label = 'Evolve', icon = 'rarity', badges = { 'ascensao', 'rarity', 'bonus', 'taskshop', 'maestria' } },
@@ -220,6 +247,11 @@ local function rowTooltip(id)
     end
     if feature.tip then
         tooltip = tooltip .. '\n' .. tr(feature.tip)
+    end
+    -- what its badge's number is (2026-12-06: a bare "0/3" or "22" said
+    -- nothing to a new player)
+    if state and state.text and feature.badgeTip and not tools[id] then
+        tooltip = tooltip .. '\n' .. state.text .. ': ' .. tr(feature.badgeTip)
     end
     if onWarCharacter() and not WAR_ROWS[id] then
         tooltip = tooltip .. '\n' .. tr('In the War Room only its own window works. Go back to your character to use this one.')
@@ -491,11 +523,16 @@ local function doorHasRows(info)
     return #menuRows(info.id) > 0
 end
 
-local function doorTooltip(info)
+local function doorTooltip(info, badge, source)
     if info.row then
         return buttons[info.row] and rowTooltip(info.row) or tr(info.label)
     end
     local lines = { tr(info.label) }
+    -- the door's badge first: what its number counts (2026-12-06)
+    local feature = badge and source and featureOf(source)
+    if feature and feature.badgeTip then
+        lines[#lines + 1] = badge .. ': ' .. tr(feature.badgeTip)
+    end
     for _, row in ipairs(menuRows(info.id)) do
         local id = row:getId()
         local feature = featureOf(id)
@@ -551,7 +588,7 @@ local function styleDoor(info)
         door.flag:setBackgroundColor(flag.color)
         door.flag:setText(title ~= '' and flag.text or (flag.short or flag.text))
     end
-    door:setTooltip(doorTooltip(info))
+    door:setTooltip(doorTooltip(info, text, source))
     -- pressed while its menu shows or one of its windows is open
     local on = openMenu == info.id
     if info.row then
@@ -1527,8 +1564,15 @@ end
 
 -- the delayed first showing of the news window (see onGameStart)
 local newsEvent
+local newsAll = false -- the window lists every row (its "See all")
+local firstLogin = false -- the server opened the outfit window at login
+local measureLabel -- a hidden label that measures the news rows' lines (wrapTo)
 
 function hideNews()
+    if measureLabel and not measureLabel:isDestroyed() then
+        measureLabel:destroy()
+    end
+    measureLabel = nil
     if newsEvent then
         removeEvent(newsEvent)
         newsEvent = nil
@@ -1539,30 +1583,150 @@ function hideNews()
     end
 end
 
-function showNews()
+-- the rows the window can list: those of this client with news
+local function newsRows()
+    local rows = {}
+    for _, feature in ipairs(FEATURES) do
+        if feature.news and (not feature.browserOnly or g_platform.isBrowser()) and not (feature.optional and not callbacks[feature.id]) then
+            rows[#rows + 1] = feature
+        end
+    end
+    return rows
+end
+
+-- the newest rows first (a higher `since`), at most NEWS_ROWS; with
+-- `after`, only rows newer than that version
+local function newestRows(after)
+    local rows = {}
+    for index, feature in ipairs(newsRows()) do
+        if (feature.since or 0) > (after or -1) then
+            rows[#rows + 1] = { feature = feature, index = index }
+        end
+    end
+    table.sort(rows, function(a, b)
+        local x, y = a.feature.since or 0, b.feature.since or 0
+        if x ~= y then
+            return x > y
+        end
+        return a.index < b.index
+    end)
+    local list = {}
+    for i = 1, math.min(NEWS_ROWS, #rows) do
+        list[i] = rows[i].feature
+    end
+    return list
+end
+
+local fillNews
+
+-- The text broken into lines that fit `width` in `label`'s font, word by
+-- word. (The engine's own wrap let a line run past the width after some
+-- breaks - "um de cada porta, abrem o" was cut at "abre" - so the news rows
+-- get their lines from here; the engine then only follows the newlines.)
+local function wrapTo(label, text, width)
+    if not measureLabel or measureLabel:isDestroyed() then
+        measureLabel = g_ui.createWidget('Label', rootWidget)
+        measureLabel:hide()
+        measureLabel:setTextAutoResize(true)
+    end
+    measureLabel:setFont(label:getFont())
+    local lines, line = {}, ''
+    for word in tostring(text):gmatch('%S+') do
+        local candidate = line == '' and word or (line .. ' ' .. word)
+        measureLabel:setText(candidate)
+        if line ~= '' and measureLabel:getTextSize().width > width then
+            lines[#lines + 1] = line
+            line = word
+        else
+            line = candidate
+        end
+    end
+    lines[#lines + 1] = line
+    return table.concat(lines, '\n')
+end
+
+-- the window fits its rows (a row as tall as its text), up to its size in
+-- the otui; the rest scrolls
+local NEWS_MAX_HEIGHT = 440
+local function fitNews()
+    if not newsWindow or newsWindow:isDestroyed() then
+        return
+    end
+    local list = newsWindow.rows
+    local total = 0
+    for _, row in ipairs(list:getChildren()) do
+        -- wrapped at the width the row has now
+        row.text:setText(wrapTo(row.text, row.newsText or row.text:getText(), row.text:getWidth() - 2))
+        local height = math.max(44, row.text:getY() - row:getY() + row.text:getHeight() + 8)
+        row:setHeight(height)
+        total = total + height + 4
+    end
+    local height = newsWindow:getHeight() - list:getHeight() + total + 4
+    newsWindow:setHeight(math.max(200, math.min(NEWS_MAX_HEIGHT, height)))
+end
+
+-- every row, or the newest (`after`: only those newer than it)
+function fillNews(after)
+    local list = newsWindow.rows
+    list:destroyChildren()
+    for _, feature in ipairs(newsAll and newsRows() or newestRows(after)) do
+        local row = g_ui.createWidget('BrevesNewsRow', list)
+        row.icon:setImageSource(iconPath(feature.icon))
+        row.name:setText(tr(feature.label))
+        row.newsText = tr(feature.news)
+        row.text:setText(row.newsText)
+        row.open.onClick = function()
+            hideNews()
+            open(feature.id)
+        end
+        row.open:setEnabled(callbacks[feature.id] ~= nil)
+    end
+    newsWindow.allButton:setText(newsAll and tr('Only the newest') or tr('See all'))
+    -- once the texts have wrapped
+    scheduleEvent(fitNews, 20)
+end
+
+-- `after`: the version the player saw (the rows newer than it); nil: the
+-- newest rows (the "?" of the bar)
+function showNews(after)
     hideNews()
     -- its buttons open game windows: never on the login screen
     if not g_game.isOnline() then
         return
     end
+    newsAll = false
     newsWindow = g_ui.createWidget('BrevesNewsWindow', rootWidget)
-    for _, feature in ipairs(FEATURES) do
-        if (not feature.browserOnly or g_platform.isBrowser()) and not (feature.optional and not callbacks[feature.id]) then
-            local row = g_ui.createWidget('BrevesNewsRow', newsWindow.rows)
-            row.icon:setImageSource(iconPath(feature.icon))
-            row.name:setText(tr(feature.label))
-            row.text:setText(tr(feature.news))
-            row.open.onClick = function()
-                hideNews()
-                open(feature.id)
-            end
-            row.open:setEnabled(callbacks[feature.id] ~= nil)
+    newsWindow:setHeight(NEWS_MAX_HEIGHT)
+    newsWindow.allButton.onClick = function()
+        newsAll = not newsAll
+        newsWindow:setHeight(NEWS_MAX_HEIGHT)
+        fillNews(after)
+    end
+    newsWindow.tourButton.onClick = function()
+        hideNews()
+        if modules.game_tutorial and modules.game_tutorial.start then
+            modules.game_tutorial.start()
         end
     end
+    fillNews(after)
     newsWindow:raise()
     newsWindow:focus()
 end
 
+-- the bar's "?": the news window, which also starts the tour
+function toggleNews()
+    if newsWindow then
+        hideNews()
+    else
+        showNews()
+    end
+end
+
+-- the server opens the outfit window at a character's first login
+-- (lastlogin 0): that login gets no news window
+local function onOutfitWindow()
+    firstLogin = true
+end
 
 local BAR_HEIGHT, LINE_HEIGHT, FOLDED_HEIGHT = 30, 26, 22
 
@@ -1772,21 +1936,27 @@ local function onGameStart()
     setCollapsed(false)
     resize()
     fitMap()
-    if g_settings.getNumber('breves_news_version') < NEWS_VERSION then
+    local seen = g_settings.getNumber('breves_news_version')
+    if seen < NEWS_VERSION then
         g_settings.set('breves_news_version', NEWS_VERSION)
         -- written now: a client that crashes never saves its settings on exit
         g_settings.save()
         -- after the feature modules added their rows; kept, so a logout
-        -- before it fires cancels it (hideNews)
+        -- before it fires cancels it (hideNews). Not for a new character
+        -- (the outfit window came) nor a client that never saw any news
+        -- (seen 0: a new player), and only with a row newer than `seen`
         newsEvent = scheduleEvent(function()
             newsEvent = nil
-            showNews()
-        end, 1500)
+            if seen > 0 and not firstLogin and #newestRows(seen) > 0 then
+                showNews(seen)
+            end
+        end, 2500)
     end
 end
 
 local function onGameEnd()
     closeMenu()
+    firstLogin = false
     hideNews()
     hideNotice()
     dropHeldNotices()
@@ -1796,14 +1966,14 @@ end
 function init()
     g_ui.importStyle('brevespanel')
     placeBar()
-    connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd, onOpenOutfitWindow = onOutfitWindow })
     if g_game.isOnline() then
         onGameStart()
     end
 end
 
 function terminate()
-    disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd, onOpenOutfitWindow = onOutfitWindow })
     closeMenu()
     if resizeEvent then
         removeEvent(resizeEvent)

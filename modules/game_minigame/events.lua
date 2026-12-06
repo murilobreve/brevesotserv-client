@@ -64,10 +64,13 @@ local function L(text, ...)
     return text
 end
 
+-- (notice = 1: this client shows an opening event in the bar's corner
+-- notice, so the server may leave out its "[Evento] ... vai começar" line:
+-- one event, one channel, the owner's Phase 1 of 2026-12-06)
 local function send(action, key)
     local protocol = g_game.getProtocolGame()
     if protocol then
-        protocol:sendExtendedOpcode(OPCODE, json.encode({ action = action, key = key }))
+        protocol:sendExtendedOpcode(OPCODE, json.encode({ action = action, key = key, notice = 1 }))
     end
 end
 

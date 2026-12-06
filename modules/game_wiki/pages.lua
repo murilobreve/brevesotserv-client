@@ -162,8 +162,8 @@ WIKI_PAGES.mythos = {
             { page = 'contract', title = 'Contrato do dia', text = 'Três objetivos por dia, o baú, o cofre da semana e o que fazer depois.', item = 2854 },
             { page = 'maestria', title = 'Maestria', text = 'Graus comprados com gold: +1% para sempre.', item = 3043 },
             { page = 'seals', title = 'Selos e troféus', text = 'O que a caça deixa no personagem: dano contra o monstro e outfits.', outfit = 289 },
-            { page = 'season', title = 'Temporada e divisões', text = 'A escada do mês e a melhor hora de caça da semana.', item = 3155 },
-            { page = 'presence', title = 'Presença, Fôlego e Alfa', text = 'Prêmios por estar online, XP guardado e o Alfa de cada hunt.', outfit = 34 },
+            { page = 'season', title = 'Temporada', text = 'A escada do mês: um prêmio por nível.', item = 3155 },
+            { page = 'presence', title = 'Presença e Fôlego', text = 'Prêmios por estar online e XP guardado.', outfit = 34 },
             { page = 'bosses', title = 'Bosses', text = 'Mais de 100 bosses pela janela Bosses, que podem surgir raros.', outfit = 12 },
             { page = 'ascensao', title = 'Ascensão', text = 'Os caminhos de cada vocação e seus skillshots.', item = 3155 },
             { page = 'rates', title = 'Rates e experiência', text = 'As rates do servidor e o que as aumenta.', item = 239 },
@@ -303,22 +303,25 @@ WIKI_PAGES.bosses = {
 -- The progress systems of the server's scripts/mythos (the owner, 2026-11-29:
 -- the bar in doors, "caçar tem que ser o mais importante"). The numbers are
 -- those files' own config tables: contract.lua, maestria.lua, seals.lua,
--- trophies.lua, season.lua, divisions.lua, presence.lua, alpha.lua,
--- milestones.lua, points.lua and hunt_tasks/00_config.lua (daily.degrees).
--- Keep them in sync when one of them is rebalanced.
+-- trophies.lua, season.lua, presence.lua, milestones.lua, points.lua and
+-- hunt_tasks/00_config.lua (daily.degrees). Keep them in sync when one of
+-- them is rebalanced. (2026-12-06, Phase 1: the divisions, the hunt's Alfa,
+-- the server goal and the full server's bonus left the game on 2026-12-03
+-- and left these pages; the door is Hoje, the boss difficulties Normal /
+-- Difícil / Insano, the item roulette the Roleta de Raridade.)
 WIKI_PAGES.contract = {
     menu = 'Contrato do dia',
     title = 'Contrato do dia e cofre da semana',
     blocks = {
-        { 'lead', 'A barra do Mythos tem três portas: Caçar, Desafiar e Evoluir. Todo dia o botão Hoje traz um contrato com um objetivo de cada porta. Fechar os três abre o baú do dia.' },
+        { 'lead', 'A barra do Mythos tem as portas Hoje, Caçar, Desafiar e Evoluir. Todo dia a porta Hoje traz um contrato com um objetivo de cada uma das outras três. Fechar os três abre o baú do dia.' },
         { 'table', widths = { 110, 430 }, head = { 'Porta', 'O objetivo do dia pode ser' },
           rows = {
               { 'Caçar', 'Completar uma task, completar uma task no Difícil ou no Insano, matar 250 monstros do seu level ou matar 3 monstros raros' },
-              { 'Desafiar', 'Vencer um boss (o pódio da War Room também conta) ou vencer um boss no Heroico ou no Mythos' },
-              { 'Evoluir', 'Usar a Roleta, a loja de Hunt Points ou a Maestria' },
+              { 'Desafiar', 'Vencer um boss (o pódio da War Room também conta) ou vencer um boss no Difícil ou no Insano' },
+              { 'Evoluir', 'Usar a Roleta de Raridade, a Loja de Hunt Points ou a Maestria' },
           } },
         { 'h', 'O baú do dia' },
-        { 'p', '15 Hunt Points e 100 Rarity XP. Cada dia seguido soma 1 ponto ao baú, até 5. Um dia sem jogar não zera a sequência.' },
+        { 'p', 'Um Baú de Madeira (abra na página Baús), 15 Hunt Points e 40 Rarity XP. Cada dia seguido soma 1 Hunt Point ao baú, até 5. Um dia sem jogar não zera a sequência.' },
         { 'h', 'Contratos guardados' },
         { 'p', 'O dia que termina com o contrato aberto fica guardado, até 2. Depois de fechar o de hoje, abra o guardado na janela: quem joga só no sábado faz os contratos da semana.' },
         { 'h', 'Cofre da semana' },
@@ -326,17 +329,17 @@ WIKI_PAGES.contract = {
         { 'table', widths = { 270, 270 }, head = { 'Contratos na semana', 'Opções no cofre' },
           rows = { { '1', '1' }, { '3', '2' }, { '5', '3' } } },
         { 'p', 'O cofre pode trazer Hunt Points, Rarity XP, poções de XP, exercise weapons, gold, Prey Wildcards e, mais raramente, um Pergaminho de Ascensão, um Pergaminho de Raridade, uma Bag You Desire ou uma Bag of Mythical.' },
-        { 'note', 'Depois do contrato nada trava. As Linked Tasks não têm limite por dia; a task livre paga cheio 3 vezes por dia (4 com VIP) e, depois disso, metade dos pontos e um quarto da experiência; bosses, War Room, eventos e a hunt continuam pagando.' },
+        { 'note', 'Depois do contrato nada trava. As Linked Tasks não têm limite por dia; a task livre paga cheio 3 vezes por dia (4 com VIP) e, depois disso, metade dos Hunt Points e um quarto da experiência; bosses, War Room, eventos e a hunt continuam pagando.' },
         { 'h', 'Hunt Points de todas as portas' },
         { 'table', widths = { 330, 210 }, head = { 'De onde', 'Hunt Points' },
           rows = {
-              { 'Boss vencido no Heroico', '5' },
-              { 'Boss vencido no Mythos', '15' },
+              { 'Boss vencido no Difícil', '5' },
+              { 'Boss vencido no Insano', '15' },
               { 'Pódio da War Room (os 3 primeiros do dia)', '10' },
               { 'Baú do dia', '15, mais 1 por dia seguido' },
               { 'Marco de level (a cada 50 levels)', 'level dividido por 5' },
           } },
-        { 'p', 'Os bosses pagam nas 6 primeiras vitórias do dia, Heroico e Mythos somados. O Mythos VIP soma 10% a todos eles, como nas tasks.' },
+        { 'p', 'Os bosses pagam nas 6 primeiras vitórias do dia, Difícil e Insano somados. O Mythos VIP soma 10% a todos eles, como nas tasks.' },
         { 'links', { 'hunttasks', 'maestria', 'season' } },
     },
 }
@@ -351,7 +354,7 @@ WIKI_PAGES.maestria = {
               { 'Fortuna', '+1% de loot', 'Etapas das Linked Tasks' },
               { 'Sabedoria', '+1% de experiência', 'Tasks no Difícil ou no Insano' },
               { 'Faro', '+2% de chance de monstro raro', 'Monstros raros mortos' },
-              { 'Forja', '-2% no gold da Roleta', 'Bosses vencidos no Heroico ou no Mythos' },
+              { 'Roleta', '-2% no gold da Roleta de Raridade', 'Bosses vencidos no Difícil ou no Insano' },
           } },
         { 'h', 'Preço e level' },
         { 'p', 'O grau custa 1 milhão de gold vezes o grau ao quadrado e pede level 100 vezes o grau.' },
@@ -387,7 +390,7 @@ WIKI_PAGES.seals = {
         { 'table', widths = { 130, 250, 160 }, head = { 'Troféu', 'Como se ganha', 'Completo' },
           rows = {
               { 'Caçador (outfit Demon Hunter)', 'Um terço das Linked Tasks: o outfit. Dois terços: o primeiro add-on. Todas: o segundo.', { '+2% de dano em monstros', '#63c08a' } },
-              { 'Matador (outfit Fiend Slayer)', '5 bosses diferentes no Heroico: o outfit. 10: o primeiro add-on. 10 no Mythos: o segundo.', { '+2% de dano em bosses', '#63c08a' } },
+              { 'Matador (outfit Fiend Slayer)', '5 bosses diferentes no Difícil: o outfit. 10: o primeiro add-on. 10 no Insano: o segundo.', { '+2% de dano em bosses', '#63c08a' } },
           } },
         { 'p', 'O bônus vale com qualquer outfit vestido. Os outfits da Store são só visuais.' },
         { 'h', 'Marcos de level' },
@@ -399,11 +402,10 @@ WIKI_PAGES.seals = {
 }
 
 WIKI_PAGES.season = {
-    menu = 'Temporada e divisões',
-    title = 'Temporada do mês e divisões da semana',
+    menu = 'Temporada',
+    title = 'Temporada do mês',
     blocks = {
-        { 'lead', 'Duas disputas em que todo mundo que joga ganha: a temporada, uma escada de 30 níveis por mês, e as divisões, que comparam a sua melhor hora de caça da semana.' },
-        { 'h', 'Temporada' },
+        { 'lead', 'Uma escada de 30 níveis por mês em que todo mundo que joga ganha.' },
         { 'p', 'Tudo dá XP de temporada, e caçar dá mais. Cada 2.000 XP é um nível. Os prêmios aparecem desde o primeiro dia e são pegos na janela. A segunda trilha é do Mythos VIP.' },
         { 'p', 'Começou tarde ou ficou uns dias fora? Quem está atrás do ritmo do mês (a temporada inteira em 21 dias) ganha XP de temporada em dobro até alcançá-lo.' },
         { 'table', widths = { 330, 210 }, head = { 'O que você faz', 'XP de temporada' },
@@ -412,37 +414,27 @@ WIKI_PAGES.season = {
               { 'Matar um monstro raro', '5' },
               { 'Cada Hunt Point ganho', '5' },
               { 'Fechar o contrato do dia', '300' },
-              { 'Vencer um boss (Roleta, Heroico, Mythos)', '50, 100, 200' },
+              { 'Vencer um boss (Normal, Difícil, Insano)', '50, 100, 200' },
               { 'Pódio da War Room', '100' },
               { 'Cada hora online', '10' },
           } },
         { 'p', 'Prêmios da trilha livre: Rarity XP, Hunt Points, gold, poções de XP e exercise weapons; no nível 10 um Pergaminho de Ascensão, no 20 um Pergaminho de Raridade e no 30 uma Bag You Desire. Os itens da trilha vêm presos ao personagem.' },
-        { 'h', 'Divisões' },
-        { 'p', 'Sua nota é a melhor hora de caça da semana: a experiência base dos monstros que você matou numa hora cheia. Vale a melhor hora, não o total de horas, e bônus comprados não entram na conta. Você compete com personagens da sua faixa de level: 8 a 149, 150 a 299, 300 a 499, 500 a 799 e 800 ou mais.' },
-        { 'table', widths = { 100, 220, 220 }, head = { 'Divisão', 'Quem', 'Prêmio na virada da semana' },
-          rows = {
-              { 'Mythos', 'Os 10% do topo da faixa', '150 Hunt Points e 500 Rarity XP' },
-              { 'Ouro', 'Os 20% seguintes', '80 Hunt Points e 300 Rarity XP' },
-              { 'Prata', 'Os 30% seguintes', '40 Hunt Points e 150 Rarity XP' },
-              { 'Bronze', 'Todos os outros que caçaram', '5 Hunt Points' },
-          } },
-        { 'p', 'Numa faixa com 10 contas ou mais, as três primeiras contas ganham também 50, 30 e 20 Mythos Coins (uma colocação por conta). Os prêmios chegam no seu próximo login.' },
         { 'links', { 'contract', 'huntboard', 'vip' } },
     },
 }
 
 WIKI_PAGES.presence = {
-    menu = 'Presença, Fôlego e Alfa',
-    title = 'Presença, Fôlego, servidor cheio e o Alfa',
+    menu = 'Presença e Fôlego',
+    title = 'Presença e Fôlego',
     blocks = {
-        { 'lead', 'Estar online vale prêmio, mesmo treinando, e quanto mais gente online, melhor para todo mundo.' },
+        { 'lead', 'Estar online vale prêmio, mesmo treinando.' },
         { 'h', 'Presença' },
-        { 'table', widths = { 200, 340 }, head = { 'Online no dia', 'Prêmio (na Store Inbox)' },
+        { 'table', widths = { 200, 340 }, head = { 'Online no dia', 'Prêmio' },
           rows = {
-              { '1 hora', '1 exercise weapon (500 cargas)' },
-              { '3 horas', '1 exercise weapon e 100 Rarity XP' },
-              { '6 horas', '1 exercise weapon e 10 Hunt Points' },
-              { '10 horas', '2 exercise weapons e 1 poção de XP' },
+              { '1 hora', 'Baú Simples e 30 Rarity XP' },
+              { '3 horas', 'Baú de Madeira, 1 exercise weapon e 40 Rarity XP' },
+              { '6 horas', 'Baú de Madeira e 5 Hunt Points' },
+              { '10 horas', 'Baú de Madeira e 2 exercise weapons' },
           } },
         { 'p', 'Os prêmios vêm presos ao personagem: são para usar, não para vender. Quem treina com exercise weapon não é desconectado por inatividade. Contam até 4 personagens por endereço.' },
         { 'h', 'Primeira semana' },
@@ -455,32 +447,12 @@ WIKI_PAGES.presence = {
               { '4', '40 Hunt Points e 200 Rarity XP' },
               { '5', '5 Prey Wildcards' },
               { '6', '3 exercise weapons (500 cargas)' },
-              { '7', 'Pergaminho de Raridade e 50 Hunt Points' },
+              { '7', 'Pergaminho de Raridade, 50 Hunt Points e um Baú de Madeira' },
           } },
         { 'h', 'De volta depois de um tempo' },
         { 'p', 'Ficou 10 dias ou mais sem jogar? Ao voltar, a conta ganha 3 horas de Fôlego (+25% de experiência caçando) e uma poção de XP. Os contratos dos dias fora ficam guardados, até 2. Uma vez a cada 30 dias.' },
         { 'h', 'Fôlego' },
         { 'p', 'Cada hora online sem caçar guarda 10 minutos de +25% de experiência para a próxima caça, até 2 horas guardadas. O Fôlego só é gasto enquanto você está matando monstros.' },
-        { 'h', 'Servidor cheio' },
-        { 'table', widths = { 200, 170, 170 }, head = { 'Jogadores online', 'Experiência', 'Loot' },
-          rows = {
-              { '30', '+3%', '-' },
-              { '60', '+5%', '+3%' },
-              { '100', '+8%', '+5%' },
-              { '150', '+10%', '+8%' },
-          } },
-        { 'h', 'O Alfa da hunt' },
-        { 'p', 'Cada monstro com hunt tem um contador com as kills de todos os jogadores. Quando ele enche, o Alfa nasce ao lado de quem deu a última kill: aquele monstro como Obsidian, com o dobro da vida. Quem fez 2% das kills (no mínimo 10, e só contam kills de um monstro de pelo menos 55% do seu level) desde o último Alfa recebe 10 Hunt Points, Rarity XP e XP de temporada quando ele cai, online ou não. O loot de Obsidian fica com quem matar.' },
-        { 'p', 'O rastreador ao lado do mapa mostra quanto falta para o Alfa da hunt em que você está.' },
-        { 'h', 'A meta do servidor' },
-        { 'p', 'Toda semana o servidor inteiro tem uma meta de kills. Cada kill de um monstro do seu level, de qualquer jogador, soma. A meta tem três marcas, e cada uma paga quem fez a sua parte de kills na semana, online ou não. Veja a barra na página Hoje.' },
-        { 'table', widths = { 150, 150, 240 }, head = { 'Marca', 'Suas kills na semana', 'Prêmio' },
-          rows = {
-              { '1/3 da meta', '150', '15 Hunt Points' },
-              { '2/3 da meta', '300', '30 Hunt Points e 100 Rarity XP' },
-              { 'Meta inteira', '450', '60 Hunt Points, 200 Rarity XP e 1 exercise weapon' },
-          } },
-        { 'p', 'A meta é fixada no começo da semana: 90% das kills que o servidor fez na semana anterior, com mínimo de 15.000.' },
         { 'links', { 'tiers', 'season', 'contract' } },
     },
 }
@@ -702,7 +674,7 @@ WIKI_PAGES.items = {
               { { 'Legendarius', '#e2a443' }, '15%', '25%', '30%', '30%', '' },
               { { 'Mythicus', '#e8e4ff' }, '10%', '20%', '25%', '25%', '20%' },
           } },
-        { 'p', 'Nenhum grau passa do teto que só o grau acima alcança, e nenhum bônus fica abaixo da metade do começo da faixa do grau (num Mythicus, nunca abaixo de 15% da faixa do bônus). Refazer o item na janela Rarity Bonuses sorteia tudo de novo, inclusive quantos bônus ele tem.' },
+        { 'p', 'Nenhum grau passa do teto que só o grau acima alcança, e nenhum bônus fica abaixo da metade do começo da faixa do grau (num Mythicus, nunca abaixo de 15% da faixa do bônus). Roletar o item na Roleta de Raridade sorteia tudo de novo, inclusive quantos bônus ele tem.' },
         { 'table', widths = { 140, 74, 60, 80, 86, 70 }, head = { 'Origem', 'Communis', 'Rarus', 'Praeclarus', 'Legendarius', 'Mythicus' },
           rows = {
               gradeRow('Quest', '#c8c8c8', { 40, 32, 18, 8, 2 }),
@@ -866,7 +838,7 @@ WIKI_PAGES.affixes = {
     menu = 'Lista de bônus',
     title = 'Lista de bônus',
     blocks = {
-        { 'lead', 'Todos os bônus que um item raro pode ter. O total dos bônus de ataque não tem teto: o que todos os seus itens juntos dão não é cortado. Os defensivos têm: Life Leech 35%, resistência a um elemento 50% (física 20%) e Cooldown Reduction 30%. Bônus em porcentagem de vários itens se combinam com retorno decrescente (veja Como os bônus somam); o servidor para Attack Speed, Dodge e Cleave Damage em 100%. Na janela Rarity Bonuses e na roleta, o (i) ao lado de um bônus explica o que ele faz.' },
+        { 'lead', 'Todos os bônus que um item raro pode ter. O total dos bônus de ataque não tem teto: o que todos os seus itens juntos dão não é cortado. Os defensivos têm: Life Leech 35%, resistência a um elemento 50% (física 20%) e Cooldown Reduction 30%. Bônus em porcentagem de vários itens se combinam com retorno decrescente (veja Como os bônus somam); o servidor para Attack Speed, Dodge e Cleave Damage em 100%. Na Roleta de Raridade, o (i) ao lado de um bônus explica o que ele faz.' },
         { 'h', 'Ataque' },
         affixTable({
             { 'Attack', 'Ataque a mais na arma. Nas armas corpo a corpo é uma parte do ataque da própria arma.', '' },
@@ -937,10 +909,10 @@ WIKI_PAGES.affixes = {
               { 'Holy', { 'Sacer', '#ffe082' } }, { 'Death', { 'Mortifer', '#b07ad8' } },
               { 'Physical', { 'Corporalis', '#b0bec5' } },
           } },
-        { 'h', 'Rarity XP: refazer o item' },
+        { 'h', 'Rarity XP: roletar o item' },
         { 'p', 'Matar um monstro Pale, Ashen, Obsidian ou Lord of Death dá Rarity XP para quem tem o loot: a experiência do monstro dividida por 100, vezes 1 (Pale), 2 (Ashen), 4 (Obsidian) ou 10 (Lord of Death). Um Pale Dragon dá 7, um Obsidian Dragon dá 28.' },
-        { 'p', 'Também dá para comprar Rarity XP na loja de Hunt Tasks: 50 por 30 pontos ou 500 por 300.' },
-        { 'p', 'Na janela Rarity Bonuses, cada item raro que você está usando tem o botão Refazer. Ele sorteia o item inteiro de novo, no mesmo grau: quantos bônus, quais bônus e os valores. O item, o grau e o nome de quem achou continuam. Os bônus antigos são perdidos e os novos podem sair melhores ou piores; não tem volta.' },
+        { 'p', 'Também dá para comprar Rarity XP na Loja (porta Evoluir): 50 por 30 Hunt Points ou 500 por 270.' },
+        { 'p', 'Na Roleta de Raridade, cada item raro que você está usando tem o botão Roletar. Ele sorteia o item inteiro de novo, no mesmo grau: quantos bônus, quais bônus e os valores. O item, o grau e o nome de quem achou continuam. Os bônus antigos são perdidos e os novos podem sair melhores ou piores; não tem volta.' },
         { 'p', 'A roleta gira um espaço de bônus de cada vez. Um bônus aparece com o valor que teria se todos os espaços seguintes também tivessem bônus; cada espaço que cai em sem bônus deixa os bônus de cima mais fortes, até o valor real do item.' },
         { 'table', widths = { 160, 120 }, head = { 'Grau do item', 'Refazer' },
           rows = {

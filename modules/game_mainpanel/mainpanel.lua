@@ -29,6 +29,18 @@ local PANEL_CONSTANTS = {
 
 local optionsShrink = false
 
+-- Vanilla buttons the server's own systems replace, kept out of the panel
+-- (the owner, 2026-12-06, D6 of Phase 1: "Task Hunt" is Tibia's Task Board
+-- beside the server's Tasks, "Open Exaltation Forge" the Forge beside the
+-- Rarity Roulette). Their modules still load; the button is made and kept
+-- hidden, whatever a player's saved arrangement (control_buttons) says, and
+-- the Control Buttons page does not list it. Take an id out to bring it back.
+local HIDDEN_BUTTONS = { taskHuntButton = true, ForgeButton = true }
+
+local function hiddenButton(id)
+    return id ~= nil and HIDDEN_BUTTONS[id] == true
+end
+
 local function calculatePanelHeight(panel, max_icons_per_row)
     local icon_count = 0
     for _, icon in ipairs(panel:getChildren()) do
@@ -153,6 +165,9 @@ local function createButton(id, description, image, callback, special, front, in
     button:setSize('20 20')
     button:setImageSource(image)
     button:setImageClip('0 0 20 20')
+    if hiddenButton(id) then
+        button:setVisible(false)
+    end
     button.onMouseRelease = function(widget, mousePos, mouseButton)
         if widget:containsPoint(mousePos) and mouseButton ~= MouseMidButton then
             callback()
@@ -220,7 +235,9 @@ function optionsController:onGameStart()
             if optionsPanel then
                 for _, button in ipairs(optionsPanel:getChildren()) do
                     local id = button:getId()
-                    if id and buttonConfigs[id] then
+                    if hiddenButton(id) then
+                        button:setVisible(false)
+                    elseif id and buttonConfigs[id] then
                         button:setVisible(buttonConfigs[id].visible)
                     end
                 end
@@ -341,9 +358,22 @@ function loadButtonConfig()
         end
     end
 
+    -- (a hidden button: out of a saved arrangement, which never shows it)
+    local buttons = {}
+    for id, entry in pairs(config.buttons or {}) do
+        if not hiddenButton(id) then
+            buttons[id] = entry
+        end
+    end
+    local order = {}
+    for _, id in ipairs(orderArray) do
+        if not hiddenButton(id) then
+            order[#order + 1] = id
+        end
+    end
     return {
-        buttons = config.buttons or {},
-        order = orderArray
+        buttons = buttons,
+        order = order
     }
 end
 
@@ -556,7 +586,9 @@ function reset()
     if optionsPanel then
         for _, button in ipairs(optionsPanel:getChildren()) do
             local id = button:getId()
-            if id then
+            if hiddenButton(id) then
+                button:setVisible(false)
+            elseif id then
                 button:setVisible(true)
                 buttonConfigs[id] = {
                     visible = true,
@@ -579,7 +611,9 @@ function initControlButtons()
     local currentButtons = {}
     for _, button in ipairs(optionsController.ui.onPanel.options:getChildren()) do
         local id = button:getId()
-        if id then
+        if hiddenButton(id) then
+            button:setVisible(false)
+        elseif id then
             currentButtons[id] = true
             if not buttonConfigs[id] then
                 buttonConfigs[id] = {

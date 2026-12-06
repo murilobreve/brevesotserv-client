@@ -772,7 +772,8 @@ local function renderDifficulty(panel, boss)
         row('Level', gate > 0 and tr('%d ou mais', gate) or tr('livre'), mine >= gate and '#60f860' or '#f75f5f')
         row('Entrada', tr('grátis'))
         row('Boss', tr('como ele é, sem vida ou dano a mais'))
-        row('Roleta', tr('na alavanca, pode trazer o boss raro'))
+        -- (2026-12-06, D3: "Roleta" is only the item roulette)
+        row('Raro', tr('a alavanca pode trazer o boss raro'))
         row('Recompensa', tr('o loot do boss; mais se ele vier raro'))
         local left = waitLeft(boss)
         if left > 0 then
@@ -809,25 +810,29 @@ local function renderDifficulty(panel, boss)
             row('Espera', tr('%d dias depois de enfrentar', level.lockDays or 7), '#60f860')
         end
     end
-    panel.note:setText(tr('Heroico e Mythos: todos do time precisam escolher a mesma dificuldade. Em qualquer uma, o boss ganha %d%% de vida por jogador a mais.', math.floor((info.teamHealth or 0) * 100 + 0.5)))
+    panel.note:setText(tr('Difícil e Insano: todos do time precisam escolher a mesma dificuldade. Em qualquer uma, o boss ganha %d%% de vida por jogador a mais.', math.floor((info.teamHealth or 0) * 100 + 0.5)))
 end
 
 -- The bar over the list: the three difficulties, always in sight (the owner,
 -- 2026-11-29: "não tá tão claro a questão da dificuldade, uma forma simples de
 -- mostrar que tem o normal, o heroico e o mítico; talvez seja a primeira
--- coisa que apareça"). The names come from the server ("Roleta", "Heroico",
--- "Mythos"); the note says in one line what the picked one is.
+-- coisa que apareça"). The note says in one line what the picked one is.
+-- The names: the game's one ladder, Normal / Difícil / Insano (the owner,
+-- 2026-12-06, D2 of Phase 1), by the server's key; a key this client does not
+-- know shows the server's own name. (The server said "Roleta", "Heroico" and
+-- "Mythos", shown as "Boss Roleta"...)
+local DIFF_WORDS = { normal = 'Normal', heroic = 'Difícil', mythic = 'Insano' }
 local DIFF_COLORS = { normal = '#e8c77a', heroic = '#b9a3ff', mythic = '#ff7b7b' }
 local updateStatuses
 
 local function diffNote(entry)
     if not entry.health then
-        return tr('O boss como ele é. Na alavanca, a roleta sorteia se ele vem raro: Pale, Ashen, Obsidian ou Lord of Death.')
+        return tr('O boss como ele é. A alavanca sorteia se ele vem raro: Pale, Ashen, Obsidian ou Lord of Death.')
     end
     local items = entry.items or 0
     local reward = items > 100 and tr('1 item raro por bag e %d%% de outro', items - 100) or items == 100 and tr('1 item raro por bag')
         or tr('%d%% de um item raro por bag', items)
-    return tr('Vida %s e dano %s, sem roleta. %s. Cada boss 1 vez a cada %d dias, com entrada em gold.', multiplier(entry.health),
+    return tr('Vida %s e dano %s, sem boss raro. %s. Cada boss 1 vez a cada %d dias, com entrada em gold.', multiplier(entry.health),
         multiplier(entry.damage or 1), reward, entry.lockDays or 7)
 end
 
@@ -843,7 +848,7 @@ local function renderDiffBar()
         picks:destroyChildren()
         for _, entry in ipairs(levels) do
             local pick = g_ui.createWidget('BossDiffPick', picks)
-            pick:setText(tr('Boss %s', latin1(entry.name)))
+            pick:setText(DIFF_WORDS[entry.key] and tr(DIFF_WORDS[entry.key]) or tr('Boss %s', latin1(entry.name)))
             pick.onClick = function()
                 local now = state and state.difficulty
                 if not now or entry.key == now.current then

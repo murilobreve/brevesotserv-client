@@ -1,12 +1,15 @@
 -- Mythos tour: on the first login the screen goes dark around the real
 -- button of each step, a gold ring breathes around it and a bubble says what
 -- it does. Using the button itself (or Next) goes on: the player learns
--- where it is by using it. Five steps: the Mythos bar, Teleports (Hunts in
--- the Hunt door's menu), the task's Go hunt (in the same menu), the Roulette (in
--- Evoluir's) and the Hunter's Journey (game_journey), which shows
--- its hunt card when the tour ends. The small "?" next to the Mythos panel's
--- title starts it again (and brings back a closed journey); Esc, the x or
--- "Skip the tour" ends it.
+-- where it is by using it. Three steps (the owner, 2026-12-06, Phase 1
+-- "silenciar e limpar": the bar, go hunt, the first task; nothing the
+-- character cannot use yet): the Mythos bar, Teleports (Hunts in the Hunt
+-- door's menu) and the task's Go hunt (in the same menu). The Roulette and
+-- the Hunter's Journey steps left: a newcomer has no rare item to roll, and
+-- the journey panel is on screen by itself. The small "?" next to the Mythos
+-- panel's title starts it again (and brings back a closed journey); Esc,
+-- the x or "Skip the tour" ends it. It runs once: the first showing marks it
+-- done, so a logout or a crash halfway never brings it back next login.
 
 local TICK_MS = 50
 local TELEPORT_SQM = 6 -- a step whose button teleports: this far counts as used
@@ -21,8 +24,8 @@ local steps -- the steps whose target is on screen now
 local target -- the widget the current step points at
 local tickEvent, startEvent, startedAt
 local paused -- the window the step's button opened: the tour waits for it
-local stepTop, stepPos, stepReady -- the top window, the player's place and the
--- task teleport's ready time when the step began
+local stepWindows, stepPos, stepReady -- the windows on screen, the player's
+-- place and the task teleport's ready time when the step began
 
 local function mod(name)
     return modules[name]
@@ -89,20 +92,8 @@ local STEPS = {
           end
           return rowTarget('tasks') or rowTarget('trail')
       end },
-    { title = 'The Roulette',
-      text = 'New bonuses for your rare items.',
-      opens = true,
-      follows = true,
-      target = function()
-          return rowTarget('bonus')
-      end },
-    { title = "Hunter's Journey",
-      text = 'Three steps, one reward. Good hunting!',
-      -- the window may come after the tour starts (it waits for the server)
-      late = true,
-      target = function()
-          return mod('game_journey') and mod('game_journey').getWindow and mod('game_journey').getWindow()
-      end },
+    -- (2026-12-06: the Roulette and the Hunter's Journey steps were here;
+    -- see the header)
 }
 
 -- ---------------------------------------------------------------- drawing
@@ -143,6 +134,11 @@ local function ours(widget)
     return false
 end
 
+-- the game screen: the root child under every window, always visible
+local function gameScreen()
+    return modules.game_interface and modules.game_interface.getRootPanel and modules.game_interface.getRootPanel()
+end
+
 -- the top window on screen that is not the tour's (a tooltip or a notice
 -- is not a window)
 local function topWindow()
@@ -152,6 +148,43 @@ local function topWindow()
         if child:isVisible() and not child:isPhantom() and not ours(child) and child:getWidth() >= 200 and child:getHeight() >= 150 then
             return child
         end
+    end
+    return nil
+end
+
+-- the windows on screen now (the game screen is not one). A list, not a
+-- set: a widget may come to Lua as another userdata each time, equal only
+-- through its __eq, which table keys do not use
+local function openWindows()
+    local list = {}
+    local screen = gameScreen()
+    for _, child in ipairs(rootWidget:getChildren()) do
+        if child ~= screen and child:isVisible() and not child:isPhantom() and not ours(child) and child:getWidth() >= 200 and child:getHeight() >= 150 then
+            list[#list + 1] = child
+        end
+    end
+    return list
+end
+
+local function wasOpen(widget)
+    for _, other in ipairs(stepWindows or {}) do
+        if other == widget then
+            return true
+        end
+    end
+    return false
+end
+
+-- a window the step's button opened: on top, and not there when the step
+-- began. (2026-12-06, the audit's silent tour: this compared the top window
+-- with the one of the step's start, so closing a window that was open then
+-- - the Tasks window opened during "Go hunt" - made the game screen itself
+-- the "new" window; the tour hid to wait for it to close, which it never
+-- does, and stayed running, unseen, until the next login started it again.)
+local function openedWindow()
+    local top = topWindow()
+    if top and top ~= gameScreen() and not wasOpen(top) then
+        return top
     end
     return nil
 end
@@ -266,8 +299,8 @@ local function tick()
     -- until it is closed) or a teleport
     local step = steps[index]
     if step.opens then
-        local top = topWindow()
-        if top and top ~= stepTop then
+        local top = openedWindow()
+        if top then
             if index >= #steps then
                 stop()
                 return
@@ -312,7 +345,7 @@ function render()
         dot:setOn(i <= index)
     end
     -- what the step's button changes, to see it used
-    stepTop = topWindow()
+    stepWindows = openWindows()
     stepPos = playerPos()
     stepReady = teleportReadyAt()
     -- once the text is laid out: the bubble fits it
@@ -375,6 +408,10 @@ function start()
     end
     startedAt = g_clock.millis()
     index = 1
+    -- seen is done: whatever happens next (a logout, a crash, a step left
+    -- halfway), the tour never starts by itself again; the "?" still does
+    g_settings.set('mythos_tutorial_done', true)
+    g_settings.save()
     render()
     tick()
 end
@@ -413,8 +450,7 @@ local function onGameStart()
             end
             -- (the game screen itself is the top "window" when none is open)
             local top = topWindow()
-            local gameScreen = modules.game_interface and modules.game_interface.getRootPanel and modules.game_interface.getRootPanel()
-            if top and top ~= gameScreen then
+            if top and top ~= gameScreen() then
                 startEvent = scheduleEvent(tryStart, 1000)
                 return
             end

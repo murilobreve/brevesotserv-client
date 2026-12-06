@@ -23,11 +23,27 @@ local IDLE_SECONDS = 25 -- standing still in a protection zone, before the card
 local CARD_COOLDOWN = 10 * 60 -- seconds between two idle cards
 local PORTAL_RANGE = 2 -- sqm from the hunts teleport of a temple
 
-local STEPS = {
-    { key = 'hunt', icon = '/game_brevespanel/images/rates', title = 'Go hunting' },
-    { key = 'task', icon = '/game_brevespanel/images/tasks', title = 'Do your task' },
-    { key = 'roulette', icon = '/game_brevespanel/images/bonus', title = 'Spin your luck' },
+-- The steps by the server's key. Their order comes with the state
+-- (`order`, the server's Journey.config.steps); a server without it has the
+-- three of before (OLD_ORDER). The owner, 2026-12-06 (Phase 1): step 3 was
+-- "Spin your luck", a Roulette a newcomer has nothing to roll in; the server
+-- puts "boss" (face the task's boss, the very next thing after the first
+-- task) in its place. A key this client does not know is left out.
+local STEP_DEFS = {
+    hunt = { key = 'hunt', icon = '/game_brevespanel/images/rates', title = 'Go hunting' },
+    task = { key = 'task', icon = '/game_brevespanel/images/tasks', title = 'Do your task' },
+    roulette = { key = 'roulette', icon = '/game_brevespanel/images/bonus', title = 'Spin your luck' },
+    boss = { key = 'boss', icon = '/game_brevespanel/images/bosses', title = 'Beat the boss' },
 }
+local OLD_ORDER = { 'hunt', 'task', 'roulette' }
+local MAX_STEPS = 3 -- the window's step widgets (journey.otui)
+
+-- The panel is for newcomers (2026-12-06): a character from this level on
+-- does not get it, whatever is left of its steps (the audit saw it on a
+-- level 260); nor one whose steps were all done before this login.
+local SHOW_BELOW_LEVEL = 50
+
+local STEPS = {} -- the steps shown, in order (stepsOf)
 
 local GRADE_COLORS = {
     uncommon = '#63c08a', rare = '#4f8fe8', epic = '#af78ea', legendary = '#e2a443', mythic = '#e8e4ff',
@@ -60,12 +76,41 @@ local function hiddenKey()
     return 'journey_hidden_' .. (g_game.getCharacterName() or '')
 end
 
+local outgrown
+
 local function isHidden()
-    return g_settings.getBoolean(hiddenKey())
+    return g_settings.getBoolean(hiddenKey()) or outgrown()
+end
+
+-- the server's steps in its order (OLD_ORDER from a server of before)
+local function stepsOf(data)
+    local list = {}
+    local order = type(data) == 'table' and type(data.order) == 'table' and data.order or OLD_ORDER
+    for _, key in ipairs(order) do
+        if STEP_DEFS[key] and #list < MAX_STEPS then
+            list[#list + 1] = STEP_DEFS[key]
+        end
+    end
+    return list
 end
 
 local function allDone()
-    return journey and journey.steps and journey.steps.hunt and journey.steps.task and journey.steps.roulette
+    if not journey or not journey.steps or #STEPS == 0 then
+        return false
+    end
+    for _, def in ipairs(STEPS) do
+        if not journey.steps[def.key] then
+            return false
+        end
+    end
+    return true
+end
+
+-- done before this login, or a character past a newcomer's levels: no panel
+local finishedAtLogin = false
+function outgrown()
+    local player = g_game.getLocalPlayer()
+    return finishedAtLogin or (player and player:getLevel() >= SHOW_BELOW_LEVEL) or false
 end
 
 -- ---------------------------------------------------------------- the bar
@@ -84,7 +129,11 @@ local function updateBar()
     bar.setFeatureHighlight('trail', not hidden and not steps.task)
     local spins = journey.spins or {}
     local count = tonumber(spins.count) or 0
-    bar.setFeatureHighlight('bonus', not hidden and spins.worn and count > 0 and not steps.roulette or false)
+    local roulette = false
+    for _, def in ipairs(STEPS) do
+        roulette = roulette or def.key == 'roulette'
+    end
+    bar.setFeatureHighlight('bonus', not hidden and roulette and spins.worn and count > 0 and not steps.roulette or false)
     local flag, short
     if hidden then
         flag = nil
@@ -149,6 +198,18 @@ local function fillStep(widget, index, done, active)
         onClick = function()
             if panel() then
                 panel().open('rates')
+            end
+        end
+    elseif def.key == 'boss' then
+        -- the task's boss waits in the Tasks window's first page, its block
+        -- with "Enfrentar chefe" (where the boss tracker's click goes too)
+        button = tr('FACE')
+        onClick = function()
+            local tasks = modules.game_hunttasks
+            if tasks and tasks.openSection then
+                tasks.openSection('tasks')
+            elseif panel() then
+                panel().open('tasks')
             end
         end
     elseif def.key == 'task' then
@@ -247,9 +308,12 @@ local function fillWindow()
     local finished = doneCount == #STEPS
     contents.subtitle:setText(tr('Journey complete!'))
     contents.subtitle:setVisible(finished)
-    for index = 1, #STEPS do
+    for index = 1, MAX_STEPS do
         local widget = contents['step' .. index]
-        fillStep(widget, index, steps[STEPS[index].key], index == active)
+        widget:setVisible(STEPS[index] ~= nil)
+        if STEPS[index] then
+            fillStep(widget, index, steps[STEPS[index].key], index == active)
+        end
     end
     -- the server says when the reward waits for a level (pendingLevel) and
     -- pays it once per account: another character took it when it comes
@@ -444,8 +508,10 @@ local function showRare(data)
     -- the name already says the grade; its colour too
     box.name:setText((info.name or ''):gsub('(%a)([%w\']*)', function(a, b) return a:upper() .. b end))
     box.name:setColor(color)
-    box.text:setText(tr('Wear it and spin the Roulette.'))
-    box.spinButton:setText(tr('SPIN'))
+    -- (2026-12-06, C4 of Phase 1: the first rare item is where the Roulette
+    -- is introduced, with one button that opens it)
+    box.text:setText(tr('You have a rare item: the Rarity Roulette can improve it.'))
+    box.spinButton:setText(tr('OPEN'))
     box.spinButton.onClick = function()
         hideRare()
         if modules.game_raritybonus and modules.game_raritybonus.request then
@@ -529,6 +595,10 @@ local handlers = {}
 function handlers.state(data)
     local first = journey == nil
     journey = data
+    STEPS = stepsOf(data)
+    if first then
+        finishedAtLogin = allDone()
+    end
     updateBar()
     if hintShown and (data.steps or {}).hunt and panel() and panel().hidePoint then
         hintShown = false
@@ -611,6 +681,15 @@ function onTaskState(state)
     end
 end
 
+-- whether the player wears a rare item (the server's `spins`); nil before
+-- the journey's state came (game_raritybonus asks before a Rarity XP notice)
+function wearsRare()
+    if not journey or type(journey.spins) ~= 'table' then
+        return nil
+    end
+    return journey.spins.worn and true or false
+end
+
 -- the hunt card is on screen (game_huntboard holds its NEW RATES callout)
 function isShowingCard()
     return card ~= nil
@@ -639,6 +718,7 @@ end
 
 local function onGameStart()
     journey = nil
+    finishedAtLogin = false
     cardDismissed = false
     portalHinted = false
     cardShownAt = os.time()

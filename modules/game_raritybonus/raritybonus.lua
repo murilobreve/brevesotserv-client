@@ -17,7 +17,9 @@ function showXpBadge(xp)
     if modules.game_brevespanel and modules.game_brevespanel.setFeatureState then
         -- the row sits under the Rarity title: a short name leaves room for the badge
         modules.game_brevespanel.setFeatureLabel('bonus', tr('Roulette'), '#dfdfdf')
-        modules.game_brevespanel.setFeatureState('bonus', tr('%d XP', xp), '#e0c060')
+        -- the currency by its name (2026-12-06, D4 of Phase 1: "5020 XP" read
+        -- like experience); the row's tooltip says what it is
+        modules.game_brevespanel.setFeatureState('bonus', tr('%s Rarity XP', formatMoney(math.floor(tonumber(xp) or 0), '.')), '#e0c060')
     end
 end
 
@@ -293,7 +295,13 @@ local function onOpcode(protocol, opcode, data)
             fillShop()
         end
         local window = Forge.window()
-        if data.ready and not (window and window:isVisible()) and modules.game_brevespanel then
+        -- not to a player with no rare item to use it on (2026-12-06, Phase 1:
+        -- nothing is announced to a player who cannot use it yet; the first
+        -- rare item introduces the Roulette, game_journey's firstRare). The
+        -- journey knows whether one is worn; unknown (no journey) as before
+        local journey = modules.game_journey
+        local wears = journey and journey.wearsRare and journey.wearsRare()
+        if data.ready and wears ~= false and not (window and window:isVisible()) and modules.game_brevespanel then
             modules.game_brevespanel.notify('bonus',
                 tr('You have %d Rarity XP! Use it to reforge your rarity items.', xp),
                 tr('Open'))

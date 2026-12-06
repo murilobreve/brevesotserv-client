@@ -78,7 +78,7 @@ BossTopBar < UIWidget
     size: 84 20
     visible: false
 
-  // HEROICO, MYTHOS, or the roulette's tier; nothing for a plain boss
+  // DIFICIL, INSANO (2026-12-06; they were HEROICO, MYTHOS), or the rare tier; nothing for a plain boss
   Label
     id: tag
     anchors.top: name.top

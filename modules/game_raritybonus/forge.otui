@@ -234,12 +234,14 @@ MythosWindow
       margin-left: 8
       size: 16 16
       image-source: /game_raritybonus/images/forge/ui/rarity_xp
+      !tooltip: tr('Rarity XP: it comes from chests, the contract of the day and breaking down rare items, and pays the Rarity Roulette.')
 
     ForgeText
       id: xpLabel
       anchors.left: xpIcon.right
       anchors.verticalCenter: parent.verticalCenter
       margin-left: 5
+      !tooltip: tr('Rarity XP: it comes from chests, the contract of the day and breaking down rare items, and pays the Rarity Roulette.')
       text-auto-resize: true
       font: Verdana Bold-11px
       color: #c0c0c0
