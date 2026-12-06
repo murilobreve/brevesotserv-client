@@ -467,7 +467,15 @@ local function runningTask(kind)
         return daily and not daily.done and daily or nil
     end
     local trail = state.trail
-    return trail and not trail.finished and trail or nil
+    -- (on hold while the free task runs: one task at a time, the server's
+    -- trail.paused; its clock and time stand still)
+    return trail and not trail.finished and not trail.paused and trail or nil
+end
+
+-- the Linked step on hold (1; 2: a timed one's clock frozen), or nil
+local function trailPaused()
+    local trail = state and state.trail
+    return trail and not trail.finished and trail.paused or nil
 end
 
 -- the seconds left of a timed task; nil for one with no clock
@@ -558,6 +566,20 @@ end
 local function renderClock(box, kind)
     local task = runningTask(kind)
     if not box then
+        return
+    end
+    -- the Linked step on hold: said plainly, its frozen clock if it has one
+    if kind == 'trail' and trailPaused() then
+        local trail = state.trail
+        box:setVisible(true)
+        TaskTier.fill(box.chip, trail.degree or 'normal')
+        local frozen = trail.limit and math.max(0, trail.limit - (trail.used or 0))
+        box.time:setText(frozen and clockText(frozen) or say('Em pausa', 'On hold'))
+        box.time:setColor('#909090')
+        box.note:setText(frozen and say('Relógio parado: termine a task livre.', 'Clock stopped: finish the free task.')
+            or say('Em pausa: termine a task livre.', 'On hold: finish the free task.'))
+        box.note:setColor('#f7a55f')
+        box.fill:setVisible(false)
         return
     end
     if not task then
@@ -859,6 +881,10 @@ local function renderPickerInfo(picker)
     local degree = degreeOf(key)
     local changing = state and state.daily and not state.daily.done
     picker.start:setText(changing and tr('Trocar para esta') or tr('Começar task %s', degreeName(key)))
+    if state.freeBlocked then
+        -- one task at a time: a Linked step with a clock runs (the server's)
+        picker.start:setText(say('Termine a etapa com relógio primeiro', 'Finish the timed step first'))
+    end
     if not choice then
         picker.sideTitle:setText(tr('Escolha um monstro na lista'))
         picker.start:setEnabled(false)
@@ -868,7 +894,7 @@ local function renderPickerInfo(picker)
     end
     picker.sideTitle:setText(tr('%s: escolha a dificuldade', choice.label))
     local same = isOpenTask(choice)
-    picker.start:setEnabled(not same)
+    picker.start:setEnabled(not same and not state.freeBlocked)
     local seconds = degreeSeconds(choice, degree)
     local task
     if seconds then
@@ -884,7 +910,14 @@ local function renderPickerInfo(picker)
         text = text .. ' ' .. tr('É a task que você tem: escolha outro monstro ou outra dificuldade.')
     end
     fitLines(picker.info, text)
-    picker.warn:setText(seconds and (riskText(degree) .. ' ' .. tr('O relógio corre só com você online.')) or '')
+    local warn = seconds and (riskText(degree) .. ' ' .. tr('O relógio corre só com você online.')) or ''
+    local trail = state.trail
+    if state.freeBlocked then
+        warn = say('Uma task de cada vez: a Linked Task %d tem relógio e não pode esperar.', 'One task at a time: Linked Task %d has a clock and cannot wait.', trail and trail.index or 0)
+    elseif not changing and trail and not trail.finished then
+        warn = say('Uma task de cada vez: a Linked Task %d fica em pausa até esta terminar.', 'One task at a time: Linked Task %d waits until this one ends.', trail.index or 0) .. (warn ~= '' and (' ' .. warn) or '')
+    end
+    picker.warn:setText(warn)
 end
 
 -- the Hunt Points of the rows on screen, in the chosen step
@@ -975,8 +1008,9 @@ local function renderPicker(card, daily)
     end
     picker.start.onClick = function()
         local choice = choiceOf(pickedName)
-        -- (a double click on the row of the task he is on comes here too)
-        if not choice or isOpenTask(choice) then
+        -- (a double click on the row of the task he is on comes here too;
+        -- none beside a timed Linked step: the button says why)
+        if not choice or isOpenTask(choice) or state.freeBlocked then
             return
         end
         local degree = pickedDegree
@@ -1403,6 +1437,9 @@ local function renderTrailDegrees(card, trail, step)
         end
     end
     local suggested = suggestedDegree(step.level)
+    -- one task at a time: while the free task runs the step waits, and only
+    -- a Normal one (no clock) can wait
+    local paused = trailPaused()
     for _, button in ipairs(row:getChildren()) do
         button:setChecked(button.degreeKey == picked)
         local entry = degreeOf(button.degreeKey)
@@ -1415,6 +1452,10 @@ local function renderTrailDegrees(card, trail, step)
             wide = true,
             level = step.level,
         })
+        if paused and entry and entry.time and entry.open ~= false then
+            button.risk:setText(say('termine a task livre primeiro', 'finish the free task first'))
+            button.risk:setColor('#f75f5f')
+        end
     end
     local degree = degreeOf(picked)
     local seconds = trailSeconds(trail, degree)
@@ -1430,7 +1471,18 @@ local function renderTrailDegrees(card, trail, step)
         pays = pays .. tr(' e o selo nível %d do monstro', seal)
     end
     local text = ask .. ' ' .. pays .. '.'
-    if picked ~= current then
+    if paused and degree.time and picked == current then
+        -- (a timed step that ran beside a free task before the rule)
+        text = say('Em pausa com o relógio parado: volta, com o tempo que tinha, quando a task livre terminar.', 'On hold with its clock stopped: it comes back, with the time it had, when the free task ends.')
+        card.retake:setText(tr('É a dificuldade atual'))
+        card.retake:setEnabled(false)
+        card.retake.onClick = nil
+    elseif paused and degree.time then
+        text = say('Em pausa enquanto a task livre corre: só Normal pode esperar. Termine a task livre para pegar %s.', 'On hold while the free task runs: only Normal can wait. Finish the free task to take %s.', TaskTier.name(degree.key))
+        card.retake:setText(say('Termine a task livre primeiro', 'Finish the free task first'))
+        card.retake:setEnabled(false)
+        card.retake.onClick = nil
+    elseif picked ~= current then
         if seconds then
             text = text .. ' ' .. riskText(degree, 'trail')
         end
@@ -1448,7 +1500,7 @@ local function renderTrailDegrees(card, trail, step)
         card.retake.onClick = nil
     end
     card.desc:setText(text)
-    card.desc:setColor(picked ~= current and seconds and '#f7a55f' or '#c0c0c0')
+    card.desc:setColor(paused and degree.time and '#f75f5f' or picked ~= current and seconds and '#f7a55f' or '#c0c0c0')
 end
 
 -- the step's relics, from the server's build (taskboss.lua: TaskBuild.linked):
@@ -2520,6 +2572,7 @@ local function updateBadge()
     end
     local dailyTier = dailyText and (daily.degree or 'normal') or nil
     local trailTier = trailText and (trail.degree or 'normal') or nil
+    local trailColor = trailPaused() and '#909090' or '#b7a2ff'
     if not split then
         -- one row for everything: the daily task, else the trail step
         if dailyText then
@@ -2532,7 +2585,7 @@ local function updateBadge()
         return
     end
     panel.setFeatureLabel('tasks', dailyText, '#e0c060', dailyShort)
-    panel.setFeatureLabel('trail', trailText, '#b7a2ff', trailShort)
+    panel.setFeatureLabel('trail', trailText, trailColor, trailShort)
     setRowTier(panel, 'tasks', dailyTier)
     setRowTier(panel, 'trail', trailTier)
     -- "feita", or a timed task's clock (the door shows it)
@@ -2560,6 +2613,10 @@ updateBarClocks = function()
         panel.setFeatureState('tasks', (daily and daily.done) and tr('feita') or nil, '#7fd35a')
     end
     local trailLeft = timeLeft('trail')
+    if trailPaused() then
+        panel.setFeatureState('trail', say('pausa', 'hold'), '#909090')
+        return
+    end
     panel.setFeatureState('trail', trailLeft and barClockText(trailLeft) or nil, trailLeft and clockColor(trailLeft, state.trail.degree) or nil)
 end
 
@@ -2585,7 +2642,8 @@ end
 
 updateTracker = function()
     local free, linked = runningTask('daily'), runningTask('trail')
-    if not trackerOn() or not g_game.isOnline() or (not free and not linked) then
+    local held = trailPaused() and state.trail
+    if not trackerOn() or not g_game.isOnline() or (not free and not linked and not held) then
         destroyTracker()
         return
     end
@@ -2632,6 +2690,10 @@ updateTracker = function()
     if linked then
         local step = (linked.steps or {})[linked.index] or {}
         addTask('trail', linked, tr('Linked %d: %s %d/%d', linked.index or 0, shortName(step.name, 14), linked.kills or 0, step.need or 0), '#b7a2ff')
+    elseif held then
+        -- (one task at a time: the step waits for the free task, greyed)
+        local step = (held.steps or {})[held.index] or {}
+        rows[#rows + 1] = { 'TaskTrackerLine', tr('Linked %d: %s %d/%d', held.index or 0, shortName(step.name, 14), held.kills or 0, step.need or 0) .. say(' (em pausa)', ' (on hold)'), '#808080', 'trail' }
     end
     local shape = {}
     for i, row in ipairs(rows) do
