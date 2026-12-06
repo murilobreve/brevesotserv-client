@@ -83,7 +83,7 @@ local PT = {
     ["+%d%% stronger in its finder's hands"] = '+%d%% mais forte nas mãos de quem achou',
     -- the flat bonuses as the server names them (RarityConfig.flatPhrases)
     ['%s damage on every hit and spell'] = '%s de dano em cada golpe e magia',
-    ['%s damage taken from every monster hit'] = '%s de dano recebido em cada golpe de monstro',
+    ['%s damage from every monster hit'] = '%s no dano de cada golpe de monstro',
     ['(%s at your level, all of it from level %d)'] = '(%s no seu nível, inteiro a partir do nível %d)',
     ['(%s at your level)'] = '(%s no seu nível)',
 }

@@ -242,17 +242,27 @@ local function bonusName(bonus)
     return bonus.label or ''
 end
 
+-- what the player's level lets through of a flat bonus, or nil
+local function nowText(bonus)
+    local now = tonumber(bonus.now)
+    if not now then
+        return nil
+    end
+    local full = tonumber(bonus.fullLevel)
+    return full and tr('(%s at your level, all of it from level %d)', plus(now, bonus.unit, bonus.sign), full)
+        or tr('(%s at your level)', plus(now, bonus.unit, bonus.sign))
+end
+
 -- a flat bonus reads as a sentence the server names ("+120 damage on every
 -- hit and spell"), and says what the player's level lets through of it now
-local function bonusText(bonus)
+-- (`short`: without that, for a row that has no room; its tooltip says it)
+local function bonusText(bonus, short)
     local value = plus(bonus.value, bonus.unit, bonus.sign)
     local text = (type(bonus.phrase) == 'string' and bonus.phrase ~= '') and tr(bonus.phrase, value)
         or (value .. ' ' .. bonusName(bonus))
-    local now = tonumber(bonus.now)
+    local now = not short and nowText(bonus)
     if now then
-        local full = tonumber(bonus.fullLevel)
-        text = text .. ' ' .. (full and tr('(%s at your level, all of it from level %d)', plus(now, bonus.unit, bonus.sign), full)
-            or tr('(%s at your level)', plus(now, bonus.unit, bonus.sign)))
+        text = text .. ' ' .. now
     end
     return text
 end
@@ -683,7 +693,7 @@ local function fillRows(entry)
                 row.text:setText(tr('Bonus %d: waiting', i))
                 row.text:setColor('#707070')
             else
-                row.text:setText(bonusText(bonus))
+                row.text:setText(bonusText(bonus, true))
                 row.text:setColor(look[3])
                 if isSealed then
                     row:setBackgroundColor('#ffffff26')
@@ -737,6 +747,10 @@ local function fillRows(entry)
                     rangeTip = number(bonus.min) .. (bonus.unit or '') .. ' - ' .. number(bonus.max) .. (bonus.unit or '') .. '  (' .. tr(look[2]) .. ')'
                 end
                 local tip = describe(bonus.key)
+                local now = nowText(bonus)
+                if now then
+                    tip = bonusText(bonus) .. (tip and ('\n\n' .. tip) or '')
+                end
                 if rangeTip ~= '' then
                     tip = (tip and tip ~= '') and (tip .. '\n\n' .. Forge.wrapTip(rangeTip)) or Forge.wrapTip(rangeTip)
                 end
