@@ -141,19 +141,54 @@ local function goldText(value)
     return tostring(math.floor(value))
 end
 
--- "Recompensa: +X de experiência, +Yk de ouro, +Z Hunt Points e +W charm
--- points." (a server without charm or gold rewards sends none)
+-- "Recompensa: +2,2 níveis ou mais pela medalha, +Yk de ouro, +Z Hunt
+-- Points e +W charm points." (a server without charm or gold rewards sends
+-- none). `experience`: the text of expText (a number: a server of before)
 local function rewardText(experience, pointsText, charms, gold)
-    local parts = { tr('+%s de experiência', formatNumber(experience)) }
+    local parts = { type(experience) == 'string' and experience or tr('+%s de experiência', formatNumber(experience)) }
     if gold and gold > 0 then
-        parts[#parts + 1] = tr('+%s de ouro', goldText(gold))
+        parts[#parts + 1] = TaskCall.say('+%s de ouro', '+%s gold', goldText(gold))
     end
     parts[#parts + 1] = pointsText
     if charms and charms > 0 then
         parts[#parts + 1] = tr('+%d charm points', charms)
     end
     local last = table.remove(parts)
-    return tr('Recompensa: ') .. table.concat(parts, ', ') .. tr(' e ') .. last .. '.'
+    return TaskCall.say('Recompensa: ', 'Reward: ') .. table.concat(parts, ', ') .. TaskCall.say(' e ', ' and ') .. last .. '.'
+end
+
+-- the share of the experience past the day's full tasks, in percent
+local function cutShare()
+    return math.floor((tonumber(state and state.results and state.results.cut) or 0.25) * 100 + 0.5)
+end
+
+-- A task's experience as the server will pay it (its `xp`: 10_results.lua
+-- R.preview, by medal): "+2,2 níveis ou mais pela medalha", with "(25%,
+-- além das do dia)" past the day's full tasks. `levels`: Bronze's, in his
+-- own levels. nil without them (a server of before).
+local function expText(levels, cut)
+    if not levels then
+        return nil
+    end
+    local text = TaskCall.say('%s ou mais pela medalha', '%s or more by medal', TaskTier.levelsWord(levels))
+    if cut then
+        text = text .. TaskCall.say(' (%d%%, além das do dia)', ' (%d%%, past the day\'s full tasks)', cutShare())
+    end
+    return text
+end
+
+-- the reward line's tooltip: the experience of each medal, exact
+local function expTooltip(xp)
+    if type(xp) ~= 'table' or not xp.bronze then
+        return ''
+    end
+    local lv = type(xp.levels) == 'table' and xp.levels or {}
+    local function line(name, medal)
+        return string.format('%s: +%s (%s)', name, formatNumber(xp[medal]), TaskTier.levelsWord(lv[medal]))
+    end
+    return TaskCall.say('Experiência pela medalha', 'Experience by medal') .. '\n'
+        .. line('Bronze', 'bronze') .. '\n' .. line(TaskCall.say('Prata', 'Silver'), 'prata') .. '\n' .. line(TaskCall.say('Ouro', 'Gold'), 'ouro')
+        .. (xp.cut and TaskCall.say('\n(%d%%: além das tasks cheias do dia)', '\n(%d%%: past the day\'s full tasks)', cutShare()) or '')
 end
 
 -- a name too long for its label (a task of three monsters, "Many Faces /
@@ -467,7 +502,15 @@ local function runningTask(kind)
         return daily and not daily.done and daily or nil
     end
     local trail = state.trail
-    return trail and not trail.finished and trail or nil
+    -- (on hold while the free task runs: one task at a time, the server's
+    -- trail.paused; its clock and time stand still)
+    return trail and not trail.finished and not trail.paused and trail or nil
+end
+
+-- the Linked step on hold (1; 2: a timed one's clock frozen), or nil
+local function trailPaused()
+    local trail = state and state.trail
+    return trail and not trail.finished and trail.paused or nil
 end
 
 -- the seconds left of a timed task; nil for one with no clock
@@ -558,6 +601,20 @@ end
 local function renderClock(box, kind)
     local task = runningTask(kind)
     if not box then
+        return
+    end
+    -- the Linked step on hold: said plainly, its frozen clock if it has one
+    if kind == 'trail' and trailPaused() then
+        local trail = state.trail
+        box:setVisible(true)
+        TaskTier.fill(box.chip, trail.degree or 'normal')
+        local frozen = trail.limit and math.max(0, trail.limit - (trail.used or 0))
+        box.time:setText(frozen and clockText(frozen) or say('Em pausa', 'On hold'))
+        box.time:setColor('#909090')
+        box.note:setText(frozen and say('Relógio parado: termine a task livre.', 'Clock stopped: finish the free task.')
+            or say('Em pausa: termine a task livre.', 'On hold: finish the free task.'))
+        box.note:setColor('#f7a55f')
+        box.fill:setVisible(false)
         return
     end
     if not task then
@@ -757,8 +814,8 @@ local DEGREE_BOXES_SHORT = {
 -- "1 a 2 níveis": the experience a difficulty pays, Bronze to Ouro, in
 -- levels of the character on a monster of `level` (tasktier.lua, as the
 -- server's 10_results.lua: its taper past level 400 included)
-local function levelsText(key, level)
-    return TaskTier.levelsText(state and state.results, key, level)
+local function levelsText(key, level, cut, unmarked)
+    return TaskTier.levelsText(state and state.results, key, level, cut, unmarked)
 end
 
 -- the difficulty a character of his level is advised to take against a
@@ -815,7 +872,8 @@ local function fillDegreeCard(button, key, info)
     local boxes = short and say(short[1], short[2]) or ''
     -- (two lines on the chooser's narrow card, one on the Linked page's)
     button.pay:setText(points .. (boxes ~= '' and ((info.wide and ', ' or '\n') .. boxes) or ''))
-    button.levels:setText(levelsText(key, info.level))
+    -- (the chooser's narrow card: its header says the day's share)
+    button.levels:setText(levelsText(key, info.level, info.cut, not info.wide))
     local risk
     if degree.time and degree.noDeath then
         risk = info.kind == 'trail' and say('relógio ou morte: etapa a zero', 'clock or death: step back to zero') or say('relógio ou morte: perde a task', 'clock or death: task lost')
@@ -847,6 +905,7 @@ local function renderDegreeCards(picker, choice)
                 suggested = suggested,
                 kind = 'daily',
                 level = choice and choice.level,
+                cut = state.dailyCut,
             })
         end
     end
@@ -859,16 +918,20 @@ local function renderPickerInfo(picker)
     local degree = degreeOf(key)
     local changing = state and state.daily and not state.daily.done
     picker.start:setText(changing and tr('Trocar para esta') or tr('Começar task %s', degreeName(key)))
+    if state.freeBlocked then
+        -- one task at a time: a Linked step with a clock runs (the server's)
+        picker.start:setText(say('Termine a etapa com relógio', 'Finish the timed step'))
+    end
     if not choice then
         picker.sideTitle:setText(tr('Escolha um monstro na lista'))
         picker.start:setEnabled(false)
         fitLines(picker.info, tr('Depois, a dificuldade: Normal não tem relógio; Difícil e Insano têm relógio e pagam mais Hunt Points.'))
-        picker.warn:setText('')
+        picker.warn:setText(state.freeBlocked and say('Termine a etapa com relógio primeiro: uma task de cada vez, e a Linked Task %d tem relógio, não pode esperar.', 'Finish the timed step first: one task at a time, and Linked Task %d has a clock, it cannot wait.', state.trail and state.trail.index or 0) or '')
         return
     end
     picker.sideTitle:setText(tr('%s: escolha a dificuldade', choice.label))
     local same = isOpenTask(choice)
-    picker.start:setEnabled(not same)
+    picker.start:setEnabled(not same and not state.freeBlocked)
     local seconds = degreeSeconds(choice, degree)
     local task
     if seconds then
@@ -878,13 +941,26 @@ local function renderPickerInfo(picker)
     else
         task = tr('Mate %d %s, sem relógio.', choice.need, choice.many or choice.label)
     end
+    -- (the experience of the difficulty picked, at Bronze: the server's)
+    local lv = type(choice.lvBy) == 'table' and tonumber(choice.lvBy[key]) or nil
+    local xpNow = type(choice.xpBy) == 'table' and tonumber(choice.xpBy[key]) or nil
     local text = task .. ' '
-        .. rewardText(choice.experience, string.format('+%d Hunt Points', choicePoints(choice)), choice.charms, choice.gold)
+        .. rewardText(expText(lv, state.dailyCut) or choice.experience, string.format('+%d Hunt Points', choicePoints(choice)), choice.charms, choice.gold)
+    picker.info:setTooltip(xpNow and TaskCall.say('Na Bronze: +%s de experiência; Prata e Ouro pagam mais (o card: %s).', 'At Bronze: +%s experience; Silver and Gold pay more (the card: %s).',
+        formatNumber(xpNow), TaskTier.levelsText(state.results, key, choice.level, state.dailyCut)) or '')
+    picker.info:setPhantom(xpNow == nil)
     if same then
         text = text .. ' ' .. tr('É a task que você tem: escolha outro monstro ou outra dificuldade.')
     end
     fitLines(picker.info, text)
-    picker.warn:setText(seconds and (riskText(degree) .. ' ' .. tr('O relógio corre só com você online.')) or '')
+    local warn = seconds and (riskText(degree) .. ' ' .. tr('O relógio corre só com você online.')) or ''
+    local trail = state.trail
+    if state.freeBlocked then
+        warn = say('Termine a etapa com relógio primeiro: uma task de cada vez, e a Linked Task %d tem relógio, não pode esperar.', 'Finish the timed step first: one task at a time, and Linked Task %d has a clock, it cannot wait.', trail and trail.index or 0)
+    elseif not changing and trail and not trail.finished then
+        warn = say('Uma task de cada vez: a Linked Task %d fica em pausa até esta terminar.', 'One task at a time: Linked Task %d waits until this one ends.', trail.index or 0) .. (warn ~= '' and (' ' .. warn) or '')
+    end
+    picker.warn:setText(warn)
 end
 
 -- the Hunt Points of the rows on screen, in the chosen step
@@ -975,8 +1051,9 @@ local function renderPicker(card, daily)
     end
     picker.start.onClick = function()
         local choice = choiceOf(pickedName)
-        -- (a double click on the row of the task he is on comes here too)
-        if not choice or isOpenTask(choice) then
+        -- (a double click on the row of the task he is on comes here too;
+        -- none beside a timed Linked step: the button says why)
+        if not choice or isOpenTask(choice) or state.freeBlocked then
             return
         end
         local degree = pickedDegree
@@ -1268,7 +1345,10 @@ local function renderDaily()
     card.badge:setColor('#909090')
     setBar(card.bar, daily.kills, daily.need)
     updateTeleportButton(card.action2, 'daily', state.teleportDaily)
-    card.reward:setText(rewardText(daily.experience or state.dailyExp, string.format('+%d Hunt Points', daily.points or 0), daily.charms, daily.gold))
+    local xp = type(daily.xp) == 'table' and daily.xp or nil
+    card.reward:setText(rewardText(expText(xp and xp.levels and xp.levels.bronze, xp and xp.cut) or daily.experience or state.dailyExp, string.format('+%d Hunt Points', daily.points or 0), daily.charms, daily.gold))
+    card.reward:setTooltip(expTooltip(xp))
+    card.reward:setPhantom(xp == nil)
     -- a task past the day's count says so first (the rewards over it are
     -- already the smaller ones); what does not fit after it is in the name's
     -- tooltip and in the bar
@@ -1403,6 +1483,9 @@ local function renderTrailDegrees(card, trail, step)
         end
     end
     local suggested = suggestedDegree(step.level)
+    -- one task at a time: while the free task runs the step waits, and only
+    -- a Normal one (no clock) can wait
+    local paused = trailPaused()
     for _, button in ipairs(row:getChildren()) do
         button:setChecked(button.degreeKey == picked)
         local entry = degreeOf(button.degreeKey)
@@ -1414,7 +1497,15 @@ local function renderTrailDegrees(card, trail, step)
             kind = 'trail',
             wide = true,
             level = step.level,
+            cut = type(trail.xp) == 'table' and trail.xp.cut ~= nil,
         })
+        if paused and entry and entry.time and entry.open ~= false then
+            -- (the step's own, frozen: from before one task at a time)
+            local frozen = button.degreeKey == current
+            button.risk:setText(frozen and say('relógio parado até a task livre acabar', 'clock stopped until the free task ends')
+                or say('termine a task livre primeiro', 'finish the free task first'))
+            button.risk:setColor(frozen and '#f7a55f' or '#f75f5f')
+        end
     end
     local degree = degreeOf(picked)
     local seconds = trailSeconds(trail, degree)
@@ -1430,7 +1521,18 @@ local function renderTrailDegrees(card, trail, step)
         pays = pays .. tr(' e o selo nível %d do monstro', seal)
     end
     local text = ask .. ' ' .. pays .. '.'
-    if picked ~= current then
+    if paused and degree.time and picked == current then
+        -- (a timed step that ran beside a free task before the rule)
+        text = say('Em pausa com o relógio parado: volta, com o tempo que tinha, quando a task livre terminar.', 'On hold with its clock stopped: it comes back, with the time it had, when the free task ends.')
+        card.retake:setText(tr('É a dificuldade atual'))
+        card.retake:setEnabled(false)
+        card.retake.onClick = nil
+    elseif paused and degree.time then
+        text = say('Em pausa enquanto a task livre corre: só Normal pode esperar. Termine a task livre para pegar %s.', 'On hold while the free task runs: only Normal can wait. Finish the free task to take %s.', TaskTier.name(degree.key))
+        card.retake:setText(say('Termine a task livre', 'Finish the free task'))
+        card.retake:setEnabled(false)
+        card.retake.onClick = nil
+    elseif picked ~= current then
         if seconds then
             text = text .. ' ' .. riskText(degree, 'trail')
         end
@@ -1448,7 +1550,7 @@ local function renderTrailDegrees(card, trail, step)
         card.retake.onClick = nil
     end
     card.desc:setText(text)
-    card.desc:setColor(picked ~= current and seconds and '#f7a55f' or '#c0c0c0')
+    card.desc:setColor(paused and degree.time and '#f75f5f' or picked ~= current and seconds and '#f7a55f' or '#c0c0c0')
 end
 
 -- the step's relics, from the server's build (taskboss.lua: TaskBuild.linked):
@@ -1533,7 +1635,10 @@ local function renderTrailCurrent()
     card.clock:setPhantom(stepDegree == nil)
     card.clock:setTooltip(stepDegree and degreeTooltip(stepDegree) or '')
     setBar(card.bar, trail.kills, step.need, '#9b7bff')
-    local rewardLine = rewardText(math.floor((trail.exp or 0) * (step.boost or 1)), string.format('+%d Hunt Points', trailPoints(step, current)), step.charms, step.gold)
+    local xp = type(trail.xp) == 'table' and trail.xp or nil
+    local rewardLine = rewardText(expText(xp and xp.levels and xp.levels.bronze, xp and xp.cut) or math.floor((trail.exp or 0) * (step.boost or 1)), string.format('+%d Hunt Points', trailPoints(step, current)), step.charms, step.gold)
+    card.reward:setTooltip(expTooltip(xp))
+    card.reward:setPhantom(xp == nil)
     -- the items on top: a bag, a milestone's exercise weapon
     local extras = {}
     if step.bag then
@@ -1612,6 +1717,7 @@ local function addReward(panel, icon, text, tooltip)
     reward:setText(text)
     reward:setTooltip(tooltip)
     reward:setWidth(17 + reward:getTextSize().width)
+    return reward
 end
 
 local function addRewardItem(panel, itemId, tooltip)
@@ -1623,12 +1729,41 @@ local function addRewardItem(panel, itemId, tooltip)
     item:setTooltip(tooltip)
 end
 
+-- a row's experience: in his levels, Bronze to Ouro, as the cards (the
+-- current step at its difficulty and the day's cut, the others Normal, as
+-- they start); refreshed on every render (his level moves)
+local function fillRowExp(row, index, step, trail)
+    local reward = row.rewards:getChildById('exp')
+    if not reward then
+        return
+    end
+    local results = state.results
+    if not results then
+        -- (a server of before: its one number)
+        local exp = math.floor((trail.exp or 0) * (step.boost or 1))
+        reward:setText('+' .. goldText(exp))
+        reward:setTooltip(tr('+%s de experiência', formatNumber(exp)))
+    else
+        local current = index == trail.index and not trail.finished
+        local key = current and (trail.degree or 'normal') or 'normal'
+        local cut = current and type(trail.xp) == 'table' and trail.xp.cut ~= nil
+        reward:setText(TaskTier.levelsShort(results, key, step.level, cut))
+        local lines = { TaskCall.say('Experiência, de Bronze a Ouro:', 'Experience, Bronze to Gold:') }
+        for _, k in ipairs(TaskTier.KEYS) do
+            lines[#lines + 1] = TaskTier.name(k) .. ': ' .. TaskTier.levelsText(results, k, step.level, cut) .. (k == key and ' <' or '')
+        end
+        if cut then
+            lines[#lines + 1] = TaskCall.say('(%d%%: além das etapas cheias do dia)', '(%d%%: past the day\'s full steps)', cutShare())
+        end
+        reward:setTooltip(table.concat(lines, '\n'))
+        reward:setPhantom(false)
+    end
+    reward:setWidth(17 + reward:getTextSize().width)
+end
+
 local function fillRewards(panel, step, trail)
     panel:destroyChildren()
-    local exp = math.floor((trail.exp or 0) * (step.boost or 1))
-    if exp > 0 then
-        addReward(panel, 'exp', '+' .. goldText(exp), tr('+%s de experiência', formatNumber(exp)))
-    end
+    addReward(panel, 'exp', '', ''):setId('exp')
     addReward(panel, 'points', '+' .. (step.points or 0), step.milestone and tr('+%d Hunt Points (com o bônus de marco)', step.points or 0) or tr('+%d Hunt Points', step.points or 0))
     if (step.charms or 0) > 0 then
         addReward(panel, 'charms', '+' .. step.charms, tr('+%d charm points', step.charms))
@@ -1662,8 +1797,8 @@ local function renderTrailList()
     panel.summary:setText(tr('%d de %d etapas completas', done, #steps))
     fillLegend(panel.legend)
     local bonusText = (trail.milestoneShare or 0) > 0 and tr('+%d%% dos pontos da etapa', trail.milestoneShare) or tr('+%d', trail.milestonePoints or 0)
-    panel.summary:setTooltip(tr('Cada etapa: +%s de experiência e pontos que crescem com as kills; a cada %d etapas, %s de bônus. As Linked Tasks inteiras valem %s pontos.',
-        formatNumber(trail.exp), trail.milestoneEvery or 5, bonusText, formatNumber(trail.totalPoints or 0))
+    panel.summary:setTooltip(tr('Cada etapa: experiência em níveis (pelo level da etapa, a dificuldade e a medalha) e pontos que crescem com as kills; a cada %d etapas, %s de bônus. As Linked Tasks inteiras valem %s pontos.',
+        trail.milestoneEvery or 5, bonusText, formatNumber(trail.totalPoints or 0))
         .. ((trail.totalCharms or 0) > 0 and tr(' E %s charm points.', formatNumber(trail.totalCharms)) or ''))
 
     if not trailBuilt then
@@ -1686,6 +1821,7 @@ local function renderTrailList()
     for i in ipairs(steps) do
         local row = panel.list:getChildById('step' .. i)
         if row then
+            fillRowExp(row, i, steps[i], trail)
             row.go:setVisible(false)
             row.status:setMarginRight(6)
             if i <= done then
@@ -1695,7 +1831,8 @@ local function renderTrailList()
                 row:setBackgroundColor('#60f86014')
             elseif i == trail.index then
                 local key = trail.degree or 'normal'
-                row.status:setText(key ~= 'normal' and tr('%s: %d / %d', degreeName(key), trail.kills or 0, steps[i].need)
+                row.status:setText(trailPaused() and say('Em pausa: %d / %d', 'On hold: %d / %d', trail.kills or 0, steps[i].need)
+                    or key ~= 'normal' and tr('%s: %d / %d', degreeName(key), trail.kills or 0, steps[i].need)
                     or tr('Em andamento: %d / %d', trail.kills or 0, steps[i].need))
                 row.status:setColor('#ffe066')
                 row.name:setColor('#ffe066')
@@ -2520,6 +2657,7 @@ local function updateBadge()
     end
     local dailyTier = dailyText and (daily.degree or 'normal') or nil
     local trailTier = trailText and (trail.degree or 'normal') or nil
+    local trailColor = trailPaused() and '#909090' or '#b7a2ff'
     if not split then
         -- one row for everything: the daily task, else the trail step
         if dailyText then
@@ -2532,7 +2670,7 @@ local function updateBadge()
         return
     end
     panel.setFeatureLabel('tasks', dailyText, '#e0c060', dailyShort)
-    panel.setFeatureLabel('trail', trailText, '#b7a2ff', trailShort)
+    panel.setFeatureLabel('trail', trailText, trailColor, trailShort)
     setRowTier(panel, 'tasks', dailyTier)
     setRowTier(panel, 'trail', trailTier)
     -- "feita", or a timed task's clock (the door shows it)
@@ -2560,6 +2698,10 @@ updateBarClocks = function()
         panel.setFeatureState('tasks', (daily and daily.done) and tr('feita') or nil, '#7fd35a')
     end
     local trailLeft = timeLeft('trail')
+    if trailPaused() then
+        panel.setFeatureState('trail', say('pausa', 'hold'), '#909090')
+        return
+    end
     panel.setFeatureState('trail', trailLeft and barClockText(trailLeft) or nil, trailLeft and clockColor(trailLeft, state.trail.degree) or nil)
 end
 
@@ -2585,7 +2727,8 @@ end
 
 updateTracker = function()
     local free, linked = runningTask('daily'), runningTask('trail')
-    if not trackerOn() or not g_game.isOnline() or (not free and not linked) then
+    local held = trailPaused() and state.trail
+    if not trackerOn() or not g_game.isOnline() or (not free and not linked and not held) then
         destroyTracker()
         return
     end
@@ -2632,6 +2775,10 @@ updateTracker = function()
     if linked then
         local step = (linked.steps or {})[linked.index] or {}
         addTask('trail', linked, tr('Linked %d: %s %d/%d', linked.index or 0, shortName(step.name, 14), linked.kills or 0, step.need or 0), '#b7a2ff')
+    elseif held then
+        -- (one task at a time: the step waits for the free task, greyed)
+        local step = (held.steps or {})[held.index] or {}
+        rows[#rows + 1] = { 'TaskTrackerLine', tr('Linked %d: %s %d/%d', held.index or 0, shortName(step.name, 14), held.kills or 0, step.need or 0) .. say(' (em pausa)', ' (on hold)'), '#808080', 'trail' }
     end
     local shape = {}
     for i, row in ipairs(rows) do

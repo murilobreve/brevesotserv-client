@@ -93,8 +93,10 @@ end
 -- The levels of his own a difficulty pays on a monster of `monsterLevel`,
 -- Bronze and Ouro, as the server's 10_results.lua: N x the taper at L x the
 -- experience of a level at L, L = min(his level, the monster's + margin),
--- in his own levels. `results`: the state's (levels, taper, margin).
-function TaskTier.levelsRange(results, key, monsterLevel)
+-- in his own levels. `results`: the state's (levels, taper, margin, cut);
+-- `cut`: past the day's full tasks, results.cut of it (the server's
+-- R.preview; its exact numbers come in the state's `xp`, xpBy, lvBy).
+function TaskTier.levelsRange(results, key, monsterLevel, cut)
     local row = type(results) == 'table' and type(results.levels) == 'table' and results.levels[key]
     if type(row) ~= 'table' then
         return nil
@@ -102,24 +104,54 @@ function TaskTier.levelsRange(results, key, monsterLevel)
     local player = g_game.getLocalPlayer()
     local mine = math.max(1, player and player:getLevel() or 1)
     local at = math.max(1, math.min(mine, math.floor((tonumber(monsterLevel) or mine) + (tonumber(results.margin) or 50))))
-    local factor = along(results.taper, at) * gap(at) / gap(mine)
+    local factor = along(results.taper, at) * gap(at) / gap(mine) * (cut and (tonumber(results.cut) or 0.25) or 1)
     return (tonumber(row.bronze) or 0) * factor, (tonumber(row.ouro) or 0) * factor
 end
 
--- "1 a 2 níveis" / "1 to 2 levels" (Latin-1), or ''
-function TaskTier.levelsText(results, key, monsterLevel)
-    local low, high = TaskTier.levelsRange(results, key, monsterLevel)
+-- 2.2 -> "2,2" (PT) / "2.2" (EN); "0,05" under a tenth
+local function n(v)
+    v = tonumber(v) or 0
+    local text = string.format(v < 0.095 and '%.2f' or v < 10 and '%.1f' or '%.0f', v):gsub('%.0+$', '')
+    return english() and text or (text:gsub('%.', ','))
+end
+TaskTier.levelsNumber = n
+
+-- " (25%)" past the day's full tasks, else ''
+local function cutMark(results, cut)
+    return cut and string.format(' (%d%%)', math.floor((tonumber(results and results.cut) or 0.25) * 100 + 0.5)) or ''
+end
+
+-- "1 a 2 níveis" / "1 to 2 levels" (Latin-1), or ''; " (25%)" when `cut`
+-- (`unmarked`: a narrow card, where a line above says it)
+function TaskTier.levelsText(results, key, monsterLevel, cut, unmarked)
+    local low, high = TaskTier.levelsRange(results, key, monsterLevel, cut)
     if not low then
         return ''
     end
-    local function n(v)
-        local text = string.format(v < 10 and '%.1f' or '%.0f', v):gsub('%.0$', '')
-        return english() and text or (text:gsub('%.', ','))
-    end
+    local mark = unmarked and '' or cutMark(results, cut)
     if english() then
-        return string.format('%s to %s levels', n(low), n(high))
+        return string.format('%s to %s levels', n(low), n(high)) .. mark
     end
-    return string.format('%s a %s n\237veis', n(low), n(high))
+    return string.format('%s a %s n\237veis', n(low), n(high)) .. mark
+end
+
+-- the same, short (the Linked step list's column): "1-2 nív." / "1-2 lv"
+function TaskTier.levelsShort(results, key, monsterLevel, cut)
+    local low, high = TaskTier.levelsRange(results, key, monsterLevel, cut)
+    if not low then
+        return ''
+    end
+    return string.format(english() and '%s-%s lv' or '%s-%s n\237v.', n(low), n(high))
+end
+
+-- "+2,2 níveis" / "+2.2 levels": a number of his levels (PT: singular
+-- under 2, "+1,5 nível")
+function TaskTier.levelsWord(v)
+    v = tonumber(v) or 0
+    if english() then
+        return '+' .. n(v) .. (v == 1 and ' level' or ' levels')
+    end
+    return '+' .. n(v) .. (v < 2 and ' n\237vel' or ' n\237veis')
 end
 
 -- A new chip in `parent` for `key` (the style lives in tasktier.otui).
