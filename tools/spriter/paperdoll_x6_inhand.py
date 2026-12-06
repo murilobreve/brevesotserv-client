@@ -13,8 +13,8 @@ def family_of(entry):
         return None
     if entry.get("slot") == "shield" and "quiver" in entry.get("name", ""):
         return "quiver"
-    if entry.get("weapon") == "fist":
-        return "fist"  # on the fists, a staff or a nunchaku: paperdoll_x6_fist.fist_family says which
+    if entry.get("weapon") == "fist" or entry.get("held"):
+        return "fist"  # on the fists, a staff, a nunchaku, a book, a thing thrown: paperdoll_x6_fist.fist_family
     from paperdoll_v4_retrieval_carried import family_of as v4_family
     return v4_family(entry)
 

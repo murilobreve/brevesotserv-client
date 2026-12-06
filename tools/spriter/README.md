@@ -208,7 +208,10 @@ pictures of `tools/custom-assets/build_creatures74.py`), which the official
 appearances do not have (the owner, 2026-12-06: "os itens OLD, que vêm dos
 ANCIENTS ... estão faltando esses paperdolls"). A worn one takes the mould
 chosen for today's item it copies (`LOOKS_LIKE` in `paperdoll_x5_final.py`),
-painted in its own icon's colours.
+painted in its own icon's colours. The items the server's items.xml lists
+as ranges (`fromid`, `toid`: the Mayhem and Carving weapons, the "old tibia
+item"s, epic wisdom...) are read too; a range of more than four ids under one
+name (`GENERIC_RANGE`) is named by each item's own appearance.
 
 **Look numbers are kept.** A layer's look used to be its place in the
 catalog, so an item added in the middle moved every later look, and a client
@@ -272,7 +275,16 @@ quivers into the catalog); without it everything is as before.
   crescent moon spade) are `staff`s of `paperdoll_x6_weapon`; a nunchaku hangs
   from the right fist by one stick, the other beside the body. Each piece's
   grip and tip in its icon is in `FIST_PIECES` / `HANGING` (read off the icons
-  at 8x); a fist weapon not listed there gets no layer.
+  at 8x); a fist weapon not listed there gets no layer. The same file holds
+  a book (`held_kind` "book" in `paperdoll_kit.py`: spellbooks, tomes,
+  folios, grimoires) closed in the left fist, and a thing thrown ("thrown":
+  stars, stones, snowballs, the throwing cake) small in the right fist; a
+  throwing knife is a dagger and a throwing axe an axe of
+  `paperdoll_x6_weapon`. With `--inhand` the name filter then leaves out only
+  lights, so the morning star, the northern star and the triple bolt
+  crossbow are weapons again. Ammunition gets no layer: the server's
+  `equipment.lua` never reads the ammo slot, and a quiver already shows
+  arrows.
 
 Known limits: going east a weapon is short (one pose: its length there is its
 drop going south, 0.41 of it); `SHORTEST` lets the view shorten it to 0.55 at

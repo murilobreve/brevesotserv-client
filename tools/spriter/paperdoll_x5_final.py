@@ -68,7 +68,10 @@ REPLACE = {3397: _PLATE(134), 8050: _PLATE(268), 32628: _PLATE(1713),  # dwarven
            22520: _PLATE(1489, [76, 0, 94]), 22523: _PLATE(1489, [76, 0, 82]), 22526: _PLATE(1489, [76, 0, 90]),
            22529: _PLATE(1489, [76, 0, 86]),
            7458: {"look": 251, "addons": [2], "region": "head", "colours": [95, 0]},  # fur cap: a fur hood
-           50190: {"look": 151, "addons": [2], "region": "head"}}  # dark vision bandana: a bandana
+           50190: {"look": 151, "addons": [2], "region": "head"},  # dark vision bandana: a bandana
+           # the dark wizard's crown, two ids of one picture (an items.xml range): the mould the first drew best;
+           # by name alone the second came out as the Summoner's thin red ring
+           22153: {"look": 138, "addons": [2], "region": "head"}, 22154: {"look": 138, "addons": [2], "region": "head"}}
 
 
 def _load(name):
@@ -98,7 +101,13 @@ def _mould(row):
 # que vêm dos ANCIENTS ... estão faltando esses paperdolls". Without its twin's row, a generic mould by name drew
 # the silver old scale armor with green scales
 LOOKS_LIKE = {60060: 3377, 60071: 3380, 60132: 3562, 60142: 3566, 60064: 3558, 60072: 3554,
-              60062: 3367, 60068: 3384, 60133: 3353}
+              60062: 3367, 60068: 3384, 60133: 3353,
+              # the official "old tibia item"s (items.xml ranges 24498-24540, 24545-24802; the owner asked for the
+              # ranges' items on 2026-12-06): 7.4 pictures too, the twin read off the icon by eye. Without it a mould
+              # by name drew the leather legs as a red kilt and the 7.4 scale armor dark
+              24535: 3384, 24637: 3355, 24532: 3385,  # dark helmet, leather helmet, crown helmet
+              24646: 3380, 24695: 3377, 24752: 3358, 24636: 3361, 24531: 3381,  # noble, scale, chain, leather, crown
+              24638: 3559, 24871: 3362, 24533: 3382, 24514: 3372}  # leather, studded, crown, brass legs
 
 
 def row_of(entry):

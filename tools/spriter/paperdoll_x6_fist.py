@@ -17,7 +17,7 @@
 #   staves (a jo, a bo, a crescent moon spade) are poles held in the right hand: paperdoll_x6_weapon's "staff";
 #   a nunchaku (and the kusarigama) hangs from the right fist by one stick, the other beside it (HANGING).
 #
-#   fist_family(entry) -> "staff", "hanging", "fists" or None (not a fist weapon)
+#   fist_family(entry) -> "staff", "hanging", "fists", "book", "small", "dagger", "axe" or None
 #   make_fist(sprites, entry, body_json) -> a layer (.frame(f), .on_top, .archetype) or None
 import numpy as np
 
@@ -31,8 +31,8 @@ SHORTEST = 0.6
 # the piece's whole length on the screen along its line, in pixels, by kind (the bare fist is some 4 pixels: a
 # glove covers it and a little of the wrist, a claw reaches two fists past it, a blade a little more). The whole
 # piece, not grip to tip: a glove's grip is its middle, and a big glove came out three fists long
-LENGTH = {"glove": 6.0, "claw": 9.0, "blade": 10.0, "hanging": 11.0}
-REACH = {"glove": 0.5, "claw": 1.5, "blade": 1.5, "hanging": 1.5}  # pixels from the wrist to the grip
+LENGTH = {"glove": 6.0, "claw": 9.0, "blade": 10.0, "hanging": 11.0, "book": 10.0, "small": 5.0}
+REACH = {"glove": 0.5, "claw": 1.5, "blade": 1.5, "hanging": 1.5, "book": 1.0, "small": 1.0}  # wrist to grip, px
 # the piece of each item: its grip and its tip in its icon's pixels (read off the icons at 8x; no rule reads a
 # claw, a katar and a glove alike), its kind, and for an icon of TWO pieces (a pair of sais crossed, a pair of
 # gloves) which one: "line" keeps the pixels within LINE of the grip-tip line, a box keeps those inside it
@@ -73,12 +73,43 @@ CITIZEN = 128
 # which hand the body hides, each way (0 N, 1 E, 2 S, 3 W): paperdoll_x6_weapon.ON_TOP's other side
 HIDDEN = {"r": {0: True, 1: False, 2: False, 3: True}, "l": {0: True, 1: True, 2: False, 3: False}}
 AWAY = {"r": 3, "l": 1}  # the way each hand is wholly behind the body
+SETTLED = ("book", "small")  # kinds whose hidden piece shows or not as the standing frame says (shown())
+MIN_SHOWN = 12  # pixels a hidden piece must show standing to be drawn (paperdoll_x6_weapon.MIN_PEEK)
+
+
+# Two more held things the catalog left out by name until the owner asked for them (2026-12-06):
+#   a book (a spellbook, a tome, a folio, a grimoire: paperdoll_kit.held_kind "book") in the LEFT fist, the
+#     shield's hand, closed and held by its upper edge, hanging down the forearm in the pose of the pieces on the
+#     fists. No official outfit holds a book to copy (the Summoner, the Herbalist, the Sun Priest, the Battle Mage,
+#     the Cave Explorer, the Dream Warden and the Flamefury Mage were looked at: orbs and staves);
+#   a thing thrown (held_kind "thrown") in the RIGHT fist by the one-hand rules: a knife is a dagger and an axe an
+#     axe of paperdoll_x6_weapon; a star, a stone, a snowball, a cake is small, in the fist ("small").
+# Their grip and tip are read off the icon (auto_spec): the middle of its top edge and of its bottom for a book,
+# the middle and the bottom for a small thing.
+
+
+def auto_spec(sprites, entry, kind):
+    from paperdoll_kit import icon
+    alpha = np.array(icon(sprites, entry["id"]).convert("RGBA"))[..., 3] > 0
+    ys, xs = np.nonzero(alpha)
+    middle = float(np.median(xs)) + 0.5
+    if kind == "book":
+        return dict(grip=(middle, ys.min() + 1.5), tip=(middle, ys.max() + 0.5), kind=kind)
+    return dict(grip=(middle, float(np.median(ys)) + 0.5), tip=(middle, ys.max() + 0.5), kind=kind)
 
 
 def fist_family(entry):
+    from paperdoll_kit import words
+    if entry.get("held") == "book":
+        return "book"
+    if entry.get("held") == "thrown":
+        if words(entry["name"], "knife", "dagger"):
+            return "dagger"
+        if words(entry["name"], "axe", "hatchet"):
+            return "axe"
+        return "small"
     if entry.get("weapon") != "fist":
         return None
-    from paperdoll_kit import words
     if entry["id"] in FIST_PIECES:
         return "fists"
     if entry["id"] in HANGING:
@@ -123,7 +154,12 @@ class OnFists(Held):
 
     def __init__(self, sprites, entry, family, body_json=None):
         super().__init__(sprites, entry, body_json)
-        spec = FIST_PIECES[entry["id"]] if family == "fists" else dict(HANGING[entry["id"]], kind="hanging")
+        if family == "fists":
+            spec = FIST_PIECES[entry["id"]]
+        elif family == "hanging":
+            spec = dict(HANGING[entry["id"]], kind="hanging")
+        else:
+            spec = auto_spec(sprites, entry, family)
         self.kind = spec["kind"]
         self.archetype = "inhand fist " + self.kind
         rgba, grip, axis, length = piece_icon(sprites, entry, spec)
@@ -138,10 +174,12 @@ class OnFists(Held):
         self.hands = {"r": (rgba, grip, axis)}
         if family == "fists":
             self.hands["l"] = mirrored(rgba, grip, axis)
+        if family == "book":
+            self.hands = {"l": (rgba, grip, axis)}
         # one layer over the body every way; the hidden hand is cut where the body is (piece())
         self.on_top = {0: True, 1: True, 2: True, 3: True}
 
-    def piece(self, frame, hand):
+    def piece(self, frame, hand, settle=True):
         """one hand's piece in a frame, not outlined"""
         way = frame[0]
         rgba, grip, a = self.hands[hand]
@@ -170,7 +208,15 @@ class OnFists(Held):
             from outfit_parts import frame_of
             body = np.array(frame_of(self.sprites, CITIZEN, frame))[..., 3] > 0
             card[body] = 0
+            if settle and self.kind in SETTLED and not self.shown(frame, hand):
+                card[...] = 0
         return card
+
+    def shown(self, frame, hand):
+        """whether a hidden hand's piece shows at all, as its standing frame says: a book or a small thing that peeks
+        past the body only in some phases of the walk blinked (paperdoll_x6_weapon.peeking does the same)"""
+        way, moving, phase, mounted = frame
+        return np.count_nonzero(self.piece((way, False, 0, mounted), hand, settle=False)[..., 3]) >= MIN_SHOWN
 
     def draw(self, frame):
         out = np.zeros((64, 64, 4), np.uint8)
@@ -187,7 +233,7 @@ def make_fist(sprites, entry, body_json=None):
     family = fist_family(entry)
     if family is None:
         return None
-    if family == "staff":
+    if family in ("staff", "dagger", "axe"):
         from paperdoll_x6_weapon import make_weapon
-        return make_weapon(sprites, entry, "staff", body_json)
+        return make_weapon(sprites, entry, family, body_json)
     return OnFists(sprites, entry, family, body_json)

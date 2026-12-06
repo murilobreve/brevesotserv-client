@@ -171,9 +171,12 @@ def known_looks(registry, server_lua, sprites):
     return []
 
 
-def number_layers(unique, known):
+def number_layers(unique, known, entries=()):
     """each layer's look (layer["look"]): the one it had (by slot and icon, else by one of its items), or the next
-    after the highest ever given. Returns the registry's rows: every layer, then the looks no layer has now"""
+    after the highest ever given. A layer kept is drawn and named from the item it was before (its row's first id,
+    from `entries`): an item added to it (a range's id below the others) would rename it. Returns the registry's
+    rows: every layer, then the looks no layer has now"""
+    entry_of = {entry["id"]: entry for entry in entries}
     by_key = {(row["slot"], row["icon"]): row for row in known if not row.get("retired")}
     by_id = {item_id: row for row in known if not row.get("retired") for item_id in row["ids"]}
     taken = set()
@@ -182,6 +185,11 @@ def number_layers(unique, known):
         if row is None:
             row = next((by_id[i] for i in layer["ids"] if i in by_id and by_id[i]["slot"] == layer["slot"]), None)
         if row is not None and row["look"] not in taken:
+            first = row["ids"][0]
+            if first != layer["id"] and first in layer["ids"] and first in entry_of:
+                ids = [first] + [i for i in layer["ids"] if i != first]
+                layer.clear()
+                layer.update(dict(entry_of[first], ids=ids))
             layer["look"] = row["look"]
             taken.add(row["look"])
     top = max([row["look"] for row in known] + [FIRST_LAYER - 1])
@@ -224,7 +232,7 @@ def main():
     _init(args.things, args.pb2, args.body, args.inhand, custom)
     sprites, body = _state["sprites"], _state["body"]
 
-    entries = catalog(sprites, args.items, quivers=args.inhand, fists=args.inhand)
+    entries = catalog(sprites, args.items, quivers=args.inhand, fists=args.inhand, held=args.inhand)
     slots = args.slots.split(",") if args.slots else SLOT_ORDER
     slots = [s for s in slots if s not in args.without.split(",")]
     entries = [e for e in entries if e["slot"] in slots]
@@ -246,7 +254,7 @@ def main():
         for look, layer in enumerate(unique, FIRST_LAYER):
             layer["look"] = look
     else:
-        registry = number_layers(unique, known_looks(args.looks, args.server_lua, sprites))
+        registry = number_layers(unique, known_looks(args.looks, args.server_lua, sprites), entries)
         # drawn and packed in look order: the layers kept get the same sprites as before, the new ones follow
         unique.sort(key=lambda layer: layer["look"])
     print("%d items, %d layers, looks up to %d" % (len(entries), len(unique), max([l["look"] for l in unique] + [0])),

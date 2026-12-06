@@ -28,37 +28,69 @@ PRIORITY = {"legs": 1, "feet": 2, "body": 3, "head": 4, "shield": 5, "weapon": 6
 # ------------------------------------------------------------------ the catalog
 
 def items_xml_table(path):
-    """id -> (name, weaponType or "") of the server's items.xml"""
+    """id -> (name, weaponType or "", ids in its entry) of the server's items.xml. An entry of a range (fromid,
+    toid) gives each of its ids the range's name; the owner (2026-12-06) wanted those items too (the Mayhem and
+    Carving weapons are one range each under one name, 210 ids). A weaponType written "weapontype" is read when
+    there is no "weaponType" (transcendent bo)"""
     text = open(path, encoding="utf-8", errors="replace").read()
     table = {}
     for match in re.finditer(r'<item\s+([^>]*?)(/?)>', text):
         attrs = match.group(1)
         found = re.search(r'\bid="(\d+)"', attrs)
+        first, last = re.search(r'\bfromid="(\d+)"', attrs), re.search(r'\btoid="(\d+)"', attrs)
         name = re.search(r'\bname="([^"]*)"', attrs)
-        if not found:
+        if found:
+            ids = [int(found.group(1))]
+        elif first and last:
+            ids = list(range(int(first.group(1)), int(last.group(1)) + 1))
+        else:
             continue
         weapon = ""
         if not match.group(2):
             end = text.find("</item>", match.end())
             body = text[match.end():end if end > 0 else match.end()]
-            kind = re.search(r'key="weaponType"\s+value="([^"]+)"', body)
+            kind = (re.search(r'key="weaponType"\s+value="([^"]+)"', body)
+                    or re.search(r'key="weapontype"\s+value="([^"]+)"', body, re.IGNORECASE))
             weapon = kind.group(1) if kind else ""
-        table[int(found.group(1))] = (name.group(1) if name else "", weapon)
+        for item_id in ids:
+            if found or item_id not in table:  # an item of its own is not overridden by a range around it
+                table[item_id] = (name.group(1) if name else "", weapon, len(ids))
     return table
 
 
 SKIP_NAMES = re.compile(r"\b(spellbook|book|throwing|star|stone|snowball|arrow|bolt|quiver|torch|lamp)\b")
+# held things the in-hand engines draw (`held`; the owner, 2026-12-06): a book in the shield's slot (a spellbook,
+# a tome, a folio, a grimoire, the shields that are books) and a thing thrown (weaponType "missile", or a star,
+# a stone, a snowball, anything "throwing" that is not a club: the morning star and the northern star are clubs)
+BOOK = re.compile(r"\b(spellbook|spellscroll|book|tome|folio|grimoire)\b")
+THROWN = re.compile(r"\b(throwing|star|stone|snowball)\b")
+# what the name filter leaves out when the held things are drawn: only what is no weapon on the figure (a light)
+SKIP_HELD = re.compile(r"\b(torch|lamp)\b")
+
+
+def held_kind(name, weapon, slot):
+    """"book", "thrown" or None: an item the in-hand engines hold that the name filter used to leave out"""
+    if slot == "shield" and (weapon == "spellbook" or BOOK.search(name)):
+        return "book"
+    if slot == "weapon" and (weapon == "missile" or "throwing" in name
+                             or (THROWN.search(name) and weapon in ("", "distance"))):
+        return "thrown"
+    return None
 
 
 QUIVER = re.compile(r"\bquiver\b")
+# a range of more ids than this under one name is a generic name: each id takes its appearance's own
+GENERIC_RANGE = 4
 
 
-def catalog(sprites, items_xml=None, quivers=False, fists=False):
+def catalog(sprites, items_xml=None, quivers=False, fists=False, held=False):
     """every item worn in a paper doll slot. With the server's items.xml, only the items it has, named as it names
     them, its fist weapons and ammunition left out. `quivers`: the quivers too (worn in the shield's slot;
     paperdoll_x6_quiver draws them on the back), which SKIP_NAMES leaves out. `fists`: the Monk's fist weapons
     too, those paperdoll_x6_fist knows how to draw (the owner, 2026-12-06: "os itens de ataque do Monk ... estão
-    faltando esses paperdolls"). The objects are the sprites' own: with_custom() adds the custom pack's"""
+    faltando esses paperdolls"). `held`: books and things thrown too (held_kind; drawn by paperdoll_x6_fist), and
+    the name filter then leaves out only lights (SKIP_HELD), so a morning star or a triple bolt crossbow is a weapon
+    again. The objects are the sprites' own: with_custom() adds the custom pack's"""
     table = items_xml_table(items_xml) if items_xml else None
     entries = []
     for item_id, thing in sorted(sprites.objects.items()):
@@ -70,18 +102,25 @@ def catalog(sprites, items_xml=None, quivers=False, fists=False):
             if item_id not in table:
                 continue
             name, weapon = table[item_id][0].lower() or name, table[item_id][1]
-            if weapon in ("ammunition", "missile", "spellbook"):
+            if table[item_id][2] > GENERIC_RANGE and thing.name:
+                name = thing.name.lower()  # "weapon of carving": its own name ("axe of mayhem")
+            if weapon in ("ammunition", "ammo") or (weapon in ("missile", "spellbook") and not held):
                 continue
             if weapon == "fist":
                 from paperdoll_x6_fist import fist_family
                 if not (fists and fist_family({"id": item_id, "name": name, "weapon": weapon})):
                     continue
-        if not name or (SKIP_NAMES.search(name) and not (quivers and QUIVER.search(name))):
-            continue
         slot = SLOTS[flags.clothes.slot]
+        kind = held_kind(name, weapon, slot) if held else None
+        skip = SKIP_HELD if held else SKIP_NAMES
+        if not name or (kind is None and skip.search(name) and not (quivers and QUIVER.search(name))):
+            continue
         info = thing.frame_group[0].sprite_info
-        entries.append({"id": item_id, "name": name, "slot": slot, "weapon": weapon,
-                        "two_handed": flags.clothes.slot == 0, "icon": int(info.sprite_id[0])})
+        entry = {"id": item_id, "name": name, "slot": slot, "weapon": weapon,
+                 "two_handed": flags.clothes.slot == 0, "icon": int(info.sprite_id[0])}
+        if kind:
+            entry["held"] = kind
+        entries.append(entry)
     return entries
 
 
