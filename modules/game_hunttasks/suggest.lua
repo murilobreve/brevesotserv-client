@@ -35,7 +35,7 @@ local function outfitOf(raw)
 end
 
 local function levelsOf(offer, key)
-    return TaskTier.levelsText(offer.results, key, offer.choice and offer.choice.level)
+    return TaskTier.levelsText(offer.results, key, offer.choice and offer.choice.level, offer.cut ~= nil)
 end
 
 local function degreeOf(offer, key)
