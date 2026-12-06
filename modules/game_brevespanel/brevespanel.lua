@@ -44,7 +44,7 @@ local FEATURES = {
       news = 'The hunt monsters in order, from the weakest to the strongest, with a bonus every 5 steps.' },
     { id = 'tasks', group = 'hunt', label = 'Free Task', short = 'Task', icon = 'tasks', inside = 'trail',
       tip = 'Go hunt: free teleport to the monster.',
-      news = 'A monster you pick, in three steps: Normal, Heroico (within a time, more Hunt Points) and Mythos (a shorter time and no death). A task done gives the seal of its monster: more damage against it for good.' },
+      news = 'A monster you pick, in three difficulties: Normal, Hard (within a time, more Hunt Points) and Insane (a shorter time and no death). A task done gives the seal of its monster: more damage against it for good.' },
     { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking', icon = 'board',
       news = 'Who kills the most monsters and who makes the most XP in the hour, the day and the month. The top hunters win Mythos Coins.' },
     -- CHALLENGE
@@ -260,6 +260,7 @@ end
 -- monster and kills) in its colour, its badge and its quick action on the
 -- right; returns how wide it wants to be
 local iconRoom -- the spaces that leave an action's icon its room
+local decors = {} -- feature id -> fn(button, right): setFeatureDecor
 local function styleButton(id)
     local button = buttons[id]
     local feature = featureOf(id)
@@ -318,6 +319,15 @@ local function styleButton(id)
         right = right + note:getWidth() + 10
     elseif note then
         note:hide()
+    end
+    -- a module's own small widget left of the note (the Tasks rows' skulls:
+    -- setFeatureDecor)
+    local decor = decors[src]
+    if decor then
+        local ok, width = pcall(decor, button, right)
+        if ok and tonumber(width) and width > 0 then
+            right = right + width + 6
+        end
     end
     return 23 + button:getTextSize().width + 8 + right
 end
@@ -1206,6 +1216,20 @@ function setFeatureLabel(id, text, color, short)
     resizeSoon()
 end
 
+-- a module's own widget on a row, placed by `fn(button, right)` left of the
+-- row's note (`right`: the room the note, badge and action take from the
+-- row's right edge); it returns the width it took, 0 for none. The Tasks
+-- rows' skulls (game_hunttasks). Called again whenever the row is restyled.
+function setFeatureDecor(id, fn)
+    decors[id] = fn
+    styleButton(id)
+    local row = rowOf(id)
+    if row ~= id then
+        styleButton(row)
+    end
+    resizeSoon()
+end
+
 -- a small button on the right of a row (nil text removes it), e.g. the Tasks
 -- row's hunt teleport; `enabled` false greys it, for a cooldown
 -- icon: an image of this folder drawn before the text ('teleport_small':
@@ -1367,6 +1391,45 @@ end
 
 local notice, noticeEvent
 local NOTICE_SECONDS = 20
+-- the notices waiting for the "TASK COMPLETA" banner (game_hunttasks
+-- TaskCall), which takes the top of the map: { id, text, buttonText, onOpen }
+local heldNotices, heldEvent = {}, nil
+local shownArgs -- the notice on screen, to hold it again
+
+local function bannerUp()
+    local tasks = modules.game_hunttasks
+    local call = tasks and tasks.TaskCall
+    return call and call.isShown and call.isShown() or false
+end
+
+local function hold(args)
+    -- (the same feature's newer notice takes the older one's place)
+    for i = #heldNotices, 1, -1 do
+        if heldNotices[i][1] == args[1] then
+            table.remove(heldNotices, i)
+        end
+    end
+    heldNotices[#heldNotices + 1] = args
+end
+
+-- the next held notice, once the banner is gone and the corner is free
+local function releaseNotices()
+    heldEvent = nil
+    if #heldNotices == 0 or not g_game.isOnline() then
+        return
+    end
+    if bannerUp() or notice then
+        heldEvent = scheduleEvent(releaseNotices, 1000)
+        return
+    end
+    notify(unpack(table.remove(heldNotices, 1), 1, 4))
+end
+
+local function scheduleRelease(ms)
+    if not heldEvent and #heldNotices > 0 then
+        heldEvent = scheduleEvent(releaseNotices, ms or 1000)
+    end
+end
 
 function hideNotice()
     if noticeEvent then
@@ -1377,22 +1440,69 @@ function hideNotice()
         notice:destroy()
         notice = nil
     end
+    shownArgs = nil
+    scheduleRelease(1500)
+end
+
+local function dropHeldNotices()
+    heldNotices = {}
+    if heldEvent then
+        removeEvent(heldEvent)
+        heldEvent = nil
+    end
+end
+
+-- under the waiting boss's chip when it shows (game_hunttasks TaskBuild),
+-- else in the corner itself
+function placeNotice()
+    if not notice or notice:isDestroyed() then
+        return
+    end
+    local tasks = modules.game_hunttasks
+    local build = tasks and tasks.TaskBuild
+    local taken = build and build.cornerTaken and build.cornerTaken() or 0
+    notice:setMarginTop(taken > 0 and taken + 6 or 8)
+end
+
+-- the banner came: the notice on screen waits with the others (it would
+-- sit on the banner's right end)
+function holdNotices()
+    if notice and shownArgs then
+        local args = shownArgs
+        hideNotice()
+        hold(args)
+    end
+    scheduleRelease(1000)
 end
 
 -- a small notice in the corner of the game screen with a button that opens
 -- the feature `id` (onOpen replaces the row's own action); it closes by
--- itself and never takes the focus from the game
+-- itself and never takes the focus from the game. While the "TASK COMPLETA"
+-- banner is up it waits, and shows when the banner has gone
 function notify(id, text, buttonText, onOpen)
     local root = modules.game_interface and modules.game_interface.getRootPanel()
     if not root or not g_game.isOnline() then
         return
     end
-    hideNotice()
+    if bannerUp() then
+        hold({ id, text, buttonText, onOpen })
+        scheduleRelease(1000)
+        return
+    end
+    if notice then
+        if noticeEvent then
+            removeEvent(noticeEvent)
+            noticeEvent = nil
+        end
+        notice:destroy()
+        notice = nil
+    end
+    shownArgs = { id, text, buttonText, onOpen }
     notice = g_ui.createWidget('BrevesNotice', root)
     notice:addAnchor(AnchorTop, 'gameMapPanel', AnchorTop)
     notice:addAnchor(AnchorRight, 'gameMapPanel', AnchorRight)
-    notice:setMarginTop(8)
     notice:setMarginRight(8)
+    placeNotice()
     notice.text:setText(text)
     notice:setHeight(math.max(66, notice.text:getHeight() + 12 + 24))
     notice.openButton:setText(buttonText or tr('Open'))
@@ -1677,6 +1787,7 @@ local function onGameEnd()
     closeMenu()
     hideNews()
     hideNotice()
+    dropHeldNotices()
     dropCallout()
 end
 
@@ -1698,6 +1809,7 @@ function terminate()
     end
     hideNews()
     hideNotice()
+    dropHeldNotices()
     dropCallout()
     -- the tools' icons are the right panel's: they go with this module
     for id in pairs(tools) do

@@ -1,0 +1,205 @@
+// The Recordes window (records.lua; the server's hunt_tasks/10_results.lua):
+// a monster on the left, its three difficulties' top 10 on the right (this
+// week or all time), his own line lit even outside the top 10; "Seus
+// recordes": his best time of every task he finished.
+
+TaskRecordMonster < BrevesRow
+  height: 18
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+// one line of a top: place, name, time, medal (the date in its tooltip)
+TaskRecordLine < UIWidget
+  height: 15
+
+  Label
+    id: pos
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: 20
+    text-align: right
+    font: verdana-11px-monochrome
+    color: #909090
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: pos.right
+    anchors.right: time.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+    font: verdana-11px-monochrome
+    color: #c0c0c0
+    phantom: true
+
+  Label
+    id: time
+    anchors.right: medal.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    width: 50
+    text-align: right
+    font: verdana-11px-monochrome
+    color: #ffffff
+    phantom: true
+
+  UIWidget
+    id: medal
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    size: 7 7
+    phantom: true
+
+// a difficulty's column: its skulls and word, then its lines
+TaskRecordColumn < BrevesSection
+  padding: 8 6 6 6
+
+  TaskTierChip
+    id: chip
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+
+  Panel
+    id: lines
+    anchors.top: chip.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-top: 6
+    layout:
+      type: verticalBox
+      spacing: 1
+
+MythosWindow
+  id: taskRecordsWindow
+  size: 760 470
+  @onEscape: modules.game_hunttasks.TaskRecords.hide()
+
+  BrevesSection
+    id: monsters
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.bottom: bottomSep.top
+    margin-bottom: 8
+    width: 190
+    !text: tr('Monstros')
+
+    MythosTextEdit
+      id: search
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      !placeholder: tr('Type to search')
+      @onTextChange: modules.game_hunttasks.TaskRecords.renderList()
+
+    BrevesList
+      id: list
+      anchors.top: search.bottom
+      anchors.left: parent.left
+      anchors.right: scroll.left
+      anchors.bottom: parent.bottom
+      margin-top: 4
+      vertical-scrollbar: scroll
+
+    MythosScrollBar
+      id: scroll
+      anchors.top: search.bottom
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-top: 4
+      step: 18
+      pixels-scroll: true
+
+  BrevesTab
+    id: weekTab
+    anchors.top: parent.top
+    anchors.left: monsters.right
+    margin-left: 10
+    size: 120 24
+    !text: tr('Esta semana')
+    @onClick: modules.game_hunttasks.TaskRecords.setMode('week')
+
+  BrevesTab
+    id: allTab
+    anchors.top: parent.top
+    anchors.left: prev.right
+    margin-left: 4
+    size: 120 24
+    !text: tr('Sempre')
+    @onClick: modules.game_hunttasks.TaskRecords.setMode('all')
+
+  BrevesTab
+    id: mineTab
+    anchors.top: parent.top
+    anchors.left: prev.right
+    margin-left: 4
+    size: 130 24
+    !text: tr('Seus recordes')
+    @onClick: modules.game_hunttasks.TaskRecords.setMode('mine')
+
+  Label
+    id: caption
+    anchors.top: weekTab.bottom
+    anchors.left: weekTab.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 14
+    font: verdana-11px-antialised
+    color: #dfdfdf
+
+  Panel
+    id: columns
+    anchors.top: caption.bottom
+    anchors.left: weekTab.left
+    anchors.right: parent.right
+    anchors.bottom: note.top
+    margin-top: 6
+    margin-bottom: 4
+    layout:
+      type: horizontalBox
+      spacing: 6
+
+  BrevesList
+    id: mine
+    anchors.top: caption.bottom
+    anchors.left: weekTab.left
+    anchors.right: parent.right
+    anchors.bottom: note.top
+    margin-top: 6
+    margin-bottom: 4
+    visible: false
+
+  Label
+    id: note
+    anchors.left: weekTab.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-bottom: 8
+    height: 28
+    text-wrap: true
+    font: verdana-11px-monochrome
+    color: #909090
+
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-bottom: 8
+
+  MythosButton
+    id: closeButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 60 22
+    !text: tr('Fechar')
+    @onClick: modules.game_hunttasks.TaskRecords.hide()

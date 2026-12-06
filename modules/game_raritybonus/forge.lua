@@ -1114,11 +1114,22 @@ end
 -- Roll: the animation
 -- ---------------------------------------------------------------------------
 
+-- the server leaves the item as it was until the wheel or the needle stops,
+-- then gives the roll (the owner, 2026-12-06: no spoiler): this says it
+-- stopped (gamelib PrizeReel.ended, the answer's `pid`)
+local function landed(d)
+    local res = type(d) == 'table' and type(d.result) == 'table' and d.result
+    if res and res.pid and PrizeReel and PrizeReel.ended then
+        PrizeReel.ended(res.pid)
+    end
+end
+
 local function finishRoll()
     stopTick()
     if not roll then
         return
     end
+    landed(pendingData)
     local before, after, slot = roll.before or {}, roll.after or {}, roll.slot
     local lock = roll.lock
     deltas, deltaSlot = {}, slot
@@ -1380,6 +1391,7 @@ local function upTick()
     end
     if asc.stoppedAt and now - asc.stoppedAt >= NEEDLE_HOLD then
         local d = asc.answer
+        landed(d)
         result = upResult(d)
         asc = nil
         local pending = Forge.pendingMessage
@@ -1602,8 +1614,12 @@ function Forge.onBonuses(d)
         return
     end
     if busy() then
-        -- a refresh while the wheel or the bar moves: after them
-        pendingData = d
+        -- a refresh while the wheel or the bar moves: after them. Not over the
+        -- answer being shown: the server keeps the item as it was until the
+        -- wheel stops, so a refresh now has the old bonuses (and no pid)
+        if not (pendingData and type(pendingData.result) == 'table') then
+            pendingData = d
+        end
         return
     end
     if message then

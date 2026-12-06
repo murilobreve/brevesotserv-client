@@ -1,9 +1,10 @@
 -- The window of a task boss's box (the server's scripts/task_boxes, extended
 -- opcode OPCODE, JSON). Using a box in the game opens it: the server rolls
--- the prize and DELIVERS it, then sends "result" (the box's list, the strip
--- of prizes and where it stops) and this window slides the strip
--- (gamelib PrizeReel) until the prize is under the mark. The strip decides
--- nothing: closing the window or logging out loses nothing.
+-- and records the prize, then sends "result" (the box's list, the strip of
+-- prizes, where it stops and the record's `pid`) and this window slides the
+-- strip (gamelib PrizeReel) until the prize is under the mark; the prize is
+-- given when it stops (PrizeReel.ended). The strip decides nothing: closing
+-- the window or logging out loses nothing.
 --   "view": the same window without opening (what a box may give), asked by
 --   modules.game_taskboxes.show(key), e.g. from the Tasks window's line
 --   "este chefe paga: Rod II, Joias II".
@@ -127,7 +128,7 @@ local function drawBox(view)
         local label = g_ui.createWidget('TaskBoxGrade', window.grades)
         label:setColor(DIM)
         -- (a grid cell of 140 px: a longer line is cut)
-        label:setText(tr('Prêmio já entregue.'))
+        label:setText(tr('Entregue ao parar.'))
     end
     return cells
 end

@@ -1,0 +1,470 @@
+// "TASK COMPLETA": the banner at the top centre of the map when a task is
+// done (taskcall.lua; the server's TaskArena.call and 10_results.lua). Never
+// modal: the banner lets every click through, only its buttons take one.
+// The bar's own dress: the dark glass in its gold-trimmed frame (the doors'
+// menus), the gold title in the doors' Cinzel. Left: the call to the boss
+// (its creature large, name, title, boxes, ENFRENTAR AGORA, the 60 s bar).
+// Right: the result (the time, the medal, the line to the par, the rank,
+// the best, the experience). A win shows the boss and its prize.
+
+TaskCallPay < BrevesCell
+  size: 36 36
+  phantom: false
+
+  UIItem
+    id: item
+    anchors.centerIn: parent
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  Label
+    id: count
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 0 2 1 0
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    color: #ffffff
+    phantom: true
+
+// a limit written under the line to the par
+TaskCallTick < Label
+  height: 13
+  width: 60
+  text-align: center
+  font: verdana-11px-monochrome
+  color: #909090
+  phantom: true
+
+TaskCallBanner < UIWidget
+  size: 800 236
+  image-source: /images/mythos/sector
+  image-border: 4
+  background-color: #120c1ee8
+  phantom: true
+  focusable: false
+
+  // the arrival's one pulse of the frame (taskcall.lua)
+  UIWidget
+    id: glow
+    anchors.fill: parent
+    image-source: /images/mythos/sector
+    image-border: 4
+    image-color: #f1d399
+    opacity: 0
+    phantom: true
+
+  Label
+    id: header
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 7
+    height: 28
+    text-align: center
+    ttf-font: cinzel-bold
+    ttf-font-size: 24
+    color: #f1d399
+    phantom: true
+
+  // the task: its monster and its skulls, under the title
+  Panel
+    id: taskLine
+    anchors.top: header.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 1
+    size: 300 14
+    phantom: true
+
+    Label
+      id: monster
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      text-auto-resize: true
+      font: verdana-11px-antialised
+      color: #dfdfdf
+      phantom: true
+
+    TaskTierChip
+      id: chip
+      anchors.left: monster.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 6
+
+  UIWidget
+    id: headRule
+    anchors.top: taskLine.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 6 24 0 24
+    height: 1
+    background-color: #f1d399
+    opacity: 0.35
+    phantom: true
+
+  // ---------------------------------------------------------- the boss
+  Panel
+    id: boss
+    anchors.top: headRule.bottom
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin: 9 14 10 16
+    width: 372
+    phantom: true
+
+    BrevesCell
+      id: frame
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 102 102
+      phantom: true
+
+    UICreature
+      id: creature
+      anchors.centerIn: frame
+      size: 96 96
+      creature-size: 96
+      phantom: true
+
+    Label
+      id: caption
+      anchors.top: parent.top
+      anchors.left: frame.right
+      anchors.right: parent.right
+      margin-left: 10
+      height: 13
+      font: verdana-11px-monochrome
+      color: #909090
+      phantom: true
+
+    Label
+      id: name
+      anchors.top: caption.bottom
+      anchors.left: caption.left
+      anchors.right: parent.right
+      margin-top: 1
+      height: 18
+      font: Verdana Bold-13px
+      color: #ffffff
+      phantom: true
+
+    Label
+      id: title
+      anchors.top: name.bottom
+      anchors.left: caption.left
+      anchors.right: parent.right
+      height: 14
+      font: verdana-11px-antialised
+      color: #c0c0c0
+      phantom: true
+
+    Panel
+      id: pays
+      anchors.top: title.bottom
+      anchors.left: caption.left
+      anchors.right: parent.right
+      margin-top: 4
+      height: 36
+      phantom: true
+      layout:
+        type: horizontalBox
+        spacing: 3
+
+    MythosPrimaryButton
+      id: go
+      anchors.top: pays.bottom
+      anchors.left: caption.left
+      margin-top: 6
+      size: 180 44
+      font: Verdana Bold-13px
+
+    MythosButton
+      id: later
+      anchors.bottom: go.bottom
+      anchors.left: go.right
+      margin-left: 6
+      size: 64 22
+
+    // the call's 60 s running out under the button: green, orange, red
+    UIWidget
+      id: bar
+      anchors.top: go.bottom
+      anchors.left: go.left
+      anchors.right: parent.right
+      margin-top: 5
+      height: 8
+      background-color: #1b1b1b
+      border-width: 1
+      border-color: #585858
+      phantom: true
+
+      UIWidget
+        id: fill
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        margin: 1
+        width: 10
+        background-color: #60f860
+        phantom: true
+
+    Label
+      id: why
+      anchors.top: bar.bottom
+      anchors.left: go.left
+      anchors.right: parent.right
+      margin-top: 4
+      height: 13
+      font: verdana-11px-monochrome
+      color: #c0c0c0
+      phantom: true
+
+    // a win: what was paid besides the boxes
+    Label
+      id: note
+      anchors.top: frame.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 10
+      height: 30
+      text-wrap: true
+      font: verdana-11px-antialised
+      color: #c0c0c0
+      phantom: true
+
+  UIWidget
+    id: rule
+    anchors.top: boss.top
+    anchors.bottom: parent.bottom
+    anchors.left: boss.right
+    margin: 0 0 14 6
+    width: 1
+    background-color: #f1d399
+    opacity: 0.35
+    phantom: true
+
+  // ---------------------------------------------------------- the result
+  Panel
+    id: result
+    anchors.top: headRule.bottom
+    anchors.left: rule.right
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 7 18 10 18
+    phantom: true
+
+    Label
+      id: caption
+      anchors.top: parent.top
+      anchors.left: parent.left
+      height: 13
+      text-auto-resize: true
+      font: verdana-11px-monochrome
+      color: #909090
+      phantom: true
+
+    Label
+      id: time
+      anchors.top: caption.bottom
+      anchors.left: parent.left
+      width: 150
+      height: 40
+      ttf-font: cinzel-bold
+      ttf-font-size: 34
+      color: #ffffff
+      phantom: true
+
+    UIItem
+      id: medalItem
+      anchors.verticalCenter: time.verticalCenter
+      anchors.left: time.right
+      size: 32 32
+      virtual: true
+      phantom: true
+
+    Label
+      id: medal
+      anchors.verticalCenter: time.verticalCenter
+      anchors.left: medalItem.right
+      margin-left: 4
+      height: 18
+      text-auto-resize: true
+      font: Verdana Bold-13px
+      color: #c0c0c0
+      phantom: true
+
+    Label
+      id: diff
+      anchors.right: parent.right
+      anchors.verticalCenter: time.verticalCenter
+      height: 14
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #909090
+      phantom: true
+
+    // 0 to past the par: its zones (Ouro, Prata, Bronze, over it) and his
+    // time's marker; the limits under it
+    UIWidget
+      id: line
+      anchors.top: time.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+      height: 6
+      background-color: #404040
+      phantom: true
+
+      UIWidget
+        id: zoneGold
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        width: 10
+        background-color: #e2a443
+        phantom: true
+
+      UIWidget
+        id: zoneSilver
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: zoneGold.right
+        width: 10
+        background-color: #c0c0c0
+        phantom: true
+
+      UIWidget
+        id: zoneBronze
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: zoneSilver.right
+        width: 10
+        background-color: #f7a55f
+        phantom: true
+
+      UIWidget
+        id: marker
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: -5
+        size: 4 16
+        background-color: #ffffff
+        border-width: 1
+        border-color: #120c1e
+        phantom: true
+
+    Panel
+      id: ticks
+      anchors.top: line.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 2
+      height: 13
+      phantom: true
+
+      TaskCallTick
+        id: tickGold
+        anchors.top: parent.top
+        anchors.left: parent.left
+
+      TaskCallTick
+        id: tickSilver
+        anchors.top: parent.top
+        anchors.left: parent.left
+
+      TaskCallTick
+        id: tickPar
+        anchors.top: parent.top
+        anchors.left: parent.left
+
+    Label
+      id: rank
+      anchors.top: ticks.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 5
+      height: 14
+      font: verdana-11px-antialised
+      color: #dfdfdf
+      phantom: true
+
+    Label
+      id: best
+      anchors.top: rank.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 14
+      font: verdana-11px-antialised
+      color: #c0c0c0
+      phantom: true
+
+    // the pay-off: the levels large and gold, the exact experience beside
+    Label
+      id: levels
+      anchors.top: best.bottom
+      anchors.left: parent.left
+      margin-top: 2
+      width: 190
+      height: 30
+      ttf-font: cinzel-bold
+      ttf-font-size: 24
+      color: #f1d399
+      phantom: true
+
+    Label
+      id: exp
+      anchors.left: levels.right
+      anchors.bottom: levels.bottom
+      margin-bottom: 6
+      height: 14
+      text-auto-resize: true
+      font: verdana-11px-antialised
+      color: #c0c0c0
+      phantom: true
+
+  // ---------------------------------------------------------- a win
+  Panel
+    id: prize
+    anchors.top: headRule.bottom
+    anchors.left: rule.right
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 9 18 10 18
+    phantom: true
+    visible: false
+
+    Label
+      id: caption
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 30
+      ttf-font: cinzel-bold
+      ttf-font-size: 20
+      color: #f1d399
+      phantom: true
+
+    Panel
+      id: cells
+      anchors.top: caption.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+      height: 36
+      phantom: true
+      layout:
+        type: horizontalBox
+        spacing: 4
+
+    Label
+      id: bonus
+      anchors.top: cells.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 10
+      height: 30
+      text-wrap: true
+      font: verdana-11px-antialised
+      color: #60f860
+      phantom: true

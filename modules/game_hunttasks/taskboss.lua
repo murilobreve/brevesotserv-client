@@ -190,6 +190,8 @@ function TaskBuild.showOffer(slot, choices, monster, kind)
     widget.note:setText(tr('Vale até o fim da task.'))
     widget:show()
     widget:raise()
+    -- (beside the task's tracker, never over it)
+    TaskTier.placeCard(widget)
 end
 
 -- ---------------------------------------------------------------- the strip
@@ -387,7 +389,6 @@ end
 
 -- ---------------------------------------------------------------- the bosses
 
-local DEGREE_NAMES = { normal = 'Normal', heroic = 'Heroico', mythic = 'Mythos' }
 
 local function outfitOf(raw)
     raw = raw or {}
@@ -501,9 +502,12 @@ end
 
 local function fillBlock(block, boss)
     local kindName = boss.kind == 'linked' and tr('Chefe da Linked Task') or boss.kind == 'help' and tr('Chefe do grupo') or tr('Chefe da task livre')
-    block.header:setText(kindName .. tr(': %s · %s', boss.monster or '', DEGREE_NAMES[boss.degree] or ''))
+    block.header:setText(kindName .. tr(': %s', boss.monster or ''))
     block.creature:setOutfit(outfitOf(boss.outfit))
     block.name:setText(boss.name or '')
+    -- the task's difficulty beside the name: its skulls and word
+    TaskTier.fill(block.chip, boss.degree)
+    block.chip:setMarginLeft(block.name:getTextSize().width + 8)
     local title = isPortuguese() and boss.title or boss.titleEn or boss.title
     block.title:setText(title or '')
     -- each mechanic by its name and what to do ("Onda: fique na fresta sem
@@ -517,9 +521,10 @@ local function fillBlock(block, boss)
             line = name .. ': ' .. (rest:match('.*;%s*(.-)$') or rest)
         end
         does[#does + 1] = (line:gsub('%.%s*$', ''))
-        -- (the twist's "Mythos - Ovos" is the ability Ovos: once)
+        -- (the twist's "Insano - Ovos" is the ability Ovos: once; a server
+        -- of before says "Mythos - Ovos")
         local short = name or line
-        local bare = short:gsub('^Mythos %- ', '')
+        local bare = short:gsub('^Mythos %- ', ''):gsub('^Insano %- ', ''):gsub('^Insane %- ', '')
         if not seen[bare] then
             seen[bare] = true
             names[#names + 1] = short
@@ -596,19 +601,80 @@ local function ensureTracker()
     return tracker
 end
 
+-- a boss's phases in its room: the boss bar carries its clock and exit
+local ROOM = { fight = true, prep = true, won = true, helping = true }
+
+-- the pixels the boss's chip takes at the map's top right (0 when hidden):
+-- the bar's corner notices sit under it (game_brevespanel)
+function TaskBuild.cornerTaken()
+    if tracker and not tracker:isDestroyed() and tracker:isVisible() then
+        return tracker:getHeight() + tracker:getMarginTop()
+    end
+    -- in the room the chip is on the boss bar (onBossBar): under its line
+    local bossBar = modules.game_bosses and modules.game_bosses.BossBar
+    if bossBar and bossBar.isShown and bossBar.isShown() and ROOM[(pressing() or {}).phase] then
+        return 60
+    end
+    return 0
+end
+
+local function placeNotices()
+    local panel = modules.game_brevespanel
+    if panel and panel.placeNotice then
+        panel.placeNotice()
+    end
+end
+
+local renderTrackerNow
 local function renderTracker()
+    renderTrackerNow()
+    placeNotices()
+end
+
+-- In the boss's room the boss bar (game_bosses/bossbar.lua) already names it
+-- and shows its health: the room's clock and its exit go on the bar's line
+-- and the chip steps aside. True when the bar took them.
+local function onBossBar(boss)
+    local bossBar = modules.game_bosses and modules.game_bosses.BossBar
+    if not bossBar or not bossBar.isShown or not bossBar.setRoom then
+        return false
+    end
+    if not boss or not ROOM[boss.phase] or not bossBar.isShown() then
+        bossBar.setRoom(nil)
+        return false
+    end
+    local line = boss.phase == 'fight' and tr('Luta: %s', clock(since(boss.fightLeft))) or stateLine(boss)
+    local text, request = action(boss)
+    bossBar.setRoom(line, text, function()
+        press(boss)
+    end, request ~= nil)
+    return true
+end
+
+renderTrackerNow = function()
     local boss = pressing()
+    if onBossBar(boss) then
+        if tracker and not tracker:isDestroyed() then
+            tracker:hide()
+        end
+        return
+    end
     local widget = (boss or tracker) and ensureTracker()
     if not widget then
         return
     end
-    if not boss then
+    -- (while the "TASK COMPLETA" banner calls, it is the boss's place; the
+    -- chip comes when it folds: taskcall.lua)
+    if not boss or (TaskCall and TaskCall.isShown()) then
         widget:hide()
         return
     end
     widget.creature:setOutfit(outfitOf(boss.outfit))
     local more = #bosses > 1 and string.format(' (+%d)', #bosses - 1) or ''
     widget.name:setText((boss.name or '') .. more)
+    TaskTier.fill(widget.chip, boss.degree, true)
+    widget.chip:setMarginLeft(widget.name:getTextSize().width + 5)
+    widget.chip:setVisible(boss.degree ~= nil)
     widget.line:setText(stateLine(boss))
     widget:setTooltip(tooltipOf(boss) .. '\n' .. tr('Clique para abrir a janela de Tasks.'))
     local text, request = action(boss)
@@ -696,6 +762,9 @@ end
 function TaskBuild.setBosses(list)
     bosses = type(list) == 'table' and list or {}
     bossesAt = g_clock.seconds()
+    if TaskCall then
+        TaskCall.onBosses(bosses)
+    end
     renderBlocks()
     renderTracker()
     if #bosses > 0 then
@@ -725,6 +794,15 @@ end
 function TaskBuild.handlers.taskBoss(data)
     local notifications = modules.game_notifications
     local banner = notifications and notifications.showTaskBanner
+    if data.phase == 'call' then
+        -- the big banner (taskcall.lua), with the task's result
+        TaskCall.show(data)
+        return
+    end
+    if data.phase == 'ready' and data.call and data.name then
+        -- (a server that calls: its banner follows in a moment)
+        return
+    end
     if data.phase == 'ready' and banner then
         if data.name then
             -- (two lines at most: a third went up under the title)
@@ -732,12 +810,21 @@ function TaskBuild.handlers.taskBoss(data)
         else
             banner(tr('Sala de chefe livre!'), tr('Clique em Entrar em até %d s.', tonumber(data.secs) or 60))
         end
+    elseif data.phase == 'won' and TaskCall.showWon(data) then
+        -- the big banner with the boss and its skulls (taskcall.lua)
+        return
     elseif data.phase == 'won' and banner then
         banner(tr('Chefe da task derrotado!'), tr('O prêmio é seu, e o bônus contra o monstro.'))
     elseif data.phase == 'lost' and banner and data.text then
         banner(tr('Chefe da task'), data.text)
     end
     -- (the state follows from the server)
+end
+
+-- a task's result with no boss to call (Tudo ou Nada, no boss for it): the
+-- banner's right side alone
+function TaskBuild.handlers.taskResult(data)
+    TaskCall.show({ result = data.result })
 end
 
 -- the bosses alone: the tracker over the map, the window closed or open
@@ -751,9 +838,11 @@ function TaskBuild.init(taskWindow, sender)
     window = taskWindow
     sendFn = sender
     g_ui.importStyle('taskboss')
+    TaskCall.init(sender)
 end
 
 function TaskBuild.reset()
+    TaskCall.reset()
     hideCard()
     dismissed = {}
     lastBuild = nil
@@ -769,6 +858,7 @@ function TaskBuild.reset()
 end
 
 function TaskBuild.terminate()
+    TaskCall.terminate()
     if card and not card:isDestroyed() then
         card:destroy()
     end

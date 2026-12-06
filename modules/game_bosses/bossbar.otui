@@ -46,6 +46,38 @@ BossTopBar < UIWidget
     color: #ffffff
     phantom: true
 
+  // a task boss's open wound on this player ("Ferida x8 . +120%"), for a
+  // few seconds (bossbar.lua setWound)
+  Label
+    id: wound
+    anchors.verticalCenter: name.verticalCenter
+    anchors.left: name.right
+    margin-left: 10
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    color: #ff8a7a
+    visible: false
+
+  // a task boss's room: its clock ("Luta 5:37"), left of the skulls
+  Label
+    id: clock
+    anchors.verticalCenter: name.verticalCenter
+    anchors.right: parent.right
+    margin-right: 8
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    phantom: true
+
+  // and its exit ("Sair da sala"), right of the health
+  MythosPrimaryButton
+    id: leave
+    anchors.verticalCenter: track.verticalCenter
+    anchors.right: parent.right
+    margin-right: 6
+    size: 84 20
+    visible: false
+
   // HEROICO, MYTHOS, or the roulette's tier; nothing for a plain boss
   Label
     id: tag

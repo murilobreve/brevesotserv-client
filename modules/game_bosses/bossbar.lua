@@ -7,12 +7,28 @@
 --   { action = 'bar', id, name, diff, tier, outfit, hp }         the boss
 --   { action = 'bar', id, hp }                                   its health
 --   { action = 'bar', off = 1 }                                  no boss
+--   { action = 'bar', id, wound, wpct, wsecs }                   a task boss's
+--     open wound on this player: a small chip in his language ("Ferida x8 ·
+--     +120%"), gone after wsecs (the server's TaskArena.barWound)
+-- A task boss's room puts its clock and its exit on the bar's line
+-- (BossBar.setRoom, game_hunttasks/taskboss.lua), so the corner chip does
+-- not name the boss a second time.
 -- once a second; between two of those the bar follows the creature itself
 -- when it is on the screen (onHealthPercentChange).
 BossBar = {}
 
 local bar
 local current -- { id, hp }
+local woundEvent
+
+local function portuguese()
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    return locale == nil or locale.name == 'pt'
+end
+
+local function say(pt, en, ...)
+    return string.format(portuguese() and pt or en, ...)
+end
 
 -- the fight's difficulty, or the roulette's tier of a Boss Roleta
 local DIFFS = { heroic = { 'HEROICO', '#b9a3ff' }, mythic = { 'MYTHOS', '#ff7b7b' } }
@@ -67,10 +83,85 @@ local function setHealth(percent)
     track.percent:setText(percent .. '%')
 end
 
+-- the right side of the bar: the room's clock left of the task's skulls, the
+-- track short of the exit button
+local function layoutRight()
+    if not bar or bar:isDestroyed() then
+        return
+    end
+    local right = 8
+    if bar.taskChip and not bar.taskChip:isDestroyed() and bar.taskChip:isVisible() then
+        right = right + bar.taskChip:getWidth() + 10
+    elseif bar.tag:getText() ~= '' then
+        right = right + bar.tag:getTextSize().width + 10
+    end
+    bar.clock:setMarginRight(right)
+    bar.track:setMarginRight(bar.leave:isVisible() and (bar.leave:getWidth() + 14) or 8)
+end
+
+local function setWound(stacks, pct, seconds)
+    if woundEvent then
+        removeEvent(woundEvent)
+        woundEvent = nil
+    end
+    if not bar or bar:isDestroyed() then
+        return
+    end
+    stacks = tonumber(stacks) or 0
+    if stacks <= 0 then
+        bar.wound:hide()
+        return
+    end
+    bar.wound:setText(say('Ferida x%d \183 +%d%%', 'Wound x%d \183 +%d%%', stacks, tonumber(pct) or 0))
+    bar.wound:setTooltip(say('Cada marca que te acerta abre mais a ferida: o chefe te causa mais dano e sua cura rende menos. Some se nada te acertar por %d s.',
+        'Each mark that hits you opens the wound further: the boss deals you more damage and your healing does less. It closes when nothing hits you for %d s.', tonumber(seconds) or 15))
+    bar.wound:show()
+    woundEvent = scheduleEvent(function()
+        woundEvent = nil
+        if bar and not bar:isDestroyed() then
+            bar.wound:hide()
+        end
+    end, math.max(1, tonumber(seconds) or 15) * 1000)
+end
+
+function BossBar.isShown()
+    return current ~= nil and bar ~= nil and not bar:isDestroyed() and bar:isVisible()
+end
+
+-- a task boss's room: its clock ("Luta 5:37") and its button ("Sair da
+-- sala") on the bar; nil text clears both
+function BossBar.setRoom(text, button, onClick, enabled)
+    if not bar or bar:isDestroyed() then
+        return
+    end
+    bar.clock:setText(text or '')
+    bar.leave:setVisible(text ~= nil and button ~= nil)
+    if button then
+        bar.leave:setText(button)
+        bar.leave:setWidth(math.max(70, bar.leave:getTextSize().width + 16))
+        bar.leave:setEnabled(enabled ~= false)
+        bar.leave.onClick = onClick
+    end
+    layoutRight()
+end
+
+local function changed()
+    local tasks = modules.game_hunttasks
+    if tasks and tasks.TaskBuild and tasks.TaskBuild.refreshBosses then
+        tasks.TaskBuild.refreshBosses()
+    end
+end
+
 function BossBar.hide()
+    local was = current ~= nil
     current = nil
+    setWound(0)
     if bar and not bar:isDestroyed() then
+        BossBar.setRoom(nil)
         bar:hide()
+    end
+    if was then
+        changed()
     end
 end
 
@@ -82,6 +173,12 @@ function BossBar.onData(data)
     end
     local id = tonumber(data.id)
     if not id then
+        return
+    end
+    if data.wound then
+        if current and current.id == id then
+            setWound(data.wound, data.wpct, data.wsecs)
+        end
         return
     end
     if data.name then
@@ -96,10 +193,30 @@ function BossBar.onData(data)
         })
         bar.name:setText(tostring(data.name))
         local tag = DIFFS[data.diff] or TIERS[data.tier]
+        -- a task's boss: its difficulty's skulls and word (game_hunttasks'
+        -- TaskTier), not a lever's Heroico / Mythos
+        local tier = data.task and modules.game_hunttasks and modules.game_hunttasks.TaskTier
+        if tier then
+            tag = nil
+            if not bar.taskChip or bar.taskChip:isDestroyed() then
+                bar.taskChip = g_ui.createWidget('TaskTierChip', bar)
+                bar.taskChip:addAnchor(AnchorTop, 'name', AnchorTop)
+                bar.taskChip:addAnchor(AnchorRight, 'parent', AnchorRight)
+                bar.taskChip:setMarginTop(1)
+                bar.taskChip:setMarginRight(8)
+            end
+            tier.fill(bar.taskChip, data.task)
+            bar.taskChip:show()
+        elseif bar.taskChip and not bar.taskChip:isDestroyed() then
+            bar.taskChip:hide()
+        end
         bar.tag:setText(tag and tag[1] or '')
         bar.tag:setColor(tag and tag[2] or '#c0c0c0')
+        setWound(0)
+        layoutRight()
         bar:show()
         bar:raise()
+        changed()
         -- the boss comes: a Mythos or a Heroico one, a Lord of Death, a rare tier
         local sound = data.diff == 'mythic' and 'mythic' or data.diff == 'heroic' and 'heroic' or data.tier == 'deathlord' and 'deathlord' or data.tier and 'rare'
         if sound then
@@ -127,6 +244,10 @@ function BossBar.terminate()
     disconnect(Creature, { onHealthPercentChange = onHealthPercentChange })
     disconnect(g_game, { onGameEnd = BossBar.hide })
     current = nil
+    if woundEvent then
+        removeEvent(woundEvent)
+        woundEvent = nil
+    end
     if bar and not bar:isDestroyed() then
         bar:destroy()
     end
