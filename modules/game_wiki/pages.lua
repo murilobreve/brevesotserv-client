@@ -1047,6 +1047,9 @@ WIKI_PAGES.travel = {
             { { 'Bank System', '#ffd27a' }, 'O banco (NPC Rokyn).' },
         } },
         { 'p', 'O Gersao, no templo de Ventera, compra o loot pelo melhor preço. A promoção da vocação se compra com o comando !promotion.' },
+        -- the server's town of new characters since 2026-12-06 (scripts/lib/yurots_start.lua)
+        { 'h', 'Yur' },
+        { 'p', 'Os personagens novos nascem em Yur, no continente de Yurots. O teleporte Ventera, no templo de Yur, leva ao templo de Ventera; o teleporte Yur, no templo de Ventera, volta. No jardim do templo de Yur ficam o Gersao, a Morvena e o Rokyn; na cidade, lojas de comida, ferramentas, armas, armaduras, poções e runas.' },
         { 'h', 'Hunts TP' },
         { 'p', 'Na janela do Hunt Board, o Hunts TP leva direto até a hunt de qualquer monstro que tem teleport de hunt, sem passar pelas salas. É de graça, tem 30 segundos de espera entre um teleport e outro e só funciona fora de luta: numa área protegida ou sem o sinal de batalha, nunca com PZ. A janela de Tasks usa o mesmo teleport para a task livre e para as Linked Tasks.' },
         { 'h', 'Cidades' },
