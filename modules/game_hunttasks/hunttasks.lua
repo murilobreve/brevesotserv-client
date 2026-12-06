@@ -883,13 +883,13 @@ local function renderPickerInfo(picker)
     picker.start:setText(changing and tr('Trocar para esta') or tr('Começar task %s', degreeName(key)))
     if state.freeBlocked then
         -- one task at a time: a Linked step with a clock runs (the server's)
-        picker.start:setText(say('Termine a etapa com relógio primeiro', 'Finish the timed step first'))
+        picker.start:setText(say('Termine a etapa com relógio', 'Finish the timed step'))
     end
     if not choice then
         picker.sideTitle:setText(tr('Escolha um monstro na lista'))
         picker.start:setEnabled(false)
         fitLines(picker.info, tr('Depois, a dificuldade: Normal não tem relógio; Difícil e Insano têm relógio e pagam mais Hunt Points.'))
-        picker.warn:setText('')
+        picker.warn:setText(state.freeBlocked and say('Termine a etapa com relógio primeiro: uma task de cada vez, e a Linked Task %d tem relógio, não pode esperar.', 'Finish the timed step first: one task at a time, and Linked Task %d has a clock, it cannot wait.', state.trail and state.trail.index or 0) or '')
         return
     end
     picker.sideTitle:setText(tr('%s: escolha a dificuldade', choice.label))
@@ -913,7 +913,7 @@ local function renderPickerInfo(picker)
     local warn = seconds and (riskText(degree) .. ' ' .. tr('O relógio corre só com você online.')) or ''
     local trail = state.trail
     if state.freeBlocked then
-        warn = say('Uma task de cada vez: a Linked Task %d tem relógio e não pode esperar.', 'One task at a time: Linked Task %d has a clock and cannot wait.', trail and trail.index or 0)
+        warn = say('Termine a etapa com relógio primeiro: uma task de cada vez, e a Linked Task %d tem relógio, não pode esperar.', 'Finish the timed step first: one task at a time, and Linked Task %d has a clock, it cannot wait.', trail and trail.index or 0)
     elseif not changing and trail and not trail.finished then
         warn = say('Uma task de cada vez: a Linked Task %d fica em pausa até esta terminar.', 'One task at a time: Linked Task %d waits until this one ends.', trail.index or 0) .. (warn ~= '' and (' ' .. warn) or '')
     end
@@ -1453,8 +1453,11 @@ local function renderTrailDegrees(card, trail, step)
             level = step.level,
         })
         if paused and entry and entry.time and entry.open ~= false then
-            button.risk:setText(say('termine a task livre primeiro', 'finish the free task first'))
-            button.risk:setColor('#f75f5f')
+            -- (the step's own, frozen: from before one task at a time)
+            local frozen = button.degreeKey == current
+            button.risk:setText(frozen and say('relógio parado até a task livre acabar', 'clock stopped until the free task ends')
+                or say('termine a task livre primeiro', 'finish the free task first'))
+            button.risk:setColor(frozen and '#f7a55f' or '#f75f5f')
         end
     end
     local degree = degreeOf(picked)
@@ -1479,7 +1482,7 @@ local function renderTrailDegrees(card, trail, step)
         card.retake.onClick = nil
     elseif paused and degree.time then
         text = say('Em pausa enquanto a task livre corre: só Normal pode esperar. Termine a task livre para pegar %s.', 'On hold while the free task runs: only Normal can wait. Finish the free task to take %s.', TaskTier.name(degree.key))
-        card.retake:setText(say('Termine a task livre primeiro', 'Finish the free task first'))
+        card.retake:setText(say('Termine a task livre', 'Finish the free task'))
         card.retake:setEnabled(false)
         card.retake.onClick = nil
     elseif picked ~= current then
@@ -1747,7 +1750,8 @@ local function renderTrailList()
                 row:setBackgroundColor('#60f86014')
             elseif i == trail.index then
                 local key = trail.degree or 'normal'
-                row.status:setText(key ~= 'normal' and tr('%s: %d / %d', degreeName(key), trail.kills or 0, steps[i].need)
+                row.status:setText(trailPaused() and say('Em pausa: %d / %d', 'On hold: %d / %d', trail.kills or 0, steps[i].need)
+                    or key ~= 'normal' and tr('%s: %d / %d', degreeName(key), trail.kills or 0, steps[i].need)
                     or tr('Em andamento: %d / %d', trail.kills or 0, steps[i].need))
                 row.status:setColor('#ffe066')
                 row.name:setColor('#ffe066')
