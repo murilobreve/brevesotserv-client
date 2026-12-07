@@ -1099,8 +1099,14 @@ local function renderFooter()
         window.applyButton:setTooltip(pair(can.text))
         if window.message:getText() == '' then
             setMessage(pair(can.text), '#f7a55f')
+            window.canShown = window.message:getText()
         end
     else
+        -- the reason it could not (combat, a place) is over: its line goes
+        if window.canShown and window.message:getText() == window.canShown then
+            setMessage('')
+        end
+        window.canShown = nil
         window.applyButton:setTooltip(T('Troca a build agora, de graça, fora de combate.', 'Changes the build now, for free, out of combat.'))
     end
     if state and (tonumber(state.over) or 0) > 0 and isActive and not planned and window.message:getText() == '' then
