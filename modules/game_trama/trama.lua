@@ -1294,7 +1294,7 @@ function copyCode()
         return
     end
     g_window.setClipboardText(code)
-    setMessage(T('Código copiado. No chat: !trama %s', 'Code copied. In chat: !trama %s', code), '#60f860', 6000)
+    setMessage(T('Código copiado. No chat: !opus %s', 'Code copied. In chat: !opus %s', code), '#60f860', 6000)
 end
 
 function askCode()
@@ -1383,6 +1383,7 @@ function showRules()
         return
     end
     local rules = window.boardBox.rules
+    rules.intro:setText(T('O Opus é a sua Grande Obra, o Magnum Opus: um tabuleiro para todas as vocações.', 'The Opus is your Great Work, your Magnum Opus: one board for every vocation.'))
     rules.one:setText(T('Regra 1. Feche a malha, desperte o mito: amarre os seis nós em volta de uma célula.', 'Rule 1. Close the weave, wake the myth: tie the six knots around a cell.'))
     rules.two:setText(T('Regra 2. Desperte as seis pétalas, desperte o Grande Mito.', 'Rule 2. Wake the six petals, wake the Great Myth.'))
     -- the legend: what a knot and a thread look like in each state (the
@@ -1447,12 +1448,12 @@ local function ensureWindow()
     end
     window = g_ui.displayUI('trama')
     window:hide()
-    window:setText(T('A Trama', 'The Weave'))
+    window:setText('Opus')
     window.renameButton:setText(T('Renomear', 'Rename'))
     window.copyButton:setText(T('Copiar código', 'Copy code'))
     window.copyButton:setTooltip(T('O código da build salva nesta aba, para colar no chat ou dar a alguém.', 'The code of the build saved in this tab, to paste in chat or give away.'))
     window.pasteButton:setText(T('Colar código', 'Paste code'))
-    window.help:setTooltip(T('As duas regras da Trama.', 'The two rules of the Weave.'))
+    window.help:setTooltip(T('O que é o Opus e as duas regras.', 'What the Opus is and its two rules.'))
     window.applyButton:setText(T('Aplicar', 'Apply'))
     window.applyButton:setTooltip(T('Troca a build agora, de graça, fora de combate.', 'Changes the build now, for free, out of combat.'))
     window.undoButton:setText(T('Desfazer', 'Undo'))
@@ -1549,7 +1550,7 @@ function show()
     window:focus()
     if not board or not state then
         send({ action = 'open', board = not board and 1 or nil })
-        setMessage(T('Carregando a Trama...', 'Loading the Weave...'), '#909090')
+        setMessage(T('Carregando o Opus...', 'Loading the Opus...'), '#909090')
         return
     end
     if not wasVisible then
@@ -1702,7 +1703,7 @@ local function onState(data)
             show()
         end
     elseif window and window:isVisible() then
-        if window.message:getText() == T('Carregando a Trama...', 'Loading the Weave...') then
+        if window.message:getText() == T('Carregando o Opus...', 'Loading the Opus...') then
             setMessage('')
             slot = state.active or 1
             plan = shownKnots()
@@ -1729,7 +1730,7 @@ function onLink(data)
         return
     end
     local who = tostring(data.from or '')
-    local text = T('%s mostrou uma build da Trama (%d nós).', '%s showed a build of the Weave (%d knots).', who, tonumber(data.used) or 0)
+    local text = T('%s mostrou uma build do Opus (%d nós).', '%s showed a build of the Opus (%d knots).', who, tonumber(data.used) or 0)
     modules.game_brevespanel.notify('trama', text, T('Ver', 'See'), function()
         previewCode(data.code, who)
     end)
@@ -1748,7 +1749,7 @@ local function onOpcode(protocol, opcode, data)
         pending = nil
         local text = pair(data.text)
         if text == '' then
-            text = T('A Trama recusou.', 'The Weave refused.')
+            text = T('O Opus recusou.', 'The Opus refused.')
         end
         if window and window:isVisible() then
             setMessage(text, '#f75f5f', 8000)

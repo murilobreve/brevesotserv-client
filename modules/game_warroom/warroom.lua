@@ -176,7 +176,7 @@ local function render()
     -- PvP Enforced: a kill gives levels, a death takes half of them
     local perKill = state.enforced and state.enforced.perKill or 10
     local mine = tonumber(state.myLevel) or 0
-    fact('Kill', mine > (state.level or 0) and tr('+%d levels · você é level %d', perKill, mine) or tr('+%d levels: vida, mana e pontos da Trama', perKill), '#60f860')
+    fact('Kill', mine > (state.level or 0) and tr('+%d levels · você é level %d', perKill, mine) or tr('+%d levels: vida, mana e pontos do Opus', perKill), '#60f860')
     fact('Morte', tr('sem perder itens; metade dos levels ganhos'))
     -- everyone plays by hand in there (the owner, 2026-11-30); the server
     -- sends bot = 1 only if it lets the bot run
@@ -270,7 +270,7 @@ local function render()
     window.about.refill:setVisible(war and true or false)
     window.about.refill:setEnabled(state.safe and true or false)
     window.about.refill:setTooltip(state.safe and '' or (state.barred and tr('Você saiu da pracinha: só depois de morrer') or tr('Só na zona segura, fora de combate')))
-    window.about.ascend:setText(tr('Trama'))
+    window.about.ascend:setText(tr('Opus'))
     window.about.ascend:setVisible(war and true or false)
     window.about.ascend:setTooltip(tr('As magias miradas e os pontos do seu personagem de guerra. O reset é grátis aqui.'))
 

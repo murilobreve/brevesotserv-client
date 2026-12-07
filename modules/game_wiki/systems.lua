@@ -215,8 +215,8 @@ function WIKI_BUILDERS.ascensaoinfo(parent)
         { { en and 'By level' or T('Pelo level'), WARM }, table.concat(marks, ', ') .. (en and ' (in between, a point every few levels)' or T(' (entre eles, um ponto a cada poucos levels)')) },
         { { en and 'Deeds' or T('Feitos'), WARM }, (en and '+1 point each, once: ' or T('+1 ponto cada, uma vez: ')) .. table.concat(deeds, ', ') .. '.' },
         { { en and 'Respec' or T('Refazer'), WARM }, en and 'Free, at any time out of combat and outside boss rooms and events. Three saved builds, 10 s between two swaps.' or T('Grátis, a qualquer hora fora de combate, de salas de boss e de eventos. Três builds salvas, 10 s entre duas trocas.') },
-        { { en and 'Codes' or T('Códigos'), WARM }, en and 'Every build has a code: Copy code and Paste code in the window; !trama <code> in chat shows it to whoever is near.' or T('Toda build tem um código: Copiar código e Colar código na janela; !trama <código> no chat mostra a build para quem está perto.') },
-        { { en and 'Open' or T('Abrir'), WARM }, en and '!trama, or the Weave on the Mythos bar.' or T('!trama, ou a Trama na barra Mythos.') },
+        { { en and 'Codes' or T('Códigos'), WARM }, en and 'Every build has a code: Copy code and Paste code in the window; !opus <code> in chat shows it to whoever is near.' or T('Toda build tem um código: Copiar código e Colar código na janela; !opus <código> no chat mostra a build para quem está perto.') },
+        { { en and 'Open' or T('Abrir'), WARM }, en and '!opus, or the Opus on the Mythos bar.' or T('!opus, ou o Opus na barra Mythos.') },
     })
     heading(parent, en and 'The cells' or T('As células'))
     local tabs = g_ui.createWidget('WikiLinks', parent)
