@@ -538,14 +538,16 @@ local function showCellCard(cellId, pos)
     if body == '' and cell.inert then
         body = T('Uma célula quieta: desperta pelas regras, sem efeito.', 'A quiet cell: it awakens by the rules, with no effect.')
     end
-    local text, lines = wrapText(card.text, body, width, 2)
+    -- (up to 4 lines: a Grande's text and its cost grew past two in the
+    -- balance's round 2, and a cut cost is a cost the player cannot read)
+    local text, lines = wrapText(card.text, body, width, 4)
     card.text:setText(text)
     card.text:setHeight(lines * 14)
     local cost = pair(cell.cost)
     local costLines = 0
     if cost ~= '' then
         local wrapped
-        wrapped, costLines = wrapText(card.cost, T('Custo: ', 'Cost: ') .. cost, width, 2)
+        wrapped, costLines = wrapText(card.cost, T('Custo: ', 'Cost: ') .. cost, width, 4)
         card.cost:setText(wrapped)
         card.cost:setHeight(costLines * 14)
         card.cost:setColor(TramaBoard.sectorColor(cell.sector))
