@@ -136,6 +136,10 @@ local VOCATION_SECTORS = { [1] = 'sorcerer', [2] = 'druid', [3] = 'paladin', [4]
     [6] = 'druid', [7] = 'paladin', [8] = 'knight', [9] = 'monk', [10] = 'monk' }
 
 local function myVocation()
+    -- a preview is seen as its owner sees it (its corner's vocation)
+    if preview and preview.sector then
+        return tostring(preview.sector)
+    end
     if state and state.voc and state.voc ~= '' then
         return tostring(state.voc):lower()
     end
@@ -315,6 +319,7 @@ local function paintBoard(animate)
         plan = plan,
         tied = tied,
         path = offer and offer.set or nil,
+        target = offer and offer.cell or nil,
         awakeNow = awakeNow(),
         awakePlan = awakePlan,
         idle = idleOf(plan, awakePlan),
@@ -526,9 +531,12 @@ local function showCellCard(cellId, pos)
     card.text:setText(text)
     card.text:setHeight(lines * 14)
     local cost = pair(cell.cost)
+    local costLines = 0
     if cost ~= '' then
-        local wrapped = wrapText(card.cost, T('Custo: ', 'Cost: ') .. cost, width, 1)
+        local wrapped
+        wrapped, costLines = wrapText(card.cost, T('Custo: ', 'Cost: ') .. cost, width, 2)
         card.cost:setText(wrapped)
+        card.cost:setHeight(costLines * 14)
         card.cost:setColor(TramaBoard.sectorColor(cell.sector))
         card.cost:show()
     else
@@ -537,15 +545,19 @@ local function showCellCard(cellId, pos)
     end
     local words, colour = cellState(cell)
     -- what a click would do
-    if not offer and colour ~= '#60f860' and not (cell.voc and myVocation() and cell.voc ~= myVocation()) then
+    if offer and offer.cell == cell.id then
+        words = words .. T(' Clique de novo: amarrar.', ' Click again: tie.')
+    elseif not offer and colour ~= '#60f860' and not (cell.voc and myVocation() and cell.voc ~= myVocation()) then
         local path = TramaGeom.pathTo(board, plan, cell.id, startKnot())
         if path and #path > 0 then
             words = words .. T(' Clique: %d pontos.', ' Click: %d points.', #path)
         end
     end
-    card.state:setText(words)
+    local stateText, stateLines = wrapText(card.state, words, width, 2)
+    card.state:setText(stateText)
+    card.state:setHeight(stateLines * 14)
     card.state:setColor(colour)
-    local height = 16 + 32 + 6 + lines * 14 + (cost ~= '' and 16 or 0) + 20
+    local height = 16 + 32 + 6 + lines * 14 + (costLines > 0 and (costLines * 14 + 2) or 0) + stateLines * 14 + 8
     card:setHeight(height)
     placeCard(pos)
 end
@@ -591,9 +603,11 @@ local function showKnotCard(knotId, pos)
     else
         words, colour = T('Amarre um vizinho antes.', 'Tie a neighbour first.'), '#909090'
     end
-    card.state:setText(words)
+    local stateText, stateLines = wrapText(card.state, words, width, 2)
+    card.state:setText(stateText)
+    card.state:setHeight(stateLines * 14)
     card.state:setColor(colour)
-    card:setHeight(16 + 32 + 6 + lines * 14 + 20)
+    card:setHeight(16 + 32 + 6 + lines * 14 + stateLines * 14 + 8)
     placeCard(pos)
 end
 
@@ -961,6 +975,7 @@ local function renderTabs()
             tab.mark:setPhantom(true)
         end
         tab.mark:setVisible(active and true or false)
+        tab:setTextOffset(topoint(active and '7 0' or '0 0'))
         tab.onClick = function()
             if preview then
                 closePreview()
@@ -979,7 +994,11 @@ end
 local function renderFooter()
     local left = pointsLeft()
     local total = pointsTotal()
-    if left < 0 then
+    if preview then
+        local need = TramaGeom.cost(preview.knots, preview.start or startKnot())
+        window.points:setText(T('Esta build pede %d pontos; você tem %d', 'This build needs %d points; you have %d', need, total))
+        window.points:setColor(need <= total and '#c0c0c0' or '#f7a55f')
+    elseif left < 0 then
         window.points:setText(T('Faltam %d pontos', '%d points short', -left))
         window.points:setColor('#f75f5f')
     else

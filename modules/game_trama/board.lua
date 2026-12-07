@@ -119,6 +119,7 @@ local knotW = {} -- knot id -> its widget
 local threadPool = {}
 local emblems = {}
 local hoverCell, hoverKnot -- the outlines under the mouse
+local targetCell -- the outline of the cell a way is offered to
 local zoom = 2
 local offsetX, offsetY = 0, 0
 local view = {}
@@ -180,7 +181,7 @@ local function destroyAll()
         end
     end
     layers, cellW, glowW, knotW, threadPool, emblems = {}, {}, {}, {}, {}, {}
-    hoverCell, hoverKnot = nil, nil
+    hoverCell, hoverKnot, targetCell = nil, nil, nil
 end
 
 local function tileKind(cell)
@@ -291,6 +292,8 @@ function B.setBoard(newBoard)
     end
     hoverCell = newWidget(layers.marks, 'hover')
     hoverCell:hide()
+    targetCell = newWidget(layers.marks, 'pulse')
+    targetCell:hide()
     for _, knot in ipairs(board.knotList) do
         knotW[knot.id] = newWidget(layers.knots, 'knot_untied')
     end
@@ -403,6 +406,7 @@ function B.layout()
     end
     hoverKnot:setSize({ width = ks, height = ks })
     hoverCell:setSize({ width = w, height = h })
+    targetCell:setSize({ width = w, height = h })
     B.paint(view)
 end
 
@@ -524,7 +528,7 @@ function B.paint(newView)
             widget.lit:setImageColor(widget.color)
             widget.lit:setOpacity((wasAwake and 1 or 0.55) * (quiet and 0.5 or 1))
             glow:setVisible(not other and not quiet)
-            glow:setOpacity(wasAwake and 0.55 or 0.3)
+            glow:setOpacity(wasAwake and 0.42 or 0.25)
             widget.arc:hide()
         elseif wasAwake then
             widget.lit:show()
@@ -561,13 +565,15 @@ function B.paint(newView)
             widget.icon:setOpacity((isAwake or wasAwake) and 1 or 0.55)
             -- near, an awake cell's name goes under its icon: the icon
             -- smaller and higher
-            local name = nearZoom and isAwake
+            local name = nearZoom and isAwake and cell.kind ~= 'campo'
             local size = name and math.floor(icon * 0.8) or icon
             widget.icon:setMarginTop(name and -math.floor(h * 0.2) or 0)
             widget.icon:setSize({ width = size, height = size })
         end
-        -- names of awake cells, near only
-        if nearZoom and isAwake then
+        -- names of awake Mitos and Grandes Mitos, near only (a campo's name
+        -- is in its card: the territory would read as a page of words)
+        local named = nearZoom and isAwake and cell.kind ~= 'campo'
+        if named then
             local text = B.nameOf(cell)
             if widget.nameText ~= text then
                 local wrapped, lines = wrapName(widget.name, text, widget:getWidth() - 10)
@@ -644,6 +650,15 @@ function B.paint(newView)
         threadPool[index].edge = nil
     end
     threadsUsed = used
+    -- the cell a way is offered to: a white line around it
+    local target = view.target and cellW[view.target]
+    if target then
+        targetCell:setMarginLeft(target:getMarginLeft())
+        targetCell:setMarginTop(target:getMarginTop())
+        targetCell:show()
+    else
+        targetCell:hide()
+    end
     B.markHover()
 end
 
@@ -836,14 +851,16 @@ local function tick()
         local a = 0.62 + 0.38 * math.sin(now / 260)
         for id, widget in pairs(knotW) do
             local s = widget.state
-            if s == 'plan' or s == 'path' or s == 'drop' then
+            if s == 'plan' or s == 'drop' then
                 widget:setOpacity(a)
+            elseif s == 'path' then
+                widget:setOpacity(0.8 + 0.2 * math.sin(now / 260))
             end
         end
         for index = 1, threadsUsed do
             local widget = threadPool[index]
             if widget.image == 'thread_plan' then
-                widget:setOpacity(a)
+                widget:setOpacity(0.5 + 0.5 * a)
             end
         end
         -- cells the plan would awaken breathe too
@@ -910,7 +927,7 @@ function B.awaken(cellId, delay)
             local gs = math.floor(size * s)
             place(glow, cx, cy, gs, gs)
             glow:setVisible(glowOn)
-            glow:setOpacity(0.55 * math.min(1, p * 2.2))
+            glow:setOpacity(0.42 * math.min(1, p * 2.2))
             widget.lit:show()
             widget.lit:setOpacity(math.min(1, p * 1.6))
             widget.icon:setOpacity(0.55 + 0.45 * math.min(1, p * 1.4))
@@ -922,7 +939,7 @@ function B.awaken(cellId, delay)
         end,
         done = function()
             place(glow, cx, cy, size, size)
-            glow:setOpacity(0.55)
+            glow:setOpacity(0.42)
             widget.lit:setOpacity(1)
             if not pulse:isDestroyed() then
                 pulse:destroy()

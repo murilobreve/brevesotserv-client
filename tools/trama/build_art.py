@@ -134,7 +134,7 @@ def lit(kind):
     scale = {'campo': 0.70, 'mito': 0.80, 'grande': 0.86, 'jurado': 0.80}[kind]
     r = R * SS * scale
     pts = hex_points(cx, cy, r - 1.5 * SS)
-    radial_fill(img, cx, cy, r, (255, 255, 255, 150), (255, 255, 255, 40), pts, 0.8)
+    radial_fill(img, cx, cy, r, (255, 255, 255, 118), (255, 255, 255, 30), pts, 0.8)
     d = ImageDraw.Draw(img)
     d.line(pts + [pts[0]], fill=(255, 255, 255, 230), width=int(1.8 * SS), joint='curve')
     done(img, W, H, 'lit_' + kind)
@@ -241,10 +241,14 @@ def knots():
     d.ellipse([c - rr, c - rr, c + rr, c + rr], outline=(255, 255, 255, 235), width=int(1.6 * SS))
     img.alpha_composite(bead(canvas(size, size), r, (255, 255, 255, 255), (186, 206, 214, 255), (40, 50, 56, 255), 1.2))
     done(img, size, size, 'knot_plan')
-    # on the way the window offers (a path preview): a hollow white ring
+    # on the way the window offers (a path preview): a white bead in a
+    # bright halo, to be seen from afar
     img = canvas(size, size)
+    radial_fill(img, c, c, r * 2.7, (255, 255, 255, 150), (255, 255, 255, 0), None, 1.3)
     d = ImageDraw.Draw(img)
-    d.ellipse([c - r, c - r, c + r, c + r], fill=(20, 20, 20, 200), outline=(255, 255, 255, 230), width=int(1.6 * SS))
+    rr = r * 1.6
+    d.ellipse([c - rr, c - rr, c + rr, c + rr], outline=(255, 255, 255, 255), width=int(1.6 * SS))
+    img.alpha_composite(bead(canvas(size, size), r * 0.8, (255, 255, 255, 255), (200, 220, 230, 255), (40, 50, 56, 255), 1.0))
     done(img, size, size, 'knot_path')
     # to be untied by the plan: tied, crossed by a red ring
     img = canvas(size, size)
@@ -274,8 +278,11 @@ def threads():
     done(img, w, h, 'thread')
     img = canvas(w, h)
     d = ImageDraw.Draw(img)
+    d.rectangle([0, cy - 3 * SS, w * SS, cy + 3 * SS], fill=(255, 255, 255, 60))
+    img = img.filter(ImageFilter.GaussianBlur(1.6 * SS))
+    d = ImageDraw.Draw(img)
     for x in range(0, w, 8):
-        d.rectangle([x * SS, cy - 1 * SS, (x + 5) * SS, cy + 1 * SS], fill=(255, 255, 255, 230))
+        d.rectangle([x * SS, cy - 1.3 * SS, (x + 5) * SS, cy + 1.3 * SS], fill=(255, 255, 255, 255))
     done(img, w, h, 'thread_plan')
 
 
