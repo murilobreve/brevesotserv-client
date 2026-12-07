@@ -21,10 +21,11 @@ local G = TramaGeom
 
 local IMG = '/game_trama/images/'
 local SQRT3 = math.sqrt(3)
-local PAD = 46 -- room around the board (the sectors' emblems sit there)
+-- room around the board, in cell radii (the sectors' emblems sit there)
+local PAD_UNITS = 1.7
 
 -- the cell radius in px at each step: the whole board, a region, a corner
-B.ZOOMS = { 21, 33, 50 }
+B.ZOOMS = { 19, 32, 48 }
 B.FAR, B.NEAR = 1, 3
 
 -- each sector's colour (the board's own, as elements have theirs)
@@ -127,6 +128,11 @@ local function R()
     return B.ZOOMS[zoom]
 end
 
+local PAD = 0
+local function updatePad()
+    PAD = math.floor(PAD_UNITS * R() + 0.5)
+end
+
 -- a point of the board (units) in canvas px
 local function toCanvas(x, y)
     return (x - board.minX) * R() + PAD, (y - board.minY) * R() + PAD
@@ -189,12 +195,10 @@ local function tileKind(cell)
 end
 
 -- the direction (0..5) from a cell to its neighbour, as its petal is drawn
+-- (petal_i points at 30 + 60 i degrees: the sides of a flat-topped cell)
 local function petalIndex(cell, other)
     local angle = math.deg(math.atan2(other.y - cell.y, other.x - cell.x))
-    if board.layout == 'flat' then
-        angle = angle - 30
-    end
-    return math.floor(((angle % 360) + 30) / 60) % 6
+    return math.floor(((angle - 30) % 360 + 30) / 60) % 6
 end
 
 local function makeCell(cell)
@@ -221,7 +225,7 @@ local function makeCell(cell)
     if source then
         widget.icon:setImageSource(source)
         if clip then
-            widget.icon:setImageClip(clip)
+            widget.icon:setImageClip(torect(clip))
         end
         widget.hasIcon = true
     end
@@ -262,7 +266,7 @@ local function makeEmblems()
             widget:setImageColor(B.COLORS[sector])
             widget:setOpacity(0.5)
             local len = math.sqrt(entry.d)
-            emblems[sector] = { widget = widget, x = entry.cell.x * (len + 1.9) / len, y = entry.cell.y * (len + 1.9) / len }
+            emblems[sector] = { widget = widget, x = entry.cell.x * (len + 1.75) / len, y = entry.cell.y * (len + 1.75) / len }
         else
             widget:destroy()
         end
@@ -301,8 +305,9 @@ end
 
 -- ---------------------------------------------------------------- layout
 
+-- flat-topped cells, as the server's board (its art is drawn so)
 local function cellSize()
-    return math.floor(R() * SQRT3 + 0.5), 2 * R()
+    return 2 * R(), math.floor(R() * SQRT3 + 0.5)
 end
 
 local function knotSize()
@@ -371,6 +376,7 @@ function B.layout()
     if not board or not canvas then
         return
     end
+    updatePad()
     local cw, ch = B.canvasSize()
     canvas:setSize({ width = cw, height = ch })
     local w, h = cellSize()
@@ -390,7 +396,7 @@ function B.layout()
         local x, y = toCanvas(knot.x, knot.y)
         place(knotW[knot.id], x, y, ks, ks)
     end
-    local es = math.floor(R() * 1.5)
+    local es = math.floor(R() * 1.3)
     for _, entry in pairs(emblems) do
         local x, y = toCanvas(entry.x, entry.y)
         place(entry.widget, x, y, es, es)
@@ -418,6 +424,7 @@ function B.setZoom(step, at)
     local bx = (ax - offsetX - PAD) / R() + board.minX
     local by = (ay - offsetY - PAD) / R() + board.minY
     zoom = step
+    updatePad()
     offsetX = math.floor(ax - PAD - (bx - board.minX) * R())
     offsetY = math.floor(ay - PAD - (by - board.minY) * R())
     B.layout()
@@ -499,21 +506,24 @@ function B.paint(newView)
     local icon = iconSize()
     local _, h = cellSize()
 
+    local idle = view.idle or {}
     for _, cell in ipairs(board.cellList) do
         local widget = cellW[cell.id]
         local glow = glowW[cell.id]
         local isAwake = awakePlan[cell.id]
         local wasAwake = awakeNow[cell.id]
         local count = G.ringCount(board, cell, plan)
-        local other = cell.voc and view.voc and cell.voc ~= view.voc
+        local other = (cell.voc and view.voc and cell.voc ~= view.voc) or idle[cell.id] == 'voc'
+        local quiet = idle[cell.id] == 'solo' or idle[cell.id] == 'inert'
         local fog = near and not near[cell.id] and not isAwake
         -- the light inside: awake, about to awaken (the plan), or about to
-        -- sleep (the plan unties it)
+        -- sleep (the plan unties it); an awake cell that does nothing (a
+        -- Solitario silenced, a cell with no content) has no halo
         if isAwake then
             widget.lit:show()
             widget.lit:setImageColor(widget.color)
-            widget.lit:setOpacity(wasAwake and 1 or 0.55)
-            glow:setVisible(not other)
+            widget.lit:setOpacity((wasAwake and 1 or 0.55) * (quiet and 0.5 or 1))
+            glow:setVisible(not other and not quiet)
             glow:setOpacity(wasAwake and 0.55 or 0.3)
             widget.arc:hide()
         elseif wasAwake then
@@ -525,14 +535,16 @@ function B.paint(newView)
         else
             widget.lit:hide()
             glow:hide()
-            if count > 0 and count < #cell.knots then
-                widget.arc:setImageSource(IMG .. 'arc_' .. math.min(5, count))
+            -- a ring partly tied: an arc of n sixths; a Grande Mito with its
+            -- ring closed, waiting for its petals: the whole circle
+            if count > 0 and count <= #cell.knots and zoom > B.FAR then
+                widget.arc:setImageSource(IMG .. 'arc_' .. math.min(6, count))
                 widget.arc:show()
             else
                 widget.arc:hide()
             end
         end
-        widget.glowing = isAwake and not other
+        widget.glowing = isAwake and not other and not quiet
         if widget.petals then
             for otherId, petal in pairs(widget.petals) do
                 local lit = awakePlan[otherId]
@@ -547,9 +559,12 @@ function B.paint(newView)
         widget.icon:setVisible(showIcon and true or false)
         if showIcon then
             widget.icon:setOpacity((isAwake or wasAwake) and 1 or 0.55)
+            -- near, an awake cell's name goes under its icon: the icon
+            -- smaller and higher
             local name = nearZoom and isAwake
-            widget.icon:setMarginTop(name and -math.floor(h * 0.16) or 0)
-            widget.icon:setSize({ width = icon, height = icon })
+            local size = name and math.floor(icon * 0.8) or icon
+            widget.icon:setMarginTop(name and -math.floor(h * 0.2) or 0)
+            widget.icon:setSize({ width = size, height = size })
         end
         -- names of awake cells, near only
         if nearZoom and isAwake then
@@ -560,7 +575,7 @@ function B.paint(newView)
                 widget.name:setHeight(lines * 12 + 2)
                 widget.nameText = text
             end
-            widget.name:setMarginBottom(math.floor(h * 0.2))
+            widget.name:setMarginBottom(math.floor(h * 0.1))
             widget.name:setColor('#ffffff')
             widget.name:show()
         else

@@ -45,7 +45,22 @@ local function onOpcode(protocol, opcode, data)
     if data.action == 'status' then
         -- an effect's state: its icon beside hunger and battle (status.lua)
         onStatus(data)
-    elseif data.action == 'moved' or (data.action == 'state' and data.open) then
+    elseif data.action == 'moved' then
+        -- the server's answer to anything asked here: { to = 'trama',
+        -- opcode = 140, text, first }; `first` comes once, to a character
+        -- who had spent Ascensão points: its text is said once, in a box
+        show()
+        if data.first and data.text then
+            local text = data.text
+            if type(text) == 'table' then
+                local locale = modules.client_locales and modules.client_locales.getCurrentLocale()
+                text = (locale and locale.name ~= 'pt' and text[2]) or text[1] or ''
+            end
+            if text ~= '' then
+                displayInfoBox('A Trama', text)
+            end
+        end
+    elseif data.action == 'state' and data.open then
         show()
     end
 end

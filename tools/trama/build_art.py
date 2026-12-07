@@ -15,7 +15,8 @@ The pieces:
                 line over each other: it is the net the knots sit on)
   lit_<kind>    the light inside an awake cell (white, tinted)
   glow          the halo behind an awake cell (white, tinted)
-  arc_1..5      how much of a ring is tied, a thin arc of n sixths
+  arc_1..6      how much of a ring is tied, a thin arc of n sixths (6: a
+                Grande Mito whose ring is closed, waiting for its petals)
   petals        a Grande Mito's six petal marks, faint; petal_0..5 one lit
   pulse         the hex line the awakening sends outward
   hover         the outline of the cell under the mouse
@@ -33,15 +34,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'modules', 'game_trama', 'images'))
 SS = 4  # supersampling
 
-# a cell image: circumradius 64 px, pointy top (width 64*sqrt(3))
+# a cell image: circumradius 64 px, flat top as the server's board (a vertex
+# at the east and the west: 128 wide, 64*sqrt(3) high)
 R = 64
-W = int(round(R * math.sqrt(3)))  # 111
-H = 2 * R  # 128
+W = 2 * R  # 128
+H = int(round(R * math.sqrt(3)))  # 111
 
 THREAD = (196, 176, 132)  # the untied lattice: a warm, faint thread
 
 
-def hex_points(cx, cy, r, start=-90):
+def hex_points(cx, cy, r, start=0):
     return [(cx + r * math.cos(math.radians(start + 60 * i)), cy + r * math.sin(math.radians(start + 60 * i))) for i in range(6)]
 
 
@@ -147,11 +149,11 @@ def glow():
 
 
 def arcs():
-    for n in range(1, 6):
+    for n in range(1, 7):
         img = canvas(W, H)
         d = ImageDraw.Draw(img)
         cx, cy = W * SS / 2, H * SS / 2
-        rr = R * SS * 0.60
+        rr = R * SS * 0.56
         box = [cx - rr, cy - rr, cx + rr, cy + rr]
         d.arc(box, 0, 360, fill=(255, 255, 255, 46), width=int(2 * SS))
         d.arc(box, -90, -90 + 60 * n, fill=(255, 255, 255, 255), width=int(3 * SS))
@@ -164,9 +166,9 @@ def arcs():
 
 
 def petal(d, cx, cy, i, fill):
-    # a petal toward the neighbour across side i (pointy: sides face 0, 60, ...)
-    ang = math.radians(60 * i)
-    r0, r1 = R * SS * 0.60, R * SS * 0.76
+    # a petal toward the neighbour across side i (flat: sides face 30, 90, ...)
+    ang = math.radians(30 + 60 * i)
+    r0, r1 = R * SS * 0.58, R * SS * 0.74
     wid = math.radians(14)
     pts = [(cx + r0 * math.cos(ang - wid), cy + r0 * math.sin(ang - wid)),
            (cx + r1 * math.cos(ang), cy + r1 * math.sin(ang)),
@@ -514,27 +516,51 @@ def bar_icon():
 
 def fervor_icon():
     """a Mito Jurado's Fervor in the state icons' sheet (game_ascensao/images/
-    estados.png, 9x9 each, in status.lua's ORDER): a gold flame on a knot.
-    Appended as the 16th icon; run again, it is replaced in place."""
-    rows = [
+    estados.png, 9x9 each, in status.lua's ORDER): a gold flame that grows
+    with it, three sizes (Fervor 1-3, 4-7, 8-10; status.lua picks one by the
+    server's `n`). Appended after the relics' 15 icons; run again, they are
+    replaced in place."""
+    small = [
+        '.........',
+        '.........',
+        '.........',
+        '....f....',
+        '...fF....',
+        '...fFf...',
+        '..fFYFf..',
+        '..fFWFf..',
+        '...fff...',
+    ]
+    mid = [
+        '.........',
+        '.........',
         '....f....',
         '...ff....',
         '...fFf...',
-        '..fFFf...',
         '..fFYFf..',
-        '.fFYYYFf.',
         '.fFYWYFf.',
-        '..fFYFf..',
-        '...fff...',
+        '.fFYWYFf.',
+        '..fffff..',
+    ]
+    big = [
+        '....f....',
+        '...ff..f.',
+        '...fFf.f.',
+        '..fFFfff.',
+        '.ffFYFFf.',
+        'fFFYYYFf.',
+        'fFYYWYYFf',
+        'fFYWWWYFf',
+        '.fffffff.',
     ]
     pal = {'f': (196, 120, 30, 255), 'F': (244, 176, 52, 255), 'Y': (255, 220, 110, 255), 'W': (255, 250, 220, 255)}
-    icon = pixels(rows, pal)
     path = os.path.join(CLIENT, 'modules', 'game_ascensao', 'images', 'estados.png')
     sheet = Image.open(path).convert('RGBA')
-    count = 15  # the relics' icons before it
-    out = Image.new('RGBA', ((count + 1) * 9, 9), (0, 0, 0, 0))
+    count = 15  # the relics' icons before them
+    out = Image.new('RGBA', ((count + 3) * 9, 9), (0, 0, 0, 0))
     out.paste(sheet.crop((0, 0, count * 9, 9)), (0, 0))
-    out.paste(icon, (count * 9, 0))
+    for i, rows in enumerate((small, mid, big)):
+        out.paste(pixels(rows, pal), ((count + i) * 9, 0))
     out.save(path)
 
 

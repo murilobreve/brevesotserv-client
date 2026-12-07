@@ -1,68 +1,26 @@
--- A Trama: a whole board as the server would send it, to test the window
--- without the server (rules_test.lua; the fake server used for the browser
--- screenshots). Not the real content: the server's generator and the cells
--- of scripts/trama/cells decide that. The geometry is the plan's (hex radius
--- 6: 127 cells, 294 knots, pointy-topped cells, six corners).
---   local fixture = dofile('tools/trama/fixture.lua')
---   local raw = fixture.board()      -- the static board (one message)
---   local state = fixture.state(voc, level, knots)
+-- A Trama: a whole board in the server's own messages (opcode 140, the
+-- protocol of data-otservbr-global/scripts/trama/04_window.lua), to test the
+-- window without the server: rules_test.lua, and the fake server of the
+-- browser screenshots. The geometry is the server's (00_board.lua, mirrored
+-- here): flat-topped cells, axial (q, r), lattice centre (3q, 2r + q), knots
+-- at the centre plus E SE SW W NW NE, ids sorted top to bottom then left to
+-- right, corners clockwise from the top: knight, paladin, druid, sorcerer,
+-- fortuna, monk; the same slots in every sector by rotation. The CONTENT is
+-- made up (the content authors write the real cells); stat keys are the
+-- motor's (scripts/trama/motor/00_vocab.lua).
+--   local F = dofile('tools/trama/fixture.lua')
+--   local msg = F.board()          -- the static board, joined
+--   local parts = F.parts(2)       -- the same split as the server sends it
 
 local F = {}
-local SQRT3 = math.sqrt(3)
-
--- clockwise from the north-east corner (screen y grows down)
 F.SECTORS = { 'knight', 'paladin', 'druid', 'sorcerer', 'fortuna', 'monk' }
-local CORNER_ANGLE = { knight = -60, paladin = 0, druid = 60, sorcerer = 120, fortuna = 180, monk = 240 }
 
-local function centre(q, r)
-    return SQRT3 * (q + r / 2), 1.5 * r
-end
+F.TAGS = { 'fogo', 'gelo', 'terra', 'energia', 'sagrado', 'morte', 'fisico', 'area', 'alvo', 'cura',
+    'defesa', 'critico', 'sorte', 'risco', 'grupo', 'movimento' }
 
-local function dist(q, r)
-    return (math.abs(q) + math.abs(r) + math.abs(q + r)) / 2
-end
-
-local function angleOf(x, y)
-    return math.deg(math.atan2(y, x))
-end
-
-local function norm(a)
-    while a < -180 do a = a + 360 end
-    while a >= 180 do a = a - 360 end
-    return a
-end
-
--- the stats a tema may name (the motor's vocabulary decides the real ones)
-F.STATS = {
-    damage = { name = { 'Dano', 'Damage' }, unit = '%', group = 'ataque' },
-    fire = { name = { 'Dano de fogo', 'Fire damage' }, unit = '%', group = 'ataque' },
-    ice = { name = { 'Dano de gelo', 'Ice damage' }, unit = '%', group = 'ataque' },
-    holy = { name = { 'Dano sagrado', 'Holy damage' }, unit = '%', group = 'ataque' },
-    physical = { name = { 'Dano f\237sico', 'Physical damage' }, unit = '%', group = 'ataque' },
-    crit = { name = { 'Chance de cr\237tico', 'Critical chance' }, unit = '%', group = 'ataque' },
-    area = { name = { 'Dano em \225rea', 'Area damage' }, unit = '%', group = 'ataque' },
-    health = { name = { 'Vida m\225xima', 'Max health' }, unit = '%', group = 'defesa' },
-    resist = { name = { 'Resist\234ncia', 'Resistance' }, unit = '%', group = 'defesa' },
-    dodge = { name = { 'Esquiva', 'Dodge' }, unit = '%', group = 'defesa' },
-    heal = { name = { 'Cura', 'Healing' }, unit = '%', group = 'sustento' },
-    leech = { name = { 'Roubo de vida', 'Life leech' }, unit = '%', group = 'sustento' },
-    mana = { name = { 'Mana m\225xima', 'Max mana' }, unit = '%', group = 'sustento' },
-    speed = { name = { 'Velocidade', 'Speed' }, unit = '', group = 'sustento' },
-}
-
-F.TAGS = {
-    fogo = { 'Fogo', 'Fire' }, gelo = { 'Gelo', 'Ice' }, terra = { 'Terra', 'Earth' }, energia = { 'Energia', 'Energy' },
-    sagrado = { 'Sagrado', 'Holy' }, morte = { 'Morte', 'Death' }, fisico = { 'F\237sico', 'Physical' },
-    area = { '\193rea', 'Area' }, alvo = { 'Alvo \250nico', 'Single target' }, cura = { 'Cura', 'Healing' },
-    defesa = { 'Defesa', 'Defence' }, critico = { 'Cr\237tico', 'Critical' }, sorte = { 'Sorte', 'Luck' },
-    risco = { 'Risco', 'Risk' }, grupo = { 'Grupo', 'Party' }, movimento = { 'Movimento', 'Movement' },
-}
-
--- per sector: tema of its campos, its three Grandes Mitos, its Mito Jurado
--- and a few Mitos (names and one line, Portuguese and English)
 local CONTENT = {
     knight = {
-        temas = { 'physical', 'health', 'resist', 'leech' }, tags = { 'fisico', 'defesa', 'area', 'alvo' },
+        temas = { 'skill_melee', 'max_health', 'physical_resist', 'life_leech' }, tags = { 'fisico', 'defesa', 'area', 'alvo' },
         grandes = {
             { 'Ceifador', 'Reaver', 'Exori gran ico executa abaixo de 20% de vida.', 'Exori gran ico executes under 20% health.', 'Seus golpes em \225rea fazem 15% menos.', 'Your area blows deal 15% less.', 'asc:knight' },
             { 'Colosso', 'Juggernaut', 'Com 8 ou mais monstros em volta, exori gran \233 gr\225tis e 5x5.', 'With 8 or more monsters around, exori gran is free and 5x5.', 'Exori ico custa o dobro.', 'Exori ico costs twice as much.', 'spell:exori gran' },
@@ -79,7 +37,7 @@ local CONTENT = {
         },
     },
     paladin = {
-        temas = { 'holy', 'crit', 'damage', 'dodge' }, tags = { 'sagrado', 'alvo', 'critico', 'movimento' },
+        temas = { 'holy_spell_damage', 'critical_chance', 'damage', 'dodge' }, tags = { 'sagrado', 'alvo', 'critico', 'movimento' },
         grandes = {
             { 'Olho de Falc\227o', 'Hawkeye', 'Parado 2 s, a pr\243xima flecha faz +35% e atravessa.', 'Standing 2 s, your next arrow deals +35% and pierces.', 'Andar zera a mira.', 'Moving resets your aim.', 'asc:paladin/emblema_paladin_hawkeye' },
             { 'Radiante', 'Radiant', 'A caldeira deixa ch\227o sagrado; mortes nela explodem 3x3.', 'Caldera leaves holy ground; kills on it explode 3x3.', 'Seus tiros simples fazem 10% menos.', 'Your single shots deal 10% less.', 'asc:paladin/emblema_paladin_radiant' },
@@ -96,7 +54,7 @@ local CONTENT = {
         },
     },
     druid = {
-        temas = { 'ice', 'heal', 'mana', 'resist' }, tags = { 'gelo', 'terra', 'cura', 'grupo' },
+        temas = { 'ice_spell_damage', 'healing_done', 'max_mana', 'physical_resist' }, tags = { 'gelo', 'terra', 'cura', 'grupo' },
         grandes = {
             { 'Presa de Gelo', 'Frostfang', 'Alvo lento que morre explode em gelo.', 'A slowed target that dies explodes in ice.', 'Seu dano de terra cai 15%.', 'Your earth damage drops 15%.', 'asc:druid/emblema_druid_frostfang' },
             { 'Tempestade', 'Tempest', 'A cada 8 s em combate o pr\243ximo UE tem +2 sqm.', 'Every 8 s in combat your next UE gets +2 sqm.', 'Seus golpes \250nicos fazem 10% menos.', 'Your single strikes deal 10% less.', 'asc:druid/emblema_druid_tempest' },
@@ -113,7 +71,7 @@ local CONTENT = {
         },
     },
     sorcerer = {
-        temas = { 'fire', 'damage', 'mana', 'crit' }, tags = { 'fogo', 'energia', 'morte', 'area' },
+        temas = { 'fire_spell_damage', 'damage', 'max_mana', 'critical_chance' }, tags = { 'fogo', 'energia', 'morte', 'area' },
         grandes = {
             { 'Pavor', 'Dread', 'Exori mort faz +60% abaixo de 25% de vida e a alma explode.', 'Exori mort deals +60% under 25% health and the soul explodes.', 'Sua mana m\225xima cai 10%.', 'Your max mana drops 10%.', 'asc:sorcerer/emblema_sorcerer_dread' },
             { 'Inferno', 'Inferno', 'Mortes por UE explodem 3x3; o 5\186 UE traz um meteoro.', 'UE kills explode 3x3; every 5th UE brings a meteor.', 'Seus golpes \250nicos fazem 10% menos.', 'Your single strikes deal 10% less.', 'asc:sorcerer/emblema_sorcerer_inferno' },
@@ -130,7 +88,7 @@ local CONTENT = {
         },
     },
     fortuna = {
-        temas = { 'crit', 'dodge', 'damage', 'speed' }, tags = { 'sorte', 'risco', 'critico', 'movimento' },
+        temas = { 'critical_chance', 'dodge', 'damage', 'speed' }, tags = { 'sorte', 'risco', 'critico', 'movimento' },
         grandes = {
             { 'Favorito da Sorte', 'Fortune\'s Favourite', 'Cada sorte a seu favor rola duas vezes: fica a melhor.', 'Every roll in your favour is rolled twice: the better stays.', 'As contra voc\234 tamb\233m: fica a pior.', 'Those against you too: the worse stays.', 'tag:sorte' },
             { 'Dado Viciado', 'Loaded Die', 'Seus cr\237ticos rolam um dado: 6 \233 dano triplo.', 'Your crits roll a die: 6 is triple damage.', '1 \233 um golpe que n\227o faz nada.', '1 is a blow that deals nothing.', 'tag:risco' },
@@ -147,7 +105,7 @@ local CONTENT = {
         },
     },
     monk = {
-        temas = { 'physical', 'dodge', 'heal', 'speed' }, tags = { 'fisico', 'movimento', 'cura', 'alvo' },
+        temas = { 'skill_melee', 'dodge', 'healing_done', 'speed' }, tags = { 'fisico', 'movimento', 'cura', 'alvo' },
         grandes = {
             { 'Garra de Tigre', 'Tigerclaw', 'Soltar 5 de harmonia num golpe s\243 acerta de novo (50%).', 'Releasing 5 harmony in one blow hits again (50%).', 'Seus golpes em \225rea fazem 10% menos.', 'Your area blows deal 10% less.', 'asc:monk/emblema_monk_tigerclaw' },
             { 'Redemoinho', 'Whirlwind', 'Com 6 ou mais monstros perto, os golpes em \225rea geram harmonia.', 'With 6 or more monsters near, area blows build harmony.', 'Sua cura cai 15%.', 'Your healing drops 15%.', 'asc:monk/emblema_monk_whirlwind' },
@@ -164,266 +122,359 @@ local CONTENT = {
         },
     },
 }
-F.CONTENT = CONTENT
 
-local CAMPO_NAMES = {
-    physical = { 'Fio de A\231o', 'Steel Thread' }, health = { 'F\244lego', 'Breath' }, resist = { 'Coura\231a', 'Plating' },
-    leech = { 'Sede', 'Thirst' }, holy = { 'Brilho', 'Glow' }, crit = { 'Gume', 'Edge' }, damage = { 'F\250ria', 'Fury' },
-    dodge = { 'Passo Leve', 'Light Step' }, ice = { 'Geada', 'Frost' }, heal = { 'Seiva', 'Sap' }, mana = { 'Fonte', 'Wellspring' },
-    fire = { 'Brasa', 'Ember' }, speed = { 'Vento', 'Wind' }, area = { 'Onda', 'Wave' },
+-- ---------------------------------------------------------------- geometry
+
+local LAYOUT = {
+    ['0,-6'] = 'M1', ['-1,-5'] = 'J1',
+    ['1,-5'] = 'G1', ['1,-6'] = 'C1', ['0,-5'] = 'C2', ['2,-6'] = 'C3', ['0,-4'] = 'M4', ['1,-4'] = 'C7', ['2,-5'] = 'M2',
+    ['-2,-3'] = 'G2', ['-2,-4'] = 'C4', ['-1,-4'] = 'C5', ['-1,-3'] = 'M3',
+    ['0,-2'] = 'G3', ['0,-3'] = 'C6', ['1,-3'] = 'C8', ['-1,-2'] = 'C9',
 }
-local CAMPO_VALUE = { physical = 3, health = 2, resist = 2, leech = 1.5, holy = 3, crit = 1.5, damage = 2, dodge = 1.5,
-    ice = 3, heal = 3, mana = 3, fire = 3, speed = 3, area = 3 }
+local FRONT = { [2] = 'F1', [4] = 'F2', [6] = 'F3' }
+local KINDS = { G = 'grande', J = 'mito', M = 'mito', C = 'campo', F1 = 'mito', F2 = 'mito', F3 = 'campo', H0 = 'grande', H = 'mito' }
+local VERTEX = { { 2, 0 }, { 1, 1 }, { -1, 1 }, { -2, 0 }, { -1, -1 }, { 1, -1 } }
+local NEIGHBOUR = { { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, 0 }, { -1, 1 }, { 0, 1 } }
 
-local function rotate(q, r, times)
-    for _ = 1, times % 6 do
-        q, r = 0 - r, q + r
+local function key(q, r)
+    return string.format('%d,%d', q, r)
+end
+
+local function ringOf(q, r)
+    return math.max(math.abs(q), math.abs(r), math.abs(q + r))
+end
+
+local function rotate(q, r)
+    return 0 - r, q + r
+end
+
+local CORNER = { { 0, -1 } }
+for i = 2, 6 do
+    CORNER[i] = { rotate(CORNER[i - 1][1], CORNER[i - 1][2]) }
+end
+
+local function dots(q, r)
+    local x, y = 3 * q * 0.5, (2 * r + q) * 0.8660254
+    local out = {}
+    for i, c in ipairs(CORNER) do
+        local cx, cy = 3 * c[1] * 0.5, (2 * c[2] + c[1]) * 0.8660254
+        out[i] = { i, (x * cx + y * cy) / math.sqrt(cx * cx + cy * cy) }
+    end
+    table.sort(out, function(a, b) return a[2] > b[2] end)
+    return out
+end
+
+local function placeOf(q, r)
+    local s = -q - r
+    if ringOf(q, r) <= 1 then
+        return 'coracao'
+    end
+    local d = dots(q, r)
+    if q == r or r == s or q == s then
+        local a, b = d[1][1], d[2][1]
+        if (a % 6) + 1 ~= b then
+            a, b = b, a
+        end
+        return 'fronteira', a, b
+    end
+    return 'sector', d[1][1]
+end
+
+local function toKnightFrame(q, r, i)
+    for _ = 1, (7 - i) % 6 do
+        q, r = rotate(q, r)
     end
     return q, r
 end
 
--- the board: cells, knots, starts
-function F.board()
-    -- every cell of radius 6
-    local cells, byAxial = {}, {}
+-- the board (geometry only), as 00_board.lua builds it
+function F.geometry()
+    local raw = {}
     for q = -6, 6 do
         for r = -6, 6 do
-            if dist(q, r) <= 6 then
-                local x, y = centre(q, r)
-                local cell = { q = q, r = r, x = x, y = y }
-                table.insert(cells, cell)
-                byAxial[q .. ',' .. r] = cell
+            if ringOf(q, r) <= 6 then
+                raw[#raw + 1] = { q = q, r = r, x = 3 * q, y = 2 * r + q, ring = ringOf(q, r) }
             end
         end
     end
-    -- knots: the corners (pointy: -90 + 60 i), merged by position
+    local function byYX(a, b)
+        if a.y ~= b.y then return a.y < b.y end
+        return a.x < b.x
+    end
+    table.sort(raw, byYX)
+    local vset, vlist = {}, {}
+    for _, c in ipairs(raw) do
+        for _, d in ipairs(VERTEX) do
+            local k = key(c.x + d[1], c.y + d[2])
+            if not vset[k] then
+                vset[k] = { x = c.x + d[1], y = c.y + d[2] }
+                vlist[#vlist + 1] = vset[k]
+            end
+        end
+    end
+    table.sort(vlist, byYX)
     local knots, knotAt = {}, {}
+    for id, v in ipairs(vlist) do
+        knots[id] = { id = id, x = v.x, y = v.y, n = {}, c = {} }
+        knotAt[key(v.x, v.y)] = id
+    end
+    local cells, cellAt = {}, {}
+    for id, c in ipairs(raw) do
+        local cell = { id = id, q = c.q, r = c.r, x = c.x, y = c.y, ring = c.ring, k = {}, n = {} }
+        for i, d in ipairs(VERTEX) do
+            local kid = knotAt[key(c.x + d[1], c.y + d[2])]
+            cell.k[i] = kid
+            table.insert(knots[kid].c, id)
+        end
+        cells[id] = cell
+        cellAt[key(c.q, c.r)] = id
+    end
+    local seen = {}
     for _, cell in ipairs(cells) do
-        cell.knots = {}
-        for i = 0, 5 do
-            local a = math.rad(-90 + 60 * i)
-            local kx, ky = cell.x + math.cos(a), cell.y + math.sin(a)
-            local key = string.format('%d:%d', math.floor(kx * 100 + 0.5), math.floor(ky * 100 + 0.5))
-            local knot = knotAt[key]
-            if not knot then
-                knot = { id = #knots + 1, x = kx, y = ky }
-                knots[#knots + 1] = knot
-                knotAt[key] = knot
+        for i = 1, 6 do
+            local a, b = cell.k[i], cell.k[i % 6 + 1]
+            local ek = a < b and (a .. '-' .. b) or (b .. '-' .. a)
+            if not seen[ek] then
+                seen[ek] = true
+                table.insert(knots[a].n, b)
+                table.insert(knots[b].n, a)
             end
-            cell.knots[i + 1] = knot.id
         end
     end
-    -- sectors by angle; the lines between them are the borders, the middle
-    -- flower the heart
     for _, cell in ipairs(cells) do
-        local d = dist(cell.q, cell.r)
-        if d <= 1 then
-            cell.sector = 'coracao'
-        else
-            local angle = angleOf(cell.x, cell.y)
-            local best, bestDiff, second
-            for _, sector in ipairs(F.SECTORS) do
-                local diff = math.abs(norm(angle - CORNER_ANGLE[sector]))
-                if not best or diff < bestDiff - 1e-6 then
-                    second = best
-                    best, bestDiff = sector, diff
-                elseif math.abs(diff - bestDiff) <= 1e-6 then
-                    second = sector
+        for _, d in ipairs(NEIGHBOUR) do
+            local nid = cellAt[key(cell.q + d[1], cell.r + d[2])]
+            if nid then
+                table.insert(cell.n, nid)
+            end
+        end
+        table.sort(cell.n)
+        local place, a, b = placeOf(cell.q, cell.r)
+        local slot
+        if place == 'coracao' then
+            cell.sec = 'coracao'
+            if cell.ring == 0 then
+                slot = 'H0'
+            else
+                for i, c in ipairs(CORNER) do
+                    if c[1] == cell.q and c[2] == cell.r then slot = 'H' .. i end
                 end
             end
-            if math.abs(bestDiff - 30) < 1e-6 and second then
-                cell.sector = 'fronteira:' .. best .. '-' .. second
-            else
-                cell.sector = best
-            end
-        end
-    end
-    -- slots, the same in every sector: the knight's layout turned. Grandes
-    -- Mitos in the knight's sector (axial, its corner at (6,-6) turned)
-    local base = { G1 = { 3, -5 }, G2 = { 5, -3 }, G3 = { 2, -2 }, J1 = { 4, -4 }, M1 = { 6, -6 } }
-    local order = { 'knight', 'paladin', 'druid', 'sorcerer', 'fortuna', 'monk' }
-    local fronts = {}
-    for turn, sector in ipairs(order) do
-        local content = CONTENT[sector]
-        local taken = {}
-        for slot, at in pairs(base) do
-            local q, r = rotate(at[1], at[2], turn - 1)
-            local cell = byAxial[q .. ',' .. r]
-            if cell and cell.sector == sector then
-                cell.slot = slot
-                taken[cell] = true
-            end
-        end
-        -- the rest of the sector: Mitos and campos alternating outward
-        local rest = {}
-        for _, cell in ipairs(cells) do
-            if cell.sector == sector and not taken[cell] then
-                table.insert(rest, cell)
-            end
-        end
-        table.sort(rest, function(a, b)
-            local da, db = dist(a.q, a.r), dist(b.q, b.r)
-            if da ~= db then return da > db end
-            if a.q ~= b.q then return a.q < b.q end
-            return a.r < b.r
-        end)
-        local m, c = 1, 0
-        for index, cell in ipairs(rest) do
-            if index % 2 == 0 and m < #content.mitos then
-                m = m + 1
-                cell.slot = 'M' .. m
-            else
-                c = c + 1
-                cell.slot = 'C' .. c
-            end
-        end
-    end
-    for _, cell in ipairs(cells) do
-        if cell.sector == 'coracao' then
-            if cell.q == 0 and cell.r == 0 then
-                cell.slot = 'H0'
-            else
-                local n = 0
-                for i, dir in ipairs({ { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, 0 }, { -1, 1 }, { 0, 1 } }) do
-                    if cell.q == dir[1] and cell.r == dir[2] then n = i end
-                end
-                cell.slot = 'H' .. n
-            end
-        elseif cell.sector:find('^fronteira') then
-            fronts[cell.sector] = (fronts[cell.sector] or 0) + 1
-            cell.slot = 'F' .. fronts[cell.sector]
-        end
-    end
-    -- content of each slot
-    local out = {}
-    local H = {
-        H0 = { 'Cora\231\227o da Trama', 'Heart of the Weave', 'Seu Mito mais forte vale o dobro.', 'Your strongest Mito counts twice.', 'Todos os outros Mitos -20%.', 'All other Mitos -20%.' },
-        { 'Converg\234ncia', 'Convergence', 'Todo seu dano vira o elemento mais forte; ignora 15% da resist\234ncia.' },
-        { 'Comunh\227o', 'Communion', '+4% de tudo por vocacao diferente no grupo (at\233 16%).' },
-        { 'Fio Final', 'The Last Thread', 'Uma vez por chefe, a 0 de vida vira fantasma por 6 s com +100%.' },
-        { 'Marca do Tecel\227o', 'Weaver\'s Mark', 'Cada n\243 de feito d\225 +1% de dano e cura.' },
-        { 'Baluarte', 'Bulwark of Ages', 'Golpes acima de 10% da sua vida s\227o cortados ao meio.' },
-        { 'Pacto com o Caos', 'Pact with Chaos', '+25% de dano; o elemento muda a cada 30 s.' },
-    }
-    local frontNames = {
-        { 'Punho de Ferro', 'Iron Fist' }, { 'Investida', 'Shoulder Charge' }, { 'Folhas ao Vento', 'Breath of Leaves' },
-        { 'Fogo e Gelo', 'Frostfire' }, { 'Esta\231\227o das Tempestades', 'Storm Season' }, { 'Flechas Arcanas', 'Arcane Arrows' },
-        { 'Ca\231ador de Recompensas', 'Bounty Hunter' }, { 'Tiro de Efeito', 'Trick Shot' }, { 'Aposta do Duelista', 'Duellist\'s Wager' },
-    }
-    local frontIndex = 0
-    for index, cell in ipairs(cells) do
-        local c = { id = index, q = cell.q, r = cell.r, knots = cell.knots, sector = cell.sector, slot = cell.slot }
-        local sector = cell.sector
-        local content = CONTENT[sector]
-        if content then
-            local slot = cell.slot
-            if slot:sub(1, 1) == 'G' then
-                local g = content.grandes[tonumber(slot:sub(2))]
-                c.kind = 'grande'
-                c.name, c.text, c.cost, c.icon = { g[1], g[2] }, { g[3], g[4] }, { g[5], g[6] }, g[7]
-                c.tags = { content.tags[1], content.tags[3] }
-                c.tema = { stat = content.temas[1], value = 6 }
-                c.voc = sector ~= 'fortuna' and sector or nil
-            elseif slot == 'J1' then
-                local j = content.jurado
-                c.kind = 'mito'
-                c.jurado = true
-                c.name, c.text, c.icon = { j[1], j[2] }, { j[3], j[4] }, 'tag:risco'
-                c.tags = { 'risco', content.tags[1] }
-                c.tema = { stat = content.temas[2], value = 4 }
-                c.voc = sector ~= 'fortuna' and sector or nil
-            elseif slot:sub(1, 1) == 'M' then
-                local m = content.mitos[tonumber(slot:sub(2))]
-                c.kind = 'mito'
-                c.name, c.text, c.icon = { m[1], m[2] }, { m[3], m[3] }, m[4]
-                c.tags = { content.tags[(tonumber(slot:sub(2)) % 4) + 1] }
-                c.tema = { stat = content.temas[(tonumber(slot:sub(2)) % 4) + 1], value = 4 }
-                c.voc = (sector ~= 'fortuna' and m[4]:find('^asc')) and sector or nil
-                if slot == 'M6' then c.kin = c.tags[1] end
-                if slot == 'M5' then c.solitary = true end
-            else
-                local n = tonumber(slot:sub(2)) or 1
-                local stat = content.temas[(n % #content.temas) + 1]
-                local cn = CAMPO_NAMES[stat]
-                local v = CAMPO_VALUE[stat] or 2
-                c.kind = 'campo'
-                c.name = { cn[1], cn[2] }
-                c.text = { string.format('+%s%s %s.', v, F.STATS[stat].unit, F.STATS[stat].name[1]:lower()), string.format('+%s%s %s.', v, F.STATS[stat].unit, F.STATS[stat].name[2]:lower()) }
-                c.tags = { content.tags[(n % #content.tags) + 1] }
-                c.tema = { stat = stat, value = v }
-                c.stats = { { stat = stat, value = v } }
-                c.icon = 'tag:' .. c.tags[1]
-            end
-        elseif sector == 'coracao' then
-            local h = H[cell.slot] or H[tonumber(cell.slot:sub(2))]
-            c.kind = cell.slot == 'H0' and 'grande' or 'mito'
-            c.name, c.text = { h[1], h[2] }, { h[3], h[4] or h[3] }
-            if h[5] then c.cost = { h[5], h[6] } end
-            c.tags = { 'risco' }
-            c.tema = { stat = 'damage', value = 3 }
-            c.icon = 'tag:' .. (cell.slot == 'H0' and 'sorte' or 'risco')
+        elseif place == 'fronteira' then
+            cell.sec = 'fronteira:' .. F.SECTORS[a] .. '-' .. F.SECTORS[b]
+            slot = FRONT[cell.ring]
         else
-            frontIndex = frontIndex + 1
-            local f = frontNames[(frontIndex - 1) % #frontNames + 1]
-            local a, b = sector:match('fronteira:(%w+)-(%w+)')
-            c.kind = 'mito'
-            c.name, c.text = { f[1], f[2] }, { 'Mistura ' .. a .. ' e ' .. b .. ': o melhor dos dois.', 'Blends ' .. a .. ' and ' .. b .. '.' }
-            c.tags = { CONTENT[a].tags[1], CONTENT[b].tags[1] }
-            c.tema = { stat = CONTENT[a].temas[1], value = 3 }
-            c.icon = 'tag:' .. CONTENT[b].tags[1]
+            cell.sec = F.SECTORS[a]
+            local kq, kr = toKnightFrame(cell.q, cell.r, a)
+            slot = LAYOUT[key(kq, kr)]
         end
-        out[#out + 1] = c
+        cell.slot = slot or '?'
+        cell.kind = KINDS[cell.slot] or KINDS[cell.slot:sub(1, 1)] or 'campo'
+        cell.oath = cell.slot == 'J1' and 1 or nil
     end
-    -- each vocation's first knot: the corner knot of its corner cell, the
-    -- one farthest from the middle
     local starts = {}
-    for turn, sector in ipairs(order) do
-        if sector ~= 'fortuna' then
-            local q, r = rotate(6, -6, turn - 1)
-            local cell = byAxial[q .. ',' .. r]
-            local best, bestD
-            for _, id in ipairs(cell.knots) do
-                local k = knots[id]
-                local d = k.x * k.x + k.y * k.y
-                if not best or d > bestD then
-                    best, bestD = id, d
-                end
+    for i, c in ipairs(CORNER) do
+        local cell = cells[cellAt[key(c[1] * 6, c[2] * 6)]]
+        for v = 1, 6 do
+            local k = knots[cell.k[v]]
+            local prev = knots[cell.k[(v + 4) % 6 + 1]]
+            if #k.c == 1 and #prev.c == 1 then
+                starts[F.SECTORS[i]] = k.id
             end
-            starts[sector] = best
+        end
+    end
+    return cells, knots, starts
+end
+
+-- ---------------------------------------------------------------- content
+
+local CAMPO_NAMES = {
+    skill_melee = { 'Fio de A\231o', 'Steel Thread' }, max_health = { 'F\244lego', 'Breath' }, physical_resist = { 'Coura\231a', 'Plating' },
+    life_leech = { 'Sede', 'Thirst' }, holy_spell_damage = { 'Brilho', 'Glow' }, critical_chance = { 'Gume', 'Edge' }, damage = { 'F\250ria', 'Fury' },
+    dodge = { 'Passo Leve', 'Light Step' }, ice_spell_damage = { 'Geada', 'Frost' }, healing_done = { 'Seiva', 'Sap' }, max_mana = { 'Fonte', 'Wellspring' },
+    fire_spell_damage = { 'Brasa', 'Ember' }, speed = { 'Vento', 'Wind' },
+}
+local STAT_TEXT = {
+    skill_melee = { '+%s nas skills corpo a corpo.', '+%s melee skills.', '' }, max_health = { '+%s%% de vida m\225xima.', '+%s%% max health.' },
+    physical_resist = { '+%s%% de resist\234ncia f\237sica.', '+%s%% physical resist.' }, life_leech = { '+%s%% de roubo de vida.', '+%s%% life leech.' },
+    holy_spell_damage = { '+%s%% de dano de magias sagradas.', '+%s%% holy spell damage.' }, critical_chance = { '+%s%% de chance de cr\237tico.', '+%s%% critical chance.' },
+    damage = { '+%s%% de dano em monstros.', '+%s%% damage to monsters.' }, dodge = { '+%s%% de esquiva.', '+%s%% dodge.' },
+    ice_spell_damage = { '+%s%% de dano de magias de gelo.', '+%s%% ice spell damage.' }, healing_done = { '+%s%% de cura das suas magias.', '+%s%% healing done.' },
+    max_mana = { '+%s%% de mana m\225xima.', '+%s%% max mana.' }, fire_spell_damage = { '+%s%% de dano de magias de fogo.', '+%s%% fire spell damage.' },
+    speed = { '+%s de velocidade.', '+%s speed.' },
+}
+local CAMPO_VALUE = { skill_melee = 2, max_health = 2, physical_resist = 1, life_leech = 1, holy_spell_damage = 3, critical_chance = 1.5,
+    damage = 2, dodge = 1, ice_spell_damage = 3, healing_done = 3, max_mana = 3, fire_spell_damage = 3, speed = 3 }
+
+local HEART = {
+    H0 = { 'Cora\231\227o da Trama', 'Heart of the Weave', 'Seu Mito mais forte vale o dobro.', 'Your strongest Myth counts twice.', 'Todos os outros Mitos -20%.', 'All your other Myths -20%.' },
+    { 'Converg\234ncia', 'Convergence', 'Todo seu dano vira o elemento mais forte; ignora 15% da resist\234ncia.', 'All your damage takes your strongest element; ignores 15% resistance.' },
+    { 'Comunh\227o', 'Communion', '+4% de tudo por voca\231\227o diferente no grupo (at\233 16%).', '+4% to all per different vocation in the party (up to 16%).' },
+    { 'Fio Final', 'The Last Thread', 'Uma vez por chefe, a 0 de vida vira fantasma por 6 s com +100%.', 'Once per boss, at 0 health you become a ghost for 6 s with +100%.' },
+    { 'Marca do Tecel\227o', 'Weaver\'s Mark', 'Cada feito d\225 +1% de dano e cura.', 'Each deed gives +1% damage and healing.' },
+    { 'Baluarte', 'Bulwark of Ages', 'Golpes acima de 10% da sua vida s\227o cortados ao meio.', 'Hits above 10% of your health are halved.' },
+    { 'Pacto com o Caos', 'Pact with Chaos', '+25% de dano; o elemento muda a cada 30 s.', '+25% damage; the element changes every 30 s.' },
+}
+local FRONT_NAMES = {
+    { 'Punho de Ferro', 'Iron Fist' }, { 'Investida', 'Shoulder Charge' }, { 'Folhas ao Vento', 'Breath of Leaves' },
+    { 'Fogo e Gelo', 'Frostfire' }, { 'Esta\231\227o das Tempestades', 'Storm Season' }, { 'Flechas Arcanas', 'Arcane Arrows' },
+    { 'Ca\231ador de Recompensas', 'Bounty Hunter' }, { 'Tiro de Efeito', 'Trick Shot' }, { 'Aposta do Duelista', 'Duellist\'s Wager' },
+    { 'Ritmo e Raiz', 'Rhythm and Root' }, { 'Brasa Fria', 'Cold Ember' }, { 'Golpe de Sorte', 'Lucky Blow' },
+}
+
+local function third(v)
+    return math.floor(v / 3 * 100 + 0.5) / 100
+end
+
+-- the content of a cell by its sector and slot (nil: the cell is inert)
+local function contentOf(cell, frontIndex)
+    local sector, slot = cell.sec, cell.slot
+    local content = CONTENT[sector]
+    local c = {}
+    if content then
+        local head, n = slot:sub(1, 1), tonumber(slot:sub(2)) or 1
+        local voc = sector ~= 'fortuna' and sector or nil
+        if head == 'G' then
+            local g = content.grandes[n]
+            c.name, c.text, c.cost, c.icon = { g[1], g[2] }, { g[3], g[4] }, { g[5], g[6] }, g[7]
+            c.tags = { content.tags[1], content.tags[3] }
+            c.tema = { stat = content.temas[1], value = 6 }
+            c.voc = voc
+        elseif slot == 'J1' then
+            local j = content.jurado
+            c.name, c.text, c.icon = { j[1], j[2] }, { j[3], j[4] }, 'tag:risco'
+            c.tags = { 'risco', content.tags[1] }
+            c.tema = { stat = content.temas[2], value = 3 }
+            c.voc = voc
+        elseif head == 'M' then
+            local m = content.mitos[n]
+            c.name, c.text, c.icon = { m[1], m[2] }, { m[3], m[3] }, m[4]
+            c.tags = { content.tags[(n % 4) + 1] }
+            c.tema = { stat = content.temas[(n % 4) + 1], value = 3 }
+            c.voc = (voc and m[4]:find('^asc')) and voc or nil
+            if n == 3 then c.solo = 1 end
+            if n == 2 then c.kin = c.tags[1] end
+        else
+            local stat = content.temas[(n % #content.temas) + 1]
+            local cn = CAMPO_NAMES[stat]
+            local v = CAMPO_VALUE[stat] or 2
+            local t = STAT_TEXT[stat]
+            c.name = { cn[1], cn[2] }
+            c.text = { string.format(t[1], v), string.format(t[2], v) }
+            c.tags = { content.tags[(n % #content.tags) + 1] }
+            c.tema = { stat = stat, value = v }
+            c.icon = 'tag:' .. c.tags[1]
+        end
+    elseif sector == 'coracao' then
+        local h = HEART[slot] or HEART[tonumber(slot:sub(2))]
+        c.name, c.text = { h[1], h[2] }, { h[3], h[4] }
+        if h[5] then c.cost = { h[5], h[6] } end
+        c.tags = { 'risco' }
+        c.tema = { stat = 'damage', value = 3 }
+        c.icon = slot == 'H0' and 'tag:sorte' or 'tag:risco'
+    else
+        local f = FRONT_NAMES[(frontIndex - 1) % #FRONT_NAMES + 1]
+        local a, b = sector:match('fronteira:(%a+)%-(%a+)')
+        c.name = { f[1], f[2] }
+        c.text = { 'O melhor das duas pontas da fronteira.', 'The best of both sides of the border.' }
+        c.tags = { CONTENT[a].tags[1], CONTENT[b].tags[1] }
+        c.tema = { stat = CONTENT[a].temas[1], value = 3 }
+        c.icon = 'tag:' .. CONTENT[b].tags[1]
+    end
+    return c
+end
+
+F.DEEDS = {
+    { key = 'insano', name = { 'Primeiro chefe de task no Insano', 'First task boss on Insane' }, text = { 'Ven\231a um chefe de task no Insano.', 'Beat a task boss on Insane.' } },
+    { key = 'ouro', name = { 'Medalha de Ouro', 'Gold medal' }, text = { 'Uma task com medalha de Ouro.', 'A task with a Gold medal.' } },
+    { key = 'alavanca', name = { 'Chefes de alavanca', 'Lever bosses' }, text = { 'Dez chefes de alavanca.', 'Ten lever bosses.' } },
+    { key = 'elo10', name = { 'Elo 10', 'Link 10' }, text = { 'Conclua a Linked Task 10.', 'Finish Linked Task 10.' } },
+    { key = 'elo25', name = { 'Elo 25', 'Link 25' }, text = { 'Conclua a Linked Task 25.', 'Finish Linked Task 25.' } },
+    { key = 'pits', name = { 'Pits Infernal', 'Infernal Pits' }, text = { 'Pits of Inferno Infernal.', 'Infernal Pits of Inferno.' } },
+}
+
+-- the static board joined (what the client has once every part came);
+-- `bare` leaves every cell inert (a server with no content yet)
+function F.board(bare)
+    local cells, knots, starts = F.geometry()
+    local front = 0
+    local byId = {}
+    for _, cell in ipairs(cells) do
+        if cell.sec:find('^fronteira') then
+            front = front + 1
+        end
+        if bare then
+            cell.inert = 1
+        else
+            for k, v in pairs(contentOf(cell, front)) do
+                cell[k] = v
+            end
+        end
+        byId[cell.id] = cell
+    end
+    for _, knot in ipairs(knots) do
+        local sums, order = {}, {}
+        for _, cid in ipairs(knot.c) do
+            local tema = byId[cid].tema
+            if tema then
+                if not sums[tema.stat] then
+                    sums[tema.stat] = 0
+                    table.insert(order, tema.stat)
+                end
+                sums[tema.stat] = sums[tema.stat] + tema.value
+            end
+        end
+        table.sort(order)
+        knot.b = {}
+        for _, stat in ipairs(order) do
+            table.insert(knot.b, { stat, third(sums[stat]) })
         end
     end
     F.starts = starts
-    F.cells = out
-    F.knotCount = #knots
-    local deeds = {
-        { id = 'insano', name = { 'Primeiro chefe de task no Insano', 'First task boss on Insane' } },
-        { id = 'ouro', name = { 'Medalha de Ouro numa task', 'A Gold medal in a task' } },
-        { id = 'alavanca', name = { 'Dez chefes de alavanca', 'Ten lever bosses' } },
-        { id = 'linked', name = { 'Linked Tasks: passo 25', 'Linked Tasks: step 25' } },
-        { id = 'pits', name = { 'Pits of Inferno Infernal', 'Infernal Pits of Inferno' } },
-        { id = 'warroom', name = { 'Vencer uma War Room', 'Win a War Room' } },
-    }
+    F.cells = cells
+    F.knots = knots
     return {
-        action = 'board', version = 1, layout = 'pointy',
-        cells = out, starts = starts, stats = F.STATS, tags = F.TAGS, deeds = deeds,
+        action = 'board', v = 1, cv = bare and 'bare' or 'fixture', sectors = F.SECTORS, starts = starts,
+        size = { cells = #cells, knots = #knots }, knots = knots, cells = cells,
     }
 end
 
--- the corner cell of a vocation and its six knots, the first knot first
+-- the same in `count` parts (cells split in id order, the rest in part 1)
+function F.parts(count, bare)
+    local all = F.board(bare)
+    local parts = {}
+    local per = math.ceil(#all.cells / count)
+    for i = 1, count do
+        local part = { action = 'board', part = i, parts = count, cells = {} }
+        if i == 1 then
+            for k, v in pairs(all) do
+                if k ~= 'cells' then part[k] = v end
+            end
+            part.part, part.parts = 1, count
+        end
+        for id = (i - 1) * per + 1, math.min(#all.cells, i * per) do
+            table.insert(part.cells, all.cells[id])
+        end
+        parts[i] = part
+    end
+    return parts
+end
+
+-- the corner cell of a sector and its ring, the first knot first, clockwise
 function F.cornerRing(sector)
-    local order = { knight = 0, paladin = 1, druid = 2, sorcerer = 3, fortuna = 4, monk = 5 }
-    local q, r = rotate(6, -6, order[sector])
-    for _, c in ipairs(F.cells) do
-        if c.q == q and c.r == r then
-            local ring = {}
-            local s
-            for i, id in ipairs(c.knots) do
-                if id == F.starts[sector] then s = i end
+    if not F.cells then
+        F.board()
+    end
+    local start = F.starts[sector]
+    for _, cell in ipairs(F.cells) do
+        for i, id in ipairs(cell.k) do
+            if id == start then
+                local ring = {}
+                for j = 0, 5 do
+                    ring[#ring + 1] = cell.k[(i - 1 + j) % 6 + 1]
+                end
+                return ring, cell
             end
-            for i = 0, 5 do
-                ring[#ring + 1] = c.knots[(s - 1 + i) % 6 + 1]
-            end
-            return ring, c
         end
     end
 end

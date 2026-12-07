@@ -74,6 +74,46 @@ local function findConvention(cells, flat)
     end
 end
 
+-- the server's board message (opcode 140, its parts joined) in the shape
+-- G.build reads. The server's lattice (x, y integers: px = x * size / 2,
+-- py = y * size * sqrt(3) / 2) becomes units of the cell radius; its field
+-- names become the window's. An empty list may come as {} (an object).
+local LATTICE_Y = SQRT3 / 2
+
+local function list(value)
+    return type(value) == 'table' and value or {}
+end
+
+function G.fromProtocol(msg)
+    local raw = { layout = 'flat', starts = msg.starts or {}, version = msg.v, cv = msg.cv, sectors = msg.sectors,
+        cells = {}, knots = {} }
+    for _, c in ipairs(list(msg.cells)) do
+        local cell = {}
+        for key, value in pairs(c) do
+            cell[key] = value
+        end
+        cell.knots = list(c.k)
+        cell.nbr = list(c.n)
+        cell.sector = c.sec or c.sector
+        cell.jurado = c.oath == 1 or c.oath == true or nil
+        cell.solitary = c.solo == 1 or c.solo == true or c.solitary or nil
+        cell.inert = c.inert == 1 or c.inert == true or nil
+        if tonumber(c.x) and tonumber(c.y) then
+            cell.px, cell.py = tonumber(c.x) / 2, tonumber(c.y) * LATTICE_Y
+        end
+        cell.k, cell.n, cell.x, cell.y = nil, nil, nil, nil
+        table.insert(raw.cells, cell)
+    end
+    for _, k in ipairs(list(msg.knots)) do
+        local knot = { id = k.id, n = list(k.n), b = list(k.b) }
+        if tonumber(k.x) and tonumber(k.y) then
+            knot.x, knot.y = tonumber(k.x) / 2, tonumber(k.y) * LATTICE_Y
+        end
+        table.insert(raw.knots, knot)
+    end
+    return raw
+end
+
 -- the board as the window uses it, from the server's message:
 --   raw.cells = { { id, q, r, knots = { six knot ids }, sector, slot, kind,
 --                   name, text, cost, tags, icon, voc, tema }, ... }
@@ -96,7 +136,12 @@ function G.build(raw)
         for index, knot in ipairs(src.knots or {}) do
             cell.knots[index] = idOf(knot)
         end
+        local given = src.nbr
         cell.nbr = {}
+        for _, other in ipairs(type(given) == 'table' and given or {}) do
+            table.insert(cell.nbr, idOf(other))
+        end
+        cell.given = #cell.nbr > 0
         board.cells[cell.id] = cell
         board.byAxial[q .. ',' .. r] = cell.id
         table.insert(board.cellList, cell)
@@ -106,7 +151,20 @@ function G.build(raw)
     -- tried when pointy does not fit)
     local flat = raw.layout == 'flat'
     local first, step, seen
-    for _, tryFlat in ipairs({ flat, not flat }) do
+    local placed = #board.cellList > 0
+    for _, cell in ipairs(board.cellList) do
+        if not cell.px then
+            placed = false
+        end
+    end
+    if placed then
+        -- the server placed everything (its lattice): nothing to work out
+        for _, cell in ipairs(board.cellList) do
+            cell.x, cell.y = cell.px, cell.py
+        end
+        board.layout = flat and 'flat' or 'pointy'
+    end
+    for _, tryFlat in ipairs(placed and {} or { flat, not flat }) do
         for _, cell in ipairs(board.cellList) do
             cell.x, cell.y = centreOf(cell.q, cell.r, tryFlat)
         end
@@ -149,6 +207,15 @@ function G.build(raw)
         if tonumber(src.x) and tonumber(src.y) then
             knot.x, knot.y = tonumber(src.x), tonumber(src.y)
         end
+        -- its bonus as the server worked it out: { { stat, value }, ... }
+        if type(src.b) == 'table' and #src.b > 0 then
+            knot.bonus = {}
+            for _, entry in ipairs(src.b) do
+                if type(entry) == 'table' and entry[1] and tonumber(entry[2]) then
+                    table.insert(knot.bonus, { stat = entry[1], value = tonumber(entry[2]) })
+                end
+            end
+        end
     end
     for _, cell in ipairs(board.cellList) do
         local ring = cell.knots
@@ -162,9 +229,9 @@ function G.build(raw)
             link(idOf(src.id), idOf(other))
         end
     end
-    -- neighbouring cells, by axial direction (the ones on the board)
+    -- neighbouring cells: the server's, or by axial direction
     for _, cell in ipairs(board.cellList) do
-        for _, dir in ipairs(AXIAL_DIRS) do
+        for _, dir in ipairs(cell.given and {} or AXIAL_DIRS) do
             local other = board.byAxial[(cell.q + dir[1]) .. ',' .. (cell.r + dir[2])]
             if other then
                 table.insert(cell.nbr, other)
@@ -266,7 +333,8 @@ function G.awake(board, set)
     while changed do
         changed = false
         for _, cell in ipairs(grandes) do
-            if not awake[cell.id] then
+            -- (one on the rim, with fewer than six petals, never awakens)
+            if not awake[cell.id] and #cell.nbr == 6 then
                 local all = true
                 for _, other in ipairs(cell.nbr) do
                     if not awake[other] then
@@ -282,6 +350,29 @@ function G.awake(board, set)
         end
     end
     return awake
+end
+
+-- the awake cells that do nothing for a character of `voc`: { [id] = why }
+-- 'inert' (no content), 'voc' (another vocation's), 'solo' (a Solitário
+-- with an awake neighbour) - the server's R.working
+function G.idle(board, awake, voc)
+    local out = {}
+    for id in pairs(awake) do
+        local cell = board.cells[id]
+        if cell.inert then
+            out[id] = 'inert'
+        elseif cell.voc and voc and cell.voc ~= voc then
+            out[id] = 'voc'
+        elseif cell.solitary then
+            for _, other in ipairs(cell.nbr) do
+                if awake[other] then
+                    out[id] = 'solo'
+                    break
+                end
+            end
+        end
+    end
+    return out
 end
 
 -- a Grande Mito's petals: how many of its neighbours are awake, of how many
@@ -439,6 +530,9 @@ end
 -- stat: { { stat, value }, ... } in a stable order
 function G.knotBonus(board, id)
     local knot = board.knots[id]
+    if knot and knot.bonus then
+        return knot.bonus
+    end
     local sums, order = {}, {}
     for _, cellId in ipairs(knot and knot.cells or {}) do
         local cell = board.cells[cellId]
@@ -458,26 +552,21 @@ function G.knotBonus(board, id)
     return out
 end
 
--- the cell under a point of the board (units of the cell radius), or nil
+-- the cell under a point of the board (units of the cell radius), or nil:
+-- the nearest centre, within a radius (a hexagon is the set of points
+-- nearest its centre; no axial convention needed)
 function G.cellAt(board, x, y)
-    local q, r
-    if board.layout == 'flat' then
-        q = (2 / 3) * x
-        r = (-1 / 3) * x + (SQRT3 / 3) * y
-    else
-        q = (SQRT3 / 3) * x - (1 / 3) * y
-        r = (2 / 3) * y
+    local best, bestD = nil, 1.0001
+    for _, cell in ipairs(board.cellList) do
+        local dx, dy = cell.x - x, cell.y - y
+        if dx > -1.01 and dx < 1.01 and dy > -1.01 and dy < 1.01 then
+            local d = dx * dx + dy * dy
+            if d < bestD then
+                best, bestD = cell.id, d
+            end
+        end
     end
-    -- cube rounding
-    local s = -q - r
-    local rq, rr, rs = math.floor(q + 0.5), math.floor(r + 0.5), math.floor(s + 0.5)
-    local dq, dr, ds = math.abs(rq - q), math.abs(rr - r), math.abs(rs - s)
-    if dq > dr and dq > ds then
-        rq = 0 - rr - rs
-    elseif dr > ds then
-        rr = 0 - rq - rs
-    end
-    return board.byAxial[rq .. ',' .. rr]
+    return best
 end
 
 -- the knot nearest a point within `radius` units, or nil

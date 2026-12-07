@@ -14,10 +14,11 @@ local SHEET = '/game_ascensao/images/estados'
 local ORDER = {
     'abismo', 'coroa', 'serafim', 'estrelas', 'estandarte', 'sino', 'semente', 'lua',
     'corrente', 'arco', 'olho', 'supernova', 'glaciar', 'tatuagem', 'vento',
-    -- (2026-12-07) a Mito Jurado's Fervor, while its oath is kept: the
-    -- Trama's motor sends it with this key; the tooltip says how high
-    'fervor',
+    -- (2026-12-07) a Mito Jurado's Fervor: the Trama's motor sends key
+    -- 'fervor' with n = 0..10; the flame grows in three sizes (onStatus)
+    'fervor1', 'fervor2', 'fervor3',
 }
+local FERVOR_KEYS = { 'fervor1', 'fervor2', 'fervor3' }
 local DIM_OPACITY = 0.4
 local INDEX = {}
 for index, key in ipairs(ORDER) do
@@ -123,7 +124,37 @@ local function tick()
     end
 end
 
+-- the Fervor: one icon of three sizes, the level in its tooltip
+local function fervorStatus(data)
+    local n = math.max(0, math.min(10, math.floor(tonumber(data.n) or 0)))
+    local ms = tonumber(data.ms) or 0
+    local size = n >= 8 and 3 or (n >= 4 and 2 or 1)
+    for index, key in ipairs(FERVOR_KEYS) do
+        if index ~= size or ms < 0 then
+            active[key] = nil
+            hideIcon(key)
+        end
+    end
+    if ms < 0 then
+        return nil
+    end
+    local text = data.text
+    if not text or text == '' then
+        text = string.format('Fervor %d/10: seus Mitos Jurados est\227o mais fortes. Quebrar um voto zera.', n)
+    end
+    return {
+        action = 'status', key = FERVOR_KEYS[size], ms = ms, text = text,
+        dim = n == 0 or data.dim, count = data.count, silent = true,
+    }
+end
+
 function onStatus(data)
+    if data.key == 'fervor' then
+        data = fervorStatus(data)
+        if not data then
+            return
+        end
+    end
     local key = data.key
     if not INDEX[key] then
         return

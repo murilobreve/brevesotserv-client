@@ -1,21 +1,17 @@
 -- A Trama: the window where a player sees, plans and changes his build.
--- The server is data-otservbr-global/scripts/trama (extended opcode 140,
--- JSON; its PROTOCOLO is the reference). What this file expects:
---   server -> { action = 'board', version, part, parts, cells, knots?, starts,
---               layout?, stats, tags, deeds }  once a session, maybe split
---               (the parts' cells are joined; the other fields come in any)
---   server -> { action = 'state', version, voc, level, points, builds =
---               { { name, code, knots } x3 }, active, awake, totals, deeds,
---               cooldown?, open?, first? }
---   server -> { action = 'refused', reason }   (apply/swap/rename/preview)
---   server -> { action = 'preview', code, knots, name?, voc? }
---   client -> { action = 'open', have = <board version or nil> }
---             { action = 'apply', slot, knots } | { action = 'swap', slot }
---             { action = 'rename', slot, name } | { action = 'preview', code }
--- The geometry and the two rules are geom.lua, the drawing board.lua. The
--- server validates every build; the window only shows and proposes.
--- Texts are Portuguese and English pairs (the server's come Latin-1, this
--- file is UTF-8: latin1() at the boundary).
+-- The server is data-otservbr-global/scripts/trama/04_window.lua (extended
+-- opcode 140, JSON, Latin-1; every message with an example in TABULEIRO's
+-- PROTOCOLO.md):
+--   client -> open [board = 1], apply { slot, knots }, swap { slot },
+--             rename { slot, name }, preview { code }
+--   server -> board (static, in parts, once a session), state (after open
+--             and every change), refuse { what, why, text }, preview, link
+--             (somebody near said !trama <code>), show (!trama: open it)
+-- The geometry and the two rules are geom.lua, the drawing board.lua, the
+-- words of the numbers vocab.lua. The server validates every build; the
+-- window only shows and proposes.
+-- Our texts are Portuguese and English pairs in UTF-8 here (latin1() at the
+-- boundary); the server's come Latin-1 already.
 
 local OPCODE = 140
 
@@ -34,6 +30,7 @@ local openGroup -- 'ataque' | 'defesa' | 'sustento' | nil
 local openEvent, messageEvent
 local hoverPos
 local pending -- 'apply' | 'swap' | 'rename' | 'preview' while the server is asked
+local pendingName -- who showed the code being previewed
 
 -- ---------------------------------------------------------------- text
 
@@ -139,7 +136,7 @@ local VOCATION_SECTORS = { [1] = 'sorcerer', [2] = 'druid', [3] = 'paladin', [4]
     [6] = 'druid', [7] = 'paladin', [8] = 'knight', [9] = 'monk', [10] = 'monk' }
 
 local function myVocation()
-    if state and state.voc then
+    if state and state.voc and state.voc ~= '' then
         return tostring(state.voc):lower()
     end
     local player = g_game.getLocalPlayer()
@@ -150,6 +147,12 @@ local function startKnot()
     if not board then
         return nil
     end
+    if preview and preview.start then
+        return preview.start
+    end
+    if state and tonumber(state.start) and tonumber(state.start) > 0 and board.knots[tonumber(state.start)] then
+        return tonumber(state.start)
+    end
     local voc = myVocation()
     return voc and board.starts[voc] or nil
 end
@@ -157,7 +160,12 @@ end
 -- ---------------------------------------------------------------- send
 
 local lastSend = 0
+local sendHook -- the screenshots' stub server (setSendHook); nil in the game
 local function send(data)
+    if sendHook then
+        lastSend = g_clock.millis()
+        return sendHook(data)
+    end
     local protocol = g_game.getProtocolGame()
     if protocol then
         protocol:sendExtendedJSONOpcode(OPCODE, data)
@@ -199,7 +207,11 @@ local function sameSet(a, b)
 end
 
 local function pointsTotal()
-    return tonumber(state and state.points) or 0
+    local points = state and state.points
+    if type(points) == 'table' then
+        return tonumber(points.total) or 0
+    end
+    return tonumber(points) or 0
 end
 
 local function pointsLeft()
@@ -212,10 +224,28 @@ local function awakeNow()
     if not board then
         return {}
     end
-    if not preview and slot == (state and state.active) and state.awake then
+    if preview and preview.awake then
+        return preview.awake
+    end
+    if not preview and slot == (state and state.active) and type(state.awake) == 'table' then
         return TramaGeom.toSet(state.awake)
     end
     return TramaGeom.awake(board, shownKnots())
+end
+
+-- the awake cells of a set that do nothing for this character: the
+-- server's `idle` for the active build as it is, worked out for a plan
+local function idleOf(set, awake)
+    if not planned and not preview and state and slot == state.active and type(state.idle) == 'table' and set == plan then
+        local out = TramaGeom.idle(board, awake, myVocation())
+        for _, entry in ipairs(state.idle) do
+            if type(entry) == 'table' and entry[1] then
+                out[TramaGeom.idOf(entry[1])] = entry[2]
+            end
+        end
+        return out
+    end
+    return TramaGeom.idle(board, awake, myVocation())
 end
 
 -- ---------------------------------------------------------------- view
@@ -287,6 +317,7 @@ local function paintBoard(animate)
         path = offer and offer.set or nil,
         awakeNow = awakeNow(),
         awakePlan = awakePlan,
+        idle = idleOf(plan, awakePlan),
         start = startKnot(),
         voc = myVocation(),
         near = nearCells(plan),
@@ -299,6 +330,7 @@ local function paintBoard(animate)
             with[id] = true
         end
         view.awakePlan = TramaGeom.awake(board, with)
+        view.idle = idleOf(with, view.awakePlan)
         view.near = nearCells(with)
     end
     TramaBoard.paint(view)
@@ -306,7 +338,7 @@ local function paintBoard(animate)
     if animate then
         local delay = 0
         for id in pairs(view.awakePlan) do
-            if not lastAwakePlan[id] then
+            if not lastAwakePlan[id] and view.idle[id] ~= 'voc' then
                 TramaBoard.awaken(id, delay)
                 delay = delay + 180
             end
@@ -353,12 +385,49 @@ local function wrapText(label, text, width, maxLines)
     return table.concat(lines, '\n'), #lines
 end
 
-local function statLabel(stat)
+-- a stat's name, unit and group: the server's words if the board brought
+-- them, else vocab.lua's
+local function statInfo(stat)
     local info = board and board.stats and board.stats[stat]
-    if info then
-        return pair(info.name), info.unit or ''
+    if type(info) == 'table' then
+        local name = info.name or { info.pt or info[1], info.en or info[2] }
+        return pair(name), info.unit or info[3] or '', info.group or info[4]
     end
-    return tostring(stat), ''
+    local known = TramaVocab.stats[stat]
+    if known then
+        return T(known[1], known[2]), known[3], known[4]
+    end
+    return tostring(stat):gsub('_', ' '), '', nil
+end
+
+local function statLabel(stat)
+    local name, unit = statInfo(stat)
+    return name, unit
+end
+
+local function whenLabel(id)
+    local info = board and board.when and board.when[id]
+    if type(info) == 'table' then
+        return pair(info.name or info)
+    end
+    local known = TramaVocab.when[id]
+    if known then
+        return T(known[1], known[2])
+    end
+    return tostring(id):gsub('_', ' ')
+end
+
+local function tagName(tag)
+    local key = TramaBoard.tagKey(tag) or tostring(tag)
+    local info = board and board.tags and board.tags[key]
+    if type(info) == 'table' then
+        return pair(info)
+    end
+    local known = TramaVocab.tags[key]
+    if known then
+        return T(known[1], known[2])
+    end
+    return tostring(tag)
 end
 
 local function placeCard(pos, avoid)
@@ -386,6 +455,7 @@ local function setCardTags(tags)
             widget:setSize({ width = 16, height = 16 })
             widget:setImageSource(icon)
             widget:setPhantom(true)
+            widget:setTooltip(tagName(tag))
         end
     end
 end
@@ -397,6 +467,12 @@ local function cellState(cell)
     local other = cell.voc and myVocation() and cell.voc ~= myVocation()
     if other then
         return T('De outra vocação: desperta, mas não age em você.', 'Another vocation\'s: it awakens but does nothing for you.'), '#f75f5f'
+    end
+    local idle = awake[cell.id] and idleOf(plan, awake)[cell.id]
+    if idle == 'solo' then
+        return T('Solitário: um vizinho desperto o cala.', 'Solitary: an awake neighbour silences it.'), '#f7a55f'
+    elseif idle == 'inert' then
+        return T('Desperta, mas ainda não faz nada.', 'Awakens, but does nothing yet.'), '#909090'
     end
     if awake[cell.id] then
         if now[cell.id] then
@@ -410,6 +486,9 @@ local function cellState(cell)
     local missing = #cell.knots - TramaGeom.ringCount(board, cell, plan)
     if cell.kind == 'grande' then
         local petals, total = TramaGeom.petals(board, cell, awake)
+        if total < 6 then
+            return T('Na borda: sem as seis pétalas, não desperta.', 'On the rim: without six petals it never awakens.'), '#f75f5f'
+        end
         if missing == 0 then
             return T('Anel fechado: faltam %d pétalas.', 'Ring closed: %d petals to go.', total - petals), '#f7a55f'
         end
@@ -425,12 +504,12 @@ local function showCellCard(cellId, pos)
     end
     local source, clip = TramaBoard.iconOf(cell)
     card.icon:setImageSource(source or '')
-    card.icon:setImageClip(clip or '0 0 0 0')
-    if not clip then
-        card.icon:setImageClip('')
-    end
+    card.icon:setImageClip(torect(clip or '0 0 0 0'))
     card.name:setText(cellName(cell))
     card.name:setColor(cell.kind == 'grande' and TramaBoard.sectorColor(cell.sector) or '#ffffff')
+    if cell.solitary then
+        card.name:setText(cellName(cell))
+    end
     local kind = kindName(cell)
     local sector = sectorName(cell.sector)
     if cell.solitary then
@@ -439,7 +518,11 @@ local function showCellCard(cellId, pos)
     card.kind:setText(sector ~= '' and (kind .. ' - ' .. sector) or kind)
     setCardTags(cell.tags)
     local width = card:getWidth() - 20
-    local text, lines = wrapText(card.text, pair(cell.text), width, 2)
+    local body = pair(cell.text)
+    if body == '' and cell.inert then
+        body = T('Uma célula quieta: desperta pelas regras, sem efeito.', 'A quiet cell: it awakens by the rules, with no effect.')
+    end
+    local text, lines = wrapText(card.text, body, width, 2)
     card.text:setText(text)
     card.text:setHeight(lines * 14)
     local cost = pair(cell.cost)
@@ -473,7 +556,7 @@ local function showKnotCard(knotId, pos)
         return
     end
     card.icon:setImageSource('/game_trama/images/knot_tied')
-    card.icon:setImageClip('')
+    card.icon:setImageClip(torect('0 0 0 0'))
     local start = startKnot()
     card.name:setText(knotId == start and T('Seu primeiro nó', 'Your first knot') or T('Nó', 'Knot'))
     card.name:setColor('#ffffff')
@@ -649,7 +732,7 @@ local function cellLine(parent, cell)
     if source then
         line.icon:setImageSource(source)
         if clip then
-            line.icon:setImageClip(clip)
+            line.icon:setImageClip(torect(clip))
         end
     end
     line.name:setText(cellName(cell))
@@ -669,8 +752,9 @@ local function renderSummary()
     local awake = TramaGeom.awake(board, plan)
     local list = {}
     local voc = myVocation()
+    local idle = idleOf(plan, awake)
     for _, cell in ipairs(board.cellList) do
-        if awake[cell.id] and cell.kind ~= 'campo' and not (cell.voc and voc and cell.voc ~= voc) then
+        if awake[cell.id] and cell.kind ~= 'campo' and not idle[cell.id] then
             table.insert(list, cell)
         end
     end
@@ -725,50 +809,68 @@ local function planTotals()
         end
         sums[stat] = sums[stat] + value
     end
-    if not planned and not preview and slot == (state and state.active) and type(state.totals) == 'table' then
-        for key, value in pairs(state.totals) do
+    local function addServer(totals)
+        for key, value in pairs(totals) do
             if type(value) == 'table' then
-                add(value.stat, value.value)
+                local stat, amount, when = value[1] or value.stat, value[2] or value.value, value[3] or value.when
+                add(when and (stat .. '@' .. when) or stat, amount)
             else
                 add(key, value)
             end
         end
+    end
+    local exact = true
+    if preview and type(preview.totals) == 'table' then
+        addServer(preview.totals)
+    elseif not planned and slot == (state and state.active) and type(state.totals) == 'table' then
+        addServer(state.totals)
+    elseif not board.cellStats and state and type(state.totals) == 'table' then
+        -- a plan: the board brings no cell numbers to add up here, so the
+        -- numbers are the applied build's until it is applied
+        addServer(state.totals)
+        exact = false
     else
         for id in pairs(plan) do
             for _, bonus in ipairs(TramaGeom.knotBonus(board, id)) do
                 add(bonus.stat, bonus.value)
             end
         end
-        local voc = myVocation()
-        for id in pairs(TramaGeom.awake(board, plan)) do
+        local awake = TramaGeom.awake(board, plan)
+        local idle = idleOf(plan, awake)
+        for id in pairs(awake) do
             local cell = board.cells[id]
-            if not (cell.voc and voc and cell.voc ~= voc) then
+            if not idle[id] then
                 for _, s in ipairs(cell.stats or {}) do
-                    if not s.when then
-                        add(s.stat, s.value)
-                    end
+                    local stat, value, when = s.stat or s[1], s.value or s[2], s.when or s[3]
+                    add(when and (stat .. '@' .. when) or stat, value)
                 end
             end
         end
     end
     local out = {}
-    for _, stat in ipairs(order) do
-        local info = board.stats and board.stats[stat]
-        local group = info and info.group or 'sustento'
+    for _, key in ipairs(order) do
+        local stat, when = key:match('^(.-)@(.+)$')
+        stat = stat or key
+        local _, _, group = statInfo(stat)
+        group = group or 'sustento'
         out[group] = out[group] or {}
-        table.insert(out[group], { stat = stat, value = sums[stat] })
+        table.insert(out[group], { stat = stat, when = when, value = sums[key] })
     end
-    return out
+    return out, exact
 end
 
 local function renderGroups()
     local panel = window.side.groups
     panel:destroyChildren()
-    local totals = planTotals()
+    local totals, exact = planTotals()
+    window.side.groupsCaption = exact
     for _, group in ipairs(GROUPS) do
         local stats = totals[group.id] or {}
         local row = g_ui.createWidget('TramaGroup', panel)
         row:setText(T(group.pt, group.en))
+        if not exact then
+            row:setTooltip(T('Os números da build aplicada: os do plano vêm ao aplicar.', 'The applied build\'s numbers: the plan\'s come when it is applied.'))
+        end
         row.count:setText(#stats > 0 and tostring(#stats) or '-')
         local open = openGroup == group.id and #stats > 0
         row.arrow:setImageSource(open and '/images/ui/icon-arrow7x7-down' or '/images/ui/icon-arrow7x7-right')
@@ -783,7 +885,13 @@ local function renderGroups()
             for _, s in ipairs(stats) do
                 local label, unit = statLabel(s.stat)
                 local line = g_ui.createWidget('TramaStat', panel)
-                line:setText(label)
+                if s.when then
+                    line:setText(label .. ' *')
+                    line:setTooltip(label .. ' ' .. whenLabel(s.when))
+                    line:setColor('#909090')
+                else
+                    line:setText(label)
+                end
                 line.value:setText(formatValue(s.value, unit))
             end
         end
@@ -797,8 +905,7 @@ local function renderTags()
     for index, tag in ipairs(TramaBoard.TAG_ORDER) do
         local button = g_ui.createWidget('TramaTagButton', index <= 8 and side.tagRow1 or side.tagRow2)
         button.icon:setImageSource(TramaBoard.tagIcon(tag))
-        local names = board and board.tags and board.tags[tag]
-        button:setTooltip(names and pair(names) or tag)
+        button:setTooltip(tagName(tag))
         button:setOn(filterTag == tag)
         button.onClick = function()
             filterTag = filterTag ~= tag and tag or nil
@@ -811,17 +918,14 @@ end
 local function renderDeeds()
     local strip = window.deeds
     strip.list:destroyChildren()
-    local list = board and board.deeds or {}
-    local done = {}
-    for _, entry in ipairs(state and state.deeds or {}) do
-        if type(entry) == 'table' then
-            if entry.done ~= false then
-                done[tostring(entry.id)] = true
-            end
-        else
-            done[tostring(entry)] = true
+    local list = {}
+    for _, deed in ipairs(type(state and state.deeds) == 'table' and state.deeds or {}) do
+        if type(deed) == 'table' then
+            table.insert(list, { id = deed.key or deed.id, name = deed.name, text = deed.text, done = deed.done == 1 or deed.done == true })
         end
     end
+    local done = {}
+
     local count = 0
     for _, deed in ipairs(list) do
         local widget = g_ui.createWidget('TramaDeed', strip.list)
@@ -830,7 +934,8 @@ local function renderDeeds()
             count = count + 1
         end
         widget:setImageSource('/game_trama/images/' .. (isDone and 'trophy_done' or 'trophy_todo'))
-        widget:setTooltip(pair(deed.name) .. '\n' .. (isDone and T('Feito: vale um nó.', 'Done: worth one knot.') or T('A fazer: vale um nó.', 'To do: worth one knot.')))
+        local about = pair(deed.text)
+        widget:setTooltip(pair(deed.name) .. (about ~= '' and ('\n' .. about) or '') .. '\n' .. (isDone and T('Feito: vale um nó.', 'Done: worth one knot.') or T('A fazer: vale um nó.', 'To do: worth one knot.')))
     end
     strip.caption:setText(#list > 0 and T('Feitos %d/%d', 'Deeds %d/%d', count, #list) or '')
     strip:setVisible(#list > 0)
@@ -881,10 +986,24 @@ local function renderFooter()
         window.points:setText(T('Pontos livres: %d de %d', 'Points left: %d of %d', left, total))
         window.points:setColor(left > 0 and '#ffffff' or '#c0c0c0')
     end
+    local nextPoint = state and type(state.next) == 'table' and state.next.level
+    window.points:setTooltip(nextPoint and T('O próximo ponto vem no level %d.', 'The next point comes at level %d.', nextPoint) or '')
     local isActive = state and slot == state.active
-    local canApply = (planned or not isActive) and left >= 0 and not preview
+    local can = state and type(state.can) == 'table' and state.can or { ok = true }
+    local canApply = (planned or not isActive) and left >= 0 and not preview and can.ok ~= false
     window.applyButton:setEnabled(canApply and true or false)
     window.applyButton:setText((planned or isActive) and T('Aplicar', 'Apply') or T('Usar', 'Use'))
+    if can.ok == false and (planned or not isActive) then
+        window.applyButton:setTooltip(pair(can.text))
+        if window.message:getText() == '' then
+            setMessage(pair(can.text), '#f7a55f')
+        end
+    else
+        window.applyButton:setTooltip(T('Troca a build agora, de graça, fora de combate.', 'Changes the build now, for free, out of combat.'))
+    end
+    if state and (tonumber(state.over) or 0) > 0 and isActive and not planned and window.message:getText() == '' then
+        setMessage(T('Sua build tem %d nós a mais que seus pontos: fica inteira até a próxima mudança.', 'Your build has %d knots more than your points: it stays whole until your next change.', state.over), '#f7a55f')
+    end
     window.undoButton:setEnabled(planned and true or false)
     window.clearButton:setEnabled(not preview and TramaGeom.count(plan) > 1)
 end
@@ -945,6 +1064,7 @@ refresh = function(animate)
     renderTabs()
     renderSummary()
     renderGroups()
+    renderTags()
     renderDeeds()
     renderFooter()
     renderHint()
@@ -1051,8 +1171,10 @@ function previewCode(code, name)
     if not code or code == '' then
         return
     end
+    pendingName = name
     show()
-    send({ action = 'preview', code = code, name = name })
+    pending = 'preview'
+    send({ action = 'preview', code = code })
 end
 
 function closePreview()
@@ -1070,6 +1192,7 @@ function usePreview()
     local knots = preview.knots
     preview = nil
     local start = startKnot()
+    -- (startKnot is this character's again now that the preview is gone)
     if start ~= nil and not knots[start] then
         setMessage(T('Esta build começa no canto de outra vocação.', 'This build starts at another vocation\'s corner.'), '#f75f5f', 5000)
         plan = shownKnots()
@@ -1174,7 +1297,9 @@ local function ensureWindow()
     window.boardBox.offer.take:setText(T('Amarrar', 'Tie'))
     window.boardBox.offer.cancel:setText(T('Cancelar', 'Cancel'))
     window.boardBox.rules.ok:setText('Ok')
-    window.side.search:setPlaceholder(T('Buscar por nome', 'Search by name'))
+    if window.side.search.setPlaceholder then
+        window.side.search:setPlaceholder(T('Buscar por nome', 'Search by name'))
+    end
     window.side.filterCaption:setText(T('Acender por tag', 'Light by tag'))
     for _, id in ipairs({ 'hint', 'banner', 'offer', 'rules' }) do
         window.boardBox[id]:hide()
@@ -1253,7 +1378,7 @@ function show()
     window:raise()
     window:focus()
     if not board or not state then
-        send({ action = 'open', have = boardVersion })
+        send({ action = 'open', board = not board and 1 or nil })
         setMessage(T('Carregando a Trama...', 'Loading the Weave...'), '#909090')
         return
     end
@@ -1270,7 +1395,7 @@ function show()
         end
         -- the state may be old: asked again, the answer redraws
         if g_clock.millis() - lastSend > 2000 then
-            send({ action = 'open', have = boardVersion })
+            send({ action = 'open' })
         end
     end
 end
@@ -1299,8 +1424,8 @@ end
 local function onBoard(data)
     local parts = tonumber(data.parts) or 1
     local part = tonumber(data.part) or 1
-    if not rawBoard or rawBoard.version ~= data.version or rawBoard.parts ~= parts then
-        rawBoard = { version = data.version, parts = parts, got = {}, count = 0, fields = {} }
+    if not rawBoard or rawBoard.parts ~= parts or part == 1 then
+        rawBoard = { parts = parts, got = {}, count = 0, fields = {} }
     end
     if not rawBoard.got[part] then
         rawBoard.got[part] = data
@@ -1326,16 +1451,25 @@ local function onBoard(data)
         end
     end
     rawBoard = nil
-    local ok, built = pcall(TramaGeom.build, joined)
+    local ok, built = pcall(function()
+        return TramaGeom.build(TramaGeom.fromProtocol(joined))
+    end)
     if not ok then
         g_logger.error('[trama] board: ' .. tostring(built))
         return
     end
     board = built
-    board.stats = joined.stats or {}
-    board.tags = joined.tags or {}
-    board.deeds = joined.deeds or {}
-    boardVersion = joined.version
+    board.stats = type(joined.stats) == 'table' and joined.stats or nil
+    board.tags = type(joined.tags) == 'table' and joined.tags or nil
+    board.when = type(joined.when) == 'table' and joined.when or nil
+    -- whether the cells bring their own numbers (a plan's totals add up)
+    for _, cell in ipairs(board.cellList) do
+        if type(cell.stats) == 'table' and #cell.stats > 0 then
+            board.cellStats = true
+            break
+        end
+    end
+    boardVersion = joined.cv or joined.v
     if window then
         TramaBoard.setBoard(board)
     end
@@ -1351,14 +1485,15 @@ local function onBoard(data)
 end
 
 local function onState(data)
-    local before = state and state.active == slot and state.awake and TramaGeom.toSet(state.awake) or nil
-    local first = state == nil
+    local before = state and state.active == slot and type(state.awake) == 'table' and TramaGeom.toSet(state.awake) or nil
     state = data
     if not window or not window:isVisible() then
         slot = state.active or 1
     end
-    local answered = pending
-    pending = nil
+    local answered = data.ok and pending or nil
+    if data.ok then
+        pending = nil
+    end
     if board then
         local applied = answered == 'apply' or answered == 'swap'
         if not planned or applied then
@@ -1404,6 +1539,18 @@ local function onState(data)
     end
 end
 
+-- somebody near said !trama <code>: a notice with a button to see it
+function onLink(data)
+    if not data.code or not modules.game_brevespanel or not modules.game_brevespanel.notify then
+        return
+    end
+    local who = tostring(data.from or '')
+    local text = T('%s mostrou uma build da Trama (%d nós).', '%s showed a build of the Weave (%d knots).', who, tonumber(data.used) or 0)
+    modules.game_brevespanel.notify('trama', text, T('Ver', 'See'), function()
+        previewCode(data.code, who)
+    end)
+end
+
 local function onOpcode(protocol, opcode, data)
     if type(data) ~= 'table' then
         return
@@ -1413,20 +1560,37 @@ local function onOpcode(protocol, opcode, data)
         onBoard(data)
     elseif action == 'state' then
         onState(data)
-    elseif action == 'refused' or action == 'error' then
+    elseif action == 'refuse' then
         pending = nil
-        if window and window:isVisible() then
-            setMessage(data.reason or data.text or T('A Trama recusou.', 'The Weave refused.'), '#f75f5f', 8000)
-        elseif modules.game_textmessage then
-            modules.game_textmessage.displayFailureMessage(data.reason or data.text or '')
+        local text = pair(data.text)
+        if text == '' then
+            text = T('A Trama recusou.', 'The Weave refused.')
         end
-    elseif action == 'message' then
-        setMessage(data.text or '', data.ok and '#60f860' or '#f75f5f', 6000)
+        if window and window:isVisible() then
+            setMessage(text, '#f75f5f', 8000)
+        elseif modules.game_textmessage then
+            modules.game_textmessage.displayFailureMessage(text)
+        end
+    elseif action == 'show' then
+        show()
+    elseif action == 'link' then
+        onLink(data)
     elseif action == 'preview' then
+        pending = nil
         if not board then
             return
         end
-        preview = { knots = TramaGeom.toSet(data.knots or {}), name = data.name, code = data.code, voc = data.voc }
+        if data.ok == false then
+            setMessage(pair(data.text), '#f75f5f', 8000)
+            return
+        end
+        preview = {
+            knots = TramaGeom.toSet(type(data.knots) == 'table' and data.knots or {}),
+            awake = type(data.awake) == 'table' and TramaGeom.toSet(data.awake) or nil,
+            totals = data.totals, code = data.code, sector = data.sector, name = pendingName,
+            start = tonumber(data.start),
+        }
+        pendingName = nil
         show()
         offer = nil
         window.boardBox.offer:hide()
@@ -1445,7 +1609,7 @@ local function onGameStart()
     openEvent = scheduleEvent(function()
         openEvent = nil
         if g_game.isOnline() and not state then
-            send({ action = 'open', have = boardVersion, quiet = true })
+            send({ action = 'open' })
         end
     end, g_game.spreadDelay and g_game.spreadDelay(4000, 10000) or 0)
 end
@@ -1492,7 +1656,12 @@ function debugState()
     return { board = board ~= nil, state = state ~= nil, slot = slot, planned = planned, plan = plan and TramaGeom.count(plan) or 0 }
 end
 
--- the fake server of the screenshots feeds the window through this
+-- a stub server for the screenshots (never set in the game): what the
+-- window sends goes to `fn`, which answers through receive()
+function setSendHook(fn)
+    sendHook = fn
+end
+
 function receive(data)
     onOpcode(nil, OPCODE, data)
 end

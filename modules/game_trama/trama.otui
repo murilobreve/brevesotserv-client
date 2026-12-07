@@ -447,6 +447,8 @@ MythosWindow
 
     MythosTextEdit
       id: search
+      placeholder: Buscar por nome
+      placeholder-color: #707070
       anchors.bottom: parent.bottom
       anchors.left: parent.left
       anchors.right: parent.right

@@ -12,15 +12,14 @@ local function check(cond, text)
     end
 end
 
-local raw = F.board()
-local board = G.build(raw)
+local board = G.build(G.fromProtocol(F.board()))
 
 -- the plan's geometry: 127 cells, 294 knots, every cell six knots, edges
 -- of a hex patch of radius 6 (9n^2+15n+6 = 420)
 check(#board.cellList == 127, 'cells: ' .. #board.cellList)
 check(#board.knotList == 294, 'knots: ' .. #board.knotList)
 check(#board.edges == 420, 'edges: ' .. #board.edges)
-check(board.layout == 'pointy', 'layout ' .. tostring(board.layout))
+check(board.layout == 'flat', 'layout ' .. tostring(board.layout))
 for _, knot in ipairs(board.knotList) do
     check(#knot.nbr >= 2 and #knot.nbr <= 3, 'knot neighbours ' .. #knot.nbr)
     check(#knot.cells >= 1 and #knot.cells <= 3, 'knot cells')
@@ -31,17 +30,48 @@ for _, cell in ipairs(board.cellList) do
 end
 check(inner == 91, 'inner cells ' .. inner)
 
--- the convention is found whatever the order of a cell's knots: reversed
--- and turned lists give the same knot positions
-local turned = F.board()
-for _, cell in ipairs(turned.cells) do
+-- the server's lattice is the geometry: a knot is one radius from the
+-- centre of each cell it touches, neighbours one radius apart
+for _, cell in ipairs(board.cellList) do
+    for _, id in ipairs(cell.knots) do
+        local k = board.knots[id]
+        check(math.abs(math.sqrt((k.x - cell.x) ^ 2 + (k.y - cell.y) ^ 2) - 1) < 1e-6, 'knot on its cell')
+    end
+end
+for _, edge in ipairs(board.edges) do
+    local a, b = board.knots[edge.a], board.knots[edge.b]
+    check(math.abs(math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) - 1) < 1e-6, 'edge of one radius')
+end
+
+-- with no positions from the server, the corner convention is found
+-- whatever the order of a cell's knots (reversed and turned lists)
+local bare = G.fromProtocol(F.board())
+for _, cell in ipairs(bare.cells) do
+    cell.px, cell.py = nil, nil
     local k = cell.knots
     cell.knots = { k[3], k[2], k[1], k[6], k[5], k[4] }
 end
-local board2 = G.build(turned)
+for _, knot in ipairs(bare.knots) do
+    knot.x, knot.y = nil, nil
+end
+local board2 = G.build(bare)
+check(board2.layout == 'flat', 'flat found')
 for _, knot in ipairs(board.knotList) do
     local other = board2.knots[knot.id]
     check(math.abs(other.x - knot.x) < 1e-6 and math.abs(other.y - knot.y) < 1e-6, 'convention: knot ' .. knot.id)
+end
+
+-- the board split in parts and joined gives the same cells
+local parts = F.parts(3)
+local joined = {}
+for _, part in ipairs(parts) do
+    for _, cell in ipairs(part.cells) do table.insert(joined, cell.id) end
+end
+check(#joined == 127 and parts[1].knots and not parts[2].knots, 'parts')
+-- a board with no content: every cell inert, nothing named
+local inert = G.build(G.fromProtocol(F.board(true)))
+for _, cell in ipairs(inert.cellList) do
+    check(cell.inert and cell.name == nil, 'inert cell')
 end
 
 -- hit testing: every cell's centre finds that cell, every knot itself
@@ -52,6 +82,11 @@ for _, knot in ipairs(board.knotList) do
     check(G.knotAt(board, knot.x + 0.05, knot.y - 0.05, 0.3) == knot.id, 'knotAt ' .. knot.id)
 end
 check(G.cellAt(board, 40, 40) == nil, 'outside the board')
+-- a point inside a cell near its corner still finds it
+for _, cell in ipairs(board.cellList) do
+    local k = board.knots[cell.knots[1]]
+    check(G.cellAt(board, cell.x + (k.x - cell.x) * 0.8, cell.y + (k.y - cell.y) * 0.8) == cell.id, 'near a corner')
+end
 
 -- rule 1: the corner Mito awakens with its six knots, not with five
 local ring, corner = F.cornerRing('paladin')
@@ -121,11 +156,16 @@ local total = 0
 for _, b in ipairs(bonus) do total = total + b.value end
 local expect = 0
 for _, cellId in ipairs(k.cells) do expect = expect + board.cells[cellId].tema.value / 3 end
-check(math.abs(total - expect) < 1e-9, 'knot bonus')
+check(math.abs(total - expect) < 0.02, 'knot bonus ' .. total .. ' ' .. expect)
 
--- every vocation has its first knot on the board's edge
+-- every corner has its first knot on the board's edge
 for voc, id in pairs(board.starts) do
     check(board.knots[id] and #board.knots[id].cells == 1, 'start of ' .. voc .. ' on a corner')
 end
+check(G.count(G.toSet({ board.starts.knight, board.starts.paladin, board.starts.druid, board.starts.sorcerer, board.starts.fortuna, board.starts.monk })) == 6, 'six corners')
+
+-- the server's knot bonus is used as sent
+local sent = board.knots[ring[2]].bonus
+check(sent and #sent >= 1, 'knot bonus from the server')
 
 print('ok')
