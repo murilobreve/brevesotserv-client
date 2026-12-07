@@ -292,6 +292,7 @@ locale = {
     ["No spell selected"] = "Nenhuma magia escolhida",
     ["ASCENSION"] = "ASCENSÃO",
     ["WHEEL"] = "RODA",
+    ["WEAVE"] = "TRAMA",
     ["Level %d"] = "Level %d",
     ["No spell here you can use yet."] = "Nenhuma magia daqui que você já possa usar.",
     ["No spell here."] = "Nenhuma magia aqui.",

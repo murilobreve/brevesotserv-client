@@ -421,7 +421,7 @@ local function styleRow(row)
 
     local tag = row.widget.tag
     if info.src == 'ascensao' then
-        tag:setText(tr('ASCENSION'))
+        tag:setText(tr('WEAVE'))
         tag:setColor(COLORS.ascensao)
         tag:setBorderColor('#a07f2f')
         tag:setVisible(true)
@@ -436,7 +436,13 @@ local function styleRow(row)
 
     local right = row.widget.right
     if info.src == 'ascensao' then
-        right:setText(info.path or '')
+        -- the cell that teaches it ({ pt, en }), else the old path's name
+        local mito = info.mito
+        if type(mito) == 'table' then
+            local locale = modules.client_locales and modules.client_locales.getCurrentLocale()
+            mito = (locale and locale.name ~= 'pt' and mito[2]) or mito[1]
+        end
+        right:setText(mito or info.path or '')
         right:setColor(info.owned and COLORS.text or COLORS.need)
     else
         right:setText(tr('Level %d', tonumber(info.lv) or 0))
