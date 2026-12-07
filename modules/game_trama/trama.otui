@@ -515,6 +515,8 @@ MythosWindow
     anchors.verticalCenter: closeButton.verticalCenter
     margin-left: 14
     margin-right: 8
+    height: 28
+    text-wrap: true
     font: verdana-11px-antialised
     color: #909090
 

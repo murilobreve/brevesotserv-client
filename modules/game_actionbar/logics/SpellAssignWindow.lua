@@ -40,7 +40,7 @@ local TABS = {
     { id = 'attack', title = 'Attack', clip = '0 0 20 20' },
     { id = 'healing', title = 'Healing', clip = '20 0 20 20' },
     { id = 'support', title = 'Support', clip = '40 0 20 20' },
-    { id = 'ascensao', title = 'Ascension', image = '/game_brevespanel/images/ascensao' },
+    { id = 'ascensao', title = 'Weave', image = '/game_brevespanel/images/ascensao' },
 }
 
 local GROUP_CLIP = { attack = '0 0 20 20', healing = '20 0 20 20', support = '40 0 20 20' }
@@ -300,22 +300,21 @@ local function showDetails(row)
     action.onClick = nil
     local style = STATUS_STYLE[status]
     if info.src == 'ascensao' then
+        -- (the Trama took the Ascensão in, 2026-12-07: a cell teaches it)
         style = STATUS_STYLE.ascensao
-        local start = book and book.ascensao and book.ascensao.start or 50
-        local every = book and book.ascensao and book.ascensao.every or 10
-        local circle = tonumber(info.circle) or 1
+        local mito = info.mito
+        if type(mito) == 'table' then
+            local locale = modules.client_locales and modules.client_locales.getCurrentLocale()
+            mito = (locale and locale.name ~= 'pt' and mito[2]) or mito[1]
+        end
+        mito = mito or info.path or '?'
         if info.owned then
-            text = tr('Ascension spell of the %s path: you already have it.', info.path or '?')
+            text = tr('Taught by %s, awake in your Weave.', mito)
         else
-            text = tr('Ascension spell of the %s path, not unlocked yet.', info.path or '?')
+            text = tr('Taught by %s: awaken it in the Weave.', mito)
         end
-        if circle <= 1 then
-            text = text .. '\n' .. tr('The 1st circle of the path teaches it and every circle after it makes it stronger.')
-        else
-            text = text .. '\n' .. tr('Circle %d of the path teaches it.', circle)
-        end
-        text = text .. '\n' .. tr('Ascension points come with the level: 1 every %d levels from level %d.', every, start)
-        action:setText(tr('Open Ascension'))
+        text = text .. '\n' .. tr('Points of the Weave come with the level and the Deeds.')
+        action:setText(tr('Open the Weave'))
         action:setWidth(130)
         action:setVisible(true)
         action.onClick = function()

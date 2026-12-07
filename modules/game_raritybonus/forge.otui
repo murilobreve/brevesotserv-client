@@ -148,7 +148,7 @@ ForgeTotalRow < UIWidget
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 14
-    width: 130
+    text-auto-resize: true
     text-align: right
     font: Verdana Bold-11px
     color: #dfdfdf

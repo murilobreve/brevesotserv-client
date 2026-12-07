@@ -90,7 +90,7 @@ end
 -- how the spell is learned
 local function learnText(row)
     if row.src == 'ascensao' then
-        return T('Ascensão: caminho %s, círculo %d.', L(row.path), row.circle or 1)
+        return T('A Trama: o Grande Mito do caminho %s a ensina.', L(row.path))
     elseif row.src == 'wheel' then
         return T('Roda do Destino, a partir do level %d.', row.lv)
     elseif row.src == 'level' then
@@ -149,7 +149,7 @@ local function fillList(box)
             line.mana:setText(T('%s mana', manaText(row)))
             local tag, color = '', DIM
             if row.src == 'ascensao' then
-                tag, color = T('Ascensão'), PURPLE
+                tag, color = T('Trama'), PURPLE
             elseif row.src == 'wheel' then
                 tag, color = T('Roda do Destino'), PURPLE
             end
@@ -234,8 +234,8 @@ local function spellBlocks(row)
         table.insert(blocks, { 'p', L(row.use) })
     end
     if row.src == 'ascensao' then
-        table.insert(blocks, { 'h', T('Ascensão') })
-        table.insert(blocks, { 'p', T('Esta magia vem do sistema de Ascensão: gaste os pontos no caminho %s para liberar. O botão Ascensão na barra Mythos abre a janela dos caminhos.', L(row.path)) })
+        table.insert(blocks, { 'h', T('A Trama') })
+        table.insert(blocks, { 'p', T('Esta magia vem da Trama: desperte o Grande Mito que herdou o caminho %s (as seis pétalas e o anel dele). !trama ou a barra Mythos abre o tabuleiro.', L(row.path)) })
     elseif row.src == 'wheel' then
         table.insert(blocks, { 'p', T('Esta magia vem da Roda do Destino (Wheel of Destiny), a partir do level %d.', row.lv) })
     end
@@ -263,7 +263,7 @@ function WIKI_BUILDERS.spellhead(parent, block)
     head.words:setText(L(row.w))
     local tags = { T(GROUPS[row.g] or 'Suporte') }
     if row.src == 'ascensao' then
-        table.insert(tags, T('Ascensão'))
+        table.insert(tags, T('Trama'))
     elseif row.src == 'wheel' then
         table.insert(tags, T('Roda do Destino'))
     end

@@ -1082,7 +1082,7 @@ local function renderFooter()
         window.points:setText(T('Esta build pede %d pontos; você tem %d', 'This build needs %d points; you have %d', need, total))
         window.points:setColor(need <= total and '#c0c0c0' or '#f7a55f')
     elseif left < 0 then
-        window.points:setText(T('Faltam %d pontos', '%d points short', -left))
+        window.points:setText(-left == 1 and T('Falta 1 ponto', '1 point short') or T('Faltam %d pontos', '%d points short', -left))
         window.points:setColor('#f75f5f')
     else
         window.points:setText(T('Pontos livres: %d de %d', 'Points left: %d of %d', left, total))
@@ -1109,8 +1109,20 @@ local function renderFooter()
         window.canShown = nil
         window.applyButton:setTooltip(T('Troca a build agora, de graça, fora de combate.', 'Changes the build now, for free, out of combat.'))
     end
-    if state and (tonumber(state.over) or 0) > 0 and isActive and not planned and window.message:getText() == '' then
-        setMessage(T('Sua build tem %d nós a mais que seus pontos: fica inteira até a próxima mudança.', 'Your build has %d knots more than your points: it stays whole until your next change.', state.over), '#f7a55f')
+    -- the build over the points (a level lost): its line, until over is 0
+    local over = state and tonumber(state.over) or 0
+    if over > 0 and isActive and not planned and window.message:getText() == '' then
+        if over == 1 then
+            setMessage(T('Sua build tem 1 nó a mais que seus pontos: fica inteira até a próxima mudança.', 'Your build has 1 knot more than your points: it stays whole until your next change.'), '#f7a55f')
+        else
+            setMessage(T('Sua build tem %d nós a mais que seus pontos: fica inteira até a próxima mudança.', 'Your build has %d knots more than your points: it stays whole until your next change.', over), '#f7a55f')
+        end
+        window.overShown = window.message:getText()
+    elseif over <= 0 and window.overShown then
+        if window.message:getText() == window.overShown then
+            setMessage('')
+        end
+        window.overShown = nil
     end
     window.undoButton:setEnabled(planned and true or false)
     window.clearButton:setEnabled(not preview and TramaGeom.count(plan) > 1)
@@ -1753,6 +1765,12 @@ local function onGameEnd()
     removeEvent(openEvent)
     openEvent = nil
     hide()
+    -- a line of this character (over, a refusal) is not the next one's
+    if window then
+        removeEvent(messageEvent)
+        window.message:setText('')
+        window.overShown, window.canShown = nil, nil
+    end
     state, plan, planned, offer, preview = nil, nil, false, nil, nil
     -- the board is static: kept for the next login of the session (the
     -- server sends it again only when its version changed)
