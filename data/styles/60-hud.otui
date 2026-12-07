@@ -1,0 +1,197 @@
+// The boxes over the map (the HUD kit). Every box, chip, card or notice drawn
+// over the game map or beside the bar uses these, so they read as one family.
+// The owner, 2026-12-07, on those boxes: "tenta achar de uma forma mais
+// sofisticada de mostrar eles, mais bonita, mais profissional. Nao precisa
+// ser muito glamuroso ... mas tem que ser um pouco mais sofisticado"; of the
+// three directions photographed he chose the first, Tibia's own window
+// drawing at a third of its weight: "pode seguir com a A".
+//
+// - The box: #2e2e2e at 93% in a black outline with a one-pixel bevel.
+// - Text: the windows' palette, hierarchy by size and weight. One title
+//   (white, 11 px), quiet lines (grey, 10 px), numbers and clocks in a
+//   right-hand column (#dfdfdf). Colour says a state only (green #60f860,
+//   orange #f7a55f, red #f75f5f); tiers and rarities keep their own.
+// - A 4 px grid: 8 px of padding, 4 px between blocks, rows of 14 px,
+//   buttons of 20 px. Pictures are 32 px items or creatures at 1x, never
+//   scaled art.
+// - Art: /images/ui/hud/*, drawn by tools/hud-art/make.py.
+// - Nothing per frame: a notice's timer line is one update a second shared by
+//   every notice on screen; a fade is a few scheduled steps.
+
+// a box over the map; it never takes the focus
+HudCard < UIWidget
+  image-source: /images/ui/hud/panel
+  image-border: 3
+  padding: 8
+  focusable: false
+
+// the one title of a box: a name, a task, a notice's headline
+HudTitle < UILabel
+  height: 14
+  font: verdana-11px-antialised
+  color: #ffffff
+  text-auto-resize: true
+  phantom: true
+  focusable: false
+
+// what explains the title, quieter: smaller and grey
+HudLine < UILabel
+  height: 14
+  font: Verdana-10px-antialiased
+  color: #a0a0a0
+  text-auto-resize: true
+  phantom: true
+  focusable: false
+
+// a sentence that wraps (a notice's text): as HudLine, its height set by
+// whoever fills it (never clipped: measure the lines)
+HudText < UILabel
+  font: Verdana-10px-antialiased
+  color: #a0a0a0
+  text-wrap: true
+  text-align: topLeft
+  phantom: true
+  focusable: false
+
+// a number or a clock, in the right-hand column of its box
+HudNumber < UILabel
+  height: 14
+  font: verdana-11px-antialised
+  color: #dfdfdf
+  text-align: right
+  text-auto-resize: true
+  phantom: true
+  focusable: false
+
+// a thin sunken bar (5 px); its fill is set in pixels (inner width x part)
+HudMeter < UIWidget
+  height: 5
+  image-source: /images/ui/hud/track
+  image-border: 1
+  phantom: true
+  focusable: false
+
+  UIWidget
+    id: meterFill
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin: 1
+    width: 0
+    image-source: /images/ui/hud/fill
+    image-border: 1
+    phantom: true
+
+// the one action of a box: Tibia's grey button at 20 px, as wide as its word
+HudButton < UIButton
+  height: 20
+  padding: 0 12
+  font: verdana-11px-antialised
+  color: #dfdfdf
+  text-align: center
+  text-auto-resize: true
+  text-offset: 0 0
+  image-source: /images/ui/hud/button
+  image-border: 3
+  focusable: false
+  change-cursor-image: true
+  cursor: pointer
+  $hover:
+    image-source: /images/ui/hud/button_hover
+  $pressed:
+    image-source: /images/ui/hud/button_down
+    text-offset: 0 1
+  $disabled:
+    color: #707070
+    image-source: /images/ui/hud/button
+
+// the quiet dismiss ("Depois"): text only, brighter under the mouse
+HudQuiet < UIButton
+  height: 20
+  padding: 0 6
+  font: verdana-11px-antialised
+  color: #909090
+  text-align: center
+  text-auto-resize: true
+  text-offset: 0 0
+  focusable: false
+  change-cursor-image: true
+  cursor: pointer
+  $hover:
+    color: #dfdfdf
+
+// the line along a notice's bottom that shortens until the notice leaves by
+// itself (its width is set once a second); 3 px in from the box's edges
+HudTimer < UIWidget
+  anchors.left: parent.left
+  anchors.bottom: parent.bottom
+  margin: 0 0 -5 -5
+  height: 1
+  width: 0
+  background-color: #747474
+  phantom: true
+  focusable: false
+
+// a single line, no button ("Novas rates  Hydra XP x2.6"): a quiet label and
+// its value; the width follows the words
+HudChip < HudCard
+  height: 24
+  padding: 0 8
+
+  HudLine
+    id: label
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+
+  HudTitle
+    id: value
+    anchors.left: label.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+
+// a picture cell (a 32 px item); a creature box uses UICreature at
+// creature-size 32 in the same place
+HudPicture < UIItem
+  size: 32 32
+  virtual: true
+  phantom: true
+  focusable: false
+
+// the corner notice above the bar: picture, title, one sentence, the action
+// and the quiet dismiss, and its timer. Its height follows the sentence.
+HudNotice < HudCard
+  width: 264
+  height: 86
+
+  HudPicture
+    id: picture
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  HudTitle
+    id: title
+    anchors.top: parent.top
+    anchors.left: picture.right
+    margin-left: 8
+
+  HudText
+    id: text
+    anchors.top: title.bottom
+    anchors.left: title.left
+    anchors.right: parent.right
+    margin-top: 2
+    height: 28
+
+  HudButton
+    id: go
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+
+  HudQuiet
+    id: later
+    anchors.right: go.left
+    anchors.bottom: go.bottom
+    margin-right: 4
+
+  HudTimer
+    id: timer
