@@ -1,0 +1,1498 @@
+-- A Trama: the window where a player sees, plans and changes his build.
+-- The server is data-otservbr-global/scripts/trama (extended opcode 140,
+-- JSON; its PROTOCOLO is the reference). What this file expects:
+--   server -> { action = 'board', version, part, parts, cells, knots?, starts,
+--               layout?, stats, tags, deeds }  once a session, maybe split
+--               (the parts' cells are joined; the other fields come in any)
+--   server -> { action = 'state', version, voc, level, points, builds =
+--               { { name, code, knots } x3 }, active, awake, totals, deeds,
+--               cooldown?, open?, first? }
+--   server -> { action = 'refused', reason }   (apply/swap/rename/preview)
+--   server -> { action = 'preview', code, knots, name?, voc? }
+--   client -> { action = 'open', have = <board version or nil> }
+--             { action = 'apply', slot, knots } | { action = 'swap', slot }
+--             { action = 'rename', slot, name } | { action = 'preview', code }
+-- The geometry and the two rules are geom.lua, the drawing board.lua. The
+-- server validates every build; the window only shows and proposes.
+-- Texts are Portuguese and English pairs (the server's come Latin-1, this
+-- file is UTF-8: latin1() at the boundary).
+
+local OPCODE = 140
+
+local window, panelButton, card
+local rawBoard -- the board message being joined: { parts = { [i] = msg }, count }
+local board -- TramaGeom board
+local boardVersion
+local state -- the server's last state
+local slot = 1 -- the build shown in the window
+local plan -- the set of knots the player is planning (a whole build)
+local planned = false -- plan differs from the build shown
+local offer -- { cell, knots = list, set } the way offered to a cell
+local preview -- { name, knots set, code, voc }
+local filterTag, searchText
+local openGroup -- 'ataque' | 'defesa' | 'sustento' | nil
+local openEvent, messageEvent
+local hoverPos
+local pending -- 'apply' | 'swap' | 'rename' | 'preview' while the server is asked
+
+-- ---------------------------------------------------------------- text
+
+local function latin1(text)
+    return (tostring(text or ''):gsub('[\194\195][\128-\191]', function(pair)
+        local a, b = pair:byte(1, 2)
+        return string.char((a - 194) * 64 + b)
+    end))
+end
+
+local function isPortuguese()
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    return locale == nil or locale.name == 'pt'
+end
+
+-- our own words: Portuguese, English
+-- (the format is converted, not the arguments: those are Latin-1 already)
+local function T(pt, en, ...)
+    local text = latin1((isPortuguese() or not en) and pt or en)
+    if select('#', ...) > 0 then
+        text = string.format(text, ...)
+    end
+    return text
+end
+
+-- a { pt, en } pair from the server (already Latin-1), or a plain string
+local function pair(value)
+    if type(value) ~= 'table' then
+        return value and tostring(value) or ''
+    end
+    if not isPortuguese() and value[2] then
+        return value[2]
+    end
+    return value[1] or ''
+end
+
+local NUMBERS = { 'um', 'dois', 'tr\195\170s', 'quatro', 'cinco', 'seis' }
+local NUMBERS_EN = { 'one', 'two', 'three', 'four', 'five', 'six' }
+
+-- "faltam 2 nós" / "falta 1 nó"
+local function knotsLeft(n)
+    if n == 1 then
+        return T('falta 1 nó', '1 knot to go')
+    end
+    return T('faltam %d nós', '%d knots to go', n)
+end
+
+local function formatValue(value, unit)
+    value = tonumber(value) or 0
+    local text
+    if math.abs(value - math.floor(value + 0.5)) < 0.05 then
+        text = string.format('%d', math.floor(value + 0.5))
+    else
+        text = string.format('%.1f', value)
+        if isPortuguese() then
+            text = text:gsub('%.', ',')
+        end
+    end
+    return (value >= 0 and '+' or '') .. text .. (unit or '')
+end
+
+local SECTOR_NAMES = {
+    knight = { 'Knight', 'Knight' }, paladin = { 'Paladin', 'Paladin' }, druid = { 'Druid', 'Druid' },
+    sorcerer = { 'Sorcerer', 'Sorcerer' }, fortuna = { 'Fortuna', 'Fortune' }, monk = { 'Monk', 'Monk' },
+    coracao = { 'Cora\195\167\195\163o', 'Heart' },
+}
+
+local function sectorName(sector)
+    sector = tostring(sector or '')
+    local names = SECTOR_NAMES[sector]
+    if names then
+        return T(names[1], names[2])
+    end
+    local a, b = sector:match('^fronteira:(%a+)%-(%a+)$')
+    if a and SECTOR_NAMES[a] and SECTOR_NAMES[b] then
+        return T('Fronteira %s e %s', 'Border of %s and %s', T(SECTOR_NAMES[a][1], SECTOR_NAMES[a][2]), T(SECTOR_NAMES[b][1], SECTOR_NAMES[b][2]))
+    end
+    return ''
+end
+
+local function kindName(cell)
+    if cell.kind == 'grande' then
+        return T('Grande Mito', 'Great Myth')
+    elseif cell.jurado or cell.slot == 'J1' then
+        return T('Mito Jurado', 'Sworn Myth')
+    elseif cell.kind == 'mito' then
+        return T('Mito', 'Myth')
+    end
+    return T('Campo', 'Field')
+end
+
+local function cellName(cell)
+    local name = pair(cell.name)
+    if name == '' then
+        return kindName(cell)
+    end
+    return name
+end
+
+-- the player's vocation as the board names its sectors
+local VOCATION_SECTORS = { [1] = 'sorcerer', [2] = 'druid', [3] = 'paladin', [4] = 'knight', [5] = 'sorcerer',
+    [6] = 'druid', [7] = 'paladin', [8] = 'knight', [9] = 'monk', [10] = 'monk' }
+
+local function myVocation()
+    if state and state.voc then
+        return tostring(state.voc):lower()
+    end
+    local player = g_game.getLocalPlayer()
+    return player and VOCATION_SECTORS[player:getVocation()] or nil
+end
+
+local function startKnot()
+    if not board then
+        return nil
+    end
+    local voc = myVocation()
+    return voc and board.starts[voc] or nil
+end
+
+-- ---------------------------------------------------------------- send
+
+local lastSend = 0
+local function send(data)
+    local protocol = g_game.getProtocolGame()
+    if protocol then
+        protocol:sendExtendedJSONOpcode(OPCODE, data)
+        lastSend = g_clock.millis()
+    end
+end
+
+-- ---------------------------------------------------------------- builds
+
+local function buildOf(index)
+    return state and state.builds and state.builds[index] or nil
+end
+
+-- the knots of the build shown (a set)
+local function shownKnots()
+    if preview then
+        return preview.knots
+    end
+    local build = buildOf(slot)
+    local set = TramaGeom.toSet(build and build.knots or {})
+    if not next(set) and startKnot() ~= nil then
+        set[startKnot()] = true
+    end
+    return set
+end
+
+local function sameSet(a, b)
+    for id in pairs(a) do
+        if not b[id] then
+            return false
+        end
+    end
+    for id in pairs(b) do
+        if not a[id] then
+            return false
+        end
+    end
+    return true
+end
+
+local function pointsTotal()
+    return tonumber(state and state.points) or 0
+end
+
+local function pointsLeft()
+    return pointsTotal() - TramaGeom.cost(plan or {}, startKnot())
+end
+
+-- the awake cells of the build shown: the server's for the active build,
+-- worked out here for another
+local function awakeNow()
+    if not board then
+        return {}
+    end
+    if not preview and slot == (state and state.active) and state.awake then
+        return TramaGeom.toSet(state.awake)
+    end
+    return TramaGeom.awake(board, shownKnots())
+end
+
+-- ---------------------------------------------------------------- view
+
+local refresh -- forward
+
+-- cells out of the fog: within two of any cell the plan touches
+local function nearCells(set)
+    local near = {}
+    local touched = {}
+    for id in pairs(set) do
+        local knot = board.knots[id]
+        for _, cellId in ipairs(knot and knot.cells or {}) do
+            touched[cellId] = true
+        end
+    end
+    for _, cell in ipairs(board.cellList) do
+        if touched[cell.id] then
+            near[cell.id] = true
+            for _, a in ipairs(cell.nbr) do
+                near[a] = true
+                for _, b in ipairs(board.cells[a].nbr) do
+                    near[b] = true
+                end
+            end
+        end
+    end
+    return near
+end
+
+local function searchMatches()
+    if not board then
+        return nil
+    end
+    local text = searchText and searchText:lower():gsub('^%s+', ''):gsub('%s+$', '') or ''
+    if text ~= '' then
+        local found = {}
+        for _, cell in ipairs(board.cellList) do
+            if cellName(cell):lower():find(text, 1, true) then
+                found[cell.id] = true
+            end
+        end
+        return found
+    end
+    if filterTag then
+        local found = {}
+        for _, cell in ipairs(board.cellList) do
+            for _, tag in ipairs(cell.tags or {}) do
+                if TramaBoard.tagKey(tag) == filterTag then
+                    found[cell.id] = true
+                end
+            end
+        end
+        return found
+    end
+end
+
+local lastAwakePlan = {}
+
+local function paintBoard(animate)
+    if not board or not plan then
+        return
+    end
+    local tied = shownKnots()
+    local awakePlan = TramaGeom.awake(board, plan)
+    local view = {
+        plan = plan,
+        tied = tied,
+        path = offer and offer.set or nil,
+        awakeNow = awakeNow(),
+        awakePlan = awakePlan,
+        start = startKnot(),
+        voc = myVocation(),
+        near = nearCells(plan),
+        filter = searchMatches(),
+    }
+    -- a path offered shows what it would awaken
+    if offer then
+        local with = TramaGeom.copy(plan)
+        for id in pairs(offer.set) do
+            with[id] = true
+        end
+        view.awakePlan = TramaGeom.awake(board, with)
+        view.near = nearCells(with)
+    end
+    TramaBoard.paint(view)
+    -- the moment a ring closes: what the plan has just awakened
+    if animate then
+        local delay = 0
+        for id in pairs(view.awakePlan) do
+            if not lastAwakePlan[id] then
+                TramaBoard.awaken(id, delay)
+                delay = delay + 180
+            end
+        end
+    end
+    lastAwakePlan = view.awakePlan
+    TramaBoard.setBreathing(planned or offer ~= nil or preview ~= nil)
+end
+
+-- ---------------------------------------------------------------- card
+
+local function hideCard()
+    if card then
+        card:hide()
+    end
+end
+
+-- `text` in lines of at most `width` px in `label`'s font, two lines at most
+local function wrapText(label, text, width, maxLines)
+    local lines, line = {}, ''
+    for word in tostring(text):gmatch('%S+') do
+        local candidate = line == '' and word or (line .. ' ' .. word)
+        label:setText(candidate)
+        if line ~= '' and label:getTextSize().width > width then
+            table.insert(lines, line)
+            line = word
+        else
+            line = candidate
+        end
+    end
+    if line ~= '' then
+        table.insert(lines, line)
+    end
+    if maxLines and #lines > maxLines then
+        local last = table.concat(lines, ' ', maxLines)
+        lines = { unpack(lines, 1, maxLines - 1) }
+        label:setText(last)
+        while #last > 3 and label:getTextSize().width > width do
+            last = last:sub(1, -2)
+            label:setText(last .. '...')
+        end
+        table.insert(lines, label:getText())
+    end
+    return table.concat(lines, '\n'), #lines
+end
+
+local function statLabel(stat)
+    local info = board and board.stats and board.stats[stat]
+    if info then
+        return pair(info.name), info.unit or ''
+    end
+    return tostring(stat), ''
+end
+
+local function placeCard(pos, avoid)
+    local root = rootWidget
+    local x = pos.x + 18
+    local y = pos.y + 18
+    if x + card:getWidth() > root:getWidth() - 4 then
+        x = pos.x - card:getWidth() - 14
+    end
+    if y + card:getHeight() > root:getHeight() - 4 then
+        y = pos.y - card:getHeight() - 10
+    end
+    card:setPosition({ x = math.max(4, x), y = math.max(4, y) })
+    card:raise()
+    card:show()
+end
+
+local function setCardTags(tags)
+    card.tags:destroyChildren()
+    card.tags:setWidth(math.max(1, #(tags or {}) * 18))
+    for _, tag in ipairs(tags or {}) do
+        local icon = TramaBoard.tagIcon(tag)
+        if icon then
+            local widget = g_ui.createWidget('UIWidget', card.tags)
+            widget:setSize({ width = 16, height = 16 })
+            widget:setImageSource(icon)
+            widget:setPhantom(true)
+        end
+    end
+end
+
+-- what a cell is, does, takes, and where it stands
+local function cellState(cell)
+    local awake = TramaGeom.awake(board, plan)
+    local now = awakeNow()
+    local other = cell.voc and myVocation() and cell.voc ~= myVocation()
+    if other then
+        return T('De outra vocação: desperta, mas não age em você.', 'Another vocation\'s: it awakens but does nothing for you.'), '#f75f5f'
+    end
+    if awake[cell.id] then
+        if now[cell.id] then
+            return T('Desperto.', 'Awake.'), '#60f860'
+        end
+        return T('Desperta com o seu plano.', 'Awakens with your plan.'), '#60f860'
+    end
+    if now[cell.id] then
+        return T('O plano desfaz este.', 'Your plan undoes this one.'), '#f7a55f'
+    end
+    local missing = #cell.knots - TramaGeom.ringCount(board, cell, plan)
+    if cell.kind == 'grande' then
+        local petals, total = TramaGeom.petals(board, cell, awake)
+        if missing == 0 then
+            return T('Anel fechado: faltam %d pétalas.', 'Ring closed: %d petals to go.', total - petals), '#f7a55f'
+        end
+        return T('%s; pétalas %d de %d.', '%s; petals %d of %d.', knotsLeft(missing), petals, total):gsub('^%l', string.upper), '#909090'
+    end
+    return (knotsLeft(missing):gsub('^%l', string.upper)) .. '.', missing <= 2 and '#f7a55f' or '#909090'
+end
+
+local function showCellCard(cellId, pos)
+    local cell = board.cells[cellId]
+    if not cell then
+        return
+    end
+    local source, clip = TramaBoard.iconOf(cell)
+    card.icon:setImageSource(source or '')
+    card.icon:setImageClip(clip or '0 0 0 0')
+    if not clip then
+        card.icon:setImageClip('')
+    end
+    card.name:setText(cellName(cell))
+    card.name:setColor(cell.kind == 'grande' and TramaBoard.sectorColor(cell.sector) or '#ffffff')
+    local kind = kindName(cell)
+    local sector = sectorName(cell.sector)
+    if cell.solitary then
+        kind = kind .. T(' solitário', ' (solitary)')
+    end
+    card.kind:setText(sector ~= '' and (kind .. ' - ' .. sector) or kind)
+    setCardTags(cell.tags)
+    local width = card:getWidth() - 20
+    local text, lines = wrapText(card.text, pair(cell.text), width, 2)
+    card.text:setText(text)
+    card.text:setHeight(lines * 14)
+    local cost = pair(cell.cost)
+    if cost ~= '' then
+        local wrapped = wrapText(card.cost, T('Custo: ', 'Cost: ') .. cost, width, 1)
+        card.cost:setText(wrapped)
+        card.cost:setColor(TramaBoard.sectorColor(cell.sector))
+        card.cost:show()
+    else
+        card.cost:setText('')
+        card.cost:hide()
+    end
+    local words, colour = cellState(cell)
+    -- what a click would do
+    if not offer and colour ~= '#60f860' and not (cell.voc and myVocation() and cell.voc ~= myVocation()) then
+        local path = TramaGeom.pathTo(board, plan, cell.id, startKnot())
+        if path and #path > 0 then
+            words = words .. T(' Clique: %d pontos.', ' Click: %d points.', #path)
+        end
+    end
+    card.state:setText(words)
+    card.state:setColor(colour)
+    local height = 16 + 32 + 6 + lines * 14 + (cost ~= '' and 16 or 0) + 20
+    card:setHeight(height)
+    placeCard(pos)
+end
+
+local function showKnotCard(knotId, pos)
+    local knot = board.knots[knotId]
+    if not knot then
+        return
+    end
+    card.icon:setImageSource('/game_trama/images/knot_tied')
+    card.icon:setImageClip('')
+    local start = startKnot()
+    card.name:setText(knotId == start and T('Seu primeiro nó', 'Your first knot') or T('Nó', 'Knot'))
+    card.name:setColor('#ffffff')
+    local names = {}
+    for _, cellId in ipairs(knot.cells) do
+        table.insert(names, cellName(board.cells[cellId]))
+    end
+    card.kind:setText(T('Entre ', 'Between ') .. table.concat(names, ', '))
+    setCardTags({})
+    local parts = {}
+    for _, bonus in ipairs(TramaGeom.knotBonus(board, knotId)) do
+        local label, unit = statLabel(bonus.stat)
+        table.insert(parts, formatValue(bonus.value, unit) .. ' ' .. label:lower())
+    end
+    local width = card:getWidth() - 20
+    local text, lines = wrapText(card.text, #parts > 0 and table.concat(parts, ', ') or T('Um passo do caminho.', 'A step of the way.'), width, 2)
+    card.text:setText(text)
+    card.text:setHeight(lines * 14)
+    card.cost:hide()
+    local shown = shownKnots()
+    local words, colour
+    if knotId == start then
+        words, colour = T('Grátis: todo caminho começa aqui.', 'Free: every path starts here.'), '#909090'
+    elseif plan[knotId] and not shown[knotId] then
+        words, colour = T('No seu plano. Clique para tirar.', 'In your plan. Click to take it out.'), '#ffffff'
+    elseif shown[knotId] and not plan[knotId] then
+        words, colour = T('O plano desamarra este nó.', 'Your plan unties this knot.'), '#f7a55f'
+    elseif plan[knotId] then
+        words, colour = T('Amarrado. Clique para desamarrar.', 'Tied. Click to untie.'), '#60f860'
+    elseif TramaGeom.tieable(board, plan, start)[knotId] then
+        words, colour = T('Pode amarrar agora: clique (1 ponto).', 'You can tie it now: click (1 point).'), '#ffffff'
+    else
+        words, colour = T('Amarre um vizinho antes.', 'Tie a neighbour first.'), '#909090'
+    end
+    card.state:setText(words)
+    card.state:setColor(colour)
+    card:setHeight(16 + 32 + 6 + lines * 14 + 20)
+    placeCard(pos)
+end
+
+local function onHover(kind, id, pos)
+    hoverPos = pos
+    if not card or not board then
+        return
+    end
+    if kind == 'cell' then
+        showCellCard(id, pos)
+    elseif kind == 'knot' then
+        showKnotCard(id, pos)
+    else
+        hideCard()
+    end
+end
+
+-- ---------------------------------------------------------------- plan
+
+local function setMessage(text, colour, ms)
+    if not window then
+        return
+    end
+    removeEvent(messageEvent)
+    window.message:setText(text or '')
+    window.message:setColor(colour or '#909090')
+    if ms then
+        messageEvent = scheduleEvent(function()
+            messageEvent = nil
+            if window then
+                window.message:setText('')
+            end
+        end, ms)
+    end
+end
+
+local function planChanged(animate)
+    planned = not sameSet(plan, shownKnots())
+    refresh(animate)
+end
+
+function dropOffer()
+    offer = nil
+    if window then
+        window.boardBox.offer:hide()
+    end
+    paintBoard(false)
+end
+
+local function makeOffer(cellId)
+    local cell = board.cells[cellId]
+    local path = TramaGeom.pathTo(board, plan, cellId, startKnot())
+    if not path or #path == 0 then
+        return
+    end
+    offer = { cell = cellId, knots = path, set = TramaGeom.toSet(path) }
+    local strip = window.boardBox.offer
+    local left = pointsLeft()
+    local text
+    if #path > left then
+        text = T('%s: %d nós (faltam %d pontos)', '%s: %d knots (%d points short)', cellName(cell), #path, #path - left)
+        strip.text:setColor('#f7a55f')
+    else
+        text = T('%s: amarrar %d nós', '%s: tie %d knots', cellName(cell), #path)
+        strip.text:setColor('#ffffff')
+    end
+    strip.text:setText(text)
+    strip.take:setEnabled(#path <= left)
+    strip:show()
+    paintBoard(false)
+end
+
+function takeOffer()
+    if not offer then
+        return
+    end
+    local knots = offer.knots
+    for _, id in ipairs(knots) do
+        plan[id] = true
+    end
+    offer = nil
+    window.boardBox.offer:hide()
+    TramaBoard.flashKnots(knots)
+    planChanged(true)
+end
+
+local function onClick(kind, id, pos, button)
+    if not board or not plan then
+        return
+    end
+    if preview then
+        return
+    end
+    if offer and not (kind == 'cell' and id == offer.cell) then
+        dropOffer()
+        if kind ~= 'knot' then
+            return
+        end
+    end
+    local start = startKnot()
+    if kind == 'knot' then
+        if id == start then
+            return
+        end
+        if plan[id] then
+            plan = TramaGeom.untie(board, plan, id, start)
+        elseif TramaGeom.tieable(board, plan, start)[id] then
+            if pointsLeft() <= 0 then
+                setMessage(T('Sem pontos livres: desamarre um nó ou ganhe um level.', 'No points left: untie a knot or gain a level.'), '#f7a55f', 4000)
+                return
+            end
+            plan[id] = true
+            TramaBoard.flashKnots({ id })
+        else
+            setMessage(T('Amarre um nó vizinho antes, ou clique na célula para o caminho.', 'Tie a neighbouring knot first, or click the cell for the way.'), '#909090', 4000)
+            return
+        end
+        planChanged(true)
+        if hoverPos then
+            onHover('knot', id, hoverPos)
+        end
+    elseif kind == 'cell' then
+        if offer and offer.cell == id then
+            takeOffer()
+        else
+            makeOffer(id)
+        end
+    end
+end
+
+-- ---------------------------------------------------------------- panel
+
+local function cellLine(parent, cell)
+    local line = g_ui.createWidget('TramaLine', parent)
+    local source, clip = TramaBoard.iconOf(cell)
+    if source then
+        line.icon:setImageSource(source)
+        if clip then
+            line.icon:setImageClip(clip)
+        end
+    end
+    line.name:setText(cellName(cell))
+    if cell.kind == 'grande' then
+        line.name:setColor(TramaBoard.sectorColor(cell.sector))
+    end
+    local width = parent:getWidth() - 34
+    line.text:setText((wrapText(line.text, pair(cell.text), width, 1)))
+    line:setTooltip(cellName(cell) .. '\n' .. pair(cell.text) .. (pair(cell.cost) ~= '' and ('\n' .. T('Custo: ', 'Cost: ') .. pair(cell.cost)) or ''))
+    return line
+end
+
+-- "Sua build" in six lines at most: the awake Grandes Mitos, then Mitos
+local function renderSummary()
+    local panel = window.side.summary
+    panel:destroyChildren()
+    local awake = TramaGeom.awake(board, plan)
+    local list = {}
+    local voc = myVocation()
+    for _, cell in ipairs(board.cellList) do
+        if awake[cell.id] and cell.kind ~= 'campo' and not (cell.voc and voc and cell.voc ~= voc) then
+            table.insert(list, cell)
+        end
+    end
+    table.sort(list, function(a, b)
+        local ga, gb = a.kind == 'grande' and 0 or 1, b.kind == 'grande' and 0 or 1
+        if ga ~= gb then
+            return ga < gb
+        end
+        return cellName(a) < cellName(b)
+    end)
+    if #list == 0 then
+        local note = g_ui.createWidget('BrevesNote', panel)
+        note:setText(T('Nenhum Mito desperto ainda. Feche o anel de uma célula para despertá-la.', 'No Myth awake yet. Close a cell\'s ring to awaken it.'))
+        note:setTextWrap(true)
+        note:setWidth(panel:getWidth())
+        return
+    end
+    local shown = math.min(#list, #list > 6 and 5 or 6)
+    for index = 1, shown do
+        cellLine(panel, list[index])
+    end
+    if #list > shown then
+        local more = g_ui.createWidget('BrevesNote', panel)
+        local rest = {}
+        for index = shown + 1, #list do
+            table.insert(rest, cellName(list[index]))
+        end
+        more:setText(T('+%d Mitos', '+%d Myths', #list - shown))
+        more:setTooltip(table.concat(rest, '\n'))
+        more:setPhantom(false)
+    end
+end
+
+-- the numbers of the plan: its knots' share of each tema and the stats of
+-- its awake cells, summed by stat
+local GROUPS = {
+    { id = 'ataque', pt = 'Ataque', en = 'Attack' },
+    { id = 'defesa', pt = 'Defesa', en = 'Defence' },
+    { id = 'sustento', pt = 'Sustento', en = 'Sustain' },
+}
+
+local function planTotals()
+    local sums, order = {}, {}
+    local function add(stat, value)
+        value = tonumber(value)
+        if not stat or not value then
+            return
+        end
+        if not sums[stat] then
+            sums[stat] = 0
+            table.insert(order, stat)
+        end
+        sums[stat] = sums[stat] + value
+    end
+    if not planned and not preview and slot == (state and state.active) and type(state.totals) == 'table' then
+        for key, value in pairs(state.totals) do
+            if type(value) == 'table' then
+                add(value.stat, value.value)
+            else
+                add(key, value)
+            end
+        end
+    else
+        for id in pairs(plan) do
+            for _, bonus in ipairs(TramaGeom.knotBonus(board, id)) do
+                add(bonus.stat, bonus.value)
+            end
+        end
+        local voc = myVocation()
+        for id in pairs(TramaGeom.awake(board, plan)) do
+            local cell = board.cells[id]
+            if not (cell.voc and voc and cell.voc ~= voc) then
+                for _, s in ipairs(cell.stats or {}) do
+                    if not s.when then
+                        add(s.stat, s.value)
+                    end
+                end
+            end
+        end
+    end
+    local out = {}
+    for _, stat in ipairs(order) do
+        local info = board.stats and board.stats[stat]
+        local group = info and info.group or 'sustento'
+        out[group] = out[group] or {}
+        table.insert(out[group], { stat = stat, value = sums[stat] })
+    end
+    return out
+end
+
+local function renderGroups()
+    local panel = window.side.groups
+    panel:destroyChildren()
+    local totals = planTotals()
+    for _, group in ipairs(GROUPS) do
+        local stats = totals[group.id] or {}
+        local row = g_ui.createWidget('TramaGroup', panel)
+        row:setText(T(group.pt, group.en))
+        row.count:setText(#stats > 0 and tostring(#stats) or '-')
+        local open = openGroup == group.id and #stats > 0
+        row.arrow:setImageSource(open and '/images/ui/icon-arrow7x7-down' or '/images/ui/icon-arrow7x7-right')
+        row.onClick = function()
+            openGroup = openGroup ~= group.id and group.id or nil
+            renderGroups()
+        end
+        if open then
+            table.sort(stats, function(a, b)
+                return math.abs(a.value) > math.abs(b.value)
+            end)
+            for _, s in ipairs(stats) do
+                local label, unit = statLabel(s.stat)
+                local line = g_ui.createWidget('TramaStat', panel)
+                line:setText(label)
+                line.value:setText(formatValue(s.value, unit))
+            end
+        end
+    end
+end
+
+local function renderTags()
+    local side = window.side
+    side.tagRow1:destroyChildren()
+    side.tagRow2:destroyChildren()
+    for index, tag in ipairs(TramaBoard.TAG_ORDER) do
+        local button = g_ui.createWidget('TramaTagButton', index <= 8 and side.tagRow1 or side.tagRow2)
+        button.icon:setImageSource(TramaBoard.tagIcon(tag))
+        local names = board and board.tags and board.tags[tag]
+        button:setTooltip(names and pair(names) or tag)
+        button:setOn(filterTag == tag)
+        button.onClick = function()
+            filterTag = filterTag ~= tag and tag or nil
+            renderTags()
+            paintBoard(false)
+        end
+    end
+end
+
+local function renderDeeds()
+    local strip = window.deeds
+    strip.list:destroyChildren()
+    local list = board and board.deeds or {}
+    local done = {}
+    for _, entry in ipairs(state and state.deeds or {}) do
+        if type(entry) == 'table' then
+            if entry.done ~= false then
+                done[tostring(entry.id)] = true
+            end
+        else
+            done[tostring(entry)] = true
+        end
+    end
+    local count = 0
+    for _, deed in ipairs(list) do
+        local widget = g_ui.createWidget('TramaDeed', strip.list)
+        local isDone = done[tostring(deed.id)] or deed.done
+        if isDone then
+            count = count + 1
+        end
+        widget:setImageSource('/game_trama/images/' .. (isDone and 'trophy_done' or 'trophy_todo'))
+        widget:setTooltip(pair(deed.name) .. '\n' .. (isDone and T('Feito: vale um nó.', 'Done: worth one knot.') or T('A fazer: vale um nó.', 'To do: worth one knot.')))
+    end
+    strip.caption:setText(#list > 0 and T('Feitos %d/%d', 'Deeds %d/%d', count, #list) or '')
+    strip:setVisible(#list > 0)
+end
+
+local function renderTabs()
+    for index = 1, 3 do
+        local tab = window['build' .. index]
+        local build = buildOf(index)
+        local name = build and build.name and build.name ~= '' and build.name or T('Build %d', 'Build %d', index)
+        local active = state and state.active == index
+        tab:setText(name)
+        tab:setChecked(index == slot and not preview)
+        tab:setColor(active and '#ffffff' or '#c0c0c0')
+        tab:setTooltip(active and T('A build em uso.', 'The build in use.') or T('Clique para ver; Usar troca para ela.', 'Click to see it; Use switches to it.'))
+        if not tab.mark then
+            tab.mark = g_ui.createWidget('UIWidget', tab)
+            tab.mark:setSize({ width = 10, height = 10 })
+            tab.mark:setImageSource('/game_trama/images/knot_start')
+            tab.mark:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            tab.mark:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+            tab.mark:setMarginLeft(6)
+            tab.mark:setPhantom(true)
+        end
+        tab.mark:setVisible(active and true or false)
+        tab.onClick = function()
+            if preview then
+                closePreview()
+            end
+            if slot ~= index then
+                slot = index
+                plan = shownKnots()
+                offer = nil
+                window.boardBox.offer:hide()
+                planChanged(false)
+            end
+        end
+    end
+end
+
+local function renderFooter()
+    local left = pointsLeft()
+    local total = pointsTotal()
+    if left < 0 then
+        window.points:setText(T('Faltam %d pontos', '%d points short', -left))
+        window.points:setColor('#f75f5f')
+    else
+        window.points:setText(T('Pontos livres: %d de %d', 'Points left: %d of %d', left, total))
+        window.points:setColor(left > 0 and '#ffffff' or '#c0c0c0')
+    end
+    local isActive = state and slot == state.active
+    local canApply = (planned or not isActive) and left >= 0 and not preview
+    window.applyButton:setEnabled(canApply and true or false)
+    window.applyButton:setText((planned or isActive) and T('Aplicar', 'Apply') or T('Usar', 'Use'))
+    window.undoButton:setEnabled(planned and true or false)
+    window.clearButton:setEnabled(not preview and TramaGeom.count(plan) > 1)
+end
+
+-- the first five minutes (study B, 2.8): one sentence until the first Mito
+-- awakens
+local function renderHint()
+    local hint = window.boardBox.hint
+    local start = startKnot()
+    if preview or not start then
+        hint:hide()
+        return
+    end
+    local awake = TramaGeom.awake(board, plan)
+    if next(awake) then
+        if planned and not next(awakeNow()) then
+            hint.text:setText(T('Seu primeiro Mito desperta: clique em Aplicar.', 'Your first Myth awakens: click Apply.'))
+            hint:show()
+        else
+            hint:hide()
+        end
+        return
+    end
+    -- the cell of the first knot with the most of its ring tied
+    local knot = board.knots[start]
+    local best, bestCount
+    for _, cellId in ipairs(knot.cells) do
+        local count = TramaGeom.ringCount(board, board.cells[cellId], plan)
+        if not best or count > bestCount then
+            best, bestCount = board.cells[cellId], count
+        end
+    end
+    local missing = #best.knots - bestCount
+    local words = isPortuguese() and NUMBERS[missing] or NUMBERS_EN[missing] or tostring(missing)
+    if missing == 1 then
+        hint.text:setText(T('Amarre o nó que falta para despertar seu primeiro Mito.', 'Tie the last knot to awaken your first Myth.'))
+    else
+        hint.text:setText(T('Amarre os %s nós que faltam para despertar seu primeiro Mito.', 'Tie the %s missing knots to awaken your first Myth.', latin1(words)))
+    end
+    hint:show()
+end
+
+local function renderBanner()
+    local banner = window.boardBox.banner
+    if not preview then
+        banner:hide()
+        return
+    end
+    local who = preview.name and preview.name ~= '' and preview.name or T('um código', 'a code')
+    banner.text:setText(T('Prévia: build de %s, %d nós', 'Preview: %s\'s build, %d knots', who, TramaGeom.count(preview.knots)))
+    banner:show()
+end
+
+refresh = function(animate)
+    if not window or not window:isVisible() or not board or not plan then
+        return
+    end
+    renderTabs()
+    renderSummary()
+    renderGroups()
+    renderDeeds()
+    renderFooter()
+    renderHint()
+    renderBanner()
+    window.side:setText(planned and T('Sua build (plano)', 'Your build (plan)') or T('Sua build', 'Your build'))
+    paintBoard(animate)
+end
+
+-- ---------------------------------------------------------------- actions
+
+function apply()
+    if not state or not plan or preview then
+        return
+    end
+    if not planned and slot ~= state.active then
+        pending = 'swap'
+        send({ action = 'swap', slot = slot })
+    else
+        pending = 'apply'
+        send({ action = 'apply', slot = slot, knots = TramaGeom.toList(plan) })
+    end
+    setMessage(T('Enviando...', 'Sending...'), '#909090')
+end
+
+function undo()
+    plan = shownKnots()
+    offer = nil
+    if window then
+        window.boardBox.offer:hide()
+    end
+    setMessage('')
+    planChanged(false)
+end
+
+function clearAll()
+    local start = startKnot()
+    if start == nil then
+        return
+    end
+    plan = { [start] = true }
+    offer = nil
+    window.boardBox.offer:hide()
+    planChanged(false)
+    setMessage(T('Tudo desamarrado no plano. Aplicar devolve os pontos.', 'Everything untied in the plan. Apply gives the points back.'), '#909090', 5000)
+end
+
+function zoomBy(step)
+    TramaBoard.setZoom(TramaBoard.getZoom() + step)
+    paintBoard(false)
+end
+
+-- the middle of what is tied, or the first knot
+local function territoryCentre()
+    local sx, sy, n = 0, 0, 0
+    for id in pairs(plan or {}) do
+        local knot = board.knots[id]
+        if knot then
+            sx, sy, n = sx + knot.x, sy + knot.y, n + 1
+        end
+    end
+    if n == 0 then
+        local start = startKnot()
+        local knot = start and board.knots[start]
+        return knot and knot.x or 0, knot and knot.y or 0
+    end
+    return sx / n, sy / n
+end
+
+function goHome()
+    local x, y = territoryCentre()
+    TramaBoard.centreOn(x, y)
+end
+
+function copyCode()
+    local build = buildOf(slot)
+    local code = build and build.code
+    if not code or code == '' then
+        setMessage(T('Esta build ainda não tem código: aplique-a antes.', 'This build has no code yet: apply it first.'), '#909090', 4000)
+        return
+    end
+    g_window.setClipboardText(code)
+    setMessage(T('Código copiado. No chat: !trama %s', 'Code copied. In chat: !trama %s', code), '#60f860', 6000)
+end
+
+function askCode()
+    local box = UIInputBox.create(T('Colar código', 'Paste a code'), function(code)
+        code = tostring(code or ''):gsub('%s+', '')
+        if code ~= '' then
+            previewCode(code)
+        end
+    end, function() end)
+    local clip = g_window.getClipboardText and g_window.getClipboardText() or ''
+    clip = tostring(clip or ''):gsub('%s+', '')
+    if #clip > 120 then
+        clip = ''
+    end
+    box:addLineEdit(T('O código de uma build:', 'A build\'s code:'), clip, 120)
+    box:display(T('Ver', 'See'), T('Cancelar', 'Cancel'))
+end
+
+-- a code from anywhere (the paste box, a chat link): the server answers
+-- with its knots and the window shows it over the board
+function previewCode(code, name)
+    if not code or code == '' then
+        return
+    end
+    show()
+    send({ action = 'preview', code = code, name = name })
+end
+
+function closePreview()
+    preview = nil
+    if window then
+        plan = shownKnots()
+        planChanged(false)
+    end
+end
+
+function usePreview()
+    if not preview then
+        return
+    end
+    local knots = preview.knots
+    preview = nil
+    local start = startKnot()
+    if start ~= nil and not knots[start] then
+        setMessage(T('Esta build começa no canto de outra vocação.', 'This build starts at another vocation\'s corner.'), '#f75f5f', 5000)
+        plan = shownKnots()
+        planChanged(false)
+        return
+    end
+    plan = TramaGeom.copy(knots)
+    planChanged(true)
+    setMessage(T('A build está no seu plano: confira e clique em Aplicar.', 'The build is in your plan: check it and click Apply.'), '#ffffff', 6000)
+end
+
+function askRename()
+    if not state then
+        return
+    end
+    local build = buildOf(slot)
+    local box = UIInputBox.create(T('Nome da build', 'Build name'), function(name)
+        name = tostring(name or ''):gsub('^%s+', ''):gsub('%s+$', '')
+        if name ~= '' then
+            pending = 'rename'
+            send({ action = 'rename', slot = slot, name = name })
+        end
+    end, function() end)
+    box:addLineEdit(T('Nome:', 'Name:'), build and build.name or '', 20)
+    box:display(T('Salvar', 'Save'), T('Cancelar', 'Cancel'))
+end
+
+function onSearch(text)
+    searchText = text
+    paintBoard(false)
+end
+
+-- the two rules, in the board's own words, once (and from the "?")
+local function rulesSeenKey()
+    return 'trama_rules_' .. tostring(g_game.getCharacterName() or '')
+end
+
+function showRules()
+    if not window then
+        return
+    end
+    local rules = window.boardBox.rules
+    rules.one:setText(T('Regra 1. Feche a malha, desperte o mito: amarre os seis nós em volta de uma célula.', 'Rule 1. Close the weave, wake the myth: tie the six knots around a cell.'))
+    rules.two:setText(T('Regra 2. Desperte as seis pétalas, desperte o Grande Mito.', 'Rule 2. Wake the six petals, wake the Great Myth.'))
+    rules:show()
+    rules:raise()
+end
+
+function closeRules()
+    if window then
+        window.boardBox.rules:hide()
+    end
+    g_settings.set(rulesSeenKey(), true)
+end
+
+-- ---------------------------------------------------------------- window
+
+local function firstOpen()
+    return not g_settings.getBoolean(rulesSeenKey())
+end
+
+-- where the board opens: the first time, the near zoom on the corner;
+-- then the middle of the territory
+local function frame(first)
+    local x, y = territoryCentre()
+    if first then
+        local start = startKnot()
+        local knot = start and board.knots[start]
+        local cell = knot and board.cells[knot.cells[1]]
+        if cell then
+            x, y = cell.x * 0.82, cell.y * 0.82
+        end
+        TramaBoard.centreOn(x, y, TramaBoard.NEAR)
+    else
+        TramaBoard.centreOn(x, y, TramaBoard.getZoom())
+    end
+end
+
+local function ensureWindow()
+    if window then
+        return window
+    end
+    window = g_ui.displayUI('trama')
+    window:hide()
+    window:setText(T('A Trama', 'The Weave'))
+    window.renameButton:setText(T('Renomear', 'Rename'))
+    window.copyButton:setText(T('Copiar código', 'Copy code'))
+    window.copyButton:setTooltip(T('O código da build salva nesta aba, para colar no chat ou dar a alguém.', 'The code of the build saved in this tab, to paste in chat or give away.'))
+    window.pasteButton:setText(T('Colar código', 'Paste code'))
+    window.help:setTooltip(T('As duas regras da Trama.', 'The two rules of the Weave.'))
+    window.applyButton:setText(T('Aplicar', 'Apply'))
+    window.applyButton:setTooltip(T('Troca a build agora, de graça, fora de combate.', 'Changes the build now, for free, out of combat.'))
+    window.undoButton:setText(T('Desfazer', 'Undo'))
+    window.undoButton:setTooltip(T('Joga fora o plano e volta à build salva.', 'Drops the plan and goes back to the saved build.'))
+    window.clearButton:setText(T('Limpar tudo', 'Clear all'))
+    window.clearButton:setTooltip(T('Desamarra tudo no plano, menos o primeiro nó.', 'Unties everything in the plan but the first knot.'))
+    window.boardBox.homeButton:setTooltip(T('Voltar ao seu território', 'Back to your territory'))
+    window.boardBox.zoomIn:setTooltip(T('Aproximar (roda do mouse)', 'Zoom in (mouse wheel)'))
+    window.boardBox.zoomOut:setTooltip(T('Afastar (roda do mouse)', 'Zoom out (mouse wheel)'))
+    window.boardBox.banner.use:setText(T('Usar esta build', 'Use this build'))
+    window.boardBox.banner.close:setText(T('Fechar', 'Close'))
+    window.boardBox.offer.take:setText(T('Amarrar', 'Tie'))
+    window.boardBox.offer.cancel:setText(T('Cancelar', 'Cancel'))
+    window.boardBox.rules.ok:setText('Ok')
+    window.side.search:setPlaceholder(T('Buscar por nome', 'Search by name'))
+    window.side.filterCaption:setText(T('Acender por tag', 'Light by tag'))
+    for _, id in ipairs({ 'hint', 'banner', 'offer', 'rules' }) do
+        window.boardBox[id]:hide()
+    end
+    card = g_ui.createWidget('TramaCard', rootWidget)
+    card:hide()
+    TramaBoard.nameOf = cellName
+    TramaBoard.attach(window.boardBox.viewport, {
+        onHover = onHover,
+        onLeave = hideCard,
+        onClick = onClick,
+        onPan = hideCard,
+    })
+    window.onVisibilityChange = function(widget, visible)
+        if not visible then
+            hideCard()
+            TramaBoard.stopAnimations()
+        end
+    end
+    if modules.game_brevespanel and modules.game_brevespanel.attachHub then
+        modules.game_brevespanel.attachHub(window, 'trama', hide)
+    end
+    if board then
+        TramaBoard.setBoard(board)
+    end
+    return window
+end
+
+local function hasContent()
+    if not board then
+        return false
+    end
+    for _, cell in ipairs(board.cellList) do
+        if pair(cell.name) ~= '' then
+            return true
+        end
+    end
+    return false
+end
+
+local function updateRow()
+    if not modules.game_brevespanel then
+        return
+    end
+    -- the row is there once the server has answered with a board that has
+    -- content (an older server, no opcode 140: no row)
+    if hasContent() and state then
+        if not panelButton then
+            panelButton = modules.game_brevespanel.addFeature('trama', toggle)
+        end
+        local left = pointsTotal() - TramaGeom.cost(shownKnotsFor(state.active), startKnot())
+        if left > 0 then
+            modules.game_brevespanel.setFeatureState('trama', tostring(left), '#f3dcae')
+        else
+            modules.game_brevespanel.setFeatureState('trama', nil)
+        end
+    end
+end
+
+function shownKnotsFor(index)
+    local build = buildOf(index)
+    local set = TramaGeom.toSet(build and build.knots or {})
+    if not next(set) and startKnot() ~= nil then
+        set[startKnot()] = true
+    end
+    return set
+end
+
+function show()
+    if not g_game.isOnline() then
+        return
+    end
+    ensureWindow()
+    local wasVisible = window:isVisible()
+    window:show()
+    window:raise()
+    window:focus()
+    if not board or not state then
+        send({ action = 'open', have = boardVersion })
+        setMessage(T('Carregando a Trama...', 'Loading the Weave...'), '#909090')
+        return
+    end
+    if not wasVisible then
+        slot = state.active or 1
+        if not planned then
+            plan = shownKnots()
+        end
+        local first = firstOpen()
+        frame(first)
+        refresh(false)
+        if first then
+            showRules()
+        end
+        -- the state may be old: asked again, the answer redraws
+        if g_clock.millis() - lastSend > 2000 then
+            send({ action = 'open', have = boardVersion })
+        end
+    end
+end
+
+function hide()
+    hideCard()
+    if window then
+        window:hide()
+    end
+end
+
+function toggle()
+    if window and window:isVisible() then
+        hide()
+    else
+        show()
+    end
+end
+
+function isVisible()
+    return window and window:isVisible() or false
+end
+
+-- ---------------------------------------------------------------- server
+
+local function onBoard(data)
+    local parts = tonumber(data.parts) or 1
+    local part = tonumber(data.part) or 1
+    if not rawBoard or rawBoard.version ~= data.version or rawBoard.parts ~= parts then
+        rawBoard = { version = data.version, parts = parts, got = {}, count = 0, fields = {} }
+    end
+    if not rawBoard.got[part] then
+        rawBoard.got[part] = data
+        rawBoard.count = rawBoard.count + 1
+    end
+    for key, value in pairs(data) do
+        if key ~= 'cells' and key ~= 'knots' and key ~= 'part' and key ~= 'parts' and key ~= 'action' then
+            rawBoard.fields[key] = value
+        end
+    end
+    if rawBoard.count < parts then
+        return
+    end
+    local joined = rawBoard.fields
+    joined.cells, joined.knots = {}, {}
+    for index = 1, parts do
+        local msg = rawBoard.got[index]
+        for _, cell in ipairs(msg.cells or {}) do
+            table.insert(joined.cells, cell)
+        end
+        for _, knot in ipairs(msg.knots or {}) do
+            table.insert(joined.knots, knot)
+        end
+    end
+    rawBoard = nil
+    local ok, built = pcall(TramaGeom.build, joined)
+    if not ok then
+        g_logger.error('[trama] board: ' .. tostring(built))
+        return
+    end
+    board = built
+    board.stats = joined.stats or {}
+    board.tags = joined.tags or {}
+    board.deeds = joined.deeds or {}
+    boardVersion = joined.version
+    if window then
+        TramaBoard.setBoard(board)
+    end
+    if state then
+        plan = shownKnots()
+        planned = false
+    end
+    updateRow()
+    if window and window:isVisible() and state then
+        frame(firstOpen())
+        refresh(false)
+    end
+end
+
+local function onState(data)
+    local before = state and state.active == slot and state.awake and TramaGeom.toSet(state.awake) or nil
+    local first = state == nil
+    state = data
+    if not window or not window:isVisible() then
+        slot = state.active or 1
+    end
+    local answered = pending
+    pending = nil
+    if board then
+        local applied = answered == 'apply' or answered == 'swap'
+        if not planned or applied then
+            plan = shownKnots()
+            planned = false
+            offer = nil
+            if window then
+                window.boardBox.offer:hide()
+            end
+        end
+        if applied and window and window:isVisible() then
+            setMessage(answered == 'swap' and T('Build trocada.', 'Build switched.') or T('Build aplicada.', 'Build applied.'), '#60f860', 4000)
+        elseif answered == 'rename' and window and window:isVisible() then
+            setMessage('')
+        end
+    end
+    updateRow()
+    if data.open then
+        if window and window:isVisible() then
+            refresh(false)
+        else
+            show()
+        end
+    elseif window and window:isVisible() then
+        if window.message:getText() == T('Carregando a Trama...', 'Loading the Weave...') then
+            setMessage('')
+            slot = state.active or 1
+            plan = shownKnots()
+            frame(firstOpen())
+            if firstOpen() then
+                showRules()
+            end
+        end
+        refresh(false)
+        -- what the server woke that the plan had not shown
+        if before and board then
+            for id in pairs(TramaGeom.toSet(state.awake or {})) do
+                if not before[id] and not lastAwakePlan[id] then
+                    TramaBoard.awaken(id)
+                end
+            end
+        end
+    end
+end
+
+local function onOpcode(protocol, opcode, data)
+    if type(data) ~= 'table' then
+        return
+    end
+    local action = data.action
+    if action == 'board' then
+        onBoard(data)
+    elseif action == 'state' then
+        onState(data)
+    elseif action == 'refused' or action == 'error' then
+        pending = nil
+        if window and window:isVisible() then
+            setMessage(data.reason or data.text or T('A Trama recusou.', 'The Weave refused.'), '#f75f5f', 8000)
+        elseif modules.game_textmessage then
+            modules.game_textmessage.displayFailureMessage(data.reason or data.text or '')
+        end
+    elseif action == 'message' then
+        setMessage(data.text or '', data.ok and '#60f860' or '#f75f5f', 6000)
+    elseif action == 'preview' then
+        if not board then
+            return
+        end
+        preview = { knots = TramaGeom.toSet(data.knots or {}), name = data.name, code = data.code, voc = data.voc }
+        show()
+        offer = nil
+        window.boardBox.offer:hide()
+        plan = TramaGeom.copy(preview.knots)
+        planned = false
+        local x, y = territoryCentre()
+        TramaBoard.centreOn(x, y, TramaBoard.FAR)
+        refresh(false)
+    end
+end
+
+local function onGameStart()
+    -- each client at its own moment (g_game.spreadDelay): a login rush
+    -- brings hundreds of clients in the same minute
+    removeEvent(openEvent)
+    openEvent = scheduleEvent(function()
+        openEvent = nil
+        if g_game.isOnline() and not state then
+            send({ action = 'open', have = boardVersion, quiet = true })
+        end
+    end, g_game.spreadDelay and g_game.spreadDelay(4000, 10000) or 0)
+end
+
+local function onGameEnd()
+    removeEvent(openEvent)
+    openEvent = nil
+    hide()
+    state, plan, planned, offer, preview = nil, nil, false, nil, nil
+    -- the board is static: kept for the next login of the session (the
+    -- server sends it again only when its version changed)
+end
+
+function init()
+    ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
+    connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    if g_game.isOnline() then
+        onGameStart()
+    end
+end
+
+function terminate()
+    removeEvent(openEvent)
+    removeEvent(messageEvent)
+    disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
+    TramaBoard.detach()
+    if card then
+        card:destroy()
+        card = nil
+    end
+    if panelButton then
+        panelButton:destroy()
+        panelButton = nil
+    end
+    if window then
+        window:destroy()
+        window = nil
+    end
+end
+
+-- for tools and tests: the state of the window
+function debugState()
+    return { board = board ~= nil, state = state ~= nil, slot = slot, planned = planned, plan = plan and TramaGeom.count(plan) or 0 }
+end
+
+-- the fake server of the screenshots feeds the window through this
+function receive(data)
+    onOpcode(nil, OPCODE, data)
+end

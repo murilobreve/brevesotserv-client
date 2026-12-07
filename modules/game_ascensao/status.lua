@@ -14,6 +14,9 @@ local SHEET = '/game_ascensao/images/estados'
 local ORDER = {
     'abismo', 'coroa', 'serafim', 'estrelas', 'estandarte', 'sino', 'semente', 'lua',
     'corrente', 'arco', 'olho', 'supernova', 'glaciar', 'tatuagem', 'vento',
+    -- (2026-12-07) a Mito Jurado's Fervor, while its oath is kept: the
+    -- Trama's motor sends it with this key; the tooltip says how high
+    'fervor',
 }
 local DIM_OPACITY = 0.4
 local INDEX = {}
