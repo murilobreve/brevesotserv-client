@@ -151,7 +151,7 @@ WIKI_PAGES.mythos = {
     menu = 'Página inicial',
     title = 'Wiki do Mythos',
     blocks = {
-        { 'lead', 'O que só o Mythos tem: monstros raros que voltam mais fortes, itens raros com bônus sorteados, o Hunt Board, as Hunt Tasks, a Ascensão e o VIP.' },
+        { 'lead', 'O que só o Mythos tem: monstros raros que voltam mais fortes, itens raros com bônus sorteados, o Hunt Board, as Hunt Tasks, a Trama e o VIP.' },
         { 'tierstrip' },
         { 'cards', {
             { page = 'tiers', title = 'Monstros raros', text = 'Pale, Ashen, Obsidian e Lord of Death: mais vida, XP e loot.', tier = 'obsidian' },
@@ -165,7 +165,7 @@ WIKI_PAGES.mythos = {
             { page = 'season', title = 'Temporada', text = 'A escada do mês: um prêmio por nível.', item = 3155 },
             { page = 'presence', title = 'Presença e Fôlego', text = 'Prêmios por estar online e XP guardado.', outfit = 34 },
             { page = 'bosses', title = 'Bosses', text = 'Mais de 100 bosses pela janela Bosses, que podem surgir raros.', outfit = 12 },
-            { page = 'ascensao', title = 'Ascensão', text = 'Os caminhos de cada vocação e seus skillshots.', item = 3155 },
+            { page = 'ascensao', title = 'A Trama', text = 'O tabuleiro de talentos, os caminhos de cada vocação e seus skillshots.', item = 3155 },
             { page = 'rates', title = 'Rates e experiência', text = 'As rates do servidor e o que as aumenta.', item = 239 },
             { page = 'vip', title = 'VIP', text = 'O que o VIP dá e como conseguir.', item = 3381 },
             { page = 'autoloot', title = 'Autoloot', text = 'Como o loot vai sozinho para a sua bolsa.', item = 2854 },
@@ -261,10 +261,10 @@ WIKI_PAGES.hunttasks = {
 }
 
 WIKI_PAGES.ascensao = {
-    menu = 'Ascensão',
-    title = 'Ascensão',
+    menu = 'A Trama',
+    title = 'A Trama',
     blocks = {
-        { 'lead', 'A Ascensão é a árvore de poder de cada vocação: três caminhos com cinco círculos cada, que melhoram as suas magias e liberam uma magia nova por caminho.' },
+        { 'lead', 'A Ascensão virou a Trama, o tabuleiro de talentos de todas as vocações (!trama ou a barra Mythos). Os três caminhos de cada vocação são os três Grandes Mitos do canto dela, e cada um ensina o skillshot do seu caminho enquanto está desperto.' },
         { 'ascensaoinfo' },
         { 'links', { 'spells' } },
     },

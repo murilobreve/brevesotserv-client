@@ -123,12 +123,7 @@ function WIKI_BUILDERS.ascensaoinfo(parent)
     if not d then
         return loading(parent)
     end
-    local costs = {}
-    for i, cost in ipairs(d.circleCost or {}) do
-        table.insert(costs, T('%dº círculo: %d', i, cost))
-    end
-    paragraph(parent, T('No level %d você ganha o primeiro ponto de Ascensão, e mais 1 a cada %d levels. Cada vocação tem três caminhos de 5 círculos, comprados em ordem (%s pontos). Com pontos sobrando, uma relíquia custa %d (só uma por vez). O primeiro reset é de graça; os outros custam %s gold por ponto gasto. O botão Ascensão na barra Mythos abre a janela.',
-        d.startLevel or 0, d.levelsPerPoint or 0, table.concat(costs, ', '), d.relicCost or 0, num(d.resetGold)))
+    paragraph(parent, T('Os pontos da Trama vêm do level (5 no level 20, 55 no 350, 78 no 1000) e dos Feitos. Cada vocação tem três Grandes Mitos no seu canto do tabuleiro: são os caminhos abaixo, e os seus círculos e relíquias viraram os Mitos em volta deles. Refazer a build é grátis, fora de combate.'))
 
     local vocations = d.vocations or {}
     local tabs = g_ui.createWidget('WikiLinks', parent)
