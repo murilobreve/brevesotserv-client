@@ -40,7 +40,7 @@ local TABS = {
     { id = 'attack', title = 'Attack', clip = '0 0 20 20' },
     { id = 'healing', title = 'Healing', clip = '20 0 20 20' },
     { id = 'support', title = 'Support', clip = '40 0 20 20' },
-    { id = 'ascensao', title = 'Weave', image = '/game_brevespanel/images/ascensao' },
+    { id = 'ascensao', title = 'Opus', image = '/game_brevespanel/images/ascensao' },
 }
 
 local GROUP_CLIP = { attack = '0 0 20 20', healing = '20 0 20 20', support = '40 0 20 20' }
@@ -309,12 +309,12 @@ local function showDetails(row)
         end
         mito = mito or info.path or '?'
         if info.owned then
-            text = tr('Taught by %s, awake in your Weave.', mito)
+            text = tr('Taught by %s, awake in your Opus.', mito)
         else
-            text = tr('Taught by %s: awaken it in the Weave.', mito)
+            text = tr('Taught by %s: awaken it in the Opus.', mito)
         end
-        text = text .. '\n' .. tr('Points of the Weave come with the level and the Deeds.')
-        action:setText(tr('Open the Weave'))
+        text = text .. '\n' .. tr('Points of the Opus come with the level and the Deeds.')
+        action:setText(tr('Open the Opus'))
         action:setWidth(130)
         action:setVisible(true)
         action.onClick = function()
@@ -421,7 +421,7 @@ local function styleRow(row)
 
     local tag = row.widget.tag
     if info.src == 'ascensao' then
-        tag:setText(tr('WEAVE'))
+        tag:setText(tr('OPUS'))
         tag:setColor(COLORS.ascensao)
         tag:setBorderColor('#a07f2f')
         tag:setVisible(true)

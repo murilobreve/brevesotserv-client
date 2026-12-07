@@ -29,7 +29,7 @@
 -- `since` (the NEWS_VERSION that added or rewrote it) is above the version
 -- the player saw; rows with no `since` are old. The "?" of the bar opens it
 -- any time, with "See all" for every row and the tour.
-local NEWS_VERSION = 17
+local NEWS_VERSION = 18
 local NEWS_ROWS = 3
 
 -- rows are shown in this order in their menu, whatever order the modules
@@ -94,11 +94,11 @@ local FEATURES = {
       news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
     -- the board of the build (game_trama); it took the Ascens\227o's row
     -- (2026-12-07): the row comes only when the server answers opcode 140
-    { id = 'trama', group = 'grow', label = 'A Trama', short = 'Trama', icon = 'trama',
+    { id = 'trama', group = 'grow', label = 'Opus', short = 'Opus', icon = 'trama',
       tip = 'Your build: tie knots, awaken Myths.',
       badgeTip = 'Points to tie on the board.',
-      since = 17,
-      news = 'A Trama: one board for every vocation. Tie the six knots around a cell and its Myth awakens; awaken the six around a Great Myth and it awakens too. Free to change, three saved builds.' },
+      since = 18,
+      news = 'The Opus, your Great Work: one board for every vocation. Tie the six knots around a cell and its Myth awakens; awaken the six around a Great Myth and it awakens too. Free to change, three saved builds.' },
     { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
       badgeTip = 'The currency of the Shop; it comes from tasks, bosses and the contract of the day.',
       news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins, the Bag of Mythical and more. Bosses, the War Room and the contract of the day pay Hunt Points too.' },

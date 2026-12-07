@@ -100,6 +100,7 @@ function G.fromProtocol(msg)
         cell.inert = c.inert == 1 or c.inert == true or nil
         if tonumber(c.x) and tonumber(c.y) then
             cell.px, cell.py = tonumber(c.x) / 2, tonumber(c.y) * LATTICE_Y
+            cell.lx, cell.ly = tonumber(c.x), tonumber(c.y)
         end
         cell.k, cell.n, cell.x, cell.y = nil, nil, nil, nil
         table.insert(raw.cells, cell)
@@ -108,6 +109,7 @@ function G.fromProtocol(msg)
         local knot = { id = k.id, n = list(k.n), b = list(k.b) }
         if tonumber(k.x) and tonumber(k.y) then
             knot.x, knot.y = tonumber(k.x) / 2, tonumber(k.y) * LATTICE_Y
+            knot.lx, knot.ly = tonumber(k.x), tonumber(k.y)
         end
         table.insert(raw.knots, knot)
     end
@@ -207,6 +209,7 @@ function G.build(raw)
         if tonumber(src.x) and tonumber(src.y) then
             knot.x, knot.y = tonumber(src.x), tonumber(src.y)
         end
+        knot.lx, knot.ly = tonumber(src.lx), tonumber(src.ly)
         -- its bonus as the server worked it out: { { stat, value }, ... }
         if type(src.b) == 'table' and #src.b > 0 then
             knot.bonus = {}
@@ -241,6 +244,20 @@ function G.build(raw)
     for voc, id in pairs(raw.starts or {}) do
         board.starts[voc] = idOf(id)
     end
+    -- the server's integer lattice (x2 in x, y / (sqrt(3) / 2) in y): the
+    -- window draws on it, a whole number of pixels per lattice step
+    local function lattice(item)
+        if not item.lx or not item.ly then
+            item.lx = math.floor(item.x * 2 + 0.5)
+            item.ly = math.floor(item.y / (SQRT3 / 2) + 0.5)
+        end
+    end
+    for _, knot in ipairs(board.knotList) do
+        lattice(knot)
+    end
+    for _, cell in ipairs(board.cellList) do
+        lattice(cell)
+    end
     -- the board's extent, for the canvas
     local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
     for _, knot in ipairs(board.knotList) do
@@ -251,6 +268,15 @@ function G.build(raw)
         minX, minY, maxX, maxY = 0, 0, 0, 0
     end
     board.minX, board.minY, board.maxX, board.maxY = minX, minY, maxX, maxY
+    local minLx, minLy, maxLx, maxLy = math.huge, math.huge, -math.huge, -math.huge
+    for _, knot in ipairs(board.knotList) do
+        minLx, maxLx = math.min(minLx, knot.lx), math.max(maxLx, knot.lx)
+        minLy, maxLy = math.min(minLy, knot.ly), math.max(maxLy, knot.ly)
+    end
+    if minLx == math.huge then
+        minLx, minLy, maxLx, maxLy = 0, 0, 0, 0
+    end
+    board.minLx, board.minLy, board.maxLx, board.maxLy = minLx, minLy, maxLx, maxLy
     return board
 end
 

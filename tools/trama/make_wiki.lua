@@ -71,7 +71,7 @@ local out = {}
 local function w(s)
     out[#out + 1] = s
 end
-w('-- A Trama for the wiki (modules/game_wiki/systems.lua, the page "A Trama").')
+w('-- The Opus (A Trama) for the wiki (modules/game_wiki/systems.lua, the page "Opus").')
 w('-- Made by tools/trama/make_wiki.lua from the server\'s cells: do not edit,')
 w('-- run the tool again after a change of the cells.')
 w('')

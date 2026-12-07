@@ -66,7 +66,7 @@ local function onOpcode(protocol, opcode, data)
                 -- its "show" in the same moment or a little later: the box
                 -- is raised again while the window may still come up
                 scheduleEvent(function()
-                    local box = displayInfoBox('A Trama', text)
+                    local box = displayInfoBox('Opus', text)
                     if box then
                         box:raise()
                         box:focus()
