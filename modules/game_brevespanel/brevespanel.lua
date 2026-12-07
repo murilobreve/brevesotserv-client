@@ -1457,7 +1457,15 @@ local shownArgs -- the notice on screen, to hold it again
 local function bannerUp()
     local tasks = modules.game_hunttasks
     local call = tasks and tasks.TaskCall
-    return call and call.isShown and call.isShown() or false
+    if call and call.isShown and call.isShown() then
+        return true
+    end
+    -- a fight's boss bar too (2026-12-07, phases 2 and 4: never a notice in
+    -- a fight): a notice held behind the boss's call banner was released a
+    -- second after "Enfrentar" hid it, at the start of the fight
+    local bosses = modules.game_bosses
+    local bar = bosses and bosses.BossBar
+    return bar and bar.isShown and bar.isShown() or false
 end
 
 local MAX_HELD = 4
@@ -1583,7 +1591,9 @@ function notify(id, text, buttonText, onOpen)
         lines[#lines + 1] = wrapTo(notice.text, paragraph, width)
     end
     notice.text:setText(table.concat(lines, '\n'))
-    notice:setHeight(math.max(66, notice.text:getHeight() + 12 + 24))
+    -- (the box's own paddings, the buttons' row and a 4 px gap: "+ 12 + 24"
+    -- put a fourth line of an introduction under the buttons)
+    notice:setHeight(math.max(66, notice.text:getHeight() + notice:getPaddingTop() + notice:getPaddingBottom() + notice.openButton:getHeight() + 4))
     notice.openButton:setText(buttonText or tr('Open'))
     notice.openButton.onClick = function()
         hideNotice()

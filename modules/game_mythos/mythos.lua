@@ -675,9 +675,20 @@ local function warnedList()
     return type(node) == 'table' and node or {}
 end
 
+-- an entry's field: g_settings gives the stored pairs back with string
+-- keys ("1", "2"), so entry[1] alone never matched and every relog warned
+-- again (found in the browser client, 2026-12-07)
+local function warnedField(entry, index)
+    local value = entry[index]
+    if value == nil then
+        value = entry[tostring(index)]
+    end
+    return value
+end
+
 local function wasWarned(key)
     for _, entry in pairs(warnedList()) do
-        if type(entry) == 'table' and entry[1] == key then
+        if type(entry) == 'table' and warnedField(entry, 1) == key then
             return true
         end
     end
@@ -688,8 +699,8 @@ local function markWarned(list)
     local kept = {}
     for _, entry in pairs(warnedList()) do
         -- (a day past its deadline it can no longer come back)
-        if type(entry) == 'table' and (tonumber(entry[2]) or 0) > os.time() - 86400 then
-            kept[#kept + 1] = entry
+        if type(entry) == 'table' and (tonumber(warnedField(entry, 2)) or 0) > os.time() - 86400 then
+            kept[#kept + 1] = { warnedField(entry, 1), tonumber(warnedField(entry, 2)) }
         end
     end
     for _, data in ipairs(list) do
