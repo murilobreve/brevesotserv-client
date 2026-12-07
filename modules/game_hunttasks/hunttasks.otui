@@ -1054,7 +1054,7 @@ MythosWindow
     anchors.verticalCenter: tasksTab.verticalCenter
     text-auto-resize: true
     color: #dfdfdf
-    !tooltip: tr('Hunt Points: they come from tasks, bosses and the contract of the day, and are spent in the Shop of the Evolve door.')
+    !tooltip: tr('Hunt Points: they come from tasks, bosses and the War Room, and are spent in the Shop of the Evolve door.')
 
   MythosSeparator
     id: topSep

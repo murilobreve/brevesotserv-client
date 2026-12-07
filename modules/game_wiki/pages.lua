@@ -116,7 +116,7 @@ WIKI_GROUPS = {
     { section = 'mythos', title = 'Itens raros', pages = { 'items', 'grades', 'quality', 'pools' } },
     { section = 'mythos', title = 'Bônus', pages = { 'affixes', 'stacking', 'experience' } },
     { section = 'mythos', title = 'Sistemas Mythos', pages = { 'rates', 'hunttasks', 'bosses', 'ascensao', 'bless', 'vip' } },
-    { section = 'mythos', title = 'Progresso', pages = { 'contract', 'maestria', 'seals', 'season', 'presence' } },
+    { section = 'mythos', title = 'Progresso', pages = { 'maestria', 'seals', 'season', 'presence' } },
     { section = 'mythos', title = 'Loot', pages = { 'autoloot' } },
 }
 
@@ -159,7 +159,6 @@ WIKI_PAGES.mythos = {
             { page = 'affixes', title = 'Bônus', text = 'Cada bônus, quanto rola e como eles somam.', item = 3296, shader = 'Rarity - Mythic' },
             { page = 'huntboard', title = 'Hunt Board', text = 'Rates de XP e loot de cada monstro, sorteadas a cada 2 horas.', outfit = 121 },
             { page = 'hunttasks', title = 'Hunt Tasks', text = 'As Linked Tasks, a task livre e os Hunt Points.', item = 3043 },
-            { page = 'contract', title = 'Contrato do dia', text = 'Três objetivos por dia, o baú, o cofre da semana e o que fazer depois.', item = 2854 },
             { page = 'maestria', title = 'Maestria', text = 'Graus comprados com gold: +1% para sempre.', item = 3043 },
             { page = 'seals', title = 'Selos e troféus', text = 'O que a caça deixa no personagem: dano contra o monstro e outfits.', outfit = 289 },
             { page = 'season', title = 'Temporada', text = 'A escada do mês: um prêmio por nível.', item = 3155 },
@@ -256,6 +255,15 @@ WIKI_PAGES.hunttasks = {
     blocks = {
         { 'lead', 'As Tasks são as Linked Tasks, uma sequência de monstros do mais fraco ao mais forte, e a task livre, com o monstro que você escolher (até 3 por dia, por uma recompensa menor). As tasks pagam experiência, Hunt Points e charm points; os pontos compram itens na Loja de Tasks.' },
         { 'tasksinfo' },
+        { 'h', 'Hunt Points fora das tasks' },
+        { 'table', widths = { 330, 210 }, head = { 'De onde', 'Hunt Points' },
+          rows = {
+              { 'Boss vencido no Difícil', '5' },
+              { 'Boss vencido no Insano', '15' },
+              { 'Pódio da War Room (os 3 primeiros do dia)', '10' },
+              { 'Marco de level (a cada 50 levels)', 'level dividido por 5' },
+          } },
+        { 'p', 'Os bosses pagam nas 6 primeiras vitórias do dia, Difícil e Insano somados. O Mythos VIP soma 10% a todos eles, como nas tasks.' },
         { 'links', { 'hunts', 'npcs' } },
     },
 }
@@ -302,48 +310,16 @@ WIKI_PAGES.bosses = {
 
 -- The progress systems of the server's scripts/mythos (the owner, 2026-11-29:
 -- the bar in doors, "caçar tem que ser o mais importante"). The numbers are
--- those files' own config tables: contract.lua, maestria.lua, seals.lua,
+-- those files' own config tables: maestria.lua, seals.lua,
 -- trophies.lua, season.lua, presence.lua, milestones.lua, points.lua and
 -- hunt_tasks/00_config.lua (daily.degrees). Keep them in sync when one of
 -- them is rebalanced. (2026-12-06, Phase 1: the divisions, the hunt's Alfa,
 -- the server goal and the full server's bonus left the game on 2026-12-03
 -- and left these pages; the door is Hoje, the boss difficulties Normal /
--- Difícil / Insano, the item roulette the Roleta de Raridade.)
-WIKI_PAGES.contract = {
-    menu = 'Contrato do dia',
-    title = 'Contrato do dia e cofre da semana',
-    blocks = {
-        { 'lead', 'A barra do Mythos tem as portas Hoje, Caçar, Desafiar e Evoluir. Todo dia a porta Hoje traz um contrato com um objetivo de cada uma das outras três. Fechar os três abre o baú do dia.' },
-        { 'table', widths = { 110, 430 }, head = { 'Porta', 'O objetivo do dia pode ser' },
-          rows = {
-              { 'Caçar', 'Completar uma task, completar uma task no Difícil ou no Insano, matar 250 monstros do seu level ou matar 3 monstros raros' },
-              { 'Desafiar', 'Vencer um boss (o pódio da War Room também conta) ou vencer um boss no Difícil ou no Insano' },
-              { 'Evoluir', 'Usar a Roleta de Raridade, a Loja de Hunt Points ou a Maestria' },
-          } },
-        { 'h', 'O baú do dia' },
-        { 'p', 'Um Baú de Madeira (abra na página Baús), 15 Hunt Points e 40 Rarity XP. Cada dia seguido soma 1 Hunt Point ao baú, até 5. Um dia sem jogar não zera a sequência.' },
-        { 'h', 'Contratos guardados' },
-        { 'p', 'O dia que termina com o contrato aberto fica guardado, até 2. Depois de fechar o de hoje, abra o guardado na janela: quem joga só no sábado faz os contratos da semana.' },
-        { 'h', 'Cofre da semana' },
-        { 'p', 'Os contratos fechados na semana (de segunda a domingo) abrem opções no cofre da semana seguinte. Você escolhe uma.' },
-        { 'table', widths = { 270, 270 }, head = { 'Contratos na semana', 'Opções no cofre' },
-          rows = { { '1', '1' }, { '3', '2' }, { '5', '3' } } },
-        { 'p', 'O cofre pode trazer Hunt Points, Rarity XP, poções de XP, exercise weapons, gold, Prey Wildcards e, mais raramente, um Pergaminho de Ascensão, um Pergaminho de Raridade, uma Bag You Desire ou uma Bag of Mythical.' },
-        { 'note', 'Depois do contrato nada trava. As Linked Tasks não têm limite por dia; a task livre paga cheio 3 vezes por dia (4 com VIP) e, depois disso, metade dos Hunt Points e um quarto da experiência; bosses, War Room, eventos e a hunt continuam pagando.' },
-        { 'h', 'Hunt Points de todas as portas' },
-        { 'table', widths = { 330, 210 }, head = { 'De onde', 'Hunt Points' },
-          rows = {
-              { 'Boss vencido no Difícil', '5' },
-              { 'Boss vencido no Insano', '15' },
-              { 'Pódio da War Room (os 3 primeiros do dia)', '10' },
-              { 'Baú do dia', '15, mais 1 por dia seguido' },
-              { 'Marco de level (a cada 50 levels)', 'level dividido por 5' },
-          } },
-        { 'p', 'Os bosses pagam nas 6 primeiras vitórias do dia, Difícil e Insano somados. O Mythos VIP soma 10% a todos eles, como nas tasks.' },
-        { 'links', { 'hunttasks', 'maestria', 'season' } },
-    },
-}
-
+-- Difícil / Insano, the item roulette the Roleta de Raridade. 2026-12-07:
+-- the contract of the day and the weekly vault are off, the owner: "o
+-- contrato só complica ... pode tirar também, por enquanto"; their page left
+-- and its Hunt Points table went to the Hunt Tasks page.)
 WIKI_PAGES.maestria = {
     menu = 'Maestria',
     title = 'Maestria',
@@ -367,7 +343,7 @@ WIKI_PAGES.maestria = {
               { '10', '1000', '100 mi', '385 mi' },
           } },
         { 'note', 'Os bônus multiplicam com o resto. Fortuna 5, Mythos VIP e uma hunt com loot em 1,3x: 1,05 x 1,10 x 1,30 = 1,50x de loot.' },
-        { 'links', { 'contract', 'seals', 'vip' } },
+        { 'links', { 'hunttasks', 'seals', 'vip' } },
     },
 }
 
@@ -413,13 +389,12 @@ WIKI_PAGES.season = {
               { 'Matar um monstro do seu level', '1' },
               { 'Matar um monstro raro', '5' },
               { 'Cada Hunt Point ganho', '5' },
-              { 'Fechar o contrato do dia', '300' },
               { 'Vencer um boss (Normal, Difícil, Insano)', '50, 100, 200' },
               { 'Pódio da War Room', '100' },
               { 'Cada hora online', '10' },
           } },
         { 'p', 'Prêmios da trilha livre: Rarity XP, Hunt Points, gold, poções de XP e exercise weapons; no nível 10 um Pergaminho de Ascensão, no 20 um Pergaminho de Raridade e no 30 uma Bag You Desire. Os itens da trilha vêm presos ao personagem.' },
-        { 'links', { 'contract', 'huntboard', 'vip' } },
+        { 'links', { 'presence', 'huntboard', 'vip' } },
     },
 }
 
@@ -450,10 +425,10 @@ WIKI_PAGES.presence = {
               { '7', 'Pergaminho de Raridade, 50 Hunt Points e um Baú de Madeira' },
           } },
         { 'h', 'De volta depois de um tempo' },
-        { 'p', 'Ficou 10 dias ou mais sem jogar? Ao voltar, a conta ganha 3 horas de Fôlego (+25% de experiência caçando) e uma poção de XP. Os contratos dos dias fora ficam guardados, até 2. Uma vez a cada 30 dias.' },
+        { 'p', 'Ficou 10 dias ou mais sem jogar? Ao voltar, a conta ganha 3 horas de Fôlego (+25% de experiência caçando) e uma poção de XP. Uma vez a cada 30 dias.' },
         { 'h', 'Fôlego' },
         { 'p', 'Cada hora online sem caçar guarda 10 minutos de +25% de experiência para a próxima caça, até 2 horas guardadas. O Fôlego só é gasto enquanto você está matando monstros.' },
-        { 'links', { 'tiers', 'season', 'contract' } },
+        { 'links', { 'tiers', 'season', 'seals' } },
     },
 }
 

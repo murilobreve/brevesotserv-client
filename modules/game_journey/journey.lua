@@ -663,6 +663,137 @@ function handlers.firstRare(data)
     showRare(data)
 end
 
+-- ---------------------------------------------------------------- introductions
+
+-- Phase 4 of the interface (2026-12-07): the server (scripts/mythos/intro.lua)
+-- tells once, at its moment, that a system can be used now: a chest won, the
+-- Hunt Points that buy something, the first task boss and its deadline, the
+-- first lever boss open. ONE notice in the bar's corner (no window, no chat
+-- line, no tour: the owner, 2026-12-07, "a interface tem que ser tão boa que
+-- não precise de tour"), its button opens the place, and the door that holds
+-- it breathes gold for a while. The server spaces them (5 minutes, never in a
+-- fight) and remembers them; this side only shows.
+local INTRO_LIGHT_MS = 30000
+-- ids of the bar whose gold light the journey itself keeps (updateBar)
+local JOURNEY_LIGHTS = { rates = true, tasks = true, trail = true, bonus = true }
+
+-- the fonts draw one glyph per byte: the server's JSON is UTF-8
+local function latin1(text)
+    return (tostring(text or ''):gsub('[\194\195][\128-\191]', function(pair)
+        local a, b = pair:byte(1, 2)
+        return string.char((a - 194) * 64 + b)
+    end))
+end
+
+local function english()
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    return locale ~= nil and locale.name ~= 'pt'
+end
+
+-- the button: the window of the bar's feature `open`, on `page` when it has
+-- pages (the Mythos window's Baús, the Tasks window's sections)
+local function openIntro(data)
+    local open, page = data.open, data.page
+    local mythos = modules.game_mythos
+    if open == 'mythos' and mythos and mythos.show then
+        if page and mythos.openPage then
+            mythos.openPage(page)
+        end
+        mythos.show()
+        return
+    end
+    local tasks = modules.game_hunttasks
+    if (open == 'tasks' or open == 'taskshop') and tasks then
+        local section = page or 'tasks'
+        if tasks.showSection then
+            tasks.showSection(section)
+            return
+        elseif tasks.openSection then
+            tasks.openSection(section)
+            return
+        end
+    end
+    if panel() and open then
+        panel().open(open)
+    end
+end
+
+local introLightEvent
+
+function handlers.intro(data)
+    local bar = panel()
+    if not bar or not bar.notify then
+        return
+    end
+    local en = english()
+    local title = latin1(en and data.titleEn or data.title)
+    local text = latin1(en and data.textEn or data.text)
+    local button = latin1(en and data.buttonEn or data.button)
+    bar.notify('intro', title .. '\n' .. text, button ~= '' and button or tr('Open'), function()
+        openIntro(data)
+    end)
+    -- the door that holds it: its gold light, for a while (not the rows the
+    -- journey lights itself)
+    local light = data.open
+    if light and not JOURNEY_LIGHTS[light] and bar.setFeatureHighlight then
+        bar.setFeatureHighlight(light, true)
+        if introLightEvent then
+            removeEvent(introLightEvent)
+        end
+        introLightEvent = scheduleEvent(function()
+            introLightEvent = nil
+            if panel() and panel().setFeatureHighlight then
+                panel().setFeatureHighlight(light, false)
+            end
+        end, INTRO_LIGHT_MS)
+    end
+end
+
+-- LOCAL QA ONLY (the browser test's --eval; no window calls it): the exact
+-- messages scripts/mythos/intro.lua sends, through the same handler.
+--   modules.game_journey.demoIntro('baus' | 'loja' | 'taskboss' | 'bosses')
+local DEMO_INTROS = {
+    taskboss = { key = 'taskboss', title = 'Chefe da task', titleEn = 'Task boss',
+        text = 'Ele espera 24 h (ou até a próxima task acabar) e dá 3 tentativas.',
+        textEn = 'It waits 24 h (or until your next task ends) and gives 3 tries.',
+        button = 'Ver chefe', buttonEn = 'See boss', open = 'tasks', page = 'tasks' },
+    baus = { key = 'baus', title = 'Você ganhou um Baú de Madeira', titleEn = 'You won a Wooden Chest',
+        text = 'Ele espera na página Baús. Abra numa área protegida: fora dela pode vir um Mímico.',
+        textEn = 'It waits on the Chests page. Open it in a protection zone: outside, a Mimic may come.',
+        button = 'Abrir', buttonEn = 'Open', open = 'mythos', page = 'chests' },
+    loja = { key = 'loja', title = 'Loja de Hunt Points', titleEn = 'Hunt Points Shop',
+        text = 'Seus Hunt Points já compram algo: baús, poções de XP, Rarity XP e mais.',
+        textEn = 'Your Hunt Points can buy something now: chests, XP potions, Rarity XP and more.',
+        button = 'Ver loja', buttonEn = 'See shop', open = 'taskshop', page = 'shop' },
+    bosses = { key = 'bosses', title = 'O primeiro boss abriu', titleEn = 'Your first boss is open',
+        text = 'A janela Bosses leva você e o seu time até a sala da alavanca de cada boss.',
+        textEn = "The Bosses window takes you and your team to each boss's lever room.",
+        button = 'Ver bosses', buttonEn = 'See bosses', open = 'bosses' },
+}
+
+function demoIntro(key)
+    local data = DEMO_INTROS[key]
+    if not data then
+        return 'unknown'
+    end
+    data.action = 'intro'
+    handlers.intro(data)
+    return 'ok'
+end
+
+-- the button of the notice on screen, as a click (QA)
+function demoIntroClick()
+    local root = modules.game_interface and modules.game_interface.getRootPanel()
+    for _, child in ipairs(root and root:getChildren() or {}) do
+        if child:getStyleName() == 'BrevesNotice' and child.openButton then
+            child.openButton.onClick()
+            return 'clicked'
+        end
+    end
+    return 'none'
+end
+
 local function onOpcode(protocol, opcode, data)
     if type(data) ~= 'table' then
         return
@@ -731,7 +862,9 @@ local function onGameStart()
     -- new player's guide waits for it
     scheduleEvent(function()
         if g_game.isOnline() then
-            send({ action = 'state' })
+            -- (`intro = 1`: this client shows the server's introductions,
+            -- handlers.intro; a server without them ignores the field)
+            send({ action = 'state', intro = 1 })
         end
     end, g_game.spreadDelay and g_game.spreadDelay(1500, 4000) or 800)
     if not checkEvent then

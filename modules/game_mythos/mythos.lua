@@ -588,8 +588,24 @@ end
 -- The wallet, one line over the footer: the balances this client knows,
 -- each with its currency's sentence of Phase 1 (D4). The Mythos Coins are
 -- left out: the server sends them only when the Store opens.
-local function renderWallet()
-    local row = g_ui.createWidget('MythosWalletRow', holder())
+local walletRow, walletKey
+local function fillWallet()
+    local row = walletRow
+    if not row or row:isDestroyed() then
+        return
+    end
+    -- (the balances come by themselves after the login: the tick asks again)
+    local tasks = modules.game_hunttasks
+    local taskState = tasks and tasks.getState and tasks.getState()
+    local points = taskState and tonumber(taskState.points)
+    local rarity = modules.game_raritybonus
+    local xp = rarity and rarity.Forge and rarity.Forge.xp and tonumber(rarity.Forge.xp())
+    local key = tostring(points) .. ':' .. tostring(xp)
+    if key == walletKey then
+        return
+    end
+    walletKey = key
+    row:destroyChildren()
     local function words(text, color, tip)
         local label = g_ui.createWidget('MythosWalletText', row)
         label:setText(text)
@@ -609,16 +625,17 @@ local function renderWallet()
         first = false
         words(formatNumber(value) .. ' ' .. name, TEXT, localeTr(tip))
     end
-    local tasks = modules.game_hunttasks
-    local taskState = tasks and tasks.getState and tasks.getState()
-    if taskState and tonumber(taskState.points) then
-        amount(taskState.points, 'Hunt Points', 'Hunt Points: they come from tasks, bosses and the contract of the day, and are spent in the Shop of the Evolve door.')
+    if points then
+        amount(points, 'Hunt Points', 'Hunt Points: they come from tasks, bosses and the War Room, and are spent in the Shop of the Evolve door.')
     end
-    local rarity = modules.game_raritybonus
-    local xp = rarity and rarity.Forge and rarity.Forge.xp and tonumber(rarity.Forge.xp())
     if xp then
-        amount(xp, 'Rarity XP', 'Rarity XP: it comes from chests, the contract of the day and breaking down rare items, and pays the Rarity Roulette.')
+        amount(xp, 'Rarity XP', 'Rarity XP: it comes from chests and from breaking down rare items, and pays the Rarity Roulette.')
     end
+end
+
+local function renderWallet()
+    walletRow, walletKey = g_ui.createWidget('MythosWalletRow', holder()), nil
+    fillWallet()
 end
 
 -- what the door counts: classes 1 and 2; urgent when one expires within the hour
@@ -1024,7 +1041,8 @@ local function renderSeason()
     end
     local month = MONTHS[(tonumber(s.month) or 0) % 100] or ''
     local cap = caption('TEMPORADA DE ' .. upper(month), 'termina em ' .. duration(left(s.ends)))
-    cap:setTooltip(tr('Tudo dá XP de temporada, e caçar dá mais: kills do seu level, Hunt Points ganhos,\ncontrato do dia, bosses, War Room e horas online.'))
+    -- (the contract only while the server has it: off since 2026-12-07)
+    cap:setTooltip(tr('Tudo dá XP de temporada, e caçar dá mais: kills do seu level, Hunt Points ganhos,\n' .. (state.contract and 'contrato do dia, ' or '') .. 'bosses, War Room e horas online.'))
     local level = s.level or 0
     local row = cardRow(52)
     local card = g_ui.createWidget('MythosSummaryCard', row)
@@ -1842,6 +1860,7 @@ local function tick()
     -- the countdowns of the list, in place
     if pending and page == 'today' and window and window:isVisible() then
         refreshWaiting()
+        fillWallet()
     end
 end
 
@@ -1854,18 +1873,14 @@ local DEMO_ROWS = {
       title = { 'Grubbash, o chefe da sua task: Insano', 'Grubbash, the boss of your task: Insane' },
       sub = { '3 de 3 tentativas; enfrente-o na sala dele antes que ele vá embora', '3 of 3 tries left; face it in its own room before it goes for good' },
       btn = { 'Enfrentar', 'Fight' } },
-    { id = 'contract:day', class = 1, left = 6000, icon = { item = 7393 }, go = 'bosses',
-      title = { 'Contrato do dia: falta 1 de 3 objetivos', 'Contract of the day: 1 of 3 goals left' },
-      sub = { 'Falta Desafiar: vença 1 boss em qualquer dificuldade antes da virada', 'Dare is missing: beat 1 boss of any difficulty before the day turns' },
+    { id = 'taskboss:linked', class = 1, left = 30000, icon = { item = 7393 }, go = 'taskboss',
+      title = { 'Morgaroth, o chefe da etapa 41 da Linked', 'Morgaroth, the boss of Linked step 41' },
+      sub = { 'Ainda 2 de 3 tentativas; a sala dele fica no fim da etapa da Linked', 'Still 2 of 3 tries; its room is at the end of the step of the Linked' },
       btn = { 'Enfrentar', 'Fight' } },
     { id = 'season:prizes', class = 1, left = 191000, icon = { item = 3043 }, go = 'season',
       title = { 'Prêmios da temporada de dezembro: 12', 'December season prizes waiting: 12' },
       sub = { '7 prêmios livres e 5 da linha VIP esperam por você na página Temporada', '7 free prizes and 5 of the VIP line wait for you on the Season page' },
       btn = { 'Pegar', 'Take' } },
-    { id = 'vault:week', class = 1, left = 72000, icon = { item = 2478 }, go = 'today',
-      title = { 'Cofre da semana: escolha 1 de 3 prêmios', 'Weekly vault: choose 1 of the 3 prizes' },
-      sub = { '5 contratos fechados; o que não for escolhido se perde na virada', '5 contracts closed; what is not chosen is lost when the week turns' },
-      btn = { 'Escolher', 'Choose' } },
     { id = 'chests:waiting', class = 2, icon = { item = 2478 }, go = 'chests',
       title = { '13 baús para abrir', '13 chests to open' },
       sub = { '1 Baú Lendário, 2 de Ouro, 4 de Prata e 6 de Madeira esperam por você', '1 Legendary chest, 2 Gold, 4 Silver and 6 Wooden chests, all waiting' },
@@ -1874,14 +1889,18 @@ local DEMO_ROWS = {
       title = { 'Compras da Loja de Tasks: 4 para abrir', 'Task Shop purchases: 4 still to open' },
       sub = { '2 Baús de Ouro e 2 caixas de task compradas com Hunt Points esperam', '2 Gold chests and 2 task boxes bought with Hunt Points wait for you' },
       btn = { 'Abrir', 'Open' } },
+    { id = 'taskboxes', class = 2, icon = { item = 2854 }, go = 'tasks',
+      title = { 'Caixas de task: 3 esperando para abrir', 'Task boxes: 3 waiting to be opened' },
+      sub = { 'Ganhas ao fechar tasks no Difícil e no Insano; abra-as na janela', 'Earned by closing tasks on Hard and Insane; open them in the window' },
+      btn = { 'Abrir', 'Open' } },
     { id = 'points:hunt', class = 3, icon = { pic = 'taskshop' }, go = 'shop',
       title = { '3.242 Hunt Points', '3,242 Hunt Points' },
       sub = { 'Dá para um Baú de Ouro da Loja (2.500 Hunt Points) e ainda sobra', 'Enough for a Gold chest of the Shop (2,500 Hunt Points) and more left' },
       btn = { 'Loja', 'Shop' } },
-    { id = 'points:ascensao', class = 3, icon = { pic = 'rarity' }, go = 'ascensao',
-      title = { '4 pontos de Ascensão para gastar', '4 Ascensão points to spend' },
-      sub = { 'Cada ponto é um círculo a mais em um dos três caminhos da vocação', "Each point is one more circle in one of your vocation's three paths" },
-      btn = { 'Gastar', 'Spend' } },
+    { id = 'rarity:xp', class = 3, icon = { pic = 'rarity' }, go = 'roleta',
+      title = { '5.120 Rarity XP e 2 itens raros na mão', '5,120 Rarity XP and 2 rare items to roll' },
+      sub = { 'Rola de novo os bônus do seu Mythicus na Roleta de Raridade', 'Rolls again the bonuses of your Mythicus in the Rarity Roulette' },
+      btn = { 'Roletar', 'Roll' } },
 }
 
 ---Local QA only (like game_reveal's demo): the list as if the server sent
@@ -1889,7 +1908,8 @@ local DEMO_ROWS = {
 ---server; nil: back to the server's own).
 ---opts.first: the first row's seconds left (a row under 1 hour);
 ---opts.lang: 'pt' or 'en' for the rows and the list's own words;
----opts.contract: false drops the contract and the vault (the server's switch off).
+---opts.contract: false drops the contract and the vault (the server's switch off);
+---opts.due: the first `due` rows that expire are put under 1 hour (the warning).
 function demoPending(n, opts)
     opts = opts or {}
     langOverride = opts.lang
@@ -1910,7 +1930,7 @@ function demoPending(n, opts)
                 row[key] = value
             end
             if row.left then
-                row['until'] = now + ((index == 1 and opts.first) or row.left)
+                row['until'] = now + ((index == 1 and opts.first) or (index <= (opts.due or 0) and 1500 + index * 300) or row.left)
             end
             row.left = nil
             rows[index] = row
@@ -1920,6 +1940,10 @@ function demoPending(n, opts)
     end
     updateRows()
     render()
+    if not demoNoContract then
+        -- (a contract dropped by an earlier call comes back with the state)
+        send({ action = 'state' })
+    end
     return #waitList()
 end
 

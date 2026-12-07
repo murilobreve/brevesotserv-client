@@ -29,7 +29,7 @@
 -- `since` (the NEWS_VERSION that added or rewrote it) is above the version
 -- the player saw; rows with no `since` are old. The "?" of the bar opens it
 -- any time, with "See all" for every row.
-local NEWS_VERSION = 16
+local NEWS_VERSION = 17
 local NEWS_ROWS = 3
 
 -- rows are shown in this order in their menu, whatever order the modules
@@ -42,13 +42,15 @@ local FEATURES = {
     -- opens the page called Hoje; "Mythos" stays the server's, the VIP's and
     -- the coins' name)
     { id = 'mythos', group = 'today', label = 'Today', short = 'Today', icon = 'trail', primary = true,
-      tip = 'The contract of the day, the weekly vault, the season and what is open right now.',
+      -- (2026-12-07, Phase 2: the list of what waits; the contract is off,
+      -- the owner: "o contrato só complica")
+      tip = 'What expires and what waits for you, your chests, the season and your achievements.',
       -- what the door's badge counts (C5 of 2026-12-06: each badge says
       -- what its number is): the contract, or the chests waiting
       badgeTip = 'Goals of the contract of the day done, of 3; or the chests waiting to be opened.',
-      -- (2026-12-06: the door is Hoje now, and the divisions are closed)
-      since = 16,
-      news = 'The first door of the bar (it was called Mythos): three goals a day, one of each door, open the chest of the day. The contracts of a week open the vault, and the season has a prize for every level.' },
+      -- (2026-12-07: rewritten for the list of what waits, so new again)
+      since = 17,
+      news = 'The first door of the bar: what of yours expires or waits for you, the most urgent first, each with a button that takes you there. And your chests, the season and your achievements.' },
     -- HUNT
     { id = 'rates', group = 'hunt', label = 'Hunts', icon = 'teleport', primary = true,
       tip = 'Every hunt, with a free TP.',
@@ -87,7 +89,7 @@ local FEATURES = {
     -- EVOLVE: where what was earned is spent
     { id = 'bonus', group = 'grow', label = 'Roulette', icon = 'bonus',
       tip = 'New bonuses for your rare items.',
-      badgeTip = 'The currency of the Rarity Roulette; it comes from chests, the contract of the day and breaking down rare items.',
+      badgeTip = 'The currency of the Rarity Roulette; it comes from chests and breaking down rare items.',
       news = 'New bonuses for your rare items, paid with Rarity XP, and the Upgrade to a better grade.' },
     { id = 'rarity', group = 'grow', label = 'Rarity Market', short = 'Market', icon = 'market',
       badgeTip = 'Rare items put on sale since you last looked.',
@@ -96,8 +98,8 @@ local FEATURES = {
       badgeTip = 'Ascens\227o points to spend.',
       news = 'Ascens\227o: from level 50 you earn 1 point every 10 levels for three paths of your vocation. The first circle of each path teaches one of the new aimed spells, and every circle makes it stronger, up to level 1500.' },
     { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
-      badgeTip = 'The currency of the Shop; it comes from tasks, bosses and the contract of the day.',
-      news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins, the Bag of Mythical and more. Bosses, the War Room and the contract of the day pay Hunt Points too.' },
+      badgeTip = 'The currency of the Shop; it comes from tasks, bosses and the War Room.',
+      news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins, the Bag of Mythical and more. Bosses and the War Room pay Hunt Points too.' },
     { id = 'maestria', group = 'grow', label = 'Maestria', short = 'Maestria', icon = 'rarity',
       tip = 'Permanent bonuses bought with gold.',
       news = 'Maestria: four tracks of ten ranks bought with gold. Each rank is +1%% for good: loot, experience, rare monsters and a cheaper Roulette.' },
@@ -1447,6 +1449,8 @@ local function bannerUp()
     return call and call.isShown and call.isShown() or false
 end
 
+local MAX_HELD = 4
+
 local function hold(args)
     -- (the same feature's newer notice takes the older one's place)
     for i = #heldNotices, 1, -1 do
@@ -1455,6 +1459,10 @@ local function hold(args)
         end
     end
     heldNotices[#heldNotices + 1] = args
+    -- (at most MAX_HELD wait: the oldest goes)
+    while #heldNotices > MAX_HELD do
+        table.remove(heldNotices, 1)
+    end
 end
 
 -- the next held notice, once the banner is gone and the corner is free
@@ -1532,6 +1540,14 @@ function notify(id, text, buttonText, onOpen)
     if bannerUp() then
         hold({ id, text, buttonText, onOpen })
         scheduleRelease(1000)
+        return
+    end
+    -- one at a time (2026-12-07, phase 4 of the interface: the server's
+    -- introductions and phase 2's deadline warnings share this corner): a
+    -- notice of another feature waits for the one on screen to close; the
+    -- same feature's newer one still takes its place
+    if notice and shownArgs and shownArgs[1] ~= id then
+        hold({ id, text, buttonText, onOpen })
         return
     end
     if notice then
