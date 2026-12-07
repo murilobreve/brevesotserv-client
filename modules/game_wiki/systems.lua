@@ -6,7 +6,6 @@
 local ASK_AGAIN = 2500
 local answers = {} -- action -> the server's answer
 local askedAt = {}
-local ascensaoVocation = 1
 
 local WARM, DIM, PURPLE, GOLD = '#f3dcae', '#909090', '#a679e6', '#e2c35a'
 
@@ -118,82 +117,138 @@ end
 
 -- ---------------------------------------------------------------- Ascensão
 
+-- the page "A Trama" (its id stays "ascensao": links and the menu): the
+-- board's two rules, the points, respec and codes, and every cell of each
+-- sector, from trama_data.lua (made by tools/trama/make_wiki.lua from the
+-- server's cells: run it again after a balance patch)
+local tramaSector, tramaFilter = 1, ''
+local COST = '#f7a55f'
+
+local function english()
+    local locale = modules.client_locales and modules.client_locales.getCurrentLocale()
+    return locale ~= nil and locale.name ~= 'pt'
+end
+
+-- a { pt, en } pair in the client's language, Latin-1
+local function P(pair)
+    if type(pair) ~= 'table' then
+        return ''
+    end
+    return L(english() and (pair[2] or pair[1]) or pair[1])
+end
+
+local KIND = {
+    grande = { 'Grande Mito', 'Great Myth' }, jurado = { 'Mito Jurado', 'Sworn Myth' },
+    mito = { 'Mito', 'Myth' }, campo = { 'Campo', 'Field' },
+}
+
+local function cellRows(cells, filter)
+    local rows = {}
+    for _, cell in ipairs(cells) do
+        local name = P(cell.name)
+        if filter == '' or WIKI_TEXT.plain(name):find(filter, 1, true) then
+            local color = (cell.kind == 'grande' and GOLD) or (cell.kind == 'jurado' and PURPLE) or (cell.kind == 'mito' and WARM) or DIM
+            table.insert(rows, { { name .. '\n' .. P(KIND[cell.kind]), color }, P(cell.text) })
+            if cell.cost then
+                table.insert(rows, { { english() and 'Cost' or L('Custo'), COST }, { P(cell.cost), COST } })
+            end
+        end
+    end
+    return rows
+end
+
+local function tramaCells(holder)
+    holder:destroyChildren()
+    local data = WIKI_TRAMA
+    local filter = WIKI_TEXT.plain(tramaFilter or '')
+    local rows = {}
+    if filter ~= '' then
+        -- a name looked for: every sector
+        for _, sector in ipairs(data.sectors) do
+            for _, row in ipairs(cellRows(sector.cells, filter)) do
+                table.insert(rows, row)
+            end
+        end
+    else
+        local wanted = tramaSector
+        for i, sector in ipairs(data.sectors) do
+            -- the 7th tab: the Coração and the six fronteiras
+            local tab = math.min(i, 7)
+            if tab == wanted then
+                if tab == 7 then
+                    table.insert(rows, { { P(sector.label), GOLD }, '' })
+                end
+                for _, row in ipairs(cellRows(sector.cells, '')) do
+                    table.insert(rows, row)
+                end
+            end
+        end
+    end
+    if #rows == 0 then
+        paragraph(holder, T('Nenhuma célula com esse nome.'))
+        return
+    end
+    tableOf(holder, { 128, 380 }, nil, rows)
+end
+
 function WIKI_BUILDERS.ascensaoinfo(parent)
-    local d = ask('ascensao')
-    if not d then
+    local data = WIKI_TRAMA
+    if not data then
         return loading(parent)
     end
-    local costs = {}
-    for i, cost in ipairs(d.circleCost or {}) do
-        table.insert(costs, T('%dº círculo: %d', i, cost))
+    local en = english()
+    heading(parent, en and 'The two rules' or T('As duas regras'))
+    tableOf(parent, { 128, 380 }, nil, {
+        { { en and 'Rule 1' or T('Regra 1'), GOLD }, en and 'Close the mesh, awaken the myth: tie the six knots around a cell and it awakens. A knot costs a point and must touch a knot already tied.' or T('Feche a malha, desperte o mito: amarre os seis nós em volta de uma célula e ela desperta. Cada nó custa um ponto e precisa tocar um nó já amarrado.') },
+        { { en and 'Rule 2' or T('Regra 2'), GOLD }, en and 'Awaken the six petals, awaken the Great Myth: a Great Myth also needs the six cells around it awake.' or T('Desperte as seis pétalas, desperte o Grande Mito: um Grande Mito precisa também das seis células em volta despertas.') },
+    })
+    heading(parent, en and 'Points' or T('Pontos'))
+    local marks = {}
+    for _, p in ipairs(data.points) do
+        table.insert(marks, en and string.format('level %d: %d', p[1], p[2]) or T('level %d: %d', p[1], p[2]))
     end
-    paragraph(parent, T('No level %d você ganha o primeiro ponto de Ascensão, e mais 1 a cada %d levels. Cada vocação tem três caminhos de 5 círculos, comprados em ordem (%s pontos). Com pontos sobrando, uma relíquia custa %d (só uma por vez). O primeiro reset é de graça; os outros custam %s gold por ponto gasto. O botão Ascensão na barra Mythos abre a janela.',
-        d.startLevel or 0, d.levelsPerPoint or 0, table.concat(costs, ', '), d.relicCost or 0, num(d.resetGold)))
-
-    local vocations = d.vocations or {}
+    local deeds = {}
+    for _, d in ipairs(data.deeds) do
+        table.insert(deeds, L(en and d[2] or d[1]))
+    end
+    tableOf(parent, { 128, 380 }, nil, {
+        { { en and 'By level' or T('Pelo level'), WARM }, table.concat(marks, ', ') .. (en and ' (in between, a point every few levels)' or T(' (entre eles, um ponto a cada poucos levels)')) },
+        { { en and 'Deeds' or T('Feitos'), WARM }, (en and '+1 point each, once: ' or T('+1 ponto cada, uma vez: ')) .. table.concat(deeds, ', ') .. '.' },
+        { { en and 'Respec' or T('Refazer'), WARM }, en and 'Free, at any time out of combat and outside boss rooms and events. Three saved builds, 10 s between two swaps.' or T('Grátis, a qualquer hora fora de combate, de salas de boss e de eventos. Três builds salvas, 10 s entre duas trocas.') },
+        { { en and 'Codes' or T('Códigos'), WARM }, en and 'Every build has a code: Copy code and Paste code in the window; !opus <code> in chat shows it to whoever is near.' or T('Toda build tem um código: Copiar código e Colar código na janela; !opus <código> no chat mostra a build para quem está perto.') },
+        { { en and 'Open' or T('Abrir'), WARM }, en and '!opus, or the Opus on the Mythos bar.' or T('!opus, ou o Opus na barra Mythos.') },
+    })
+    heading(parent, en and 'The cells' or T('As células'))
     local tabs = g_ui.createWidget('WikiLinks', parent)
-    for i, vocation in ipairs(vocations) do
+    local names = {}
+    for i = 1, 6 do
+        names[i] = P(data.sectors[i].label)
+    end
+    names[7] = en and 'Center' or T('Centro')
+    for i, name in ipairs(names) do
         local tab = g_ui.createWidget('BrevesTab', tabs)
-        tab:setWidth(104)
-        tab:setText(L(vocation.name))
-        tab:setChecked(i == ascensaoVocation)
+        tab:setWidth(74)
+        tab:setText(name)
+        tab:setChecked(i == tramaSector and (tramaFilter or '') == '')
         tab.onClick = function()
-            ascensaoVocation = i
+            tramaSector = i
+            tramaFilter = ''
             refresh('ascensao')
         end
     end
-    local vocation = vocations[ascensaoVocation] or vocations[1]
-    if not vocation then
-        return
+    paragraph(parent, en and 'Find a cell by name:' or T('Buscar uma célula pelo nome:'))
+    local search = g_ui.createWidget('MythosTextEdit', parent)
+    search:setHeight(22)
+    if search.setPlaceholder then search:setPlaceholder(en and 'Find a cell by name' or T('Buscar uma célula pelo nome')) end
+    search:setText(tramaFilter or '')
+    local holder = g_ui.createWidget('UIWidget', parent)
+    holder:setLayout(UIVerticalLayout.create(holder))
+    holder:getLayout():setFitChildren(true)
+    search.onTextChange = function(_, text)
+        tramaFilter = text or ''
+        tramaCells(holder)
     end
-    for _, path in ipairs(vocation.paths or {}) do
-        heading(parent, T('%s  -  %s (%s)', L(path.name), L(path.title), L(path.kind)))
-        local rows = {}
-        local skillshot = path.skillshot or {}
-        if (skillshot.words or '') ~= '' then
-            table.insert(rows, { { T('Magia do caminho'), WARM }, { T('%s (%s), liberada no 1º círculo', L(skillshot.label), L(skillshot.words)), PURPLE }, link = 's:' .. L(skillshot.name) })
-            if (skillshot.use or '') ~= '' then
-                table.insert(rows, { { T('Como usar'), WARM }, L(skillshot.use) })
-            end
-        end
-        for i, circle in ipairs(path.circles or {}) do
-            table.insert(rows, { { T('%dº  %s', i, L(circle.name)), WARM }, L(circle.desc), link = (circle.spell or '') ~= '' and ('s:' .. L(circle.spell)) or nil })
-            if (circle.use or '') ~= '' then
-                table.insert(rows, { { T('Como usar'), WARM }, L(circle.use) })
-            end
-        end
-        tableOf(parent, { 170, 376 }, nil, rows)
-    end
-    if #(vocation.relics or {}) > 0 then
-        heading(parent, T('Relíquias'))
-        local rows = {}
-        for _, relic in ipairs(vocation.relics) do
-            table.insert(rows, { { L(relic.name), WARM }, L(relic.desc) })
-        end
-        tableOf(parent, { 170, 376 }, nil, rows)
-    end
-    local titles = {}
-    for _, path in ipairs(vocation.paths or {}) do
-        table.insert(titles, { { L(path.title), PURPLE }, T('%s completo', L(path.name)) })
-    end
-    for _, hybrid in ipairs(vocation.hybrids or {}) do
-        local a, b = tostring(hybrid[1]):match('^(%w+)%+(%w+)$')
-        local names = {}
-        for _, path in ipairs(vocation.paths or {}) do
-            if path.id == a or path.id == b then
-                table.insert(names, L(path.name))
-            end
-        end
-        table.insert(titles, { { L(hybrid[2]), PURPLE }, T('%s completos', table.concat(names, ' + ')) })
-    end
-    if #titles > 0 or (vocation.grandTitle or '') ~= '' then
-        heading(parent, T('Títulos'))
-        if (vocation.grandTitle or '') ~= '' then
-            table.insert(titles, { { L(vocation.grandTitle), GOLD }, T('os três caminhos completos') })
-        end
-        tableOf(parent, { 200, 346 }, nil, titles)
-        paragraph(parent, T('Com uma relíquia, o título ganha "Ascended" na frente.'))
-    end
+    tramaCells(holder)
 end
 
 -- ---------------------------------------------------------------- Hunt Tasks
@@ -309,5 +364,5 @@ end
 WikiSystems = {}
 
 function WikiSystems.reset()
-    answers, askedAt, ascensaoVocation = {}, {}, 1
+    answers, askedAt = {}, {}
 end
