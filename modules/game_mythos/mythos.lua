@@ -20,6 +20,9 @@ local state, receivedAt
 local page = 'today'
 local tickEvent, messageEvent
 local trackerData
+-- what waits for the player (the tracker's `pending`, Phase 2): the server's
+-- table and the os.time() it came at; nil with a server that does not send it
+local pending, pendingAt
 
 local PAGES = {
     { id = 'today', text = 'Hoje' },
@@ -37,6 +40,10 @@ local DOOR_NAMES = { hunt = 'Caçar', dare = 'Desafiar', grow = 'Evoluir' }
 -- 2026-12-06, D2 of Phase 1; they were Roleta / Heroico / Mythos)
 local DIFF_NAMES = { normal = 'Normal', heroic = 'Difícil', mythic = 'Insano' }
 local MONTHS = { 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro' }
+
+-- the client's own translation (data/locales), before the local tr below
+-- takes the name: the currencies' sentences of Phase 1 are written there once
+local localeTr = tr
 
 -- the fonts draw one glyph per byte: this file and the server's JSON are UTF-8
 local function latin1(text)
@@ -318,8 +325,475 @@ local function renderWelcomeLine(w)
 end
 
 -- the height of Hoje: the window is shorter there than on the pages that
--- scroll, and the first week's line adds its own
-local BASE_HEIGHT, TODAY_HEIGHT, WELCOME_HEIGHT = 600, 316, 26
+-- scroll, as tall as what the page holds. CHROME: the title bar, the pages'
+-- tabs, the message line, the margins and the footer; the parts are stacked
+-- 4 px apart (the panel's layout)
+local BASE_HEIGHT, CHROME, PART_GAP = 600, 124, 4
+local CONTRACT_HEIGHT, WELCOME_HEIGHT, WALLET_HEIGHT = 192, 22, 16 -- two captions and two card rows; a line; a line
+
+-- ------------------------------------------------------------------ O que te espera
+
+-- Phase 2 of the interface (the owner, 2026-12-06: "pode fazer segundo sua
+-- recomendação"; 2026-12-07: "pode seguir com a interface"). His complaint:
+-- information hidden, "alertas ... sem ser extremamente irritante". The
+-- tracker brings `pending` (scripts/mythos/pending.lua on the server), what
+-- is the player's, most urgent first, at most 8 rows: class 1 expires (with
+-- `until`), class 2 waits to be taken, class 3 is a balance that buys
+-- something now. The server decides the rows; here they are drawn on top of
+-- Hoje, counted on the door (classes 1 and 2) and warned once, an hour
+-- before the loss. No `pending` (an older server): none of this shows.
+local WAIT_SHOWN, WAIT_ROW, WAIT_NONE = 4, 38, 26 -- rows before it scrolls; heights
+local HOUR, SOON = 3600, 6 * 3600 -- the countdown is red under HOUR, orange under SOON
+local pendingKey -- the row ids in order: the list is made again only when they change
+local waitRows = {} -- the list's rows, made once per set of ids
+local warnEvent
+local demo, langOverride, demoNoContract -- demoPending's rows, language, contract off (local QA only)
+local updateRows, render -- (the bar's door and the page: below)
+
+local function english()
+    if langOverride then
+        return langOverride == 'en'
+    end
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    return locale ~= nil and locale.name ~= 'pt'
+end
+
+-- a { pt, en } pair of the server, or two texts of ours, in Latin-1
+local function say(pt, en)
+    if type(pt) == 'table' then
+        pt, en = pt[1], pt[2]
+    end
+    return latin1((english() and en or pt) or pt or '')
+end
+
+local function waitList()
+    return type(pending) == 'table' and type(pending.rows) == 'table' and pending.rows or {}
+end
+
+-- the seconds a row has left, counted from when the message came
+local function rowLeft(row)
+    local now = tonumber(pending and pending.now) or pendingAt or os.time()
+    return (tonumber(row['until']) or 0) - now - (os.time() - (pendingAt or os.time()))
+end
+
+local function expires(row)
+    return tonumber(row.class) == 1 and tonumber(row['until']) ~= nil
+end
+
+-- the countdown: a short word in a state's colour (grey, orange under 6 h,
+-- red under 1 h)
+local function leftText(seconds)
+    if seconds <= 0 then
+        return say('venceu', 'expired'), LOCKED
+    end
+    return duration(seconds), seconds < HOUR and LOCKED or (seconds < SOON and RISKY or DIM)
+end
+
+-- the pictures a row may name (`icon.pic`): the page's own art (ICON_ART)
+local PICTURES = { rarity = 'rarity', rarityxp = 'rarity', taskshop = 'taskshop', huntpoints = 'taskshop', points = 'taskshop', rates = 'rates', wildcards = 'rates' }
+
+local function fillPicture(cell, icon)
+    icon = type(icon) == 'table' and icon or {}
+    local item = tonumber(icon.item)
+    local pic = icon.pic and PICTURES[tostring(icon.pic):lower()]
+    if item and item > 0 then
+        setPicture(cell, { item = item })
+    elseif pic then
+        setPicture(cell, { icon = pic })
+    else
+        -- no picture: the empty dark box
+        cell.item:setVisible(false)
+        cell.icon:setVisible(false)
+    end
+end
+
+-- where a row's button goes: the window of the place, opened (never toggled
+-- shut when it already shows). A `go` not here hides the button.
+local function mythosPage(id)
+    return function()
+        if window and window:isVisible() then
+            openPage(id)
+        end
+        page = id
+        show()
+    end
+end
+
+local function tasksSection(tab)
+    return function()
+        hide()
+        modules.game_hunttasks.showSection(tab)
+    end
+end
+
+local GO = {
+    taskboss = { mod = 'game_hunttasks', open = tasksSection('tasks') }, -- the boss's block is on the free task's tab
+    tasks = { mod = 'game_hunttasks', open = tasksSection('tasks') },
+    shop = { mod = 'game_hunttasks', open = tasksSection('shop') },
+    chests = { open = mythosPage('chests') },
+    season = { open = mythosPage('season') },
+    today = { open = mythosPage('today') },
+    maestria = { open = mythosPage('maestria') },
+    feats = { open = mythosPage('feats') },
+    bosses = { mod = 'game_bosses', open = function() hide() modules.game_bosses.show() end },
+    ascensao = { mod = 'game_ascensao', open = function() hide() modules.game_ascensao.show() end },
+    roleta = { mod = 'game_raritybonus', open = function()
+        hide()
+        local rarity = modules.game_raritybonus
+        local forge = rarity.Forge and rarity.Forge.window and rarity.Forge.window()
+        if forge and forge:isVisible() then
+            forge:raise()
+            forge:focus()
+        else
+            rarity.request()
+        end
+    end },
+    market = { mod = 'game_raritymarket', open = function()
+        hide()
+        -- (its row is pressed while its window shows: then only raised)
+        local panel = modules.game_brevespanel
+        local row = panel and panel.getMenuRow and panel.getMenuRow('rarity')
+        if row and row:isOn() then
+            modules.game_raritymarket.show()
+        else
+            modules.game_raritymarket.toggle()
+        end
+    end },
+}
+
+local function canGo(target)
+    local entry = GO[target]
+    return entry ~= nil and (not entry.mod or modules[entry.mod] ~= nil)
+end
+
+---Opens the place a row of the list goes to (its `go`); false when unknown.
+function openTarget(target)
+    if not canGo(target) then
+        return false
+    end
+    GO[target].open()
+    return true
+end
+
+local function refreshLeft(row, data)
+    if expires(data) then
+        local text, color = leftText(rowLeft(data))
+        row.left:setText(text)
+        row.left:setColor(color)
+    else
+        row.left:setText('')
+    end
+end
+
+local function fillWaitRow(row, data)
+    fillPicture(row.cell, data.icon)
+    local title, sub = say(data.title), say(data.sub)
+    row.title:setText(title)
+    row.sub:setText(sub)
+    -- (the whole of both lines, should the font cut one)
+    row:setTooltip(sub ~= '' and (title .. '\n' .. sub) or title)
+    local target = data.go
+    row.go:setVisible(canGo(target))
+    row.go:setText(data.btn and say(data.btn) or say('Abrir', 'Open'))
+    row.go.onClick = function()
+        openTarget(target)
+    end
+    refreshLeft(row, data)
+end
+
+-- the block's height: the caption, the list (four rows, the rest scrolls)
+local function waitHeight()
+    local count = #waitList()
+    return 16 + 4 + (count == 0 and WAIT_NONE or math.min(count, WAIT_SHOWN) * WAIT_ROW) + 2
+end
+
+-- Hoje's height: what waits, the contract and the vault (only from a server
+-- that still sends them), the first week's line, the wallet
+local function todayHeight()
+    local parts = {}
+    if pending then
+        parts[#parts + 1] = waitHeight()
+    end
+    if state and state.contract then
+        parts[#parts + 1] = CONTRACT_HEIGHT
+    end
+    if state and state.welcome then
+        parts[#parts + 1] = WELCOME_HEIGHT
+    end
+    if pending then
+        parts[#parts + 1] = WALLET_HEIGHT
+    end
+    local height = CHROME
+    for index, part in ipairs(parts) do
+        height = height + part + (index > 1 and PART_GAP or 0)
+    end
+    return height
+end
+
+-- The list, made again only when its ids change; a new `pending` with the
+-- same rows (the tracker is pushed after kills) only sets their texts.
+local function updateWaiting()
+    if not window then
+        return
+    end
+    local block = window.today.waiting
+    if not pending then
+        if pendingKey then
+            block.list:destroyChildren()
+            waitRows, pendingKey = {}, nil
+        end
+        block:setVisible(false)
+        return
+    end
+    local rows = waitList()
+    local ids = {}
+    for index, data in ipairs(rows) do
+        ids[index] = tostring(data.id)
+    end
+    local key = '#' .. table.concat(ids, '\n')
+    if key ~= pendingKey then
+        pendingKey = key
+        block.list:destroyChildren()
+        waitRows = {}
+        if #rows == 0 then
+            local none = g_ui.createWidget('MythosWaitNone', block.list)
+            none:setText(say('Nada vence e nada espera por você agora.', 'Nothing expires and nothing waits for you now.'))
+        end
+        for index in ipairs(rows) do
+            waitRows[index] = g_ui.createWidget(index % 2 == 0 and 'MythosWaitRowEven' or 'MythosWaitRow', block.list)
+        end
+        local scrolls = #rows > WAIT_SHOWN
+        block.scroll:setVisible(scrolls)
+        block.list:setMarginRight(scrolls and 14 or 0)
+        block.scroll:setValue(0)
+        block:setHeight(waitHeight())
+        block.caption.name:setText(say('O QUE TE ESPERA', 'WHAT WAITS FOR YOU'))
+    end
+    for index, data in ipairs(rows) do
+        fillWaitRow(waitRows[index], data)
+    end
+    block:setVisible(true)
+end
+
+-- the countdowns, from the window's tick while Hoje shows
+local function refreshWaiting()
+    for index, data in ipairs(waitList()) do
+        if waitRows[index] then
+            refreshLeft(waitRows[index], data)
+        end
+    end
+end
+
+-- The wallet, one line over the footer: the balances this client knows,
+-- each with its currency's sentence of Phase 1 (D4). The Mythos Coins are
+-- left out: the server sends them only when the Store opens.
+local function renderWallet()
+    local row = g_ui.createWidget('MythosWalletRow', holder())
+    local function words(text, color, tip)
+        local label = g_ui.createWidget('MythosWalletText', row)
+        label:setText(text)
+        if color then
+            label:setColor(color)
+        end
+        if tip then
+            label:setTooltip(tip)
+        end
+    end
+    words(say('Carteira: ', 'Wallet: '))
+    local first = true
+    local function amount(value, name, tip)
+        if not first then
+            words('  \183  ')
+        end
+        first = false
+        words(formatNumber(value) .. ' ' .. name, TEXT, localeTr(tip))
+    end
+    local tasks = modules.game_hunttasks
+    local taskState = tasks and tasks.getState and tasks.getState()
+    if taskState and tonumber(taskState.points) then
+        amount(taskState.points, 'Hunt Points', 'Hunt Points: they come from tasks, bosses and the contract of the day, and are spent in the Shop of the Evolve door.')
+    end
+    local rarity = modules.game_raritybonus
+    local xp = rarity and rarity.Forge and rarity.Forge.xp and tonumber(rarity.Forge.xp())
+    if xp then
+        amount(xp, 'Rarity XP', 'Rarity XP: it comes from chests, the contract of the day and breaking down rare items, and pays the Rarity Roulette.')
+    end
+end
+
+-- what the door counts: classes 1 and 2; urgent when one expires within the hour
+local function waitCount()
+    local count, urgent, titles = 0, false, {}
+    for _, data in ipairs(waitList()) do
+        local class = tonumber(data.class)
+        if class == 1 or class == 2 then
+            count = count + 1
+            titles[#titles + 1] = say(data.title)
+            if expires(data) then
+                local seconds = rowLeft(data)
+                urgent = urgent or (seconds > 0 and seconds < HOUR)
+            end
+        end
+    end
+    return count, urgent, titles
+end
+
+-- ---- the warning: one bar notice per thing, an hour before it is lost
+
+local WARNED_KEY, WARNED_MAX = 'mythos_warned', 30
+
+local function warnKey(data)
+    return string.format('%s:%s:%s', g_game.getCharacterName() or '', tostring(data.id), tostring(data['until']))
+end
+
+-- the things already warned ({ key, until }), so a relog does not repeat one
+local function warnedList()
+    local node = g_settings.getNode(WARNED_KEY)
+    return type(node) == 'table' and node or {}
+end
+
+local function wasWarned(key)
+    for _, entry in pairs(warnedList()) do
+        if type(entry) == 'table' and entry[1] == key then
+            return true
+        end
+    end
+    return false
+end
+
+local function markWarned(list)
+    local kept = {}
+    for _, entry in pairs(warnedList()) do
+        -- (a day past its deadline it can no longer come back)
+        if type(entry) == 'table' and (tonumber(entry[2]) or 0) > os.time() - 86400 then
+            kept[#kept + 1] = entry
+        end
+    end
+    for _, data in ipairs(list) do
+        kept[#kept + 1] = { warnKey(data), tonumber(data['until']) or 0 }
+    end
+    while #kept > WARNED_MAX do
+        table.remove(kept, 1)
+    end
+    g_settings.setNode(WARNED_KEY, kept)
+end
+
+-- the boss bar or a minigame's panel is up: the top of the map is the fight's
+local function warnBlocked()
+    local bosses = modules.game_bosses
+    local bar = bosses and bosses.BossBar
+    if bar and bar.isShown and bar.isShown() then
+        return true
+    end
+    local map = modules.game_interface and modules.game_interface.getMapPanel()
+    for _, child in ipairs(map and map:getChildren() or {}) do
+        if child:getStyleName() == 'MinigameHud' and child:isVisible() then
+            return true
+        end
+    end
+    return false
+end
+
+local function showWarning(due)
+    local panel = modules.game_brevespanel
+    if not panel or not panel.notify then
+        return
+    end
+    if #due == 1 then
+        local data = due[1]
+        local seconds = rowLeft(data)
+        local line = seconds >= HOUR - 60 and say('vence em menos de 1 hora', 'expires in less than 1 hour')
+            or say('vence em ' .. duration(seconds), 'expires in ' .. duration(seconds))
+        if canGo(data.go) then
+            panel.notify('today_due', say(data.title) .. '\n' .. line, data.btn and say(data.btn) or say('Abrir', 'Open'), function()
+                openTarget(data.go)
+            end)
+        else
+            panel.notify('today_due', say(data.title) .. '\n' .. line, say('Ver', 'See'), GO.today.open)
+        end
+    else
+        panel.notify('today_due', say(string.format('%d coisas vencem em menos de 1 hora', #due), string.format('%d things expire in less than 1 hour', #due)),
+            say('Ver', 'See'), GO.today.open)
+    end
+end
+
+-- ONE event, at the nearest deadline less an hour; made again with every
+-- new `pending`, cancelled at the game's end
+local planWarning
+planWarning = function()
+    if warnEvent then
+        removeEvent(warnEvent)
+        warnEvent = nil
+    end
+    if not pending or not g_game.isOnline() then
+        return
+    end
+    local due, nextIn = {}, nil
+    for _, data in ipairs(waitList()) do
+        if expires(data) then
+            local seconds = rowLeft(data)
+            if seconds > 0 and not wasWarned(warnKey(data)) then
+                if seconds <= HOUR then
+                    due[#due + 1] = data
+                else
+                    nextIn = math.min(nextIn or math.huge, seconds - HOUR)
+                end
+            end
+        end
+    end
+    if #due > 0 then
+        if warnBlocked() then
+            -- a minute later
+            warnEvent = scheduleEvent(planWarning, 60000)
+            return
+        end
+        -- (on Hoje already, the red countdown says it)
+        if not (window and window:isVisible() and page == 'today') then
+            showWarning(due)
+        end
+        markWarned(due)
+    end
+    if nextIn then
+        -- (the door turns urgent at that moment too)
+        warnEvent = scheduleEvent(function()
+            warnEvent = nil
+            updateRows()
+            planWarning()
+        end, math.min(nextIn, 6 * HOUR) * 1000 + 500)
+    end
+end
+
+-- (the server with the contract switched off: demoPending's opts.contract = false)
+local function stripContract(data)
+    if demoNoContract and type(data) == 'table' then
+        data.contract = nil
+        if type(data.tracker) == 'table' then
+            data.tracker.contract = nil
+        end
+    end
+    return data
+end
+
+-- a tracker (pushed, or in the window's state) arrived: its `pending`
+local function receivePending(value)
+    if demo ~= nil then
+        value = demo or nil
+    elseif type(value) ~= 'table' then
+        value = nil
+    end
+    local had = pending ~= nil
+    pending, pendingAt = value, os.time()
+    updateWaiting()
+    planWarning()
+    if window and window:isVisible() and page == 'today' and state then
+        if had ~= (pending ~= nil) then
+            -- the list and the wallet come or go: the page again
+            render()
+        else
+            window:setHeight(todayHeight())
+        end
+    end
+end
 
 local function renderToday()
     local c = state.contract
@@ -406,6 +880,9 @@ local function renderToday()
     end
     if state.welcome then
         renderWelcomeLine(state.welcome)
+    end
+    if pending then
+        renderWallet()
     end
 end
 
@@ -1083,7 +1560,7 @@ end
 
 local RENDER = { today = renderToday, chests = function() renderChests() end, feats = renderFeats, maestria = renderMaestria, season = renderSeason }
 
-local function render()
+render = function()
     if not window or not window:isVisible() then
         return
     end
@@ -1095,11 +1572,16 @@ local function render()
     end
     local scroll = window.listScroll:getValue()
     window.list:destroyChildren()
-    window.today:destroyChildren()
+    -- (the list of what waits is made once and stays: updateWaiting)
+    for _, child in ipairs(window.today:getChildren()) do
+        if child ~= window.today.waiting then
+            child:destroy()
+        end
+    end
     -- Hoje and Baús are panels of their own; the other pages are a list
     local cards = page == 'today' and state ~= nil
     local chests = page == 'chests' and state ~= nil
-    window:setHeight(cards and (TODAY_HEIGHT + (state.welcome and WELCOME_HEIGHT or 0)) or BASE_HEIGHT)
+    window:setHeight(cards and todayHeight() or BASE_HEIGHT)
     window.today:setVisible(cards)
     window.chestsPage:setVisible(chests)
     window.list:setVisible(not cards and not chests)
@@ -1132,9 +1614,24 @@ end
 
 -- ------------------------------------------------------------------ the bar's rows and the tracker
 
-local function updateRows()
+updateRows = function()
     local panel = modules.game_brevespanel
     if not panel or not panel.setFeatureState then
+        return
+    end
+    -- what expires or waits (classes 1 and 2) before the contract; the
+    -- tooltip names the first three
+    local count, urgent, titles = waitCount()
+    if count > 0 then
+        local lines = { count == 1 and say('1 coisa te espera:', '1 thing waits for you:')
+            or say(string.format('%d coisas te esperam:', count), string.format('%d things wait for you:', count)) }
+        for index = 1, math.min(3, #titles) do
+            lines[#lines + 1] = '  ' .. titles[index]
+        end
+        if count > 3 then
+            lines[#lines + 1] = '  ' .. say(string.format('e mais %d', count - 3), string.format('and %d more', count - 3))
+        end
+        panel.setFeatureState('mythos', tostring(count), urgent and LOCKED or READY, table.concat(lines, '\n'))
         return
     end
     local contract = (state and state.tracker and state.tracker.contract) or (trackerData and trackerData.contract)
@@ -1151,6 +1648,10 @@ local function updateRows()
         else
             panel.setFeatureState('mythos', string.format('%d/%d', contract.done or 0, contract.total), (contract.done or 0) > 0 and RISKY or nil)
         end
+    else
+        -- nothing waits and no contract (off since 2026-12-07, the owner:
+        -- "o contrato só complica"): no badge, never "0/3"
+        panel.setFeatureState('mythos', nil)
     end
 end
 
@@ -1176,7 +1677,17 @@ local function hideTracker()
     end
 end
 
+-- the footer's switch of the box over the map: only while there is a
+-- contract to track (the box shows nothing else)
+local function placeTrackerButton()
+    local contract = trackerData and trackerData.contract
+    if window then
+        window.tracker:setVisible(contract ~= nil and (contract.total or 0) > 0)
+    end
+end
+
 local function renderTracker()
+    placeTrackerButton()
     local data = trackerData
     if not trackerOn() or not data or not g_game.isOnline() then
         hideTracker()
@@ -1244,11 +1755,12 @@ end
 local handlers = {}
 
 function handlers.state(data)
-    state = data
+    state = stripContract(data)
     receivedAt = os.time()
     if data.tracker then
         trackerData = data.tracker
         renderTracker()
+        receivePending(data.tracker.pending)
     end
     updateRows()
     render()
@@ -1272,8 +1784,9 @@ end
 handlers.chestResult = onChestResult
 
 function handlers.tracker(data)
-    trackerData = data
+    trackerData = stripContract(data)
     renderTracker()
+    receivePending(data.pending)
     updateRows()
 end
 
@@ -1326,6 +1839,88 @@ local function tick()
     if window and window:isVisible() and state and not reel.rolling and (page == 'chests' or ticks % 6 == 0) then
         send({ action = 'state' })
     end
+    -- the countdowns of the list, in place
+    if pending and page == 'today' and window and window:isVisible() then
+        refreshWaiting()
+    end
+end
+
+-- ------------------------------------------------------------------ QA
+
+-- The catalogue's rows at their longest (title 40, sub 70, btn 10 characters
+-- are the contract's limits), for demoPending. `left`: seconds to the loss.
+local DEMO_ROWS = {
+    { id = 'taskboss:free', class = 1, left = 8040, icon = { item = 7393 }, go = 'taskboss',
+      title = { 'Grubbash, o chefe da sua task: Insano', 'Grubbash, the boss of your task: Insane' },
+      sub = { '3 de 3 tentativas; enfrente-o na sala dele antes que ele vá embora', '3 of 3 tries left; face it in its own room before it goes for good' },
+      btn = { 'Enfrentar', 'Fight' } },
+    { id = 'contract:day', class = 1, left = 6000, icon = { item = 7393 }, go = 'bosses',
+      title = { 'Contrato do dia: falta 1 de 3 objetivos', 'Contract of the day: 1 of 3 goals left' },
+      sub = { 'Falta Desafiar: vença 1 boss em qualquer dificuldade antes da virada', 'Dare is missing: beat 1 boss of any difficulty before the day turns' },
+      btn = { 'Enfrentar', 'Fight' } },
+    { id = 'season:prizes', class = 1, left = 191000, icon = { item = 3043 }, go = 'season',
+      title = { 'Prêmios da temporada de dezembro: 12', 'December season prizes waiting: 12' },
+      sub = { '7 prêmios livres e 5 da linha VIP esperam por você na página Temporada', '7 free prizes and 5 of the VIP line wait for you on the Season page' },
+      btn = { 'Pegar', 'Take' } },
+    { id = 'vault:week', class = 1, left = 72000, icon = { item = 2478 }, go = 'today',
+      title = { 'Cofre da semana: escolha 1 de 3 prêmios', 'Weekly vault: choose 1 of the 3 prizes' },
+      sub = { '5 contratos fechados; o que não for escolhido se perde na virada', '5 contracts closed; what is not chosen is lost when the week turns' },
+      btn = { 'Escolher', 'Choose' } },
+    { id = 'chests:waiting', class = 2, icon = { item = 2478 }, go = 'chests',
+      title = { '13 baús para abrir', '13 chests to open' },
+      sub = { '1 Baú Lendário, 2 de Ouro, 4 de Prata e 6 de Madeira esperam por você', '1 Legendary chest, 2 Gold, 4 Silver and 6 Wooden chests, all waiting' },
+      btn = { 'Abrir', 'Open' } },
+    { id = 'taskshop:boxes', class = 2, go = 'shop',
+      title = { 'Compras da Loja de Tasks: 4 para abrir', 'Task Shop purchases: 4 still to open' },
+      sub = { '2 Baús de Ouro e 2 caixas de task compradas com Hunt Points esperam', '2 Gold chests and 2 task boxes bought with Hunt Points wait for you' },
+      btn = { 'Abrir', 'Open' } },
+    { id = 'points:hunt', class = 3, icon = { pic = 'taskshop' }, go = 'shop',
+      title = { '3.242 Hunt Points', '3,242 Hunt Points' },
+      sub = { 'Dá para um Baú de Ouro da Loja (2.500 Hunt Points) e ainda sobra', 'Enough for a Gold chest of the Shop (2,500 Hunt Points) and more left' },
+      btn = { 'Loja', 'Shop' } },
+    { id = 'points:ascensao', class = 3, icon = { pic = 'rarity' }, go = 'ascensao',
+      title = { '4 pontos de Ascensão para gastar', '4 Ascensão points to spend' },
+      sub = { 'Cada ponto é um círculo a mais em um dos três caminhos da vocação', "Each point is one more circle in one of your vocation's three paths" },
+      btn = { 'Gastar', 'Spend' } },
+}
+
+---Local QA only (like game_reveal's demo): the list as if the server sent
+---`n` rows of DEMO_ROWS (0: the empty list; false: no `pending`, an older
+---server; nil: back to the server's own).
+---opts.first: the first row's seconds left (a row under 1 hour);
+---opts.lang: 'pt' or 'en' for the rows and the list's own words;
+---opts.contract: false drops the contract and the vault (the server's switch off).
+function demoPending(n, opts)
+    opts = opts or {}
+    langOverride = opts.lang
+    demoNoContract = opts.contract == false
+    stripContract(state)
+    stripContract(trackerData)
+    renderTracker()
+    pendingKey = nil
+    if n == nil or n == false then
+        demo = n
+        receivePending(trackerData and trackerData.pending)
+    else
+        local now = os.time()
+        local rows = {}
+        for index = 1, math.min(n, #DEMO_ROWS) do
+            local row = {}
+            for key, value in pairs(DEMO_ROWS[index]) do
+                row[key] = value
+            end
+            if row.left then
+                row['until'] = now + ((index == 1 and opts.first) or row.left)
+            end
+            row.left = nil
+            rows[index] = row
+        end
+        demo = { now = now, rows = rows }
+        receivePending(demo)
+    end
+    updateRows()
+    render()
+    return #waitList()
 end
 
 -- ------------------------------------------------------------------ window
@@ -1412,6 +2007,12 @@ local function onGameEnd()
     reel.waiting, reel.result, chosenTier = false, nil, nil
     hideTracker()
     state, trackerData = nil, nil
+    if warnEvent then
+        removeEvent(warnEvent)
+        warnEvent = nil
+    end
+    pending, pendingAt = nil, nil
+    updateWaiting()
 end
 
 function init()
@@ -1428,6 +2029,8 @@ function init()
         end
     end
     window.tracker:setText(tr(trackerOn() and 'Rastreador na tela: ligado' or 'Rastreador na tela: desligado'))
+    -- (shown once the server sends a contract to track: placeTrackerButton)
+    window.tracker:setVisible(false)
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     if g_game.isOnline() then
@@ -1444,7 +2047,10 @@ function terminate()
     if messageEvent then
         removeEvent(messageEvent)
     end
-    tickEvent, messageEvent = nil, nil
+    if warnEvent then
+        removeEvent(warnEvent)
+    end
+    tickEvent, messageEvent, warnEvent = nil, nil, nil
     hideTracker()
     if panelButton then
         panelButton:destroy()

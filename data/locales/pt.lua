@@ -2147,6 +2147,7 @@ locale = {
     ["Take the tour"] = "Fazer o tour",
     ["See all"] = "Ver tudo",
     ["Only the newest"] = "Só as novas",
+    ["What is new in Mythos"] = "Novidades do Mythos",
     ["What is new in Mythos, and the tour"] = "Novidades do Mythos e o tour",
     ["FACE"] = "ENFRENTAR",
     ["%s Rarity XP"] = "%s Rarity XP",

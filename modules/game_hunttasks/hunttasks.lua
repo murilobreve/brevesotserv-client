@@ -3202,6 +3202,16 @@ function openSection(tab)
     toggle()
 end
 
+-- open the window on one section, never closing it (the Hoje list's buttons, game_mythos)
+function showSection(tab)
+    if window and window:isVisible() and currentTab == tab then
+        window:raise()
+        window:focus()
+    else
+        openSection(tab)
+    end
+end
+
 -- ---------------------------------------------------------------- lifecycle
 
 local function onGameStart()

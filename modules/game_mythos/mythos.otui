@@ -1219,6 +1219,110 @@ MythosAheadStep < UIWidget
     color: #909090
     phantom: true
 
+// ---------------------------------------------------------------- O que te espera
+// The list on top of Hoje (Phase 2, the owner 2026-12-06/07: what is his and
+// expires or waits, most urgent first): rows of the kit's sunken list, made
+// once and filled in place. The countdown sits on the title's line, so the
+// sub line has the width up to the button.
+
+MythosWaitRow < BrevesRow
+  height: 38
+  focusable: false
+
+  BrevesCell
+    id: cell
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+    size: 34 34
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 32 32
+      virtual: true
+      phantom: true
+      visible: false
+
+    MythosIcon
+      id: icon
+      anchors.centerIn: parent
+      visible: false
+
+  MythosButton
+    id: go
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+
+  Label
+    id: left
+    anchors.top: parent.top
+    anchors.right: go.left
+    margin-top: 4
+    margin-right: 10
+    width: 72
+    height: 14
+    text-align: right
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+    phantom: true
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: cell.right
+    anchors.right: left.left
+    margin-top: 4
+    margin-left: 8
+    margin-right: 8
+    height: 14
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+    phantom: true
+
+  Label
+    id: sub
+    anchors.top: title.bottom
+    anchors.left: title.left
+    anchors.right: go.left
+    margin-top: 2
+    margin-right: 10
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+    text-wrap: false
+    phantom: true
+
+MythosWaitRowEven < MythosWaitRow
+  background-color: #ffffff0a
+
+// the list with nothing in it: one line, no button
+MythosWaitNone < Label
+  height: 26
+  text-offset: 8 0
+  font: verdana-11px-antialised
+  color: #909090
+  text-wrap: false
+
+// the balances, one line above the footer: words made in Lua (an amount
+// each, with its currency's tooltip)
+MythosWalletRow < UIWidget
+  height: 16
+  focusable: false
+  padding-left: 2
+  layout:
+    type: horizontalBox
+    spacing: 0
+
+MythosWalletText < Label
+  font: verdana-11px-antialised
+  color: #909090
+  text-auto-resize: true
+
 MythosPage < MythosTab
   size: 118 22
 
@@ -1273,6 +1377,39 @@ MythosWindow
     layout:
       type: verticalBox
       spacing: 4
+
+    // what waits for the player (the server's tracker `pending`): made once,
+    // kept when the page is drawn again; hidden with an older server
+    UIWidget
+      id: waiting
+      height: 0
+      visible: false
+
+      MythosCaption
+        id: caption
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+
+      BrevesList
+        id: list
+        anchors.top: caption.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-top: 4
+        vertical-scrollbar: scroll
+
+      // (on the panel, never on the list anchored to it: AGENTS.md)
+      MythosScrollBar
+        id: scroll
+        anchors.top: caption.bottom
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-top: 4
+        step: 38
+        pixels-scroll: true
+        visible: false
 
   // the Baús page: its parts are made once (the strip must not be rebuilt
   // while it slides); renderChests fills them

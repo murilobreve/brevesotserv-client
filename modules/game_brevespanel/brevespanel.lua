@@ -28,7 +28,7 @@
 -- what he saw, at most NEWS_ROWS rows, newest first. A row is new while its
 -- `since` (the NEWS_VERSION that added or rewrote it) is above the version
 -- the player saw; rows with no `since` are old. The "?" of the bar opens it
--- any time, with "See all" for every row and the tour.
+-- any time, with "See all" for every row.
 local NEWS_VERSION = 16
 local NEWS_ROWS = 3
 
@@ -250,7 +250,11 @@ local function rowTooltip(id)
     end
     -- what its badge's number is (2026-12-06: a bare "0/3" or "22" said
     -- nothing to a new player)
-    if state and state.text and feature.badgeTip and not tools[id] then
+    -- a module's own words for what its badge counts now replace the fixed
+    -- badgeTip (the Hoje door: the things that wait, 2026-12-07, Phase 2)
+    if state and state.tip and not tools[id] then
+        tooltip = tooltip .. '\n' .. state.tip
+    elseif state and state.text and feature.badgeTip and not tools[id] then
         tooltip = tooltip .. '\n' .. state.text .. ': ' .. tr(feature.badgeTip)
     end
     if onWarCharacter() and not WAR_ROWS[id] then
@@ -1207,15 +1211,17 @@ local function animateGain(id, from, to, text)
 end
 
 -- a short state on the right of a row, e.g. ON / OFF; when the number in it
--- goes up (Hunt Points, Rarity XP) its door's badge counts up to the new value
-function setFeatureState(id, text, color)
+-- goes up (Hunt Points, Rarity XP) its door's badge counts up to the new value.
+-- `tip` (optional, already in the player's language): what the number counts
+-- now, in place of the row's badgeTip
+function setFeatureState(id, text, color, tip)
     color = color or '#dfdfdf'
     local old = states[id]
-    if (old and old.text) == text and (not text or old.color == color) then
+    if (old and old.text) == text and (not text or (old.color == color and old.tip == tip)) then
         return
     end
     local before = numberIn(old and old.text)
-    states[id] = text and { text = text, color = color } or nil
+    states[id] = text and { text = text, color = color, tip = tip } or nil
     local row = rowOf(id)
     styleButton(id)
     if row ~= id then
@@ -1702,18 +1708,14 @@ function showNews(after)
         newsWindow:setHeight(NEWS_MAX_HEIGHT)
         fillNews(after)
     end
-    newsWindow.tourButton.onClick = function()
-        hideNews()
-        if modules.game_tutorial and modules.game_tutorial.start then
-            modules.game_tutorial.start()
-        end
-    end
     fillNews(after)
     newsWindow:raise()
     newsWindow:focus()
 end
 
--- the bar's "?": the news window, which also starts the tour
+-- the bar's "?": the news window (it started the tour too until the owner
+-- took the tour out, 2026-12-07: "a interface tem que ser tão boa que não
+-- precise de tour"; game_tutorial is no longer in interface.otmod's list)
 function toggleNews()
     if newsWindow then
         hideNews()

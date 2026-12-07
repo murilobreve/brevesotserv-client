@@ -401,7 +401,7 @@ BrevesBar < UIWidget
     $hover:
       color: #ffe7b0
 
-  // starts the Mythos tour again (game_tutorial); beside the fold button
+  // what is new in Mythos (the news window); beside the fold button
   UIButton
     id: tutorialButton
     anchors.left: collapseButton.right
@@ -413,7 +413,7 @@ BrevesBar < UIWidget
     font: verdana-11px-rounded
     color: #8a7650
     cursor: pointer
-    !tooltip: tr('What is new in Mythos, and the tour')
+    !tooltip: tr('What is new in Mythos')
     @onClick: modules.game_brevespanel.toggleNews()
     $hover:
       color: #ffe7b0
@@ -516,21 +516,11 @@ BrevesNewsWindow < MythosWindow
     anchors.bottom: closeButton.top
     margin-bottom: 8
 
-  // the tour (game_tutorial) and every row, from the bar's "?"
-  MythosButton
-    id: tourButton
-    anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    height: 22
-    padding: 0 10
-    text-auto-resize: true
-    !text: tr('Take the tour')
-
+  // every row, from the bar's "?" (the tour's button stood here until 2026-12-07)
   MythosButton
     id: allButton
-    anchors.left: tourButton.right
+    anchors.left: parent.left
     anchors.bottom: parent.bottom
-    margin-left: 6
     height: 22
     padding: 0 10
     text-auto-resize: true

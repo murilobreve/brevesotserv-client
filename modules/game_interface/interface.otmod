@@ -78,7 +78,6 @@ Module
     - game_taskboxes
     - game_quests
     - game_mythosvip
-    - game_tutorial
     - game_journey
     - game_forge
     - game_inspect
