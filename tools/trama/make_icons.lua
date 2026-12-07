@@ -88,10 +88,32 @@ local function keysOf(def)
     for _, e in ipairs(type(def.effects) == 'table' and def.effects or {}) do
         add(e)
     end
+    -- the Ascensão keys that became declared numbers (`powers`, balance
+    -- round 2) name the same circles and relics: their art stays
+    local powers = {}
+    for key in pairs(type(def.powers) == 'table' and def.powers or {}) do
+        table.insert(powers, key)
+    end
+    table.sort(powers)
+    for _, key in ipairs(powers) do
+        add(key)
+    end
     return out
 end
 
+-- cells that were an Ascensão circle or relic and became declared data with
+-- no key left (balance rounds 1 and 2): their old art by sector and slot
+local KEPT_ART = {
+    ['sorcerer/M3'] = 'asc:sorcerer/reliquia_sorcerer_supernova',
+    ['monk/M4'] = 'asc:monk/circulo_monk_tigerclaw_2',
+    ['paladin/M4'] = 'asc:paladin/reliquia_paladin_arco',
+}
+
 local function iconOf(sector, slot, def)
+    local kept = KEPT_ART[sector .. '/' .. slot]
+    if kept and exists(CLIENT .. 'game_ascensao/images/' .. kept:sub(5) .. '.png') then
+        return kept, 'kept'
+    end
     local keys = keysOf(def)
     -- 1. a skillshot
     for _, key in ipairs(keys) do
