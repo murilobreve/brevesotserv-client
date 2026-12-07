@@ -61,7 +61,15 @@ local function onOpcode(protocol, opcode, data)
                 text = (locale and locale.name ~= 'pt' and text[2]) or text[1] or ''
             end
             if text ~= '' then
-                displayInfoBox('A Trama', text)
+                -- after the Trama's window (the server opens it right after
+                -- this message): the box stays on top of it
+                scheduleEvent(function()
+                    local box = displayInfoBox('A Trama', text)
+                    if box then
+                        box:raise()
+                        box:focus()
+                    end
+                end, 800)
             end
         end
     elseif data.action == 'state' and data.open then
