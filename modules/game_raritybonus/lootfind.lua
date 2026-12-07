@@ -385,6 +385,23 @@ local function layoutCards()
             bottom = bottom - 8
         end
     end
+    -- the bar's corner notice stands over the cards (brevespanel placeNotice)
+    local panel = modules.game_brevespanel
+    if panel and panel.placeNotice then
+        panel.placeNotice()
+    end
+end
+
+-- the height the cards take over the bar, with their gaps (0 for none): the
+-- corner notice of the bar stands over them
+function cardsHeight()
+    local height = 0
+    for _, card in ipairs(cards) do
+        if not card.widget:isDestroyed() then
+            height = height + card.widget:getHeight() + 8
+        end
+    end
+    return height
 end
 
 local function dropCard(card)

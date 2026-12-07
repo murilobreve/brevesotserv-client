@@ -2000,6 +2000,7 @@ locale = {
     ["Alas! Brave adventurer, you have met a sad fate.\nBut do not despair, for the gods will bring you back\ninto this world in exchange for a small sacrifice\n\nThis death penalty has been reduced by %i%%\nbecause it was an unfair fight.\n\nSimply click on Ok to resume your journeys!"] = "Ai! Bravo aventureiro, você teve um triste destino.\nMas não desespere, os deuses te trarão de volta\npara este mundo em troca de um pequeno sacrifício\n\nEsta penalidade de morte foi reduzida em %i%%\nporque foi uma luta injusta.\n\nClique em Ok para continuar sua jornada!",
     ["Alas! Brave adventurer, you have met a sad fate.\nBut do not despair, for the gods will bring you back into this world\n\nThis death penalty has been reduced by 100%\nbecause you are blessed with the Adventurer's Blessing\n\nSimply click on Ok to resume your journeys!"] = "Ai! Bravo aventureiro, você teve um triste destino.\nMas não desespere, os deuses te trarão de volta a este mundo\n\nEsta penalidade de morte foi reduzida em 100%\nporque você tem a Bênção do Aventureiro\n\nClique em Ok para continuar sua jornada!",
     ["NEW RATES"] = "NOVAS RATES",
+    ["New rates"] = "Novas rates",
     ["Customise Character"] = "Personalizar personagem",
     ["Preview"] = "Prévia",
     ["Show Floor"] = "Ver chão",

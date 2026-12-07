@@ -131,6 +131,15 @@ local function showClock()
     clockLabel:setText(string.format('%s %d:%02d', clockText, math.floor(left / 60), left % 60))
 end
 
+-- the corners' boxes (game_hunttasks: the task's card, the boss's chip)
+-- step under the HUD when they would meet, and back up when it goes
+local function placeCorners()
+    local tasks = modules.game_hunttasks
+    if tasks and tasks.TaskTier and tasks.TaskTier.placeCorners then
+        addEvent(tasks.TaskTier.placeCorners)
+    end
+end
+
 local function close()
     bind(false)
     if clockEvent then
@@ -145,6 +154,7 @@ local function close()
     deadline = 0
     shownGame = nil
     canKick = false
+    placeCorners()
 end
 
 -- The Bomb Arena walks the grid's four ways (game_walk asks before a step):
@@ -265,6 +275,7 @@ local function show(data)
     end
 
     showClock()
+    placeCorners()
     if not clockEvent then
         clockEvent = cycleEvent(showClock, 500)
     end

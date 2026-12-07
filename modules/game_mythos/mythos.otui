@@ -1562,25 +1562,3 @@ MythosWindow
     size: 86 20
     @onClick: modules.game_mythos.hide()
 
-// a line of the tracker
-MythosTrackerLine < Label
-  height: 14
-  font: verdana-11px-rounded
-  color: #dfdfdf
-  text-auto-resize: true
-  phantom: true
-
-// the tracker: over the map's top left corner, never in the mouse's way
-MythosTrackerBox < UIWidget
-  width: 220
-  height: 20
-  phantom: true
-  focusable: false
-  background-color: #00000066
-  border-width: 1
-  border-color: #00000088
-  padding: 4 6 4 6
-  layout:
-    type: verticalBox
-    fit-children: true
-    spacing: 1

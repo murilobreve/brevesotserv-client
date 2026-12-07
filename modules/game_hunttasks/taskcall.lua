@@ -126,7 +126,7 @@ end
 
 -- the trackers at the map's top left (game_mythos, the tasks' own) would
 -- peek out under the banner's left end: faded out while it is up
-local SHADED = { MythosTrackerBox = true, TaskTrackerBox = true }
+local SHADED = { TaskTrackerBox = true }
 local function shadeTrackers(on)
     local map = modules.game_interface and modules.game_interface.getMapPanel()
     if not map then
@@ -249,7 +249,8 @@ local function renderResult(t)
     local exp = tonumber(result.exp) or 0
     local levels = tonumber(result.levels) or 0
     if exp > 0 then
-        part.levels:setText(say('+%s níveis', '+%s levels', levelsText(levels * e)))
+        local shown = levelsText(levels * e)
+        part.levels:setText(shown == '1' and say('+1 nível', '+1 level') or say('+%s níveis', '+%s levels', shown))
         part.exp:setText(say('+%s de experiência', '+%s experience', numberText(exp * e)))
     else
         part.levels:setText('')
@@ -497,6 +498,19 @@ function TaskCall.show(message)
     local map = mapPanel()
     local room = map and map:getWidth() or WIDTH
     widget:setWidth(math.max(MIN_WIDTH, math.min(WIDTH, room - 24)))
+    -- (narrower than 760 the result's column has no room for the experience
+    -- beside the levels: it goes under them; nothing clipped at 1024x700)
+    local exp = widget.result.exp
+    exp:breakAnchors()
+    if widget:getWidth() >= 760 then
+        exp:addAnchor(AnchorLeft, 'levels', AnchorRight)
+        exp:addAnchor(AnchorBottom, 'levels', AnchorBottom)
+        exp:setMarginBottom(6)
+    else
+        exp:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        exp:addAnchor(AnchorTop, 'levels', AnchorBottom)
+        exp:setMarginBottom(0)
+    end
     -- (a win has no button nor line to the par: shorter)
     widget:setHeight(message.won and 196 or 236)
     fillBoss(boss)

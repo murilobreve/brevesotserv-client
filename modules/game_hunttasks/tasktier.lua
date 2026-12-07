@@ -166,7 +166,7 @@ end
 -- task's, the Mythos contract's): right of them when it fits, else under
 -- them. Called when it shows and when a tracker changes (placeCards).
 local placed = {}
-local TOP_LEFT = { TaskTrackerBox = true, MythosTrackerBox = true }
+local TOP_LEFT = { TaskTrackerBox = true }
 function TaskTier.placeCard(widget)
     if not widget or widget:isDestroyed() then
         return
@@ -198,6 +198,49 @@ function TaskTier.placeCard(widget)
     widget:addAnchor(AnchorLeft, 'parent', AnchorLeft)
     widget:setMarginTop(top)
     widget:setMarginLeft(math.max(8, left))
+end
+
+-- The corners' boxes ("what I'm doing" top left, the boss's chip top right)
+-- and the boxes at the top centre (the boss bar, a minigame's HUD): a corner
+-- box that would meet a centre one drops under it (at 1024x700 they met).
+-- Called when a corner box draws and when a centre one shows or goes.
+local CENTRE = { BossTopBar = true, MinigameHud = true }
+local corners = {} -- widget -> true for the top right's
+function TaskTier.corner(widget, fromRight)
+    if not widget or widget:isDestroyed() then
+        return
+    end
+    corners[widget] = fromRight and true or false
+    local map = widget:getParent()
+    if not map then
+        return
+    end
+    local width = map:getWidth()
+    local left = fromRight and (width - widget:getMarginRight() - widget:getWidth()) or widget:getMarginLeft()
+    local right = left + widget:getWidth()
+    local top = 8
+    for _, child in ipairs(map:getChildren()) do
+        if CENTRE[child:getStyleName()] and child:isVisible() then
+            -- (they hang from the top centre by their margin)
+            local from = math.floor((width - child:getWidth()) / 2)
+            if left < from + child:getWidth() + 8 and right + 8 > from then
+                top = math.max(top, child:getMarginTop() + child:getHeight() + 8)
+            end
+        end
+    end
+    if widget:getMarginTop() ~= top then
+        widget:setMarginTop(top)
+    end
+end
+
+function TaskTier.placeCorners()
+    for widget, fromRight in pairs(corners) do
+        if widget:isDestroyed() then
+            corners[widget] = nil
+        else
+            TaskTier.corner(widget, fromRight)
+        end
+    end
 end
 
 function TaskTier.placeCards()

@@ -721,6 +721,10 @@ end
 
 local introLightEvent
 
+-- the notice's picture of an introduction, by its key (the server sends
+-- none): the Hunt Points' gold token, the Bosses' demon trophy
+local INTRO_PICTURES = { loja = 22721, bosses = 7393 }
+
 function handlers.intro(data)
     local bar = panel()
     if not bar or not bar.notify then
@@ -732,7 +736,7 @@ function handlers.intro(data)
     local button = latin1(en and data.buttonEn or data.button)
     bar.notify('intro', title .. '\n' .. text, button ~= '' and button or tr('Open'), function()
         openIntro(data)
-    end)
+    end, INTRO_PICTURES[data.key])
     -- the door that holds it: its gold light, for a while (not the rows the
     -- journey lights itself)
     local light = data.open

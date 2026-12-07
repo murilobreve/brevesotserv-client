@@ -730,59 +730,54 @@ TrailCurrent < BrevesSection
     font: verdana-11px-antialised
     color: #c8b070
 
-// the tasks running, over the map's top left (hunttasks.lua: tracker): a
-// line per task and, for a timed one, its stopwatch; a click opens its page
-TaskTrackerBox < UIWidget
-  width: 210
-  height: 20
-  focusable: false
-  background-color: #00000066
-  border-width: 1
-  border-color: #00000088
-  padding: 4 6 4 6
-  layout:
-    type: verticalBox
-    fit-children: true
-    spacing: 1
+// "What I'm doing", over the map's top left (hunttasks.lua: tracker): the
+// task's monster and count, its meter, its difficulty and clock, the next
+// medal; under them a line per other thing (the Linked step on hold, the
+// Mythos contract: setTrackerLine). A click opens the task's page. A HudCard
+// of the HUD kit (data/styles/60-hud.otui; the owner, 2026-12-07, "pode
+// seguir com a A"); it took the place of the task's and the contract's boxes
+TaskTrackerBox < HudCard
+  width: 200
+  height: 74
 
-TaskTrackerLine < Label
-  height: 14
-  font: verdana-11px-rounded
-  color: #e0c060
-  phantom: true
+  HudTitle
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
 
-TaskTrackerClock < Label
-  height: 18
-  font: Verdana Bold-13px
-  color: #ffffff
-  phantom: true
+  HudNumber
+    id: count
+    anchors.top: parent.top
+    anchors.right: parent.right
 
-// a task's difficulty (its skulls and word) and, for a timed one, its clock
-TaskTrackerTier < UIWidget
-  height: 18
-  phantom: true
+  HudMeter
+    id: meter
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
 
   TaskTierChip
     id: chip
+    anchors.top: meter.bottom
     anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
+    margin-top: 5
 
-  Label
+  HudNumber
     id: clock
-    anchors.left: chip.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 8
-    text-auto-resize: true
-    font: Verdana Bold-13px
-    color: #ffffff
-    phantom: true
+    anchors.top: meter.bottom
+    anchors.right: parent.right
+    margin-top: 4
 
-// the task's time and the next medal's limit: "12:41 · Ouro até 14:30"
-TaskTrackerMedal < Label
-  height: 13
-  font: verdana-11px-rounded
-  color: #c0c0c0
-  phantom: true
+  HudLine
+    id: medal
+    anchors.top: clock.bottom
+    anchors.left: parent.left
+    margin-top: 2
+
+// a line under the task (hunttasks.lua: the tracker's `lines`)
+TaskTrackerNote < HudLine
+  anchors.left: parent.left
 
 // one reward of a Trail step: its icon and how much (hunttasks.lua:
 // addReward); an item reward is a TrailRewardItem

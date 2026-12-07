@@ -1449,7 +1449,7 @@ local handlers = {}
 -- ---------------------------------------------------------------- NEW RATES
 
 -- the roll of rates the player has seen: opened the list, or closed the
--- NEW RATES callout over the Teleports row of the Mythos bar
+-- new rates' chip over the map (brevespanel's point)
 local SEEN_KEY = 'huntboard_rates_seen'
 
 local function markRatesSeen()
@@ -1484,8 +1484,9 @@ local function pointNewRates()
             best = monster
         end
     end
-    panel.point('rates', tr('NEW RATES'), tr('Teleports to the hunts here'),
-        best and tr('Best now: %s\nXP x%.1f  -  Loot x%.1f', best.name, best.xp / 10, best.loot / 10),
+    -- (one line, the HUD kit's chip: the best hunt's rates, 2026-12-07)
+    panel.point('rates', tr('New rates'),
+        best and string.format('%s  XP x%.1f  Loot x%.1f', best.name, best.xp / 10, best.loot / 10) or tr('Teleports to the hunts here'),
         markRatesSeen)
 end
 

@@ -72,6 +72,11 @@ local function isPortuguese()
     return locale == nil or locale.name == 'pt'
 end
 
+-- a text in the player's language (the chip's and the room's: 2026-12-07)
+local function say(pt, en, ...)
+    return tr(isPortuguese() and pt or en, ...)
+end
+
 -- a relic's text in the player's language (already Latin-1: the opcode's
 -- strings are converted as they come)
 local function textOf(relic, field)
@@ -158,7 +163,7 @@ function TaskBuild.showOffer(slot, choices, monster, kind)
     kind = kind == 'linked' and 'linked' or 'free'
     cardSlot = kind .. slot
     local what = kind == 'linked' and 'Linked Task' or 'task'
-    widget.title:setText(tr('Relíquia da %s%s (%d/3): escolha uma', what, monster and (' de ' .. monster) or '', slot))
+    widget.title:setText(say('Relíquia da %s%s (%d/3): escolha uma', 'Relic of the %s%s (%d/3): choose one', what, monster and (say(' de ', ' of ') .. monster) or '', slot))
     widget.options:destroyChildren()
     for _, relic in ipairs(choices) do
         local option = g_ui.createWidget('TaskRelicOption', widget.options)
@@ -176,18 +181,18 @@ function TaskBuild.showOffer(slot, choices, monster, kind)
             pick(slot, key, kind)
         end
     end
-    widget.skip:setText(tr('Pular'))
-    widget.skip:setTooltip(tr('Ficar sem relíquia desta vez.'))
+    widget.skip:setText(say('Pular', 'Skip'))
+    widget.skip:setTooltip(say('Ficar sem relíquia desta vez.', 'Go without a relic this time.'))
     widget.skip.onClick = function()
         pick(slot, 'skip', kind)
     end
-    widget.later:setText(tr('Depois'))
-    widget.later:setTooltip(tr('Fechar e escolher depois, na janela de Tasks (até a task acabar).'))
+    widget.later:setText(say('Depois', 'Later'))
+    widget.later:setTooltip(say('Fechar e escolher depois, na janela de Tasks (até a task acabar).', 'Close and choose later in the Tasks window (until the task ends).'))
     widget.later.onClick = function()
         dismissed[kind .. slot] = true
         hideCard()
     end
-    widget.note:setText(tr('Vale até o fim da task.'))
+    widget.note:setText(say('Vale até o fim da task.', 'Lasts until the task ends.'))
     widget:show()
     widget:raise()
     -- (beside the task's tracker, never over it)
@@ -435,20 +440,20 @@ end
 local function action(boss)
     local phase = boss.phase
     if phase == 'queue' then
-        return tr('Sair da fila'), { action = 'bossQueueLeave' }
+        return say('Sair da fila', 'Leave the queue'), { action = 'bossQueueLeave' }
     elseif phase == 'ready' then
-        return tr('Entrar (%s)', clock(since(boss.hold))), { action = 'bossGo', kind = boss.kind }
+        return say('Entrar (%s)', 'Go in (%s)', clock(since(boss.hold))), { action = 'bossGo', kind = boss.kind }
     elseif phase == 'invite' then
-        return tr('Chamando grupo'), nil
+        return say('Chamando grupo', 'Calling the group'), nil
     elseif phase == 'won' then
-        return tr('Voltar agora'), { action = 'bossLeave' }
+        return say('Voltar agora', 'Back now'), { action = 'bossLeave' }
     elseif phase == 'prep' or phase == 'fight' or phase == 'helping' or boss.kind == 'help' then
         if g_clock.seconds() < confirmLeaveUntil then
-            return tr('Confirmar saída'), { action = 'bossLeave' }
+            return say('Confirmar saída', 'Confirm leaving'), { action = 'bossLeave' }
         end
-        return tr('Sair da sala'), 'confirm'
+        return say('Sair da sala', 'Leave the room'), 'confirm'
     end
-    return tr('Enfrentar chefe'), { action = 'bossGo', kind = boss.kind }
+    return say('Enfrentar chefe', 'Face the boss'), { action = 'bossGo', kind = boss.kind }
 end
 
 local function press(boss)
@@ -468,21 +473,21 @@ end
 local function stateLine(boss)
     local phase = boss.phase
     if phase == 'fight' then
-        return tr('Luta: %s', clock(since(boss.fightLeft))) .. (boss.hp and tr(' · %d%%', boss.hp) or '')
+        return say('Luta: %s', 'Fight: %s', clock(since(boss.fightLeft))) .. (boss.hp and tr(' · %d%%', boss.hp) or '')
     elseif phase == 'prep' then
-        return tr('Chega em %d s', since(boss.comes) or 0)
+        return say('Chega em %d s', 'Comes in %d s', since(boss.comes) or 0)
     elseif phase == 'won' then
-        return tr('Vencido! Volta em %d s', since(boss.back) or 0)
+        return say('Vencido! Volta em %d s', 'Beaten! Back in %d s', since(boss.back) or 0)
     elseif phase == 'invite' then
-        return tr('Chamando o grupo...')
+        return say('Chamando o grupo...', 'Calling the group...')
     elseif phase == 'ready' then
-        return tr('Sala reservada para você!')
+        return say('Sala reservada para você!', 'Your room is ready!')
     elseif phase == 'queue' then
-        return tr('Na fila: %dº', tonumber(boss.place) or 1)
+        return say('Na fila: %dº', 'In the queue: #%d', tonumber(boss.place) or 1)
     elseif boss.kind == 'help' then
-        return tr('No grupo de %s', boss.owner or '')
+        return say('No grupo de %s', 'In %s\'s group', boss.owner or '')
     end
-    return tr('Espera %s · %d/%d tentativas', clock(since(boss.left)), tonumber(boss.triesLeft) or 0, tonumber(boss.tries) or 0)
+    return say('Espera %s · %d/%d tentativas', 'Waits %s · %d/%d tries', clock(since(boss.left)), tonumber(boss.triesLeft) or 0, tonumber(boss.tries) or 0)
 end
 
 local function tooltipOf(boss)
@@ -643,7 +648,7 @@ local function onBossBar(boss)
         bossBar.setRoom(nil)
         return false
     end
-    local line = boss.phase == 'fight' and tr('Luta: %s', clock(since(boss.fightLeft))) or stateLine(boss)
+    local line = boss.phase == 'fight' and say('Luta: %s', 'Fight: %s', clock(since(boss.fightLeft))) or stateLine(boss)
     local text, request = action(boss)
     bossBar.setRoom(line, text, function()
         press(boss)
@@ -676,17 +681,15 @@ renderTrackerNow = function()
     widget.chip:setMarginLeft(widget.name:getTextSize().width + 5)
     widget.chip:setVisible(boss.degree ~= nil)
     widget.line:setText(stateLine(boss))
-    widget:setTooltip(tooltipOf(boss) .. '\n' .. tr('Clique para abrir a janela de Tasks.'))
+    widget:setTooltip(tooltipOf(boss) .. '\n' .. say('Clique para abrir a janela de Tasks.', 'Click to open the Tasks window.'))
     local text, request = action(boss)
-    widget.go:setText(boss.phase == 'wait' and tr('Enfrentar') or text)
+    widget.go:setText(boss.phase == 'wait' and say('Enfrentar', 'Face it') or text)
     widget.go:setEnabled(request ~= nil)
     -- as wide as its words (HUD kit: 8 padding, 32 creature, 8, text, 12, button, 8)
     local words = math.max(widget.name:getTextSize().width + (boss.degree and 5 + widget.chip:getWidth() or 0), widget.line:getTextSize().width)
     widget:setWidth(48 + words + 12 + widget.go:getWidth() + 8)
-    -- under the boss bar (top centre, 430x52 at 8) when they would meet
-    local bar, map = modules.game_bosses and modules.game_bosses.BossBar, widget:getParent()
-    local meets = bar and bar.isShown() and map and map:getWidth() - 16 - widget:getWidth() < (map:getWidth() + 430) / 2
-    widget:setMarginTop(meets and 68 or 8)
+    -- under the boss bar or a minigame's HUD when they would meet
+    TaskTier.corner(widget, true)
     widget.go.onClick = function()
         press(boss)
     end

@@ -141,7 +141,8 @@ function BossBar.setRoom(text, button, onClick, enabled)
     bar.leave:setVisible(text ~= nil and button ~= nil)
     if button then
         bar.leave:setText(button)
-        bar.leave:setWidth(math.max(70, bar.leave:getTextSize().width + 16))
+        -- (the HUD kit's button: 12 px each side of the word)
+        bar.leave:setWidth(math.max(70, bar.leave:getTextSize().width + 24))
         bar.leave:setEnabled(enabled ~= false)
         bar.leave.onClick = onClick
     end
@@ -152,6 +153,10 @@ local function changed()
     local tasks = modules.game_hunttasks
     if tasks and tasks.TaskBuild and tasks.TaskBuild.refreshBosses then
         tasks.TaskBuild.refreshBosses()
+    end
+    -- the corners' boxes step under the bar, or back up (tasktier.lua)
+    if tasks and tasks.TaskTier and tasks.TaskTier.placeCorners then
+        addEvent(tasks.TaskTier.placeCorners)
     end
 end
 

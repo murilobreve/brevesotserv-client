@@ -15,7 +15,7 @@
 
 local OPCODE = 147
 
-local window, panelButton, maestriaButton, trackerBox
+local window, panelButton, maestriaButton
 local state, receivedAt
 local page = 'today'
 local tickEvent, messageEvent
@@ -743,12 +743,14 @@ local function showWarning(due)
         local seconds = rowLeft(data)
         local line = seconds >= HOUR - 60 and say('vence em menos de 1 hora', 'expires in less than 1 hour')
             or say('vence em ' .. duration(seconds), 'expires in ' .. duration(seconds))
+        -- (the row's own item, as on the Hoje page)
+        local picture = type(data.icon) == 'table' and tonumber(data.icon.item) or nil
         if canGo(data.go) then
             panel.notify('today_due', say(data.title) .. '\n' .. line, data.btn and say(data.btn) or say('Abrir', 'Open'), function()
                 openTarget(data.go)
-            end)
+            end, picture)
         else
-            panel.notify('today_due', say(data.title) .. '\n' .. line, say('Ver', 'See'), GO.today.open)
+            panel.notify('today_due', say(data.title) .. '\n' .. line, say('Ver', 'See'), GO.today.open, picture)
         end
     else
         panel.notify('today_due', say(string.format('%d coisas vencem\nem menos de 1 hora', #due), string.format('%d things expire\nin less than 1 hour', #due)),
@@ -1710,11 +1712,17 @@ local function trackerOn()
     return g_settings.getBoolean('mythos_tracker', true)
 end
 
-local function hideTracker()
-    if trackerBox then
-        trackerBox:destroy()
-        trackerBox = nil
+-- the contract's line under the task, on the "what I'm doing" card
+-- (game_hunttasks: setTrackerLine; one card since 2026-12-07, the HUD kit)
+local function setTrackerLine(text, color)
+    local tasks = modules.game_hunttasks
+    if tasks and tasks.setTrackerLine then
+        tasks.setTrackerLine('mythos', text, color)
     end
+end
+
+local function hideTracker()
+    setTrackerLine(nil)
 end
 
 -- the footer's switch of the box over the map: only while there is a
@@ -1733,36 +1741,14 @@ local function renderTracker()
         hideTracker()
         return
     end
+    -- one line: the day's count (its goals are on the Hoje page)
     local contract = data.contract
-    local lines = {}
-    if contract and (contract.total or 0) > 0 and not contract.closed then
-        lines[#lines + 1] = { string.format('Contrato do dia: %d de %d', contract.done or 0, contract.total), '#e8c77a' }
-        for _, goal in ipairs(contract.goals or {}) do
-            local done = goal.have >= goal.need
-            lines[#lines + 1] = { string.format('%s: %s de %s', DOOR_NAMES[goal.door] or goal.door, formatNumber(goal.have), formatNumber(goal.need)), done and READY or '#dfdfdf' }
-        end
-    end
-    if #lines == 0 then
+    if not contract or (contract.total or 0) <= 0 or contract.closed then
         hideTracker()
         return
     end
-    local map = modules.game_interface and modules.game_interface.getMapPanel()
-    if not map then
-        return
-    end
-    if not trackerBox or trackerBox:isDestroyed() then
-        trackerBox = g_ui.createWidget('MythosTrackerBox', map)
-        trackerBox:addAnchor(AnchorTop, 'parent', AnchorTop)
-        trackerBox:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        trackerBox:setMarginTop(8)
-        trackerBox:setMarginLeft(8)
-    end
-    trackerBox:destroyChildren()
-    for _, entry in ipairs(lines) do
-        local label = g_ui.createWidget('MythosTrackerLine', trackerBox)
-        label:setText(tr(entry[1]))
-        label:setColor(entry[2])
-    end
+    local done, total = contract.done or 0, contract.total
+    setTrackerLine(say(string.format('Contrato do dia: %d de %d', done, total), string.format('Daily contract: %d of %d', done, total)), done >= total and READY or '#a0a0a0')
 end
 
 function toggleTracker()

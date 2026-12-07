@@ -2717,12 +2717,16 @@ end
 
 -- ---------------------------------------------------------------- the tracker
 
--- The tasks running, over the map's top left under the Mythos contract
--- (TaskTrackerBox; the task boss's tracker has the top right): a line per
--- task (the free task in the bar's gold, the Linked step in its violet) and
--- under a timed one its step and stopwatch, orange then red near the end. A
--- click opens that task's page. Switched in the window (`hunttask_tracker`).
+-- "What I'm doing", over the map's top left (TaskTrackerBox; the task
+-- boss's chip has the top right): the task that runs (its monster and count,
+-- its meter, its difficulty with a timed one's clock, orange then red near
+-- the end, the next medal) and a line per other thing: the Linked step on
+-- hold, the Mythos contract (game_mythos: setTrackerLine). One card since
+-- 2026-12-07 (the HUD kit, the owner: "pode seguir com a A"): the task's box
+-- and the contract's box were two. A click opens the task's page. Switched in
+-- the window (`hunttask_tracker`); the contract's line by its own switch.
 local tracker
+local trackerLines = {} -- key -> { text, color } from other modules
 
 local function trackerOn()
     return g_settings.getBoolean('hunttask_tracker', true)
@@ -2738,101 +2742,98 @@ end
 updateTracker = function()
     local free, linked = runningTask('daily'), runningTask('trail')
     local held = trailPaused() and state.trail
-    if not trackerOn() or not g_game.isOnline() or (not free and not linked and not held) then
-        destroyTracker()
-        return
+    local kind = free and 'daily' or 'trail'
+    local task = trackerOn() and (free or linked) or nil
+    local notes = {}
+    if trackerOn() and held then
+        -- (one task at a time: the step waits for the free task, greyed)
+        local step = (held.steps or {})[held.index] or {}
+        notes[#notes + 1] = { tr('Linked %d: %s %d/%d', held.index or 0, shortName(step.name, 14), held.kills or 0, step.need or 0) .. say(' (em pausa)', ' (on hold)'), '#808080' }
+    end
+    for _, key in ipairs({ 'mythos' }) do
+        if trackerLines[key] then
+            notes[#notes + 1] = trackerLines[key]
+        end
     end
     local map = modules.game_interface and modules.game_interface.getMapPanel()
-    if not map then
+    if not g_game.isOnline() or not map or (not task and #notes == 0) then
+        destroyTracker()
         return
     end
     if not tracker or tracker:isDestroyed() then
         tracker = g_ui.createWidget('TaskTrackerBox', map)
         tracker:addAnchor(AnchorTop, 'parent', AnchorTop)
         tracker:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        tracker:setMarginTop(8)
-        tracker:setMarginLeft(8)
+        tracker:setMargin(8, 0, 0, 8)
         tracker.onMouseRelease = function(widget, pos, button)
             if button ~= MouseLeftButton then
                 return false
             end
-            local kind = widget.firstKind or 'tasks'
-            for _, child in ipairs(widget:getChildren()) do
-                if child:containsPoint(pos) and child.kind then
-                    kind = child.kind
-                end
-            end
-            openSection(kind == 'trail' and 'trail' or 'tasks')
+            openSection(widget.kind == 'trail' and 'trail' or 'tasks')
             return true
         end
     end
-    -- a task: its line, its difficulty (skulls and word) with the clock of a
-    -- timed one, and its own time with the next medal's limit
-    local rows = {}
-    local function addTask(kind, task, line, color)
-        rows[#rows + 1] = { 'TaskTrackerLine', line, color, kind }
-        local left = timeLeft(kind)
-        rows[#rows + 1] = { 'TaskTrackerTier', left and clockText(math.max(0, left)) or '', left and clockColor(left, task.degree) or '#ffffff', kind, task.degree or 'normal' }
-        -- (once its time runs: the first kill)
-        if state and state.results and task.par and runTime(kind) then
-            local _, _, medalColor = nextMedal(kind)
-            rows[#rows + 1] = { 'TaskTrackerMedal', medalLine(kind), medalColor or '#c0c0c0', kind }
-        end
+    tracker.kind = task and kind or (held and 'trail') or 'tasks'
+    for _, id in ipairs({ 'title', 'count', 'meter', 'chip', 'clock', 'medal' }) do
+        tracker[id]:setVisible(task ~= nil)
     end
-    if free then
-        addTask('daily', free, tr('Task livre: %s %d/%d', shortName(free.monster, 18), free.kills or 0, free.need or 0), '#e0c060')
-    end
-    if linked then
-        local step = (linked.steps or {})[linked.index] or {}
-        addTask('trail', linked, tr('Linked %d: %s %d/%d', linked.index or 0, shortName(step.name, 14), linked.kills or 0, step.need or 0), '#b7a2ff')
-    elseif held then
-        -- (one task at a time: the step waits for the free task, greyed)
-        local step = (held.steps or {})[held.index] or {}
-        rows[#rows + 1] = { 'TaskTrackerLine', tr('Linked %d: %s %d/%d', held.index or 0, shortName(step.name, 14), held.kills or 0, step.need or 0) .. say(' (em pausa)', ' (on hold)'), '#808080', 'trail' }
-    end
-    local shape = {}
-    for i, row in ipairs(rows) do
-        shape[i] = row[1]
-    end
-    shape = table.concat(shape, ',')
-    if tracker.shape ~= shape then
-        tracker:destroyChildren()
-        for _, row in ipairs(rows) do
-            g_ui.createWidget(row[1], tracker)
-        end
-        tracker.shape = shape
-    end
-    local width = 0
-    for i, row in ipairs(rows) do
-        local widget = tracker:getChildByIndex(i)
-        widget.kind = row[4]
-        if row[1] == 'TaskTrackerTier' then
-            local chipWidth = TaskTier.fill(widget.chip, row[5])
-            widget.clock:setText(row[2])
-            widget.clock:setColor(row[3])
-            width = math.max(width, chipWidth + (row[2] ~= '' and (8 + widget.clock:getTextSize().width) or 0))
+    local bottom = 0
+    if task then
+        local name, kills, need = free and free.monster, task.kills or 0, 0
+        if free then
+            need = free.need or 0
         else
-            widget:setText(row[2])
-            widget:setColor(row[3])
-            width = math.max(width, widget:getTextSize().width)
+            local step = (linked.steps or {})[linked.index] or {}
+            name, need = step.name, step.need or 0
+        end
+        tracker.count:setColoredText(string.format('{%d, #dfdfdf}{ / %d, #a0a0a0}', kills, need))
+        tracker.title:setText(shortName(name, 18))
+        local inner = tracker:getWidth() - 16 - 2
+        tracker.meter.meterFill:setWidth(math.floor(inner * math.min(1, kills / math.max(1, need))))
+        TaskTier.fill(tracker.chip, task.degree or 'normal')
+        local left = timeLeft(kind)
+        tracker.clock:setText(left and clockText(math.max(0, left)) or '')
+        tracker.clock:setColor(left and clockColor(left, task.degree) or '#dfdfdf')
+        -- (once its time runs: the first kill)
+        local medal = state and state.results and task.par and runTime(kind)
+        tracker.medal:setVisible(medal ~= nil)
+        tracker.medal:setText(medal and medalLine(kind) or '')
+        bottom = medal and 57 or 41
+        tracker:setTooltip((free and say('Task livre: %s', 'Free task: %s', name or '') or say('Linked %d: %s', 'Linked %d: %s', linked.index or 0, name or '')) .. '\n' .. tr('Clique para abrir a task'))
+    else
+        tracker:setTooltip(nil)
+    end
+    -- the lines under it, made again only when their number changes
+    local shown = {}
+    for _, child in ipairs(tracker:getChildren()) do
+        if child:getStyleName() == 'TaskTrackerNote' then
+            shown[#shown + 1] = child
         end
     end
-    tracker.firstKind = rows[1] and rows[1][4]
-    -- under the Mythos contract's box (game_mythos, the map's top left); the
-    -- task boss's tracker (taskboss.lua) has the top right
-    local top = 8
-    for _, child in ipairs(map:getChildren()) do
-        if child ~= tracker and child:isVisible() and child:getStyleName() == 'MythosTrackerBox' then
-            top = math.max(top, child:getMarginTop() + child:getHeight() + 4)
-        end
+    for i = #shown, #notes + 1, -1 do
+        shown[i]:destroy()
+        shown[i] = nil
     end
-    if tracker:getMarginTop() ~= top then
-        tracker:setMarginTop(top)
+    for i, note in ipairs(notes) do
+        local label = shown[i] or g_ui.createWidget('TaskTrackerNote', tracker)
+        label:addAnchor(AnchorTop, 'parent', AnchorTop)
+        label:setMarginTop(bottom + (bottom > 0 and 2 or 0))
+        label:setText(note[1])
+        label:setColor(note[2] or '#a0a0a0')
+        bottom = label:getMarginTop() + 14
     end
-    tracker:setWidth(width + 14)
-    tracker:setTooltip(tr('Clique para abrir a task'))
+    tracker:setHeight(bottom + 16)
+    -- under the boss bar or a minigame's HUD when they would meet
+    TaskTier.corner(tracker)
     -- a card over the map's top steps beside it (its size settles first)
     addEvent(TaskTier.placeCards)
+end
+
+-- a line of another module under the task (game_mythos: the contract), or
+-- nil to take it away
+function setTrackerLine(key, text, color)
+    trackerLines[key] = text and { text, color } or nil
+    updateTracker()
 end
 
 -- the window's check box of the suggestion (11_suggest.lua: per character)

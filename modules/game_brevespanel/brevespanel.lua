@@ -14,8 +14,8 @@
 -- button, which they use like the old toolbar button (setOn, setTooltip).
 -- Badges (setFeatureState), names (setFeatureLabel), quick actions
 -- (setFeatureAction), pills (setFeatureFlag) and highlights reach the row in
--- its menu and the door it is behind. point() puts a callout over the door of
--- a row (NEW RATES over Caçar).
+-- its menu and the door it is behind. point() puts a row's chip over the
+-- map's bottom left (the new rates).
 --
 -- Not every feature has a row of its own (inside): the Auto Loot opens from
 -- the Heal Bot's Loot page, and the free task is shown by the Tasks row,
@@ -1494,7 +1494,7 @@ local function releaseNotices()
         heldEvent = scheduleEvent(releaseNotices, 1000)
         return
     end
-    notify(unpack(table.remove(heldNotices, 1), 1, 4))
+    notify(unpack(table.remove(heldNotices, 1), 1, 5))
 end
 
 local function scheduleRelease(ms)
@@ -1524,16 +1524,18 @@ local function dropHeldNotices()
     end
 end
 
--- under the waiting boss's chip when it shows (game_hunttasks TaskBuild),
--- else in the corner itself
+-- the map's bottom right, just over the bar (the HUD kit, 2026-12-07: the
+-- owner's "pode seguir com a A"; it was under the boss's chip, top right,
+-- and stacked with it). Called when the bar's height changes too.
 function placeNotice()
     if not notice or notice:isDestroyed() then
         return
     end
-    local tasks = modules.game_hunttasks
-    local build = tasks and tasks.TaskBuild
-    local taken = build and build.cornerTaken and build.cornerTaken() or 0
-    notice:setMarginTop(taken > 0 and taken + 6 or 8)
+    local room = (panel and panel:isVisible()) and panel:getHeight() or 0
+    -- (over a rare find's cards, game_raritybonus, which take that corner)
+    local loot = modules.game_raritybonus
+    room = room + (loot and loot.cardsHeight and loot.cardsHeight() or 0)
+    notice:setMarginBottom(room + 8)
 end
 
 -- the banner came: the notice on screen waits with the others (it would
@@ -1548,16 +1550,17 @@ function holdNotices()
 end
 
 -- a small notice in the corner of the game screen with a button that opens
--- the feature `id` (onOpen replaces the row's own action); it closes by
--- itself and never takes the focus from the game. While the "TASK COMPLETA"
+-- the feature `id` (onOpen replaces the row's own action) and, optionally,
+-- an item's picture (`picture`, its id); it closes by itself and never takes
+-- the focus from the game. While the "TASK COMPLETA"
 -- banner is up it waits, and shows when the banner has gone
-function notify(id, text, buttonText, onOpen)
+function notify(id, text, buttonText, onOpen, picture)
     local root = modules.game_interface and modules.game_interface.getRootPanel()
     if not root or not g_game.isOnline() then
         return
     end
     if bannerUp() then
-        hold({ id, text, buttonText, onOpen })
+        hold({ id, text, buttonText, onOpen, picture })
         scheduleRelease(1000)
         return
     end
@@ -1566,7 +1569,7 @@ function notify(id, text, buttonText, onOpen)
     -- notice of another feature waits for the one on screen to close; the
     -- same feature's newer one still takes its place
     if notice and shownArgs and shownArgs[1] ~= id then
-        hold({ id, text, buttonText, onOpen })
+        hold({ id, text, buttonText, onOpen, picture })
         return
     end
     if notice then
@@ -1577,25 +1580,56 @@ function notify(id, text, buttonText, onOpen)
         notice:destroy()
         notice = nil
     end
-    shownArgs = { id, text, buttonText, onOpen }
-    notice = g_ui.createWidget('BrevesNotice', root)
-    notice:addAnchor(AnchorTop, 'gameMapPanel', AnchorTop)
+    shownArgs = { id, text, buttonText, onOpen, picture }
+    -- a HudNotice of the HUD kit (data/styles/60-hud.otui; the owner,
+    -- 2026-12-07: "um pouco mais sofisticado", "pode seguir com a A"): a
+    -- picture when the caller has one, the title (the text's first line when
+    -- it has two), the sentence, the action, the quiet "Depois", the timer
+    notice = g_ui.createWidget('HudNotice', root)
+    notice:addAnchor(AnchorBottom, 'gameMapPanel', AnchorBottom)
     notice:addAnchor(AnchorRight, 'gameMapPanel', AnchorRight)
     notice:setMarginRight(8)
     placeNotice()
+    local item = tonumber(picture)
+    if item and item > 0 then
+        notice.picture:setItemId(item)
+    else
+        notice.picture:setVisible(false)
+        notice.picture:setWidth(0)
+        notice.title:setMarginLeft(0)
+    end
+    local title, body = tostring(text):match('^(.-)\n(.*)$')
+    if not title then
+        -- one paragraph: the sentence alone, in the title's place
+        title, body = '', tostring(text)
+        notice.title:setHeight(0)
+        notice.text:setMarginTop(0)
+        notice.text:setColor('#dfdfdf')
+    end
     -- (lines from wrapTo, 2026-12-07: the engine's own wrap lost a word at
     -- some breaks, "Rarity XP e mais." came out "Rarity XP / mais.")
-    local width = notice:getWidth() - notice:getPaddingLeft() - notice:getPaddingRight() - 2
-    local lines = {}
-    for paragraph in (tostring(text) .. '\n'):gmatch('(.-)\n') do
-        lines[#lines + 1] = wrapTo(notice.text, paragraph, width)
+    local width = notice:getWidth() - notice:getPaddingLeft() - notice:getPaddingRight() - notice.picture:getWidth() - notice.title:getMarginLeft() - 2
+    local function wrapped(label, words)
+        local lines = {}
+        for paragraph in (words .. '\n'):gmatch('(.-)\n') do
+            lines[#lines + 1] = wrapTo(label, paragraph, width)
+        end
+        return table.concat(lines, '\n')
     end
-    notice.text:setText(table.concat(lines, '\n'))
-    -- (the box's own paddings, the buttons' row and a 4 px gap: "+ 12 + 24"
-    -- put a fourth line of an introduction under the buttons)
-    notice:setHeight(math.max(66, notice.text:getHeight() + notice:getPaddingTop() + notice:getPaddingBottom() + notice.openButton:getHeight() + 4))
-    notice.openButton:setText(buttonText or tr('Open'))
-    notice.openButton.onClick = function()
+    if title ~= '' then
+        notice.title:setText(wrapped(notice.title, title))
+        notice.title:setHeight(notice.title:getTextSize().height)
+    end
+    notice.text:setText(wrapped(notice.text, body))
+    local textHeight = body ~= '' and notice.text:getTextSize().height or 0
+    notice.text:setHeight(textHeight)
+    -- (the box's own paddings, the buttons' row and a 4 px gap: never a line
+    -- of a four-line introduction under the buttons; the picture's height at
+    -- least)
+    local words = notice.title:getHeight() + notice.text:getMarginTop() + textHeight
+    notice:setHeight(notice:getPaddingTop() + math.max(words, item and item > 0 and 32 or 0) + 4 + notice.go:getHeight() + notice:getPaddingBottom())
+    notice.go:setText(buttonText or tr('Open'))
+    notice.go.onClick = function()
         hideNotice()
         if onOpen then
             onOpen()
@@ -1603,11 +1637,20 @@ function notify(id, text, buttonText, onOpen)
             open(id)
         end
     end
-    notice.closeButton.onClick = hideNotice
-    noticeEvent = scheduleEvent(function()
-        noticeEvent = nil
-        hideNotice()
-    end, NOTICE_SECONDS * 1000)
+    notice.later:setText(tr('Later'))
+    notice.later.onClick = hideNotice
+    -- its timer: one update a second, the line shortening to the left
+    local inner = notice:getWidth() - 6
+    local left = NOTICE_SECONDS
+    notice.timer:setWidth(inner)
+    noticeEvent = cycleEvent(function()
+        left = left - 1
+        if left <= 0 or not notice then
+            hideNotice()
+            return
+        end
+        notice.timer:setWidth(math.floor(inner * left / NOTICE_SECONDS))
+    end, 1000)
 end
 
 -- ---------------------------------------------------------------- news window
@@ -1812,11 +1855,10 @@ end
 
 -- ---------------------------------------------------------------- callouts
 
--- a callout over the door of a row, e.g. NEW RATES over Caçar: it stays
--- until the player closes it (x) or opens the row (a click on it or on the
--- row), and follows the door as the bar changes; folded, the bar hides it
+-- a row's chip (the new rates) over the map's bottom left: it stays until
+-- the player closes it (x) or opens the row (a click on it or on the row);
+-- folded, or under an open menu, the bar hides it
 local callout, calloutId, calloutClose, calloutButton
-local CALLOUT_TIP = 8 -- the tip's room under the box (brevespanel.otui)
 
 placeCallout = function()
     if not callout then
@@ -1831,13 +1873,11 @@ placeCallout = function()
     end
     callout:show()
     callout:raise()
-    local root = callout:getParent()
-    local center = door:getX() + math.floor(door:getWidth() / 2)
-    local x = center - math.floor(callout:getWidth() / 2)
-    x = math.max(root:getX() + 4, math.min(x, root:getX() + root:getWidth() - callout:getWidth() - 4))
-    -- the tip touches the top of the door
-    callout:setPosition({ x = x, y = door:getY() - callout:getHeight() + 2 })
-    callout.tip:setMarginLeft(center - x - math.floor(callout.tip:getWidth() / 2))
+    -- the map's bottom left, 8 px over the bar (the HUD kit's rates chip)
+    local map = modules.game_interface and modules.game_interface.getMapPanel()
+    if map then
+        callout:setPosition({ x = map:getX() + 8, y = panel:getY() - callout:getHeight() - 8 })
+    end
 end
 
 -- closes the callout of row `id` (any row when nil) and runs its onClose
@@ -1862,9 +1902,10 @@ local function dropCallout()
     closeCallout()
 end
 
--- the callout over the door of row `id`: a title, a text and an optional
--- detail line; onClose runs once it is closed or the row is opened
-function point(id, title, text, detail, onClose)
+-- the chip of row `id` over the map's bottom left (the HUD kit, 2026-12-07):
+-- a quiet label and its value; a click opens the row, its x closes it;
+-- onClose runs once it is closed or the row is opened
+function point(id, label, value, onClose)
     -- a character's first login shows the outfit window alone (the owner,
     -- 2026-12-06): no callout either; it comes at the next login, unseen
     if firstLogin then
@@ -1879,15 +1920,9 @@ function point(id, title, text, detail, onClose)
     dropCallout()
     callout = g_ui.createWidget('BrevesCallout', panel:getParent())
     calloutId, calloutClose, calloutButton = id, onClose, door
-    callout.title:setText(title)
-    callout.text:setText(text)
-    callout.detail:setText(detail or '')
-    callout.detail:setVisible(detail ~= nil)
-    local height = 8 + callout.title:getHeight() + callout.divider:getHeight() + callout.text:getHeight() + 10
-    if detail then
-        height = height + 3 + callout.detail:getHeight()
-    end
-    callout:setHeight(height + CALLOUT_TIP)
+    callout.label:setText(label)
+    callout.value:setText(value or '')
+    callout:setWidth(callout:getPaddingLeft() + callout.label:getTextSize().width + 6 + callout.value:getTextSize().width + 8 + callout.closeButton:getWidth() + callout:getPaddingRight())
     callout.onClick = function()
         open(id)
     end
@@ -1923,7 +1958,9 @@ local function fitMap()
     local status = messages and not messages:isDestroyed() and messages:recursiveGetChildById('statusLabel')
     if status then
         status:setMarginBottom(STATUS_MARGIN + height)
-    end
+    end    -- the corner notice and the rates chip stand just over it
+    placeNotice()
+    placeCallout()
 end
 
 -- the bar sits over the bottom of the map, just above the spell bars
