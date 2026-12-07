@@ -86,6 +86,14 @@ TramaStat < Label
     font: verdana-11px-antialised
     color: #ffffff
     text-auto-resize: true
+  Label
+    id: diff
+    anchors.right: value.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    font: verdana-11px-antialised
+    text-auto-resize: true
+    visible: false
 
 // a tag of the filter: its icon, lit while it filters
 TramaTagButton < UIButton

@@ -411,6 +411,15 @@ local function statLabel(stat)
 end
 
 local function whenLabel(id)
+    local base, op, n = tostring(id):match('^([%w_]+)([>=<]+)(%d+)$')
+    if base then
+        local info = board and board.when and board.when[base]
+        local text = type(info) == 'table' and pair(info) or (TramaVocab.when[base] and T(TramaVocab.when[base][1], TramaVocab.when[base][2])) or base
+        if text:find('%%s') then
+            return (text:gsub('%%s', (op == '>=' and n .. '+' or n)))
+        end
+        return text .. ' ' .. op .. n
+    end
     local info = board and board.when and board.when[id]
     if type(info) == 'table' then
         return pair(info.name or info)
@@ -422,9 +431,11 @@ local function whenLabel(id)
     return tostring(id):gsub('_', ' ')
 end
 
+local SERVER_TAG = { aco = 'a\231o', area = '\225rea' } -- our keys as the server spells them (Latin-1)
+
 local function tagName(tag)
     local key = TramaBoard.tagKey(tag) or tostring(tag)
-    local info = board and board.tags and board.tags[key]
+    local info = board and board.tags and (board.tags[tag] or board.tags[SERVER_TAG[key] or key])
     if type(info) == 'table' then
         return pair(info)
     end
@@ -810,65 +821,105 @@ local GROUPS = {
     { id = 'sustento', pt = 'Sustento', en = 'Sustain' },
 }
 
-local function planTotals()
-    local sums, order = {}, {}
-    local function add(stat, value)
+-- the numbers of a set of knots, as the server adds them up (R.totals):
+-- each knot's share of its cells' temas, then the stats of every awake cell
+-- that works (a kin cell once per awake neighbour carrying its tag, none
+-- without; a silenced Solitário none). { [stat or "stat@when"] = value }
+local function totalsOf(set)
+    local sums = {}
+    local function add(key, value)
         value = tonumber(value)
-        if not stat or not value then
-            return
-        end
-        if not sums[stat] then
-            sums[stat] = 0
-            table.insert(order, stat)
-        end
-        sums[stat] = sums[stat] + value
-    end
-    local function addServer(totals)
-        for key, value in pairs(totals) do
-            if type(value) == 'table' then
-                local stat, amount, when = value[1] or value.stat, value[2] or value.value, value[3] or value.when
-                add(when and (stat .. '@' .. when) or stat, amount)
-            else
-                add(key, value)
-            end
+        if key and value then
+            sums[key] = (sums[key] or 0) + value
         end
     end
-    local exact = true
-    if preview and type(preview.totals) == 'table' then
-        addServer(preview.totals)
-    elseif not planned and slot == (state and state.active) and type(state.totals) == 'table' then
-        addServer(state.totals)
-    elseif not board.cellStats and state and type(state.totals) == 'table' then
-        -- a plan: the board brings no cell numbers to add up here, so the
-        -- numbers are the applied build's until it is applied
-        addServer(state.totals)
-        exact = false
-    else
-        for id in pairs(plan) do
-            for _, bonus in ipairs(TramaGeom.knotBonus(board, id)) do
-                add(bonus.stat, bonus.value)
-            end
+    for id in pairs(set) do
+        for _, bonus in ipairs(TramaGeom.knotBonus(board, id)) do
+            add(bonus.stat, bonus.value)
         end
-        local awake = TramaGeom.awake(board, plan)
-        local idle = idleOf(plan, awake)
-        for id in pairs(awake) do
-            local cell = board.cells[id]
-            if not idle[id] then
-                for _, s in ipairs(cell.stats or {}) do
-                    local stat, value, when = s.stat or s[1], s.value or s[2], s.when or s[3]
-                    add(when and (stat .. '@' .. when) or stat, value)
+    end
+    local awake = TramaGeom.awake(board, set)
+    local idle = idleOf(set, awake)
+    for id in pairs(awake) do
+        local cell = board.cells[id]
+        if not idle[id] then
+            local times = 1
+            if cell.kin then
+                times = 0
+                for _, other in ipairs(cell.nbr) do
+                    if awake[other] then
+                        for _, tag in ipairs(board.cells[other].tags or {}) do
+                            if tag == cell.kin then
+                                times = times + 1
+                                break
+                            end
+                        end
+                    end
+                end
+            end
+            for _, st in ipairs(cell.stats or {}) do
+                local stat, value, when = st.stat or st[1], st.value or st[2], st.when or st[3]
+                if stat and tonumber(value) then
+                    add(when and (stat .. '@' .. when) or stat, tonumber(value) * times)
                 end
             end
         end
     end
+    return sums
+end
+
+local function fromServer(totals)
+    local sums = {}
+    for key, value in pairs(totals or {}) do
+        if type(value) == 'table' then
+            local stat, amount, when = value[1] or value.stat, value[2] or value.value, value[3] or value.when
+            if stat and tonumber(amount) then
+                local k = when and (stat .. '@' .. when) or stat
+                sums[k] = (sums[k] or 0) + tonumber(amount)
+            end
+        elseif tonumber(value) then
+            sums[key] = tonumber(value)
+        end
+    end
+    return sums
+end
+
+-- the numbers shown: { [group] = { { stat, when, value, diff } } }, exact.
+-- A plan shows its own numbers and what changes against the build saved in
+-- the tab (`diff`); with an older server (no cell stats in the board) the
+-- applied build's numbers stand in, said in the tooltip
+local function planTotals()
+    local now, before, exact = {}, nil, true
+    if board.cellStats then
+        now = totalsOf(preview and preview.knots or plan)
+        if planned and not preview then
+            before = totalsOf(shownKnots())
+        end
+    elseif preview and type(preview.totals) == 'table' then
+        now = fromServer(preview.totals)
+    elseif state and type(state.totals) == 'table' then
+        now = fromServer(state.totals)
+        exact = not planned and slot == state.active
+    end
+    local keys = {}
+    for key in pairs(now) do
+        keys[key] = true
+    end
+    for key in pairs(before or {}) do
+        keys[key] = true
+    end
     local out = {}
-    for _, key in ipairs(order) do
-        local stat, when = key:match('^(.-)@(.+)$')
-        stat = stat or key
-        local _, _, group = statInfo(stat)
-        group = group or 'sustento'
-        out[group] = out[group] or {}
-        table.insert(out[group], { stat = stat, when = when, value = sums[key] })
+    for key in pairs(keys) do
+        local value = now[key] or 0
+        local diff = before and (value - (before[key] or 0)) or 0
+        if math.abs(value) >= 0.005 or math.abs(diff) >= 0.005 then
+            local stat, when = key:match('^(.-)@(.+)$')
+            stat = stat or key
+            local _, _, group = statInfo(stat)
+            group = group or 'sustento'
+            out[group] = out[group] or {}
+            table.insert(out[group], { stat = stat, when = when, value = value, diff = math.abs(diff) >= 0.005 and diff or nil })
+        end
     end
     return out, exact
 end
@@ -885,7 +936,17 @@ local function renderGroups()
         if not exact then
             row:setTooltip(T('Os números da build aplicada: os do plano vêm ao aplicar.', 'The applied build\'s numbers: the plan\'s come when it is applied.'))
         end
+        local changed = 0
+        for _, st in ipairs(stats) do
+            if st.diff then
+                changed = changed + 1
+            end
+        end
         row.count:setText(#stats > 0 and tostring(#stats) or '-')
+        row.count:setColor(changed > 0 and '#60f860' or '#909090')
+        if changed > 0 then
+            row.count:setText(T('%d mudam', '%d change', changed))
+        end
         local open = openGroup == group.id and #stats > 0
         row.arrow:setImageSource(open and '/images/ui/icon-arrow7x7-down' or '/images/ui/icon-arrow7x7-right')
         row.onClick = function()
@@ -894,21 +955,37 @@ local function renderGroups()
         end
         if open then
             table.sort(stats, function(a, b)
+                if (a.diff ~= nil) ~= (b.diff ~= nil) then
+                    return a.diff ~= nil
+                end
+                if (a.when ~= nil) ~= (b.when ~= nil) then
+                    return b.when ~= nil
+                end
                 return math.abs(a.value) > math.abs(b.value)
             end)
             for _, s in ipairs(stats) do
                 local label, unit = statLabel(s.stat)
                 local line = g_ui.createWidget('TramaStat', panel)
                 if s.when then
-                    line:setText(label .. ' *')
-                    line:setTooltip(label .. ' ' .. whenLabel(s.when))
+                    line:setText(label .. ', ' .. whenLabel(s.when))
+                    line:setTooltip(label .. ', ' .. whenLabel(s.when))
                     line:setColor('#909090')
                 else
                     line:setText(label)
                 end
                 line.value:setText(formatValue(s.value, unit))
-                -- a long name stops before the number (cut, whole in the tooltip)
+                -- what the plan changes: a gain in green, a loss in the
+                -- colour of a cost
+                if s.diff then
+                    line.diff:setText(formatValue(s.diff, unit))
+                    line.diff:setColor(s.diff > 0 and '#60f860' or '#f7a55f')
+                    line.diff:show()
+                else
+                    line.diff:hide()
+                end
+                -- a long name stops before the numbers (cut, whole in the tooltip)
                 local room = panel:getWidth() - 14 - line.value:getTextSize().width - 12
+                    - (s.diff and (line.diff:getTextSize().width + 6) or 0)
                 line:setText((wrapText(line, line:getText(), room, 1)))
                 if not s.when then
                     line:setTooltip(label)
