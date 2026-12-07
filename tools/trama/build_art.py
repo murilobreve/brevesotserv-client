@@ -27,6 +27,7 @@ Per zoom (images/z<n>):
   petal_0..5          a Grande Mito's petal mark, side i (white, tinted)
 Flat (images/):
   glow          the halo behind an awake cell (white, tinted)
+  name_shade    the soft dark ground under a cell's name
   tag_<tag>     the tag icons (in their own colours)
   emblem_<sec>  the sectors' marks, at the corners of the board
   trophy_*      a deed done and to do
@@ -92,6 +93,15 @@ def glow():
     c = size * SS / 2
     radial_fill(img, c, c, c, (255, 255, 255, 190), (255, 255, 255, 0), None, 1.6)
     done(img, size, size, 'glow')
+
+
+def name_shade():
+    # the soft dark ground under a cell's name at the near zoom (stretched
+    # to the name: soft all round, so it reads as smoke, not as a box)
+    w, h = 96, 48
+    img = canvas(w, h)
+    ImageDraw.Draw(img).rounded_rectangle((7 * SS, 7 * SS, (w - 7) * SS, (h - 7) * SS), radius=12 * SS, fill=(8, 6, 4, 190))
+    done(img, w, h, 'name_shade', blur=3)
 
 
 
@@ -880,6 +890,7 @@ def main():
     bar_icon()
     fervor_icon()
     glow()
+    name_shade()
     lattice_all()
     for name in TAG_COLORS:
         tag_icon(name)
