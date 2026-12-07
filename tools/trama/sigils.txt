@@ -1,0 +1,10 @@
+coracao_H0
+druid_J1
+fortuna_G1
+fortuna_G2
+fortuna_G3
+fortuna_J1
+knight_J1
+monk_J1
+paladin_J1
+sorcerer_J1

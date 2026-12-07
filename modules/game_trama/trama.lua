@@ -1140,6 +1140,19 @@ local function renderHint()
     end
     local missing = #best.knots - bestCount
     local words = isPortuguese() and NUMBERS[missing] or NUMBERS_EN[missing] or tostring(missing)
+    -- honest about what he has: short of points, it says how many more the
+    -- levels must bring
+    local left = pointsLeft()
+    if missing > left then
+        local short = missing - left
+        hint.text:setText(T('Você tem %d %s. Faltam %d para despertar seu primeiro Mito: ganhe mais %d subindo de nível.',
+            'You have %d %s. %d are missing to awaken your first Myth: gain %d more by levelling up.',
+            left, left == 1 and T('nó', 'knot') or T('nós', 'knots'), missing, short))
+        hint:setWidth(math.min(600, hint.text:getTextSize().width + 30))
+        hint:show()
+        return
+    end
+    hint:setWidth(420)
     if missing == 1 then
         hint.text:setText(T('Amarre o nó que falta para despertar seu primeiro Mito.', 'Tie the last knot to awaken your first Myth.'))
     else

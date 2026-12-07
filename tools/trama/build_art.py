@@ -508,6 +508,108 @@ def trophies():
         done(img, size, size, name)
 
 
+# ---------------------------------------------------------------- sigils
+
+SECTOR_RGB = {
+    'knight': (224, 96, 79), 'paladin': (236, 200, 92), 'druid': (108, 196, 106), 'sorcerer': (167, 124, 242),
+    'fortuna': (63, 201, 182), 'monk': (240, 154, 76), 'coracao': (242, 232, 210),
+}
+SIGIL_ORDER = ['G1', 'G2', 'G3', 'J1', 'H0']
+
+
+def sigil(name):
+    """the own picture of a Grande Mito or an oath (icons.lua: sigil:<sector>_<slot>):
+    a frame (a ring for a Grande Mito, a sealed wax disc for an oath) round
+    one of a family of glyphs, chosen by the sector and the slot so that no
+    two are alike, in the sector's colour"""
+    sector, slot = name.rsplit('_', 1)
+    col = SECTOR_RGB.get(sector, (220, 210, 190))
+    size = 64
+    img = canvas(size, size)
+    d = ImageDraw.Draw(img)
+    k = SS
+    c = 32 * k
+
+    def P(x, y):
+        return (x * k, y * k)
+
+    dark = (24, 20, 16, 255)
+    light = tuple(min(255, int(v * 1.25 + 30)) for v in col) + (255,)
+    colA = col + (255,)
+    sectors = list(SECTOR_RGB)
+    seed = sectors.index(sector) * 5 + SIGIL_ORDER.index(slot) if slot in SIGIL_ORDER else hash(name) % 30
+    if slot == 'J1':
+        pts = []
+        for i in range(28):
+            rr = 29 if i % 2 == 0 else 26.5
+            ang = math.radians(i * 360 / 28)
+            pts.append(P(32 + rr * math.cos(ang), 32 + rr * math.sin(ang)))
+        d.polygon(pts, fill=colA)
+        d.ellipse([P(10, 10), P(54, 54)], outline=dark, width=int(2 * k))
+        glyph_col = dark
+    else:
+        d.ellipse([P(4, 4), P(60, 60)], fill=(30, 26, 22, 235), outline=colA, width=int(3 * k))
+        d.ellipse([P(10, 10), P(54, 54)], outline=col + (120,), width=int(1.2 * k))
+        glyph_col = light
+    g = seed % 10
+    lw = int(3.2 * k)
+    if g == 0:  # a star of five
+        pts = [P(32 + (17 if i % 2 == 0 else 7) * math.cos(math.radians(-90 + i * 36)),
+                 32 + (17 if i % 2 == 0 else 7) * math.sin(math.radians(-90 + i * 36))) for i in range(10)]
+        d.polygon(pts, fill=glyph_col)
+    elif g == 1:  # a crescent and a dot
+        d.ellipse([P(15, 15), P(49, 49)], fill=glyph_col)
+        d.ellipse([P(22, 11), P(54, 45)], fill=(0, 0, 0, 0) if slot != 'J1' else colA)
+        d.ellipse([P(38, 24), P(44, 30)], fill=glyph_col)
+    elif g == 2:  # an eye
+        d.chord([P(12, 20), P(52, 52)], 200, 340, fill=glyph_col)
+        d.chord([P(12, 12), P(52, 44)], 20, 160, fill=glyph_col)
+        d.ellipse([P(26, 26), P(38, 38)], fill=dark if slot != 'J1' else colA)
+    elif g == 3:  # crossed blades
+        d.line([P(18, 18), P(46, 46)], fill=glyph_col, width=lw)
+        d.line([P(46, 18), P(18, 46)], fill=glyph_col, width=lw)
+        d.line([P(14, 26), P(26, 14)], fill=glyph_col, width=lw)
+        d.line([P(38, 14), P(50, 26)], fill=glyph_col, width=lw)
+    elif g == 4:  # three rising chevrons
+        for i in range(3):
+            y = 42 - i * 9
+            d.line([P(18, y), P(32, y - 9), P(46, y)], fill=glyph_col, width=lw, joint='curve')
+    elif g == 5:  # a tower (a shield-like keep)
+        d.polygon([P(20, 46), P(20, 22), P(24, 22), P(24, 18), P(29, 18), P(29, 22), P(35, 22), P(35, 18), P(40, 18), P(40, 22), P(44, 22), P(44, 46)], fill=glyph_col)
+        d.rectangle([P(29, 36), P(35, 46)], fill=dark if slot != 'J1' else colA)
+    elif g == 6:  # a spiral of three arcs
+        for i, r in enumerate((16, 11, 6)):
+            d.arc([P(32 - r, 32 - r), P(32 + r, 32 + r)], 30 + i * 120, 300 + i * 120, fill=glyph_col, width=int(2.6 * k))
+    elif g == 7:  # a flame over a bowl
+        d.polygon([P(32, 12), P(41, 28), P(39, 38), P(32, 42), P(25, 38), P(23, 28)], fill=glyph_col)
+        d.chord([P(18, 34), P(46, 54)], 0, 180, fill=glyph_col)
+    elif g == 8:  # a knot of two loops
+        d.ellipse([P(14, 22), P(34, 42)], outline=glyph_col, width=lw)
+        d.ellipse([P(30, 22), P(50, 42)], outline=glyph_col, width=lw)
+    else:  # a sun of eight rays round a ring
+        d.ellipse([P(25, 25), P(39, 39)], outline=glyph_col, width=lw)
+        for a in range(0, 360, 45):
+            ang = math.radians(a + (seed % 3) * 15)
+            d.line([P(32 + 10 * math.cos(ang), 32 + 10 * math.sin(ang)), P(32 + 18 * math.cos(ang), 32 + 18 * math.sin(ang))], fill=glyph_col, width=int(2.4 * k))
+    # a small mark of the slot under it, so twin glyphs still differ
+    marks = {'G1': 1, 'G2': 2, 'G3': 3, 'H0': 0, 'J1': 0}.get(slot, 0)
+    for i in range(marks):
+        x = 32 + (i - (marks - 1) / 2) * 6
+        d.ellipse([P(x - 1.6, 50), P(x + 1.6, 53.2)], fill=glyph_col)
+    done(img, size, size, 'sigil_' + name)
+
+
+def sigils():
+    names = []
+    for sector in ('knight', 'paladin', 'druid', 'sorcerer', 'fortuna', 'monk'):
+        for slot in ('G1', 'G2', 'G3', 'J1'):
+            names.append(sector + '_' + slot)
+    names.append('coracao_H0')
+    for name in names:
+        sigil(name)
+    return names
+
+
 # ---------------------------------------------------------------- outside the module
 
 CLIENT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -695,6 +797,7 @@ def main():
     for name in ('knight', 'paladin', 'druid', 'sorcerer', 'fortuna', 'monk', 'coracao'):
         emblem(name)
     trophies()
+    sigils()
     print('wrote', len(os.listdir(OUT)), 'images to', OUT)
 
 

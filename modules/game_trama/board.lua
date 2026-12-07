@@ -90,11 +90,16 @@ function B.tagIcon(tag)
     return IMG .. 'tag_' .. (key or 'dot')
 end
 
-function B.iconOf(cell)
-    local key = tostring(cell.icon or '')
-    local kind, rest = key:match('^(%a+):(.+)$')
-    if kind == 'asc' and rest:find('/') then
+-- an icon key's picture: source, clip (or nil)
+local function pictureOf(key)
+    local kind, rest = tostring(key or ''):match('^(%a+):(.+)$')
+    if kind == 'asc' then
         local path = '/game_ascensao/images/' .. rest
+        if g_resources.fileExists(path .. '.png') then
+            return path
+        end
+    elseif kind == 'sigil' then
+        local path = IMG .. 'sigil_' .. rest
         if g_resources.fileExists(path .. '.png') then
             return path
         end
@@ -105,6 +110,20 @@ function B.iconOf(cell)
         end
     elseif kind == 'tag' and B.tagKey(rest) then
         return B.tagIcon(rest)
+    end
+end
+
+-- a cell's picture: the server's own icon key, else icons.lua's by sector
+-- and slot (the Mitos' and Grandes Mitos' pictures), else its first tag's
+function B.iconOf(cell)
+    local source, clip = pictureOf(cell.icon)
+    if source then
+        return source, clip
+    end
+    local mapped = TramaIcons and TramaIcons[tostring(cell.sector) .. '/' .. tostring(cell.slot)]
+    source, clip = pictureOf(mapped)
+    if source then
+        return source, clip
     end
     for _, tag in ipairs(cell.tags or {}) do
         if B.tagKey(tag) then
