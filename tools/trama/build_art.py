@@ -4,24 +4,30 @@ paintings (study A, 4.2). Run from the repository root (needs Pillow):
 
     python3 tools/trama/build_art.py
 
-Everything is drawn 4x larger and reduced (smooth edges). What the window
-tints by sector (the lit tile, the glow, the arcs, the petals, the emblems) is
-drawn white here: the client colours it with setImageColor, so one image
-serves the six sectors.
+The board's pieces are drawn once per zoom step at their final size, in
+images/z1, z2, z3, 8x larger and reduced with a box filter. The board
+(board.lua STEPS) puts the lattice on whole pixels: a lattice unit is sx px
+across and sy down (z1 10x17, z2 16x28, z3 24x42), so a knot centre, a
+thread's ends and a cell's ring land on the same pixel in every picture and
+nothing is scaled or rotated at run time. What the window tints by sector
+(lit, ring, glow, petals, emblems) is white here: setImageColor colours it.
 
-The pieces:
-  tile_<kind>   a cell's stone, with its share of the lattice: the faint
-                thread along the cell's six sides (neighbours draw the same
-                line over each other: it is the net the knots sit on)
-  lit_<kind>    the light inside an awake cell (white, tinted)
+Per zoom (images/z<n>):
+  edge_<dir>_<state>  one thread knot centre to knot centre, h (east-west),
+                      d1 (down to the right), d2 (up to the right); states
+                      free (iron), half (one end tied: faint gold), tied
+                      (both: bright gold), plan (dashed, pale), path (the way
+                      offered: dashed, warm)
+  knot_<state>        a stud: free, reach (a gold ring), plan, tied, start,
+                      drop (the plan unties it), hover
+  plate_<kind>        a cell's stone inset an even margin inside its ring
+  lit_<kind>          the light inside an awake cell (white, tinted)
+  ring                the cell's ring as one hexagon on the lattice, a fine
+                      line and a soft glow (an awake cell; the cell offered)
+  petal_0..5          a Grande Mito's petal mark, side i (white, tinted)
+Flat (images/):
   glow          the halo behind an awake cell (white, tinted)
-  arc_1..6      how much of a ring is tied, a thin arc of n sixths (6: a
-                Grande Mito whose ring is closed, waiting for its petals)
-  petals        a Grande Mito's six petal marks, faint; petal_0..5 one lit
-  pulse         the hex line the awakening sends outward
-  hover         the outline of the cell under the mouse
-  knot_*        a knot's states; thread / thread_plan the tied line
-  tag_<tag>     the sixteen tag icons (in their own colours)
+  tag_<tag>     the tag icons (in their own colours)
   emblem_<sec>  the sectors' marks, at the corners of the board
   trophy_*      a deed done and to do
 """
@@ -80,66 +86,6 @@ def radial_fill(img, cx, cy, r, inner, outer, mask_poly=None, power=1.0):
     img.alpha_composite(layer)
 
 
-def lattice(d, cx, cy):
-    pts = hex_points(cx, cy, R * SS - 1.2 * SS)
-    d.line(pts + [pts[0]], fill=THREAD + (92,), width=int(2.2 * SS), joint='curve')
-
-
-def tile(kind):
-    img = canvas(W, H)
-    d = ImageDraw.Draw(img)
-    cx, cy = W * SS / 2, H * SS / 2
-    lattice(d, cx, cy)
-    scale = {'campo': 0.70, 'mito': 0.80, 'grande': 0.86, 'jurado': 0.80}[kind]
-    r = R * SS * scale
-    pts = hex_points(cx, cy, r)
-    # shadow under the stone
-    shadow = canvas(W, H)
-    ImageDraw.Draw(shadow).polygon(hex_points(cx + 2 * SS, cy + 3 * SS, r), fill=(0, 0, 0, 150))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(3 * SS))
-    img.alpha_composite(shadow)
-    # the stone: darker at the rim
-    radial_fill(img, cx, cy - r * 0.25, r * 1.35, (52, 48, 42, 255), (22, 20, 18, 255), pts, 1.2)
-    d = ImageDraw.Draw(img)
-    # bevel: light on the top-left sides, dark on the bottom-right
-    for i in range(6):
-        a, b = pts[i], pts[(i + 1) % 6]
-        mid = math.degrees(math.atan2((a[1] + b[1]) / 2 - cy, (a[0] + b[0]) / 2 - cx))
-        light = math.cos(math.radians(mid + 135))  # top-left facing is lit
-        col = (88, 80, 66, 255) if light > 0.3 else (12, 11, 10, 255) if light < -0.3 else (44, 40, 35, 255)
-        d.line([a, b], fill=col, width=int(1.6 * SS))
-    if kind in ('mito', 'jurado'):
-        rr = r * 0.66
-        d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=(70, 63, 52, 255), width=int(1.2 * SS))
-    if kind == 'grande':
-        # the double frame of a Grande Mito: an outer ring of old metal
-        outer = hex_points(cx, cy, r)
-        d.line(outer + [outer[0]], fill=(150, 128, 82, 255), width=int(2.4 * SS), joint='curve')
-        inner = hex_points(cx, cy, r * 0.84)
-        d.line(inner + [inner[0]], fill=(96, 84, 60, 255), width=int(1.2 * SS), joint='curve')
-        for p in outer:  # studs at the corners
-            s = 2.6 * SS
-            d.ellipse([p[0] - s, p[1] - s, p[0] + s, p[1] + s], fill=(176, 152, 100, 255))
-    if kind == 'jurado':
-        # the oath's seal on top: a small knot
-        s = 5 * SS
-        top = (cx, cy - r * 0.80)
-        d.polygon([(top[0], top[1] - s), (top[0] + s, top[1]), (top[0], top[1] + s), (top[0] - s, top[1])], fill=(150, 128, 82, 255))
-    done(img, W, H, 'tile_' + kind)
-
-
-def lit(kind):
-    img = canvas(W, H)
-    cx, cy = W * SS / 2, H * SS / 2
-    scale = {'campo': 0.70, 'mito': 0.80, 'grande': 0.86, 'jurado': 0.80}[kind]
-    r = R * SS * scale
-    pts = hex_points(cx, cy, r - 1.5 * SS)
-    radial_fill(img, cx, cy, r, (255, 255, 255, 118), (255, 255, 255, 30), pts, 0.8)
-    d = ImageDraw.Draw(img)
-    d.line(pts + [pts[0]], fill=(255, 255, 255, 230), width=int(1.8 * SS), joint='curve')
-    done(img, W, H, 'lit_' + kind)
-
-
 def glow():
     size = 128
     img = canvas(size, size)
@@ -148,142 +94,274 @@ def glow():
     done(img, size, size, 'glow')
 
 
-def arcs():
-    for n in range(1, 7):
-        img = canvas(W, H)
-        d = ImageDraw.Draw(img)
-        cx, cy = W * SS / 2, H * SS / 2
-        rr = R * SS * 0.56
-        box = [cx - rr, cy - rr, cx + rr, cy + rr]
-        d.arc(box, 0, 360, fill=(255, 255, 255, 46), width=int(2 * SS))
-        d.arc(box, -90, -90 + 60 * n, fill=(255, 255, 255, 255), width=int(3 * SS))
-        # round caps
-        for ang in (-90, -90 + 60 * n):
-            p = (cx + rr * math.cos(math.radians(ang)), cy + rr * math.sin(math.radians(ang)))
-            s = 1.5 * SS
-            d.ellipse([p[0] - s, p[1] - s, p[0] + s, p[1] + s], fill=(255, 255, 255, 255))
-        done(img, W, H, 'arc_%d' % n)
+
+# ---------------------------------------------------------------- the lattice, per zoom
+#
+# The board is drawn on the server's integer lattice (a knot at (x, y), a
+# cell's centre at (3q, 2r + q)), scaled per zoom step by whole pixels:
+# sx px per lattice x, sy px per lattice y (sy = round(sx * sqrt(3)), less
+# than 1% off a true hexagon). So every knot sits on an exact pixel, every
+# edge of one direction is the same picture, and each piece below is drawn
+# once per zoom, supersampled, at its final size: the window places it at
+# whole pixels and never scales or turns it (board.lua's ZOOMS must match).
+#   z<n>/edge_<dir>_<state>   an edge from knot centre to knot centre;
+#                             dir h (x+2), d1 (x+1, y+1), d2 (x+1, y-1);
+#                             state free | half | tied | plan | path
+#   z<n>/knot_<state>         a stud: free | reach | plan | tied | start | drop
+#   z<n>/plate_<kind>         the cell's stone, an even margin inside its ring
+#   z<n>/lit_<kind>           its light when awake (white, tinted)
+#   z<n>/ring                 the ring of a cell as one hexagon (white, tinted):
+#                             the glow of an awake cell, the hover, the target
+#   z<n>/petal_<i>            a Grande Mito's petal mark on side i
+ZOOMS = ((1, 10), (2, 16), (3, 24))  # (step, sx)
+LSS = 8  # supersampling of these small pieces
+
+IRON = (112, 104, 90)
+GOLD = (236, 206, 138)
+PALE = (255, 246, 222)
 
 
-def petal(d, cx, cy, i, fill):
-    # a petal toward the neighbour across side i (flat: sides face 30, 90, ...)
-    ang = math.radians(30 + 60 * i)
-    r0, r1 = R * SS * 0.58, R * SS * 0.74
-    wid = math.radians(14)
-    pts = [(cx + r0 * math.cos(ang - wid), cy + r0 * math.sin(ang - wid)),
-           (cx + r1 * math.cos(ang), cy + r1 * math.sin(ang)),
-           (cx + r0 * math.cos(ang + wid), cy + r0 * math.sin(ang + wid))]
-    d.polygon(pts, fill=fill)
+def zoom_dims(sx):
+    return sx, int(round(sx * math.sqrt(3)))
 
 
-def petals():
-    img = canvas(W, H)
+def lcanvas(w, h):
+    return Image.new('RGBA', (w * LSS, h * LSS), (0, 0, 0, 0))
+
+
+def lsave(img, w, h, z, name, blur=0):
+    if blur:
+        img = img.filter(ImageFilter.GaussianBlur(blur * LSS))
+    img = img.resize((w, h), Image.BOX)
+    path = os.path.join(OUT, 'z%d' % z)
+    os.makedirs(path, exist_ok=True)
+    img.save(os.path.join(path, name + '.png'))
+
+
+def C(v):
+    """the centre of pixel v in the supersampled canvas"""
+    return (v + 0.5) * LSS
+
+
+def edge_style(z, state):
+    """(width px, colour rgba, glow px, glow alpha, dash)"""
+    thin = {1: 1.0, 2: 1.2, 3: 1.5}[z]
+    bold = {1: 1.5, 2: 2.0, 3: 2.6}[z]
+    return {
+        'free': (thin, IRON + (150,), 0, 0, None),
+        'half': (thin, GOLD + (120,), 0, 0, None),
+        'tied': (bold, GOLD + (255,), bold * 1.6, 70, None),
+        'plan': (bold, PALE + (235,), bold * 1.2, 50, (3 + z, 2 + z)),
+        'path': (bold, PALE + (255,), bold * 1.8, 90, (3 + z, 2 + z)),
+    }[state]
+
+
+def draw_line(img, a, b, width, colour, dash=None):
     d = ImageDraw.Draw(img)
-    for i in range(6):
-        petal(d, W * SS / 2, H * SS / 2, i, (255, 255, 255, 60))
-    done(img, W, H, 'petals')
-    for i in range(6):
-        img = canvas(W, H)
-        d = ImageDraw.Draw(img)
-        petal(d, W * SS / 2, H * SS / 2, i, (255, 255, 255, 255))
-        done(img, W, H, 'petal_%d' % i)
+    (ax, ay), (bx, by) = a, b
+    if not dash:
+        d.line([(C(ax), C(ay)), (C(bx), C(by))], fill=colour, width=max(1, int(round(width * LSS))))
+        return
+    length = math.hypot(bx - ax, by - ay)
+    on, off = dash
+    t = off / 2
+    while t < length:
+        t2 = min(length, t + on)
+        p1 = (ax + (bx - ax) * t / length, ay + (by - ay) * t / length)
+        p2 = (ax + (bx - ax) * t2 / length, ay + (by - ay) * t2 / length)
+        d.line([(C(p1[0]), C(p1[1])), (C(p2[0]), C(p2[1]))], fill=colour, width=max(1, int(round(width * LSS))))
+        t = t2 + off
 
 
-def outline(name, width, alpha):
-    img = canvas(W, H)
+EDGE_PAD = {1: 2, 2: 3, 3: 4}
+
+
+def lattice_edges(z, sx, sy):
+    pad = EDGE_PAD[z]
+    dirs = {
+        'h': ((0, 0), (2 * sx, 0)),
+        'd1': ((0, 0), (sx, sy)),
+        'd2': ((0, sy), (sx, 0)),
+    }
+    for name, (a, b) in dirs.items():
+        w = max(a[0], b[0]) + 1 + 2 * pad
+        h = max(a[1], b[1]) + 1 + 2 * pad
+        a2, b2 = (a[0] + pad, a[1] + pad), (b[0] + pad, b[1] + pad)
+        for state in ('free', 'half', 'tied', 'plan', 'path'):
+            width, colour, gw, ga, dash = edge_style(z, state)
+            img = lcanvas(w, h)
+            if gw:
+                glow = lcanvas(w, h)
+                draw_line(glow, a2, b2, width + gw * 2, colour[:3] + (ga,), None)
+                glow = glow.filter(ImageFilter.GaussianBlur(gw * LSS * 0.6))
+                img.alpha_composite(glow)
+            draw_line(img, a2, b2, width, colour, dash)
+            lsave(img, w, h, z, 'edge_%s_%s' % (name, state))
+
+
+KNOT_R = {1: 2.4, 2: 3.3, 3: 4.6}
+
+
+def stud(img, k, r, top, bottom, rim):
+    """a round stud (a rivet) centred on pixel (k, k), lit from the top left"""
+    cx = cy = C(k)
+    rr = r * LSS
+    radial_fill(img, cx - rr * 0.35, cy - rr * 0.4, rr * 1.45, top, bottom, None, 1.1)
+    mask = Image.new('L', img.size, 0)
+    ImageDraw.Draw(mask).ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=255)
+    keep = Image.composite(img, Image.new('RGBA', img.size, (0, 0, 0, 0)), mask)
+    d = ImageDraw.Draw(keep)
+    d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=rim, width=max(1, int(0.9 * LSS)))
+    return keep
+
+
+def ring_round(img, k, r, colour, width):
     d = ImageDraw.Draw(img)
-    pts = hex_points(W * SS / 2, H * SS / 2, R * SS - width * SS)
-    d.line(pts + [pts[0]], fill=(255, 255, 255, alpha), width=int(width * SS), joint='curve')
-    done(img, W, H, name)
+    cx = cy = C(k)
+    rr = r * LSS
+    d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=colour, width=max(1, int(round(width * LSS))))
 
 
-def knots():
-    size = 32
-    c = size * SS / 2
+def lattice_knots(z):
+    r = KNOT_R[z]
+    k = int(math.ceil(r * 2.2)) + 1
+    size = 2 * k + 1
+    ringw = {1: 1.0, 2: 1.2, 3: 1.5}[z]
+    out = {}
+    # free: a dark iron rivet
+    img = stud(lcanvas(size, size), k, r * 0.85, (96, 90, 78, 255), (40, 37, 32, 255), (18, 16, 14, 255))
+    out['free'] = img
+    # reachable now: the rivet with a thin gold ring around it
+    img = lcanvas(size, size)
+    ring_round(img, k, r * 1.75, GOLD + (190,), ringw)
+    img.alpha_composite(stud(lcanvas(size, size), k, r * 0.85, (120, 112, 96, 255), (48, 44, 38, 255), (18, 16, 14, 255)))
+    out['reach'] = img
+    # tied: a gold stud
+    img = lcanvas(size, size)
+    radial_fill(img, C(k), C(k), r * 2.1 * LSS, (255, 226, 150, 70), (255, 226, 150, 0), None, 1.4)
+    img.alpha_composite(stud(lcanvas(size, size), k, r, (255, 244, 204, 255), (190, 146, 70, 255), (70, 50, 20, 255)))
+    out['tied'] = img
+    # the first knot: a larger gold stud in a ring
+    img = lcanvas(size, size)
+    ring_round(img, k, r * 1.9, GOLD + (230,), ringw)
+    img.alpha_composite(stud(lcanvas(size, size), k, r * 1.1, (255, 244, 204, 255), (190, 146, 70, 255), (70, 50, 20, 255)))
+    out['start'] = img
+    # planned: a pale stud in a pale ring (it breathes in the window)
+    img = lcanvas(size, size)
+    ring_round(img, k, r * 1.75, PALE + (240,), ringw)
+    img.alpha_composite(stud(lcanvas(size, size), k, r * 0.9, (255, 255, 250, 255), (200, 196, 180, 255), (60, 56, 48, 255)))
+    out['plan'] = img
+    # to be untied by the plan: the gold stud in a red ring
+    img = lcanvas(size, size)
+    ring_round(img, k, r * 1.75, (247, 95, 95, 235), ringw)
+    img.alpha_composite(stud(lcanvas(size, size), k, r * 0.9, (190, 170, 130, 255), (110, 90, 60, 255), (40, 30, 20, 255)))
+    out['drop'] = img
+    # under the mouse: a white ring to lay over any of them
+    img = lcanvas(size, size)
+    ring_round(img, k, r * 2.05, (255, 255, 255, 255), ringw)
+    out['hover'] = img
+    for name, img in out.items():
+        lsave(img, size, size, z, 'knot_' + name)
+    return k
 
-    def bead(img, r, inner, outer, edge, edge_w=1.4):
-        radial_fill(img, c - r * 0.25, c - r * 0.3, r * 1.25, inner, outer, None, 1.0)
+
+def hex_lattice(sx, sy, ox, oy):
+    """the six knots of a cell centred at (ox, oy) in px: E SE SW W NW NE"""
+    return [(ox + 2 * sx, oy), (ox + sx, oy + sy), (ox - sx, oy + sy), (ox - 2 * sx, oy), (ox - sx, oy - sy), (ox + sx, oy - sy)]
+
+
+def inset(points, m):
+    """the polygon moved inward by m px on every side (an even margin)"""
+    n = len(points)
+    cx = sum(p[0] for p in points) / n
+    cy = sum(p[1] for p in points) / n
+    lines = []
+    for i in range(n):
+        a, b = points[i], points[(i + 1) % n]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(dx, dy)
+        nx, ny = -dy / L, dx / L
+        # point the normal inward
+        if (cx - a[0]) * nx + (cy - a[1]) * ny < 0:
+            nx, ny = -nx, -ny
+        lines.append(((a[0] + nx * m, a[1] + ny * m), (dx, dy)))
+    out = []
+    for i in range(n):
+        (p1, d1), (p2, d2) = lines[i - 1], lines[i]
+        den = d1[0] * d2[1] - d1[1] * d2[0]
+        t = ((p2[0] - p1[0]) * d2[1] - (p2[1] - p1[1]) * d2[0]) / den
+        out.append((p1[0] + d1[0] * t, p1[1] + d1[1] * t))
+    return out
+
+
+PLATE_M = {1: 3, 2: 4, 3: 6}
+RING_PAD = {1: 4, 2: 6, 3: 8}
+
+
+def lattice_cells(z, sx, sy):
+    P = RING_PAD[z]
+    w, h = 4 * sx + 1 + 2 * P, 2 * sy + 1 + 2 * P
+    ox, oy = 2 * sx + P, sy + P
+    ring = hex_lattice(sx, sy, ox, oy)
+    m = PLATE_M[z]
+    plate = inset(ring, m)
+    S = [(C(x), C(y)) for x, y in plate]
+    for kind in ('campo', 'mito', 'grande', 'jurado'):
+        img = lcanvas(w, h)
         mask = Image.new('L', img.size, 0)
-        ImageDraw.Draw(mask).ellipse([c - r, c - r, c + r, c + r], fill=255)
-        cut = Image.new('RGBA', img.size, (0, 0, 0, 0))
-        img2 = Image.composite(img, cut, mask)
-        d = ImageDraw.Draw(img2)
-        d.ellipse([c - r, c - r, c + r, c + r], outline=edge, width=int(edge_w * SS))
-        return img2
-
-    r = 5.2 * SS
-    # untied: a dark bead on the thread
-    img = bead(canvas(size, size), r * 0.85, (64, 58, 50, 255), (30, 28, 25, 255), (120, 108, 86, 255))
-    done(img, size, size, 'knot_untied')
-    # tieable now: the same with a light ring around it
-    img = canvas(size, size)
-    d = ImageDraw.Draw(img)
-    rr = r * 1.75
-    d.ellipse([c - rr, c - rr, c + rr, c + rr], outline=(255, 244, 214, 170), width=int(1.4 * SS))
-    img.alpha_composite(bead(canvas(size, size), r * 0.9, (96, 88, 74, 255), (40, 37, 33, 255), (220, 204, 168, 255)))
-    done(img, size, size, 'knot_open')
-    # tied: a bright bead with a soft halo
-    img = canvas(size, size)
-    radial_fill(img, c, c, r * 2.6, (255, 236, 180, 120), (255, 236, 180, 0), None, 1.4)
-    img.alpha_composite(bead(canvas(size, size), r, (255, 250, 228, 255), (214, 178, 104, 255), (70, 52, 22, 255), 1.2))
-    done(img, size, size, 'knot_tied')
-    # the first knot: tied, larger, in a diamond
-    img = canvas(size, size)
-    d = ImageDraw.Draw(img)
-    s = r * 2.2
-    d.polygon([(c, c - s), (c + s, c), (c, c + s), (c - s, c)], outline=(255, 236, 180, 230), width=int(1.4 * SS))
-    img.alpha_composite(bead(canvas(size, size), r * 1.1, (255, 250, 228, 255), (214, 178, 104, 255), (70, 52, 22, 255), 1.2))
-    done(img, size, size, 'knot_start')
-    # in my plan: white, with a white ring (pulses in the window)
-    img = canvas(size, size)
-    d = ImageDraw.Draw(img)
-    rr = r * 1.9
-    d.ellipse([c - rr, c - rr, c + rr, c + rr], outline=(255, 255, 255, 235), width=int(1.6 * SS))
-    img.alpha_composite(bead(canvas(size, size), r, (255, 255, 255, 255), (186, 206, 214, 255), (40, 50, 56, 255), 1.2))
-    done(img, size, size, 'knot_plan')
-    # on the way the window offers (a path preview): a white bead in a
-    # bright halo, to be seen from afar
-    img = canvas(size, size)
-    radial_fill(img, c, c, r * 2.7, (255, 255, 255, 150), (255, 255, 255, 0), None, 1.3)
-    d = ImageDraw.Draw(img)
-    rr = r * 1.6
-    d.ellipse([c - rr, c - rr, c + rr, c + rr], outline=(255, 255, 255, 255), width=int(1.6 * SS))
-    img.alpha_composite(bead(canvas(size, size), r * 0.8, (255, 255, 255, 255), (200, 220, 230, 255), (40, 50, 56, 255), 1.0))
-    done(img, size, size, 'knot_path')
-    # to be untied by the plan: tied, crossed by a red ring
-    img = canvas(size, size)
-    d = ImageDraw.Draw(img)
-    img.alpha_composite(bead(canvas(size, size), r, (150, 140, 120, 255), (80, 72, 60, 255), (40, 30, 20, 255), 1.2))
-    d = ImageDraw.Draw(img)
-    rr = r * 1.7
-    d.ellipse([c - rr, c - rr, c + rr, c + rr], outline=(247, 95, 95, 235), width=int(1.6 * SS))
-    done(img, size, size, 'knot_drop')
-    # under the mouse: a ring to lay over any of them
-    img = canvas(size, size)
-    d = ImageDraw.Draw(img)
-    rr = r * 2.3
-    d.ellipse([c - rr, c - rr, c + rr, c + rr], outline=(255, 255, 255, 255), width=int(1.6 * SS))
-    done(img, size, size, 'knot_hover')
+        ImageDraw.Draw(mask).polygon(S, fill=255)
+        stone = lcanvas(w, h)
+        radial_fill(stone, C(ox), C(oy - sy * 0.4), sx * 3.2 * LSS, (54, 50, 44, 255), (24, 22, 19, 255), None, 1.2)
+        img = Image.composite(stone, img, mask)
+        d = ImageDraw.Draw(img)
+        # a bevel: light on the sides facing the top left, dark on the others
+        for i in range(6):
+            a, b = S[i], S[(i + 1) % 6]
+            mx, my = (a[0] + b[0]) / 2 - C(ox), (a[1] + b[1]) / 2 - C(oy)
+            light = (-mx - my) / math.hypot(mx, my)
+            col = (92, 84, 70, 255) if light > 0.3 else (10, 9, 8, 255) if light < -0.3 else (40, 37, 32, 255)
+            d.line([a, b], fill=col, width=max(1, int(1.0 * LSS)))
+        if kind in ('mito', 'jurado', 'grande'):
+            inner = [(C(x), C(y)) for x, y in inset(ring, m + {1: 2, 2: 3, 3: 4}[z])]
+            col = {'mito': (84, 76, 62, 255), 'jurado': (132, 70, 52, 255), 'grande': (168, 140, 86, 255)}[kind]
+            d.line(inner + [inner[0]], fill=col, width=max(1, int({1: 0.8, 2: 1.0, 3: 1.2}[z] * LSS)), joint='curve')
+        lsave(img, w, h, z, 'plate_' + kind)
+        # the light of an awake cell: the same plate, white, brighter at the heart
+        lit = lcanvas(w, h)
+        radial_fill(lit, C(ox), C(oy), sx * 2.4 * LSS, (255, 255, 255, 84), (255, 255, 255, 14), S, 1.1)
+        d = ImageDraw.Draw(lit)
+        d.line(S + [S[0]], fill=(255, 255, 255, 120), width=max(1, int(1.0 * LSS)))
+        lsave(lit, w, h, z, 'lit_' + kind)
+    # the ring as one hexagon on the lattice: soft glow and a fine line
+    R = [(C(x), C(y)) for x, y in ring]
+    img = lcanvas(w, h)
+    glow = lcanvas(w, h)
+    ImageDraw.Draw(glow).line(R + [R[0]], fill=(255, 255, 255, 120), width=int({1: 4, 2: 6, 3: 8}[z] * LSS), joint='curve')
+    glow = glow.filter(ImageFilter.GaussianBlur({1: 1.6, 2: 2.4, 3: 3.2}[z] * LSS))
+    img.alpha_composite(glow)
+    ImageDraw.Draw(img).line(R + [R[0]], fill=(255, 255, 255, 230), width=max(1, int({1: 1.2, 2: 1.5, 3: 2.0}[z] * LSS)), joint='curve')
+    lsave(img, w, h, z, 'ring')
+    # a Grande Mito's petals: a short bar inside the plate on each side
+    # (side i faces the neighbour at 30 + 60 i degrees: E-SE is side 0)
+    inner = inset(ring, m + {1: 2, 2: 3, 3: 4}[z])
+    for i in range(6):
+        a, b = inner[i], inner[(i + 1) % 6]
+        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        t = 0.28
+        p1 = (mid[0] + (a[0] - mid[0]) * t * 2, mid[1] + (a[1] - mid[1]) * t * 2)
+        p2 = (mid[0] + (b[0] - mid[0]) * t * 2, mid[1] + (b[1] - mid[1]) * t * 2)
+        img = lcanvas(w, h)
+        draw_line(img, p1, p2, {1: 1.5, 2: 2.0, 3: 2.6}[z], (255, 255, 255, 255))
+        lsave(img, w, h, z, 'petal_%d' % i)
+    return P
 
 
-def threads():
-    w, h = 64, 10
-    img = canvas(w, h)
-    cy = h * SS / 2
-    d = ImageDraw.Draw(img)
-    d.rectangle([0, cy - 3 * SS, w * SS, cy + 3 * SS], fill=(255, 226, 160, 70))
-    img = img.filter(ImageFilter.GaussianBlur(1.6 * SS))
-    d = ImageDraw.Draw(img)
-    d.rectangle([0, cy - 1.1 * SS, w * SS, cy + 1.1 * SS], fill=(255, 240, 200, 255))
-    done(img, w, h, 'thread')
-    img = canvas(w, h)
-    d = ImageDraw.Draw(img)
-    d.rectangle([0, cy - 3 * SS, w * SS, cy + 3 * SS], fill=(255, 255, 255, 60))
-    img = img.filter(ImageFilter.GaussianBlur(1.6 * SS))
-    d = ImageDraw.Draw(img)
-    for x in range(0, w, 8):
-        d.rectangle([x * SS, cy - 1.3 * SS, (x + 5) * SS, cy + 1.3 * SS], fill=(255, 255, 255, 255))
-    done(img, w, h, 'thread_plan')
+def lattice_all():
+    for z, sx in ZOOMS:
+        sx, sy = zoom_dims(sx)
+        lattice_edges(z, sx, sy)
+        lattice_knots(z)
+        lattice_cells(z, sx, sy)
 
 
 # ---------------------------------------------------------------- tags
@@ -801,16 +879,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     bar_icon()
     fervor_icon()
-    for kind in ('campo', 'mito', 'grande', 'jurado'):
-        tile(kind)
-        lit(kind)
     glow()
-    arcs()
-    petals()
-    outline('pulse', 3, 255)
-    outline('hover', 2.2, 200)
-    knots()
-    threads()
+    lattice_all()
     for name in TAG_COLORS:
         tag_icon(name)
     for name in ('knight', 'paladin', 'druid', 'sorcerer', 'fortuna', 'monk', 'coracao'):
