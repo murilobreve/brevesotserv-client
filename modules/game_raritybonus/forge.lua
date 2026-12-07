@@ -1594,6 +1594,11 @@ function Forge.apply(d)
     if not bySlot[selected] then
         selected = items[1] and items[1].slotId or nil
     end
+    -- no rarity item to roll or upgrade (a new player): the window opens on
+    -- what he has, "Meus bônus" (the Trama's rows), not on an empty page
+    if selected == nil and tab ~= 'totals' then
+        tab = 'totals'
+    end
     Forge.refresh()
 end
 
