@@ -1,4 +1,4 @@
-// The Ranking page of the Caçar door (taskranking.lua; the server's
+// The Ranking page of the Hunt door (taskranking.lua; the server's
 // task_ranking/championship.lua): three views under the door's strip, as
 // the Tasks window's tabs: the week's championship (a Highscores table), the
 // records of each task's monster (the Recordes window that was behind the
@@ -168,7 +168,7 @@ RankTimeLine < UIWidget
     id: pos
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    width: 22
+    width: 18
     text-align: right
     font: verdana-11px-antialised
     color: #909090
@@ -179,7 +179,7 @@ RankTimeLine < UIWidget
     anchors.left: pos.right
     anchors.right: time.left
     anchors.verticalCenter: parent.verticalCenter
-    margin-left: 5
+    margin-left: 4
     font: verdana-11px-antialised
     color: #c0c0c0
     phantom: true
@@ -188,8 +188,8 @@ RankTimeLine < UIWidget
     id: time
     anchors.right: medal.left
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 5
-    width: 56
+    margin-right: 4
+    width: 46
     text-align: right
     font: verdana-11px-antialised
     color: #c0c0c0
@@ -407,6 +407,7 @@ MythosWindow
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
+        !placeholder: tr('Type to search')
         @onTextChange: modules.game_taskranking.renderMonsters()
 
       BrevesList
@@ -417,6 +418,8 @@ MythosWindow
         anchors.bottom: parent.bottom
         margin-top: 4
         vertical-scrollbar: scroll
+        // (each new row would take the focus: the picked one keeps it)
+        auto-focus: none
 
       MythosScrollBar
         id: scroll

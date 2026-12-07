@@ -392,7 +392,7 @@ local function monsters()
     for _, entry in ipairs(list) do
         entry.shown = entry.label
         if labels[entry.label:lower()] > 1 and entry.linked and not entry.free then
-            entry.shown = entry.label .. ' (Linked Tasks)'
+            entry.shown = entry.label .. ' (Linked)'
         end
     end
     table.sort(list, function(a, b)
@@ -435,20 +435,42 @@ function renderMonsters()
                 -- (the entry may be a new table: keep its needs)
                 picked = entry
                 list:focusChild(row, KeyboardFocusReason)
-                list:ensureChildVisible(row)
+                -- (after the list's layout, or it stops a row short)
+                scheduleEvent(function()
+                    if not row:isDestroyed() then
+                        list:ensureChildVisible(row)
+                    end
+                end, 50)
             end
         end
     end
 end
 
-local function timeLine(parent, row)
+-- a name cut to `width` pixels with "..." (a column is about 80 px)
+local function fitText(label, text, width)
+    label:setText(text)
+    if not width or width <= 0 or label:getTextSize().width <= width then
+        return text
+    end
+    local cut = text
+    while #cut > 1 do
+        cut = cut:sub(1, -2):gsub('%s+$', '')
+        label:setText(cut .. '...')
+        if label:getTextSize().width <= width then
+            break
+        end
+    end
+    return cut .. '...'
+end
+
+local function timeLine(parent, row, nameWidth)
     local widget = g_ui.createWidget('RankTimeLine', parent)
     widget.pos:setText(row.pos and (tostring(row.pos) .. '.') or '')
-    widget.name:setText(row.name or '')
+    fitText(widget.name, row.name or '', nameWidth)
     widget.time:setText(timeText(row.secs or 0))
     widget.medal:setBackgroundColor(MEDAL_COLORS[row.medal] or MEDAL_COLORS.bronze)
     if row.at then
-        widget:setTooltip(string.format('%s \183 %s \183 %s', timeText(row.secs or 0), medalFull(row.medal), os.date('%d/%m/%Y', tonumber(row.at))))
+        widget:setTooltip(string.format('%s \183 %s \183 %s \183 %s', row.name or '', timeText(row.secs or 0), medalFull(row.medal), os.date('%d/%m/%Y', tonumber(row.at))))
     end
     if row.me then
         widget:setBackgroundColor(CHOSEN_ROW)
@@ -468,18 +490,18 @@ local function medalNote(data)
         at = { at }
     end
     for _, m in ipairs(type(at) == 'table' and at or {}) do
-        local kind = ''
+        local kind = say('Para você: ', 'For you: ')
         if picked and picked.needs.free and picked.needs.linked then
-            kind = (tonumber(m.need) == tonumber(picked.needs.linked)) and say('na Linked Task de %d: ', 'on the Linked Task of %d: ', m.need) or say('na task livre de %d: ', 'on the free task of %d: ', m.need)
+            kind = (tonumber(m.need) == tonumber(picked.needs.linked)) and say('Linked Task de %d: ', 'Linked Task of %d: ', m.need) or say('Task livre de %d: ', 'Free task of %d: ', m.need)
         end
-        lines[#lines + 1] = kind .. say('Medalha de Ouro até %s, Medalha de Prata até %s', 'Gold Medal up to %s, Silver Medal up to %s', timeText(m.ouro), timeText(m.prata))
+        -- (the owner's words, the audit 2.4: the caption says the time)
+        lines[#lines + 1] = kind .. say('Medalha de Ouro até %s, Prata até %s, Bronze terminando.', 'Gold Medal up to %s, Silver up to %s, Bronze for finishing.', timeText(m.ouro), timeText(m.prata))
     end
     if #lines == 0 then
         return say('Medalha de Ouro na metade do tempo esperado da task, Prata em 3/4, Bronze por terminar. O tempo conta da primeira kill, só online.',
             'Gold Medal in half the task\'s expected time, Silver in 3/4, Bronze for finishing. The time counts from the first kill, online only.')
     end
-    local head = #lines == 1 and say('Para você: ', 'For you: ') or say('Para você, ', 'For you, ')
-    return head .. table.concat(lines, '; ') .. say('; Bronze por terminar.', '; Bronze for finishing.')
+    return table.concat(lines, '\n')
 end
 
 function renderRecords()
@@ -515,13 +537,15 @@ function renderRecords()
         local me = entry and entry[period .. 'Me']
         if #rows == 0 then
             local empty = g_ui.createWidget('RankTimeLine', column.lines)
-            empty.name:setText((data or not picked) and say('Ninguém', 'Nobody') or '...')
+            empty.name:setText(not picked and '' or data and say('Ninguém', 'Nobody') or '...')
             empty.name:setColor(DIM)
             empty.medal:setVisible(false)
         end
         local shownMe = false
+        -- (the column's padding 8, place 18, time 46, medal 7, margins 13)
+        local nameWidth = width - 92
         for _, row in ipairs(rows) do
-            timeLine(column.lines, row)
+            timeLine(column.lines, row, nameWidth)
             shownMe = shownMe or row.me ~= nil
         end
         -- his own line under the top when he is not in it
@@ -529,7 +553,7 @@ function renderRecords()
             local dots = g_ui.createWidget('RankTimeLine', column.lines)
             dots.name:setText('...')
             dots.medal:setVisible(false)
-            timeLine(column.lines, me)
+            timeLine(column.lines, me, nameWidth)
         end
     end
 end
@@ -559,8 +583,8 @@ local function renderMine()
         panel.lastLine:setText('')
     else
         if me and me.pos then
-            panel.weekLine:setText(say('Esta semana: %s de %d, %s %s (%d tasks: Ouro %d, Prata %d, Bronze %d; %d recordes)',
-                'This week: %s of %d, %s %s (%d tasks: Gold %d, Silver %d, Bronze %d; %d records)',
+            panel.weekLine:setText(say('Esta semana: %s de %d, %s %s (tasks: %d; Ouro %d, Prata %d, Bronze %d; recordes que segura: %d)',
+                'This week: %s of %d, %s %s (tasks: %d; Gold %d, Silver %d, Bronze %d; records held: %d)',
                 ordinal(me.pos), data.players or 0, numberText(me.points), pointsWord(me.points), me.tasks or 0, me.ouro or 0, me.prata or 0, me.bronze or 0, me.records or 0))
         else
             panel.weekLine:setText(say('Esta semana: nenhuma task terminada ainda.', 'This week: no task finished yet.'))
@@ -660,7 +684,6 @@ local function setTexts()
     window.closeButton:setText(say('Fechar', 'Close'))
     local panel = window.recordsPanel
     panel.monsters:setText(say('Monstros', 'Monsters'))
-    panel.monsters.search:setPlaceholder(say('Digite para buscar', 'Type to search'))
     panel.weekRecTab:setText(say('Esta semana', 'This week'))
     panel.allRecTab:setText(say('Sempre', 'All time'))
 end
@@ -839,15 +862,23 @@ local function demoWeek(case)
     end
     if case ~= 'empty' then
         for i = 1, TOP do
-            data.top[i] = demoRow(i, names[i], case == 'inside' and i == 4)
+            data.top[i] = demoRow(i, names[i])
         end
-        -- (a tie: the earlier one above)
-        data.top[7].points = data.top[6].points
+        -- in the server's order (rows 2 and 3 tie: the earlier one above)
+        table.sort(data.top, function(x, y)
+            if x.points ~= y.points then
+                return x.points > y.points
+            end
+            return x.pos < y.pos
+        end)
+        for i, row in ipairs(data.top) do
+            row.pos = i
+        end
     end
     local me = g_game.getLocalPlayer()
     local myName = me and me:getName() or 'Bot 43a'
     if case == 'inside' then
-        data.top[4].name = myName
+        data.top[4].name, data.top[4].me = myName, 1
         data.me = data.top[4]
     elseif case == 'empty' or case == 'nomedal' then
         data.players = case == 'empty' and 0 or 23

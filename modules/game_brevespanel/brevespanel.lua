@@ -1448,6 +1448,7 @@ end
 
 local notice, noticeEvent
 local NOTICE_SECONDS = 20
+local wrapTo -- the news window's word wrap (below), the notice's too
 -- the notices waiting for the "TASK COMPLETA" banner (game_hunttasks
 -- TaskCall), which takes the top of the map: { id, text, buttonText, onOpen }
 local heldNotices, heldEvent = {}, nil
@@ -1574,7 +1575,14 @@ function notify(id, text, buttonText, onOpen)
     notice:addAnchor(AnchorRight, 'gameMapPanel', AnchorRight)
     notice:setMarginRight(8)
     placeNotice()
-    notice.text:setText(text)
+    -- (lines from wrapTo, 2026-12-07: the engine's own wrap lost a word at
+    -- some breaks, "Rarity XP e mais." came out "Rarity XP / mais.")
+    local width = notice:getWidth() - notice:getPaddingLeft() - notice:getPaddingRight() - 2
+    local lines = {}
+    for paragraph in (tostring(text) .. '\n'):gmatch('(.-)\n') do
+        lines[#lines + 1] = wrapTo(notice.text, paragraph, width)
+    end
+    notice.text:setText(table.concat(lines, '\n'))
     notice:setHeight(math.max(66, notice.text:getHeight() + 12 + 24))
     notice.openButton:setText(buttonText or tr('Open'))
     notice.openButton.onClick = function()
@@ -1655,7 +1663,7 @@ local fillNews
 -- word. (The engine's own wrap let a line run past the width after some
 -- breaks - "um de cada porta, abrem o" was cut at "abre" - so the news rows
 -- get their lines from here; the engine then only follows the newlines.)
-local function wrapTo(label, text, width)
+wrapTo = function(label, text, width)
     if not measureLabel or measureLabel:isDestroyed() then
         measureLabel = g_ui.createWidget('Label', rootWidget)
         measureLabel:hide()
