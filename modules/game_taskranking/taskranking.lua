@@ -32,7 +32,7 @@
 
 local OPCODE = 122
 local MEDAL_KEYS = { 'ouro', 'prata', 'bronze' }
-local MEDAL_COLORS = { ouro = '#e2a443', prata = '#c0c0c0', bronze = '#f7a55f' }
+local MEDAL_COLORS = { ouro = '#f2c84b', prata = '#c0c0c0', bronze = '#b5713a' } -- gold and bronze told apart at 7 px (the Recordes window's were alike)
 local DIM = '#909090'
 local TEXT = '#c0c0c0'
 local CHOSEN = '#ffffff'

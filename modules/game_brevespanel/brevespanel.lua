@@ -76,7 +76,7 @@ local FEATURES = {
       since = 17,
       news = 'Ranking: the week\'s championship of the tasks. Each task scores its medal (Gold 3, Silver 2, Bronze 1) and each server record you hold +2. Also the records of every monster and your own.' },
     -- (no news row since 2026-12-06: its coin race is paused on the server)
-    { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking', icon = 'board', optional = true },
+    { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking de caça', icon = 'board', optional = true },
     -- CHALLENGE
     { id = 'bosses', group = 'dare', label = 'Bosses', icon = 'bosses',
       tip = 'The bosses and their lever rooms.',
@@ -927,7 +927,7 @@ local HUBS = {
 }
 -- a page shown by another's tab (the free task is a tab of the Tasks window)
 local HUB_ALIAS = { tasks = 'trail' }
-local HUB_LABEL = { rates = 'Hunts', trail = 'Tasks', ranking = 'Ranking', board = 'Ranking', bosses = 'Bosses', quests = 'Quests', warroom = 'Eventos' }
+local HUB_LABEL = { rates = 'Hunts', trail = 'Tasks', ranking = 'Ranking', board = 'Ranking de caça', bosses = 'Bosses', quests = 'Quests', warroom = 'Eventos' }
 local HUB_TIP = {
     rates = 'Every hunt, with a free TP.',
     trail = 'The free task and the Linked Tasks, with a free teleport to the monster.',
