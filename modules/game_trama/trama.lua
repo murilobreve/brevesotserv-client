@@ -1072,7 +1072,7 @@ local function renderBanner()
         return
     end
     local who = preview.name and preview.name ~= '' and preview.name or T('um código', 'a code')
-    banner.text:setText(T('Prévia: build de %s, %d nós', 'Preview: %s\'s build, %d knots', who, TramaGeom.count(preview.knots)))
+    banner.text:setText(T('Prévia: build de %s, %d nós', 'Preview: %s\'s build, %d knots', who, TramaGeom.cost(preview.knots, preview.start)))
     banner:show()
 end
 
@@ -1503,7 +1503,21 @@ local function onBoard(data)
     end
 end
 
+local boardAsked = false
+
 local function onState(data)
+    -- a state with no board here (the server sent it to this login before
+    -- this module could keep it, e.g. on another opcode's request): asked
+    -- again, once
+    -- (after the server's 250 ms floor for a repeated action)
+    if not board and not boardAsked then
+        boardAsked = true
+        scheduleEvent(function()
+            if not board and g_game.isOnline() then
+                send({ action = 'open', board = 1 })
+            end
+        end, 400)
+    end
     local before = state and state.active == slot and type(state.awake) == 'table' and TramaGeom.toSet(state.awake) or nil
     state = data
     if not window or not window:isVisible() then
