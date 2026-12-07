@@ -47,10 +47,11 @@ local function onOpcode(protocol, opcode, data)
         onStatus(data)
     elseif data.action == 'moved' then
         -- the server's answer to anything asked here: { to = 'trama',
-        -- opcode = 140, text, first }; `first` comes once, to a character
-        -- who had spent Ascens√£o points: the Trama opens and its text is
-        -- said once, in a box. The client asks here once a login (onGameStart)
-        -- only for that notice: without `first` nothing opens
+        -- opcode = 140, text, first }; `first` comes once, unasked, a moment
+        -- after the login of a character who had spent Ascens„o points
+        -- (TramaMotor.migrate): the Trama opens and its text is said once,
+        -- in a box. Nothing here asks at login: the server opens the Trama
+        -- on any request of this opcode (ascensao/02_events.lua)
         if data.first then
             show()
         end
@@ -61,13 +62,22 @@ local function onOpcode(protocol, opcode, data)
                 text = (locale and locale.name ~= 'pt' and text[2]) or text[1] or ''
             end
             if text ~= '' then
-                -- after the Trama's window (the server opens it right after
-                -- this message): the box stays on top of it
+                -- after the Trama's window, which comes with the board and
+                -- its "show" in the same moment or a little later: the box
+                -- is raised again while the window may still come up
                 scheduleEvent(function()
                     local box = displayInfoBox('A Trama', text)
                     if box then
                         box:raise()
                         box:focus()
+                        for _, delay in ipairs({ 1000, 2500, 5000 }) do
+                            scheduleEvent(function()
+                                if not box:isDestroyed() and box:isVisible() then
+                                    box:raise()
+                                    box:focus()
+                                end
+                            end, delay)
+                        end
                     end
                 end, 800)
             end
@@ -77,35 +87,17 @@ local function onOpcode(protocol, opcode, data)
     end
 end
 
-local askEvent
-
--- one question a login, at the client's own moment (g_game.spreadDelay):
--- the server answers "moved", with the one-time notice when it has one
-local function onGameStart()
-    removeEvent(askEvent)
-    askEvent = scheduleEvent(function()
-        askEvent = nil
-        local protocol = g_game.isOnline() and g_game.getProtocolGame()
-        if protocol then
-            protocol:sendExtendedJSONOpcode(OPCODE, { action = 'open' })
-        end
-    end, g_game.spreadDelay and g_game.spreadDelay(6000, 12000) or 0)
-end
-
 local function onGameEnd()
-    removeEvent(askEvent)
-    askEvent = nil
     clearStatus()
 end
 
 function init()
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
-    connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    connect(g_game, { onGameEnd = onGameEnd })
 end
 
 function terminate()
-    removeEvent(askEvent)
-    disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    disconnect(g_game, { onGameEnd = onGameEnd })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     clearStatus()
 end
