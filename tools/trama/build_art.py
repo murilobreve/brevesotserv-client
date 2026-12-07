@@ -288,11 +288,14 @@ def threads():
 
 # ---------------------------------------------------------------- tags
 
+# the content authors' closed list of eighteen tags (the lead, 2026-12-07),
+# by their ASCII file names (aço -> aco, área -> area; board.lua maps them)
 TAG_COLORS = {
-    'fogo': (240, 120, 60), 'gelo': (130, 200, 245), 'terra': (130, 190, 90), 'energia': (176, 132, 255),
-    'sagrado': (250, 226, 130), 'morte': (170, 150, 190), 'fisico': (210, 200, 190), 'area': (240, 180, 90),
-    'alvo': (240, 110, 100), 'cura': (110, 220, 140), 'defesa': (150, 175, 210), 'critico': (255, 200, 80),
-    'sorte': (90, 210, 170), 'risco': (230, 90, 110), 'grupo': (150, 200, 230), 'movimento': (200, 230, 240),
+    'aco': (210, 200, 190), 'sangue': (215, 60, 70), 'guarda': (150, 175, 210), 'mira': (240, 110, 100),
+    'sagrado': (250, 226, 130), 'fogo': (240, 120, 60), 'gelo': (130, 200, 245), 'terra': (130, 190, 90),
+    'energia': (176, 132, 255), 'morte': (170, 150, 190), 'cura': (110, 220, 140), 'harmonia': (240, 170, 90),
+    'passo': (200, 230, 240), 'area': (240, 180, 90), 'marca': (255, 200, 80), 'sorte': (90, 210, 170),
+    'risco': (230, 90, 110), 'voto': (220, 190, 140), 'dot': (180, 172, 160),
 }
 
 
@@ -337,14 +340,14 @@ def tag_icon(name):
         d.ellipse([P(17, 10), P(22, 15)], fill=(30, 20, 40, 255))
         for x in (13, 16, 19):
             d.line([P(x, 22), P(x, 27)], fill=(30, 20, 40, 255), width=int(1.2 * k))
-    elif name == 'fisico':
+    elif name == 'aco':
         d.polygon([P(24, 3), P(29, 3), P(29, 8), P(12, 25), P(7, 20)], fill=col)
         d.line([P(5, 17), P(15, 27)], fill=col, width=int(3 * k))
         d.line([P(9, 23), P(3, 29)], fill=col, width=int(3 * k))
     elif name == 'area':
         for rr, a in ((13, 120), (9, 190), (4.5, 255)):
             d.ellipse([P(16 - rr, 16 - rr), P(16 + rr, 16 + rr)], outline=col[:3] + (a,), width=lw)
-    elif name == 'alvo':
+    elif name == 'mira':
         d.ellipse([P(5, 5), P(27, 27)], outline=col, width=lw)
         d.ellipse([P(13, 13), P(19, 19)], fill=col)
         for a, b in ((P(16, 1), P(16, 8)), (P(16, 24), P(16, 31)), (P(1, 16), P(8, 16)), (P(24, 16), P(31, 16))):
@@ -352,10 +355,10 @@ def tag_icon(name):
     elif name == 'cura':
         d.rectangle([P(12, 4), P(20, 28)], fill=col)
         d.rectangle([P(4, 12), P(28, 20)], fill=col)
-    elif name == 'defesa':
+    elif name == 'guarda':
         d.polygon([P(16, 3), P(27, 7), P(26, 18), P(16, 29), P(6, 18), P(5, 7)], fill=col)
         d.polygon([P(16, 7), P(23, 10), P(22, 17), P(16, 24)], fill=(255, 255, 255, 90))
-    elif name == 'critico':
+    elif name == 'marca_old':
         pts = []
         for i in range(16):
             rr = 14 if i % 2 == 0 else 5.5
@@ -372,15 +375,40 @@ def tag_icon(name):
         d.rounded_rectangle([P(5, 5), P(27, 27)], radius=5 * k, fill=col)
         for x, y in ((11, 11), (21, 21), (16, 16), (21, 11), (11, 21)):
             d.ellipse([P(x - 2.2, y - 2.2), P(x + 2.2, y + 2.2)], fill=(60, 20, 30, 255))
-    elif name == 'grupo':
+    elif name == 'grupo_old':
         for x, y, s in ((9, 12, 4), (23, 12, 4), (16, 9, 5)):
             d.ellipse([P(x - s, y - s), P(x + s, y + s)], fill=col)
         d.pieslice([P(3, 18), P(15, 34)], 180, 360, fill=col)
         d.pieslice([P(17, 18), P(29, 34)], 180, 360, fill=col)
         d.pieslice([P(8, 15), P(24, 37)], 180, 360, fill=col)
-    elif name == 'movimento':
+    elif name == 'passo':
         for off in (0, 8):
             d.polygon([P(5 + off, 7), P(15 + off, 16), P(5 + off, 25), P(9 + off, 16)], fill=col)
+    elif name == 'sangue':  # a drop
+        d.ellipse([P(8, 13), P(24, 29)], fill=col)
+        d.polygon([P(16, 2), P(23.5, 17), P(8.5, 17)], fill=col)
+        d.ellipse([P(11, 18), P(15, 22)], fill=(255, 200, 200, 200))
+    elif name == 'harmonia':  # two halves turning round each other
+        d.ellipse([P(4, 4), P(28, 28)], outline=col, width=lw)
+        d.pieslice([P(4, 4), P(28, 28)], 90, 270, fill=col)
+        d.ellipse([P(10, 4), P(22, 16)], fill=col)
+        d.ellipse([P(10, 16), P(22, 28)], fill=(0, 0, 0, 0))
+        d.ellipse([P(14, 8), P(18, 12)], fill=(0, 0, 0, 0))
+        d.ellipse([P(14, 20), P(18, 24)], fill=col)
+    elif name == 'marca':  # a brand: a diamond in a ring
+        d.ellipse([P(4, 4), P(28, 28)], outline=col, width=lw)
+        d.polygon([P(16, 8), P(24, 16), P(16, 24), P(8, 16)], fill=col)
+    elif name == 'voto':  # a wax seal
+        pts = []
+        for i in range(24):
+            rr = 13 if i % 2 == 0 else 11
+            ang = math.radians(i * 15)
+            pts.append(P(16 + rr * math.cos(ang), 16 + rr * math.sin(ang)))
+        d.polygon(pts, fill=col)
+        d.ellipse([P(10, 10), P(22, 22)], outline=(90, 60, 30, 255), width=int(1.6 * k))
+        d.line([P(13, 16), P(19, 16)], fill=(90, 60, 30, 255), width=int(1.6 * k))
+    elif name == 'dot':  # an unknown tag: a neutral dot
+        d.ellipse([P(10, 10), P(22, 22)], fill=col)
     # a dark outline so it reads on the stone and on the card
     alpha = img.split()[3]
     edge = alpha.filter(ImageFilter.MaxFilter(int(2 * k) + 1))

@@ -917,7 +917,7 @@ local function renderTags()
     side.tagRow1:destroyChildren()
     side.tagRow2:destroyChildren()
     for index, tag in ipairs(TramaBoard.TAG_ORDER) do
-        local button = g_ui.createWidget('TramaTagButton', index <= 8 and side.tagRow1 or side.tagRow2)
+        local button = g_ui.createWidget('TramaTagButton', index <= 9 and side.tagRow1 or side.tagRow2)
         button.icon:setImageSource(TramaBoard.tagIcon(tag))
         button:setTooltip(tagName(tag))
         button:setOn(filterTag == tag)

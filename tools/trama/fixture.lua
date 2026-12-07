@@ -15,12 +15,12 @@
 local F = {}
 F.SECTORS = { 'knight', 'paladin', 'druid', 'sorcerer', 'fortuna', 'monk' }
 
-F.TAGS = { 'fogo', 'gelo', 'terra', 'energia', 'sagrado', 'morte', 'fisico', 'area', 'alvo', 'cura',
-    'defesa', 'critico', 'sorte', 'risco', 'grupo', 'movimento' }
+F.TAGS = { 'a\231o', 'sangue', 'guarda', 'mira', 'sagrado', 'fogo', 'gelo', 'terra', 'energia', 'morte',
+    'cura', 'harmonia', 'passo', '\225rea', 'marca', 'sorte', 'risco', 'voto' }
 
 local CONTENT = {
     knight = {
-        temas = { 'skill_melee', 'max_health', 'physical_resist', 'life_leech' }, tags = { 'fisico', 'defesa', 'area', 'alvo' },
+        temas = { 'skill_melee', 'max_health', 'physical_resist', 'life_leech' }, tags = { 'aco', 'guarda', '\225rea', 'mira' },
         grandes = {
             { 'Ceifador', 'Reaver', 'Exori gran ico executa abaixo de 20% de vida.', 'Exori gran ico executes under 20% health.', 'Seus golpes em \225rea fazem 15% menos.', 'Your area blows deal 15% less.', 'asc:knight' },
             { 'Colosso', 'Juggernaut', 'Com 8 ou mais monstros em volta, exori gran \233 gr\225tis e 5x5.', 'With 8 or more monsters around, exori gran is free and 5x5.', 'Exori ico custa o dobro.', 'Exori ico costs twice as much.', 'spell:exori gran' },
@@ -37,7 +37,7 @@ local CONTENT = {
         },
     },
     paladin = {
-        temas = { 'holy_spell_damage', 'critical_chance', 'damage', 'dodge' }, tags = { 'sagrado', 'alvo', 'critico', 'movimento' },
+        temas = { 'holy_spell_damage', 'critical_chance', 'damage', 'dodge' }, tags = { 'sagrado', 'mira', 'marca', 'passo' },
         grandes = {
             { 'Olho de Falc\227o', 'Hawkeye', 'Parado 2 s, a pr\243xima flecha faz +35% e atravessa.', 'Standing 2 s, your next arrow deals +35% and pierces.', 'Andar zera a mira.', 'Moving resets your aim.', 'asc:paladin/emblema_paladin_hawkeye' },
             { 'Radiante', 'Radiant', 'A caldeira deixa ch\227o sagrado; mortes nela explodem 3x3.', 'Caldera leaves holy ground; kills on it explode 3x3.', 'Seus tiros simples fazem 10% menos.', 'Your single shots deal 10% less.', 'asc:paladin/emblema_paladin_radiant' },
@@ -54,7 +54,7 @@ local CONTENT = {
         },
     },
     druid = {
-        temas = { 'ice_spell_damage', 'healing_done', 'max_mana', 'physical_resist' }, tags = { 'gelo', 'terra', 'cura', 'grupo' },
+        temas = { 'ice_spell_damage', 'healing_done', 'max_mana', 'physical_resist' }, tags = { 'gelo', 'terra', 'cura', 'voto' },
         grandes = {
             { 'Presa de Gelo', 'Frostfang', 'Alvo lento que morre explode em gelo.', 'A slowed target that dies explodes in ice.', 'Seu dano de terra cai 15%.', 'Your earth damage drops 15%.', 'asc:druid/emblema_druid_frostfang' },
             { 'Tempestade', 'Tempest', 'A cada 8 s em combate o pr\243ximo UE tem +2 sqm.', 'Every 8 s in combat your next UE gets +2 sqm.', 'Seus golpes \250nicos fazem 10% menos.', 'Your single strikes deal 10% less.', 'asc:druid/emblema_druid_tempest' },
@@ -71,7 +71,7 @@ local CONTENT = {
         },
     },
     sorcerer = {
-        temas = { 'fire_spell_damage', 'damage', 'max_mana', 'critical_chance' }, tags = { 'fogo', 'energia', 'morte', 'area' },
+        temas = { 'fire_spell_damage', 'damage', 'max_mana', 'critical_chance' }, tags = { 'fogo', 'energia', 'morte', '\225rea' },
         grandes = {
             { 'Pavor', 'Dread', 'Exori mort faz +60% abaixo de 25% de vida e a alma explode.', 'Exori mort deals +60% under 25% health and the soul explodes.', 'Sua mana m\225xima cai 10%.', 'Your max mana drops 10%.', 'asc:sorcerer/emblema_sorcerer_dread' },
             { 'Inferno', 'Inferno', 'Mortes por UE explodem 3x3; o 5\186 UE traz um meteoro.', 'UE kills explode 3x3; every 5th UE brings a meteor.', 'Seus golpes \250nicos fazem 10% menos.', 'Your single strikes deal 10% less.', 'asc:sorcerer/emblema_sorcerer_inferno' },
@@ -88,7 +88,7 @@ local CONTENT = {
         },
     },
     fortuna = {
-        temas = { 'critical_chance', 'dodge', 'damage', 'speed' }, tags = { 'sorte', 'risco', 'critico', 'movimento' },
+        temas = { 'critical_chance', 'dodge', 'damage', 'speed' }, tags = { 'sorte', 'risco', 'marca', 'passo' },
         grandes = {
             { 'Favorito da Sorte', 'Fortune\'s Favourite', 'Cada sorte a seu favor rola duas vezes: fica a melhor.', 'Every roll in your favour is rolled twice: the better stays.', 'As contra voc\234 tamb\233m: fica a pior.', 'Those against you too: the worse stays.', 'tag:sorte' },
             { 'Dado Viciado', 'Loaded Die', 'Seus cr\237ticos rolam um dado: 6 \233 dano triplo.', 'Your crits roll a die: 6 is triple damage.', '1 \233 um golpe que n\227o faz nada.', '1 is a blow that deals nothing.', 'tag:risco' },
@@ -105,7 +105,7 @@ local CONTENT = {
         },
     },
     monk = {
-        temas = { 'skill_melee', 'dodge', 'healing_done', 'speed' }, tags = { 'fisico', 'movimento', 'cura', 'alvo' },
+        temas = { 'skill_melee', 'dodge', 'healing_done', 'speed' }, tags = { 'aco', 'passo', 'cura', 'mira' },
         grandes = {
             { 'Garra de Tigre', 'Tigerclaw', 'Soltar 5 de harmonia num golpe s\243 acerta de novo (50%).', 'Releasing 5 harmony in one blow hits again (50%).', 'Seus golpes em \225rea fazem 10% menos.', 'Your area blows deal 10% less.', 'asc:monk/emblema_monk_tigerclaw' },
             { 'Redemoinho', 'Whirlwind', 'Com 6 ou mais monstros perto, os golpes em \225rea geram harmonia.', 'With 6 or more monsters near, area blows build harmony.', 'Sua cura cai 15%.', 'Your healing drops 15%.', 'asc:monk/emblema_monk_whirlwind' },

@@ -73,11 +73,11 @@ V.when = {
     vs_not_boss = { 'em monstro que não é chefe', 'on a monster that is no boss' },
 }
 
--- the tags' names (the icons are board.lua's)
+-- the tags' names (the icons are board.lua's), by the ASCII key
 V.tags = {
-    fogo = { 'Fogo', 'Fire' }, gelo = { 'Gelo', 'Ice' }, terra = { 'Terra', 'Earth' }, energia = { 'Energia', 'Energy' },
-    sagrado = { 'Sagrado', 'Holy' }, morte = { 'Morte', 'Death' }, fisico = { 'Físico', 'Physical' },
-    area = { 'Área', 'Area' }, alvo = { 'Alvo único', 'Single target' }, cura = { 'Cura', 'Healing' },
-    defesa = { 'Defesa', 'Defence' }, critico = { 'Crítico', 'Critical' }, sorte = { 'Sorte', 'Luck' },
-    risco = { 'Risco', 'Risk' }, grupo = { 'Grupo', 'Party' }, movimento = { 'Movimento', 'Movement' },
+    aco = { 'Aço', 'Steel' }, sangue = { 'Sangue', 'Blood' }, guarda = { 'Guarda', 'Guard' }, mira = { 'Mira', 'Aim' },
+    sagrado = { 'Sagrado', 'Holy' }, fogo = { 'Fogo', 'Fire' }, gelo = { 'Gelo', 'Ice' }, terra = { 'Terra', 'Earth' },
+    energia = { 'Energia', 'Energy' }, morte = { 'Morte', 'Death' }, cura = { 'Cura', 'Healing' },
+    harmonia = { 'Harmonia', 'Harmony' }, passo = { 'Passo', 'Step' }, area = { 'Área', 'Area' },
+    marca = { 'Marca', 'Mark' }, sorte = { 'Sorte', 'Luck' }, risco = { 'Risco', 'Risk' }, voto = { 'Voto', 'Vow' },
 }

@@ -168,4 +168,19 @@ check(G.count(G.toSet({ board.starts.knight, board.starts.paladin, board.starts.
 local sent = board.knots[ring[2]].bonus
 check(sent and #sent >= 1, 'knot bonus from the server')
 
+-- the eighteen tags: Latin-1 (as the server sends), UTF-8 and plain all
+-- find their icon; an unknown tag draws a neutral dot, never an error
+dofile('modules/game_trama/board.lua')
+local B = TramaBoard
+check(#B.TAG_ORDER == 18, 'eighteen tags')
+check(B.tagKey('a\231o') == 'aco' and B.tagKey('a\195\167o') == 'aco' and B.tagKey('aco') == 'aco', 'aço')
+check(B.tagKey('\225rea') == 'area' and B.tagKey('\195\161rea') == 'area', 'área')
+check(B.tagKey('nada') == nil and B.tagIcon('nada'):find('tag_dot$'), 'unknown tag: a dot')
+check(B.tagIcon('') == nil and B.tagIcon(nil) == nil, 'no tag: no icon')
+for _, key in ipairs(B.TAG_ORDER) do
+    local f = io.open('modules/game_trama/images/tag_' .. key .. '.png', 'rb')
+    check(f, 'icon of ' .. key)
+    f:close()
+end
+
 print('ok')

@@ -60,29 +60,34 @@ end
 -- the picture of a cell's icon key: 'asc:<voc>/<file>' (the Ascensão's
 -- art), 'spell:<words>' (the game's spell icon), 'tag:<tag>' (ours);
 -- returns source, clip or nil
+-- the authors' closed list of eighteen tags (the lead, 2026-12-07). The
+-- server's text comes Latin-1 ("a\231o"); this file may see UTF-8 too, or
+-- the plain spelling: all three find the icon (images/tag_<ascii>)
 local TAG_ICONS = {
-    fogo = true, gelo = true, terra = true, energia = true, sagrado = true, morte = true, fisico = true,
-    area = true, alvo = true, cura = true, defesa = true, critico = true, sorte = true, risco = true,
-    grupo = true, movimento = true,
+    aco = true, sangue = true, guarda = true, mira = true, sagrado = true, fogo = true, gelo = true,
+    terra = true, energia = true, morte = true, cura = true, harmonia = true, passo = true, area = true,
+    marca = true, sorte = true, risco = true, voto = true,
 }
--- the motor's tag words in English point at the same icons
 local TAG_ALIAS = {
-    fire = 'fogo', ice = 'gelo', earth = 'terra', energy = 'energia', holy = 'sagrado', death = 'morte',
-    physical = 'fisico', single = 'alvo', heal = 'cura', healing = 'cura', defence = 'defesa', defense = 'defesa',
-    crit = 'critico', luck = 'sorte', risk = 'risco', party = 'grupo', movement = 'movimento', speed = 'movimento',
+    ['a\231o'] = 'aco', ['a\195\167o'] = 'aco', ['\225rea'] = 'area', ['\195\161rea'] = 'area',
 }
-B.TAG_ORDER = { 'fogo', 'gelo', 'terra', 'energia', 'sagrado', 'morte', 'fisico', 'area',
-    'alvo', 'critico', 'defesa', 'cura', 'grupo', 'movimento', 'sorte', 'risco' }
+B.TAG_ORDER = { 'aco', 'sangue', 'guarda', 'mira', 'marca', 'passo', 'area', 'harmonia', 'voto',
+    'fogo', 'gelo', 'terra', 'energia', 'sagrado', 'morte', 'cura', 'sorte', 'risco' }
 
+-- a tag's key among the eighteen, or nil
 function B.tagKey(tag)
     tag = tostring(tag or ''):lower()
     tag = TAG_ALIAS[tag] or tag
     return TAG_ICONS[tag] and tag or nil
 end
 
+-- its icon; an unknown tag still draws (a neutral dot), an empty one not
 function B.tagIcon(tag)
+    if tag == nil or tag == '' then
+        return nil
+    end
     local key = B.tagKey(tag)
-    return key and (IMG .. 'tag_' .. key) or nil
+    return IMG .. 'tag_' .. (key or 'dot')
 end
 
 function B.iconOf(cell)
@@ -98,11 +103,11 @@ function B.iconOf(cell)
         if spell and spell.clientId then
             return SpelllistSettings['Default'].iconFile, Spells.getImageClip(spell.clientId, 'Default')
         end
-    elseif kind == 'tag' and B.tagIcon(rest) then
+    elseif kind == 'tag' and B.tagKey(rest) then
         return B.tagIcon(rest)
     end
     for _, tag in ipairs(cell.tags or {}) do
-        if B.tagIcon(tag) then
+        if B.tagKey(tag) then
             return B.tagIcon(tag)
         end
     end
