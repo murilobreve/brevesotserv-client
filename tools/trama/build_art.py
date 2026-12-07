@@ -592,11 +592,88 @@ def fervor_icon():
     path = os.path.join(CLIENT, 'modules', 'game_ascensao', 'images', 'estados.png')
     sheet = Image.open(path).convert('RGBA')
     count = 15  # the relics' icons before them
-    out = Image.new('RGBA', ((count + 3) * 9, 9), (0, 0, 0, 0))
+    icons = [pixels(rows, pal) for rows in (small, mid, big)] + omen_icons()
+    out = Image.new('RGBA', ((count + len(icons)) * 9, 9), (0, 0, 0, 0))
     out.paste(sheet.crop((0, 0, count * 9, 9)), (0, 0))
-    for i, rows in enumerate((small, mid, big)):
-        out.paste(pixels(rows, pal), ((count + i) * 9, 0))
+    for i, icon in enumerate(icons):
+        out.paste(icon, ((count + i) * 9, 0))
     out.save(path)
+
+
+def omen_icons():
+    """Fortuna's G3 omens (status key 'presagio', n = the die's face, in
+    the order of trama/cells/fortuna.lua G3): 1 Corvo, 2 Lobo, 3 Matilha,
+    4 Casco, 5 Fonte, 6 Sol. 9x9 each, after the Fervor's three."""
+    corvo = [
+        '.........',
+        '...kk....',
+        '..kkkk.y.',
+        '.kkkkkky.',
+        'kkkkkk...',
+        '.kkkkk...',
+        '..kkkk...',
+        '...k.k...',
+        '..k...k..',
+    ]
+    lobo = [
+        '.g.....g.',
+        '.gg...gg.',
+        '.ggggggg.',
+        'gglgggglg',
+        'ggggggggg',
+        '.ggggggg.',
+        '..gwwwg..',
+        '...gkg...',
+        '....g....',
+    ]
+    matilha = [
+        '.........',
+        '.g.g.....',
+        'gggg.g.g.',
+        'glgggggg.',
+        'ggggglgg.',
+        '.gggggggg',
+        '..g.gggg.',
+        '.....g.g.',
+        '.........',
+    ]
+    casco = [
+        '...bbb...',
+        '..bBBBb..',
+        '.bBbBbBb.',
+        'bBbBBBbBb',
+        'bBBbBbBBb',
+        'bbBBbBBbb',
+        '.bbbbbbb.',
+        '.b.....b.',
+        '.........',
+    ]
+    fonte = [
+        '....c....',
+        '...cc....',
+        '...cCc...',
+        '..cCCCc..',
+        '.cCCWCCc.',
+        '.cCWWCCc.',
+        '.cCCCCCc.',
+        '..cCCCc..',
+        '...ccc...',
+    ]
+    sol = [
+        '....y....',
+        '.y..y..y.',
+        '..yYYYy..',
+        '..YWWWY..',
+        'yyYWWWYyy',
+        '..YWWWY..',
+        '..yYYYy..',
+        '.y..y..y.',
+        '....y....',
+    ]
+    pal = {'k': (40, 36, 52, 255), 'y': (240, 200, 70, 255), 'g': (150, 150, 160, 255), 'l': (240, 200, 90, 255),
+           'w': (235, 235, 235, 255), 'b': (110, 72, 40, 255), 'B': (176, 128, 70, 255), 'c': (60, 120, 210, 255),
+           'C': (110, 180, 245, 255), 'W': (255, 250, 220, 255), 'Y': (255, 220, 110, 255)}
+    return [pixels(rows, pal) for rows in (corvo, lobo, matilha, casco, fonte, sol)]
 
 
 def main():

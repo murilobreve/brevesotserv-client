@@ -17,8 +17,21 @@ local ORDER = {
     -- (2026-12-07) a Mito Jurado's Fervor: the Trama's motor sends key
     -- 'fervor' with n = 0..10; the flame grows in three sizes (onStatus)
     'fervor1', 'fervor2', 'fervor3',
+    -- (2026-12-07) Fortuna's omens: key 'presagio', n = the die's face, in
+    -- the order of the server's trama/cells/fortuna.lua G3
+    'presagio1', 'presagio2', 'presagio3', 'presagio4', 'presagio5', 'presagio6',
 }
 local FERVOR_KEYS = { 'fervor1', 'fervor2', 'fervor3' }
+local OMEN_KEYS = { 'presagio1', 'presagio2', 'presagio3', 'presagio4', 'presagio5', 'presagio6' }
+-- what an omen gives, when the server sends no text (its `say` is the text)
+local OMEN_TEXT = {
+    'Press\225gio do Corvo: -10% de dano.',
+    'Press\225gio do Lobo: +15% em golpes de alvo \250nico.',
+    'Press\225gio da Matilha: +15% de dano em \225rea.',
+    'Press\225gio do Casco: -10% de dano recebido.',
+    'Press\225gio da Fonte: +15% de cura.',
+    'Press\225gio do Sol: +8% de dano e -6% de dano recebido.',
+}
 local DIM_OPACITY = 0.4
 local INDEX = {}
 for index, key in ipairs(ORDER) do
@@ -148,7 +161,34 @@ local function fervorStatus(data)
     }
 end
 
+-- an omen: one icon at a time (a new one takes the place of the last), for
+-- its `ms`; the tooltip is the server's sentence (which omen, what it gives)
+local function omenStatus(data)
+    local n = math.floor(tonumber(data.n) or 0)
+    local ms = tonumber(data.ms) or 0
+    for index, key in ipairs(OMEN_KEYS) do
+        if index ~= n or ms < 0 then
+            active[key] = nil
+            hideIcon(key)
+        end
+    end
+    if ms < 0 or not OMEN_KEYS[n] then
+        return nil
+    end
+    local text = data.text
+    if not text or text == '' then
+        text = OMEN_TEXT[n]
+    end
+    return { action = 'status', key = OMEN_KEYS[n], ms = ms, text = text, count = data.count }
+end
+
 function onStatus(data)
+    if data.key == 'presagio' then
+        data = omenStatus(data)
+        if not data then
+            return
+        end
+    end
     if data.key == 'fervor' then
         data = fervorStatus(data)
         if not data then
