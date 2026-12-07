@@ -1,0 +1,567 @@
+// The Ranking page of the Caçar door (taskranking.lua; the server's
+// task_ranking/championship.lua): three views under the door's strip, as
+// the Tasks window's tabs: the week's championship (a Highscores table), the
+// records of each task's monster (the Recordes window that was behind the
+// Tasks window's footer) and his own bests with his line of this week and
+// of last week.
+
+RankViewTab < BrevesTab
+  size: 160 24
+  anchors.top: parent.top
+
+// a column title of the table (Tibia's Highscores header)
+RankHead < BrevesHeader
+  anchors.top: parent.top
+  height: 20
+  text-align: left
+  text-offset: 6 0
+
+RankHeadNum < RankHead
+  text-align: right
+  text-offset: -8 0
+
+// a medal: the Recordes' square and its count
+RankMedal < UIWidget
+  size: 42 18
+  phantom: true
+
+  UIWidget
+    id: square
+    size: 7 7
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    phantom: true
+
+  Label
+    id: count
+    anchors.left: square.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    text-align: left
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+// a row of the week's table: #, the player, his tasks, his medals, the
+// records he holds, his points (the columns of RankHead, by their widths)
+RankRow < UIWidget
+  height: 18
+  phantom: false
+  focusable: false
+  background-color: #00000000
+  $hover:
+    background-color: #ffffff12
+
+  Label
+    id: pos
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: 32
+    text-align: right
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: pos.right
+    anchors.right: tasks.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 14
+    margin-right: 6
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  Label
+    id: tasks
+    anchors.right: medals.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: 64
+    margin-right: 10
+    text-align: right
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  Panel
+    id: medals
+    anchors.right: records.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 152 18
+    margin-right: 4
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+    RankMedal
+      id: ouro
+    RankMedal
+      id: prata
+    RankMedal
+      id: bronze
+
+  Label
+    id: records
+    anchors.right: points.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: 72
+    margin-right: 11
+    text-align: right
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  Label
+    id: points
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    width: 64
+    margin-right: 7
+    text-align: right
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+// one line across the table (nobody this week; his row with no task)
+RankNote < Label
+  height: 18
+  text-align: center
+  font: verdana-11px-antialised
+  color: #909090
+
+// the gap between the top rows and his own row, when he is outside them
+RankGap < UIWidget
+  height: 7
+  phantom: true
+
+  UIWidget
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    height: 1
+    background-color: #00000066
+    phantom: true
+
+// the records view: a monster of the tasks
+RankMonster < BrevesRow
+  height: 18
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+// one line of a top: place, name, time, medal (the date in its tooltip)
+RankTimeLine < UIWidget
+  height: 15
+
+  Label
+    id: pos
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: 22
+    text-align: right
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: pos.right
+    anchors.right: time.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  Label
+    id: time
+    anchors.right: medal.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 5
+    width: 56
+    text-align: right
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  UIWidget
+    id: medal
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 5
+    size: 7 7
+    phantom: true
+
+// a difficulty's column: its skulls and word, then its lines
+RankTimeColumn < BrevesSection
+  padding: 6 4 4 4
+
+  TaskTierChip
+    id: chip
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+
+  Panel
+    id: lines
+    anchors.top: chip.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-top: 6
+    layout:
+      type: verticalBox
+      spacing: 1
+
+// "Os meus": a task of his, its difficulty, his best time and its medal
+RankMineRow < UIWidget
+  height: 18
+  background-color: #00000000
+  $hover:
+    background-color: #ffffff12
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: tier.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    margin-right: 6
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  UIWidget
+    id: tier
+    anchors.right: time.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 150 18
+    margin-right: 8
+    phantom: true
+
+  Label
+    id: time
+    anchors.right: medal.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: 110
+    margin-right: 8
+    text-align: right
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  RankMedal
+    id: medal
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    width: 150
+    margin-right: 8
+
+MythosWindow
+  id: taskRankingWindow
+  size: 760 430
+  @onEscape: modules.game_taskranking.hide()
+
+  RankViewTab
+    id: weekTab
+    anchors.left: parent.left
+    @onClick: modules.game_taskranking.setView('week')
+
+  RankViewTab
+    id: recordsTab
+    anchors.left: prev.right
+    margin-left: 4
+    @onClick: modules.game_taskranking.setView('records')
+
+  RankViewTab
+    id: mineTab
+    anchors.left: prev.right
+    margin-left: 4
+    @onClick: modules.game_taskranking.setView('mine')
+
+  // when the week closes (the championship's view)
+  Label
+    id: closes
+    anchors.right: parent.right
+    anchors.verticalCenter: weekTab.verticalCenter
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  MythosSeparator
+    id: topSep
+    anchors.top: weekTab.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+
+  // ---------------------------------------------------------------- the week
+  Panel
+    id: weekPanel
+    anchors.top: topSep.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-top: 8
+    margin-bottom: 8
+
+    Label
+      id: last
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 16
+      font: verdana-11px-antialised
+      color: #c0c0c0
+
+    RankHead
+      id: headPos
+      anchors.top: last.bottom
+      anchors.left: parent.left
+      margin-top: 6
+      width: 40
+      text-align: right
+      text-offset: -6 0
+
+    RankHead
+      id: headName
+      anchors.top: headPos.top
+      anchors.left: headPos.right
+      anchors.right: headTasks.left
+      margin-left: 2
+      margin-right: 2
+
+    RankHeadNum
+      id: headTasks
+      anchors.top: headPos.top
+      anchors.right: headMedals.left
+      margin-right: 2
+      width: 74
+
+    RankHead
+      id: headMedals
+      anchors.top: headPos.top
+      anchors.right: headRecords.left
+      margin-right: 2
+      width: 156
+
+    RankHeadNum
+      id: headRecords
+      anchors.top: headPos.top
+      anchors.right: headPoints.left
+      margin-right: 2
+      width: 78
+
+    RankHeadNum
+      id: headPoints
+      anchors.top: headPos.top
+      anchors.right: parent.right
+      width: 74
+
+    BrevesList
+      id: rows
+      anchors.top: headPos.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 209
+
+    Label
+      id: note
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      height: 14
+      font: verdana-11px-antialised
+      color: #909090
+
+  // ---------------------------------------------------------------- records
+  Panel
+    id: recordsPanel
+    anchors.top: topSep.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-top: 8
+    margin-bottom: 8
+    visible: false
+
+    BrevesSection
+      id: monsters
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.bottom: parent.bottom
+      width: 196
+
+      MythosTextEdit
+        id: search
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        @onTextChange: modules.game_taskranking.renderMonsters()
+
+      BrevesList
+        id: list
+        anchors.top: search.bottom
+        anchors.left: parent.left
+        anchors.right: scroll.left
+        anchors.bottom: parent.bottom
+        margin-top: 4
+        vertical-scrollbar: scroll
+
+      MythosScrollBar
+        id: scroll
+        anchors.top: search.bottom
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-top: 4
+        step: 18
+        pixels-scroll: true
+
+    BrevesTab
+      id: weekRecTab
+      anchors.top: parent.top
+      anchors.left: monsters.right
+      margin-left: 10
+      size: 110 22
+      @onClick: modules.game_taskranking.setPeriod('week')
+
+    BrevesTab
+      id: allRecTab
+      anchors.top: parent.top
+      anchors.left: prev.right
+      margin-left: 4
+      size: 110 22
+      @onClick: modules.game_taskranking.setPeriod('all')
+
+    Label
+      id: caption
+      anchors.left: allRecTab.right
+      anchors.right: parent.right
+      anchors.verticalCenter: weekRecTab.verticalCenter
+      margin-left: 10
+      text-align: right
+      font: verdana-11px-antialised
+      color: #ffffff
+
+    Panel
+      id: columns
+      anchors.top: weekRecTab.bottom
+      anchors.left: weekRecTab.left
+      anchors.right: parent.right
+      anchors.bottom: medalNote.top
+      margin-top: 6
+      margin-bottom: 6
+      layout:
+        type: horizontalBox
+        spacing: 6
+
+    Label
+      id: medalNote
+      anchors.left: weekRecTab.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      height: 28
+      text-wrap: true
+      font: verdana-11px-antialised
+      color: #909090
+
+  // ---------------------------------------------------------------- mine
+  Panel
+    id: minePanel
+    anchors.top: topSep.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: bottomSep.top
+    margin-top: 8
+    margin-bottom: 8
+    visible: false
+
+    Label
+      id: weekLine
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 16
+      font: verdana-11px-antialised
+      color: #c0c0c0
+
+    Label
+      id: lastLine
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 16
+      font: verdana-11px-antialised
+      color: #c0c0c0
+
+    RankHead
+      id: headTask
+      anchors.top: lastLine.bottom
+      anchors.left: parent.left
+      anchors.right: headTier.left
+      margin-top: 6
+      margin-right: 2
+
+    RankHead
+      id: headTier
+      anchors.top: lastLine.bottom
+      margin-top: 6
+      anchors.right: headTime.left
+      margin-right: 2
+      width: 158
+
+    RankHeadNum
+      id: headTime
+      anchors.top: lastLine.bottom
+      margin-top: 6
+      anchors.right: headMedal.left
+      margin-right: 2
+      width: 118
+
+    RankHead
+      id: headMedal
+      anchors.top: lastLine.bottom
+      anchors.right: parent.right
+      margin-top: 6
+      margin-right: 12
+      width: 158
+
+    BrevesList
+      id: mineList
+      anchors.top: headTask.bottom
+      anchors.left: parent.left
+      anchors.right: mineScroll.left
+      anchors.bottom: parent.bottom
+      vertical-scrollbar: mineScroll
+
+    MythosScrollBar
+      id: mineScroll
+      anchors.top: headTask.bottom
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      step: 18
+      pixels-scroll: true
+
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-bottom: 8
+
+  MythosButton
+    id: closeButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 60 22
+    @onClick: modules.game_taskranking.hide()

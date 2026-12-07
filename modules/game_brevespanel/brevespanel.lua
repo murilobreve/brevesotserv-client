@@ -68,6 +68,13 @@ local FEATURES = {
       news = 'A monster you pick, in three difficulties: Normal, Hard and Insane. Relics at 1/3 and 2/3 of the kills, the task boss at the end and your time in the Records.' },
     -- (`optional`: the server can switch it off, game_huntboard's setBoardOn;
     -- with no row the news window leaves it out)
+    -- the task ranking (game_taskranking; the owner, 2026-12-06: "um
+    -- leaderboard das tasks, onde você chegou"): the Hunt door's third page
+    -- since the Hunt Board's coin race was paused
+    { id = 'ranking', group = 'hunt', label = 'Ranking', icon = 'board',
+      tip = 'The week\'s task championship, every task\'s records and your own.',
+      since = 17,
+      news = 'Ranking: the week\'s championship of the tasks. Each task scores its medal (Gold 3, Silver 2, Bronze 1) and each server record you hold +2. Also the records of every monster and your own.' },
     -- (no news row since 2026-12-06: its coin race is paused on the server)
     { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking', icon = 'board', optional = true },
     -- CHALLENGE
@@ -913,15 +920,18 @@ end
 -- Desafiar window Bosses | Quests | Eventos, with how many bosses are ready,
 -- how many quests are open and whether an event is open (their rows' states).
 local HUBS = {
-    hunt = { 'rates', 'trail', 'board' },
+    -- (the board, the Hunt Board's paused leaderboard, shows only when its
+    -- server turns it on again)
+    hunt = { 'rates', 'trail', 'ranking', 'board' },
     dare = { 'bosses', 'quests', 'warroom' },
 }
 -- a page shown by another's tab (the free task is a tab of the Tasks window)
 local HUB_ALIAS = { tasks = 'trail' }
-local HUB_LABEL = { rates = 'Hunts', trail = 'Tasks', board = 'Ranking', bosses = 'Bosses', quests = 'Quests', warroom = 'Eventos' }
+local HUB_LABEL = { rates = 'Hunts', trail = 'Tasks', ranking = 'Ranking', board = 'Ranking', bosses = 'Bosses', quests = 'Quests', warroom = 'Eventos' }
 local HUB_TIP = {
     rates = 'Every hunt, with a free TP.',
     trail = 'The free task and the Linked Tasks, with a free teleport to the monster.',
+    ranking = 'The week\'s task championship, every task\'s records and your own.',
     board = 'Who kills the most monsters and who makes the most XP in the hour, the day and the month.',
     bosses = 'The bosses and their lever rooms.',
     quests = 'The quests of the map and their harder versions.',

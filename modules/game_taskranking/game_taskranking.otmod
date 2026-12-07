@@ -1,0 +1,8 @@
+Module
+  name: game_taskranking
+  description: Ranking - the week's task championship, every task's records and his own (the Hunt door's third page)
+  author: Mythos
+  sandboxed: true
+  scripts: [ taskranking ]
+  @onLoad: init()
+  @onUnload: terminate()

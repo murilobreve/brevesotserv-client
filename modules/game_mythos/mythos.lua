@@ -390,8 +390,14 @@ local function leftText(seconds)
     return duration(seconds), seconds < HOUR and LOCKED or (seconds < SOON and RISKY or DIM)
 end
 
--- the pictures a row may name (`icon.pic`): the page's own art (ICON_ART)
-local PICTURES = { rarity = 'rarity', rarityxp = 'rarity', taskshop = 'taskshop', huntpoints = 'taskshop', points = 'taskshop', rates = 'rates', wildcards = 'rates' }
+-- the pictures a row may name (`icon.pic`; the server sends the bar's image
+-- names "bosses" and "ascensao"): an item at its own size or the page's art,
+-- never the bar's 16 px icon doubled (pixelated: the owner, 2026-12-03)
+local PICTURES = {
+    bosses = { item = 7393 }, -- the demon trophy of the contract's boss goal
+    ascensao = { item = 19132 }, -- the scroll the Pergaminho de Ascensão is given as
+    rarity = { icon = 'rarity' }, taskshop = { icon = 'taskshop' }, rates = { icon = 'rates' },
+}
 
 local function fillPicture(cell, icon)
     icon = type(icon) == 'table' and icon or {}
@@ -400,7 +406,7 @@ local function fillPicture(cell, icon)
     if item and item > 0 then
         setPicture(cell, { item = item })
     elseif pic then
-        setPicture(cell, { icon = pic })
+        setPicture(cell, pic)
     else
         -- no picture: the empty dark box
         cell.item:setVisible(false)
@@ -729,7 +735,7 @@ local function showWarning(due)
             panel.notify('today_due', say(data.title) .. '\n' .. line, say('Ver', 'See'), GO.today.open)
         end
     else
-        panel.notify('today_due', say(string.format('%d coisas vencem em menos de 1 hora', #due), string.format('%d things expire in less than 1 hour', #due)),
+        panel.notify('today_due', say(string.format('%d coisas vencem\nem menos de 1 hora', #due), string.format('%d things expire\nin less than 1 hour', #due)),
             say('Ver', 'See'), GO.today.open)
     end
 end
@@ -1866,46 +1872,47 @@ end
 
 -- ------------------------------------------------------------------ QA
 
--- The catalogue's rows at their longest (title 40, sub 70, btn 10 characters
--- are the contract's limits), for demoPending. `left`: seconds to the loss.
+-- The server's rows (scripts/mythos/pending.lua) with their longest texts
+-- (it cuts title, sub and btn to 40, 70 and 10 characters), for
+-- demoPending. `left`: seconds to the loss.
 local DEMO_ROWS = {
-    { id = 'taskboss:free', class = 1, left = 8040, icon = { item = 7393 }, go = 'taskboss',
-      title = { 'Grubbash, o chefe da sua task: Insano', 'Grubbash, the boss of your task: Insane' },
-      sub = { '3 de 3 tentativas; enfrente-o na sala dele antes que ele vá embora', '3 of 3 tries left; face it in its own room before it goes for good' },
+    { id = 'streak', class = 1, left = 5400, icon = { item = 19132 }, go = 'tasks',
+      title = { '4 dias seguidos de task livre', '4 days in a row of free task' },
+      sub = { 'Uma task livre hoje mantém o bônus de +5 Hunt Points', 'One free task today keeps the bonus of +5 Hunt Points' },
+      btn = { 'Caçar', 'Hunt' } },
+    { id = 'taskboss:free', class = 1, left = 8040, icon = { pic = 'bosses' }, go = 'taskboss',
+      title = { 'Chefe da task: Grand Master Oberon', 'Task boss: Grand Master Oberon' },
+      sub = { 'Restam 3 de 3 tentativas · Frost Dragon Hatchling no Difícil', '3 of 3 tries left · Frost Dragon Hatchling on Hard' },
       btn = { 'Enfrentar', 'Fight' } },
-    { id = 'taskboss:linked', class = 1, left = 30000, icon = { item = 7393 }, go = 'taskboss',
-      title = { 'Morgaroth, o chefe da etapa 41 da Linked', 'Morgaroth, the boss of Linked step 41' },
-      sub = { 'Ainda 2 de 3 tentativas; a sala dele fica no fim da etapa da Linked', 'Still 2 of 3 tries; its room is at the end of the step of the Linked' },
+    { id = 'taskboss:linked', class = 1, left = 30000, icon = { pic = 'bosses' }, go = 'taskboss',
+      title = { 'Chefe da task: Morgaroth', 'Task boss: Morgaroth' },
+      sub = { 'Restam 2 de 3 tentativas · Undead Dragon no Insano', '2 of 3 tries left · Undead Dragon on Insane' },
       btn = { 'Enfrentar', 'Fight' } },
-    { id = 'season:prizes', class = 1, left = 191000, icon = { item = 3043 }, go = 'season',
-      title = { 'Prêmios da temporada de dezembro: 12', 'December season prizes waiting: 12' },
-      sub = { '7 prêmios livres e 5 da linha VIP esperam por você na página Temporada', '7 free prizes and 5 of the VIP line wait for you on the Season page' },
-      btn = { 'Pegar', 'Take' } },
-    { id = 'chests:waiting', class = 2, icon = { item = 2478 }, go = 'chests',
-      title = { '13 baús para abrir', '13 chests to open' },
-      sub = { '1 Baú Lendário, 2 de Ouro, 4 de Prata e 6 de Madeira esperam por você', '1 Legendary chest, 2 Gold, 4 Silver and 6 Wooden chests, all waiting' },
+    { id = 'season', class = 1, left = 191000, icon = { item = 3043 }, go = 'season',
+      title = { '12 prêmios da temporada para pegar', '12 season prizes to claim' },
+      sub = { '7 da linha livre e 5 da linha VIP; a temporada vira em 2 dias', '7 of the free line and 5 of the VIP line; the season turns in 2 days' },
+      btn = { 'Pegar', 'Claim' } },
+    { id = 'chests', class = 2, icon = { item = 24875 }, go = 'chests',
+      title = { '14 baús para abrir', '14 chests to open' },
+      sub = { '2 de Ouro, 4 de Prata, 7 de Madeira, 1 Simples', '2 Golden, 4 Silver, 7 Wooden, 1 Simple' },
       btn = { 'Abrir', 'Open' } },
-    { id = 'taskshop:boxes', class = 2, go = 'shop',
-      title = { 'Compras da Loja de Tasks: 4 para abrir', 'Task Shop purchases: 4 still to open' },
-      sub = { '2 Baús de Ouro e 2 caixas de task compradas com Hunt Points esperam', '2 Gold chests and 2 task boxes bought with Hunt Points wait for you' },
-      btn = { 'Abrir', 'Open' } },
-    { id = 'taskboxes', class = 2, icon = { item = 2854 }, go = 'tasks',
-      title = { 'Caixas de task: 3 esperando para abrir', 'Task boxes: 3 waiting to be opened' },
-      sub = { 'Ganhas ao fechar tasks no Difícil e no Insano; abra-as na janela', 'Earned by closing tasks on Hard and Insane; open them in the window' },
-      btn = { 'Abrir', 'Open' } },
-    { id = 'points:hunt', class = 3, icon = { pic = 'taskshop' }, go = 'shop',
-      title = { '3.242 Hunt Points', '3,242 Hunt Points' },
-      sub = { 'Dá para um Baú de Ouro da Loja (2.500 Hunt Points) e ainda sobra', 'Enough for a Gold chest of the Shop (2,500 Hunt Points) and more left' },
+    { id = 'chestprize', class = 2, icon = { item = 2478 }, go = 'shop',
+      title = { 'Prêmio de baú guardado', 'Chest prize kept for you' },
+      sub = { 'Faltou espaço: Bag of Mythical, 2 poções de XP e 1 exercise weapon', 'No room left: Bag of Mythical, 2 XP potions and 1 exercise weapon' },
+      btn = { 'Receber', 'Collect' } },
+    { id = 'points', class = 3, icon = { item = 22721 }, go = 'shop',
+      title = { '3.281 Hunt Points', '3,281 Hunt Points' },
+      sub = { 'Dá para um Baú de Ouro (600 Hunt Points)', 'Enough for a Golden Chest (600 Hunt Points)' },
       btn = { 'Loja', 'Shop' } },
-    { id = 'rarity:xp', class = 3, icon = { pic = 'rarity' }, go = 'roleta',
-      title = { '5.120 Rarity XP e 2 itens raros na mão', '5,120 Rarity XP and 2 rare items to roll' },
-      sub = { 'Rola de novo os bônus do seu Mythicus na Roleta de Raridade', 'Rolls again the bonuses of your Mythicus in the Rarity Roulette' },
-      btn = { 'Roletar', 'Roll' } },
+    { id = 'roleta', class = 3, icon = { item = 37110 }, go = 'roleta',
+      title = { '10.186 Rarity XP', '10,186 Rarity XP' },
+      sub = { 'Dá para refazer Mythicus Magic Plate Armor na Roleta de Raridade', 'Enough to reroll Mythicus Magic Plate Armor in the Rarity Roulette' },
+      btn = { 'Refazer', 'Reroll' } },
 }
 
 ---Local QA only (like game_reveal's demo): the list as if the server sent
 ---`n` rows of DEMO_ROWS (0: the empty list; false: no `pending`, an older
----server; nil: back to the server's own).
+---server; nil: back to the server's own; a table: that `pending` as sent).
 ---opts.first: the first row's seconds left (a row under 1 hour);
 ---opts.lang: 'pt' or 'en' for the rows and the list's own words;
 ---opts.contract: false drops the contract and the vault (the server's switch off);
@@ -1921,6 +1928,22 @@ function demoPending(n, opts)
     if n == nil or n == false then
         demo = n
         receivePending(trackerData and trackerData.pending)
+    elseif type(n) == 'table' then
+        -- (a server's push, its `now` moved to this moment)
+        local shift = os.time() - (tonumber(n.now) or os.time())
+        local rows = {}
+        for index, row in ipairs(n.rows or {}) do
+            local copy = {}
+            for key, value in pairs(row) do
+                copy[key] = value
+            end
+            if copy['until'] then
+                copy['until'] = copy['until'] + shift
+            end
+            rows[index] = copy
+        end
+        demo = { now = os.time(), rows = rows }
+        receivePending(demo)
     else
         local now = os.time()
         local rows = {}

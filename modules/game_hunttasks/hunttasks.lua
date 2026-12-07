@@ -2586,6 +2586,12 @@ function openRecords()
         monster = daily and daily.key
     end
     askChoices()
+    -- the records are a view of the Caçar door's Ranking page now (Phase 3)
+    local ranking = modules.game_taskranking
+    if ranking and ranking.show then
+        hide()
+        return ranking.show('records', monster)
+    end
     TaskRecords.show(monster)
 end
 
@@ -3079,8 +3085,14 @@ local function onTaskOpcode(protocol, opcode, data)
         return
     end
     local handler = handlers[data.action] or TaskBuild.handlers[data.action]
+    data = convertStrings(data)
     if handler then
-        handler(convertStrings(data))
+        handler(data)
+    end
+    -- the Ranking page (game_taskranking) reads its answers and the state here
+    local ranking = modules.game_taskranking
+    if ranking and ranking.onTaskMessage then
+        ranking.onTaskMessage(data)
     end
 end
 
