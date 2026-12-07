@@ -3,12 +3,17 @@
 -- Measured before choosing (2026-12-07, the browser build, software GL): a
 -- canvas of ~1,070 plain widgets moved by its margins pans at the frame rate
 -- of an empty one less ~15%, so the board is plain Lua widgets, no C++:
---   - one widget a cell: its stone (tile_<kind>, which also draws the faint
---     thread of its six sides: the lattice the knots sit on), with children
---     for the light of an awake cell, the arc of a ring partly tied, a Grande
---     Mito's petals, the icon and, near, the name;
---   - one widget a knot; one rotated widget per TIED thread (a pool);
---   - the halos behind awake cells in a layer under the stones.
+--   - the lattice is the net itself: one widget per edge (420), knot centre
+--     to knot centre, and one per knot (294), each a picture drawn for its
+--     zoom step at its final size (images/z<n>, build_art.py) on whole
+--     pixels: never scaled, never turned (2026-12-07, the owner: "ficou um
+--     pouco quebrado as linhas"; the old net was each cell's picture
+--     scaled, and the tied threads turned widgets);
+--   - one widget a cell: its stone, an even margin inside its ring, with
+--     the light of an awake cell, a Grande Mito's petals, the icon, the name;
+--     an awake cell's ring glows as one hexagon on the lattice;
+--   - a ring's progress is its own six threads lighting as its knots are
+--     tied (the rule, "close the mesh", and the progress are one picture).
 -- Every widget of the board is phantom: the viewport alone takes the mouse
 -- and finds the knot or cell under it here (TramaGeom.knotAt / cellAt), so a
 -- hover costs a few lines of Lua, not a style update on hundreds of widgets.
@@ -136,11 +141,12 @@ end
 
 local board -- TramaGeom board
 local viewport, canvas
-local layers = {} -- emblems, glows, cells, threads, knots: parents in draw order
-local cellW = {} -- cell id -> its widget
+local layers = {} -- parents in draw order
+local cellW = {} -- cell id -> its plate
+local ringW = {} -- cell id -> its ring (the glow of an awake cell)
 local glowW = {} -- cell id -> its halo
-local knotW = {} -- knot id -> its widget
-local threadPool = {}
+local knotW = {} -- knot id -> its stud
+local edgeW = {} -- edge -> its thread
 local emblems = {}
 local hoverCell, hoverKnot -- the outlines under the mouse
 local targetCell -- the outline of the cell a way is offered to
@@ -149,18 +155,55 @@ local offsetX, offsetY = 0, 0
 local view = {}
 local handlers = {} -- onHover(kind, id, pos), onClick(kind, id, pos), onLeave(), onPan()
 
-local function R()
-    return B.ZOOMS[zoom]
+-- Each zoom step is a whole number of pixels per step of the server's
+-- lattice: sx a step in x (a knot is 2 steps from its cell's centre), sy a
+-- step in y (sy = round(sx * sqrt(3)), under 1% off a true hexagon). Every
+-- knot sits on an exact pixel, every edge of one direction is the same
+-- picture, and the pieces (images/z<n>, tools/trama/build_art.py) are drawn
+-- at their final size: nothing is scaled or turned at run time. These
+-- numbers and the art's must match.
+local STEPS = {
+    { sx = 10, sy = 17, knot = 7, edge = 2, ring = 4 },
+    { sx = 16, sy = 28, knot = 9, edge = 3, ring = 6 },
+    { sx = 24, sy = 42, knot = 12, edge = 4, ring = 8 },
+}
+B.ZOOMS = { 20, 32, 48 } -- the cell radius at each step (2 sx)
+B.FAR, B.NEAR = 1, 3
+
+local function Z()
+    return STEPS[zoom]
 end
 
+local function R()
+    return 2 * STEPS[zoom].sx
+end
+
+local function art(name)
+    return IMG .. 'z' .. zoom .. '/' .. name
+end
+
+-- room around the board, in cell radii (the sectors' emblems sit there)
+local PAD_UNITS = 1.7
 local PAD = 0
 local function updatePad()
     PAD = math.floor(PAD_UNITS * R() + 0.5)
 end
 
--- a point of the board (units) in canvas px
+-- a lattice point in canvas pixels (whole)
+local function toCanvasL(lx, ly)
+    return (lx - board.minLx) * Z().sx + PAD, (ly - board.minLy) * Z().sy + PAD
+end
+
+-- a point of the board in units of the cell radius, in canvas pixels
 local function toCanvas(x, y)
-    return (x - board.minX) * R() + PAD, (y - board.minY) * R() + PAD
+    return toCanvasL(x * 2, y / (SQRT3 / 2))
+end
+
+-- canvas pixels back to units of the cell radius
+local function fromCanvas(px, py)
+    local lx = (px - PAD) / Z().sx + board.minLx
+    local ly = (py - PAD) / Z().sy + board.minLy
+    return lx / 2, ly * SQRT3 / 2
 end
 
 local function anchorTopLeft(widget)
@@ -168,10 +211,15 @@ local function anchorTopLeft(widget)
     widget:addAnchor(AnchorLeft, 'parent', AnchorLeft)
 end
 
-local function place(widget, cx, cy, w, h)
-    widget:setMarginLeft(math.floor(cx - w / 2 + 0.5))
-    widget:setMarginTop(math.floor(cy - h / 2 + 0.5))
+local function setBox(widget, x, y, w, h)
+    widget:setMarginLeft(x)
+    widget:setMarginTop(y)
     widget:setSize({ width = w, height = h })
+end
+
+-- a centred box (for what is scaled: halos, icons, emblems)
+local function place(widget, cx, cy, w, h)
+    setBox(widget, math.floor(cx - w / 2 + 0.5), math.floor(cy - h / 2 + 0.5), w, h)
 end
 
 local function newWidget(parent, image)
@@ -180,20 +228,25 @@ local function newWidget(parent, image)
     widget:setFocusable(false)
     anchorTopLeft(widget)
     if image then
-        widget:setImageSource(IMG .. image)
+        widget:setImageSource(image)
     end
     return widget
 end
 
-local function fillChild(parent, image)
+local function fillChild(parent)
     local widget = g_ui.createWidget('UIWidget', parent)
     widget:setPhantom(true)
     widget:setFocusable(false)
     widget:fill('parent')
-    if image then
-        widget:setImageSource(IMG .. image)
-    end
     return widget
+end
+
+local function setImage(widget, name)
+    local path = art(name)
+    if widget.image ~= path then
+        widget.image = path
+        widget:setImageSource(path)
+    end
 end
 
 -- ---------------------------------------------------------------- build
@@ -204,7 +257,7 @@ local function destroyAll()
             layer:destroy()
         end
     end
-    layers, cellW, glowW, knotW, threadPool, emblems = {}, {}, {}, {}, {}, {}
+    layers, cellW, ringW, glowW, knotW, edgeW, emblems = {}, {}, {}, {}, {}, {}, {}
     hoverCell, hoverKnot, targetCell = nil, nil, nil
 end
 
@@ -219,25 +272,41 @@ local function tileKind(cell)
     return 'campo'
 end
 
--- the direction (0..5) from a cell to its neighbour, as its petal is drawn
--- (petal_i points at 30 + 60 i degrees: the sides of a flat-topped cell)
+-- the side (0..5) of a cell that faces a neighbour (side i joins knots i
+-- and i+1 of E SE SW W NW NE: it faces 30 + 60 i degrees)
 local function petalIndex(cell, other)
     local angle = math.deg(math.atan2(other.y - cell.y, other.x - cell.x))
     return math.floor(((angle - 30) % 360 + 30) / 60) % 6
 end
 
+-- an edge's direction on the lattice and its two ends, left first
+local function edgeShape(edge)
+    local a, b = board.knots[edge.a], board.knots[edge.b]
+    if b.lx < a.lx or (b.lx == a.lx and b.ly < a.ly) then
+        a, b = b, a
+    end
+    local dir
+    if a.ly == b.ly then
+        dir = 'h'
+    elseif b.ly > a.ly then
+        dir = 'd1'
+    else
+        dir = 'd2'
+    end
+    return dir, a, b
+end
+
 local function makeCell(cell)
-    local widget = newWidget(layers.cells, 'tile_' .. tileKind(cell))
-    widget.lit = fillChild(widget, 'lit_' .. tileKind(cell))
+    local kind = tileKind(cell)
+    local widget = newWidget(layers.cells)
+    widget.kind = kind
+    widget.lit = fillChild(widget)
     widget.lit:hide()
-    widget.arc = fillChild(widget)
-    widget.arc:hide()
     if cell.kind == 'grande' then
-        widget.petalTrack = fillChild(widget, 'petals')
         widget.petals = {}
         for _, otherId in ipairs(cell.nbr) do
-            local other = board.cells[otherId]
-            local petal = fillChild(widget, 'petal_' .. petalIndex(cell, other))
+            local petal = fillChild(widget)
+            petal.side = petalIndex(cell, board.cells[otherId])
             petal:hide()
             widget.petals[otherId] = petal
         end
@@ -263,17 +332,20 @@ local function makeCell(cell)
     widget.name:hide()
     widget.color = B.sectorColor(cell.sector)
     widget.lit:setImageColor(widget.color)
-    widget.arc:setImageColor(widget.color)
     cellW[cell.id] = widget
 
-    local glow = newWidget(layers.glows, 'glow')
+    local ring = newWidget(layers.rings)
+    ring:setImageColor(widget.color)
+    ring:hide()
+    ringW[cell.id] = ring
+
+    local glow = newWidget(layers.glows, IMG .. 'glow')
     glow:setImageColor(widget.color)
     glow:hide()
     glowW[cell.id] = glow
 end
 
--- the sector marks, outside the board beside each corner (where a sector's
--- cells lie farthest from the middle)
+-- the sector marks, outside the board beside each corner
 local function makeEmblems()
     local far = {}
     for _, cell in ipairs(board.cellList) do
@@ -286,14 +358,12 @@ local function makeEmblems()
         end
     end
     for sector, entry in pairs(far) do
-        local widget = newWidget(layers.emblems, 'emblem_' .. sector)
         if g_resources.fileExists(IMG .. 'emblem_' .. sector .. '.png') then
+            local widget = newWidget(layers.emblems, IMG .. 'emblem_' .. sector)
             widget:setImageColor(B.COLORS[sector])
             widget:setOpacity(0.5)
             local len = math.sqrt(entry.d)
             emblems[sector] = { widget = widget, x = entry.cell.x * (len + 1.75) / len, y = entry.cell.y * (len + 1.75) / len }
-        else
-            widget:destroy()
         end
     end
 end
@@ -304,7 +374,7 @@ function B.setBoard(newBoard)
     if not board or not canvas then
         return
     end
-    for _, name in ipairs({ 'emblems', 'glows', 'cells', 'marks', 'threads', 'knots', 'top' }) do
+    for _, name in ipairs({ 'emblems', 'glows', 'cells', 'rings', 'edges', 'marks', 'knots', 'top' }) do
         local layer = g_ui.createWidget('UIWidget', canvas)
         layer:setPhantom(true)
         layer:fill('parent')
@@ -314,14 +384,25 @@ function B.setBoard(newBoard)
     for _, cell in ipairs(board.cellList) do
         makeCell(cell)
     end
-    hoverCell = newWidget(layers.marks, 'hover')
+    -- one direction after another: neighbours of one picture draw together
+    for _, dir in ipairs({ 'h', 'd1', 'd2' }) do
+        for _, edge in ipairs(board.edges) do
+            if edgeShape(edge) == dir then
+                local widget = newWidget(layers.edges)
+                widget.dir = dir
+                edgeW[edge] = widget
+            end
+        end
+    end
+    hoverCell = newWidget(layers.marks)
     hoverCell:hide()
-    targetCell = newWidget(layers.marks, 'pulse')
+    targetCell = newWidget(layers.marks)
+    targetCell:setImageColor('#fff6de')
     targetCell:hide()
     for _, knot in ipairs(board.knotList) do
-        knotW[knot.id] = newWidget(layers.knots, 'knot_untied')
+        knotW[knot.id] = newWidget(layers.knots)
     end
-    hoverKnot = newWidget(layers.top, 'knot_hover')
+    hoverKnot = newWidget(layers.top)
     hoverKnot:hide()
     B.layout()
 end
@@ -332,28 +413,23 @@ end
 
 -- ---------------------------------------------------------------- layout
 
--- flat-topped cells, as the server's board (its art is drawn so)
-local function cellSize()
-    return 2 * R(), math.floor(R() * SQRT3 + 0.5)
-end
-
-local function knotSize()
-    return math.max(12, math.floor(R() * 0.62 + 0.5))
-end
-
-local function threadSize()
-    return math.max(6, math.floor(R() * 0.2 + 0.5))
-end
-
 local function iconSize()
     return math.floor(R() * 0.78 + 0.5)
+end
+
+-- a cell's box: its ring (4 sx + 1 by 2 sy + 1) and the art's margin
+local function cellBox(cell)
+    local z = Z()
+    local px, py = toCanvasL(cell.lx, cell.ly)
+    return px - 2 * z.sx - z.ring, py - z.sy - z.ring, 4 * z.sx + 1 + 2 * z.ring, 2 * z.sy + 1 + 2 * z.ring
 end
 
 function B.canvasSize()
     if not board then
         return 0, 0
     end
-    return math.floor((board.maxX - board.minX) * R() + 2 * PAD + 0.5), math.floor((board.maxY - board.minY) * R() + 2 * PAD + 0.5)
+    updatePad()
+    return (board.maxLx - board.minLx) * Z().sx + 2 * PAD + 1, (board.maxLy - board.minLy) * Z().sy + 2 * PAD + 1
 end
 
 -- the canvas inside the viewport: centred when it fits, else kept from
@@ -379,58 +455,58 @@ local function applyOffset()
     canvas:setMarginTop(offsetY)
 end
 
--- a thread between two knots, from the pool
-local threadsUsed = 0
-local function threadAt(index)
-    local widget = threadPool[index]
-    if not widget then
-        widget = newWidget(layers.threads, 'thread')
-        threadPool[index] = widget
-    end
-    return widget
-end
-
-local function placeThread(widget, a, b)
-    local ax, ay = toCanvas(a.x, a.y)
-    local bx, by = toCanvas(b.x, b.y)
-    local len = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
-    local h = threadSize()
-    place(widget, (ax + bx) / 2, (ay + by) / 2, math.floor(len + 2), h)
-    widget:setRotation(math.deg(math.atan2(by - ay, bx - ax)))
-end
-
 function B.layout()
     if not board or not canvas then
         return
     end
-    updatePad()
     local cw, ch = B.canvasSize()
     canvas:setSize({ width = cw, height = ch })
-    local w, h = cellSize()
-    local glowSize = math.floor(w * 2.1)
+    local z = Z()
     local icon = iconSize()
     for _, cell in ipairs(board.cellList) do
-        local x, y = toCanvas(cell.x, cell.y)
+        local x, y, w, h = cellBox(cell)
         local widget = cellW[cell.id]
-        place(widget, x, y, w, h)
+        setBox(widget, x, y, w, h)
+        widget:setImageSource(art('plate_' .. widget.kind))
+        widget.lit:setImageSource(art('lit_' .. widget.kind))
+        for _, petal in pairs(widget.petals or {}) do
+            petal:setImageSource(art('petal_' .. petal.side))
+        end
         widget.icon:setSize({ width = icon, height = icon })
-        widget.name:setWidth(w - 6)
-        place(glowW[cell.id], x, y, glowSize, glowSize)
-        widget.glowSize = glowSize
+        widget.name:setWidth(4 * z.sx - 8)
+        local ring = ringW[cell.id]
+        setBox(ring, x, y, w, h)
+        ring:setImageSource(art('ring'))
+        local px, py = toCanvasL(cell.lx, cell.ly)
+        local g = math.floor(4 * z.sx * 2.1)
+        place(glowW[cell.id], px, py, g, g)
+        widget.glowSize = g
     end
-    local ks = knotSize()
+    local k = z.knot
     for _, knot in ipairs(board.knotList) do
-        local x, y = toCanvas(knot.x, knot.y)
-        place(knotW[knot.id], x, y, ks, ks)
+        local px, py = toCanvasL(knot.lx, knot.ly)
+        local widget = knotW[knot.id]
+        setBox(widget, px - k, py - k, 2 * k + 1, 2 * k + 1)
+        widget.image = nil
+    end
+    for edge, widget in pairs(edgeW) do
+        local dir, a, b = edgeShape(edge)
+        local ax, ay = toCanvasL(a.lx, a.ly)
+        local bx, by = toCanvasL(b.lx, b.ly)
+        local p = z.edge
+        setBox(widget, ax - p, math.min(ay, by) - p, bx - ax + 1 + 2 * p, math.abs(by - ay) + 1 + 2 * p)
+        widget.image = nil
     end
     local es = math.floor(R() * 1.3)
     for _, entry in pairs(emblems) do
         local x, y = toCanvas(entry.x, entry.y)
         place(entry.widget, x, y, es, es)
     end
-    hoverKnot:setSize({ width = ks, height = ks })
-    hoverCell:setSize({ width = w, height = h })
-    targetCell:setSize({ width = w, height = h })
+    setBox(hoverKnot, 0, 0, 2 * k + 1, 2 * k + 1)
+    hoverKnot:setImageSource(art('knot_hover'))
+    for _, w in ipairs({ hoverCell, targetCell }) do
+        w:setImageSource(art('ring'))
+    end
     B.paint(view)
 end
 
@@ -443,18 +519,18 @@ function B.setZoom(step, at)
     if not board then
         return
     end
-    step = math.max(1, math.min(#B.ZOOMS, step))
+    step = math.max(1, math.min(#STEPS, step))
     if step == zoom then
         return
     end
     local ax = at and at.x or viewport:getWidth() / 2
     local ay = at and at.y or viewport:getHeight() / 2
-    local bx = (ax - offsetX - PAD) / R() + board.minX
-    local by = (ay - offsetY - PAD) / R() + board.minY
+    local bx, by = fromCanvas(ax - offsetX, ay - offsetY)
     zoom = step
     updatePad()
-    offsetX = math.floor(ax - PAD - (bx - board.minX) * R())
-    offsetY = math.floor(ay - PAD - (by - board.minY) * R())
+    local cx, cy = toCanvas(bx, by)
+    offsetX = math.floor(ax - cx)
+    offsetY = math.floor(ay - cy)
     B.layout()
     applyOffset()
 end
@@ -465,25 +541,16 @@ function B.centreOn(x, y, step)
         return
     end
     if step then
-        zoom = math.max(1, math.min(#B.ZOOMS, step))
+        zoom = math.max(1, math.min(#STEPS, step))
         B.layout()
     end
-    offsetX = math.floor(viewport:getWidth() / 2 - PAD - (x - board.minX) * R())
-    offsetY = math.floor(viewport:getHeight() / 2 - PAD - (y - board.minY) * R())
+    local cx, cy = toCanvas(x, y)
+    offsetX = math.floor(viewport:getWidth() / 2 - cx)
+    offsetY = math.floor(viewport:getHeight() / 2 - cy)
     applyOffset()
 end
 
 -- ---------------------------------------------------------------- paint
-
--- the view: { tied, plan, path, awakeNow, awakePlan, start, voc, filter =
--- { [cellId] = colour } or nil, near = { [cellId] = true } (out of the fog) }
-local KNOT_IMAGES = {}
-local function setKnot(widget, state)
-    if widget.state ~= state then
-        widget.state = state
-        widget:setImageSource(KNOT_IMAGES[state] or (IMG .. 'knot_' .. state))
-    end
-end
 
 local function setCellOpacity(widget, value)
     if widget.opacity ~= value then
@@ -519,6 +586,9 @@ B.nameOf = function(cell)
     return tostring(cell.id)
 end
 
+-- the view: { tied, plan, path, awakeNow, awakePlan, idle, start, voc,
+-- filter = { [cellId] = true } or nil, near = { [cellId] = true } (out of
+-- the fog), target = cellId }
 function B.paint(newView)
     view = newView or view
     if not board or not canvas or not view.plan then
@@ -527,50 +597,43 @@ function B.paint(newView)
     local plan, tied = view.plan, view.tied or {}
     local path = view.path or {}
     local awakeNow, awakePlan = view.awakeNow or {}, view.awakePlan or {}
+    local idle = view.idle or {}
     local tieable = G.tieable(board, plan, view.start)
     local near = view.near
     local filter = view.filter
     local nearZoom = zoom == B.NEAR
     local icon = iconSize()
-    local _, h = cellSize()
+    local h = 2 * Z().sy
 
-    local idle = view.idle or {}
     for _, cell in ipairs(board.cellList) do
         local widget = cellW[cell.id]
-        local glow = glowW[cell.id]
+        local glow, ring = glowW[cell.id], ringW[cell.id]
         local isAwake = awakePlan[cell.id]
         local wasAwake = awakeNow[cell.id]
-        local count = G.ringCount(board, cell, plan)
         local other = (cell.voc and view.voc and cell.voc ~= view.voc) or idle[cell.id] == 'voc'
         local quiet = idle[cell.id] == 'solo' or idle[cell.id] == 'inert'
         local fog = near and not near[cell.id] and not isAwake
-        -- the light inside: awake, about to awaken (the plan), or about to
-        -- sleep (the plan unties it); an awake cell that does nothing (a
-        -- Solitario silenced, a cell with no content) has no halo
+        -- an awake cell: the light in its stone, its ring one glowing
+        -- hexagon on the lattice, a soft halo; the plan's (not applied)
+        -- softer, breathing; one the plan unties in grey
         if isAwake then
             widget.lit:show()
             widget.lit:setImageColor(widget.color)
             widget.lit:setOpacity((wasAwake and 1 or 0.55) * (quiet and 0.5 or 1))
+            ring:setVisible(not other)
+            ring:setOpacity(wasAwake and 0.9 or 0.5)
             glow:setVisible(not other and not quiet)
-            glow:setOpacity(wasAwake and 0.42 or 0.25)
-            widget.arc:hide()
+            glow:setOpacity(wasAwake and 0.32 or 0.18)
         elseif wasAwake then
             widget.lit:show()
             widget.lit:setImageColor('#909090')
             widget.lit:setOpacity(0.35)
+            ring:hide()
             glow:hide()
-            widget.arc:hide()
         else
             widget.lit:hide()
+            ring:hide()
             glow:hide()
-            -- a ring partly tied: an arc of n sixths; a Grande Mito with its
-            -- ring closed, waiting for its petals: the whole circle
-            if count > 0 and count <= #cell.knots and zoom > B.FAR then
-                widget.arc:setImageSource(IMG .. 'arc_' .. math.min(6, count))
-                widget.arc:show()
-            else
-                widget.arc:hide()
-            end
         end
         widget.glowing = isAwake and not other and not quiet
         if widget.petals then
@@ -585,36 +648,30 @@ function B.paint(newView)
         -- the icon: always near; far only on awake cells and Grandes Mitos
         local showIcon = widget.hasIcon and not fog and (zoom > B.FAR or isAwake or cell.kind == 'grande')
         widget.icon:setVisible(showIcon and true or false)
+        local named = nearZoom and isAwake and cell.kind ~= 'campo'
         if showIcon then
             widget.icon:setOpacity((isAwake or wasAwake) and 1 or 0.55)
-            -- near, an awake cell's name goes under its icon: the icon
-            -- smaller and higher
-            local name = nearZoom and isAwake and cell.kind ~= 'campo'
-            local size = name and math.floor(icon * 0.8) or icon
-            widget.icon:setMarginTop(name and -math.floor(h * 0.2) or 0)
+            local size = named and math.floor(icon * 0.8) or icon
+            widget.icon:setMarginTop(named and -math.floor(h * 0.2) or 0)
             widget.icon:setSize({ width = size, height = size })
         end
-        -- names of awake Mitos and Grandes Mitos, near only (a campo's name
-        -- is in its card: the territory would read as a page of words)
-        local named = nearZoom and isAwake and cell.kind ~= 'campo'
         if named then
             local text = B.nameOf(cell)
             if widget.nameText ~= text then
-                local wrapped, lines = wrapName(widget.name, text, widget:getWidth() - 10)
+                local wrapped, lines = wrapName(widget.name, text, 4 * Z().sx - 12)
                 widget.name:setText(wrapped)
                 widget.name:setHeight(lines * 12 + 2)
                 widget.nameText = text
             end
-            widget.name:setMarginBottom(math.floor(h * 0.1))
+            widget.name:setMarginBottom(Z().ring + math.floor(h * 0.12))
             widget.name:setColor('#ffffff')
             widget.name:show()
         else
             widget.name:hide()
         end
-        -- dimmed: another vocation's cell, the fog, a filter that leaves it out
         local opacity = 1
         if fog then
-            opacity = 0.3
+            opacity = 0.35
         elseif other then
             opacity = 0.42
         end
@@ -624,14 +681,40 @@ function B.paint(newView)
         setCellOpacity(widget, opacity)
     end
 
-    -- the knots
+    -- the threads: tied at both ends a bright gold thread; one end tied a
+    -- faint one; planned (or on the way offered) pale and dashed; the rest
+    -- the iron of the net
+    for edge, widget in pairs(edgeW) do
+        local a, b = edge.a, edge.b
+        local inA, inB = plan[a] or path[a], plan[b] or path[b]
+        local state
+        if inA and inB then
+            if path[a] or path[b] then
+                state = 'path'
+            elseif tied[a] and tied[b] then
+                state = 'tied'
+            else
+                state = 'plan'
+            end
+        elseif inA or inB then
+            state = 'half'
+        else
+            state = 'free'
+        end
+        widget.state = state
+        setImage(widget, 'edge_' .. widget.dir .. '_' .. state)
+        widget:setOpacity(1)
+    end
+
+    -- the knots: free, reachable now, planned, tied (and the first, and one
+    -- the plan unties)
     for _, knot in ipairs(board.knotList) do
         local id = knot.id
         local state
         if id == view.start and plan[id] then
             state = 'start'
         elseif path[id] then
-            state = 'path'
+            state = 'plan'
         elseif plan[id] and not tied[id] then
             state = 'plan'
         elseif tied[id] and not plan[id] then
@@ -639,46 +722,21 @@ function B.paint(newView)
         elseif plan[id] then
             state = 'tied'
         elseif tieable[id] then
-            state = 'open'
+            state = 'reach'
         else
-            state = 'untied'
+            state = 'free'
         end
         local widget = knotW[id]
-        setKnot(widget, state)
+        widget.state = state
+        setImage(widget, 'knot_' .. state)
         widget:setOpacity(1)
     end
 
-    -- the threads: an edge with both ends in the plan (or on the offered way)
-    local used = 0
-    for _, edge in ipairs(board.edges) do
-        local a, b = edge.a, edge.b
-        local inA, inB = plan[a] or path[a], plan[b] or path[b]
-        if inA and inB then
-            used = used + 1
-            local widget = threadAt(used)
-            local planned = (not tied[a] or not tied[b]) or path[a] or path[b]
-            local image = planned and 'thread_plan' or 'thread'
-            if widget.image ~= image then
-                widget.image = image
-                widget:setImageSource(IMG .. image)
-            end
-            if widget.edge ~= edge or widget.zoom ~= zoom then
-                widget.edge, widget.zoom = edge, zoom
-                placeThread(widget, board.knots[a], board.knots[b])
-            end
-            widget:show()
-        end
-    end
-    for index = used + 1, #threadPool do
-        threadPool[index]:hide()
-        threadPool[index].edge = nil
-    end
-    threadsUsed = used
-    -- the cell a way is offered to: a white line around it
-    local target = view.target and cellW[view.target]
+    -- the cell a way is offered to: its ring in pale light
+    local target = view.target and board.cells[view.target]
     if target then
-        targetCell:setMarginLeft(target:getMarginLeft())
-        targetCell:setMarginTop(target:getMarginTop())
+        local x, y, w, hh = cellBox(target)
+        setBox(targetCell, x, y, w, hh)
         targetCell:show()
     else
         targetCell:hide()
@@ -696,11 +754,11 @@ function B.markHover()
     end
     hoverCell:hide()
     hoverKnot:hide()
-    if hovered.kind == 'cell' and cellW[hovered.id] then
-        local widget = cellW[hovered.id]
-        hoverCell:setMarginLeft(widget:getMarginLeft())
-        hoverCell:setMarginTop(widget:getMarginTop())
-        hoverCell:setImageColor(widget.color)
+    if hovered.kind == 'cell' and board.cells[hovered.id] then
+        local x, y, w, h = cellBox(board.cells[hovered.id])
+        setBox(hoverCell, x, y, w, h)
+        hoverCell:setImageColor(cellW[hovered.id].color)
+        hoverCell:setOpacity(0.7)
         hoverCell:show()
     elseif hovered.kind == 'knot' and knotW[hovered.id] then
         local widget = knotW[hovered.id]
@@ -715,8 +773,7 @@ function B.hitTest(pos)
     if not board then
         return nil
     end
-    local x = (pos.x - offsetX - PAD) / R() + board.minX
-    local y = (pos.y - offsetY - PAD) / R() + board.minY
+    local x, y = fromCanvas(pos.x - offsetX, pos.y - offsetY)
     local knot = G.knotAt(board, x, y, math.max(0.2, 7 / R()))
     if knot then
         return 'knot', knot
@@ -877,13 +934,10 @@ local function tick()
             local s = widget.state
             if s == 'plan' or s == 'drop' then
                 widget:setOpacity(a)
-            elseif s == 'path' then
-                widget:setOpacity(0.8 + 0.2 * math.sin(now / 260))
             end
         end
-        for index = 1, threadsUsed do
-            local widget = threadPool[index]
-            if widget.image == 'thread_plan' then
+        for _, widget in pairs(edgeW) do
+            if widget.state == 'plan' then
                 widget:setOpacity(0.5 + 0.5 * a)
             end
         end
@@ -928,15 +982,16 @@ end
 -- swells from nothing past its size and settles, the light fills the stone,
 -- one line of light leaves the ring outward and fades, the icon comes up.
 function B.awaken(cellId, delay)
-    local widget, glow = cellW[cellId], glowW[cellId]
+    local widget, glow, ring = cellW[cellId], glowW[cellId], ringW[cellId]
     if not widget or not canvas then
         return
     end
     local cell = board.cells[cellId]
-    local cx, cy = toCanvas(cell.x, cell.y)
+    local cx, cy = toCanvasL(cell.lx, cell.ly)
     local size = widget.glowSize or 60
-    local w, h = cellSize()
-    local pulse = newWidget(layers.top, 'pulse')
+    local _, _, w, h = cellBox(cell)
+    -- (the one piece scaled at run time: a line of light leaving the ring)
+    local pulse = newWidget(layers.top, art('ring'))
     pulse:setImageColor(widget.color)
     pulse:hide()
     local t0 = g_clock.millis() + (delay or 0)
@@ -951,19 +1006,19 @@ function B.awaken(cellId, delay)
             local gs = math.floor(size * s)
             place(glow, cx, cy, gs, gs)
             glow:setVisible(glowOn)
-            glow:setOpacity(0.42 * math.min(1, p * 2.2))
+            glow:setOpacity(0.32 * math.min(1, p * 2.2))
+            ring:setOpacity(0.9 * math.min(1, p * 2))
             widget.lit:show()
             widget.lit:setOpacity(math.min(1, p * 1.6))
             widget.icon:setOpacity(0.55 + 0.45 * math.min(1, p * 1.4))
-            -- the line of light going out
             pulse:show()
-            local ps = 1 + 0.9 * e
+            local ps = 1 + 0.6 * e
             place(pulse, cx, cy, math.floor(w * ps), math.floor(h * ps))
-            pulse:setOpacity(math.max(0, 1 - p * 1.15))
+            pulse:setOpacity(math.max(0, 0.9 - p))
         end,
         done = function()
             place(glow, cx, cy, size, size)
-            glow:setOpacity(0.42)
+            glow:setOpacity(0.32)
             widget.lit:setOpacity(1)
             if not pulse:isDestroyed() then
                 pulse:destroy()
@@ -973,22 +1028,19 @@ function B.awaken(cellId, delay)
     ensureTicker()
 end
 
--- the knots of a ring light one after the other (a path just tied)
+-- the knots of a ring light one after the other (a path just tied): a
+-- short brightening, the stud keeps its exact place and size
 function B.flashKnots(ids)
     for index, id in ipairs(ids) do
         local widget = knotW[id]
         if widget then
-            local ks = knotSize()
-            local knot = board.knots[id]
-            local x, y = toCanvas(knot.x, knot.y)
             table.insert(anims, {
                 t0 = g_clock.millis() + (index - 1) * 70, ms = 360,
                 step = function(p)
-                    local s = 1 + 0.6 * math.sin(p * math.pi)
-                    place(widget, x, y, math.floor(ks * s), math.floor(ks * s))
+                    widget:setOpacity(0.4 + 0.6 * p)
                 end,
                 done = function()
-                    place(widget, x, y, ks, ks)
+                    widget:setOpacity(1)
                 end,
             })
         end

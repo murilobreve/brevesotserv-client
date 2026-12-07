@@ -1,4 +1,4 @@
--- A Trama for the wiki (modules/game_wiki/systems.lua, the page "A Trama").
+-- The Opus (A Trama) for the wiki (modules/game_wiki/systems.lua, the page "Opus").
 -- Made by tools/trama/make_wiki.lua from the server's cells: do not edit,
 -- run the tool again after a change of the cells.
 

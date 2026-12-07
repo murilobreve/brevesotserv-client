@@ -294,7 +294,7 @@ MythosWindow
         id: icon
         size: 12 12
         anchors.centerIn: parent
-        image-source: /game_trama/images/knot_start
+        image-source: /game_trama/images/z3/knot_start
         phantom: true
 
     TramaStrip
@@ -373,13 +373,22 @@ MythosWindow
       anchors.left: parent.left
       anchors.right: parent.right
       margin: 6
-      height: 48
+      height: 92
       Label
-        id: one
+        id: intro
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
         margin-top: 7
+        font: verdana-11px-antialised
+        color: #909090
+        phantom: true
+      Label
+        id: one
+        anchors.top: intro.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 4
         font: verdana-11px-antialised
         color: #c0c0c0
         phantom: true
@@ -392,6 +401,17 @@ MythosWindow
         font: verdana-11px-antialised
         color: #c0c0c0
         phantom: true
+      UIWidget
+        id: legend
+        anchors.top: two.bottom
+        anchors.left: parent.left
+        anchors.right: ok.left
+        margin-top: 6
+        height: 19
+        phantom: true
+        layout:
+          type: horizontalBox
+          spacing: 4
       MythosButton
         id: ok
         anchors.right: parent.right
