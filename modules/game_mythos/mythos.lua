@@ -1212,6 +1212,15 @@ local function renderTracker()
         label:setText(tr(entry[1]))
         label:setColor(entry[2])
     end
+    -- the task's tracker goes under this box: it may have been drawn first,
+    -- at the top, and this box over it
+    -- (a moment later: the box takes its height from its lines)
+    addEvent(function()
+        local tasks = modules.game_hunttasks
+        if tasks and tasks.refreshTracker then
+            tasks.refreshTracker()
+        end
+    end)
 end
 
 function toggleTracker()

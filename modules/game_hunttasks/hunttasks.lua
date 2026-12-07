@@ -2838,6 +2838,14 @@ function setSuggestOn(on)
     send({ action = 'suggestOff', off = not on })
 end
 
+-- the task's tracker placed again under the Mythos contract's box: that box
+-- may come after the task's (game_mythos calls this when it draws its own)
+function refreshTracker()
+    if state and updateTracker then
+        updateTracker()
+    end
+end
+
 -- the window's check box (hunttasks.otui)
 function setTrackerOn(on)
     local was = g_settings.getBoolean('hunttask_tracker', true)
