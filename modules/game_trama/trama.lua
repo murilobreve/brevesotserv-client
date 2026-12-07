@@ -974,6 +974,9 @@ local function renderGroups()
                     line:setText(label)
                 end
                 line.value:setText(formatValue(s.value, unit))
+                -- a cost (any number under zero: less damage, more taken) in
+                -- the colour of a cost, before the player pays it
+                line.value:setColor(s.value < 0 and '#f7a55f' or '#ffffff')
                 -- what the plan changes: a gain in green, a loss in the
                 -- colour of a cost
                 if s.diff then
