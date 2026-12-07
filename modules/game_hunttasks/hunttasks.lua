@@ -2727,6 +2727,32 @@ end
 -- the window (`hunttask_tracker`); the contract's line by its own switch.
 local tracker
 local trackerLines = {} -- key -> { text, color } from other modules
+-- The card grows to its longest line up to CARD_MAX, and a line longer than
+-- that breaks at its words (2026-12-07: a real "Medalha de Bronze ao
+-- terminar" was clipped at 200 px). `widest`: this update's longest line.
+-- (Measured on an update, as the old tracker did; nothing per frame.)
+local CARD_MAX, widest = 240, 0
+local function fitLine(label, text)
+    label:setText(text)
+    widest = math.max(widest, label:getTextSize().width)
+    label:setHeight(14)
+    if label:getTextSize().width <= CARD_MAX - 16 then
+        return 14
+    end
+    local lines, line = {}, ''
+    for word in text:gmatch('%S+') do
+        label:setText(line == '' and word or (line .. ' ' .. word))
+        if line ~= '' and label:getTextSize().width > CARD_MAX - 16 then
+            lines[#lines + 1], line = line, word
+        else
+            line = label:getText()
+        end
+    end
+    lines[#lines + 1] = line
+    label:setText(table.concat(lines, '\n'))
+    label:setHeight(14 * #lines)
+    return 14 * #lines
+end
 
 local function trackerOn()
     return g_settings.getBoolean('hunttask_tracker', true)
@@ -2774,10 +2800,11 @@ updateTracker = function()
         end
     end
     tracker.kind = task and kind or (held and 'trail') or 'tasks'
-    for _, id in ipairs({ 'title', 'count', 'meter', 'chip', 'clock', 'medal' }) do
+    for _, id in ipairs({ 'title', 'count', 'meter', 'chip', 'which', 'clock', 'medal' }) do
         tracker[id]:setVisible(task ~= nil)
     end
     local bottom = 0
+    widest = 0
     if task then
         local name, kills, need = free and free.monster, task.kills or 0, 0
         if free then
@@ -2787,18 +2814,27 @@ updateTracker = function()
             name, need = step.name, step.need or 0
         end
         tracker.count:setColoredText(string.format('{%d, #dfdfdf}{ / %d, #a0a0a0}', kills, need))
-        tracker.title:setText(shortName(name, 18))
-        local inner = tracker:getWidth() - 16 - 2
-        tracker.meter.meterFill:setWidth(math.floor(inner * math.min(1, kills / math.max(1, need))))
-        TaskTier.fill(tracker.chip, task.degree or 'normal')
+        -- (a name too long for the widest card loses letters, never clips)
+        for size = 18, 4, -1 do
+            tracker.title:setText(shortName(name, size))
+            if tracker.title:getTextSize().width + 8 + tracker.count:getTextSize().width <= CARD_MAX - 16 then
+                break
+            end
+        end
+        -- which task it is, quiet beside the difficulty: a free task holds
+        -- the Linked step, and the player must see where a kill counts (the
+        -- coloured "Linked N:" prefix went with the kit, 2026-12-07)
+        tracker.which:setText(free and say('Task livre', 'Free task') or tr('Linked %d', linked.index or 0))
+        tracker.part = math.min(1, kills / math.max(1, need))
         local left = timeLeft(kind)
         tracker.clock:setText(left and clockText(math.max(0, left)) or '')
+        widest = math.max(tracker.title:getTextSize().width + 8 + tracker.count:getTextSize().width,
+            TaskTier.fill(tracker.chip, task.degree or 'normal') + 8 + tracker.which:getTextSize().width + 8 + tracker.clock:getTextSize().width)
         tracker.clock:setColor(left and clockColor(left, task.degree) or '#dfdfdf')
         -- (once its time runs: the first kill)
         local medal = state and state.results and task.par and runTime(kind)
         tracker.medal:setVisible(medal ~= nil)
-        tracker.medal:setText(medal and medalLine(kind) or '')
-        bottom = medal and 57 or 41
+        bottom = 41 + (medal and 2 + fitLine(tracker.medal, medalLine(kind)) or 0)
         tracker:setTooltip((free and say('Task livre: %s', 'Free task: %s', name or '') or say('Linked %d: %s', 'Linked %d: %s', linked.index or 0, name or '')) .. '\n' .. tr('Clique para abrir a task'))
     else
         tracker:setTooltip(nil)
@@ -2818,11 +2854,12 @@ updateTracker = function()
         local label = shown[i] or g_ui.createWidget('TaskTrackerNote', tracker)
         label:addAnchor(AnchorTop, 'parent', AnchorTop)
         label:setMarginTop(bottom + (bottom > 0 and 2 or 0))
-        label:setText(note[1])
         label:setColor(note[2] or '#a0a0a0')
-        bottom = label:getMarginTop() + 14
+        bottom = label:getMarginTop() + fitLine(label, note[1])
     end
     tracker:setHeight(bottom + 16)
+    tracker:setWidth(math.max(200, math.min(CARD_MAX, widest + 16)))
+    tracker.meter.meterFill:setWidth(math.floor((tracker:getWidth() - 18) * (tracker.part or 0)))
     -- under the boss bar or a minigame's HUD when they would meet
     TaskTier.corner(tracker)
     -- a card over the map's top steps beside it (its size settles first)

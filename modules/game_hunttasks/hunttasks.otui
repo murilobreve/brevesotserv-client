@@ -731,12 +731,14 @@ TrailCurrent < BrevesSection
     color: #c8b070
 
 // "What I'm doing", over the map's top left (hunttasks.lua: tracker): the
-// task's monster and count, its meter, its difficulty and clock, the next
+// task's monster and count, its meter, its difficulty, which task it is
+// ("Task livre" / "Linked 2") and its clock, the next
 // medal; under them a line per other thing (the Linked step on hold, the
 // Mythos contract: setTrackerLine). A click opens the task's page. A HudCard
 // of the HUD kit (data/styles/60-hud.otui; the owner, 2026-12-07, "pode
 // seguir com a A"); it took the place of the task's and the contract's boxes
 TaskTrackerBox < HudCard
+  // (its width follows its longest line, 200 to 240: hunttasks.lua)
   width: 200
   height: 74
 
@@ -762,6 +764,13 @@ TaskTrackerBox < HudCard
     anchors.top: meter.bottom
     anchors.left: parent.left
     margin-top: 5
+
+  HudLine
+    id: which
+    anchors.top: meter.bottom
+    anchors.left: chip.right
+    margin-top: 4
+    margin-left: 8
 
   HudNumber
     id: clock
