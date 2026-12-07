@@ -562,7 +562,11 @@ end
 -- a name broken in two lines at most to fit `width` (the engine's wrap
 -- misreads Latin-1 accents: game_ascensao's wrapLines)
 local function wrapName(label, text, width)
-    local lines, line = {}, ''
+    -- a long name (Juramento das Duas Maos, Encruzilhada) in the smaller
+    -- letters when the usual ones cannot hold it in three lines of the cell
+    label:setFont('verdana-11px-rounded')
+    local lines = {}
+    local line = ''
     for word in text:gmatch('%S+') do
         local candidate = line == '' and word or (line .. ' ' .. word)
         label:setText(candidate)
@@ -576,8 +580,23 @@ local function wrapName(label, text, width)
     if line ~= '' then
         table.insert(lines, line)
     end
-    if #lines > 2 then
-        lines = { lines[1], table.concat(lines, ' ', 2) }
+    if #lines > 3 then
+        lines = { lines[1], lines[2], table.concat(lines, ' ', 3) }
+    end
+    local function fits()
+        for _, each in ipairs(lines) do
+            label:setText(each)
+            if label:getTextSize().width > width then
+                return false
+            end
+        end
+        return true
+    end
+    for _, font in ipairs({ 'verdana-9px-rounded' }) do
+        if fits() then
+            break
+        end
+        label:setFont(font)
     end
     return table.concat(lines, '\n'), #lines
 end
