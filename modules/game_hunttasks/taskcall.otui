@@ -1,8 +1,9 @@
 // "TASK COMPLETA": the banner at the top centre of the map when a task is
 // done (taskcall.lua; the server's TaskArena.call and 10_results.lua). Never
 // modal: the banner lets every click through, only its buttons take one.
-// The bar's own dress: the dark glass in its gold-trimmed frame (the doors'
-// menus), the gold title in the doors' Cinzel. Left: the call to the boss
+// A HudCard of the HUD kit (data/styles/60-hud.otui; the owner, 2026-12-07,
+// "pode seguir com a A"): the layout stays, the violet glass and the gold
+// Cinzel went for the kit's box and headline. Left: the call to the boss
 // (its creature large, name, title, boxes, ENFRENTAR AGORA, the 60 s bar).
 // Right: the result (the time, the medal, the line to the par, the rank,
 // the best, the experience). A win shows the boss and its prize.
@@ -33,15 +34,13 @@ TaskCallTick < Label
   height: 13
   width: 60
   text-align: center
-  font: verdana-11px-monochrome
+  font: Verdana-10px-antialiased
   color: #909090
   phantom: true
 
-TaskCallBanner < UIWidget
+TaskCallBanner < HudCard
   size: 800 236
-  image-source: /images/mythos/sector
-  image-border: 4
-  background-color: #120c1ee8
+  padding: 0
   phantom: true
   focusable: false
 
@@ -49,24 +48,21 @@ TaskCallBanner < UIWidget
   UIWidget
     id: glow
     anchors.fill: parent
-    image-source: /images/mythos/sector
-    image-border: 4
-    image-color: #f1d399
+    image-source: /images/ui/hud/panel
+    image-border: 3
+    image-color: #ffffff
     opacity: 0
     phantom: true
 
-  Label
+  HudHeadline
     id: header
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 7
+    margin-top: 8
     height: 28
     text-align: center
-    ttf-font: cinzel-bold
-    ttf-font-size: 24
-    color: #f1d399
-    phantom: true
+    text-auto-resize: false
 
   // the task: its monster and its skulls, under the title
   Panel
@@ -99,8 +95,7 @@ TaskCallBanner < UIWidget
     anchors.right: parent.right
     margin: 6 24 0 24
     height: 1
-    background-color: #f1d399
-    opacity: 0.35
+    background-color: #585858
     phantom: true
 
   // ---------------------------------------------------------- the boss
@@ -113,7 +108,7 @@ TaskCallBanner < UIWidget
     width: 372
     phantom: true
 
-    BrevesCell
+    HudWell
       id: frame
       anchors.top: parent.top
       anchors.left: parent.left
@@ -134,7 +129,7 @@ TaskCallBanner < UIWidget
       anchors.right: parent.right
       margin-left: 10
       height: 13
-      font: verdana-11px-monochrome
+      font: Verdana-10px-antialiased
       color: #909090
       phantom: true
 
@@ -171,20 +166,20 @@ TaskCallBanner < UIWidget
         type: horizontalBox
         spacing: 3
 
-    MythosPrimaryButton
+    HudButton
       id: go
       anchors.top: pays.bottom
       anchors.left: caption.left
       margin-top: 6
       size: 180 44
+      text-auto-resize: false
       font: Verdana Bold-13px
 
-    MythosButton
+    HudQuiet
       id: later
       anchors.bottom: go.bottom
       anchors.left: go.right
-      margin-left: 6
-      size: 64 22
+      margin-left: 4
 
     // the call's 60 s running out under the button: green, orange, red
     UIWidget
@@ -194,9 +189,8 @@ TaskCallBanner < UIWidget
       anchors.right: parent.right
       margin-top: 5
       height: 8
-      background-color: #1b1b1b
-      border-width: 1
-      border-color: #585858
+      image-source: /images/ui/hud/track
+      image-border: 1
       phantom: true
 
       UIWidget
@@ -216,7 +210,7 @@ TaskCallBanner < UIWidget
       anchors.right: parent.right
       margin-top: 4
       height: 13
-      font: verdana-11px-monochrome
+      font: Verdana-10px-antialiased
       color: #c0c0c0
       phantom: true
 
@@ -240,8 +234,7 @@ TaskCallBanner < UIWidget
     anchors.left: boss.right
     margin: 0 0 14 6
     width: 1
-    background-color: #f1d399
-    opacity: 0.35
+    background-color: #585858
     phantom: true
 
   // ---------------------------------------------------------- the result
@@ -260,7 +253,7 @@ TaskCallBanner < UIWidget
       anchors.left: parent.left
       height: 13
       text-auto-resize: true
-      font: verdana-11px-monochrome
+      font: Verdana-10px-antialiased
       color: #909090
       phantom: true
 
@@ -270,8 +263,8 @@ TaskCallBanner < UIWidget
       anchors.left: parent.left
       width: 150
       height: 40
-      ttf-font: cinzel-bold
-      ttf-font-size: 34
+      ttf-font: verdana-bold
+      ttf-font-size: 28
       color: #ffffff
       phantom: true
 
@@ -351,7 +344,7 @@ TaskCallBanner < UIWidget
         size: 4 16
         background-color: #ffffff
         border-width: 1
-        border-color: #120c1e
+        border-color: #0c0c0c
         phantom: true
 
     Panel
@@ -407,9 +400,9 @@ TaskCallBanner < UIWidget
       margin-top: 2
       width: 190
       height: 30
-      ttf-font: cinzel-bold
-      ttf-font-size: 24
-      color: #f1d399
+      ttf-font: verdana-bold
+      ttf-font-size: 18
+      color: #60f860
       phantom: true
 
     Label
@@ -434,16 +427,13 @@ TaskCallBanner < UIWidget
     phantom: true
     visible: false
 
-    Label
+    HudHeadline
       id: caption
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
       height: 30
-      ttf-font: cinzel-bold
-      ttf-font-size: 20
-      color: #f1d399
-      phantom: true
+      text-auto-resize: false
 
     Panel
       id: cells

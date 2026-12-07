@@ -85,133 +85,98 @@ TaskBuildStrip < BrevesSection
     size: 120 24
     visible: false
 
-// one of the three relics of an offer
-TaskRelicOption < UIButton
+// one of the three relics of an offer: a sunken cell of the HUD kit
+// (data/styles/60-hud.otui). The quality's word in its corner carries the
+// colour: no frame until the mouse is over it (the frame colour taskboss.lua
+// sets is not drawn at border-width 0)
+TaskRelicOption < HudWell
   size: 160 118
-  background-color: #1b1b1bd0
-  border-width: 1
-  border-color: #585858
-  change-cursor-image: true
-  cursor: pointer
+  border-width: 0
 
   $hover:
+    border-width: 1
     border-color: #c0c0c0
 
-  UIItem
+  HudPicture
     id: item
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
     margin-top: 4
-    size: 32 32
-    virtual: true
-    phantom: true
 
   // the quality the numbers were rolled with (none: fixed numbers)
-  Label
+  HudLine
     id: quality
     anchors.top: parent.top
     anchors.right: parent.right
-    margin: 3 4 0 0
-    height: 12
-    text-auto-resize: true
-    font: verdana-11px-monochrome
-    phantom: true
+    margin: 2 4 0 0
 
-  Label
+  HudTitle
     id: name
     anchors.top: item.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 2
-    height: 14
+    margin-top: 4
     text-align: center
-    font: verdana-11px-antialised
-    color: #ffffff
-    phantom: true
+    text-auto-resize: false
 
-  Label
+  HudText
     id: gain
     anchors.top: name.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     margin: 2 4 0 4
     height: 28
-    text-wrap: true
     text-align: center
-    font: verdana-11px-monochrome
     color: #60f860
-    phantom: true
 
-  Label
+  HudText
     id: cost
     anchors.top: gain.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin: 1 4 0 4
+    margin: 0 4 0 4
     height: 28
-    text-wrap: true
     text-align: center
-    font: verdana-11px-monochrome
     color: #f7a55f
-    phantom: true
 
 // the offer, over the top of the map under the boss bar: never a modal, the
-// hunt goes on behind it; "Depois" leaves it in the Tasks window
-TaskRelicCard < UIWidget
-  size: 512 182
-  background-color: #363636e6
-  border-width: 1
-  border-color: #747474
+// hunt goes on behind it; "Depois" leaves it in the Tasks window. A HudCard
+// of the HUD kit: the owner, 2026-12-07, "pode seguir com a A"
+TaskRelicCard < HudCard
+  size: 512 184
   phantom: true
-  focusable: false
 
-  Label
+  HudTitle
     id: title
     anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 6
-    height: 14
-    text-align: center
-    font: verdana-11px-antialised
-    color: #ffffff
-    phantom: true
+    anchors.horizontalCenter: parent.horizontalCenter
 
   Panel
     id: options
     anchors.top: title.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 6
+    margin-top: 8
     size: 496 118
     phantom: true
     layout:
       type: horizontalBox
       spacing: 8
 
-  MythosButton
+  HudQuiet
     id: later
     anchors.bottom: parent.bottom
     anchors.right: parent.right
-    margin: 0 8 6 0
-    size: 80 20
 
-  MythosButton
+  HudButton
     id: skip
     anchors.bottom: parent.bottom
     anchors.right: later.left
-    margin: 0 6 6 0
-    size: 80 20
+    margin-right: 4
 
-  Label
+  HudLine
     id: note
     anchors.left: parent.left
-    anchors.right: skip.left
     anchors.verticalCenter: skip.verticalCenter
-    margin-left: 8
-    height: 14
-    font: verdana-11px-monochrome
-    color: #909090
-    phantom: true
 
 // one thing a task's boss pays (a box, a chest), its count in the corner
 TaskBossPay < BrevesCell
@@ -367,33 +332,25 @@ TaskBossBlock < BrevesSection
       size: 140 26
 
 // the boss over the map, where the player looks while hunting: its face,
-// one line of state and the button (opens the Tasks window on a click)
-TaskBossTracker < UIWidget
-  size: 262 46
-  background-color: #1b1b1bd8
-  border-width: 1
-  border-color: #585858
+// one line of state and the button (opens the Tasks window on a click). A
+// HudCard of the HUD kit (data/styles/60-hud.otui), its width set by its words
+TaskBossTracker < HudCard
+  size: 262 48
   focusable: false
 
   UICreature
     id: creature
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    margin-left: 4
-    size: 36 36
-    creature-size: 36
+    size: 32 32
+    creature-size: 32
     phantom: true
 
-  Label
+  HudTitle
     id: name
     anchors.top: parent.top
     anchors.left: creature.right
-    anchors.right: go.left
-    margin: 6 4 0 4
-    height: 14
-    font: verdana-11px-antialised
-    color: #ffffff
-    phantom: true
+    margin: 1 0 0 8
 
   // its difficulty's skulls after the name (taskboss.lua: renderTracker)
   TaskTierChip
@@ -402,19 +359,13 @@ TaskBossTracker < UIWidget
     anchors.left: name.left
     margin-top: 1
 
-  Label
+  HudLine
     id: line
     anchors.top: name.bottom
     anchors.left: name.left
-    anchors.right: name.right
-    height: 14
-    font: verdana-11px-monochrome
-    color: #c8b070
-    phantom: true
+    margin-top: 2
 
-  MythosPrimaryButton
+  HudButton
     id: go
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 5
-    size: 76 22

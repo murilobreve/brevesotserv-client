@@ -22,6 +22,7 @@ local sendFn
 local data -- the message shown
 local shownAt = 0 -- g_clock.millis() when it came
 local cycle
+local cycleFast -- the 30 ms steps of the arrival; then one a second
 local pollAt = 0
 local waitEvent -- the banner waiting for the game's own notice
 local SLIDE_MS = 320
@@ -277,6 +278,13 @@ local function onCycle()
     if data.result then
         renderResult(t)
     end
+    -- the slide, the pulse and the count are over: the call's clock and poll
+    -- need one update a second, not one a frame (the HUD kit's rule)
+    if t >= 1 and cycleFast then
+        cycleFast = false
+        stopCycle()
+        cycle = cycleEvent(onCycle, 1000)
+    end
     if data.boss and not data.won and not data.alone then
         renderBoss()
         -- PZ lock comes and goes: the server says again why (bossStatus)
@@ -505,6 +513,7 @@ function TaskCall.show(message)
         panel.holdNotices()
     end
     stopCycle()
+    cycleFast = true
     cycle = cycleEvent(onCycle, 30)
     onCycle()
     if MythosSound and MythosSound.event then

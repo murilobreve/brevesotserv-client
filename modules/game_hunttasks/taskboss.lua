@@ -680,6 +680,13 @@ renderTrackerNow = function()
     local text, request = action(boss)
     widget.go:setText(boss.phase == 'wait' and tr('Enfrentar') or text)
     widget.go:setEnabled(request ~= nil)
+    -- as wide as its words (HUD kit: 8 padding, 32 creature, 8, text, 12, button, 8)
+    local words = math.max(widget.name:getTextSize().width + (boss.degree and 5 + widget.chip:getWidth() or 0), widget.line:getTextSize().width)
+    widget:setWidth(48 + words + 12 + widget.go:getWidth() + 8)
+    -- under the boss bar (top centre, 430x52 at 8) when they would meet
+    local bar, map = modules.game_bosses and modules.game_bosses.BossBar, widget:getParent()
+    local meets = bar and bar.isShown() and map and map:getWidth() - 16 - widget:getWidth() < (map:getWidth() + 430) / 2
+    widget:setMarginTop(meets and 68 or 8)
     widget.go.onClick = function()
         press(boss)
     end

@@ -2,49 +2,40 @@
 // game's map (bossbar.lua; the server's scripts/custom/boss_bar.lua). The
 // look of a creature of the Bestiary: a dark box with the boss, its name, its
 // difficulty or rare tier and its health.
-BossTopBar < UIWidget
+// A HudCard of the HUD kit (data/styles/60-hud.otui; the owner, 2026-12-07,
+// "pode seguir com a A"); padding 0: bossbar.lua sets the right-hand margins
+// from the box's edge.
+BossTopBar < HudCard
   size: 430 52
-  background-color: #363636e6
-  border-width: 1
-  border-color: #747474
+  padding: 0
   phantom: true
   focusable: false
 
+  // the boss on a sunken ground (the kit's well)
   UIWidget
     id: portrait
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 5
-    margin-left: 5
-    size: 42 42
-    background-color: #1b1b1b
-    border-width-top: 1
-    border-color-top: #000000
-    border-width-left: 1
-    border-color-left: #000000
-    border-width-bottom: 1
-    border-color-bottom: #747474
-    border-width-right: 1
-    border-color-right: #747474
+    margin-top: 6
+    margin-left: 6
+    size: 40 40
+    image-source: /images/ui/hud/track
+    image-border: 1
     phantom: true
 
     UICreature
       id: creature
       anchors.centerIn: parent
-      size: 40 40
-      creature-size: 40
+      size: 38 38
+      creature-size: 38
       phantom: true
 
-  Label
+  HudTitle
     id: name
     anchors.top: parent.top
     anchors.left: portrait.right
-    margin-top: 7
-    margin-left: 9
-    text-auto-resize: true
-    font: Verdana Bold-11px
-    color: #ffffff
-    phantom: true
+    margin-top: 8
+    margin-left: 8
 
   // a task boss's open wound on this player ("Ferida x8 . +120%"), for a
   // few seconds (bossbar.lua setWound)
@@ -54,28 +45,23 @@ BossTopBar < UIWidget
     anchors.left: name.right
     margin-left: 10
     text-auto-resize: true
-    font: verdana-11px-rounded
+    font: verdana-11px-antialised
     color: #ff8a7a
     visible: false
 
   // a task boss's room: its clock ("Luta 5:37"), left of the skulls
-  Label
+  HudNumber
     id: clock
     anchors.verticalCenter: name.verticalCenter
     anchors.right: parent.right
     margin-right: 8
-    text-auto-resize: true
-    font: verdana-11px-rounded
-    color: #dfdfdf
-    phantom: true
 
   // and its exit ("Sair da sala"), right of the health
-  MythosPrimaryButton
+  HudButton
     id: leave
     anchors.verticalCenter: track.verticalCenter
     anchors.right: parent.right
     margin-right: 6
-    size: 84 20
     visible: false
 
   // DIFICIL, INSANO (2026-12-06; they were HEROICO, MYTHOS), or the rare tier; nothing for a plain boss
@@ -85,27 +71,21 @@ BossTopBar < UIWidget
     anchors.right: parent.right
     margin-right: 8
     text-auto-resize: true
-    font: Verdana Bold-11px
+    font: verdana-11px-antialised
     color: #ff7b7b
     phantom: true
 
+  // the health: the kit's sunken track, the fill in Tibia's health colours
   UIWidget
     id: track
     anchors.top: name.bottom
     anchors.left: name.left
     anchors.right: parent.right
-    margin-top: 5
+    margin-top: 4
     margin-right: 8
     height: 16
-    background-color: #1b1b1b
-    border-width-top: 1
-    border-color-top: #000000
-    border-width-left: 1
-    border-color-left: #000000
-    border-width-bottom: 1
-    border-color-bottom: #747474
-    border-width-right: 1
-    border-color-right: #747474
+    image-source: /images/ui/hud/track
+    image-border: 1
     phantom: true
 
     UIWidget

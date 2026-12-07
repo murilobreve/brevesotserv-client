@@ -34,6 +34,17 @@ HudTitle < UILabel
   phantom: true
   focusable: false
 
+// the one large line of a banner ("TASK COMPLETA"): Verdana bold, white;
+// never a decorative face (the Cinzel and gold of before)
+HudHeadline < UILabel
+  height: 24
+  ttf-font: verdana-bold
+  ttf-font-size: 18
+  color: #ffffff
+  text-auto-resize: true
+  phantom: true
+  focusable: false
+
 // what explains the title, quieter: smaller and grey
 HudLine < UILabel
   height: 14
@@ -148,6 +159,15 @@ HudChip < HudCard
     anchors.left: label.right
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 6
+
+// a sunken cell inside a box (a choice to click, a creature's ground): the
+// meter's track drawing; a choice gets a white edge under the mouse
+HudWell < UIButton
+  image-source: /images/ui/hud/track
+  image-border: 1
+  focusable: false
+  change-cursor-image: true
+  cursor: pointer
 
 // a picture cell (a 32 px item); a creature box uses UICreature at
 // creature-size 32 in the same place
