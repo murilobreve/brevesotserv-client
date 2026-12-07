@@ -1,0 +1,520 @@
+-- A Trama: the board's geometry and its two rules, on the client. Pure Lua
+-- (no widget, no engine call): tools/trama/rules_test.lua runs it alone.
+--
+-- The server (data-otservbr-global/scripts/trama, opcode 140) sends the
+-- board once a session: cells by axial coordinates, each with its six knots.
+-- From that this file works out where every knot sits, which knots are
+-- neighbours (along a cell's ring), which cells are neighbours, and answers
+-- what the window asks while the player plans:
+--   - which cells a set of tied knots awakens (rule 1: a cell awakens when
+--     the six knots of its ring are tied; rule 2: a Grande Mito also needs
+--     its six neighbouring cells awake);
+--   - which knots can be tied now (next to a tied one);
+--   - the cheapest connected way to tie what a cell still misses;
+--   - what a knot gives (a third of the tema of each cell it touches).
+-- The server decides: it validates every build it is sent. This only shows.
+
+TramaGeom = TramaGeom or {}
+local G = TramaGeom
+
+local SQRT3 = math.sqrt(3)
+
+-- an id as the server sent it: numbers stay numbers, digits in a string too
+local function idOf(value)
+    return tonumber(value) or value
+end
+G.idOf = idOf
+
+-- the centre of a cell, in units of the cell's radius
+local function centreOf(q, r, flat)
+    if flat then
+        return 1.5 * q, SQRT3 * (r + q / 2)
+    end
+    return SQRT3 * (q + r / 2), 1.5 * r
+end
+
+-- the corner of a cell at `index` (0..5) for a convention: its first angle
+-- and its direction
+local function cornerOf(x, y, index, first, step)
+    local angle = math.rad(first + step * 60 * index)
+    return x + math.cos(angle), y + math.sin(angle)
+end
+
+local AXIAL_DIRS = { { 1, 0 }, { 1, -1 }, { 0, -1 }, { -1, 0 }, { -1, 1 }, { 0, 1 } }
+
+-- which way the server lists a cell's six knots: tried until every knot
+-- shared by two cells falls on the same point from both (the generator's
+-- convention is not part of the protocol; the geometry is)
+local function findConvention(cells, flat)
+    local firsts = flat and { 0, 60, 120, 180, 240, 300 } or { -90, -30, 30, 90, 150, 210 }
+    for _, first in ipairs(firsts) do
+        for _, step in ipairs({ 1, -1 }) do
+            local seen, ok = {}, true
+            for _, cell in ipairs(cells) do
+                for index, knot in ipairs(cell.knots) do
+                    local x, y = cornerOf(cell.x, cell.y, index - 1, first, step)
+                    local other = seen[knot]
+                    if other then
+                        if math.abs(other[1] - x) > 0.01 or math.abs(other[2] - y) > 0.01 then
+                            ok = false
+                            break
+                        end
+                    else
+                        seen[knot] = { x, y }
+                    end
+                end
+                if not ok then
+                    break
+                end
+            end
+            if ok then
+                return first, step, seen
+            end
+        end
+    end
+end
+
+-- the board as the window uses it, from the server's message:
+--   raw.cells = { { id, q, r, knots = { six knot ids }, sector, slot, kind,
+--                   name, text, cost, tags, icon, voc, tema }, ... }
+--   raw.knots = { { id, x?, y?, n? = { neighbour ids } }, ... } (optional)
+--   raw.starts = { knight = knotId, ... }; raw.layout = 'pointy' | 'flat'
+function G.build(raw)
+    local board = {
+        cells = {}, cellList = {}, knots = {}, knotList = {}, edges = {}, edgeOf = {},
+        byAxial = {}, starts = {}, layout = raw.layout,
+    }
+    for _, src in ipairs(raw.cells or {}) do
+        local q, r = tonumber(src.q) or 0, tonumber(src.r) or 0
+        local cell = {}
+        for key, value in pairs(src) do
+            cell[key] = value
+        end
+        cell.id = idOf(src.id)
+        cell.q, cell.r = q, r
+        cell.knots = {}
+        for index, knot in ipairs(src.knots or {}) do
+            cell.knots[index] = idOf(knot)
+        end
+        cell.nbr = {}
+        board.cells[cell.id] = cell
+        board.byAxial[q .. ',' .. r] = cell.id
+        table.insert(board.cellList, cell)
+    end
+    -- where the knots sit: the server's own positions, or worked out from
+    -- the cells (pointy-topped cells unless the board says otherwise; flat
+    -- tried when pointy does not fit)
+    local flat = raw.layout == 'flat'
+    local first, step, seen
+    for _, tryFlat in ipairs({ flat, not flat }) do
+        for _, cell in ipairs(board.cellList) do
+            cell.x, cell.y = centreOf(cell.q, cell.r, tryFlat)
+        end
+        first, step, seen = findConvention(board.cellList, tryFlat)
+        if first then
+            board.layout = tryFlat and 'flat' or 'pointy'
+            break
+        end
+    end
+    board.first, board.step = first, step
+    seen = seen or {}
+    local function knotOf(id)
+        local knot = board.knots[id]
+        if not knot then
+            local at = seen[id] or { 0, 0 }
+            knot = { id = id, x = at[1], y = at[2], cells = {}, nbr = {}, nbrSet = {} }
+            board.knots[id] = knot
+            table.insert(board.knotList, knot)
+        end
+        return knot
+    end
+    local function link(a, b)
+        if a == b then
+            return
+        end
+        local ka, kb = knotOf(a), knotOf(b)
+        if ka.nbrSet[b] then
+            return
+        end
+        ka.nbrSet[b], kb.nbrSet[a] = true, true
+        table.insert(ka.nbr, b)
+        table.insert(kb.nbr, a)
+        local edge = { a = a, b = b }
+        table.insert(board.edges, edge)
+        board.edgeOf[tostring(a) .. ':' .. tostring(b)] = edge
+        board.edgeOf[tostring(b) .. ':' .. tostring(a)] = edge
+    end
+    for _, src in ipairs(raw.knots or {}) do
+        local knot = knotOf(idOf(src.id))
+        if tonumber(src.x) and tonumber(src.y) then
+            knot.x, knot.y = tonumber(src.x), tonumber(src.y)
+        end
+    end
+    for _, cell in ipairs(board.cellList) do
+        local ring = cell.knots
+        for index, id in ipairs(ring) do
+            table.insert(knotOf(id).cells, cell.id)
+            link(id, ring[index % #ring + 1])
+        end
+    end
+    for _, src in ipairs(raw.knots or {}) do
+        for _, other in ipairs(src.n or {}) do
+            link(idOf(src.id), idOf(other))
+        end
+    end
+    -- neighbouring cells, by axial direction (the ones on the board)
+    for _, cell in ipairs(board.cellList) do
+        for _, dir in ipairs(AXIAL_DIRS) do
+            local other = board.byAxial[(cell.q + dir[1]) .. ',' .. (cell.r + dir[2])]
+            if other then
+                table.insert(cell.nbr, other)
+            end
+        end
+    end
+    for voc, id in pairs(raw.starts or {}) do
+        board.starts[voc] = idOf(id)
+    end
+    -- the board's extent, for the canvas
+    local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+    for _, knot in ipairs(board.knotList) do
+        minX, maxX = math.min(minX, knot.x), math.max(maxX, knot.x)
+        minY, maxY = math.min(minY, knot.y), math.max(maxY, knot.y)
+    end
+    if minX == math.huge then
+        minX, minY, maxX, maxY = 0, 0, 0, 0
+    end
+    board.minX, board.minY, board.maxX, board.maxY = minX, minY, maxX, maxY
+    return board
+end
+
+-- ---------------------------------------------------------------- sets
+
+function G.toSet(list)
+    local set = {}
+    for _, id in ipairs(list or {}) do
+        set[idOf(id)] = true
+    end
+    return set
+end
+
+function G.toList(set)
+    local list = {}
+    for id in pairs(set) do
+        table.insert(list, id)
+    end
+    table.sort(list, function(a, b)
+        return tostring(a) < tostring(b)
+    end)
+    return list
+end
+
+function G.copy(set)
+    local out = {}
+    for id in pairs(set) do
+        out[id] = true
+    end
+    return out
+end
+
+function G.count(set)
+    local n = 0
+    for _ in pairs(set) do
+        n = n + 1
+    end
+    return n
+end
+
+-- points a set costs: every knot but the free first one
+function G.cost(set, start)
+    local n = G.count(set)
+    if start ~= nil and set[start] then
+        n = n - 1
+    end
+    return math.max(0, n)
+end
+
+-- ---------------------------------------------------------------- rules
+
+-- how many knots of a cell's ring are tied
+function G.ringCount(board, cell, set)
+    local n = 0
+    for _, id in ipairs(cell.knots) do
+        if set[id] then
+            n = n + 1
+        end
+    end
+    return n
+end
+
+-- the cells a set awakens: { [cellId] = true }. Rule 1 for every cell; rule
+-- 2 for the Grandes Mitos (kind 'grande'), whose six neighbours must be
+-- awake too (a Grande Mito beside another waits for it: repeated until
+-- nothing changes)
+function G.awake(board, set)
+    local awake = {}
+    local grandes = {}
+    for _, cell in ipairs(board.cellList) do
+        if #cell.knots > 0 and G.ringCount(board, cell, set) == #cell.knots then
+            if cell.kind == 'grande' then
+                table.insert(grandes, cell)
+            else
+                awake[cell.id] = true
+            end
+        end
+    end
+    local changed = true
+    while changed do
+        changed = false
+        for _, cell in ipairs(grandes) do
+            if not awake[cell.id] then
+                local all = true
+                for _, other in ipairs(cell.nbr) do
+                    if not awake[other] then
+                        all = false
+                        break
+                    end
+                end
+                if all then
+                    awake[cell.id] = true
+                    changed = true
+                end
+            end
+        end
+    end
+    return awake
+end
+
+-- a Grande Mito's petals: how many of its neighbours are awake, of how many
+function G.petals(board, cell, awake)
+    local n = 0
+    for _, other in ipairs(cell.nbr) do
+        if awake[other] then
+            n = n + 1
+        end
+    end
+    return n, #cell.nbr
+end
+
+-- the knots that can be tied now: untied, next to a tied one. With nothing
+-- tied, the vocation's first knot
+function G.tieable(board, set, start)
+    local out = {}
+    local any = false
+    for id in pairs(set) do
+        any = true
+        local knot = board.knots[id]
+        if knot then
+            for _, other in ipairs(knot.nbr) do
+                if not set[other] then
+                    out[other] = true
+                end
+            end
+        end
+    end
+    if not any and start ~= nil then
+        out[start] = true
+    end
+    return out
+end
+
+-- the part of a set still joined to the first knot
+function G.connected(board, set, start)
+    local out = {}
+    if start == nil or not set[start] then
+        return out
+    end
+    local queue, head = { start }, 1
+    out[start] = true
+    while queue[head] do
+        local knot = board.knots[queue[head]]
+        head = head + 1
+        for _, other in ipairs(knot and knot.nbr or {}) do
+            if set[other] and not out[other] then
+                out[other] = true
+                table.insert(queue, other)
+            end
+        end
+    end
+    return out
+end
+
+-- a knot untied: it and whatever hung only from it (the first knot stays)
+function G.untie(board, set, id, start)
+    if id == start then
+        return G.copy(set)
+    end
+    local rest = G.copy(set)
+    rest[id] = nil
+    return G.connected(board, rest, start)
+end
+
+-- the knots a cell still needs: its ring, and for a Grande Mito the rings of
+-- its petals that are not awake yet
+function G.missing(board, cellId, set)
+    local cell = board.cells[cellId]
+    local need = {}
+    if not cell then
+        return need
+    end
+    local cells = { cell }
+    if cell.kind == 'grande' then
+        local awake = G.awake(board, set)
+        for _, other in ipairs(cell.nbr) do
+            if not awake[other] then
+                table.insert(cells, board.cells[other])
+            end
+        end
+    end
+    for _, each in ipairs(cells) do
+        for _, id in ipairs(each.knots) do
+            if not set[id] then
+                need[id] = true
+            end
+        end
+    end
+    return need
+end
+
+-- the cheapest connected way to tie what a cell needs (G.missing), as the
+-- list of knots to add in order. Greedy: from all that is tied, the nearest
+-- needed knot by a shortest path through untied knots, again and again (the
+-- ring's own knots then follow one by one). nil when nothing can reach it.
+function G.pathTo(board, set, cellId, start)
+    local need = G.missing(board, cellId, set)
+    local have = G.copy(set)
+    if not next(have) then
+        if start == nil then
+            return nil
+        end
+        have[start] = true
+    end
+    local added = {}
+    if start ~= nil and not set[start] then
+        table.insert(added, start)
+    end
+    for id in pairs(have) do
+        need[id] = nil
+    end
+    while next(need) do
+        -- breadth first from everything held
+        local from, queue, head = {}, {}, 1
+        for id in pairs(have) do
+            from[id] = false
+            table.insert(queue, id)
+        end
+        local found
+        while queue[head] and not found do
+            local id = queue[head]
+            head = head + 1
+            local knot = board.knots[id]
+            for _, other in ipairs(knot and knot.nbr or {}) do
+                if from[other] == nil then
+                    from[other] = id
+                    if need[other] then
+                        found = other
+                        break
+                    end
+                    table.insert(queue, other)
+                end
+            end
+        end
+        if not found then
+            return nil
+        end
+        local path, id = {}, found
+        while id and not have[id] do
+            table.insert(path, 1, id)
+            id = from[id]
+        end
+        for _, step in ipairs(path) do
+            have[step] = true
+            need[step] = nil
+            table.insert(added, step)
+        end
+    end
+    return added
+end
+
+-- what a knot gives: a third of the tema of each cell it touches, summed by
+-- stat: { { stat, value }, ... } in a stable order
+function G.knotBonus(board, id)
+    local knot = board.knots[id]
+    local sums, order = {}, {}
+    for _, cellId in ipairs(knot and knot.cells or {}) do
+        local cell = board.cells[cellId]
+        local tema = cell and cell.tema
+        if type(tema) == 'table' and tema.stat and tonumber(tema.value) then
+            if not sums[tema.stat] then
+                sums[tema.stat] = 0
+                table.insert(order, tema.stat)
+            end
+            sums[tema.stat] = sums[tema.stat] + tonumber(tema.value) / 3
+        end
+    end
+    local out = {}
+    for _, stat in ipairs(order) do
+        table.insert(out, { stat = stat, value = sums[stat] })
+    end
+    return out
+end
+
+-- the cell under a point of the board (units of the cell radius), or nil
+function G.cellAt(board, x, y)
+    local q, r
+    if board.layout == 'flat' then
+        q = (2 / 3) * x
+        r = (-1 / 3) * x + (SQRT3 / 3) * y
+    else
+        q = (SQRT3 / 3) * x - (1 / 3) * y
+        r = (2 / 3) * y
+    end
+    -- cube rounding
+    local s = -q - r
+    local rq, rr, rs = math.floor(q + 0.5), math.floor(r + 0.5), math.floor(s + 0.5)
+    local dq, dr, ds = math.abs(rq - q), math.abs(rr - r), math.abs(rs - s)
+    if dq > dr and dq > ds then
+        rq = 0 - rr - rs
+    elseif dr > ds then
+        rr = 0 - rq - rs
+    end
+    return board.byAxial[rq .. ',' .. rr]
+end
+
+-- the knot nearest a point within `radius` units, or nil
+function G.knotAt(board, x, y, radius)
+    local best, bestD = nil, radius * radius
+    local cellId = G.cellAt(board, x, y)
+    local candidates = {}
+    if cellId then
+        local cell = board.cells[cellId]
+        for _, id in ipairs(cell.knots) do
+            table.insert(candidates, id)
+        end
+        for _, other in ipairs(cell.nbr) do
+            for _, id in ipairs(board.cells[other].knots) do
+                table.insert(candidates, id)
+            end
+        end
+    else
+        for _, knot in ipairs(board.knotList) do
+            table.insert(candidates, knot.id)
+        end
+    end
+    for _, id in ipairs(candidates) do
+        local knot = board.knots[id]
+        local dx, dy = knot.x - x, knot.y - y
+        local d = dx * dx + dy * dy
+        if d <= bestD then
+            best, bestD = id, d
+        end
+    end
+    return best
+end
+
+-- the distance in cells between two cells
+function G.cellDistance(a, b)
+    local dq, dr = a.q - b.q, a.r - b.r
+    return (math.abs(dq) + math.abs(dr) + math.abs(dq + dr)) / 2
+end
+
+return G
