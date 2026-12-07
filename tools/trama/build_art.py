@@ -702,6 +702,22 @@ def fervor_icon():
     out.save(path)
 
 
+def rim(rows, body, edge):
+    """`rows` with every empty pixel beside a `body` pixel (4 ways) set to `edge`."""
+    h, w = len(rows), len(rows[0])
+    out = [list(r) for r in rows]
+    for y in range(h):
+        for x in range(w):
+            if rows[y][x] != '.':
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < w and 0 <= ny < h and rows[ny][nx] == body:
+                    out[y][x] = edge
+                    break
+    return [''.join(r) for r in out]
+
+
 def omen_icons():
     """Fortuna's G3 omens (status key 'presagio', n = the die's face, in
     the order of trama/cells/fortuna.lua G3): 1 Corvo, 2 Lobo, 3 Matilha,
@@ -772,7 +788,10 @@ def omen_icons():
         '.y..y..y.',
         '....y....',
     ]
-    pal = {'k': (40, 36, 52, 255), 'y': (240, 200, 70, 255), 'g': (150, 150, 160, 255), 'l': (240, 200, 90, 255),
+    # the crow had no rim: a dark bird on the dark bar of states, unseen
+    # (QA 2026-12-07); a pale rim round it and a lighter body
+    corvo = rim(corvo, 'k', 'r')
+    pal = {'k': (88, 80, 112, 255), 'r': (214, 210, 228, 255), 'y': (240, 200, 70, 255), 'g': (150, 150, 160, 255), 'l': (240, 200, 90, 255),
            'w': (235, 235, 235, 255), 'b': (110, 72, 40, 255), 'B': (176, 128, 70, 255), 'c': (60, 120, 210, 255),
            'C': (110, 180, 245, 255), 'W': (255, 250, 220, 255), 'Y': (255, 220, 110, 255)}
     return [pixels(rows, pal) for rows in (corvo, lobo, matilha, casco, fonte, sol)]
