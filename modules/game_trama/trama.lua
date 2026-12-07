@@ -576,7 +576,7 @@ local function showKnotCard(knotId, pos)
     for _, cellId in ipairs(knot.cells) do
         table.insert(names, cellName(board.cells[cellId]))
     end
-    card.kind:setText(T('Entre ', 'Between ') .. table.concat(names, ', '))
+    card.kind:setText((wrapText(card.kind, T('Entre ', 'Between ') .. table.concat(names, ', '), card:getWidth() - 62, 1)))
     setCardTags({})
     local parts = {}
     for _, bonus in ipairs(TramaGeom.knotBonus(board, knotId)) do
@@ -907,6 +907,12 @@ local function renderGroups()
                     line:setText(label)
                 end
                 line.value:setText(formatValue(s.value, unit))
+                -- a long name stops before the number (cut, whole in the tooltip)
+                local room = panel:getWidth() - 14 - line.value:getTextSize().width - 12
+                line:setText((wrapText(line, line:getText(), room, 1)))
+                if not s.when then
+                    line:setTooltip(label)
+                end
             end
         end
     end
