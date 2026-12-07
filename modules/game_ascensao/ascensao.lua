@@ -48,8 +48,12 @@ local function onOpcode(protocol, opcode, data)
     elseif data.action == 'moved' then
         -- the server's answer to anything asked here: { to = 'trama',
         -- opcode = 140, text, first }; `first` comes once, to a character
-        -- who had spent Ascensão points: its text is said once, in a box
-        show()
+        -- who had spent Ascensão points: the Trama opens and its text is
+        -- said once, in a box. The client asks here once a login (onGameStart)
+        -- only for that notice: without `first` nothing opens
+        if data.first then
+            show()
+        end
         if data.first and data.text then
             local text = data.text
             if type(text) == 'table' then
@@ -65,17 +69,35 @@ local function onOpcode(protocol, opcode, data)
     end
 end
 
+local askEvent
+
+-- one question a login, at the client's own moment (g_game.spreadDelay):
+-- the server answers "moved", with the one-time notice when it has one
+local function onGameStart()
+    removeEvent(askEvent)
+    askEvent = scheduleEvent(function()
+        askEvent = nil
+        local protocol = g_game.isOnline() and g_game.getProtocolGame()
+        if protocol then
+            protocol:sendExtendedJSONOpcode(OPCODE, { action = 'open' })
+        end
+    end, g_game.spreadDelay and g_game.spreadDelay(6000, 12000) or 0)
+end
+
 local function onGameEnd()
+    removeEvent(askEvent)
+    askEvent = nil
     clearStatus()
 end
 
 function init()
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
-    connect(g_game, { onGameEnd = onGameEnd })
+    connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
 end
 
 function terminate()
-    disconnect(g_game, { onGameEnd = onGameEnd })
+    removeEvent(askEvent)
+    disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     clearStatus()
 end
