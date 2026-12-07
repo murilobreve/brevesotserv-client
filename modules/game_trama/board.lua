@@ -323,12 +323,16 @@ local function makeCell(cell)
         end
         widget.hasIcon = true
     end
-    widget.name = g_ui.createWidget('UILabel', widget)
+    -- the name over everything of the board (no neighbour paints over its
+    -- corners), on a soft dark shade where it crosses a ring
+    widget.shade = newWidget(layers.shades, IMG .. 'name_shade')
+    widget.shade:hide()
+    widget.name = g_ui.createWidget('UILabel', layers.names)
     widget.name:setPhantom(true)
+    widget.name:setFocusable(false)
+    anchorTopLeft(widget.name)
     widget.name:setFont('verdana-11px-rounded')
     widget.name:setTextAlign(AlignCenter)
-    widget.name:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-    widget.name:addAnchor(AnchorBottom, 'parent', AnchorBottom)
     widget.name:hide()
     widget.color = B.sectorColor(cell.sector)
     widget.lit:setImageColor(widget.color)
@@ -374,10 +378,11 @@ function B.setBoard(newBoard)
     if not board or not canvas then
         return
     end
-    for _, name in ipairs({ 'emblems', 'glows', 'cells', 'rings', 'edges', 'marks', 'knots', 'top' }) do
+    for _, name in ipairs({ 'emblems', 'glows', 'cells', 'rings', 'edges', 'marks', 'knots', 'shades', 'names', 'top' }) do
         local layer = g_ui.createWidget('UIWidget', canvas)
         layer:setPhantom(true)
         layer:fill('parent')
+        layer:setId('trama_' .. name)
         layers[name] = layer
     end
     makeEmblems()
@@ -434,6 +439,8 @@ end
 
 -- the canvas inside the viewport: centred when it fits, else kept from
 -- leaving more than a margin empty
+local topRoom = 0
+
 local function clampOffset()
     local cw, ch = B.canvasSize()
     local vw, vh = viewport:getWidth(), viewport:getHeight()
@@ -442,10 +449,12 @@ local function clampOffset()
     else
         offsetX = math.max(vw - cw, math.min(0, offsetX))
     end
-    if ch <= vh then
-        offsetY = math.floor((vh - ch) / 2)
+    -- (under a strip over the board's top, topRoom px, the board may come
+    -- down that far, so its top cell is not hidden under it)
+    if ch <= vh - topRoom then
+        offsetY = topRoom + math.floor((vh - topRoom - ch) / 2)
     else
-        offsetY = math.max(vh - ch, math.min(0, offsetY))
+        offsetY = math.max(math.min(0, vh - ch), math.min(math.max(0, topRoom - PAD), offsetY))
     end
 end
 
@@ -453,6 +462,17 @@ local function applyOffset()
     clampOffset()
     canvas:setMarginLeft(offsetX)
     canvas:setMarginTop(offsetY)
+end
+
+-- room kept free at the top of the viewport (the first-opening sentence)
+function B.setTopRoom(px)
+    px = px or 0
+    if topRoom ~= px then
+        topRoom = px
+        if board and canvas then
+            applyOffset()
+        end
+    end
 end
 
 function B.layout()
@@ -473,7 +493,7 @@ function B.layout()
             petal:setImageSource(art('petal_' .. petal.side))
         end
         widget.icon:setSize({ width = icon, height = icon })
-        widget.name:setWidth(4 * z.sx - 8)
+        widget.nameText = nil
         local ring = ringW[cell.id]
         setBox(ring, x, y, w, h)
         ring:setImageSource(art('ring'))
@@ -556,6 +576,8 @@ local function setCellOpacity(widget, value)
     if widget.opacity ~= value then
         widget.opacity = value
         widget:setOpacity(value)
+        widget.name:setOpacity(value)
+        widget.shade:setOpacity(value)
     end
 end
 
@@ -677,16 +699,27 @@ function B.paint(newView)
         if named then
             local text = B.nameOf(cell)
             if widget.nameText ~= text then
-                local wrapped, lines = wrapName(widget.name, text, 4 * Z().sx - 12)
+                -- as wide as the cell at most and three lines at most: the
+                -- names of two neighbours (72 px apart across, 42 down at
+                -- the near zoom) then never meet
+                local width = 4 * Z().sx - 8
+                local wrapped = wrapName(widget.name, text, width)
                 widget.name:setText(wrapped)
-                widget.name:setHeight(lines * 12 + 2)
+                local size = widget.name:getTextSize()
+                local tw = math.min(width, size.width)
+                local nh = size.height + 2
+                local px, py = toCanvasL(cell.lx, cell.ly)
+                local bottom = py + Z().sy + 1 - math.floor(h * 0.12)
+                setBox(widget.name, px - math.floor(width / 2), bottom - nh, width, nh)
+                setBox(widget.shade, px - math.floor(tw / 2) - 7, bottom - nh - 3, tw + 15, nh + 5)
                 widget.nameText = text
             end
-            widget.name:setMarginBottom(Z().ring + math.floor(h * 0.12))
             widget.name:setColor('#ffffff')
             widget.name:show()
+            widget.shade:show()
         else
             widget.name:hide()
+            widget.shade:hide()
         end
         local opacity = 1
         if fog then
