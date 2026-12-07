@@ -264,7 +264,7 @@ WIKI_PAGES.ascensao = {
     menu = 'A Trama',
     title = 'A Trama',
     blocks = {
-        { 'lead', 'A Ascensão virou a Trama, o tabuleiro de talentos de todas as vocações (!trama ou a barra Mythos). Os três caminhos de cada vocação são os três Grandes Mitos do canto dela, e cada um ensina o skillshot do seu caminho enquanto está desperto.' },
+        { 'lead', 'A Trama é o tabuleiro de talentos de todas as vocações: um favo de 127 células. Você amarra nós com pontos que vêm do level e dos Feitos; fechar o anel de uma célula a desperta. Cada vocação começa no seu canto, mas pode andar pelo tabuleiro todo. Abra com !trama ou pela barra Mythos. A Trama substituiu a Ascensão.' },
         { 'ascensaoinfo' },
         { 'links', { 'spells' } },
     },
