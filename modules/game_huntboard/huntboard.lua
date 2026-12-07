@@ -2070,8 +2070,10 @@ local function onGameStart()
         sectionButtons.rates = modules.game_brevespanel.addFeature('rates', toggleRates)
         sectionButtons.board = modules.game_brevespanel.addFeature('board', toggleBoard)
     end
-    -- a new login: the Ranking is there until this server says it is off
-    setBoardOn(true)
+    -- a new login: no Hunt Board ranking until this server says it is on
+    -- (its `rates` answer, `leaderboard`): it showed beside the tasks'
+    -- Ranking for the seconds before that answer (2026-12-07)
+    setBoardOn(false)
     -- Hunts, Bosses and Quests as tabs in the title bar (the bar has one row for the three)
     if modules.game_brevespanel and modules.game_brevespanel.attachHub then
         modules.game_brevespanel.attachHub(window, currentTab == 'board' and 'board' or 'rates', hide)

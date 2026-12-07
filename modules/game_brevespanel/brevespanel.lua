@@ -1865,6 +1865,11 @@ end
 -- the callout over the door of row `id`: a title, a text and an optional
 -- detail line; onClose runs once it is closed or the row is opened
 function point(id, title, text, detail, onClose)
+    -- a character's first login shows the outfit window alone (the owner,
+    -- 2026-12-06): no callout either; it comes at the next login, unseen
+    if firstLogin then
+        return
+    end
     id = rowOf(id)
     local doorId = doorOf(id)
     local door = doorId and doors[doorId]

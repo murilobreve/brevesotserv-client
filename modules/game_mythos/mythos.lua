@@ -629,7 +629,12 @@ local function fillWallet()
             words('  \183  ')
         end
         first = false
-        words(formatNumber(value) .. ' ' .. name, TEXT, localeTr(tip))
+        -- (the rows' format: 3.242 in Portuguese, 3,242 in English)
+        local number = formatNumber(value)
+        if english() then
+            number = number:gsub('%.', ',')
+        end
+        words(number .. ' ' .. name, TEXT, localeTr(tip))
     end
     if points then
         amount(points, 'Hunt Points', 'Hunt Points: they come from tasks, bosses and the War Room, and are spent in the Shop of the Evolve door.')
