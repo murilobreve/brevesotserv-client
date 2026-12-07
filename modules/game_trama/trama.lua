@@ -1049,10 +1049,18 @@ local function renderTabs()
         local build = buildOf(index)
         local name = build and build.name and build.name ~= '' and build.name or T('Build %d', 'Build %d', index)
         local active = state and state.active == index
+        -- a long name (up to 20 letters) is cut to the tab, whole in the tooltip
         tab:setText(name)
+        local room = tab:getWidth() - (active and 30 or 16)
+        local cut = name
+        while #cut > 3 and tab:getTextSize().width > room do
+            cut = cut:sub(1, -2):gsub('%s+$', '')
+            tab:setText(cut .. '...')
+        end
         tab:setChecked(index == slot and not preview)
         tab:setColor(active and '#ffffff' or '#c0c0c0')
-        tab:setTooltip(active and T('A build em uso.', 'The build in use.') or T('Clique para ver; Usar troca para ela.', 'Click to see it; Use switches to it.'))
+        local tip = active and T('A build em uso.', 'The build in use.') or T('Clique para ver; Usar troca para ela.', 'Click to see it; Use switches to it.')
+        tab:setTooltip(cut ~= name and (name .. '\n' .. tip) or tip)
         if not tab.mark then
             tab.mark = g_ui.createWidget('UIWidget', tab)
             tab.mark:setSize({ width = 10, height = 10 })
@@ -1138,7 +1146,9 @@ end
 local function renderHint()
     local hint = window.boardBox.hint
     local start = startKnot()
-    if preview or not start then
+    -- (only a character with no Mito awake yet: another tab's plan is not
+    -- his "first Mito")
+    if preview or not start or (state and type(state.awake) == 'table' and next(state.awake)) then
         hint:hide()
         return
     end
