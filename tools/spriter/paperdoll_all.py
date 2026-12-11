@@ -453,6 +453,11 @@ def render(entry):
             frames = {f: dress_helm(frame, f[0], name) for f, frame in frames.items()}
         if name == "warrior helmet" and entry["slot"] == "head":
             frames = {f: fit_warrior(frame, f[0], f[3]) for f, frame in frames.items()}
+        if entry["slot"] == "body":
+            from forged_armor import MATERIALS, dress
+            if name in MATERIALS:
+                frames = dress(frames, body.joints, name)
+                archetype += " + forged armor"
         entry = dict(entry, behind=behind_ways(item, entry["slot"]))
     except Exception as error:  # one item that fails is reported, the others go on
         return entry, None, "error: %s" % error, None
