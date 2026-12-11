@@ -213,7 +213,8 @@ def horned_helm(frame, way):
     return out
 
 
-_HEADGEAR = {'winged helmet', 'warrior helmet', 'legion helmet', 'soldier helmet'}
+_HEADGEAR = {'winged helmet', 'warrior helmet', 'legion helmet', 'soldier helmet',
+             'royal helmet', 'crown helmet', 'dragon scale helmet', 'golden helmet'}
 
 
 def dress_helm(frame, way, name):
@@ -300,6 +301,64 @@ def dress_helm(frame, way, name):
             place(6, 0, ('igb','igb','gbb','gbs','gbs','gbs','gbs'), inset=True)
             place(0, 7, ('biggigggggbgbs','ssbbssssssbsds'), inset=True)
             place(5, 5, ('..i..','.igi.','gyayb','.bnb.','..s..'), inset=True)
+
+    elif name == 'royal helmet':
+        # Crimson plume with a split tip and a bright leading edge.
+        plume = {
+            2: (0, -3, ('.....######..', '...##fvvvrr#.', '..#fvvrprppr#', '.#fvrprp#..#.', '.#vrprp#.....', '#vrp#p#......', '#rp#.........', '#p#..........')),
+            0: (0, -3, ('...##...', '..#fv##.', '.#fvrvr#', '#fvrprp#', '#vrprp#.', '#rp#p#..')),
+            1: (-2, -2, ('.....####...', '...##fvvr##.', '..#fvvrprvr#', '.#fvrprp#p#.', '#vrprp#.....', '#rp#p#......', '.#..........')),
+            3: (-1, -2, ('...######....', '..#ffvvvr##..', '.#fvrvrprvr#.', '#vrprp#p#prr#', '#rp#......#p#', '.#.........#.')),
+        }
+        place(*plume[way])
+        if way == 2:
+            place(5, 8, ('....ig.....', '.iigygiggb.', 'gbbgnysbbbs', '.s..bs...s.'), inset=True)
+            place(5, 11, ('b.........b', 'gb.......gb', 'bs.......bs'), inset=True)
+        else:
+            place(*{0: (8, 7), 1: (6, 8), 3: (6, 7)}[way],
+                  ('..i..', '.igi.', 'gyayb', '.bnb.', '..s..'), inset=True)
+
+    elif name == 'crown helmet':
+        # Velvet under the gold circlet. Keep the fitted plume's folds.
+        r, g, b = frame[..., :3].astype(float).transpose(2, 0, 1)
+        cloth = (r > 40) & (r > 1.8 * g) & (frame[..., 3] > 0)
+        out[cloth, :3] = np.stack([r * 0.36, g * 0.56, r * 0.70], axis=2)[cloth]
+        circlet = ('......#......', '..#..#i#..#..', '.#i#.#g#.#i#.',
+                   '.#g#.igi#gb#.', '.#bgiywgigb#.', '.#gggytggbs#.', '..sbgbgbbs...')
+        if way in (2, 0):
+            place(4 if way == 2 else 3, -2, circlet)
+            place(5 if way == 2 else 4, 7, ('iiiggiiggbs', 'bsbgywygsbs', '...sntns...', '....sb.....'), inset=True)
+        else:
+            place(3, -1, circlet, reverse=way == 3)
+            place(3, 7, ('iigiggggbb', 'bsbywysbbs', '...ntn....'), inset=True)
+
+    elif name == 'dragon scale helmet':
+        colors.update(e=0x075442, m=0x17a16b, l=0x8bee9a, k=0x05302f)
+        spine = ('#......', '#i#....', '#lg#...', '.#mb#..', '.#elmk.', '..#meek', '...#kk.')
+        if side:
+            place(-3, -3, spine)
+            place(2, -4, spine)
+            place(3, 4, ('..lm...', '.meek..', 'kigbk..', '.krek..', '..kk...'), inset=True)
+        else:
+            place(-3, -2, spine)
+            place(9, -2, spine, reverse=True)
+            place(4, -4, ('..#..', '.#i#.', '.#g#.', '#lmb#', '#mek#', '.#k#.'))
+            if way == 2:
+                place(1, 6, ('lmmeelmemme', 'ekkkmekkkke', '.fikekkkif.', '..kekekek..'), inset=True)
+            else:
+                place(4, 4, ('.lml.', 'memem', '.kle.', 'ememe', '.kek.'), inset=True)
+
+    elif name == 'golden helmet':
+        # Sunburst, shown edge-on in the side views.
+        if side:
+            place(1, -4, ('....##...', '...#ig#..', '..#igb#..', '.#igbs#..', '#igbs#...', '#bs##....'), reverse=way == 3)
+            place(1, 3, ('...i...', '.gigi..', 'igbrbgi', '.gbfgb.', '...g...'), inset=True)
+        else:
+            place(1 if way == 2 else 2, -5,
+                  ('.....#.....', '.#..#i#..#.', '.#i.#g#.i#.', '..#gbibg#..',
+                   '#iggiwiggi#', '.#bsgrgsb#.', '...#bgb#...'))
+            place(1 if way == 2 else 2, 4,
+                  ('....igi....', '..iigigi...', 'iggbvfvbgig', 'bssbbrbbss.', '....sgs....'), inset=True)
     return out
 
 
