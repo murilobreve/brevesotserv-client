@@ -93,6 +93,75 @@ def temper(frame, levels):
     return result
 
 
+# Material response for these specific drawings, independent of the look
+# registry (a partial build can assign different numbers).
+_FINISH = {
+    "demon helmet", "demon armor", "demon legs",
+    "brass helmet", "brass armor", "brass legs",
+    "leather helmet", "leather armor", "leather legs", "leather boots",
+}
+
+
+def finish_material(frame, name):
+    """Light raised edges from above left. No screen coordinates, random
+    texture or per-frame normalization: translated pixels keep their tones.
+    """
+    out = frame.copy()
+    rgb = frame[..., :3].astype(np.float32)
+    r, g, b = rgb.transpose(2, 0, 1)
+    y = rgb @ np.array([0.30, 0.59, 0.11], np.float32)
+    solid = frame[..., 3] > 0
+    p = np.pad(np.where(solid, y, 0), 1)
+    upper = (p[:-2, 1:-1] + p[1:-1, :-2]) * 0.5
+    lower = (p[2:, 1:-1] + p[1:-1, 2:]) * 0.5
+    lip = np.clip((y - upper) / 65, 0, 1)
+    shade = np.clip((upper - y) / 70, 0, 1)
+    bevel = lip - 0.55 * shade - 0.35 * np.clip((y - lower) / 70, 0, 1)
+
+    def paint(mask, value, ramp, mix=0.85):
+        mask = mask & solid
+        index = np.rint(np.clip(value[mask], 0, len(ramp) - 1)).astype(int)
+        out[mask, :3] = np.rint(mix * np.asarray(ramp)[index] + (1 - mix) * rgb[mask])
+
+    if name.startswith("demon"):
+        # Deep garnet, vermilion and a small hot reflection on the enamel.
+        red = (r > 32) & (r > 1.36 * g) & (g <= b + 12)
+        level = np.interp(y, [10, 40, 65, 100, 165, 220], [0, 1, 2.6, 4.1, 6, 7])
+        if name == "demon helmet":
+            # A raised, curved ridge across the dome, relative to its own
+            # bounding box so it follows the bob of the rider's head.
+            rows, cols = np.nonzero(solid)
+            if not len(rows):
+                return out
+            dy, dx = np.indices(y.shape)
+            dy -= rows.min()
+            dx -= cols.min()
+            center = (cols.max() - cols.min()) // 2
+            ridge = dx - center + (dy // 4)
+            dome = (dy >= 2) & (dy <= 8)
+            level += dome * np.where(ridge == -1, 1.45, np.where(ridge == 0, -1.25, 0))
+        paint(red, level + 1.1 * bevel,
+              [(43, 9, 28), (82, 10, 35), (133, 13, 38), (182, 23, 40),
+               (224, 39, 38), (250, 76, 49), (255, 136, 84), (255, 216, 164)])
+        gold = (g > b + 16) & (r > g * 1.15)
+        paint(gold, (y - 42) / 36 + 1.5 * bevel,
+              [(69, 26, 20), (121, 55, 20), (180, 92, 23), (229, 145, 36),
+               (255, 200, 75), (255, 238, 160)])
+    elif name.startswith("brass"):
+        paint((y > 22) & (r >= g * 0.92) & (g > b + 6),
+              (y - 30) / 31 + 1.2 * bevel,
+              [(53, 31, 31), (91, 48, 29), (134, 76, 32), (176, 112, 42),
+               (207, 148, 60), (234, 186, 89), (251, 217, 136), (255, 244, 202)])
+    else:
+        # Matte leather: a lighter rolled edge, with the buckle left alone.
+        leather = (y > 15) & (r > g) & (g >= b) & (g < 0.85 * r)
+        light = y * (1.42 if name == "leather boots" else 1)
+        paint(leather, (light - 18) / 23 + 0.95 * bevel,
+              [(40, 19, 23), (69, 32, 26), (102, 51, 32), (141, 76, 42),
+               (175, 105, 58), (201, 136, 79), (223, 169, 110), (240, 204, 148)], 0.73)
+    return out
+
+
 def render(entry):
     """an entry's 72 frames, its archetype and its preview (south and east, standing, on the body)"""
     import paperdoll
@@ -117,9 +186,12 @@ def render(entry):
             from paperdoll_v4_stylepass import stylise
             frames = stylise(frames, "shield", {f: body.base(f)["picture"] for f in FRAMES})
             archetype += " + stylepass"
-        levels = _METAL.get(entry["name"].lower())
+        name = entry["name"].lower()
+        levels = _METAL.get(name)
         if levels is not None:
             frames = {f: temper(frame, levels) for f, frame in frames.items()}
+        elif name in _FINISH:
+            frames = {f: finish_material(frame, name) for f, frame in frames.items()}
         entry = dict(entry, behind=behind_ways(item, entry["slot"]))
     except Exception as error:  # one item that fails is reported, the others go on
         return entry, None, "error: %s" % error, None
