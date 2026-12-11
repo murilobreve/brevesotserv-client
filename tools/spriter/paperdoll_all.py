@@ -62,7 +62,6 @@ _METAL = {
     "steel helmet": (34, 178, 262),
     "iron helmet": (29, 114, 186),
     "plate armor": (27, 139, 240),
-    "magic plate armor": (25, 125, 231),
     "knight armor": (20, 105, 200),
     "knight legs": (15, 91, 168),
     "plate legs": (26, 119, 200),
@@ -423,7 +422,11 @@ def render(entry):
             archetype += " + stylepass"
         name = entry["name"].lower()
         levels = _METAL.get(name)
-        if levels is not None:
+        if name == "magic plate armor" and entry["slot"] == "body":
+            from magic_plate import draw as draw_plate
+            frames = {f: draw_plate(frame[..., 3] > 0, body.joints[f], f[0]) for f, frame in frames.items()}
+            archetype += " + magic plate"
+        elif levels is not None:
             frames = {f: temper(frame, levels) for f, frame in frames.items()}
         elif name in _FINISH:
             frames = {f: finish_material(frame, name) for f, frame in frames.items()}
