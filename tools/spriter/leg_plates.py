@@ -2,9 +2,9 @@
 import numpy as np
 from scipy.ndimage import binary_erosion
 
-from forged_armor import FIRE, JADE, SUN, WINE
-from heraldry import AZURE, BRASS, COPPER, ONYX, RUBY, TURQUOISE
-from magic_plate import STEEL
+from forged_armor import MOLTEN, VOLT, FROST, FIRE, JADE, SUN, WINE
+from heraldry import AMETHYST, PEARL, AZURE, BRASS, COPPER, ONYX, RUBY, TURQUOISE
+from magic_plate import palette, STEEL
 
 # Thigh, knee, rim and inset. All palettes run from ink to glint.
 SETS = {
@@ -16,6 +16,135 @@ SETS = {
     "dwarven legs": (ONYX, COPPER, BRASS, ONYX),
     "plate legs": (STEEL, STEEL, STEEL, TURQUOISE),
 }
+
+
+MOSS = palette(0x11161a, 0x223119, 0x3a501b, 0x627622, 0x90992b, 0xb5c741, 0xdcec79, 0xfffcc6)
+HIDE = palette(0x180f18, 0x311c1d, 0x53302a, 0x764337, 0x9a6146, 0xc08a5b, 0xe8ba88, 0xffedbd)
+LIME = palette(0x101922, 0x173511, 0x256616, 0x439210, 0x6acc16, 0x9afa1e, 0xcdff69, 0xf3ffbf)
+
+# Fabric or plate, binding, accent. Patterns track the bent leg.
+FINISHES = {
+    'blue legs': ('flute', AZURE, STEEL, FROST),
+    'terra legs': ('leaf', COPPER, MOSS, JADE),
+    'magma legs': ('rift', ONYX, MOLTEN, SUN),
+    'lightning legs': ('rift', VOLT, PEARL, FROST),
+    'glacier kilt': ('pleat', AZURE, FROST, PEARL),
+    'studded legs': ('rivet', ONYX, COPPER, BRASS),
+    'brass legs': ('flute', BRASS, COPPER, SUN),
+    'elven legs': ('leaf', MOSS, BRASS, PEARL),
+    'chain legs': ('mail', STEEL, ONYX, RUBY),
+    'leather legs': ('strap', COPPER, HIDE, BRASS),
+    'bast skirt': ('pleat', BRASS, COPPER, SUN),
+    'pirate knee breeches': ('strap', ONYX, HIDE, PEARL),
+    'mammoth fur shorts': ('fur', HIDE, COPPER, BRASS),
+    'yalahari leg piece': ('kite', PEARL, BRASS, TURQUOISE),
+    'leaf legs': ('leaf', JADE, MOSS, SUN),
+    'trousers of the ancients': ('braid', JADE, PEARL, TURQUOISE),
+    'zaoan legs': ('lamellar', COPPER, BRASS, RUBY),
+    'depth ocrea': ('kite', ONYX, STEEL, BRASS),
+    'ornate legs': ('flute', PEARL, BRASS, TURQUOISE),
+    'grasshopper legs': ('strap', HIDE, BRASS, JADE),
+    'gill legs': ('scale', JADE, FIRE, SUN),
+    'prismatic legs': ('kite', AZURE, BRASS, AMETHYST),
+    'icy culottes': ('braid', AZURE, MOSS, FROST),
+    'alloy legs': ('lamellar', HIDE, COPPER, STEEL),
+    'wereboar loincloth': ('fur', BRASS, HIDE, PEARL),
+    'chocolatey dragon scale legs': ('scale', HIDE, WINE, BRASS),
+    'tatty dragon scale legs': ('scale', MOSS, JADE, COPPER),
+    'gnome legs': ('rivet', PEARL, STEEL, RUBY),
+    'falcon greaves': ('wing', STEEL, COPPER, AZURE),
+    'lederhosen': ('strap', BRASS, HIDE, COPPER),
+    'fabulous legs': ('wing', WINE, SUN, RUBY),
+    'soulful legs': ('pleat', PEARL, BRASS, MOSS),
+    'soulshanks': ('wing', ONYX, PEARL, VOLT),
+    'soulstrider': ('rift', WINE, MOLTEN, PEARL),
+    'exotic legs': ('leaf', MOSS, HIDE, BRASS),
+    'bast legs': ('braid', BRASS, HIDE, SUN),
+    'eldritch breeches': ('braid', ONYX, TURQUOISE, AZURE),
+    'green demon legs': ('rift', MOSS, JADE, LIME),
+    'dawnfire pantaloons': ('pleat', HIDE, MOLTEN, SUN),
+    'midnight sarong': ('pleat', AMETHYST, VOLT, BRASS),
+    'broken iks faulds': ('lamellar', COPPER, HIDE, TURQUOISE),
+    'stitched mutant hide legs': ('strap', ONYX, JADE, PEARL),
+    'mutated skin legs': ('scale', ONYX, TURQUOISE, RUBY),
+    'mutant bone kilt': ('pleat', PEARL, HIDE, RUBY),
+    'sanguine legs': ('kite', RUBY, PEARL, WINE),
+    'sanguine greaves': ('wing', ONYX, WINE, RUBY),
+    'stoic iks culet': ('lamellar', HIDE, VOLT, COPPER),
+    'stoic iks faulds': ('lamellar', ONYX, COPPER, VOLT),
+    'sanguine trousers': ('braid', AZURE, WINE, RUBY),
+    'mutant hide trousers': ('strap', HIDE, JADE, WINE),
+    'jade legs': ('kite', JADE, ONYX, TURQUOISE),
+    'jungle survivor legs': ('strap', COPPER, JADE, BRASS),
+    'legs of wisdom': ('braid', BRASS, WINE, PEARL),
+    'legs of enlightenment': ('braid', PEARL, BRASS, FROST),
+    'norcferatu thornwraps': ('leaf', ONYX, AZURE, PEARL),
+    'norcferatu bloodstrider': ('rift', TURQUOISE, WINE, RUBY),
+    'norcferatu fleshguards': ('scale', WINE, ONYX, JADE),
+    'old chain legs': ('mail', PEARL, STEEL, COPPER),
+    'old tibia item': ('heritage', ONYX, BRASS, PEARL),
+}
+SETS.update(FINISHES)
+
+
+def _finish(style, base, edge, gem, paint, use, t, u, light, front):
+    r = abs(u)
+    if style in ('wing', 'flute', 'kite', 'lamellar'):
+        seam = t - 0.68 * r
+        if style == 'lamellar':
+            seam = (t + r * 0.36 + 1) % 3.5 - 1
+            paint(use & (seam < 0), base, 1)
+            paint(use & (seam > 1.6), edge, light + 0.7)
+            paint(use & (r < 0.64) & (seam >= 0), gem, light)
+            return
+        if style == 'wing':
+            paint(use, base, light + np.where(seam % 3 < 1, -2, 0.8))
+            paint(use & (r > 2.1), edge, light + 0.8)
+        else:
+            paint(use & (r < 0.59), base, light + 1.6)
+            paint(use & (abs(seam + 4) < 0.6), edge, light)
+        if front:
+            d = abs(t) + r if style == 'kite' else np.hypot(t, u) * 1.3
+            paint(use & (d < 3.9), base, 0)
+            paint(use & (d < 3.1), edge, 5.5 - t - u - 0.6 * d)
+            paint(use & (d < 1.85), gem, 4.8 - t - u)
+        else:
+            paint(use & (abs(t) < 0.8), edge, light - 1.5)
+    elif style in ('scale', 'mail', 'fur'):
+        pitch = {'mail': 2.5, 'scale': 4, 'fur': 3.2}[style]
+        row = np.floor(t / (pitch * 0.74))
+        tip = abs((u / pitch + row / 2) % 1 - 0.5)
+        fold = (t / (pitch * 0.74) + tip) % 1
+        paint(use, base, light + np.where(fold < 0.36, -1.9, 1.1))
+        band = t + tip * (4 if style == 'fur' else 1)
+        paint(use & (abs(band) < 0.86), edge, light)
+        paint(use & (abs(band) < 0.8) & (r < 0.82), gem, light + 1.1)
+    elif style in ('pleat', 'braid', 'strap', 'rivet'):
+        if style == 'pleat':
+            paint(use, base, light + 1.35 * np.cos(1.8 * u))
+            band = t + 0.38 * r - 1
+        elif style == 'braid':
+            band = r - 1.8 + 0.65 * np.cos(t * 1.4)
+        else:
+            band = (t + 0.45 * u + 2) % 5 - 2
+        paint(use & (abs(band) < 1.38), base, 1)
+        paint(use & (abs(band) < 0.78), edge, light + 0.3)
+        pin = abs(r - 1.6) if style == 'rivet' else r
+        if style == 'braid':
+            pin = abs(t)
+        paint(use & (abs(band) < 0.72) & (pin < 0.65), gem, light + 1.45)
+    elif style in ('leaf', 'rift'):
+        vein = u + 1.25 * np.sin(t * 1.3) if style == 'rift' else (t + r) % 4 - 2
+        paint(use & (abs(vein) < 1.5), edge, light - 1)
+        paint(use & (abs(vein) < 0.66), gem, light + 1.4)
+        if style == 'leaf':
+            paint(use & (r < 0.55), edge, light + 1)
+    elif style == 'heritage':
+        paint(use & (abs(t + 0.35 * u) < 0.7), edge, light)
+        paint(use & (abs(t) < 0.6) & (r < 0.6), gem, 6)
+    else:
+        raise ValueError(style)
+
 
 
 def _leg(points, hip, knee, ankle):
@@ -35,7 +164,11 @@ def _leg(points, hip, knee, ankle):
 
 
 def draw(frame, joints, way, name):
-    cloth, guard, trim, jewel = SETS[name]
+    style = None
+    if name in FINISHES:
+        style, cloth, trim, jewel = FINISHES[name]
+    else:
+        cloth, guard, trim, jewel = SETS[name]
     mask = frame[..., 3] > 0
     y, x = np.nonzero(mask)
     interior = binary_erosion(mask)[y, x]
@@ -63,6 +196,9 @@ def draw(frame, joints, way, name):
         light = shade * 0.48 + 2.94 - np.abs(u + 0.45) * 0.89
         seam = t + 0.4 * ridge
         paint(use, cloth, light)
+        if style:
+            _finish(style, cloth, trim, jewel, paint, use, t, u, light, front)
+            continue
         if cloth is JADE:
             # Small overlapping scales with alternating peaks.
             row = np.floor(t / 2.9)
@@ -104,6 +240,10 @@ def draw(frame, joints, way, name):
             paint(use & (r < 1.9) & (ridge < 0.7), FIRE, 6.8 - abs(t))
         else:
             paint(use & (r < 1.16), jewel, shine - 0.8)
+    if style:
+        # Retain original dye variations, especially for unnamed legacy pieces.
+        mix = 0.75 if style == 'heritage' else 0.14
+        rgb[interior] = np.rint(rgb[interior] * (1 - mix) + frame[y[interior], x[interior], :3] * mix)
     out = np.zeros_like(frame)
     out[y, x, :3] = rgb
     out[..., 3] = frame[..., 3]
