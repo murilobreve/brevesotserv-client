@@ -62,7 +62,9 @@ void Paperdoll::draw(const Point& dest, uint16_t animationPhase, bool mount, boo
 
     const auto oldScaleFactor = g_drawPool.getScaleFactor();
 
-    g_drawPool.setScaleFactor(m_sizeFactor);
+    // The parent scale already includes the creature's size. Keep the layer
+    // anchored to the body and apply only its relative size adjustment.
+    g_drawPool.setScaleFactor(oldScaleFactor * m_sizeFactor);
 
     if (!drawThings) {
         m_thingType->draw(point, 0, m_direction, 0, 0, animation, color, false, lightView);
@@ -85,10 +87,10 @@ void Paperdoll::draw(const Point& dest, uint16_t animationPhase, bool mount, boo
 
             if (m_thingType->getLayers() > 1) {
                 g_drawPool.setCompositionMode(CompositionMode::MULTIPLY);
-                m_thingType->draw(dest, SpriteMaskYellow, m_direction, yPattern, static_cast<uint8_t>(mount), animationPhase, getHeadColor());
-                m_thingType->draw(dest, SpriteMaskRed, m_direction, yPattern, static_cast<uint8_t>(mount), animationPhase, getBodyColor());
-                m_thingType->draw(dest, SpriteMaskGreen, m_direction, yPattern, static_cast<uint8_t>(mount), animationPhase, getLegsColor());
-                m_thingType->draw(dest, SpriteMaskBlue, m_direction, yPattern, static_cast<uint8_t>(mount), animationPhase, getFeetColor());
+                m_thingType->draw(point, SpriteMaskYellow, m_direction, yPattern, static_cast<uint8_t>(mount), animation, getHeadColor());
+                m_thingType->draw(point, SpriteMaskRed, m_direction, yPattern, static_cast<uint8_t>(mount), animation, getBodyColor());
+                m_thingType->draw(point, SpriteMaskGreen, m_direction, yPattern, static_cast<uint8_t>(mount), animation, getLegsColor());
+                m_thingType->draw(point, SpriteMaskBlue, m_direction, yPattern, static_cast<uint8_t>(mount), animation, getFeetColor());
                 g_drawPool.resetCompositionMode();
             }
         }
