@@ -56,6 +56,43 @@ def is_carried(item):
     return hasattr(item, "frame")
 
 
+# Black point, middle tone and specular peak of each material in the
+# original art. Fixed across directions, steps and mounted poses.
+_METAL = {
+    "steel helmet": (34, 178, 262),
+    "iron helmet": (29, 114, 186),
+    "plate armor": (27, 139, 240),
+    "magic plate armor": (25, 125, 231),
+    "knight armor": (20, 105, 200),
+    "knight legs": (15, 91, 168),
+    "plate legs": (26, 119, 200),
+    "steel boots": (24, 114, 170),
+}
+
+
+def temper(frame, levels):
+    """Shade broad metal planes in cool half-tones with narrow warm glints.
+    Keep the original silhouette, ink, leather, gems and coloured trim.
+    """
+    rgb = frame[..., :3].astype(np.float32)
+    y = rgb @ np.array([0.30, 0.59, 0.11], np.float32)
+    low, mid, high = levels
+    chroma = rgb.max(axis=2) - rgb.min(axis=2)
+    metal = (frame[..., 3] != 0) & (y > low) & (chroma <= y * 0.32 + 6)
+    # Pick out the lit side of ridges, never brightening an isolated dot.
+    p = np.pad(y, 1, mode="edge")
+    nw = np.maximum(p[:-2, 1:-1], p[1:-1, :-2])
+    se = np.minimum(p[2:, 1:-1], p[1:-1, 2:])
+    edge = np.clip((y - se) / 70, 0, 1) * np.clip(nw / mid, 0, 1)
+    value = np.interp(y[metal], levels, [0, 0.47, 1]) + 0.11 * edge[metal]
+    ramp = np.array([[21, 23, 32], [44, 53, 70], [77, 92, 112], [121, 143, 161],
+                     [166, 191, 205], [217, 232, 235], [255, 252, 232]])
+    tone = ramp[np.rint(6 * np.minimum(value, 1)).astype(int)]
+    result = frame.copy()
+    result[metal, :3] = np.rint(0.78 * tone + 0.22 * rgb[metal])
+    return result
+
+
 def render(entry):
     """an entry's 72 frames, its archetype and its preview (south and east, standing, on the body)"""
     import paperdoll
@@ -80,6 +117,9 @@ def render(entry):
             from paperdoll_v4_stylepass import stylise
             frames = stylise(frames, "shield", {f: body.base(f)["picture"] for f in FRAMES})
             archetype += " + stylepass"
+        levels = _METAL.get(entry["name"].lower())
+        if levels is not None:
+            frames = {f: temper(frame, levels) for f, frame in frames.items()}
         entry = dict(entry, behind=behind_ways(item, entry["slot"]))
     except Exception as error:  # one item that fails is reported, the others go on
         return entry, None, "error: %s" % error, None
