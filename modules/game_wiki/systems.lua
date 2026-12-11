@@ -191,6 +191,13 @@ local function tramaCells(holder)
     tableOf(holder, { 128, 380 }, nil, rows)
 end
 
+-- the page's first lines, in the client's language
+function WIKI_BUILDERS.opuslead(parent)
+    g_ui.createWidget('WikiLead', parent):setText(english()
+        and L('The Opus is your Great Work, your Magnum Opus: the talent board of every vocation, a honeycomb of 127 cells. You tie knots with points that come from the level and the Deeds; closing a cell\'s ring awakens it. Each vocation starts in its own corner, but may walk the whole board. Open it with !opus or from the Mythos bar. The Opus replaced the Ascensão.')
+        or L('O Opus é a sua Grande Obra, o Magnum Opus: o tabuleiro de talentos de todas as vocações, um favo de 127 células. Você amarra nós com pontos que vêm do level e dos Feitos; fechar o anel de uma célula a desperta. Cada vocação começa no seu canto, mas pode andar pelo tabuleiro todo. Abra com !opus ou pela barra Mythos. O Opus substituiu a Ascensão.'))
+end
+
 function WIKI_BUILDERS.ascensaoinfo(parent)
     local data = WIKI_TRAMA
     if not data then
