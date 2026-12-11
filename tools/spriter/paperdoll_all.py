@@ -216,6 +216,23 @@ _HEADGEAR = {'winged helmet', 'warrior helmet', 'legion helmet', 'soldier helmet
              'royal helmet', 'crown helmet', 'dragon scale helmet', 'golden helmet'}
 
 
+def fit_warrior(frame, way, mounted):
+    """Align the closed helm to the head mask. Use a fixed anchor through
+    each walk cycle so the visor never jumps between animation phases."""
+    foot = ((1, 3), (1, 2), (2, 2), (3, 2))
+    ride = ((0, 0), (0, 1), (0, 0), (0, 0))
+    dx, dy = (ride if mounted else foot)[way]
+    if not (dx or dy):
+        return frame
+    height, width = frame.shape[:2]
+    crop = frame[:height - dy, :width - dx]
+    if np.count_nonzero(crop[..., 3]) != np.count_nonzero(frame[..., 3]):
+        raise ValueError("Warrior Helmet would be clipped")
+    out = np.zeros_like(frame)
+    out[dy:, dx:] = crop
+    return out
+
+
 def warrior_plate(frame, way):
     """Closed bronze helm. Work inside the fitted shell so the neck guard
     keeps its occlusion against the shoulders, including mounted steps."""
@@ -434,6 +451,8 @@ def render(entry):
             frames = {f: horned_helm(frame, f[0]) for f, frame in frames.items()}
         if name in _HEADGEAR:
             frames = {f: dress_helm(frame, f[0], name) for f, frame in frames.items()}
+        if name == "warrior helmet" and entry["slot"] == "head":
+            frames = {f: fit_warrior(frame, f[0], f[3]) for f, frame in frames.items()}
         entry = dict(entry, behind=behind_ways(item, entry["slot"]))
     except Exception as error:  # one item that fails is reported, the others go on
         return entry, None, "error: %s" % error, None
