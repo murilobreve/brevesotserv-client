@@ -1143,7 +1143,7 @@ end
 
 -- the first five minutes (study B, 2.8): one sentence until the first Mito
 -- awakens
-local function renderHint()
+local function hintText()
     local hint = window.boardBox.hint
     local start = startKnot()
     -- (only a character with no Mito awake yet: another tab's plan is not
@@ -1192,6 +1192,13 @@ local function renderHint()
         hint.text:setText(T('Amarre os %s nós que faltam para despertar seu primeiro Mito.', 'Tie the %s missing knots to awaken your first Myth.', latin1(words)))
     end
     hint:show()
+end
+
+-- the sentence and, while it shows, room for it over the board's top
+local function renderHint()
+    hintText()
+    local hint = window.boardBox.hint
+    TramaBoard.setTopRoom(hint:isVisible() and hint:getMarginTop() + hint:getHeight() + 4 or 0)
 end
 
 local function renderBanner()

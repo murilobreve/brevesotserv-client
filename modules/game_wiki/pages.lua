@@ -272,7 +272,7 @@ WIKI_PAGES.ascensao = {
     menu = 'Opus',
     title = 'Opus',
     blocks = {
-        { 'lead', 'O Opus é a sua Grande Obra, o Magnum Opus: o tabuleiro de talentos de todas as vocações, um favo de 127 células. Você amarra nós com pontos que vêm do level e dos Feitos; fechar o anel de uma célula a desperta. Cada vocação começa no seu canto, mas pode andar pelo tabuleiro todo. Abra com !opus ou pela barra Mythos. O Opus substituiu a Ascensão.' },
+        { 'opuslead' },
         { 'ascensaoinfo' },
         { 'links', { 'spells' } },
     },
