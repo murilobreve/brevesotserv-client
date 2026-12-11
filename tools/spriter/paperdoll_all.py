@@ -458,6 +458,11 @@ def render(entry):
             if name in MATERIALS or name in STYLES:
                 frames = dress(frames, body.joints, name)
                 archetype += " + forged armor"
+        if entry["slot"] == "legs":
+            import leg_plates
+            if name in leg_plates.SETS:
+                frames = leg_plates.dress(frames, body.joints, name)
+                archetype += " + leg plates"
         entry = dict(entry, behind=behind_ways(item, entry["slot"]))
     except Exception as error:  # one item that fails is reported, the others go on
         return entry, None, "error: %s" % error, None
