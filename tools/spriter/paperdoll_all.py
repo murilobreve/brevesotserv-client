@@ -217,9 +217,58 @@ _HEADGEAR = {'winged helmet', 'warrior helmet', 'legion helmet', 'soldier helmet
              'royal helmet', 'crown helmet', 'dragon scale helmet', 'golden helmet'}
 
 
+def warrior_plate(frame, way):
+    """Closed bronze helm. Work inside the fitted shell so the neck guard
+    keeps its occlusion against the shoulders, including mounted steps."""
+    y, x = np.nonzero(frame[..., 3])
+    if not len(x):
+        return frame
+    out = frame.copy()
+    # From cool reflected shadow to a warm highlight on the beaten ridge.
+    ramp = np.array(((15, 12, 19), (46, 31, 36), (79, 51, 47),
+                     (114, 82, 75), (151, 115, 99), (190, 154, 130),
+                     (225, 190, 162), (248, 219, 192), (255, 244, 220)))
+    red = frame[y, x, 0]
+    for i in range(3):
+        out[y, x, i] = np.rint(np.interp(red, [0, 35, 64, 86, 115, 142, 168, 200, 230], ramp[:, i]))
+    # Paired hinges, a folded brow, narrow eye slit, fluted breathing plate.
+    # The small plates share the head origin, never the canvas origin.
+    plates = (
+        (1, 2, ('.....754.....', '....8754.....', '...87654.....',
+                '..876543.....', '.876543.64...', '.76543.532...',
+                '.62...432....', '..523432.....', '...54322223..',
+                '....76555432.', '.....322221..')),
+        (3, 2, ('..765.......', '.78654......', '78765565....',
+                '65554583765.', '433334234432', '....23211112',
+                '...573576542', '...342515152', '....13515142',
+                '.....2351422', '......123432', '.......1321.')),
+        (1, 1, ('.....75.....', '....8754....', '...887544...',
+                '..78765443..', '.778765443..', '678887655432',
+                '455676544232', '211122111232', '67678765432.',
+                '.6161715042.', '..151615132.', '...4151412..',
+                '....35432...', '.....121....')),
+        (1, 2, ('....765......', '...87654.....', '..876544.....',
+                '.862.........', '7655543......', '22222243.....',
+                '...653243....', '..5832.243...', '...32...243..',
+                '....54322343.', '......654322.')),
+    )
+    dx, dy, relief = plates[way]
+    left, top = int(x.min()) + dx, int(y.min()) + dy
+    for j, row in enumerate(relief):
+        for i, tone in enumerate(row):
+            if tone == '.':
+                continue
+            u, v = left + i, top + j
+            if frame[v, u, 3] and frame[v, u, 0] > 0:
+                out[v, u, :3] = ramp[int(tone)]
+    return out
+
+
 def dress_helm(frame, way, name):
     """Accessories in local helmet coordinates. Keep the face opening and
     chin of the fitted layer, including its mounted occlusion."""
+    if name == 'warrior helmet':
+        return warrior_plate(frame, way)
     y, x = np.nonzero(frame[..., 3])
     if not len(x):
         return frame
@@ -276,20 +325,6 @@ def dress_helm(frame, way, name):
             place(4, -6, ('..##..', '.#fv#.', '#fvrp#', '#vrvp#', '#vrrp#',
                           '.#rp#.', '.#ig#.', '.#bs#.', '..g...'))
             place(5, 3, ('.ig.', '.gb.', '.gb.', '.gb.', '.bs.'), inset=True)
-
-    elif name == 'warrior helmet':
-        # Bronze flanges with a turquoise cabochon and a short swept comb.
-        fin = ('##......', '#gi#....', '.#gb#...', '.#bsg#..', '..#igb#.',
-               '..#gct#.', '...#ts#.', '....##..')
-        if side:
-            place(0, -1, fin)
-            place(6, -2, ('..##.', '.#gi#', '#gb#.', '#s#..'))
-        else:
-            place(0, -2, fin)
-            place(8, -2, fin, reverse=True)
-            place(6, 4, ('.ig.', 'gctb', 'btng', '.ss.'), inset=True)
-            if way == 2:
-                place(2, 8, ('bgggbsgggbs', 'd####s####d', '.dcn#g#ncd.', '....#b#....'), inset=True)
 
     elif name == 'soldier helmet':
         # Low steel cap, rolled brass brow and a riveted blue badge.
