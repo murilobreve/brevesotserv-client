@@ -454,8 +454,8 @@ def render(entry):
         if name == "warrior helmet" and entry["slot"] == "head":
             frames = {f: fit_warrior(frame, f[0], f[3]) for f, frame in frames.items()}
         if entry["slot"] == "body":
-            from forged_armor import MATERIALS, dress
-            if name in MATERIALS:
+            from forged_armor import MATERIALS, STYLES, dress
+            if name in MATERIALS or name in STYLES:
                 frames = dress(frames, body.joints, name)
                 archetype += " + forged armor"
         entry = dict(entry, behind=behind_ways(item, entry["slot"]))

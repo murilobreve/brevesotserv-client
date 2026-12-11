@@ -1,6 +1,7 @@
-"""Four fitted armor surfaces. Work at native resolution in joint space."""
+"""Fitted armor surfaces. Work at native resolution in joint space."""
 import numpy as np
 from scipy.ndimage import binary_erosion
+from heraldry import STYLES, render_layer
 from magic_plate import palette, GOLD, STEEL
 
 SUN = palette(0x27141b, 0x562519, 0x914512, 0xc57b16, 0xf2ad21, 0xffda4b, 0xffec94, 0xfffbe3)
@@ -20,6 +21,8 @@ MATERIALS.update({'divine plate': DIVINE, 'molten plate': MOLTEN,
 
 
 def surface(frame, joints, way, name):
+    if name in STYLES:
+        return render_layer(frame, joints, way, name)
     metal = MATERIALS[name]
     mask = frame[..., 3] != 0
     y, x = np.nonzero(mask)
