@@ -213,6 +213,96 @@ def horned_helm(frame, way):
     return out
 
 
+_HEADGEAR = {'winged helmet', 'warrior helmet', 'legion helmet', 'soldier helmet'}
+
+
+def dress_helm(frame, way, name):
+    """Accessories in local helmet coordinates. Keep the face opening and
+    chin of the fitted layer, including its mounted occlusion."""
+    y, x = np.nonzero(frame[..., 3])
+    if not len(x):
+        return frame
+    left, top = int(x.min()), int(y.min())
+    out = frame.copy()
+    colors = dict(zip('#dsbgiywactnprvf',
+                      (0x0e101b, 0x43202a, 0x844221, 0xbe742b, 0xf7b839, 0xffed9e,
+                       0x7198bc, 0xf4fbff, 0xbddcec, 0x53ded7, 0x16849a, 0x233852,
+                       0x701538, 0xba2034, 0xf43c34, 0xff8960)))
+
+    def place(u, v, rows, reverse=False, inset=False):
+        for j, row in enumerate(rows):
+            for i, key in enumerate(row[::-1] if reverse else row):
+                if key == '.':
+                    continue
+                xx, yy = left + u + i, top + v + j
+                if not (0 <= xx < out.shape[1] and 0 <= yy < out.shape[0]):
+                    raise ValueError("helmet outside sprite")
+                if inset and not frame[yy, xx, 3]:
+                    continue
+                color = colors[key]
+                out[yy, xx] = color >> 16, color >> 8 & 255, color & 255, 255
+
+    side = way in (1, 3)
+    if name == 'winged helmet':
+        # The old horned mould is transposed for the side views. Cut only
+        # the two projecting tips; the sockets follow the skull.
+        # Transfer the fitted plume's foreshortening to the blue shadows.
+        # This also preserves distinct steps when the tips bend out of sight.
+        blue = int(np.clip(len(x) - 175, -24, 24))
+        colors['y'] += blue
+        colors['a'] += blue // 2
+        long_axis = (y - top) if side else (x - left)
+        out[y[(long_axis < 8) | (long_axis > 18)], x[(long_axis < 8) | (long_axis > 18)]] = 0
+        wing = ('##........', '#wa#......', '.#wwa#....', '#a#awwa#..',
+                '#way#awy#.', '.#awwayny#', '..#yyynig#', '..#aaygbs#', '...##nsg#.', '......##..')
+        if side:
+            place(1, 4, ('..##.', '.#wa#', '.#ay#', '#wy#.', '#an#.'))
+            place(-4, 7, wing)
+        else:
+            place(0, -5, wing)
+            place(16, -5, wing, reverse=True)
+        if not side:
+            place(11, 0, ('.ig.', '.gb.', '.gb.', '.bs.'), inset=True)
+        return out
+
+    if name == 'legion helmet':
+        plume = ('...######....', '..#fvvvrr##..', '.#fvvrvrprr#.',
+                 '#vvrprprppp#.', '#rp#p#pd####.', '#p#..#igb#...', '.#...#bs#....')
+        if side:
+            place(0, -5, plume, reverse=way == 3)
+            place(3, 4, ('..g..', '.gig.', 'bgsgb', '.bgb.', '..s..'), inset=True)
+        else:
+            place(4, -6, ('..##..', '.#fv#.', '#fvrp#', '#vrvp#', '#vrrp#',
+                          '.#rp#.', '.#ig#.', '.#bs#.', '..g...'))
+            place(5, 3, ('.ig.', '.gb.', '.gb.', '.gb.', '.bs.'), inset=True)
+
+    elif name == 'warrior helmet':
+        # Bronze flanges with a turquoise cabochon and a short swept comb.
+        fin = ('##......', '#gi#....', '.#gb#...', '.#bsg#..', '..#igb#.',
+               '..#gct#.', '...#ts#.', '....##..')
+        if side:
+            place(0, -1, fin)
+            place(6, -2, ('..##.', '.#gi#', '#gb#.', '#s#..'))
+        else:
+            place(0, -2, fin)
+            place(8, -2, fin, reverse=True)
+            place(6, 4, ('.ig.', 'gctb', 'btng', '.ss.'), inset=True)
+            if way == 2:
+                place(2, 8, ('bgggbsgggbs', 'd####s####d', '.dcn#g#ncd.', '....#b#....'), inset=True)
+
+    elif name == 'soldier helmet':
+        # Low steel cap, rolled brass brow and a riveted blue badge.
+        if side:
+            place(3, 1, ('..igb..', '.igb...', 'igb....', 'gb.....', 'b......'), inset=True)
+            place(0, 6, ('iggiggggbbs', 'sbbsbbbssss'), inset=True)
+            place(3, 5, ('.ig.', 'gyng', '.bs.'), inset=True)
+        else:
+            place(6, 0, ('igb','igb','gbb','gbs','gbs','gbs','gbs'), inset=True)
+            place(0, 7, ('biggigggggbgbs','ssbbssssssbsds'), inset=True)
+            place(5, 5, ('..i..','.igi.','gyayb','.bnb.','..s..'), inset=True)
+    return out
+
+
 def render(entry):
     """an entry's 72 frames, its archetype and its preview (south and east, standing, on the body)"""
     import paperdoll
@@ -245,6 +335,8 @@ def render(entry):
             frames = {f: finish_material(frame, name) for f, frame in frames.items()}
         if name == "demon helmet":
             frames = {f: horned_helm(frame, f[0]) for f, frame in frames.items()}
+        if name in _HEADGEAR:
+            frames = {f: dress_helm(frame, f[0], name) for f, frame in frames.items()}
         entry = dict(entry, behind=behind_ways(item, entry["slot"]))
     except Exception as error:  # one item that fails is reported, the others go on
         return entry, None, "error: %s" % error, None
