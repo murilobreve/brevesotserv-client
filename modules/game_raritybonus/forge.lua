@@ -231,6 +231,10 @@ end
 -- a bonus the server marks with a sign of its own reads "-30 Damage Taken"
 -- (Flat Mitigation); every other one "+N"
 local function plus(value, unit, sign)
+    -- a negative total turns the sign ("+-12%" was a cost read as a bonus)
+    if (tonumber(value) or 0) < 0 then
+        return (sign == '-' and '+' or '-') .. number(-value) .. (unit or '')
+    end
     return (sign or '+') .. number(value) .. (unit or '')
 end
 
@@ -239,6 +243,13 @@ end
 -- menu's "Atacar", "Armor" the market's "Armaduras"), so they are not
 -- translated.
 local function bonusName(bonus)
+    -- (the Trama's rows come in both languages: labelPt)
+    if bonus.labelPt then
+        local locale = modules.client_locales and modules.client_locales.getCurrentLocale()
+        if not locale or locale.name == 'pt' then
+            return bonus.labelPt
+        end
+    end
     return bonus.label or ''
 end
 
@@ -1060,7 +1071,9 @@ local function fillTotals()
             row.name:setText(bonusName(t))
             row.name:setColor(full and '#dfdfdf' or '#c0c0c0')
             row.total:setText(plus(sum, unit, t.sign) .. (cap and (' / ' .. number(cap) .. unit) or ''))
-            row.total:setColor(full and '#dfdfdf' or '#dfdfdf')
+            -- a cost of the Trama (or any total under zero) reads as one
+            local cost = t.cost or sum < 0
+            row.total:setColor(cost and '#f7a55f' or '#dfdfdf')
             -- the items that give it, under the mouse
             local lines = { bonusName(t) }
             for _, src in ipairs(t.sources or {}) do
@@ -1580,6 +1593,11 @@ function Forge.apply(d)
     end
     if not bySlot[selected] then
         selected = items[1] and items[1].slotId or nil
+    end
+    -- no rarity item to roll or upgrade (a new player): the window opens on
+    -- what he has, "Meus bônus" (the Trama's rows), not on an empty page
+    if selected == nil and tab ~= 'totals' then
+        tab = 'totals'
     end
     Forge.refresh()
 end

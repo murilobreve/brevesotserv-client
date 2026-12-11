@@ -1,0 +1,8 @@
+Module
+  name: game_trama
+  description: A Trama - the board of the build (opcode 140)
+  author: Mythos
+  sandboxed: true
+  scripts: [ geom, vocab, icons, board, trama ]
+  @onLoad: init()
+  @onUnload: terminate()

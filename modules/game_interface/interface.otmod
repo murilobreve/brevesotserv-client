@@ -70,6 +70,7 @@ Module
     - game_truco
     - game_healbot
     - game_ascensao
+    - game_trama
     - game_hunttasks
     - game_taskranking
     - game_bosses

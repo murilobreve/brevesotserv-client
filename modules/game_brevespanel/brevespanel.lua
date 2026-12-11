@@ -29,7 +29,7 @@
 -- `since` (the NEWS_VERSION that added or rewrote it) is above the version
 -- the player saw; rows with no `since` are old. The "?" of the bar opens it
 -- any time, with "See all" for every row.
-local NEWS_VERSION = 17
+local NEWS_VERSION = 19
 local NEWS_ROWS = 3
 
 -- rows are shown in this order in their menu, whatever order the modules
@@ -49,7 +49,7 @@ local FEATURES = {
       -- what its number is): the contract, or the chests waiting
       badgeTip = 'Goals of the contract of the day done, of 3; or the chests waiting to be opened.',
       -- (2026-12-07: rewritten for the list of what waits, so new again)
-      since = 17,
+      since = 19,
       news = 'The first door of the bar: what of yours expires or waits for you, the most urgent first, each with a button that takes you there. And your chests, the season and your achievements.' },
     -- HUNT
     { id = 'rates', group = 'hunt', label = 'Hunts', icon = 'teleport', primary = true,
@@ -73,7 +73,7 @@ local FEATURES = {
     -- since the Hunt Board's coin race was paused
     { id = 'ranking', group = 'hunt', label = 'Ranking', icon = 'board',
       tip = 'The week\'s task championship, every task\'s records and your own.',
-      since = 17,
+      since = 19,
       news = 'Ranking: the week\'s championship of the tasks. Each task scores its medal (Gold 3, Silver 2, Bronze 1) and each server record you hold +2. Also the records of every monster and your own.' },
     -- (no news row since 2026-12-06: its coin race is paused on the server)
     { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking de caça', icon = 'board', optional = true },
@@ -101,9 +101,13 @@ local FEATURES = {
     { id = 'rarity', group = 'grow', label = 'Rarity Market', short = 'Market', icon = 'market',
       badgeTip = 'Rare items put on sale since you last looked.',
       news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
-    { id = 'ascensao', group = 'grow', label = 'Ascens\227o', short = 'Ascens\227o', icon = 'ascensao',
-      badgeTip = 'Ascens\227o points to spend.',
-      news = 'Ascens\227o: from level 50 you earn 1 point every 10 levels for three paths of your vocation. The first circle of each path teaches one of the new aimed spells, and every circle makes it stronger, up to level 1500.' },
+    -- the board of the build (game_trama); it took the Ascens\227o's row
+    -- (2026-12-07): the row comes only when the server answers opcode 140
+    { id = 'trama', group = 'grow', label = 'Opus', short = 'Opus', icon = 'trama',
+      tip = 'Your build: tie knots, awaken Myths.',
+      badgeTip = 'Points to tie on the board.',
+      since = 18,
+      news = 'The Opus, your Great Work: one board for every vocation. Tie the six knots around a cell and its Myth awakens; awaken the six around a Great Myth and it awakens too. Free to change, three saved builds.' },
     { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
       badgeTip = 'The currency of the Shop; it comes from tasks, bosses and the War Room.',
       news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins, the Bag of Mythical and more. Bosses and the War Room pay Hunt Points too.' },
@@ -132,7 +136,7 @@ local DOORS = {
     { id = 'today', label = 'Today', icon = 'trail', row = 'mythos', badges = { 'mythos' } },
     { id = 'hunt', label = 'Hunt', icon = 'rates', badges = { 'trail', 'rates', 'board' } },
     { id = 'dare', label = 'Dare', icon = 'bosses', badges = { 'warroom', 'bosses', 'quests' } },
-    { id = 'grow', label = 'Evolve', icon = 'rarity', badges = { 'ascensao', 'rarity', 'bonus', 'taskshop', 'maestria' } },
+    { id = 'grow', label = 'Evolve', icon = 'rarity', badges = { 'trama', 'rarity', 'bonus', 'taskshop', 'maestria' } },
 }
 
 -- the right-side panel's icons of the tools (20x20, normal and pressed side
@@ -187,7 +191,7 @@ local vipHidden = false -- the VIP button left out: the last step (resize)
 
 -- the rows that work on a war character (addFeature); the Heal Bot and its
 -- loot are not among them: everyone plays there without the bot
-local WAR_ROWS = { warroom = true, ascensao = true, messages = true, fullscreen = true }
+local WAR_ROWS = { warroom = true, trama = true, messages = true, fullscreen = true }
 
 local function featureOf(id)
     for index, feature in ipairs(FEATURES) do
