@@ -162,6 +162,57 @@ def finish_material(frame, name):
     return out
 
 
+def horned_helm(frame, way):
+    """Crescent horns with chased brass sockets, anchored to the helmet
+    layer after its mounted/foot fit. N/E/S/W use the body frame's axes.
+    """
+    ys, xs = np.nonzero(frame[..., 3])
+    if not len(xs):
+        return frame
+    ox, oy = int(xs.min()), int(ys.min())
+    out = frame.copy()
+    ink = {'#': 0x100912, 'd': 0x42202a, 's': 0x835035, 'o': 0xb67938,
+           'g': 0xf7b843, 'i': 0xffe3a3, 'w': 0xfff6d8, 'b': 0xc1996b,
+           'r': 0xa5162b, 'v': 0xfa4125, 'f': 0xff8d37, 'p': 0x541125}
+
+    def stamp(x, y, rows, mirror=False, inside=False):
+        for j, row in enumerate(rows):
+            for i, c in enumerate(row[::-1] if mirror else row):
+                if c == '.':
+                    continue
+                u, v = ox + x + i, oy + y + j
+                if not (0 <= u < out.shape[1] and 0 <= v < out.shape[0]):
+                    raise ValueError("horn outside helmet frame")
+                if inside and not frame[v, u, 3]:
+                    continue
+                rgb = ink[c]
+                out[v, u] = (rgb >> 16, rgb >> 8 & 255, rgb & 255, 255)
+
+    crescent = ('...##..', '..#i#..', '.#wb#..', '#wi#...', '#ibd#..',
+                '.#ibsg#', '.#bsig#', '..#god#', '...#d#.')
+    side = ('...##...', '..#i#...', '.#ib#...', '#wid#...',
+            '#ib#....', '#ibs##..', '.#ibog#.', '..#igro#', '...#os#.', '....##..')
+    if way in (0, 2):
+        x = 1 if way == 0 else 0
+        stamp(x - 4, -2, crescent)
+        stamp(x + 11, -2, crescent, mirror=True)
+        if way == 2:
+            stamp(2, 7, ('...ogd....', '..ogigd...', 'igggvgggoo',
+                         'd###g####d', '#if#o##fi#', '.dp#o##pd.',
+                         '..d#od#d..', '...#gd#...', '....os....'), inside=True)
+        else:
+            stamp(5, 8, ('..o..', '.gdo.', 'orvro', '.opo.', '..s..'), inside=True)
+    else:
+        # The far socket is hidden by the dome. The near horn sweeps back.
+        stamp(10, -3, ('.##..', '#i#..', '#ib#.', '#bsd#', '.#ds#'), mirror=way == 3)
+        stamp(0, -1, side)
+        if way == 1:
+            stamp(11, 6, ('.gooo', '.o#..', 'iggo.', 'd###.', '.#fi#', '.#d#.', '.od..'), inside=True)
+        else:
+            stamp(9, 10, ('..g.', '.oro', '..o.'), inside=True)
+    return out
+
+
 def render(entry):
     """an entry's 72 frames, its archetype and its preview (south and east, standing, on the body)"""
     import paperdoll
@@ -192,6 +243,8 @@ def render(entry):
             frames = {f: temper(frame, levels) for f, frame in frames.items()}
         elif name in _FINISH:
             frames = {f: finish_material(frame, name) for f, frame in frames.items()}
+        if name == "demon helmet":
+            frames = {f: horned_helm(frame, f[0]) for f, frame in frames.items()}
         entry = dict(entry, behind=behind_ways(item, entry["slot"]))
     except Exception as error:  # one item that fails is reported, the others go on
         return entry, None, "error: %s" % error, None
