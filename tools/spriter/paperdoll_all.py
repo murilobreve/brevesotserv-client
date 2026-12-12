@@ -56,6 +56,363 @@ def is_carried(item):
     return hasattr(item, "frame")
 
 
+# Black point, middle tone and specular peak of each material in the
+# original art. Fixed across directions, steps and mounted poses.
+_METAL = {
+    "steel helmet": (34, 178, 262),
+    "iron helmet": (29, 114, 186),
+    "plate armor": (27, 139, 240),
+    "knight armor": (20, 105, 200),
+    "knight legs": (15, 91, 168),
+    "plate legs": (26, 119, 200),
+    "steel boots": (24, 114, 170),
+}
+
+
+def temper(frame, levels):
+    """Shade broad metal planes in cool half-tones with narrow warm glints.
+    Keep the original silhouette, ink, leather, gems and coloured trim.
+    """
+    rgb = frame[..., :3].astype(np.float32)
+    y = rgb @ np.array([0.30, 0.59, 0.11], np.float32)
+    low, mid, high = levels
+    chroma = rgb.max(axis=2) - rgb.min(axis=2)
+    metal = (frame[..., 3] != 0) & (y > low) & (chroma <= y * 0.32 + 6)
+    # Pick out the lit side of ridges, never brightening an isolated dot.
+    p = np.pad(y, 1, mode="edge")
+    nw = np.maximum(p[:-2, 1:-1], p[1:-1, :-2])
+    se = np.minimum(p[2:, 1:-1], p[1:-1, 2:])
+    edge = np.clip((y - se) / 70, 0, 1) * np.clip(nw / mid, 0, 1)
+    value = np.interp(y[metal], levels, [0, 0.47, 1]) + 0.11 * edge[metal]
+    ramp = np.array([[21, 23, 32], [44, 53, 70], [77, 92, 112], [121, 143, 161],
+                     [166, 191, 205], [217, 232, 235], [255, 252, 232]])
+    tone = ramp[np.rint(6 * np.minimum(value, 1)).astype(int)]
+    result = frame.copy()
+    result[metal, :3] = np.rint(0.78 * tone + 0.22 * rgb[metal])
+    return result
+
+
+# Material response for these specific drawings, independent of the look
+# registry (a partial build can assign different numbers).
+_FINISH = {
+    "demon helmet", "demon armor", "demon legs",
+    "brass helmet", "brass armor", "brass legs",
+    "leather helmet", "leather armor", "leather legs", "leather boots",
+}
+
+
+def finish_material(frame, name):
+    """Light raised edges from above left. No screen coordinates, random
+    texture or per-frame normalization: translated pixels keep their tones.
+    """
+    out = frame.copy()
+    rgb = frame[..., :3].astype(np.float32)
+    r, g, b = rgb.transpose(2, 0, 1)
+    y = rgb @ np.array([0.30, 0.59, 0.11], np.float32)
+    solid = frame[..., 3] > 0
+    p = np.pad(np.where(solid, y, 0), 1)
+    upper = (p[:-2, 1:-1] + p[1:-1, :-2]) * 0.5
+    lower = (p[2:, 1:-1] + p[1:-1, 2:]) * 0.5
+    lip = np.clip((y - upper) / 65, 0, 1)
+    shade = np.clip((upper - y) / 70, 0, 1)
+    bevel = lip - 0.55 * shade - 0.35 * np.clip((y - lower) / 70, 0, 1)
+
+    def paint(mask, value, ramp, mix=0.85):
+        mask = mask & solid
+        index = np.rint(np.clip(value[mask], 0, len(ramp) - 1)).astype(int)
+        out[mask, :3] = np.rint(mix * np.asarray(ramp)[index] + (1 - mix) * rgb[mask])
+
+    if name.startswith("demon"):
+        # Deep garnet, vermilion and a small hot reflection on the enamel.
+        red = (r > 32) & (r > 1.36 * g) & (g <= b + 12)
+        level = np.interp(y, [10, 40, 65, 100, 165, 220], [0, 1, 2.6, 4.1, 6, 7])
+        if name == "demon helmet":
+            # A raised, curved ridge across the dome, relative to its own
+            # bounding box so it follows the bob of the rider's head.
+            rows, cols = np.nonzero(solid)
+            if not len(rows):
+                return out
+            dy, dx = np.indices(y.shape)
+            dy -= rows.min()
+            dx -= cols.min()
+            center = (cols.max() - cols.min()) // 2
+            ridge = dx - center + (dy // 4)
+            dome = (dy >= 2) & (dy <= 8)
+            level += dome * np.where(ridge == -1, 1.45, np.where(ridge == 0, -1.25, 0))
+        paint(red, level + 1.1 * bevel,
+              [(43, 9, 28), (82, 10, 35), (133, 13, 38), (182, 23, 40),
+               (224, 39, 38), (250, 76, 49), (255, 136, 84), (255, 216, 164)])
+        gold = (g > b + 16) & (r > g * 1.15)
+        paint(gold, (y - 42) / 36 + 1.5 * bevel,
+              [(69, 26, 20), (121, 55, 20), (180, 92, 23), (229, 145, 36),
+               (255, 200, 75), (255, 238, 160)])
+    elif name.startswith("brass"):
+        paint((y > 22) & (r >= g * 0.92) & (g > b + 6),
+              (y - 30) / 31 + 1.2 * bevel,
+              [(53, 31, 31), (91, 48, 29), (134, 76, 32), (176, 112, 42),
+               (207, 148, 60), (234, 186, 89), (251, 217, 136), (255, 244, 202)])
+    else:
+        # Matte leather: a lighter rolled edge, with the buckle left alone.
+        leather = (y > 15) & (r > g) & (g >= b) & (g < 0.85 * r)
+        light = y * (1.42 if name == "leather boots" else 1)
+        paint(leather, (light - 18) / 23 + 0.95 * bevel,
+              [(40, 19, 23), (69, 32, 26), (102, 51, 32), (141, 76, 42),
+               (175, 105, 58), (201, 136, 79), (223, 169, 110), (240, 204, 148)], 0.73)
+    return out
+
+
+def horned_helm(frame, way):
+    """Crescent horns with chased brass sockets, anchored to the helmet
+    layer after its mounted/foot fit. N/E/S/W use the body frame's axes.
+    """
+    ys, xs = np.nonzero(frame[..., 3])
+    if not len(xs):
+        return frame
+    ox, oy = int(xs.min()), int(ys.min())
+    out = frame.copy()
+    ink = {'#': 0x100912, 'd': 0x42202a, 's': 0x835035, 'o': 0xb67938,
+           'g': 0xf7b843, 'i': 0xffe3a3, 'w': 0xfff6d8, 'b': 0xc1996b,
+           'r': 0xa5162b, 'v': 0xfa4125, 'f': 0xff8d37, 'p': 0x541125}
+
+    def stamp(x, y, rows, mirror=False, inside=False):
+        for j, row in enumerate(rows):
+            for i, c in enumerate(row[::-1] if mirror else row):
+                if c == '.':
+                    continue
+                u, v = ox + x + i, oy + y + j
+                if not (0 <= u < out.shape[1] and 0 <= v < out.shape[0]):
+                    raise ValueError("horn outside helmet frame")
+                if inside and not frame[v, u, 3]:
+                    continue
+                rgb = ink[c]
+                out[v, u] = (rgb >> 16, rgb >> 8 & 255, rgb & 255, 255)
+
+    crescent = ('...##..', '..#i#..', '.#wb#..', '#wi#...', '#ibd#..',
+                '.#ibsg#', '.#bsig#', '..#god#', '...#d#.')
+    side = ('...##...', '..#i#...', '.#ib#...', '#wid#...',
+            '#ib#....', '#ibs##..', '.#ibog#.', '..#igro#', '...#os#.', '....##..')
+    if way in (0, 2):
+        x = 1 if way == 0 else 0
+        stamp(x - 4, -2, crescent)
+        stamp(x + 11, -2, crescent, mirror=True)
+        if way == 2:
+            stamp(2, 7, ('...ogd....', '..ogigd...', 'igggvgggoo',
+                         'd###g####d', '#if#o##fi#', '.dp#o##pd.',
+                         '..d#od#d..', '...#gd#...', '....os....'), inside=True)
+        else:
+            stamp(5, 8, ('..o..', '.gdo.', 'orvro', '.opo.', '..s..'), inside=True)
+    else:
+        # The far socket is hidden by the dome. The near horn sweeps back.
+        stamp(10, -3, ('.##..', '#i#..', '#ib#.', '#bsd#', '.#ds#'), mirror=way == 3)
+        stamp(0, -1, side)
+        if way == 1:
+            stamp(11, 6, ('.gooo', '.o#..', 'iggo.', 'd###.', '.#fi#', '.#d#.', '.od..'), inside=True)
+        else:
+            stamp(9, 10, ('..g.', '.oro', '..o.'), inside=True)
+    return out
+
+
+_HEADGEAR = {'winged helmet', 'warrior helmet', 'legion helmet', 'soldier helmet',
+             'royal helmet', 'crown helmet', 'dragon scale helmet', 'golden helmet'}
+
+
+def fit_warrior(frame, way, mounted):
+    """Align the closed helm to the head mask. Use a fixed anchor through
+    each walk cycle so the visor never jumps between animation phases."""
+    foot = ((1, 3), (1, 2), (2, 2), (3, 2))
+    ride = ((0, 0), (0, 1), (0, 0), (0, 0))
+    dx, dy = (ride if mounted else foot)[way]
+    if not (dx or dy):
+        return frame
+    height, width = frame.shape[:2]
+    crop = frame[:height - dy, :width - dx]
+    if np.count_nonzero(crop[..., 3]) != np.count_nonzero(frame[..., 3]):
+        raise ValueError("Warrior Helmet would be clipped")
+    out = np.zeros_like(frame)
+    out[dy:, dx:] = crop
+    return out
+
+
+def warrior_plate(frame, way):
+    """Closed bronze helm. Work inside the fitted shell so the neck guard
+    keeps its occlusion against the shoulders, including mounted steps."""
+    y, x = np.nonzero(frame[..., 3])
+    if not len(x):
+        return frame
+    out = frame.copy()
+    # From cool reflected shadow to a warm highlight on the beaten ridge.
+    ramp = np.array(((15, 12, 19), (46, 31, 36), (79, 51, 47),
+                     (114, 82, 75), (151, 115, 99), (190, 154, 130),
+                     (225, 190, 162), (248, 219, 192), (255, 244, 220)))
+    red = frame[y, x, 0]
+    for i in range(3):
+        out[y, x, i] = np.rint(np.interp(red, [0, 35, 64, 86, 115, 142, 168, 200, 230], ramp[:, i]))
+    # Paired hinges, a folded brow, narrow eye slit, fluted breathing plate.
+    # The small plates share the head origin, never the canvas origin.
+    plates = (
+        (1, 2, ('.....754.....', '....8754.....', '...87654.....',
+                '..876543.....', '.876543.64...', '.76543.532...',
+                '.62...432....', '..523432.....', '...54322223..',
+                '....76555432.', '.....322221..')),
+        (3, 2, ('..765.......', '.78654......', '78765565....',
+                '65554583765.', '433334234432', '....23211112',
+                '...573576542', '...342515152', '....13515142',
+                '.....2351422', '......123432', '.......1321.')),
+        (1, 1, ('.....75.....', '....8754....', '...887544...',
+                '..78765443..', '.778765443..', '678887655432',
+                '455676544232', '211122111232', '67678765432.',
+                '.6161715042.', '..151615132.', '...4151412..',
+                '....35432...', '.....121....')),
+        (1, 2, ('....765......', '...87654.....', '..876544.....',
+                '.862.........', '7655543......', '22222243.....',
+                '...653243....', '..5832.243...', '...32...243..',
+                '....54322343.', '......654322.')),
+    )
+    dx, dy, relief = plates[way]
+    left, top = int(x.min()) + dx, int(y.min()) + dy
+    for j, row in enumerate(relief):
+        for i, tone in enumerate(row):
+            if tone == '.':
+                continue
+            u, v = left + i, top + j
+            if frame[v, u, 3] and frame[v, u, 0] > 0:
+                out[v, u, :3] = ramp[int(tone)]
+    return out
+
+
+def dress_helm(frame, way, name):
+    """Accessories in local helmet coordinates. Keep the face opening and
+    chin of the fitted layer, including its mounted occlusion."""
+    if name == 'warrior helmet':
+        return warrior_plate(frame, way)
+    y, x = np.nonzero(frame[..., 3])
+    if not len(x):
+        return frame
+    left, top = int(x.min()), int(y.min())
+    out = frame.copy()
+    colors = dict(zip('#dsbgiywactnprvf',
+                      (0x0e101b, 0x43202a, 0x844221, 0xbe742b, 0xf7b839, 0xffed9e,
+                       0x7198bc, 0xf4fbff, 0xbddcec, 0x53ded7, 0x16849a, 0x233852,
+                       0x701538, 0xba2034, 0xf43c34, 0xff8960)))
+
+    def place(u, v, rows, reverse=False, inset=False):
+        for j, row in enumerate(rows):
+            for i, key in enumerate(row[::-1] if reverse else row):
+                if key == '.':
+                    continue
+                xx, yy = left + u + i, top + v + j
+                if not (0 <= xx < out.shape[1] and 0 <= yy < out.shape[0]):
+                    raise ValueError("helmet outside sprite")
+                if inset and not frame[yy, xx, 3]:
+                    continue
+                color = colors[key]
+                out[yy, xx] = color >> 16, color >> 8 & 255, color & 255, 255
+
+    side = way in (1, 3)
+    if name == 'winged helmet':
+        # The old horned mould is transposed for the side views. Cut only
+        # the two projecting tips; the sockets follow the skull.
+        # Transfer the fitted plume's foreshortening to the blue shadows.
+        # This also preserves distinct steps when the tips bend out of sight.
+        blue = int(np.clip(len(x) - 175, -24, 24))
+        colors['y'] += blue
+        colors['a'] += blue // 2
+        long_axis = (y - top) if side else (x - left)
+        out[y[(long_axis < 8) | (long_axis > 18)], x[(long_axis < 8) | (long_axis > 18)]] = 0
+        wing = ('##........', '#wa#......', '.#wwa#....', '#a#awwa#..',
+                '#way#awy#.', '.#awwayny#', '..#yyynig#', '..#aaygbs#', '...##nsg#.', '......##..')
+        if side:
+            place(1, 4, ('..##.', '.#wa#', '.#ay#', '#wy#.', '#an#.'))
+            place(-4, 7, wing)
+        else:
+            place(0, -5, wing)
+            place(16, -5, wing, reverse=True)
+        if not side:
+            place(11, 0, ('.ig.', '.gb.', '.gb.', '.bs.'), inset=True)
+        return out
+
+    if name == 'legion helmet':
+        plume = ('...######....', '..#fvvvrr##..', '.#fvvrvrprr#.',
+                 '#vvrprprppp#.', '#rp#p#pd####.', '#p#..#igb#...', '.#...#bs#....')
+        if side:
+            place(0, -5, plume, reverse=way == 3)
+            place(3, 4, ('..g..', '.gig.', 'bgsgb', '.bgb.', '..s..'), inset=True)
+        else:
+            place(4, -6, ('..##..', '.#fv#.', '#fvrp#', '#vrvp#', '#vrrp#',
+                          '.#rp#.', '.#ig#.', '.#bs#.', '..g...'))
+            place(5, 3, ('.ig.', '.gb.', '.gb.', '.gb.', '.bs.'), inset=True)
+
+    elif name == 'soldier helmet':
+        # Low steel cap, rolled brass brow and a riveted blue badge.
+        if side:
+            place(3, 1, ('..igb..', '.igb...', 'igb....', 'gb.....', 'b......'), inset=True)
+            place(0, 6, ('iggiggggbbs', 'sbbsbbbssss'), inset=True)
+            place(3, 5, ('.ig.', 'gyng', '.bs.'), inset=True)
+        else:
+            place(6, 0, ('igb','igb','gbb','gbs','gbs','gbs','gbs'), inset=True)
+            place(0, 7, ('biggigggggbgbs','ssbbssssssbsds'), inset=True)
+            place(5, 5, ('..i..','.igi.','gyayb','.bnb.','..s..'), inset=True)
+
+    elif name == 'royal helmet':
+        # Crimson plume with a split tip and a bright leading edge.
+        plume = {
+            2: (0, -3, ('.....######..', '...##fvvvrr#.', '..#fvvrprppr#', '.#fvrprp#..#.', '.#vrprp#.....', '#vrp#p#......', '#rp#.........', '#p#..........')),
+            0: (0, -3, ('...##...', '..#fv##.', '.#fvrvr#', '#fvrprp#', '#vrprp#.', '#rp#p#..')),
+            1: (-2, -2, ('.....####...', '...##fvvr##.', '..#fvvrprvr#', '.#fvrprp#p#.', '#vrprp#.....', '#rp#p#......', '.#..........')),
+            3: (-1, -2, ('...######....', '..#ffvvvr##..', '.#fvrvrprvr#.', '#vrprp#p#prr#', '#rp#......#p#', '.#.........#.')),
+        }
+        place(*plume[way])
+        if way == 2:
+            place(5, 8, ('....ig.....', '.iigygiggb.', 'gbbgnysbbbs', '.s..bs...s.'), inset=True)
+            place(5, 11, ('b.........b', 'gb.......gb', 'bs.......bs'), inset=True)
+        else:
+            place(*{0: (8, 7), 1: (6, 8), 3: (6, 7)}[way],
+                  ('..i..', '.igi.', 'gyayb', '.bnb.', '..s..'), inset=True)
+
+    elif name == 'crown helmet':
+        # Velvet under the gold circlet. Keep the fitted plume's folds.
+        r, g, b = frame[..., :3].astype(float).transpose(2, 0, 1)
+        cloth = (r > 40) & (r > 1.8 * g) & (frame[..., 3] > 0)
+        out[cloth, :3] = np.stack([r * 0.36, g * 0.56, r * 0.70], axis=2)[cloth]
+        circlet = ('......#......', '..#..#i#..#..', '.#i#.#g#.#i#.',
+                   '.#g#.igi#gb#.', '.#bgiywgigb#.', '.#gggytggbs#.', '..sbgbgbbs...')
+        if way in (2, 0):
+            place(4 if way == 2 else 3, -2, circlet)
+            place(5 if way == 2 else 4, 7, ('iiiggiiggbs', 'bsbgywygsbs', '...sntns...', '....sb.....'), inset=True)
+        else:
+            place(3, -1, circlet, reverse=way == 3)
+            place(3, 7, ('iigiggggbb', 'bsbywysbbs', '...ntn....'), inset=True)
+
+    elif name == 'dragon scale helmet':
+        colors.update(e=0x075442, m=0x17a16b, l=0x8bee9a, k=0x05302f)
+        spine = ('#......', '#i#....', '#lg#...', '.#mb#..', '.#elmk.', '..#meek', '...#kk.')
+        if side:
+            place(-3, -3, spine)
+            place(2, -4, spine)
+            place(3, 4, ('..lm...', '.meek..', 'kigbk..', '.krek..', '..kk...'), inset=True)
+        else:
+            place(-3, -2, spine)
+            place(9, -2, spine, reverse=True)
+            place(4, -4, ('..#..', '.#i#.', '.#g#.', '#lmb#', '#mek#', '.#k#.'))
+            if way == 2:
+                place(1, 6, ('lmmeelmemme', 'ekkkmekkkke', '.fikekkkif.', '..kekekek..'), inset=True)
+            else:
+                place(4, 4, ('.lml.', 'memem', '.kle.', 'ememe', '.kek.'), inset=True)
+
+    elif name == 'golden helmet':
+        # Sunburst, shown edge-on in the side views.
+        if side:
+            place(1, -4, ('....##...', '...#ig#..', '..#igb#..', '.#igbs#..', '#igbs#...', '#bs##....'), reverse=way == 3)
+            place(1, 3, ('...i...', '.gigi..', 'igbrbgi', '.gbfgb.', '...g...'), inset=True)
+        else:
+            place(1 if way == 2 else 2, -5,
+                  ('.....#.....', '.#..#i#..#.', '.#i.#g#.i#.', '..#gbibg#..',
+                   '#iggiwiggi#', '.#bsgrgsb#.', '...#bgb#...'))
+            place(1 if way == 2 else 2, 4,
+                  ('....igi....', '..iigigi...', 'iggbvfvbgig', 'bssbbrbbss.', '....sgs....'), inset=True)
+    return out
+
+
 def render(entry):
     """an entry's 72 frames, its archetype and its preview (south and east, standing, on the body)"""
     import paperdoll
@@ -80,6 +437,32 @@ def render(entry):
             from paperdoll_v4_stylepass import stylise
             frames = stylise(frames, "shield", {f: body.base(f)["picture"] for f in FRAMES})
             archetype += " + stylepass"
+        name = entry["name"].lower()
+        levels = _METAL.get(name)
+        if name == "magic plate armor" and entry["slot"] == "body":
+            from magic_plate import draw as draw_plate
+            frames = {f: draw_plate(frame[..., 3] > 0, body.joints[f], f[0]) for f, frame in frames.items()}
+            archetype += " + magic plate"
+        elif levels is not None:
+            frames = {f: temper(frame, levels) for f, frame in frames.items()}
+        elif name in _FINISH:
+            frames = {f: finish_material(frame, name) for f, frame in frames.items()}
+        if name == "demon helmet":
+            frames = {f: horned_helm(frame, f[0]) for f, frame in frames.items()}
+        if name in _HEADGEAR:
+            frames = {f: dress_helm(frame, f[0], name) for f, frame in frames.items()}
+        if name == "warrior helmet" and entry["slot"] == "head":
+            frames = {f: fit_warrior(frame, f[0], f[3]) for f, frame in frames.items()}
+        if entry["slot"] == "body":
+            from forged_armor import MATERIALS, STYLES, dress
+            if name in MATERIALS or name in STYLES:
+                frames = dress(frames, body.joints, name)
+                archetype += " + forged armor"
+        if entry["slot"] == "legs":
+            import leg_plates
+            if name in leg_plates.SETS:
+                frames = leg_plates.dress(frames, body.joints, name)
+                archetype += " + leg plates"
         entry = dict(entry, behind=behind_ways(item, entry["slot"]))
     except Exception as error:  # one item that fails is reported, the others go on
         return entry, None, "error: %s" % error, None
