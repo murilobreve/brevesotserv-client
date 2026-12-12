@@ -32,37 +32,64 @@ def grip(pose, way, mounted):
 
 
 def shield(frame, pose, mounted):
-    # Front view. The crest runs down the visual centreline instead of
-    # following the projected forearm across the face of the rider.
+    # South: the top recedes left, the boss follows the same diagonal as
+    # the timber and the crest. The two dark rim pixels are the return edge.
     rows = (
-        '##............##',
-        '#76##########67#',
-        '#65766665676544#',
-        '#53CCCCCCCCCC24#',
-        '#63AabbbbbbaA24#',
-        '#43aYSSSSSGba24#',
-        '#53aGggGsSGba25#',
-        '#53aabgGaabba24#',
-        '#43babgGabbba24#',
-        '#63aabgGaabba23#',
-        '#43babgGabbba24#',
-        '.#43abgGabba25#.',
-        '.#63abSGabba24#.',
-        '..#43abbbba24#..',
-        '...#43abba24#...',
-        '....#63aa26#....',
-        '.....#5324#.....',
-        '......#45#......',
-        '.......##.......')
+        '##.............',
+        '#7###..........',
+        '#6576###.......',
+        '#53C5546###....',
+        '.#6aCC2576#....',
+        '.#4aYSaCC4#....',
+        '.#5bgSSSa21#...',
+        '..#4agaGba2#...',
+        '..#6baGagb2#...',
+        '..#3bagGba21#..',
+        '...#5baGaba2#..',
+        '...#6aagGba2#..',
+        '...#4abaGba21#.',
+        '....#6abSaba2#.',
+        '....#35abba61#.',
+        '.....#45abb2#..',
+        '......#46a42#..',
+        '.......#454#...',
+        '........#43#...',
+        '.........##....')
     palette = {str(i): STEEL[i] for i in range(8)}
-    palette.update({'#': INK, 'A': SUN[6], 'a': COPPER[3], 'b': HIDE[2], 'C': HIDE[0],
-                    'Y': SUN[7], 'S': SUN[5], 'G': SUN[3], 'g': BRASS[5], 's': BRASS[2]})
+    palette.update({'#': INK, 'a': COPPER[3], 'b': HIDE[2], 'C': HIDE[0],
+                    'Y': SUN[7], 'S': SUN[5], 'G': SUN[3], 'g': BRASS[5]})
     out = np.zeros_like(frame)
     x, y = np.floor(pose['l_wrist']).astype(int)
-    left = min(48, x - (1 if mounted else 9))
-    top = y - (10 if mounted else 11)
-    stamp(out, left, top, rows, palette)
+    left = min(64 - len(rows[0]), x - (1 if mounted else 8))
+    stamp(out, left, y - (10 if mounted else 11), rows, palette)
     return out
+
+
+def fire_axe_east(frame, center):
+    # Native pixel grid. Keep the ember hook above the shaft and the broad
+    # bright crescent below it, as on the south sprite. Anchor at the palm.
+    rows = (
+        '...........##.....',
+        '..........#Y#.....',
+        '.........#YF#.....',
+        '.........#FO#.....',
+        '........#FRR###...',
+        '......###OR#54#...',
+        '...###765RYO##....',
+        '.##76532#ORR#.....',
+        '#5432###FRFO##....',
+        '.####..#OYFYFY#...',
+        '......#YFYYWYY#...',
+        '.....#WYYYWWY#....',
+        '......#WWYY##.....',
+        '.......####.......')
+    colors = {str(i): STEEL[i] for i in range(8)}
+    colors.update({'#': INK, 'R': (171, 25, 12), 'O': (251, 65, 11),
+                   'F': (255, 148, 19), 'Y': (255, 222, 58), 'W': (255, 248, 153)})
+    out = np.zeros_like(frame)
+    x, y = center
+    stamp(out, min(x - 2, 64 - len(rows[0])), min(y - 8, 64 - len(rows)), rows, colors)
+    return palm(out, center, 1)
 
 
 def shift(frame, delta):
@@ -102,11 +129,21 @@ def pole(frame, center, way, mounted, spear):
 
 def fit(frames, joints, entry):
     name = entry['name'].lower()
+    if name == 'pair of monk fists':
+        # North on a mount both hands are behind the torso. Suppress the
+        # eight-pixel sliver that blinks out for two steps of this cycle.
+        hidden = [f for f in frames if f[0] == 0 and f[3]]
+        sizes = [np.count_nonzero(frames[f][..., 3]) for f in hidden]
+        if sizes and min(sizes) == 0 and max(sizes) < 12:
+            frames = frames.copy()
+            for f in hidden:
+                frames[f] = np.zeros_like(frames[f])
+        return frames
     is_pole = 'spear' in name or 'staff' in name
     starter = name in ('steel axe', 'jagged sword', 'wand of vortex', 'snakebite rod')
     if name != 'dwarven shield' and not (entry['slot'] == 'weapon' and entry['behind'] == [0, 3]):
         return frames
-    if not (is_pole or starter or name == 'dwarven shield'):
+    if not (name == 'fire axe' or is_pole or starter or name == 'dwarven shield'):
         # Only touch other items with a visible gap. Repair the entire
         # cycle together so fingers never flash on and off between steps.
         def detached(f):
@@ -133,6 +170,10 @@ def fit(frames, joints, entry):
         center = grip(pose, way, mounted)
         if name == 'dwarven shield':
             out = shield(frame, pose, mounted)
+        elif name == 'fire axe':
+            if way != 1:
+                continue
+            out = fire_axe_east(frame, center + (1, 2) if mounted else center)
         elif is_pole:
             out = pole(frame, center, way, mounted, 'spear' in name)
         else:
