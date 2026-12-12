@@ -12,6 +12,9 @@
 # Pictures alike are one sprite: the empty frames of the layers cost one.
 #   add_outfits(pack_dir, pb2_dir, outfits)
 # Running it again with the same ids replaces them.
+#   replace_outfits(pack_dir, pb2_dir, outfits)
+# replaces only these outfits: their pictures go to new sheets after the pack's last sprite, every other sheet
+# and outfit stays as it was (their old sprites stay in their sheets, unused, until a whole rebuild).
 import hashlib
 import json
 import lzma
@@ -56,9 +59,10 @@ def sheet_bytes(frames, size=64):
 class PackWriter:
     """outfits written into a pack one by one, their sprite sheets as they fill (thousands of outfits do not
     stay in memory): PackWriter(pack_dir, pb2_dir, ids) clears the outfits `ids` and every earlier sheet of
-    PREFIX, add(outfit) adds one, close() writes the appearances and the catalog"""
+    PREFIX (keep_sheets: keeps them, the new sprites follow the last one), add(outfit) adds one, close() writes
+    the appearances and the catalog"""
 
-    def __init__(self, pack_dir, pb2_dir, ids=()):
+    def __init__(self, pack_dir, pb2_dir, ids=(), keep_sheets=False):
         sys.path.insert(0, pb2_dir)
         import appearances_pb2 as A
         self.A = A
@@ -68,7 +72,7 @@ class PackWriter:
         self.dat_name = next(entry["file"] for entry in self.catalog if entry["type"] == "appearances")
         self.things = A.Appearances()
         self.things.ParseFromString(open(os.path.join(pack_dir, self.dat_name), "rb").read())
-        for entry in [e for e in self.catalog if e["type"] == "sprite" and e["file"].startswith(PREFIX)]:
+        for entry in [e for e in self.catalog if e["type"] == "sprite" and e["file"].startswith(PREFIX) and not keep_sheets]:
             self.catalog.remove(entry)
             path = os.path.join(pack_dir, entry["file"])
             if os.path.exists(path):
@@ -157,6 +161,23 @@ def add_outfits(pack_dir, pb2_dir, outfits):
     writer = PackWriter(pack_dir, pb2_dir, [outfit["id"] for outfit in outfits])
     for outfit in outfits:
         writer.add(outfit)
+    return writer.close()
+
+
+def replace_outfits(pack_dir, pb2_dir, outfits):
+    """only these outfits written anew (see the top of the file); returns the number of new sprites"""
+    sys.path.insert(0, pb2_dir)
+    import appearances_pb2 as A
+    catalog = json.load(open(os.path.join(pack_dir, "catalog-content.json")))
+    things = A.Appearances()
+    things.ParseFromString(open(os.path.join(pack_dir, next(e["file"] for e in catalog if e["type"] == "appearances")), "rb").read())
+    place = {o.id: i for i, o in enumerate(things.outfit)}
+    writer = PackWriter(pack_dir, pb2_dir, [outfit["id"] for outfit in outfits], keep_sheets=True)
+    for outfit in outfits:
+        writer.add(outfit)
+    kept = sorted(writer.things.outfit, key=lambda o: place.get(o.id, len(place)))  # each where it was
+    del writer.things.outfit[:]
+    writer.things.outfit.extend(kept)
     return writer.close()
 
 

@@ -463,12 +463,24 @@ def render(entry):
             if name in leg_plates.SETS:
                 frames = leg_plates.dress(frames, body.joints, name)
                 archetype += " + leg plates"
+        drawn = drawn_layer(name)
+        if drawn is not None:
+            frames = {f: drawn[i] for i, f in enumerate(FRAMES)}
+            archetype = "drawn from an example"
         entry = dict(entry, behind=behind_ways(item, entry["slot"]))
     except Exception as error:  # one item that fails is reported, the others go on
         return entry, None, "error: %s" % error, None
     preview = [wearing(body, frames[(way, False, 0, False)], (way, False, 0, False), entry["behind"]) for way in (2, 1)]
     stack = np.stack([frames[f] for f in FRAMES])
     return entry, stack, archetype, preview
+
+
+def drawn_layer(name):
+    """the 72 frames of an item drawn from an example picture (paperdoll_example.py, paperdoll_drawn.npz), or None"""
+    if "drawn" not in _state:
+        path = os.path.join(HERE, "paperdoll_drawn.npz")
+        _state["drawn"] = dict(np.load(path)) if os.path.exists(path) else {}
+    return _state["drawn"].get(name)
 
 
 def behind_ways(item, slot):

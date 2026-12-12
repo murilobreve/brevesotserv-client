@@ -229,6 +229,29 @@ layers he wears, and the client asks about the players it starts to see. Not
 done: a female body, a weapon in the hand (wands and rods would read better
 there), the layers clipped in a car like the rider (they show outside it).
 
+**From an example picture** (`paperdoll_example.py`): a set drawn by an
+image model (or an artist) on the bare body in its four standing frames
+(south, east, north, west on #FF00FF, as the reference pack shows the body)
+becomes the set's layers. Each figure is registered to the body's frame of its
+way (scale and offset under which the hair and face match and the figure's
+silhouette covers the body's: a model seldom keeps the size), sampled one
+cell a game pixel (the cell's mode, no blend), cut to what differs from the
+body (not the hair, face or skin; pale feet are the boots), put in a palette
+of its own metal with Tibia's outline, and split by the Citizen's colour mask
+(torso and arms, legs, feet). The other 68 frames come from
+`paperdoll_x5_flow`'s motion, the tears closed with the item's current layer
+in that pose, the mounted walk carried from the mounted rest. `--write` keeps
+the frames in `paperdoll_drawn.npz` (`paperdoll_all.py` draws those items
+from it) and replaces only those looks in the pack
+(`pack_outfits.replace_outfits`: new sheets, nothing else touched):
+
+    python paperdoll_example.py ../../data/things/1525 <pb2 dir> example.png /tmp/out \
+        --area 21,0,993,205 --items "golden armor=body,golden legs=legs,golden boots=feet" --write
+
+The golden armor, legs and boots (2026-12-12) came this way; the model's
+picture is a little larger than the body and its pixels are not on the game's
+grid, so the result is grainier than a drawing made on the grid.
+
 ## In the hand (x6)
 
 The owner's test of 2026-12-02 ("com os bonecos andando com a arminha ...
