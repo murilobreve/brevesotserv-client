@@ -458,6 +458,11 @@ def render(entry):
             if name in MATERIALS or name in STYLES:
                 frames = dress(frames, body.joints, name)
                 archetype += " + forged armor"
+        if entry["slot"] == "feet":
+            import boot_trim
+            if name in boot_trim.STYLES:
+                frames = boot_trim.dress(frames, body.joints, name)
+                archetype += " + boot trim"
         if entry["slot"] == "legs":
             import leg_plates
             if name in leg_plates.SETS:
