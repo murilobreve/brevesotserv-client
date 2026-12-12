@@ -453,6 +453,12 @@ def render(entry):
             frames = {f: dress_helm(frame, f[0], name) for f, frame in frames.items()}
         if name == "warrior helmet" and entry["slot"] == "head":
             frames = {f: fit_warrior(frame, f[0], f[3]) for f, frame in frames.items()}
+        if entry["slot"] == "head":
+            import helm_relief
+            style = helm_relief.STYLES.get(name) or helm_relief.LEGACY.get(entry["id"])
+            if style:
+                frames = {f: helm_relief.finish(frame, f[0], name, style) for f, frame in frames.items()}
+                archetype += " + helm relief"
         if entry["slot"] == "body":
             from forged_armor import MATERIALS, STYLES, dress
             if name in MATERIALS or name in STYLES:
