@@ -479,11 +479,22 @@ def render(entry):
             if name in leg_plates.SETS:
                 frames = leg_plates.dress(frames, body.joints, name)
                 archetype += " + leg plates"
+        import starter_attire
+        if name in starter_attire.NAMES and (name not in starter_attire.HELD or _state.get("inhand")):
+            frames = starter_attire.dress(frames, body.joints, name)
+            archetype += " + starter attire"
         drawn = drawn_layer(name)
         if drawn is not None:
             frames = {f: drawn[i] for i, f in enumerate(FRAMES)}
             archetype = "drawn from an example"
         entry = dict(entry, behind=behind_ways(item, entry["slot"]))
+        if entry["slot"] == "body":
+            import wardrobe
+            frames = wardrobe.tailor(frames, body.joints, entry)
+            archetype += " + tailored"
+        if entry["slot"] in ("weapon", "shield") and _state.get("inhand"):
+            import hand_pose
+            frames = hand_pose.fit(frames, body.joints, entry)
     except Exception as error:  # one item that fails is reported, the others go on
         return entry, None, "error: %s" % error, None
     preview = [wearing(body, frames[(way, False, 0, False)], (way, False, 0, False), entry["behind"]) for way in (2, 1)]
