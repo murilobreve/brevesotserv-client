@@ -458,6 +458,11 @@ def render(entry):
             if name in MATERIALS or name in STYLES:
                 frames = dress(frames, body.joints, name)
                 archetype += " + forged armor"
+        if entry["slot"] == "weapon" and _state.get("inhand"):
+            import relic_colors
+            if name in relic_colors.STYLES:
+                frames = {f: relic_colors.draw(frame, f[0], name) for f, frame in frames.items()}
+                archetype += " + relic colors"
         if entry["slot"] == "feet":
             import boot_trim
             if name in boot_trim.STYLES:
