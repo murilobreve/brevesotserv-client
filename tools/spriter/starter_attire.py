@@ -80,29 +80,90 @@ def _dwarven(frame, way, left, top):
     return out
 
 
-def _hat(out, left, top, width, height, way):
-    # A folded velvet peak, tipped to the side opposite the face.
-    rows = ('........###....', '.......#54#....', '......#652#....',
-            '.....#7642#....', '....#654320#...', '....#654322#...',
-            '...#65443220#..', '..#754433221#..', '..#6544322210#.',
-            '.#65443322210#.', '.#54433222110#.', '#3322221111000#')
-    if way in (0, 1):
-        rows = tuple(row[::-1] for row in rows)
-    colors = {str(i): RUBY[i] for i in range(8)}
-    colors['#'] = INK
-    cx = left + width // 2
-    _stamp(out, cx - 7, top - 6, rows, colors)
-    # Wrap the velvet and braid over the seam of the crown and brim.
-    inside = binary_erosion(out[..., 3] > 0)
-    for i in range(-7, 8):
-        x = cx + i
-        y = top + max(6, height - 5) + (i // 4 if way in (1, 2) else -i // 4)
-        for j in range(top + 5, y):
-            if inside[j, x]:
-                out[j, x, :3] = RUBY[max(1, 5 - abs(i + 4) // 2 - (j - top - 5) // 3)]
-        for offset, ramp, level in [(0, WINE, 1), (1, BRASS, 5 if i < 1 else 3), (2, RUBY, 3)]:
-            if inside[y + offset, x]:
-                out[y + offset, x, :3] = ramp[level]
+def _mage_hat(frame, pose, way):
+    """The old projected hat can be a whole brim away from the skull.
+    Place the velvet crown and brim together on the rig's head instead.
+    """
+    cx, cy = np.floor(pose['head']).astype(int)
+    # A deeper back brim hides the nape. Leave the face open to the south.
+    cx += (0, -1, 0, -1)[way]
+    cy += (2, 1, -1, 2)[way]
+    y, x = np.indices(frame.shape[:2])
+    u, v = x - cx, y - cy
+    lean = (-1, -1, 1, 1)[way]
+    slope = (0.06, -0.15, 0.04, 0.14)[way]
+    t = v - slope * u
+    brim = (u / 9.5)**2 + (t / 3.55)**2
+    # Wider near the temples. The fold bends away from the direction of travel.
+    z = u - lean * np.minimum(5, np.maximum(0, -v - 5)**2 * 0.046)
+    width = np.interp(v, [-16, -14, -11, -8, -5, -1, 1], [0.8, 2.2, 3.6, 5.3, 6.8, 7.0, 6.6])
+    cone = (v >= -16) & (t <= 0.3 - 0.025 * u**2) & (abs(z) <= width)
+    mask = (brim <= 1) | cone
+    if way == 2:
+        # Let the center of the brim rise over the forehead.
+        mask &= ~((v >= 3) & (u >= -2) & (u <= 1))
+    inner = binary_erosion(mask)
+    out = np.zeros_like(frame)
+    out[mask, 3] = 255
+
+    def paint(area, ramp, value):
+        use = inner & area
+        levels = np.broadcast_to(value, x.shape)[use]
+        out[use, :3] = ramp[np.clip(np.rint(levels).astype(int), 0, 7)]
+
+    # Use the source dye for a slight difference in light between poses.
+    dye = frame[..., 0][frame[..., 3] > 0].mean()
+    light = 5.25 - 0.53 * abs(z + width * 0.43) + 0.002 * (dye - 110)
+    paint(mask, WINE, 4.4 - 0.27 * u - 0.7 * t)
+    paint((brim > 0.41) & (t > 0), RUBY, 5.1 - 0.2 * u)
+    paint(cone, RUBY, light)
+    paint(cone & (abs(z + width * 0.45) < 0.66) & (v < -6), RUBY, 6)
+    fold = t - 0.65 * z
+    paint(cone & (abs(fold + 7.2) < 0.6) & (z > -1), WINE, light - 1.35)
+    band = t + 0.028 * u**2
+    paint(cone & (band > -3.1), WINE, 1)
+    paint(cone & (abs(band + 1.65) < 0.55), BRASS, 4.8 - 0.27 * u)
+    if way in (1, 2):
+        dx = u - (4 if way == 1 else -2)
+        dy = v + (3 if way == 1 else 2)
+        paint(abs(dx) + abs(dy) <= 2, SUN, 4.6 - dx - dy)
+        paint(abs(dx) + abs(dy) <= 1, AMETHYST, 5 - dx - dy)
+    # Preserve a little of the original velvet texture in crown space.
+    yy, xx = np.nonzero(frame[..., 3])
+    ly, lx = np.nonzero(inner & cone & (band < -3.1))
+    sy = yy.min() + (ly - ly.min()) * np.ptp(yy) // max(1, np.ptp(ly))
+    sx = xx.min() + (lx - lx.min()) * np.ptp(xx) // max(1, np.ptp(lx))
+    delta = np.rint((frame[sy, sx, 0].astype(float) - dye) / 24)
+    out[ly, lx, 0] = np.clip(out[ly, lx, 0] + delta, 0, 255)
+    return out
+
+
+def _seat_metal(frame, pose, way, brass):
+    """Keep the fitted faceplate and fill behind open seams with a coif."""
+    y, x = np.nonzero(frame[..., 3])
+    cx, cy = np.floor(pose['head']).astype(int)
+    dx = dy = 0
+    if brass:
+        dx = cx - (int(x.min()) + int(x.max()) + 1) // 2 + (0, -1, 0, -1)[way]
+        dy = cy + (4, 5, 4, 4)[way] - int(y.max())
+    out = np.zeros_like(frame)
+    if min(y) + dy < 0 or min(x) + dx < 0 or max(y) + dy >= len(out) or max(x) + dx >= out.shape[1]:
+        raise ValueError("Helmet outside fitted frame")
+    yy, xx = np.indices(frame.shape[:2])
+    u, v = xx - cx, yy - cy
+    if way in (1, 3):
+        u += 1
+    mask = (u / 6.8)**2 + (v / 7.4)**2 <= 1
+    if way == 2:
+        mask &= (v <= 2) | ((abs(u) >= 4) & (v < 5))
+    elif way == 1:
+        mask &= (u < 4) & (v <= 4)
+    out[mask, 3] = 255
+    inside = binary_erosion(mask)
+    tone = np.clip(np.rint(3.6 - u * 0.27 - v * 0.43), 1, 6).astype(int)
+    out[inside, :3] = (LATON if brass else STEEL)[tone[inside]]
+    out[y + dy, x + dx] = frame[y, x]
+    return out
 
 
 def draw(frame, pose, way, name):
@@ -110,6 +171,8 @@ def draw(frame, pose, way, name):
     # The tiny east-facing quiver fragments are shared by other quivers.
     if not len(x) or (name == 'quiver' and way == 1):
         return frame
+    if name == 'mage hat':
+        return _mage_hat(frame, pose, way)
     left, top = int(x.min()), int(y.min())
     if name == 'dwarven shield' and way in (2, 3):
         return _dwarven(frame, way, left, top)
@@ -180,13 +243,7 @@ def draw(frame, pose, way, name):
     elif name in HEAD:
         center = u - width // 2
         ridge = abs(center)
-        if name == 'mage hat':
-            brim = v - height + 4 + (center * 0.23 if way in (1, 2) else -center * 0.23)
-            paint(inner, RUBY, shade + 0.45 - 0.15 * center)
-            paint(inner & (abs(brim) < 1.5), WINE, 1.2)
-            paint(inner & (abs(brim - 0.6) < 0.6), BRASS, shade + 0.9)
-            paint(inner & (abs(brim) + abs(center - 2) < 1.7), AMETHYST, 5.4)
-        elif name == 'legion helmet':
+        if name == 'legion helmet':
             plume = (old[:, 0] > old[:, 2] * 1.45) & (v < height * 0.43)
             paint(plume, RUBY, shade + 0.65)
             use = inner & ~plume & (v > height * 0.28)
@@ -281,8 +338,8 @@ def draw(frame, pose, way, name):
             paint((green > blue + 24) & (red > 122), SUN, shade + 0.65)
     out = frame.copy()
     out[y, x, :3] = np.rint(old * 0.12 + rgb * 0.88)
-    if name == 'mage hat':
-        _hat(out, left, top, width, height, way)
+    if name in ('brass helmet', 'legion helmet'):
+        return _seat_metal(out, pose, way, name == 'brass helmet')
     return out
 
 
