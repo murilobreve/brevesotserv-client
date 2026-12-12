@@ -495,8 +495,6 @@ def render(entry):
         if entry["slot"] in ("weapon", "shield") and _state.get("inhand"):
             import hand_pose
             frames = hand_pose.fit(frames, body.joints, entry)
-            if entry["slot"] == "weapon" and entry["behind"] == [2, 3]:
-                entry["behind"] = [3]  # front-facing bow held in front of the tunic
     except Exception as error:  # one item that fails is reported, the others go on
         return entry, None, "error: %s" % error, None
     preview = [wearing(body, frames[(way, False, 0, False)], (way, False, 0, False), entry["behind"]) for way in (2, 1)]
