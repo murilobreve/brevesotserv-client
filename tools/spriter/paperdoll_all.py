@@ -479,6 +479,10 @@ def render(entry):
             if name in leg_plates.SETS:
                 frames = leg_plates.dress(frames, body.joints, name)
                 archetype += " + leg plates"
+        import starter_attire
+        if name in starter_attire.NAMES and (name not in starter_attire.HELD or _state.get("inhand")):
+            frames = starter_attire.dress(frames, body.joints, name)
+            archetype += " + starter attire"
         drawn = drawn_layer(name)
         if drawn is not None:
             frames = {f: drawn[i] for i, f in enumerate(FRAMES)}
