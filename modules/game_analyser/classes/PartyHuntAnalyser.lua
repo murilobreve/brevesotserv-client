@@ -155,7 +155,7 @@ function PartyHuntAnalyser:updateWindow(updateMembers, ignoreVisible)
 	end
 	local contentsPanel = PartyHuntAnalyser.window.contentsPanel
 
-    contentsPanel.lootType:setText(PartyHuntAnalyser.lootType == PriceTypeEnum.Market and "Market" or "Leader")
+    contentsPanel.lootType:setText(tr(PartyHuntAnalyser.lootType == PriceTypeEnum.Market and "Market" or "Leader"))
 
 	local session = PartyHuntAnalyser.session
 	if session == 0 then
@@ -484,7 +484,7 @@ function onPartyHuntExtra(mousePosition)
 			PartyHuntAnalyser.lastResetTime = g_clock.millis()
 			g_game.sendPartyAnalyzerReset() 
 		return end)
-		menu:addOption(tr('Use %s Prices', lootType), function()
+		menu:addOption(tr('Use %s Prices', tr(lootType)), function()
 			g_game.sendPartyAnalyzerPriceType()
 		return end)
 		menu:addSeparator()
