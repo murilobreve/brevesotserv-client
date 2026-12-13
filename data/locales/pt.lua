@@ -2348,6 +2348,8 @@ locale = {
     ["Upgrade to %s"] = "Upgrade para %s",
     -- Login & utilities sweep
     ["Try again"] = "Tentar de novo",
+    -- Login & utilities sweep
+    ["Create %s"] = "Criar %s",
   }
 }
 
