@@ -1,0 +1,124 @@
+// Live na Twitch (live.lua): link the channel, keep the stream key, start and
+// stop the stream, and the three lines of state (FFmpeg, Twitch, bonus).
+// The texts are set from live.lua (Latin-1 through its tr), never here.
+LiveCaption < Label
+  anchors.left: parent.left
+  anchors.right: parent.right
+  font: verdana-11px-antialised
+  color: #909090
+  text-auto-resize: true
+  margin-top: 10
+
+LiveText < Label
+  anchors.left: parent.left
+  anchors.right: parent.right
+  font: verdana-11px-antialised
+  color: #c0c0c0
+  text-wrap: true
+  text-auto-resize: true
+
+LiveWindow < MythosWindow
+  size: 380 470
+  @onEscape: modules.game_live.hide()
+
+  LiveText
+    id: intro
+    anchors.top: parent.top
+
+  LiveCaption
+    id: channelCaption
+    anchors.top: intro.bottom
+
+  MythosTextEdit
+    id: channel
+    anchors.top: channelCaption.bottom
+    anchors.left: parent.left
+    anchors.right: linkButton.left
+    margin-top: 4
+    margin-right: 6
+    max-length: 40
+    placeholder: nome do canal
+
+  MythosButton
+    id: linkButton
+    anchors.top: channel.top
+    anchors.right: parent.right
+    @onClick: modules.game_live.link()
+
+  LiveText
+    id: codeLine
+    anchors.top: channel.bottom
+    margin-top: 6
+
+  LiveCaption
+    id: keyCaption
+    anchors.top: codeLine.bottom
+
+  MythosTextEdit
+    id: streamKey
+    anchors.top: keyCaption.bottom
+    anchors.left: parent.left
+    anchors.right: keyButton.left
+    margin-top: 4
+    margin-right: 6
+    max-length: 120
+    text-hidden: true
+    placeholder: live_...
+
+  MythosButton
+    id: keyButton
+    anchors.top: streamKey.top
+    anchors.right: parent.right
+    @onClick: modules.game_live.openDashboard()
+
+  LiveText
+    id: keyNote
+    anchors.top: streamKey.bottom
+    margin-top: 4
+    color: #909090
+
+  LiveCaption
+    id: qualityCaption
+    anchors.top: keyNote.bottom
+
+  MythosComboBox
+    id: quality
+    anchors.top: qualityCaption.bottom
+    anchors.left: parent.left
+    width: 168
+    margin-top: 4
+
+  MythosComboBox
+    id: encoder
+    anchors.top: quality.top
+    anchors.right: parent.right
+    width: 168
+
+  LiveText
+    id: ffmpegLine
+    anchors.top: quality.bottom
+    margin-top: 12
+
+  LiveText
+    id: twitchLine
+    anchors.top: ffmpegLine.bottom
+    margin-top: 4
+
+  LiveText
+    id: bonusLine
+    anchors.top: twitchLine.bottom
+    margin-top: 4
+
+  MythosPrimaryButton
+    id: startButton
+    width: 120
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_live.toggleStream()
+
+  MythosButton
+    id: closeButton
+    anchors.right: startButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    @onClick: modules.game_live.hide()
