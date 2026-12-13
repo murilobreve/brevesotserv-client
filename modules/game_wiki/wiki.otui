@@ -745,8 +745,8 @@ WikiCreatureRowEven < WikiCreatureRow
 WikiCards < UIWidget
   layout:
     type: grid
-    // two cards fill the page's 563 px
-    cell-size: 278 58
+    // two cards a row: the page is 563 px less its 6 px padding (278 fitted one)
+    cell-size: 275 58
     cell-spacing: 6
     flow: true
     fit-children: true

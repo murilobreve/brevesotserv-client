@@ -31,7 +31,7 @@ local QUALITY = {
     { 0.999, 'Perfect', '#ffd75f' },
     { 0.85, 'Excellent', '#6fb2ff' },
     { 0.6, 'Good', '#7fd36a' },
-    { 0.3, 'Fair', '#e2e2e2' },
+    { 0.3, 'Average', '#e2e2e2' },
     { 0, 'Weak', '#9a9a9a' },
 }
 
@@ -156,6 +156,16 @@ function Forge.formatGold(value)
     return tostring(value)
 end
 local formatGold = Forge.formatGold
+
+-- the first of `texts` that fits on the button (its width less 12 px)
+function Forge.fitText(button, texts)
+    for i, text in ipairs(texts) do
+        button:setText(text)
+        if i == #texts or button:getTextSize().width <= button:getWidth() - 12 then
+            return
+        end
+    end
+end
 
 function Forge.titleCase(text)
     return ((text or ''):gsub("(%a)([%w']*)", function(first, rest) return first:upper() .. rest end))
@@ -893,7 +903,18 @@ local function fillRoll(entry)
         col.rollButton:setText(tr('Not enough gold to keep'))
         col.rollButton:setEnabled(false)
     else
-        col.rollButton:setText((deltaSlot == entry.slotId and next(deltas)) and tr('Roll again') or tr('Roll'))
+        -- the button says what the roll costs; the longest wording that fits
+        local again = deltaSlot == entry.slotId and next(deltas)
+        local texts = {}
+        if lockGold > 0 then
+            table.insert(texts, tr('Roll for %d XP + %s gold', cost, formatGold(lockGold)))
+            table.insert(texts, tr('Roll: %d XP + %s', cost, formatGold(lockGold)))
+        elseif again then
+            table.insert(texts, tr('Roll again for %d XP', cost))
+        end
+        table.insert(texts, tr('Roll for %d XP', cost))
+        table.insert(texts, again and tr('Roll again') or tr('Roll'))
+        Forge.fitText(col.rollButton, texts)
         col.rollButton:setEnabled(cost > 0)
     end
 end
@@ -1019,7 +1040,16 @@ local function fillUp(entry)
     bar.upGold:setColor(gold >= needGold and '#dfdfdf' or '#f75f5f')
     bar.upXp:setText(tr('%d Rarity XP', needXp))
     bar.upXp:setColor(rarityXp >= needXp and '#c0c0c0' or '#f75f5f')
-    bar.upButton:setText(forging and tr('Forging...') or tr('Upgrade'))
+    -- the button says what it does, or what is missing for it
+    if forging then
+        bar.upButton:setText(tr('Forging...'))
+    elseif gold < needGold then
+        bar.upButton:setText(tr('Missing %s gold', formatGold(needGold - gold)))
+    elseif rarityXp < needXp then
+        bar.upButton:setText(tr('Missing %d XP', needXp - rarityXp))
+    else
+        Forge.fitText(bar.upButton, { tr('Upgrade to %s', to.label), tr('Upgrade') })
+    end
     bar.upButton:setEnabled(not busy() and gold >= needGold and rarityXp >= needXp)
 end
 

@@ -957,7 +957,9 @@ function CharacterList.rebuildCharactersList()
 
         local pinButton = widget:getChildById('pin')
         if pinButton then
-            setCheckedWithoutCallback(pinButton, isCharacterPinned(widget.characterName, widget.worldName, pinnedLookup))
+            local pinned = isCharacterPinned(widget.characterName, widget.worldName, pinnedLookup)
+            setCheckedWithoutCallback(pinButton, pinned)
+            pinButton:setTooltip(pinned and tr('Unpin: back to its place in the list') or tr('Pin to the top of the list'))
         end
 
         connect(widget, {
@@ -1193,6 +1195,7 @@ function CharacterList.updateCharactersAppearance(widget, characterInfo, showOut
 
     if mainCharacter then
         mainCharacter:setImageSource(characterInfo.main and '/images/game/entergame/maincharacter' or '')
+        mainCharacter:setTooltip(characterInfo.main and tr('Main character') or '')
     end
 
     if statusDailyReward then
@@ -1203,6 +1206,7 @@ function CharacterList.updateCharactersAppearance(widget, characterInfo, showOut
 
     if statusHidden then
         statusHidden:setImageSource(characterInfo.hidden and '/images/game/entergame/hidden' or '')
+        statusHidden:setTooltip(characterInfo.hidden and tr('Hidden character') or '')
     end
 end
 

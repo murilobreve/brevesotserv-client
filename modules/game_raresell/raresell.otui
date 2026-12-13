@@ -37,7 +37,7 @@ RareSellRow < BrevesRow
     margin-right: 6
     width: 90
     text-align: right
-    color: #f7a55f
+    color: #dfdfdf
     phantom: true
 
   Label
@@ -162,7 +162,7 @@ MythosWindow
     anchors.right: sellButton.left
     anchors.verticalCenter: closeButton.verticalCenter
     margin-right: 8
-    color: #f7a55f
+    color: #c0c0c0
 
   MythosPrimaryButton
     id: sellButton

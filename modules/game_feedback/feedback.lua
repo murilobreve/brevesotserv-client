@@ -14,9 +14,19 @@
 local OPCODE = 129
 local MAX_LENGTH = 1000
 
-local GOOD = '#78d04c'
-local BAD = '#e0604a'
+local GOOD = '#60f860'
+local BAD = '#f75f5f'
 local DIM = '#909090'
+
+-- what to write, in the empty message box of each kind
+local HINTS = {
+    bug = 'What happened, where and how to repeat it',
+    idea = 'What you would add or change, and why',
+    feedback = 'What you liked or did not like',
+    report = 'What the player did, when and where',
+}
+-- the line over the buttons while nothing else is said there
+local NOTE = 'Sent along: character, position, client version.'
 
 local tab, window, closeEvent, waitEvent
 local kind = 'bug'
@@ -53,7 +63,10 @@ end
 
 local function setStatus(text, color)
     if window then
-        window.status:setText(text or '')
+        if not text or text == '' then
+            text, color = tr(NOTE), '#707070'
+        end
+        window.status:setText(text)
         window.status:setColor(color or DIM)
     end
 end
@@ -74,6 +87,8 @@ local function selectKind(id)
         end
         -- a report names the player: the message goes under the name
         local report = id == 'report'
+        -- (setPlaceholder is not bound to Lua: the style attribute does it)
+        window.message:mergeStyle({ placeholder = tr(HINTS[id] or HINTS.bug) })
         window.target:setVisible(report)
         window.message:removeAnchor(AnchorTop)
         window.message:addAnchor(AnchorTop, report and 'target' or 'bug', AnchorBottom)

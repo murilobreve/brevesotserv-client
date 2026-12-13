@@ -637,10 +637,10 @@ function ProficiencyData:getBonusNameAndTooltip(perkData)
     local perkType = perkData.Type
     local data = PerkTextData[perkType]
     local value = self:formatFloatValue(perkData.Value, false, perkType)
-    local bonusName = data and data.name or "Empty"
+    local bonusName = profT(data and data.name or "Empty")
 
     if not data then
-        return bonusName, "Empty"
+        return bonusName, profT("Empty")
     end
 
     if perkType == PERK_SPELL_AUGMENT then
@@ -654,48 +654,61 @@ function ProficiencyData:getBonusNameAndTooltip(perkData)
                 value = self:formatFloatValue(perkData.Value, true, perkType)
             end
 
-            local description = string.format(augmentData.desc, value, spellData.name)
+            local description = string.format(profT(augmentData.desc), value, spellData.name)
             return bonusName, description
         end
-        return bonusName, "Unknown spell augment"
+        return bonusName, profT("Unknown spell augment")
     end
 
     if perkType == PERK_BESTIARY_DAMAGE then
-        local description = string.format(data.desc, value, perkData.BestiaryName or "Unknown")
+        local description = string.format(profT(data.desc), value, perkData.BestiaryName or profT("Unknown"))
         return bonusName, description
     end
 
     if perkType == PERK_MAGIC_BONUS then
         local elementData = MagicBoostMask[perkData.DamageType]
-        local description = string.format(data.desc, value, elementData and elementData.name or "Unknown")
+        local description = string.format(profT(data.desc), value, profT(elementData and elementData.name or "Unknown"))
         return bonusName, description
     end
 
     if perkType == PERK_PERFECT_SHOT then
-        local description = string.format(data.desc, value, perkData.Range or 1)
+        local description = string.format(profT(data.desc), value, perkData.Range or 1)
         return bonusName, description
     end
 
     if ElementalCritical_t[perkType] then
         local elementData = ElementalMask[perkData.ElementId]
-        local description = string.format(data.desc, value, elementData and elementData.name or "Unknown")
+        local description = string.format(profT(data.desc), value, profT(elementData and elementData.name or "Unknown"))
         return bonusName, description
     end
 
     if FlatDamageBonus_t[perkType] then
         local skillData = SkillTypes[perkData.SkillId]
-        local description = string.format(data.desc, value, skillData and skillData.name or "Unknown")
+        local description = string.format(profT(data.desc), value, skillData and skillData.name or "Unknown")
         return bonusName, description
     end
 
     if perkType == PERK_PIERCE then
         local pierceData = PierceElementMask[perkData.DamageType]
-        local elementName = pierceData and pierceData.name or "Unknown"
-        local description = string.format(data.desc, value, elementName)
+        local elementName = profT(pierceData and pierceData.name or "Unknown")
+        local description = string.format(profT(data.desc), value, elementName)
         return bonusName, description
     end
 
-    return bonusName, string.format(data.desc, value)
+    return bonusName, string.format(profT(data.desc), value)
+end
+
+-- in Portuguese a bonus reads "+10% de roubo de vida", "+0,5%": no ".00",
+-- a decimal comma
+do
+    local stockBonusText = ProficiencyData.getBonusNameAndTooltip
+    function ProficiencyData:getBonusNameAndTooltip(perkData)
+        local name, text = stockBonusText(self, perkData)
+        if profPortuguese() and type(text) == 'string' then
+            text = text:gsub('(%d)%.0+(%%)', '%1%2'):gsub('(%d)%.(%d)', '%1,%2')
+        end
+        return name, text
+    end
 end
 
 -- Get augment icon clip

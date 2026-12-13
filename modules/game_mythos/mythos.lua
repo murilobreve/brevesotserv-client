@@ -1053,6 +1053,23 @@ local function renderMaestria()
             card.buy:setText(tr(string.format('Grau %d por %s', track.rank + 1, shortNumber(nextRank.price))))
             card.buy:setEnabled(hasLevel and hasDeed and hasGold)
             card.buy.onClick = function() send({ action = 'maestria', track = track.key }) end
+            -- a greyed button says what it waits for (the card's lines in
+            -- red say it too, the button alone did not)
+            local missing = {}
+            if not hasLevel then
+                missing[#missing + 1] = string.format('level %d (você tem %d)', nextRank.level, m.level or 0)
+            end
+            if not hasDeed then
+                missing[#missing + 1] = string.format('%s %s', formatNumber(nextRank.deedNeed - nextRank.deedHave), nextRank.deedText or nextRank.deedShort or '')
+            end
+            if not hasGold then
+                missing[#missing + 1] = string.format('%s gold', formatNumber(nextRank.price - (m.gold or 0)))
+            end
+            if #missing > 0 then
+                card.buy:setTooltip(tr('Falta:\n  ' .. table.concat(missing, '\n  ')))
+            else
+                card.buy:setTooltip(tr(string.format('Compra o grau %d de %s por %s gold, para sempre.', track.rank + 1, track.name, formatNumber(nextRank.price))))
+            end
             card:setTooltip(tr(string.format('%s, grau %d: %s\nPede level %d e %s de %s.\nPreço: %s gold.', track.name, track.rank + 1, nextRank.bonus, nextRank.level, formatNumber(nextRank.deedNeed), nextRank.deedText, formatNumber(nextRank.price))))
         end
     end

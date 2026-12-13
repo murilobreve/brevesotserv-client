@@ -26,7 +26,7 @@ local planned = false -- plan differs from the build shown
 local offer -- { cell, knots = list, set } the way offered to a cell
 local preview -- { name, knots set, code, voc }
 local filterTag, searchText
-local openGroup -- 'ataque' | 'defesa' | 'sustento' | nil
+local openGroup = 'ataque' -- 'ataque' | 'defesa' | 'sustento' | nil (Ataque opens first: the panel had room for its numbers and showed none)
 local openEvent, messageEvent
 local hoverPos
 local pending -- 'apply' | 'swap' | 'rename' | 'preview' while the server is asked
@@ -773,6 +773,7 @@ local function cellLine(parent, cell)
 end
 
 -- "Sua build" in six lines at most: the awake Grandes Mitos, then Mitos
+local awakeCount = 0 -- the Mitos that work in the plan (the section's caption)
 local function renderSummary()
     local panel = window.side.summary
     panel:destroyChildren()
@@ -792,17 +793,23 @@ local function renderSummary()
         end
         return cellName(a) < cellName(b)
     end)
+    awakeCount = #list
     if #list == 0 then
         local note = g_ui.createWidget('BrevesNote', panel)
         note:setText(T('Nenhum Mito desperto ainda. Feche o anel de uma célula para despertá-la.', 'No Myth awake yet. Close a cell\'s ring to awaken it.'))
         note:setTextWrap(true)
         note:setWidth(panel:getWidth())
+        -- (two lines of the note: the numbers come right under it)
+        panel:setHeight(30)
         return
     end
     local shown = math.min(#list, #list > 6 and 5 or 6)
     for index = 1, shown do
         cellLine(panel, list[index])
     end
+    -- as tall as its lines (34 px and 2 between), so the numbers follow
+    -- right under them; the "+N Mitos" line adds its own
+    panel:setHeight(shown * 36 - 2 + (#list > shown and 16 or 0))
     if #list > shown then
         local more = g_ui.createWidget('BrevesNote', panel)
         local rest = {}
@@ -1224,7 +1231,9 @@ refresh = function(animate)
     renderFooter()
     renderHint()
     renderBanner()
-    window.side:setText(planned and T('Sua build (plano)', 'Your build (plan)') or T('Sua build', 'Your build'))
+    -- the caption counts what works: "Sua build: 5 Mitos"
+    local mitos = awakeCount == 1 and T('1 Mito', '1 Myth') or T('%d Mitos', '%d Myths', awakeCount)
+    window.side:setText(planned and T('Seu plano: %s', 'Your plan: %s', mitos) or T('Sua build: %s', 'Your build: %s', mitos))
     paintBoard(animate)
 end
 
@@ -1479,6 +1488,7 @@ local function ensureWindow()
         window.side.search:setPlaceholder(T('Buscar por nome', 'Search by name'))
     end
     window.side.filterCaption:setText(T('Acender por tag', 'Light by tag'))
+    window.side.numbersCaption:setText(T('Números da build', 'Build numbers'))
     for _, id in ipairs({ 'hint', 'banner', 'offer', 'rules' }) do
         window.boardBox[id]:hide()
     end
