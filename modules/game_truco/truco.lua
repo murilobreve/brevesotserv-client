@@ -3,6 +3,9 @@
 -- chair from, and the table the player sits at or stands by: the four seats
 -- around the felt (his own at the bottom), the cards played, the vira, his
 -- hand to click, the buttons of what he may do now and the table's log.
+-- (2026-12-13, "meio toscão": the table redrawn: a scoreboard of tentos and
+-- rounds, plates for the seats on a felt, a duel always across the table,
+-- big cards with their keys, only the valid buttons with their values.)
 -- The server sends `{ hub = 1, ... }` (the tables), `{ table = 1, ... }`
 -- (the table as this player sees it; `table = 0` when he leaves it),
 -- `{ log = "..." }` lines and `{ note = "..." }` (what the server told him
@@ -12,27 +15,34 @@
 
 local OPCODE = 152
 local REFRESH_SECONDS = 4 -- the tavern's tables are asked again while shown
+local TICK_MS = 500 -- the turn's bar and seconds
 local MAX_LOG = 16
 local CARDS = '/game_truco/images/cards/'
 local SEAT_NAMES = { 'Norte', 'Leste', 'Sul', 'Oeste' }
 local RANK_NAMES = { 'Quatro', 'Cinco', 'Seis', 'Sete', 'Dama', 'Valete', 'Rei', 'Ás', 'Dois', 'Três' }
 local SUIT_NAMES = { 'Ouros', 'Espadas', 'Copas', 'Paus' }
+local RANK_SHORT = { '4', '5', '6', '7', 'Q', 'J', 'K', 'A', '2', '3' }
 local BETS = { [3] = 'Truco', [6] = 'Seis', [9] = 'Nove', [12] = 'Doze' }
 local ORDINAL = { '1ª', '2ª', '3ª' }
 -- where a seat is drawn, by how far clockwise it is from the viewer's
 local SIDES = { [0] = 'Bottom', [1] = 'Left', [2] = 'Top', [3] = 'Right' }
 local MINE, THEIRS = '#9fe89f', '#f7c58f'
+-- the tentos of each side on the scoreboard (a spectator's are plain)
+local PIP_MINE, PIP_THEIRS, PIP_PLAIN = '#5fbf5f', '#d9904f', '#c0c0c0'
+-- the four manilhas by suit (ouros, espadas, copas, paus), weakest first
+local MANILHA_NAMES = { 'Pica-fumo', 'Espadilha', 'Copas', 'Zap' }
+local upper = string.upper -- (only for the bets' words: ASCII)
 -- the status bar: his turn, another's, little time left, something said to him
 local GO, WAIT, HURRY, NOTE = '#60f860', '#c0c0c0', '#f75f5f', '#f7a55f'
 local HIGHLIGHT = '#e8c77a' -- a truco, a hand or a match decided in the log
-local BAR_WIDTH = 408 -- the status bar's inside
+local BAR_WIDTH = 486 -- the status bar's inside
 local EXIT_FLAG = 15 -- the minimap's red arrow down: the hall's door, to the south
 local ACTS = { play = 'joga', answer = 'responde', eleven = 'decide' }
 
 local window
 local hub -- the tavern's tables
 local state -- the table the player sits at or watches
-local stateAt = 0
+local stateAt = 0 -- g_clock.millis() when the table came
 local logLines = {}
 local tickEvent
 local ticks = 0
@@ -88,8 +98,9 @@ local function cardName(id)
     return L(RANK_NAMES[rank] .. ' de ' .. SUIT_NAMES[suit])
 end
 
-local function cardImage(id)
-    return CARDS .. ((id and id > 0) and id or 'back')
+-- big: the hand's card (64 x 90), else the felt's (50 x 70)
+local function cardImage(id, big)
+    return CARDS .. (big and 'big/' or '') .. ((id and id > 0) and id or 'back')
 end
 
 local function isManilha(id)
@@ -100,7 +111,7 @@ local function isManilha(id)
 end
 
 local function secondsLeft()
-    return math.max(0, (tonumber(state and state.left) or 0) - (os.time() - stateAt))
+    return math.max(0, (tonumber(state and state.left) or 0) - (g_clock.millis() - stateAt) / 1000)
 end
 
 local function seatName(seat)
@@ -223,6 +234,28 @@ local function renderLobby()
             end
         end
     end
+    -- the strength of the cards, made once
+    local strength = lobby.strength
+    if strength.common:getChildCount() == 0 then
+        strength:setText(L('Força das cartas'))
+        strength.commonCaption:setText(L('Da mais fraca para a mais forte:'))
+        for rank = 1, 10 do
+            local entry = g_ui.createWidget('TrucoStrengthCard', strength.common)
+            local id = (rank - 1) * 4 + (rank % 4) + 1
+            entry.card:setImageSource(cardImage(id))
+            entry.name:setText(RANK_SHORT[rank])
+            entry:setTooltip(RANK_NAMES[rank])
+        end
+        strength.manilhaCaption:setText(L('Acima de todas, as manilhas (a carta seguinte à vira):'))
+        -- (the example: a vira 4, so the fives are the manilhas)
+        for suit = 1, 4 do
+            local entry = g_ui.createWidget('TrucoStrengthCard', strength.manilhas)
+            entry:setWidth(52)
+            entry.card:setImageSource(cardImage(4 + suit))
+            entry.name:setText(L(MANILHA_NAMES[suit]))
+            entry:setTooltip(L('%s: a manilha de %s (com a vira 4, os cincos são as manilhas)', MANILHA_NAMES[suit], SUIT_NAMES[suit]:lower()))
+        end
+    end
     local goal = hub and hub.goal or 12
     lobby.rules:setText(L('Truco paulista até %d tentos: três cartas, melhor de três rodadas, a carta seguinte à vira é a manilha (paus, copas, espadas, ouros). A mão vale 1; Truco pede 3, depois 6, 9 e 12. Da segunda rodada em diante dá para jogar coberta. Quem senta primeiro pode pôr gold na mesa: cada um paga do banco e quem vence leva tudo.', goal))
     window.tavern:setVisible(true)
@@ -270,6 +303,131 @@ local function stakeText()
     return (tonumber(state.stake) or 0) > 0 and L('aposta %s por jogador', shortGold(state.stake)) or L('sem aposta')
 end
 
+-- the first sentence of a note, for the bar (the whole of it is in the log);
+-- a leading "Truco: " is the server's prefix, not a sentence
+local function firstSentence(text)
+    local body = text:gsub('^Truco:%s*', '')
+    return body:match('^(.-[%.;!%?])%s') or body
+end
+
+-- the seat a plate of the felt shows and the place of that plate: from the
+-- viewer's seat at the bottom, clockwise; one against one (two seated, a
+-- match on), the other player sits across, at the top, whatever chairs
+local function layout()
+    local me = state.me
+    local viewer = me or 3 -- who stands by sees the table from the south
+    local seated = {}
+    for seat = 1, 4 do
+        if state.seats and state.seats[seat] then
+            seated[#seated + 1] = seat
+        end
+    end
+    local sides = {}
+    if #seated == 2 and state.phase ~= 'lobby' then
+        local bottom = (me and state.seats[me]) and me or seated[1]
+        for _, seat in ipairs(seated) do
+            sides[seat] = seat == bottom and 'Bottom' or 'Top'
+        end
+        return sides, true, bottom
+    end
+    for seat = 1, 4 do
+        sides[seat] = SIDES[(seat - viewer) % 4]
+    end
+    return sides, false, viewer
+end
+
+local function setPips(box, count, goal, color)
+    local children = box:getChildren()
+    if #children ~= goal then
+        box:destroyChildren()
+        for _ = 1, goal do
+            g_ui.createWidget('TrucoPip', box)
+        end
+        box:setWidth(goal * 8 + (goal - 1) * 2)
+        children = box:getChildren()
+    end
+    for index, pip in ipairs(children) do
+        pip:setBackgroundColor(index <= count and color or '#262626')
+    end
+end
+
+-- the scoreboard: the tentos of each side, what the hand is worth now (and
+-- what is being asked) and who took each round of the hand
+local function renderScore(myTeam, duel, rival)
+    local board = window.game.score
+    local me = state.me
+    local score = state.score or { 0, 0 }
+    local goal = math.max(1, math.min(15, tonumber(state.goal) or (hub and hub.goal) or 12))
+    local first, second, firstTip, secondTip
+    local function names(team)
+        local list = {}
+        for seat = 1, 4 do
+            if state.seats and state.seats[seat] and teamOf(seat) == team then
+                list[#list + 1] = state.seats[seat].n
+            end
+        end
+        return table.concat(list, L(' e '))
+    end
+    local us, them = myTeam, 3 - myTeam
+    if duel and me then
+        first, second = L('Você'), rival
+    elseif me then
+        first, second = L('Nós'), L('Eles')
+    else
+        first, second = L('Norte e Sul'), L('Leste e Oeste')
+        us, them = 1, 2
+    end
+    firstTip, secondTip = names(us), names(them)
+    board.usName:setText(first)
+    board.usName:setTooltip(firstTip)
+    board.themName:setText(second)
+    board.themName:setTooltip(secondTip)
+    board.usName:setColor(me and MINE or '#dfdfdf')
+    board.themName:setColor(me and THEIRS or '#dfdfdf')
+    board.usPoints:setText(tostring(score[us] or 0))
+    board.themPoints:setText(tostring(score[them] or 0))
+    setPips(board.usPips, score[us] or 0, goal, me and PIP_MINE or PIP_PLAIN)
+    setPips(board.themPips, score[them] or 0, goal, me and PIP_THEIRS or PIP_PLAIN)
+    board.usPips:setTooltip(L('%d de %d tentos', score[us] or 0, goal))
+
+    local playing = state.phase == 'play' and state.value ~= nil
+    local asked = state.wait and state.wait.k == 'answer' and state.asked
+    local eleven = state.wait and state.wait.k == 'eleven'
+    board.worthCaption:setText(playing and (asked and L('pedido') or L('mão vale')) or '')
+    board.worth:setText(playing and tostring(asked and asked.v or (eleven and 3) or state.value or 1) or '')
+    board.worth:setColor(asked and NOTE or '#ffffff')
+    board.worth:setTooltip(playing and (asked and L('%s pediu %s: aceito, a mão passa a valer %d; quem corre dá %d ao outro lado.', seatName(asked.s), BETS[asked.v] or '?', asked.v, state.value or 1) or L('O que esta mão dá a quem levar.')) or '')
+    board.worthSep:setVisible(playing)
+    board.roundsCaption:setVisible(playing)
+    local rounds = state.rounds or {}
+    for index = 1, 3 do
+        local marker = board['round' .. index]
+        local winner = rounds[index]
+        marker:setVisible(playing)
+        marker:setText(L(ORDINAL[index]))
+        local color, edge, tip = '#707070', '#3a3a3a', L('%s rodada: ainda não jogada', L(ORDINAL[index]))
+        if winner == 0 then
+            color, edge, tip = '#c0c0c0', '#808080', L('%s rodada: empatou (cangou)', L(ORDINAL[index]))
+        elseif winner then
+            local ours = winner == us
+            if me then
+                color = ours and GO or NOTE
+            else
+                color = '#ffffff'
+            end
+            edge = color
+            local who = me and (ours and (duel and L('você') or L('vocês')) or (duel and rival or L('eles'))) or (winner == 1 and L('Norte e Sul') or L('Leste e Oeste'))
+            tip = L('%s rodada: %s', L(ORDINAL[index]), who)
+        elseif index == (tonumber(state.round) or 0) and not state.handOver then
+            color, edge = '#dfdfdf', '#909090'
+            tip = L('%s rodada: em jogo', L(ORDINAL[index]))
+        end
+        marker:setColor(color)
+        marker:setBorderColor(edge)
+        marker:setTooltip(tip)
+    end
+end
+
 -- the bar under the felt: whose turn it is, what he must do and the time
 -- left, or why the match has not started
 local function renderStatus()
@@ -279,10 +437,13 @@ local function renderStatus()
     local can = state.can or {}
     local action = myAction(state)
     local me = state.me
+    local felt = window.game.felt
+    for _, side in pairs(SIDES) do
+        felt['seat' .. side].timer:setWidth(0)
+    end
     -- what the server said to him, unless he has to act: that comes first
     if noteFresh() and not action then
-        -- the whole of it is in the log; the bar keeps its first sentence
-        setStatus({ note, (note:match('^(.-[%.:;!])%s') or note) }, NOTE)
+        setStatus({ note, firstSentence(note) }, NOTE)
         return
     end
     if state.phase == 'lobby' then
@@ -326,22 +487,23 @@ local function renderStatus()
         return
     end
     local left = secondsLeft()
+    local shown = math.ceil(left)
     local total = math.max(1, tonumber(state.total) or tonumber(state.left) or 1)
     local mine = action ~= nil
     local idle = mine and tonumber(state.idle) or 0
-    local raise = can.raise and BETS[can.raise] and L(' ou peça %s', BETS[can.raise]:upper()) or ''
+    local raise = can.raise and BETS[can.raise] and L(' ou peça %s', upper(BETS[can.raise])) or ''
     local texts
     if wait.k == 'play' then
         local seat = wait.seats and wait.seats[1]
         if mine then
-            texts = { L('SUA VEZ: clique em uma carta%s', raise), L('SUA VEZ: jogue uma carta') }
+            texts = { L('SUA VEZ: clique em uma carta (1, 2, 3)%s', raise), L('SUA VEZ: clique em uma carta%s', raise), L('SUA VEZ: jogue uma carta') }
         else
             local partner = me and seat ~= me and teamOf(seat) == teamOf(me)
             texts = { L('Vez de %s%s: jogar uma carta', seatName(seat), partner and L(' (seu parceiro)') or ''), L('Vez de %s: jogar uma carta', seatName(seat)), L('Vez de %s', seatName(seat)) }
         end
     elseif wait.k == 'answer' then
         local asked = state.asked or {}
-        local word = (BETS[asked.v] or 'Truco'):upper()
+        local word = upper(BETS[asked.v] or 'Truco')
         if me and asked.s == me then
             texts = { L('Você pediu %s: esperando %s responder', word, seatNames(wait.seats)), L('Você pediu %s: esperando a resposta', word) }
         elseif mine then
@@ -358,7 +520,7 @@ local function renderStatus()
             texts = { L('Mão de onze: %s decide se joga', seatNames(wait.seats)), L('Mão de onze: eles decidem') }
         end
     end
-    local tail = L('  ·  %d s', left)
+    local tail = L('  ·  %d s', shown)
     if idle > 0 then
         -- the third turn out of time in a row gives the match away
         tail = L('  ·  esgotado %d de %d', idle, tonumber(state.idleMax) or 3) .. tail
@@ -371,6 +533,15 @@ local function renderStatus()
         color = HURRY
     end
     setStatus(texts, color, left / total)
+    -- the time of each seat that has to act, under its plate
+    local sides = layout()
+    for _, seat in ipairs(wait.seats or {}) do
+        local plate = sides[seat] and felt['seat' .. sides[seat]]
+        if plate then
+            plate.timer:setWidth(math.floor((plate:getWidth() - 4) * math.max(0, math.min(1, left / total))))
+            plate.timer:setBackgroundColor(left <= 5 and HURRY or GO)
+        end
+    end
 end
 
 -- leaving in a match gives it away (and the gold on the table): asked in a
@@ -398,48 +569,25 @@ local function confirmLeave(action)
     }, nil, close)
 end
 
-local function renderGame()
-    local game = window.game
-    local me = state.me
-    local viewer = me or 3 -- who stands by sees the table from the south
-    local myTeam = teamOf(viewer)
-    window:setText(L('Truco  ·  Sala %d', state.t or 0) .. (myAction(state) and L('  ·  SUA VEZ') or ''))
+-- the main thing the player can do, also by key: a card (1 to 3) or the
+-- primary button (T asks truco; Enter is left to the chat)
+local keyActions = {}
 
-    -- the score
-    local score = state.score or { 0, 0 }
-    local alone, rival = true, nil
-    for seat = 1, 4 do
-        if state.seats and state.seats[seat] then
-            if teamOf(seat) == myTeam then
-                alone = alone and seat == viewer
-            else
-                rival = rival == nil and state.seats[seat].n or false
-            end
-        end
+local function playCard(index)
+    local can = state and state.can or {}
+    local hand = state and state.hand or {}
+    if not can.play or not hand[index] then
+        return
     end
-    local duel = me ~= nil and alone and rival -- his name: one against one
-    if duel then
-        game.score.us:setText(L('Você %d', score[myTeam] or 0))
-        game.score.them:setText(L('%s %d', rival, score[3 - myTeam] or 0))
-    elseif me then
-        game.score.us:setText(L('Nós %d', score[myTeam] or 0))
-        game.score.them:setText(L('Eles %d', score[3 - myTeam] or 0))
-    else
-        game.score.us:setText(L('Norte e Sul %d', score[1] or 0))
-        game.score.them:setText(L('Leste e Oeste %d', score[2] or 0))
-    end
-    game.score.worth:setText(state.phase == 'lobby' and '' or L('vale %d', state.value or 1))
-    local rounds = {}
-    for index, winner in ipairs(state.rounds or {}) do
-        local who = winner == 0 and L('empate') or (me and (winner == myTeam and (duel and L('você') or L('nós')) or (duel and L('ele') or L('eles'))) or (winner == 1 and L('N/S') or L('L/O')))
-        rounds[#rounds + 1] = L(ORDINAL[index]) .. ' ' .. who
-    end
-    game.score.rounds:setText(table.concat(rounds, L('  ·  ')))
+    local cover = window.game.actions.cover
+    send({ a = 'play', i = index, c = (can.cover and cover:isChecked()) and 1 or nil })
+    cover:setChecked(false)
+end
 
-    -- the seats and the cards on the table
-    local felt = game.felt
+local function renderSeats(sides, duel, viewer, myTeam)
+    local felt = window.game.felt
     -- every seat that has to act now (a card, a truco's answer, the mao de
-    -- onze) gets a green edge and what it is doing
+    -- onze) gets a green edge, what it is doing and its time
     local acting = {}
     if state.phase == 'play' and state.wait then
         for _, seat in ipairs(state.wait.seats or {}) do
@@ -454,57 +602,122 @@ local function renderGame()
     for _, play in ipairs(shown) do
         bySeat[play.s] = play.c
     end
+    local asked = state.wait and state.wait.k == 'answer' and state.asked
+    local used = {}
     for seat = 1, 4 do
-        local side = SIDES[(seat - viewer) % 4]
-        local label = felt['seat' .. side]
+        local side = sides[seat]
         local entry = state.seats and state.seats[seat]
-        if entry then
-            local text = entry.n
-            if state.phase == 'lobby' then
-                text = text .. (entry.ready and L(' (pronto)') or '')
+        if side and (entry or not duel) then
+            used[side] = true
+            local plate = felt['seat' .. side]
+            plate:setVisible(true)
+            local info = ''
+            if entry then
+                plate.name:setText(entry.n .. (seat == state.me and L(' (você)') or ''))
+                plate.name:setColor(teamOf(seat) == myTeam and MINE or THEIRS)
+                if state.phase == 'lobby' then
+                    info = entry.ready and L('pronto') or L('ainda não pronto')
+                    plate.info:setColor(entry.ready and GO or '#909090')
+                else
+                    plate.info:setColor('#909090')
+                    if entry.off then
+                        info = L('sem conexão')
+                        plate.info:setColor(HURRY)
+                    elseif acting[seat] then
+                        info = L(ACTS[state.wait.k] or 'joga') .. '...'
+                        plate.info:setColor(GO)
+                    elseif asked and asked.s == seat then
+                        -- who asked the truco being answered
+                        info = L('pediu %s!', upper(BETS[asked.v] or 'Truco'))
+                        plate.info:setColor(NOTE)
+                    elseif state.dealer == seat then
+                        info = L('deu as cartas')
+                    end
+                end
+                local partner = state.me and seat ~= state.me and teamOf(seat) == myTeam
+                plate:setTooltip(L('%s  ·  cadeira %s%s', entry.n, SEAT_NAMES[seat], partner and L(' (seu parceiro)') or ''))
             else
-                -- (what a seat is doing takes the dealer's mark's room: the
-                -- two side seats share one line of the felt)
-                if state.dealer == seat and not acting[seat] then
-                    text = text .. L(' (deu as cartas)')
-                end
-                if entry.off then
-                    text = text .. L(' (sem conexão)')
-                end
-                if acting[seat] then
-                    text = text .. L('  ·  ') .. L(ACTS[state.wait.k] or 'joga')
+                plate.name:setText(L('%s: livre', SEAT_NAMES[seat]))
+                plate.name:setColor('#7f9f86')
+                plate.info:setColor('#7f9f86')
+                info = teamOf(seat) == myTeam and state.me and L('lugar do parceiro') or ''
+                plate:setTooltip(L('Cadeira %s, livre', SEAT_NAMES[seat]))
+            end
+            plate.info:setText(info)
+            plate:setOn(acting[seat] == true)
+            -- the cards the seat still holds, face down (not his own: they
+            -- are under the felt)
+            local held = (entry and seat ~= state.me and state.phase == 'play') and math.max(0, math.min(3, tonumber(entry.cards) or 0)) or 0
+            local backs = plate.backs
+            plate.info:setMarginRight(6 + held * 12)
+            if backs:getChildCount() ~= held then
+                backs:destroyChildren()
+                for _ = 1, held do
+                    g_ui.createWidget('TrucoBack', backs)
                 end
             end
-            label:setText(text)
-            label:setColor(teamOf(seat) == myTeam and MINE or THEIRS)
-            label:setOn(acting[seat] == true)
-        else
-            label:setText(L('%s: cadeira livre', SEAT_NAMES[seat]))
-            label:setColor('#7f9f86')
-            label:setOn(false)
-        end
-        local card = felt['play' .. side]
-        local id = bySeat[seat]
-        card:setVisible(id ~= nil)
-        if id then
-            card:setImageSource(cardImage(id))
-            card:setOpacity((dim and state.last.s ~= seat) and 0.45 or 1)
+            local card = felt['play' .. side]
+            local id = bySeat[seat]
+            card:setVisible(id ~= nil)
+            if id then
+                card:setImageSource(cardImage(id))
+                local winner = dim and state.last.s == seat
+                card:setOpacity((dim and not winner) and 0.4 or 1)
+                card:setTooltip(id > 0 and (cardName(id) .. (isManilha(id) and L(' (manilha)') or '')) or L('jogada coberta'))
+            end
         end
     end
+    for _, side in pairs(SIDES) do
+        if not used[side] then
+            felt['seat' .. side]:setVisible(false)
+            felt['play' .. side]:setVisible(false)
+        end
+    end
+    return shown
+end
+
+local function renderGame()
+    local game = window.game
+    local me = state.me
+    local sides, duel, viewer = layout()
+    local myTeam = teamOf(viewer)
+    window:setText(L('Truco  ·  Sala %d', state.t or 0) .. (myAction(state) and L('  ·  SUA VEZ') or ''))
+
+    -- who plays against whom
+    local score = state.score or { 0, 0 }
+    local alone, rival = true, nil
+    for seat = 1, 4 do
+        if state.seats and state.seats[seat] then
+            if teamOf(seat) == myTeam then
+                alone = alone and seat == viewer
+            else
+                rival = rival == nil and state.seats[seat].n or false
+            end
+        end
+    end
+    duel = duel or (me ~= nil and alone and rival and true or false)
+    renderScore(myTeam, duel, rival)
+
+    -- the felt
+    local felt = game.felt
+    local shown = renderSeats(sides, duel, viewer, myTeam)
     felt.vira:setVisible(state.vira ~= nil)
     if state.vira then
         felt.vira:setImageSource(cardImage(state.vira))
-        felt.viraLabel:setText(L('Vira'))
-        felt.manilha:setText(state.manilha and L('Manilha: %s', RANK_NAMES[state.manilha]) or '')
+        felt.vira:setTooltip(L('A vira: %s. A carta seguinte a ela é a manilha.', cardName(state.vira)))
+        felt.viraLabel:setText(L('VIRA'))
+        felt.manilha:setText(state.manilha and L('manilha: %s', RANK_NAMES[state.manilha]) or '')
+        felt.manilha:setTooltip(L('As quatro cartas %s são as manilhas, as mais fortes da mão. Da mais forte: Zap (paus), Copas, Espadilha (espadas), Pica-fumo (ouros). Depois: 3, 2, Ás, Rei, Valete, Dama, 7, 6, 5, 4.', state.manilha and RANK_NAMES[state.manilha] or ''))
     else
         felt.viraLabel:setText('')
         felt.manilha:setText('')
+        felt.manilha:setTooltip('')
     end
     local center, color = '', '#ffffff'
     local ours = score[myTeam] or 0
     local theirs = score[3 - myTeam] or 0
     if state.phase == 'lobby' then
-        center = L('Sentem e marquem Pronto')
+        center = '' -- (the bar says what is missing)
     elseif state.phase == 'over' then
         local winner = state.winner or 0
         local won = me and winner == myTeam
@@ -525,8 +738,8 @@ local function renderGame()
         local won = me and winner == myTeam
         if winner == 0 then
             center = L('Ninguém leva a mão (%d a %d)', ours, theirs)
-        elseif duel then
-            center = won and L('A mão é sua! +%d  (%d a %d)', points, ours, theirs) or L('A mão é de %s: +%d  (%d a %d)', rival, points, ours, theirs)
+        elseif duel and me then
+            center = won and L('A mão é sua! +%d  (%d a %d)', points, ours, theirs) or L('A mão é de %s: +%d  (%d a %d)', rival or '?', points, ours, theirs)
         elseif me then
             center = won and L('A mão é nossa! +%d  (%d a %d)', points, ours, theirs) or L('A mão é deles: +%d  (%d a %d)', points, ours, theirs)
         else
@@ -534,66 +747,68 @@ local function renderGame()
         end
         color = (me and winner ~= 0) and (won and GO or NOTE) or '#ffffff'
     elseif state.blind then
-        center = L('Mão de ferro')
+        center = L('Mão de ferro: todos jogam às cegas')
     end
-    -- why the match ended early (left, dropped, out of time), on the felt
+    -- why the match ended early (left, dropped, out of time)
     local full = center
     if state.phase == 'over' and state.why then
         full = full .. L(' (%s)', state.why)
     end
-    felt.center:setText(#shown == 0 and full or '')
-    felt.center:setColor(color)
+    -- the result stays in the middle of the felt, over the cards' gap
+    felt.banner:setVisible(full ~= '')
+    felt.banner.text:setText(full)
+    felt.banner.text:setColor(color)
+    felt.banner:setBorderColor(color ~= '#ffffff' and color or '#00000000')
+    -- between the side seats when they are at the table, else wider
+    local narrow = felt.seatLeft:isVisible() or felt.seatRight:isVisible()
+    felt.banner:setWidth(narrow and 168 or 320)
+    felt.banner.text:setText(full)
+    -- (about 7 px a letter of the bold font; the label wraps)
+    local lines = math.ceil(#full * 7 / ((narrow and 168 or 320) - 16))
+    felt.banner:setHeight(lines > 1 and (8 + 14 * math.min(3, lines)) or 30)
     banner = (#shown > 0 and (state.handOver or state.phase == 'over')) and { text = center, color = color ~= '#ffffff' and color or WAIT } or nil
 
     -- the hand
     local can = state.can or {}
     local hand = state.hand or {}
+    local box = game.handBox
     for index = 1, 3 do
-        local button = game['hand' .. index]
+        local button = box['hand' .. index]
+        local key = box['key' .. index]
         local id = hand[index]
         button:setVisible(id ~= nil)
+        key:setVisible(id ~= nil)
         if id then
-            button:setImageSource(cardImage(id))
+            local manilha = isManilha(id)
+            button:setImageSource(cardImage(id, true))
             button:setEnabled(can.play and true or false)
-            button:setOn(can.play and true or false)
-            button:setTooltip(id > 0 and (cardName(id) .. (isManilha(id) and L(' (manilha)') or '')) or L('Mão de ferro: às cegas'))
+            button:setTooltip(id > 0 and (cardName(id) .. (manilha and L(' (manilha: %s)', MANILHA_NAMES[(id - 1) % 4 + 1]) or '')) or L('Mão de ferro: às cegas'))
             button.onClick = function()
-                send({ a = 'play', i = index, c = (can.cover and game.cover:isChecked()) and 1 or nil })
-                game.cover:setChecked(false)
+                playCard(index)
             end
+            local text = can.play and tostring(index) or ''
+            if manilha then
+                text = (text ~= '' and (text .. L('  ·  ')) or '') .. MANILHA_NAMES[(id - 1) % 4 + 1]
+            end
+            key:setText(text)
+            key:setColor(manilha and NOTE or (can.play and '#dfdfdf' or '#909090'))
         end
-    end
-    game.cover:setVisible(can.cover and true or false)
-    game.cover:setText(L('jogar coberta (não vale nada)'))
-    if not can.cover then
-        game.cover:setChecked(false)
-    end
-    game.partner:destroyChildren()
-    if state.partner and #state.partner > 0 then
-        game.partnerLabel:setText(L('Cartas do parceiro:'))
-        for _, id in ipairs(state.partner) do
-            local card = g_ui.createWidget('TrucoCard', game.partner)
-            card:setSize({ width = 25, height = 35 })
-            card:setImageSource(cardImage(id))
-            card:setTooltip(cardName(id))
-            card:setPhantom(false)
-        end
-    else
-        game.partnerLabel:setText('')
     end
 
-    -- what he may do now
-    local a1, a2, a3
+    -- what he may do now: the main action on top, the others under it
+    local actions = game.actions
+    local main, a, b
+    keyActions = {}
     if me and state.phase == 'lobby' then
         local entry = state.seats[me] or {}
         local stake = tonumber(state.stake) or 0
         local again = rematch and rematch == seatsKey(state.seats)
-        local ready = again and L('Revanche') or (stake > 0 and L('Pronto (%s)', shortGold(stake)) or L('Pronto'))
-        a1 = { entry.ready and L('Não estou pronto') or ready, function()
+        local ready = again and L('Revanche') or (stake > 0 and L('Pronto (%s gold)', shortGold(stake)) or L('Pronto'))
+        main = { entry.ready and L('Não estou pronto') or ready, function()
             send({ a = 'ready' })
         end, stake > 0 and L('Ao começar, %s gold saem do seu banco; quem vence leva tudo.', shortGold(stake)) or nil }
         if state.owner == me then
-            a2 = { L('Aposta: %s...', stake > 0 and shortGold(stake) or L('nada')), function()
+            a = { L('Aposta: %s', stake > 0 and shortGold(stake) or L('nada')), function()
                 local options = {}
                 for _, stake in ipairs(state.stakes or {}) do
                     options[#options + 1] = { stake > 0 and L('%s gold por jogador', shortGold(stake)) or L('Sem gold: só pela honra'), function()
@@ -604,32 +819,56 @@ local function renderGame()
             end, L('Quem sentou primeiro escolhe o gold da mesa: cada jogador paga do banco quando a partida começa e quem vence leva tudo.') }
         end
     elseif me and can.answer then
-        a1 = { L('Aceitar'), function()
+        local asked = state.asked or {}
+        main = { L('Aceitar  ·  vale %d', tonumber(asked.v) or 3), function()
             send({ a = 'answer', w = 'accept' })
-        end }
-        a2 = { L('Correr'), function()
+        end, L('A mão passa a valer %d.', tonumber(asked.v) or 3) }
+        a = { L('Correr (dá %d)', tonumber(state.value) or 1), function()
             send({ a = 'answer', w = 'run' })
-        end }
+        end, L('Desiste da mão: o outro lado leva %d.', tonumber(state.value) or 1) }
         if can.raise then
-            a3 = { L('Pedir %s', BETS[can.raise] or '?'), function()
+            b = { L('Pedir %s', upper(BETS[can.raise] or '?')), function()
                 send({ a = 'answer', w = 'raise' })
-            end }
+            end, L('Aceita e pede mais: a mão passa a valer %d se o outro lado aceitar.', can.raise) }
         end
     elseif me and can.eleven then
-        a1 = { L('Jogar (vale 3)'), function()
+        main = { L('Jogar a mão  ·  vale 3'), function()
             send({ a = 'eleven', p = 1 })
-        end }
-        a2 = { L('Correr'), function()
+        end, L('Joga a mão de onze: ela vale 3.') }
+        a = { L('Correr (dá 1)'), function()
             send({ a = 'eleven', p = 0 })
-        end }
+        end, L('Não joga: o outro lado leva 1.') }
     elseif me and can.play and can.raise then
-        a1 = { L('%s!', (BETS[can.raise] or '?'):upper()), function()
+        main = { L('%s!  ·  vale %d', upper(BETS[can.raise] or '?'), can.raise), function()
             send({ a = 'raise' })
-        end, L('Pede %d tentos por esta mão: o outro lado aceita, corre ou pede mais.', can.raise) }
+        end, L('Pede %d tentos por esta mão: o outro lado aceita, corre ou pede mais. Tecla T, com a janela em foco.', can.raise) }
+        keyActions.t = main[2]
     end
-    setButton(game.act1, a1 and a1[1], a1 and a1[2], a1 and a1[3])
-    setButton(game.act2, a2 and a2[1], a2 and a2[2], a2 and a2[3])
-    setButton(game.act3, a3 and a3[1], a3 and a3[2], a3 and a3[3])
+    setButton(actions.actPrimary, main and main[1], main and main[2], main and main[3])
+    setButton(actions.actA, a and a[1], a and a[2], a and a[3])
+    setButton(actions.actB, b and b[1], b and b[2], b and b[3])
+    -- one button under the main one takes the whole row
+    actions.actA:setWidth(b and 121 or actions:getWidth())
+
+    actions.cover:setVisible(can.cover and true or false)
+    actions.cover:setText(L('Jogar coberta (não vale nada)'))
+    actions.cover:setTooltip(L('Da segunda rodada em diante: a carta vai virada para baixo e não vale nada na rodada.'))
+    if not can.cover then
+        actions.cover:setChecked(false)
+    end
+    actions.partner:destroyChildren()
+    if state.partner and #state.partner > 0 then
+        actions.partnerLabel:setText(L('Cartas do parceiro:'))
+        for _, id in ipairs(state.partner) do
+            local card = g_ui.createWidget('TrucoCard', actions.partner)
+            card:setSize({ width = 25, height = 35 })
+            card:setImageSource(cardImage(id))
+            card:setTooltip(cardName(id))
+            card:setPhantom(false)
+        end
+    else
+        actions.partnerLabel:setText('')
+    end
 
     -- signs to the partner, in a match of four
     local partner = false
@@ -638,7 +877,7 @@ local function renderGame()
             partner = true
         end
     end
-    setButton(game.signs, (me and partner and state.phase == 'play' and hub and hub.signs) and L('Sinal...') or nil, function()
+    setButton(actions.signs, (me and partner and state.phase == 'play' and hub and hub.signs and not (state.partner and #state.partner > 0)) and L('Fazer um sinal ao parceiro...') or nil, function()
         local options = {}
         for index, sign in ipairs(hub.signs or {}) do
             options[#options + 1] = { sign.means, function()
@@ -670,6 +909,24 @@ local function renderGame()
         end
     end
     renderStatus()
+end
+
+-- the keys of the table, while the window has the focus: 1 to 3 play a
+-- card, T asks truco (or the next raise)
+local function onKey(key)
+    if not state or not window or not window:isVisible() then
+        return false
+    end
+    if key == '1' or key == '2' or key == '3' then
+        if state.can and state.can.play then
+            playCard(tonumber(key))
+            return true
+        end
+    elseif key == 'T' and keyActions.t then
+        keyActions.t()
+        return true
+    end
+    return false
 end
 
 -- each line is { text, color }: a truco, a result and what was said to him
@@ -737,7 +994,7 @@ local function onOpcode(protocol, opcode, data)
             rematch = nil
         end
         state = data
-        stateAt = os.time()
+        stateAt = g_clock.millis()
         -- his turn comes with the window closed: it opens again, without the
         -- keyboard (the chat keeps it), so a turn is never lost unseen
         local action = myAction(data)
@@ -747,7 +1004,7 @@ local function onOpcode(protocol, opcode, data)
             window:show()
             window:raise()
             if not tickEvent then
-                tickEvent = cycleEvent(tick, 1000)
+                tickEvent = cycleEvent(tick, TICK_MS)
             end
             render()
             if sat then
@@ -810,7 +1067,7 @@ tick = function()
             note = nil
             render()
         end
-        if ticks % REFRESH_SECONDS == 0 then
+        if ticks % (REFRESH_SECONDS * 1000 / TICK_MS) == 0 then
             send({ a = 'hub' })
         end
     end
@@ -824,7 +1081,7 @@ function show()
     window:raise()
     window:focus()
     if not tickEvent then
-        tickEvent = cycleEvent(tick, 1000)
+        tickEvent = cycleEvent(tick, TICK_MS)
     end
     render()
     send({ a = 'hub' })
@@ -873,6 +1130,11 @@ function init()
     window:hide()
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameEnd = onGameEnd })
+    for _, key in ipairs({ '1', '2', '3', 'T' }) do
+        g_keyboard.bindKeyDown(key, function()
+            return onKey(key)
+        end, window)
+    end
 end
 
 function terminate()
