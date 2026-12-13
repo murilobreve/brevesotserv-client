@@ -21,6 +21,9 @@ TrucoHandCard < UIButton
   image-smooth: false
   anchors.top: parent.top
   margin-top: 10
+  border-width: 0
+  border-color: #00000000
+  opacity: 1
   change-cursor-image: true
   cursor: pointer
   $hover !disabled:
@@ -603,22 +606,22 @@ MythosWindow
       id: handBox
       anchors.top: status.bottom
       anchors.left: parent.left
-      size: 228 118
+      size: 240 118
 
       TrucoHandCard
         id: hand1
         anchors.left: parent.left
-        margin-left: 2
+        margin-left: 12
 
       TrucoHandCard
         id: hand2
         anchors.left: parent.left
-        margin-left: 82
+        margin-left: 92
 
       TrucoHandCard
         id: hand3
         anchors.left: parent.left
-        margin-left: 162
+        margin-left: 172
 
       TrucoHandKey
         id: key1
@@ -639,7 +642,7 @@ MythosWindow
       anchors.left: handBox.right
       anchors.right: felt.right
       margin-top: 10
-      margin-left: 12
+      margin-left: 6
       height: 108
 
       MythosKitGoldButton28
@@ -653,7 +656,7 @@ MythosWindow
         anchors.top: actPrimary.bottom
         anchors.left: parent.left
         margin-top: 6
-        width: 121
+        width: 118
         height: 22
 
       MythosButton
@@ -661,7 +664,7 @@ MythosWindow
         anchors.top: actPrimary.bottom
         anchors.right: parent.right
         margin-top: 6
-        width: 121
+        width: 118
         height: 22
 
       CheckBox

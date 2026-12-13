@@ -374,7 +374,7 @@ local function renderScore(myTeam, duel, rival)
     elseif me then
         first, second = L('Nós'), L('Eles')
     else
-        first, second = L('Norte e Sul'), L('Leste e Oeste')
+        first, second = L('Norte/Sul'), L('Leste/Oeste')
         us, them = 1, 2
     end
     firstTip, secondTip = names(us), names(them)
@@ -478,7 +478,7 @@ local function renderStatus()
         return
     end
     if state.phase == 'over' then
-        setStatus(L('Partida encerrada'), WAIT)
+        setStatus(L('Partida encerrada: a mesa volta à espera em instantes'), WAIT)
         return
     end
     local wait = state.wait
@@ -679,7 +679,7 @@ end
 local function renderGame()
     local game = window.game
     local me = state.me
-    local sides, duel, viewer = layout()
+    local sides, across, viewer = layout()
     local myTeam = teamOf(viewer)
     window:setText(L('Truco  ·  Sala %d', state.t or 0) .. (myAction(state) and L('  ·  SUA VEZ') or ''))
 
@@ -695,12 +695,12 @@ local function renderGame()
             end
         end
     end
-    duel = duel or (me ~= nil and alone and rival and true or false)
+    local duel = across or (me ~= nil and alone and rival and true or false)
     renderScore(myTeam, duel, rival)
 
     -- the felt
     local felt = game.felt
-    local shown = renderSeats(sides, duel, viewer, myTeam)
+    local shown = renderSeats(sides, across, viewer, myTeam)
     felt.vira:setVisible(state.vira ~= nil)
     if state.vira then
         felt.vira:setImageSource(cardImage(state.vira))
@@ -848,7 +848,7 @@ local function renderGame()
     setButton(actions.actA, a and a[1], a and a[2], a and a[3])
     setButton(actions.actB, b and b[1], b and b[2], b and b[3])
     -- one button under the main one takes the whole row
-    actions.actA:setWidth(b and 121 or actions:getWidth())
+    actions.actA:setWidth(b and 118 or actions:getWidth())
 
     actions.cover:setVisible(can.cover and true or false)
     actions.cover:setText(L('Jogar coberta (não vale nada)'))
@@ -992,6 +992,10 @@ local function onOpcode(protocol, opcode, data)
             rematch = seatsKey(data.seats)
         elseif data.phase == 'play' then
             rematch = nil
+        end
+        -- a match starting: what was said about sitting down is old news
+        if data.phase == 'play' and not (state and state.phase == 'play') then
+            note = nil
         end
         state = data
         stateAt = g_clock.millis()
