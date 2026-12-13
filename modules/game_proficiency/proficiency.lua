@@ -911,8 +911,9 @@ function createWindow()
     word('ok', 'Ok', 'Saves the bonuses you picked and closes.')
     word('howTo', 'Choose one bonus per level, then Apply. Ok applies and closes.')
     local search = window:recursiveGetChildById('searchText')
-    if search and search.setPlaceholder then
-        search:setPlaceholder(profT('Type to search'))
+    if search then
+        -- (setPlaceholder is not bound to Lua: the style attribute does it)
+        search:mergeStyle({ placeholder = profT('Type to search') })
     end
     -- (no numbers before a weapon is chosen: the stock "0 / 0" read as a bug)
     local progress = window:recursiveGetChildById('progressDescription')

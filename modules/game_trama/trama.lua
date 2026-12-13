@@ -1484,9 +1484,9 @@ local function ensureWindow()
     window.boardBox.offer.take:setText(T('Amarrar', 'Tie'))
     window.boardBox.offer.cancel:setText(T('Cancelar', 'Cancel'))
     window.boardBox.rules.ok:setText('Ok')
-    if window.side.search.setPlaceholder then
-        window.side.search:setPlaceholder(T('Buscar por nome', 'Search by name'))
-    end
+    -- (setPlaceholder is not bound to Lua: the style attribute does it; the
+    -- English client kept the otui's Portuguese words)
+    window.side.search:mergeStyle({ placeholder = T('Buscar por nome', 'Search by name') })
     window.side.filterCaption:setText(T('Acender por tag', 'Light by tag'))
     window.side.numbersCaption:setText(T('Números da build', 'Build numbers'))
     for _, id in ipairs({ 'hint', 'banner', 'offer', 'rules' }) do
