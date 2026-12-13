@@ -244,8 +244,9 @@ function notificationsController:onClientEvent(eventCat, ...)
         return
     end
 
-    local title = popupTemplate.title
-    local description = popupTemplate.description
+    -- (Mythos: the texts through tr, so a locale can carry them: pt.lua)
+    local title = type(popupTemplate.title) == 'string' and tr(popupTemplate.title) or popupTemplate.title
+    local description = type(popupTemplate.description) == 'string' and tr(popupTemplate.description) or popupTemplate.description
     local img = popupTemplate.img
 
     local extraData = {}
@@ -266,6 +267,7 @@ function notificationsController:onClientEvent(eventCat, ...)
     elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_LEVEL then
         local level = args[1]
         title = type(title) == 'string' and title:format(level) or title
+        extraData.kind = 'level'
 
     elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_SKILL then
         local skillId = args[1]
@@ -323,6 +325,28 @@ function showTaskBanner(title, desc, outfit)
         or "/game_notifications/assets/images/nodo/icon-infobanner-weeklytask"
     notificationsController:show(title, desc, img, TASK_HOLD_MS, { outfit = outfit })
     return true
+end
+
+-- Mythos: the "TASK COMPLETA" banner (game_hunttasks/taskcall.lua) takes the
+-- top of the map: a level up gives way to it (the game's text says the level
+-- too). Queued ones are dropped; the one showing closes now.
+function yieldToTask()
+    local c = notificationsController
+    for i = #c.queue, 1, -1 do
+        local extra = c.queue[i].extraData
+        if extra and extra.kind == 'level' then
+            table.remove(c.queue, i)
+        end
+    end
+    local extra = c.current and c.current.extraData
+    if not extra or extra.kind ~= 'level' then
+        return
+    end
+    if c.state == 'opening' then
+        c:exit()
+    elseif c.state == 'holding' then
+        c:close()
+    end
 end
 
 -- Mythos: the banner lies over the top of the map; it lets every click and
@@ -388,6 +412,15 @@ end
 function notificationsController:show(title, desc, img, holdMs, extraData)
     self:ensure()
     debugPrint("Adding to queue ->", tostring(title))
+    -- Mythos: levels gained at once (a task's experience) show as one, the last
+    if extraData and extraData.kind == 'level' then
+        for _, waiting in ipairs(self.queue) do
+            if waiting.extraData and waiting.extraData.kind == 'level' then
+                waiting.title, waiting.desc = title, desc
+                return
+            end
+        end
+    end
 
     table.insert(self.queue, {
         title = title,
@@ -462,6 +495,7 @@ function notificationsController:processNext()
     end
     self:updateBannerPosition()
     local data = table.remove(self.queue, 1)
+    self.current = data
     if not self.ui or self.ui:isDestroyed() then
         self.state = "idle"
         return

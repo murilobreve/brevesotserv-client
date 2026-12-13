@@ -460,6 +460,12 @@ function TaskCall.show(message)
         removeEvent(waitEvent)
         waitEvent = nil
     end
+    -- (a level up the task's experience brought gives way: it closes now,
+    -- game_notifications yieldToTask; another notice still finishes)
+    local notices = modules.game_notifications
+    if notices and notices.yieldToTask then
+        pcall(notices.yieldToTask)
+    end
     if noticeBusy() and g_clock.millis() - message.cameAt < 7000 then
         waitEvent = scheduleEvent(function()
             waitEvent = nil

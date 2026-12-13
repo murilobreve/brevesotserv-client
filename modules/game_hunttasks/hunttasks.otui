@@ -198,11 +198,24 @@ TaskCard < BrevesSection
       type: horizontalBox
       spacing: 4
 
-  MythosPrimaryButton
+  MythosButton
     id: action
     anchors.bottom: parent.bottom
     anchors.left: parent.left
     size: 150 24
+
+  // a timed task: the time so far and the medal it can still reach
+  // (hunttasks.lua: renderMedal, every second with the clock)
+  Label
+    id: medal
+    anchors.bottom: action.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 10
+    height: 16
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    visible: false
 
   // no task today yet: the card is this button (hunttasks.lua: renderDaily)
   MythosPrimaryButton
@@ -214,7 +227,7 @@ TaskCard < BrevesSection
     font: Verdana Bold-11px
     visible: false
 
-  MythosButton
+  MythosPrimaryButton
     id: action2
     anchors.bottom: parent.bottom
     anchors.right: parent.right
@@ -669,8 +682,8 @@ TrailCurrent < BrevesSection
     anchors.top: reward.bottom
     anchors.left: parent.left
     margin-top: 6
-    height: 22
-    text-auto-resize: true
+    size: 200 22
+    text-align: left
     font: verdana-11px-antialised
     color: #909090
     !text: tr('Fazer esta etapa como:')
@@ -686,18 +699,18 @@ TrailCurrent < BrevesSection
       type: horizontalBox
       spacing: 4
 
-  MythosButton
+  MythosPrimaryButton
     id: go
     anchors.top: degreeCaption.top
     anchors.right: parent.right
-    size: 120 22
+    size: 120 20
 
-  MythosPrimaryButton
+  MythosButton
     id: retake
     anchors.top: degreeCaption.top
     anchors.right: go.left
     margin-right: 6
-    size: 170 22
+    size: 170 20
 
   Label
     id: desc
