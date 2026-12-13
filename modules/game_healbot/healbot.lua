@@ -17,6 +17,7 @@ local CASTER_PICK_NAMES = { near = 'Nearest', weak = 'Least health', strong = 'M
 -- the bot's own keys (Options, Hotkeys): none until the player sets them
 local KEY_CATEGORY = 'Heal Bot'
 local KEY_BOT, KEY_CASTER, KEY_PRESET = 'Ligar/desligar o bot', 'Ligar/desligar o Caster', 'Trocar o preset do Caster'
+local KEY_WINDOW = 'Abrir/fechar a janela do bot'
 -- On a war character of the War Room everyone plays by hand (the owner,
 -- 2026-11-30: "the players need to play without the bot"): setWarLock
 local WAR_TEXT = 'Na War Room todos jogam sem bot: o Heal Bot volta no seu personagem.'
@@ -389,16 +390,25 @@ local function setSpellIcon(icon, spell)
     end
 end
 
+-- a combo box of names reads from the left (UIComboBox centres its text
+-- again on each pick); a name too long for it ends in "..." (only what it
+-- shows: its options keep their whole names)
+local function leftAlign(combo)
+    combo:setTextAlign(AlignLeftCenter)
+    local room = combo:getWidth() - 24
+    local text = combo:getText()
+    if room > 0 and combo:getTextSize().width > room then
+        repeat
+            text = text:sub(1, -2)
+            combo:setText(text .. '...')
+        until #text <= 1 or combo:getTextSize().width <= room
+    end
+end
+
 -- only what the character can use now, strongest first (the lists of
 -- data.lua): a spell or potion his level does not reach yet is not offered
 -- and shows up when he gets there (onLevelChange fills the window again).
 -- A choice saved before (a level lost on death) stays, marked with its level
--- a combo box of names reads from the left (UIComboBox centres its text
--- again on each pick)
-local function leftAlign(combo)
-    combo:setTextAlign(AlignLeftCenter)
-end
-
 local function fillCombo(combo, entries, selected, label, onChange)
     local player = g_game.getLocalPlayer()
     local level = player and player:getLevel() or 0
@@ -603,10 +613,15 @@ local function fillTargets(combo, rule)
     if not listed then
         combo:addOption(rule.target, rule.target)
     end
-    combo:setCurrentOptionByData(rule.target, true)
-    leftAlign(combo)
-    combo.onOptionChange = function(_, _, data)
+    -- the box may be too narrow for a long name: the tooltip has it whole
+    local function showTarget()
+        combo:setTooltip(tr('Who to heal') .. ': ' .. combo:getText())
         leftAlign(combo)
+    end
+    combo:setCurrentOptionByData(rule.target, true)
+    showTarget()
+    combo.onOptionChange = function(_, _, data)
+        showTarget()
         rule.target = data
         save()
     end
@@ -625,7 +640,7 @@ end
 local function addFriendRule(list, rule, spells)
     local widget = g_ui.createWidget('FriendRule', list)
     -- room for the target list in the row
-    widget.choice:setWidth(132)
+    widget.choice:setWidth(136)
     bindCheck(widget.enabled, rule, 'on')
     friendTargets[widget.target] = rule
     fillTargets(widget.target, rule)
@@ -1434,7 +1449,8 @@ local function registerKeys()
     keysOn = true
     -- a failure here never stops the bot
     pcall(function()
-        for action, callback in pairs({ [KEY_BOT] = toggleBot, [KEY_CASTER] = toggleCaster, [KEY_PRESET] = nextPreset }) do
+        local keys = { [KEY_BOT] = toggleBot, [KEY_CASTER] = toggleCaster, [KEY_PRESET] = nextPreset, [KEY_WINDOW] = toggle }
+        for action, callback in pairs(keys) do
             Keybind.new(KEY_CATEGORY, action, '', '')
             Keybind.bind(KEY_CATEGORY, action, { { type = KEY_DOWN, callback = callback } })
         end
@@ -1447,7 +1463,7 @@ local function unregisterKeys()
     end
     keysOn = false
     pcall(function()
-        for _, action in ipairs({ KEY_BOT, KEY_CASTER, KEY_PRESET }) do
+        for _, action in ipairs({ KEY_BOT, KEY_CASTER, KEY_PRESET, KEY_WINDOW }) do
             Keybind.delete(KEY_CATEGORY, action)
         end
     end)

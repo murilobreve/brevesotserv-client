@@ -245,22 +245,15 @@ PotionRule < HealBotStatRow
     margin-left: 8
     virtual: true
 
-// "[spell] on [whole party] below [slider] [60] %"
+// "[spell] [whole party] below [slider] [60] %"
 FriendRule < HealBotOrderedRow
-  HealBotWord
-    id: on
-    anchors.left: choice.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 6
-    !text: tr('for')
-
   // the whole party, anyone, or one party member
   MythosComboBox
     id: target
-    width: 100
-    anchors.left: on.right
+    width: 108
+    anchors.left: choice.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-left: 6
+    margin-left: 8
     text-align: left
     text-offset: 6 1
     !tooltip: tr('Who to heal')
@@ -274,7 +267,7 @@ FriendRule < HealBotOrderedRow
 
   HealBotSlider
     id: below
-    width: 56
+    width: 70
     anchors.left: word.right
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 6
