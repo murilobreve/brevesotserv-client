@@ -134,7 +134,14 @@ local function updateCreateButton()
     end
     local full = options and (tonumber(options.count) or 0) >= (tonumber(options.max) or 0)
     button:setEnabled(options ~= nil and not busy and not full and chosen.vocation ~= nil)
-    button:setText(busy and tr('Creating...') or tr('Create'))
+    -- the button names what it makes: "Criar Knight"
+    local vocationName
+    for _, vocation in ipairs(options and options.vocations or {}) do
+        if vocation.id == chosen.vocation then
+            vocationName = latin1(vocation.name)
+        end
+    end
+    button:setText(busy and tr('Creating...') or (vocationName and tr('Create %s', vocationName)) or tr('Create'))
 end
 
 local function lookOf(vocation)
