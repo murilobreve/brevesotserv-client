@@ -1,6 +1,9 @@
 // The game's box over the map: a HudCard of the HUD kit
-// (data/styles/60-hud.otui; the owner, 2026-12-07, "pode seguir com a A"):
-// the title in white, the lines quieter, the chips' items at 32 px
+// (data/styles/60-hud.otui; the owner, 2026-12-07, "pode seguir com a A").
+// Read at a glance, top to bottom: the game and its clock on one line, the
+// football's score large, the player's own chips (32 px items), the
+// server's lines, who is in (a pip a state), and last the action key as a
+// key cap with what it does, beside the way out (Sair).
 MinigameHud < HudCard
   width: 300
   padding: 8
@@ -8,37 +11,85 @@ MinigameHud < HudCard
   focusable: false
   layout:
     type: verticalBox
+    spacing: 4
     fit-children: true
 
-MinigameHudTitle < UILabel
-  font: verdana-11px-antialised
-  color: #ffffff
-  text-align: center
+// the title on the left, the clock on the right ("Lava em  1:35")
+MinigameHudHead < UIWidget
   height: 14
   phantom: true
 
-MinigameHudLine < UILabel
-  font: Verdana-10px-antialiased
+  HudTitle
+    id: title
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+
+  UILabel
+    id: clock
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    height: 14
+    font: Verdana Bold-11px
+    color: #ffffff
+    text-align: right
+    text-auto-resize: true
+    phantom: true
+
+  HudLine
+    id: clockLabel
+    anchors.right: clock.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 5
+
+// football: the two teams in their colours and the goals, large
+MinigameHudScore < UIWidget
+  height: 20
+  phantom: true
+
+  UILabel
+    id: goals
+    anchors.centerIn: parent
+    height: 18
+    font: Verdana Bold-13px
+    color: #ffffff
+    text-align: center
+    text-auto-resize: true
+    phantom: true
+
+  HudTitle
+    id: teamA
+    anchors.right: goals.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 10
+
+  HudTitle
+    id: teamB
+    anchors.left: goals.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 10
+
+// a plain line of the server's; the result of a match, white
+MinigameHudLine < HudLine
   color: #c0c0c0
-  text-align: center
-  height: 14
-  phantom: true
+  text-align: left
+  text-auto-resize: false
 
-MinigameHudHint < MinigameHudLine
-  color: #909090
+MinigameHudResult < HudTitle
+  text-align: left
+  text-auto-resize: false
 
 MinigameHudRow < UIWidget
-  height: 36
+  height: 34
   phantom: true
 
 MinigameHudChips < UIWidget
   height: 32
   anchors.verticalCenter: parent.verticalCenter
-  anchors.horizontalCenter: parent.horizontalCenter
+  anchors.left: parent.left
   phantom: true
   layout:
     type: horizontalBox
-    spacing: 8
+    spacing: 10
 
 MinigameHudChip < UIWidget
   width: 32
@@ -58,6 +109,79 @@ MinigameHudValue < UILabel
   anchors.left: prev.right
   anchors.right: parent.right
   anchors.verticalCenter: parent.verticalCenter
-  margin-left: 4
+  margin-left: 3
   text-align: left
   phantom: true
+
+// who is in: a grid of names, each after a pip of its state
+MinigameHudNames < UIWidget
+  phantom: true
+  layout:
+    type: grid
+    cell-size: 94 14
+    cell-spacing: 0
+    flow: true
+    fit-children: true
+
+MinigameHudName < UIWidget
+  phantom: true
+
+  UIWidget
+    id: pip
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 5 5
+    background-color: #60f860
+    phantom: true
+
+  UILabel
+    id: name
+    anchors.left: pip.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+    margin-right: 4
+    height: 14
+    font: Verdana-10px-antialiased
+    color: #dfdfdf
+    text-align: left
+    phantom: true
+
+// the action key as a key cap, what it does, and the way out on the right
+MinigameHudKeys < UIWidget
+  height: 20
+  phantom: true
+
+  UILabel
+    id: key
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    height: 18
+    padding: 0 6
+    font: verdana-11px-antialised
+    color: #ffffff
+    text-align: center
+    text-auto-resize: true
+    image-source: /images/ui/hud/track
+    image-border: 1
+    phantom: false
+    focusable: false
+
+  HudLine
+    id: action
+    anchors.left: key.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    color: #dfdfdf
+
+  HudButton
+    id: call
+    anchors.right: leave.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    visible: false
+
+  HudQuiet
+    id: leave
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
