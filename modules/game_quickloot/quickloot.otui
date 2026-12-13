@@ -178,7 +178,7 @@ MythosWindow
     !text: tr('Obtain')
     font: verdana-11px-antialised
     color: #c0c0c0
-    margin-right: 15
+    margin-right: 34
     anchors.top: fallbackPanel.bottom
     anchors.right: fallbackPanel.right
   ScrollablePanel

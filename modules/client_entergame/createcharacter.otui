@@ -86,6 +86,17 @@ MythosWindow
     color: #c0c0c0
     text-auto-resize: true
 
+  // only when the site did not answer the options (createcharacter.lua)
+  MythosButton
+    id: retryButton
+    anchors.top: loading.bottom
+    anchors.horizontalCenter: loading.horizontalCenter
+    margin-top: 10
+    size: 120 22
+    !text: tr('Try again')
+    visible: false
+    @onClick: CreateCharacter.retry()
+
   BrevesNote
     id: vocationInfo
     anchors.top: cards.bottom
@@ -133,6 +144,7 @@ MythosWindow
     anchors.left: sexFemale.right
     margin-left: 30
     !text: tr('Town')
+    visible: false
 
   MythosComboBox
     id: townBox

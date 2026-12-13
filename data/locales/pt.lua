@@ -2346,6 +2346,8 @@ locale = {
     ["Roll for %d XP"] = "Roletar por %d XP",
     ["Missing %s gold"] = "Faltam %s de ouro",
     ["Upgrade to %s"] = "Upgrade para %s",
+    -- Login & utilities sweep
+    ["Try again"] = "Tentar de novo",
   }
 }
 

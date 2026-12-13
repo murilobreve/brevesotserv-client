@@ -57,7 +57,19 @@ local function onError(protocol, message, errorCode)
     local translated, result = pcall(tr, text)
     local errorBox = displayErrorBox(tr('Login Error'), translated and result or text)
     connect(errorBox, {
-        onOk = EnterGame.show
+        onOk = function()
+            EnterGame.show()
+            -- back on the form, the password is ready to be typed again
+            -- (selected, so a key replaces it); the account stays. Next
+            -- frame: the box is destroyed after this call
+            addEvent(function()
+                local password = enterGame and enterGame:getChildById('accountPasswordTextEdit')
+                if password and enterGame:isVisible() and password:getText() ~= '' then
+                    password:focus()
+                    password:selectAll()
+                end
+            end)
+        end
     })
 end
 

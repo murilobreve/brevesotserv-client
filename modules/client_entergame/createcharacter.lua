@@ -203,6 +203,8 @@ local function fill()
     -- town: a list when there is a choice, its name when there is one
     local towns = options.towns or {}
     local townBox, townName = child('townBox'), child('townName')
+    -- (no caption beside nothing: shown once the site said the towns)
+    child('townCaption'):setVisible(#towns > 0)
     townBox:clearOptions()
     if #towns > 1 then
         for _, town in ipairs(towns) do
@@ -218,7 +220,7 @@ local function fill()
         chosen.town = towns[1] and towns[1].id or nil
         townBox:setVisible(false)
         townName:setVisible(true)
-        townName:setText(towns[1] and latin1(towns[1].name) or '-')
+        townName:setText(towns[1] and latin1(towns[1].name) or '')
     end
 
     local nameMin, nameMax = tonumber(options.nameMin) or 3, tonumber(options.nameMax) or 21
@@ -239,15 +241,24 @@ local function loadOptions()
     options = nil
     child('loading'):setText(tr('Loading...'))
     child('loading'):setVisible(true)
+    child('retryButton'):setVisible(false)
     updateCreateButton()
     post({ action = 'options' }, OPTIONS_TIMEOUT, function(answer)
         if not answer or not answer.vocations then
             child('loading'):setText(tr('The site did not answer. Try again in a moment.'))
+            child('retryButton'):setVisible(true)
             return
         end
         options = answer
         fill()
     end)
+end
+
+-- the options again, after the site did not answer
+function CreateCharacter.retry()
+    if window and not options then
+        loadOptions()
+    end
 end
 
 function CreateCharacter.isAvailable()

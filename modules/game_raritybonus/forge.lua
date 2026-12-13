@@ -651,6 +651,33 @@ local function lockable(entry)
     return entry and (tonumber(entry.lockCost) or 0) > 0 and #(entry.bonuses or {}) >= 2
 end
 
+-- a long bonus ("-16.8 no dano de cada golpe de monstro") ran under the
+-- quality word: cut it to the room left, ending in an ellipsis; the whole
+-- line goes first in the row's tooltip
+local function fitRow(row, width)
+    local text = row.text:getText()
+    local room = width - row.text:getMarginLeft() - 8
+    if row.quality:getText() ~= '' then
+        room = room - row.quality:getTextSize().width - 14
+    end
+    if row.delta:getText() ~= '' then
+        room = room - row.delta:getTextSize().width - 6
+    end
+    if row.text:getTextSize().width <= room then
+        return
+    end
+    local cut = text
+    while #cut > 4 do
+        cut = cut:sub(1, -2):gsub('%s+$', '')
+        row.text:setText(cut .. '...')
+        if row.text:getTextSize().width <= room then
+            break
+        end
+    end
+    local tip = row:getTooltip()
+    row:setTooltip(text .. ((tip and tip ~= '') and ('\n\n' .. tip) or ''))
+end
+
 local function fillRows(entry)
     local col = page().rollPage.bonusCol
     col.rows:destroyChildren()
@@ -783,6 +810,7 @@ local function fillRows(entry)
                     end
                 end
             end
+            fitRow(row, col.rows:getWidth() > 0 and col.rows:getWidth() or 300)
         end
     end
     col.rows:setHeight(max * 30 - 2)
