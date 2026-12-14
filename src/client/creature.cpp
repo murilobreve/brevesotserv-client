@@ -1604,7 +1604,9 @@ bool Creature::hasPaperdoll(uint16_t id) {
 void Creature::attachPaperdoll(const PaperdollPtr& obj) {
     if (!obj) return;
 
-    obj->m_direction = getDirection();
+    // the paper doll's offsets exist for the four straight directions only:
+    // a creature that is facing a diagonal wears it as its sprite does
+    obj->m_direction = m_numPatternX <= Otc::West ? static_cast<Otc::Direction>(m_numPatternX) : Otc::North;
 
     uint_fast8_t i = 0;
     for (const auto& pd : m_paperdolls) {
@@ -1669,6 +1671,8 @@ PaperdollPtr Creature::getPaperdollById(uint16_t id) {
 
 void Creature::setPaperdollsDirection(Otc::Direction dir) const
 {
+    if (dir > Otc::West)
+        dir = Otc::North;
     for (const auto& paperdoll : m_paperdolls) {
         if (paperdoll->m_thingType)
             paperdoll->m_direction = dir;
