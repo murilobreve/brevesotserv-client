@@ -759,6 +759,9 @@ function EnterGame.tryHttpLogin(clientVersion, httpLogin)
     math.randomseed(os.time())
     G.requestId = math.random(1)
 
+    -- did the character list come over TLS? (loginSuccess: the game's key)
+    G.loginTls = httpLogin == false or G.host:find("^https://") ~= nil
+
     local http = LoginHttp.create()
     http:httpLogin(host, path, G.port, G.account, G.password, G.requestId, httpLogin, G.authenticatorToken)
 end
@@ -800,6 +803,7 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
     end
 
     local worlds = {}
+    local ownRsa
     for _, world in ipairs(json.decode(jsonWorlds)) do
         worlds[world.id] = {
             name = world.name,
@@ -808,6 +812,17 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
             previewState = world.previewstate == 1,
             pvptype = world.pvptype,
         }
+        ownRsa = ownRsa or EnterGame.worldRsa(world.rsa)
+    end
+    -- The game's own key comes with the character list, which the site sends
+    -- over TLS (nobody on the way can swap it). A server that sends none uses
+    -- the key every OpenTibia server ships. Over plain HTTP a key is not
+    -- trusted: the game login then fails on a server with its own key, and
+    -- the address in servidor.ini has to be the https:// one.
+    if ownRsa and G.loginTls then
+        g_game.setRsa(ownRsa)
+    elseif G.currentRsa ~= CIPSOFT_RSA then
+        g_game.setRsa(OTSERV_RSA)
     end
 
     local characters = {}
@@ -848,6 +863,17 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
     G.sessionKey = session.sessionkey
 
     onCharacterList(nil, characters, account)
+end
+
+-- a world's "rsa" of login.php: the modulus of a 1024-bit key, in decimal
+function EnterGame.worldRsa(value)
+    if type(value) ~= 'string' or #value < 307 or #value > 309 then
+        return nil
+    end
+    if not value:match('^[1-9]%d+$') then
+        return nil
+    end
+    return value
 end
 
 function EnterGame.loginFailed(requestId, msg, result)
