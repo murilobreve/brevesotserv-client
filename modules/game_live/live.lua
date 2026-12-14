@@ -14,7 +14,8 @@
 --     category with a title that has "Mythos" (and, until the server has
 --     confirmed the channel, its code) and streams: nothing to copy or type.
 --     The refresh token stays on this PC, encrypted for the Windows user
---     (DPAPI, ConvertFrom-SecureString); the key is never written to disk.
+--     (DPAPI, ConvertFrom-SecureString); the key is fetched for each live and
+--     kept in memory (FFmpeg's own log is cleaned of it).
 --   - By hand (the server has no `cid`, or the player prefers): channel and
 --     stream key typed here, the key kept in g_settings encrypted by g_crypt.
 --
@@ -28,11 +29,14 @@
 --     in live/encoder.txt. A video card encodes without taking the game's CPU.
 --   - FFmpeg captures the game's window (gdigrab, by the title this module
 --     sets) with a silent audio track and sends it to Twitch over RTMP.
---   - A hidden PowerShell (-EncodedCommand: no quoting reaches a shell)
---     supervises it: below the game's priority, reconnects up to 5 times,
---     stops with the client or live/ffmpeg.stop, copies the last 2 KB of the
---     log to live/ffmpeg.tail every 5 s (the client never reads the growing
---     log) and writes live/ffmpeg.exit at the end.
+--   - Hidden PowerShell scripts do the work (files of plain ASCII in the live
+--     folder, started by a short -EncodedCommand; every outside value goes in
+--     as base64, never as script text). The stream's supervisor keeps FFmpeg
+--     below the game's priority, reconnects up to 5 times, ends with the
+--     client, with a stop or with a newer run (live/ffmpeg.run), copies the
+--     last 2 KB of the log to live/ffmpeg.tail (the client never reads the
+--     growing log) with the stream key taken out, and writes live/ffmpeg.exit.
+--   - The stream ends when the character leaves the game.
 --
 -- The server talks on extended opcode OPCODE (JSON): this module sends
 -- { a = "status" | "link" (channel) | "unlink" | "start" | "stop" } and gets
@@ -79,10 +83,12 @@ local window, button
 local server = {} -- the last { live = ... } of the server
 local account = { state = 'none' } -- none | waiting | ok | error (+ login, id, code, uri, msg)
 local phase = 'idle' -- idle | starting | streaming
+local streamRun, authRun -- the ids of the scripts running now
 local phaseSince = 0
 local install = 'none' -- none | running | done
 local installSince = 0
 local pendingStart = false -- start once FFmpeg is there and the server has the channel
+local pendingSince, linkSentAt = 0, 0
 local manualOpen = false
 local ffmpegText, ffmpegColor = '', PLAIN
 local pollEvent
@@ -155,26 +161,13 @@ end
 
 -- ---------------------------------------------------------------- PowerShell
 
--- UTF-8 (or a Latin-1 byte, as the client's own texts) to UTF-16LE, for -EncodedCommand
-local function utf16le(text)
-    local out, i, n = {}, 1, #text
-    local function cont(k)
-        local b = text:byte(k)
-        return b and b >= 0x80 and b < 0xC0
-    end
-    while i <= n do
-        local c = text:byte(i)
-        local code, size = c, 1
-        if c >= 0xE0 and c < 0xF0 and cont(i + 1) and cont(i + 2) then
-            code, size = (c % 16) * 4096 + (text:byte(i + 1) % 64) * 64 + text:byte(i + 2) % 64, 3
-        elseif c >= 0xC2 and c < 0xE0 and cont(i + 1) then
-            code, size = (c % 32) * 64 + text:byte(i + 1) % 64, 2
-        end
-        out[#out + 1] = string.char(code % 256, math.floor(code / 256) % 256)
-        i = i + size
-    end
-    return table.concat(out)
-end
+-- Nothing that comes from outside this file (a path, a name, a title, an id
+-- from the server or from Twitch) is ever written into a script as text: a
+-- quote, or one of the Unicode quotes PowerShell also takes as one, would end
+-- the string there. Every such value goes in as base64 of its UTF-8 bytes
+-- (`psv`), which the script decodes. The scripts are files of plain ASCII in
+-- the live folder, started by a short -EncodedCommand (ShellExecute limits
+-- how long a command line may be).
 
 local B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 local function base64(data)
@@ -197,23 +190,244 @@ local function base64(data)
     return table.concat(out)
 end
 
--- a PowerShell single-quoted literal
-local function psq(text)
-    return "'" .. tostring(text):gsub("'", "''") .. "'"
+-- well-formed UTF-8 out of a string that is UTF-8 or Latin-1 (the client's
+-- own texts): a shortest-form 2 or 3 byte sequence is kept, any other high
+-- byte is read as Latin-1, control characters are dropped
+local function utf8clean(text)
+    text = tostring(text)
+    local out, i, n = {}, 1, #text
+    local function cont(k)
+        local b = text:byte(k)
+        return b and b >= 0x80 and b < 0xC0
+    end
+    while i <= n do
+        local c = text:byte(i)
+        if c < 0x20 or c == 0x7F then
+            i = i + 1
+        elseif c < 0x80 then
+            out[#out + 1] = string.char(c)
+            i = i + 1
+        elseif c >= 0xC2 and c < 0xE0 and cont(i + 1) then
+            out[#out + 1] = text:sub(i, i + 1)
+            i = i + 2
+        elseif c >= 0xE0 and c < 0xF0 and cont(i + 1) and cont(i + 2)
+            and (c > 0xE0 or text:byte(i + 1) >= 0xA0) and not (c == 0xED and text:byte(i + 1) >= 0xA0) then
+            out[#out + 1] = text:sub(i, i + 2)
+            i = i + 3
+        else
+            out[#out + 1] = string.char(0xC0 + math.floor(c / 64), 0x80 + c % 64)
+            i = i + 1
+        end
+    end
+    return table.concat(out)
 end
 
-local function powershell(lines)
-    local script = type(lines) == 'table' and table.concat(lines, ' ') or lines
+-- a value inside a script: an expression that decodes it
+local function psv(value)
+    return "([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" .. base64(utf8clean(value)) .. "')))"
+end
+
+-- a short random name for one run of a script
+local function runId()
+    local id = {}
+    for i = 1, 12 do
+        id[i] = string.char(97 + math.random(0, 25))
+    end
+    return table.concat(id)
+end
+
+local function fill(template, values)
+    return (template:gsub('@(%u+)@', function(name)
+        local value = values[name]
+        if value == nil then
+            error('game_live: no value for @' .. name .. '@')
+        end
+        return value
+    end))
+end
+
+-- write the script to the live folder and start it hidden; `env` (ASCII,
+-- base64 values only) runs before it, for what must not be in a file
+local function runScript(name, body, env)
+    pcall(g_resources.makeDir, '/live')
+    local ok, written = pcall(g_resources.writeFileContents, '/live/' .. name, body)
+    if not ok or written == false then
+        return false
+    end
+    local boot = (env or '') .. '& ' .. psv(liveDir() .. '\\' .. name)
+    -- the bootstrap is ASCII: UTF-16LE is each byte and a zero
+    local wide = boot:gsub('.', '%0\0')
     return g_platform.spawnProcess('powershell', {
         '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
-        '-EncodedCommand', base64(utf16le(script)),
+        '-EncodedCommand', base64(wide),
     })
 end
 
-local function psHead()
-    return "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;"
-        .. ' $d=' .. psq(liveDir()) .. '; New-Item -ItemType Directory -Force -Path $d | Out-Null;'
-end
+local PS_HEAD = [=[
+$ProgressPreference='SilentlyContinue'
+[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+$d=@DIR@
+New-Item -ItemType Directory -Force -Path $d | Out-Null
+]=]
+
+-- the download of FFmpeg: once, never two at a time
+local PS_INSTALL = PS_HEAD .. [=[
+$s=Join-Path $d 'setup.txt'
+if ((Test-Path $s) -and ((Get-Content $s | Select-Object -First 1) -match '^(baixando|extraindo)') -and (((Get-Date)-(Get-Item $s).LastWriteTime).TotalMinutes -lt 20)) { exit }
+Set-Content -Path $s -Value 'baixando'
+try {
+  $ErrorActionPreference='Stop'
+  $z=Join-Path $d 'ffmpeg.zip'
+  Invoke-WebRequest -UseBasicParsing -Uri '@URL@' -OutFile $z
+  $c=(Invoke-WebRequest -UseBasicParsing -Uri '@SHAURL@').Content
+  if ($c -is [byte[]]) { $c=[Text.Encoding]::ASCII.GetString($c) }
+  $want=($c.Trim() -split '\s+')[0].ToUpper()
+  if ((Get-FileHash -Path $z -Algorithm SHA256).Hash -ne $want) { throw 'o arquivo baixado nao confere (SHA-256)' }
+  Set-Content -Path $s -Value 'extraindo'
+  $x=Join-Path $d 'x'
+  Remove-Item -Recurse -Force $x -ErrorAction SilentlyContinue
+  Expand-Archive -Force -Path $z -DestinationPath $x
+  $f=Get-ChildItem -Recurse -Path $x -Filter ffmpeg.exe | Select-Object -First 1
+  Move-Item -Force -Path $f.FullName -Destination (Join-Path $d 'ffmpeg.exe')
+  Remove-Item -Recurse -Force $x, $z
+  Set-Content -Path $s -Value 'pronto'
+} catch { Set-Content -Path $s -Value ('erro: ' + $_.Exception.Message) }
+]=]
+
+-- "Conectar com a Twitch": the device code, then the token kept for this
+-- Windows user. It ends when another run starts, when the client asks
+-- (twitch-auth.run changes) or when the client is gone.
+local PS_AUTH = PS_HEAD .. [=[
+$run='@RUN@'
+$f=Join-Path $d 'twitch-auth.txt'
+$rf=Join-Path $d 'twitch-auth.run'
+$cp=Get-Process -Id @CLIENT@ -ErrorAction SilentlyContinue
+function Mine { try { ((Get-Content $rf -ErrorAction Stop | Select-Object -First 1) -eq $run) } catch { $false } }
+function Gone { (-not $cp) -or $cp.HasExited -or -not (Mine) }
+$cid=@CID@
+$sc='@SCOPES@'
+try {
+  $ErrorActionPreference='Stop'
+  $r=Invoke-RestMethod -Method Post -Uri 'https://id.twitch.tv/oauth2/device' -Body @{client_id=$cid; scopes=$sc}
+  Set-Content -Path $f -Value ("state=waiting`ncode=" + $r.user_code + "`nuri=" + $r.verification_uri)
+  $until=(Get-Date).AddSeconds($r.expires_in)
+  $t=$null
+  while ((Get-Date) -lt $until) {
+    for ($i=0; $i -lt [Math]::Max(5, $r.interval); $i++) { if (Gone) { exit }; Start-Sleep -Seconds 1 }
+    try {
+      $t=Invoke-RestMethod -Method Post -Uri 'https://id.twitch.tv/oauth2/token' -Body @{client_id=$cid; scopes=$sc; device_code=$r.device_code; grant_type='urn:ietf:params:oauth:grant-type:device_code'}
+      break
+    } catch { if ("$($_.ErrorDetails.Message)" -notmatch 'authorization_pending|slow_down') { throw } }
+  }
+  if (-not $t) { throw 'o codigo expirou, clique em Conectar de novo' }
+  $u=(Invoke-RestMethod -Uri 'https://api.twitch.tv/helix/users' -Headers @{Authorization=('Bearer ' + $t.access_token); 'Client-Id'=$cid}).data[0]
+  if (Gone) { exit }
+  Set-Content -Path (Join-Path $d 'twitch.token') -Value (ConvertTo-SecureString $t.refresh_token -AsPlainText -Force | ConvertFrom-SecureString)
+  Set-Content -Path $f -Value ("state=ok`nlogin=" + $u.login + "`nid=" + $u.id)
+} catch { if (Mine) { Set-Content -Path $f -Value ("state=error`nmsg=" + $_.Exception.Message) } }
+]=]
+
+-- the stream and its supervisor. It owns the state files only while
+-- ffmpeg.run holds its id: a stop (the client writes "stop" there) or a newer
+-- run ends it within 3 s and it writes nothing more. FFmpeg runs below the
+-- game's priority; a dropped connection is tried again up to 5 times; the
+-- stream key is taken out of everything copied or left on disk.
+local PS_STREAM = PS_HEAD .. [=[
+$run='@RUN@'
+$ff=Join-Path $d 'ffmpeg.exe'
+$log=Join-Path $d 'ffmpeg.log'
+$tail=Join-Path $d 'ffmpeg.tail'
+$st=Join-Path $d 'ffmpeg.state'
+$rf=Join-Path $d 'ffmpeg.run'
+$exit=Join-Path $d 'ffmpeg.exit'
+$cp=Get-Process -Id @CLIENT@ -ErrorAction SilentlyContinue
+function Mine { try { ((Get-Content $rf -ErrorAction Stop | Select-Object -First 1) -eq $run) } catch { $false } }
+function Gone { (-not $cp) -or $cp.HasExited -or -not (Mine) }
+function State($t) { if (Mine) { Set-Content -Path $st -Value $t } }
+function Clean($t) { $t -replace 'live_[A-Za-z0-9_]+','live_***' }
+function Finish { if (Mine) { Set-Content -Path $exit -Value 'fim' }; exit }
+function Fail($m) { State ('erro ' + $m); Finish }
+$a=@ARGS@
+$key=''
+if ($env:MYTHOS_LIVE_KEY) {
+  $key=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:MYTHOS_LIVE_KEY))
+  $env:MYTHOS_LIVE_KEY=''
+}
+if (@TWITCH@) {
+  State 'twitch'
+  $cid=@CID@
+  $bid=@BID@
+  $title=@TITLE@
+  $tf=Join-Path $d 'twitch.token'
+  try {
+    $ErrorActionPreference='Stop'
+    $rt=[Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Get-Content $tf | ConvertTo-SecureString)))
+    $t=Invoke-RestMethod -Method Post -Uri 'https://id.twitch.tv/oauth2/token' -Body @{client_id=$cid; grant_type='refresh_token'; refresh_token=$rt}
+    Set-Content -Path $tf -Value (ConvertTo-SecureString $t.refresh_token -AsPlainText -Force | ConvertFrom-SecureString)
+    $h=@{Authorization=('Bearer ' + $t.access_token); 'Client-Id'=$cid}
+    $key=(Invoke-RestMethod -Uri ('https://api.twitch.tv/helix/streams/key?broadcaster_id=' + [Uri]::EscapeDataString($bid)) -Headers $h).data[0].stream_key
+    $g=(Invoke-RestMethod -Uri 'https://api.twitch.tv/helix/games?name=Tibia' -Headers $h).data[0].id
+    $body=[Text.Encoding]::UTF8.GetBytes((@{title=$title; game_id=$g} | ConvertTo-Json))
+    Invoke-RestMethod -Method Patch -Uri ('https://api.twitch.tv/helix/channels?broadcaster_id=' + [Uri]::EscapeDataString($bid)) -Headers $h -ContentType 'application/json; charset=utf-8' -Body $body | Out-Null
+    $ErrorActionPreference='Continue'
+  } catch {
+    $code=''
+    try { $code=[string][int]$_.Exception.Response.StatusCode } catch {}
+    Fail ($code + ' ' + $_.Exception.Message)
+  }
+}
+if ($key -notmatch '^[A-Za-z0-9_\-]+$') { Fail 'chave' }
+$a=$a.Replace('{KEY}', $key)
+if ($a.Contains('{ENC}')) {
+  $map=@MAP@
+  $ef=Join-Path $d 'encoder.txt'
+  $enc=''
+  if (Test-Path $ef) { $enc=("" + (Get-Content $ef | Select-Object -First 1)).Trim() }
+  if (-not $map.ContainsKey($enc)) {
+    State 'testando'
+    $enc='libx264'
+    foreach ($n in 'h264_nvenc','h264_amf','h264_qsv') {
+      & $ff -hide_banner -loglevel quiet -f lavfi -i testsrc2=size=1280x720:rate=30 -t 1 -c:v $n -f null - 2>$null
+      if ($LASTEXITCODE -eq 0) { $enc=$n; break }
+    }
+    Set-Content -Path $ef -Value $enc
+  }
+  $a=$a.Replace('{ENC}', $map[$enc])
+}
+function Copy-Tail {
+  try {
+    $fs=[IO.File]::Open($log,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
+    $n=[Math]::Min($fs.Length,2048)
+    [void]$fs.Seek(-$n,[IO.SeekOrigin]::End)
+    $b=New-Object byte[] $n
+    [void]$fs.Read($b,0,$n)
+    $fs.Close()
+    if (Mine) { [IO.File]::WriteAllText($tail, (Clean ([Text.Encoding]::ASCII.GetString($b)))) }
+  } catch {}
+}
+$tries=0
+while ($true) {
+  if (Gone) { break }
+  $p=Start-Process -FilePath $ff -ArgumentList $a -NoNewWindow -PassThru -RedirectStandardError $log -RedirectStandardOutput (Join-Path $d 'ffmpeg.out')
+  try { $p.PriorityClass='BelowNormal' } catch {}
+  State ('rodando ' + $tries)
+  $start=Get-Date
+  while (-not $p.HasExited) {
+    if (Gone) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; break }
+    Copy-Tail
+    Start-Sleep -Seconds 3
+  }
+  Copy-Tail
+  try { $t=Get-Content $log -Raw; if ($t) { Set-Content -Path $log -Value (Clean $t) } } catch {}
+  if (Gone) { break }
+  if (((Get-Date)-$start).TotalSeconds -gt 120) { $tries=0 }
+  $tries++
+  if ($tries -gt 5) { break }
+  State ('reconectando ' + $tries)
+  for ($i=0; $i -lt 5*$tries; $i++) { if (Gone) { break }; Start-Sleep -Seconds 1 }
+}
+Finish
+]=]
 
 -- ---------------------------------------------------------------- polling
 
@@ -227,7 +441,7 @@ local function stopPolling()
 end
 
 local function busy()
-    return account.state == 'waiting' or install == 'running' or phase ~= 'idle'
+    return account.state == 'waiting' or install == 'running' or phase ~= 'idle' or pendingStart
 end
 
 local function startPolling()
@@ -302,11 +516,12 @@ local function render()
     window.manual:setHeight(manual and 104 or 0)
     window.manualButton:setVisible(isWindows() and app ~= nil and account.state ~= 'ok')
     window.manualButton:setText(tr(manualOpen and 'Voltar' or 'Colar a chave'))
-    window.linkButton:setText(tr(channel ~= '' and 'Trocar' or 'Vincular'))
-    if manual and channel ~= '' and not window.channel:isFocused() and window.channel:getText() == '' then
-        window.channel:setText(channel)
+    local panel = window.manual
+    panel.linkButton:setText(tr(channel ~= '' and 'Trocar' or 'Vincular'))
+    if manual and channel ~= '' and not panel.channel:isFocused() and panel.channel:getText() == '' then
+        panel.channel:setText(channel)
     end
-    window.streamKey:setEnabled(not streaming)
+    panel.streamKey:setEnabled(not streaming)
 
     -- the channel's confirmation
     if channel == '' then
@@ -382,11 +597,13 @@ local function ffmpegArgs()
 end
 
 -- the title the client puts on the channel: "Mythos", the code until the
--- server has confirmed the channel, the character and the site
+-- server has confirmed the channel, the character and the site. The code and
+-- the name come from the server: only what they may hold is kept
 local function liveTitle()
-    local name = g_game.getCharacterName and g_game.getCharacterName() or ''
-    local code = (server.verified or 0) == 1 and '' or (' ' .. (server.code or ''))
-    return string.format('Mythos%s | %s | %s', code, name ~= '' and name or 'Mythos', SITE):sub(1, 140)
+    local name = (g_game.getCharacterName and g_game.getCharacterName() or ''):gsub("[^%a '%-\192-\255]", ''):sub(1, 30)
+    local code = tostring(server.code or '')
+    code = ((server.verified or 0) ~= 1 and code:match('^[A-Z0-9]+$') and #code <= 8) and (' ' .. code) or ''
+    return string.format('Mythos%s | %s | %s', code, name ~= '' and name or 'Mythos', SITE)
 end
 
 -- what the last lines of FFmpeg say, in the player's words; `fatal` ones end
@@ -422,26 +639,27 @@ local function readTail()
     return stats
 end
 
--- ask the PowerShell to end FFmpeg and not start it again
+-- end the stream's supervisor: it stops FFmpeg when ffmpeg.run is not its id
 local function signalStop()
-    if not pcall(g_resources.writeFileContents, '/live/ffmpeg.stop', 'stop') then
-        powershell(psHead() .. " Set-Content -Path (Join-Path $d 'ffmpeg.stop') -Value 'stop'")
-    end
+    streamRun = nil
+    pcall(g_resources.makeDir, '/live')
+    pcall(g_resources.writeFileContents, '/live/ffmpeg.run', 'stop')
 end
 
 local function manualKey()
     local key = g_settings.getString('live.key', '')
     if key ~= '' then
         local ok, plain = pcall(g_crypt.decrypt, key)
-        key = ok and plain or ''
+        key = (ok and type(plain) == 'string' and plain:match('^[%w_%-]+$')) and plain or ''
     end
     return key
 end
 
+-- a PowerShell hashtable of this file's own encoder names and arguments
 local function encoderMap()
     local parts = {}
     for name, args in pairs(ENCODER_ARGS) do
-        parts[#parts + 1] = psq(name) .. '=' .. psq(args)
+        parts[#parts + 1] = "'" .. name .. "'='" .. args .. "'"
     end
     return '@{' .. table.concat(parts, '; ') .. '}'
 end
@@ -455,69 +673,24 @@ local function launch()
         return render()
     end
     g_window.setTitle(g_app.getName())
-    for _, name in ipairs({ 'ffmpeg.tail', 'ffmpeg.exit', 'ffmpeg.stop', 'ffmpeg.state' }) do
+    for _, name in ipairs({ 'ffmpeg.tail', 'ffmpeg.exit', 'ffmpeg.state' }) do
         removeLive(name)
     end
-    local lines = {
-        psHead(),
-        "$ff=Join-Path $d 'ffmpeg.exe'; $log=Join-Path $d 'ffmpeg.log'; $tail=Join-Path $d 'ffmpeg.tail';",
-        "$st=Join-Path $d 'ffmpeg.state'; $stop=Join-Path $d 'ffmpeg.stop'; $exit=Join-Path $d 'ffmpeg.exit';",
-        '$a=' .. psq(ffmpegArgs()) .. '; $client=' .. g_platform.getProcessId() .. '; $tries=0;',
-        'function Fail($m) { Set-Content -Path $st -Value (' .. "'erro ' + $m); Set-Content -Path $exit -Value 'fim'; exit };",
-    }
-    if viaTwitch then
-        -- a fresh token from the saved one, then the key, the category and the title
-        lines[#lines + 1] = table.concat({
-            "Set-Content -Path $st -Value 'twitch';",
-            '$cid=' .. psq(twitchApp()) .. '; $bid=' .. psq(account.id or '') .. '; $title=' .. psq(liveTitle()) .. ";",
-            "$tf=Join-Path $d 'twitch.token';",
-            "try { $ErrorActionPreference='Stop';",
-            '  $rt=[Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Get-Content $tf | ConvertTo-SecureString)));',
-            "  $t=Invoke-RestMethod -Method Post -Uri 'https://id.twitch.tv/oauth2/token' -Body @{client_id=$cid; grant_type='refresh_token'; refresh_token=$rt};",
-            '  Set-Content -Path $tf -Value (ConvertTo-SecureString $t.refresh_token -AsPlainText -Force | ConvertFrom-SecureString);',
-            "  $h=@{Authorization=('Bearer ' + $t.access_token); 'Client-Id'=$cid};",
-            "  $key=(Invoke-RestMethod -Uri ('https://api.twitch.tv/helix/streams/key?broadcaster_id=' + $bid) -Headers $h).data[0].stream_key;",
-            "  $g=(Invoke-RestMethod -Uri 'https://api.twitch.tv/helix/games?name=Tibia' -Headers $h).data[0].id;",
-            '  $body=[Text.Encoding]::UTF8.GetBytes((@{title=$title; game_id=$g} | ConvertTo-Json));',
-            "  Invoke-RestMethod -Method Patch -Uri ('https://api.twitch.tv/helix/channels?broadcaster_id=' + $bid) -Headers $h -ContentType 'application/json; charset=utf-8' -Body $body | Out-Null;",
-            "  $ErrorActionPreference='Continue'",
-            '} catch { Fail ($_.Exception.Message) };',
-            "if (-not $key) { Fail 'a Twitch nao devolveu a chave' };",
-        }, ' ')
-    else
-        lines[#lines + 1] = '$key=' .. psq(key) .. ';'
-    end
-    lines[#lines + 1] = table.concat({
-        "$a=$a.Replace('{KEY}', $key);",
-        -- the automatic encoder: the video card if it encodes, else x264; tested once
-        "if ($a.Contains('{ENC}')) { $map=" .. encoderMap() .. "; $ef=Join-Path $d 'encoder.txt';",
-        "  $enc=''; if (Test-Path $ef) { $enc=(Get-Content $ef | Select-Object -First 1).Trim() };",
-        "  if (-not $map.ContainsKey($enc)) { Set-Content -Path $st -Value 'testando'; $enc='libx264';",
-        "    foreach ($n in 'h264_nvenc','h264_amf','h264_qsv') { & $ff -hide_banner -loglevel quiet -f lavfi -i testsrc2=size=1280x720:rate=30 -t 1 -c:v $n -f null -; if ($LASTEXITCODE -eq 0) { $enc=$n; break } };",
-        '    Set-Content -Path $ef -Value $enc };',
-        "  $a=$a.Replace('{ENC}', $map[$enc]) };",
-    }, ' ')
-    -- the supervisor
-    lines[#lines + 1] = table.concat({
-        'function Copy-Tail { try { $fs=[IO.File]::Open($log,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite);',
-        '  $n=[Math]::Min($fs.Length,2048); [void]$fs.Seek(-$n,[IO.SeekOrigin]::End); $b=New-Object byte[] $n; [void]$fs.Read($b,0,$n); $fs.Close();',
-        '  [IO.File]::WriteAllBytes($tail,$b) } catch {} };',
-        'function Must-Stop { (Test-Path $stop) -or -not (Get-Process -Id $client -ErrorAction SilentlyContinue) };',
-        'while ($true) {',
-        "  $p=Start-Process -FilePath $ff -ArgumentList $a -NoNewWindow -PassThru -RedirectStandardError $log -RedirectStandardOutput (Join-Path $d 'ffmpeg.out');",
-        "  try { $p.PriorityClass='BelowNormal' } catch {};",
-        "  Set-Content -Path (Join-Path $d 'ffmpeg.pid') -Value $p.Id; Set-Content -Path $st -Value ('rodando ' + $tries); $start=Get-Date;",
-        '  while (-not $p.HasExited) { if (Must-Stop) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; break }; Copy-Tail; Start-Sleep -Seconds 5 };',
-        '  Copy-Tail; if (Must-Stop) { break };',
-        '  if (((Get-Date)-$start).TotalSeconds -gt 120) { $tries=0 }; $tries++; if ($tries -gt 5) { break };',
-        "  Set-Content -Path $st -Value ('reconectando ' + $tries); Start-Sleep -Seconds (5*$tries)",
-        '};',
-        "Remove-Item $stop -ErrorAction SilentlyContinue; Set-Content -Path $exit -Value 'fim'",
-    }, ' ')
-    if not powershell(lines) then
+    local run = runId()
+    pcall(g_resources.makeDir, '/live')
+    pcall(g_resources.writeFileContents, '/live/ffmpeg.run', run)
+    local script = fill(PS_STREAM, {
+        DIR = psv(liveDir()), RUN = run, CLIENT = tostring(math.floor(g_platform.getProcessId())),
+        ARGS = psv(ffmpegArgs()), MAP = encoderMap(), TWITCH = viaTwitch and '$true' or '$false',
+        CID = psv(twitchApp() or ''), BID = psv(account.id or ''), TITLE = psv(liveTitle()),
+    })
+    -- a pasted key goes in the process's environment, never in the file
+    if not runScript('stream.ps1', script, viaTwitch and '' or ("$env:MYTHOS_LIVE_KEY='" .. base64(key) .. "'; ")) then
+        signalStop()
         setFfmpeg(tr('O Windows não deixou abrir o PowerShell para iniciar a live.'), BAD)
         return render()
     end
+    streamRun = run
     lastFrames, lastDrop = 0, 0
     setFfmpeg(tr(viaTwitch and 'Preparando o canal na Twitch...' or 'Conectando à Twitch...'), PLAIN)
     setPhase('starting')
@@ -529,24 +702,7 @@ local function startInstall()
     if install == 'running' or liveExists('ffmpeg.exe') then
         return
     end
-    local ok = powershell({
-        psHead(), "$ErrorActionPreference='Stop'; $s=Join-Path $d 'setup.txt'; Set-Content -Path $s -Value 'baixando';",
-        "try { $z=Join-Path $d 'ffmpeg.zip';",
-        '  Invoke-WebRequest -UseBasicParsing -Uri ' .. psq(FFMPEG_URL) .. ' -OutFile $z;',
-        '  $c=(Invoke-WebRequest -UseBasicParsing -Uri ' .. psq(FFMPEG_SHA_URL) .. ').Content;',
-        '  if ($c -is [byte[]]) { $c=[Text.Encoding]::ASCII.GetString($c) };',
-        "  $want=($c.Trim() -split '\\s+')[0].ToUpper();",
-        "  if ((Get-FileHash -Path $z -Algorithm SHA256).Hash -ne $want) { throw 'o arquivo baixado nao confere (SHA-256)' };",
-        "  Set-Content -Path $s -Value 'extraindo';",
-        "  $x=Join-Path $d 'x'; Remove-Item -Recurse -Force $x -ErrorAction SilentlyContinue;",
-        '  Expand-Archive -Force -Path $z -DestinationPath $x;',
-        '  $f=Get-ChildItem -Recurse -Path $x -Filter ffmpeg.exe | Select-Object -First 1;',
-        "  Move-Item -Force -Path $f.FullName -Destination (Join-Path $d 'ffmpeg.exe');",
-        '  Remove-Item -Recurse -Force $x, $z;',
-        "  Set-Content -Path $s -Value 'pronto'",
-        "} catch { Set-Content -Path $s -Value ('erro: ' + $_.Exception.Message) }",
-    })
-    if ok then
+    if runScript('install.ps1', fill(PS_INSTALL, { DIR = psv(liveDir()), URL = FFMPEG_URL, SHAURL = FFMPEG_SHA_URL })) then
         install, installSince = 'running', os.time()
         startPolling()
     end
@@ -568,10 +724,17 @@ end
 
 local function loadAccount()
     local login, id = g_settings.getString('live.login', ''), g_settings.getString('live.bid', '')
-    if login ~= '' and id ~= '' and liveExists('twitch.token') then
+    if login:match('^[%w_]+$') and id:match('^%d+$') and liveExists('twitch.token') then
         account = { state = 'ok', login = login, id = id }
     else
         account = { state = 'none' }
+    end
+end
+
+local function cancelAuth()
+    if authRun then
+        authRun = nil
+        pcall(g_resources.writeFileContents, '/live/twitch-auth.run', 'stop')
     end
 end
 
@@ -580,28 +743,19 @@ local function startAuth()
     if not cid then
         return
     end
-    removeLive('twitch-auth.cancel')
     removeLive('twitch-auth.txt')
-    local ok = powershell({
-        psHead(), "$ErrorActionPreference='Stop'; $f=Join-Path $d 'twitch-auth.txt';",
-        '$cid=' .. psq(cid) .. '; $sc=' .. psq(TWITCH_SCOPES) .. ';',
-        "try { $r=Invoke-RestMethod -Method Post -Uri 'https://id.twitch.tv/oauth2/device' -Body @{client_id=$cid; scopes=$sc};",
-        '  Set-Content -Path $f -Value ("state=waiting`ncode=" + $r.user_code + "`nuri=" + $r.verification_uri);',
-        '  $until=(Get-Date).AddSeconds($r.expires_in); $t=$null;',
-        '  while ((Get-Date) -lt $until) { Start-Sleep -Seconds ([Math]::Max(5, $r.interval));',
-        "    if (Test-Path (Join-Path $d 'twitch-auth.cancel')) { Set-Content -Path $f -Value 'state=none'; exit };",
-        "    try { $t=Invoke-RestMethod -Method Post -Uri 'https://id.twitch.tv/oauth2/token' -Body @{client_id=$cid; scopes=$sc; device_code=$r.device_code; grant_type='urn:ietf:params:oauth:grant-type:device_code'}; break }",
-        "    catch { if (\"$($_.ErrorDetails.Message)\" -notmatch 'authorization_pending|slow_down') { throw } } };",
-        "  if (-not $t) { throw 'o codigo expirou, clique em Conectar de novo' };",
-        "  $u=(Invoke-RestMethod -Uri 'https://api.twitch.tv/helix/users' -Headers @{Authorization=('Bearer ' + $t.access_token); 'Client-Id'=$cid}).data[0];",
-        "  Set-Content -Path (Join-Path $d 'twitch.token') -Value (ConvertTo-SecureString $t.refresh_token -AsPlainText -Force | ConvertFrom-SecureString);",
-        '  Set-Content -Path $f -Value ("state=ok`nlogin=" + $u.login + "`nid=" + $u.id)',
-        '} catch { Set-Content -Path $f -Value ("state=error`nmsg=" + $_.Exception.Message) }',
+    local run = runId()
+    pcall(g_resources.makeDir, '/live')
+    pcall(g_resources.writeFileContents, '/live/twitch-auth.run', run)
+    local script = fill(PS_AUTH, {
+        DIR = psv(liveDir()), RUN = run, CLIENT = tostring(math.floor(g_platform.getProcessId())),
+        CID = psv(cid), SCOPES = TWITCH_SCOPES,
     })
-    if not ok then
+    if not runScript('auth.ps1', script) then
         account = { state = 'error', msg = tr('o Windows não deixou abrir o PowerShell') }
         return render()
     end
+    authRun = run
     account = { state = 'waiting' }
     -- FFmpeg comes down while the player authorizes
     startInstall()
@@ -613,19 +767,19 @@ local function pollAuth()
     local r = readPairs('twitch-auth.txt')
     if r.state == 'waiting' and r.code and account.code ~= r.code then
         account.code, account.uri = r.code, r.uri
-        if r.uri and r.uri:match('^https://') then
+        if r.uri and r.uri:match('^https://www%.twitch%.tv/') then
             g_platform.openUrl(r.uri)
         end
-    elseif r.state == 'ok' and r.login and r.id then
+    elseif r.state == 'ok' and r.login and r.id and r.login:match('^[%w_]+$') and r.id:match('^%d+$') then
+        authRun = nil
         account = { state = 'ok', login = r.login:lower(), id = r.id }
         g_settings.set('live.login', account.login)
         g_settings.set('live.bid', account.id)
         send({ a = 'link', channel = account.login })
         setFfmpeg(tr('Conta conectada. Clique em Iniciar live quando quiser.'), GOOD)
     elseif r.state == 'error' then
+        authRun = nil
         account = { state = 'error', msg = latin1(r.msg or '?'):sub(1, 90) }
-    elseif r.state == 'none' then
-        account = { state = 'none' }
     end
 end
 
@@ -654,8 +808,11 @@ local function pollStream()
     local state = readLive('ffmpeg.state') or ''
     if liveExists('ffmpeg.exit') then
         send({ a = 'stop' })
-        local twitchErr = state:match('^erro (.*)')
-        if twitchErr and (twitchErr:find('401', 1, true) or twitchErr:find('400', 1, true) or twitchErr:lower():find('token', 1, true)) then
+        streamRun = nil
+        local twitchErr = state:match('^erro ([^\r\n]*)')
+        if twitchErr == 'chave' then
+            setFfmpeg(tr('A chave de transmissão não é válida. Cole a chave de novo.'), BAD)
+        elseif twitchErr and (twitchErr:match('^40[01] ') or twitchErr:lower():find('token', 1, true)) then
             -- the saved authorization expired (30 days unused) or was revoked
             g_settings.set('live.login', '')
             g_settings.set('live.bid', '')
@@ -703,6 +860,26 @@ local function pollStream()
     end
 end
 
+-- "Iniciar live" waits for the server to hold the channel: the link is sent
+-- again when no answer brought it (the server answers a second request of a
+-- kind only after some seconds), and given up after a while
+local function pollPending()
+    if install == 'running' or phase ~= 'idle' or not connected() then
+        return
+    end
+    if server.channel == account.login then
+        if liveExists('ffmpeg.exe') then
+            launch()
+        end
+    elseif os.time() - pendingSince > 45 then
+        pendingStart = false
+        setFfmpeg(tr('O servidor não respondeu ao vínculo do canal. Tente de novo em instantes.'), BAD)
+    elseif os.time() - linkSentAt >= 11 then
+        linkSentAt = os.time()
+        send({ a = 'link', channel = account.login })
+    end
+end
+
 -- every look runs guarded: a fault here must never stop the game
 poll = function()
     pollEvent = nil
@@ -715,6 +892,9 @@ poll = function()
         end
         if phase ~= 'idle' then
             pollStream()
+        end
+        if pendingStart then
+            pollPending()
         end
     end)
     if not ok then
@@ -735,13 +915,18 @@ function toggleStream()
     end
     if connected() then
         if server.channel ~= account.login then
+            linkSentAt = os.time()
             send({ a = 'link', channel = account.login })
         end
     else
-        local key = window.streamKey:getText():gsub('%s', '')
+        local key = window.manual.streamKey:getText():gsub('%s', '')
         if key ~= '' then
+            if not key:match('^[%w_%-]+$') then
+                setFfmpeg(tr('Essa não parece uma chave de transmissão da Twitch (ela começa com live_).'), BAD)
+                return render()
+            end
             g_settings.set('live.key', g_crypt.encrypt(key))
-            window.streamKey:setText('')
+            window.manual.streamKey:setText('')
         end
         if (server.channel or '') == '' then
             setFfmpeg(tr('Vincule o seu canal da Twitch primeiro.'), BAD)
@@ -756,7 +941,7 @@ function toggleStream()
         return launch()
     end
     -- wait for the download, or for the server to hold the channel
-    pendingStart = true
+    pendingStart, pendingSince = true, os.time()
     startInstall()
     if install ~= 'running' and liveExists('ffmpeg.exe') then
         setFfmpeg(tr('Vinculando o canal no servidor...'), PLAIN)
@@ -774,8 +959,12 @@ function connectOrDisconnect()
         send({ a = 'unlink' })
         setFfmpeg(tr('Conta da Twitch desconectada deste PC.'), DIM)
         return render()
-    elseif account.state == 'waiting' and account.uri then
-        return g_platform.openUrl(account.uri)
+    elseif account.state == 'waiting' then
+        -- the page again; only Twitch's own address is ever opened
+        if account.uri and account.uri:match('^https://www%.twitch%.tv/') then
+            g_platform.openUrl(account.uri)
+        end
+        return
     end
     startAuth()
 end
@@ -787,7 +976,7 @@ end
 
 function link()
     if window then
-        send({ a = 'link', channel = window.channel:getText() })
+        send({ a = 'link', channel = window.manual.channel:getText() })
     end
 end
 
@@ -838,9 +1027,9 @@ local function buildWindow()
     window:hide()
     window:setText(tr('Live na Twitch'))
     window.intro:setText(tr('Transmita o jogo na sua Twitch direto do client e ganhe +10% de experiência e +10% de loot enquanto a live estiver no ar.'))
-    window.channelCaption:setText(tr('Canal da Twitch'))
-    window.keyCaption:setText(tr('Chave de transmissão (fica só neste PC)'))
-    window.keyButton:setText(tr('Pegar a chave'))
+    window.manual.channelCaption:setText(tr('Canal da Twitch'))
+    window.manual.keyCaption:setText(tr('Chave de transmissão (fica só neste PC)'))
+    window.manual.keyButton:setText(tr('Pegar a chave'))
     window.qualityCaption:setText(tr('Qualidade e codificador'))
     window.closeButton:setText(tr('Fechar'))
     for i, q in ipairs(QUALITIES) do
@@ -860,20 +1049,29 @@ end
 local function onGameStart()
     loadAccount()
     send({ a = 'status' })
-    -- a stream still running from before this login (the client did not close)
-    if isWindows() and liveExists('ffmpeg.pid') and not liveExists('ffmpeg.exit') then
-        phase, phaseSince = 'starting', os.time()
-        startPolling()
+    -- a supervisor left from before (the client was killed): end it
+    if liveExists('ffmpeg.run') and (readLive('ffmpeg.run') or ''):match('%a+') ~= 'stop' then
+        signalStop()
     end
 end
 
 local function onGameEnd()
     stopStream(true)
+    cancelAuth()
+    if account.state == 'waiting' then
+        account = { state = 'none' }
+    end
+    stopPolling()
     server = {}
     hide()
 end
 
 function init()
+    -- the stream needs Windows programs: no window and no button elsewhere
+    -- (the browser game, Linux)
+    if not isWindows() then
+        return
+    end
     g_ui.importStyle('live')
     loadAccount()
     buildWindow()
@@ -886,8 +1084,15 @@ function init()
 end
 
 function terminate()
+    if not window then
+        return
+    end
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
+    if phase ~= 'idle' then
+        signalStop()
+    end
+    cancelAuth()
     stopPolling()
     if button then
         button:destroy()
