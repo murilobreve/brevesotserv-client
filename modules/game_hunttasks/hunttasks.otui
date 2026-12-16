@@ -923,7 +923,7 @@ ShopPrice < ShopPanelDark
   text-offset: -6 0
   font: verdana-11px-antialised
   color: #dfdfdf
-  icon: /game_brevespanel/images/tasks
+  icon: /images/mythos/atlas/purse16
   icon-align: right
   icon-offset: -4 0
 
@@ -1179,10 +1179,23 @@ MythosWindow
       id: summary
       anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      height: 18
+      anchors.right: earnPoints.left
+      height: 22
       font: verdana-11px-antialised
       color: #dfdfdf
+
+    MythosButton
+      id: earnPoints
+      anchors.right: earned.left
+      anchors.top: parent.top
+      margin-right: 6
+      size: 94 22
+
+    MythosButton
+      id: earned
+      anchors.right: parent.right
+      anchors.top: parent.top
+      size: 138 22
 
     ShopPanelDark
       id: listBox

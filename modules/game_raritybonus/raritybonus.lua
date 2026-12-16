@@ -440,7 +440,22 @@ function buyRarityXp()
 end
 
 
-function request()
+-- Entry from the Atlas. This only requests the inventory, never a roll.
+function openPage(name)
+    if name ~= 'roll' and name ~= 'up' and name ~= 'totals' then return end
+    local window = Forge.window()
+    if not window or Forge.busy() then return end
+    if window:isVisible() then
+        forgeTab(name)
+        window:raise()
+        window:focus()
+    else
+        request(name)
+    end
+end
+
+function request(name)
+    Forge.requestTab(name)
     local window = Forge.window()
     if window then
         window.bottomBar.status:setText('')

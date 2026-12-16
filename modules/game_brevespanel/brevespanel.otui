@@ -8,25 +8,25 @@
 BrevesFeatureButton < UIButton
   height: 20
   font: verdana-11px-rounded
-  color: #e6e0f2
+  color: #d2d0cc
   text-align: left
   text-offset: 23 0
   change-cursor-image: true
   cursor: pointer
   $hover !on:
-    background-color: #f1d39916
-    color: #ffe7b0
+    background-color: #c9ae8016
+    color: #eee0c5
   $pressed:
-    background-color: #f1d39926
+    background-color: #c9ae8026
   $on:
-    background-color: #f1d39922
-    color: #f3dcae
+    background-color: #c9ae8022
+    color: #decaac
 
   // the gold light that pulses over the row when its number goes up
   UIWidget
     id: glow
     anchors.fill: parent
-    background-color: #f1d399
+    background-color: #c9ae80
     phantom: true
     visible: false
 
@@ -49,11 +49,11 @@ BrevesFeatureButton < UIButton
     text-align: center
     padding: 1 4 0 4
     font: verdana-9px-bold
-    border-color: #6a5226
+    border-color: #685640
     phantom: true
     visible: false
     $hover:
-      border-color: #f1d399
+      border-color: #c9ae80
 
   // a pill over the row's top right corner (setFeatureFlag): the best hunt
   // rate over Teleports, the spins the Roulette has
@@ -84,16 +84,16 @@ BrevesFeatureButton < UIButton
     text-auto-resize: true
     padding: 1 5 0 5
     font: verdana-9px-bold
-    color: #f3dcae
-    background-color: #f1d39926
+    color: #decaac
+    background-color: #c9ae8026
     border-width: 1
-    border-color: #a7843f
+    border-color: #938063
     cursor: pointer
     visible: false
     $hover !disabled:
-      background-color: #f1d39950
+      background-color: #c9ae8050
       color: #ffffff
-      border-color: #f1d399
+      border-color: #c9ae80
     $disabled:
       color: #8d8270
       background-color: #00000060
@@ -169,10 +169,10 @@ BrevesGainLabel < Label
   text-align: center
   ttf-font: cinzel-bold
   ttf-font-size: 18
-  color: #ffe7b0
-  background-color: #120c1ee6
+  color: #eee0c5
+  background-color: #101113e6
   border-width: 1
-  border-color: #f1d399
+  border-color: #c9ae80
   phantom: true
   focusable: false
 
@@ -182,7 +182,7 @@ BrevesVipButton < BrevesFeatureButton
   anchors.left: parent.left
   anchors.verticalCenter: parent.verticalCenter
   font: Verdana Bold-11px
-  color: #fff4d8
+  color: #e8dfd1
   text-align: center
   text-offset: 8 1
   // the site's gold button scaled evenly to 24px (see MythosKitGoldButton28)
@@ -210,9 +210,20 @@ BrevesVipHolder < UIWidget
 // task's monster and kills), its badge and its quick action; the menu's width
 // follows its widest row (brevespanel.lua: sizeMenu)
 BrevesMenuEntry < BrevesFeatureButton
-  height: 22
+  height: 38
   focusable: false
-  text-offset: 25 0
+  text-offset: 36 -7
+
+  Label
+    id: purpose
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin-left: 36
+    margin-bottom: 4
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #b5adc4
+    phantom: true
 
   Label
     id: note
@@ -228,7 +239,7 @@ BrevesMenuEntry < BrevesFeatureButton
 BrevesMenu < UIWidget
   image-source: /images/mythos/sector
   image-border: 4
-  background-color: #120c1ee0
+  background-color: #101113e0
   padding: 6
   focusable: false
 
@@ -262,7 +273,7 @@ BrevesDoor < UIButton
     id: glow
     anchors.fill: parent
     margin: 3 12 3 12
-    background-color: #f1d399
+    background-color: #c9ae80
     phantom: true
     visible: false
 
@@ -281,7 +292,7 @@ BrevesDoor < UIButton
     margin-left: 6
     margin-top: 1
     text-auto-resize: true
-    color: #f1d399
+    color: #c9ae80
     ttf-font: cinzel-bold
     ttf-font-size: 12
     phantom: true
@@ -379,7 +390,7 @@ BrevesBar < UIWidget
     !tooltip: tr('Hide the Mythos bar')
     @onClick: modules.game_brevespanel.toggleCollapsed()
     $hover:
-      background-color: #f1d39922
+      background-color: #c9ae8022
     $on:
       icon-source: /images/mythos/fold_closed
 
@@ -399,7 +410,7 @@ BrevesBar < UIWidget
     !text: tr('Mythos: Hunt, Challenge, Evolve and VIP. Click to open.')
     @onClick: modules.game_brevespanel.toggleCollapsed()
     $hover:
-      color: #ffe7b0
+      color: #eee0c5
 
   // what is new in Mythos (the news window); beside the fold button
   UIButton
@@ -416,7 +427,7 @@ BrevesBar < UIWidget
     !tooltip: tr('What is new in Mythos')
     @onClick: modules.game_brevespanel.toggleNews()
     $hover:
-      color: #ffe7b0
+      color: #eee0c5
 
 // ---------------------------------------------------------------- news window
 

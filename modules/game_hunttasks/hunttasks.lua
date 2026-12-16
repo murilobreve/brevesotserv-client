@@ -15,7 +15,7 @@ local SECTION_ROWS = { tasks = 'tasks', trail = 'trail', shop = 'taskshop' }
 local SECTIONS = {
     tasks = { title = 'Task livre', intro = 'Você escolhe o monstro e a dificuldade' },
     trail = { title = 'Linked Tasks', intro = 'Todas as etapas, da mais fraca à mais forte' },
-    shop = { title = 'Loja de Tasks', intro = 'O que os Hunt Points compram' },
+    shop = { title = 'Loja de Hunt Points', intro = 'Baús e itens' },
 }
 local tickEvent
 local messageEvent
@@ -1920,14 +1920,21 @@ local OFFER_IMAGES = {
     preyslot = '/images/game/prey/prey_select',
 }
 
-local function setOfferImage(box, offer, mountLook)
+local SHOP_ART = { madeira = 'wood', prata = 'silver', ouro = 'gold' }
+local function setOfferImage(box, offer, mountLook, large)
     if offer.key == 'montaria' and not (mountLook and mountLook > 0) then
         mountLook = FALLBACK_MOUNT_LOOK
     end
     box.item:setVisible(false)
     box.icon:setVisible(false)
     box.creature:setVisible(false)
-    if offer.key == 'montaria' and mountLook and mountLook > 0 then
+    local sprite = offer.chest and SHOP_ART[offer.chest.key]
+    local size = sprite and (large and 80 or 56) or 32
+    box.icon:setSize({ width = size, height = size })
+    if sprite then
+        box.icon:setVisible(true)
+        box.icon:setImageSource('/images/mythos/atlas/' .. sprite .. size)
+    elseif offer.key == 'montaria' and mountLook and mountLook > 0 then
         box.creature:setVisible(true)
         box.creature:setOutfit({ type = mountLook })
     elseif offer.key == 'coins' then
@@ -2174,6 +2181,8 @@ local function openChest(chest)
     reel.pointsBefore = state.points or 0
     local details = window.shopPanel.details
     details.buy:setEnabled(false)
+    window.shopPanel.earned:setEnabled(false)
+    window.shopPanel.earnPoints:setEnabled(false)
     details.buy:setText(tr('Abrindo...'))
     send({ action = 'chest', key = chest.key })
     reel.waitEvent = scheduleEvent(function()
@@ -2199,10 +2208,7 @@ local function showChestDetails(offer)
     details.options.onOptionChange = nil
     details.options:clearOptions()
     details.options:setVisible(false)
-    details.image.icon:setVisible(false)
-    details.image.creature:setVisible(false)
-    details.image.item:setVisible(true)
-    details.image.item:setItemId(chest.item)
+    setOfferImage(details.image, offer, nil, true)
     reelBox:setVisible(true)
     result:setVisible(true)
     details.descBox:setMarginTop(DESC_TOP_CHEST)
@@ -2220,7 +2226,8 @@ local function showChestDetails(offer)
             send({ action = 'chestTake' })
         end
     else
-        details.buy:setText(tr(reel.waiting and 'Abrindo...' or (shown and 'Abrir outro' or 'Abrir')))
+        details.buy:setText(reel.waiting and say('Abrindo...', 'Opening...')
+            or say('Comprar e abrir', 'Buy and open'))
         details.buy:setEnabled(affordable and not reel.waiting)
         details.buy.onClick = function()
             openChest(chest)
@@ -2237,7 +2244,11 @@ local function showChestDetails(offer)
         end
         strip:setMarginLeft(4)
         marker:setVisible(false)
-        result:setText('')
+        local left = shownPoints() - chest.price
+        result:setColor(affordable and '#c0c0c0' or '#f7a55f')
+        result:setText(affordable
+            and say('Após a compra: %s Hunt Points', 'After purchase: %s Hunt Points', formatNumber(left))
+            or say('Faltam %s Hunt Points', '%s more Hunt Points needed', formatNumber(-left)))
     end
     if pending then
         result:setColor(RISKY)
@@ -2261,8 +2272,8 @@ local function showChestDetails(offer)
     if pending then
         note:setText(tr('Libere a mochila ou a Store Inbox e clique em Receber.'))
     elseif not affordable then
-        note:setColor('#f75f5f')
-        note:setText(tr('Faltam %s Hunt Points.', formatNumber(chest.price - shownPoints())))
+        note:setText(say('Complete tasks ou derrote bosses para ganhar Hunt Points.',
+            'Complete tasks or defeat bosses to earn Hunt Points.'))
     else
         note:setText(tr('Equipamento: do seu level e da sua vocação. O prêmio chega quando a faixa para.'))
     end
@@ -2271,6 +2282,8 @@ end
 local function showOfferDetails(offer)
     -- a strip still sliding ends here: its prize is given now
     finishReel(true)
+    window.shopPanel.earned:setEnabled(not reel.waiting)
+    window.shopPanel.earnPoints:setEnabled(not reel.waiting)
     if not selectedOffer or selectedOffer.key ~= offer.key then
         reel.result = nil
     end
@@ -2402,7 +2415,25 @@ local buildingShop = false
 
 local function renderShop()
     local panel = window.shopPanel
-    panel.summary:setText(tr('Você tem %s Hunt Points.', formatNumber(shownPoints())))
+    local mythos = modules.game_mythos
+    panel.earned:setVisible(mythos ~= nil and mythos.openTarget ~= nil)
+    panel.earned:setText(say('Ver baús ganhos', 'View earned chests'))
+    panel.earned.onClick = function()
+        if not reel.waiting and not reel.rolling and mythos and mythos.openTarget then
+            hide()
+            mythos.openTarget('chests')
+        end
+    end
+    panel.earned:setEnabled(not reel.waiting and not reel.rolling)
+    panel.earnPoints:setText(say('Ver tasks', 'View tasks'))
+    panel.earnPoints:setEnabled(not reel.waiting and not reel.rolling)
+    panel.earnPoints.onClick = function()
+        if not reel.waiting and not reel.rolling then
+            showSection('tasks')
+        end
+    end
+    panel.summary:setText(say('%s Hunt Points   |   Ganhe mais com tasks e bosses.',
+        '%s Hunt Points   |   Earn more from tasks and bosses.', formatNumber(shownPoints())))
     if reel.rolling then
         -- the strip is sliding: the list is drawn when it stops (finishReel)
         return
@@ -2565,6 +2596,20 @@ function updateBarTeleports()
 end
 
 -- the task the Hunter's Journey shows (game_journey), and its teleport
+-- Read-only snapshot for Hoje. Use the tracker's own clock and medal limits.
+function taskPace(kind)
+    local task = runningTask(kind)
+    if not task then return '' end
+    if state.results and task.par and runTime(kind) then
+        return medalLine(kind)
+    end
+    local remaining = timeLeft(kind)
+    if remaining then
+        return say('Tempo restante  %s', 'Time left  %s', clockText(remaining))
+    end
+    return ''
+end
+
 function getState()
     return state
 end

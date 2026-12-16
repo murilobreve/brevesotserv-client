@@ -15,6 +15,7 @@
 // colours; it brings no palette of its own.
 
 MythosWindow < MainWindow
+  image-color: #adafb2
 
 // (the window's own Verdana on every button of ours, in the middle of it:
 // the small button font of the base style reads too small on our taller
@@ -39,6 +40,9 @@ MythosButton < Button
 // the one action a window is about: the same button, its words in white
 MythosPrimaryButton < MythosButton
   color: #ffffff
+  image-color: #ece8df
+  $hover !disabled:
+    image-color: #ffffff
 
 // the larger buttons of an action (go to the hunt, pull the lever): Tibia's
 // button at their size, with the window's letters
@@ -71,6 +75,7 @@ MythosKitButton28 < MythosKitButton
 
 // a page of a window: a button that stays pressed while its page shows
 MythosTab < Button
+  image-color: #c3c4c5
   size: 118 22
   padding: 0
   font: verdana-11px-antialised
@@ -300,7 +305,7 @@ BrevesTab < MythosTab
 
 // table body: a dark sunken list, rows stack inside
 BrevesList < UIScrollArea
-  background-color: #404040
+  background-color: #303439
   border-width: 1
   border-color: #00000077
   padding: 1
@@ -325,7 +330,7 @@ BrevesRow < UIWidget
   $hover !focus:
     background-color: #ffffff12
   $focus:
-    background-color: #585858
+    background-color: #50565e
 
 BrevesRowEven < BrevesRow
   background-color: #ffffff0a

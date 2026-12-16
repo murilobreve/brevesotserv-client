@@ -199,7 +199,7 @@ MythosWindow
     anchors.top: parent.top
     anchors.left: parent.left
     height: 24
-    width: 400
+    width: 330
     layout:
       type: horizontalBox
       spacing: 2
@@ -219,6 +219,16 @@ MythosWindow
       !text: tr('My bonuses')
       @onClick: modules.game_raritybonus.forgeTab('totals')
 
+  ForgeText
+    id: guide
+    anchors.left: tabs.right
+    anchors.right: parent.right
+    anchors.verticalCenter: tabs.verticalCenter
+    margin-left: 8
+    height: 20
+    text-align: right
+    text-wrap: false
+
   // the wallet: Rarity XP and its shop, what the last action did, the gold
   ForgePanel
     id: bottomBar
@@ -233,7 +243,7 @@ MythosWindow
       anchors.verticalCenter: parent.verticalCenter
       margin-left: 8
       size: 16 16
-      image-source: /game_raritybonus/images/forge/ui/rarity_xp
+      image-source: /images/mythos/atlas/crystal16
       !tooltip: tr('Rarity XP: it comes from chests and from breaking down rare items, and pays the Rarity Roulette.')
 
     ForgeText
@@ -421,16 +431,34 @@ MythosWindow
           anchors.right: parent.right
           anchors.bottom: parent.bottom
 
-      ForgeDim
+      ForgeInset
         id: empty
         anchors.centerIn: parent
-        width: 440
-        height: 60
-        text-align: center
-        text-auto-resize: false
-        text-wrap: true
-        !text: tr('No rarity item, worn or in the backpack')
+        size: 430 124
         visible: false
+
+        ForgeText
+          id: title
+          anchors.horizontalCenter: parent.horizontalCenter
+          anchors.top: parent.top
+          margin-top: 20
+          text-auto-resize: true
+          font: Verdana Bold-11px
+          color: #ffffff
+
+        ForgeText
+          id: hint
+          anchors.horizontalCenter: parent.horizontalCenter
+          anchors.top: title.bottom
+          margin-top: 8
+          text-auto-resize: true
+
+        ForgeButton
+          id: chests
+          anchors.horizontalCenter: parent.horizontalCenter
+          anchors.bottom: parent.bottom
+          margin-bottom: 18
+          size: 148 24
 
       // ---------------------------------------------------- Roll
       UIWidget
@@ -531,7 +559,7 @@ MythosWindow
               anchors.verticalCenter: costKey.verticalCenter
               margin-left: 8
               size: 14 14
-              image-source: /game_raritybonus/images/forge/ui/rarity_xp
+              image-source: /images/mythos/atlas/crystal16
 
             ForgeText
               id: costXp
@@ -565,6 +593,14 @@ MythosWindow
                 anchors.bottom: parent.bottom
                 width: 0
                 background-color: #c0c0c0
+
+            ForgeButton
+              id: chests
+              anchors.right: parent.right
+              anchors.top: xpBar.bottom
+              margin-top: 3
+              size: 85 20
+              visible: false
 
             UIWidget
               id: costGoldIcon
@@ -919,7 +955,7 @@ MythosWindow
             anchors.verticalCenter: parent.verticalCenter
             margin-left: 12
             size: 14 14
-            image-source: /game_raritybonus/images/forge/ui/rarity_xp
+            image-source: /images/mythos/atlas/crystal16
 
           ForgeText
             id: upXp

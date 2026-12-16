@@ -62,9 +62,9 @@ end
 -- element in its own colour. A slice at an even place takes a darker shade,
 -- so two neighbours of one colour still read as two slices
 local SLICE_COLORS = {
-    attack = '#8f3524', magic = '#707070', defense = '#3f5a78', life = '#8c2f58', mana = '#2a4f9a', utility = '#8a6a26',
-    fire = '#a8451c', earth = '#2f7038', energy = '#7a2f96', ice = '#1f7a94', holy = '#978628', death = '#3d3a47',
-    phys = '#5b6470',
+    attack = '#604039', magic = '#504c54', defense = '#364759', life = '#623847', mana = '#303f60', utility = '#67563c',
+    fire = '#754630', earth = '#365340', energy = '#564064', ice = '#395766', holy = '#75633d', death = '#393740',
+    phys = '#4a4f54',
 }
 local ICON_FAMILY = {
     crit = 'attack', sword = 'attack', axe = 'attack', club = 'attack', fist = 'attack', bow = 'attack',
@@ -104,6 +104,10 @@ local items, bySlot = {}, {}
 local totalsByKey = {}
 local selected -- slotId of the item shown
 local tab = 'roll'
+local requestedTab
+function Forge.requestTab(name)
+    requestedTab = (name == 'roll' or name == 'up' or name == 'totals') and name or nil
+end
 local seals = {} -- slotId -> bonus key kept on the next roll
 local deltas = {} -- after a roll: bonus index -> change (number or 'new')
 local deltaSlot
@@ -362,6 +366,19 @@ end
 -- the bottom bar has room for about 50 letters: a longer message is cut
 -- there and shown whole on hover
 local STATUS_MAX = 46
+-- Same language as the item card; these short captions use the client's
+-- Latin-1 font. Instructions are separate from the server's result line.
+local function guideText(pt, en)
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    return locale and locale.name ~= 'pt' and en or pt
+end
+
+local function guide(text, color)
+    window.guide:setText(text)
+    window.guide:setColor(color or '#c0c0c0')
+end
+
 local function setStatus(text, color)
     if window then
         local status = window.bottomBar.status
@@ -423,6 +440,9 @@ local function pickItem(slot)
         deltas, deltaSlot = {}, nil
     end
     selected = slot
+    if tab == 'totals' then
+        tab = 'roll'
+    end
     result = nil
     Forge.refresh()
 end
@@ -610,7 +630,7 @@ local function setSteps(box, stage, entry)
     steps.a1:setText('>')
     steps.a2:setText('>')
     for i = 1, 3 do
-        steps['s' .. i]:setColor(i == at and '#dfdfdf' or '#707070')
+        steps['s' .. i]:setColor(i == at and '#dfdfdf' or '#504c54')
     end
     local odds = {}
     for i, pct in ipairs((entry and entry.counts) or {}) do
@@ -661,7 +681,7 @@ local function fillRows(entry)
             -- an empty slot: a roll may fill it
             row.seal:setVisible(false)
             row.text:setText(tr('Empty'))
-            row.text:setColor('#707070')
+            row.text:setColor('#504c54')
             row:setBackgroundColor('#00000000')
             row.delta:setText('')
             row.quality:setText('')
@@ -702,7 +722,7 @@ local function fillRows(entry)
                 row:setBorderColor('#c0c0c0')
             elseif wait then
                 row.text:setText(tr('Bonus %d: waiting', i))
-                row.text:setColor('#707070')
+                row.text:setColor('#504c54')
             else
                 row.text:setText(bonusText(bonus, true))
                 row.text:setColor(look[3])
@@ -854,6 +874,20 @@ local function fillWheelBox(entry)
     end
 end
 
+local function linkChests(button, visible)
+    local mythos = modules.game_mythos
+    button:setVisible(visible and mythos ~= nil and mythos.openTarget ~= nil)
+    if visible then
+        button:setText(guideText('Ver ba\250s', 'View chests'))
+        button.onClick = function()
+            if not busy() and mythos and mythos.openTarget then
+                modules.game_raritybonus.hide()
+                mythos.openTarget('chests')
+            end
+        end
+    end
+end
+
 local function fillRoll(entry)
     local col = page().rollPage.bonusCol
     fillRows(entry)
@@ -876,12 +910,36 @@ local function fillRoll(entry)
     bar.costGold:setVisible(lockGold > 0)
     bar.costGold:setText(tr('%s gold (keep)', formatGold(lockGold)))
     bar.costGold:setColor(gold >= lockGold and '#dfdfdf' or '#f75f5f')
+    linkChests(bar.chests, short and not roll and lockGold == 0)
     col.skipButton:setVisible(roll ~= nil and roll.phase == 'show')
     col.rollButton:setVisible(not (roll and roll.phase == 'show'))
     -- dismantling: the item for Rarity XP (the server's RarityConfig.dismantle)
     local scrap = tonumber(entry.dismantleXp) or 0
     col.dismantleButton:setVisible(scrap > 0 and not (roll and roll.phase == 'show'))
+    col.rollButton:setMarginRight(scrap > 0 and 110 or 0)
     col.dismantleButton:setEnabled(roll == nil and not busy())
+    col.dismantleButton:setText(guideText('Destruir por XP', 'Destroy for XP'))
+    bar.xpBar.fill:setBackgroundColor(short and '#f7a55f' or '#60f860')
+    if roll then
+        guide(tr('Rolling...'))
+    elseif cost <= 0 then
+        guide(guideText('Este item n\227o pode girar.', 'This item cannot be rerolled.'))
+    elseif gold < lockGold then
+        guide(guideText('Falta gold. Desmarque o cadeado ou consiga mais gold.',
+            'Not enough gold. Unlock the bonus or get more gold.'), '#f7a55f')
+    elseif short then
+        guide(guideText('Cace monstros raros ou abra ba\250s para ganhar Rarity XP.',
+            'Hunt rare monsters or open chests for Rarity XP.'), '#f7a55f')
+    elseif sealed then
+        guide(guideText('O cadeado mant\233m um b\244nus. Os outros podem mudar.',
+            'The lock keeps one bonus. The others can change.'))
+    elseif lockable(entry) then
+        guide(guideText('Quer manter um b\244nus? Marque o cadeado antes de girar.',
+            'Want to keep a bonus? Lock it before rolling.'))
+    else
+        guide(guideText('Girar troca os b\244nus. A raridade continua a mesma.',
+            'A roll changes bonuses and keeps the same rarity.'))
+    end
     col.dismantleButton:setTooltip(tr('Destroy this item for %d Rarity XP', scrap))
     if roll then
         col.rollButton:setText(tr('Rolling...'))
@@ -893,7 +951,9 @@ local function fillRoll(entry)
         col.rollButton:setText(tr('Not enough gold to keep'))
         col.rollButton:setEnabled(false)
     else
-        col.rollButton:setText((deltaSlot == entry.slotId and next(deltas)) and tr('Roll again') or tr('Roll'))
+        col.rollButton:setText(cost <= 0 and guideText('Indispon\237vel', 'Unavailable')
+            or (deltaSlot == entry.slotId and next(deltas)) and tr('Roll again')
+            or guideText('Girar b\244nus', 'Reroll bonuses'))
         col.rollButton:setEnabled(cost > 0)
     end
 end
@@ -1021,6 +1081,24 @@ local function fillUp(entry)
     bar.upXp:setColor(rarityXp >= needXp and '#c0c0c0' or '#f75f5f')
     bar.upButton:setText(forging and tr('Forging...') or tr('Upgrade'))
     bar.upButton:setEnabled(not busy() and gold >= needGold and rarityXp >= needXp)
+    if not forging then
+        if gold < needGold or rarityXp < needXp then
+            local missing = {}
+            if gold < needGold then
+                missing[#missing + 1] = formatGold(needGold - gold) .. ' gold'
+            end
+            if rarityXp < needXp then
+                missing[#missing + 1] = (needXp - rarityXp) .. ' Rarity XP'
+            end
+            guide(guideText('Faltam ', 'Still needed: ') .. table.concat(missing, ' + '), '#f7a55f')
+        elseif breaks > 0 then
+            guide(guideText('O item pode quebrar. Ajuste a prote\231\227o antes de tentar.',
+                'The item could break. Adjust protection before trying.'), '#f7a55f')
+        else
+            guide(guideText('Sem risco de quebra. Confira a chance de sucesso.',
+                'No break risk. Check the success chance.'))
+        end
+    end
 end
 
 -- the slider of the Upgrade page moved
@@ -1111,20 +1189,28 @@ function Forge.refresh()
     if result and result.broken and tab == 'up' then
         entry = result.entry
     end
-    -- no Upgrade tab for an item at the highest grade
-    local canUpgrade = entry == nil or entry.upgrade ~= nil or (asc ~= nil and asc.slot == entry.slotId)
+    -- An explicit upgrade visit can show the highest-grade explanation.
+    local canUpgrade = tab == 'up' or entry == nil or entry.upgrade ~= nil or (asc ~= nil and asc.slot == entry.slotId)
     window.tabs.tabUp:setVisible(canUpgrade)
-    if not canUpgrade and tab == 'up' then
-        tab = 'roll'
-        window.tabs.tabRoll:setOn(true)
-        window.tabs.tabUp:setOn(false)
+    local empty = not entry and (tab ~= 'totals' or #(data and data.totals or {}) == 0)
+    right.empty:setVisible(empty)
+    if empty then
+        guide('')
+        right.empty.title:setText(guideText('Voc\234 ainda n\227o tem um item raro', 'No rare items yet'))
+        right.empty.hint:setText(guideText('Encontre um em hunts ou ba\250s e deixe na mochila.',
+            'Find one in hunts or chests and keep it in your backpack.'))
+        linkChests(right.empty.chests, true)
     end
-    right.empty:setVisible(entry == nil and tab ~= 'totals')
     right.head:setVisible(entry ~= nil and tab ~= 'totals')
     right.rollPage:setVisible(entry ~= nil and tab == 'roll')
     right.upPage:setVisible(entry ~= nil and tab == 'up')
-    right.totalsPage:setVisible(tab == 'totals')
+    right.totalsPage:setVisible(tab == 'totals' and not empty)
+    if empty then
+        return
+    end
     if tab == 'totals' then
+        guide(entry and guideText('Escolha um item \224 esquerda para girar seus b\244nus.',
+            'Pick an item on the left to reroll its bonuses.') or '')
         fillTotals()
         return
     end
@@ -1135,6 +1221,7 @@ function Forge.refresh()
     if tab == 'roll' then
         fillRoll(entry)
     else
+        guide(asc and tr('Forging...') or '')
         fillUp(entry)
     end
 end
@@ -1591,12 +1678,21 @@ function Forge.apply(d)
     for _, t in ipairs(d.totals or {}) do
         totalsByKey[t.key or ''] = t
     end
+    if requestedTab then
+        tab, requestedTab = requestedTab, nil
+        result = nil
+        if tab == 'up' and not (bySlot[selected] and bySlot[selected].upgrade) then
+            for _, candidate in ipairs(items) do
+                if candidate.upgrade then selected = candidate.slotId break end
+            end
+        end
+    end
     if not bySlot[selected] then
         selected = items[1] and items[1].slotId or nil
     end
     -- no rarity item to roll or upgrade (a new player): the window opens on
     -- what he has, "Meus bônus" (the Trama's rows), not on an empty page
-    if selected == nil and tab ~= 'totals' then
+    if selected == nil and tab ~= 'totals' and #(d.totals or {}) > 0 then
         tab = 'totals'
     end
     Forge.refresh()
@@ -1735,6 +1831,7 @@ function Forge.create()
 end
 
 function Forge.reset()
+    requestedTab = nil
     stopTick()
     if xpRefresh then
         removeEvent(xpRefresh)
