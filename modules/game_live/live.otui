@@ -1,0 +1,164 @@
+// Live na Twitch (live.lua). Two ways in: "Conectar com a Twitch" (the
+// account panel: one click, the key, title and category set by the client)
+// or the manual panel (channel and stream key typed by the player). The
+// texts are set from live.lua (Latin-1 through its tr), never here.
+LiveCaption < Label
+  anchors.left: parent.left
+  anchors.right: parent.right
+  font: verdana-11px-antialised
+  color: #909090
+  text-auto-resize: true
+  margin-top: 10
+
+LiveText < Label
+  anchors.left: parent.left
+  anchors.right: parent.right
+  font: verdana-11px-antialised
+  color: #c0c0c0
+  text-wrap: true
+  text-auto-resize: true
+
+LiveWindow < MythosWindow
+  size: 380 430
+  @onEscape: modules.game_live.hide()
+
+  LiveText
+    id: intro
+    anchors.top: parent.top
+
+  // the Twitch account: who is connected, or the button that connects
+  LiveText
+    id: accountLine
+    anchors.top: intro.bottom
+    anchors.right: connectButton.left
+    margin-top: 12
+    margin-right: 6
+
+  MythosButton
+    id: connectButton
+    width: 132
+    anchors.top: accountLine.top
+    anchors.right: parent.right
+    @onClick: modules.game_live.connectOrDisconnect()
+
+  // the code to confirm on twitch.tv/activate, big, while it waits
+  Label
+    id: authCode
+    anchors.top: accountLine.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    font: verdana-11px-antialised
+    color: #ffffff
+    text-align: center
+    text-wrap: true
+    text-auto-resize: true
+
+  // typed by hand: shown only in the manual way
+  UIWidget
+    id: manual
+    anchors.top: authCode.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 0
+    visible: false
+
+    LiveCaption
+      id: channelCaption
+      anchors.top: parent.top
+      margin-top: 4
+
+    MythosTextEdit
+      id: channel
+      anchors.top: channelCaption.bottom
+      anchors.left: parent.left
+      anchors.right: linkButton.left
+      margin-top: 4
+      margin-right: 6
+      max-length: 40
+      placeholder: nome do canal
+
+    MythosButton
+      id: linkButton
+      anchors.top: channel.top
+      anchors.right: parent.right
+      @onClick: modules.game_live.link()
+
+    LiveCaption
+      id: keyCaption
+      anchors.top: channel.bottom
+
+    MythosTextEdit
+      id: streamKey
+      anchors.top: keyCaption.bottom
+      anchors.left: parent.left
+      anchors.right: keyButton.left
+      margin-top: 4
+      margin-right: 6
+      max-length: 120
+      text-hidden: true
+      placeholder: live_...
+
+    MythosButton
+      id: keyButton
+      anchors.top: streamKey.top
+      anchors.right: parent.right
+      @onClick: modules.game_live.openDashboard()
+
+  LiveText
+    id: codeLine
+    anchors.top: manual.bottom
+    margin-top: 8
+
+  LiveCaption
+    id: qualityCaption
+    anchors.top: codeLine.bottom
+
+  MythosComboBox
+    id: quality
+    anchors.top: qualityCaption.bottom
+    anchors.left: parent.left
+    width: 168
+    margin-top: 4
+
+  MythosComboBox
+    id: encoder
+    anchors.top: quality.top
+    anchors.right: parent.right
+    width: 168
+
+  LiveText
+    id: ffmpegLine
+    anchors.top: quality.bottom
+    margin-top: 12
+
+  LiveText
+    id: twitchLine
+    anchors.top: ffmpegLine.bottom
+    margin-top: 4
+
+  LiveText
+    id: bonusLine
+    anchors.top: twitchLine.bottom
+    margin-top: 4
+
+  MythosButton
+    id: manualButton
+    width: 110
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_live.toggleManual()
+
+  MythosPrimaryButton
+    id: startButton
+    width: 120
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_live.toggleStream()
+
+  MythosButton
+    id: closeButton
+    anchors.right: startButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    @onClick: modules.game_live.hide()
