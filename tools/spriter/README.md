@@ -315,6 +315,44 @@ most there (the owner: "aumenta apenas um pouco"), a third longer, the other
 ways untouched; the bare body's arm hangs, so the fist does not wrap the
 handle and a bow's grip is some pixels from the drawn hand.
 
+## Stacked slices on the paper doll (an experiment, 2026-12-20)
+
+The owner asked to try sprite stacking on worn equipment, on three sets.
+`paperdoll_stack.py` is the pipeline: each rigid piece (helmet, cuirass,
+pauldron, arm plates, tasset, cuisse, greave, boot; a hat's cone, a robe's
+skirt) is sculpted ONCE as a volume of slices with the `VoxelVolume` of the
+sprite-stacking skill (github.com/danielwh2/ply2d, MIT; not copied here, its
+folder is given with `--skill`), rides the puppet's fitted joints
+(`tibia-body.json`, knees, ankles and toes smoothed over the walk) and is
+drawn for the 72 frames into one depth buffer, split by item layer and
+outlined once per layer. A set is a module with `build(kit)` returning a
+`StackSet` of `Part`s: `paperdoll_stack_golden.py`, `paperdoll_stack_demon.py`,
+`paperdoll_stack_mage.py`.
+
+    python paperdoll_stack.py --skill <ply2d>/skills/sprite-stacking \
+        --set paperdoll_stack_mage --out /tmp/out
+
+writes `frames.npz` (look -> 72 frames), `compare.png` and `zoom.png` (today's
+pack above, stacked below), `single.png` (each item alone on the body),
+`real.png` (1x, 2x, 4x beside an official outfit), the walking gifs, the
+skill's `rig_check.png` and `metrics.txt` (`paperdoll_check`'s metrics before
+and after). Nothing is packed: no layer in `data/things/custom` comes from it.
+
+What it showed. The pieces come out clean and steady: noise falls to a third
+or a half, an armour from 200-400 colours to under 20, no specks or pinholes,
+the outline closed, a helmet with no flicker at all. But a piece is 10 to 15
+pixels, and at that size a volume reads as a lump: the one-pixel dark lines
+and small bright clusters that make an official outfit read have to be
+painted on the voxels by hand, and only a change of HUE survives the shading
+(a tan cord on a blue robe, a gold band on a red helmet), not a tone. By
+piece: the blue robe beats today's layer (one lofted skirt in two halves that
+sway with the thighs, a trim and a cord in all four ways); helmets are tidy
+and faithful to the icon but plainer than today's; plate armour and legs are
+about even; boots are worse (the fitted ankles wander some 4 px and the
+frame's corner cuts the feet). Not done: a variant of a part per way and
+bones of a set's own in the pipeline (the mage set patches them in), a pass
+that adds inner lines and highlights after the render.
+
 ## Limits
 
 What it does not do: animals and anything organic (fur, muscles, cloth in
