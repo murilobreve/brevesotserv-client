@@ -1056,7 +1056,9 @@ local function setupGradeChips()
         if chip.key then
             local rarity = rarityOf(chip.key)
             widget:setText(rarity.label)
-            widget:setColor(rarity.color)
+            -- in the style, not setColor: the hover and checked states give
+            -- the style's colour back when they end
+            widget:mergeStyle({ color = rarity.color })
             widget:setTooltip(tr('Only %s items', rarity.label))
             local share = index == #GRADE_CHIPS and (rest - used) or math.floor(rest * weights[index] / total)
             used = used + share
