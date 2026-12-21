@@ -39,6 +39,7 @@ WANT = .55  # columns forward for each row up
 WANT_BROAD = .3  # a broad head (an axe's blade) is squashed by more than this
 BROAD = 11, 4, 10  # a head is broad with 4 rows of 11 px or more, over 10 rows above the wrist (a guard is nearer)
 AIMED = re.compile(r"bow|arbalest|bolter|spitter|devileye|ironworker", re.I)  # crossbows: aimed, not raised
+SQUARED = {"magic sword": .5}  # rows down for each column forward: the guard squared to the leaning blade
 FIST = (".##.", "#ab#", "#bc#", ".##.")
 SKIN = {"#": (0, 0, 0), "a": (232, 184, 136), "b": (204, 148, 100), "c": (156, 104, 64)}
 
@@ -101,6 +102,31 @@ def lean(north, at, to):
     return out, int((~fits).sum())
 
 
+def squared(north, at, to, tilt):
+    """lean() with the guard stepping down as it goes forward, so that it crosses the blade (the owner,
+    2026-12-21, of the magic sword: its gold guard lay flat and was lost on golden armour)"""
+    wide = (north[..., 3] > 0).sum(axis=1)
+    rows = [y for y in range(int(at[1]) - 9, int(at[1]) + 2) if wide[y] >= 8]
+    if not rows:
+        return lean(north, at, to)
+    first, last = min(rows) - 1, max(rows) + 1
+    middle = np.nonzero(north[first - 4:first, :, 3])[1].mean()
+    stem = slice(int(round(middle)) - 1, int(round(middle)) + 2)
+    rest = north.copy()
+    rest[first:last + 1] = 0
+    rest[first:last + 1, stem] = north[first:last + 1, stem]
+    out, lost = lean(rest, at, to)
+    left = int(round(to[0] - at[0])) + int(np.floor((at[1] - (first + last) / 2) * WANT + .5))
+    top = int(round(to[1] - at[1]))
+    for y, x in zip(*np.nonzero(north[first:last + 1, :, 3])):
+        row, column = y + first + top + int(np.floor((x - middle) * tilt + .5)), x + left
+        if 0 <= row < 64 and 0 <= column < 64:
+            out[row, column] = north[y + first, x]
+        else:
+            lost += 1
+    return out, lost
+
+
 def fist(picture, wrist):
     out = picture.copy()
     left, top = int(np.floor(wrist[0])) - 2, int(np.floor(wrist[1])) - 2
@@ -118,13 +144,13 @@ def main():
     things, pb2 = args
     write = "--write" in sys.argv
     sprites, joints = TibiaSprites(things, pb2), wrists()
-    looks = [int(m.group(1)) for line in open(LAYERS, encoding="utf-8", errors="replace")
+    looks = {int(m.group(1)): m.group(2) for line in open(LAYERS, encoding="utf-8", errors="replace")
              for m in [re.search(r'look = (\d+), name = "([^"]*)", priority = 6, behind = \{ 0, 3 \}', line)]
-             if m and not AIMED.search(m.group(2))]
+             if m and not AIMED.search(m.group(2))}
     writer = Writer(things, pb2, keep_sheets=True) if write else None
     target = {o.id: o for o in writer.things.outfit} if write else sprites.outfits
     at, done, cut, new = joints[(NORTH, False, 0, False)], 0, [], set()
-    for look in looks:
+    for look, name in looks.items():
         north = sprites.outfit_frame(look, NORTH, addon=1)
         north = None if north is None else np.asarray(north).copy()
         if north is None or not held_low(north, at):
@@ -139,7 +165,7 @@ def main():
                     for way in (EAST, SOUTH):
                         wrist = joints[(way, moving, phase % 8 if moving else 0, bool(z))]
                         if way == EAST:
-                            picture, lost = lean(north, at, wrist)
+                            picture, lost = squared(north, at, wrist, SQUARED[name]) if name in SQUARED else lean(north, at, wrist)
                             if lost:
                                 cut.append((lost, look))
                         else:
