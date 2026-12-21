@@ -47,6 +47,8 @@ local STEPS = {} -- the steps shown, in order (stepsOf)
 
 local GRADE_COLORS = {
     uncommon = '#63c08a', rare = '#4f8fe8', epic = '#af78ea', legendary = '#e2a443', mythic = '#e8e4ff',
+    -- a unique item as the first rare find (its shader comes in info.shader)
+    unique = '#ff6a2c',
 }
 
 local window, card, rareWindow

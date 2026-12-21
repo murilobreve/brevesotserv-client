@@ -27,6 +27,9 @@ local GRADES = {
     epic = '#a679e6',
     legendary = '#e2a443',
     mythic = '#e8e4ff',
+    -- a unique item (the server's scripts/rarity/unique.lua): not a grade,
+    -- its own ember
+    unique = '#ff6a2c',
 }
 
 local INK = '#f3ead9'
@@ -79,6 +82,7 @@ local PT = {
     ['Premium'] = 'Premium',
     ['PERFECT'] = 'PERFEITO',
     ['Found by'] = 'Achado por',
+    ['Unique effect'] = 'Efeito único',
     ['and'] = 'e',
     ["+%d%% stronger in its finder's hands"] = '+%d%% mais forte nas mãos de quem achou',
     -- the flat bonuses as the server names them (RarityConfig.flatPhrases)
@@ -214,10 +218,19 @@ local function fillHeader(widget, data, gradeColor)
     if rarity and rarity.grade then
         -- the frame and the corner gems, as in the backpack
         local tooltip = '#rarity:' .. rarity.grade
+        local unique = rarity.grade == 'unique' and type(rarity.unique) == 'table' and rarity.unique or nil
+        if unique and type(unique.key) == 'string' then
+            tooltip = tooltip .. '\n#unique:' .. unique.key
+        end
         if rarity.tags and #rarity.tags > 0 then
             tooltip = tooltip .. '\n#elements:' .. table.concat(rarity.tags, ',')
         end
         item:setTooltip(tooltip)
+        -- a unique is drawn in its own shader, as the backpack draws it (the
+        -- grades' cards keep the plain sprite and the frame)
+        if unique and type(unique.shader) == 'string' and unique.shader ~= '' then
+            item:setShader(unique.shader)
+        end
     end
     header.slot:setItem(item)
     if rarity then
@@ -325,6 +338,56 @@ local function fillBonuses(widget, rarity)
     end
 end
 
+-- a unique's texts come in both languages ({ pt, en }; a plain string too)
+local function localText(value)
+    if type(value) == 'table' then
+        value = isPortuguese() and (value.pt or value.en) or (value.en or value.pt)
+    end
+    return type(value) == 'string' and value or ''
+end
+
+-- `text` broken into lines that fit the card, word by word, each line
+-- measured in the line's own font. The engine's wrap is not trusted with a
+-- long sentence: seen 2026-12-21 in the browser client, a unique's effect
+-- ("... (no maximo a cada 2 s): 10% do golpe a cada ...") had one line of
+-- 257 px in the card's 232 and lost its end under the border.
+local function wrapped(widget, text)
+    local width = widget:getWidth() - widget:getPaddingLeft() - widget:getPaddingRight() - 2
+    -- (a label of no parent: it is never laid out in the card)
+    local probe = g_ui.createWidget('Label')
+    probe:setFont('verdana-11px-antialised')
+    probe:setTextAutoResize(true)
+    local lines, line = {}, ''
+    for word in tostring(text):gmatch('%S+') do
+        local candidate = line == '' and word or (line .. ' ' .. word)
+        probe:setText(candidate)
+        if line ~= '' and probe:getTextSize().width > width then
+            lines[#lines + 1] = line
+            line = word
+        else
+            line = candidate
+        end
+    end
+    if line ~= '' then
+        lines[#lines + 1] = line
+    end
+    probe:destroy()
+    return table.concat(lines, '\n')
+end
+
+-- a unique's effect under its bonuses, then its line of lore, muted
+local function fillUnique(widget, unique)
+    local effect = localText(unique.effect)
+    local lore = localText(unique.lore)
+    if effect ~= '' then
+        addSection(widget, t('Unique effect'))
+        addLine(widget, wrapped(widget, effect), INK)
+    end
+    if lore ~= '' then
+        addLine(widget, wrapped(widget, '"' .. lore .. '"'), DIM)
+    end
+end
+
 local function wieldText(wield)
     local player = g_game.getLocalPlayer()
     local parts, short = {}, false
@@ -361,6 +424,9 @@ local function fill(widget, data)
 
     if rarity and rarity.bonuses and #rarity.bonuses > 0 then
         fillBonuses(widget, rarity)
+    end
+    if rarity and rarity.grade == 'unique' and type(rarity.unique) == 'table' then
+        fillUnique(widget, rarity.unique)
     end
 
     local details = {}
@@ -510,6 +576,10 @@ local function lookDuration(data)
     local rows = #(data.stats or {}) + #(data.lines or {})
     if data.rarity then
         rows = rows + #(data.rarity.bonuses or {}) + 2
+        -- a unique's effect and lore take a few lines more to read
+        if data.rarity.grade == 'unique' then
+            rows = rows + 5
+        end
     end
     return math.min(12000, 5000 + rows * 450)
 end
