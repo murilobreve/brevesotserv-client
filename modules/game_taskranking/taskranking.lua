@@ -763,6 +763,18 @@ end
 -- every message of the Tasks opcode (game_hunttasks' onTaskOpcode hands
 -- them here, already in Latin-1): the page's answers, the state's
 -- `ranking`, the free task's list for the records' monsters
+-- Reuse only a recent personal result. Opening Hoje must not send a
+-- ranking request or consume the task opcode's cooldown.
+function recentStanding()
+    local week = answers.week
+    if not week or week.demo or demoMode or legacy or not week.me then return end
+    local now = os.time() + timeOffset
+    local at, ends = tonumber(week.now), tonumber(week.endsAt)
+    if not at or not ends or now < at or now - at >= 60 or now >= ends then return end
+    local pos, points = tonumber(week.me.pos), tonumber(week.me.points)
+    if pos and pos > 0 and points then return { pos = pos, points = points } end
+end
+
 function onTaskMessage(data)
     if type(data) ~= 'table' or (demoMode and not data.demo) then
         return

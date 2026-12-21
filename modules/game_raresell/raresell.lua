@@ -14,6 +14,9 @@ local GRADES = {
     { key = 'epic',      label = 'Praeclarus',  color = '#a679e6', frame = 3 },
     { key = 'legendary', label = 'Legendarius', color = '#e2a443', frame = 4 },
     { key = 'mythic',    label = 'Mythicus',    color = '#e8e4ff', frame = 5 },
+    -- a unique item (the server's scripts/rarity/unique.lua): the last, the
+    -- rarest; frames.png has its frame seventh
+    { key = 'unique',    label = 'Unicus',      color = '#ff6a2c', frame = 6 },
 }
 local GRADE_BY_KEY = {}
 for index, grade in ipairs(GRADES) do
@@ -335,7 +338,7 @@ function sellSelected()
     for _, entry in ipairs(picked) do
         total = total + (tonumber(entry.price) or 0)
         table.insert(refs, entry.ref)
-        if entry.rarity == 'legendary' or entry.rarity == 'mythic' then
+        if entry.rarity == 'legendary' or entry.rarity == 'mythic' or entry.rarity == 'unique' then
             local grade = GRADE_BY_KEY[entry.rarity]
             strong[grade.label] = (strong[grade.label] or 0) + 1
         end
@@ -350,7 +353,7 @@ function sellSelected()
         message = tr('Sell %d rarity items to Gersao for %s gold?', #picked, gold(total))
     end
     local warnings = {}
-    for _, label in ipairs({ 'Mythicus', 'Legendarius' }) do
+    for _, label in ipairs({ 'Unicus', 'Mythicus', 'Legendarius' }) do
         if strong[label] then
             table.insert(warnings, string.format('%d %s', strong[label], label))
         end

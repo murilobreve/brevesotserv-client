@@ -21,6 +21,7 @@ Module
     dofile 'spells'
     dofile 'tile'
     dofile 'items'
+    dofile 'uniqueitems'
     dofile 'races'
     dofile 'mythossound'
     dofile 'prizereel'

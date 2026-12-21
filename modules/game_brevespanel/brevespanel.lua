@@ -180,7 +180,7 @@ local DOOR_SPACING = 6 -- between the doors (otui)
 local VIP_MIN_WIDTH = 64 -- the gold VIP button with a short text
 local VIP_ICON_ONLY = 52 -- the gold VIP button with its crown alone
 local MENU_PADDING = 6 -- the menu's frame and the room inside it (otui)
-local ENTRY_HEIGHT = 22 -- a row of a menu (otui)
+local ENTRY_HEIGHT = 38 -- a row of a menu (otui)
 local ENTRY_SPACING = 1
 local MENU_MIN_WIDTH = 168
 -- short of room, the doors give up their names in this order (the name in
@@ -244,7 +244,18 @@ local function labelColor(id)
     return id == 'vip' and '#fff4d8' or (feature and feature.primary and '#ffe7b0') or '#e6e0f2'
 end
 
+-- Names in server messages are still the protocol's original icon names.
+local ATLAS_ICONS = {
+    trail = 'compass', rates = 'dragon', teleport = 'portal', tasks = 'scroll',
+    board = 'trophy', bosses = 'demon', quests = 'scroll', war = 'banner',
+    bonus = 'wheel', market = 'purse', trama = 'book', taskshop = 'gold',
+    rarity = 'crystal', vip = 'laurel',
+}
+
 local function iconPath(name)
+    if ATLAS_ICONS[name] then
+        return '/images/mythos/atlas/' .. ATLAS_ICONS[name] .. '16'
+    end
     return '/game_brevespanel/images/' .. name
 end
 
@@ -312,6 +323,23 @@ end
 -- right; returns how wide it wants to be
 local iconRoom -- the spaces that leave an action's icon its room
 local decors = {} -- feature id -> fn(button, right): setFeatureDecor
+-- The second line names the action; the right edge stays available for
+-- live badges, timers and actions. These strings go straight to the bitmap font.
+local MENU_HELP = {
+    rates = { 'Compare XP e loot e use o TP', 'Compare XP and loot, then teleport' },
+    trail = { 'Escolha o monstro e ganhe Hunt Points', 'Pick a monster and earn Hunt Points' },
+    ranking = { 'Veja os recordes de cada task', 'See records for each task' },
+    board = { 'Veja a classifica\231\227o das hunts', 'View the hunt leaderboard' },
+    bosses = { 'Confira o level e quem j\225 pode entrar', 'Check levels and available fights' },
+    quests = { 'Veja onde ir e o que ganhar', 'Find objectives and rewards' },
+    warroom = { 'Confira o hor\225rio e entre no evento', 'Check the time and join an event' },
+    bonus = { 'Troque b\244nus com Rarity XP', 'Reroll bonuses with Rarity XP' },
+    rarity = { 'Compre ou venda itens raros por gold', 'Trade rare items for gold' },
+    trama = { 'Use pontos para montar sua build', 'Spend points on your build' },
+    taskshop = { 'Compre ba\250s e itens com Hunt Points', 'Buy chests and items with Hunt Points' },
+    maestria = { 'Use gold para ganhar b\244nus permanentes', 'Spend gold on permanent bonuses' },
+}
+
 local function styleButton(id)
     local button = buttons[id]
     local feature = featureOf(id)
@@ -380,7 +408,18 @@ local function styleButton(id)
             right = right + width + 6
         end
     end
-    return 23 + button:getTextSize().width + 8 + right
+    local width = button:getTextSize().width
+    local help = MENU_HELP[id]
+    if help and button.purpose then
+        local locales = modules.client_locales
+        local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+        local hint = help[locale and locale.name ~= 'pt' and 2 or 1]
+        if button.purpose:getText() ~= hint then
+            button.purpose:setText(hint)
+        end
+        width = math.max(width, button.purpose:getTextSize().width)
+    end
+    return 36 + width + 8 + right
 end
 
 local function sortRows(parent)
@@ -794,6 +833,12 @@ local function resizeSoon()
 end
 refreshDoorsSoon = resizeSoon
 
+-- The directory uses the same registration, optional features and
+-- War Room restrictions as the toolbar. It never executes a quick action.
+function atlasAvailable(id)
+    return callbacks[id] ~= nil and (not onWarCharacter() or WAR_ROWS[id] == true)
+end
+
 function open(id)
     -- the row's callout has been read
     closeCallout(id)
@@ -884,7 +929,12 @@ function addFeature(id, callback)
         button:setId(id)
         if not tools[id] then
             button:setText(tr(feature.label))
-            button.icon:setImageSource(iconPath(feature.icon))
+            if MENU_HELP[id] and ATLAS_ICONS[feature.icon] then
+                button.icon:setSize({ width = 24, height = 24 })
+                button.icon:setImageSource('/images/mythos/atlas/' .. ATLAS_ICONS[feature.icon] .. '24')
+            else
+                button.icon:setImageSource(iconPath(feature.icon))
+            end
             -- the end of a hover puts the style's color back
             connect(button, { onStyleApply = function(widget)
                 if not widget:isOn() and not widget:isHovered() then
@@ -1016,6 +1066,7 @@ refreshHubs = function()
         if hub.shown then
             window:setText(tr(HUB_LABEL[page] or ''))
         end
+        local occupied = 4
         for id, tab in pairs(hub.tabs) do
             local state = states[id]
             local tooltip = tr(HUB_TIP[id])
@@ -1042,7 +1093,9 @@ refreshHubs = function()
             end
             tab:setWidth(width)
             tab:setTooltip(tooltip)
+            if tab:isExplicitlyVisible() then occupied = occupied + width + 2 end
         end
+        hub.back:setVisible(atlasAvailable('mythos') and occupied + 84 < hub.strip:getWidth())
     end
 end
 
@@ -1058,7 +1111,22 @@ function attachHub(window, current, hideWindow)
     strip:addAnchor(AnchorRight, 'parent', AnchorRight)
     strip:setMarginTop(-HUB_ROOM)
     strip:setVisible(false)
-    local hub = { current = current, tabs = {}, strip = strip, shown = false, hideWindow = hideWindow }
+    local back = g_ui.createWidget('MythosButton', strip)
+    back:setText('Mythos')
+    back:setSize({ width = 72, height = 26 })
+    back:addAnchor(AnchorRight, 'parent', AnchorRight)
+    back:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+    back:setMarginRight(5)
+    back.onClick = function()
+        local currentHub = hubs[window]
+        local atlas = modules.game_mythos
+        if atlasAvailable('mythos') and currentHub and atlas and atlas.returnToAtlas then
+            local section = currentHub.group == 'hunt' and 'hunt' or 'challenge'
+            currentHub.hideWindow()
+            atlas.returnToAtlas(section)
+        end
+    end
+    local hub = { current = current, tabs = {}, strip = strip, back = back, shown = false, hideWindow = hideWindow }
     hubs[window] = hub
     connect(window, { onDestroy = function() hubs[window] = nil end })
     local group = hubGroup(current)

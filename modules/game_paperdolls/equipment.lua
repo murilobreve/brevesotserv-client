@@ -155,8 +155,35 @@ local function setAura(creature, mythic, legendary)
     end
 end
 
+-- A unique item in an "r" entry: five digits, a 9 and a number of four worked out from its key, the same sum as
+-- the server's PaperdollEquipment.uniqueCode. UNIQUE_GRADE stands where a grade goes in `shaded`, and the key
+-- where the element goes.
+local UNIQUE_GRADE = 9
+local uniqueKeys
+
+local function uniqueKeyOf(code)
+    if not uniqueKeys then
+        uniqueKeys = {}
+        for _, look in ipairs(UniqueItems and UniqueItems.list or {}) do
+            local sum = 0
+            for i = 1, #look.key do
+                sum = (sum * 31 + look.key:byte(i)) % 9973
+            end
+            uniqueKeys[string.format('9%04d', sum)] = look.key
+        end
+    end
+    return uniqueKeys[code]
+end
+
 -- "<grade><element>" of an "r" entry -> grade, element, nil when this client does not know them
 local function codeOf(code)
+    if #code == 5 then
+        local key = uniqueKeyOf(code)
+        if key then
+            return UNIQUE_GRADE, key
+        end
+        return nil
+    end
     local grade, element = code:match('^(%d)(%d)$')
     grade, element = tonumber(grade or 0), tonumber(element or -1)
     if not SHADER_GRADES[grade] or element < 0 or element > #SHADER_ELEMENTS then
@@ -177,6 +204,10 @@ end
 -- the shader a layer is drawn with: the doll variant of the item's (its element counted from None, the plain
 -- grade having none either), the item's own from a game_shaders that has no doll variant, '' when neither is known
 local function shaderOf(grade, element)
+    if grade == UNIQUE_GRADE then
+        -- a unique item: its own shader, the quieter one made for a figure
+        return UniqueItems and UniqueItems.shader(element, true) or ''
+    end
     local shaders = modules.game_shaders
     local name = shaders and shaders.rarityDollShader and shaders.rarityDollShader(grade, math.max(element - 1, 0))
     return name or itemShader(grade, element) or ''

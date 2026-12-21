@@ -14,6 +14,10 @@ local RARITIES = {
     epic      = { label = 'Praeclarus',color = '#a679e6', frame = 3 },
     legendary = { label = 'Legendarius',color = '#e2a443', frame = 4 },
     mythic    = { label = 'Mythicus',  color = '#e8e4ff', frame = 5 },
+    -- a unique item (the server's scripts/rarity/unique.lua): frames.png has
+    -- its frame seventh; its icon carries its own shader (entry.shader,
+    -- "Unique - <key>", drawn by applyFrame as any other)
+    unique    = { label = 'Unicus',    color = '#ff6a2c', frame = 6 },
 }
 
 local ELEMENT_COLORS = {
@@ -43,7 +47,7 @@ local CATEGORY_NAMES = {
 -- the grade quick filter over the list: a chip each
 local GRADE_CHIPS = {
     { key = nil, label = 'All grades', width = 72 },
-    { key = 'uncommon' }, { key = 'rare' }, { key = 'epic' }, { key = 'legendary' }, { key = 'mythic' },
+    { key = 'uncommon' }, { key = 'rare' }, { key = 'epic' }, { key = 'legendary' }, { key = 'mythic' }, { key = 'unique' },
 }
 
 local SORTS = {
@@ -1038,7 +1042,14 @@ local function setupGradeChips()
     local spacing = 4
     local width = window.browsePanel:getWidth()
     local rest = width - GRADE_CHIPS[1].width - spacing * (#GRADE_CHIPS - 1)
-    local each = math.floor(rest / (#GRADE_CHIPS - 1))
+    -- each grade's share goes by the length of its word (equal shares no
+    -- longer fit "Legendarius" since the unique grade got its chip)
+    local weights, total = {}, 0
+    for index, chip in ipairs(GRADE_CHIPS) do
+        weights[index] = chip.key and (#rarityOf(chip.key).label + 3) or 0
+        total = total + weights[index]
+    end
+    local used = 0
     for index, chip in ipairs(GRADE_CHIPS) do
         local widget = g_ui.createWidget('GradeChip', holder)
         widget.gradeKey = chip.key
@@ -1047,7 +1058,9 @@ local function setupGradeChips()
             widget:setText(rarity.label)
             widget:setColor(rarity.color)
             widget:setTooltip(tr('Only %s items', rarity.label))
-            widget:setWidth(index == #GRADE_CHIPS and (rest - each * (#GRADE_CHIPS - 2)) or each)
+            local share = index == #GRADE_CHIPS and (rest - used) or math.floor(rest * weights[index] / total)
+            used = used + share
+            widget:setWidth(share)
         else
             widget:setText(tr(chip.label))
             widget:setWidth(chip.width)

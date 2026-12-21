@@ -1583,6 +1583,9 @@ locale = {
     ["A Mythicus find"] = "Um achado Mythicus",
     ["%s found %s"] = "%s encontrou %s",
     ["A find for the history of the server."] = "Uma descoberta para a história do servidor.",
+    -- a unique item's find (game_raritybonus lootfind.lua): the banner, written in capitals
+    ["A UNIQUE ITEM WAS FOUND"] = "UM ITEM ÚNICO FOI ENCONTRADO",
+    ["Unique item"] = "Item único",
     ["Train ML: mana from"] = "Treinar ML com mana",
     ["Caster"] = "Caster",
     ["mana"] = "mana",

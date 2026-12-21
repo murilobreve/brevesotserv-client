@@ -15,7 +15,7 @@
 
 local OPCODE = 147
 
-local window, panelButton, maestriaButton
+local window, panelButton, maestriaButton, setOn
 local state, receivedAt
 local page = 'today'
 local tickEvent, messageEvent
@@ -24,12 +24,46 @@ local trackerData
 -- table and the os.time() it came at; nil with a server that does not send it
 local pending, pendingAt
 
+local ART = '/images/mythos/atlas/'
 local PAGES = {
-    { id = 'today', text = 'Hoje' },
-    { id = 'chests', text = 'Baús' },
-    { id = 'maestria', text = 'Maestria' },
-    { id = 'season', text = 'Temporada' },
-    { id = 'feats', text = 'Conquistas' },
+    { id = 'today', art = 'compass', text = { 'Hoje', 'Today' } },
+    { id = 'hunt', art = 'dragon', text = { 'Caçar', 'Hunt' } },
+    { id = 'challenge', art = 'demon', text = { 'Desafios', 'Challenges' } },
+    { id = 'arsenal', art = 'forge', text = { 'Arsenal', 'Equipment' } },
+    { id = 'chests', art = 'gold', text = { 'Baús', 'Chests' } },
+    { id = 'character', art = 'book', text = { 'Personagem', 'Character' } },
+    { id = 'wiki', art = 'scroll', text = { 'Wiki', 'Wiki' } },
+}
+local INNER = { season = { 'Temporada', 'Season' }, feats = { 'Conquistas', 'Achievements' },
+    maestria = { 'Maestria', 'Mastery' } }
+
+-- Presentation only. Every destination reuses the feature's own controller.
+local DIRECTORY = {
+    hunt = {
+        { 'rates', 'portal', 'Hunts', 'Hunts', 'Compare XP e loot e escolha o TP da hunt.', 'Compare XP and loot and choose a teleport.', 'Ver hunts', 'Find hunts' },
+        { 'tasks', 'scroll', 'Task livre', 'Free task', 'Escolha o monstro e a dificuldade para ganhar Hunt Points.', 'Pick a monster and a difficulty to earn Hunt Points.', 'Escolher task', 'Select task' },
+        { 'trail', 'dragon', 'Linked Tasks', 'Linked Tasks', 'Siga a sequência de monstros. Ganhe um bônus a cada 5 etapas.', 'Follow the monster chain. Earn a bonus every 5 steps.', 'Ver etapas', 'View stages' },
+        { 'ranking', 'trophy', 'Ranking', 'Ranking', 'Confira a disputa da semana e os recordes por monstro.', 'Check weekly standings and records by monster.', 'Ver ranking', 'View ranking' },
+        { 'board', 'banner', 'Ranking de caça', 'Hunt leaderboard', 'Compare a XP e as kills das hunts.', 'Compare XP and kills.', 'Ver ranking', 'View ranking' },
+    },
+    challenge = {
+        { 'bosses', 'demon', 'Bosses', 'Bosses', 'Confira o level, o tempo de espera e as dificuldades.', 'Check levels, cooldowns and difficulties.', 'Ver bosses', 'View bosses' },
+        { 'quests', 'scroll', 'Quests', 'Quests', 'Veja quais quests estão disponíveis e o que elas dão.', 'See available quests and their rewards.', 'Ver quests', 'View quests' },
+        { 'warroom', 'banner', 'Eventos', 'Events', 'Veja o próximo evento e as salas abertas.', 'Check the next event and open rooms.', 'Ver eventos', 'View events' },
+    },
+    arsenal = {
+        { 'totals', 'crystal', 'Meus bônus', 'My bonuses', 'Confira o que cada bônus do seu set faz.', 'See how your equipped bonuses add up.', 'Ver bônus', 'View bonuses' },
+        { 'roleta', 'wheel', 'Roleta de bônus', 'Bonus roulette', 'Gaste Rarity XP para trocar os bônus de um item raro.', 'Spend Rarity XP to reroll a rare item.', 'Escolher item', 'Choose item' },
+        { 'upgrade', 'forge', 'Upgrade', 'Upgrade', 'Veja o custo e o risco de subir a raridade do item.', 'Check the cost and risk of raising item rarity.', 'Ver chances', 'Check odds' },
+        { 'market', 'purse', 'Mercado de raros', 'Rarity market', 'Compre e venda itens raros por gold.', 'Trade rare items for gold.', 'Ver ofertas', 'View offers' },
+        { 'shop', 'gold', 'Loja de Hunt Points', 'Hunt Points shop', 'Troque pontos de tasks e bosses por baús e itens.', 'Spend task and boss points on chests and items.', 'Ver loja', 'View shop' },
+    },
+    character = {
+        { 'trama', 'book', 'Opus', 'Opus', 'Distribua pontos e conecte os seis nós de uma célula.', 'Spend points and connect the six nodes around a cell.', 'Montar build', 'Plan build' },
+        { 'maestria', 'laurel', 'Maestria', 'Mastery', 'Use gold para desbloquear bônus permanentes.', 'Unlock permanent bonuses with gold.', 'Ver bônus', 'View bonuses' },
+        { 'season', 'banner', 'Temporada', 'Season', 'Acompanhe seu progresso e resgate os prêmios disponíveis.', 'Track progress and claim available prizes.', 'Ver prêmios', 'View rewards' },
+        { 'feats', 'trophy', 'Conquistas', 'Achievements', 'Confira seus troféus e o que falta para o próximo.', 'See trophies and your next milestone.', 'Ver troféus', 'View trophies' },
+    },
 }
 
 -- state colours of the kit (AGENTS.md): done, close, missing
@@ -329,7 +363,7 @@ end
 -- tabs, the message line, the margins and the footer; the parts are stacked
 -- 4 px apart (the panel's layout)
 local BASE_HEIGHT, CHROME, PART_GAP = 600, 124, 4
-local CONTRACT_HEIGHT, WELCOME_HEIGHT, WALLET_HEIGHT = 192, 22, 16 -- two captions and two card rows; a line; a line
+local CONTRACT_HEIGHT, WELCOME_HEIGHT, WALLET_HEIGHT = 192, 22, 48 -- contract, welcome, wallet
 
 -- ------------------------------------------------------------------ O que te espera
 
@@ -342,7 +376,7 @@ local CONTRACT_HEIGHT, WELCOME_HEIGHT, WALLET_HEIGHT = 192, 22, 16 -- two captio
 -- something now. The server decides the rows; here they are drawn on top of
 -- Hoje, counted on the door (classes 1 and 2) and warned once, an hour
 -- before the loss. No `pending` (an older server): none of this shows.
-local WAIT_SHOWN, WAIT_ROW, WAIT_NONE = 4, 38, 26 -- rows before it scrolls; heights
+local WAIT_SHOWN, WAIT_ROW, WAIT_NONE = 4, 38, 38 -- rows before it scrolls; heights
 local HOUR, SOON = 3600, 6 * 3600 -- the countdown is red under HOUR, orange under SOON
 local pendingKey -- the row ids in order: the list is made again only when they change
 local waitRows = {} -- the list's rows, made once per set of ids
@@ -420,6 +454,7 @@ local function mythosPage(id)
     return function()
         if window and window:isVisible() then
             openPage(id)
+            return
         end
         page = id
         show()
@@ -444,17 +479,6 @@ local GO = {
     feats = { open = mythosPage('feats') },
     bosses = { mod = 'game_bosses', open = function() hide() modules.game_bosses.show() end },
     ascensao = { mod = 'game_ascensao', open = function() hide() modules.game_ascensao.show() end },
-    roleta = { mod = 'game_raritybonus', open = function()
-        hide()
-        local rarity = modules.game_raritybonus
-        local forge = rarity.Forge and rarity.Forge.window and rarity.Forge.window()
-        if forge and forge:isVisible() then
-            forge:raise()
-            forge:focus()
-        else
-            rarity.request()
-        end
-    end },
     market = { mod = 'game_raritymarket', open = function()
         hide()
         -- (its row is pressed while its window shows: then only raised)
@@ -468,13 +492,33 @@ local GO = {
     end },
 }
 
+for target, tab in pairs({ roleta = 'roll', upgrade = 'up', totals = 'totals' }) do
+    GO[target] = { mod = 'game_raritybonus', open = function()
+        local rarity = modules.game_raritybonus
+        hide()
+        if rarity.openPage then rarity.openPage(tab) else rarity.request() end
+    end }
+end
+for _, id in ipairs({ 'rates', 'ranking', 'board', 'quests', 'warroom', 'trama', 'wiki' }) do
+    GO[id] = { registered = true, open = function() openRow(id) end }
+end
+GO.trail = { mod = 'game_hunttasks', open = tasksSection('trail') }
+
 local function canGo(target)
     local entry = GO[target]
+    if entry and entry.registered then
+        local bar = modules.game_brevespanel
+        return bar ~= nil and bar.atlasAvailable ~= nil and bar.atlasAvailable(target)
+    end
     return entry ~= nil and (not entry.mod or modules[entry.mod] ~= nil)
 end
 
 ---Opens the place a row of the list goes to (its `go`); false when unknown.
 function openTarget(target)
+    local war = modules.game_warroom
+    if war and war.isWarCharacter and war.isWarCharacter() and target ~= 'warroom' and target ~= 'trama' then
+        return false
+    end
     if not canGo(target) then
         return false
     end
@@ -493,7 +537,13 @@ local function refreshLeft(row, data)
 end
 
 local function fillWaitRow(row, data)
-    fillPicture(row.cell, data.icon)
+    local symbols = { chests = 'gold', shop = 'purse', roleta = 'wheel', season = 'banner',
+        tasks = 'scroll', taskboss = 'demon', bosses = 'demon', maestria = 'laurel' }
+    if symbols[data.go] then
+        setPicture(row.cell, { image = ART .. symbols[data.go] .. '32' })
+    else
+        fillPicture(row.cell, data.icon)
+    end
     local title, sub = say(data.title), say(data.sub)
     row.title:setText(title)
     row.sub:setText(sub)
@@ -516,25 +566,62 @@ end
 
 -- Hoje's height: what waits, the contract and the vault (only from a server
 -- that still sends them), the first week's line, the wallet
+-- Read the task state already delivered by opcode 122. No extra poll or
+-- window rebuild on each kill. A free task takes priority over the chain.
+local function activeTask()
+    if state and state.contract then return end
+    local tasks = modules.game_hunttasks
+    local data = tasks and tasks.getState and tasks.getState()
+    local daily = data and data.daily
+    if daily and not daily.done and daily.monster and (tonumber(daily.need) or 0) > 0 then
+        return 'tasks', daily.monster, daily.kills or 0, daily.need
+    end
+    local trail = data and data.trail
+    local step = trail and not trail.finished and not trail.paused and (trail.steps or {})[trail.index]
+    if step and step.name and (tonumber(step.need) or 0) > 0 then
+        return 'trail', step.name, trail.kills or 0, step.need
+    end
+end
+
+local function updateTask()
+    local row = window.today.currentTask
+    local target, name, have, need = activeTask()
+    row:setVisible(target ~= nil)
+    window.today.waiting:setVisible(pending ~= nil and (not target or #waitList() > 0))
+    if not target then return end
+    row.monsterName:setText(name)
+    local tasks = modules.game_hunttasks
+    local pace = tasks.taskPace and tasks.taskPace(target == 'trail' and 'trail' or 'daily') or ''
+    row.pace:setText(pace)
+    row.monsterName:setWidth(pace == '' and 450 or 172)
+    row.monsterName:setTooltip(name)
+    setMeter(row.meter, 450, have, need, formatNumber(have) .. ' / ' .. formatNumber(need), '#486656')
+    row.open:setText(say('Ver task', 'View task'))
+    row.open.onClick = function() openTarget(target) end
+end
+
 local function todayHeight()
     local parts = {}
-    if pending then
+    if not (state and state.contract) then
+        parts[#parts + 1] = 118
+    end
+    local task = activeTask()
+    if pending and (not task or #waitList() > 0) then
         parts[#parts + 1] = waitHeight()
     end
+    if task then parts[#parts + 1] = 48 end
     if state and state.contract then
         parts[#parts + 1] = CONTRACT_HEIGHT
     end
     if state and state.welcome then
         parts[#parts + 1] = WELCOME_HEIGHT
     end
-    if pending then
-        parts[#parts + 1] = WALLET_HEIGHT
-    end
+    parts[#parts + 1] = WALLET_HEIGHT
     local height = CHROME
     for index, part in ipairs(parts) do
         height = height + part + (index > 1 and PART_GAP or 0)
     end
-    return height
+    return math.max(height, 444)
 end
 
 -- The list, made again only when its ids change; a new `pending` with the
@@ -563,8 +650,16 @@ local function updateWaiting()
         block.list:destroyChildren()
         waitRows = {}
         if #rows == 0 then
-            local none = g_ui.createWidget('MythosWaitNone', block.list)
-            none:setText(say('Nada vence e nada espera por você agora.', 'Nothing expires and nothing waits for you now.'))
+            -- Reuse the normal row and its real destination, even for a
+            -- first login without a deadline. Opening the list never starts a task.
+            local first = g_ui.createWidget('MythosWaitRow', block.list)
+            fillWaitRow(first, {
+                icon = { pic = 'rates' },
+                title = { 'Escolha uma task', 'Choose a task' },
+                sub = { 'Escolha o monstro, use o TP e complete a task para ganhar Hunt Points.',
+                        'Pick a monster, teleport and finish the task to earn Hunt Points.' },
+                go = 'tasks', btn = { 'Ver tasks', 'View tasks' },
+            })
         end
         for index in ipairs(rows) do
             waitRows[index] = g_ui.createWidget(index % 2 == 0 and 'MythosWaitRowEven' or 'MythosWaitRow', block.list)
@@ -574,7 +669,8 @@ local function updateWaiting()
         block.list:setMarginRight(scrolls and 14 or 0)
         block.scroll:setValue(0)
         block:setHeight(waitHeight())
-        block.caption.name:setText(say('O QUE TE ESPERA', 'WHAT WAITS FOR YOU'))
+        block.caption.name:setText(#rows == 0 and say('POR ONDE COMEÇAR', 'GET STARTED')
+            or say('PENDÊNCIAS', 'PENDING'))
     end
     for index, data in ipairs(rows) do
         fillWaitRow(waitRows[index], data)
@@ -591,57 +687,61 @@ local function refreshWaiting()
     end
 end
 
--- The wallet, one line over the footer: the balances this client knows,
--- each with its currency's sentence of Phase 1 (D4). The Mythos Coins are
--- left out: the server sends them only when the Store opens.
+-- Keep the currency and the action that uses it together. These routes
+-- only open windows. No balance or price is guessed before the reply.
 local walletRow, walletKey
 local function fillWallet()
     local row = walletRow
-    if not row or row:isDestroyed() then
-        return
-    end
-    -- (the balances come by themselves after the login: the tick asks again)
     local tasks = modules.game_hunttasks
     local taskState = tasks and tasks.getState and tasks.getState()
     local points = taskState and tonumber(taskState.points)
     local rarity = modules.game_raritybonus
     local xp = rarity and rarity.Forge and rarity.Forge.xp and tonumber(rarity.Forge.xp())
-    local key = tostring(points) .. ':' .. tostring(xp)
+    local head = window.heading
+    head.points:setText(points and (shortNumber(points) .. ' Hunt Points') or 'Hunt Points')
+    head.xp:setText(xp and (shortNumber(xp) .. ' Rarity XP') or 'Rarity XP')
+    head.points:setEnabled(canGo('shop'))
+    head.xp:setEnabled(canGo('roleta'))
+    head.points:setVisible(page ~= 'chests')
+    head.xp:setVisible(page ~= 'chests')
+    if not row or row:isDestroyed() or page ~= 'today' then return end
+    local chestCount = 0
+    local chests = state and state.chests
+    for _, count in pairs(chests and chests.counts or {}) do
+        chestCount = chestCount + (tonumber(count) or 0)
+    end
+    local key = table.concat({ tostring(points), tostring(xp), tostring(chests and chestCount),
+        tostring(canGo('shop')), tostring(canGo('roleta')), tostring(english()) }, ':')
     if key == walletKey then
         return
     end
     walletKey = key
     row:destroyChildren()
-    local function words(text, color, tip)
-        local label = g_ui.createWidget('MythosWalletText', row)
-        label:setText(text)
-        if color then
-            label:setColor(color)
-        end
-        if tip then
-            label:setTooltip(tip)
-        end
+    local function shortcut(target, art, title, context, tip)
+        local tile = g_ui.createWidget('MythosWalletTile', row)
+        setPicture(tile.cell, art)
+        tile.action:setText(title)
+        tile.context:setText(context)
+        tile:setTooltip(tip)
+        tile:setEnabled(canGo(target))
+        tile.onClick = function() openTarget(target) end
     end
-    words(say('Carteira: ', 'Wallet: '))
-    local first = true
-    local function amount(value, name, tip)
-        if not first then
-            words('  \183  ')
+    local function balance(value, name)
+        if not value then
+            return name
         end
-        first = false
-        -- (the rows' format: 3.242 in Portuguese, 3,242 in English)
         local number = formatNumber(value)
-        if english() then
-            number = number:gsub('%.', ',')
-        end
-        words(number .. ' ' .. name, TEXT, localeTr(tip))
+        return (english() and number:gsub('%.', ',') or number) .. ' ' .. name
     end
-    if points then
-        amount(points, 'Hunt Points', 'Hunt Points: they come from tasks, bosses and the War Room, and are spent in the Shop of the Evolve door.')
-    end
-    if xp then
-        amount(xp, 'Rarity XP', 'Rarity XP: it comes from chests and from breaking down rare items, and pays the Rarity Roulette.')
-    end
+    shortcut('chests', { image = ART .. 'gold32' }, say('Meus baús', 'My chests'),
+        not chests and say('Ver recompensas', 'View rewards')
+        or chestCount == 0 and say('Como ganhar', 'How to earn them')
+        or say(chestCount .. ' para abrir', chestCount .. ' to open'),
+        say('Veja os baús que você ganhou e como conseguir o próximo.', 'See earned chests and how to earn the next one.'))
+    shortcut('shop', { image = ART .. 'purse32' }, say('Loja de baús e itens', 'Chests and items'), balance(points, 'Hunt Points'),
+        localeTr('Hunt Points: they come from tasks, bosses and the War Room, and are spent in the Shop of the Evolve door.'))
+    shortcut('roleta', { image = ART .. 'wheel32' }, say('Roleta de bônus', 'Bonus roulette'), balance(xp, 'Rarity XP'),
+        localeTr('Rarity XP: it comes from chests and from breaking down rare items, and pays the Rarity Roulette.'))
 end
 
 local function renderWallet()
@@ -831,12 +931,44 @@ local function receivePending(value)
             -- the list and the wallet come or go: the page again
             render()
         else
+            updateTask()
             window:setHeight(todayHeight())
         end
     end
 end
 
+local function updateStanding()
+    local button = window.today.scene.standings
+    local available = canGo('ranking')
+    button:setVisible(available)
+    if not available then return end
+    local tasks, ranking = modules.game_hunttasks, modules.game_taskranking
+    local data = tasks and tasks.getState and tasks.getState()
+    local weekly = data and data.ranking
+    local me = weekly and ranking and ranking.recentStanding and ranking.recentStanding()
+    local label = weekly and say('Ranking semanal', 'Weekly ranking') or say('Ranking', 'Rankings')
+    if me then
+        label = string.format('Ranking  #%d   %s pts', me.pos, formatNumber(me.points))
+    end
+    button:setText(label)
+    button:setTooltip(me and say('Última consulta ao ranking semanal. Clique para atualizar.', 'Last weekly standings. Click to refresh.') or label)
+end
+
 local function renderToday()
+    updateTask()
+    local scene = window.today.scene
+    local player = g_game.getLocalPlayer()
+    scene:setVisible(not state.contract)
+    scene.playerName:setText(player and player:getName() or 'Mythos')
+    scene.level:setText(player and ('Level ' .. tostring(player:getLevel())) or '')
+    scene.hunt:setText(say('Escolher hunt', 'Find a hunt'))
+    scene.hunt:setEnabled(canGo('rates'))
+    scene.hunt.onClick = function() openTarget('rates') end
+    scene.tasks:setText(say('Ver tasks', 'View tasks'))
+    scene.tasks:setEnabled(canGo('tasks'))
+    scene.tasks.onClick = function() openTarget('tasks') end
+    updateStanding()
+    scene.standings.onClick = function() openTarget('ranking') end
     local c = state.contract
     if c then
         caption('CONTRATO DO DIA', c.done and 'fechado' or ('fecha em ' .. duration(left(c.dayEnds))))
@@ -922,9 +1054,7 @@ local function renderToday()
     if state.welcome then
         renderWelcomeLine(state.welcome)
     end
-    if pending then
-        renderWallet()
-    end
+    renderWallet()
 end
 
 -- Conquistas: what the character has done for good (the owner, 2026-12-03,
@@ -1193,7 +1323,7 @@ local TIER_COLORS = { '#c0c0c0', '#63c08a', '#4f8fe8', '#af78ea', '#e2a443', '#e
 local CELL, CELL_GAP = 46, 4
 local REEL_MS, REEL_FRAME_MS = 5200, 25
 local reel = { rolling = false, waiting = false }
-local chosenTier
+local chosenTier, previewTier
 -- the odds by grade show only when asked (the owner, 2026-12-03: "muita
 -- informação"); the luck line says the risk all the time
 local showOdds = false
@@ -1335,6 +1465,7 @@ local function startReel(data)
     strip:setMarginLeft(0)
     stopReelEvents()
     reel.event = cycleEvent(stepReel, REEL_FRAME_MS)
+    window.chestsPage.mineCaption.shop:setEnabled(false)
     local button = window.chestsPage.openRow.open
     button:setText(tr('Pular'))
     button:setEnabled(true)
@@ -1353,7 +1484,9 @@ local function openChest(tier, safe)
         return
     end
     reel.waiting, reel.result = true, nil
+    window.chestsPage.mineCaption.roulette:hide()
     reel.sentAt = g_clock.millis()
+    window.chestsPage.mineCaption.shop:setEnabled(false)
     local button = window.chestsPage.openRow.open
     button:setEnabled(false)
     button:setText(tr('Abrindo...'))
@@ -1474,7 +1607,12 @@ renderChests = function()
     -- the last chest of a tier just opened: its tier stays chosen, so its
     -- prize stays on the line under the strip
     local justOpened = reel.result and reel.result.tier == chosenTier
-    if not chosenTier or not byKey[chosenTier] or ((counts[chosenTier] or 0) == 0 and total > 0 and not justOpened) then
+    -- An explicit choice of an empty tier is a preview of its odds.
+    -- Do not silently move the Open button to another tier on the next poll.
+    if (counts[chosenTier] or 0) > 0 then
+        previewTier = nil
+    end
+    if not chosenTier or not byKey[chosenTier] or ((counts[chosenTier] or 0) == 0 and total > 0 and not justOpened and not previewTier) then
         chosenTier = nil
         for _, view in ipairs(tiers) do
             if not chosenTier and (counts[view.key] or 0) > 0 then
@@ -1485,7 +1623,24 @@ renderChests = function()
     end
     local chosen = byKey[chosenTier]
 
-    p.mineCaption.name:setText(tr('SEUS BAÚS'))
+    local shop = p.mineCaption.shop
+    shop:setText(say('Loja de Hunt Points', 'Hunt Points shop'))
+    shop:setEnabled(canGo('shop') and not reel.waiting)
+    shop.onClick = function()
+        if not reel.waiting and not reel.rolling then
+            openTarget('shop')
+        end
+    end
+    local roulette = p.mineCaption.roulette
+    roulette:setVisible(reel.result ~= nil and canGo('roleta'))
+    roulette:setText(say('Roleta de bônus', 'Bonus roulette'))
+    roulette.onClick = function()
+        if not reel.waiting and not reel.rolling then
+            openTarget('roleta')
+        end
+    end
+    p.mineCaption.value:setMarginRight(reel.result and 282 or 162)
+    p.mineCaption.name:setText(say('BAÚS GANHOS', 'EARNED CHESTS'))
     p.mineCaption.value:setText(tr(total == 0 and 'nenhum para abrir' or (total == 1 and '1 para abrir' or string.format('%d para abrir', total))))
 
     -- one card a tier, the chosen one lit
@@ -1493,8 +1648,16 @@ renderChests = function()
     for _, view in ipairs(tiers) do
         local card = g_ui.createWidget('MythosTierCard', p.tierRow)
         local count = counts[view.key] or 0
-        card.cell.item:setItemId(view.item)
-        card.cell.item:setOpacity(count > 0 and 1 or 0.4)
+        local skin = view.key == 'wood' or view.key == 'silver' or view.key == 'gold'
+        card.cell.art:setVisible(skin)
+        card.cell.item:setVisible(not skin)
+        if skin then
+            card.cell.art:setImageSource(ART .. view.key .. '40')
+            card.cell.art:setOpacity(count > 0 and 1 or 0.45)
+        else
+            card.cell.item:setItemId(view.item)
+            card.cell.item:setOpacity(count > 0 and 1 or 0.4)
+        end
         -- (the caption says they are chests: "Madeira", not "Baú de Madeira")
         card.name:setText(tr((view.name:gsub('^Baú de ', ''):gsub('^Baú ', ''))))
         card.name:setColor(count > 0 and BRIGHT or DIM)
@@ -1510,9 +1673,10 @@ renderChests = function()
         card:setOn(view.key == chosenTier)
         card:setTooltip(tr(string.format('%s: vale em média %d Hunt Points.%s', view.name, view.value or 0, source and ('\nO próximo veio de: ' .. source) or '')))
         card.onClick = function()
-            if reel.rolling then
+            if reel.rolling or reel.waiting then
                 return
             end
+            previewTier = count == 0
             chosenTier = view.key
             reel.result = nil
             renderChests()
@@ -1547,12 +1711,18 @@ renderChests = function()
     luckLabel:setTooltip(tr('Abrir numa zona de proteção é sempre seguro.\nFora dela, o baú pode ser um Mímico: um monstro raro do seu level acorda ao seu lado.\nVença-o (alguém pode ajudar) e o baú volta um nível melhor; se você morrer, ele se perde;\nse o Mímico for embora, o baú volta fechado.'))
 
     local count = counts[chosenTier] or 0
+    if count == 0 and not reel.result then
+        p.openRow.result:setColor(TEXT)
+        p.openRow.result:setText(total > 0 and say('Selecione um baú que você tem.', 'Select a chest you own.')
+            or say('Veja abaixo como ganhar seu próximo baú.', 'See how to earn your next chest below.'))
+    end
     local button = p.openRow.open
     if reel.waiting then
         button:setText(tr('Abrindo...'))
         button:setEnabled(false)
     else
-        button:setText(tr(count > 0 and ('Abrir ' .. (chosen and chosen.name or '')) or 'Nenhum para abrir'))
+        button:setText(c.fight and say('Mímico ativo', 'Mimic active')
+            or count > 0 and tr('Abrir ' .. (chosen and chosen.name or '')) or say('Sem baú', 'No chest'))
         button:setEnabled(count > 0 and not c.fight)
     end
     local safe = c.shelter ~= nil
@@ -1613,40 +1783,89 @@ local function onChestResult(data)
     if page ~= 'chests' then
         openPage('chests')
     end
+    previewTier = nil
     chosenTier = data.tier or chosenTier
     startReel(data)
 end
 
+local function renderDirectory()
+    local list = window.destinations
+    local key = page .. tostring(english())
+    for _, spec in ipairs(DIRECTORY[page]) do
+        key = key .. (canGo(spec[1]) and '1' or '0')
+    end
+    if list.lastAtlasKey == key then return end
+    list.lastAtlasKey = key
+    list:destroyChildren()
+    for _, spec in ipairs(DIRECTORY[page]) do
+        local target = spec[1]
+        local enabled = canGo(target)
+        if enabled or target ~= 'board' then
+            local row = g_ui.createWidget('MythosAtlasRow', list)
+            row.art:setImageSource(ART .. spec[2] .. '40')
+            row.name:setText(say(spec[3], spec[4]))
+            row.hint:setText(say(spec[5], spec[6]))
+            row.action:setText(enabled and say(spec[7], spec[8]) or say('Indisponível', 'Unavailable'))
+            row:setEnabled(enabled)
+            row.onClick = function() openTarget(target) end
+        end
+    end
+end
+
 local RENDER = { today = renderToday, chests = function() renderChests() end, feats = renderFeats, maestria = renderMaestria, season = renderSeason }
+
+for id in pairs(DIRECTORY) do RENDER[id] = renderDirectory end
+
+local function layoutNavigation()
+    local narrow = rootWidget and rootWidget:getWidth() < 830
+    local width = narrow and 44 or 144
+    if window:getWidth() ~= 672 + width then window:setWidth(672 + width) end
+    window.pages:setWidth(width)
+    local section = INNER[page] and 'character' or page
+    local heading = INNER[page]
+    for _, entry in ipairs(PAGES) do
+        local tab = window.pages:getChildById('page_' .. entry.id)
+        if tab then
+            local title = say(entry.text)
+            tab:setWidth(width)
+            tab:setText(narrow and '' or title)
+            tab:setTooltip(title)
+            tab:setChecked(entry.id == section)
+            if entry.id == 'wiki' then tab:setEnabled(canGo('wiki')) end
+        end
+        if page == entry.id then heading = entry.text end
+    end
+    window.heading.name:setText(say(heading or 'Mythos'))
+    window.heading.back:setVisible(INNER[page] ~= nil)
+    window.heading.back:setText(say('Personagem', 'Character'))
+end
 
 render = function()
     if not window or not window:isVisible() then
         return
     end
-    for _, entry in ipairs(PAGES) do
-        local tab = window.pages:getChildById('page_' .. entry.id)
-        if tab then
-            tab:setChecked(entry.id == page)
-        end
-    end
+    layoutNavigation()
+    if page ~= 'today' or not state then fillWallet() end
     local scroll = window.listScroll:getValue()
     window.list:destroyChildren()
     -- (the list of what waits is made once and stays: updateWaiting)
     for _, child in ipairs(window.today:getChildren()) do
-        if child ~= window.today.waiting then
+        if child ~= window.today.waiting and child ~= window.today.scene and child ~= window.today.currentTask then
             child:destroy()
         end
     end
     -- Hoje and Baús are panels of their own; the other pages are a list
     local cards = page == 'today' and state ~= nil
-    local chests = page == 'chests' and state ~= nil
-    window:setHeight(cards and todayHeight() or BASE_HEIGHT)
+    local chests = page == 'chests' and state ~= nil and state.chests ~= nil
+    local directory = DIRECTORY[page] ~= nil
+    window:setHeight(cards and todayHeight() or (directory and 454 or BASE_HEIGHT))
+    window.destinations:setVisible(directory)
     window.today:setVisible(cards)
     window.chestsPage:setVisible(chests)
-    window.list:setVisible(not cards and not chests)
-    window.listScroll:setVisible(not cards and not chests)
+    window.list:setVisible(not cards and not chests and not directory)
+    window.listScroll:setVisible(not cards and not chests and not directory)
     rowCount = 0
-    if not state then
+    if (not state and not directory) or (page == 'chests' and not chests) then
         note('Carregando...', 1)
         return
     end
@@ -1661,12 +1880,14 @@ end
 
 function openPage(id)
     if RENDER[id] then
+        if page == 'chests' and id ~= 'chests' then finishReel() end
+        if id ~= 'chests' then previewTier = nil end
         page = id
         if window and window:isVisible() then
             window.listScroll:setValue(0)
+            setOn(true)
             render()
-            -- (what the page shows may have changed since the last answer)
-            send({ action = 'state' })
+            if not DIRECTORY[id] then send({ action = 'state' }) end
         end
     end
 end
@@ -1876,15 +2097,45 @@ end
 -- every 5 s (whether the character stands in a protection zone is said
 -- before its button)
 local ticks = 0
+local seconds = 0
 
 local function tick()
+    -- A precise task clock on Hoje. Other page refreshes and server
+    -- requests keep their original 5 and 30 second intervals.
+    seconds = (seconds + 1) % 5
+    if seconds ~= 0 then
+        if page == 'today' and window and window:isVisible() and state and not state.contract then
+            local row = window.today.currentTask
+            if row:isVisible() then
+                local target = activeTask()
+                local tasks = modules.game_hunttasks
+                if target and tasks and tasks.taskPace then
+                    row.pace:setText(tasks.taskPace(target == 'trail' and 'trail' or 'daily'))
+                end
+            end
+        end
+        return
+    end
     ticks = ticks + 1
+    if window and window:isVisible() and rootWidget then
+        local width = rootWidget:getWidth() < 830 and 716 or 816
+        if window:getWidth() ~= width then layoutNavigation() end
+    end
+    if window and window:isVisible() and DIRECTORY[page] then
+        renderDirectory()
+        fillWallet()
+        return
+    end
     if window and window:isVisible() and state and not reel.rolling and (page == 'chests' or ticks % 6 == 0) then
         send({ action = 'state' })
     end
     -- the countdowns of the list, in place
-    if pending and page == 'today' and window and window:isVisible() then
+    if page == 'today' and window and window:isVisible() and state then
         refreshWaiting()
+        if not state.contract then updateStanding() end
+        updateTask()
+        local height = todayHeight()
+        if window:getHeight() ~= height then window:setHeight(height) end
         fillWallet()
     end
 end
@@ -1991,7 +2242,7 @@ end
 
 -- ------------------------------------------------------------------ window
 
-local function setOn(on)
+setOn = function(on)
     if panelButton then
         panelButton:setOn(on and page ~= 'maestria')
     end
@@ -2004,12 +2255,14 @@ function show()
     if not window then
         return
     end
+    layoutNavigation()
     window:show()
     window:raise()
     window:focus()
     setOn(true)
     if not tickEvent then
-        tickEvent = cycleEvent(tick, 5000)
+        seconds = 0
+        tickEvent = cycleEvent(tick, 1000)
     end
     render()
     send({ action = 'state' })
@@ -2030,12 +2283,21 @@ function hide()
 end
 
 function toggle()
-    if window and window:isVisible() and page ~= 'maestria' then
+    if window and window:isVisible() and page == 'today' then
         hide()
     else
-        if page == 'maestria' then
-            page = 'today'
-        end
+        -- The Today door is also the way back from a reward or mastery page.
+        page = 'today'
+        previewTier = nil
+        show()
+    end
+end
+
+function returnToAtlas(section)
+    if not DIRECTORY[section] then return end
+    local bar = modules.game_brevespanel
+    if bar and bar.atlasAvailable and bar.atlasAvailable('mythos') then
+        page = section
         show()
     end
 end
@@ -2070,7 +2332,7 @@ end
 
 local function onGameEnd()
     hide()
-    reel.waiting, reel.result, chosenTier = false, nil, nil
+    reel.waiting, reel.result, chosenTier, previewTier = false, nil, nil, nil
     hideTracker()
     state, trackerData = nil, nil
     if warnEvent then
@@ -2084,14 +2346,20 @@ end
 function init()
     window = g_ui.displayUI('mythos')
     window:hide()
-    window:setText(tr('Mythos'))
+    window:setText('Mythos')
+    window.heading.back.onClick = function() openPage('character') end
+    window.heading.points.onClick = function() openTarget('shop') end
+    window.heading.xp.onClick = function() openTarget('roleta') end
     for _, entry in ipairs(PAGES) do
         local tab = g_ui.createWidget('MythosPage', window.pages)
         tab:setId('page_' .. entry.id)
-        tab:setText(tr(entry.text))
+        tab.art:setImageSource(ART .. entry.art .. '32')
         tab.onClick = function()
+            if entry.id == 'wiki' then
+                openTarget('wiki')
+                return
+            end
             openPage(entry.id)
-            setOn(true)
         end
     end
     window.tracker:setText(tr(trackerOn() and 'Rastreador na tela: ligado' or 'Rastreador na tela: desligado'))
