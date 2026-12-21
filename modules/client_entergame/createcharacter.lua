@@ -84,6 +84,14 @@ local function post(body, timeout, callback)
         body.accountname = siteText(G.account)
     end
     body.lang = language()
+    -- an account with two-factor on is refused without the code typed at
+    -- the login. Only a fresh one goes (CharacterList.freshToken()): an old
+    -- one would count on the site as a wrong password; without it the site
+    -- says to do this on the website
+    local token = CharacterList.freshToken and CharacterList.freshToken()
+    if token then
+        body.token = token
+    end
     request = request + 1
     local id = request
     local answered = false
@@ -103,11 +111,14 @@ local function post(body, timeout, callback)
         type = 'post',
         url = url,
         callback = function(data, err)
-            local ok, answer = false, nil
-            if not err then
-                ok, answer = pcall(json.decode, data or '')
+            -- a refused code comes as HTTP 403 (err is 'http_status::403')
+            -- with the site's message in the body: keep that answer, so the
+            -- player reads why; any other failure is still 'did not answer'
+            local ok, answer = pcall(json.decode, data or '')
+            if not ok or type(answer) ~= 'table' or (err and type(answer.token) ~= 'string') then
+                answer = nil
             end
-            finish(ok and type(answer) == 'table' and answer or nil)
+            finish(answer)
         end
     }
     -- an answer that never comes is a site that did not answer
@@ -252,7 +263,13 @@ local function loadOptions()
     updateCreateButton()
     post({ action = 'options' }, OPTIONS_TIMEOUT, function(answer)
         if not answer or not answer.vocations then
-            child('loading'):setText(tr('The site did not answer. Try again in a moment.'))
+            -- the site answered with a reason (a two-factor code missing or
+            -- expired): show it instead of 'did not answer'
+            if answer and type(answer.error) == 'string' and answer.error ~= '' then
+                child('loading'):setText(latin1(answer.error))
+            else
+                child('loading'):setText(tr('The site did not answer. Try again in a moment.'))
+            end
             child('retryButton'):setVisible(true)
             return
         end

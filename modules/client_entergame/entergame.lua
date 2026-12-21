@@ -1145,6 +1145,9 @@ function EnterGame.showAuthenticatorInput()
         G.host = enterGame:getChildById('serverHostTextEdit'):getText()
         G.port = tonumber(enterGame:getChildById('serverPortTextEdit'):getText())
         G.authenticatorToken = token
+        -- when it was typed: a code is good for about 90 seconds, and the
+        -- site's other requests (VIP, create character) only send a fresh one
+        G.authenticatorTokenAt = os.time()
         local clientVersion = tonumber(clientBox:getText())
         local httpLogin = enterGame:getChildById('httpLoginBox'):isChecked()
         
