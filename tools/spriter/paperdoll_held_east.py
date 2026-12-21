@@ -6,7 +6,8 @@ east, with a squared tip, and no hand is seen on the grip facing east or south
 whole and upright. This makes the east pictures from the north one: its grip
 goes to the east wrist of each pose (tibia-body.json: standing, the eight
 steps, on foot and on a mount) and its rows lean forward as they go up, as far
-as WANT, less where the frame's edge would cut the tip. A small fist in the
+as WANT, less where the frame's edge would cut the tip. A weapon with a head
+(an axe, a hammer, a mace) is turned about the wrist instead. A small fist in the
 doll's skin is then drawn on the wrist, east and south.
 
 Only the weapons held by a low grip are touched: `behind = { 0, 3 }` in
@@ -36,8 +37,9 @@ from tibia_sprites import TibiaSprites  # noqa: E402
 
 NORTH, EAST, SOUTH = 0, 1, 2
 WANT = .55  # columns forward for each row up
-WANT_BROAD = .3  # a broad head (an axe's blade) is squashed by more than this
+TURN = 32  # degrees forward for a weapon with a head: leaning its rows would bend the head out of shape
 BROAD = 11, 4, 10  # a head is broad with 4 rows of 11 px or more, over 10 rows above the wrist (a guard is nearer)
+HEADED = re.compile(r"mace|club|hammer|maul|cudgel|truncheon|klubba|sceptre|morning star|flail", re.I)
 AIMED = re.compile(r"bow|arbalest|bolter|spitter|devileye|ironworker", re.I)  # crossbows: aimed, not raised
 SQUARED = {"magic sword": .5}  # rows down for each column forward: the guard squared to the leaning blade
 FIST = (".##.", "#ab#", "#bc#", ".##.")
@@ -86,9 +88,7 @@ def lean(north, at, to):
     ys, xs = np.nonzero(north[..., 3])
     up = ys < at[1] - 4
     slope = np.median((xs[up] + .5 - at[0]) / (at[1] - ys[up])) if up.any() else 0
-    width, rows, above = BROAD
-    broad = ((north[:max(0, int(at[1]) - above), :, 3] > 0).sum(axis=1) >= width).sum() >= rows
-    k = float(np.clip((WANT_BROAD if broad else WANT) - slope, 0, .8))
+    k = float(np.clip(WANT - slope, 0, .8))
     left, top = int(round(to[0] - at[0])), int(round(to[1] - at[1]))
     while True:
         x = xs + left + np.floor((at[1] - ys) * k + .5).astype(int)
@@ -100,6 +100,41 @@ def lean(north, at, to):
     fits = (x >= 0) & (x < 64) & (y >= 0) & (y < 64)
     out[y[fits], x[fits]] = north[ys[fits], xs[fits]]
     return out, int((~fits).sum())
+
+
+def headed(north, at, name):
+    """whether a weapon is a head on a handle"""
+    width, rows, above = BROAD
+    broad = ((north[:max(0, int(at[1]) - above), :, 3] > 0).sum(axis=1) >= width).sum() >= rows
+    return broad or bool(HEADED.search(name))
+
+
+def turn(north, at, to):
+    """the north picture turned forward about its wrist, which goes to `to`, its outline drawn anew"""
+    ys, xs = np.nonzero(north[..., 3])
+    up = ys < at[1] - 4
+    own = np.degrees(np.arctan(np.median((xs[up] + .5 - at[0]) / (at[1] - ys[up]))))
+    degrees = float(np.clip(TURN - own, 20, 45))
+    while True:
+        cos, sin = np.cos(np.radians(degrees)), np.sin(np.radians(degrees))
+        reach = to[0] + cos * (xs + .5 - at[0]) - sin * (ys + .5 - at[1])
+        if reach.max() < 63.5 or degrees <= 0:
+            break
+        degrees -= 2
+    yy, xx = np.mgrid[0:64, 0:64]
+    dx, dy = xx + .5 - to[0], yy + .5 - to[1]
+    sx, sy = np.floor(at[0] + cos * dx + sin * dy).astype(int), np.floor(at[1] - sin * dx + cos * dy).astype(int)
+    fits = (sx >= 0) & (sx < 64) & (sy >= 0) & (sy < 64)
+    turned = np.zeros_like(north)
+    turned[fits] = north[sy[fits], sx[fits]]
+    ink = (turned[..., 3] > 0) & (turned[..., :3].max(axis=-1) < 24)
+    core = (turned[..., 3] > 0) & ~ink
+    pad = np.pad(core, 1).astype(int)
+    around = pad[:-2, 1:-1] + pad[2:, 1:-1] + pad[1:-1, :-2] + pad[1:-1, 2:]
+    out = np.zeros_like(north)
+    out[(around > 0) & ~core] = (0, 0, 0, 255)
+    out[core] = turned[core]
+    return out, int((reach >= 64).sum())
 
 
 def squared(north, at, to, tilt):
@@ -165,7 +200,9 @@ def main():
                     for way in (EAST, SOUTH):
                         wrist = joints[(way, moving, phase % 8 if moving else 0, bool(z))]
                         if way == EAST:
-                            picture, lost = squared(north, at, wrist, SQUARED[name]) if name in SQUARED else lean(north, at, wrist)
+                            picture, lost = (
+                                squared(north, at, wrist, SQUARED[name]) if name in SQUARED
+                                else turn(north, at, wrist) if headed(north, at, name) else lean(north, at, wrist))
                             if lost:
                                 cut.append((lost, look))
                         else:
