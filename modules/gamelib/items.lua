@@ -96,6 +96,11 @@ ItemsDatabase.itemRarity = {
     epic      = { frame = 2, label = "Praeclarus",  color = "#af78ea" },
     legendary = { frame = 3, label = "Legendarius", color = "#e2a443" },
     mythic    = { frame = 4, label = "Mythicus",    color = "#e8e4ff" },
+    -- not a grade: a unique item (the server's scripts/rarity/02_unique.lua),
+    -- a named variation of one item that only drops. Its tooltip carries a
+    -- "#unique:<key>" line (getItemRarityGrade, getItemUniqueKey) and its
+    -- shader is its own, "Unique - <key>" (gamelib/uniqueitems.lua).
+    unique    = { frame = 5, label = "Unicus",      color = "#ff6a2c" },
 }
 
 -- frame gem colour per element tag
@@ -113,11 +118,25 @@ function ItemsDatabase.getItemRarityGrade(item)
     if type(item) ~= "userdata" or not item.getTooltip then
         return nil
     end
-    local grade = item:getTooltip():match("^#rarity:(%a+)")
+    local tooltip = item:getTooltip()
+    -- a unique item, whatever its "#rarity:" line says or whether it has one
+    -- (a server built before the unique items sends none for it)
+    if tooltip:find("#unique:", 1, true) then
+        return "unique"
+    end
+    local grade = tooltip:match("^#rarity:(%a+)")
     if grade and ItemsDatabase.itemRarity[grade] then
         return grade
     end
     return nil
+end
+
+-- The key of a unique item ("#unique:<key>" in its tooltip), nil for any other.
+function ItemsDatabase.getItemUniqueKey(item)
+    if type(item) ~= "userdata" or not item.getTooltip then
+        return nil
+    end
+    return item:getTooltip():match("#unique:([%w_]+)")
 end
 
 -- Element tags of a rarity item, strongest first (at most two).
@@ -137,13 +156,13 @@ function ItemsDatabase.getItemElements(item)
     return elements
 end
 
--- Hover text without the "#rarity:"/"#elements:" tag lines; rarity items lead
+-- Hover text without the "#rarity:"/"#unique:"/"#elements:" tag lines; rarity items lead
 -- with their grade (and elements).
 function ItemsDatabase.getItemTooltipText(item)
     if type(item) ~= "userdata" or not item.getTooltip then
         return ""
     end
-    local text = item:getTooltip():gsub("^#rarity:%a+\n?", ""):gsub("#elements:[%a,]*\n?", "")
+    local text = item:getTooltip():gsub("^#rarity:%a+\n?", ""):gsub("#unique:[%w_]*\n?", ""):gsub("#elements:[%a,]*\n?", "")
     local grade = ItemsDatabase.getItemRarityGrade(item)
     if grade then
         local label = ItemsDatabase.itemRarity[grade].label

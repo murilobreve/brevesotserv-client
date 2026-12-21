@@ -1,5 +1,6 @@
 // a rare find (lootfind.lua; art: the design kit "Loot raro"): the finder's
-// card in the lower right corner of the map and the Mythicus banner at its top
+// card in the lower right corner of the map and the Mythicus or unique banner
+// at its top
 
 LootFindText < Label
   font: verdana-11px-antialised
@@ -119,6 +120,29 @@ LootFindBanner < UIWidget
     phantom: true
     focusable: false
 
+  // a unique: the item itself, in its shader and frame, where the star goes
+  UIWidget
+    id: iconBox
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.left: parent.left
+    margin-left: 20
+    size: 44 44
+    background-color: #484848
+    border-width: 1
+    border-color: #272727
+    visible: false
+    phantom: true
+    focusable: false
+
+  Item
+    id: icon
+    anchors.centerIn: iconBox
+    size: 34 34
+    virtual: true
+    visible: false
+    phantom: true
+    focusable: false
+
   Label
     id: title
     anchors.top: parent.top
@@ -153,3 +177,139 @@ LootFindBanner < UIWidget
     color: #909090
     text-auto-resize: true
     phantom: true
+
+// a unique's card: its name in its colour, what it is, the bonuses, its
+// effect and its line of lore (lootfind.lua sets the height and the places
+// under the bonuses, after wrapping the texts)
+LootFindUniqueCard < UIWidget
+  size: 352 200
+  image-border: 12
+  phantom: true
+  focusable: false
+
+  UIWidget
+    id: iconBox
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 17
+    margin-left: 16
+    size: 44 44
+    background-color: #484848
+    border-width: 1
+    border-color: #272727
+    phantom: true
+    focusable: false
+
+  Item
+    id: icon
+    anchors.centerIn: iconBox
+    size: 34 34
+    virtual: true
+    phantom: true
+    focusable: false
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 20
+    margin-left: 78
+    margin-right: 16
+    height: 16
+    font: Verdana Bold-11px
+    phantom: true
+
+  Label
+    id: sub
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 40
+    margin-left: 78
+    margin-right: 16
+    height: 14
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  UIWidget
+    id: rule
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 75
+    margin-left: 16
+    margin-right: 16
+    height: 1
+    background-color: #585858
+    phantom: true
+    focusable: false
+
+  UIWidget
+    id: bonuses
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 86
+    margin-left: 16
+    margin-right: 16
+    height: 34
+    phantom: true
+    focusable: false
+
+  Label
+    id: effect
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 126
+    margin-left: 16
+    margin-right: 16
+    height: 14
+    font: verdana-11px-antialised
+    color: #dfdfdf
+    text-align: topLeft
+    phantom: true
+
+  Label
+    id: lore
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 160
+    margin-left: 16
+    margin-right: 16
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+    text-align: topLeft
+    phantom: true
+
+  UIWidget
+    id: dot
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 189
+    margin-left: 17
+    size: 4 4
+    phantom: true
+    focusable: false
+
+  Label
+    id: destination
+    anchors.verticalCenter: dot.verticalCenter
+    anchors.left: dot.right
+    margin-left: 6
+    font: verdana-11px-antialised
+    color: #909090
+    text-auto-resize: true
+    phantom: true
+
+// the finder's map, dark for the moment a unique's tear opens (over the
+// map only; never takes a click or the focus)
+LootFindDim < UIWidget
+  anchors.fill: parent
+  background-color: #0a0402
+  phantom: true
+  focusable: false

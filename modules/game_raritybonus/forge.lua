@@ -24,6 +24,9 @@ local GRADES = {
     epic      = { label = 'Praeclarus',  color = '#b77cff', pips = 3 },
     legendary = { label = 'Legendarius', color = '#f0a33c', pips = 4 },
     mythic    = { label = 'Mythicus',    color = '#f2eeff', pips = 5 },
+    -- a unique item (the server's scripts/rarity/unique.lua): it comes as it
+    -- is and stays so (rerollCost 0, no upgrade, no dismantle, no lock)
+    unique    = { label = 'Unicus',      color = '#ff6a2c', pips = 6 },
 }
 
 -- where a roll fell in its range: name and colour
@@ -162,6 +165,11 @@ end
 local formatGold = Forge.formatGold
 
 function Forge.titleCase(text)
+    -- a Latin-1 letter is no %a (a unique's name, "Cora\231\227o" came out
+    -- "Cora\231\227O"): such a text has only its words' first letters raised
+    if (text or ''):find('[\128-\255]') then
+        return (text:gsub('(%S)(%S*)', function(first, rest) return first:upper() .. rest end))
+    end
     return ((text or ''):gsub("(%a)([%w']*)", function(first, rest) return first:upper() .. rest end))
 end
 
@@ -734,7 +742,8 @@ local function fillRows(entry)
                 end
             end
             local hidden = now or wait
-            row.seal:setVisible(not hidden or isSealed)
+            -- (a unique keeps every bonus as it is: nothing to lock)
+            row.seal:setVisible((not hidden or isSealed) and not entry.unique)
             row.seal:setChecked(isSealed)
             row.seal:setEnabled(canLock)
             row.seal:setTooltip(lockTip)
@@ -816,6 +825,12 @@ local function fillWheelBox(entry)
         box.caption:setText(tr('%d bonuses can come out', #pool))
         box.caption:setColor('#c0c0c0')
         box.caption:setTooltip(Forge.wrapTip(table.concat(names, ', ')))
+        if entry.unique then
+            -- its bonuses are its own: no wheel draws them
+            box.caption:setText(guideText('B\244nus fixos', 'Fixed bonuses'))
+            box.caption:setColor(GRADES.unique.color)
+            box.caption:setTooltip(nil)
+        end
         setDisc(box, nil)
         setSteps(box, nil, entry)
         lightSlice(nil)
@@ -895,6 +910,8 @@ local function fillRoll(entry)
     local sealed = sameKey(entry.bonuses, seals[entry.slotId])
     local bar = col.costBar
     local cost = tonumber(entry.rerollCost) or 0
+    -- a unique has no price: it never rolls
+    bar:setVisible(not entry.unique)
     local lockGold = sealed and (tonumber(entry.lockCost) or 0) or 0
     local short = rarityXp < cost
     -- the wallet follows the roll's price as soon as it is paid
@@ -922,6 +939,9 @@ local function fillRoll(entry)
     bar.xpBar.fill:setBackgroundColor(short and '#f7a55f' or '#60f860')
     if roll then
         guide(tr('Rolling...'))
+    elseif entry.unique then
+        guide(guideText('Item \250nico: n\227o pode ser alterado na Roleta.',
+            'Unique item: it cannot be changed in the Roulette.'), GRADES.unique.color)
     elseif cost <= 0 then
         guide(guideText('Este item n\227o pode girar.', 'This item cannot be rerolled.'))
     elseif gold < lockGold then
@@ -1014,7 +1034,13 @@ local function fillUp(entry)
     up.explain:setVisible(false)
     up.maxText:setVisible(not has)
     if not has then
-        up.maxText:setText(tr('Highest grade: %s', grade(entry.rarity).label))
+        if entry.unique then
+            up.maxText:setText(guideText('Item \250nico: n\227o pode ser alterado na Roleta.',
+                'Unique item: it cannot be changed in the Roulette.'))
+            guide('')
+        else
+            up.maxText:setText(tr('Highest grade: %s', grade(entry.rarity).label))
+        end
         return
     end
     local from, to = grade(entry.rarity), grade(offer.to)
@@ -1366,7 +1392,8 @@ end
 
 function forgeRoll()
     local entry = bySlot[selected]
-    if not entry or busy() then
+    -- (a unique never rolls; the server refuses it too)
+    if not entry or busy() or entry.unique then
         return
     end
     local cost = tonumber(entry.rerollCost) or 0
@@ -1663,6 +1690,12 @@ function Forge.apply(d)
         for _, entry in ipairs(d.items or {}) do
             if type(entry.card) == 'table' then
                 latin1(entry.card)
+            end
+            -- a unique's name is the server's text (the base items' names
+            -- are plain ASCII)
+            if type(entry.unique) == 'table' then
+                latin1(entry.unique)
+                entry.name = latin1(entry.name)
             end
         end
     end

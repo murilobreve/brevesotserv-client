@@ -14,6 +14,10 @@ local RARITIES = {
     epic      = { label = 'Praeclarus',color = '#a679e6', badge = '#ded0f7', frame = 3 },
     legendary = { label = 'Legendarius',color = '#e2a443', badge = '#f3dcae', frame = 4 },
     mythic    = { label = 'Mythicus',  color = '#e8e4ff', badge = '#f6f4ff', frame = 5 },
+    -- a unique item (the server's scripts/rarity/unique.lua): frames.png has
+    -- its frame seventh; its icon carries its own shader (entry.shader,
+    -- "Unique - <key>", drawn by applyFrame as any other)
+    unique    = { label = 'Unicus',    color = '#ff6a2c', badge = '#ffd3bf', frame = 6 },
 }
 
 local ELEMENT_COLORS = {
@@ -42,6 +46,7 @@ local RARITY_FILTERS = {
     { key = 'epic', label = 'Praeclarus' },
     { key = 'legendary', label = 'Legendarius' },
     { key = 'mythic', label = 'Mythicus' },
+    { key = 'unique', label = 'Unicus' },
 }
 
 local SORTS = {

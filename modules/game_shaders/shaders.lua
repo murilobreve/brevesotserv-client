@@ -243,6 +243,43 @@ function rarityDollStrength()
     return dollStrength
 end
 
+-- Unique items (gamelib/uniqueitems.lua): one source, a shader per item,
+-- "Unique - <key>" and "Unique - <key> - Doll" (the piece worn on a paper
+-- doll figure). The style and the four colours of each go in as #defines.
+local UNIQUE_ITEM_SOURCE = 'shaders/fragment/unique_item.frag'
+
+local function glslColour(colour)
+    -- (never tostring: a locale with a decimal comma would break the shader)
+    return string.format('vec3(%d.%03d, %d.%03d, %d.%03d)',
+        math.floor(colour[1]), math.floor(colour[1] % 1 * 1000 + 0.5) % 1000,
+        math.floor(colour[2]), math.floor(colour[2] % 1 * 1000 + 0.5) % 1000,
+        math.floor(colour[3]), math.floor(colour[3] % 1 * 1000 + 0.5) % 1000)
+end
+
+local function registerUniqueItemShaders()
+    if not UniqueItems or not UniqueItems.list then
+        return
+    end
+    local path = resolvepath(UNIQUE_ITEM_SOURCE)
+    if not path or not g_resources.fileExists(path) then
+        g_logger.error('Unique item shaders: ' .. tostring(path) .. ' not found')
+        return
+    end
+    local source = g_resources.readFileContents(path)
+    for _, look in ipairs(UniqueItems.list) do
+        local defines = '#define STYLE ' .. math.floor(look.style) .. '\n' ..
+            '#define TONE_LOW ' .. glslColour(look.low) .. '\n' ..
+            '#define TONE_MID ' .. glslColour(look.mid) .. '\n' ..
+            '#define TONE_HIGH ' .. glslColour(look.high) .. '\n' ..
+            '#define ACCENT ' .. glslColour(look.accent) .. '\n'
+        local name = UniqueItems.shader(look.key)
+        g_shaders.createFragmentShaderFromCode(name, defines .. source, false)
+        g_shaders.setupOutfitShader(name)
+        g_shaders.createFragmentShaderFromCode(name .. ' - Doll', '#define DOLL 1\n' .. defines .. source, false)
+        g_shaders.setupOutfitShader(name .. ' - Doll')
+    end
+end
+
 ShaderController = Controller:new()
 
 function ShaderController:onInit()
@@ -254,6 +291,7 @@ function ShaderController:onInit()
         registerShader(opts, 'setupOutfitShader')
     end
     registerRarityItemShaders()
+    registerUniqueItemShaders()
 
     for _, opts in pairs(MOUNT_SHADERS) do
         registerShader(opts, 'setupMountShader')

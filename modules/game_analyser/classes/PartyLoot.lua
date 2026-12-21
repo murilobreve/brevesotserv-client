@@ -6,7 +6,9 @@
 -- bank.
 
 local OPCODE = 144
-local GRADE_COLORS = { uncommon = '#63c08a', rare = '#4f8fe8', epic = '#af78ea', legendary = '#e2a443', mythic = '#e8e4ff' }
+local GRADE_COLORS = { uncommon = '#63c08a', rare = '#4f8fe8', epic = '#af78ea', legendary = '#e2a443', mythic = '#e8e4ff',
+    -- a unique item (the server's scripts/rarity/unique.lua)
+    unique = '#ff6a2c' }
 
 -- the fonts draw one glyph per byte (Latin-1); this file and the server's JSON are UTF-8
 local function latin1(text)
@@ -307,6 +309,12 @@ function PartyLoot.render()
     for _, row in ipairs(state.drops or {}) do
         local widget = g_ui.createWidget('PartyLootRow', panel.drops)
         widget.item:setItemId(row.id)
+        -- a unique in its own shader, when the server names it (a grade's
+        -- drop keeps the plain sprite here, as before)
+        local unique = row.grade == 'unique' and type(row.unique) == 'table' and row.unique or nil
+        if unique and type(unique.shader) == 'string' and unique.shader ~= '' and widget.item:getItem() then
+            widget.item:getItem():setShader(unique.shader)
+        end
         fit(widget.name, row.name, textWidth)
         widget.name:setColor(row.grade and GRADE_COLORS[row.grade] or '#c0c0c0')
         local value = money(row.value)
