@@ -16242,5 +16242,2853 @@
     "firstspriteid": 1117139,
     "lastspriteid": 1117162,
     "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-bce1f4c27f08a50e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117163,
+    "lastspriteid": 1117198,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-8dbd965cbf70b385.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117199,
+    "lastspriteid": 1117234,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d2e43f2c604c09c7.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117235,
+    "lastspriteid": 1117270,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-9a82366b2c8c6b40.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117271,
+    "lastspriteid": 1117306,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-accc5e83bfa55c6f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117307,
+    "lastspriteid": 1117342,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-069d23e42d988b9a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117343,
+    "lastspriteid": 1117378,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f32110700d9ae48c.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117379,
+    "lastspriteid": 1117414,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-802140f93582da09.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117415,
+    "lastspriteid": 1117450,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-2b61b356c69e9480.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117451,
+    "lastspriteid": 1117486,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-55e1ce8873019b2c.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117487,
+    "lastspriteid": 1117522,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-209fa4292f86c0cd.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117523,
+    "lastspriteid": 1117558,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-99b3e998d7e127dd.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117559,
+    "lastspriteid": 1117594,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1e5009e22e0fd2a7.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117595,
+    "lastspriteid": 1117630,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-29a3f2c5c5a5f08a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117631,
+    "lastspriteid": 1117666,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-0200ecdce50618dd.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117667,
+    "lastspriteid": 1117702,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-20a8d45805e7141f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117703,
+    "lastspriteid": 1117738,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-713725793752e2d3.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117739,
+    "lastspriteid": 1117774,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-516039ead99b0b35.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117775,
+    "lastspriteid": 1117810,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-71af0c78fa25ac66.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117811,
+    "lastspriteid": 1117846,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e5409847ffd0229e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117847,
+    "lastspriteid": 1117882,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-36a5f7129f22bfef.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117883,
+    "lastspriteid": 1117918,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-0d2aadd1f3115567.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117919,
+    "lastspriteid": 1117954,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-094d1d0f5ed54e2f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117955,
+    "lastspriteid": 1117990,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-56ff9ba3f1561ac9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1117991,
+    "lastspriteid": 1118026,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-085b0d96b8e581da.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118027,
+    "lastspriteid": 1118062,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-48543f4703ad0de1.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118063,
+    "lastspriteid": 1118098,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-fb43acee8feef155.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118099,
+    "lastspriteid": 1118134,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-99ebf77b2ecd611a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118135,
+    "lastspriteid": 1118170,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-35894222b836cd71.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118171,
+    "lastspriteid": 1118206,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-aaf35131aba74146.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118207,
+    "lastspriteid": 1118242,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-029f529d197da154.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118243,
+    "lastspriteid": 1118278,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-310477ee84fe61f9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118279,
+    "lastspriteid": 1118314,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e5af83b1e5d38847.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118315,
+    "lastspriteid": 1118350,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-99b0bdddeb3d130c.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118351,
+    "lastspriteid": 1118386,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-40592399f497aefd.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118387,
+    "lastspriteid": 1118422,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e6c90077e849846f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118423,
+    "lastspriteid": 1118458,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e84eb10e4940d13f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118459,
+    "lastspriteid": 1118494,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1be4cc42e69045b5.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118495,
+    "lastspriteid": 1118530,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-380722c82ef3de06.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118531,
+    "lastspriteid": 1118566,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-6742705665fcbf7b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118567,
+    "lastspriteid": 1118602,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-12ffca7760c5939e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118603,
+    "lastspriteid": 1118638,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1e602fdb84606560.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118639,
+    "lastspriteid": 1118674,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f993cbf2c504f0a5.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118675,
+    "lastspriteid": 1118710,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d8e8c6986a5cb9a2.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118711,
+    "lastspriteid": 1118746,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f6a001da177ef3f6.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118747,
+    "lastspriteid": 1118782,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-15e232a7e6f69f57.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118783,
+    "lastspriteid": 1118818,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-87d89cd03f28cff8.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118819,
+    "lastspriteid": 1118854,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e81bf62e72595a90.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118855,
+    "lastspriteid": 1118890,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d968f0ffd19261d9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118891,
+    "lastspriteid": 1118926,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e0106c786780c06f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118927,
+    "lastspriteid": 1118962,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e6f9a2fc7ada68d5.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118963,
+    "lastspriteid": 1118998,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-410662aa0886e6b0.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1118999,
+    "lastspriteid": 1119034,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-946f116e07933593.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119035,
+    "lastspriteid": 1119070,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-abf5f5af4c5e3748.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119071,
+    "lastspriteid": 1119106,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-aa32121225c1e220.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119107,
+    "lastspriteid": 1119142,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-efd0634594a7689d.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119143,
+    "lastspriteid": 1119178,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d8aa96f134dd8dcb.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119179,
+    "lastspriteid": 1119214,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-eacaf20facf9a758.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119215,
+    "lastspriteid": 1119250,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-5c3211171dd5b5b7.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119251,
+    "lastspriteid": 1119286,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-afc4483dcf3885fc.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119287,
+    "lastspriteid": 1119322,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-c1de72eb8c720dbc.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119323,
+    "lastspriteid": 1119358,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-7ab0d959130544f8.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119359,
+    "lastspriteid": 1119394,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-7c30d0d8fbb224fb.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119395,
+    "lastspriteid": 1119430,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-6cbbb049ad00088b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119431,
+    "lastspriteid": 1119466,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-bac9659f6283e028.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119467,
+    "lastspriteid": 1119502,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b192105f33af0967.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119503,
+    "lastspriteid": 1119538,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-78110f50135a7ee9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119539,
+    "lastspriteid": 1119574,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b56282d52bf9db07.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119575,
+    "lastspriteid": 1119610,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-59bb4e8fecf4c0a1.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119611,
+    "lastspriteid": 1119646,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-9a068504157690d3.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119647,
+    "lastspriteid": 1119682,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-5bda4395334b96d9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119683,
+    "lastspriteid": 1119718,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-9c6bbd31cb4cd719.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119719,
+    "lastspriteid": 1119754,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-01e0abc2fddedc5e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119755,
+    "lastspriteid": 1119790,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-5f84e48464985219.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119791,
+    "lastspriteid": 1119826,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-237c1631a9699d8b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119827,
+    "lastspriteid": 1119862,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-64b59310976fd544.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119863,
+    "lastspriteid": 1119898,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-c57d8c63ea100cff.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119899,
+    "lastspriteid": 1119934,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-dd68984de93a8c14.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119935,
+    "lastspriteid": 1119970,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-922904cf3d21e8a9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1119971,
+    "lastspriteid": 1120006,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-adc85ef11ce2fc3b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120007,
+    "lastspriteid": 1120042,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-4bbc75e4b297c7f0.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120043,
+    "lastspriteid": 1120078,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-8456e27caea815ad.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120079,
+    "lastspriteid": 1120114,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-07fac651d064abcc.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120115,
+    "lastspriteid": 1120150,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-016ecbd4ad368db6.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120151,
+    "lastspriteid": 1120186,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-404cbce6e226c2ec.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120187,
+    "lastspriteid": 1120222,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-3d3c71d07700dac9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120223,
+    "lastspriteid": 1120258,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-25eb92265416da97.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120259,
+    "lastspriteid": 1120294,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f184e02c23c8c522.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120295,
+    "lastspriteid": 1120330,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-071412cac37630b1.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120331,
+    "lastspriteid": 1120366,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-682faadcc6f3fa21.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120367,
+    "lastspriteid": 1120402,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-5b507147cc2b81e8.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120403,
+    "lastspriteid": 1120438,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-89335bcc64dfcaca.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120439,
+    "lastspriteid": 1120474,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-20f308b7c2c20533.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120475,
+    "lastspriteid": 1120510,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-bab7839baf874dfa.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120511,
+    "lastspriteid": 1120546,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-78c740f36a3e70ce.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120547,
+    "lastspriteid": 1120582,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f59abd2511c75729.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120583,
+    "lastspriteid": 1120618,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-63aaee7c92578adb.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120619,
+    "lastspriteid": 1120654,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-0e74bdb46bdb2749.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120655,
+    "lastspriteid": 1120690,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-5e4e94ddb4c3542f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120691,
+    "lastspriteid": 1120726,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-6be274b6be54bd90.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120727,
+    "lastspriteid": 1120762,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d178378c8c045a05.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120763,
+    "lastspriteid": 1120798,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-c72d76c6204e6e06.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120799,
+    "lastspriteid": 1120834,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-94fff9973b0eaa8b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120835,
+    "lastspriteid": 1120870,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-43fc8b94899d69e8.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120871,
+    "lastspriteid": 1120906,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-ae1d4e863e84836a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120907,
+    "lastspriteid": 1120942,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-15986c66a7ffc4b3.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120943,
+    "lastspriteid": 1120978,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-c64077c2966bfcf1.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1120979,
+    "lastspriteid": 1121014,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-217bc2033c0e3dc7.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121015,
+    "lastspriteid": 1121050,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b0dbb28bfaf37d61.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121051,
+    "lastspriteid": 1121086,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e801cf0ca74a15c9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121087,
+    "lastspriteid": 1121122,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1bbe1e96bcbc0d0a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121123,
+    "lastspriteid": 1121158,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-3536446ab00981a0.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121159,
+    "lastspriteid": 1121194,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-0d2f5a6d358ceacf.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121195,
+    "lastspriteid": 1121230,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-afe6ab1d493cafac.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121231,
+    "lastspriteid": 1121266,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-16e91e2548a09f64.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121267,
+    "lastspriteid": 1121302,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-92cd1fcef4d11922.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121303,
+    "lastspriteid": 1121338,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d4625140f854e84a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121339,
+    "lastspriteid": 1121374,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-0193f80beaa64fdf.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121375,
+    "lastspriteid": 1121410,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-60614a24cab0f71e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121411,
+    "lastspriteid": 1121446,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1a984d27d8abd838.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121447,
+    "lastspriteid": 1121482,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-ba579332aeb29914.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121483,
+    "lastspriteid": 1121518,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-428c85e46954e479.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121519,
+    "lastspriteid": 1121554,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-5faa79ac0828e839.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121555,
+    "lastspriteid": 1121590,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-4d2ca8d4942cbe31.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121591,
+    "lastspriteid": 1121626,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-0c568c2abe498528.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121627,
+    "lastspriteid": 1121662,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-47b75241f5644e14.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121663,
+    "lastspriteid": 1121698,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-6ce30c7df804cf4a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121699,
+    "lastspriteid": 1121734,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1af80dd035d01f21.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121735,
+    "lastspriteid": 1121770,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-dfe1d407309bd20a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121771,
+    "lastspriteid": 1121806,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b41b4cc3e5d8e826.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121807,
+    "lastspriteid": 1121842,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-35841d31283b4012.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121843,
+    "lastspriteid": 1121878,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-102cb21134272b71.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121879,
+    "lastspriteid": 1121914,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-465ee9974bc59f56.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121915,
+    "lastspriteid": 1121950,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-88b63ae4c0bfb9f3.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121951,
+    "lastspriteid": 1121986,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-bcc8031eda3177be.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1121987,
+    "lastspriteid": 1122022,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a0477e9f6576ecdf.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122023,
+    "lastspriteid": 1122058,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-9ad1d0b92c415e48.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122059,
+    "lastspriteid": 1122094,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-7e2d4e2fea1fe099.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122095,
+    "lastspriteid": 1122130,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-af6c7e7eef507e8f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122131,
+    "lastspriteid": 1122166,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a13da42a0f431bd9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122167,
+    "lastspriteid": 1122202,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-32a3c95bcfb83b54.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122203,
+    "lastspriteid": 1122238,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-8b71f1bc1de7fe30.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122239,
+    "lastspriteid": 1122274,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-fb89a64fd1959559.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122275,
+    "lastspriteid": 1122310,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-847501811919d4f4.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122311,
+    "lastspriteid": 1122346,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-c2913377ae40f662.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122347,
+    "lastspriteid": 1122382,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-6b0fb4a5e9da6902.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122383,
+    "lastspriteid": 1122418,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-303068104e8f7b99.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122419,
+    "lastspriteid": 1122454,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e54fd6e88244973e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122455,
+    "lastspriteid": 1122490,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-92baa64ddf0c3f86.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122491,
+    "lastspriteid": 1122526,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d286a3757de3e60a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122527,
+    "lastspriteid": 1122562,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1a097a8c70966be9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122563,
+    "lastspriteid": 1122598,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-852c326ce35099f3.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122599,
+    "lastspriteid": 1122634,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-2f4ce724d18aeb31.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122635,
+    "lastspriteid": 1122670,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-df558b38b09b8010.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122671,
+    "lastspriteid": 1122706,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-112b45c51bb32cb5.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122707,
+    "lastspriteid": 1122742,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b352416eccb4af62.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122743,
+    "lastspriteid": 1122778,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-c29781e85a3e7cd7.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122779,
+    "lastspriteid": 1122814,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-93d8c3d922ba2166.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122815,
+    "lastspriteid": 1122850,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b8e01201f1c92588.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122851,
+    "lastspriteid": 1122886,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b5fda180513debf8.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122887,
+    "lastspriteid": 1122922,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1b8c458a053b7245.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122923,
+    "lastspriteid": 1122958,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-5306a14dc02c3e79.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122959,
+    "lastspriteid": 1122994,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-928da351d8b5a015.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1122995,
+    "lastspriteid": 1123030,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-88faa4ea46efeb07.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123031,
+    "lastspriteid": 1123066,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-af0eba7510cceb49.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123067,
+    "lastspriteid": 1123102,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-00309f170a6c27a9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123103,
+    "lastspriteid": 1123138,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-9862a98cdca4c1e6.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123139,
+    "lastspriteid": 1123174,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-21856d34bed60202.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123175,
+    "lastspriteid": 1123210,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d9d9278a96313335.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123211,
+    "lastspriteid": 1123246,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-30f36275e9fc1ce3.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123247,
+    "lastspriteid": 1123282,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-01eba94831486f54.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123283,
+    "lastspriteid": 1123318,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-5b627f31e6497c96.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123319,
+    "lastspriteid": 1123354,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-82fe3314f29779b2.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123355,
+    "lastspriteid": 1123390,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-49606e0eac26de59.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123391,
+    "lastspriteid": 1123426,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-ff46d71e7db3349d.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123427,
+    "lastspriteid": 1123462,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-2c8ece776fe5ad14.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123463,
+    "lastspriteid": 1123498,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-01ef7c67c294eb1f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123499,
+    "lastspriteid": 1123534,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-ff18465fc9632c8c.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123535,
+    "lastspriteid": 1123570,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-01947e3c1f70993d.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123571,
+    "lastspriteid": 1123606,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a06488973deafeef.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123607,
+    "lastspriteid": 1123642,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-5e4da66e10854b21.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123643,
+    "lastspriteid": 1123678,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a236098ffe9f9a96.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123679,
+    "lastspriteid": 1123714,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-ac899a4f203b1bfc.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123715,
+    "lastspriteid": 1123750,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1f12f0ff3e8c4634.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123751,
+    "lastspriteid": 1123786,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-794f7dace3437a36.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123787,
+    "lastspriteid": 1123822,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-22486eef26bb7d1a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123823,
+    "lastspriteid": 1123858,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-bb1ffe5617d6eda2.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123859,
+    "lastspriteid": 1123894,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-8894cab7972d8177.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123895,
+    "lastspriteid": 1123930,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a5527f67525081ac.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123931,
+    "lastspriteid": 1123966,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-885a2ffe46204ec1.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1123967,
+    "lastspriteid": 1124002,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a1f7e4f438133696.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124003,
+    "lastspriteid": 1124038,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-367bb93c63818959.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124039,
+    "lastspriteid": 1124074,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-cd457e699c0acb31.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124075,
+    "lastspriteid": 1124110,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a64c1829d0bd13e7.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124111,
+    "lastspriteid": 1124146,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-ba82fc5a96b53480.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124147,
+    "lastspriteid": 1124182,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-31acf24843a5b22e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124183,
+    "lastspriteid": 1124218,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d3856e898357cb06.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124219,
+    "lastspriteid": 1124254,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-33650dea72aabadd.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124255,
+    "lastspriteid": 1124290,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-8e90cbbb5bc71220.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124291,
+    "lastspriteid": 1124326,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-39b0d376629736f4.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124327,
+    "lastspriteid": 1124362,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-236ca043e5c50f63.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124363,
+    "lastspriteid": 1124398,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a9991d1829ccf62b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124399,
+    "lastspriteid": 1124434,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f0cc14dbd8f8445f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124435,
+    "lastspriteid": 1124470,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-324d39fef756ad4e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124471,
+    "lastspriteid": 1124506,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-9021bda13d887c02.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124507,
+    "lastspriteid": 1124542,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-6f7b977c0bc6f985.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124543,
+    "lastspriteid": 1124578,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f9031454f4e9166c.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124579,
+    "lastspriteid": 1124614,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a42a5c2618ea1109.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124615,
+    "lastspriteid": 1124650,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-6ad14bfa2d92bd6f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124651,
+    "lastspriteid": 1124686,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-65d610c5cf787da4.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124687,
+    "lastspriteid": 1124722,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1e5daacec5bab02e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124723,
+    "lastspriteid": 1124758,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-5f87a31aca3c1b02.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124759,
+    "lastspriteid": 1124794,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-34168cf0529d2515.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124795,
+    "lastspriteid": 1124830,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b887ac6a7fd04c4b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124831,
+    "lastspriteid": 1124866,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-82785668ed5a0c80.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124867,
+    "lastspriteid": 1124902,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-19ee88b82f316366.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124903,
+    "lastspriteid": 1124938,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b47392f6888350da.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124939,
+    "lastspriteid": 1124974,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-830456cb9248dde1.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1124975,
+    "lastspriteid": 1125010,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e2c6bfd7fe8aec19.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125011,
+    "lastspriteid": 1125046,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-53d309aa3f020539.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125047,
+    "lastspriteid": 1125082,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-22b9a2fe6e196150.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125083,
+    "lastspriteid": 1125118,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-31467536185974c0.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125119,
+    "lastspriteid": 1125154,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f80a9b029d232010.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125155,
+    "lastspriteid": 1125190,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-86a5f3f08996d16d.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125191,
+    "lastspriteid": 1125226,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-6ccf0a6a12577e75.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125227,
+    "lastspriteid": 1125262,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-aebbb84231a86589.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125263,
+    "lastspriteid": 1125298,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-cbfcc02d58d1e402.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125299,
+    "lastspriteid": 1125334,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f8a525a7c24c4dab.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125335,
+    "lastspriteid": 1125370,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a1a9aebd6b74bab6.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125371,
+    "lastspriteid": 1125406,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-29b6e6b214bda377.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125407,
+    "lastspriteid": 1125442,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-59fdaa53e922b4c2.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125443,
+    "lastspriteid": 1125478,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-6bb448eb24ff0d77.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125479,
+    "lastspriteid": 1125514,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-eaa6deabfc8cc2fd.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125515,
+    "lastspriteid": 1125550,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-4d11d56244639cbc.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125551,
+    "lastspriteid": 1125586,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-2fcf85602187ab78.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125587,
+    "lastspriteid": 1125622,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-08c182b346b633be.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125623,
+    "lastspriteid": 1125658,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-86bd724c7f18793f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125659,
+    "lastspriteid": 1125694,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-65503149b7d75756.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125695,
+    "lastspriteid": 1125730,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-4262622e94d09c2a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125731,
+    "lastspriteid": 1125766,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-68b09f7dde7dec30.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125767,
+    "lastspriteid": 1125802,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-24572edc762d351d.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125803,
+    "lastspriteid": 1125838,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-59ed6ce8e51f0faf.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125839,
+    "lastspriteid": 1125874,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a3eb0a40dcb0886d.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125875,
+    "lastspriteid": 1125910,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1583c97732288de0.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125911,
+    "lastspriteid": 1125946,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-19828518f6559cc2.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125947,
+    "lastspriteid": 1125982,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-0dd664feb3f6e3a5.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1125983,
+    "lastspriteid": 1126018,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f588356800bc247f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126019,
+    "lastspriteid": 1126054,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e858f3e94ee05be6.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126055,
+    "lastspriteid": 1126090,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d79d9e6887b6fde4.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126091,
+    "lastspriteid": 1126126,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-0526b0850e549962.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126127,
+    "lastspriteid": 1126162,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-3f80a1adaa9bde78.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126163,
+    "lastspriteid": 1126198,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-32e1d9125a0a3741.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126199,
+    "lastspriteid": 1126234,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-7f519a35655e98cf.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126235,
+    "lastspriteid": 1126270,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a6d755d530161144.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126271,
+    "lastspriteid": 1126306,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b2b446abf8ea3ec7.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126307,
+    "lastspriteid": 1126342,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-4399442b0a9921d3.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126343,
+    "lastspriteid": 1126378,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-4ce6433fd276762f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126379,
+    "lastspriteid": 1126414,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-dd2583b27cff8301.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126415,
+    "lastspriteid": 1126450,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-10f51dbcb0429752.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126451,
+    "lastspriteid": 1126486,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-9d197098a212864d.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126487,
+    "lastspriteid": 1126522,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-bd48667cb518ea2f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126523,
+    "lastspriteid": 1126558,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-339bd8c32d742f2f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126559,
+    "lastspriteid": 1126594,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-9b84d7652f45114c.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126595,
+    "lastspriteid": 1126630,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-708b6732899b3b77.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126631,
+    "lastspriteid": 1126666,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d27bc7200d1e2717.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126667,
+    "lastspriteid": 1126702,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-c47f4fc647ab0f24.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126703,
+    "lastspriteid": 1126738,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-272df1c44b296ba7.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126739,
+    "lastspriteid": 1126774,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-cd27b941e157dbe3.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126775,
+    "lastspriteid": 1126810,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d6b2c8eb8cc6b162.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126811,
+    "lastspriteid": 1126846,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-cd37f1df7d7d14cb.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126847,
+    "lastspriteid": 1126882,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-330f829a3ca87398.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126883,
+    "lastspriteid": 1126918,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-96a335c5e94d4503.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126919,
+    "lastspriteid": 1126954,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1c2cc7b3321b804c.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126955,
+    "lastspriteid": 1126990,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-41284d5cee53c143.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1126991,
+    "lastspriteid": 1127026,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-4a5936f8ec501d59.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127027,
+    "lastspriteid": 1127062,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a8a3de6a6b0fe750.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127063,
+    "lastspriteid": 1127098,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-c224f4287b68b9da.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127099,
+    "lastspriteid": 1127134,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-20e2491d693de305.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127135,
+    "lastspriteid": 1127170,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-3fec207b163183b6.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127171,
+    "lastspriteid": 1127206,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-5bf602cc8c945efc.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127207,
+    "lastspriteid": 1127242,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-eac7d87001c49392.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127243,
+    "lastspriteid": 1127278,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-c3f66315c8c58181.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127279,
+    "lastspriteid": 1127314,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b0680a190b91c140.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127315,
+    "lastspriteid": 1127350,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-36a758f3d3c3ac90.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127351,
+    "lastspriteid": 1127386,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1f43518af671f124.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127387,
+    "lastspriteid": 1127422,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-4595aa9055d67b1f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127423,
+    "lastspriteid": 1127458,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-74e67724695518d4.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127459,
+    "lastspriteid": 1127494,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-37b624946f5d54f0.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127495,
+    "lastspriteid": 1127530,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-4a0b3cf2d9a0c88c.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127531,
+    "lastspriteid": 1127566,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b9af8b82de84fb02.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127567,
+    "lastspriteid": 1127602,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-fae3e00fcb29296e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127603,
+    "lastspriteid": 1127638,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d231c384a4edd5fe.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127639,
+    "lastspriteid": 1127674,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-2d97853de93883b6.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127675,
+    "lastspriteid": 1127710,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-fb01e4dc13dc509b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127711,
+    "lastspriteid": 1127746,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b1d2fcb0b4d409ac.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127747,
+    "lastspriteid": 1127782,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f951880d6520d61f.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127783,
+    "lastspriteid": 1127818,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e71d86892d01e107.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127819,
+    "lastspriteid": 1127854,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-22415a9d3c23434b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127855,
+    "lastspriteid": 1127890,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-485877d2707cc276.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127891,
+    "lastspriteid": 1127926,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-aad69840222bfc3e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127927,
+    "lastspriteid": 1127962,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-fb8a98a28bca989b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127963,
+    "lastspriteid": 1127998,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-fbb7ccb3c4e9e5bd.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1127999,
+    "lastspriteid": 1128034,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-41e7f71e60f87f5b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128035,
+    "lastspriteid": 1128070,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e7e390c5a6d83fc1.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128071,
+    "lastspriteid": 1128106,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-787b73f404e72397.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128107,
+    "lastspriteid": 1128142,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-de82d999abf9dee1.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128143,
+    "lastspriteid": 1128178,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f95127c314edee87.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128179,
+    "lastspriteid": 1128214,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-eac89d5863137fac.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128215,
+    "lastspriteid": 1128250,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f95a1c86fdb881c2.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128251,
+    "lastspriteid": 1128286,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-3eb998608042d1fc.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128287,
+    "lastspriteid": 1128322,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-3ff70f3ccff5aa4e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128323,
+    "lastspriteid": 1128358,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-f8c7bf0912869de1.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128359,
+    "lastspriteid": 1128394,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-cfd200b39329903d.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128395,
+    "lastspriteid": 1128430,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-35173d82e41d2460.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128431,
+    "lastspriteid": 1128466,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e13daeeca9f39cec.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128467,
+    "lastspriteid": 1128502,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-9ddacdf19b6f714e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128503,
+    "lastspriteid": 1128538,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-210cd5142e8af3fa.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128539,
+    "lastspriteid": 1128574,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a3a24cf4cd5926c9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128575,
+    "lastspriteid": 1128610,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-5bc3c1b1191ffcdf.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128611,
+    "lastspriteid": 1128646,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-1a291ee7483505d9.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128647,
+    "lastspriteid": 1128682,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-ae73becd44d348bd.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128683,
+    "lastspriteid": 1128718,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-3e67aa4f9b3a8afb.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128719,
+    "lastspriteid": 1128754,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-40fe338bcd27523a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128755,
+    "lastspriteid": 1128790,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-41dc2c91c9ab9428.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128791,
+    "lastspriteid": 1128826,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-421119319218e8ac.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128827,
+    "lastspriteid": 1128862,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-017cfc306a6a4661.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128863,
+    "lastspriteid": 1128898,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-a3530de6921210bd.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128899,
+    "lastspriteid": 1128934,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-40671681a2b4c64e.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128935,
+    "lastspriteid": 1128970,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-dcfc23cd9b4e1a91.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1128971,
+    "lastspriteid": 1129006,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-265697649e0584b2.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129007,
+    "lastspriteid": 1129042,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-182acda79faccacc.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129043,
+    "lastspriteid": 1129078,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-efd04058a262a7fc.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129079,
+    "lastspriteid": 1129114,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-4b3092a05d151099.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129115,
+    "lastspriteid": 1129150,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-0a5107938f838df8.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129151,
+    "lastspriteid": 1129186,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-e0eccad88bff5fe7.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129187,
+    "lastspriteid": 1129222,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-48bcc30a7a32e9ef.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129223,
+    "lastspriteid": 1129258,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-2da98572a135b1b8.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129259,
+    "lastspriteid": 1129294,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d549258402afdab5.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129295,
+    "lastspriteid": 1129330,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b524afda2906b8b6.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129331,
+    "lastspriteid": 1129366,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-07fa20130aab28da.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129367,
+    "lastspriteid": 1129402,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-2c974369d7ec803b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129403,
+    "lastspriteid": 1129438,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-68c38b267be4a8fc.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129439,
+    "lastspriteid": 1129474,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-86a721e3ee8145ed.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129475,
+    "lastspriteid": 1129510,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-cef14c59cc524a12.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129511,
+    "lastspriteid": 1129546,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-53418b569139e393.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129547,
+    "lastspriteid": 1129582,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-951345c71ded5961.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129583,
+    "lastspriteid": 1129618,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-895222b0a727050c.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129619,
+    "lastspriteid": 1129654,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-8f7ea9339b9559e6.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129655,
+    "lastspriteid": 1129690,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-b41d943f87dc10e1.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129691,
+    "lastspriteid": 1129726,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-d8bafdad7f5b00ac.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129727,
+    "lastspriteid": 1129762,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-dff8e0ac4e918209.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129763,
+    "lastspriteid": 1129798,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-4f7bf93094112f3b.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129799,
+    "lastspriteid": 1129834,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-be723cb5448d92d3.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129835,
+    "lastspriteid": 1129870,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-4ad023ffe9b168d4.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129871,
+    "lastspriteid": 1129906,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-040a63a0e2e323c0.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129907,
+    "lastspriteid": 1129942,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-21be7ce99b858a3d.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1129943,
+    "lastspriteid": 1129976,
+    "area": 64
   }
 ]
