@@ -287,7 +287,8 @@ function WalkController:onGameStart()
     })
 
     modules.game_interface.getRootPanel().onFocusChange = stopSmartWalk
-    modules.game_joystick.addOnJoystickMoveListener(function(dir) g_game.walk(dir) end)
+    -- as the keys do: it fires every 20 ms, and the server keeps the steps sent ahead
+    modules.game_joystick.addOnJoystickMoveListener(function(dir) walk(dir) end)
 
     if not g_game.isOfficialTibia() then
         g_game.enableFeature(GameForceFirstAutoWalkStep)
