@@ -36,6 +36,11 @@ function Facts.icon(name)
     return Facts.ICONS[name] or name
 end
 
+---The side an icon is drawn at (its own size: never stretched).
+function Facts.size(name)
+    return SIZE[name] or 13
+end
+
 ---Sets one fact; returns its width.
 function Facts.set(widget, entry, phantom)
     local text = entry[2] ~= nil and tostring(entry[2]) or ''

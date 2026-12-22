@@ -518,39 +518,99 @@ TaskDegreeCard < MythosTab
     anchors.right: parent.right
     margin-top: 8
 
-// a difficulty of the Linked page: the whole page shows what it pays
+// a difficulty of the Linked page, the page's one choice: large, the picked
+// one lit, the others quiet
 TrailDegreeTab < MythosTab
-  size: 120 24
+  size: 240 40
+  opacity: 0.6
   border-width: 0
   border-color: #ffffff
 
+  $hover:
+    opacity: 1
+
   $checked:
-    border-width: 1
+    opacity: 1
+    border-width: 2
     border-color: #ffffff
 
   $disabled:
-    opacity: 0.5
+    opacity: 0.35
 
   TaskTierChip
     id: chip
     anchors.centerIn: parent
+
+  // the one the step runs at
+  UIWidget
+    id: running
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 10
+    size: 13 13
+    image-source: /images/ui/facts/done
+    phantom: true
+    visible: false
+
+  // locked: the level that opens it
+  MythosRowFact
+    id: opens
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 10
+    width: 50
+    phantom: true
+    visible: false
 
   // suits the character's level; advice only
   UIWidget
     id: star
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 5
+    margin-right: 10
     size: 13 13
     image-source: /images/ui/facts/star
     phantom: true
     visible: false
 
-// The current Linked step, over the list: its monster, what it asks and what
-// it pays at the difficulty shown, the kills, and one button: the hunt, or
-// the change to that difficulty (hunttasks.lua: renderTrailCurrent)
+// one line of what a step pays: its icon, its name, how much
+TrailPay < UIWidget
+  height: 22
+
+  UIWidget
+    id: icon
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.horizontalCenter: parent.left
+    margin-left: 10
+    size: 13 13
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 26
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+  Label
+    id: value
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #ffffff
+    phantom: true
+
+// The Linked step picked in the list, at its right: its monster, what it
+// asks, what it pays at the difficulty chosen, and, for the current one, the
+// kills and one button: the hunt, or the change to that difficulty
+// (hunttasks.lua: renderTrailCurrent)
 TrailCurrent < BrevesSection
-  height: 124
+  width: 318
 
   BrevesCell
     id: portrait
@@ -566,60 +626,64 @@ TrailCurrent < BrevesSection
     creature-size: 62
     phantom: true
 
-  TaskClockBox
-    id: clock
-    anchors.top: parent.top
-    anchors.right: parent.right
-    size: 160 64
-
   Label
     id: name
     anchors.top: parent.top
     anchors.left: portrait.right
-    anchors.right: clock.left
-    margin-top: 4
+    anchors.right: parent.right
+    margin-top: 12
     margin-left: 12
-    margin-right: 8
     height: 16
     font: Verdana Bold-11px
     color: #ffffff
 
-  // what it asks: the level, the clock, a death that ends it
+  // what it asks: the level, the kills, the clock, a death that ends it
   MythosFacts
     id: asks
     anchors.top: name.bottom
     anchors.left: name.left
-    anchors.right: clock.left
-    margin-top: 2
+    anchors.right: parent.right
+    margin-top: 6
 
-  // what it pays
-  MythosFacts
-    id: facts
-    anchors.top: asks.bottom
-    anchors.left: name.left
-    anchors.right: clock.left
-    margin-top: 4
+  // what it pays (TrailPay)
+  Panel
+    id: pays
+    anchors.top: portrait.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 10
+    height: 132
+    layout:
+      type: verticalBox
 
   // the items on top: a bag, a milestone's exercise weapon
   Panel
     id: items
-    anchors.top: name.top
-    anchors.right: clock.left
-    margin-right: 8
-    margin-top: -4
-    size: 50 22
+    anchors.top: pays.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    margin-left: 4
+    height: 22
     layout:
       type: horizontalBox
       spacing: 4
-      align-right: true
 
-  // the kills, the relics' marks on it, and at its right the buttons
-  TaskBar
-    id: bar
-    anchors.top: portrait.bottom
+  TaskClockBox
+    id: clock
+    anchors.bottom: bar.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 8
+    margin-bottom: 8
+    height: 64
+
+  // the kills, with the relics' marks on it
+  TaskBar
+    id: bar
+    anchors.bottom: go.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 8
 
   UIWidget
     id: mark1
@@ -637,23 +701,28 @@ TrailCurrent < BrevesSection
 
   MythosPrimaryButton
     id: go
-    anchors.verticalCenter: bar.verticalCenter
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
     anchors.right: parent.right
-    size: 120 20
-
-  MythosPrimaryButton
-    id: relicPick
-    anchors.verticalCenter: bar.verticalCenter
-    anchors.right: parent.right
-    size: 120 20
-    visible: false
+    height: 26
 
   // another difficulty picked: takes it, in the hunt button's place
   MythosPrimaryButton
     id: retake
-    anchors.verticalCenter: bar.verticalCenter
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
     anchors.right: parent.right
-    size: 140 20
+    height: 26
+    visible: false
+
+  // a relic waits for its choice: over the bar's kills
+  MythosPrimaryButton
+    id: relicPick
+    anchors.bottom: bar.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 8
+    height: 22
     visible: false
 
 // "What I'm doing", over the map's top left (hunttasks.lua: tracker): the
@@ -720,11 +789,13 @@ TrailRewardItem < UIItem
   size: 22 22
   virtual: true
 
-// a Trail step: its number, picture, name, then its facts in columns; at the
-// right a tick, a lock, or the kills of the current one
+// a Trail step: its number, picture, name, level and kills; at the right a
+// tick, a lock, or the kills of the current one
 TrailRow < BrevesRow
   height: 42
   padding: 2
+  change-cursor-image: true
+  cursor: pointer
 
   Label
     id: index
@@ -766,9 +837,9 @@ TrailRow < BrevesRow
     id: name
     anchors.top: parent.top
     anchors.left: creature.right
-    margin-top: 4
+    anchors.right: status.left
+    margin-top: 5
     margin-left: 8
-    width: 380
     height: 14
     color: #dfdfdf
     phantom: true
@@ -782,17 +853,14 @@ TrailRow < BrevesRow
     image-source: /images/ui/facts/star
     visible: false
 
-  Panel
-    id: rewards
+  MythosFacts
+    id: facts
     anchors.top: name.bottom
     anchors.left: name.left
     anchors.right: status.left
-    margin-top: 3
-    height: 18
+    margin-top: 2
     phantom: true
-    layout:
-      type: horizontalBox
-      spacing: 4
+
 // task shop, drawn like the Store: offer rows on the left, the chosen
 // offer on the right (images from game_store)
 ShopPanelDark < UIWidget
@@ -1069,47 +1137,60 @@ MythosWindow
     anchors.fill: tasksPanel
     visible: false
 
-    Panel
-      id: degrees
+    Label
+      id: ask
       anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: search.left
-      height: 24
+      anchors.right: parent.right
+      height: 14
+      text-align: center
+      font: verdana-11px-antialised
+      color: #c0c0c0
+
+    Panel
+      id: degrees
+      anchors.top: ask.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+      height: 40
       layout:
         type: horizontalBox
         spacing: 4
 
-    MythosTextEdit
-      id: search
-      anchors.top: parent.top
-      anchors.right: parent.right
-      margin-top: 2
-      size: 170 20
-      max-length: 30
-      placeholder-color: #707070
-
     TrailCurrent
       id: current
       anchors.top: degrees.bottom
-      margin-top: 8
-      anchors.left: parent.left
       anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-top: 12
+
+    MythosTextEdit
+      id: search
+      anchors.top: current.top
+      anchors.left: parent.left
+      anchors.right: current.left
+      margin-right: 8
+      height: 20
+      max-length: 30
+      placeholder-color: #707070
 
     TaskList
       id: list
-      anchors.top: current.bottom
+      anchors.top: search.bottom
       anchors.left: parent.left
       anchors.right: scroll.left
       anchors.bottom: parent.bottom
-      margin-top: 8
+      margin-top: 4
       vertical-scrollbar: scroll
 
     MythosScrollBar
       id: scroll
-      anchors.top: current.bottom
+      anchors.top: search.bottom
       anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      margin-top: 8
+      anchors.right: current.left
+      margin-top: 4
+      margin-right: 8
       step: 40
       pixel-scroll: true
 

@@ -350,6 +350,7 @@ local DEGREE_COLORS = TaskTier.COLORS
 local DEGREE_SEALS = { normal = 1, heroic = 2, mythic = 3 }
 local SEAL_LOOT_LEVEL = 3
 local pickedDegree -- the step chosen in the picker (its key); nil: the default
+local trailShown -- the Linked step picked in the list; nil: the current one
 local degreesDrawn -- what the step buttons on screen were drawn from
 local pointsDrawn -- the step the rows' Hunt Points were written for
 -- how the picker is laid out now (a margin is set only when it changes: each
@@ -588,9 +589,9 @@ end
 local function riskText(degree, kind)
     if kind == 'trail' then
         if degree and degree.noDeath then
-            return tr('Se o tempo zerar ou você morrer, a etapa volta a zero kills.')
+            return say('Se o tempo zerar ou você morrer, a etapa volta a zero kills.', 'If the time runs out or you die, the step goes back to zero kills.')
         end
-        return tr('Se o tempo zerar, a etapa volta a zero kills.')
+        return say('Se o tempo zerar, a etapa volta a zero kills.', 'If the time runs out, the step goes back to zero kills.')
     end
     if degree and degree.noDeath then
         return tr('Se o tempo zerar ou você morrer, perde a task e as kills.')
@@ -727,7 +728,9 @@ local function onClockTick()
             renderClock(card.clock, 'daily')
             renderMedal(card)
         end
-        renderClock(window.trailPanel.current.clock, 'trail')
+        if not trailShown then
+            renderClock(window.trailPanel.current.clock, 'trail')
+        end
     end
     updateTracker()
     updateBarClocks()
@@ -1062,19 +1065,19 @@ local function renderPicker(card, daily)
                 or tr('Trocar o monstro apaga as %d kills desta task.', daily.kills)
         end
         if seconds then
-            lines[#lines + 1] = tr('%s: mate %d %s em até %s%s.', TaskTier.name(entry.key), choice.need, choice.many or choice.label, limitText(seconds), entry.noDeath and tr(', sem morrer') or '')
-            lines[#lines + 1] = tr('O relógio corre enquanto você está online.')
+            lines[#lines + 1] = say('%s: mate %d %s em até %s%s.', '%s: kill %d %s within %s%s.', TaskTier.name(entry.key), choice.need, choice.many or choice.label, limitText(seconds), entry.noDeath and say(', sem morrer', ', without dying') or '')
+            lines[#lines + 1] = say('O relógio corre enquanto você está online.', 'The clock runs while you are online.')
             lines[#lines + 1] = riskText(entry)
         end
         if #lines > 0 then
             closeRerollBox()
-            local question = table.concat(lines, '\n') .. '\n\n' .. tr('Continuar?')
+            local question = table.concat(lines, '\n') .. '\n\n' .. say('Continuar?', 'Go on?')
             rerollBox = displayGeneralBox(changing and tr('Trocar task') or tr('Task %s', entry and TaskTier.name(entry.key) or ''), question, {
-                { text = tr('Sim'), callback = function()
+                { text = say('Sim', 'Yes'), callback = function()
                     closeRerollBox()
                     chooseTask(choice.name, degree)
                 end },
-                { text = tr('Não'), callback = closeRerollBox },
+                { text = say('Não', 'No'), callback = closeRerollBox },
             }, closeRerollBox, closeRerollBox)
             return
         end
@@ -1396,11 +1399,11 @@ local function takeTrailDegree(key)
     local seconds = trailSeconds(trail, degree)
     local lines = {}
     if (trail.kills or 0) > 0 then
-        lines[#lines + 1] = tr('As %d kills desta etapa voltam a zero.', trail.kills)
+        lines[#lines + 1] = say('As %d kills desta etapa voltam a zero.', 'The %d kills of this step go back to zero.', trail.kills)
     end
     if seconds then
-        lines[#lines + 1] = tr('%s: mate %d %s em até %s%s.', TaskTier.name(degree.key), step.need or 0, step.many or step.name or '?', limitText(seconds), degree.noDeath and tr(', sem morrer') or '')
-        lines[#lines + 1] = tr('O relógio corre enquanto você está online.')
+        lines[#lines + 1] = say('%s: mate %d %s em até %s%s.', '%s: kill %d %s within %s%s.', TaskTier.name(degree.key), step.need or 0, step.many or step.name or '?', limitText(seconds), degree.noDeath and say(', sem morrer', ', without dying') or '')
+        lines[#lines + 1] = say('O relógio corre enquanto você está online.', 'The clock runs while you are online.')
         lines[#lines + 1] = riskText(degree, 'trail')
     end
     local function go()
@@ -1413,11 +1416,18 @@ local function takeTrailDegree(key)
         return
     end
     closeRerollBox()
-    rerollBox = displayGeneralBox(tr('Linked Task %d como %s', trail.index or 0, TaskTier.name(degree.key)),
-        table.concat(lines, '\n') .. '\n\n' .. tr('Continuar?'), {
-            { text = tr('Sim'), callback = go },
-            { text = tr('Não'), callback = closeRerollBox },
+    rerollBox = displayGeneralBox(say('Linked Task %d: %s', 'Linked Task %d: %s', trail.index or 0, TaskTier.name(degree.key)),
+        table.concat(lines, '\n') .. '\n\n' .. say('Continuar?', 'Go on?'), {
+            { text = say('Sim', 'Yes'), callback = go },
+            { text = say('Não', 'No'), callback = closeRerollBox },
         }, go, closeRerollBox)
+end
+
+-- the step the page shows: the one picked in the list, else the current one
+local function shownStep()
+    local trail = state.trail
+    local steps = trail.steps or {}
+    return trailShown and steps[trailShown] and trailShown or math.min(trail.index or 1, math.max(1, #steps))
 end
 
 -- the difficulty the page shows: the one picked, else the step's own
@@ -1435,6 +1445,7 @@ local trailDegreesDrawn
 local function renderTrailDegrees(trail, step)
     local panel = window.trailPanel
     local list = not trail.finished and degreeList() or nil
+    panel.ask:setText(list and say('Escolha a dificuldade', 'Choose the difficulty') or '')
     panel.degrees:setVisible(list ~= nil)
     if not list then
         return
@@ -1448,13 +1459,17 @@ local function renderTrailDegrees(trail, step)
     if trailDegreesDrawn ~= drawn or row:getChildCount() ~= #list then
         trailDegreesDrawn = drawn
         row:destroyChildren()
+        local width = math.floor(((row:getWidth() > 0 and row:getWidth() or 728) - 4 * (#list - 1)) / #list)
         for _, degree in ipairs(list) do
             local key = degree.key
             local button = g_ui.createWidget('TrailDegreeTab', row)
+            button:setWidth(width)
             button.degreeKey = key
             TaskTier.fill(button.chip, key)
             if degree.open == false then
                 button:setTooltip(tr('Abre no level %d', degree.minLevel or 0))
+                Facts.put(button.opens, 'level', degree.minLevel or 0)
+                button.opens:setVisible(true)
                 button:setEnabled(false)
             else
                 button.onClick = function()
@@ -1471,11 +1486,13 @@ local function renderTrailDegrees(trail, step)
         local degree = degreeOf(key)
         button:setChecked(key == shown)
         button.star:setVisible(key == suggested)
+        button.running:setVisible(key == (trail.degree or 'normal'))
         if degree and degree.open ~= false then
             local full = DEGREE_BOXES[key]
             button:setTooltip(degreeTooltip(degree)
                 .. (full and '\n' .. say('O chefe da task paga %s.', 'The task\'s boss pays %s.', say(full[1], full[2])) or '')
-                .. (key == suggested and '\n' .. say('Sugerido para o seu level.', 'Suggested for your level.') or ''))
+                .. (key == suggested and '\n' .. say('Sugerido para o seu level.', 'Suggested for your level.') or '')
+                .. (key == (trail.degree or 'normal') and '\n' .. say('É a dificuldade da etapa agora.', 'The step runs at it now.') or ''))
         end
     end
 end
@@ -1485,7 +1502,7 @@ end
 local function renderTrailButton()
     local card = window.trailPanel.current
     local trail = state.trail
-    if trail.finished then
+    if trail.finished or shownStep() ~= trail.index then
         card.go:setVisible(false)
         card.retake:setVisible(false)
         return
@@ -1505,11 +1522,6 @@ local function renderTrailButton()
             takeTrailDegree(shown)
         end
     end
-    -- (the bar ends where the buttons at its right start)
-    local width = other and 146 or state.teleportTrail and 126 or 0
-    local linked = TaskBuild.linked and TaskBuild.linked()
-    card.relicPick:setMarginRight(width)
-    card.bar:setMarginRight(width + (linked and linked.offer and 126 or 0))
 end
 
 -- the step's relics (taskboss.lua: TaskBuild.linked): a mark on the bar at
@@ -1542,6 +1554,7 @@ local function renderTrailRelics(card, step)
     end
     local open = linked and linked.offer
     card.relicPick:setVisible(open ~= nil)
+    card.clock:setMarginBottom(open and 38 or 8)
     card.relicPick:setText(say('Escolher relíquia', 'Pick a relic'))
     card.relicPick.onClick = function()
         -- (the card is over the map, under this window)
@@ -1561,70 +1574,50 @@ local function addRewardItem(panel, itemId, tooltip)
     item:setTooltip(tooltip)
 end
 
-local function renderTrailCurrent()
-    local card = window.trailPanel.current
-    local trail = state.trail
-    local steps = trail.steps or {}
-    if trail.finished then
-        card:setText(tr('Linked Tasks'))
-        card.creature:setVisible(false)
-        fitText(card.name, tr('Linked Tasks completas!'))
-        Facts.fill(card.facts, { { 'done', #steps, color = '#60f860' } })
-        card.mark1:setVisible(false)
-        card.mark2:setVisible(false)
-        card.relicPick:setVisible(false)
-        card.bar:setMarginRight(0)
-        setBar(card.bar, #steps, #steps, '#f7a55f')
-        card.clock:setVisible(false)
-        Facts.fill(card.asks, {})
-        card.items:destroyChildren()
-        renderTrailDegrees(trail, {})
-        renderTrailButton()
-        return
+local function addPay(panel, icon, name, value, tip, color)
+    local line = g_ui.createWidget('TrailPay', panel)
+    local size = Facts.size(icon)
+    line.icon:setImageSource(Facts.icon(icon))
+    line.icon:setSize({ width = size, height = size })
+    line.name:setText(name)
+    line.value:setText(value)
+    if color then
+        line.value:setColor(color)
     end
-    local step = steps[trail.index] or {}
-    local current = trail.degree or 'normal'
-    card:setText(say('Etapa %d / %d', 'Step %d / %d', trail.index, #steps))
-    card.creature:setVisible(true)
-    card.creature:setOutfit(outfitOf(step.outfit))
-    fitText(card.name, step.name or '?')
-    card.name:setTooltip(step.variants and step.variants ~= '' and tr('Valem: %s.', step.variants) or '')
-    renderClock(card.clock, 'trail')
-    if not trailPaused() and not timeLeft('trail') and not runTime('trail') then
-        -- (no clock and not one kill yet: nothing to show)
-        card.clock:setVisible(false)
+    line:setTooltip(tip or '')
+    if panel:getChildCount() % 2 == 1 then
+        line:setBackgroundColor('#00000026')
     end
-    local stepDegree = degreeOf(current)
-    card.clock:setPhantom(stepDegree == nil)
-    card.clock:setTooltip(stepDegree and degreeTooltip(stepDegree) or '')
-    renderTrailButton()
-    setBar(card.bar, trail.kills, step.need, '#9b7bff')
+end
+
+-- what a step pays at the difficulty shown, a line each
+local function renderTrailPays(card, trail, step, current)
     local shown = shownDegree()
-    local degree = degreeOf(shown)
-    local xp = type(trail.xp) == 'table' and trail.xp or nil
-    local facts = rewardFacts(step.level, step.rooms, xp, math.floor((trail.exp or 0) * (step.boost or 1)), trailPoints(step, shown), step.charms, step.gold)
-    -- what it asks on its line, what it pays under it
-    local seconds = trailSeconds(trail, degree)
-    Facts.fill(card.asks, {
-        table.remove(facts, 1),
-        seconds and { 'time', limitText(seconds), color = '#f7a55f', tip = riskText(degree, 'trail') },
-        degree and degree.noDeath and { 'risk', say('morte', 'death'), color = '#f7a55f', tip = riskText(degree, 'trail') },
-    }, { gap = 16 })
-    -- (the server's own number is the step's difficulty's: another one, or
-    -- its range, is worked out here)
-    local levels = TaskTier.levelsShort(state.results, shown, step.level, xp and xp.cut ~= nil)
+    local panel = card.pays
+    panel:destroyChildren()
+    -- (the day's cut is the current step's)
+    local xp = current and type(trail.xp) == 'table' and trail.xp or nil
+    local cut = xp ~= nil and xp.cut ~= nil
+    local levels = TaskTier.levelsShort(state.results, shown, step.level, cut)
     if levels ~= '' then
-        facts[1] = { 'exp', levels, tip = say('Experiência, de Bronze a Ouro: ', 'Experience, Bronze to Gold: ') .. TaskTier.levelsText(state.results, shown, step.level, xp and xp.cut ~= nil) }
+        addPay(panel, 'exp', say('Experiência', 'Experience'), '+' .. levels .. (cut and ' (' .. cutShare() .. '%)' or ''),
+            say('De Bronze a Ouro: ', 'Bronze to Gold: ') .. TaskTier.levelsText(state.results, shown, step.level, cut))
+    else
+        -- (a server of before: its one number)
+        addPay(panel, 'exp', say('Experiência', 'Experience'), '+' .. goldText(math.floor((trail.exp or 0) * (step.boost or 1))))
     end
-    if step.milestone then
-        facts[2].tip = facts[2].tip .. '\n' .. tr('Etapa de marco: +%d Hunt Points de bônus.', trail.milestonePoints or 0)
-        facts[2].color = '#f7a55f'
+    addPay(panel, 'points', 'Hunt Points', '+' .. trailPoints(step, shown),
+        step.milestone and tr('Etapa de marco: +%d Hunt Points de bônus.', trail.milestonePoints or 0) or nil, step.milestone and '#f7a55f' or nil)
+    if (step.charms or 0) > 0 then
+        addPay(panel, 'charms', 'Charm points', '+' .. step.charms)
+    end
+    if (step.gold or 0) > 0 then
+        addPay(panel, 'gold', 'Gold', '+' .. goldText(step.gold), tr('+%s de ouro (no banco)', formatNumber(step.gold)))
     end
     local box = DEGREE_BOXES[shown]
-    if box and degree then
-        table.insert(facts, 3, { 'box', DEGREE_BOX_COUNT[shown], tip = say('O chefe da task paga %s.', 'The task\'s boss pays %s.', say(box[1], box[2])) })
+    if box and degreeOf(shown) then
+        addPay(panel, 'box', say('Caixas do chefe', 'Boss boxes'), DEGREE_BOX_COUNT[shown], say('O chefe da task paga %s.', 'The task\'s boss pays %s.', say(box[1], box[2])))
     end
-    Facts.fill(card.facts, facts, { gap = 16 })
     -- the items on top: a bag, a milestone's exercise weapon
     card.items:destroyChildren()
     if step.bag then
@@ -1633,7 +1626,45 @@ local function renderTrailCurrent()
     if step.exercise then
         addRewardItem(card.items, trail.exerciseItem, tr('Recompensa de marco: exercise weapon da sua vocação (500 cargas, na Store Inbox)'))
     end
+end
+
+local function renderTrailCurrent()
+    local card = window.trailPanel.current
+    local trail = state.trail
+    local steps = trail.steps or {}
+    local index = shownStep()
+    local step = steps[index] or {}
+    local current = index == trail.index and not trail.finished
+    card:setText(say('Etapa %d / %d', 'Step %d / %d', index, #steps))
+    card.creature:setOutfit(outfitOf(step.outfit))
+    fitText(card.name, step.name or '?')
+    card.name:setTooltip(step.variants and step.variants ~= '' and tr('Valem: %s.', step.variants) or '')
+    local degree = degreeOf(shownDegree())
+    local seconds = current and trailSeconds(trail, degree)
+    Facts.fill(card.asks, {
+        { 'level', step.level or 0, color = readiness(step.level), tip = levelAndRooms(step.level, step.rooms) },
+        { 'kills', formatNumber(step.need or 0), tip = tr('Mate %s (%s de experiência cada).', formatNumber(step.need or 0), formatNumber(step.experience or 0)) },
+        degree and degree.time and { 'time', seconds and limitText(seconds) or say('tempo', 'timed'), color = '#f7a55f', tip = riskText(degree, 'trail') },
+        degree and degree.noDeath and { 'risk', say('morte', 'death'), color = '#f7a55f', tip = riskText(degree, 'trail') },
+    }, { gap = 12 })
+    renderTrailPays(card, trail, step, current)
     renderTrailDegrees(trail, step)
+    renderTrailButton()
+    -- the kills, the clock and the relics are the current step's
+    card.bar:setVisible(current)
+    if not current then
+        card.clock:setVisible(false)
+        card.mark1:setVisible(false)
+        card.mark2:setVisible(false)
+        card.relicPick:setVisible(false)
+        return
+    end
+    setBar(card.bar, trail.kills, step.need, '#9b7bff')
+    renderClock(card.clock, 'trail')
+    if not trailPaused() and not timeLeft('trail') and not runTime('trail') then
+        -- (no clock and not one kill yet: nothing to show)
+        card.clock:setVisible(false)
+    end
     renderTrailRelics(card, step)
 end
 
@@ -1668,82 +1699,14 @@ end
 
 -- ---------------------------------------------------------------- trail tab
 
--- the facts of a Trail step, each with its icon (TrailReward), in columns:
--- its level and kills, the experience, Hunt Points, charm points, gold, and the items on top (a bag,
--- a milestone's exercise weapon)
-local REWARD_WIDTH = { level = 52, kills = 60, exp = 108, points = 52, charms = 52, gold = 64 }
-
-local function addReward(panel, icon, text, tooltip)
-    local reward = g_ui.createWidget('TrailReward', panel)
-    Facts.put(reward, icon, text, nil, tooltip)
-    reward:setPhantom(false)
-    reward:setWidth(REWARD_WIDTH[icon])
-    return reward
-end
-
--- a row's experience (in his levels, Bronze to Ouro; the current step with
--- the day's cut) and Hunt Points at the difficulty shown; refreshed on every
--- render (his level moves)
-local function fillRowDegree(row, index, step, trail)
-    local key = shownDegree()
-    local points = row.rewards:getChildById('points')
-    if points then
-        local paid = trailPoints(step, key)
-        points:setText('+' .. paid)
-        points:setTooltip(step.milestone and tr('+%d Hunt Points (com o bônus de marco)', paid) or tr('+%d Hunt Points', paid))
-    end
-    local reward = row.rewards:getChildById('exp')
-    if not reward then
-        return
-    end
-    local results = state.results
-    if not results then
-        -- (a server of before: its one number)
-        local exp = math.floor((trail.exp or 0) * (step.boost or 1))
-        reward:setText('+' .. goldText(exp))
-        reward:setTooltip(tr('+%s de experiência', formatNumber(exp)))
-    else
-        local current = index == trail.index and not trail.finished
-        local cut = current and type(trail.xp) == 'table' and trail.xp.cut ~= nil
-        reward:setText(TaskTier.levelsShort(results, key, step.level, cut))
-        local lines = { TaskCall.say('Experiência, de Bronze a Ouro:', 'Experience, Bronze to Gold:') }
-        for _, k in ipairs(TaskTier.KEYS) do
-            lines[#lines + 1] = TaskTier.name(k) .. ': ' .. TaskTier.levelsText(results, k, step.level, cut) .. (k == key and ' <' or '')
-        end
-        if cut then
-            lines[#lines + 1] = TaskCall.say('(%d%%: além das etapas cheias do dia)', '(%d%%: past the day\'s full steps)', cutShare())
-        end
-        reward:setTooltip(table.concat(lines, '\n'))
-    end
-end
-
-local function fillRewards(panel, step, trail)
-    panel:destroyChildren()
-    addReward(panel, 'level', step.level, tr('Level recomendado: %d', step.level)):setColor(readiness(step.level))
-    addReward(panel, 'kills', formatNumber(step.need), tr('Mate %s (%s de experiência cada).', formatNumber(step.need), formatNumber(step.experience)))
-    addReward(panel, 'exp', '', ''):setId('exp')
-    addReward(panel, 'points', '', ''):setId('points')
-    if (step.charms or 0) > 0 then
-        addReward(panel, 'charms', '+' .. step.charms, tr('+%d charm points', step.charms))
-    end
-    if (step.gold or 0) > 0 then
-        addReward(panel, 'gold', '+' .. goldText(step.gold), tr('+%s de ouro (no banco)', formatNumber(step.gold)))
-    end
-    if step.bag then
-        addRewardItem(panel, step.bag, tr('Recompensa: %s', step.bagName or ''))
-    end
-    if step.exercise then
-        addRewardItem(panel, trail.exerciseItem, tr('Recompensa de marco: exercise weapon da sua vocação (500 cargas, na Store Inbox)'))
-    end
-end
-
 -- the search over the list: a step's name or the monsters that count for it
 local trailSearch = ''
 local function trailMatches(step)
     return trailSearch == '' or ((step.name or '') .. ' ' .. (step.variants or '')):lower():find(trailSearch, 1, true) ~= nil
 end
 
-local function renderTrailList()
+local renderTrailList
+renderTrailList = function()
     local panel = window.trailPanel
     local trail = state.trail
     local steps = trail.steps or {}
@@ -1765,7 +1728,19 @@ local function renderTrailList()
             row.star:setMarginLeft(row.name:getTextSize().width + 8)
             row.star:setTooltip(say('Marco: bônus de Hunt Points', 'Milestone: bonus Hunt Points'))
             row.name:setTooltip(step.variants and step.variants ~= '' and tr('Valem: %s.', step.variants) or '')
-            fillRewards(row.rewards, step, trail)
+            Facts.fill(row.facts, {
+                { 'level', step.level or 0, color = readiness(step.level) },
+                { 'kills', formatNumber(step.need or 0) },
+            }, { gap = 14, phantom = true })
+            row.onClick = function()
+                trailShown = i ~= trail.index and i or nil
+                addEvent(function()
+                    if window and state and state.trail then
+                        renderTrailCurrent()
+                        renderTrailList()
+                    end
+                end)
+            end
         end
         trailBuilt = true
     end
@@ -1773,26 +1748,15 @@ local function renderTrailList()
     for i in ipairs(steps) do
         local row = panel.list:getChildById('step' .. i)
         if row then
-            fillRowDegree(row, i, steps[i], trail)
-            -- (the current step is the card over the list; a search finds it too)
-            row:setVisible(trailMatches(steps[i]) and (i ~= trail.index or trail.finished or trailSearch ~= ''))
+            row:setVisible(trailMatches(steps[i]))
             row.mark:setVisible(i ~= trail.index or trail.finished)
             row.mark:setImageSource(Facts.icon(i <= done and 'done' or 'lock'))
             row.mark:setOpacity(i <= done and 1 or 0.45)
-            if i <= done then
-                row.status:setText('')
-                row.name:setColor('#60f860')
-                row:setBackgroundColor('#60f86014')
-            elseif i == trail.index then
-                row.status:setText(string.format('%d / %d', trail.kills or 0, steps[i].need))
-                row.status:setColor('#ffe066')
-                row.name:setColor('#ffe066')
-                row:setBackgroundColor('#f7a55f30')
-            else
-                row.status:setText('')
-                row.name:setColor('#c8c8c8')
-                row:setBackgroundColor(i % 2 == 0 and '#ffffff07' or '#00000000')
-            end
+            local shown = i == shownStep()
+            row.status:setText(i == trail.index and i > done and string.format('%d / %d', trail.kills or 0, steps[i].need) or '')
+            row.status:setColor('#ffffff')
+            row.name:setColor(i <= done and '#60f860' or (shown or i == trail.index) and '#ffffff' or '#c0c0c0')
+            row:setBackgroundColor(shown and '#585858' or i % 2 == 0 and '#ffffff07' or '#00000000')
         end
     end
 end
@@ -1802,8 +1766,7 @@ local function scrollToCurrent()
         return
     end
     local panel = window.trailPanel
-    -- (the step after the card's)
-    local row = panel.list:getChildById('step' .. (state.trail.index or 1) + 1)
+    local row = panel.list:getChildById('step' .. shownStep())
     if row then
         panel.list:ensureChildVisible(row)
     end
@@ -3290,7 +3253,7 @@ local function onGameEnd()
     TaskBuild.reset()
     TaskSuggest.reset()
     forYou = nil
-    pickedDegree, pointsDrawn, trailPicked = nil, nil, nil
+    pickedDegree, pointsDrawn, trailPicked, trailShown = nil, nil, nil, nil
     warned = {}
     syncClock()
     destroyTracker()
