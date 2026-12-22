@@ -1,31 +1,3 @@
 name: prismatic legs
 look: 3526
-shin: A
-thigh: B
-palette:
-A 2a1602 5a380a 8c5c12 c08820 e4b044 ffe8a8
-B 081a2c 163a58 285e8c 3f88bc 74b4e0 d0ecfc
-south: 44
-50 .........dd
-51 ........dedc
-52 ...cccbbbdddc
-53 .ddccbbadddccb
-54 ..fedcb.feeddcb
-55 ...55432.55444332
-56 ....4432..4443322
-57 .....5432.5544332
-58 ......432..444321
-59 ......432....432
-north: 44
-50 .........dd
-51 ........dedc
-52 .......ddedcb
-53 ......bdeeddcb
-54 .ddccbbbfeeddcb
-55 .eeedcb.eeeeddcb
-56 ..544322.54444322
-57 ...443322.4443322
-58 ....554322.554432
-59 .....54322...5432
-60 .....43322....432
-61 ......332......32
+painted: prismatic

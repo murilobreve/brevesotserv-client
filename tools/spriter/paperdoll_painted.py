@@ -184,7 +184,8 @@ def cells(picture):
 
 
 def figure_mask(cell):
-    """what the grey ground does not reach from the edge, and the ground seen through a hole in it"""
+    """what the grey ground does not reach from the edge, and the ground seen through a hole in it: that is as flat as the
+    ground, which the grey in the middle of a shining helmet is not"""
     ground = np.median(cell[:20].reshape(-1, 3), 0)
     like = np.abs(cell - ground).max(-1) < 18
     pieces, count = label(like)
@@ -194,7 +195,13 @@ def figure_mask(cell):
     size = np.bincount(pieces.ravel())
     size[0] = 0
     on &= size[pieces] > 60
-    return on, on & like
+    apart, hole = np.abs(cell - ground).max(-1), np.zeros(on.shape, bool)
+    pieces, count = label(on & like)
+    for i in range(1, count + 1):
+        piece = pieces == i
+        if piece.sum() > 2 and np.percentile(apart[piece], 80) < 6:
+            hole |= piece
+    return on, hole
 
 
 def thin(light, on, sign, step, reach=2):
@@ -255,7 +262,9 @@ def small(cell, size, corner, area):
     for dy in (-1, 0, 1):
         for dx in (-1, 0, 1):
             beside |= shifted(~on, dy, dx, True)
-    outline = on & beside & (light < 70)
+    # an edge half black, half ground is a dull grey: it is outline too
+    dull = (light < 112) & (colour.max(-1) - colour.min(-1) < 24)
+    outline = on & beside & ((light < 70) | dull)
     ink = thin(light, on, 1, 34) & ~outline & (light < 54) & ~woven
     trim = thin(light, on, -1, 38) & ~outline & ~ink & ~woven
     field = on & ~outline & ~ink & ~trim
