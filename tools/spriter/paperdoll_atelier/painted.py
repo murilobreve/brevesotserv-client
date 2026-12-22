@@ -169,7 +169,7 @@ def finished(picture, part, pose):
     """the figure grown over what still shows of the bare body, without crumbs, closed by a black line"""
     crumbs(picture)
     part[picture[..., 3] == 0] = -1
-    body = kit.body(pose)[..., 3] > 0
+    m, body = mould(pose), kit.body(pose)[..., 3] > 0
     on = picture[..., 3] > 0
     light = picture[..., :3] @ kit.LUMA
     new = body & ~on
@@ -178,27 +178,26 @@ def finished(picture, part, pose):
         if (holes == i).sum() < 4:
             new |= holes == i
     whole = on | new
+    # whose the new pixels are says the body itself, or else the pixel beside them
+    near = distance_transform_edt(part < 0, return_distances=False, return_indices=True)
+    part = part[near[0], near[1]]
+    for mask, slot in ((m["foot"], "feet"), (m["hair"], "head"), (m["arm"] | m["hand"], "body")):
+        part[new & mask] = NUMBER[slot]
     rim = whole & (spread(~whole) | edge())
     filled = on & (light >= DARK)
-    far, near = distance_transform_edt(~filled, return_indices=True)
-    colour = picture[near[0], near[1], :3] * 0.72
-    # ink that is not at the rim any more, and what is new inside, take the colour beside them
+    # ink that is not at the rim any more, and what is new inside, take the colour of their part beside them
     inside = (new | (on & ~filled & spread(new))) & ~rim
-    soft = inside & (far <= 3.2)
-    picture[soft, :3] = colour[soft].round()
-    picture[(inside & ~soft) | (new & rim), :3] = BLACK
+    picture[inside | (new & rim), :3] = BLACK
+    for number in np.unique(part[inside]):
+        paint = filled & (part == number)
+        far, near = distance_transform_edt(~(paint if paint.any() else filled), return_indices=True)
+        soft = inside & (part == number) & (far <= 3.2)
+        picture[soft, :3] = (picture[near[0], near[1], :3] * 0.72).round()[soft]
     picture[whole, 3] = 255
     light = picture[..., :3] @ kit.LUMA
     line = ~whole & spread(whole & (light > 66))
     picture[line] = (*BLACK, 255)
-    known = part >= 0
-    near = distance_transform_edt(~known, return_distances=False, return_indices=True)
-    part = np.where(picture[..., 3] > 0, part[near[0], near[1]], -1)
-    # the body itself says whose the new pixels are
-    m = mould(pose)
-    for mask, slot in ((m["foot"], "feet"), (m["hair"], "head"), (m["arm"] | m["hand"], "body")):
-        part[new & mask] = NUMBER[slot]
-    return picture, part
+    return picture, np.where(picture[..., 3] > 0, part, -1)
 
 
 def edge():
@@ -248,10 +247,27 @@ def layer(name, slot, pose):
 
 def picture(item, pose):
     """an item's layer in one of the 72 poses; east is south and west is north, seen in the diagonal mirror.
-    `painted: a/b` takes the south from set a and the north from set b"""
+    `painted: a/b` takes the south from set a and the north from set b, `dyed: item` changes its colours as the item's own
+    icon differs from the icon of that other item"""
     way, *step = pose
     front, _, back = item.opt["painted"].partition("/")
     name = back or front if way in (0, 3) else front
-    if way in (1, 3):
-        return layer(name, item.slot, (3 - way, *step)).transpose(1, 0, 2).copy()
-    return layer(name, item.slot, pose)
+    out = layer(name, item.slot, (3 - way, *step)).transpose(1, 0, 2).copy() if way in (1, 3) else layer(name, item.slot, pose)
+    return dyed(out, item.look, kit.NAMES[item.opt["dyed"]]) if "dyed" in item.opt else out
+
+
+def dyed(picture, look, other):
+    """a picture of the item `other` in the colours of the item `look`, whose icon is the same drawing in other colours: every
+    colour becomes what lies in the one icon where the other has its like, and stays as much lighter or darker as it was"""
+    own, its = kit.icon(look).astype(float), kit.icon(other).astype(float)
+    both = (own[..., 3] > 0) & (its[..., 3] > 0) & (np.minimum(own[..., :3] @ kit.LUMA, its[..., :3] @ kit.LUMA) > DARK)
+    own, its = own[both][:, :3], its[both][:, :3]
+    paint = picture[..., 3] > 0
+    colours, number = np.unique(picture[paint][:, :3], axis=0, return_inverse=True)
+    apart = (((kit.lab(colours)[:, None] - kit.lab(its)[None]) * (0.35, 1, 1)) ** 2).sum(-1)
+    near = np.exp(-(apart - apart.min(1, keepdims=True)) / 60)
+    near /= near.sum(1, keepdims=True)
+    lighter = np.minimum((colours @ kit.LUMA) / (near @ its @ kit.LUMA), 2.2)
+    out = picture.copy()
+    out[paint, :3] = (near @ own * lighter[:, None]).clip(0, 255).round()[number.ravel()]
+    return out

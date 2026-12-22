@@ -12,7 +12,7 @@ GRIDS = ("south", "north", "east", "west")
 # a material's letter -> the characters of its six tones, dark to light
 LETTERS = {"A": "123456", "B": "abcdef", "C": "ghijkl", "D": "mnopqr", "E": "stuvwx"}
 OPTIONS = {
-    *("template", "name", "look", "slot", "painted", "base", "cuff", "weave", "scales"),
+    *("template", "name", "look", "slot", "painted", "dyed", "base", "cuff", "weave", "scales"),
     *("face", "hair"),
     *("sleeve", "arms", "gloves", "skirt"),
     *("thigh", "shin", "knee", "belt", "length", "kilt", "hang"),

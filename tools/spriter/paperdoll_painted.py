@@ -15,8 +15,9 @@ whose pixels are 8 of the picture's. `read` brings it down: the outline and othe
 an eye, a jewel, the tip of a horn and the slits of a visor stay whole pixels too, everything else is averaged and keeps its
 contrast. Then it finds the parts by where the body is and by their colours. Where it is wrong, a mark says what is what:
 "S head 27-31,28-35" is the pixels x 27 to 31, y 28 to 35 of the figure S (standing south; N north, RS and RN riding).
-"cloak" is what hangs from the shoulders beside an arm and must not move with it. The marks of a set stay in
-painted/marks.txt.
+"cloak" is what hangs from the shoulders beside an arm and must not move with it. Where the picture shows another item than
+in its other figures, "RS body from yalahari" takes that part from another set, in the colours of this one. The marks of a
+set stay in painted/marks.txt.
 """
 
 import argparse
@@ -482,22 +483,67 @@ def cut(picture, pose, model, marks=()):
     return out
 
 
-# ------------------------------------------------------------------ the commands
-def marks_of(name):
-    """{figure: marks} of a set, from marks.txt"""
+def lent(name, loans, kinds=4):
+    """parts the picture does not show, or shows wrongly: another set's, in the own colours. loans: ((figure, part, other
+    set), ...). Both were painted over one model, so in the figures where both are right a colour of the one lies on a colour
+    of the other. Every kind of colour of the other (its plates, its trim, its cloth) gets the own colours that lie there,
+    the dark for the dark and the light for the light"""
+    _, pictures, parts = painted.sheet(name)
     out = {}
-    for line in open(MARKS, encoding="utf-8") if os.path.exists(MARKS) else ():
-        words = line.split(";")[0].split()
-        if words and words[0] == name:
-            out.setdefault(words[1], []).append(mark(" ".join(words[1:]))[1])
+    for key, slot, other in loans:
+        _, its_pictures, its_parts = painted.sheet(other)
+        pairs = []
+        for figure in set(FIGURES) - {loan[0] for loan in loans if loan[1] == slot}:
+            pose = FIGURES[figure]
+            both = painted.of(parts[pose], slot) & painted.of(its_parts[pose], slot)
+            pair = np.concatenate([pictures[pose][both][:, :3], its_pictures[pose][both][:, :3]], 1).astype(float)
+            pairs.append(pair[np.minimum(pair[:, :3] @ kit.LUMA, pair[:, 3:] @ kit.LUMA) > painted.DARK])
+        own, its = np.hsplit(np.concatenate(pairs), 2)
+        space = lambda colour: kit.lab(colour) * (0.35, 1.3, 1.3)
+        middles = palette(space(its), kinds)
+        kind = lambda colour: ((space(colour)[:, None] - middles[None]) ** 2).sum(-1).argmin(1)
+        pose, new = FIGURES[key], its_pictures[FIGURES[key]].astype(float)
+        place = painted.of(its_parts[pose], slot) & (new[..., :3] @ kit.LUMA > painted.DARK)
+        colour, kind_, learnt = new[place][:, :3], kind(new[place][:, :3]), kind(its)
+        for i in range(len(middles)):
+            from_ = learnt == i if (learnt == i).sum() > 8 else learnt >= 0
+            tones = own[from_][np.argsort(own[from_] @ kit.LUMA)]
+            tones = uniform_filter(tones, (max(len(tones) // 12, 3), 0), mode="nearest")
+            rank = np.searchsorted(np.sort(its[from_] @ kit.LUMA), colour @ kit.LUMA) / len(tones)
+            colour = np.where((kind_ == i)[:, None], tones[(rank * (len(tones) - 1)).round().astype(int)], colour)
+        new[place, :3] = colour
+        picture, part = out.get(key, (pictures[pose], parts[pose]))
+        whole, flat = np.zeros_like(picture), np.full((64, 64), -1)
+        for each in painted.FRONT:
+            taken, colours = (its_parts[pose], new) if each == slot else (part, picture)
+            mine = painted.of(taken, each)
+            whole[mine], flat[mine] = colours[mine].clip(0, 255).round(), taken[mine]
+        out[key] = whole, flat
     return out
 
 
+# ------------------------------------------------------------------ the commands
+def marks_of(name):
+    """{figure: marks} of a set, and what it takes from others, from marks.txt"""
+    marks, loans = {}, []
+    for line in open(MARKS, encoding="utf-8") if os.path.exists(MARKS) else ():
+        words = line.split(";")[0].split()
+        if words and words[0] == name:
+            figure, *what = mark(" ".join(words[1:]))
+            if len(what) == 2:
+                loans.append((figure, *what))
+            else:
+                marks.setdefault(figure, []).append(what)
+    return marks, loans
+
+
 def mark(text):
-    found = re.fullmatch(r"(S|N|RS|RN) (head|body|legs|feet|cloak) (\d+)-(\d+),(\d+)-(\d+)", text)
+    """(figure, part, x from, x to, y from, y to), or (figure, part, the other set)"""
+    found = re.fullmatch(r"(S|N|RS|RN) (head|body|legs|feet|cloak) (?:(\d+)-(\d+),(\d+)-(\d+)|from (\w+))", text)
     if not found:
-        raise SystemExit(f'not a mark: "{text}" (as "S head 27-31,28-35")')
-    return found[1], (found[2], *map(int, found.groups()[2:]))
+        raise SystemExit(f'not a mark: "{text}" (as "S head 27-31,28-35" or "RS body from yalahari")')
+    figure, slot, *numbers, other = found.groups()
+    return (figure, slot, other) if other else (figure, slot, *map(int, numbers))
 
 
 def read(path, name, model, new_marks=(), only=tuple(FIGURES)):
@@ -510,26 +556,38 @@ def read(path, name, model, new_marks=(), only=tuple(FIGURES)):
     picture = Image.open(path).convert("RGB")
     if max(abs(picture.size[0] - WIDTH), abs(picture.size[1] - HEIGHT)) > 4:
         raise SystemExit(f"{path}: {picture.size[0]} x {picture.size[1]}, the model is {WIDTH} x {HEIGHT}")
-    (cell, size), marks = cells(np.asarray(picture).astype(float)), marks_of(name)
+    (cell, size), (marks, loans) = cells(np.asarray(picture).astype(float)), marks_of(name)
     target = f"{painted.FOLDER}/{name}.{model}.png"
     out = np.array(Image.open(target)) if os.path.exists(target) else np.zeros((128, 256, 4), np.uint8)
     h, w = cell.shape[0] // 2, cell.shape[1] // 2
     for i, (key, pose) in enumerate(FIGURES.items()):
         if key not in only:
             continue
-        out[:, 64 * i : 64 * i + 64] = 0
         area = np.s_[i // 2 * h : (i // 2 + 1) * h, i % 2 * w : (i % 2 + 1) * w]
         figure = small(cell, size, corners(model)[pose], area)
         dx, dy = PLACE[model][pose[0], pose[3]]
         figure = shifted(figure.transpose(2, 0, 1), dy, dx).transpose(1, 2, 0)
-        parts = cut(figure, pose, model, marks.get(key, ()))
-        out[:64, 64 * i : 64 * i + 64] = figure
-        for j, colour in enumerate((*painted.PARTS.values(), painted.CLOAK_COLOUR)):
-            out[64:, 64 * i : 64 * i + 64][parts == j] = (*colour, 255)
-    Image.fromarray(out).save(target, optimize=True)
+        place(out, i, figure, cut(figure, pose, model, marks.get(key, ())))
+    save(out, target)
+    if loans:
+        for key, figure in lent(name, loans).items():
+            place(out, list(FIGURES).index(key), *figure)
+        save(out, target)
+    print(target)
+
+
+def place(sheet, i, picture, part):
+    """a figure and its parts into the sheet of a set"""
+    sheet[:64, 64 * i : 64 * i + 64] = picture
+    for j, colour in enumerate((*painted.PARTS.values(), painted.CLOAK_COLOUR)):
+        sheet[64:, 64 * i : 64 * i + 64][part == j] = (*colour, 255)
+    sheet[64:, 64 * i : 64 * i + 64][part < 0] = 0
+
+
+def save(sheet, path):
+    Image.fromarray(sheet).save(path, optimize=True)
     painted.sheet.cache_clear()
     painted.figure.cache_clear()
-    print(target)
 
 
 def parts(path, names, zoom=10):
