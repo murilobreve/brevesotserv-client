@@ -34,19 +34,22 @@ def main():
                 for thing in kind:
                     for group in thing.frame_group:
                         used.update(group.sprite_info.sprite_id)
-    idle = {
-        e["file"]
+    idle = [
+        e
         for e in catalog
         if e["type"] == "sprite"
         and e["file"].startswith(PREFIX)
         and used.isdisjoint(range(e["firstspriteid"], e["lastspriteid"] + 1))
-    }
-    size = sum(os.path.getsize(os.path.join(folder, name)) for name in idle)
+    ]
+    kept = [e for e in catalog if e not in idle]
+    # a new sheet with the same pictures as an old one is the same file: it stays
+    files = {e["file"] for e in idle} - {e["file"] for e in kept}
+    size = sum(os.path.getsize(os.path.join(folder, name)) for name in files)
     print("sheets nothing uses: %d, %.1f MB" % (len(idle), size / 1e6))
     if "--write" in sys.argv:
         with open(path, "w") as out:
-            json.dump([e for e in catalog if e["file"] not in idle], out, indent=2)
-        for name in idle:
+            json.dump(kept, out, indent=2)
+        for name in files:
             os.remove(os.path.join(folder, name))
 
 

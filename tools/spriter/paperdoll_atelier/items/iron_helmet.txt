@@ -1,2 +1,2 @@
 name: iron helmet
-painted: s112
+painted: h112

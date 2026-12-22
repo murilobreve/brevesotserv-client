@@ -1,3 +1,3 @@
 name: alicorn headguard
 look: 3318
-painted: s119
+painted: h119

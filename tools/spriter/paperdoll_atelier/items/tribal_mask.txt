@@ -1,2 +1,2 @@
 name: tribal mask
-painted: s101
+painted: h101

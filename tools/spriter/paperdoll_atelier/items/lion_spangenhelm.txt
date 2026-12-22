@@ -1,3 +1,3 @@
 name: lion spangenhelm
 look: 3311
-painted: s067
+painted: h067

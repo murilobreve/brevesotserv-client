@@ -1,2 +1,2 @@
 name: steel helmet
-painted: s086
+painted: h086

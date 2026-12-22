@@ -73,6 +73,21 @@ LATE_MOUNTS = [
     {'id': 2903, 'name': 'Capybara', 'folder': 'capivara',
      'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
      'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}},
+    {'id': 2904, 'name': 'Pantanal Jaguar', 'folder': 'onca',
+     'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
+     'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}},
+    {'id': 2905, 'name': 'Caramel Mutt', 'folder': 'caramelo',
+     'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
+     'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}},
+    {'id': 2906, 'name': 'Headless Mule', 'folder': 'mula',
+     'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
+     'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}},
+    {'id': 2907, 'name': 'Giant City Pigeon', 'folder': 'pombo',
+     'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
+     'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}},
+    {'id': 2908, 'name': 'Cool Caiman', 'folder': 'jacare',
+     'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
+     'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}},
 ]
 LATE_SHEET = 'sprites-creatures-mount-'  # the whole build keeps every sprites-creatures- sheet
 FRAMES_PER_MOUNT = 8 * (1 + PHASES)

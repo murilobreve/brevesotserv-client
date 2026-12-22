@@ -1,2 +1,2 @@
 name: terra helmet
-painted: s111
+painted: h111
