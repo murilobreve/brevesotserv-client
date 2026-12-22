@@ -11,13 +11,18 @@
         painted/moves.npz: how the models move, read from CipSoft's own animation. Only after PLACE or MODELS changed
 
 A painted picture is as large as the model (1344 x 768) and drawn in blocks of 5 to 6 pixels, a little finer than the doll,
-whose pixels are 8 of the picture's. `read` brings it down: the outline and other thin lines stay one whole pixel wide or go,
-an eye, a jewel, the tip of a horn and the slits of a visor stay whole pixels too, everything else is averaged and keeps its
-contrast. Then it finds the parts by where the body is and by their colours. Where it is wrong, a mark says what is what:
-"S head 27-31,28-35" is the pixels x 27 to 31, y 28 to 35 of the figure S (standing south; N north, RS and RN riding).
-"cloak" is what hangs from the shoulders beside an arm and must not move with it. Where the picture shows another item than
-in its other figures, "RS body from yalahari" takes that part from another set, in the colours of this one. The marks of a
-set stay in painted/marks.txt.
+whose pixels are 8 of the picture's. (One that was not made over the model, in blocks as large as the doll's pixels, is laid
+over the body as it is.) `read` brings it down: the outline and other thin lines stay one whole pixel wide or go, an eye, a
+jewel, the tip of a horn and the slits of a visor stay whole pixels too, everything else is averaged and keeps its contrast.
+Then it finds the parts by where the body is and by their colours. Where it is wrong, a mark says what is what:
+
+    S head 27-31,28-35      the pixels x 27 to 31, y 28 to 35 of the figure S (standing south; N north, RS and RN riding)
+    S cloak 56-63,48-49     what hangs from the shoulders beside an arm, or a bag at the belt of a robe: it moves with the
+                            trunk, not with the arm or the leg beside it
+    RS body from yalahari   where the picture shows another item than in its other figures: that part of another set, in the
+                            colours of this one
+
+The marks of a set stay in painted/marks.txt.
 """
 
 import argparse
@@ -168,21 +173,26 @@ def learn(jobs):
 
 
 # ------------------------------------------------------------------ the painted picture in the doll's pixels
-def pitch(steps):
-    """the size of the picture's own pixels along one side. steps: how much it changes from each row to the next"""
+def grid(steps):
+    """the picture's own pixels along one side: their size and where the first begins. steps: how much the picture changes
+    from each row to the next"""
     place, sizes = np.arange(len(steps)) + 1, np.arange(4, 12, 0.002)
-    comb = np.abs(np.exp(-2j * np.pi * place[None] / sizes[:, None]) @ steps)
-    size = sizes[np.nonzero(comb > 0.8 * comb.max())[0].max()]
-    size = sizes[np.abs(sizes - size) < 0.1][comb[np.abs(sizes - size) < 0.1].argmax()]
-    return (len(steps) + 1) / round((len(steps) + 1) / size)
+    comb = np.exp(-2j * np.pi * place[None] / sizes[:, None]) @ steps
+    size = sizes[np.nonzero(np.abs(comb) > 0.8 * np.abs(comb).max())[0].max()]
+    near = np.abs(sizes - size) < 0.1
+    size, phase = sizes[near][np.abs(comb[near]).argmax()], np.angle(comb[near][np.abs(comb[near]).argmax()])
+    if size > 1.1 * STEP:  # not made over the model: they begin anywhere
+        return size, -phase / 2 / np.pi * size % size
+    return (len(steps) + 1) / round((len(steps) + 1) / size), 0
 
 
 def cells(picture):
     """the picture in its own big pixels, each the median of its middle, and their (height, width)"""
-    size = [pitch(np.abs(np.diff(picture, axis=axis)).sum(2).sum(1 - axis)) for axis in (0, 1)]
-    edges = [np.arange(round(length / one) + 1) * one for length, one in zip(picture.shape, size)]
+    sides = [grid(np.abs(np.diff(picture, axis=axis)).sum(2).sum(1 - axis)) for axis in (0, 1)]
+    edges = [np.arange(int((length - a) / one + 1e-6) + 1) * one + a for length, (one, a) in zip(picture.shape, sides)]
     rows, columns = ([slice(int(np.ceil(a + 0.8)), int(b - 0.8)) for a, b in zip(e, e[1:])] for e in edges)
-    return np.array([[np.median(picture[y, x].reshape(-1, 3), 0) for x in columns] for y in rows]), size
+    cell = np.array([[np.median(picture[y, x].reshape(-1, 3), 0) for x in columns] for y in rows])
+    return cell, [one for one, _ in sides]
 
 
 def figure_mask(cell):
@@ -350,6 +360,28 @@ def small(cell, size, corner, area):
     dark = open_ & (out @ kit.LUMA < 58)
     picture[dark, :3] = blacker(out[dark])
     picture[~whole & spread(open_ & ~dark)] = (8, 6, 6, 255)
+    return picture.clip(0, 255).round().astype(np.uint8)
+
+
+def as_it_is(cell, area, pose):
+    """a figure whose cells are as large as the doll's pixels, drawn anywhere: laid where it covers the body best"""
+    on, hole = figure_mask(cell)
+    mine = np.zeros_like(on)
+    mine[area] = on[area]
+    rows, columns = np.nonzero(mine.any(1))[0], np.nonzero(mine.any(0))[0]
+    crop = np.s_[rows[0] : rows[-1] + 1, columns[0] : columns[-1] + 1]
+    figure, colour = np.zeros((64, 64), bool), np.zeros((64, 64, 3))
+    h, w = mine[crop].shape
+    figure[:h, :w], colour[:h, :w] = mine[crop], np.where(hole[..., None], 10, cell)[crop]
+    body, best = kit.body(pose)[..., 3] > 0, (0, 0, 0)
+    for y in range(65 - h):
+        for x in range(65 - w):
+            there = shifted(figure, y, x, False)
+            best = max(best, ((there & body).sum() / (there | body).sum(), y, x))
+    figure, colour = shifted(figure, *best[1:], False), shifted(colour.transpose(2, 0, 1), *best[1:]).transpose(1, 2, 0)
+    picture = np.zeros((64, 64, 4))
+    picture[figure, :3], picture[figure, 3] = colour[figure], 255
+    picture[~figure & spread(figure & (colour @ kit.LUMA >= 58))] = (8, 6, 6, 255)
     return picture.clip(0, 255).round().astype(np.uint8)
 
 
@@ -554,9 +586,10 @@ def read(path, name, model, new_marks=(), only=tuple(FIGURES)):
         with open(MARKS, "a", encoding="utf-8") as file:
             file.writelines(f"{name} {text}\n" for text in new_marks)
     picture = Image.open(path).convert("RGB")
-    if max(abs(picture.size[0] - WIDTH), abs(picture.size[1] - HEIGHT)) > 4:
-        raise SystemExit(f"{path}: {picture.size[0]} x {picture.size[1]}, the model is {WIDTH} x {HEIGHT}")
     (cell, size), (marks, loans) = cells(np.asarray(picture).astype(float)), marks_of(name)
+    loose = min(size) > 1.1 * STEP
+    if not loose and max(abs(picture.size[0] - WIDTH), abs(picture.size[1] - HEIGHT)) > 4:
+        raise SystemExit(f"{path}: {picture.size[0]} x {picture.size[1]}, the model is {WIDTH} x {HEIGHT}")
     target = f"{painted.FOLDER}/{name}.{model}.png"
     out = np.array(Image.open(target)) if os.path.exists(target) else np.zeros((128, 256, 4), np.uint8)
     h, w = cell.shape[0] // 2, cell.shape[1] // 2
@@ -564,9 +597,12 @@ def read(path, name, model, new_marks=(), only=tuple(FIGURES)):
         if key not in only:
             continue
         area = np.s_[i // 2 * h : (i // 2 + 1) * h, i % 2 * w : (i % 2 + 1) * w]
-        figure = small(cell, size, corners(model)[pose], area)
-        dx, dy = PLACE[model][pose[0], pose[3]]
-        figure = shifted(figure.transpose(2, 0, 1), dy, dx).transpose(1, 2, 0)
+        if loose:
+            figure = as_it_is(cell, area, pose)
+        else:
+            figure = small(cell, size, corners(model)[pose], area)
+            dx, dy = PLACE[model][pose[0], pose[3]]
+            figure = shifted(figure.transpose(2, 0, 1), dy, dx).transpose(1, 2, 0)
         place(out, i, figure, cut(figure, pose, model, marks.get(key, ())))
     save(out, target)
     if loans:

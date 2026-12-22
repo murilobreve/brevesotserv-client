@@ -84,8 +84,8 @@ def sources(pose, model, part):
     move, on = moves(model)[pose]
     still, drawn, arm = moves(model)[home(pose)][1], part >= 0, forearms(home(pose))
     whole = of(part, "head") | (of(part, "body") & (~arm | (part == CLOAK)))
-    if model == "robe":  # it sways as one with its model
-        whole = of(part, "head")
+    if model == "robe":  # it sways as one with its model, but not the bag at its belt
+        whole = of(part, "head") | (part == CLOAK)
     yy, xx = np.mgrid[:64, :64]
     y, x = yy - move[..., 1], xx - move[..., 0]
     known = on & (y >= 0) & (y < 64) & (x >= 0) & (x < 64)
@@ -117,6 +117,11 @@ def sources(pose, model, part):
     dx, dy = np.subtract(shift(pose), shift(home(pose)))
     limb = lambda old: old[0] >= 0 and not whole[tuple(old)] and arm[tuple(old)] and part[tuple(old)] == NUMBER["body"]
     strays = (out[..., 0] >= 0) & whole[out[..., 0], out[..., 1]]
+    if model == "robe":  # and what the bag hides is robe
+        cloth = (out[..., 0] >= 0) & (part[out[..., 0], out[..., 1]] == NUMBER["body"])
+        near = distance_transform_edt(~cloth, return_distances=False, return_indices=True)
+        bag = strays & (part[out[..., 0], out[..., 1]] == CLOAK)
+        out[bag], strays = out[near[0], near[1]][bag], strays & ~bag
     out[strays] = -1
     for at in zip(*np.nonzero(whole)):
         put(out, at, dx, dy, lambda old: part[at] == NUMBER["head"] or not limb(old))
@@ -162,17 +167,29 @@ def figure(name, pose):
     picture, part = np.zeros((64, 64, 4), np.uint8), np.full((64, 64), -1)
     y, x = source[known].T
     picture[known], part[known] = still[y, x], flat[y, x]
-    return finished(picture, part, pose)
+    return finished(picture, part, pose, sleeve(name, home(pose)))
 
 
-def finished(picture, part, pose):
-    """the figure grown over what still shows of the bare body, without crumbs, closed by a black line"""
+@functools.lru_cache(None)
+def sleeve(name, pose):
+    """how far down the arm the sleeves go, when the painting shows no hands: from there on the arm stays the body's own"""
+    bare = {}
+    for each, picture in sheet(name)[1].items():
+        m, on = mould(each), picture[..., 3] > 0
+        bare[each] = (m["arm"] | m["hand"]) & (kit.body(each)[..., 3] > 0) & ~on & on.any()
+    most = max(np.bincount(label(mask)[0].ravel())[1:].max(initial=0) for mask in bare.values())
+    return np.percentile(mould(pose)["arm_u"][bare[pose]], 15) if most >= 12 and bare[pose].sum() > 5 else np.inf
+
+
+def finished(picture, part, pose, end=np.inf):
+    """the figure grown over what still shows of the bare body, without crumbs, closed by a black line. end: how far down
+    the arms it goes"""
     crumbs(picture)
     part[picture[..., 3] == 0] = -1
     m, body = mould(pose), kit.body(pose)[..., 3] > 0
     on = picture[..., 3] > 0
     light = picture[..., :3] @ kit.LUMA
-    new = body & ~on
+    new = body & ~on & ~((m["arm"] | m["hand"]) & (m["arm_u"] >= end))
     holes, count = label(~(on | body))
     for i in range(1, count + 1):
         if (holes == i).sum() < 4:
