@@ -1,0 +1,20 @@
+A helmet on its own: the sheet of a set, of which only the helmet is used. In set_plate.txt (set_robe.txt for a sheet over the
+robe) the sentence about the helmet ("The helmet is about 12 pixels wide: ... the main ornament of its icon.") gives way to this:
+
+THE HEAD PIECE IS THE HERO OF THIS SPRITE: it must look IMPOSING, like the helmet of a warlord, and it must never be a smooth ball or an egg with a small face at the bottom. Without its horns, wings or crest it is 13 to 14 pixels wide and 15 to 16 pixels tall, a little bigger than on the official sprite, and it covers the neck. The top of the skull takes only the upper third. Below it a heavy FROWNING BROW RIDGE throws a black shadow over the eyes, and an angular FACE PLATE with the opening of its icon goes down to the chin, with narrow black angry eyes and strong cheek plates with a sharp jaw. The metal is made of flat hard PLANES, not of a round gradient: bright planes at the left, middle tones in front, dark planes at the right, with thin almost white edges on the brow, on the ridge and on the cheeks, and deep dark gaps between the plates. In the two back views the ridge, the lower rim, a flared neck guard of two plates and the horns, wings or crest are seen from behind, never a bare ball and never a face. Horns, wings and crests are thick, clear and at the same places in all four poses; they leave the head at the height of the temples. The rest of the clothes stays simple, so that the head piece is what one sees first.
+
+and the prompt ends with what this one is, everything the icon shows, in words:
+
+THIS HEAD PIECE: the demon helmet of its icon: blood RED steel, a wide jagged red CREST like two demon wings on top of the skull, a deep angry V brow, black slanted eyes with a thin yellow edge, long pointed cheek plates. Take exactly these colors from its icon.
+
+Others that worked:
+
+- the winged helmet of its icon: bright silver steel with a golden brow and two BIG golden feathered WINGS that rise from the temples, black eye slits
+- the black and golden war helmet of its icon: golden brow with a glowing RED gem in the middle, golden rays that stand up like a small crown, two big golden and silver horns that curve outward and up, a black face slit between two long pale cheek plates
+- the depth galea of its icon: silver steel with two golden fins like shells at the temples, a golden brow band, a silver nose guard and long silver cheek plates, a black opening
+- the dreadfire headpiece of its icon: black burnt steel with sharp dark spikes that spread like spider legs from the temples, glowing ORANGE cracks and glowing orange eyes, a fanged jaw
+- a JACK O LANTERN pumpkin as on its icon, not steel: the head is one big ORANGE pumpkin with vertical ribs and a short green stem on top, a carved evil face with two black triangle eyes and a jagged black grin that glow yellow inside; seen from behind only ribs and the stem. It has no metal, no brow plate and no cheek plates
+
+A mask, a tiara, a crown, glasses (what leaves the hair free) takes this instead of the first text:
+
+THE HEAD PIECE IS THE HERO OF THIS SPRITE: one must know at once what it is. It has exactly the shape of its icon and it does NOT cover more of the head than it does in the icon: everything it leaves free, the hair, the back of the head and the face, is flat pure magenta #FF00FF with a black outline, never white, gray or black and never a cap under it. The magenta head has the size of the head of the official sprite, 12 pixels wide. The head piece may stand out 3 to 6 pixels from it. Clear big shapes, bright edges, deep dark gaps, 4 or 5 tones of each color. SEEN FROM BEHIND a mask shows only a thin dark strap over the magenta hair; a band, a crown or a wreath goes round the hair and is seen from behind too, with its points; glasses and a monocle are not seen at all, only the magenta hair. The rest of the clothes stays simple.

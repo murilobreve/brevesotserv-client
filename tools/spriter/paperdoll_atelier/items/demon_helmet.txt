@@ -1,2 +1,2 @@
 name: demon helmet
-painted: s024
+painted: h024

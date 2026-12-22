@@ -1,3 +1,3 @@
 name: hellstalker visor
 look: 3326
-painted: s092
+painted: h092

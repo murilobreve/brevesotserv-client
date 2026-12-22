@@ -1,2 +1,2 @@
 name: dragon scale helmet
-painted: s000
+painted: h000

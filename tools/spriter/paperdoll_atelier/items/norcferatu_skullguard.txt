@@ -1,3 +1,3 @@
 name: norcferatu skullguard
 look: 3335
-painted: s069
+painted: h069

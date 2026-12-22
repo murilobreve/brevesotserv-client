@@ -13,6 +13,7 @@ picture somebody drew; an item takes its part of it with one line in its text fi
 import functools
 import glob
 import os
+import re
 
 import numpy as np
 from PIL import Image
@@ -34,7 +35,16 @@ NUMBER = {slot: i for i, slot in enumerate(PARTS)}
 BARE_HEAD, BARE, BARE_COLOURS = 5, 6, ((255, 0, 128), (128, 0, 255))
 FRONT = ("legs", "feet", "body", "head")  # the later one lies before the others, and its black line with it
 HOMES = [(2, False, 0, False), (0, False, 0, False), (2, False, 0, True), (0, False, 0, True)]
+# what a sheet's armour has above the shoulders are the horns, wings and feathers of the helmet it was painted with:
+# {home pose: ((up to this x, the last y that is above them), ...)}
+SHOULDERS = {
+    (2, False, 0, False): ((42, 34), (64, 32)),
+    (0, False, 0, False): ((44, 35), (64, 33)),
+    (2, False, 0, True): ((27, 18), (41, 20), (64, 17)),
+    (0, False, 0, True): ((31, 29), (64, 23)),
+}
 BLACK = (9, 7, 7)
+BARE_LEGS = ("x17",)  # sets whose legs are a loincloth
 DARK = 30  # luma: below it a pixel is ink
 
 
@@ -69,6 +79,23 @@ def sheet(name):
             part[(flat[..., :3] == colour).all(-1) & (flat[..., 3] > 0)] = number
         if ((picture[..., 3] > 0) != (part >= 0)).any():
             raise ValueError(f"{path[0]}: figure {i + 1} and its parts are not the same pixels")
+        if re.fullmatch(r"[sx]\d+", name):
+            above, begin = np.zeros((64, 64), bool), 0
+            for end, bottom in SHOULDERS[pose]:
+                above[: bottom + 1, begin : end + 1] = True
+                begin = end + 1
+            armour = np.isin(part, (NUMBER["body"], CLOAK))
+            gone = armour & above
+            picture[gone], part[gone] = 0, -1
+            picture[armour & ~gone & spread(gone)] = (*BLACK, 255)
+            # and a little of the magenta that means bare skin, left on the edge of a hand
+            r, g, b = (picture[..., i].astype(int) for i in range(3))
+            low = np.minimum(r, b)
+            pink = (part >= 0) & (part <= CLOAK) & (low - g > 24) & (g < 0.5 * low) & (abs(r - b) < 0.45 * np.maximum(r, b))
+            m = mould(pose)
+            if pink.sum() < 0.06 * (part >= 0).sum():
+                pink &= spread(m["arm"] | m["hand"], 2)
+                picture[pink], part[pink] = 0, -1
         pictures[pose], parts[pose] = picture, part
     return os.path.basename(path[0]).split(".")[1], pictures, parts
 
@@ -254,8 +281,14 @@ def layer(name, slot, pose):
         under = of(part, "head") & body & ~face
     elif slot == "legs":  # hips under another armour, shins behind other boots
         under = (m["leg"] | underwear(pose)) & ~mine & ~of(part, "head")
+        if name in BARE_LEGS:
+            under &= underwear(pose)
     cloth = mine & (picture[..., :3] @ kit.LUMA >= DARK)
     if under.any() and cloth.any():
+        # in the colour of the cloth, not of the trim or the knee plate that happens to lie beside it
+        tone = kit.lab(picture[cloth][:, :3].astype(float)) * (0.35, 1, 1)
+        kin = (np.sqrt(((tone[:, None] - tone[None]) ** 2).sum(-1)) < 16).mean(1)
+        cloth[cloth] = kin >= 0.6 * kin.max()
         near = distance_transform_edt(~cloth, return_distances=False, return_indices=True)
         out[under, :3] = (picture[near[0], near[1], :3][under] * 0.75).round()
         out[under, 3] = 255
@@ -264,6 +297,11 @@ def layer(name, slot, pose):
     hidden = sum((of(part, other) for other in before), np.zeros((64, 64), bool)) & ~face
     line = hidden & spread(mine | under) & (out[..., 3] == 0)
     out[line] = (*BLACK, 255)
+    if slot == "head":  # the outline of hair that it does not cover
+        ink = (out[..., 3] > 0) & (out[..., :3] @ kit.LUMA < DARK)
+        pieces, _ = label(ink & ~spread((out[..., 3] > 0) & ~ink), np.ones((3, 3)))
+        open_ = np.isin(pieces, np.unique(pieces[spread(out[..., 3] == 0)])) & (pieces > 0)
+        out[open_] = 0
     if slot != "head":  # what the parts before it leave of a corner, alone in the air
         pieces, _ = label(out[..., 3] > 0, np.ones((3, 3)))
         beside = np.bincount(pieces.ravel()) < 4

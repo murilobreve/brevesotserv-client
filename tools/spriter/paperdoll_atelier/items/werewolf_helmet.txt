@@ -1,3 +1,3 @@
 name: werewolf helmet
 look: 3280
-painted: s109
+painted: h109

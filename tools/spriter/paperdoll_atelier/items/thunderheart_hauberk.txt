@@ -1,2 +1,2 @@
 name: thunderheart hauberk
-painted: s134
+painted: x19

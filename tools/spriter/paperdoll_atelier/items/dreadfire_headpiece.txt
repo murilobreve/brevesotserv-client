@@ -1,2 +1,2 @@
 name: dreadfire headpiece
-painted: s106
+painted: h106
