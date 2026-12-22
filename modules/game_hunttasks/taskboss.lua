@@ -50,6 +50,7 @@ local CHEST_ITEMS = { 2469, 2472, 7160, 24875 }
 -- game_mythos: grey, blue, gold)
 local QUALITY_COLORS = { '#909090', '#4f8fe8', '#e2a443' }
 local QUALITY_FRAMES = { '#585858', '#4f8fe8', '#e2a443' }
+local OPTION_HEIGHT = 106
 
 -- the fonts draw one glyph per byte (Latin-1); this file is UTF-8
 local function latin1(text)
@@ -152,6 +153,34 @@ local function pick(slot, key, kind)
     hideCard()
 end
 
+-- one side of a relic (`gain`, `cost`) as the card writes it: its number and
+-- its few words, both from the server (`gainShort`). From an older server the
+-- number is taken off the sentence when it starts with one.
+local function sideOf(relic, field)
+    local short = relic[field .. 'Short']
+    if type(short) == 'table' then
+        return short.n and tostring(short.n) or '', tostring((isPortuguese() and short.pt or short.en) or '')
+    end
+    local text = textOf(relic, field)
+    local number, words = text:match('^([%+%-]?%d+%%?) (.+)$')
+    if not number then
+        return '', text
+    end
+    for _, tail in ipairs({ ' deste monstro', ' neste monstro', ' from this monster', ' to this monster', ' on this monster' }) do
+        words = words:gsub(tail .. '$', '')
+    end
+    return number, (words:gsub('^de ', ''))
+end
+
+-- the words of a label that wraps, and how many lines past the first they take
+local function setWords(label, text, room)
+    label:setText(text)
+    label:setWidth(room)
+    local height = math.max(14, label:getTextSize().height)
+    label:setHeight(height)
+    return height - 14
+end
+
 function TaskBuild.showOffer(slot, choices, monster, kind)
     if type(choices) ~= 'table' or #choices == 0 then
         return
@@ -162,25 +191,48 @@ function TaskBuild.showOffer(slot, choices, monster, kind)
     end
     kind = kind == 'linked' and 'linked' or 'free'
     cardSlot = kind .. slot
-    local what = kind == 'linked' and 'Linked Task' or 'task'
-    widget.title:setText(say('Relíquia da %s%s (%d/3): escolha uma', 'Relic of the %s%s (%d/3): choose one', what, monster and (say(' de ', ' of ') .. monster) or '', slot))
+    widget.title:setText(say('Escolha uma relíquia', 'Choose a relic'))
+    local what = kind == 'linked' and 'Linked Task' or 'Task'
+    widget.task:setText(monster and (what .. ' - ' .. monster) or what)
     widget.options:destroyChildren()
+    local made, extra = {}, 0
     for _, relic in ipairs(choices) do
         local option = g_ui.createWidget('TaskRelicOption', widget.options)
+        local room = option:getWidth() - 16
         option.item:setItemId(tonumber(relic.icon) or 0)
         option.name:setText(textOf(relic, 'name'))
-        option.gain:setText(signed('+ ', textOf(relic, 'gain')))
-        option.cost:setText(signed('- ', textOf(relic, 'cost')))
-        local q = tonumber(relic.q)
-        option.quality:setText(q and textOf(relic, 'quality') or '')
-        option.quality:setColor(QUALITY_COLORS[q or 1] or QUALITY_COLORS[1])
-        option:setBorderColor(QUALITY_FRAMES[q or 1] or QUALITY_FRAMES[1])
+        local q = tonumber(relic.q) or 1
+        option.grade:setBackgroundColor(QUALITY_FRAMES[q] or QUALITY_FRAMES[1])
+        option.quality:setVisible(q > 1)
+        if q > 1 then
+            option.quality:setText(textOf(relic, 'quality'))
+            option.quality:setColor(QUALITY_COLORS[q] or QUALITY_COLORS[1])
+            option.name:setMarginTop(2)
+        end
+        local number, words = sideOf(relic, 'gain')
+        option.gain:setText(number)
+        local more = setWords(option.gainWords, words, room)
+        if number == '' then
+            -- (no number: the words take its place too)
+            option.gainWords:setColor('#60f860')
+            option.gainWords:setMarginTop(-18)
+            more = more - 18
+        end
+        number, words = sideOf(relic, 'cost')
+        more = more + setWords(option.cost, number == '' and words or number .. ' ' .. words, room)
+        extra = math.max(extra, more)
+        made[#made + 1] = option
         option:setTooltip(relicTooltip(relic))
         local key = relic.key
         option.onClick = function()
             pick(slot, key, kind)
         end
     end
+    for _, option in ipairs(made) do
+        option:setHeight(OPTION_HEIGHT + extra)
+    end
+    widget.options:setHeight(OPTION_HEIGHT + extra)
+    widget:setHeight(OPTION_HEIGHT + extra + 62)
     widget.skip:setText(say('Pular', 'Skip'))
     widget.skip:setTooltip(say('Ficar sem relíquia desta vez.', 'Go without a relic this time.'))
     widget.skip.onClick = function()
@@ -192,7 +244,7 @@ function TaskBuild.showOffer(slot, choices, monster, kind)
         dismissed[kind .. slot] = true
         hideCard()
     end
-    widget.note:setText(say('Vale até o fim da task.', 'Lasts until the task ends.'))
+    widget.note:setText(say('Vale até o fim da task', 'Lasts until the task ends'))
     widget:show()
     widget:raise()
     -- (beside the task's tracker, never over it)

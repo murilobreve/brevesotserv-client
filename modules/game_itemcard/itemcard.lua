@@ -229,10 +229,11 @@ local function fillHeader(widget, data, gradeColor)
             tooltip = tooltip .. '\n#elements:' .. table.concat(rarity.tags, ',')
         end
         item:setTooltip(tooltip)
-        -- a unique is drawn in its own shader, as the backpack draws it (the
-        -- grades' cards keep the plain sprite and the frame)
-        if unique and type(unique.shader) == 'string' and unique.shader ~= '' then
-            item:setShader(unique.shader)
+        -- drawn in the look the backpack draws it in: the server says which
+        -- (an older one only a unique's)
+        local shader = unique and unique.shader or rarity.shader
+        if type(shader) == 'string' and shader ~= '' then
+            item:setShader(shader)
         end
     end
     header.slot:setItem(item)
@@ -261,6 +262,18 @@ local function fillHeader(widget, data, gradeColor)
         end
     elseif (data.count or 1) > 1 then
         g_ui.createWidget('ItemCardSubText', sub):setText('x' .. data.count)
+    end
+    -- a grade with two or three elements, or a long name, is wider than the
+    -- card: the card grows by what is missing (the rows below measure it)
+    local parts = sub:getChildren()
+    local need = math.max(0, #parts - 1) * 3
+    for _, part in ipairs(parts) do
+        need = need + part:getWidth() + part:getMarginLeft() + part:getMarginRight()
+    end
+    need = math.max(need, header.name:getTextSize().width)
+    local room = widget:getWidth() - widget:getPaddingLeft() - widget:getPaddingRight() - header.slot:getWidth() - header.name:getMarginLeft()
+    if need > room then
+        widget:setWidth(widget:getWidth() + need - room)
     end
     if sub:getChildCount() == 0 then
         -- the name alone: in the middle of the slot
