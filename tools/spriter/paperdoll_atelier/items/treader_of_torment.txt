@@ -1,27 +1,3 @@
 name: treader of torment
-shorten: keep
 look: 3595
-height: mid
-foot: A
-shaft: B
-cuff: C
-palette:
-A 0e0d10 24262c 3e424a 5e666e 8a9aa2 c4e0e6
-B 08080a 1a1a1f 2c2d33 424650 646e78 94a8b0
-C 0e0d10 22242a 3c4048 5c646c 8898a0 bcdce2
-south: 49
-56 .l.......l
-57 lkhg....lkig
-58 jhhgg...lihgk
-59 fedb.#.feddba#
-60 .34321...34321
-61 465432..465432
-62 .54321...54321
-north: 49
-56 ..l.......l
-57 .lkhg....lkig
-58 lkihhg...lihgk
-59 feddcb#.feddcb
-60 4544321..45321
-61 345432....5432
-62 .23321....3321
+painted: s138

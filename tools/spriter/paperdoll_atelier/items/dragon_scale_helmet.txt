@@ -1,2 +1,2 @@
 name: dragon scale helmet
-painted: dragon_scale
+painted: s000

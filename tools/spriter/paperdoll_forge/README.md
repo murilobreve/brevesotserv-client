@@ -57,3 +57,17 @@ A new one needs a look first: `paperdoll_all.py` gives it one in the client's an
   `families.py`, `covers.py`, `drawn.py`) tells the format.
 
 How official things are drawn, in numbers: `../paperdoll_atelier/MEASURES.md`.
+
+## Painted over
+
+A weapon, a shield, a book, a quiver or a helmet can also be painted by somebody, or by an image generator, over a sheet of the
+doll standing in its four ways. `../paperdoll_painted_held.py` reads such a picture into `../paperdoll_overpainted/<look>.png`;
+from then on `paperdoll_wardrobe.py` builds that look from the painted pictures, moved the way the engine here moves its own,
+with the engine's fingers and shadows. Its drawing here stays: it says where the thing is, and how it goes.
+
+    paperdoll_painted_held.py read <painted picture> <sheet.png> <places.json>        every thing of the sheet
+    paperdoll_painted_held.py show <out.png> <look or name> ... --before              beside what the engine draws
+    paperdoll_wardrobe.py build /tmp/out <look or name> ...                           then into the pack as above
+
+To go back to the drawing, delete the look's file. `../paperdoll_overpainted/dyed.txt` lends painted pictures to an item whose
+icon is the same drawing in other colours. After helmets have changed, run `hidden` and build weapons and wands again.

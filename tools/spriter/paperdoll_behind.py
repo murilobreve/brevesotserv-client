@@ -1,6 +1,6 @@
 """Paper doll: which layers are drawn behind the body, and in which ways.
 
-The held pieces are drawn for one order (paperdoll_behind.txt, a line "look: ways");
+The held pieces are drawn for one order (paperdoll_behind.txt, a line "look: ways", or "look: ways / ways on a mount");
 this writes it into the client's table. The worn pieces and the looks the list does
 not name keep what the table says.
 
@@ -11,7 +11,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROW = re.compile(r"^(    \{ look = (\d+), .*?priority = -?\d+)(?:, behind = \{[^}]*\})?( \},)\s*$")
+ROW = re.compile(r"^(    \{ look = (\d+), .*?priority = -?\d+)(?:, behind = \{[^}]*\})?(?:, behindMounted = \{[^}]*\})?( \},)\s*$")
 
 
 def lists():
@@ -19,7 +19,7 @@ def lists():
     for line in open(os.path.join(HERE, "paperdoll_behind.txt"), encoding="ascii"):
         if line.strip() and not line.startswith("#"):
             look, ways = line.split(":")
-            out[int(look)] = sorted(int(way) for way in ways.split())
+            out[int(look)] = [sorted(int(way) for way in part.split()) for part in ways.split("/")]
     return out
 
 
@@ -34,7 +34,10 @@ def main():
         if row and int(row[2]) in wanted:
             ways = wanted[int(row[2])]
             seen.add(int(row[2]))
-            line = row[1] + (", behind = { %s }" % ", ".join(map(str, ways)) if ways else "") + row[3]
+            line = row[1]
+            for name, part in zip(("behind", "behindMounted"), ways):
+                line += ", %s = { %s }" % (name, ", ".join(map(str, part))) if part else ""
+            line += row[3]
         rows.append(line)
     new = "\n".join(rows)
     if set(wanted) - seen:

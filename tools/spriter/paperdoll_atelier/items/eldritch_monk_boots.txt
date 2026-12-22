@@ -1,24 +1,3 @@
 name: eldritch monk boots
-shorten: keep
 look: 3621
-height: mid
-foot: A
-shaft: B
-cuff: A
-palette:
-A 04201e 0e403c 1e6460 3e8e86 72bcb2 b0e8dc
-B 140822 2c1648 4a2c78 6446ac 8a7cd8 c0b8f0
-south: 48
-57 ..544......5443
-58 .43332....43332
-59 ..ccbb#...ccbb#
-60 ...bbaa....bbaa
-61 ...5443....5443
-62 ...3332....3332
-north: 48
-57 ..544......5443
-58 443322....43332
-59 .ccbbba#.ccbba#
-60 .bbbbaaa..bbbaa
-61 ..ddccb....ddcb
-62 ...ccbb....ccbb
+painted: s060

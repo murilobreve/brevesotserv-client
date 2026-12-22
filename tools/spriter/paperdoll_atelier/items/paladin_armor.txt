@@ -1,2 +1,2 @@
 name: paladin armor
-painted: warrior
+painted: s119

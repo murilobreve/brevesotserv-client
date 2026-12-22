@@ -1,26 +1,3 @@
 name: cobra boots
 look: 3602
-height: mid
-foot: A
-shaft: A
-cuff: B
-shorten: keep
-palette:
-A 1c0c04 40200e 663a1e 8a5230 ac7248 d4a47c
-B 161618 38383c 5c5c62 84848a acacb0 dadada
-* 4c8018
-+ 9cdc38
-south: 48
-57 ..edd......eddc
-58 .edccb....edccb
-59 ..3322#...3322#
-60 ...2+*1....2+*1
-61 ...5543....5543
-62 ...3322....3322
-north: 48
-57 ..edd......eddc
-58 eddccb....edccb
-59 .332221#.33221#
-60 .2222111..22211
-61 ..44332....4432
-62 ...3322....3322
+painted: s022

@@ -1,3 +1,3 @@
 name: noble armor
 look: 3351
-painted: noble
+painted: s089

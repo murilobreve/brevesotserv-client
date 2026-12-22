@@ -1,2 +1,2 @@
 name: glacier mask
-painted: glacier
+painted: s013

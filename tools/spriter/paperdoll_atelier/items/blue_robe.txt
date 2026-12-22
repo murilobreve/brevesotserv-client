@@ -1,2 +1,2 @@
 name: blue robe
-painted: blue_mage
+painted: s030

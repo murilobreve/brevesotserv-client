@@ -1,32 +1,3 @@
 name: norcferatu fleshguards
 look: 3561
-thigh: B
-shin: B
-hang: C
-palette:
-B 1e0408 440c18 6e1628 982640 bc4a60 e08a96
-C 0a1a12 183226 285040 3a7458 5a9c7a 9accae
-south: 44
-50 .........dd
-51 ........dddc
-52 ...ccckjjdddc
-53 .ddccckjjiddcb
-54 ..eedcbjiedddcb
-55 ...eddcbjeedddccb
-56 ....ddcbb.ddddcbb
-57 .....dccb.dddccba
-58 ......ccb..dddcba
-59 ......ccb....ccb
-north: 44
-50 .........dd
-51 ........dddc
-52 .......ddddcb
-53 ......cddddccb
-54 .ddccbbbdeeddcb
-55 .eedccb.eeedddcb
-56 ..eddcbb.eedddcbb
-57 ...ddccbb.ddddcbb
-58 ....ddccbb.dddcba
-59 .....dccbb...ddcb
-60 .....dccbb....dcb
-61 ......ccb......cb
+painted: s083

@@ -1,32 +1,3 @@
 name: sanguine greaves
 look: 3550
-thigh: D
-shin: A
-palette:
-A 181a0c 303418 4c5230 6c7446 90a068 bcc890
-C 2c0608 5a1014 8c1a20 c02c30 e4504c f8a098
-D 06141a 0c242e 143a48 205262 34707e 5c98a0
-south: 44
-50 .........pp
-51 ........pppo
-52 ...oooonnpppo
-53 .ppooonnppppon
-54 ..qqpon.qqpppon
-55 ...5543n55443322n
-56 ....3221n.332211n
-57 .....jiih.jjjiihg
-58 ......iih..jjjihg
-59 ......iih....iih
-north: 44
-50 .........pp
-51 ........pppo
-52 .......ppppon
-53 ......oppppoon
-54 .ppoonnnpqqppon
-55 .qqpoon.qqqpppon
-56 ..554322.5544322n
-57 ...322211.332211n
-58 ....jjiihh.jjjihg
-59 .....jiihh...jjih
-60 .....jiihh....jih
-61 ......iih......ih
+painted: s069

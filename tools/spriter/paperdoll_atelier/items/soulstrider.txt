@@ -1,31 +1,3 @@
 name: soulstrider
 look: 3538
-thigh: A
-shin: B
-palette:
-A 280c04 5c1c0c 8c3210 b84a1a d86a2c f0a064
-B 0c0c12 1e1f2a 363848 585c74 868aa2 bcc0d0
-south: 44
-50 .........44
-51 ........4443
-52 ...3333224443
-53 .44333224443332
-54 ..54432.5544332
-55 ...443b24443ddcb2
-56 ....4dcb23dddcbb2
-57 .....dccb.dddccba
-58 ......ccb..dddcba
-59 ......ccb....ccb
-north: 44
-50 .........44
-51 ........4443
-52 .......444432
-53 ......34444332
-54 .44332224554432
-55 .554332.55544332
-56 ..44dcb2544ddcbb2
-57 ...ddcbb2.ddccbb2
-58 ....ddccbb.dddcba
-59 .....dccbb...ddcb
-60 .....dccbb....dcb
-61 ......ccb......cb
+painted: s089

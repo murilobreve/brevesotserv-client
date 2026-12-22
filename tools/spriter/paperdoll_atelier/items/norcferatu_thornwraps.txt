@@ -1,31 +1,3 @@
 name: norcferatu thornwraps
 look: 3559
-thigh: B
-shin: A
-palette:
-A 0e1018 20242e 3a4254 566178 7888ae a6b6dc
-B 24040a 440c18 6c1626 94283a b84054 e07a86
-south: 44
-50 .........dd
-51 ........dddc
-52 ...ccccbbdddc
-53 .ddcccbbddddcb
-54 ..eedcb.eedddcb
-55 ...eddcb.eedddccb
-56 ....5543255544322
-57 .....4332.4443321
-58 ......332..444321
-59 ......332....332
-north: 44
-50 .........dd
-51 ........dddc
-52 .......ddddcb
-53 ......cddddccb
-54 .ddccbbbdeeddcb
-55 .eedccb.eeedddcb
-56 ..eddcbb.eedddcbb
-57 ...555432.5554322
-58 ....443322.444321
-59 .....43322...4432
-60 .....43322....432
-61 ......332......32
+painted: s043

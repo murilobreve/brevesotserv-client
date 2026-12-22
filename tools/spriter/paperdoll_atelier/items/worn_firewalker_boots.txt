@@ -1,27 +1,3 @@
 name: worn firewalker boots
 look: 3583
-height: ankle
-foot: A
-shaft: A
-cuff: C
-palette:
-A 160604 34100a 5a1c10 7c2c18 9e4424 d47838
-B 300800 641404 9c2c0c cc4c18 ec7c34 fcac60
-C 300800 641404 9c2208 d04410 f07a28 fcb050
-* f8a840
-south: 46
-56 ............l
-57 ...l.kj...lkkj.i
-58 ..kjjjih..jjiijih
-59 ...hggh.#.hhgggh#
-60 .....2321....2321
-61 .....4*32....4*32
-62 .....3421....3421
-north: 45
-56 .............l..##
-57 ....l.kj...lkkj.i#
-58 ..kkjjjih..jjijiih
-59 ...hhighgg#.higghg
-60 ....2343211..23321
-61 .....3*321....3*21
-62 ......2221....2221
+painted: s024

@@ -1,2 +1,2 @@
 name: hat of the mad
-painted: focus
+painted: s084

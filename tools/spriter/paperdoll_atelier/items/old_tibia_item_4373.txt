@@ -1,4 +1,3 @@
 name: old tibia item
 look: 4373
-painted: dark
-dyed: dark helmet
+painted: s123

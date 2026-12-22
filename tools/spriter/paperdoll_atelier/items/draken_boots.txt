@@ -1,3 +1,3 @@
 name: draken boots
 look: 3576
-painted: yalahari
+painted: s003

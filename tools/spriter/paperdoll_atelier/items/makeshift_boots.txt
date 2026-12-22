@@ -1,26 +1,3 @@
 name: makeshift boots
 look: 3608
-height: mid
-foot: B
-shaft: A
-cuff: A+1
-shorten: keep
-palette:
-A 280606 560e0e 801818 a82626 cc4a42 e88c80
-B 300c0c 703030 a04a46 c0706a e09c98 f8d0cc
-south: 48
-56 ...5........55
-57 ..554......5543
-58 .54332....54332
-59 ..3322#...3322#
-60 ...ddcc....ddcc
-61 ...eedc....eedc
-62 ...ccbb....ccbb
-north: 48
-56 ...5........55
-57 ..544......5443
-58 543322....54332
-59 .332221#.33221#
-60 .ddcccbb..dccbb
-61 ..ddccb....ddcb
-62 ...ccbb....ccbb
+painted: s088

@@ -1,24 +1,3 @@
 name: metal spats
 look: 3592
-height: mid
-foot: A
-shaft: B
-shorten: keep
-cuff: B
-palette:
-A 161212 34302e 565050 7e7672 aaa29c dcd6d0
-B 1c0c08 40261c 624032 845c4a a47e68 ccae98
-south: 48
-57 ..edd......eddc
-58 .edccb....edccb
-59 ..ccbb#...ccbb#
-60 ...bbaa....bbaa
-61 ...6554....6554
-62 ...3332....3332
-north: 48
-57 ..edd......eddc
-58 edccbb....edccb
-59 .ccbbba#.ccbba#
-60 .bbbbaaa..bbbaa
-61 ..44332....4432
-62 ...3322....3322
+painted: s027

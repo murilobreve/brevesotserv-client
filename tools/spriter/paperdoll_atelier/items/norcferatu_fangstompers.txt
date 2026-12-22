@@ -1,31 +1,3 @@
 name: norcferatu fangstompers
-shorten: keep
 look: 3627
-height: mid
-foot: A
-toe: C
-shaft: B
-cuff: A
-palette:
-A 0a0c12 1a1e28 2e3444 485268 66748e 9aa8c8
-B 1c0408 38080f 5e0f1c 8a1c2e b43048 dc6c7c
-C 0a1a12 16281f 28463a 3c6856 5a907a 9accae
-D 1c1410 463a32 6e6056 988a7c c0b4a4 e8e0d4
-south: 46
-55 ............5...5
-56 ...5.4......54bb4
-57 ...5bb4.....34ec2
-58 r..44332....4433r
-59 rq.3ed2#...33edq
-60 .qp4532#.....453p
-61 ....4k43#....4k43
-62 .....kjih....kjih
-north: 45
-55 .............4...5
-56 ...5..4......54.5
-57 ...54443.....54444
-58 r..3ddcb2...3eddcr
-59 rq.234321#.23432q
-60 .qp12333221.2343p#
-61 .....34432...34432
-62 ......jiih....jiih
+painted: s083

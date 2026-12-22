@@ -1,26 +1,3 @@
 name: void boots
 look: 3597
-height: mid
-foot: A
-shaft: A
-cuff: A+1
-toe: B
-shorten: keep
-palette:
-A 1a0c08 3a1e14 5a3222 7c4a34 a06a4c c89a78
-B 382004 6e440a a46c10 d09420 f0c050 fce8a4
-C 3a0420 6a0c3c 9c1c5c c8307c e8609c f8b0cc
-south: 48
-57 ..544......5443
-58 .54332....54332
-59 ..kjji#...kjji#
-60 ...eddc....eddc
-61 ...eddc....eddc
-62 ...dccb....dccb
-north: 48
-57 ..544......5443
-58 543322....54332
-59 .kkjjii#.kkjji#
-60 .2222111..22211
-61 ..dcccb....dccb
-62 ...ccbb....ccbb
+painted: s025
