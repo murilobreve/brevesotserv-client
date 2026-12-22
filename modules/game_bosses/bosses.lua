@@ -110,7 +110,9 @@ local function percent(chance)
     else
         text = string.format('%.2f', chance)
     end
-    text = text:gsub('%.?0+$', '') ~= '' and text or text
+    if text:find('.', 1, true) then
+        text = text:gsub('0+$', ''):gsub('%.$', '')
+    end
     return (text:gsub('%.', ',')) .. '%'
 end
 
@@ -667,60 +669,55 @@ local function renderDifficulty(panel, boss)
         panel.note:setText(tr('Dificuldades indisponíveis neste servidor.'))
         return
     end
+    panel.note:setText('')
     local index, level = diffIndex()
-    local function row(name, text, color, tip)
-        local widget = g_ui.createWidget('BossPartyRow', panel.rows)
-        widget.name:setText(tr(name))
-        widget.text:setText(text)
-        widget.dot:setImageColor(color or '#6b5631')
+    -- one number a tile; its colour only says a state (green, orange, red)
+    local function tile(name, text, color, tip)
+        local widget = g_ui.createWidget('BossStatTile', panel.rows)
+        widget.key:setText(tr(name))
+        widget.value:setText(text)
+        if color then
+            widget.value:setColor(color)
+        end
         if tip then
             widget:setTooltip(tip)
         end
     end
     local mine = state.level or 0
-    if index == 1 then
-        local gate = boss.level or 0
-        row('Level', gate > 0 and gate .. '+' or tr('livre'), mine >= gate and '#60f860' or '#f75f5f')
-        row('Entrada', tr('grátis'))
-        -- (2026-12-06, D3: "Roleta" is only the item roulette)
-        row('Boss raro', tr('pode vir'), nil, tr('A alavanca sorteia: Pale, Ashen, Obsidian ou Lord of Death, com loot melhor.'))
-        local left = waitLeft(boss)
-        if left > 0 then
-            row('Espera', tr('falta %s', formatWait(left)), '#e8c77a')
-        else
-            row('Espera', formatWait(boss.wait or 0), '#60f860')
-        end
-    else
-        local gate = boss.dgate and boss.dgate[index - 1] or 0
-        local wait = boss.dwait and boss.dwait[index - 1] or 0
-        wait = math.max(0, wait - (os.time() - receivedAt))
-        local price = math.floor((boss.power or 0) * (level.goldPerLevel or 0))
-        row('Level', gate .. '+', mine >= gate and '#60f860' or '#f75f5f')
-        row('Entrada', tr('%s gold', formatNumber(price)), nil, tr('Por jogador'))
-        -- six rows fit above the note, so the fight's time goes with the boss
-        local stats = tr('vida %s, dano %s', multiplier(level.health or 1), multiplier(level.damage or 1))
-        if (level.time or 1) > 1 then
-            stats = stats .. tr(', tempo %s', multiplier(level.time))
-        end
-        row('Boss', stats)
-        -- about what a mark of the difficulty's tier spells takes at this
-        -- boss, the weakest and the strongest spell (by the boss's level)
-        local hit = boss.dhit and boss.dhit[index - 1]
-        if type(hit) == 'table' and (hit[2] or 0) > 0 then
-            row('Magias', tr('%s a %s', formatNumber(hit[1]), formatNumber(hit[2])), nil, tr('Dano por marca das magias do boss'))
-        else
-            row('Magias', tr('do tier'))
-        end
-        local items = level.items or 0
-        row('Recompensa', items > 100 and tr('1 raro por bag, %d%% de outro', items - 100) or items == 100 and tr('1 item raro por bag') or tr('%d%% de 1 raro por bag', items))
-        if wait > 0 then
-            row('Espera', tr('falta %s', longWait(wait)), '#e8c77a')
-        else
-            row('Espera', tr('%d dias', level.lockDays or 7), '#60f860')
-        end
+    local gate, left, price = boss.level or 0, waitLeft(boss), 0
+    if index > 1 then
+        gate = boss.dgate and boss.dgate[index - 1] or 0
+        left = math.max(0, (boss.dwait and boss.dwait[index - 1] or 0) - (os.time() - receivedAt))
+        price = math.floor((boss.power or 0) * (level.goldPerLevel or 0))
     end
-    row('Time', tr('+%d%% de vida por jogador', math.floor((info.teamHealth or 0) * 100 + 0.5)), nil, tr('O boss ganha essa vida por jogador a mais.\nDifícil e Insano: todos do time escolhem a mesma dificuldade.'))
-    panel.note:setText('')
+    tile('Level', gate > 0 and gate .. '+' or tr('livre'), mine < gate and '#f75f5f' or nil, tr('O level que a alavanca pede'))
+    tile('Entrada', price > 0 and tr('%s gold', shortNumber(price)) or tr('grátis'), nil,
+        price > 0 and tr('%s gold por jogador', formatNumber(price)) or nil)
+    if left > 0 then
+        tile('Espera', index > 1 and longWait(left) or formatWait(left), '#f7a55f', tr('O tempo que falta para você enfrentar de novo'))
+    else
+        tile('Espera', index > 1 and tr('%d dias', level.lockDays or 7) or formatWait(boss.wait or 0), nil, tr('O tempo entre uma luta e a outra'))
+    end
+    local team = tr('+%d%% vida', math.floor((info.teamHealth or 0) * 100 + 0.5))
+    local teamTip = tr('O boss ganha essa vida por jogador a mais.\nDifícil e Insano: todos do time escolhem a mesma dificuldade.')
+    if index == 1 then
+        -- (2026-12-06, D3: "Roleta" is only the item roulette)
+        tile('Boss raro', tr('pode vir'), nil, tr('A alavanca sorteia: Pale, Ashen, Obsidian ou Lord of Death, com loot melhor.'))
+        tile('Por jogador', team, nil, teamTip)
+        return
+    end
+    tile('Vida', multiplier(level.health or 1), nil, tr('A vida do boss, contra o Normal'))
+    tile('Dano', multiplier(level.damage or 1), nil, tr('O dano do boss, contra o Normal'))
+    -- about what a mark of the difficulty's tier spells takes at this boss,
+    -- the weakest and the strongest spell (by the boss's level)
+    local hit = boss.dhit and boss.dhit[index - 1]
+    local known = type(hit) == 'table' and (hit[2] or 0) > 0
+    tile('Magias', known and tr('%s a %s', shortNumber(hit[1]), shortNumber(hit[2])) or tr('do tier'), nil, tr('Dano por marca das magias do boss'))
+    local items = level.items or 0
+    tile('Item raro', items > 100 and tr('1 + %d%%', items - 100) or items == 100 and '1' or items .. '%', '#e2a443',
+        items > 100 and tr('1 item raro por bag, e %d%% de chance de outro', items - 100) or items == 100 and tr('1 item raro por bag') or tr('%d%% de 1 item raro por bag', items))
+    tile('Tempo', multiplier(level.time or 1), nil, tr('O tempo que a sala dá para a luta, contra o Normal'))
+    tile('Por jogador', team, nil, teamTip)
 end
 
 -- The bar over the list: the three difficulties, always in sight (the owner,
@@ -787,6 +784,20 @@ local function renderDiffBar()
     end
 end
 
+-- what the item is, under the mouse (the Wiki's item data), and its page with
+-- a click
+local function aboutItem(widget, item)
+    local wiki = modules.game_wiki
+    if wiki and wiki.WikiItems and wiki.WikiItems.hover then
+        wiki.WikiItems.hover(widget, item.id, titleCase(item.name), tr('Chance: %s. Clique para abrir o item na Wiki.', percent(item.chance)))
+        widget.onClick = function()
+            wiki.show('i:' .. item.id)
+        end
+    else
+        widget:setTooltip(titleCase(item.name))
+    end
+end
+
 renderDetail = function()
     if not window then
         return
@@ -797,16 +808,13 @@ renderDetail = function()
         child:setVisible(boss ~= nil)
     end
     if not boss then
-        -- (the panel's caption is the boss's name: none chosen, none shown)
-        d:setText('')
         return
     end
     local key = statusOf(boss)
     d.pedestal.creature:setOutfit(outfitOf(boss.outfit))
     paintPill(d.status, boss)
-    -- the boss's name is the panel's caption
-    d.name:setText('')
-    d:setText(boss.name)
+    d.name:setText(boss.name)
+    d.name:setHeight(math.max(20, d.name:getTextSize().height + 2))
     local levelText = recommended(boss) > 0 and tr('level %d', recommended(boss)) or tr('level livre')
     d.quest:setText(boss.quest or '')
     local levelTip = (gateOf(boss) > 0 and tr('Level recomendado: %d. A alavanca abre no level %d.', recommended(boss), gateOf(boss)) or '')
@@ -816,8 +824,8 @@ renderDetail = function()
     -- (the health is the picked difficulty's)
     local _, picked = diffIndex()
     local health = (boss.health or 0) * (picked and picked.health or 1)
-    for _, stat in ipairs({ { 'EXPERIÊNCIA', shortNumber(boss.experience) }, { 'VIDA', shortNumber(health) },
-        { 'JOGADORES', boss.players > 1 and boss.players .. '+' or '1-5' } }) do
+    for _, stat in ipairs({ { 'Experiência', shortNumber(boss.experience) }, { 'Vida', shortNumber(health) },
+        { 'Jogadores', boss.players > 1 and boss.players .. '+' or '1-5' } }) do
         local tile = g_ui.createWidget('BossStatTile', d.stats)
         tile.key:setText(tr(stat[1]))
         tile.value:setText(stat[2])
@@ -870,10 +878,15 @@ renderDetail = function()
     local loot = bossLoot(boss)
     local l = d.loot
     l.strong:destroyChildren()
+    d.diff.best:destroyChildren()
     l.strongTitle:setText(tr('Mais raros e mais fortes'))
     l.lootWait:setText(tr('Carregando o loot...'))
     l.lootWait:setVisible(loot == nil)
-    l.strongTitle:setVisible(loot ~= nil and subtab == 'loot')
+    if loot and #loot == 0 then
+        l.lootWait:setText(tr('Sem loot na lista'))
+        l.lootWait:setVisible(true)
+    end
+    l.strongTitle:setVisible(loot ~= nil and #loot > 0 and subtab == 'loot')
     if not loot then
         if not lootCache[boss.name .. '#asked'] then
             lootCache[boss.name .. '#asked'] = true
@@ -911,16 +924,14 @@ renderDetail = function()
             card.name:setText(label)
             card.chance:setText(percent(item.chance))
             card.chance:setColor(color)
-            -- what the item is, under the mouse (the Wiki's item data), and
-            -- its page with a click
-            local wiki = modules.game_wiki
-            if wiki and wiki.WikiItems and wiki.WikiItems.hover then
-                wiki.WikiItems.hover(card, item.id, titleCase(item.name), tr('Chance: %s. Clique para abrir o item na Wiki.', percent(item.chance)))
-                card.onClick = function()
-                    wiki.show('i:' .. item.id)
-                end
-            else
-                card:setTooltip(titleCase(item.name))
+            aboutItem(card, item)
+            -- the first ones, under the difficulty's numbers too
+            if i <= 7 then
+                local cell = g_ui.createWidget('BossBestItem', d.diff.best)
+                cell.frame.item:setItemId(item.id)
+                cell.chance:setText(percent(item.chance))
+                cell.chance:setColor(color)
+                aboutItem(cell, item)
             end
         end
     end

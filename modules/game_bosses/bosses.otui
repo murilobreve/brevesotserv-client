@@ -249,6 +249,36 @@ BossStatTile < UIWidget
     font: Verdana Bold-11px
     color: #dfdfdf
 
+// a piece of the loot in the chosen boss's row: its picture and its chance
+BossBestItem < UIWidget
+  size: 44 60
+  phantom: false
+
+  BrevesCell
+    id: frame
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    size: 42 42
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 32 32
+      virtual: true
+      phantom: true
+
+  Label
+    id: chance
+    anchors.top: frame.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 2
+    height: 14
+    text-align: center
+    font: verdana-11px-antialised
+    phantom: true
+
 // a rare, strong piece of the loot
 BossStrongItem < UIWidget
   height: 44
@@ -767,24 +797,24 @@ MythosWindow
           text-auto-resize: true
           visible: false
 
-      // the chosen boss, in a panel captioned with its name (the Quest Log's
-      // right panel)
-      BrevesSection
+      // the chosen boss: its creature large, its name, its numbers in tiles
+      // of one size and, at a glance, the best of its loot
+      BrevesPanelBox
         id: detail
         anchors.top: parent.top
         anchors.left: middle.right
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         margin-left: 10
-        padding: 28 10 10 10
+        padding: 10
 
         // the boss in a dark box, as a creature of the Bestiary
         UIWidget
           id: pedestal
           anchors.top: parent.top
           anchors.left: parent.left
-          size: 80 80
-          background-color: #1b1b1b
+          size: 112 112
+          background-color: #161616
           border-width-top: 1
           border-color-top: #000000
           border-width-left: 1
@@ -798,20 +828,24 @@ MythosWindow
           UICreature
             id: creature
             anchors.centerIn: parent
-            size: 72 72
-            creature-size: 72
+            size: 104 104
+            creature-size: 104
             phantom: true
 
-        // (the name is the panel's caption; this keeps its place in the
-        // layout and is not drawn)
-        Label
+        UILabel
           id: name
           anchors.top: pedestal.top
           anchors.left: pedestal.right
           anchors.right: parent.right
-          margin-left: 10
-          height: 0
-          visible: false
+          margin-left: 12
+          margin-top: 4
+          ttf-font: verdana-bold
+          ttf-font-size: 15
+          color: #ffffff
+          text-wrap: true
+          text-align: topLeft
+          height: 20
+          phantom: true
 
         BossPill
           id: status
@@ -1001,22 +1035,36 @@ MythosWindow
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            // seven rows: 7 x 26 and 6 x 4
-            height: 206
+            height: 130
             layout:
-              type: verticalBox
-              spacing: 4
+              type: grid
+              cell-size: 106 40
+              cell-spacing: 5
+              num-columns: 3
 
           Label
             id: note
-            anchors.top: rows.bottom
+            anchors.top: rows.top
             anchors.left: parent.left
             anchors.right: parent.right
-            margin-top: 6
-            anchors.bottom: parent.bottom
             text-wrap: true
+            text-auto-resize: true
             font: verdana-11px-antialised
             color: #909090
+
+          // the rarest and strongest of the loot, its chance under each
+          UIWidget
+            id: best
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            margin-bottom: 4
+            height: 60
+            layout:
+              type: grid
+              cell-size: 44 60
+              cell-spacing: 3
+              num-columns: 7
 
         MythosButton
           id: wiki
