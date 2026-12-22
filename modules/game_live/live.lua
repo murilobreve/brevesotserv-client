@@ -84,7 +84,7 @@ local ENCODERS = {
     { label = 'Intel Quick Sync', name = 'h264_qsv' },
 }
 
-local GOOD, BAD, PLAIN, DIM, BRIGHT = '#44ad25', '#d33c3c', '#c0c0c0', '#909090', '#ffffff'
+local GOOD, BAD, PLAIN, DIM, BRIGHT = '#60f860', '#f75f5f', '#c0c0c0', '#909090', '#ffffff'
 
 local window, button
 local server = {} -- the last { live = ... } of the server
@@ -100,6 +100,7 @@ local pendingStart = false -- start once FFmpeg is there and the server has the 
 local pendingSince, linkSentAt = 0, 0
 local manualOpen = false
 local ffmpegText, ffmpegColor = '', PLAIN
+local ffmpegReady = false -- the text is the "ready" one (written again in the language now)
 local pollEvent
 -- the frames sent between the last two lines of FFmpeg's stats (its own fps and
 -- speed are averages since the start: one pause would mark them for long)
@@ -113,7 +114,13 @@ local function latin1(text)
     end))
 end
 
+-- the text in the player's language (english.lua), in Latin-1
 local function tr(text, ...)
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    if locale and locale.name ~= 'pt' then
+        text = LIVE_ENGLISH[text] or text
+    end
     text = latin1(text)
     if select('#', ...) > 0 then
         return string.format(text, ...)
@@ -470,11 +477,30 @@ end
 
 -- ---------------------------------------------------------------- the window
 
+-- a step's row: its mark (ok, wait: white, no: orange, off) and its words
+local MARKS = { ok = '#60f860', wait = '#ffffff', no = '#f7a55f', off = '#585858' }
+
+local function setStep(step, mark, text, color)
+    step.mark:setBackgroundColor(MARKS[mark])
+    step.value:setText(text)
+    step.value:setColor(color or PLAIN)
+end
+
+-- the window is as high as what it shows
+local function fitHeight()
+    local last = window.steps.live.value
+    local wrapped = math.max(14, last:getTextSize().height)
+    last:setHeight(wrapped)
+    window.steps.live:setHeight(wrapped + 14)
+    window.steps:setHeight(28 * 2 + wrapped + 14)
+    window:setHeight(338 + wrapped + window.manual:getHeight() + window.authCode:getHeight())
+end
+
 local function setFfmpeg(text, color)
-    ffmpegText, ffmpegColor = text, color or PLAIN
+    ffmpegText, ffmpegColor, ffmpegReady = text, color or PLAIN, false
     if window then
-        window.ffmpegLine:setText(ffmpegText)
-        window.ffmpegLine:setColor(ffmpegColor)
+        setStep(window.steps.live, phase == 'streaming' and 'ok' or phase == 'starting' and 'wait' or color == BAD and 'no' or 'off', ffmpegText, ffmpegColor)
+        fitHeight()
     end
 end
 
@@ -482,11 +508,33 @@ local function connected()
     return account.state == 'ok' and twitchApp() ~= nil
 end
 
+-- why Twitch does not count the live yet
 local REASONS = {
-    offline = 'Twitch: a live ainda não aparece no ar (a Twitch leva 1 ou 2 minutos para mostrar).',
-    category = 'Twitch: no ar, mas fora da categoria Tibia.',
-    title = 'Twitch: no ar, mas sem "Mythos" no título.',
+    offline = 'Esperando a Twitch mostrar a live (1 a 2 min)',
+    category = 'Fora da categoria Tibia',
+    title = 'Falta "Mythos" no título',
 }
+
+-- the two numbers and the line under them: grey while off, green while on
+local function renderBonus()
+    local s, hero = server, window.hero
+    local bonus = s.bonus or {}
+    local on = (s.active or 0) == 1
+    local viewers = tonumber(s.viewers) or 0
+    hero.xp:setText(string.format('+%d%%', bonus.experience or 10))
+    hero.loot:setText(string.format('+%d%%', bonus.loot or 10))
+    hero.xp:setColor(on and '#60f860' or '#ffffff')
+    hero.loot:setColor(on and '#60f860' or '#ffffff')
+    hero.line:setColor(on and '#60f860' or DIM)
+    if on then
+        hero.line:setText(viewers == 1 and tr('Bônus ligado · 1 espectador') or viewers > 1 and tr('Bônus ligado · %d espectadores', viewers) or tr('Bônus ligado'))
+    elseif (s.channel or '') ~= '' and (s.streaming or 0) == 1 then
+        hero.line:setText(s.reason == 'code' and tr('Falta o código %s no título', s.code or '') or tr(REASONS[s.reason or ''] or REASONS.offline))
+        hero.line:setColor(MARKS.no)
+    else
+        hero.line:setText(tr('enquanto você estiver ao vivo'))
+    end
+end
 
 local function render()
     if not window then
@@ -496,35 +544,37 @@ local function render()
     local channel = s.channel or ''
     local app = twitchApp()
     local streaming = phase == 'starting' or phase == 'streaming'
+    renderBonus()
 
-    -- the account
+    -- 1: the account
+    local step = window.steps.account
+    local action
     window.authCode:setText('')
     if not isWindows() then
-        window.accountLine:setText(tr('A transmissão pelo client só funciona no client do Windows.'))
-        window.accountLine:setColor(DIM)
-        window.connectButton:setVisible(false)
+        setStep(step, 'off', tr('Só no client do Windows'), DIM)
     elseif account.state == 'ok' then
-        window.accountLine:setText(tr('Conectado como twitch.tv/%s.', account.login or '?'))
-        window.accountLine:setColor(GOOD)
-        window.connectButton:setVisible(true)
-        window.connectButton:setText(tr('Desconectar'))
+        setStep(step, 'ok', 'twitch.tv/' .. (account.login or '?'), BRIGHT)
+        action = tr('Desconectar')
     elseif account.state == 'waiting' then
-        window.accountLine:setText(tr('Confirme na página da Twitch que abriu (clique em Autorizar).'))
-        window.accountLine:setColor(PLAIN)
-        window.connectButton:setVisible(true)
-        window.connectButton:setText(tr('Abrir de novo'))
-        window.authCode:setText(tr('Código: %s', account.code or '...'))
+        setStep(step, 'wait', tr('Autorize na página que abriu'))
+        action = tr('Abrir de novo')
+        window.authCode:setText(account.code or '...')
     elseif app then
-        window.accountLine:setText(account.state == 'error' and tr('Não deu para conectar: %s', account.msg or '?')
-            or tr('Conecte a sua conta da Twitch: a chave, o título e a categoria ficam automáticos.'))
-        window.accountLine:setColor(account.state == 'error' and BAD or PLAIN)
-        window.connectButton:setVisible(true)
-        window.connectButton:setText(tr('Conectar com a Twitch'))
+        if account.state == 'error' then
+            setStep(step, 'no', tr('Não deu para conectar: %s', account.msg or '?'), BAD)
+        else
+            setStep(step, 'wait', tr('Conecte a sua Twitch'))
+        end
+        action = tr('Conectar')
+    elseif channel ~= '' then
+        setStep(step, 'ok', 'twitch.tv/' .. channel, BRIGHT)
     else
-        window.accountLine:setText(tr('Cole o seu canal e a chave de transmissão abaixo.'))
-        window.accountLine:setColor(PLAIN)
-        window.connectButton:setVisible(false)
+        setStep(step, 'wait', tr('Canal e chave abaixo'))
     end
+    window.authCode:setHeight(account.state == 'waiting' and 30 or 0)
+    step.value:setTooltip(step.value:getText())
+    window.connectButton:setVisible(action ~= nil)
+    window.connectButton:setText(action or '')
     window.connectButton:setEnabled(not streaming)
 
     -- the manual panel: open by choice, or when there is no app to connect with
@@ -540,44 +590,26 @@ local function render()
     end
     panel.streamKey:setEnabled(not streaming)
 
-    -- the channel's confirmation
-    if channel == '' then
-        window.codeLine:setText('')
-    elseif (s.verified or 0) == 1 then
-        window.codeLine:setText(tr('Canal confirmado: twitch.tv/%s.', channel))
-        window.codeLine:setColor(GOOD)
-    elseif connected() then
-        window.codeLine:setText(tr('Na primeira live o título leva o código %s: é assim que o servidor confirma o canal.', s.code or ''))
-        window.codeLine:setColor(DIM)
+    -- 2: the title Twitch has to show; the code until the channel is confirmed
+    step = window.steps.title
+    local verified = (s.verified or 0) == 1
+    local code = channel ~= '' and not verified and s.code or ''
+    if connected() then
+        setStep(step, 'ok', code ~= '' and tr('Mythos %s (automático)', code) or tr('Mythos (automático)'))
+    elseif code ~= '' then
+        setStep(step, 'wait', tr('Mythos %s (só na primeira live)', code), BRIGHT)
     else
-        window.codeLine:setText(tr('Na primeira live, coloque no título da Twitch: Mythos %s. Depois basta "Mythos".', s.code or ''))
-        window.codeLine:setColor(PLAIN)
+        setStep(step, verified and 'ok' or 'off', 'Mythos')
     end
+    step.value:setTooltip(code ~= '' and tr('O servidor confirma o seu canal por este código no título, só na primeira live.') or '')
 
-    -- Twitch and the bonus
-    local twitch = ''
-    if channel ~= '' and (s.streaming or 0) == 1 then
-        if (s.twitch or 0) == 1 then
-            twitch = string.format('Twitch: no ar, %d espectador%s.', tonumber(s.viewers) or 0, (tonumber(s.viewers) or 0) == 1 and '' or 'es')
-        elseif s.reason == 'code' then
-            twitch = string.format('Twitch: no ar, mas falta o código %s no título.', s.code or '')
-        else
-            twitch = REASONS[s.reason or ''] or REASONS.offline
-        end
-    end
-    window.twitchLine:setText(tr(twitch))
-    window.twitchLine:setColor((s.twitch or 0) == 1 and GOOD or PLAIN)
-    local bonus = s.bonus or { experience = 10, loot = 10 }
-    if (s.active or 0) == 1 then
-        window.bonusLine:setText(tr('Bônus ativo: +%d%% de experiência e +%d%% de loot.', bonus.experience or 10, bonus.loot or 10))
-        window.bonusLine:setColor(GOOD)
+    -- 3: the live
+    if phase == 'idle' and (ffmpegText == '' or ffmpegReady) then
+        setFfmpeg(isWindows() and tr('Pronto para transmitir.') or '', DIM)
+        ffmpegReady = true
     else
-        window.bonusLine:setText(tr('O bônus liga sozinho quando a Twitch mostrar a live.'))
-        window.bonusLine:setColor(DIM)
+        setFfmpeg(ffmpegText, ffmpegColor)
     end
-
-    window.ffmpegLine:setText(ffmpegText)
-    window.ffmpegLine:setColor(ffmpegColor)
     window.startButton:setText(tr(streaming and 'Parar live' or 'Iniciar live'))
     window.startButton:setEnabled(isWindows() and not (pendingStart and not streaming))
     window.quality:setEnabled(not streaming)
@@ -899,7 +931,7 @@ local function pollStream()
         elseif rate and rate < q.fps * 0.85 then
             setFfmpeg(tr('No ar, mas o PC não está dando conta (%d de %d fps). Baixe a qualidade.', math.floor(rate + 0.5), q.fps), BAD)
         else
-            setFfmpeg(tr('Transmitindo: %d fps%s.', math.floor((rate or q.fps) + 0.5), enc ~= '' and (', ' .. enc) or ''), GOOD)
+            setFfmpeg(tr('Transmitindo: %d fps%s.', math.floor((rate or q.fps) + 0.5), enc ~= '' and (', ' .. tr(enc)) or ''), GOOD)
         end
     elseif err then
         setFfmpeg(tr(err), BAD)
@@ -1057,10 +1089,28 @@ function hide()
     render()
 end
 
+-- the fixed words, again at each opening: the language may have changed
+local function setLabels()
+    window:setText(tr('Live na Twitch'))
+    window.hero.xpWord:setText(tr('experiência'))
+    window.hero.lootWord:setText(tr('loot'))
+    window.steps.account.name:setText(tr('Conta'))
+    window.steps.title.name:setText(tr('Título'))
+    window.steps.live.name:setText(tr('Live'))
+    window.note:setText(tr('Quem assiste vê a janela toda, até as suas mensagens.'))
+    window.manual.channelCaption:setText(tr('Canal da Twitch'))
+    window.manual.keyCaption:setText(tr('Chave de transmissão (fica só neste PC)'))
+    window.manual.keyButton:setText(tr('Pegar a chave'))
+    window.qualityCaption:setText(tr('Qualidade'))
+    window.encoderCaption:setText(tr('Codificador'))
+    window.closeButton:setText(tr('Fechar'))
+end
+
 function show()
     if not window then
         return
     end
+    setLabels()
     window:show()
     window:raise()
     window:focus()
@@ -1079,13 +1129,8 @@ end
 local function buildWindow()
     window = g_ui.createWidget('LiveWindow', rootWidget)
     window:hide()
-    window:setText(tr('Live na Twitch'))
-    window.intro:setText(tr('Transmita o jogo na sua Twitch direto do client e ganhe +10% de experiência e +10% de loot enquanto a live estiver no ar. Quem assiste vê a janela toda, até as suas mensagens.'))
-    window.manual.channelCaption:setText(tr('Canal da Twitch'))
-    window.manual.keyCaption:setText(tr('Chave de transmissão (fica só neste PC)'))
-    window.manual.keyButton:setText(tr('Pegar a chave'))
-    window.qualityCaption:setText(tr('Qualidade e codificador'))
-    window.closeButton:setText(tr('Fechar'))
+    setLabels()
+    window.steps.live.value:setTextWrap(true)
     for i, q in ipairs(QUALITIES) do
         window.quality:addOption(tr(q.label), i)
     end
@@ -1096,7 +1141,7 @@ local function buildWindow()
     window.encoder:setCurrentIndex(math.max(1, math.min(#ENCODERS, g_settings.getNumber('live.encoder', 1))))
     window.quality.onOptionChange = function(_, _, data) g_settings.set('live.quality', data) end
     window.encoder.onOptionChange = function(_, _, data) g_settings.set('live.encoder', data) end
-    setFfmpeg(isWindows() and tr('Pronto para transmitir.') or '', DIM)
+    setFfmpeg('', DIM)
     render()
 end
 

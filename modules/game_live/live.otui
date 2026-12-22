@@ -1,7 +1,11 @@
-// Live na Twitch (live.lua). Two ways in: "Conectar com a Twitch" (the
-// account panel: one click, the key, title and category set by the client)
-// or the manual panel (channel and stream key typed by the player). The
-// texts are set from live.lua (Latin-1 through its tr), never here.
+// Live na Twitch (live.lua). The owner, 2026-12-22: "ficar bem bonita aquela
+// parte ... falar os bonus de uma forma mais elegante". On top the two
+// bonuses, large (white while off, green while on) with one line that says
+// why; then three steps with a mark each: the account, the title, the live;
+// then the quality and the encoder. Two ways in: "Conectar" (the account: the
+// key, title and category set by the client) or the manual panel (channel and
+// stream key typed by the player). The texts are set from live.lua (Latin-1
+// through its tr), never here; the window's height too (fitHeight).
 // A field never anchors to the button beside it, which anchors to the field:
 // the layout goes round for ever and the client closes. It leaves room by its
 // margin (the button's width and 6).
@@ -21,40 +25,152 @@ LiveText < Label
   text-wrap: true
   text-auto-resize: true
 
+// a bonus: its number, large, and its word under it
+LiveNumber < UILabel
+  height: 34
+  ttf-font: verdana-bold
+  ttf-font-size: 24
+  color: #ffffff
+  text-align: center
+  phantom: true
+
+LiveWord < UILabel
+  height: 14
+  font: verdana-11px-antialised
+  color: #c0c0c0
+  text-align: center
+  phantom: true
+
+// a step: its mark, its name, what it says now
+LiveStep < UIWidget
+  height: 28
+  anchors.left: parent.left
+  anchors.right: parent.right
+
+  UIWidget
+    id: mark
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin: 10 0 0 2
+    size: 6 6
+    background-color: #585858
+    phantom: true
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin: 6 0 0 18
+    width: 56
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+  Label
+    id: value
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 6 0 0 76
+    height: 14
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: false
+
 LiveWindow < MythosWindow
-  size: 380 490
+  size: 400 380
   @onEscape: modules.game_live.hide()
 
-  LiveText
-    id: intro
+  UIWidget
+    id: hero
     anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 92
+    background-color: #161616
+    border-width: 1
+    border-color: #00000077
+    phantom: true
 
-  // the Twitch account: who is connected, or the button that connects
-  LiveText
-    id: accountLine
-    anchors.top: intro.bottom
-    margin-top: 12
-    margin-right: 162
+    UIWidget
+      id: middle
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 14
+      size: 1 42
+      background-color: #ffffff1c
+      phantom: true
+
+    LiveNumber
+      id: xp
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: middle.left
+      margin-top: 6
+
+    LiveWord
+      id: xpWord
+      anchors.top: xp.bottom
+      anchors.left: parent.left
+      anchors.right: middle.left
+
+    LiveNumber
+      id: loot
+      anchors.top: parent.top
+      anchors.left: middle.right
+      anchors.right: parent.right
+      margin-top: 6
+
+    LiveWord
+      id: lootWord
+      anchors.top: loot.bottom
+      anchors.left: middle.right
+      anchors.right: parent.right
+
+    HudLine
+      id: line
+      anchors.bottom: parent.bottom
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-bottom: 10
+
+  UIWidget
+    id: steps
+    anchors.top: hero.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 84
+
+    LiveStep
+      id: account
+      anchors.top: parent.top
+
+    LiveStep
+      id: title
+      anchors.top: account.bottom
+
+    LiveStep
+      id: live
+      anchors.top: title.bottom
 
   MythosButton
     id: connectButton
-    width: 156
-    anchors.top: accountLine.top
+    width: 110
+    anchors.top: steps.top
     anchors.right: parent.right
+    margin-top: 3
     @onClick: modules.game_live.connectOrDisconnect()
 
   // the code to confirm on twitch.tv/activate, big, while it waits
-  Label
+  HudHeadline
     id: authCode
-    anchors.top: accountLine.bottom
+    anchors.top: steps.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 6
-    font: verdana-11px-antialised
-    color: #ffffff
+    height: 0
     text-align: center
-    text-wrap: true
-    text-auto-resize: true
+    text-auto-resize: false
 
   // typed by hand: shown only in the manual way
   UIWidget
@@ -78,7 +194,6 @@ LiveWindow < MythosWindow
       margin-top: 4
       margin-right: 116
       max-length: 40
-      placeholder: nome do canal
 
     MythosButton
       id: linkButton
@@ -109,42 +224,42 @@ LiveWindow < MythosWindow
       anchors.right: parent.right
       @onClick: modules.game_live.openDashboard()
 
-  LiveText
-    id: codeLine
+  LiveCaption
+    id: qualityCaption
     anchors.top: manual.bottom
     margin-top: 8
 
   LiveCaption
-    id: qualityCaption
-    anchors.top: codeLine.bottom
+    id: encoderCaption
+    anchors.top: qualityCaption.top
+    margin-top: 0
+    margin-left: 188
 
   MythosComboBox
     id: quality
     anchors.top: qualityCaption.bottom
     anchors.left: parent.left
-    width: 168
+    width: 180
     margin-top: 4
 
   MythosComboBox
     id: encoder
     anchors.top: quality.top
     anchors.right: parent.right
-    width: 168
+    width: 180
 
-  LiveText
-    id: ffmpegLine
+  HudLine
+    id: note
     anchors.top: quality.bottom
-    margin-top: 12
+    anchors.left: parent.left
+    margin-top: 10
 
-  LiveText
-    id: twitchLine
-    anchors.top: ffmpegLine.bottom
-    margin-top: 4
-
-  LiveText
-    id: bonusLine
-    anchors.top: twitchLine.bottom
-    margin-top: 4
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: startButton.top
+    margin-bottom: 8
 
   MythosButton
     id: manualButton
@@ -156,13 +271,14 @@ LiveWindow < MythosWindow
   MythosPrimaryButton
     id: startButton
     width: 120
-    anchors.right: parent.right
+    anchors.right: closeButton.left
     anchors.bottom: parent.bottom
+    margin-right: 8
     @onClick: modules.game_live.toggleStream()
 
   MythosButton
     id: closeButton
-    anchors.right: startButton.left
+    width: 60
+    anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin-right: 6
     @onClick: modules.game_live.hide()

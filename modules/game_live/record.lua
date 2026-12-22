@@ -232,8 +232,9 @@ local function render()
     local busy = phase ~= 'idle'
     window.quality:setEnabled(not busy)
     window.chooseButton:setEnabled(not busy)
-    window.sizeLine:setText(tr('Cada hora ocupa de %s. Sem som.', quality().size))
-    window.folderLine:setText(tr('Pasta: %s', folderText()))
+    window.sizeLine:setText(tr('%s por hora, sem som', tr(quality().size)))
+    window.folderLine:setText(folderText())
+    window.folderLine:setTooltip(folderText())
     window.statusLine:setText(statusText)
     window.statusLine:setColor(statusColor)
     window.recordButton:setText(tr(busy and 'Parar' or 'Gravar'))
@@ -455,6 +456,17 @@ function hideRecorder()
     end
 end
 
+-- the fixed words, again at each opening: the language may have changed
+local function setLabels()
+    window:setText(tr('Gravar vídeo'))
+    window.note:setText(tr('O vídeo mostra a janela toda, até as suas mensagens.'))
+    window.folderCaption:setText(tr('Pasta'))
+    window.qualityCaption:setText(tr('Qualidade'))
+    window.chooseButton:setText(tr('Trocar pasta'))
+    window.openButton:setText(tr('Abrir pasta'))
+    window.closeButton:setText(tr('Fechar'))
+end
+
 function toggleRecorder()
     if not window then
         return
@@ -462,6 +474,7 @@ function toggleRecorder()
     if window:isVisible() then
         return window:hide()
     end
+    setLabels()
     window:show()
     window:raise()
     window:focus()
@@ -477,12 +490,7 @@ function initRecorder()
     g_ui.importStyle('record')
     window = g_ui.createWidget('RecordWindow', rootWidget)
     window:hide()
-    window:setText(tr('Gravar vídeo'))
-    window.intro:setText(tr('Grave o jogo em um vídeo no seu PC. A janela toda aparece, até as suas mensagens.'))
-    window.qualityCaption:setText(tr('Qualidade'))
-    window.chooseButton:setText(tr('Trocar pasta'))
-    window.openButton:setText(tr('Abrir pasta'))
-    window.closeButton:setText(tr('Fechar'))
+    setLabels()
     for i, q in ipairs(QUALITIES) do
         window.quality:addOption(tr(q.label), i)
     end
