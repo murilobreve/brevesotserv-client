@@ -27,18 +27,22 @@
     changes; the client asks about the players it starts to see:
         ?<creature id>,<creature id>,...
 
-    This client draws the layer with the doll variant of that shader
-    (game_shaders' rarityDollShader, made for a figure rather than an icon):
-    the same grade, element 0 and 1 both without an element ("None"), 2-8
-    Igneus..Corporalis. A game_shaders without the doll variant gets the item
-    shader the server named, as the clients before this did.
+    And, for the same layers, what each looks like by its bonuses:
+        m<creature id>:<layer>=<theme><second>,...
+    two digits 0-9, the THEME and SECOND of game_shaders' rarity_doll.frag:
+    the theme of the item's best bonus and of the next one. A server that
+    does not send it: the theme goes by the element (ELEMENT_THEMES).
 
-    A figure wearing Mythicus pieces stands in a soft pool of opal light
-    (AURAS), wider and brighter the more pieces; with Legendary pieces and no
-    Mythicus, a quieter warm one: one still picture under the figure,
-    set when what he wears changes, nothing done per frame. Its size and
-    light follow the figure's strength (game_shaders' rarityDollStrength). No light source:
-    an attached effect's light is centred on the tile's corner, not on him.
+    This client draws the layer in the material of that grade and theme
+    (game_shaders' rarityDollShader, for the kind of layer it is:
+    equipment_shades.lua). A material is made the first time it is worn: the
+    piece shows plain for the moment that takes (waiting, below).
+
+    A figure wearing Mythicus pieces stands on a thin seal in the colours of
+    the theme most of them have; one in SEAL_LEGENDARY or more Legendary
+    pieces and no Mythicus, on a gold one. A second ring from SEAL_FULL pieces
+    on. One still picture under the figure, set when what he wears changes,
+    nothing done per frame.
 ]]
 
 EquipmentDolls = EquipmentDolls or {}
@@ -51,14 +55,17 @@ EquipmentDolls.LAYERS = EquipmentDolls.LAYERS or {}
 
 local ASK_DELAY = 150 -- ms: the players that come into view together are asked about at once
 local ASK_MAX = 40 -- ids in one question
+local WAIT_DELAY = 60 -- ms between two looks at whether a material being made is there
 
 -- the shaders the "r" entries name: game_shaders' rarity item shaders (element 0 is the plain grade one)
 local SHADER_GRADES = { 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic' }
 local SHADER_ELEMENTS = { 'None', 'Igneus', 'Terrenus', 'Fulmineus', 'Glacialis', 'Sacer', 'Mortifer', 'Corporalis' }
 
 local layers = {} -- outfit id -> its entry in LAYERS
+local shades = {} -- outfit id -> its row in SHADES: what the material's shader needs to know about the layer
 local worn = {} -- creature id -> { [layer] = true }, as the server last said
 local shaded = {} -- creature id -> { [layer] = { grade, element } of its "r" entry }, as the server last said
+local themed = {} -- creature id -> { [layer] = { theme, second } of its "m" entry }, as the server last said
 local missing = {} -- layers this client's things do not have (an older pack): looked for once, not on every change
 local toAsk = {}
 local askEvent = nil
@@ -84,14 +91,21 @@ for _, layer in ipairs(EquipmentDolls.LAYERS) do
     PaperdollManager.register(layer.look, layer.name, layer.look, config)
 end
 
--- the pool of light under a figure in rare pieces, centred under the feet (AURA_FEET: sprite px from the tile's top
--- left corner, as the rare monsters' auras of game_attachedeffects are placed), under the figure, in the map only.
--- Mythicus pieces: an opal pool (a pale core, a ring of opal fire); with none of those, Legendary pieces: a quieter
--- warm one. Each picture is images/aura_*.png, made for this; the client squashes it flat on the floor.
-local AURAS = {
-    mythic = { id = 65022, image = '/game_paperdolls/images/aura_mythic', name = 'Mythicus Paper Doll' },
-    legendary = { id = 65023, image = '/game_paperdolls/images/aura_legendary', name = 'Legendary Paper Doll' },
-}
+-- { main colour classes, low, high, gain, skin, "3201,3205-3210" }: the layers of each kind
+for _, shade in ipairs(EquipmentDolls.SHADES or {}) do
+    for first, last in shade[6]:gmatch('(%d+)%-?(%d*)') do
+        for look = tonumber(first), tonumber(last) or tonumber(first) do
+            shades[look] = shade
+        end
+    end
+end
+
+-- the seal under a figure in rare pieces, centred under the feet (AURA_FEET: sprite px from the tile's top left
+-- corner, as the rare monsters' auras of game_attachedeffects are placed), under the figure, in the map only: a
+-- picture for each theme (0-9 as in rarity_doll.frag, "gold") and size, made by tools/spriter/paperdoll_auras.py
+local SEAL_LEGENDARY, SEAL_FULL = 3, 4
+local SEAL_SIDE = 44 -- the pictures' width and height, sprite px
+local SEAL_THEMES = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 'gold' }
 -- AURA_FEET, measured on the body's joints (tools/spriter/tibia-body.json, look 3200 fitted to them; frame px - 40,
 -- the 32 of a 64 px frame plus its displacement 8): the middle of both ankles and toes, standing, is N (17.9, 20.6),
 -- E (21.1, 17.3), S (17.5, 21.0), W (21.2, 17.6); the mean of the 8 walking phases is within 2.3 px of these.
@@ -100,59 +114,59 @@ local AURAS = {
 -- to all of them (at most 2.7 px off standing, 2.2 px off the walking means). { 16, 25 }, measured on South
 -- only, left the pool 4 px low facing N/S and 5 px left and 7.5 px low facing E/W (the owner, 2026-12-02: "torta").
 local AURA_FEET = { 19, 19 }
-for _, aura in pairs(AURAS) do
-    -- an attached-effect id nothing else registers (game_voice has 65021, the modules' sets 1-5599); a module
-    -- reload finds it still registered
-    g_attachedEffects.remove(aura.id)
-    aura.ready = g_attachedEffects.registerByImage(aura.id, aura.name, aura.image, true) ~= nil
-end
-
--- its size and opacity for `n` pieces (1..6): each piece more makes it a little wider and brighter. Scaled by the
--- figure's strength (DOLL_STRENGTH of game_shaders' rarity_item.frag, the one number for the rarity on the figure):
--- at 1 as it was on 2026-12-02, at the default 0.8 (the owner's "medio") 6% smaller and 14% fainter
-local function auraLook(kind, n)
-    local width, height, opacity
-    if kind == 'mythic' then
-        width, height, opacity = 38 + 4 * n, 14 + 2 * n, 0.65 + 0.06 * n
-    else
-        width, height, opacity = 34 + 2 * n, 12 + n, 0.30 + 0.04 * n
-    end
-    local shaders = modules.game_shaders
-    local strength = shaders and shaders.rarityDollStrength and shaders.rarityDollStrength() or 1
-    local size = 1 - 0.3 * (1 - strength)
-    return math.floor(width * size + 0.5), math.floor(height * size + 0.5), opacity * (1 - 0.7 * (1 - strength))
-end
-
--- the aura for `mythic` Mythicus and `legendary` Legendary pieces worn (none: no aura)
-local function setAura(creature, mythic, legendary)
-    local kind = (mythic > 0 and 'mythic') or (legendary > 0 and 'legendary') or nil
-    for other, aura in pairs(AURAS) do
-        if other ~= kind and creature:getAttachedEffectById(aura.id) then
-            creature:detachEffectById(aura.id)
+local seals = {} -- "<theme>_<size>" -> its attached-effect id
+for index, theme in ipairs(SEAL_THEMES) do
+    for size = 1, 2 do
+        -- an attached-effect id nothing else registers (game_voice and game_reveal have 65021-65037, the
+        -- modules' sets 1-5599); a module reload finds it still registered
+        local key, id = theme .. '_' .. size, 65100 + 2 * index + size
+        g_attachedEffects.remove(id)
+        if g_attachedEffects.registerByImage(id, 'Paper Doll Seal ' .. key, '/game_paperdolls/images/seal_' .. key, false) then
+            seals[key] = id
         end
     end
-    local aura = kind and AURAS[kind]
-    if not aura or not aura.ready then
+end
+
+-- the seal `key` under the creature, nil for none
+local function setSeal(creature, key)
+    local wanted = key and seals[key]
+    for _, id in pairs(seals) do
+        if id ~= wanted and creature:getAttachedEffectById(id) then
+            creature:detachEffectById(id)
+        end
+    end
+    if not wanted or creature:getAttachedEffectById(wanted) then
         return
     end
-    local effect = creature:getAttachedEffectById(aura.id)
-    local attach = effect == nil
-    if attach then
-        effect = g_attachedEffects.getById(aura.id)
-        if not effect then
-            return
+    local effect = g_attachedEffects.getById(wanted)
+    if not effect then
+        return
+    end
+    effect:setPermanent(true) -- the server's creature updates take off only its own (temporary) effects
+    effect:setOnTop(false)
+    effect:setCanDrawOnUI(false)
+    effect:setSize({ width = SEAL_SIDE, height = SEAL_SIDE })
+    effect:setOffset(SEAL_SIDE / 2 - AURA_FEET[1], SEAL_SIDE / 2 - AURA_FEET[2])
+    effect:setOpacity(0.9)
+    creature:attachEffect(effect)
+end
+
+-- which seal the pieces worn give: `mythic` the theme of each Mythicus piece (the armour's first), `legendary` how
+-- many Legendary ones
+local function sealOf(mythic, legendary)
+    if #mythic == 0 then
+        return legendary >= SEAL_LEGENDARY and 'gold_' .. (legendary >= SEAL_FULL and 2 or 1) or nil
+    end
+    local count, best = {}, mythic[1]
+    for _, theme in ipairs(mythic) do
+        count[theme] = (count[theme] or 0) + 1
+    end
+    for _, theme in ipairs(mythic) do
+        if count[theme] > count[best] then
+            best = theme
         end
-        effect:setPermanent(true) -- the server's creature updates take off only its own (temporary) effects
-        effect:setOnTop(false)
-        effect:setCanDrawOnUI(false)
     end
-    local width, height, opacity = auraLook(kind, math.min(kind == 'mythic' and mythic or legendary, 6))
-    effect:setSize({ width = width, height = height })
-    effect:setOffset(math.floor(width / 2) - AURA_FEET[1], math.floor(height / 2) - AURA_FEET[2])
-    effect:setOpacity(opacity)
-    if attach then
-        creature:attachEffect(effect)
-    end
+    return best .. '_' .. (#mythic >= SEAL_FULL and 2 or 1)
 end
 
 -- A unique item in an "r" entry: five digits, a 9 and a number of four worked out from its key, the same sum as
@@ -192,25 +206,48 @@ local function codeOf(code)
     return grade, element
 end
 
--- the item shader the server named: "Rarity - <Grade>[ - <Element>]"
-local function itemShader(grade, element)
-    local name = SHADER_GRADES[grade] and 'Rarity - ' .. SHADER_GRADES[grade]
-    if name and element > 0 then
-        name = SHADER_ELEMENTS[element] and name .. ' - ' .. SHADER_ELEMENTS[element]
+-- the theme of an item whose "m" entry did not come, by its element (0 none, 1 None, 2 Igneus ...)
+local ELEMENT_THEMES = { [0] = 1, 1, 3, 8, 9, 5, 4, 7, 4 }
+
+-- the theme of a piece and of its trims
+local function themeOf(element, themes)
+    if themes then
+        return themes[1], themes[2]
     end
-    return name
+    return ELEMENT_THEMES[element] or 1, 0
 end
 
--- the shader a layer is drawn with: the doll variant of the item's (its element counted from None, the plain
--- grade having none either), the item's own from a game_shaders that has no doll variant, '' when neither is known
-local function shaderOf(grade, element)
+-- the shader a layer is drawn with ('' for none), and whether it is there already
+local function shaderOf(look, grade, element, themes)
     if grade == UNIQUE_GRADE then
         -- a unique item: its own shader, the quieter one made for a figure
-        return UniqueItems and UniqueItems.shader(element, true) or ''
+        return UniqueItems and UniqueItems.shader(element, true) or '', true
     end
     local shaders = modules.game_shaders
-    local name = shaders and shaders.rarityDollShader and shaders.rarityDollShader(grade, math.max(element - 1, 0))
-    return name or itemShader(grade, element) or ''
+    if not shaders or not shaders.rarityDollShader then
+        return '', true
+    end
+    local theme, second = themeOf(element, themes)
+    local name, ready = shaders.rarityDollShader(grade, theme, second, shades[look])
+    if not name then
+        return '', true
+    end
+    return ready and name or '', ready
+end
+
+local apply
+local waiting, waitEvent = {}, nil -- creature id -> true: a material of his was still being made
+
+local function applyWaiting()
+    waitEvent = nil
+    local ids = waiting
+    waiting = {}
+    for id in pairs(ids) do
+        local creature = g_map.getCreatureById(id)
+        if creature then
+            apply(creature)
+        end
+    end
 end
 
 local function isPlayer(creature)
@@ -219,10 +256,10 @@ end
 
 -- the creature's layers made what the server said, while its outfit is the body (only the layers it has and the
 -- ones it should have are looked at: there are a thousand)
-local function apply(creature)
+function apply(creature)
     local id = creature:getId()
     local wanted = worn[id] or {}
-    local shaders = shaded[id] or {}
+    local shaders, themes = shaded[id] or {}, themed[id] or {}
     local body = creature:getOutfit().type == EquipmentDolls.BASE
     for _, paperdoll in ipairs(creature:getPaperdolls()) do
         local look = paperdoll:getId()
@@ -230,7 +267,7 @@ local function apply(creature)
             creature:detachPaperdollById(look)
         end
     end
-    local mythic, legendary = 0, 0
+    local mythic, legendary = {}, 0
     if body then
         for look in pairs(wanted) do
             local paperdoll = not missing[look] and creature:getPaperdollById(look)
@@ -248,17 +285,25 @@ local function apply(creature)
                 -- set on every apply, "" taking it off (g_shaders has no shader of that name): an item that lost its
                 -- grade, or was swapped for a plain one, is drawn plain again
                 local shade = shaders[look]
-                paperdoll:setShader(shade and shaderOf(shade[1], shade[2]) or '')
+                local name, ready = '', true
+                if shade then
+                    name, ready = shaderOf(look, shade[1], shade[2], themes[look])
+                end
+                paperdoll:setShader(name)
+                if not ready then
+                    waiting[id] = true
+                    waitEvent = waitEvent or scheduleEvent(applyWaiting, WAIT_DELAY)
+                end
                 if shade and shade[1] == 5 then
-                    mythic = mythic + 1
+                    table.insert(mythic, layers[look].priority == 3 and 1 or #mythic + 1, (themeOf(shade[2], themes[look])))
                 elseif shade and shade[1] == 4 then
                     legendary = legendary + 1
                 end
             end
         end
     end
-    -- no shaded layer worn, or not the body: no aura (the outfit change takes it off here)
-    setAura(creature, mythic, legendary)
+    -- no such layer worn, or not the body: no seal (the outfit change takes it off here)
+    setSeal(creature, sealOf(mythic, legendary))
 end
 
 local function askNow()
@@ -323,6 +368,7 @@ local function onOpcode(protocol, opcode, buffer)
             end
             worn[id] = set
             shaded[id] = nil
+            themed[id] = nil
             told[id] = true
         else
             id, list = entry:match('^r(%d+):([%d,=]*)$')
@@ -338,6 +384,17 @@ local function onOpcode(protocol, opcode, buffer)
                 end
                 shaded[id] = next(set) and set or nil
                 told[id] = true
+            else
+                id, list = entry:match('^m(%d+):([%d,=]*)$')
+                id = tonumber(id)
+                if id then
+                    local set = {}
+                    for look, theme, second in list:gmatch('(%d+)=(%d)(%d)') do
+                        set[tonumber(look)] = { tonumber(theme), tonumber(second) }
+                    end
+                    themed[id] = set
+                    told[id] = true
+                end
             end
         end
     end
@@ -354,7 +411,11 @@ controller:registerEvents(Creature, { onAppear = onSeen, onOutfitChange = onOutf
 controller:registerEvents(LocalPlayer, { onAppear = onSeen, onOutfitChange = onOutfitChange })
 
 local function forget()
-    worn, shaded, toAsk, missing = {}, {}, {}, {}
+    worn, shaded, themed, toAsk, missing, waiting = {}, {}, {}, {}, {}, {}
+    if waitEvent then
+        removeEvent(waitEvent)
+        waitEvent = nil
+    end
     if askEvent then
         removeEvent(askEvent)
         askEvent = nil

@@ -368,6 +368,9 @@ still give an item its look and write the tables of the client and the server.
   from the server's table.
 - `paperdoll_wardrobe_kit.py`: poses, the body, official outfits, icons;
   `paperdoll_wardrobe_show.py`: pictures to judge by.
+- `paperdoll_shades.py` measures every layer for the rarity materials
+  (`equipment_shades.lua`): run it with `--write` whenever pictures change; an
+  open helmet goes in its SKIN list.
 - `paperdoll_pack_frames.py` puts the result into the pack,
   `paperdoll_behind.py` says in the client's table which held things lie
   behind the body.
