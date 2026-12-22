@@ -154,9 +154,9 @@ def frames(name):
             head = (hands.SWAY if mounted else hands.TRUNK_STEPS)[3][phase] if moving else (0, 0)
             out[pose] = hands.paste(pictures[way, mounted], np.array(WEST[mounted]) + head)
             continue
-        at = hands.right_hand(pose)
+        at = hands.right_grip(pose)
         on = kit.body(pose)[..., 3] > 0
         fist_at = at + FIST_OFF.get((way, int(mounted)), (0, 0))
-        out[pose] = hands.fist(hands.paste(pictures[way, mounted], at), fist_at, way, on, hands.LIT_FIST)
+        out[pose] = hands.fist(hands.paste(pictures[way, mounted], at), fist_at, pose, on)
         out[pose] = hands.closed(out[pose])
     return out

@@ -1,13 +1,13 @@
 name: arcane dragon robe
-palette:
-A 081c1c 14383a 225a54 34806e 52a48a 8cd4b4
-B 0a1220 1a2a40 2c4460 446484 6484a4 94b0c8
-C 082430 145064 24809a 44aec4 78dce8 c8f8f8
 sleeve: full
 arms: B-1
 cuff: C-1
 base: B
 skirt: long
+palette:
+A 081c1c 14383a 225a54 34806e 52a48a 8cd4b4
+B 0a101e 18263c 293f5a 40607e 6080a0 90b0c8
+C 082430 145064 24809a 44aec4 78dce8 c8f8f8
 south: 29
 32 ........................k
 33 .......................kk
@@ -21,23 +21,23 @@ south: 29
 41 ..d2i.............iiieddcb
 42 ..dcb............cbedddccbb
 43 ...cb............abccccbbba
-44 ............i5kabbbbaa
-45 .........jk2ik4iaaa
-46 ..........j5kk54jbba
-47 ...........cj554jbbb
-48 ...........cdj4k4jbbbbaaaa
-49 ............dej454jbbbbaaa
-50 .............dej455jcbbbbaa
-51 ..............dej45k4icbbbba
-52 ...............dej54k4iccbbbaa
-53 ................dej5k54icccbbba
-54 .................ddj5544idcccbbb
-55 ..................cdj5554iddccbb
-56 ...................dcj5kk4iddccb
-57 ....................eej5554idcbb
-58 ....................deej5544ibbc
-59 .....................ddej4443ic
-60 ......................ddjjjjj
+44 ...........i5kabbbbaa
+45 ..........jk1ij3iaaa
+46 ..........dci5kk4hba
+47 ...........cdbj55iabb
+48 ............dcaj4kihacba
+49 .............deaj1k4hbdcba
+50 ..............deaj5k5iadccba
+51 ..............deeaj4k4iaddcb
+52 ...............deebj45k4iaddcb
+53 ................deecai4k54ibdecb
+54 .................cdedai45k4iadecb
+55 .................cdedbaj445ibdedb
+56 ..................cdeedaj44k4ibdec
+57 ...................deedaj4k4kibded
+58 ....................cdeedaj454ibde
+59 .....................edec#j444kjb
+60 .......................jii#jkkj
 north: 29
 34 ........................k
 35 .......................kk

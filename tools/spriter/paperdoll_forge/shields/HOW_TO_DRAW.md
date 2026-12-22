@@ -53,8 +53,9 @@ Optional grids after the face: `outline:` (any sign: the plate seen from behind,
 
 ## What the engine does
 
-- South is your grid, west is it transposed. North and east show the inside on the same plane: the same outline, rim, three planks, two straps; the body is drawn over it.
-- Centre on foot S 53,44  W 44,53  E 50,38  N 35,50; mounted S 45,34 (over the second fist)  W 34,45  E 38,31  N 26,42. Steps are whole-pixel moves; nothing is redrawn. A plate too large for the frame goes nearer to the body by itself, the same in all steps.
+- South is your grid, west is it transposed. North and east show the inside on the same plane: the same outline, rim, dark wood lit at the lower right, the handle through the man's fist and a strap for the forearm; the body is drawn over it.
+- South and west the whole face lies before the man, with a dark line round it on the body.
+- Centre on foot S 55,42  W 44,53  E 50,38  N 35,50; mounted S 45,34 (over the second fist)  W 34,45  E 38,31  N 26,42. Steps are whole-pixel moves; nothing is redrawn. A plate too large for the frame goes nearer to the body by itself, the same in all steps.
 - A shield whose left and right differ (a drop, fringe, one horn) needs an `outline:` with them on the other side.
 
 ## Sizes, finished, with outline
@@ -88,4 +89,4 @@ Same family (3701 and 3702, 3642 and 3717, 3695 and 4391, 3646 and 4323, 3698 an
 ## Before you set draft: no
 
 [ ] `lint` has no remark  [ ] `show`, large: no broken line, no lone pixel that means nothing  [ ] `show`, small: emblem named at once by someone who has not seen the icon
-[ ] W reads as the same shield  [ ] E and N: inside with rim, planks, straps  [ ] the plate leans like the man  [ ] beside 268 and 633 it is neither louder nor bigger
+[ ] W reads as the same shield  [ ] E and N: inside with rim and straps  [ ] the plate leans like the man  [ ] beside 268 and 633 it is neither louder nor bigger

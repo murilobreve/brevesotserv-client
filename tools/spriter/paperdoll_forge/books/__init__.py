@@ -15,6 +15,7 @@ from paperdoll_forge.books.covers import swap
 
 LOOKS = sorted(ART)
 SHADE = 0.93  # icons are lit brighter than what outfits wear
+SKIN = {"a": (240, 196, 148), "b": (212, 160, 110), "c": (160, 106, 64)}  # the hand on a book, light to dark
 # the middle of the picture by way, on foot and mounted
 CENTRE = {2: (53, 45), 3: (45, 53), 1: (50, 34), 0: (35, 51)}
 CENTRE_RIDING = {2: (46, 38), 3: (32, 43), 1: (41, 29), 0: (27, 42)}
@@ -55,7 +56,7 @@ def gripped(picture, at, way, on):
     """the fingers over the edge, with a dark line where they lie on the thing"""
     out = picture.copy()
     skin = {
-        (at[1] - 1 + j, at[0] - 1 + i): hands.SKIN[c]
+        (at[1] - 1 + j, at[0] - 1 + i): SKIN[c]
         for j, row in enumerate(FINGERS[way])
         for i, c in enumerate(row)
         if c != "."

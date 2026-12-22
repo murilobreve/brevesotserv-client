@@ -2,8 +2,8 @@
 16 the nock: a path (how far the limb stands off the string) and rows of colours along it, row 0 on the path, rows
 below it toward the back. The other limb is its mirror. Laying a bow down only shifts whole columns (path and lean are
 rounded together), so nothing is resampled and no limb can break. In all four ways the string's side lies up or left,
-the light side, so one drawing serves them all. Held as CipSoft's Armoured Archer (1618) holds his: going south and
-west the bow passes behind the body.
+the light side, so one drawing serves them all. Going south and west the bow passes behind the body, as in CipSoft's
+Armoured Archer (1618). Going south it leans to the upper left, beside the head: both limbs and the whole string are seen.
 """
 
 import numpy as np
@@ -16,11 +16,11 @@ SIZE, MIDDLE = 80, 40  # the canvas of a picture; its middle is the middle of th
 # (way, mounted): the grip off the hand (x, y), the longest upper and lower limb, pixels along the bow for one
 # sideways
 LAY = {
-    (2, 0): ((3, -2), 21, 15, 2.1),
+    (2, 0): ((0, 0), 20, 13, -1.7),
     (1, 0): ((0, -1), 15, 20, 2.5),
     (0, 0): ((-1, 0), 20, 15, 2.5),
     (3, 0): ((-16, -14), 18, 18, 2.4),
-    (2, 1): ((5, -3), 22, 17, 2.1),
+    (2, 1): ((0, 0), 20, 16, -1.7),
     (1, 1): ((0, -1), 17, 18, 2.5),
     (0, 1): ((7, 8), 18, 16, 2.5),
     (3, 1): ((-16, -14), 18, 18, 2.4),
@@ -76,20 +76,20 @@ class Bow:
         """the bow in one way with limbs of so many pixels: a picture, its middle on the hand; back: moved so far
         off the frame's edge"""
         way = key[0]
-        north_south = way in (0, 2)
+        upright = way in (0, 2)  # or lying along x
         (ox, oy), _, _, run = LAY[key]
         if self.lean and way in (0, 1):
             run = self.lean
-        ox, oy = (ox - back, oy) if north_south else (ox, oy - back)
+        ox, oy = (ox - back, oy) if upright else (ox, oy - back)
         best = -1 if way == 2 else 1
         limb, gems, tied = {}, {}, {}
 
         def put(where, along, off, colour):
-            y, x = (oy - along, ox + off) if north_south else (oy + off, ox + along)
+            y, x = (oy - along, ox + off) if upright else (oy + off, ox + along)
             where[MIDDLE + y, MIDDLE + x] = colour
 
         def across(depth, along):
-            lean = along / run if north_south else -along / run
+            lean = along / run if upright else -along / run
             return int(np.floor(depth - self.path[0] + lean + 0.5))
 
         for side, n in ((1, upper), (-1, lower)):
@@ -160,5 +160,5 @@ def frames(bow):
         if way in (0, 1):
             fist_at = at + (FIST_BESIDE if way == 0 and mounted else (0, 0))
             on = kit.body(pose)[..., 3] > 0
-            out[pose] = hands.closed(hands.fist(out[pose], fist_at, way, on, hands.LIT_FIST))
+            out[pose] = hands.closed(hands.fist(out[pose], fist_at, pose, on))
     return out

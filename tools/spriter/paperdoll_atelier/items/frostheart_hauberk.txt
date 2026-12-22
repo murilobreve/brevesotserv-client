@@ -5,8 +5,8 @@ base: B
 skirt: knee
 weave: B
 palette:
-A 16151c 32313e 54536a 7a7a92 a4a6bc dce4f0
-B 130e11 2a2126 42363c 5a4a52 766470 988690
+A 14131c 302e3e 545268 7c7a96 a8a8c4 e2e6f6
+B 120d12 281e28 413440 5e4c58 806a78 a693a0
 C 021a2c 043e62 0668a2 1692dc 44c4f8 a0ecff
 south: 31
 33 ..............6
@@ -29,11 +29,11 @@ south: 31
 50 ............ecdcd554432
 51 ............45554432211b
 52 .............1111111cbbb
-53 .............cdeedcccdccbb
-54 .............ddeeddccdddccb
-55 ..............ddeeddccdddcbb
-56 ...............ddeeedccdddcb
-57 .................dddddcdcc
+53 .............ddadddddbaaaaddd
+54 ..............ddaaddddbbaaaadd
+55 ...............dbaaddddbbaa..a
+56 ................db..ddddbba
+57 .................dda.adddbba
 north: 32
 35 .............6
 36 .............64
@@ -46,17 +46,16 @@ north: 32
 43 dd4432......deccbbbccdeed
 44 .cd45565432#cdeddcbbccde
 45 ....3445544321#bcddccbbcc
-46 ....ee34443321c##bbbbbb
-47 .....eee332ddccb#####
-48 .....deeeedccccbb
-49 ......deeeeccccbbbb
+46 ...4ee344kl321c##bbbbbb
+47 ....4e3klde4bccb#####
+48 .....34ldd43bbcbb
+49 ......e34433bbbbbbb
 50 .........deeccccbccb43
 51 .........444dcccb443211
 52 ..........13444544321111
 53 ...........cd111111111cbb
 54 ............cddeeddccdddccbb
-55 .............cddeeddccdddccbb
-56 ..............cddeeeddccdddcbb
-57 ...............cddeeeddccddccb
-58 ................cddeeedddccddb
-59 ..................dddddccdccc
+55 .............ddddbbaaddddbbaa
+56 ..............dddddbaaadddbb
+57 ................ddddba..dddbb
+58 ..................dddbb..add

@@ -1,24 +1,2 @@
 name: leather boots
-shorten: keep
-height: mid
-foot: A
-shaft: B
-cuff: C
-palette:
-A 200d07 44200f 6a3a1e 8e5830 b07c4c d8b080
-B 1a0a05 381a0c 583018 784828 986640 b88860
-C 200d07 44200f 6a3c1e 885430 a06a40 b8845a
-south: 49
-57 lkj........kj
-58 kjiih....lkkjh
-59 .baba#...bbaa#
-60 ..5432....5432
-61 ..4543....4543
-62 ..3321....3321
-north: 48
-57 ..lkj.......kjh
-58 lkjiih....lkjih
-59 .bccbaa#.bccba#
-60 .1122111..11211
-61 ..34432....4432
-62 ...2332....2332
+painted: ranger/brass

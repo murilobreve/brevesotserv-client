@@ -1,12 +1,12 @@
 name: lavos armor
 look: 3388
+sleeve: full
+arms: A-1
+cuff: C
 palette:
 A 0c0c0e 222226 3a3a40 54545c 74747c a0a0a8
 B 260604 5a1008 981e0a d04a10 f48c1c ffe070
 C 2a1602 5c3608 905c10 c48a1c ecbc3c fcee9c
-sleeve: full
-arms: A-1
-cuff: C
 south: 28
 31 ................l
 32 ................lk
@@ -22,9 +22,9 @@ south: 28
 42 ....2ih..........1ijjjii2332
 43 .....1i.........#11111#2344
 44 .............j#1ded1##
-45 ..........kj1dec1deedb1
-46 ...........kj1def1cfedb1
-47 ............ij1cdd1cddcb1
+45 ..........kj1cdeedccbb1
+46 ...........kj1ddeffedcb1
+47 ............ij1bcdeedcbb1
 48 .............ijj111k1111i2
 49 ..............1ikkjjkjjjih2
 50 ...............11ijkkllkih11

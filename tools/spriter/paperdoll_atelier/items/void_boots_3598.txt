@@ -1,34 +1,26 @@
 name: void boots
 look: 3598
-palette:
-A 1a0c08 3a1e14 5a3222 7c4a34 a06a4c c89a78
-B 382004 6e440a a46c10 d09420 f0c050 fce8a4
-C 24221f 4a4a48 7a7a78 aaaaa8 d2d2d0 f6f6f4
-D 1c2428 38464c 5a6c74 8094a0 a8bcc8 dce8f0
 height: mid
 foot: A
 shaft: A
 cuff: A+1
 toe: B
-south: 46
-53 ............54
-54 .554......65432
-55 65432.....433211
-56 .323321.#.234321
-57 ..43kj1..#.4lk321
-58 ..kk321..##.32lkj
-59 .lj.qpon#...qponk
-60 .j...4321....432j
-61 .....dfec....dfec
-62 .....cdcb....cdcb
-north: 45
-53 ............544
-54 .5443......54432
-55 544332.....43322
-56 .232211....234321#
-57 ..444321...2344321
-58 ..kk4321....34321k
-59 ..l.poonnm#.poonnk
-60 ..j.2333221.23332#
-61 .....33321...33321
-62 ......dccb....cccb
+shorten: keep
+palette:
+A 1a0c08 3a1e14 5a3222 7c4a34 a06a4c c89a78
+B 382004 6e440a a46c10 d09420 f0c050 fce8a4
+C 24221f 4a4a48 7a7a78 aaaaa8 d2d2d0 f6f6f4
+south: 48
+57 ..544......5443
+58 .54332....54332
+59 ..kjji#...kjji#
+60 ...eddc....eddc
+61 ...eddc....eddc
+62 ...dccb....dccb
+north: 48
+57 ..544......5443
+58 543322....54332
+59 .kkjjii#.kkjji#
+60 .2222111..22211
+61 ..dcccb....dccb
+62 ...ccbb....ccbb
