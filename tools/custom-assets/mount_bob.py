@@ -16,6 +16,7 @@ from PIL import Image
 
 BODY = {"sul": (-1, 0, 1, 0), "leste": (-1, 0, 1, 0), "norte": (1, 2, 1, 0), "oeste": (1, 2, 1, 0)}
 HEAD = {"sul": (0, 0, 1, 1), "leste": (0, 0, 1, 1), "norte": (0, 1, 1, 0), "oeste": (0, 1, 1, 0)}
+NO_HEAD = (0, 0, 0, 0)
 # per art folder and way: where the legs begin (x or y; from there on nothing moves) and the head's box (x, y, x, y)
 SHAPES = {
     "onca": {
@@ -30,6 +31,15 @@ SHAPES = {
         "norte": (55, (0, 0, 64, 26)),
         "oeste": (53, (0, 0, 31, 49)),
     },
+    "jacare": {
+        "sul": (54, (30, 47, 52, 64)),
+        "leste": (52, (43, 0, 64, 47)),
+        "norte": (54, (0, 0, 64, 29)),
+        "oeste": (54, (0, 0, 29, 49)),
+    },
+    # no box: the pigeon nods in its own steps, the mule has no head
+    "pombo": {"sul": (60, NO_HEAD), "leste": (57, NO_HEAD), "norte": (60, NO_HEAD), "oeste": (56, NO_HEAD)},
+    "mula": {"sul": (54, NO_HEAD), "leste": (50, NO_HEAD), "norte": (55, NO_HEAD), "oeste": (54, NO_HEAD)},
 }
 
 

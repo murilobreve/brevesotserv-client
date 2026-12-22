@@ -1,3 +1,3 @@
 name: tiara of power
 look: 3285
-painted: s097
+painted: h097

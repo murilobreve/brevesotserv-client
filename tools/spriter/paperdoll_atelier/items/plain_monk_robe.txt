@@ -1,3 +1,3 @@
 name: plain monk robe
 look: 3479
-painted: s074
+painted: x21

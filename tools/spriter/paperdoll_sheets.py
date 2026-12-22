@@ -31,6 +31,7 @@ HELMET = {
     "RS": ((27, 20), (34, 30), (36, 28), (38, 26), (64, 19)),
     "RN": ((26, 30), (36, 36), (40, 28), (64, 20)),
 }
+MASKS = ("h066", "h073")  # painted all round the head, but they are only for the face
 # (x, y) in the middle of what shows of the two shoulders
 SHOULDERS = {
     "S": ((49, 39), (31, 42)),
@@ -192,6 +193,8 @@ def read(path, name, model, only_helmet=False):
         rows = np.mgrid[:64, :64][0]
         low = bare & (spread(m["arm"] | m["hand"], 2) & ~spread(m["hair"] | m["face"], 1) | (rows > head[:, 0].max() + 1))
         part[bare], part[low] = painted.BARE_HEAD, painted.BARE
+        if name in MASKS and key in ("N", "RN"):
+            part[part == painted.NUMBER["head"]] = painted.BARE_HEAD
         out[:64, 64 * i : 64 * i + 64] = picture
         flat = out[64:, 64 * i : 64 * i + 64]
         for number, colour in enumerate((*painted.PARTS.values(), painted.CLOAK_COLOUR, *painted.BARE_COLOURS)):

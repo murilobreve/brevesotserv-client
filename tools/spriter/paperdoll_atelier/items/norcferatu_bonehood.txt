@@ -1,3 +1,3 @@
 name: norcferatu bonehood
 look: 3336
-painted: s082
+painted: h082

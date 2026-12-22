@@ -17,6 +17,10 @@ What was learnt:
 * East is south and west is north seen in the diagonal mirror, so a set needs four figures, not eight.
 * "A clean round helmet" gives a ball with a small face. Ask for the brow, the face plate, hard planes and a ridge, and
   name every horn, wing and crest of the icon (`helmet.txt`).
+* A mask or a tiara becomes a ball unless the prompt says that the hair stays magenta (`helmet.txt`, second text).
+* The horns of a sheet's helmet stay on its armour when the parts are cut: `SHOULDERS` in `painted.py` takes them off.
+* After a build look at every item beside its icon once: wrong colours and shapes show at a glance, a number hides them.
+* A mount as grey as the sheet's ground (a pigeon) needs a finer cut of the figure.
 * A shield keeps the oval of its grey place unless the prompt gives the outline of the icon in words.
 * Say the camera in words (high above, to the lower right, 45 degrees, no vanishing point) and let the model study an
   official sprite. A drawn template of the angle, or a turned helmet, made it worse.

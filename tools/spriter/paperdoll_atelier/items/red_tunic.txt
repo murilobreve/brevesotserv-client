@@ -1,3 +1,3 @@
 name: red tunic
 look: 3364
-painted: s095
+painted: x18

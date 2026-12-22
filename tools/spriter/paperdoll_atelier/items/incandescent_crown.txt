@@ -1,3 +1,3 @@
 name: incandescent crown
 look: 3292
-painted: s141
+painted: h141

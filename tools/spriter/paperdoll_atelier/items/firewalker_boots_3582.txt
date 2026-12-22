@@ -1,3 +1,3 @@
 name: firewalker boots
 look: 3582
-painted: s090
+painted: s047

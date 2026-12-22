@@ -1,3 +1,3 @@
 name: spellweaver's robe
 look: 3408
-painted: s045
+painted: x20
