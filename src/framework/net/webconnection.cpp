@@ -43,6 +43,8 @@ namespace
     // The open sockets and their connections. A socket event can still arrive
     // after its connection was closed or destroyed, so the callbacks find the
     // connection by socket instead of holding a pointer to it.
+    // The callbacks run on the page's main thread and the client on its own
+    // (PROXY_TO_PTHREAD): the mutex also guards every m_received.
     std::mutex g_socketsMutex;
     std::unordered_map<EMSCRIPTEN_WEBSOCKET_T, std::weak_ptr<WebConnection>> g_sockets;
 
@@ -103,6 +105,10 @@ void WebConnection::close()
     m_recvCallback = nullptr;
 
     m_inputStream.consume(m_inputStream.size());
+    {
+        std::scoped_lock lock(g_socketsMutex);
+        m_received.clear();
+    }
 
     if (!m_gameWorld)
         return;
@@ -154,9 +160,9 @@ void WebConnection::connect(const std::string_view host, uint16_t port, const st
         g_sockets[m_websocket] = asWebConnection();
     }
 
-    // The events arrive on this thread (the one that connects, which runs the
-    // dispatcher) while it waits for data in read(). They only queue work for
-    // the dispatcher: the connection may be gone or closing by the time it runs.
+    // The events arrive on the page's main thread, at any moment of this one.
+    // They only queue work for the dispatcher (the connection may be gone or
+    // closing by the time it runs) and data for read().
     emscripten_websocket_set_onopen_callback(m_websocket, nullptr, ([](int /*eventType*/, const EmscriptenWebSocketOpenEvent* event, void* /*userData*/) -> EM_BOOL {
         if (const auto& webConnection = findConnection(event->socket))
             g_dispatcher.addEvent([webConnection, socket = event->socket] { webConnection->onSocketOpen(socket); });
@@ -182,13 +188,17 @@ void WebConnection::connect(const std::string_view host, uint16_t port, const st
         if (webSocketEvent->isText)
             return EM_TRUE;
 
-        const auto& webConnection = findConnection(webSocketEvent->socket);
-        if (!webConnection || webConnection->m_websocket != webSocketEvent->socket)
+        // never m_inputStream from here: the client may be reading it, and the
+        // write moves its bytes (the stream broke: "invalid packet size").
+        // (the pointer outlives the lock: the connection's end takes it too)
+        WebConnectionPtr webConnection;
+        std::scoped_lock lock(g_socketsMutex);
+        const auto it = g_sockets.find(webSocketEvent->socket);
+        if (it == g_sockets.end() || !(webConnection = it->second.lock()))
             return EM_TRUE;
 
-        std::ostream os(&webConnection->m_inputStream);
-        os.write((const char*)webSocketEvent->data, numBytes);
-        os.flush();
+        const auto* data = static_cast<const uint8_t*>(webSocketEvent->data);
+        webConnection->m_received.insert(webConnection->m_received.end(), data, data + numBytes);
 
         return EM_TRUE;
     }));
@@ -283,6 +293,21 @@ void WebConnection::internal_write()
     }
 }
 
+void WebConnection::takeReceived()
+{
+    std::vector<uint8_t> received;
+    {
+        std::scoped_lock lock(g_socketsMutex);
+        received.swap(m_received);
+    }
+    if (received.empty())
+        return;
+
+    std::ostream os(&m_inputStream);
+    os.write(reinterpret_cast<const char*>(received.data()), received.size());
+    os.flush();
+}
+
 void WebConnection::read(const uint16_t size, const RecvCallback& callback, int tries)
 {
     if (!m_connected)
@@ -296,6 +321,9 @@ void WebConnection::read(const uint16_t size, const RecvCallback& callback, int 
         return;
     }
 
+    if (m_inputStream.size() < size)
+        takeReceived();
+
     if (m_inputStream.size() < size) {
         // as the desktop client: no data for READ_TIMEOUT seconds is a lost connection
         if (m_readTimer.elapsed_millis() > READ_TIMEOUT * 1000) {
@@ -303,8 +331,8 @@ void WebConnection::read(const uint16_t size, const RecvCallback& callback, int 
             return;
         }
 
-        // the socket events arrive while this thread sleeps; a short sleep
-        // keeps the map, which this thread also draws, moving smoothly
+        // a short sleep keeps the map, which this thread also draws, moving
+        // smoothly
         emscripten_thread_sleep(1);
         g_dispatcher.addEvent([capture0 = asWebConnection(), size, callback] { capture0->read(size, callback, 1); });
         return;

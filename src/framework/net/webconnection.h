@@ -76,6 +76,7 @@ protected:
     void onSocketError(EMSCRIPTEN_WEBSOCKET_T socket);
     void onSocketClose(EMSCRIPTEN_WEBSOCKET_T socket, bool clean);
     void releaseSocket();
+    void takeReceived();
 
     std::function<void()> m_connectCallback;
     ErrorCallback m_errorCallback;
@@ -91,6 +92,9 @@ protected:
     stdext::timer m_activityTimer;
     stdext::timer m_readTimer;
 
+    // what the page's main thread received and read() has not taken yet
+    // (guarded by the sockets' mutex); m_inputStream is this thread's alone
+    std::vector<uint8_t> m_received;
     asio::streambuf m_inputStream;
 };
 #endif
