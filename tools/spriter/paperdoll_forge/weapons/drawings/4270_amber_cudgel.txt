@@ -1,0 +1,21 @@
+// amber cudgel: one big drop of amber in a fork of roots
+like: 4264
+grid:
+....^^
+....ll.o
+..llyylm.
+.llyyyoom
+.lyyyooom
+.lyyoooor
+.loooorrm
+.lmooorrd
+..lmorrmd
+..llmmmd
+...lmmd
+...lmo
+....lm x2
+....om
+....lm x4
+....lm <
+....lm
+...llmd

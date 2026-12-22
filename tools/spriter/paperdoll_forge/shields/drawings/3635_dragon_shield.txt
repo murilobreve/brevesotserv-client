@@ -1,0 +1,37 @@
+look: 3635
+name: dragon shield
+shape: oval
+draft: no
+turned: drawn
+edge: 200402
+rim: 5a1808 c86018
+inside: 1c110c 3e261a
+
+palette:
+O f09028   # rim, light to dark
+o c05818
+q 7c2408
+R cc2418   # the dragon
+f f87038
+r a81410
+Y ffe070   # its eye
+h 5c4a38   # ground
+k 3c2c20
+K 20140e
+
+face:
+.OOOOOo......
+.OhhffRo.....
+OhhfRRRro....
+OhffRRfRrko..
+OhfYRrkfRrko.
+OffRRrkfRrko.
+oRRRrhkfRrkko
+.okkhhkfRrkko
+..okhhkfRrkKo
+..okkhkkfRrKq
+..okkkkkfRrKq
+...okfkkfRrKq
+....oRRfRRrKq
+.....oRRRrKq.
+......oqqqqq.

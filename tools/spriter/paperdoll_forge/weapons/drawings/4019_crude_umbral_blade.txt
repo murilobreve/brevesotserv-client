@@ -1,0 +1,34 @@
+// crude umbral blade: a plain ivory sabre, a gold rosette, a grey pommel
+w = fbf4e2
+l = e0d0b0
+m = b09870
+d = 7c6444
+y = ffcc70
+g = d08c34
+G = 7c4814
+k = 6c4830
+K = 38221a
+p = c0b4b0
+P = 746864
+grid:
+.......^
+.l
+.lw
+..lw
+..mlw
+...mlww
+....mlw x2
+....mlww
+.....mlw x2
+.....mllw
+......mlw x8
+.gg...mlw..gg
+.yyg..mlw.gGG
+...yyyyggGG
+....yygGgG
+...ygyGgGGG
+......kkK
+......kkK <
+......kkK x2
+.....ppP
+.....pPP

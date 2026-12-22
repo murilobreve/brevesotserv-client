@@ -1,0 +1,38 @@
+// drakinata: a broad curved glaive, gold ring and red tassel, brown shaft
+pole: yes
+w = eef4fa
+l = b8c4d4
+m = 8490a4
+d = 545e74
+y = ffd040
+g = b87414
+r = d82840
+R = 7c1020
+b = a4684c
+B = 5c3422
+grid:
+.....^^
+...l
+...lww
+...mllw
+...mlllw
+...mmllww
+...mmllww
+...dmmllw
+....dmmlw
+....dmmlw
+....ddmlw
+.....dmlw
+.....dmlw
+....yyygg
+....yyygg
+.....yg
+...rrbB
+..rrRbB
+..rR.bB
+.rrR.bB
+.rR..bB
+.....bB x15
+.....bB <
+.....bB x12
+.....yg x3

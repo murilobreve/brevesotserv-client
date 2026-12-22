@@ -1,0 +1,27 @@
+// inferniarch greataxe: two dark red blades with a whole edge of bone and long horns, embers at the horns' points
+w = e4dcd0  bone
+l = b4a494
+R = b8483a  red field
+r = 7c2820
+o = ff8a14 !
+k = 9c5840  haft, lit
+K = 4c241c
+grid:
+......^^
+......oo
+......kK
+oo....kK....oo
+wl....kK....lw
+wlR...kK...Rlw
+.wlR..kK..Rlw
+.wlRRrkKrRRlw
+.wlRRrkKrRRlw
+.wlRRrkKrRRlw
+.wlR..kK..Rlw
+wlR...kK...Rlw
+wl....kK....lw
+oo....kK....oo
+......kK x12
+......kK <
+......kK x3
+......oo

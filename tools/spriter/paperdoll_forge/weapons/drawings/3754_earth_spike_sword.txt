@@ -1,0 +1,48 @@
+// earth spike sword: dark stone with steps like saw teeth, one vine running along it, the steel guard with a leaf on it
+like: 3803
+w = bcb4ac
+m = 544c46
+s = 8c827c
+S = 4a443e
+x = 34cc28
+X = 1c7c1c
+g = 34b82c
+G = 14641c
+b = a0643c
+B = 58301a
+c = a0643c
+C = 58301a
+h = e4ecf4  guard
+H = 7c8cac
+h = e4ecf4  guard
+H = 7c8cac
+h = e4ecf4  guard
+H = 7c8cac
+grid:
+.....^
+.....w
+....wws
+....wms
+...wwms
+..wwxXsS
+....xXsSS
+....wxX x2
+....wmx
+...wwmx
+..wwwmsx
+....wmsSS
+....xXs
+...wxXs
+..wwwxXS
+....wxXSS
+....wmx
+...wwmx
+..wwwmsx
+h...wms...H
+hh..wms..HH
+.hhhhhHHHHgg
+...hhHHH..gG
+....bbB
+....bbB <
+....bbB x2
+....cCC

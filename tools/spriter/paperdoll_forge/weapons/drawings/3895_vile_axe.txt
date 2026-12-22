@@ -1,0 +1,24 @@
+// vile axe: ice-blue edges on violet iron, spikes up and back, a green eye
+w = c4dcff
+l = 88a4dc
+m = 7a72a4
+d = 504870
+g = 98d820 !
+b = a4a4ac
+B = 54545c
+grid:
+.....^^
+.....l......w
+..l..ll....lw
+..ll.lm...mlw
+...llmdd.mmlw
+lll.mggdmmmlw
+..lmmggddmmlw
+....mddd.dmlw
+.....bB..mmlw
+.....bB..mlw
+.....bB.ww
+.....bB x5
+.....bB <
+.....bB x2
+.....lB

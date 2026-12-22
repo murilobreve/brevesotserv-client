@@ -1,0 +1,28 @@
+// fiery orcish maul: four burning knobs, dark red between them
+like: 3899
+w = fcec70
+L = fca428
+m = f0641c
+d = a82c18
+r = 8c1c14
+h = 9c8478
+H = 4c3a34
+grid:
+....^^
+.wwL..wLL
+wwwLm.wwLLm
+wwLLmLLLLmd
+.LLLLLLmmd
+..mLwwLmdd
+.mLLwLmmdd
+wwLLLmmLLLm
+wLLLmmdLLmd
+.LLmd.Lmmd
+..dd...dd
+....hH
+....ss
+....hH x5
+....hH <
+....hH
+....ss
+....hH

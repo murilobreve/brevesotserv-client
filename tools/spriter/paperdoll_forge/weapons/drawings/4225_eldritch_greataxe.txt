@@ -1,0 +1,28 @@
+// eldritch greataxe: two dark slate blades with a grey-blue edge, a teal bracket, a rose gem in a pale frame
+w = b8d0d4  edge
+l = a8c0c4  frame
+s = 545e6a  slate
+d = 38404c
+t = 38a8b0  teal
+T = 1c7078
+p = f078a8 !
+P = b04878 !
+h = 48b0b0  haft
+H = 1c6068
+grid:
+......^^
+.ww...ll...ww
+wsst..ll..Tdww
+wssst.ll.Tdddw
+wsssttpPTTdddw
+wsssttPPTTdddw
+wssst.ll.Tdddw
+wsst..hH..Tddw
+wsst..hH..Tdww
+.ww...hH...ww
+......hH x3
+.....llll
+......hH x11
+......hH <
+......hH x3
+......ll

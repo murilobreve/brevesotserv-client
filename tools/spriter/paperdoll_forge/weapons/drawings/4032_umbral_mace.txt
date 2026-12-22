@@ -1,0 +1,28 @@
+// umbral mace: the bone ring of 4031 with dark bindings and an orange wound haft
+like: 4031
+o = f09030
+O = 984c14
+k = 7c6858
+K = 403028
+d = 8c7254
+D = 6c543c
+grid:
+.....^^
+.x...xx
+.xx..xx...x
+..xwwldDmxx
+..ddlldDmx
+..dD...lm
+xxwl...lmx
+.xwl...dDxx
+..wll..dD
+...ldDmmm
+..xxdDmm.xx
+.xx..mm..xx
+.....oO x2
+.....kK
+.....oO x2
+.....oO <
+.....kK
+.....oO
+.....sS

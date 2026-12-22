@@ -1,0 +1,26 @@
+// fire axe: a yellow edge round an orange blade with a red heart, a spike behind, a steel grip
+y = ffec40
+Y = f8b020
+o = f88830
+O = d85018
+r = c02010 !
+h = f05418
+H = a02408
+s = b0b0b0
+S = 5c5c5c
+grid:
+...^^
+...hH
+...hH...y
+...hH..oYy
+.oohHOooYy
+yoOhHOrroYy
+.OOhHOrroYy
+...hHOoooYy
+...hH..oYy
+...hH...y
+...hH x7
+...sS <
+...sS
+...sS
+..ssSS

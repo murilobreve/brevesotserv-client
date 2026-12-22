@@ -1,0 +1,40 @@
+look: 3659
+name: scarab shield
+shape: free
+draft: no
+turned: drawn
+edge: 1a1814
+rim: 45454e 8c8c98
+inside: 141414 2e2e30
+
+palette:
+w b0b0b8   # steel tag, light to dark
+s 686872
+t 50505a
+d 383840
+k 100c0a   # the slot
+n 5c3808   # the beetle's seams
+Y fcd458   # gold, light to dark
+y dc9c24
+o a06818
+
+face:
+....ww.........
+...wsos........
+...wokos.......
+..wsokoss......
+..wokossss.....
+.wsokosssss....
+.wokosssssss...
+wsoosssssotts..
+wssssyYosottos.
+wssssYYYnYtottd
+.ssssoYnYYYtttd
+..ssssnYYYyytod
+...sooYYYyyyod.
+....sttYyyyodd.
+.....sotyyood..
+......sttoddd..
+.......soddd...
+........sddd...
+.........dd....

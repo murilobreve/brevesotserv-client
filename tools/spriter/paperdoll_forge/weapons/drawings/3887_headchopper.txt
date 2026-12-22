@@ -1,0 +1,28 @@
+// headchopper: one great curved blade with an ember in it, a round neck, a dark red-brown haft
+w = dedede
+l = bcbcbc
+m = 8a8a8a
+d = 606060
+k = 40403e
+f = ffb020 !
+o = e85010 !
+b = 7e4420
+B = 40200c
+grid:
+...^^
+.........ww
+.........lww
+..mm....mllw
+.mllm.mmmmlww
+.mlmmmffmmmlw
+.mlmmmfommmlw
+.dmmddoodmmlw
+..dddddddmmlw
+...bB..kdmmlw
+...bB...kmmlw
+...bB...kmlww
+...bB..kmllw
+...bB.wwlww
+...bB x12
+...bB <
+...bB x4

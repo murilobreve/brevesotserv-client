@@ -1,0 +1,25 @@
+// assassin dagger: a leaf blade, dark at the back, white edge ahead, black hilt
+s = 44423e
+m = 8c867a
+l = cfc8ba
+w = f8f8f4
+k = 70787a
+K = 383e40
+grid:
+....^
+..l
+..mw
+..mlw
+..smlw
+..smlw
+..ssmlw x2
+...smlw x4
+...ssmw
+...ssmw
+..kk.K.K
+..kkkKKK
+....kK
+...kkK <
+...kkK
+...kKK
+..kkKK

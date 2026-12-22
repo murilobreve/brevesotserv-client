@@ -1,0 +1,6 @@
+// fiery crystal mace: the gem in fire
+like: 3861
+w = fcd850
+L = f8942c
+m = e85418
+d = a01c28

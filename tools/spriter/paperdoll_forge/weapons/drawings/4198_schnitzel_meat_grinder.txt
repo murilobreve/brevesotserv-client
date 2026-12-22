@@ -1,0 +1,21 @@
+// schnitzel meat grinder: a wooden mallet with two soft grooves and notched sides
+w = f0c484  rim, lit
+l = c89450
+m = a87840
+d = 7c5028
+b = d8ac70  haft
+B = 74501c
+grid:
+....^^
+wwwwwwwwwl
+wlllllllmd
+.lddddddd
+wlllllllmd
+wllllllmmd
+.lddddddd
+wlllllmmmd
+ldmmmmmddd
+....bB x8
+....bB <
+....bB
+....bB

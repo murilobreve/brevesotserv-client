@@ -1,0 +1,25 @@
+// fiery war axe: the war axe for one hand, all flame: yellow only on the two edges, a red flame on top
+like: 3870
+w = ffd850
+l = f8902c
+m = e04420
+d = a81c2c
+f = f86430
+F = c02828
+b = b8a080
+B = 6c5840
+grid:
+....^^
+....fF
+....fF
+.ww.fF.ww
+wwlmfFmlww
+wllmfFmllw
+wlmdfFdmlw
+wlm.bB.mlw
+wl..bB..lw
+w...bB...w
+....bB x6
+....bB <
+....bB x2
+....wl

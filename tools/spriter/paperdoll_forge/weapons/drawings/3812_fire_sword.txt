@@ -1,0 +1,44 @@
+// fire sword: a yellow blade, three tongues of flame on its leading side, dark red guard
+w = fff0b4  the steel that still shows
+y = f4b828
+o = e07414
+r = b43a0a
+d = 7c1e06
+g = ec4a34  guard
+G = 981212
+b = 7c4a2c
+B = 44240f
+c = f0a030
+C = c02818
+grid:
+.....^
+.....o
+.....yo
+....wyo..d
+....wyo..r
+....wyoorr
+...wyyoor
+...wyyor
+...wyyo
+...wyyo
+...wyyo...d
+...wyyo..rr
+...wyyoorrd
+...wyyooord
+...wyyoord
+...wyyor
+...wyyo
+...wyyo..d
+...wyyo.rr
+...wyyoorrd
+...wyyoord
+gg.wyyoor.G
+.gg.yyor.GG
+.ggggggGGG
+...ggbBGG
+....bbB
+....bbB <
+....bbB
+....bbB
+....ccC
+....cCC

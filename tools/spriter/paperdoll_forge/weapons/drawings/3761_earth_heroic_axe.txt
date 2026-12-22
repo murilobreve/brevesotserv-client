@@ -1,0 +1,31 @@
+// earth heroic axe: the heroic axe (look 3896) in earth, a vine winding up the haft
+like: 3896
+w = e4e0d4
+l = b49c82
+m = 8a5c3c
+d = 5e3c24
+v = 3c8c2c
+V = 1c4c14
+b = a8764c
+B = 5c3820
+g = 9a8c76
+G = 4c4032
+grid:
+...^^
+...gG...ww
+wllgGmmmlw
+wllgvvmmmlw
+..dvvGdmmmlw
+...vG..dmmlw
+...gvv..mmlw
+...lm...mlw
+...bB..mlww
+..vvB..www
+...bvv
+...bB x2
+..vvB
+...bB
+...bB <
+...bvv
+...bB
+..qqQQ

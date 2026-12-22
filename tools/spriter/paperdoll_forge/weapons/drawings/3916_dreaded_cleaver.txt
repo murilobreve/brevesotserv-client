@@ -1,0 +1,23 @@
+// dreaded cleaver: a long square slab of blue steel, blood along its edge only, a brown grip
+w = dce2ee
+l = a4acc0
+m = 78809a
+r = d02424
+R = 84101a
+b = a87440
+B = 64401e
+grid:
+..^^
+wwwrrr
+wwlrrrr
+wwlmrR
+wllmmR x2
+wllmrR x2
+wllmmR x2
+wllmrR x2
+wmmmrRR
+mmmmrRR
+..bB.rR
+..bB x4
+..bB <
+..bB x3

@@ -1,0 +1,21 @@
+name: pair of old bracers
+look: 3459
+base: -
+arms: A
+sleeve: full
+cuff: B
+palette:
+A 140a08 2c1613 48291f 62392c 82503f aa7a66
+B 101c26 283c4c 446074 6888a0 90b0c4 c4dce8
+C 56371b 93673d c49464 d8a46f eabc89 f3cb9d
+south: 28
+42 .
+43 .
+44 ......................
+north: 28
+44 .......jjklllk
+45 .......kjkklkk
+46 .......iiiijjj
+47 ........hhhhii
+48 ........hhhhhi
+49 .........ggggh

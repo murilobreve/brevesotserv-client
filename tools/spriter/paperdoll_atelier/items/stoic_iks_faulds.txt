@@ -1,0 +1,33 @@
+name: stoic iks faulds
+look: 3552
+hang: CD
+thigh: B
+shin: A
+palette:
+A 2a1a10 543620 80592f aa8b57 d2bd88 f0e4bc
+B 1c0f0b 38221a 583a2f 785243 9a6e5a c09480
+C 0f2233 1c3854 2f5680 4678a4 6ca0cc a8d0ec
+D 1c1c30 32345a 50527e 7476a6 9698c6 c0c0e4
+south: 45
+51 .........dc
+52 ..qlkpacedcb
+53 dedqlkpadeecb
+54 .ddbqklpaeecdb
+55 ..dcbqlkpaeec554
+56 ...cb4qlkpacb6543
+57 ....443qkjoa65432
+58 .....44qkj.565432
+59 .....443.....443
+north: 45
+50 ........ed
+51 .......deed
+52 ......eeddcb
+53 .....ccbbbbca
+54 deedcbdeeddcb5
+55 dedcba#deeddc54
+56 .ccbb55#cddcb543
+57 ..bb54432#bb65432
+58 ...a554432#165432
+59 ....54432...54432
+60 ....44332....4432
+61 .....332......32

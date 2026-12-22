@@ -1,0 +1,29 @@
+// resizer: a flat faced slab of slate ahead, a boulder behind, tied to a bone with crossed straps
+s = b0c0cc  slate
+g = 5c6e7c
+G = 34424e
+p = dcbc9c  boulder
+q = a48068
+Q = 6c5040
+t = 6c4828  straps
+T = 3c2414
+c = d89884  flesh
+C = 98584c
+w = ece4cc  bone
+W = a49c88
+grid:
+.....^^
+.....tT..ssss
+.pp.qqqQgggGs
+pptqqqqTggggs
+ppqttqTTggGgs
+ppqqttTqggGgs
+ppqttqTTgGGgs
+pqtqqqqTgGGgs
+.qqqqqQQGGGgs
+.....tT..GGGs
+.....cC x2
+.....wW x13
+.....wW <
+.....wW x3
+....wwWW

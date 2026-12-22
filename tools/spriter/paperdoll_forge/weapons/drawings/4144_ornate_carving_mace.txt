@@ -1,0 +1,15 @@
+// ornate carving mace: the ball as well
+like: 4082
+w = ecc8f8
+L = ac74c8
+m = 6c308c
+d = 341250
+v = a044dc
+T = 7020a0
+V = 3c1060
+C = f4d8ff !
+c = cc74ff !
+b = 7c3898
+B = 3c1450
+K = 7c3898
+k = 3c1450

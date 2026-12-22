@@ -1,0 +1,9 @@
+// grand sanguine cudgel: the cudgel with gold in place of the vines
+like: 4244
+g = f8e090
+G = dc9c40
+D = 80481c
+r = e43038
+R = 8c141c
+b = f0c060
+B = a05c24

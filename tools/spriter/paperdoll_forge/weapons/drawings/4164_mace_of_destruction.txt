@@ -1,0 +1,25 @@
+// mace of destruction: a head of blue ribs, a red gem below it, a copper haft
+w = dcecff
+c = 6c9ce0
+b = 3058a0
+d = 1c3060
+r = f01c18 !
+R = a00c10 !
+o = f4b03c
+O = a85c14
+p = d48c50
+P = 7c4420
+grid:
+....^^
+...cwcb
+..cdwcdc
+.wcdwcdcb x6
+..cdwcdc
+...wccb
+...wrRb
+...wrRb
+...ooOO
+....pP x5
+....pP <
+....pP x2
+...ooOO

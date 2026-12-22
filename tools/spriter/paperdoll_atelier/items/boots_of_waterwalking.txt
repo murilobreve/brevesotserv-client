@@ -1,0 +1,25 @@
+name: boots of waterwalking
+look: 3567
+height: ankle
+foot: A
+shaft: B
+cuff: C
+palette:
+A 180a38 2c1a58 48307c 6a54a4 9480d0 c8b8f4
+B 100626 1e1040 321e62 4a3486 6a54a4 8c78c4
+C 180a38 2c1a58 4a3280 7058ac 9c8ad6 c4b4f0
+south: 46
+57 .............kj
+58 ...l..ji..l...ji#
+59 ...hkkjih.hkkkjih
+60 ....12321...12321
+61 .....4654....4654
+62 .....3543....3543
+north: 45
+56 ................##
+57 ..............kj.#
+58 ...lkkjj...lkkjjih
+59 ..kgggghh##kggghhg
+60 ...hiiiihh#hiiiihg
+61 .....34432...34432
+62 .....23321....2321

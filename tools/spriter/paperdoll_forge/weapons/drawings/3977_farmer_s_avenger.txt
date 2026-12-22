@@ -1,0 +1,26 @@
+// farmer's avenger: a pitchfork, long separate tines on a round bow, a wooden shaft
+pole: yes
+w = dcdce0
+l = a4a4a8
+m = 78787c
+d = 4c4c50
+b = b87440
+B = 6c3c18
+grid:
+.....^^
+.....w
+w....w....w
+w....l....l
+w....l....l x2
+l....l....m x2
+l....l....m
+l....l....m
+wl...lm..mm
+.wllllmmmm
+...wlmmmd
+.....lm
+.....lm
+.....bB x18
+.....bB <
+.....bB x14
+.....BB

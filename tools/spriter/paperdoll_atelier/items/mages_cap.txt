@@ -1,0 +1,31 @@
+name: mage's cap
+face: open
+palette:
+A 1e0808 401214 681c20 902e30 b84c4c de8480
+B 281404 543008 865410 b67c20 daa840 f4dc94
+south: 33
+32 .45fec32
+33 455fed322
+34 4555fec322
+35 4554fed322
+36 44444fec32
+37 3eee4fedd2
+38 ed1defc1dc
+39 ec1..d..dc
+40 dc.......dc
+41 dc.......dc
+42 .dc.....ccb
+43 ..dc...dcb
+44 ........cb
+north: 33
+32 ..45fec32
+33 4455fec322
+34 45555fec322
+35 455554fed32
+36 445554fec21
+37 444444fed21
+38 344444fec21
+39 ee33333edc
+40 .deeedddcb
+41 ..cddddcb
+42 ...bccb

@@ -1,0 +1,38 @@
+look: 3668
+name: norse shield
+shape: free
+draft: no
+turned: drawn
+edge: 1c0602
+rim: 5a2010 b8582c
+inside: 1a0c08 381c12
+
+palette:
+l b85c34   # edge, light to dark
+m 80341a
+n 48180a
+b 642210   # leather, light to dark
+c 501a0c
+d 3a1008
+k 1c0804   # the eye
+O f09450   # the dragon, light to dark
+o c06030
+
+face:
+....ll.........
+...lbbm........
+..lbbbbm.......
+..lbbbbbm......
+..lbbbOOom.....
+..lbOOOOOom....
+.lbOOkObOobm...
+llOOOObbOoccm..
+lmObObbOOocccm.
+.mbbbbOOoccccm.
+..mbbbOOcccobn.
+...mbbOOoccoodn
+....mbbOOOoocdn
+.....mbbbooccdn
+......mmbbbccdn
+........mnnllnn
+...........nn..

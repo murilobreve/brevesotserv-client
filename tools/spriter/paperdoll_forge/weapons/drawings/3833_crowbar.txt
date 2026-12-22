@@ -1,0 +1,16 @@
+// crowbar: a long iron bar, its head bent forward into a goose neck with a split claw
+w = dcdce0
+v = a4a4a8
+s = 5c5c62
+grid:
+.....^^
+......wwwv
+.....wwvvvs
+.....ws.vvs
+.....ws..vs
+.....ws.v.s
+.....ws x14
+.....ws <
+.....ws x2
+....wvs
+....wvs

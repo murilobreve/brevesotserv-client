@@ -1,0 +1,60 @@
+look: 3669
+name: rainbow shield
+shape: free
+draft: no
+turned: drawn
+edge: 0c1020
+rim: 3a3a30 c8b860
+inside: 12140f 2c2c26
+
+palette:
+l f0e4a4   # pale edge
+y dcbc40
+g 14501c
+G 2c8430
+o a84c18
+O d87828
+r 6c1414
+R a82820
+V 6c3070
+v 3c1840
+B 2050a0
+b 143470
+
+face:
+....l.........
+....lg........
+.....lg.......
+.....lGg......
+.....lGGg.....
+....lGGGGg....
+....yyGGGg....
+..llyyyGGg.bb.
+lyyyyyyGGgbBb.
+.oyyyyyyGBBBBb
+.oOOyyyyVBBBBb
+..oOOOOrVVBBBb
+...oOORRRVVBBb
+....rRRRRRVVBb
+......rrRRRVvb
+.........rrrvv
+...........rvv
+
+outline:
+....x.........
+....xx........
+.....xx.......
+.....xxx......
+.....xxxx.....
+....xxxxxx....
+....xxxxxxx...
+..xxxxxxxxxx..
+xxxxxxxxxxxx..
+.xxxxxxxxxxxx.
+.xxxxxxxxxxxx.
+..xxxxxxxxxxxx
+..xxxxxxxxxxxx
+.xxxxxxxxxxxxx
+.xx...xxxxxxxx
+.........xxxxx
+...........xxx

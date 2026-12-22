@@ -1,0 +1,26 @@
+name: pair of soft boots
+look: 3568
+height: ankle
+foot: A
+shaft: B
+cuff: C
+palette:
+A 180c34 301c58 4c3088 6c4cb0 9474d8 f8ec98
+B 100626 1e1040 321e62 4a3486 6a54a4 8c78c4
+C 180c34 301c58 50348c 7454b8 9c80de c4b0f4
+* c8b8a0
+south: 46
+57 .............kj
+58 ...l..ji..l...ji#
+59 ...hkkjih.hkkkjih
+60 ....124*1...124*1
+61 .....*6*4....*6*4
+62 .....4*43....4*43
+north: 45
+56 ................##
+57 ..............kj.#
+58 ...lkkjj...lkkjjih
+59 ..kgg*ghh##kg*ghhg
+60 ...h*6*ihh#h*6*ihg
+61 ....2*4432...*4432
+62 .....23321....2321

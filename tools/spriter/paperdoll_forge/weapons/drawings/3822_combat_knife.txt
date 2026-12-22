@@ -1,0 +1,25 @@
+// combat knife: a leaf of white steel with dark barbs, golden guard, orange grip
+w = ffffff
+v = d4d4d8
+s = 6c6c74
+y = ffe04c
+o = e08c1c
+O = 884408
+b = c8681c
+B = 6c2c08
+grid:
+....^
+....w
+...ww
+...wvs x3
+..wwvss x3
+.wwwvsss
+.w.wvs.s
+...wvs
+.yyyyooO
+..yyooO
+...bbB
+...bbB <
+...bbB
+...yyo
+...yoO

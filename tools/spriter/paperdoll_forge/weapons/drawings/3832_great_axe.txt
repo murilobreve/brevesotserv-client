@@ -1,0 +1,26 @@
+// great axe: a pewter ball on the haft, one long blade that hangs down beside it
+w = dcdcd8
+l = b8b8b0
+m = 8c8a82
+d = 64605a
+k = 44403a
+b = a08a58
+B = 5c4a2a
+grid:
+...^^
+..mlm......ww
+.mwllmlllllww
+.mllmdmmmmllw
+.dmmddmmmdmlw
+..ddk..kdmmlw
+...bB....dmlw
+...bB...kdmlw
+..mlm...kdmlw
+..dmd....dmlw
+...bB....mllw
+...bB...dmlw
+...bB..dmlw
+...bB x13
+...bB <
+...bB x3
+...lm

@@ -1,0 +1,27 @@
+// thaian sword: white steel, wide golden wings tipped with emeralds
+l = f6f8fc
+m = b4b8c8
+d = 6c7084
+y = ffd824
+g = e09c10
+G = 8c5c08
+e = 28f030 !
+E = 0c8c18
+k = c08c18
+K = 6c4808
+grid:
+......^
+......m x2
+.....lm x2
+....llmd x19
+e...llmd....e
+ey..llmd...gE
+.yy.llmd..gg
+.yyy.eeE.ggG
+...yyeEEggG
+....ygggGG
+.....kkK
+.....kkK <
+.....kkK x2
+.....yeE
+......E

@@ -1,0 +1,26 @@
+// soulcutter: a bone blade held by two grey claws, each a clear C open to the tip
+w = fff4e0
+v = dcc8a0
+s = 90825c
+b = a4aec0
+B = 646e84
+d = 3e4456
+k = 4a4844
+K = 282624
+grid:
+......^
+......v
+.....wv
+.....wvs x2
+....wvvs x8
+....wvvss x3
+.b..wvvss..B
+bb..wvvss..BB x2
+bbb.#####.BBd
+.bbbbbkBBBBd
+..bbbbkBBBd
+.....bkd
+.....kKK
+.....kKK <
+.....kKK x2
+.....bBd x2

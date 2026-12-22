@@ -1,0 +1,27 @@
+// energy crystal mace: the gem in magenta, one violet spark at its foot
+like: 3861
+w = ffe8f4
+L = ff9cd4
+m = e848a8
+d = 981870
+s = f0a0c8
+S = b83880
+t = 701048
+b = c84488
+B = 701048
+v = a858ec !
+grid:
+....^^
+.wwwwwLL
+.wwwwLLLm
+wwwwwLLLmm
+wwwwLLLLmm
+mmmLLLLmmd
+.mmmmmdddd
+..mmmmddd
+...mmddd
+...sSSt.vv
+...sSSt.v
+....bB x6
+....bB <
+....bB x3

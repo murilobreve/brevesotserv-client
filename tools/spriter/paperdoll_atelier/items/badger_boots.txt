@@ -1,0 +1,34 @@
+name: badger boots
+look: 3594
+height: mid
+claws: D
+foot: A
+shaft: B
+cuff: C
+palette:
+A 100f0e 2c2a28 4a4744 6c6864 98938c c8c2b8
+B 0c0b0a 24221f 3c3935 57534e 77726b 9c968d
+C 14110c 38342e 5c564e 827b72 aea79c dcd4c6
+D 14110c 3a3630 5a554c 7c766c c0b8a8 f4eee0
+south: 46
+53 ...........l..k..
+54 ..l.k.....lkkjj
+55 .lkkjih...lkjjih
+56 .hjihjg...hihjhg
+57 ...edcb...edccbb
+58 ...cdcba...cdcba#
+59 ....dcba#..cdcba#
+60 ....24342...24342
+61 ....35453...35453
+62 .....r1r1....r1r1
+north: 45
+53 ............l.k...
+54 ...l.k.....lkkj
+55 .lkkjji....lkjjh
+56 .hjkjhjg...hjhjhg#
+57 ..ceddcb...ceddcb#
+58 ...cdedcb..ceddcb#
+59 ....cddcba#.cdccba
+60 ....2343211..23321
+61 .....34432....3432
+62 ......2321....2321

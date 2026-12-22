@@ -1,0 +1,35 @@
+// serpent sword: a blade in three waves, silver guard, a green stone at the end
+w = a8dce0
+v = 64a8ac
+s = 2c6064
+g = f0f0f4  guard
+G = 8c8c98
+b = 80482c
+B = 40200c
+c = 38a830
+C = 185c14
+grid:
+.....^
+.....v
+.....vs
+....wvs x2
+...wvs x2
+...wvs
+....wvs
+.....wvs x2
+.....wvs
+....wvs
+...wvs x3
+....wvs
+.....wvs x2
+.....wvs
+....wvs
+...wvs
+gg..wvs..G
+.gggwvsGGG
+..ggggGGG
+....bbB
+....bbB <
+....bbB
+....bbB
+....ccC

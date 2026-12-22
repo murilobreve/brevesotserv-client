@@ -1,0 +1,15 @@
+// mace of remedy: a dark collar
+like: 4082
+w = d8dade
+L = 94949a
+m = 5e5e64
+d = 343438
+v = 54545a
+T = 3a3a40
+V = 242428
+C = ffa090 !
+c = e82020 !
+b = a05c40
+B = 5c301c
+K = 463c3c
+k = 2a2224

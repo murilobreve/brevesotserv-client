@@ -1,0 +1,30 @@
+// mythril axe: a blade up ahead and a blade down behind, sky blue, white edges, a pink gem in a dark ring
+w = dee7ec
+l = a0d4f0
+m = 5c9cc8
+d = 34688e
+k = 163448
+p = f03cb0 !
+s = b8c0c4
+S = 5c666c
+b = a8643c
+B = 5c3018
+grid:
+....^^
+....bB..www
+....bB.mllw
+....sSmmllw
+....sSdmmlw
+.wwkkkkmmlw
+wlmkppkdmlw
+wlmkppkmmlw
+wlmkkkk.ww
+wlmdsS
+wllmsS
+wllmsS
+.ww.bB
+....bB x4
+....bB <
+....bB
+....bB
+...ssSS

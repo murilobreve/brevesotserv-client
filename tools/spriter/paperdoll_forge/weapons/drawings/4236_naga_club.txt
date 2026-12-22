@@ -1,0 +1,25 @@
+// naga club: a studded ball of blue steel, a slim steel haft
+w = d8f0fc !  studs
+c = 8cb0c8
+b = 587898
+m = 405874
+d = 28384e
+s = a4bcc8  haft
+S = 485c6c
+grid:
+.....^^
+..ww..ww
+..wccbbw
+...cbbbbmm
+wwcbbwwbmmww
+wwcbbwwbmmww
+..bbbbbmmd
+..bwwbmmmd
+.wwwwmmwwd
+.ww..mdww
+.....sS
+....ssSS
+.....sS x6
+.....sS <
+.....sS
+....ssSS

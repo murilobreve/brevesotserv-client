@@ -1,0 +1,20 @@
+// old katana: straight and slim, a white bar, a thin grey guard, an orange grip with a yellow end
+w = ffffff
+v = c4c4cc
+s = 74747c
+O = f09030
+o = a85410
+y = ffe040
+u = a4a4ac
+u = a4a4ac
+u = a4a4ac
+grid:
+.....^^
+.....w
+.....wv
+.....wvs x15
+.uuuuussss
+.....Oo x3
+.....Oo <
+.....Oo x2
+.....yo

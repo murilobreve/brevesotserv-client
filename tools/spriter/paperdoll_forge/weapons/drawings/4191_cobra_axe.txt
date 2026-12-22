@@ -1,0 +1,26 @@
+// cobra axe: a snake arches from the haft and holds a venom-green sickle in its jaws
+w = f4f8ac  edge
+v = b4c438
+V = 74841c  venom
+e = 90f820 !
+s = b8786c  scales
+S = 7c4c44
+K = 4c2c24
+b = c89858  tail
+B = 74502c
+grid:
+..^^
+..sssS
+.ssSeSSvw
+.sSKKSS.vw
+sSK..K..Vvw
+sSK.....Vvw
+sSK.....Vvw
+.sSK...Vvvw
+..sSK..Vvw
+..sSK.Vvw
+..bB..vw
+..bB x6
+..bB <
+..bB
+..bB

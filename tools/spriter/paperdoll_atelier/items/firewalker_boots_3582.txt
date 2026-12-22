@@ -1,0 +1,30 @@
+look: 3582
+height: mid
+foot: A
+shaft: A-1
+cuff: B
+palette:
+A 2a0a02 5c1c08 943410 c85418 ee8a34 ffc868
+B 4a0e00 9a2808 d45414 f08c28 fcc040 fff0a0
+south: 46
+53 ...........d.....
+54 ..d........ed.d
+55 ..ed.d....dfe.ed
+56 .dfeded...dfededd
+57 ..cfedc...cefedcc
+58 ...bccbb..bccccbb
+59 ....1221#..11221#
+60 .....2432....2432
+61 .....4653....4653
+62 .....3542....3542
+north: 45
+53 ............d.....
+54 ...d........ed.d
+55 ...ed.d....dfe.d
+56 .d.feded...dfedfed
+57 .ecdfedc...cefedcd
+58 ..ccdeedc..cdeedcc
+59 ...bbccbb##bbcccbb
+60 ....1222111..12211
+61 .....34432....3432
+62 ......2321....2321

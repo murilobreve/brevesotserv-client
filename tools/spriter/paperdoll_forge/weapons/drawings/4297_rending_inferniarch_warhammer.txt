@@ -1,0 +1,4 @@
+// rending inferniarch warhammer: the warhammer with a root of its own colour
+like: 4277
+p = e0fcf4
+P = 6cb4a8

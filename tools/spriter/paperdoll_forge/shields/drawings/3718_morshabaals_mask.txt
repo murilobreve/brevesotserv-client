@@ -1,0 +1,49 @@
+look: 3718
+name: morshabaal's mask
+shape: free
+draft: no
+turned: drawn
+edge: 14181c
+rim: 2c343a 74828a
+inside: 101416 262e34
+strap: none
+
+palette:
+W c8d4da   # blue steel, light to dark
+l 98a6ac
+m 748288
+d 505c64
+q 343e46
+k 080c10   # eye holes
+
+face:
+.......WWl....
+......WWlmm...
+....llqWdlmm..
+...llqllWdlmd.
+..llqllWkkmmd.
+..lqllWkkkmmd.
+.WqllWWWkkkmd.
+WWWlWkWWWkmm..
+WldWkkkWWWmm..
+lmldkkkkWWWmd.
+.mmlmmkmmWWWmd
+..mmmmmmmmWWmd
+...dddd..dmmmd
+..........dddd
+
+back:
+.......mmq....
+......mmqqq...
+....qqqmdqqq..
+...qqqqqmdqqd.
+..qqqqqmkkqqd.
+..qqqqmkkkqqd.
+.mqqqmmmkkkqd.
+mmmqmkmmmkqq..
+mqdmkkkmmmqq..
+qqqdkkkkmmmqd.
+.qqqqqkqqmmmqd
+..qqqqqqqqmmqd
+...dddd..dqqqd
+..........dddd

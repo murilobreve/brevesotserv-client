@@ -1,0 +1,24 @@
+// dark trinity mace: three stone skulls on a cross, the first pale, the last dark; a light iron haft
+w = f4f4f4
+l = c4c4c8
+m = 8c8c92
+d = 5a5a62
+D = 36363e
+b = 84848c
+B = 44444c
+grid:
+.....^^
+....wwll
+...wwwllm
+...wwllmm
+....llmm
+.lm##mm##dd
+lmmm#bB#dddD
+mmmdbbBBddDD
+mmdd#bB#dDDD
+.dd..bB..DD
+....bbBB
+.....bB x7
+.....bB <
+.....bB
+....mmdd

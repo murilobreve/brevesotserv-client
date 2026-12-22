@@ -1,0 +1,35 @@
+// umbral hammer: the wound club of 4034 with four bone thorns and an orange wound haft
+like: 4034
+l = 908880  bands, darker than those of 4034
+s = 68605c
+S = 403836
+x = f4ead4 !  thorns
+X = b0a48c
+o = f09030
+O = 984c14
+grid:
+.....^^
+....llss
+...lcbbsS
+xx.lcbbbS
+.xxccbbbS
+..xllsbbBS.xx
+...cclssBSxx
+...lcbbssSx
+...llsbbBS
+xx..cllsBS
+.xxccbbllS
+..xlcbbBsS.xx
+...llsbbBSxx
+....cllsSx
+....cbbS
+.....sS x2
+.....oO
+.....cB
+.....oO
+.....cB x6
+.....cB <
+.....cB
+.....oO
+....llsS
+....lssS

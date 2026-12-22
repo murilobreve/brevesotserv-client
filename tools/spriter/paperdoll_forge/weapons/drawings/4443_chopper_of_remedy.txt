@@ -1,0 +1,6 @@
+// chopper of remedy: all grey, only the gem has colour
+like: 4079
+c = e01818 !
+C = ff9a88 !
+v = 747478
+T = 98989e

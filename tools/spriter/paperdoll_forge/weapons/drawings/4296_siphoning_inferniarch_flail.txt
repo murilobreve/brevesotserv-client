@@ -1,0 +1,6 @@
+// siphoning inferniarch flail: the flail with its own colour in chain and horns
+like: 4276
+l = f030b0 !
+L = b8248c !
+q = f030b0
+Q = 90186c

@@ -1,0 +1,40 @@
+look: 3699
+name: falcon escutcheon
+shape: heater with wings at the lower edges
+draft: no
+turned: drawn
+edge: 0c0c0e
+rim: 4a4a4e 9c9ca0
+inside: 121214 28282c
+strap: 3a2414 6a4626
+
+palette:
+S bcbcc4   # steel, light to dark
+t 6c6c74
+W dcdce4   # the sword
+T f0c884
+o c08848
+p 7a5028
+R c83c3c
+r 841a20
+l 1c5488
+m 2468a4
+k 121214
+
+face:
+...SSS.......
+...SmmS.pop..
+..SmmmmSpop..
+..Stmmmmoopo.
+.SRWtmmmkopo.
+.SRRWtmmkpoo.
+SRRRRWtmrkoo.
+SRRRRRWtWrkpp
+.tRRRRRWtrkpo
+..tRRRWlWtrko
+...SkRlllWtko
+...oTkklllWtk
+...TTTokkllWt
+...TToTTTkklt
+...ooTTTooTkk
+....TTToTT...

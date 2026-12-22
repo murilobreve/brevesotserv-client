@@ -1,0 +1,40 @@
+look: 3654
+name: castle shield
+shape: heater
+draft: no
+turned: drawn
+edge: 101408
+rim: 343c10 88a838
+inside: 18140c 342b1a
+
+palette:
+O d06850   # rim of the red quarters, light to dark
+Q 6c1408
+A 9cb850   # rim of the green ones
+h 3c5c18
+k 26221c   # the seams
+r b42c18   # red quarters
+e 8c1c10
+g 64902c   # green quarters
+i 4c7420
+Y f4cc48   # the crown
+y c88c20
+
+face:
+....AA........
+....AgA.......
+...AgggA......
+...AggggA.....
+..Aggggggh....
+..OkggggkQ....
+.OrrkYggkeQ...
+.OrrrkYykeeQ..
+OrrrYYYyeeeQ..
+OrrrrkYyeeeQ..
+.OrrYYYykeeQ..
+..OrrkYyikeeQ.
+...OrkkiiikeQ.
+....AAiiiiikeQ
+......AAiiiikQ
+........hhhhiQ
+............hh

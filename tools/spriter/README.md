@@ -353,6 +353,29 @@ frame's corner cuts the feet). Not done: a variant of a part per way and
 bones of a set's own in the pipeline (the mage set patches them in), a pass
 that adds inner lines and highlights after the render.
 
+## The wardrobe, drawn by hand
+
+What the client shows is not made by the generators above: every worn and held item has a small drawing of its own, and
+`paperdoll_wardrobe.py` makes the 72 poses of all 1263 looks from them, always the same, byte for byte. The generators
+still give an item its look and write the tables of the client and the server.
+
+- `paperdoll_atelier/`: helmets, armours, legs and boots, a text file per
+  item (its README.md; how official armour is drawn, in numbers, is in its
+  MEASURES.md).
+- `paperdoll_forge/`: weapons, bows, wands, shields, books, fist weapons,
+  thrown things and quivers (its README.md).
+- `paperdoll_wardrobe_items.txt`: look, item id, slot and name of each, taken
+  from the server's table.
+- `paperdoll_wardrobe_kit.py`: poses, the body, official outfits, icons;
+  `paperdoll_wardrobe_show.py`: pictures to judge by.
+- `paperdoll_pack_frames.py` puts the result into the pack,
+  `paperdoll_behind.py` says in the client's table which held things lie
+  behind the body.
+
+      python3 paperdoll_wardrobe.py --pb2 <pb2 dir> build /tmp/out
+      python3 paperdoll_wardrobe.py --pb2 <pb2 dir> show /tmp/a.png "royal axe" "plate armor"
+      python3 paperdoll_pack_frames.py ../../data/things/custom <pb2 dir> /tmp/out/wardrobe.npz --write
+
 ## Limits
 
 What it does not do: animals and anything organic (fur, muscles, cloth in

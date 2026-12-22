@@ -1,0 +1,7 @@
+// winterblade: a ray of ice; dark wings with bright tips
+like: 4184
+w = eafffc
+v = a4e4e0
+O = 40d0e0
+o = 2490a0
+d = 1c5058

@@ -1,0 +1,37 @@
+look: 3643
+name: ornamented shield
+shape: round
+draft: no
+turned: drawn
+edge: 201004
+rim: 5c3010 c08050
+inside: 1a130b 392918
+
+palette:
+O d8a078   # copper rim, light to dark
+o a46434
+q 6c3416
+a e0b850   # gold, light to dark
+b c89838
+c 9c7224
+n 442404   # the cross of bands
+R d02418   # rubies
+r 8c1410
+W ffa090
+
+face:
+..OOOOo......
+.Oaaaaao.....
+.OnaaWRao....
+OanaaRrano...
+Oaanaaaanbo..
+Oaaannnnbbo..
+OaaanWRRnWRo.
+.oWRnRRRnRro.
+.oRrnRRrnbbbq
+..obbnnnnbbcq
+..obnbbbbnccq
+...onbWRbcncq
+....obRrccnq.
+.....obccccq.
+......oqqqq..

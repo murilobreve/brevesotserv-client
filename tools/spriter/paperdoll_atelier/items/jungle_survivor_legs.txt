@@ -1,0 +1,33 @@
+name: jungle survivor legs
+look: 3556
+hang: A
+thigh: B
+shin: C
+palette:
+A 0a1c18 143a32 1f584a 2e7864 50a088 90ccb4
+B 241002 4e2806 7a420a a35e14 c8802c e8ae64
+C 14160a 2c3010 484e16 687220 8e9a34 bcc870
+D 1c0408 400a10 66121a 8e1e26 b83c3c e07c70
+south: 45
+51 .........43
+52 ..4554344322
+53 ddc4543bdeedc
+54 .edb454bdfeedc
+55 ..edb453bdeedcqp
+56 ...dcb43abdcbqpkj
+57 ....cqpji#cbqpkji
+58 .....kjih..lkkjih
+59 .....jih.....jih
+north: 45
+50 ........44
+51 .......4554
+52 ......455443
+53 .....bcdeedcb
+54 cdddcbbdeeedcb
+55 deedcb#bdeeedcb
+56 .deedcb#bddedcqp
+57 ..ddcbqpj#bcdqpkj
+58 ...cbqpkji#cqpkji
+59 ....kkjih...kkjih
+60 ....jjiih....jjih
+61 .....iih......ih

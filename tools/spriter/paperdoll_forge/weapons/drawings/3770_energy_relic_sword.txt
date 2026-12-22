@@ -1,0 +1,44 @@
+// energy relic sword: the relic sword in rose light, one violet spark lying on the blade, only its two ends stand off
+like: 3890
+a = ff9cc8
+b = ffc4e0
+c = fff0f8
+d = e868a8
+e = a02870
+z = d060ff
+Z = 7c18b8
+g = e878e8
+h = b030c0
+H = 601078
+t = fff0ff !
+f = d83c88
+F = 701040
+grid:
+......^
+......c
+.....bc
+.....bcd
+....abcde x2
+....abcdez x2
+....abcdz
+....abcze
+....abzde
+....azcde
+....abzde
+....abcze
+....abcdz
+....abcze
+....abzde
+....azcde
+....zbcde
+...zabcde
+..gz.bcd.hH
+..ggghhhhHH
+..gghtthhHH
+...ghtthHH
+...ghhhhH
+.....ffF
+.....ffF <
+.....ffF x2
+.....ghH
+.....gtH

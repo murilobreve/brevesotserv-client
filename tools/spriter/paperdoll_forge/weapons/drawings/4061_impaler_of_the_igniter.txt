@@ -1,0 +1,25 @@
+// impaler of the igniter: a long red blade and a short one beside it, a dark slit down to the steel guard
+# = 000000 !
+p = ff9cac  edge
+r = d02c48
+R = a81c34
+d = 5c1020
+w = dce4e8  steel
+g = 8c989c
+G = 4c5658
+b = 7c4834  grip
+B = 482418
+grid:
+.....^^
+..p
+..pr
+..prR x3
+..prR#r
+..prR#rR
+..prR#rRd x11
+.wwwwggggG
+..wwgggGG
+.....bB x3
+.....bB <
+.....bB x2
+.....wG

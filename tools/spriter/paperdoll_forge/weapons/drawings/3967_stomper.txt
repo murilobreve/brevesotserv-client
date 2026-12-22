@@ -1,0 +1,33 @@
+// stomper: a cylinder of iron rings, each a light and a dark band; red haft between silver rings
+w = c8d8d8
+l = 9cb0b0
+m = 6c8084
+d = 465458
+D = 263034
+r = b02c2c
+R = 6c1418
+s = d8d8dc !
+grid:
+.....^^
+...wllm
+.wwllmmdd
+.wllmmddD
+.DDDDDDDD
+wwllmmmddd
+wllmmmdddD
+.DDDDDDDD
+wwllmmmddd
+wllmmmdddD
+.DDDDDDDD
+wwllmmmddd
+wllmmmdddD
+..DDDDDD
+...wlmd
+.....rR x2
+.....ss
+.....rR x9
+.....rR <
+.....rR
+.....ss
+.....rR
+.....ss

@@ -1,0 +1,32 @@
+// sanguine bludgeon: a long red crystal with side points, one green coil under it, a blue grip
+p = f8a4ac
+r = dc3c48
+R = b01828
+k = 640c18
+g = b4cc90
+G = 6c8850
+t = 4c98b8
+T = 1c4860
+b = 9c7c68
+B = 583c34
+grid:
+.....^^
+.....p
+.....pr
+....pprR
+....pprR
+rr.pprrR.RR
+.rrpprrRRR
+...pprrR
+...pprrR
+rr.pprrR.RR
+.rrpprrRRR
+....prrR
+....gggG
+...ggtTgG
+....gggG
+.....tT x9
+.....tT <
+.....tT x2
+....bbB
+...bbB

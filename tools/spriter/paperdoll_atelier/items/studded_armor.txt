@@ -1,0 +1,44 @@
+name: studded armor
+look: 3349
+sleeve: short
+arms: A
+palette:
+A 100b09 211815 36281f 4c382e 8c6e5a b09a86
+B 1e100a 40261a 64402e 84583e a47456 c89c7c
+C 1c1a18 45423e 6e6a64 9c9890 c8c4bc f4f2ec
+south: 31
+36 ..............dee
+37 .............deeed
+38 .............eeeddc
+39 .cd..........deeddccb
+40 cdc..........cdeddcccb
+41 cdcb.........bccddccbbb
+42 bccb.........#bbbcccbba
+43 .bb...........###abbaa
+44 .........fee3321###
+45 ........442eee3332#
+46 .........4542eee332#
+47 ..........44442ddd321
+48 ...........454452ddd1b
+49 ...........344444422dbbb
+50 ............44545432cbba
+51 ............cddlkccbbab
+52 .............cdkjccbbbb
+53 ...............ccb.bbb
+north: 31
+38 ..............dee
+39 .............deeed
+40 .............eeeddc
+41 .cd..........deeddccb
+42 .cdc.........cdeddcccb
+43 .cddb........bccddccbbb
+44 ..bc34443211##bbbcccbba
+45 ....346d6432####abbaa
+46 ....4443ed443221###
+47 .....44443ed46322
+48 .....2464643ed3322
+49 ......33444443ed221bbb
+50 ..........34543322cccb
+51 ...........ccddddccccbb
+52 ............bcddcccbbbb
+53 ..............bccb.bbbb

@@ -1,0 +1,26 @@
+// crude umbral mace: an open ring of bone with five blunt points, on a thin dark haft
+w = f4ecdc
+l = d4c8b0
+m = a4987e
+k = 8c7260  haft
+K = 483828
+s = 948c84
+S = 5c5450
+x = f4ecdc !  points
+grid:
+.....^^
+.x...xx
+.xx..xx...x
+..xwwlllmxx
+..wwlllmmx
+..ww...lm
+xxwl...lmx
+.xwl...mmxx
+..wll..mm
+...lllmmm
+..xxllmm.xx
+.xx..mm..xx
+.....kK x5
+.....kK <
+.....kK x2
+.....sS

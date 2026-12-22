@@ -1,0 +1,23 @@
+// angelic axe: two bone-coloured wings sweeping down, small fins on top, a red-brown haft
+w = f4f0d0
+l = d4cca4
+m = a69e76
+d = 6e6846
+b = c87c4c
+B = 7a4220
+grid:
+......^^
+...w..wl..w...
+...lw.wl.wl...
+..wwllllmllww.
+.wllllllmmmllw
+wllmmdlmdmmmlw
+wlmmmdlmdmmmlw
+wlmd.dlmd.dmlw
+wlm...bB...mlw
+wl....bB....lw x2
+.w....bB....w.
+......bB x15
+......bB <
+......bB x3
+.....wllm

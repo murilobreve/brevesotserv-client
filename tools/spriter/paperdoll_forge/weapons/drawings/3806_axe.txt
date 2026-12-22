@@ -1,0 +1,25 @@
+// axe: a dark iron wedge with a pale edge, a brown haft that looks out on top
+w = d0d0d0
+l = 9a9a9a
+m = 6a6a6a
+d = 4a4a4a
+k = 303030
+b = 9c6a28
+B = 5a3810
+grid:
+...^^
+...bB
+...bB.....w
+..mmmm..mlww
+..mmmdmmmmlw
+..mdddddddmlw
+..mddkddddmlw
+..dddk..ddmlw
+...bB....dmlw
+...bB....dlw
+...bB.....w
+...bB x5
+...bB <
+...bB
+...bB
+...bB

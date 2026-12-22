@@ -1,0 +1,8 @@
+name: slippers
+slot: feet
+height: shoe
+foot: A
+toe: B
+palette:
+A 28101c 54203a 86385c b05880 d088a8 f0c0d4
+B 4a4a42 78786c a4a498 ccd0c4 e4e8dc f8f8f0

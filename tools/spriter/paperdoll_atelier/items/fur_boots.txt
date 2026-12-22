@@ -1,0 +1,30 @@
+name: fur boots
+look: 3579
+height: mid
+foot: A
+shaft: B
+cuff: C
+palette:
+A 1a0e07 34200f 543620 74502f 986c44 c89c70
+B 180d06 2c1a0c 482d18 664627 865f3a a88054
+C 20110a 40261a 60402a 82583a a6764e cca27a
+south: 46
+54 ............l.k
+55 ...l.k....lkkjkj
+56 .lkkjkj...ljkjjih
+57 .kjkjjih..kjkjihh
+58 .h.ih.hg...ihih.g
+59 ....cdcb#...cdcb#
+60 ....35442...35442
+61 ....64645...64645
+62 ....4242#...4242#
+north: 45
+54 .............l.k
+55 ...l.k.k...lkkjk
+56 .lkkjkjj...ljkjjih
+57 .kjkjkjih..kkjjihh
+58 .hi.ihi.h..i.ih.gg
+59 ....cdcba##.cdcba#
+60 ....2343211..23321
+61 .....34432...24432
+62 .....23221....2221

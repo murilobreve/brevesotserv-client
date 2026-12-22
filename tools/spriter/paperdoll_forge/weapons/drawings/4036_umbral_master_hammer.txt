@@ -1,0 +1,39 @@
+// umbral master hammer: the wound club with four long thorns, a red stone in a golden ring and a golden haft
+like: 4034
+l = 908880  bands, darker than those of 4034
+s = 68605c
+S = 403836
+x = f4ead4 !  thorns
+X = b0a48c
+o = f4a440
+O = 94541c
+r = e02c1c !
+R = 9c1410
+grid:
+.....^^
+....llss
+...lcbbsS
+xx.lcbbbS
+.xxccbbbS
+..xllsbbBS.xx
+...ooOOBSSxx
+..ooooOOOSx
+..oorrrOO
+..oorrROO
+..ooRRROO
+xx.ooOOOS
+.xxccsllS
+..xlcbbBsS.xx
+...llsbbBSxx
+....cllsSx
+....sbBS
+.....sS
+....ooOO
+.....oO
+.....cB
+.....oO
+.....cB x5
+.....oO <
+.....cB x2
+....srrS
+....ssSS

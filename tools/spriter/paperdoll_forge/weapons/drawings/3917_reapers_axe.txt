@@ -1,0 +1,26 @@
+// reaper's axe: a glaive, a broad blue-green blade with the pale edge ahead and a barb below it, a tan haft
+w = e4f0ea
+l = a8c4bc
+m = 6c94a8
+n = 4c6c94
+d = 34505c
+b = b08c58
+B = 5c4426
+grid:
+...^^
+....w
+...mlw
+...mmlw
+...nmmlw
+...nnmmlw
+...nnmmlw
+...dnnmmlw
+..ddnnmmlw
+..dnnmmmlw
+.dnnd.mmlw
+.dnnd..mlw
+..dnd...w
+...bB x6
+...bB <
+...bB x2
+..llB

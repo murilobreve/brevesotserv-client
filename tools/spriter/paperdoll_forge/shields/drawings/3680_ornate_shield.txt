@@ -1,0 +1,39 @@
+look: 3680
+name: ornate shield
+shape: free, two winged corners
+draft: no
+turned: drawn
+edge: 0a1a1c
+rim: 7a5a1c d8a83c
+inside: 0e1617 22302f
+strap: 3a2414 6a4626
+
+palette:
+W f0dcb0   # the blade in the middle
+w c8a868
+Y e8b844
+o b07c28
+a 5c9498   # teal
+b 3c7074
+c 28565a
+d 1a3c40
+
+face:
+.....a........
+.....ab.......
+.....aYb......
+.....aYYb.....
+......aYb.....
+.....aaYYb.b..
+.....aaaoobc..
+....WWaaoobbc.
+....aWWaaoobc.
+a..aaaWWaoobcc
+aYYaaaaWWaoobc
+.aYYYYaaWWboocd
+..aaaYYYbWWoocd
+....bbbYYYwwocd
+....bbbbbbowwod
+...bb.bccccoocd
+........cccdddd
+..........dddd.

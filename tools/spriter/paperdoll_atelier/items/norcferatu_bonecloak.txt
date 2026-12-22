@@ -1,0 +1,62 @@
+name: norcferatu bonecloak
+look: 3496
+sleeve: full
+arms: C-1
+cuff: C
+base: C
+skirt: none/long
+palette:
+A 0e1018 20242e 383e4e 5a6480 8a9cc4 c4d2f2
+B 1c0408 3a0810 6c1020 a42038 cc4058 e88c98
+C 07120e 122820 204436 326650 50987a 90ccaa
+south: 28
+31 ....................6
+32 6...................65
+33 65..................654
+34 .65..................654
+35 .654..................543
+36 ..543............kkkj1543
+37 ...kj...........kkjjjih12
+38 ...kji..........kjjjiihhh
+39 ..kjji..........jjjjiihhhhh
+40 ..jjih..........jjjiiihhhhgh
+41 ..jihh..........jiiihhhhghhg
+42 ...ihgh.........iiihihhghggh
+43 ....h.g..........ih.hh.hg.hg
+44 .............45#..h..h..g..g
+45 ...........5cdd5#h
+46 ............4dddcc422
+47 .............3cdc5665321
+48 .............2ccd566654321
+49 ..............2cb5#66#5321
+50 ...............22b566#654321
+51 ................3345555433221
+52 .................3.4545.2211
+north: 28
+33 ....................6
+34 6...................65
+35 65..................654
+36 .65..................654
+37 .654..................543
+38 ..543............kkkj1543
+39 ...kj4..........kkjjjih12
+40 ...kji44........kjjjiihhh
+41 ...jkjii........jjjjiihhhhh
+42 ...ijkkjjj......jjjiiihhhhgh
+43 ....ijkkkkjjjii.jiiihhhhghhg
+44 .....ijkkkkjjjiiiiihihhghggh
+45 ......ijkkkjjjiihih.hh.hg.hg
+46 .......ijkkkjjjiihh..h..g..g
+47 ........ijkkkjjjiihhg
+48 ...........ijjjjiihgghhgggg
+49 ...........ijkkjjiihhgiihhgg
+50 ............jkkkjjiihhgiihhgg
+51 .............jkkkjjjihhgiiihgg
+52 ..............jkkkkjjihhgjiihhg
+53 ...............jkkikjjihhgjiihh
+54 ................jkikkjjjihgjiihh
+55 .................jikkkjjjihgjiihh
+56 ..................jikkkkjjihhgiihg
+57 ...................jkkkkjjihhhhhi
+58 ....................jjkkkjijhhhhi
+59 .........................j

@@ -1,0 +1,27 @@
+// stonecutter axe: two round fans of grey steel with one pale edge, a dark hub and spike, a red-brown haft with an orange knob
+w = e0e0e0
+l = a4a4a8
+m = 7c7c80
+d = 58585e
+k = 46464c
+K = 2e2e34
+b = 98502a
+B = 542810
+o = d87c28
+O = 94480e
+grid:
+....^^
+.ww.kK..ww
+wlm.kK..mlw
+wlm.kK.mmlw
+wllmllmmmlw
+wllmllmmmlw
+wlm.kK.mmlw
+wlm.bB..mlw
+.ww.bB..ww
+....bB x8
+....bB <
+....bB
+....bB
+....oO
+....oO

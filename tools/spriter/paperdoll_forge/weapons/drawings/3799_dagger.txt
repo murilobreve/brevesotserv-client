@@ -1,0 +1,23 @@
+// dagger
+w = f0f2fa
+v = a6acc6
+s = 5c6484
+y = ffe07a
+o = d08a2c
+O = 7e4a10
+b = a06c3c
+B = 5a3416
+grid:
+....^
+....v
+....v
+...wv
+...wvs x7
+y..wvs..o
+yyyyooooO
+...bbB
+...bbB
+...bbB <
+...bbB
+...bbB
+...bBB

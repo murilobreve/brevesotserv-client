@@ -1,0 +1,39 @@
+look: 3642
+name: blessed shield
+shape: heater
+draft: no
+turned: drawn
+edge: 0a1034
+rim: 1a2470 4058d0
+inside: 14141c 30303c
+
+palette:
+B 4058d0   # rim, lit side
+b 2a3ca0
+n 1a2468   # rim, dark side
+h a2a2ae   # steel, light to dark
+g 7a7a86
+s 5a5a66
+d 44444e
+Y f8e060   # gold
+y e8b820
+m e04890   # gems
+
+face:
+....BB........
+....Bhb.......
+...Bhygb......
+...Bhyggb.....
+..BYhyggyb....
+..Bhmgggyb....
+.BhYhYggysb...
+.BYhhhYgysyb..
+BYhhhhhmssyn..
+BhhhhgYgYsyn..
+.bhhgYgggYyn..
+..bgYggggsmsb.
+...bggggsYsYn.
+....bbggYsssYn
+......bbsssdsn
+........nnnndn
+............nn

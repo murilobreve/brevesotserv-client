@@ -1,0 +1,27 @@
+// amber sabre: a thin amber curve bent a little everywhere; brown vines hold its root and bow round the hand
+y = ffd048
+o = ff9010
+r = c85408
+u = c09c60
+U = 806438
+D = 4a3820
+grid:
+......^^
+.y
+.yo
+..yo
+..yor
+...yor x4
+....yor x4
+.....yor x3
+......yor x2
+..uu..yorD
+...uuuyoDuuu
+....uuuUUUUU
+....uuUU..UU
+......uU...U
+......uU...D
+......uU...D <
+......uU..DD
+......uUUUD
+.....uUUUD

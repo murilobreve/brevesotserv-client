@@ -1,0 +1,20 @@
+// old hatchet: a small grey head, a darker short back, a long orange haft
+w = f8f8f8
+l = cccccc
+m = a4a4a4
+d = 747474
+b = c06c20
+B = 6c3404
+grid:
+...^^
+...ld
+...ldmmlww
+.ddldmmmlw
+dddldmmmlw
+.ddldmmmlw
+...ldmmmlw
+...bB..llw
+...bB...ww
+...bB x5
+...bB <
+...bB x3

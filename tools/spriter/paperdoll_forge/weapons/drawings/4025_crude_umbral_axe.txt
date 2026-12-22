@@ -1,0 +1,29 @@
+// crude umbral axe: one bone sickle held by a golden bracket
+w = f8f0e0  bone
+l = d8ccb4
+m = 988c74
+g = f8b040  gold
+G = b06c1c
+k = 7c5c4c  haft
+K = 402c28
+s = 9c8c88  grip
+S = 584c4c
+grid:
+..^^
+.......w
+..kK...lw
+..gGgG.mlw
+..gGgGGmlww
+..kK..GGmlw
+..gG....mlw
+..gG....mlw
+..kK....mlw
+..kK...mllw
+..kK..mllw
+..kK.mlww
+..kK
+..kK x2
+..sS
+..sS <
+..sS
+..sS

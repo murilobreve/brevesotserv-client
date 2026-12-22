@@ -1,0 +1,21 @@
+// rapier: a thin blade, a brown gold bow over the knuckles
+w = eceef0
+s = 82868c
+y = e8b44c
+o = b07a24
+O = 6e4810
+b = 6a4222
+B = 3a2210
+grid:
+....^^
+.....s
+....ws x18
+..yyyooO
+.yy.bB.oO
+.y..bB..oO
+....bB...O
+....bB...O <
+....bB..oO
+....yo.oO
+....yoOO
+....oO

@@ -1,0 +1,36 @@
+look: 3661
+name: tempest shield
+shape: round
+draft: no
+turned: drawn
+edge: 10101c
+rim: 44464e b8bcc8
+inside: 0c1020 1e2844
+
+palette:
+l c0c4d0   # silver rim, light to dark
+m 8c909c
+n 505460
+R e04838   # rivets
+b 14285c   # deep blue
+v 0c183c
+S 4c6ccc   # the whirl, light to dark
+L a0b8f0
+s 2c4a98
+
+face:
+..llllm......
+.lbbbbbm.....
+.lbLLLSbm....
+RbLSbbSSbR...
+lbLbbbbSSbm..
+lbLbLLbbSbm..
+lbSbLbSbSSbm.
+.mSbSbSbSSbm.
+.mbSbbSbbSbvn
+..mSSSSbSSbvn
+..mbSSbbSsbvn
+...RbbbbSsvvR
+....mbbssbvn.
+.....mbbvvvn.
+......mnnnn..

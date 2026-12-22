@@ -1,0 +1,26 @@
+// daramian mace: a big smooth grey ball, a steel neck, a slim golden haft with one ring
+w = e8e8ea
+L = a8a8ae
+m = 72727a
+d = 424248
+y = ffc830
+g = d08c1c
+G = 744408
+grid:
+.....^^
+...LLLmm
+..LwwLLmm
+.LwwwLLmmd
+.LwwLLmmmd
+.LLLLLmmdd
+.LLLLmmmdd
+.mLLmmmddd
+..mmmmddd
+...mmddd
+....Lmmd
+.....Ld
+.....gG x2
+....yygG x2
+.....gG x3
+.....gG <
+.....gG x3

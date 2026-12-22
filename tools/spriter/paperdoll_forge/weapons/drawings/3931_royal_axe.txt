@@ -1,0 +1,28 @@
+// royal axe: two grey half moons well clear of the haft, a gold bracket on each side
+w = f0f0f0  edge, lit
+l = c0c0c4  edge, shaded side
+L = a0a0a4
+m = 62626a  field
+D = 38383f
+h = c4c4c8  haft between the blades
+H = 5a5a60
+g = f8bc50  gold
+G = c07c20
+b = b0642c  wooden grip
+B = 6a3410
+grid:
+.....^^
+.....gG
+.wL..hH..Dl
+wLm..hH..mDl
+wLmm.hH.mmDl
+wLmgghHggmDl
+wLmggggGGmDl
+wLmGGhHGGmDl
+wLmm.hH.mmDl
+wLm..hH..mDl
+.wL..hH..Dl
+.....bB x6
+.....bB <
+.....bB
+.....hH

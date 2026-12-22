@@ -1,0 +1,27 @@
+// crude umbral slayer: two bone blades side by side, a dark slit between them, an orange V under them
+w = eee2ce
+v = d0bfa2
+s = 988c78
+O = ffb43c
+o = cc7a24
+d = 7c4a1c
+k = 6a4e44
+K = 38261f
+g = a49c98
+grid:
+......^
+....w...v
+....w...s
+....wv.vs
+....wv#vs x13
+...wwv#vvs x5
+...wwvvvvs x2
+O..wwvvvvs..o
+OO..wvvvs..oo
+.OOO.wvs.ooo
+...OOOoood
+.....Ood
+.....kKK x2
+.....kKK <
+.....kKK x2
+.....ggg

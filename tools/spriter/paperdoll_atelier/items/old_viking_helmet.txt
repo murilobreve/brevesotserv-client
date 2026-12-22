@@ -1,0 +1,45 @@
+name: old viking helmet
+look: 4312
+face: open
+palette:
+A 20201f 42413f 6a6866 95928f bdbab5 e4e1dc
+B 321b00 5c3600 8c5600 bc7c0c dc9e28 f2cc70
+C 2a2016 4c3e2e 70604a 948066 b4a286 d6c8ae
+south: 25
+24 ..l................l
+25 .lk................lk
+26 .kk................kkj
+27 .kkj...............kkj
+28 .kkkj...............kkj
+29 ..kkjj..............kkj
+30 ..kkkjj............kkji
+31 ...kkjji...........kkji
+32 ....kjji.4eed332...kji
+33 ......jih5eed3322.jih
+34 .......ih56eed3322ih
+35 ........556eed3322
+36 ........4556eed322
+37 ........ee455eeddc
+38 .......eeeeeeffeddcb
+39 .......ddcceeeeccbb1
+40 ........11.......1
+north: 25
+24 ..l................l
+25 .lk................lk
+26 .kk................kkj
+27 .kkj...............kkj
+28 .kkkj...............kkj
+29 ..kkjj..............kkj
+30 ..kkkjj............kkji
+31 ...kkjji...........kkji
+32 ....kjji..45eed33..kji
+33 ......jih55eed332.jih
+34 .......ih566eed332ih
+35 ........4566eed3322
+36 ........4556eed3322
+37 ........44556eed322
+38 ........44455eeddcc
+39 .......eee455eeddcb
+40 .......deeeeeffddcb
+41 ........cddddeeccb
+42 ..........22222

@@ -1,0 +1,27 @@
+name: yalahari footwraps
+shorten: keep
+look: 3623
+palette:
+A 1e1c18 4a463e 7c786c 98948a b8b4a8 dcd8cc
+B 301600 6a3804 a05c0c c0841c d8a848 f0cc80
+* b83420
+height: mid
+foot: A
+shaft: A
+cuff: B
+south: 47
+56 ed............ed
+57 dc554.....5543dc
+58 *.4553....55432*
+59 ..dedcb...dedcb
+60 ....4432....4432
+61 ....5543....5543
+62 ....3432....3432
+north: 46
+56 .ed............ed
+57 .dc554.....5543dc
+58 .*45433....45432*
+59 ...dedccb#.dedccb
+60 ...3443322..34432
+61 ....45543....5543
+62 .....3443....3443

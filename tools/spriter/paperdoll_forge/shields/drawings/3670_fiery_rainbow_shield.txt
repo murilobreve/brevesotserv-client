@@ -1,0 +1,56 @@
+look: 3670
+name: fiery rainbow shield
+shape: free
+draft: no
+turned: drawn
+edge: 240402
+rim: 6c1406 c88820
+inside: 1a0c08 3a1c10
+
+palette:
+l e4c060   # burning edge
+h 9c6430
+b 74260e
+D 500e0c   # field
+r 7c1a10
+o c05a22   # flames
+y dca840
+W f4e8b0
+
+face:
+....l.........
+....lh........
+.....lh.......
+.....lDh......
+.....lDDh.....
+....lDoDDh....
+....lDooDh....
+..llDDoorh.hb.
+llDoDDrooroob.
+.hDDooDDoyoorb
+.hDDrooroyyorb
+..hDDroyoyyyob
+...hrooyyyWyob
+....hrooyyWWyb
+......hroyyWob
+.........broob
+...........bbb
+
+outline:
+....x.........
+....xx........
+.....xx.......
+.....xxx......
+.....xxxx.....
+....xxxxxx....
+....xxxxxxx...
+..xxxxxxxxxx..
+xxxxxxxxxxxx..
+.xxxxxxxxxxxx.
+.xxxxxxxxxxxx.
+..xxxxxxxxxxxx
+..xxxxxxxxxxxx
+.xxxxxxxxxxxxx
+.xx...xxxxxxxx
+.........xxxxx
+...........xxx

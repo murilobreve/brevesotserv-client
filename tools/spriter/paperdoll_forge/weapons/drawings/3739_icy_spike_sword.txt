@@ -1,0 +1,36 @@
+// icy spike sword: the spike sword in blue ice, white frost on the lit teeth
+like: 3803
+w = b0ecff
+m = 5c8cff
+s = 78b4ff
+S = 2c50c0
+f = f4ffff
+grid:
+.....^
+.....f
+....fms
+....fms
+...fwms
+..ffwmsS
+..f.wmsSS
+....wms
+...fwms
+..ffwmsS
+..f.wmsSS
+....wms
+...fwms
+..ffwmsS
+..f.wmsSS
+....wms
+...fwms
+..ffwmsS
+..f.wmsSS
+....wms
+gg..wms..G
+.gggggGGGG
+...gbbBG
+....bbB
+....bbB <
+....bbB
+....bbB
+....cCC

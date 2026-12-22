@@ -1,0 +1,26 @@
+// throwing knife: a leaf of violet steel, a small white bar, a wrapped grip
+w = f8f8ff
+v = b0b0d0
+s = 74749c
+W = f0f0ec
+g = a0a09c
+k = 8c7c68
+K = 4c4238
+grid:
+.....^^
+.....w
+.....wv
+....wvs
+....wvvs
+...wwvvs x3
+....wvvs
+....wvs
+.....vs
+.WW..vs.gg
+.WWWWgggg
+...WWgg
+.....kK
+.....kK <
+.....kK
+.....Wg
+.....Wg

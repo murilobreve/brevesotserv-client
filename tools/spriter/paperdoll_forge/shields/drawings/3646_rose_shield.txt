@@ -1,0 +1,40 @@
+look: 3646
+name: rose shield
+shape: free
+draft: no
+turned: drawn
+edge: 140406
+rim: 3c3c40 90909a
+inside: 171310 322b24
+
+palette:
+O b4b4bc   # steel rim, light to dark
+o 808088
+q 4c4c54
+a a02020   # field
+b 7c1414
+c 560a0e
+R f03838   # the rose
+P ff9890
+r a00c14
+g 58a848   # stem and leaves
+G 38702c
+
+face:
+....OO.......
+....OO.......
+...Oaao......
+...Oaaao.....
+..Occcaao....
+..OPPRcaao...
+.OcPrPRcbbo..
+.OcRPrrcbbbo.
+OaacRRrcbbbbo
+OaaacccgbgGbq
+.ooabbbbggGbq
+...obbbgggbcq
+....obbGGbgcq
+.....obbbbbgq
+......obccccq
+.......occcq.
+........qqq..

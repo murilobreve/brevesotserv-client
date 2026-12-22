@@ -1,0 +1,40 @@
+// spike sword: a blade with steps like saw teeth and a dark line down the middle
+w = f4f2f6
+m = 807880
+s = b8b4be
+S = 88848e
+g = e4ecf4  guard
+G = 7c8cac
+b = b88c3c  grip
+B = 5c4014
+c = f0eeea
+C = 8c8a90
+grid:
+.....^
+.....w
+....wws
+....wms
+...wwms
+..wwwmsS
+....wmsSS
+....wms
+...wwms
+..wwwmsS
+....wmsSS
+....wms
+...wwms
+..wwwmsS
+....wmsSS
+....wms
+...wwms
+..wwwmsS
+....wmsSS
+....wms
+gg..wms..G
+.gggggGGGG
+...gbbBG
+....bbB
+....bbB <
+....bbB
+....bbB
+....cCC

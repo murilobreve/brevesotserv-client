@@ -1,0 +1,24 @@
+// earth war hammer: the cut stone in dark rock with pale points, one patch of moss on top, moss on the grip
+like: 3738
+w = d8d8cc
+L = 90948c
+m = 5c6058
+d = 383c34
+g = 58a83c
+G = 3c8c2c
+b = b89468
+B = 6c4c30
+grid:
+.....^^
+...gggggG
+..LggggGGm
+wwwLLgGGmwww
+.wLLmmmmmmw
+..Lmmmmmdd
+..mmmmdddd
+.....bB x5
+.....gG x2
+.....bB x2
+.....bB <
+.....bB x2
+.....BB

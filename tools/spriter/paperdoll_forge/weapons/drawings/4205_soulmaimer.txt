@@ -1,0 +1,32 @@
+// soulmaimer: a heavy head of two blue steel lumps held by pale stone teeth, a dark violet soul at the haft
+t = e4e0e4 !  the points of the teeth
+s = a8a4ac  stone
+S = 747078
+l = b4c4dc
+m = 7088ac  blue steel
+d = 3c4864
+v = 9a3682 !
+k = 9c98a8  haft
+K = 504c60
+p = 5c1c58
+P = 38103a
+grid:
+......^^
+.ts..ts...ts
+.sS..sS...sS
+..lllssdlll
+.llmmsSdlmmd
+tslmmsSdlmmdSt
+sSmmmsSdmmmdSS
+..mmdvvdmmdd
+..dddvvdddd
+.ss..kK...SS
+.sS..kK...SS
+.....kK x2
+.....pP x3
+.....kK x9
+.....kK <
+.....kK
+.....pP
+.....kK
+....sSSS

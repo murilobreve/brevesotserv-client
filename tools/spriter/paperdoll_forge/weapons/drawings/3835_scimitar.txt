@@ -1,0 +1,38 @@
+// scimitar: a blade that widens to a step in its back and sweeps up to the point; olive gold guard, green grip
+w = f4f6ff
+a = b4bcd4
+m = 7c86a4
+d = 4c5470
+y = e0d47c  guard
+o = 988a3c
+O = 524a1c
+b = 48a468  grip
+B = 1e5434
+grid:
+......^^
+.........w
+........aw
+.......maw
+....dmmaaww
+....dmmaaww
+....dmmaaww
+....ddmaaww
+.....dmmaww
+.....dmmaaw
+.....dmmaw
+......dmaaw
+......dmaw
+......dmaw
+......dmaw
+.....dmaw
+.....dmaw x3
+.y...dmaw..o
+.yy..dmaw.oO
+..yyyyooooO
+.....yooO
+......bB
+......bB <
+......bB
+......bB
+.....yyoO
+.....yooO

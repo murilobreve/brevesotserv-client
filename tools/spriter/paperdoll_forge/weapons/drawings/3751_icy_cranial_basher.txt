@@ -1,0 +1,10 @@
+// icy cranial basher: the ball of 3912 frozen, long icicles on its rim
+like: 3912
+w = e4f6ff !  icicles
+W = 98c4f4 !
+h = f0faff
+l = a0d0fc
+m = 5c90ec
+d = 3458b8
+D = 20347c
+g = 88b8f0

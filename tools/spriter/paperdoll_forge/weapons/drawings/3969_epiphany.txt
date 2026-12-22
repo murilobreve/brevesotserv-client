@@ -1,0 +1,38 @@
+// epiphany: a golden falchion, broadest near its tip, a slim bright edge, a knuckle hook
+w = fff890  edge
+y = ffd028
+o = ff9c18
+r = d86410
+R = 8c3808
+g = f0c028  guard
+G = 94600c
+k = c06024
+K = 682c14
+grid:
+.....^^
+..y
+..yw
+..oyw
+..oyyw
+..ooyyw
+..ooyyyw
+..rooyyyw
+..rooyyyw
+..rroooyyw
+..rroooyyw
+..rroooyyw
+...rroooyw
+...rroooyw
+...Rrrooyw
+....Rrooyw
+....Rrooyw
+....Rrroyw
+....Rrroy
+gg..Rrroy...g
+.ggRRrroy..gG
+..gggggGGGGG
+....ggGGG
+.....kK
+.....kK <
+.....kK x2
+....kkKK

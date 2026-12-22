@@ -1,0 +1,13 @@
+// ornate remedy hammer: the ball too is red
+like: 4085
+L = b85a4c
+m = 82281e
+d = 4a0e0a
+v = e03028
+T = 8c1414
+t = e03028
+b = c04434
+B = 601410
+t = ffb0a0
+c = e01818 !
+C = ff9a88 !

@@ -1,0 +1,35 @@
+name: crest of the deep seas
+look: 3279
+face: open
+palette:
+A 2a0608 541016 80202a a83242 cc5458 f09a92
+B 2e1004 6a2c08 a45014 d47a2c ecac5c ffe0ac
+C 0c0c0c 1c1c1b 32322f 4e4e48 74726a b0ae9e
+D 2a261a 5c5640 8c8668 b8b290 dcd8bc f4f2e4
+south: 30
+32 .jk.d5654dc.kj
+33 jkji#55544d#jkih
+34 kjih#55544c#jihh
+35 .ih#45eeed43#hg
+36 ...4eepqqpdd3c
+37 ..e4e#p##p#d33c
+38 .e44d1#11#1d333c
+39 .e43d......d333c
+40 .e43d......d332c
+41 .e43.........32c
+42 .e43.........32c
+43 ..de4.......43dc
+44 ..rqe......4dqp
+45 .rq..........po
+north: 30
+32 .jk.4d565dc32.kj
+33 jkj#4d5655dc3#jih
+34 kji#4d55544c3#ihh
+35 .ih44d554443c2#h
+36 ...444d54443c22
+37 ...444d44443c22
+38 ...e44d443c332b
+39 ...4dd4d33c3cc
+40 ....33dddddcc
+41 .....2333321
+42 ......22221

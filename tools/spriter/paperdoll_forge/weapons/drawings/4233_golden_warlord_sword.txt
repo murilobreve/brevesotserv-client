@@ -1,0 +1,21 @@
+// golden warlord sword: all gold, slim, a wide cross whose arms end in balls
+w = fff6d0
+O = ffd040
+o = d89820
+d = 8c5810
+grid:
+......^
+......O
+.....wO
+.....wOo x14
+.OO..wOo..oo
+OOO..wOo..ooo
+.OOO.wOo.ooo
+...OOOOooo
+.....OOo
+.....Ood
+.....Ood
+.....Ood <
+.....Ood
+.....OOo
+....OOood

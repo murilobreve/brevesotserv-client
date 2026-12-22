@@ -1,0 +1,30 @@
+// fiery cranial basher: the ball of 3912 glowing, thick flames licking from its rim
+like: 3912
+w = ffd850 !  flame
+W = f88018 !
+h = fff0a0
+l = fcb838
+m = f07018
+d = b82818
+D = 701018
+k = 6c5450
+K = 382424
+g = c83010
+grid:
+.....^^
+...w
+...wW.ww...w
+....WwW...wW
+.w.WllmmmWW
+..WlhhlmmmW
+...lhhlmmmd
+wwWllmmmmmdWw
+..Wlmmmmmdd
+...mmmmmddW
+..WWmmmddWWw
+.ww.dddD..ww
+.....gg
+.....kK x6
+.....kK <
+.....kK
+.....gg

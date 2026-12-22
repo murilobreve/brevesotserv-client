@@ -1,0 +1,30 @@
+// orcish maul: four knobs of rough iron on one lit core, a dark haft with silver nails
+w = d8e0d8
+L = 9aa29a
+m = 6a7068
+d = 40443c
+e = b4bcb4  pale edge
+r = 34382f  seams
+h = 94705a
+H = 4c3426
+s = e4e8e4 !
+grid:
+.....^^
+.wwL...wwLL
+wwLLm.wwLLLm
+wLLLmrwLLLmm
+LLLmmrLLLmmd
+.mmmrLwrmmd
+..rrwwLLrr
+.wLmrLLrmLLd
+wwLLmrrwLLLm
+wLLLmmrLLLme
+LLLmmd.LLmme
+.mmmd...mee
+.....hH
+.....ss
+.....hH x13
+.....hH <
+.....hH
+.....ss
+.....hH x2

@@ -1,0 +1,35 @@
+name: exotic legs
+look: 3539
+hang: B
+thigh: A
+shin: D
+palette:
+A 1c0e06 3c2214 5e3a24 805638 a47a58 c8a284
+B 101a04 26380a 405814 5e7c24 86a042 b4c878
+C 2a0406 5c0c10 8c181c b43030 d06058 eca098
+D 24201a 565046 847c70 b0a89a d4ccbe f2ece2
+* b07828
++ ecc468
+south: 45
+51 .........dc
+52 ..deedcbeedc
+53 eddddcbeedddc
+54 .dc+*b#24543ji
+55 ..4**21#2454jiqp
+56 ...43212#143jiqpp
+57 ....322jp#1332jpp
+58 .....qpon..3jppon
+59 .....jjii....jji
+north: 45
+50 ........dd
+51 .......deed
+52 ......deeedc
+53 .....ddeeddcb
+54 4443cccbbb4edb
+55 454432#3554db21
+56 .443212#24432jpq
+57 ..4322jpp#243jpqp
+58 ...32jpppo#jpqppo
+59 ....rqpon...rqpon
+60 ....jjiih....jjih
+61 .....iih......ih

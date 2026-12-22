@@ -1,0 +1,26 @@
+// ravager's axe: a steel bow tied to the haft above and below, a golden blade inside it
+w = d3d3d3
+l = b0b0b0
+m = 787878
+y = ffc020
+Y = e08c10
+g = 9a5808
+b = b87420
+B = 6c3c0a
+grid:
+...^^
+...bB.w
+..lbBlww
+..mbBmmlww
+...bB...lww
+...bBgY..lw
+...bBgYy..lw
+...bBYYyy.lw
+...bBgYyy.lw
+...bBgYy.mlw
+...bB...mlw
+..lbBllmlw
+..mbBmmww
+...bB x14
+...bB <
+...bB x4

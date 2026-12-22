@@ -1,0 +1,26 @@
+// skullcrusher: a broad fan of dark red wood with three grooves, a gold line along its foot, a gold hook ahead
+R = 98301c
+q = c04c28
+r = 6c1c14
+d = 34100c
+y = f8cc4c
+Y = b47820
+b = b88c48
+B = 6c4c24
+grid:
+.....^^
+rrrrrrrrrrrrr
+qRrdRRrdRRrdRy
+qRrdRRrdRRrdRy
+.RrdRRrdRRrRRy
+.RrdRRrdRRrRyy
+.yRrRRrRRr.yy
+.yyyRRrRr..y
+...yyyyyy
+....RRrr
+.....Rr
+.....bB x14
+.....bB <
+.....bB x2
+.....bB
+.....yY

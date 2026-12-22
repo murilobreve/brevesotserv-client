@@ -1,0 +1,7 @@
+// fiery knight axe: the knight axe (look 3846) aflame, the spike dark red
+like: 3846
+w = ffdc58
+l = f8902c
+m = f07820
+d = d04018
+k = a42020

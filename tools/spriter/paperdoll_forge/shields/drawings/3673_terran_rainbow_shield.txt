@@ -1,0 +1,57 @@
+look: 3673
+name: terran rainbow shield
+shape: free
+draft: no
+turned: drawn
+edge: 120a06
+rim: 2c3414 88a838
+inside: 12140c 2a2c1c
+
+palette:
+l b8d458   # grass edge
+h 78a030
+b 34200e
+T 78b0b4   # sky
+t 4c8488
+G 8cbc2c   # grass
+g 4c7a18
+e 6c3c22   # earth
+f 482816
+
+face:
+....l.........
+....lh........
+.....lh.......
+.....lth......
+.....ltth.....
+....lTttGh....
+....lTtGGh....
+..llTTtGGh.hb.
+lhTTTGtGGgeeb.
+.hTTTTGtGGgeeb
+.hTGTTGGGgeefb
+..hGGTGGGgeefb
+...hGGGGgeeffb
+....hGggeeeffb
+......hgeeeffb
+.........bfffb
+...........bbb
+
+outline:
+....x.........
+....xx........
+.....xx.......
+.....xxx......
+.....xxxx.....
+....xxxxxx....
+....xxxxxxx...
+..xxxxxxxxxx..
+xxxxxxxxxxxx..
+.xxxxxxxxxxxx.
+.xxxxxxxxxxxx.
+..xxxxxxxxxxxx
+..xxxxxxxxxxxx
+.xxxxxxxxxxxxx
+.xx...xxxxxxxx
+.........xxxxx
+...........xxx

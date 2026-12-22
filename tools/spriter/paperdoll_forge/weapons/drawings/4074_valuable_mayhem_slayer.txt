@@ -1,0 +1,15 @@
+// valuable mayhem slayer: a long leaf with two barbs pointing back and a round stone at the hilt; valuable: bright barbs, a dark stone, three pairs of rivets
+like: 4073
+w = b8fffa
+g = 56b8b8
+K = 2a2a2e
+T = 1f8f8e
+D = 0a3c40
+h = 6cc8c4
+e = 34e0e4
+n = ffffff
+c = 0e6c78 !
+C = 20c8d0 !
+o = 101014
+b = 8a4a34
+B = 54281c

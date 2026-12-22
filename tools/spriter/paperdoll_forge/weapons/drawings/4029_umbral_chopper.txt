@@ -1,0 +1,26 @@
+// umbral chopper: two bone blades on golden clasps, a gold band on the haft
+w = f8f0e0
+l = d8ccb4
+m = 98886a
+g = f8b040
+G = b06c1c
+s = a8988c
+S = 544a50
+k = a87048
+K = 5c3820
+grid:
+......^^
+......sS
+ww....sS....ww
+wwl...sS...lww
+.wllmggGGmllw
+.wllm.sS.mllw x3
+.wllmggGGmllw
+wwl...sS...lww
+ww....sS....ww
+......kK x2
+.....ggGG
+......kK x10
+......kK <
+......kK x3
+.....ggGG

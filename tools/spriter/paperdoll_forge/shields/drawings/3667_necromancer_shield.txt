@@ -1,0 +1,67 @@
+look: 3667
+name: necromancer shield
+shape: free
+draft: no
+turned: drawn
+edge: none
+rim: 5a3c20 c89458
+inside: 141210 2c2a28
+strap: 3a2414 6a4626
+
+palette:
+w c4bca8   # bone, light to dark
+e 8c8472
+k 0c0a10   # eyes and mouth
+a 44424e   # iron, light to dark
+b 302e3a
+t b07e44   # the claws, light to dark
+o 6c4622
+0 8d8778   # inside
+1 645f52
+2 c89458
+3 251a13
+4 865f36
+5 3d2e22
+6 4f3c2c
+7 977148
+8 3a2414
+9 5a3c20
+A e8c892
+
+face:
+......ww........
+.....wwwe.......
+.....wwee.......
+......aaat......
+.....aaaaat.....
+....awwwwaat....
+...awwwwwwabt...
+.wwawwwwkkwbt...
+wwwawwwwkkwbbt..
+wwwbwwkkwwebbt..
+.eetbwkkwkwbbt..
+...ttbwwewkwbo..
+....ttbbbbwbbo..
+.....ttbbbbbbo..
+......ttbbbboo..
+.......tt.boo...
+........tt.o....
+
+back:
+......00........
+.....0001.......
+.....0011.......
+......2222......
+.....233334.....
+....23355554....
+...2336355754...
+.002366637854...
+00023366678559..
+00023536783579..
+.1123553786779..
+...43557866789..
+....455A837789..
+.....458557869..
+......45597869..
+.......49.959...
+........99.9....

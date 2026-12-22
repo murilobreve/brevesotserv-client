@@ -1,0 +1,27 @@
+// furry club: a shaggy egg of brown fur, a white band under it, a long tapering handle of paler hide
+l = c89c78
+m = 946a4a
+d = 644230
+D = 3c261c
+e = c0987c  pale edge
+w = e4e8f4 !
+s = 9ca4c0
+h = b88c60
+H = 644428
+grid:
+....^^
+...ll.m
+..lllmmd
+l.llmmmd.d
+.llmmdmmdd
+.lldmmdmDe
+llmdmmdmde
+..mmdmmdDe
+.llmdmmdee
+l..mmdme.e
+...wwss
+...hhHH x2
+....hH x5
+....hH <
+....hH x3
+.....H

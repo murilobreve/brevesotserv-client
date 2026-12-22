@@ -1,0 +1,29 @@
+// moohtant cudgel: a pale stone dome on a grey cudgel, three bone horns under it
+w = f4f4f0
+l = b8b8bc
+m = 8e8e94
+d = 5e5e64
+D = 3c3c42
+x = fcecc0
+X = b89c60
+k = a0a0a4
+K = 5a5a60
+grid:
+.....^^
+....wwll
+...wwwlmm
+..wwwllmmd
+..wwlllmmd
+..lllmmmdd
+...mmmmdd
+xxx.mmdd.xxx
+.xXXmmddXXX
+....mmdd
+....xXdd
+....xXdD
+....mmdD x2
+.....kK x13
+.....kK <
+.....kK x2
+....mmdD
+....mddD

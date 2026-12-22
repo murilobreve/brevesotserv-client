@@ -1,0 +1,51 @@
+look: 3678
+name: snake god's wristguard
+shape: free
+draft: no
+turned: drawn
+edge: none
+rim: 6c4408 b07c20
+inside: 1a1206 3a2a10
+strap: none
+move_s: 1 0
+move_w: 0 1
+
+palette:
+Y e0bc5c   # gold
+y a87426
+o 6c4214
+k 341c08   # the opening for the arm, the head's shadow
+G 38bc4c   # eyes
+H 0c5c1c
+R a43028   # red scales, tongue
+
+face:
+....YYyo......
+...YkkYyoo....
+..YkkyYYyoR...
+..ykyYYyooyo..
+..oyYYyooYyoR.
+...kkkkoYYyyo.
+..kYYYYkkyyooR
+.YYYYYYYkyooy.
+.YGGYYGGykoyyo
+.YHHYYHHykyyoR
+..YYYYYyykooo.
+...YYYyyo.....
+...ykykyo.....
+....yyyo......
+.....R........
+
+back:
+....YYyo.....
+...YkkYyo....
+..YkkyYYyo...
+..ykyYYyooy..
+.RoyYYyooYyo.
+..ooyyooYYyo.
+..RoyyoYYyooy
+...ooooYyooYy
+....RoyyooYyy
+.....ooooYYyo
+.......oyyyo.
+........ooo..

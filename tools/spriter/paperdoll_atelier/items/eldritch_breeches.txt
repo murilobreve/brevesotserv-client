@@ -1,0 +1,31 @@
+name: eldritch breeches
+look: 3541
+thigh: A
+shin: C
+palette:
+A 041a1a 0a3836 0e5854 167a74 34a49a 7cd8cc
+B 121218 2c2c36 4a4a58 6c6c80 9494ac c4c4d8
+C 100a24 241a4c 3e3a7c 5a6cb0 86a0d4 e0a0b8
+south: 45
+51 .........44
+52 ..2343344554
+53 2344433455edc
+54 .45543#3455dcb
+55 ..45432#23443321
+56 ...432dc#2332ddcb
+57 ....3edcb#22ddcba
+58 .....kjih..ddkjih
+59 .....jih.....jih
+north: 45
+50 ........33
+51 .......2443
+52 ......245543
+53 .....24555432
+54 3444323455443d
+55 455432#24554dcb
+56 .45432c#24543dcb
+57 ..432ddcb#23ddcba
+58 ...4dcbkji#ddcbkj
+59 ....kkjih...kkjih
+60 ....kjjih....kjih
+61 .....jih......ih

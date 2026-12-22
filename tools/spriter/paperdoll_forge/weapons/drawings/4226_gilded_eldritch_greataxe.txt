@@ -1,0 +1,8 @@
+// gilded eldritch greataxe: the same with a golden bracket, a cyan heart and a violet haft
+like: 4225
+t = f0c038  gold
+T = a87418
+p = 58e8f8 !
+P = 28a0c0 !
+h = 8080c8  violet haft
+H = 443c80

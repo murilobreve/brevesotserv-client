@@ -1,0 +1,37 @@
+look: 3663
+name: sentinel shield
+shape: heater
+draft: no
+turned: drawn
+edge: 1a0e06
+rim: 4e2e14 a86c38
+inside: 1a110a 38261a
+
+palette:
+l b87c48   # wood, light to dark
+b 84502a
+c 6a3c1c
+n 40200c
+k 1a0e08   # the hollow
+F ece4b8   # the fang, light to dark
+f bcb878
+g 848448
+
+face:
+....ll........
+....lbb.......
+...lbbbb......
+...lbbkkb.....
+..lbbkFfkb....
+..lbkFFfkb....
+.lbkFFFfkbb...
+.lbkFFFfkbbb..
+lbbkFFFFfkbn..
+lbbbkkFFfkbn..
+.bbbbbkFFfkn..
+..bbbbbkFfgkb.
+...bbbbbkFfkn.
+....bbbbbkfgkn
+......bbcckkcn
+........nnnncn
+............nn

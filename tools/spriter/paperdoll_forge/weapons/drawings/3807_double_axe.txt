@@ -1,0 +1,25 @@
+// double axe: two blades alike, a white band down the middle, white wraps on the grip
+w = e4e4e4
+l = bcbcbc
+m = 8a8a8a
+d = 565656
+b = 9a5a30
+B = 54301a
+grid:
+......^^
+......bB
+.ww...bB...ww
+wwlm..ll..mlww
+wlmmmmwlmmmmlw
+wlmdddwldddmlw x2
+wlmmmmwlmmmmlw
+wwlm..ll..mlww
+.ww...bB...ww
+......bB x3
+......wl
+......bB x10
+......wl
+......bB <
+......bB x2
+......wl
+.....wwll

@@ -1,0 +1,28 @@
+// old orcish axe: a tall lilac blade ahead, a thin spur behind, a red grip
+w = f8f8ff  edge
+l = d0d0f4
+m = a4a4dc  blade
+d = 6c6ca4
+s = c8c8c8  spur
+S = 6c6c70
+b = b87830  haft
+B = 684418
+r = b85420  grip
+R = 6c2c0c
+grid:
+....^^
+.......ml
+......mllw
+....bBmmlw
+sss.bBmmllw
+SSSSbBdmmlw
+....bBdmmlw
+....bBdmmlw
+....bBdmmlw
+....bB.dmlw
+....bB..dl
+....bB x5
+....rR
+....rR <
+....rR
+....rR

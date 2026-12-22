@@ -1,0 +1,37 @@
+// old scimitar: a broad cutlass, white, stepped at the back and notched at its heel; blue guard, green grip
+w = eeeeee
+v = bebec4
+s = 8e8e96
+b = 4c84dc
+B = 24408c
+g = 3c9444
+G = 14501c
+grid:
+.......^^
+...w
+...ww
+...wwv
+...wwvv
+....wwvv
+..wwwwvvs
+..wwwwvvs
+...wwwvvvs
+...wwwvvvs
+....wwvvvvs
+....wwwvvvs
+....wwwvvvss
+.....wwvvvss
+.....wwvvsss
+.....wwvs
+......wvs
+......wvs
+......wwvs
+bb....wwvs..BB
+bbbb..wwvs.BBB
+..bbbbbBBBBB
+.......gG
+.......gG
+.......gG <
+.......gG
+......ggGG
+......gGGG

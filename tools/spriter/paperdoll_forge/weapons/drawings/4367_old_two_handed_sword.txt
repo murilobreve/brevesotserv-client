@@ -1,0 +1,24 @@
+// old two handed sword: a long broad lavender blade, a guard that droops, an orange grip
+w = f4f4fc
+v = c4c4e0
+s = 8c8cb8
+d = 585884
+O = e08030
+o = 9c4c14
+grid:
+......^^
+......v
+.....wv
+.....wvs
+....wvvs
+....wvvsd x20
+...wwvssdd
+.wwwwvvsssss
+wwwvvvvssssdd
+ww...vvs...sd
+w.....Oo....d
+......Oo
+......Oo <
+......Oo x2
+.....OOoo
+......Oo

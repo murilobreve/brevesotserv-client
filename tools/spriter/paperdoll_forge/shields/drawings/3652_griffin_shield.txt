@@ -1,0 +1,38 @@
+look: 3652
+name: griffin shield
+shape: heater
+draft: no
+turned: drawn
+edge: 1c0408
+rim: 541018 a84850
+inside: 181213 352829
+
+palette:
+O c85c60   # rim, light to dark
+o 983844
+q 5c1424
+a b02a30   # field
+b 921c2a
+c 6c1424
+k 300810   # eye
+G bcbcc4   # the griffin, light to dark
+g 84848f
+
+face:
+....OO........
+....Oao.......
+...OaaGo......
+...OaaGao.....
+..OaaaGGao....
+..OaGaaGGo....
+.OaGGGaaGGo...
+.OGGkGGaGgbo..
+OaGaGGGGGgbq..
+OaaaaGGGGbgq..
+.oGGGGGGGbgq..
+..oabbGGGGgbo.
+...obGGGbGGbq.
+....oobbbbGGcq
+......oobbbccq
+........qqqqcq
+............qq

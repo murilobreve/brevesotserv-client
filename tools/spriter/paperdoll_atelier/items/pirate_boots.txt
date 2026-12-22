@@ -1,0 +1,31 @@
+name: pirate boots
+look: 3577
+height: mid
+foot: A
+shaft: B
+cuff: C
+palette:
+A 0a0804 1e180e 342b1c 4e412c 70603e a08c60
+B 080603 16110a 261f14 382e1f 4c402c 685a40
+C 0c0a06 221c12 3c3222 5a4c34 807050 b0a078
+* d8b830
+south: 46
+54 ............lk
+55 ...lk.....lkkjj
+56 .lkkjji...kjjiih
+57 .kjii*h...jii*hg
+58 ..hgggg...hgggg.#
+59 ....dcba#...dcba#
+60 .....2321....2321
+61 .....4643....4643
+62 .....542#....542#
+north: 45
+54 .............lk
+55 ....lkk....lkkjj
+56 .lkkjjjih..kjjjiih
+57 .hj*iiihg..h*iiihg
+58 ..ggghggg..gghgggg
+59 ....dccba##.dccba#
+60 ....2232211..22211
+61 .....34332....3332
+62 ......2221....2221

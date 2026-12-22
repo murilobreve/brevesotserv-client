@@ -1,0 +1,25 @@
+// fiery headchopper: one great curved blade of fire, a round neck, a brown haft
+w = ffe45c
+l = f8982c
+m = e04c20
+d = a81c2c
+k = 70102a
+f = ffc848
+b = 9a6238
+B = 5a321c
+grid:
+...^^
+.........ww
+........mlw
+..ll...mmlww
+.lwlmmmmmlw
+.lmmffmmmlw
+.dmmfmdmmlw
+..ddddddmlw
+...bB..dmlw
+...bB..mlww
+...bB.wwlw
+...bB
+...bB x5
+...bB <
+...bB x3

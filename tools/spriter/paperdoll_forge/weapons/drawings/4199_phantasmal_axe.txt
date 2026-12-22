@@ -1,0 +1,26 @@
+// phantasmal axe: a ghostly crescent, dark red with a glowing edge
+r = ff5040
+R = d01828
+c = 8c1020
+D = 4c1018
+k = b45c50
+K = 5c2420
+o = ff9068
+grid:
+...^^
+..........r
+oo........Rr
+.o.kK....cRr
+.ookK...ccRr
+...kKDccccRr
+...kKDDcccRr
+...kKDDcccRr
+...kKDccccRr
+...kK...ccRr
+...kK....cRr
+...kK.rr..Rr
+...kK.....r
+...kK x12
+...kK <
+...kK x3
+..rrRR

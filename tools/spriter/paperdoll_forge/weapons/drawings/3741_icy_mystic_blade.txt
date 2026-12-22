@@ -1,0 +1,26 @@
+// icy mystic blade: the same in ice, a crust of frost at the root and white facets
+like: 3891
+w = e0fbff
+c = a4ccff
+n = 5f8cf4
+N = 2f55bc
+grid:
+.....^
+.....c
+....wc
+....wcn
+....wcnN x4
+....wwnN
+....cwnN x2
+....cnwN x2
+....cnnN x3
+....wcnN x4
+b..wwcnN..b
+bbwwccnnNbB
+.bbbBDBBBB
+...bBBBBD
+....kKK
+....kKK <
+....kKK x2
+....bBD
+....BBD

@@ -1,0 +1,10 @@
+// icy war axe: the war axe for one hand in ice
+like: 3733
+w = e0f4ff
+l = 94c0ff
+m = 5c88f0
+d = 345ac8
+f = a8ccff
+F = 4470dc
+b = b8a080
+B = 6c5840

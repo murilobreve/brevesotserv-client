@@ -1,0 +1,33 @@
+// falcon battleaxe: a black crescent with a pale edge, a golden ring round a steel boss, a wing of three feathers behind
+w = dcdce0  edge
+l = a8a8ac
+f = 606066  field
+d = 404044
+g = ecc890  gold
+G = a07c40
+s = b4b4b8  boss
+K = 58585c
+k = 747478  haft
+B = 38383c
+t = d8b084  wing
+T = 5c3c20
+grid:
+.....^^
+.tt.......lw
+tttt.gg..flw
+TTTttgsG.dflw
+.ttTgssG.dfflw
+.TTgsssKGddflw
+tttgssKKGddflw
+tttgsKKKGddflw
+.TTT.gKGGddflw
+.tt...GG.dfflw
+.....kB..dfflw
+.....kB..flw
+.....kB..lw
+.....kB x2
+.....gG
+.....kB x10
+.....kB <
+.....kB x3
+.....gG

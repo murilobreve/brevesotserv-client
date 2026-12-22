@@ -1,0 +1,36 @@
+look: 3709
+name: soulbastion
+shape: free, antlers and pale wings
+draft: no
+turned: drawn
+edge: 0c0c14
+rim: 38384a 6e6e84
+inside: 0e0e14 20202c
+strap: none
+
+palette:
+M b0b0c4
+m 7a7a98
+a 505068
+b 383850
+c 26263a
+W e4d0a4
+w ac8c5c
+E a8e0ff   # soul light
+
+face:
+......M..M.....
+......M.MM.....
+......MMm..M...
+...W..MMm.MM...
+....W.MMmMm....
+.....WWmmma....
+MMMMMWWWmabww..
+..MMMmWEEabWWW.
+.MmmmmmEEabbww.
+MM..MmaaawabWWw
+...Mmabbbawbbww
+..MM..wWbbbbbww
+......wWwWbbbbc
+.......WwWwwbcc
+.........wwwcc.

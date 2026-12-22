@@ -1,0 +1,27 @@
+// hammer of wrath: two pale boulders clasped by a golden band, a gold spike on the crown, a silver grip
+w = f0f0f0
+L = b8b8bc
+m = 80808a
+d = 4c4c54
+y = fcc834
+o = d08814
+G = 7c4406
+h = d0d0d4
+H = 6c6c74
+b = c88828
+B = 6c4010
+grid:
+......^^
+......yo x2
+.wwL.yyoG.LLm
+wwwLLyyoGLLmmd
+wwLLLyyoGLLmmd
+wLLLmyyoGLmmmd
+wLLmmyyoGLmmdd
+LLmmmyyoGmmddd
+.Lmm.yyoG.mdd
+......bB x9
+......hH x6
+......hH <
+......hH
+.....hhHH x2

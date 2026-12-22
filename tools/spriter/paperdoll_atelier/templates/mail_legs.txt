@@ -1,0 +1,9 @@
+name: mail_legs
+slot: legs
+palette:
+A 0c0c10 1c1c22 2e2e36 44444e 5a5a66 84848e
+B 2a1400 5c3000 8a4e04 c07a0c e0a024 f4d470
+thigh: A
+knee: B-1
+weave: A
+cuff: B-1

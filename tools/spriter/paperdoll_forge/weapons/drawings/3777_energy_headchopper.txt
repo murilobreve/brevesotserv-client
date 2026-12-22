@@ -1,0 +1,27 @@
+// energy headchopper: the same blade in energy, a violet spark down its back half
+like: 3732
+w = f8e8f0
+l = f8b8dc
+m = e884b8
+d = b04880
+k = 702050
+z = 7c1cc8
+f = f8b8dc
+b = b84c80
+B = 641844
+grid:
+...^^
+.........ww
+........mlw
+..ll...mmlww
+.lwlmmzmmlw
+.lmmmzzmmlw
+.dmmmmzzmlw
+..dddddzmlw
+...bB..zmlw
+...bB..mlww
+...bB.wwlw
+...bB
+...bB x5
+...bB <
+...bB x3

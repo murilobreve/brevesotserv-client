@@ -1,0 +1,10 @@
+// valuable remedy chopper: tinted blades, a grey haft
+like: 4079
+L = 94706c
+m = 543434
+b = 7c6c68
+B = 3c302e
+c = e01818 !
+C = ff9a88 !
+v = a02c24
+T = ac3028

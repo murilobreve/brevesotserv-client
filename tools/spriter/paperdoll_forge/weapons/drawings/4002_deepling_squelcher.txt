@@ -1,0 +1,29 @@
+// deepling squelcher: an egg of blue steel, golden thorns growing out of its foot, a haft with golden rings
+w = e0ecf4
+l = a4bccc
+m = 6c88a0
+d = 40566c
+y = fcd050
+g = c48818
+G = 7c4c0c
+b = 8c7444
+B = 463a20
+grid:
+....^^
+....yg
+...wlmd
+..wllmmd
+.wwllmmmd
+.wllmmmdd
+.wllmmmdd
+yylllmmdgg
+yyy.lmd.ggG
+...yygg
+.yyyyggGG
+.yy.bB.gG
+....bB x2
+...yygG
+....bB x3
+....bB <
+....bB
+...yygG

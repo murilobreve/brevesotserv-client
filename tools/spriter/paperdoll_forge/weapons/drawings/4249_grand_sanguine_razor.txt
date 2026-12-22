@@ -1,0 +1,5 @@
+// grand sanguine razor: the cage is gold
+like: 4248
+G = fff0a0
+g = e8b850
+d = 98622c

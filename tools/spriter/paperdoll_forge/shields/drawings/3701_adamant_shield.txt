@@ -1,0 +1,36 @@
+look: 3701
+name: adamant shield
+shape: free, four golden corners
+draft: no
+turned: drawn
+edge: 1a1002
+rim: 7a4c08 dc9c20
+inside: 0a1220 1a2c44
+strap: 3a2414 6a4626
+
+palette:
+W f4dc88   # gold, light to dark
+Y d49c30
+o a0660f
+a 326ca6   # panels, light to dark
+b 204a80
+c 193e66
+G 90e0ff   # the stone
+g 2c80f0
+
+face:
+......WWWWW....
+.....WaaaaaY...
+..W..WaGaabY...
+...W.WaaabbY...
+....WWYaabbY...
+.WWWWWaYabY....
+WaaaYaGgYbYYY..
+WaGaaYggYYbbbY.
+WaaaaaYYYbbbbco
+WaabbbbYbYbbbco
+WabbbYYbbbYbcco
+.YYYY.YbbbbYco.
+......Ybbbcco..
+.......Yccco...
+........ooo....

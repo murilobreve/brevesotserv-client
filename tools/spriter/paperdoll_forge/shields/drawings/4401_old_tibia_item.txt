@@ -1,0 +1,36 @@
+look: 4401
+name: old tibia item
+shape: heater
+draft: no
+turned: drawn
+edge: 1a1806
+rim: 545018 c0b848
+inside: 16150c 302e1a
+
+palette:
+O dcd468   # rim, lit side
+o a49c34
+q 5e5818   # rim, dark side
+a beb648   # brass, light to dark
+b a0962e
+c 7a721c
+R a81c14   # the lion
+
+face:
+....OO........
+....Oao.......
+...Oaaao......
+...Oaaaao.....
+..OaRaaRRo....
+..ORRRaaRo....
+.ORaRRRaaRo...
+.ORRRRRabbRo..
+OaaRRRRRRRRq..
+OaRaRRRRRRbq..
+.oRaaRbbbRRq..
+..oabRbbRbbRo.
+...oRbbRbbbRq.
+....oobbbbbbcq
+......oobbbccq
+........qqqqcq
+............qq

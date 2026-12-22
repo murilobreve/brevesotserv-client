@@ -1,0 +1,28 @@
+// inferniarch battleaxe: one horned half moon of red-brown hide, bone teeth and embers along its edge
+w = e4e0d8  bone
+l = b8aca4
+R = a45850  hide
+r = 74382f
+D = 3c1e1e
+o = ff8a14  ember
+k = 8c5a50  haft
+K = 4a2624
+grid:
+..^^
+..oR
+..kK....w
+..kK...lw
+..kK...Rloo
+..kKRRRRRlo
+..kRRRrrRlw
+..kKR.rrRlw
+..kK...rRloo
+..kK..rRRlo
+..kK..rRRlw
+..kK.RRRlo
+..oK.lllw
+..kK x4
+..oK
+..kK <
+..kK
+..oR

@@ -1,0 +1,32 @@
+// crude umbral hammer: a dark wooden club wound round with grey bands, a stone butt
+l = b0a8a0  bands
+s = 847c78
+S = 504a48
+c = 78503c  wood
+b = 503830
+B = 32241f
+D = 241a18
+p = b0a8a0
+grid:
+.....^^
+...lllss
+..lcccbsS
+.lccbbbbS
+.lcbbbbBS
+.llsbbbBS
+..cllsBBS
+.lcbbllsS
+.lcbbbBsS
+.llsbbBBS
+..cllsBBS
+..cbbllsS
+..lcbbBsS
+..llsbBS
+...cllsS
+...sbBS
+....sS x2
+....cB x9
+....cB <
+....cB x2
+...llsS
+...lssS

@@ -1,0 +1,27 @@
+// earth war axe: wooden wings with pale edges, a vine wound round the haft
+like: 3733
+w = f4f0e0
+l = b88450
+m = 8a5530
+d = 5c3418
+g = 58a83c
+G = 2f6c24
+b = d0a470
+B = 7c5430
+grid:
+....^^
+....gG
+....gG
+.ww.lm.ww
+wwllmmllww
+wwlmmmdlww
+wwlmddmlww
+wwm.gG.mww
+ww..gG..ww
+w...bB...w
+....bB x3
+....gG x2
+....bB
+....bB <
+....bB x2
+....gG

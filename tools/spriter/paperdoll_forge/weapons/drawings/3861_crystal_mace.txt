@@ -1,0 +1,25 @@
+// crystal mace: a great cut gem, its crown light, its lower facets dark, in a steel cup on an ochre haft
+w = fafaff
+L = c0c0ff
+m = 8080f0
+d = 4848bc
+s = d4d4e4  cup
+S = 84849c
+t = 4c4c64
+b = b88438
+B = 6c4818
+grid:
+....^^
+.wwwwwLL
+.wwwwLLLm
+wwwwwLLLmm
+wwwwLLLLmm
+mmmLLLLmmd
+.mmmmmdddd
+..mmmmddd
+...mmddd
+...sSSt
+...sSSt
+....bB x6
+....bB <
+....bB x3

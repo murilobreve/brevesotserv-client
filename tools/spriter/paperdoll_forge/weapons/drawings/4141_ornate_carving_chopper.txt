@@ -1,0 +1,10 @@
+// ornate carving chopper: blades and haft in the family's colour
+like: 4079
+L = c07cd0
+m = 7c3490
+b = 74307c
+B = 3a1044
+c = a020e8 !
+C = e0a4ff !
+v = 7c34ac
+T = 8838b8

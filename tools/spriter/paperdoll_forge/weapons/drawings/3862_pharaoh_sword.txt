@@ -1,0 +1,30 @@
+// pharaoh sword: grey steel with a rod of gold up its middle, two fangs, golden claws, copper grip
+w = f0f0f0
+v = 9c9c9c
+s = 646464
+d = 444444
+y = ffe020
+o = e89018
+O = 9c5404
+b = dc7c24
+B = 7c3c08
+grid:
+......^
+......v
+.....wv
+.....wvs
+....wvvsd x5
+....wyosd x9
+.w..wyosd..s
+.ww.wyosd.ss
+..wwwyosdss
+y...wyosd...O
+yy...yoo...oO
+.yyyyyoooooO
+...yyyooO
+.....bbB
+.....bbB <
+.....bbB
+.....bbB
+.....bbB
+.....wvs

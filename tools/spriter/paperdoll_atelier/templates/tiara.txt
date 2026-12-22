@@ -1,0 +1,14 @@
+name: tiara
+slot: head
+face: open
+hair: show
+palette:
+A 1c1a20 3c3a46 62606e 8c8a98 bab8c4 eeeef4
+B 101c3c 1c3c78 2c64b4 4c94dc 8cc4f0 e0f4ff
+south: 33
+36 ....5
+37 ...4ed3
+38 34454dc4332
+north: 33
+37 34444433332
+38 12222222211

@@ -1,0 +1,20 @@
+// iron hammer: one dark bar with a spark of light, both ends equal, a thick brown haft
+w = d8dcd8
+L = 7c827e
+m = 545a56
+d = 383c3a
+c = d08450
+b = 9c5428
+B = 5c2c12
+grid:
+.....^
+.LLLLLLLLL
+LLwwwLLLLmm
+LwwLmmmmmmd
+Lmmmmmmmmdd
+mmmmmmmmmdd
+.ddddddddd
+....cbB x8
+....cbB <
+....cbB x2
+...ccbBB

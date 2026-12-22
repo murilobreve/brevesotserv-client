@@ -1,0 +1,30 @@
+// giant sword: a broad white blade with a violet middle, two fangs at its root set off from the guard, orange grip
+w = f8f8ff
+v = b0b0cc
+a = 76769c
+s = 5a5a86
+g = a8b0d0  guard
+G = 505880
+b = d8762c  grip
+B = 7c3408
+c = e89040
+x = 9696b6
+x = 9696b6
+x = 9696b6
+grid:
+.....^^
+.....v
+....wva
+....wvxa
+...wvvxa
+...wvvxas x19
+.v.wvvxas.s
+.vvvvvxasss
+..vvvvxass
+...#wvxa#
+gggggGGGGGGG
+.ggggGGGGGG
+.....bB
+.....bB <
+.....bB x2
+....cbBB x2

@@ -1,0 +1,32 @@
+name: sanguine legs
+look: 3549
+template: plate_legs
+thigh: B
+shin: B
+palette:
+A 2c0608 5a1014 8c1a20 c02c30 e4504c f8a098
+B 101216 20242c 363c48 525a6a 788294 b0bac8
+D 1c1a12 3a3a26 5a5a3c 78805a 98a478 c0cc98
+south: 45
+51 .........dd
+52 ..cdedcbdedcb
+53 cdeedcbaceedc
+54 .de54b#bd54dcb
+55 ..d54cb#bcd54cdb
+56 ...c43cb#bcd43cdb
+57 ....dcdcb#bdeedcb
+58 .....edcb..dddccb
+59 .....dcb.....dcb
+north: 45
+50 ........cd
+51 .......cddc
+52 ......cdeedc
+53 .....cdefedcb
+54 cddcbbcdeedcba
+55 de54cb#cde54dcb
+56 .d54dcb#cd54edcb
+57 ..c43dcb#cd43ddcb
+58 ...dedccb#deedcb
+59 ....eddcb...eddcb
+60 ....ddccb....dccb
+61 .....ccb......cb

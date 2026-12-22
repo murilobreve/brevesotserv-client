@@ -1,0 +1,14 @@
+// ornate remedy axe: all red
+like: 4076
+G = f0a898
+K = d85040
+T = 7c1c14
+m = 94342a
+d = 581410
+b = c4483c
+B = 681814
+c = e01818 !
+C = ff9a88 !
+v = ff5a4a !
+r = ff9080
+R = a83428

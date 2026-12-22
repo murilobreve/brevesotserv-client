@@ -1,0 +1,10 @@
+// valuable carving chopper: tinted blades, a grey haft
+like: 4079
+L = 88709c
+m = 4c3c60
+b = 786c80
+B = 38303e
+c = a020e8 !
+C = e0a4ff !
+v = 7c34ac
+T = 8838b8

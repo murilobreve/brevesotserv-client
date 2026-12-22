@@ -1,0 +1,31 @@
+// fiery dragon slayer: the same blade alight, one bright core, two licks of flame
+like: 3900
+y = ffe46a
+o = ff9420
+r = e23a18
+R = 8e1230
+grid:
+......^
+......o x2
+.....yo
+.....yor
+....oyorR
+....ooyrR x3
+..o.oyyrR
+...ooyorR
+....yyorR
+....yoorRr
+....yoorrRr
+....oyorR
+....oyyrR
+....ooyrR x3
+bb..oyorR..bB
+bbB.oyorR.bBB
+bDBBggGBBBBDB
+b.DBggGDDBD.B
+b...BGGD.D..B
+.....kKK x2
+.....kKK <
+.....kKK x2
+....bbBBB
+.....bBB

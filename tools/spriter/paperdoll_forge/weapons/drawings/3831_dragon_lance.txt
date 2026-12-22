@@ -1,0 +1,24 @@
+// dragon lance: a barbed point on two knots of steel, a long grey shaft
+pole: yes
+w = eef2fa
+v = a8b4d0
+s = 5c6888
+u = 98886c  shaft
+U = 544634
+grid:
+....^^
+....w
+....wv x3
+...wwvs x2
+..wwvvss x2
+.ww.wv.ss
+.w..wv..s
+....vs
+...wvss x2
+....vs
+...wvss
+....vs
+....uU x18
+....uU <
+....uU x12
+....sU x2

@@ -1,0 +1,23 @@
+// amber axe: one amber blade in a dark wooden socket, an amber stub behind
+y = ffd858  edge
+o = ff9818
+O = f06810  amber
+r = b83808
+b = 9c8444  wood
+B = 4c4018
+grid:
+...^^
+.......bB
+...bB.bBoy
+oo.bBbBOoy
+oObbBBrrOoy
+.ObbBrrrOoy
+...bB.rrOoy
+...bB..rOoy
+...bB...Ooy
+...bB....oy
+...bB...yy
+...bB x6
+...bB <
+...bB
+...bB

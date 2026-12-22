@@ -1,0 +1,34 @@
+// old sabre: a grey cutlass with a stepped back, a full golden bow round the hand
+w = dcdcd8
+v = a8a6a2
+s = 74726e
+Y = fff050
+y = f0b810
+z = 987008
+grid:
+......^^
+.....w
+.....wv
+.....wv
+.....wvs
+.....wvs
+..wwwwvs
+..wwwvvs
+..wwwvvvs
+...wwvvvs
+...wwvvvs
+...wwvvvs
+....wwvvs
+....wwvvs
+.....wvvs
+.....wvs
+.....wvs
+......vs x3
+.YY...vs
+YYYYY.vs..yy
+.YYYYYYyyyyyy
+......zz...yy
+......zz...yy <
+......zz..yy
+.....YyyyyyY
+.....Yyyyyz

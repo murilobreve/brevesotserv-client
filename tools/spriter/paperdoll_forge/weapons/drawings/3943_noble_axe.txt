@@ -1,0 +1,25 @@
+// noble axe: a teal crescent framed in gold, a small dark salmon poll, a golden haft
+y = fff0a8  edge
+g = f0c040  gold
+G = a87020
+s = d87058  salmon
+S = 90403c
+t = 24708c  teal field
+T = 0e4058
+grid:
+...^^
+.......yy
+...sS..gty
+...gG.gtty
+sS.gGggttty
+sSSgGttTTty
+sSSgGttTTty
+sS.gGggttty
+...sS.gtty
+...gG..gty
+...gG...yy
+...gG x5
+...sS
+...gG <
+...gG
+...sS

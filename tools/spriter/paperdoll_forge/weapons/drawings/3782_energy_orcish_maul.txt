@@ -1,0 +1,30 @@
+// energy orcish maul: four knobs in magenta crystal, one violet band round the haft
+like: 3899
+w = ffe0f0
+L = f48cbc
+m = c84484
+d = 7c1c50
+r = 6c1444
+h = b8508c
+H = 581840
+v = b478f0
+V = 6c34a8
+grid:
+....^^
+.wwL..wLL
+wwwLm.wwLLm
+wwLLmLLLLmd
+.LLLLLLmmd
+..mLwwLmdd
+.mLLwLmmdd
+wwLLLmmLLLm
+wLLLmmdLLmd
+.LLmd.Lmmd
+..dd...dd
+....hH
+....vV
+....vV
+....hH x4
+....hH <
+....hH x2
+....vV

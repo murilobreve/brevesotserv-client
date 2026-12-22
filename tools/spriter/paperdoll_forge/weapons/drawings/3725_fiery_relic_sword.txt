@@ -1,0 +1,36 @@
+// fiery relic sword: the relic sword glowing, two small flames licking towards the tip
+like: 3890
+a = f0501c
+b = ff9c24
+c = ffec70
+d = e83c18
+e = 980c28
+f = c0887c
+F = 5c3834
+grid:
+......^
+......c
+.....bc
+.....bcd
+....abcd
+....abcde.
+....abcd x3
+....abcd.b
+....abcdbd
+....abcdde
+....abcde
+....abcd x3
+....abcd.b
+....abcdbd
+....abcdde
+....abcde
+..gg.bcd.hH
+..ggghhhhHH
+..gghtthhHH
+...ghtthHH
+...ghhhhH
+.....ffF
+.....ffF <
+.....ffF x2
+.....ghH
+.....gtH

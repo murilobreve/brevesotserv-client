@@ -1,0 +1,9 @@
+// axe of mayhem: all steel but the teal gem
+like: 4076
+m = 646468
+d = 3a3a3e
+K = b0b0b4
+T = 68686c
+c = 20c8d0 !
+C = a0fff8 !
+v = 9c9ca2

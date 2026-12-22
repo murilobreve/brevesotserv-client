@@ -1,0 +1,12 @@
+// plain remedy blade
+like: 4070
+L = 88888c
+m = 56565a
+d = 323236
+b = 8a4a34
+B = 54281c
+c = e01818 !
+C = ff9a88 !
+v = f02a22
+T = 5c5c62
+V = 5c0c0c

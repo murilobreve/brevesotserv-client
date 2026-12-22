@@ -1,0 +1,15 @@
+// valuable remedy mace: the haft and the neck in the family's colour
+like: 4082
+w = d8dade
+L = 94949a
+m = 5e5e64
+d = 343438
+v = d83428
+T = 981c18
+V = 580c0c
+C = ffd0c0 !
+c = ff5040 !
+b = 943028
+B = 4c100c
+K = 943028
+k = 4c100c

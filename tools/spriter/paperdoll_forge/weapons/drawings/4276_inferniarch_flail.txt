@@ -1,0 +1,36 @@
+// inferniarch flail: a dark handle with horns of bone, two thick links bent outward, a ball of embers
+o = ffa81c !  embers
+O = e8681c
+a = c47050  ball
+r = 9c4834
+R = 6c3024
+k = 401c1a
+l = d0b8b0  chain
+L = 8c7068
+h = b07468  handle
+H = 5c3834
+q = e8e4dc  horns
+Q = a09894
+grid:
+..^^
+.....oo
+.o.aarrR.o
+.ooarrrRoo
+..aarrrRRk
+..aroRRRkk
+..rrrRRkkk
+.oorRRRkoo
+.o.RRkkk.o
+.....oo
+....lLL
+....lLL
+...
+...lLL
+...lLL
+...
+..hH
+qqhHQQ
+qqhHQQ
+..hH <
+..hH x2
+..oO

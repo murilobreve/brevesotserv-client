@@ -1,0 +1,36 @@
+look: 3630
+name: brass shield
+shape: heater
+draft: no
+turned: drawn
+edge: 201606
+rim: 5c4420 d0ac60
+inside: 18130c 382c1c
+
+palette:
+O e4cc80   # rim, lit side
+o a47e3c
+q 6a4c22   # rim, dark side
+a ccb26a   # brass, light to dark
+b a2844a
+c 745a2e
+R a81c14
+
+face:
+....OO........
+....Oao.......
+...Oaaao......
+...Oaaaao.....
+..OaRaaRRo....
+..ORRRaaRo....
+.ORaRRRaaRo...
+.ORRRRRabbRo..
+OaaRRRRRRRRq..
+OaRaRRRRRRbq..
+.oRaaRbbbRRq..
+..oabRbbRbbRo.
+...oRbbRbbbRq.
+....oobbbbbbcq
+......oobbbccq
+........qqqqcq
+............qq

@@ -1,0 +1,6 @@
+// rending inferniarch flail: the flail with its own colour in chain and horns
+like: 4276
+l = 9cd8cc !
+L = 5ca89c !
+q = 9cd8cc
+Q = 4c9088

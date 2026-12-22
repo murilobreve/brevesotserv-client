@@ -1,0 +1,26 @@
+// lion hammer: a golden lion's face between two flat faces of ivory, a steel haft
+w = fcf6e0  ivory
+i = dccca0
+I = a08c64
+y = ffe07c  gold
+g = d8a03c
+G = 8c5c1c
+k = 2c1c08 !
+s = a4a8b8  haft
+S = 54586c
+grid:
+...^^
+..yygg
+.yyyggG.ww
+wiyyyggG#wiI
+wiykygkG#wiI
+wiykygkG#wiI
+wiyywwgG#wiI
+wiywkkwG#wiI
+..gkkG..ww
+...GG
+...sS x7
+...sS <
+...sS
+...sS
+..wiiI

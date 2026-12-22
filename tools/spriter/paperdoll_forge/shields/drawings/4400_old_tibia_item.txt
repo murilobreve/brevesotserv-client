@@ -1,0 +1,37 @@
+look: 4400
+name: old tibia item
+shape: round
+draft: no
+turned: drawn
+edge: 1c1408
+rim: 3c3832 8c8880
+inside: 1a100e 382622
+
+palette:
+G a8a49c   # grey rim, light to dark
+g 7c7870
+n 4c4842
+p f07068   # red dome, light to dark
+R cc2420
+r a01412
+s 7c0606
+Y f8e03c   # studs, light to dark
+y ccb420
+o 8c7c10
+
+face:
+..GGGGg......
+.GppRRRg.....
+.GpRRYyrg....
+GRYyRyoRRg...
+GpyoRRRRRrg..
+GpRRRRRRYyg..
+GRRRRYyryorg.
+.gYyRYyorrrg.
+.gyoRyorrrrsn
+..grrrrrrrssn
+..grrrrrrYysn
+...grrYyryosn
+....gryosssn.
+.....gsssssn.
+......gnnnn..

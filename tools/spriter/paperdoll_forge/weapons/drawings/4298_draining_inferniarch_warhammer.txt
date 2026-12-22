@@ -1,0 +1,4 @@
+// draining inferniarch warhammer: the warhammer with a root of its own colour
+like: 4277
+p = ff7078
+P = c01c2c

@@ -1,0 +1,21 @@
+// giant smithhammer: an ivory block, a tall white striking face ahead behind a dark seam, a long brown haft
+w = fff8e4
+W = e0c898
+L = d8bc88
+m = b08c5c
+d = 7c5830
+b = b87428
+B = 6c3a14
+grid:
+...^^
+.......Ww
+dLLLLL#Www
+dLLLmm#Www
+dLLmmm#Www
+dLmmmm#Www
+dmmmmm#Www
+.dddddd#Ww
+...bB x9
+...bB <
+...bB x2
+...BB

@@ -1,0 +1,28 @@
+// sanguine hatchet: a star of blood crystal gripped by a green vine that curls back in two thorns, a blue wrap
+p = ffb0b0  crystal
+r = f03c48
+c = c41828
+D = 7c0c1c
+v = a8c478  vine
+V = 5c7c3c
+u = 58b0d8  wrap
+U = 24607c
+b = a87058
+B = 583828
+grid:
+....^^
+.vvv.....p
+vv..vV...rp
+v...vV..crp
+....vVDcrrp
+....vVDcrpp
+....vVVVrpp
+....vVDcrpp
+....vVDcrrp
+.vvvvV..crp
+vv..vV...rp
+....uU x2
+....bB x3
+....uU
+....uU <
+....bB x2

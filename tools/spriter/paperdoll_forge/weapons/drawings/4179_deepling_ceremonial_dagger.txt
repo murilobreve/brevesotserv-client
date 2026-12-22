@@ -1,0 +1,28 @@
+// deepling ceremonial dagger: a steel fang, two golden claws beside it, a grip of teal coils
+w = d4e0e8
+v = 98a8b4
+s = 566a7c
+Y = ffd048
+y = d09a10
+z = 8a6408
+t = 5c9a9c
+T = 2c6a70
+D = 17464c
+grid:
+......^^
+......w
+.....wv
+.....wv
+.....wvs x5
+.Y...wvs...y
+YY...wvs...yy
+YY...wvs...yy
+YYY..tTD..yyz
+.YYYYtTTyyyz
+..YYttTDDyz
+......tT
+......tT <
+......tT
+.....tTD
+.....YyD
+.....Yyz

@@ -1,0 +1,35 @@
+look: 3649
+name: copper shield
+shape: small round
+draft: no
+turned: drawn
+edge: 201208
+rim: 5c3c20 b08858
+inside: 18110a 38281a
+
+palette:
+O dcbc8c   # rim, light to dark
+o a07644
+q 644222
+a bc8c5c   # copper, light to dark
+b 9c6e40
+c 764c2c
+d 563818
+W f8e0b8   # glint
+
+face:
+...O.......
+.OOaOo.....
+.Oaaaao....
+Oaaaaaao...
+OaaaWWabo..
+OaaWWabdbo.
+OaaWabbdbo.
+Oaaabbbdbbq
+.oaccbbdbbq
+.obbdddbbbq
+..obbbbbbcq
+...obbbbccq
+....obbccq.
+.....oqcqq.
+.......q...

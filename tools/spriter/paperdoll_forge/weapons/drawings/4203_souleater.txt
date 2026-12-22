@@ -1,0 +1,31 @@
+// souleater: a disc of three night-blue blades with black gaps, bone along the rim, a deep blue heart in a stone frame
+w = dcd0c0  bone
+i = 5c648c  field
+d = 3c406a
+D = 26284a
+g = a49880  stone frame
+G = 6c6054
+b = 3090e0 !
+c = 3078b8
+C = 8cd4ff !
+k = 6c80ac  haft
+K = 2c3c64
+grid:
+......^^
+....wwwwww
+...wiiiddDw
+...wiiiddDw
+.w..iidDD..w
+wii..gggg..ddw
+wii.ggCbgG.dDw
+wiidgCbbbGddDw
+wiidggbbGGddDw
+.wiid.GGG.dDDw
+.wiid.kK.ddDw
+..ww..kK..ww
+......kK x3
+......cc
+......kK x9
+......kK <
+......kK x3
+.....ggGG

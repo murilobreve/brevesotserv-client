@@ -1,0 +1,9 @@
+// plain carving axe: a dark violet cap and field
+like: 4076
+K = 6c2894
+T = 3c1058
+m = 503860
+d = 2c183c
+c = a020e8 !
+C = e0a4ff !
+v = b43cf4 !

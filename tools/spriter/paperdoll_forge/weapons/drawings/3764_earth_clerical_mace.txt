@@ -1,0 +1,32 @@
+// earth clerical mace: the head in weathered stone, a root winds up the brown stick
+like: 3839
+w = ece4dc
+L = c0ac9c
+m = 8c6c5c
+d = 54382c
+G = 3c8c2c
+g = a0683c
+B = 5c3420
+v = 3c8c2c
+V = 1c4c14
+grid:
+....^^
+....wL x2
+...wLmd
+..wwLmmd
+wwwwLmmddd
+wLwLLmmdmd
+..LLmmdd
+..LLmmdd
+...Lmm
+....vvV
+....gvvV
+....gB
+...vvB
+...vvgB
+....gB
+....gB
+....gB <
+....gB
+...vvBB
+....gBB

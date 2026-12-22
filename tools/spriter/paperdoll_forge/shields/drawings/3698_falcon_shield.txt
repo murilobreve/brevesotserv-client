@@ -1,0 +1,38 @@
+look: 3698
+name: falcon shield
+shape: heater with wings at the lower edges
+draft: no
+turned: drawn
+edge: 0c0c0e
+rim: 4a4a4e 9c9ca0
+inside: 121214 28282c
+strap: 3a2414 6a4626
+
+palette:
+S bcbcc4   # steel, light to dark
+t 6c6c74
+W dcdce4   # the sword
+T f0c884
+o c08848
+p 7a5028
+a 64646c
+b 484850
+k 121214
+
+face:
+...SSS.......
+...SaaS.pop..
+..SaaaaSpop..
+..Staaaaoopo.
+.SaWtaaakopo.
+.SaaWtaakpoo.
+SaaaaWtbbkoo.
+SaaaaaWtWbkpp
+.taaabbWtbkpo
+..tabbWbWtbko
+...SkbbbbWtko
+...oTkkbbbWtk
+...TTTokkbbWt
+...TToTTTkkbt
+...ooTTTooTkk
+....TTToTT...

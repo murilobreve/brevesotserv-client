@@ -1,0 +1,36 @@
+// energy mystic blade: pink light in a violet guard, one violet bolt across it
+like: 3891
+l = ffdcec
+m = ff86c0
+d = b84484
+v = 8a1ccc
+V = 4c0c7c
+b = c86cf0
+B = 8c30b8
+D = 4c1070
+k = a03468
+K = 5c1238
+grid:
+.....^
+.....m
+.....m
+....lm
+....lm
+....lmd x5
+....lmd.v
+....lmdvv
+....lvvV
+...vvmd
+..vvlmd
+...vvmd
+....lvvV
+....lmd x4
+b...lmd...b
+bb..lmd..bB
+.bbbBDBBBB
+...bBBBBD
+....kKK
+....kKK <
+....kKK x2
+....bBD
+....BBD

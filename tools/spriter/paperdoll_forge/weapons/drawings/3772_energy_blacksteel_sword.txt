@@ -1,0 +1,41 @@
+// energy blacksteel sword: pink light, violet horns, one violet arc running along the blade
+like: 3904
+w = ffe8f4
+l = ffb4da
+m = ee68ac
+d = a03474
+b = d484f8
+B = 8c30b8
+D = 4c1070
+k = a03468
+K = 5c1238
+v = 8a1ccc
+V = 4c0c7c
+q = fff4ff
+q = fff4ff
+q = fff4ff
+grid:
+......^
+......l x2
+.....wl
+.....wlm
+....wllmd x2
+....wllmdv
+....wllmv
+....wllvq x2
+....wlvqd x2
+....wvqmd x2
+....wlvqd x2
+....wllvq
+....wllmv
+....wllmd
+.bb.wllmd.bb
+bBB.wllmd.bBB
+bB..wllmd..BB
+bBBBDkKKDBBBD
+.bBBBkKKBBBD
+.....kKK
+.....kKK <
+.....kKK x2
+....bbBBD
+....bBBDD

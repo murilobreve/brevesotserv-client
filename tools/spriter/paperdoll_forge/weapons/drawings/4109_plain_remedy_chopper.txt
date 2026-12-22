@@ -1,0 +1,6 @@
+// plain remedy chopper: grey blades, coloured veins, a brown haft
+like: 4079
+c = e01818 !
+C = ff9a88 !
+v = a02c24
+T = ac3028

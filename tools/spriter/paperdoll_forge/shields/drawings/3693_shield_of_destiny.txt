@@ -1,0 +1,33 @@
+look: 3693
+name: shield of destiny
+shape: free, a winged heater
+draft: no
+turned: drawn
+edge: 2e0a04
+rim: 8a4c0c e0a030
+inside: 1a0c06 3a1e0e
+strap: 3a2414 6a4626
+
+palette:
+W f0d084
+Y cc9438
+o 6c4014
+R c83440
+r a02430
+
+face:
+........WW.....
+.......WWY.....
+.......WYY.W...
+...WWWWYYYYY...
+...WRRWWYoYYY..
+...WRWRroYYY...
+...WWRWRrrooYY.
+.WWYWrRWRrroYY.
+WWYYYorRWRrrooY
+WYYYoYrrRWRrroY
+...YYYorrRWRrro
+..WYYYoorrRWRro
+....Y.YYorrRWWo
+......YYoorrW..
+........YYooo..

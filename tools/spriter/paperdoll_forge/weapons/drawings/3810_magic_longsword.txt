@@ -1,0 +1,27 @@
+// magic longsword: a long slate blue blade out of an orange star with red points
+w = c4ccf4
+v = 8890c4
+s = 4a5080
+r = f02c14 !
+y = ffb040
+o = ea7424
+O = a03c10
+b = 9a2c1c  grip
+B = 541008
+c = ffc83c
+grid:
+.....^
+.....v x2
+....wv x2
+...wwvs x19
+.r.wwvs..r
+.yowwvs.oO
+..yoyoOoO
+ryyooooOOOr
+...oobOO
+..yo.bB.oO
+..r.bbB..r
+....bbB <
+....bbB x2
+....cco
+.....o

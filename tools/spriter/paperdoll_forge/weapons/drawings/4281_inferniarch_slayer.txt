@@ -1,0 +1,42 @@
+// inferniarch slayer: narrow at the hilt, twice as broad at the end, where the pale edge hooks forward; three embers on its dark spine
+o = ff8a14 !
+R = b84a3a  guard
+g = 5a4440  spine
+r = 4e2826  field, lit
+d = 2e1614
+t = 80706c  the ground part
+e = c4b8b2  edge
+w = f4f0ee  edge at the hook
+k = 84483c  haft
+K = 3a1e1c
+grid:
+.......^^
+.ggggtte
+.grrrdttww
+.ggrrdddtewww
+..grrdddtewww
+oogrrddtewwww
+.ogrrdddte.ww
+..grrddte...ww
+..grrddte...w
+..ggrrddte..w
+...grrddte
+...grrddte
+...ggrddte
+..oogrddte
+...ogrddte
+....grdte
+....grdte
+....grdte
+....grdte
+.....grte
+.....grte
+...oogrte
+....oRRRe
+...ooRRRRoo
+.....o.kK.o
+.......kK x3
+.......kK <
+.......kK x2
+.......kK
+.......oR

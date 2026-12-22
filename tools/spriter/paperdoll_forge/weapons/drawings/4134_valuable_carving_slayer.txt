@@ -1,0 +1,15 @@
+// valuable carving slayer: a long leaf with two barbs pointing back and a round stone at the hilt; valuable: bright barbs, a dark stone, three pairs of rivets
+like: 4073
+w = ecc4ff
+g = 9450c0
+K = 2a2a2e
+T = 6a2a98
+D = 260c40
+h = b078d8
+e = c450ff
+n = ffffff
+c = 50107c !
+C = a828f0 !
+o = 101014
+b = 8a4a34
+B = 54281c

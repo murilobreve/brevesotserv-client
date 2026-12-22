@@ -1,0 +1,9 @@
+// gilded eldritch claymore: the same in gold, a blue stone at its heart
+like: 4221
+t = f8b838
+T = b06c20
+W = d8b850
+c = a07c2c
+e = 60e0ff !
+k = d8a83c
+K = 86601c

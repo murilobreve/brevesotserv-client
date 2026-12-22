@@ -1,0 +1,26 @@
+// crude umbral chopper: one broad bone blade on two golden clasps
+w = f8f0e0  bone
+l = d8ccb4
+m = a09478
+g = f8b040  gold
+G = b06c1c
+s = 98888c  haft
+S = 544a50
+k = 80543c  grip
+K = 44281c
+grid:
+..^^
+..sS
+..sS....w
+..sS...mlw
+..sSgGmmlw
+..sSgGmllww
+..sS..mmllw x2
+..sSgGmmllw x2
+..sS...mllw
+..kK...mllw
+..kK....mlw
+..sS.....w
+..sS x13
+..sS <
+..sS x4

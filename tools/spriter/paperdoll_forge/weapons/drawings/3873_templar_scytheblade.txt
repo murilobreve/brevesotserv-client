@@ -1,0 +1,27 @@
+// templar scytheblade: a great curved blade held by a short wooden crossbar in the fist
+w = f8f8f8
+v = c8c8c8
+s = 7c7c7c
+b = b4603c  crossbar
+B = 5c2410
+grid:
+.......^
+.w
+.wv
+..wv
+..wwvs
+...wwvs
+...wwvvs
+....wwvvs
+....wwvvs
+.....wwvvs
+.....wwvvs x2
+......wwvvs x4
+......wwvvs x6
+......wwvvs.b
+.bbb..wwvvsbB
+.bBBbbwwvvsbB <
+..BBBBwwvvsBB
+......wwvvs
+......wwvvs
+.......wvs

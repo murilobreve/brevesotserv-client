@@ -1,0 +1,30 @@
+// tagralt blade: a blue crystal, broader at the root; a brown cross, a blue stone at the end
+w = a8c8ff
+c = 5c8cf8
+b = 2c50e0
+B = 1a2890
+O = c89868
+o = 8c6440
+k = 9c8c70
+K = 5c4e38
+e = 5c84ff !
+grid:
+.....^^
+.....c
+....wcb x2
+....wcbB x6
+....ccbB x4
+....wcbB x7
+...wccbB
+...wccbbB x2
+...wcbbBB
+...ccbBBB
+OO..cbBB..o
+OOOOOOooooo
+.OOOOoooooo
+.....kK x2
+.....kK <
+.....kK
+....kkKK
+.....kK
+.....ee
