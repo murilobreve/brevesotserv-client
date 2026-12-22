@@ -24,6 +24,8 @@ SINGLE = 900  # a single colour: it may stand alone
 def faults(item):
     out = [*item.warn, *materials(item)]
     pictures = {pose: atelier.picture(item, pose) for pose in kit.POSES}
+    if "painted" in item.opt:  # the other laws are for grids of signs; the parts of a set share their lines
+        return [*out, *outline(pictures, 24)]
     out += outline(pictures)
     out += {"head": helmet, "body": armour}.get(item.slot, lambda *_: [])(item, pictures)
     out += light(pictures[SOUTH])
@@ -47,13 +49,14 @@ def materials(item):
             yield f"material {letter}: tone 1 is the crease line, make it darker (L {light_[0]:.0f}, good 3 to 12)"
 
 
-def outline(pictures):
+def outline(pictures, most=1):
+    """most: so many pixels of the edge may be light"""
     for pose, picture in pictures.items():
         on = picture[..., 3] > 0
         around = np.pad(on | (kit.body(pose)[..., 3] > 0), 1, constant_values=True)
         inside = around[:-2, 1:-1] & around[2:, 1:-1] & around[1:-1, :-2] & around[1:-1, 2:]
         open_ = on & ~inside & (picture[..., :3] @ kit.LUMA > 26)
-        if open_.sum() > 1:
+        if open_.sum() > most:
             y, x = np.argwhere(open_)[0]
             yield f"the outline is open in pose {pose} at ({x}, {y})"
             return
