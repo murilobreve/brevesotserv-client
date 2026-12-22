@@ -33,18 +33,49 @@ SWAY = {
     3: [(0, 1), (0, 2), (0, 1), (0, 0)] * 2,
 }
 
-# three by three pixels of skin, light at the upper left: open light, and with one light pixel only, for a fist
-# under the chin
-SKIN = {"a": (240, 196, 148), "b": (212, 160, 110), "c": (160, 106, 64), "k": (104, 62, 36)}
-LIT_FIST = {1: ("aab", "abb", "bcc"), 2: ("aab", "abc", "bbc"), 0: ("aab", "abb", "bcc")}
-CALM_FIST = {way: ("abb", "bkc", "bcc") for way in range(3)}
+# Holding a thing the right hand leaves its place on the bare body: going south on foot it stands lower and more to the
+# left, so that the fist does not sit under the chin. By (way, mounted), in whole pixels
+GRIP = {(2, False): (-1, 2)}
+
+# The skin, tone for tone the bare body's own, light to dark
+SKIN = {
+    "a": (234, 188, 137),
+    "b": (212, 164, 114),
+    "c": (170, 120, 76),
+    "d": (124, 84, 45),
+    "e": (86, 55, 27),
+}
+SHADOW = (20, 10, 8)
+UNDER_FINGERS = (0.5, 0.4, 0.32)  # what the grip keeps of its colour beside the fingers: a dark brown
+
+# The right fist by (way, mounted): rows of SKIN, a dot leaves what is there, so no line parts the fist from the arm.
+# Going west it is behind the man.
+FIST = {
+    (2, False): (".cd.", "bbd.", "bcd.", "cde."),
+    (1, False): ("....", ".cb.", "caab", ".bcd"),
+    (0, False): ("....", ".bab", "cabc", ".cde"),
+    (2, True): ("....", ".cb.", ".bac", ".bcd"),
+    (1, True): ("....", ".cb.", ".bab", ".bcd"),
+    (0, True): ("....", ".ba.", "babc", "..bcc"),
+}
+FIST_MIDDLE = {(2, False): (1, 2)}  # its middle: column and row; (2, 2) where nothing is said
+# the arm comes from the upper left; only riding north from the lower right
+ARM_BELOW = {(0, True)}
+# up to so many steps from the fist a held thing throws a shadow on the body
+SHADOW_REACH = {(2, False): 9, (1, False): 40, (0, False): 9}
 
 
 def right_hand(pose):
-    """the middle of the right fist, in whole pixels"""
+    """the middle of the bare body's right fist, in whole pixels"""
     way, moving, phase, mounted = pose
     at = np.array((RIGHT_RIDING if mounted else RIGHT)[way])
     return at + ((SWAY if mounted else RIGHT_STEPS)[way][phase] if moving else (0, 0))
+
+
+def right_grip(pose):
+    """the middle of the right fist when it holds something"""
+    way, _, _, mounted = pose
+    return right_hand(pose) + GRIP.get((way, mounted), (0, 0))
 
 
 def paste(canvas, at):
@@ -58,22 +89,75 @@ def paste(canvas, at):
     return out
 
 
-def fist(picture, at, way, body, tones=CALM_FIST, foot=False):
-    """the fingers over the grip, a dark pixel on each side of them where they close on it. body: the mask of
-    the body; foot: what comes out below the fist stays joined to it"""
-    out = picture.copy()
-    left, top = at[0] - 1, at[1] - 1
-    skin = {(top + j, left + i): SKIN[tones[way][j][i]] for j in range(3) for i in range(3)}
-    inside = lambda y, x: 0 <= y < 64 and 0 <= x < 64
+def inside(y, x):
+    return 0 <= y < 64 and 0 <= x < 64
+
+
+def fingers(at, key, bare_rows=0):
+    """{(y, x): colour} of the fist at this place; bare_rows: so many rows of the wrist are left away"""
+    column, row = FIST_MIDDLE.get(key, (2, 2))
+    return {
+        (at[1] + j - row, at[0] + i - column): SKIN[tone]
+        for j, tones in enumerate(FIST[key])
+        for i, tone in enumerate(tones)
+        if tone != "." and j >= bare_rows
+    }
+
+
+def fist(picture, at, pose, body, bare_rows=0):
+    """the picture of a held thing with the fingers over its grip. The skin runs on into the arm; beside the fingers the
+    grip darkens, and black is only where the hand ends in the air. body: the mask of the body"""
+    out, key = picture.copy(), (pose[0], pose[3])
+    skin = fingers(at, key, bare_rows)
+    towards_arm = 1 if key in ARM_BELOW else -1
+    gone = []
     for y, x in skin:
-        for q in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
-            if q in skin or not inside(*q) or not (out[q][3] or not body[q]):
+        for q in ((y + 1, x), (y, x + 1), (y - 1, x), (y, x - 1)):
+            if q in skin or not inside(*q):
                 continue
-            if not (foot and q[0] == top + 3 and out[q][:3].any()):
+            drawn, coloured = out[q][3] > 0, out[q][:3].any()
+            if drawn and coloured:
+                out[q] = (*(out[q][:3] * UNDER_FINGERS).astype(np.uint8), 255)
+            elif drawn and body[q] and (q[0] - at[1] + q[1] - at[0]) * towards_arm > 0:
+                gone.append(q)  # the grip's outline between wrist and fingers
+            elif not body[q]:
                 out[q] = (0, 0, 0, 255)
-    for (y, x), colour in skin.items():
-        if inside(y, x):
-            out[y, x] = (*colour, 255)
+    for q in gone:
+        out[q] = 0
+    for q, colour in skin.items():
+        if inside(*q):
+            out[q] = (*colour, 255)
+    return shaded(out, body, at, SHADOW_REACH.get(key, 0))
+
+
+def trunk(pose):
+    """how far the trunk, and what is strapped to it, has moved in this pose"""
+    way, moving, phase, mounted = pose
+    return np.array((SWAY if mounted else TRUNK_STEPS)[way][phase] if moving else (0, 0))
+
+
+def contact(picture, body):
+    """the picture with a dark line all round it on the body, two pixels wide at the lower right: what is strapped to the
+    arm lies on the man, as the shields of the officials 1331 and 1444"""
+    drawn = picture[..., 3] > 0
+    shadow = spread(drawn)
+    shadow[1:, 1:] |= drawn[:-1, :-1]
+    shadow[[0, 63]] = shadow[:, [0, 63]] = False
+    out = picture.copy()
+    out[shadow & body & ~drawn] = (*SHADOW, 255)
+    return out
+
+
+def shaded(picture, body, at, reach):
+    """the picture with its shadow on the body: one pixel at its lower right, no farther from `at` than reach"""
+    y, x = np.mgrid[0:64, 0:64]
+    drawn = picture[..., 3] > 0
+    near = drawn & (np.abs(x - at[0]) + np.abs(y - at[1]) <= reach)
+    shadow = np.zeros_like(drawn)
+    shadow[1:63, 1:63] = near[:62, :62]
+    out = picture.copy()
+    if reach:
+        out[shadow & body & ~drawn] = (*SHADOW, 255)
     return out
 
 

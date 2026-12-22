@@ -3,26 +3,22 @@ look: 3587
 height: mid
 foot: A
 shaft: B
-cuff: C
+shorten: keep
+cuff: A
 palette:
 A 10181f 26434a 41686f 5f959c 84bcc2 bce8ec
 B 1f0e07 40241a 64402c 84583e a47656 d0a888
-C 10181f 26464e 437078 62a0a8 8cc8ce c4eef0
-south: 46
-55 ............lk
-56 ...lkj.....lkjj
-57 ..kjjih...kjjiih
-58 ...ecba....ecbb.#
-59 ....d3cb#...d3cb#
-60 .....d431....d431
-61 .....5cd3....5cd3
-62 .....cdc#....cdc#
-north: 45
-55 .............lk
-56 ....lkj.....lkjj##
-57 ..lkjjih...kjjiih#
-58 ...hecbbh...ecbba#
-59 ....d3dcba#.cd3cb#
-60 ....2454321..34321
-61 .....cddcb....dccb
-62 ......2321....2321
+south: 48
+57 ..544......5443
+58 .54332....54332
+59 ..dccb#...dccb#
+60 ...ccbb....ccbb
+61 ...5543....5543
+62 ...3322....3322
+north: 48
+57 ..544......5443
+58 543322....54332
+59 .dcccbb#.dcccb#
+60 .ccccbbb..cccbb
+61 ..44332....4432
+62 ...3322....3322

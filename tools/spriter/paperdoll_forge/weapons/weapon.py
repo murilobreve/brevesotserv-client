@@ -31,6 +31,10 @@ SHORTEST = {"axe": 12, "club": 14}
 WEST_BOTH = (34, 38)
 # riding west a pole runs through the raised fist, under the face
 POLE_WEST = (28, 38)
+# going south on foot the fist stands off the body's own hand; a long weapon, that the frame would cut there, goes back
+# towards it: the first of these places at which the frame cuts no more than at the last
+SOUTH = [hands.GRIP[2, False], (0, 2), (-1, 1), (0, 1), (-1, 0), (0, 0)]
+WALK_SOUTH = [pose for pose in kit.POSES if pose[0] == 2 and not pose[3]]
 
 
 class Weapon:
@@ -39,6 +43,11 @@ class Weapon:
         self.kind, self.hands = WEAPONS[look]
         self.grid = grid.read(look)
         self.pictures = {}
+        self.south = SOUTH[0]
+        cut = {}
+        for self.south in SOUTH:
+            cut[self.south] = self.lost(WALK_SOUTH)
+        self.south = next(place for place in SOUTH if cut[place] <= cut[SOUTH[-1]])
 
     @property
     def heavy(self):
@@ -78,28 +87,29 @@ class Weapon:
                 return hold
         return "north2"
 
-    def picture(self, hold, way):
+    def picture(self, hold, way, mounted=False):
         """one hold as a picture; going south it is the east one, going west the north one, with x and y swapped"""
+        key, fist = (hold, way, mounted), (way, mounted)
         way = 0 if way == 1 or self.grid.pole else way  # a pole's picture is the same in all ways
-        if (hold, way) not in self.pictures:
+        if key not in self.pictures:
             g = self.grid
-            squares, colours = g.squares, g.colours
+            squares = g.squares
             if way == 3:  # grip and guard would only leave crumbs above the helmet
                 squares = squares.copy()
                 squares[max(0, g.fist - (7 if self.kind == "sword" else 3)) :] = -1
             ids = turn(squares, g.fist, g.axis, hold, heavy=g.heavy)
             if way != 3:
                 ids = self.no_crumb(ids, hold)
-            if way == 2 and self.kind in ("sword", "dagger"):
-                ids, colours = self.dark_pommel(ids, hold)
             if way:
                 ids = ids.T
+            if way != 3 and not self.grid.pole:
+                ids = self.free_fist(ids, hold, fist)
             canvas = np.zeros((CANVAS, CANVAS, 4), np.uint8)
             on = ids >= 0
-            canvas[on, :3] = colours[ids[on]]
+            canvas[on, :3] = g.colours[ids[on]]
             canvas[on, 3] = 255
-            self.pictures[hold, way] = kit.outlined(canvas)
-        return self.pictures[hold, way]
+            self.pictures[key] = kit.outlined(canvas)
+        return self.pictures[key]
 
     def butt(self, ids, hold):
         """the pixels that look out behind the fist, and how far behind each one is"""
@@ -114,23 +124,15 @@ class Weapon:
         rest, _ = self.butt(ids, hold)
         return np.where(rest, -1, ids) if 0 < rest.sum() < 3 else ids
 
-    def dark_pommel(self, ids, hold):
-        """going south the pommel lies under the chin: two pixels of it stay, beside the fist, in its darkest tone"""
-        rest, far = self.butt(ids, hold)
-        colours = self.grid.colours
-        if not rest.any():
-            return ids, colours
-        used = np.unique(ids[rest])
-        light = kit.lab(colours[used])[:, 0]
-        used = used[light > 14] if (light > 14).any() else used
-        dark = colours[used[np.argmin(kit.lab(colours[used])[:, 0])]]
-        places = np.argwhere(rest)
-        places = places[np.argsort(far[rest], kind="stable")]
-        colours = np.vstack([colours, (np.minimum(1, 60 / max(1, dark.max())) * dark).astype(np.uint8)])
-        ids = np.where(rest, -1, ids)
-        for y, x in places[:2]:
-            ids[y, x] = len(colours) - 1
-        return ids, colours
+    def free_fist(self, ids, hold, fist):
+        """what looks out round the fingers behind the fist goes: going south always, for there a pommel hangs under the chin
+        like a tongue; the other ways when no whole pommel follows it"""
+        if fist[0] != 2 and self.butt(ids, hold)[0].any():
+            return ids
+        (ax, ay), _ = HOLDS[hold]
+        ax, ay = (ay, ax) if fist[0] == 2 else (ax, ay)
+        y, x = np.mgrid[0:CANVAS, 0:CANVAS] - MIDDLE
+        return np.where(x * ax + y * ay < 0, -1, ids)
 
     def hand(self, pose):
         """where the middle of the fist is, in whole pixels"""
@@ -141,6 +143,8 @@ class Weapon:
             at = POLE_WEST
         else:
             at = (hands.RIGHT_RIDING if mounted else hands.RIGHT)[way]
+        if way == 2 and not mounted:
+            at = np.add(at, self.south)
         return np.array(at) + ((hands.SWAY if mounted else STEPS)[way][phase] if moving else (0, 0))
 
     def slide(self, picture, way, mounted):
@@ -165,21 +169,23 @@ class Weapon:
         hold = self.hold(way, mounted)
         if hold is None:
             return np.zeros((64, 64, 4), np.uint8)
-        picture = self.picture(hold, way)
+        picture = self.picture(hold, way, mounted)
         hand, at = self.places(pose, picture, hold)
         out = hands.paste(picture, at)
         if way != 3:
-            out = hands.fist(out, hand, way, kit.body(pose)[..., 3] > 0)
+            # at the height of the bare hand a whole wrist would reach the chin
+            high = way == 2 and not pose[3] and self.south[1] == 0
+            out = hands.fist(out, hand, pose, kit.body(pose)[..., 3] > 0, bare_rows=int(high))
         return hands.closed(out)
 
-    def lost(self):
-        """how many coloured pixels the frame cuts off in the worst pose"""
+    def lost(self, poses=kit.POSES):
+        """how many coloured pixels the frame cuts off in the worst of these poses"""
         worst = 0
-        for pose in kit.POSES:
+        for pose in poses:
             hold = self.hold(pose[0], pose[3])
             if hold is None:
                 continue
-            picture = self.picture(hold, pose[0])
+            picture = self.picture(hold, pose[0], pose[3])
             kept = hands.paste(picture, self.places(pose, picture, hold)[1])[1:-1, 1:-1]
             worst = max(worst, (picture[..., :3].max(-1) > 24).sum() - (kept[..., :3].max(-1) > 24).sum())
         return int(worst)

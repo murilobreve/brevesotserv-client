@@ -10,6 +10,8 @@ from paperdoll_atelier.item import LETTERS, coat, coloured, commonest, darker, e
 from paperdoll_atelier.mould import STANDING, X, Y, beside, crumbs, mould, pose_name, shift, slid, underwear
 from paperdoll_wardrobe_kit import spread
 
+SMALL = 3  # a patch of fewer pixels is a speck
+
 # specks of hip (x, y) that look out under every armour
 HIP = {
     **{"S0": ((55, 48),), "S4": ((55, 50),)},
@@ -41,6 +43,43 @@ def no_specks(g, pose, leg):
     for y, x in np.argwhere(crumbs(leg & (g == ".") & (Y > 50), 5)):
         near = next((g[q] for q in ((y - 1, x), (y, x - 1), (y, x + 1), (y + 1, x)) if g[q] not in ".#"), "#")
         g[y, x] = darker(near, 1) or "#"
+
+
+def joined(g, where, keep=()):
+    """patches of one or two pixels of a tone join the patch beside them whose tone is nearest. Diagonal neighbours count,
+    folds and seams lean. keep: characters that may stand alone, a gem or an eye; so may every single colour"""
+    g, tones_of = g.copy(), lambda ch: LETTERS.get(letter(ch))
+    around = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+    inside = lambda y, x: 0 <= y < 64 and 0 <= x < 64 and where[y, x] and g[y, x] not in ".#"
+    for size in range(1, SMALL):
+        seen = set()
+        for y, x in map(tuple, np.argwhere(where & coloured(g)).tolist()):
+            if (y, x) in seen or not tones_of(g[y, x]) or g[y, x] in keep:
+                continue
+            patch, ch = [(y, x)], g[y, x]
+            for py, px in patch:
+                patch += [
+                    (py + j, px + i)
+                    for j, i in around
+                    if (py + j, px + i) not in patch and inside(py + j, px + i) and g[py + j, px + i] == ch
+                ]
+            seen.update(patch)
+            if len(patch) != size:
+                continue
+            beside = [
+                g[py + j, px + i] for py, px in patch for j, i in around if abs(i) + abs(j) == 1 and inside(py + j, px + i)
+            ]
+            beside = [near for near in beside if near != ch and tones_of(near)]
+            if not beside:
+                continue
+            far = lambda near: (
+                (letter(near) != letter(ch)) * 10 + abs(tones_of(near).index(near) - tones_of(ch).index(ch)),
+                -beside.count(near),
+            )
+            near = min(beside, key=far)
+            for at in patch:
+                g[at] = near
+    return g
 
 
 def drawn_legs(item, pose):
@@ -76,6 +115,8 @@ def drawn_legs(item, pose):
             end = spread(m["foot"]) if reach > 1.6 else (m["u"] <= reach) & (m["u"] > reach - 0.18)
             coat(item, g, m["leg"] & end, np.clip(m["tone"], 3, 4), "cuff")
         belt(item, g, m)
+    if not {"weave", "scales"} & set(item.opt):
+        g = joined(g, m["leg"], hung(item))
     # a pixel or two of cloth alone under the arm is ink, not cloth
     g[crumbs(g != ".", 4)] = "#"
     return hanging(item, pose, art, g)

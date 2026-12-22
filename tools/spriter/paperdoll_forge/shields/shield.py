@@ -1,6 +1,7 @@
 """Shields in their 72 poses. A text per look (drawings/<look>_<name>.txt, HOW_TO_DRAW.md tells its format) holds one small
 picture, the face as it is seen going south. West is that picture transposed; north and east show the inside of the same
-plate, made from its outline. The steps only move the four pictures by whole pixels.
+plate, made from its outline, with the strap in the man's hand. The steps only move the pictures by whole pixels;
+going south and west a dark line on the body holds them to the arm.
 """
 
 import glob
@@ -15,8 +16,11 @@ from paperdoll_forge.shields import plane
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The middle of the face by way (0 N, 1 E, 2 S, 3 W), on the left forearm, on foot and mounted. West is the south picture
 # transposed, so its place is the transposed place too. Measured on the official shields of 464, 1331, 1444, 1223, 1597, 633
-MIDDLE = {2: (53, 44), 3: (44, 53), 1: (50, 38), 0: (35, 50)}
+MIDDLE = {2: (55, 42), 3: (44, 53), 1: (50, 38), 0: (35, 50)}
 MIDDLE_RIDING = {2: (45, 34), 3: (34, 45), 1: (38, 31), 0: (26, 42)}
+# the left fist, on the handle inside; going north the body hides it
+HAND = {0: (37, 47), 1: (47, 37)}
+HAND_RIDING = {0: (32, 38), 1: (36, 34)}
 WAYS = {"n": 0, "e": 1, "s": 2, "w": 3}
 GRIDS = ("face", "face_w", "back", "back_e", "outline")
 LOOKS = sorted(int(os.path.basename(path).split("_")[0]) for path in glob.glob(HERE + "/drawings/[0-9]*_*.txt"))
@@ -93,10 +97,13 @@ def shifted(mask, dy, dx):
     return np.pad(mask, ((dy, 0), (dx, 0)))[: mask.shape[0], : mask.shape[1]]
 
 
+PAD = 3  # so much room round a grid for the thickness and the outline
+
+
 def finish(a, edge, pointed=False):
     """the thickness of the plate at the lower right, then the black line all round; pointed: a heater's point
     has none, so that it stays sharp"""
-    a = np.pad(a, ((3, 3), (3, 3), (0, 0)))
+    a = np.pad(a, ((PAD, PAD), (PAD, PAD), (0, 0)))
     m = a[..., 3] > 0
     if edge:
         e = (shifted(m, 1, 0) | shifted(m, 0, 1) | shifted(m, 1, 1)) & ~m
@@ -112,86 +119,85 @@ def blend(a, b, t):
     return tuple(int(round(x + (y - x) * t)) for x, y in zip(a, b))
 
 
-WOOD = ((44, 30, 20), (68, 48, 32), (94, 68, 46))  # L 14, 22, 32
+WOOD = ((34, 23, 16), (56, 39, 27), (78, 57, 39))  # dark, middle, light
+LEATHER = ((62, 36, 18), (150, 98, 54))
+RIVET = (232, 200, 146)
+FOREARM = 9  # from the handle to the strap of the forearm: 2 for one pixel sideways
 
 
-def hollow(mask, rim, inside, strap):
+def handles(core, hand):
+    """the masks of the two straps from side to side, light and dark half: one through the hand, one for the forearm on
+    the side where there is more of the plate. They rise as the plate does, two pixels up for one to the right"""
+    y, x = np.indices(core.shape)
+    off = 2 * x + y - (2 * hand[0] + hand[1])
+    room = lambda place: (core & (off >= place - 2) & (off < place + 2)).sum()
+    for place in (0, max((-FOREARM, FOREARM), key=room)):
+        yield core & (off >= place - 2) & (off < place), core & (off >= place) & (off < place + 2)
+
+
+def hollow(mask, rim, inside, strap, hand):
     """the inside of a plate of this outline: a rim of one pixel, light at the upper left and dark at the lower right;
-    three planks from top to bottom with a dark seam between them, in the rim's shadow at the top; two straps of two
-    pixels across them, one with a light rivet, for the forearm and for the hand. A thing without a strap (slime,
-    crystal) is hollow in its own colour. The arm and the fist are the body's own: going north and east the body is drawn
-    over the shield."""
+    wood, dark in the rim's shadow at the upper left and light at the lower right; the handle through the hand (x, y) and
+    a strap for the forearm. A thing without a strap (slime, crystal) is hollow in its own colour"""
     a = np.zeros((*mask.shape, 4), np.uint8)
     edge = plane.rim(np.pad(mask, 1))[1:-1, 1:-1]
     core = mask & ~edge
-    l = plane.light(mask)
-    dark, mid, light = (
+    light = plane.light(mask)
+    tones = (
         [blend(w, i, 0.3) for w, i in zip(WOOD, (inside[0], inside[1], inside[1]))]
         if strap
         else (inside[0], blend(*inside, 0.75), blend(*inside, 1.5))
     )
     a[edge] = (*blend(rim[0], rim[1], 0.4), 255)
-    a[edge & (l > 0.35)] = (*rim[1], 255)
-    a[edge & (l < -0.4)] = (*rim[0], 255)
-    y, x = np.nonzero(core)
-    my, mx = np.argwhere(mask).mean(0)
-    u, q = plane.flat(x - mx, y - my)
-    wide = np.ptp(u) + 0.8
-    at = (u - u.min() + 0.4) / wide * 3
-    near = np.abs(at - np.round(at)) * wide / 3 < 0.55
-    a[y, x] = np.where(
-        (near & (at > 0.6) & (at < 2.4))[:, None],
-        (*dark, 255),
-        np.where((np.floor(at) == 1)[:, None], (*light, 255), (*mid, 255)),
-    )
-    a[core & (shifted(~mask | edge, 1, 0) & shifted(~mask | edge, 0, 1) | shifted(edge & (l > 0.35), 1, 1))] = (
-        *dark,
-        255,
-    )
+    a[edge & (light > 0.35)] = (*rim[1], 255)
+    a[edge & (light < -0.4)] = (*rim[0], 255)
+    upper, lower, out = edge & (light > 0.35), edge & (light < -0.2), ~mask | edge
+    shade = shifted(upper, 1, 1) | shifted(upper, 2, 2) | shifted(out, 1, 0) & shifted(out, 0, 1)
+    glow = np.pad(lower, ((0, 2), (0, 2)))
+    a[core] = (*tones[1], 255)
+    a[core & shade] = (*tones[0], 255)
+    a[core & (glow[1:-1, 1:-1] | glow[2:, 2:])] = (*tones[2], 255)
     if strap:
-        high = np.ptp(q)
-        for place, short in ((0.42, 0), (0.74, 1)):
-            d = q - q.min() - high * place
-            on = (at > 0.25 + short * 0.3) & (at < 2.75 - short * 0.3)
-            a[y[on & (d >= 0) & (d < 1.1)], x[on & (d >= 0) & (d < 1.1)]] = (
-                *blend(strap[1], (255, 214, 150), 0.3),
-                255,
-            )
-            k = on & (d >= 1.1) & (d < 2.1)
-            a[y[k], x[k]] = (*strap[0], 255)
-            if not short:
-                k = np.nonzero(on & (d >= 0) & (d < 1.1))[0]
-                k = k[np.argsort(np.abs(at[k] - 0.7))][:1]
-                a[y[k], x[k]] = (232, 200, 146, 255)
+        for (lit, dim), bright, dark in zip(handles(core, hand), (1, 0.55), (0.25, 0)):
+            a[lit] = (*blend(*LEATHER, bright), 255)
+            a[dim] = (*blend(*LEATHER, dark), 255)
+            if bright == 1 and lit.any():
+                a[tuple(np.argwhere(lit)[0])] = (*RIVET, 255)
     return a
 
 
-def pictures(d):
-    """way -> the finished picture"""
-    palette = d["palette"]
-    draw = lambda grid: pixels(plane.lay(grid, palette) if d["turned"] == "flat" else grid, palette)
+def drawing(d, grid):
+    return pixels(plane.lay(grid, d["palette"]) if d["turned"] == "flat" else grid, d["palette"])
+
+
+def front(d):
+    """the finished pictures of the face, going south and west"""
     edge = (d.get("edge") or [None])[0]
     pointed = d["shape"].startswith("heater")
-    face = draw(d["face"])
-    front = finish(face, edge, pointed)
+    south = finish(drawing(d, d["face"]), edge, pointed)
+    west = finish(pixels(d["face_w"], d["palette"]), edge, pointed) if "face_w" in d else south.transpose(1, 0, 2)
+    return {2: south, 3: west}
+
+
+def back(d, way, mounted):
+    """the finished picture of the inside going north or east. The plate lies on the same plane whether he goes south or
+    north: the same outline, seen from inside; east is north transposed"""
+    if way == 1 and "back_e" in d:
+        return finish(pixels(d["back_e"], d["palette"]), None)
+    turned = lambda a: a.transpose(1, 0, 2) if way == 1 else a
     if "back" in d:
-        back = draw(d["back"])
-    else:  # the plate lies on the same plane whether he goes south or north: the same outline, seen from inside
-        tones = sorted(palette.values(), key=lambda c: np.dot(c, kit.LUMA))
-        rim = d.get("rim") or [tones[len(tones) // 4], tones[len(tones) // 2]]
-        inside = d.get("inside") or [kit.rgb("181210"), kit.rgb("342822")]
-        strap = d.get("strap", [kit.rgb("3a2414"), kit.rgb("6a4626")])
-        outline = d.get("outline")
-        signs = dict.fromkeys("".join(outline or ()), (0, 0, 0))
-        plate = pixels(outline, signs) if outline else face
-        back = hollow(plate[..., 3] > 0, rim, inside, strap)
-    back = finish(back, None)
-    return {
-        2: front,
-        3: finish(pixels(d["face_w"], palette), edge, pointed) if "face_w" in d else front.transpose(1, 0, 2),
-        0: back,
-        1: finish(pixels(d["back_e"], palette), None) if "back_e" in d else back.transpose(1, 0, 2),
-    }
+        return turned(finish(drawing(d, d["back"]), None))
+    tones = sorted(d["palette"].values(), key=lambda c: np.dot(c, kit.LUMA))
+    rim = d.get("rim") or [tones[len(tones) // 4], tones[len(tones) // 2]]
+    inside = d.get("inside") or [kit.rgb("181210"), kit.rgb("342822")]
+    if "outline" in d:
+        plate = pixels(d["outline"], dict.fromkeys("".join(d["outline"]), (0, 0, 0)))
+    else:
+        plate = drawing(d, d["face"])
+    place = corner(d, turned(finish(plate, None)), way, mounted) + PAD
+    hand = np.subtract((HAND_RIDING if mounted else HAND)[way], place)
+    hand = hand[::-1] if way == 1 else hand
+    return turned(finish(hollow(plate[..., 3] > 0, rim, inside, d.get("strap", True), hand), None))
 
 
 def corner(d, picture, way, mounted):
@@ -209,14 +215,17 @@ def corner(d, picture, way, mounted):
 
 def drawn(d):
     """the frames of a text that has been read"""
-    out, seen = {}, pictures(d)
+    out, faces = {}, front(d)
+    seen = {(way, m): back(d, way, m) if way < 2 else faces[way] for way in range(4) for m in (False, True)}
     for pose in kit.POSES:
-        way, moving, phase, mounted = pose
-        steps = (hands.SWAY if mounted else hands.TRUNK_STEPS)[way][phase]
-        x, y = corner(d, seen[way], way, mounted) + (steps if moving else (0, 0))
-        ys, xs = np.nonzero(seen[way][..., 3])
+        way, _, _, mounted = pose
+        picture = seen[way, mounted]
+        x, y = corner(d, picture, way, mounted) + hands.trunk(pose)
+        ys, xs = np.nonzero(picture[..., 3])
         out[pose] = np.zeros((64, 64, 4), np.uint8)
-        out[pose][ys + y, xs + x] = seen[way][ys, xs]
+        out[pose][ys + y, xs + x] = picture[ys, xs]
+        if way in (2, 3):
+            out[pose] = hands.contact(out[pose], kit.body(pose)[..., 3] > 0)
     return out
 
 

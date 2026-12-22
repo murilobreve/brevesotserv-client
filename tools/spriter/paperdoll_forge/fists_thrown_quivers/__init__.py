@@ -10,9 +10,13 @@ from paperdoll_forge.fists_thrown_quivers.quivers import QUIVERS
 from paperdoll_forge.fists_thrown_quivers.thrown import FINGERS, THROWN
 
 LOOKS = sorted({**FIST, **THROWN, **QUIVERS})
-# the rim of a quiver, seen from behind and from the front, on foot and mounted
-RIM = {0: (41, 47), 2: (47, 33)}
-RIM_RIDING = {0: (33, 38), 2: (40, 18)}
+# the rim of a quiver, seen from behind and from the front, on foot and mounted. From the front it is behind the left
+# shoulder, so that the arrows look over it beside the head and not out of the head
+RIM = {0: (41, 47), 2: (50, 37)}
+RIM_RIDING = {0: (33, 38), 2: (45, 21)}
+# seen from behind, its strap runs over the right shoulder: where it leaves the quiver, and how many steps it climbs
+STRAP, STRAP_RIDING, STRAP_LONG = (42, 46), (33, 36), 8
+STRAP_TONES = ((112, 74, 44), (52, 30, 16))
 # going west the right hand is behind the helmet, on foot and mounted
 WEST = {False: (38, 35), True: (30, 26)}
 REACH = 20  # there a weapon of one hand ends at least this far from the grip, if four pixels are enough for it
@@ -44,15 +48,21 @@ def held_out(north):
 
 
 def quiver(d, pose, on):
-    way, moving, phase, mounted = pose
+    way, _, _, mounted = pose
     seen, east_west = 0 if way in (0, 3) else 2, way in (1, 3)
-    trunk = np.array((hands.SWAY if mounted else hands.TRUNK_STEPS)[way][phase] if moving else (0, 0))
+    trunk = hands.trunk(pose)
     x, y = (RIM_RIDING if mounted else RIM)[seen]
-    if mounted and seen == 2:
-        x += 2  # the rider's quiver, seen from the front, stands clear of the helmet
     g = d["back" if seen == 0 else "front"]
     at = np.array((y, x) if east_west else (x, y)) + trunk
-    return stamp(np.zeros((64, 64, 4), np.uint8), swapped(g) if east_west else g, at, d["pal"], on)
+    out = np.zeros((64, 64, 4), np.uint8)
+    if seen == 0:
+        x, y = STRAP_RIDING if mounted else STRAP
+        for i in range(STRAP_LONG):
+            for side, tone in enumerate(STRAP_TONES):
+                q = np.array((y - i, x + i + side) if east_west else (x + i + side, y - i)) + trunk
+                if on[q[1], q[0]]:
+                    out[q[1], q[0]] = (*tone, 255)
+    return stamp(out, swapped(g) if east_west else g, at, d["pal"], on)
 
 
 def thrown(d, pose, on):
