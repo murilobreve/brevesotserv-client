@@ -6,8 +6,8 @@
 -- `taskBoss` phase `call` with the boss's view (`boss`), the call's `secs`
 -- and the task's `result` (10_results.lua: its time, par, medal, rank, best,
 -- experience); `taskResult` alone for a task whose boss does not come;
--- `taskBoss` phase `won` with the boss beaten. One composition, about 800 x
--- 236 at the top centre of the map, narrower on a narrow map, never modal:
+-- `taskBoss` phase `won` with the boss beaten. One composition, 760 x
+-- 176 at the top centre of the map, narrower on a narrow map, never modal:
 -- it slides in, its frame pulses once, then one calm animation of about 2 s
 -- (the time and the experience counting up, the marker sliding to its place
 -- on the line to the par), then still. ENFRENTAR AGORA sends `bossGo`;
@@ -28,7 +28,8 @@ local waitEvent -- the banner waiting for the game's own notice
 local SLIDE_MS = 320
 local PULSE_MS = 700
 local ANIM_MS = 2000
-local WIDTH, MIN_WIDTH = 800, 640
+local WIDTH, MIN_WIDTH = 760, 616
+local HEIGHT, LINE_HEIGHT = 176, 16 -- and what a line under a side adds
 local MEDAL_COLORS = { ouro = '#e2a443', prata = '#c0c0c0', bronze = '#f7a55f' }
 -- the game's own trophies: the golden, silver and bronze warrior trophy
 -- (items 9209 to 9211; the medals 9215-9217 read as a red ribbon at 32 px)
@@ -199,9 +200,15 @@ local function noticeBusy()
     return controller.state ~= nil and controller.state ~= 'idle' or (type(controller.queue) == 'table' and #controller.queue > 0)
 end
 
--- the boss's part: the button, the bar, the line under it
+-- the banner grows by a line while a side has something to say under it
+local function fitHeight()
+    local more = banner.boss.facts.why:isVisible() or (banner.result:isVisible() and banner.result.remark:isVisible())
+    banner:setHeight(HEIGHT + (more and LINE_HEIGHT or 0))
+end
+
+-- the boss's part: the button with its seconds, the bar, why it cannot go
 local function renderBoss()
-    local part = banner.boss
+    local part = banner.boss.facts
     local boss = data.boss
     if not boss or data.won or data.alone then
         return
@@ -210,6 +217,7 @@ local function renderBoss()
     local inner = part.bar:getWidth() - 2
     part.bar.fill:setWidth(math.max(1, math.floor(inner * left / math.max(1, data.secs or 60))))
     part.bar.fill:setBackgroundColor(left > 30 and '#60f860' or left > 10 and '#f7a55f' or '#f75f5f')
+    part.go:setText(say('Enfrentar  %d s', 'Fight  %d s', math.ceil(left)))
     local phase = boss.phase or 'wait'
     if phase ~= 'wait' then
         -- the click was taken (a room, the queue, the party's invitation):
@@ -217,15 +225,11 @@ local function renderBoss()
         TaskCall.hide()
         return
     end
-    if boss.why and boss.why ~= '' then
-        part.go:setEnabled(false)
-        part.why:setText(boss.why)
-        part.why:setColor('#f75f5f')
-    else
-        part.go:setEnabled(true)
-        part.why:setText(say('Você pode entrar mesmo em batalha por %d s.', 'You may go in even in battle for %d s.', math.ceil(left)))
-        part.why:setColor('#c0c0c0')
-    end
+    local why = boss.why or ''
+    part.go:setEnabled(why == '')
+    part.why:setText(why)
+    part.why:setVisible(why ~= '')
+    fitHeight()
     if left <= 0 then
         TaskCall.hide()
     end
@@ -251,7 +255,7 @@ local function renderResult(t)
     if exp > 0 then
         local shown = levelsText(levels * e)
         part.levels:setText(shown == '1' and say('+1 nível', '+1 level') or say('+%s níveis', '+%s levels', shown))
-        part.exp:setText(say('+%s de experiência', '+%s experience', numberText(exp * e)))
+        part.exp:setText('+' .. numberText(exp * e) .. ' XP')
     else
         part.levels:setText('')
         part.exp:setText('')
@@ -315,7 +319,6 @@ local function fillResult(result)
     if not result then
         return
     end
-    part.caption:setText(say('SEU TEMPO', 'YOUR TIME'))
     local par = tonumber(result.par) or 0
     local gold, silver = tonumber(result.gold) or 0.5, tonumber(result.silver) or 0.75
     -- the zones: Ouro, Prata, Bronze up to the par, grey past it
@@ -335,45 +338,39 @@ local function fillResult(result)
     part.medalItem:setItemId(TaskCall.medalItem(result.medal))
     part.medal:setText(TaskCall.medalName(result.medal))
     part.medal:setColor(TaskCall.medalColor(result.medal))
-    -- "2º de 7 nesta semana · recorde 12:41 (Fulano)"
-    local rank = ''
-    if tonumber(result.rank) then
-        rank = say('%dº de %d nesta semana', '#%d of %d this week', result.rank, tonumber(result.of) or result.rank)
-    end
+    -- "2º de 7 na semana" and, against the right edge, "Recorde 12:41 Fulano"
+    part.rank:setText(tonumber(result.rank) and say('%dº de %d na semana', '#%d of %d this week', result.rank, tonumber(result.of) or result.rank) or '')
+    local record = ''
     if tonumber(result.record) and tonumber(result.rankAll) == 1 and tonumber(result.record) == tonumber(result.secs) then
-        -- (his own time is the record: no "recorde 0:09 (himself)")
-        rank = rank ~= '' and (rank .. '  \183  ' .. say('o recorde � seu', 'the record is yours')) or say('o recorde � seu', 'the record is yours')
+        -- (his own time is the record: no "Recorde 0:09 (himself)")
+        record = say('O recorde é seu', 'The record is yours')
     elseif tonumber(result.record) then
-        local record = say('recorde %s', 'record %s', timeText(result.record))
-        if result.recordBy and result.recordBy ~= '' then
-            record = record .. ' (' .. result.recordBy .. ')'
+        record = say('Recorde %s', 'Record %s', timeText(result.record))
+        local by = result.recordBy or ''
+        if by ~= '' then
+            part.record:setText(record .. '  ' .. by)
+            -- (a long name would meet the rank: the time alone)
+            if part.rank:getTextSize().width + 12 + part.record:getTextSize().width <= part:getWidth() then
+                record = record .. '  ' .. by
+            end
         end
-        rank = rank ~= '' and (rank .. '  \183  ' .. record) or record
     end
-    if result.cut then
-        rank = rank .. say('  \183  além das do dia: 25%', '  \183  past the day\'s: 25%')
+    part.record:setText(record)
+    -- out of the ordinary: past the day's tasks, a time that does not rank
+    local remark = result.cut and say('Além das tasks do dia: 25%% da experiência', 'Past the day\'s tasks: 25%% of the experience', 0) or ''
+    if tonumber(result.whole) == 0 then
+        remark = say('Tempo parcial: fora do ranking', 'Partial time: not ranked')
     end
-    part.rank:setText(rank)
-    -- his best before this one and the difference
+    part.remark:setText(remark)
+    part.remark:setVisible(remark ~= '')
+    -- against his best before this one: green when beaten
     local best = tonumber(result.best)
     local secs = tonumber(result.secs) or 0
-    if best and secs < best then
-        part.best:setText(say('Novo recorde seu! Era %s.', 'Your new best! It was %s.', timeText(best)))
-        part.best:setColor('#60f860')
-        part.diff:setText('-' .. timeText(best - secs))
-        part.diff:setColor('#60f860')
-    elseif best then
-        part.best:setText(say('Seu melhor: %s', 'Your best: %s', timeText(best)))
-        part.best:setColor('#c0c0c0')
-        part.diff:setText('+' .. timeText(secs - best))
-        part.diff:setColor('#909090')
+    if best and tonumber(result.whole) ~= 0 then
+        part.diff:setText((secs < best and '-' or '+') .. timeText(math.abs(secs - best)))
+        part.diff:setColor(secs < best and '#60f860' or '#a0a0a0')
     else
-        part.best:setText(say('Seu primeiro tempo nesta task.', 'Your first time on this task.'))
-        part.best:setColor('#c0c0c0')
         part.diff:setText('')
-    end
-    if tonumber(result.whole) == 0 then
-        part.best:setText(say('Tempo parcial (a task vem de antes): sem ranking.', 'Partial time (an older task): not ranked.'))
     end
 end
 
@@ -398,35 +395,29 @@ local function fillBoss(boss)
     end
     local calling = not data.won and not data.alone
     part.creature:setOutfit(outfitOf(boss.outfit))
-    part.name:setText(boss.name or '')
-    part.title:setText((english() and boss.titleEn or boss.title) or '')
-    -- (a win's boxes are on its right, larger: the prize)
-    fillPays(part.pays, not data.won and boss.pays or nil)
-    part.go:setVisible(calling)
-    part.later:setVisible(calling)
-    part.bar:setVisible(calling)
-    part.why:setVisible(calling)
-    part.note:setVisible(not calling)
-    if data.won then
-        part.caption:setText(say('Derrotado:', 'Defeated:'))
-        part.note:setText('')
-    elseif data.alone then
-        part.caption:setText(say('A task:', 'The task:'))
-        part.note:setText(boss.note or '')
-    else
-        part.caption:setText(boss.kind == 'linked' and say('O chefe da Linked Task espera:', 'The Linked Task\'s boss waits:')
-            or say('O chefe da task espera:', 'The task\'s boss waits:'))
-        part.go:setText(say('ENFRENTAR AGORA', 'FACE IT NOW'))
-        part.go:setTooltip(say('Você e o grupo perto de você vão para uma sala só de vocês. Neste minuto vale mesmo em battle; nunca com PZ travado.',
-            'You and your party nearby go to a room of your own. In this minute it works even in battle; never PZ-locked.'))
-        part.go.onClick = function()
-            send({ action = 'bossGo', kind = boss.kind })
-        end
-        part.later:setText(say('Depois', 'Later'))
-        part.later:setTooltip(say('Fechar. O chefe espera 24 h no canto do mapa (fora de battle ou em PZ).',
-            'Close. The boss waits 24 h in the map\'s corner (out of battle or in a protection zone).'))
-        part.later.onClick = TaskCall.hide
+    local facts = part.facts
+    facts.name:setText(boss.name or '')
+    facts.title:setText(boss.note or (english() and boss.titleEn or boss.title) or '')
+    -- (a win's boxes are on its right: the prize)
+    fillPays(facts.pays, not data.won and boss.pays or nil)
+    facts.go:setVisible(calling)
+    facts.bar:setVisible(calling)
+    facts.why:setText('')
+    facts.why:setVisible(false)
+    banner.later.onClick = TaskCall.hide
+    if not calling then
+        banner.later:setText(say('Fechar', 'Close'))
+        banner.later:removeTooltip()
+        return
     end
+    facts.go:setTooltip(say('Você e o grupo perto de você vão para uma sala só de vocês. Neste minuto vale mesmo em battle; nunca com PZ travado.',
+        'You and your party nearby go to a room of your own. In this minute it works even in battle; never PZ-locked.'))
+    facts.go.onClick = function()
+        send({ action = 'bossGo', kind = boss.kind })
+    end
+    banner.later:setText(say('Depois', 'Later'))
+    banner.later:setTooltip(say('Fechar. O chefe espera 24 h no canto do mapa (fora de battle ou em PZ).',
+        'Close. The boss waits 24 h in the map\'s corner (out of battle or in a protection zone).'))
 end
 
 -- a win's right side: the prize
@@ -436,16 +427,10 @@ local function fillPrize(boss)
     if not data.won then
         return
     end
-    part.caption:setText(say('O prêmio é seu', 'The prize is yours'))
     fillPays(part.cells, boss.pays)
     local pct = tonumber(boss.bpct)
-    if pct then
-        part.bonus:setText(say('+%d%% de experiência e loot contra %s por %d min, para quem estava na sala.',
-            '+%d%% experience and loot against %s for %d min, for everyone in the room.',
-            math.floor(pct * 100 + 0.5), boss.many or boss.monster or '', tonumber(boss.bmin) or 0))
-    else
-        part.bonus:setText('')
-    end
+    part.bonus:setText(pct and say('+%d%% XP e loot', '+%d%% XP and loot', math.floor(pct * 100 + 0.5)) or '')
+    part.bonusWords:setText(pct and say('contra %s por %d min', 'against %s for %d min', boss.many or boss.monster or '', tonumber(boss.bmin) or 0) or '')
 end
 
 -- the banner for a message: `call` (boss and maybe result), a result alone,
@@ -482,7 +467,7 @@ function TaskCall.show(message)
         local result = message.result
         message.alone = true
         message.boss = { name = result.monster, outfit = result.outfit, kind = result.kind,
-            note = say('Nenhum chefe vem desta task.', 'No boss comes from this task.') }
+            note = say('Sem chefe nesta task', 'No boss on this task') }
     end
     data = message
     shownAt = g_clock.millis()
@@ -500,28 +485,18 @@ function TaskCall.show(message)
     widget.taskLine.monster:setText(monster)
     local chipWidth = TaskTier.fill(widget.taskLine.chip, degree)
     widget.taskLine:setWidth(widget.taskLine.monster:getTextSize().width + 6 + chipWidth)
-    -- as wide as the map allows, never past 800
+    -- as wide as the map allows; a narrow one goes without the portrait
     local map = mapPanel()
-    local room = map and map:getWidth() or WIDTH
-    widget:setWidth(math.max(MIN_WIDTH, math.min(WIDTH, room - 24)))
-    -- (narrower than 760 the result's column has no room for the experience
-    -- beside the levels: it goes under them; nothing clipped at 1024x700)
-    local exp = widget.result.exp
-    exp:breakAnchors()
-    if widget:getWidth() >= 760 then
-        exp:addAnchor(AnchorLeft, 'levels', AnchorRight)
-        exp:addAnchor(AnchorBottom, 'levels', AnchorBottom)
-        exp:setMarginBottom(6)
-    else
-        exp:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        exp:addAnchor(AnchorTop, 'levels', AnchorBottom)
-        exp:setMarginBottom(0)
-    end
-    -- (a win has no button nor line to the par: shorter)
-    widget:setHeight(message.won and 196 or 236)
+    local room = (map and map:getWidth() or WIDTH) - 24
+    local portrait = room >= WIDTH
+    widget:setWidth(portrait and WIDTH or math.max(MIN_WIDTH, math.min(WIDTH - 110, room)))
+    widget.boss:setWidth(portrait and 398 or 288)
+    widget.boss.frame:setVisible(portrait)
+    widget.boss.creature:setVisible(portrait)
     fillBoss(boss)
     fillResult(not message.won and result or nil)
     fillPrize(boss)
+    fitHeight()
     widget.rule:setVisible(true)
     widget:setOpacity(0)
     widget:show()

@@ -2,11 +2,11 @@
 // done (taskcall.lua; the server's TaskArena.call and 10_results.lua). Never
 // modal: the banner lets every click through, only its buttons take one.
 // A HudCard of the HUD kit (data/styles/60-hud.otui; the owner, 2026-12-07,
-// "pode seguir com a A"): the layout stays, the violet glass and the gold
-// Cinzel went for the kit's box and headline. Left: the call to the boss
-// (its creature large, name, title, boxes, ENFRENTAR AGORA, the 60 s bar).
-// Right: the result (the time, the medal, the line to the par, the rank,
-// the best, the experience). A win shows the boss and its prize.
+// "pode seguir com a A"). Three things and no sentences (the owner,
+// 2026-12-22: "melhora isso"): the boss with its button, whose seconds run
+// down in it; his time, its medal and its place on the line to the par; what
+// the task gave. A win shows the boss and its prize. A line of words comes
+// under a side only when something is out of the ordinary.
 
 TaskCallPay < BrevesCell
   size: 36 36
@@ -39,7 +39,7 @@ TaskCallTick < Label
   phantom: true
 
 TaskCallBanner < HudCard
-  size: 800 236
+  size: 760 176
   padding: 0
   phantom: true
   focusable: false
@@ -59,28 +59,29 @@ TaskCallBanner < HudCard
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 8
-    height: 28
+    margin-top: 6
+    height: 26
     text-align: center
     text-auto-resize: false
+
+  HudQuiet
+    id: later
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin: 8 10 0 0
 
   // the task: its monster and its skulls, under the title
   Panel
     id: taskLine
     anchors.top: header.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 1
     size: 300 14
     phantom: true
 
-    Label
+    HudLine
       id: monster
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      text-auto-resize: true
-      font: verdana-11px-antialised
-      color: #dfdfdf
-      phantom: true
 
     TaskTierChip
       id: chip
@@ -93,9 +94,9 @@ TaskCallBanner < HudCard
     anchors.top: taskLine.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin: 6 24 0 24
+    margin: 6 16 0 16
     height: 1
-    background-color: #585858
+    background-color: #ffffff1c
     phantom: true
 
   // ---------------------------------------------------------- the boss
@@ -104,15 +105,15 @@ TaskCallBanner < HudCard
     anchors.top: headRule.bottom
     anchors.left: parent.left
     anchors.bottom: parent.bottom
-    margin: 9 14 10 16
-    width: 372
+    margin: 10 0 8 16
+    width: 398
     phantom: true
 
     HudWell
       id: frame
       anchors.top: parent.top
       anchors.left: parent.left
-      size: 102 102
+      size: 100 100
       phantom: true
 
     UICreature
@@ -122,119 +123,90 @@ TaskCallBanner < HudCard
       creature-size: 96
       phantom: true
 
-    Label
-      id: caption
-      anchors.top: parent.top
-      anchors.left: frame.right
-      anchors.right: parent.right
-      margin-left: 10
-      height: 13
-      font: Verdana-10px-antialiased
-      color: #909090
-      phantom: true
-
-    Label
-      id: name
-      anchors.top: caption.bottom
-      anchors.left: caption.left
-      anchors.right: parent.right
-      margin-top: 1
-      height: 18
-      font: Verdana Bold-13px
-      color: #ffffff
-      phantom: true
-
-    Label
-      id: title
-      anchors.top: name.bottom
-      anchors.left: caption.left
-      anchors.right: parent.right
-      height: 14
-      font: verdana-11px-antialised
-      color: #c0c0c0
-      phantom: true
-
+    // beside the portrait, or at the left edge without it (a narrow map)
     Panel
-      id: pays
-      anchors.top: title.bottom
-      anchors.left: caption.left
+      id: facts
+      anchors.top: parent.top
       anchors.right: parent.right
-      margin-top: 4
-      height: 36
-      phantom: true
-      layout:
-        type: horizontalBox
-        spacing: 3
-
-    HudButton
-      id: go
-      anchors.top: pays.bottom
-      anchors.left: caption.left
-      margin-top: 6
-      size: 180 44
-      text-auto-resize: false
-      font: Verdana Bold-13px
-
-    HudQuiet
-      id: later
-      anchors.bottom: go.bottom
-      anchors.left: go.right
-      margin-left: 4
-
-    // the call's 60 s running out under the button: green, orange, red
-    UIWidget
-      id: bar
-      anchors.top: go.bottom
-      anchors.left: go.left
-      anchors.right: parent.right
-      margin-top: 5
-      height: 8
-      image-source: /images/ui/hud/track
-      image-border: 1
+      anchors.bottom: parent.bottom
+      width: 288
       phantom: true
 
-      UIWidget
-        id: fill
+      Label
+        id: name
         anchors.top: parent.top
         anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        margin: 1
-        width: 10
-        background-color: #60f860
+        anchors.right: parent.right
+        height: 18
+        font: Verdana Bold-13px
+        color: #ffffff
         phantom: true
 
-    Label
-      id: why
-      anchors.top: bar.bottom
-      anchors.left: go.left
-      anchors.right: parent.right
-      margin-top: 4
-      height: 13
-      font: Verdana-10px-antialiased
-      color: #c0c0c0
-      phantom: true
+      HudLine
+        id: title
+        anchors.top: name.bottom
+        anchors.left: parent.left
 
-    // a win: what was paid besides the boxes
-    Label
-      id: note
-      anchors.top: frame.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 10
-      height: 30
-      text-wrap: true
-      font: verdana-11px-antialised
-      color: #c0c0c0
-      phantom: true
+      // the one action, its seconds beside its word and running out under it
+      HudButton
+        id: go
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 48
+        size: 164 40
+        text-auto-resize: false
+        font: Verdana Bold-13px
+        color: #ffffff
+
+      UIWidget
+        id: bar
+        anchors.top: go.bottom
+        anchors.left: go.left
+        anchors.right: go.right
+        margin-top: 4
+        height: 6
+        image-source: /images/ui/hud/track
+        image-border: 1
+        phantom: true
+
+        UIWidget
+          id: fill
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.bottom: parent.bottom
+          margin: 1
+          width: 10
+          background-color: #60f860
+          phantom: true
+
+      Panel
+        id: pays
+        anchors.left: go.right
+        anchors.right: parent.right
+        anchors.verticalCenter: go.verticalCenter
+        margin-left: 8
+        height: 36
+        phantom: true
+        layout:
+          type: horizontalBox
+          spacing: 3
+
+      // why the button does not go now (the banner grows for it)
+      HudLine
+        id: why
+        anchors.top: bar.bottom
+        anchors.left: parent.left
+        margin-top: 4
+        color: #f75f5f
 
   UIWidget
     id: rule
     anchors.top: boss.top
-    anchors.bottom: parent.bottom
     anchors.left: boss.right
-    margin: 0 0 14 6
+    margin: 0 0 0 16
+    height: 100
     width: 1
-    background-color: #585858
+    background-color: #ffffff1c
     phantom: true
 
   // ---------------------------------------------------------- the result
@@ -244,67 +216,71 @@ TaskCallBanner < HudCard
     anchors.left: rule.right
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin: 7 18 10 18
+    margin: 10 16 8 16
     phantom: true
 
-    Label
-      id: caption
+    HudPicture
+      id: medalItem
       anchors.top: parent.top
       anchors.left: parent.left
-      height: 13
-      text-auto-resize: true
-      font: Verdana-10px-antialiased
-      color: #909090
-      phantom: true
+      margin-top: 4
 
     Label
       id: time
-      anchors.top: caption.bottom
-      anchors.left: parent.left
-      width: 150
-      height: 40
+      anchors.top: parent.top
+      anchors.left: medalItem.right
+      margin: -3 0 0 6
+      width: 112
+      height: 30
       ttf-font: verdana-bold
-      ttf-font-size: 28
+      ttf-font-size: 22
       color: #ffffff
       phantom: true
 
-    UIItem
-      id: medalItem
-      anchors.verticalCenter: time.verticalCenter
-      anchors.left: time.right
-      size: 32 32
-      virtual: true
-      phantom: true
-
+    // under the time: its medal and how far from his best
     Label
       id: medal
-      anchors.verticalCenter: time.verticalCenter
-      anchors.left: medalItem.right
-      margin-left: 4
-      height: 18
-      text-auto-resize: true
-      font: Verdana Bold-13px
-      color: #c0c0c0
-      phantom: true
-
-    Label
-      id: diff
-      anchors.right: parent.right
-      anchors.verticalCenter: time.verticalCenter
+      anchors.top: time.bottom
+      anchors.left: time.left
       height: 14
       text-auto-resize: true
       font: Verdana Bold-11px
-      color: #909090
+      color: #c0c0c0
       phantom: true
+
+    HudLine
+      id: diff
+      anchors.top: medal.top
+      anchors.left: medal.right
+      margin-left: 6
+
+    // what the task gave, against the right edge
+    Label
+      id: levels
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 1
+      width: 130
+      height: 26
+      ttf-font: verdana-bold
+      ttf-font-size: 16
+      text-align: right
+      color: #60f860
+      phantom: true
+
+    HudLine
+      id: exp
+      anchors.top: medal.top
+      anchors.right: parent.right
 
     // 0 to past the par: its zones (Ouro, Prata, Bronze, over it) and his
     // time's marker; the limits under it
     UIWidget
       id: line
-      anchors.top: time.bottom
+      anchors.top: medal.bottom
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 6
+      margin-top: 12
       height: 6
       background-color: #404040
       phantom: true
@@ -352,7 +328,7 @@ TaskCallBanner < HudCard
       anchors.top: line.bottom
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 2
+      margin-top: 3
       height: 13
       phantom: true
 
@@ -371,50 +347,25 @@ TaskCallBanner < HudCard
         anchors.top: parent.top
         anchors.left: parent.left
 
-    Label
+    HudLine
       id: rank
       anchors.top: ticks.bottom
       anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 5
-      height: 14
-      font: verdana-11px-antialised
+      margin-top: 8
       color: #dfdfdf
-      phantom: true
 
-    Label
-      id: best
+    HudLine
+      id: record
+      anchors.top: rank.top
+      anchors.right: parent.right
+
+    // past the day's tasks, or a time that does not rank (the banner grows)
+    HudLine
+      id: remark
       anchors.top: rank.bottom
       anchors.left: parent.left
-      anchors.right: parent.right
-      height: 14
-      font: verdana-11px-antialised
-      color: #c0c0c0
-      phantom: true
-
-    // the pay-off: the levels large and gold, the exact experience beside
-    Label
-      id: levels
-      anchors.top: best.bottom
-      anchors.left: parent.left
       margin-top: 2
-      width: 190
-      height: 30
-      ttf-font: verdana-bold
-      ttf-font-size: 18
-      color: #60f860
-      phantom: true
-
-    Label
-      id: exp
-      anchors.left: levels.right
-      anchors.bottom: levels.bottom
-      margin-bottom: 6
-      height: 14
-      text-auto-resize: true
-      font: verdana-11px-antialised
-      color: #c0c0c0
-      phantom: true
+      color: #f7a55f
 
   // ---------------------------------------------------------- a win
   Panel
@@ -423,38 +374,31 @@ TaskCallBanner < HudCard
     anchors.left: rule.right
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin: 9 18 10 18
+    margin: 10 16 8 16
     phantom: true
     visible: false
 
-    HudHeadline
-      id: caption
+    Panel
+      id: cells
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      height: 30
-      text-auto-resize: false
-
-    Panel
-      id: cells
-      anchors.top: caption.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 6
+      margin-top: 8
       height: 36
       phantom: true
       layout:
         type: horizontalBox
         spacing: 4
 
-    Label
+    // the timed bonus: its number, then against whom and for how long
+    HudHeadline
       id: bonus
       anchors.top: cells.bottom
       anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 10
-      height: 30
-      text-wrap: true
-      font: verdana-11px-antialised
+      margin-top: 8
       color: #60f860
-      phantom: true
+
+    HudLine
+      id: bonusWords
+      anchors.top: bonus.bottom
+      anchors.left: parent.left
