@@ -22,7 +22,7 @@ LiveText < Label
   text-auto-resize: true
 
 LiveWindow < MythosWindow
-  size: 380 430
+  size: 380 490
   @onEscape: modules.game_live.hide()
 
   LiveText
