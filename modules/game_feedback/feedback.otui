@@ -113,6 +113,7 @@ FeedbackWindow < MythosWindow
     text-wrap: true
     max-length: 1000
     text-align: topLeft
+    placeholder-align: topLeft
     padding: 5 6 5 6
 
   Label

@@ -84,6 +84,14 @@ local function post(body, timeout, callback)
         body.accountname = siteText(G.account)
     end
     body.lang = language()
+    -- an account with two-factor on is refused without the code typed at
+    -- the login. Only a fresh one goes (CharacterList.freshToken()): an old
+    -- one would count on the site as a wrong password; without it the site
+    -- says to do this on the website
+    local token = CharacterList.freshToken and CharacterList.freshToken()
+    if token then
+        body.token = token
+    end
     request = request + 1
     local id = request
     local answered = false
@@ -103,11 +111,14 @@ local function post(body, timeout, callback)
         type = 'post',
         url = url,
         callback = function(data, err)
-            local ok, answer = false, nil
-            if not err then
-                ok, answer = pcall(json.decode, data or '')
+            -- a refused code comes as HTTP 403 (err is 'http_status::403')
+            -- with the site's message in the body: keep that answer, so the
+            -- player reads why; any other failure is still 'did not answer'
+            local ok, answer = pcall(json.decode, data or '')
+            if not ok or type(answer) ~= 'table' or (err and type(answer.token) ~= 'string') then
+                answer = nil
             end
-            finish(ok and type(answer) == 'table' and answer or nil)
+            finish(answer)
         end
     }
     -- an answer that never comes is a site that did not answer
@@ -134,7 +145,14 @@ local function updateCreateButton()
     end
     local full = options and (tonumber(options.count) or 0) >= (tonumber(options.max) or 0)
     button:setEnabled(options ~= nil and not busy and not full and chosen.vocation ~= nil)
-    button:setText(busy and tr('Creating...') or tr('Create'))
+    -- the button names what it makes: "Criar Knight"
+    local vocationName
+    for _, vocation in ipairs(options and options.vocations or {}) do
+        if vocation.id == chosen.vocation then
+            vocationName = latin1(vocation.name)
+        end
+    end
+    button:setText(busy and tr('Creating...') or (vocationName and tr('Create %s', vocationName)) or tr('Create'))
 end
 
 local function lookOf(vocation)
@@ -203,6 +221,8 @@ local function fill()
     -- town: a list when there is a choice, its name when there is one
     local towns = options.towns or {}
     local townBox, townName = child('townBox'), child('townName')
+    -- (no caption beside nothing: shown once the site said the towns)
+    child('townCaption'):setVisible(#towns > 0)
     townBox:clearOptions()
     if #towns > 1 then
         for _, town in ipairs(towns) do
@@ -218,7 +238,7 @@ local function fill()
         chosen.town = towns[1] and towns[1].id or nil
         townBox:setVisible(false)
         townName:setVisible(true)
-        townName:setText(towns[1] and latin1(towns[1].name) or '-')
+        townName:setText(towns[1] and latin1(towns[1].name) or '')
     end
 
     local nameMin, nameMax = tonumber(options.nameMin) or 3, tonumber(options.nameMax) or 21
@@ -239,15 +259,30 @@ local function loadOptions()
     options = nil
     child('loading'):setText(tr('Loading...'))
     child('loading'):setVisible(true)
+    child('retryButton'):setVisible(false)
     updateCreateButton()
     post({ action = 'options' }, OPTIONS_TIMEOUT, function(answer)
         if not answer or not answer.vocations then
-            child('loading'):setText(tr('The site did not answer. Try again in a moment.'))
+            -- the site answered with a reason (a two-factor code missing or
+            -- expired): show it instead of 'did not answer'
+            if answer and type(answer.error) == 'string' and answer.error ~= '' then
+                child('loading'):setText(latin1(answer.error))
+            else
+                child('loading'):setText(tr('The site did not answer. Try again in a moment.'))
+            end
+            child('retryButton'):setVisible(true)
             return
         end
         options = answer
         fill()
     end)
+end
+
+-- the options again, after the site did not answer
+function CreateCharacter.retry()
+    if window and not options then
+        loadOptions()
+    end
 end
 
 function CreateCharacter.isAvailable()

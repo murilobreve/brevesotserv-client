@@ -380,3 +380,150 @@ UnknownCategories = {
     [WEAPON_WANDROD or 4] = MarketCategory.WandsRods,
     [WEAPON_CROSSBOW or 9]= MarketCategory.DistanceWeapons
 }
+
+-- ---------------------------------------------------------------- Portuguese
+-- The window speaks the client's language: Portuguese when the client is in
+-- Portuguese, else the English of the stock window. Spell and creature
+-- names stay as Tibia writes them. Words are UTF-8 here and drawn Latin-1
+-- (profLatin1, the fonts draw one glyph per byte).
+
+function profLatin1(text)
+    return (tostring(text):gsub('[\194\195][\128-\191]', function(pair)
+        local a, b = pair:byte(1, 2)
+        return string.char((a - 194) * 64 + b)
+    end))
+end
+
+function profPortuguese()
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    return locale == nil or locale.name == 'pt'
+end
+
+ProfPT = {
+    -- the window
+    ['Weapon Proficiency'] = 'Proficiência de Arma',
+    ['Open Weapon Proficiency'] = 'Proficiência de Arma',
+    ['Unknown Item'] = 'Escolha uma arma',
+    ['Mastery achieved'] = 'Proficiência completa',
+    ['%s XP for next level'] = 'faltam %s XP para subir',
+    ['Proficiency Progress: %s / %s'] = 'Proficiência: %s / %s XP',
+    ['Level'] = 'Level',
+    ['Voc.'] = 'Voc.',
+    ['1H'] = '1 mão',
+    ['2H'] = '2 mãos',
+    ['Restrict list to objects that match your level'] = 'Mostrar só as armas que o seu level pode usar',
+    ['Restrict list to objects that match your vocation'] = 'Mostrar só as armas da sua vocação',
+    ['Restrict list to one-handed weapons'] = 'Mostrar só as armas de uma mão',
+    ['Restrict list to two-handed weapons'] = 'Mostrar só as armas de duas mãos',
+    ['Clear all text from the search field.'] = 'Apagar a busca',
+    ['Type to search'] = 'Buscar arma pelo nome',
+    ["Perks are inactive because you don't meet the requirements to use this weapon."] = 'Bônus inativos: você não tem o level ou a vocação desta arma.',
+    ['Close'] = 'Fechar',
+    ['Reset'] = 'Zerar',
+    ['Apply'] = 'Aplicar',
+    ['Ok'] = 'Ok',
+    ['Choose one bonus per level, then Apply. Ok applies and closes.'] = 'Escolha um bônus por nível e clique em Aplicar. Ok aplica e fecha.',
+    ['Takes every bonus off this weapon.'] = 'Tira todos os bônus escolhidos desta arma.',
+    ['Saves the bonuses you picked.'] = 'Salva os bônus que você escolheu.',
+    ['Saves the bonuses you picked and closes.'] = 'Salva os bônus escolhidos e fecha.',
+    ['Save?'] = 'Salvar?',
+    ['You did not save the changes you have made to your perks.\n\nWould you like to save your perks?'] = 'Você escolheu bônus e não salvou.\n\nSalvar os bônus desta arma?',
+    ['Reset perks?'] = 'Zerar bônus?',
+    ['Take every bonus off %s?\nYou can pick them again afterwards.'] = 'Tirar todos os bônus de %s?\nDepois você pode escolher de novo.',
+    ['this weapon'] = 'esta arma',
+    ['Yes'] = 'Sim',
+    ['No'] = 'Não',
+    ['Empty'] = 'Vazio',
+    ['Unknown'] = 'desconhecido',
+    ['Unknown spell augment'] = 'Aprimoramento de magia desconhecido',
+    -- the list's filter (the English words stay the keys of the categories)
+    ['Weapons: All'] = 'Armas: todas',
+    ['Weapons: Axes'] = 'Armas: machados',
+    ['Weapons: Clubs'] = 'Armas: clavas',
+    ['Weapons: Distance'] = 'Armas: distância',
+    ['Weapons: Fist'] = 'Armas: punhos',
+    ['Weapons: Swords'] = 'Armas: espadas',
+    ['Weapons: Wands'] = 'Armas: wands e rods',
+    -- the elements, in a sentence
+    ['Physical'] = 'físico', ['Fire'] = 'fogo', ['Earth'] = 'terra', ['Energy'] = 'energia', ['Ice'] = 'gelo',
+    ['Holy'] = 'sagrado', ['Death'] = 'morte', ['Healing'] = 'cura', ['Drown'] = 'afogamento',
+    ['Lifedrain'] = 'dreno de vida', ['Manadrain'] = 'dreno de mana', ['Agony'] = 'agonia', ['Undefined'] = 'indefinido',
+    -- the bonuses: name, then what it gives
+    ['Attack Damage'] = 'Dano de ataque', ['+%d attack'] = '+%d de ataque',
+    ['Defence'] = 'Defesa', ['+%d defence'] = '+%d de defesa',
+    ['Weapon Shield Mod'] = 'Modificador de defesa', ['+%d defence modifier'] = '+%d no modificador de defesa',
+    ['Skill Bonus'] = 'Bônus de skill',
+    ['Special Magic Boost'] = 'Magic level elemental', ['+%d %s Magic Level'] = '+%d de magic level de %s',
+    ['Spell Augment'] = 'Magia aprimorada',
+    ['Bestiary Damage'] = 'Dano por Bestiário', ['+%s%% damage against %s'] = '+%s%% de dano contra %s',
+    ['Powerful Foe Bonus'] = 'Inimigos poderosos', ['+%s%% damage against bosses and Sinister Embraced'] = '+%s%% de dano contra bosses e Sinister Embraced',
+    ['Critical Hit Chance'] = 'Chance de crítico', ['+%s%% critical hit chance'] = '+%s%% de chance de crítico',
+    ['Element Critical Hit Chance'] = 'Chance de crítico elemental', ['+%s%% critical hit chance for %s spells and runes'] = '+%s%% de chance de crítico em magias e runas de %s',
+    ['Rune Critical Hit Chance'] = 'Chance de crítico de runa', ['+%s%% critical hit chance for offensive runes'] = '+%s%% de chance de crítico em runas de ataque',
+    ['Auto-Attack Critical Hit Chance'] = 'Chance de crítico no ataque básico', ['+%s%% critical hit chance for auto-attacks'] = '+%s%% de chance de crítico no ataque básico',
+    ['Critical Extra Damage'] = 'Dano crítico extra', ['+%s%% critical extra damage'] = '+%s%% de dano crítico extra',
+    ['Element Critical Extra Damage'] = 'Dano crítico elemental', ['+%s%% critical extra damage for %s spells and runes'] = '+%s%% de dano crítico extra em magias e runas de %s',
+    ['Rune Critical Extra Damage'] = 'Dano crítico de runa', ['+%s%% critical extra damage for offensive runes'] = '+%s%% de dano crítico extra em runas de ataque',
+    ['Auto-Attack Critical Extra Damage'] = 'Dano crítico no ataque básico', ['+%s%% critical extra damage for auto-attacks'] = '+%s%% de dano crítico extra no ataque básico',
+    ['Life Leech'] = 'Roubo de vida', ['+%s%% life leech'] = '+%s%% de roubo de vida',
+    ['Mana Leech'] = 'Roubo de mana', ['+%s%% mana leech'] = '+%s%% de roubo de mana',
+    ['Life Gain on Hit'] = 'Vida por acerto', ['+%d hit points on hit'] = '+%d de vida a cada acerto',
+    ['Mana Gain on Hit'] = 'Mana por acerto', ['+%d mana on hit'] = '+%d de mana a cada acerto',
+    ['Life Gain on Kill'] = 'Vida por abate', ['+%d hit points on kill'] = '+%d de vida a cada abate',
+    ['Mana Gain on Kill'] = 'Mana por abate', ['+%d mana on kill'] = '+%d de mana a cada abate',
+    ['Perfect Shot Damage'] = 'Tiro perfeito', ['+%d damage at range %d'] = '+%d de dano a %d sqm de distância',
+    ['Ranged Hit Chance'] = 'Chance de acerto à distância', ['+%s%% hit chance'] = '+%s%% de chance de acerto',
+    ['Attack Range'] = 'Alcance', ['+%d range'] = '+%d de alcance',
+    ['Skill Percentage Auto-Attack Damage'] = 'Skill em dano no ataque básico', ['+%s%% of your %s as extra damage for auto-attacks'] = '+%s%% do seu %s como dano extra no ataque básico',
+    ['Skill Percentage Spell Damage'] = 'Skill em dano de magia', ['+%s%% of your %s as extra damage for your spells'] = '+%s%% do seu %s como dano extra nas suas magias',
+    ['Skill Percentage Spell Healing'] = 'Skill em cura de magia', ['+%s%% of your %s as extra healing for your spells'] = '+%s%% do seu %s como cura extra nas suas magias',
+    ['Armor Penetration'] = 'Penetração de armadura', ['+%s%% armor penetration'] = '+%s%% de penetração de armadura',
+    ['Elemental Pierce'] = 'Perfuração elemental', ['+%s%% %s pierce'] = '+%s%% de perfuração de %s',
+    ['Damage vs Full HP'] = 'Dano contra vida cheia', ['+%s%% damage against targets with full hit points'] = '+%s%% de dano contra alvos com a vida cheia',
+    ['Damage vs Low HP'] = 'Dano contra vida baixa', ['+%s%% damage against targets below 30%% hit points'] = '+%s%% de dano contra alvos abaixo de 30%% da vida',
+    -- a spell's augment
+    ['+%s%% healing for %s'] = '+%s%% de cura em %s',
+    ['%ds cooldown for %s'] = '%ds de cooldown em %s',
+    ['+%s%% base damage for %s'] = '+%s%% de dano base em %s',
+    ['+%s%% life leech for %s'] = '+%s%% de roubo de vida em %s',
+    ['+%s%% mana leech for %s'] = '+%s%% de roubo de mana em %s',
+    ['+%s%% critical extra damage for %s'] = '+%s%% de dano crítico extra em %s',
+    ['+%s%% critical hit chance for %s'] = '+%s%% de chance de crítico em %s',
+}
+
+-- a number as the client's language writes it: 1.750 in Portuguese
+function profNumber(text)
+    text = tostring(text or '')
+    if profPortuguese() then
+        return (text:gsub(',', '.'))
+    end
+    return text
+end
+
+-- `text` (the stock English) in the client's language
+function profT(text)
+    if text == nil then
+        return ''
+    end
+    if profPortuguese() then
+        local pt = ProfPT[text]
+        if pt then
+            return profLatin1(pt)
+        end
+    end
+    return text
+end
+
+-- the filter's Portuguese words find their category too
+do
+    local extra = {}
+    for key, category in pairs(WeaponStringToCategory) do
+        if ProfPT[key] then
+            extra[profLatin1(ProfPT[key])] = category
+        end
+    end
+    for key, category in pairs(extra) do
+        WeaponStringToCategory[key] = category
+    end
+end

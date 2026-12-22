@@ -166,6 +166,19 @@ end
 -- createcharacter.lua sends the same login to the site
 CharacterList.siteText = siteText
 
+-- the two-factor code of the login while the site still takes it (typed at
+-- most a minute ago), or nil; createcharacter.lua uses it too
+function CharacterList.freshToken()
+    local token = G.authenticatorToken
+    if type(token) ~= 'string' or token == '' then
+        return nil
+    end
+    if os.time() - (tonumber(G.authenticatorTokenAt) or 0) > 60 then
+        return nil
+    end
+    return token
+end
+
 local function requestVipStatus()
     local url = Services and Services.website and (Services.website:gsub('/+$', '') .. '/plugins/brevesot/vip-status.php')
     if not url or not G.account or G.account == '' or not G.password or G.password == '' then
@@ -178,6 +191,13 @@ local function requestVipStatus()
         body.email = siteText(G.account)
     else
         body.accountname = siteText(G.account)
+    end
+    -- an account with two-factor on is refused without the code. Only a
+    -- code typed in the last minute goes: an old one would count on the
+    -- site as a wrong password, and this also runs on every return to the list
+    local token = CharacterList.freshToken()
+    if token then
+        body.token = token
     end
     HTTP.post(url, json.encode(body), function(data, err)
         if err or request ~= vipRequest then
@@ -957,7 +977,9 @@ function CharacterList.rebuildCharactersList()
 
         local pinButton = widget:getChildById('pin')
         if pinButton then
-            setCheckedWithoutCallback(pinButton, isCharacterPinned(widget.characterName, widget.worldName, pinnedLookup))
+            local pinned = isCharacterPinned(widget.characterName, widget.worldName, pinnedLookup)
+            setCheckedWithoutCallback(pinButton, pinned)
+            pinButton:setTooltip(pinned and tr('Unpin: back to its place in the list') or tr('Pin to the top of the list'))
         end
 
         connect(widget, {
@@ -1193,6 +1215,7 @@ function CharacterList.updateCharactersAppearance(widget, characterInfo, showOut
 
     if mainCharacter then
         mainCharacter:setImageSource(characterInfo.main and '/images/game/entergame/maincharacter' or '')
+        mainCharacter:setTooltip(characterInfo.main and tr('Main character') or '')
     end
 
     if statusDailyReward then
@@ -1203,6 +1226,7 @@ function CharacterList.updateCharactersAppearance(widget, characterInfo, showOut
 
     if statusHidden then
         statusHidden:setImageSource(characterInfo.hidden and '/images/game/entergame/hidden' or '')
+        statusHidden:setTooltip(characterInfo.hidden and tr('Hidden character') or '')
     end
 end
 

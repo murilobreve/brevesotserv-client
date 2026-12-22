@@ -1,7 +1,6 @@
-// Item card: an item drawn the way the website draws it (itemcard.lua fills
-// it). Obsidian glass with the gold rim, the grade's colour along the top,
-// the site's crystal divider under the name, the stats as a ledger and each
-// rarity bonus with a bar for how good its roll is.
+// Item card (itemcard.lua fills it): the kit's box, the grade's colour along
+// the top, a rule under the name, the stats as name: value lines and each
+// rarity bonus in the colour of how good its roll is.
 
 ItemCard < UIWidget
   width: 252
@@ -87,20 +86,12 @@ ItemCardSubText < Label
   text-auto-resize: true
   phantom: true
 
-// the website's divider: a gold rod with the violet crystal in the middle
-ItemCardDivider < UIWidget
-  height: 18
-  margin-top: 4
-  margin-bottom: 2
+// under the name: the kit's rule (no gold or violet trim)
+ItemCardDivider < MythosSeparator
+  margin-top: 7
+  margin-bottom: 3
   phantom: true
   focusable: false
-
-  UIWidget
-    image-source: /game_itemcard/images/divider
-    size: 180 28
-    anchors.centerIn: parent
-    phantom: true
-    focusable: false
 
 // a thin rule with a heading, between the sections below the stats
 ItemCardSection < UIWidget

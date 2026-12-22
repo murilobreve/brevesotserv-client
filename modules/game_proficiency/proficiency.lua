@@ -234,6 +234,11 @@ function terminate()
         WeaponProficiency.warningWindow:destroy()
         WeaponProficiency.warningWindow = nil
     end
+
+    if WeaponProficiency.resetBox then
+        WeaponProficiency.resetBox:destroy()
+        WeaponProficiency.resetBox = nil
+    end
 end
 
 function onGameStart()
@@ -257,7 +262,7 @@ function onGameStart()
 
         -- Add button to main panel (only for clients that support proficiency system)
         -- Use addToggleButton for notification support (20x40 vertical image)
-        WeaponProficiency.button = modules.game_mainpanel.addToggleButton('ProficiencyButton', tr('Open Weapon Proficiency'),
+        WeaponProficiency.button = modules.game_mainpanel.addToggleButton('ProficiencyButton', profT('Open Weapon Proficiency'),
             '/images/options/button_proficiency', function()
                 toggle()
             end, false, 21, -- index for ordering
@@ -404,7 +409,7 @@ function updateTopBarProficiency()
         if bg then
             local expInLevel = exp - currentLevelExp
             local expNeeded = nextLevelExp - currentLevelExp
-            bg:setTooltip(string.format("Proficiency Progress: %s / %s", tostring(expInLevel), tostring(expNeeded)))
+            bg:setTooltip(string.format(profT("Proficiency Progress: %s / %s"), tostring(expInLevel), tostring(expNeeded)))
         end
 
         -- Show/hide highlight based on unused perk
@@ -767,12 +772,12 @@ function WeaponProficiency:onCloseWindow()
         hide()
     end
 
-    self.warningWindow = displayGeneralBox('Save?',
-        "You did not save the changes you have made to your perks.\n\nWould you like to save your perks?", {{
-            text = tr('Yes'),
+    self.warningWindow = displayGeneralBox(profT('Save?'),
+        profT("You did not save the changes you have made to your perks.\n\nWould you like to save your perks?"), {{
+            text = profT('Yes'),
             callback = yesButton
         }, {
-            text = tr('No'),
+            text = profT('No'),
             callback = noButton
         }}, yesButton, noButton)
     return false
@@ -833,7 +838,7 @@ function requestOpenWindow(redirectItem)
     show()
 
     if WeaponProficiency.optionFilter and category then
-        WeaponProficiency.optionFilter:setCurrentOption(category, true)
+        WeaponProficiency.optionFilter:setCurrentOption(profT(category), true)
         WeaponProficiency:refreshItemList()
     end
 
@@ -879,18 +884,57 @@ function createWindow()
     WeaponProficiency.itemListScroll = WeaponProficiency.window:recursiveGetChildById("itemListScroll")
     WeaponProficiency.vocationWarning = WeaponProficiency.window:recursiveGetChildById("vocationWarning")
 
-    -- Debug: verify panels are found
+    -- the window's words in the client's language (const.lua: profT)
+    local window = WeaponProficiency.window
+    window:setText(profT('Weapon Proficiency'))
+    local function word(id, text, tip)
+        local widget = window:recursiveGetChildById(id)
+        if widget then
+            if text then
+                widget:setText(profT(text))
+            end
+            if tip then
+                widget:setTooltip(profT(tip))
+            end
+        end
+    end
+    word('itemNameTitle', 'Unknown Item')
+    word('levelButton', 'Level', 'Restrict list to objects that match your level')
+    word('vocButton', 'Voc.', 'Restrict list to objects that match your vocation')
+    word('oneButton', '1H', 'Restrict list to one-handed weapons')
+    word('twoButton', '2H', 'Restrict list to two-handed weapons')
+    word('clearSearchButton', nil, 'Clear all text from the search field.')
+    word('vocationWarning', "Perks are inactive because you don't meet the requirements to use this weapon.")
+    word('close', 'Close')
+    word('reset', 'Reset', 'Takes every bonus off this weapon.')
+    word('apply', 'Apply', 'Saves the bonuses you picked.')
+    word('ok', 'Ok', 'Saves the bonuses you picked and closes.')
+    word('howTo', 'Choose one bonus per level, then Apply. Ok applies and closes.')
+    local search = window:recursiveGetChildById('searchText')
+    if search then
+        -- (setPlaceholder is not bound to Lua: the style attribute does it)
+        search:mergeStyle({ placeholder = profT('Type to search') })
+    end
+    -- (no numbers before a weapon is chosen: the stock "0 / 0" read as a bug)
+    local progress = window:recursiveGetChildById('progressDescription')
+    if progress then
+        progress:setText('')
+    end
+    local nextLevel = window:recursiveGetChildById('nextLevelDescription')
+    if nextLevel then
+        nextLevel:setText('')
+    end
 
     -- Setup category dropdown options
     if WeaponProficiency.optionFilter then
         WeaponProficiency.optionFilter:clearOptions()
-        WeaponProficiency.optionFilter:addOption("Weapons: All")
-        WeaponProficiency.optionFilter:addOption("Weapons: Swords")
-        WeaponProficiency.optionFilter:addOption("Weapons: Axes")
-        WeaponProficiency.optionFilter:addOption("Weapons: Clubs")
-        WeaponProficiency.optionFilter:addOption("Weapons: Distance")
-        WeaponProficiency.optionFilter:addOption("Weapons: Wands")
-        WeaponProficiency.optionFilter:addOption("Weapons: Fist")
+        WeaponProficiency.optionFilter:addOption(profT("Weapons: All"), "Weapons: All")
+        WeaponProficiency.optionFilter:addOption(profT("Weapons: Swords"), "Weapons: Swords")
+        WeaponProficiency.optionFilter:addOption(profT("Weapons: Axes"), "Weapons: Axes")
+        WeaponProficiency.optionFilter:addOption(profT("Weapons: Clubs"), "Weapons: Clubs")
+        WeaponProficiency.optionFilter:addOption(profT("Weapons: Distance"), "Weapons: Distance")
+        WeaponProficiency.optionFilter:addOption(profT("Weapons: Wands"), "Weapons: Wands")
+        WeaponProficiency.optionFilter:addOption(profT("Weapons: Fist"), "Weapons: Fist")
         WeaponProficiency.optionFilter.onOptionChange = function(widget, option)
             WeaponProficiency:refreshItemList()
         end
@@ -1162,13 +1206,13 @@ function WeaponProficiency:updateExperienceProgress(currentExp, displayItem)
     local maxExperience = ProficiencyData:getMaxExperience(perkCount, displayItem, thingType, marketData)
     local masteryAchieved = currentExp >= maxExperience
 
-    experienceWidget:setText(string.format("%s / %s", comma_value(currentExp), comma_value(currentCeilExperience)))
+    experienceWidget:setText(profNumber(string.format("%s / %s", comma_value(currentExp), comma_value(currentCeilExperience))))
 
     if masteryAchieved then
-        experienceLeftWidget:setText("Mastery achieved")
+        experienceLeftWidget:setText(profT("Mastery achieved"))
     else
-        experienceLeftWidget:setText(string.format("%s XP for next level",
-            comma_value(currentCeilExperience - currentExp)))
+        experienceLeftWidget:setText(string.format(profT("%s XP for next level"),
+            profNumber(comma_value(currentCeilExperience - currentExp))))
     end
 
     if totalProgressWidget then
@@ -1381,7 +1425,7 @@ function WeaponProficiency:selectItem(itemId, marketItem)
     end
 
     if itemNameLabel and marketItem then
-        itemNameLabel:setText(marketItem.marketData.name or "Unknown Item")
+        itemNameLabel:setText(marketItem.marketData.name or profT("Unknown Item"))
     end
 
     -- Set item using setItem method
@@ -1602,7 +1646,7 @@ function WeaponProficiency:updateStarWidget(starWidget, levelIndex, currentLevel
 
         -- Set tooltip with experience info
         local maxLevelExp = ProficiencyData:getMaxExperienceByLevel(levelIndex, displayItem, thingType, marketData)
-        starProgress:setTooltip(string.format("%s / %s", comma_value(experience or 0), comma_value(maxLevelExp or 0)))
+        starProgress:setTooltip(profNumber(string.format("%s / %s XP", comma_value(experience or 0), comma_value(maxLevelExp or 0))))
     end
 
     -- Update star icon color based on completion (100% = complete)
@@ -2263,8 +2307,33 @@ function WeaponProficiency:onOkClick()
     hide()
 end
 
--- Reset button click handler
+-- Reset button click handler: it takes the bonuses off on the server at
+-- once, so it asks first
 function WeaponProficiency:onResetClick()
+    if self.resetBox then
+        self.resetBox:destroy()
+        self.resetBox = nil
+    end
+    local name = self.selectedMarketItem and self.selectedMarketItem.marketData and self.selectedMarketItem.marketData.name
+    local yes = function()
+        if self.resetBox then
+            self.resetBox:destroy()
+            self.resetBox = nil
+        end
+        self:resetPerks()
+    end
+    local no = function()
+        if self.resetBox then
+            self.resetBox:destroy()
+            self.resetBox = nil
+        end
+    end
+    self.resetBox = displayGeneralBox(profT('Reset perks?'),
+        string.format(profT('Take every bonus off %s?\nYou can pick them again afterwards.'), name or profT('this weapon')),
+        { { text = profT('Yes'), callback = yes }, { text = profT('No'), callback = no } }, yes, no)
+end
+
+function WeaponProficiency:resetPerks()
     self.pendingSelections = {}
 
     -- Send empty perks list to server to clear all perks

@@ -330,6 +330,12 @@ local function rareTone(tenths)
     return ramp(math.max(0, math.min(1, (tenths - 10) / 30)), { 144, 144, 144 }, { 255, 255, 255 })
 end
 
+-- XP 3.5x+ or loot 2.5x+ (the Jackpot filter; the names were orange from
+-- XP 2.5x, so a monster marked could be missing from the Jackpot list)
+local function isJackpot(monster)
+    return (monster.xp or 0) >= 35 or (monster.loot or 0) >= 25
+end
+
 local function multText(tenths)
     return string.format('x%.1f', tenths / 10)
 end
@@ -484,7 +490,7 @@ local function matchesFilter(monster, filters)
     local rate = filters.rate
     if (rate == 'xp' and monster.xp < 15) or (rate == 'loot' and monster.loot < 15)
         or (rate == 'both' and (monster.xp < 20 or monster.loot < 20))
-        or (rate == 'jackpot' and monster.xp < 35 and monster.loot < 25)
+        or (rate == 'jackpot' and not isJackpot(monster))
         or (rate == 'nerfed' and monster.xp >= 10 and monster.loot >= 10) then
         return false
     end
@@ -874,8 +880,10 @@ local function renderCards(first, last)
         local card = g_ui.createWidget('HuntCard', list)
         card.frame.creature:setOutfit(outfitOf(monster))
         card.name:setText(monster.name)
-        if monster.xp >= 25 or monster.loot >= 25 then
+        -- a jackpot rate: the name in orange, the same rule as the filter
+        if isJackpot(monster) then
             card.name:setColor('#f7a55f')
+            card:setTooltip(tr('Jackpot: XP 3.5x+ or loot 2.5x+.'))
         end
         card.level:setText(monster.lvl and tr('Level %d', monster.lvl) or '')
         card.level:setColor((fitOf(monster.lvl)))
@@ -932,7 +940,7 @@ local function renderPage()
         local row = g_ui.createWidget(i % 2 == 0 and 'RateRowEven' or 'RateRow', list)
         row.creature:setOutfit(outfitOf(monster))
         row.name:setText(monster.boss == 1 and (monster.name .. '  [boss]') or monster.name)
-        if monster.xp >= 25 or monster.loot >= 25 then
+        if isJackpot(monster) then
             row.name:setColor('#f7a55f')
         elseif monster.boss == 1 then
             row.name:setColor('#e07bff')

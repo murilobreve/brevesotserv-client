@@ -290,7 +290,8 @@ local function statRows(d)
         table.insert(needs, T('magic level %d', wield.magic))
     end
     if wield.vocations then
-        table.insert(needs, L(tostring(wield.vocations):gsub(' and ', ' e ')))
+        -- the server's "knights and paladins": capitals, as the head's line
+        table.insert(needs, L((titleCase(tostring(wield.vocations)):gsub(' And ', ' e '))))
     elseif d.vocations ~= '' and d.category ~= 'rune' then
         table.insert(needs, vocationNames(d.vocations))
     end

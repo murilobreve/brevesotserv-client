@@ -34,6 +34,9 @@ local receivedAt = 0
 local chosen -- the key of the row picked (ROOMS: the Bomb Arena's rooms)
 local ROOMS = 'rooms'
 local roomsShown = 'rooms' -- the page of the rooms' panel: 'rooms' or 'rank'
+-- each row's picture (32 px items of the game): the war's sword, the Bomb
+-- Arena's barrel, its rooms' bonus rune, the ball, the tavern's mug
+local PICTURES = { war = 3264, bomb = 60151, [ROOMS] = 3192, ball = 2990, truco = 2880 }
 local roomRows -- the five rows of the rooms' list, made once
 local tickEvent
 local ticks = 0
@@ -155,7 +158,7 @@ local function statusOf(event, short)
         return L('Você está jogando'), '#60f860'
     end
     if short and event.live then
-        return L('Valendo agora'), '#60f860'
+        return L('Em andamento'), '#f7a55f'
     elseif short and event.open then
         return L('Inscrições abertas'), '#f7a55f'
     end
@@ -171,6 +174,44 @@ local function statusOf(event, short)
         return L('Inscrições abertas · começa em %s', clock(left(event.left))), '#f7a55f'
     end
     return L('Abre às %s (em %s)', event.hour or '?', clock(left(event.next))), '#909090'
+end
+
+-- the state on top of the chosen event: a word in its colour, and the line
+-- under it (its clock, who opened it, how many are in)
+local function headOf(event)
+    local players = tonumber(event.players) or 0
+    if event.truco then
+        local games = tonumber(event.games) or 0
+        local sub = players > 0 and L('%d na taverna', players) or L('Taverna vazia: sente e chame alguém')
+        if games > 0 then
+            sub = (games == 1 and L('1 partida agora') or L('%d partidas agora', games)) .. L(' · ') .. sub
+        end
+        return L('Sempre aberto'), '#60f860', sub
+    end
+    if event.war then
+        if event.live then
+            return L('Rodada com prêmio valendo'), '#60f860', L('%d na arena agora', players), left(event.left), L('termina em')
+        end
+        return L('Treino livre agora'), '#60f860', L('Rodada com prêmio às %s', event.hour or '?'), left(event.next), L('rodada em')
+    end
+    if event.joined then
+        if event.open then
+            return L('Você está inscrito'), '#60f860', L('%d de %d jogadores', players, tonumber(event.max) or 0), left(event.left), L('começa em')
+        end
+        return L('Você está jogando'), '#60f860', L('Boa sorte!')
+    end
+    if event.open then
+        local sub = L('%d de %d jogadores', players, tonumber(event.max) or 0)
+        if event.opener then
+            sub = L('Aberto por %s · %s', event.opener, sub)
+        end
+        return event.full and L('Lotado') or L('Inscrições abertas'), event.full and '#f75f5f' or '#f7a55f', sub, left(event.left), L('começa em')
+    end
+    if event.live then
+        return L('Partida em andamento'), '#f7a55f', L('%d jogando · a próxima abre às %s', players, event.hour or '?')
+    end
+    local sub = event.fee and L('Ou abra agora, por %s gold', shortGold(event.fee)) or L('No horário da rotação')
+    return L('Abre às %s', event.hour or '?'), '#dfdfdf', sub, left(event.next), L('abre em')
 end
 
 local function renderBadge()
@@ -193,14 +234,31 @@ local function renderBadge()
     panel.setFeatureState('warroom', text, color)
 end
 
--- a fact of the detail; an empty one keeps no margin (the detail of a game
--- out of its hours is full: the rule to open it, why not now, the last result)
-local function fact(label, text, color)
+-- a fact of the detail ("Prêmio: ..."); an empty one takes no room
+local function fact(key, value, name, text, color)
     text = text or ''
-    label:setText(text)
-    label:setMarginTop(text ~= '' and 8 or 0)
-    if color then
-        label:setColor(color)
+    local shown = text ~= ''
+    key:setText(shown and name or '')
+    key:setHeight(shown and 14 or 0)
+    key:setMarginTop(shown and 4 or 0)
+    value:setText(text)
+    if not shown then
+        value:setHeight(0)
+    end
+    value:setColor(color or '#c0c0c0')
+end
+
+local function renderHead(event)
+    local head = window.detail.head
+    local state, color, sub, seconds, caption = headOf(event)
+    head.state:setText(state)
+    head.state:setColor(color)
+    head.sub:setText(sub or '')
+    head.clock:setVisible(seconds ~= nil)
+    head.clockCaption:setVisible(seconds ~= nil)
+    if seconds then
+        head.clock:setText(clock(seconds))
+        head.clockCaption:setText(caption or '')
     end
 end
 
@@ -209,51 +267,72 @@ local function renderDetail()
     local event = eventOf(chosen)
     if not event then
         detail:setText('')
+        detail.head:setVisible(hub ~= nil)
+        detail.head:setHeight(hub and 44 or 0)
         detail.about:setText(hub and '' or L('Carregando os eventos...'))
-        for _, id in ipairs({ 'how', 'prize', 'players', 'status', 'rule', 'why', 'last' }) do
-            detail[id]:setText('')
-        end
+        detail.about:setColor('#909090')
+        fact(detail.prizeKey, detail.prize, '', '')
+        fact(detail.playersKey, detail.players, '', '')
+        fact(detail.lastKey, detail.last, '', '')
+        detail.how:setText('')
+        detail.note:setText('')
         detail.go:setVisible(false)
         detail.roomsLink:setVisible(false)
         return
     end
     detail:setText(event.name or '')
+    detail.head:setVisible(true)
+    detail.head:setHeight(44)
+    detail.head.picture:setItemId(PICTURES[event.key] or 0)
+    renderHead(event)
     detail.about:setText(event.about or '')
-    detail.how:setText(event.how or '')
-    detail.prize:setText(L('Prêmio: %s', event.prize or ''))
+    detail.about:setColor('#c0c0c0')
     local players = tonumber(event.players) or 0
+    local count
     if event.truco then
-        detail.players:setText(L('Na taverna agora: %d (%d sentados às mesas)', players, tonumber(event.seated) or 0))
+        count = L('%d na taverna (%d sentados às mesas)', players, tonumber(event.seated) or 0)
     elseif event.war then
-        detail.players:setText(players == 1 and L('Na arena agora: 1 jogador') or L('Na arena agora: %d jogadores', players))
+        count = players == 1 and L('1 na arena agora') or L('%d na arena agora', players)
     elseif event.open or event.live then
-        detail.players:setText(L('Jogadores: %d (de %d a %d)', players, event.min or 0, event.max or 0))
+        count = L('%d inscritos (de %d a %d)', players, event.min or 0, event.max or 0)
     else
-        detail.players:setText(L('Jogadores: de %d a %d', event.min or 0, event.max or 0))
+        count = L('de %d a %d', event.min or 0, event.max or 0)
     end
-    local text, color = statusOf(event)
-    detail.status:setText(text)
-    detail.status:setColor(color)
-    -- a game the player may open himself, outside its hours: the rule, why
-    -- not now when he cannot, and how the last one ended. Open or being
-    -- played: how to leave it, and why he cannot join
+    fact(detail.prizeKey, detail.prize, L('Prêmio'), event.prize or '')
+    fact(detail.playersKey, detail.players, L('Jogadores'), count)
+    -- a game out of its hours: how the last one ended, his own gold green
     local closed = not event.war and not event.truco and not event.open and not event.live
-    local rule, why = '', ''
-    if closed then
-        rule, why = event.rule, event.why
-    elseif not event.war and not event.truco and (event.open or event.joined) then
-        rule = event.leave
-        if event.open and not event.joined then
-            why = event.blocked
+    local last = closed and event.last or ''
+    if last ~= '' then
+        -- ("Última partida (há 12 min): Kaito venceu." -> "Kaito venceu (há 12 min).")
+        local when, what = last:match('(%b()):%s*(.+)$')
+        if what then
+            last = what:gsub('%.$', '') .. ' ' .. when .. '.'
+        end
+        if event.lastMine then
+            last = last .. ' ' .. event.lastMine
         end
     end
-    fact(detail.rule, rule)
-    fact(detail.why, why)
-    local last = closed and event.last or ''
-    if last ~= '' and event.lastMine then
-        last = last .. ' ' .. event.lastMine
+    fact(detail.lastKey, detail.last, L('Última'), last, event.lastMine and '#60f860' or '#c0c0c0')
+    detail.how:setText(event.how or '')
+    -- over the button: why not now (orange), else how it works (the fee,
+    -- how to leave)
+    local note, noteColor = '', '#909090'
+    if closed then
+        if event.why then
+            note, noteColor = event.why, '#f7a55f'
+        else
+            note = event.rule or ''
+        end
+    elseif not event.war and not event.truco and (event.open or event.joined) then
+        if event.open and not event.joined and event.blocked then
+            note, noteColor = event.blocked, '#f7a55f'
+        else
+            note = event.leave or ''
+        end
     end
-    fact(detail.last, last, event.lastMine and '#60f860' or '#909090')
+    detail.note:setText(note)
+    detail.note:setColor(noteColor)
     -- the Bomb Arena out of its hour, or under way without him: the rooms
     -- are open now, for free (a new player paid 20k to open an event
     -- nobody came to, or gave up)
@@ -286,7 +365,7 @@ local function renderDetail()
     elseif event.fee then
         go:setText(L('Abrir agora (%s gold)', shortGold(event.fee)))
         go:setEnabled(event.can and true or false)
-        go:setTooltip(event.why or '')
+        go:setTooltip(event.why and ((event.rule or '') .. '\n' .. event.why) or (event.rule or ''))
     else
         go:setText(L('Abre às %s', event.hour or '?'))
         go:setEnabled(false)
@@ -315,39 +394,48 @@ local function roomsStatus()
     return L('A qualquer hora'), '#909090'
 end
 
--- who is in a room and what it is doing, in one line
+-- what a room is doing (a word in its colour) and who is in it
 local function roomState(room)
     local names = table.concat(type(room.names) == 'table' and room.names or {}, ', ')
     if room.state == 'play' then
-        return L('Em partida: %s', names), '#60f860'
+        return L('Em partida'), '#60f860', names
     elseif room.state == 'soon' then
         -- (Space in the arena: ready; with everyone ready it starts sooner)
-        return L('%s · começa em %s · prontos %d/%d', names, clock(left(room.left)), tonumber(room.ready) or 0, tonumber(room.count) or 0), '#f7a55f'
+        return L('Começa em %s · prontos %d/%d', clock(left(room.left)), tonumber(room.ready) or 0, tonumber(room.count) or 0), '#f7a55f', names
     elseif room.state == 'wait' then
-        return L('%s · espera mais um', names), '#f7a55f'
+        return L('Esperando mais um'), '#f7a55f', names
     end
-    return L('Vazia'), '#909090'
+    return L('Vazia'), '#909090', ''
 end
 
 local function rankRows(list, rows, empty)
     list:destroyChildren()
     rows = type(rows) == 'table' and rows or {}
     if #rows == 0 then
-        local row = g_ui.createWidget('RankRow', list)
-        row.name:setText(empty)
-        row.name:setColor('#909090')
-        row.wins:setText('')
+        -- (the empty list says so in its middle, whole)
+        local note = g_ui.createWidget('Label', list)
+        note:setFont('verdana-11px-antialised')
+        note:setColor('#909090')
+        note:setTextWrap(true)
+        note:setTextAlign(AlignCenter)
+        note:setHeight(70)
+        note:setText(empty)
         return
     end
     local me = g_game.getCharacterName and g_game.getCharacterName() or ''
     for place, entry in ipairs(rows) do
-        local row = g_ui.createWidget('RankRow', list)
-        row.name:setText(string.format('%d. %s', place, entry.name or ''))
+        local row = g_ui.createWidget('EventsRankRow', list)
+        if place % 2 == 0 then
+            row:setBackgroundColor('#ffffff0a')
+        end
+        row.place:setText(place .. '.')
+        row.name:setText(entry.name or '')
         row.wins:setText(tostring(tonumber(entry.wins) or 0))
         local color = entry.name == me and '#60f860' or (place <= 3 and '#ffffff' or '#c0c0c0')
         row.name:setColor(color)
         row.wins:setColor(color)
-        row:setTooltip(L('%d vitórias em %d partidas', tonumber(entry.wins) or 0, tonumber(entry.matches) or 0))
+        row.place:setColor(place <= 3 and '#dfdfdf' or '#909090')
+        row:setTooltip(L('%s: %d vitórias em %d partidas', entry.name or '', tonumber(entry.wins) or 0, tonumber(entry.matches) or 0))
     end
 end
 
@@ -366,36 +454,41 @@ local function renderRooms()
 
     local view = panel.roomsView
     view.about:setText(rooms and (rooms.about or '') or L('Carregando as salas...'))
-    -- (the rules are in the tooltip: nothing said the line had one)
-    view.prize:setText(rooms and rooms.prize and (rooms.prize .. L(' Regras: passe o mouse aqui.')) or '')
-    view.prize:setTooltip(rooms and rooms.rule or '')
+    view.prize:setText(rooms and rooms.prize or '')
+    -- (the rules under the (i): "passe o mouse aqui" said a line had a tooltip)
+    view.rule:setVisible(rooms ~= nil and (rooms.rule or '') ~= '')
+    view.rule:setTooltip(rooms and rooms.rule or '')
     if not roomRows then
         roomRows = {}
         for index = 1, 5 do
-            local row = g_ui.createWidget('RoomRow', view.list)
+            local row = g_ui.createWidget('EventsRoomRow', view.list)
             row.name:setText(L('Sala %d', index))
             roomRows[index] = row
         end
     end
     local mine = rooms and tonumber(rooms.mine) or nil
+    local max = rooms and tonumber(rooms.max) or 8
     for index, row in ipairs(roomRows) do
         local room = rooms and rooms.list and rooms.list[index]
         row:setVisible(room ~= nil or not rooms)
-        local text, color = L('...'), '#909090'
+        local text, color, names = L('...'), '#909090', ''
         local go = row.go
+        local count = room and tonumber(room.count) or 0
         if room then
-            text, color = roomState(room)
-            -- (the line is cut with long names: the whole of it under the mouse)
-            row.state:setTooltip((tonumber(room.count) or 0) > 0 and text or '')
-            local full = (tonumber(room.count) or 0) >= (tonumber(rooms.max) or 8)
+            text, color, names = roomState(room)
+            -- (the names are cut when long: the whole of them under the mouse)
+            row.names:setTooltip(count > 0 and names or '')
+            local full = count >= max
             if room.mine then
                 go:setText(L('Sair'))
                 go:setEnabled(true)
-                go.onClick = function() send('leave') end
+                go:setTooltip(L('Sair da sala (o mesmo que !sair)'))
+                go.onClick = function() roomLeave() end
             else
                 go:setText(full and L('Cheia') or L('Entrar'))
                 -- (in a room already: leave it first)
                 go:setEnabled(not full and not mine)
+                go:setTooltip(mine and L('Saia da sua sala primeiro') or '')
                 go.onClick = function() roomEnter(index) end
             end
             row:setTooltip(room.state == 'play' and L('Tem uma partida em andamento: quem entra joga a próxima.') or '')
@@ -403,15 +496,24 @@ local function renderRooms()
             go:setText(L('Entrar'))
             go:setEnabled(false)
         end
+        row:setOn(room ~= nil and room.mine ~= nil)
         row.state:setText(text)
         row.state:setColor(color)
+        row.names:setText(names)
+        row.names:setColor(count > 0 and '#c0c0c0' or '#707070')
+        row.count:setText(room and string.format('%d/%d', count, max) or '')
     end
-    -- in a room: who to call. In none: the room that suits
-    view.enter:setText(L('Entrar numa sala'))
+    -- in a room: who to call, and the way out. In none: the room that suits
+    view.enter:setText(L('Entrar numa sala livre'))
+    view.enter:setTooltip(L('Entra na sala que já tem alguém esperando, ou numa vazia'))
     view.enter:setVisible(not mine)
     view.enter:setEnabled(rooms ~= nil)
+    view.inviteCaption:setVisible(mine ~= nil)
+    view.inviteCaption:setText(L('Chamar um jogador para a sala %d:', mine or 0))
     view.invitee:setVisible(mine ~= nil)
     view.invite:setVisible(mine ~= nil)
+    view.leave:setVisible(mine ~= nil)
+    view.leave:setText(L('Sair da sala'))
     -- the answer to Convidar: the field is emptied only when it went
     if rooms and type(rooms.note) == 'table' then
         inviteNote = { ok = rooms.note.ok and true or false, text = tostring(rooms.note.text or '') }
@@ -434,15 +536,20 @@ local function renderRooms()
     end
 
     view = panel.rankView
-    view.weekTitle:setText(L('Semana'))
-    view.allTitle:setText(L('Geral'))
-    rankRows(view.weekList, rank and rank.week, rank and L('Ninguém jogou nesta semana') or L('Carregando...'))
-    rankRows(view.allList, rank and rank.all, rank and L('Ninguém jogou ainda') or '')
+    view.weekTitle:setText(L('Esta semana'))
+    view.allTitle:setText(L('Desde o início'))
+    for _, head in ipairs({ view.weekHead, view.allHead }) do
+        head:setText(L('#     Jogador'))
+        head.wins:setText(L('Vitórias'))
+    end
+    rankRows(view.weekList, rank and rank.week, rank and L('Ninguém venceu nesta semana ainda: entre numa sala e seja o primeiro.') or L('Carregando...'))
+    rankRows(view.allList, rank and rank.all, rank and L('Ninguém venceu ainda.') or '')
     local me = rank and rank.me
+    view.meBox:setVisible(me ~= nil)
     if me then
-        view.me:setText(L('Você: %d vitórias em %d partidas na semana · %d no total', tonumber(me.weekWins) or 0, tonumber(me.weekMatches) or 0, tonumber(me.wins) or 0))
+        view.meBox.me:setText(L('Você: %d vitórias em %d partidas na semana · %d no total', tonumber(me.weekWins) or 0, tonumber(me.weekMatches) or 0, tonumber(me.wins) or 0))
     else
-        view.me:setText('')
+        view.meBox.me:setText('')
     end
     view.prize:setText(rank and rank.prize or '')
 end
@@ -504,6 +611,21 @@ function roomInvite()
     input:getParent():focusChild(nil, ActiveFocusReason)
 end
 
+-- the room's way out (the same as !sair)
+function roomLeave()
+    send('leave')
+end
+
+-- the name's field of the room's call, ready to type (the HUD's "Chamar alguém")
+function focusInvite()
+    if window and window:isVisible() and chosen == ROOMS then
+        local input = window.rooms.roomsView.invitee
+        if input:isVisible() then
+            input:focus()
+        end
+    end
+end
+
 -- the server's invitation: the bar's notice, whose button enters the room
 function onInvite(invite)
     if type(invite) ~= 'table' or onWarCharacter() then
@@ -537,9 +659,7 @@ local function renderStatuses()
     end
     local event = eventOf(chosen)
     if event then
-        local text, color = statusOf(event)
-        window.detail.status:setText(text)
-        window.detail.status:setColor(color)
+        renderHead(event)
     end
     renderRoomClocks()
 end
@@ -592,8 +712,9 @@ function render()
         listKeys = signature
         list:destroyChildren()
         for _, key in ipairs(keys) do
-            local row = g_ui.createWidget('EventRow', list)
+            local row = g_ui.createWidget('EventsListRow', list)
             row.key = key
+            row.picture:setItemId(PICTURES[key] or 0)
             row.onClick = function()
                 chosen = key
                 addEvent(render)
@@ -610,14 +731,18 @@ function render()
             list:focusChild(row, KeyboardFocusReason)
         end
     end
-    -- (four fit the window's width)
-    local parts = {}
-    for index, opening in ipairs(hub and hub.upcoming or {}) do
+    -- the next openings under the list (four fit)
+    local nextList = window.listBox.nextList
+    nextList:destroyChildren()
+    local openings = hub and hub.upcoming or {}
+    for index, opening in ipairs(openings) do
         if index <= 4 then
-            parts[#parts + 1] = string.format('%s %s', opening.hour or '', opening.name or '')
+            local row = g_ui.createWidget('EventsNextRow', nextList)
+            row.hour:setText(opening.hour or '')
+            row.name:setText(opening.name or '')
         end
     end
-    window.upcoming:setText(#parts > 0 and L('Próximos: %s', table.concat(parts, L('  ·  '))) or '')
+    window.listBox.nextTitle:setText(#openings > 0 and L('Próximas aberturas') or '')
     window.detail:setVisible(chosen ~= ROOMS)
     window.rooms:setVisible(chosen == ROOMS)
     if chosen == ROOMS then

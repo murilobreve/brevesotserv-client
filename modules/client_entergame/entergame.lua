@@ -57,7 +57,19 @@ local function onError(protocol, message, errorCode)
     local translated, result = pcall(tr, text)
     local errorBox = displayErrorBox(tr('Login Error'), translated and result or text)
     connect(errorBox, {
-        onOk = EnterGame.show
+        onOk = function()
+            EnterGame.show()
+            -- back on the form, the password is ready to be typed again
+            -- (selected, so a key replaces it); the account stays. Next
+            -- frame: the box is destroyed after this call
+            addEvent(function()
+                local password = enterGame and enterGame:getChildById('accountPasswordTextEdit')
+                if password and enterGame:isVisible() and password:getText() ~= '' then
+                    password:focus()
+                    password:selectAll()
+                end
+            end)
+        end
     })
 end
 
@@ -1133,6 +1145,9 @@ function EnterGame.showAuthenticatorInput()
         G.host = enterGame:getChildById('serverHostTextEdit'):getText()
         G.port = tonumber(enterGame:getChildById('serverPortTextEdit'):getText())
         G.authenticatorToken = token
+        -- when it was typed: a code is good for about 90 seconds, and the
+        -- site's other requests (VIP, create character) only send a fresh one
+        G.authenticatorTokenAt = os.time()
         local clientVersion = tonumber(clientBox:getText())
         local httpLogin = enterGame:getChildById('httpLoginBox'):isChecked()
         

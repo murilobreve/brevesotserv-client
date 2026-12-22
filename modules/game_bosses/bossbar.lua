@@ -34,7 +34,9 @@ end
 -- (Normal / Difícil / Insano, the game's one ladder: the owner, 2026-12-06,
 -- D2 of Phase 1; they were HEROICO and MYTHOS. Written in capitals here:
 -- string.upper knows no accent)
-local DIFFS = { heroic = { 'DIFÍCIL', '#b9a3ff', 'HARD' }, mythic = { 'INSANO', '#ff7b7b', 'INSANE' } }
+-- (Latin-1 bytes: the fonts draw one glyph per byte, and a UTF-8 'Í' came
+-- out as two glyphs, QA 2026-12-13)
+local DIFFS = { heroic = { 'DIF\205CIL', '#b9a3ff', 'HARD' }, mythic = { 'INSANO', '#ff7b7b', 'INSANE' } }
 local TIERS = {
     pale = { 'PALE', '#c9d6e3' }, ashen = { 'ASHEN', '#a7adb5' }, obsidian = { 'OBSIDIAN', '#a98bff' },
     deathlord = { 'LORD OF DEATH', '#ff6b6b' },
@@ -86,6 +88,44 @@ local function setHealth(percent)
     track.percent:setText(percent .. '%')
 end
 
+local BAR_WIDTH, BAR_MAX = 430, 600 -- the box's width, and how wide a long line may make it
+local NAME_LEFT = 54 -- the name's left edge: the portrait (6 + 40) and its gap
+
+-- the name's line: name, the wound, ..., the room's clock, the tier or the
+-- task's skulls. The box widens for a long line (up to BAR_MAX, never past
+-- the map) and the name is cut last ("..."; whole in the tooltip): a long
+-- name with a wound and a clock wrote them over the tier (QA 2026-12-13)
+local function fitLine(right)
+    local full = bar.fullName or bar.name:getText()
+    bar.name:setText(full)
+    local wound = bar.wound:isVisible() and (bar.wound:getTextSize().width + 10) or 0
+    local clock = bar.clock:getText() ~= '' and (bar.clock:getTextSize().width + 10) or 0
+    local need = NAME_LEFT + bar.name:getTextSize().width + wound + clock + right
+    local map = bar:getParent()
+    local most = BAR_MAX
+    if map then
+        most = math.max(BAR_WIDTH, math.min(BAR_MAX, map:getWidth() - 16))
+    end
+    local width = math.max(BAR_WIDTH, math.min(most, need))
+    if bar:getWidth() ~= width then
+        bar:setWidth(width)
+        -- the corners' boxes step under a wider bar (tasktier.lua)
+        local tasks = modules.game_hunttasks
+        if tasks and tasks.TaskTier and tasks.TaskTier.placeCorners then
+            addEvent(tasks.TaskTier.placeCorners)
+        end
+    end
+    local room = width - NAME_LEFT - wound - clock - right
+    if bar.name:getTextSize().width > room then
+        local cut = full
+        while #cut > 3 and bar.name:getTextSize().width > room do
+            cut = cut:sub(1, -2):gsub('%s+$', '')
+            bar.name:setText(cut .. '...')
+        end
+    end
+    bar.name:setTooltip(bar.name:getText() ~= full and full or '')
+end
+
 -- the right side of the bar: the room's clock left of the task's skulls, the
 -- track short of the exit button
 local function layoutRight()
@@ -100,6 +140,17 @@ local function layoutRight()
     end
     bar.clock:setMarginRight(right)
     bar.track:setMarginRight(bar.leave:isVisible() and (bar.leave:getWidth() + 14) or 8)
+    fitLine(right)
+    -- (the fill's width follows the track's)
+    if current then
+        local percent = current.hp
+        addEvent(function()
+            if bar and not bar:isDestroyed() and current and current.hp == percent then
+                local room = math.max(0, bar.track:getWidth() - 2)
+                bar.track.fill:setWidth(math.floor(room * percent / 100 + 0.5))
+            end
+        end)
+    end
 end
 
 local function setWound(stacks, pct, seconds)
@@ -113,16 +164,19 @@ local function setWound(stacks, pct, seconds)
     stacks = tonumber(stacks) or 0
     if stacks <= 0 then
         bar.wound:hide()
+        layoutRight()
         return
     end
     bar.wound:setText(say('Ferida x%d \183 +%d%%', 'Wound x%d \183 +%d%%', stacks, tonumber(pct) or 0))
     bar.wound:setTooltip(say('Cada marca que te acerta abre mais a ferida: o chefe te causa mais dano e sua cura rende menos. Some se nada te acertar por %d s.',
         'Each mark that hits you opens the wound further: the boss deals you more damage and your healing does less. It closes when nothing hits you for %d s.', tonumber(seconds) or 15))
     bar.wound:show()
+    layoutRight()
     woundEvent = scheduleEvent(function()
         woundEvent = nil
         if bar and not bar:isDestroyed() then
             bar.wound:hide()
+            layoutRight()
         end
     end, math.max(1, tonumber(seconds) or 15) * 1000)
 end
@@ -199,7 +253,8 @@ function BossBar.onData(data)
             type = raw[1] or 0, head = raw[2] or 0, body = raw[3] or 0, legs = raw[4] or 0, feet = raw[5] or 0,
             addons = raw[6] or 0, auxType = raw[7] or 0, mount = 0,
         })
-        bar.name:setText(tostring(data.name))
+        bar.fullName = tostring(data.name)
+        bar.name:setText(bar.fullName)
         local tag = DIFFS[data.diff] or TIERS[data.tier]
         -- a task's boss: its difficulty's skulls and word (game_hunttasks'
         -- TaskTier), not a lever's Heroico / Mythos

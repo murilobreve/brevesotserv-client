@@ -90,6 +90,9 @@ local PT = {
     ['%s damage from every monster hit'] = '%s no dano de cada golpe de monstro',
     ['(%s at your level, all of it from level %d)'] = '(%s no seu nível, inteiro a partir do nível %d)',
     ['(%s at your level)'] = '(%s no seu nível)',
+    ['Classification'] = 'Classificação',
+    ['%d free slot'] = '%d espaço livre',
+    ['%d free slots'] = '%d espaços livres',
 }
 
 -- the fonts draw one glyph per byte (Latin-1); this file and the server's
@@ -408,6 +411,34 @@ local function wieldText(wield)
     return table.concat(parts, SEPARATOR), short
 end
 
+-- "Empty Slot, Empty Slot, Powerful Strike" -> "Powerful Strike, 2 free slots"
+local function imbuementText(list)
+    local names, empty = {}, 0
+    for _, name in ipairs(list) do
+        if name == 'Empty Slot' then
+            empty = empty + 1
+        else
+            names[#names + 1] = name
+        end
+    end
+    if empty > 0 then
+        names[#names + 1] = string.format(t(empty == 1 and '%d free slot' or '%d free slots'), empty)
+    end
+    return table.concat(names, ', ')
+end
+
+-- the look's "Classification: 3 Tier: 1." as a detail: "3  ·  Tier 1"
+-- (tier 0 is every item's, left out)
+local function classificationOf(line)
+    local class, tier = line:match('^Classification: (%d+)%s*Tier: (%d+)%.?$')
+    class = class or line:match('^Classification: (%d+)%.?$')
+    if not class then
+        return nil
+    end
+    tier = tonumber(tier) or 0
+    return tier > 0 and (class .. SEPARATOR .. 'Tier ' .. tier) or class
+end
+
 local function fill(widget, data)
     local rarity = data.rarity
     local gradeColor = rarity and GRADES[rarity.grade] or nil
@@ -437,9 +468,17 @@ local function fill(widget, data)
         end
     end
     if data.imbuements and #data.imbuements > 0 then
-        details[#details + 1] = { t('Imbuements'), table.concat(data.imbuements, ', ') }
+        details[#details + 1] = { t('Imbuements'), imbuementText(data.imbuements) }
     end
-    local lines = data.lines or {}
+    local lines = {}
+    for _, line in ipairs(data.lines or {}) do
+        local class = type(line) == 'string' and classificationOf(line)
+        if class then
+            details[#details + 1] = { t('Classification'), class }
+        else
+            lines[#lines + 1] = line
+        end
+    end
     -- the charges as a detail, like the weight; the note only said them
     local note = data.note
     if tonumber(data.charges) then

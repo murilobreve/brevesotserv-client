@@ -86,10 +86,10 @@ CharacterWidget < UIWidget
     size: 12 12
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-left: 236
+    margin-left: 222
     margin-top: 2
     visible: false
-    tooltip: Pin this character to have it always shown at the top of the list.
+    !tooltip: tr('Pin to the top of the list')
     icon-source: /game_questlog/images/icon-pin
     @onSetup: |
       if not(g_game.getFeature(GameEnterGameShowAppearance)) then
@@ -97,7 +97,6 @@ CharacterWidget < UIWidget
       end
     @onCheckChange: onPinCharacter(self, self:isChecked())
     $checked:
-      tooltip: Remove pin from this character.
       image-color: red
 
   Label
@@ -105,7 +104,7 @@ CharacterWidget < UIWidget
     size: 11 19
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-left: 252
+    margin-left: 246
     margin-top: 2
     image-source: /images/game/entergame/dailyreward_collected
     image-clip: 0 0 11 19
@@ -119,7 +118,7 @@ CharacterWidget < UIWidget
     size: 11 19
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-left: 267
+    margin-left: 261
     margin-top: 2
     image-source: /images/game/entergame/hidden
     image-clip: 0 0 11 19
@@ -133,7 +132,7 @@ CharacterWidget < UIWidget
     color: #c0c0c0
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-left: 350
+    margin-left: 310
     font: verdana-11px-monochrome
     text-auto-resize: true
     background-color: alpha
@@ -151,7 +150,7 @@ CharacterWidget < UIWidget
     color: #c0c0c0
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-left: 410
+    margin-left: 360
     font: verdana-11px-monochrome
     text-auto-resize: true
     background-color: alpha
@@ -176,8 +175,8 @@ CharacterWidget < UIWidget
     @onSetup: |
       if g_game.getFeature(GameEnterGameShowAppearance) then
         self:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        self:setMarginLeft(502)
-        self:setWidth(225)
+        self:setMarginLeft(482)
+        self:setWidth(245)
         self:setHeight(26)
         self.baseText = '%s'
       else
@@ -248,7 +247,7 @@ MythosWindow
 
     UIButton
       id: characterSort
-      size: 250 14
+      size: 240 14
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 2
@@ -259,7 +258,7 @@ MythosWindow
       image-source: /images/game/entergame/sort-button
       image-clip: 0 0 7 4
       image-size: 7 4
-      image-offset: 242 5
+      image-offset: 232 5
       @onClick: onSortButtonClick(self, 1)
       $hover:
         color: #dfdfdf
@@ -275,19 +274,19 @@ MythosWindow
 
     UIButton
       id: statusSort
-      size: 100 14
+      size: 70 14
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 250
+      margin-left: 240
       margin-top: 2
       !text: tr('Status')
-      text-offset: -20 0
+      text-offset: -6 0
       font: verdana-11px-antialised
       color: #909090
       image-source: /images/game/entergame/sort-button
       image-clip: 0 0 7 4
       image-size: 7 4
-      image-offset: 92 5
+      image-offset: 62 5
       @onClick: onSortButtonClick(self, 2)
       $hover:
         color: #dfdfdf
@@ -303,19 +302,19 @@ MythosWindow
 
     UIButton
       id: levelSort
-      size: 60 14
+      size: 50 14
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 350
+      margin-left: 310
       margin-top: 2
       !text: tr('Level')
-      text-offset: -8 0
+      text-offset: -6 0
       font: verdana-11px-antialised
       color: #909090
       image-source: /images/game/entergame/sort-button
       image-clip: 0 0 7 4
       image-size: 7 4
-      image-offset: 52 5
+      image-offset: 42 5
       @onClick: onSortButtonClick(self, 3)
       $hover:
         color: #dfdfdf
@@ -331,10 +330,10 @@ MythosWindow
 
     UIButton
       id: vocationSort
-      size: 90 14
+      size: 120 14
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 410
+      margin-left: 360
       margin-top: 2
       !text: tr('Vocation')
       text-offset: -10 0
@@ -343,7 +342,7 @@ MythosWindow
       image-source: /images/game/entergame/sort-button
       image-clip: 0 0 7 4
       image-size: 7 4
-      image-offset: 82 5
+      image-offset: 112 5
       @onClick: onSortButtonClick(self, 4)
       $hover:
         color: #dfdfdf
@@ -359,19 +358,19 @@ MythosWindow
 
     UIButton
       id: worldSort
-      size: 230 14
+      size: 250 14
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 500
+      margin-left: 480
       margin-top: 2
       !text: tr('World')
-      text-offset: -85 0
+      text-offset: -95 0
       font: verdana-11px-antialised
       color: #909090
       image-source: /images/game/entergame/sort-button
       image-clip: 0 0 7 4
       image-size: 7 4
-      image-offset: 212 5
+      image-offset: 232 5
       @onClick: onSortButtonClick(self, 5)
       $hover:
         color: #dfdfdf
@@ -398,7 +397,7 @@ MythosWindow
     anchors.left: parent.left
     anchors.top: parent.top
     anchors.bottom: prev.bottom
-    margin-left: 249
+    margin-left: 239
     @onSetup: |
       if not(g_game.getFeature(GameEnterGameShowAppearance)) then
         self:hide()
@@ -408,7 +407,7 @@ MythosWindow
     anchors.left: parent.left
     anchors.top: parent.top
     anchors.bottom: prev.bottom
-    margin-left: 349
+    margin-left: 309
     @onSetup: |
       if not(g_game.getFeature(GameEnterGameShowAppearance)) then
         self:hide()
@@ -418,7 +417,7 @@ MythosWindow
     anchors.left: parent.left
     anchors.top: parent.top
     anchors.bottom: prev.bottom
-    margin-left: 409
+    margin-left: 359
     @onSetup: |
       if not(g_game.getFeature(GameEnterGameShowAppearance)) then
         self:hide()
@@ -428,7 +427,7 @@ MythosWindow
     anchors.left: parent.left
     anchors.top: parent.top
     anchors.bottom: prev.bottom
-    margin-left: 500
+    margin-left: 479
     @onSetup: |
       if not(g_game.getFeature(GameEnterGameShowAppearance)) then
         self:hide()
@@ -745,7 +744,8 @@ MythosWindow
 
   MythosKitGoldButton28
     id: buttonOk
-    !text: tr('Ok')
+    !text: tr('Play')
+    !tooltip: tr('Enter the game with the chosen character (Enter or double click)')
     size: 110 28
     anchors.right: next.left
     anchors.bottom: parent.bottom

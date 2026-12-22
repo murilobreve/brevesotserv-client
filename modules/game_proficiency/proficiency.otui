@@ -495,6 +495,17 @@ MainWindow
     margin-left: 12
     margin-right: 12
 
+  // how the window works, left of its buttons (proficiency.lua sets the words)
+  Label
+    id: howTo
+    anchors.left: parent.left
+    anchors.right: ok.left
+    anchors.verticalCenter: close.verticalCenter
+    margin-left: 12
+    margin-right: 10
+    color: #909090
+    text-wrap: false
+
   Button
     id: close
     anchors.bottom: parent.bottom

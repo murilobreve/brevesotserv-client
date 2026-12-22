@@ -189,7 +189,7 @@ TramaCard < MythosBox
 // a strip over the board (the first sentence, a preview, the way offered)
 TramaStrip < UIWidget
   height: 30
-  background-color: #000000b0
+  background-color: #000000d8
   border-width: 1
   border-color: #00000000
   padding: 0 8 0 8
@@ -462,11 +462,30 @@ MythosWindow
         type: verticalBox
         spacing: 2
 
+    // what the numbers under it are: the caption of the side's second part
+    // (the summary's own height follows its lines: renderSummary)
+    Label
+      id: numbersCaption
+      anchors.top: summary.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+      font: verdana-11px-antialised
+      color: #909090
+      text-auto-resize: true
+
+    MythosSeparator
+      id: numbersSep
+      anchors.top: numbersCaption.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 3
+
     // (scrolls: a build's numbers, costs and conditions included, are more
     // than the room; a cut list hid the conditional costs, QA 2026-12-07)
     ScrollablePanel
       id: groups
-      anchors.top: summary.bottom
+      anchors.top: numbersSep.bottom
       anchors.left: parent.left
       anchors.right: groupsScroll.left
       anchors.bottom: filterCaption.top
@@ -479,7 +498,7 @@ MythosWindow
 
     MythosScrollBar
       id: groupsScroll
-      anchors.top: summary.bottom
+      anchors.top: numbersSep.bottom
       anchors.bottom: filterCaption.top
       anchors.right: parent.right
       margin-top: 6

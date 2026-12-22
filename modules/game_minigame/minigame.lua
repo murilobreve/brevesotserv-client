@@ -18,16 +18,23 @@
 
 local OPCODE = 151
 
-local NAME_COLORS = { me = '#60f860', ['in'] = '#ffffff', out = '#707070', ready = '#e8c77a' }
+-- a name's pip and text by its state: in the game, ready (a room's wait),
+-- out; the player's own name is white and brighter
+local PIP_COLORS = { me = '#60f860', ['in'] = '#60f860', out = '#505050', ready = '#e8c77a' }
+local NAME_COLORS = { me = '#ffffff', ['in'] = '#c0c0c0', out = '#707070', ready = '#e8c77a' }
 local TEAM_COLORS = { '#f75f5f', '#6fa8ff' }
-local NAMES_PER_ROW = 3
 local HUD_WIDTH = 300
-local CHIP_SPACING = 8
+local CHIP_SPACING = 10
+local NAME_CELL = 94 -- three names a row; two when a name is longer
 local BARREL = 60151 -- the Bomb Arena's barrel (the server's 10_bombs.lua)
 
 local hud
-local clockLabel
+local clockLabel -- the clock's number (the head's right)
+local clockCaption -- its words before it ("Lava em")
 local clockText = ''
+local leaveBox
+local shownPhase
+local shownIcons = 0
 local deadline = 0
 local clockEvent
 local bound = false
@@ -36,6 +43,14 @@ local lastAct = 0
 local shownGame -- the game of the HUD shown
 local canKick = false
 local lastKick = 0
+
+-- the fonts draw one glyph per byte (Latin-1); this file is UTF-8
+local function latin(text)
+    return (tostring(text):gsub('[\194\195][\128-\191]', function(pair)
+        local a, b = pair:byte(1, 2)
+        return string.char((a - 194) * 64 + b)
+    end))
+end
 
 local function mapPanel()
     return modules.game_interface and modules.game_interface.getMapPanel()
@@ -121,14 +136,17 @@ local function showClock()
         return
     end
     local left = math.max(0, math.ceil((deadline - g_clock.millis()) / 1000))
-    if deadline <= 0 or left <= 0 then
-        clockLabel:setVisible(false)
+    local shown = deadline > 0 and left > 0
+    clockLabel:setVisible(shown)
+    if clockCaption then
+        clockCaption:setVisible(shown and clockText ~= '')
+    end
+    if not shown then
         return
     end
-    clockLabel:setVisible(true)
     -- the last seconds in orange
-    clockLabel:setColor(left <= 10 and '#f7a55f' or '#c0c0c0')
-    clockLabel:setText(string.format('%s %d:%02d', clockText, math.floor(left / 60), left % 60))
+    clockLabel:setColor(left <= 10 and '#f7a55f' or '#ffffff')
+    clockLabel:setText(string.format('%d:%02d', math.floor(left / 60), left % 60))
 end
 
 -- the corners' boxes (game_hunttasks: the task's card, the boss's chip)
@@ -150,10 +168,14 @@ local function close()
         hud:destroy()
         hud = nil
     end
-    clockLabel = nil
+    clockLabel, clockCaption = nil, nil
     deadline = 0
-    shownGame = nil
+    shownGame, shownPhase, shownIcons = nil, nil, 0
     canKick = false
+    if leaveBox then
+        leaveBox:destroy()
+        leaveBox = nil
+    end
     placeCorners()
 end
 
@@ -187,15 +209,85 @@ function onBlockedStep(dir, tile)
     end
 end
 
--- a piece of coloured text for setColoredText: no braces or commas inside
-local function coloured(text, color)
-    return string.format('{%s, %s}', tostring(text):gsub('[{},]', ''), color)
-end
-
-local function addLine(style, text)
+local function addLine(style, text, color)
     local label = g_ui.createWidget(style, hud)
     label:setText(tostring(text))
+    if color then
+        label:setColor(color)
+    end
     return label
+end
+
+local function closeLeaveBox()
+    if leaveBox then
+        leaveBox:destroy()
+        leaveBox = nil
+    end
+end
+
+-- Sair: the same as !sair. Out of a match under way he is paid nothing,
+-- so that one is asked first; a wait, a room's ledge or the end are not
+local function leaveGame()
+    closeLeaveBox()
+    local function send()
+        closeLeaveBox()
+        local protocol = g_game.getProtocolGame()
+        if protocol then
+            protocol:sendExtendedOpcode(OPCODE, json.encode({ action = 'leave' }))
+        end
+    end
+    if shownPhase ~= 'play' or shownIcons == 0 then
+        send()
+        return
+    end
+    leaveBox = displayGeneralBox(latin('Sair da partida'), latin('Quem sai no meio da partida não ganha nada. Sair mesmo assim?'), {
+        { text = latin('Sair'), callback = send },
+        { text = latin('Ficar'), callback = closeLeaveBox },
+        anchor = AnchorHorizontalCenter,
+    }, send, closeLeaveBox)
+end
+
+-- the room's "call someone": the Eventos window on the rooms, the name's field
+local function callSomeone()
+    if showEvents then
+        showEvents()
+        roomsPage('rooms', true)
+        focusInvite()
+    end
+end
+
+-- The server's hint ("Espaço (ou !b): soltar barril", "Você está pronto ·
+-- !sair: sair") as the key cap and what it does; the !sair part is the Sair
+-- button's (its tooltip); a hint with no key is a quiet line
+local function splitHint(hint)
+    local key, alt, action, status, plain
+    for part in (tostring(hint or '') .. ' \183 '):gmatch('(.-)%s+\183%s+') do
+        part = part:gsub('^%s+', ''):gsub('%s+$', '')
+        if part:find('^!sair') then
+            -- (the Sair button says it)
+        elseif not key and part:find('^Espa') then
+            local head, rest = part:match('^([^:]+):%s*(.+)$')
+            if head then
+                key = head:match('^(%S+)')
+                alt = head:match('%((.-)%)')
+                action = rest
+            else
+                plain = part
+            end
+        elseif part:find('^Voc') then
+            status = part
+        elseif part ~= '' then
+            plain = plain and (plain .. ' \183 ' .. part) or part
+        end
+    end
+    if action == 'pronto' then
+        action = 'ficar pronto'
+    end
+    return key, alt, action, status, plain
+end
+
+local function textWidth(widget)
+    return widget:getTextSize().width
 end
 
 local function show(data)
@@ -203,37 +295,51 @@ local function show(data)
     if not parent then
         return
     end
+    closeLeaveBox()
     if hud then
         hud:destroyChildren()
-        hud:setWidth(HUD_WIDTH)
     else
         hud = g_ui.createWidget('MinigameHud', parent)
         hud:addAnchor(AnchorTop, 'parent', AnchorTop)
         hud:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
         hud:setMarginTop(8)
     end
+    hud:setWidth(HUD_WIDTH)
     shownGame = data.game
+    shownPhase = data.phase
     canKick = data.kick ~= nil and data.kick ~= false
-    addLine('MinigameHudTitle', data.title or '')
-    clockLabel = g_ui.createWidget('MinigameHudLine', hud)
-    clockText = tostring(data.clock or '')
+    local need = 0 -- the widest line, to widen the box past 300 px
+
+    -- the head: the game, and its clock on the right
+    local head = g_ui.createWidget('MinigameHudHead', hud)
+    head.title:setText(tostring(data.title or ''))
+    clockLabel, clockCaption = head.clock, head.clockLabel
+    clockText = tostring(data.clock or ''):gsub(':%s*$', '')
+    clockCaption:setText(clockText)
     local seconds = tonumber(data.seconds) or 0
     deadline = seconds > 0 and (g_clock.millis() + seconds * 1000) or 0
+    clockLabel:setText('0:00')
+    need = math.max(need, textWidth(head.title) + 16 + textWidth(clockCaption) + 5 + textWidth(clockLabel))
 
     local score = type(data.score) == 'table' and data.score or nil
     if score then
-        local label = g_ui.createWidget('MinigameHudTitle', hud)
-        label:setColoredText(string.format('%s  %d x %d  %s', coloured(score.a or '', TEAM_COLORS[1]),
-            tonumber(score.sa) or 0, tonumber(score.sb) or 0, coloured(score.b or '', TEAM_COLORS[2])))
+        local row = g_ui.createWidget('MinigameHudScore', hud)
+        row.goals:setText(string.format('%d  x  %d', tonumber(score.sa) or 0, tonumber(score.sb) or 0))
+        row.teamA:setText(tostring(score.a or ''))
+        row.teamA:setColor(TEAM_COLORS[1])
+        row.teamB:setText(tostring(score.b or ''))
+        row.teamB:setColor(TEAM_COLORS[2])
+        local side = math.max(textWidth(row.teamA), textWidth(row.teamB)) + 10
+        need = math.max(need, textWidth(row.goals) + 2 * side)
     end
 
     local icons = type(data.icons) == 'table' and data.icons or {}
+    shownIcons = #icons
     if #icons > 0 then
         local row = g_ui.createWidget('MinigameHudRow', hud)
         local chips = g_ui.createWidget('MinigameHudChips', row)
         -- each chip as wide as its text (an icon alone for a power with no
-        -- number), and the box wider when they do not fit: seven chips of a
-        -- fixed width ran out of it, over the map
+        -- number)
         local total = 0
         for _, icon in ipairs(icons) do
             local chip = g_ui.createWidget('MinigameHudChip', chips)
@@ -252,26 +358,96 @@ local function show(data)
             end
         end
         chips:setWidth(total + (#icons - 1) * CHIP_SPACING)
-        local padding = hud:getPaddingLeft() + hud:getPaddingRight() + 2
-        hud:setWidth(math.max(HUD_WIDTH, chips:getWidth() + padding))
+        need = math.max(need, chips:getWidth())
     end
 
-    local names = type(data.names) == 'table' and data.names or {}
-    for first = 1, #names, NAMES_PER_ROW do
-        local parts = {}
-        for i = first, math.min(#names, first + NAMES_PER_ROW - 1) do
-            local entry = names[i]
-            parts[#parts + 1] = coloured(entry.text or '', NAME_COLORS[entry.state] or NAME_COLORS['in'])
+    -- the server's lines; at the end of a match the first is the result
+    local key, alt, action, status, plain = splitHint(data.hint)
+    local lines = type(data.lines) == 'table' and data.lines or {}
+    for index, line in ipairs(lines) do
+        local label
+        if index == 1 and data.phase == 'over' then
+            label = addLine('MinigameHudResult', line)
+        else
+            -- (an alarm of the game: "A lava está fechando a arena!", "Gol de ouro...!")
+            label = addLine('MinigameHudLine', line, tostring(line):find('!') and '#f7a55f' or nil)
         end
-        local label = g_ui.createWidget('MinigameHudLine', hud)
-        label:setColoredText(table.concat(parts, '   '))
+        need = math.max(need, textWidth(label))
+    end
+    if status then
+        need = math.max(need, textWidth(addLine('MinigameHudLine', status, '#60f860')))
     end
 
-    for _, line in ipairs(type(data.lines) == 'table' and data.lines or {}) do
-        addLine('MinigameHudLine', line)
+    -- who is in: three names a row (two when one is long; laid out below,
+    -- once the box's width is known)
+    local names = type(data.names) == 'table' and data.names or {}
+    local grid, widest
+    if #names > 0 then
+        grid = g_ui.createWidget('MinigameHudNames', hud)
+        local me = g_game.getCharacterName and g_game.getCharacterName() or ''
+        widest = 0
+        for _, entry in ipairs(names) do
+            local cell = g_ui.createWidget('MinigameHudName', grid)
+            local state = entry.state
+            if state == 'in' and entry.text == me then
+                state = 'me'
+            end
+            cell.name:setText(tostring(entry.text or ''))
+            cell.name:setColor(NAME_COLORS[state] or NAME_COLORS['in'])
+            cell.pip:setBackgroundColor(PIP_COLORS[state] or PIP_COLORS['in'])
+            if state == 'me' or entry.text == me then
+                cell.name:setFont('verdana-11px-antialised')
+            end
+            widest = math.max(widest, textWidth(cell.name))
+            -- (under the mouse: the whole name, and its state in words)
+            local tip = state == 'out' and latin(' (fora)') or (state == 'ready' and latin(' (pronto)') or '')
+            cell:setPhantom(false)
+            cell:setTooltip(tostring(entry.text or '') .. tip)
+        end
     end
-    if data.hint and data.hint ~= '' then
-        addLine('MinigameHudHint', data.hint)
+
+    local calling = tostring(data.hint or ''):find('!chamar') ~= nil
+    if calling then
+        -- (the button below says it: "Chamar alguém")
+        plain = nil
+    end
+    if plain and plain ~= '' then
+        need = math.max(need, textWidth(addLine('MinigameHudLine', plain, '#909090')))
+    end
+
+    -- the action key, the room's call and the way out
+    local over = data.phase == 'over'
+    local keys = g_ui.createWidget('MinigameHudKeys', hud)
+    keys.key:setVisible(key ~= nil)
+    keys.action:setVisible(key ~= nil)
+    if key then
+        keys.key:setText(key)
+        keys.key:setTooltip(alt and string.format('%s %s', key, alt) or '')
+        keys.action:setText(action or '')
+    end
+    keys.leave:setText(latin('Sair'))
+    keys.leave:setVisible(not over)
+    keys.leave:setTooltip(latin('Sair do jogo (o mesmo que !sair)'))
+    keys.leave.onClick = leaveGame
+    keys.call:setVisible(calling)
+    keys.call:setText(latin('Chamar alguém'))
+    keys.call:setTooltip(latin('Abre as Salas de Bombas para chamar um jogador pelo nome (ou digite !chamar Nome)'))
+    keys.call.onClick = callSomeone
+    if key == nil and over then
+        keys:destroy()
+    else
+        local width = (key and (keys.key:getWidth() + 6 + textWidth(keys.action)) or 0)
+            + (not over and (keys.leave:getWidth() + 8) or 0) + (calling and (keys.call:getWidth() + 4) or 0)
+        need = math.max(need, width)
+    end
+
+    hud:setWidth(math.max(HUD_WIDTH, need + hud:getPaddingLeft() + hud:getPaddingRight() + 2))
+    if grid then
+        -- as many columns as fit the widest name (three in 300 px), at least
+        -- two: a longer name is cut, whole under the mouse
+        local room = hud:getWidth() - hud:getPaddingLeft() - hud:getPaddingRight()
+        local columns = math.max(2, math.floor(room / math.max(NAME_CELL, widest + 14)))
+        grid:getLayout():setCellSize({ width = math.floor(room / columns), height = 14 })
     end
 
     showClock()

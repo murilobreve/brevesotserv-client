@@ -11,6 +11,7 @@ local TASK_OPCODE = 122
 local window
 local toolbarButton
 local sectionButtons = {} -- tasks / trail / shop rows in the Mythos panel
+local TRAIL_ROOM = 84 -- px the Linked page may grow: two more rows of its list
 local SECTION_ROWS = { tasks = 'tasks', trail = 'trail', shop = 'taskshop' }
 local SECTIONS = {
     tasks = { title = 'Task livre', intro = 'Você escolhe o monstro e a dificuldade' },
@@ -704,11 +705,36 @@ local function warnClocks()
     end
 end
 
+-- the free card's line over its buttons, for a timed task (a Normal one has
+-- it in its clock box): the time so far and the medal it can still reach;
+-- before the first kill, the medals' limits
+local function renderMedal(card)
+    local task = runningTask('daily')
+    local show = task ~= nil and timeLeft('daily') ~= nil and task.par ~= nil and state.results ~= nil
+        and not card.picker:isVisible()
+    card.medal:setVisible(show)
+    if not show then
+        return
+    end
+    if runTime('daily') then
+        local medal, _, color = nextMedal('daily')
+        card.medal:setText(say('Seu tempo: ', 'Your time: ') .. medalLine('daily'))
+        card.medal:setColor(color or '#c0c0c0')
+    else
+        local gold = task.par * (tonumber(state.results.gold) or 0.5)
+        local silver = task.par * (tonumber(state.results.silver) or 0.75)
+        card.medal:setText(say('Medalhas: Ouro até %s  \183  Prata até %s  \183  Bronze ao terminar',
+            'Medals: Gold by %s  \183  Silver by %s  \183  Bronze when done', clockText(gold), clockText(silver)))
+        card.medal:setColor('#909090')
+    end
+end
+
 local function onClockTick()
     if window and window:isVisible() then
         local card = window.tasksPanel.dailyCard
         if not card.picker:isVisible() then
             renderClock(card.clock, 'daily')
+            renderMedal(card)
         end
         renderClock(window.trailPanel.current.clock, 'trail')
     end
@@ -1284,6 +1310,7 @@ local function renderDaily()
         card.title:setTooltip(tr('Você escolhe o monstro, até %d tasks livres por dia. Paga menos que uma Linked Task.', limit))
     end
     card.picker:setVisible(false)
+    card.medal:setVisible(false)
     card.action2:setVisible(false)
     card.action:setEnabled(true)
     card.take:setVisible(false)
@@ -1342,6 +1369,7 @@ local function renderDaily()
     -- the difficulty and its stopwatch on the right; its rule is the box's
     -- tooltip (a label is phantom until told not to be)
     renderClock(card.clock, 'daily')
+    renderMedal(card)
     local step = degreeOf(daily.degree)
     card.clock:setPhantom(step == nil)
     card.clock:setTooltip(step and degreeTooltip(step) or '')
@@ -1674,15 +1702,16 @@ local function renderStreak()
         local dot = g_ui.createWidget('StreakDot', panel.streakDots)
         dot:setText(string.format('+%d', day * bonus))
         dot:setTooltip(tr('Dia %d seguido: +%d Hunt Points', day, day * bonus))
+        -- (a day kept: green, the kit's colour of a state; no coloured box)
         if day <= streak then
-            dot:setBackgroundColor('#f7a55f90')
-            dot:setBorderColor('#ffe066')
-            dot:setColor('#ffffff')
+            dot:setBackgroundColor('#585858')
+            dot:setBorderColor('#60f86080')
+            dot:setColor('#60f860')
         end
         -- today's box: the one a task done today lights, or just lit
         if day == today then
             dot:setBorderColor('#ffffff')
-            dot:setColor('#ffffff')
+            dot:setColor(day <= streak and '#60f860' or '#ffffff')
             dot:setTooltip(tr('Hoje: +%d Hunt Points', day * bonus))
         end
     end
@@ -3217,7 +3246,14 @@ function selectTab(tab)
     -- (the Linked Tasks page: its current step over the list, as tall)
     -- (the Linked page's step has its three difficulty cards: 86 px more;
     -- the free task's relic strip and boss blocks are not on it)
-    window:setHeight((tab == 'shop' and 560 or tab == 'trail' and 588 or 502 + TaskBuild.extraHeight) + hubRoom)
+    -- (the Linked page grows up to TRAIL_ROOM more where the screen has it,
+    -- so its list shows a few steps, not one and a half)
+    local height = (tab == 'shop' and 560 or tab == 'trail' and 588 or 502 + TaskBuild.extraHeight) + hubRoom
+    if tab == 'trail' then
+        local free = rootWidget:getHeight() - 40 - height
+        height = height + math.max(0, math.min(TRAIL_ROOM, free))
+    end
+    window:setHeight(height)
     window.trailPanel:setVisible(tab == 'trail')
     window.shopPanel:setVisible(tab == 'shop')
     window.recordsButton:setVisible(tab ~= 'shop')

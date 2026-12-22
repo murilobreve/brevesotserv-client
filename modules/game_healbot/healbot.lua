@@ -17,6 +17,7 @@ local CASTER_PICK_NAMES = { near = 'Nearest', weak = 'Least health', strong = 'M
 -- the bot's own keys (Options, Hotkeys): none until the player sets them
 local KEY_CATEGORY = 'Heal Bot'
 local KEY_BOT, KEY_CASTER, KEY_PRESET = 'Ligar/desligar o bot', 'Ligar/desligar o Caster', 'Trocar o preset do Caster'
+local KEY_WINDOW = 'Abrir/fechar a janela do bot'
 -- On a war character of the War Room everyone plays by hand (the owner,
 -- 2026-11-30: "the players need to play without the bot"): setWarLock
 local WAR_TEXT = 'Na War Room todos jogam sem bot: o Heal Bot volta no seu personagem.'
@@ -39,7 +40,7 @@ local function quickLoot()
 end
 
 local function fillLoot()
-    local page = window.content.lootPage
+    local page = window.content.lootPage.section
     local loot = quickLoot()
     local text
     if not loot or not loot.priceRule then
@@ -349,6 +350,8 @@ end
 -- client closes: closed any other way (or by the restart of an update), the
 -- bot still comes back exactly as it was, every box as it was left
 local diskEvent
+-- the counts on the pages' buttons (set further down)
+local refreshNav
 
 local function save()
     if not cfg or characterKey() == '' then
@@ -357,6 +360,9 @@ local function save()
     local all = g_settings.getNode('healbot') or {}
     all[characterKey()] = toNode(cfg)
     g_settings.setNode('healbot', all)
+    if refreshNav and window and window:isVisible() then
+        refreshNav()
+    end
     if not diskEvent then
         diskEvent = scheduleEvent(function()
             diskEvent = nil
@@ -369,6 +375,10 @@ end
 -- rule rows
 -- ---------------------------------------------------------------------------
 
+-- every other row of a list a shade lighter (the kit's BrevesRowEven)
+local ROW_EVEN = '#ffffff0a'
+local GREEN, RED, GREY = '#60f860', '#f75f5f', '#909090'
+
 local function setSpellIcon(icon, spell)
     if spell then
         icon:setImageSource(SpelllistSettings.Default.iconFile)
@@ -380,6 +390,21 @@ local function setSpellIcon(icon, spell)
     end
 end
 
+-- a combo box of names reads from the left (UIComboBox centres its text
+-- again on each pick); a name too long for it ends in "..." (only what it
+-- shows: its options keep their whole names)
+local function leftAlign(combo)
+    combo:setTextAlign(AlignLeftCenter)
+    local room = combo:getWidth() - 24
+    local text = combo:getText()
+    if room > 0 and combo:getTextSize().width > room then
+        repeat
+            text = text:sub(1, -2)
+            combo:setText(text .. '...')
+        until #text <= 1 or combo:getTextSize().width <= room
+    end
+end
+
 -- only what the character can use now, strongest first (the lists of
 -- data.lua): a spell or potion his level does not reach yet is not offered
 -- and shows up when he gets there (onLevelChange fills the window again).
@@ -387,6 +412,7 @@ end
 local function fillCombo(combo, entries, selected, label, onChange)
     local player = g_game.getLocalPlayer()
     local level = player and player:getLevel() or 0
+    combo.onOptionChange = nil
     combo:clearOptions()
     combo:addOption(tr('None'), 0)
     local listed = false
@@ -402,7 +428,9 @@ local function fillCombo(combo, entries, selected, label, onChange)
         end
     end
     combo:setCurrentOptionByData(selected, true)
+    leftAlign(combo)
     combo.onOptionChange = function(_, _, data)
+        leftAlign(combo)
         onChange(data)
         save()
     end
@@ -417,10 +445,20 @@ local function spellLabel(spell)
 end
 
 local function bindCheck(check, rule, field)
+    check.onCheckChange = nil
     check:setChecked(rule[field])
     check.onCheckChange = function(_, checked)
         rule[field] = checked
         save()
+    end
+end
+
+-- a choice made from "None" turns its rule on, and "None" turns it off: a
+-- rule just added works without a second click on its box
+local function followChoice(widget, rule, field, id)
+    if ((tonumber(rule[field]) or 0) == 0) ~= (id == 0) then
+        rule.on = id ~= 0
+        widget.enabled:setChecked(rule.on)
     end
 end
 
@@ -468,6 +506,7 @@ local function bindSlider(widget, rule)
 end
 
 local function bindStat(combo, rule)
+    combo.onOptionChange = nil
     combo:clearOptions()
     combo:addOption(tr('Health'), 'hp')
     combo:addOption(tr('Mana'), 'mp')
@@ -478,40 +517,53 @@ local function bindStat(combo, rule)
     end
 end
 
+-- the potion and how many are left; none left dims it and says so
 local function showPotion(widget, id)
     widget.item:setItemId(id)
     if id > 0 then
         local count = HealEngine.potionCount(id)
         widget.item:setItemCount(math.max(count, 1))
         widget.item:setShowCount(true)
-        widget.item:setTooltip(string.format('%s\n%s', HealData.potion(id).name, tr('You have %d.', count)))
+        widget.item:setTooltip(string.format('%s\n%s', HealData.potion(id).name,
+            count > 0 and tr('You have %d.', count) or tr('You have none: the rule waits until you have one.')))
         widget.item:setOpacity(count > 0 and 1 or 0.4)
     else
         widget.item:removeTooltip()
+        widget.item:setOpacity(1)
     end
 end
 
-local function addSpellRule(panel, rule, spells)
-    local widget = g_ui.createWidget('SpellRule', panel)
-    bindCheck(widget.enabled, rule, 'on')
-    setSpellIcon(widget.icon, HealData.spell(rule.spell))
-    fillCombo(widget.choice, spells, rule.spell, spellLabel, function(id)
-        rule.spell = id
-        HealEngine.forget(id)
-        setSpellIcon(widget.icon, HealData.spell(id))
-    end)
-    bindStat(widget.stat, rule)
+-- "[Health] below [slider] [70] %": the words say what the numbers are
+local function bindThreshold(widget, rule)
+    widget.word:setTooltip(tr('The rule is used while this is under the percentage.'))
     bindSlider(widget, rule)
 end
 
-local function addPotionRule(panel, rule, potions)
-    local widget = g_ui.createWidget('PotionRule', panel)
+local function addSpellRule(list, rule, spells)
+    local widget = g_ui.createWidget('SpellRule', list)
+    bindCheck(widget.enabled, rule, 'on')
+    setSpellIcon(widget.icon, HealData.spell(rule.spell))
+    fillCombo(widget.choice, spells, rule.spell, spellLabel, function(id)
+        followChoice(widget, rule, 'spell', id)
+        rule.spell = id
+        HealEngine.forget(id)
+        setSpellIcon(widget.icon, HealData.spell(id))
+        refreshNav()
+    end)
+    bindStat(widget.stat, rule)
+    bindThreshold(widget, rule)
+    return widget
+end
+
+local function addPotionRule(list, rule, potions)
+    local widget = g_ui.createWidget('PotionRule', list)
     widget.icon:hide()
     bindCheck(widget.enabled, rule, 'on')
     showPotion(widget, rule.item)
     fillCombo(widget.choice, potions, rule.item, function(p)
         return p.name
     end, function(id)
+        followChoice(widget, rule, 'item', id)
         rule.item = id
         local potion = HealData.potion(id)
         if potion then
@@ -519,14 +571,17 @@ local function addPotionRule(panel, rule, potions)
             widget.stat:setCurrentOptionByData(rule.stat, true)
         end
         showPotion(widget, id)
+        refreshNav()
     end)
     bindStat(widget.stat, rule)
-    bindSlider(widget, rule)
+    bindThreshold(widget, rule)
     widget.potionRule = rule
+    return widget
 end
 
 -- who a friend rule heals: the whole party, anyone, or one of the party
--- members on screen (the chosen one stays listed while away)
+-- members on screen (the chosen one stays listed while away). A plain table
+-- (never weak keys of widgets): destroyed combos leave it in refreshTargets
 local friendTargets = {}
 
 local function partyMembersInView()
@@ -558,8 +613,15 @@ local function fillTargets(combo, rule)
     if not listed then
         combo:addOption(rule.target, rule.target)
     end
+    -- the box may be too narrow for a long name: the tooltip has it whole
+    local function showTarget()
+        combo:setTooltip(tr('Who to heal') .. ': ' .. combo:getText())
+        leftAlign(combo)
+    end
     combo:setCurrentOptionByData(rule.target, true)
+    showTarget()
     combo.onOptionChange = function(_, _, data)
+        showTarget()
         rule.target = data
         save()
     end
@@ -575,140 +637,157 @@ local function refreshTargets()
     end
 end
 
-local function addFriendRule(panel, rule, spells)
-    local widget = g_ui.createWidget('FriendRule', panel)
-    -- room for the target list at the end of the row
-    widget.choice:setWidth(112)
+local function addFriendRule(list, rule, spells)
+    local widget = g_ui.createWidget('FriendRule', list)
+    -- room for the target list in the row
+    widget.choice:setWidth(136)
     bindCheck(widget.enabled, rule, 'on')
     friendTargets[widget.target] = rule
     fillTargets(widget.target, rule)
     setSpellIcon(widget.icon, HealData.spell(rule.spell))
     fillCombo(widget.choice, spells, rule.spell, spellLabel, function(id)
+        followChoice(widget, rule, 'spell', id)
         rule.spell = id
         HealEngine.forget(id)
         setSpellIcon(widget.icon, HealData.spell(id))
+        refreshNav()
     end)
+    widget.word:setTooltip(tr('Heals a friend whose health is under this percentage.'))
     bindSlider(widget, rule)
+    return widget
 end
 
-local function addSupportRule(panel, rule, spells, note)
-    local widget = g_ui.createWidget('SupportRule', panel)
+local function bindSpellChoice(widget, rule, spells)
     bindCheck(widget.enabled, rule, 'on')
     setSpellIcon(widget.icon, HealData.spell(rule.spell))
     fillCombo(widget.choice, spells, rule.spell, spellLabel, function(id)
         rule.spell = id
         HealEngine.forget(id)
         setSpellIcon(widget.icon, HealData.spell(id))
+        refreshNav()
     end)
+end
+
+local function addSupportRule(list, rule, spells, note)
+    local widget = g_ui.createWidget('SupportRule', list)
+    bindSpellChoice(widget, rule, spells)
     widget.note:setText(note)
+    return widget
 end
 
--- the magic shield: its spell and the health it is cast at
-local function addShieldRule(panel, rule, spells)
-    local widget = g_ui.createWidget('ShieldRule', panel)
-    widget.choice:setWidth(110)
-    bindCheck(widget.enabled, rule, 'on')
-    setSpellIcon(widget.icon, HealData.spell(rule.spell))
-    fillCombo(widget.choice, spells, rule.spell, spellLabel, function(id)
-        rule.spell = id
-        HealEngine.forget(id)
-        setSpellIcon(widget.icon, HealData.spell(id))
-    end)
+-- the magic shield: its spell and the health it is cast at (10 to 100)
+local function addShieldRule(list, rule, spells)
+    local widget = g_ui.createWidget('LevelRule', list)
+    widget.label:setText(tr('Health up to'))
+    widget.below:setMinimum(10)
+    widget.below:setMaximum(100)
+    widget.belowEdit:setWidth(40)
+    widget.belowEdit:setMaxLength(3)
+    bindSpellChoice(widget, rule, spells)
     bindSlider(widget, rule)
     widget.label:setTooltip(tr('The magic shield is cast when your health is at this percentage or less. 100 keeps it always on.'))
+    return widget
 end
 
 -- exana vita: only for the vocations that have it
-local function addUnshieldRule(panel, rule, spell)
-    if not spell then
-        return
-    end
-    local widget = g_ui.createWidget('UnshieldRule', panel)
+local function addUnshieldRule(list, rule, spell)
+    local widget = g_ui.createWidget('UnshieldRule', list)
     bindCheck(widget.enabled, rule, 'on')
     setSpellIcon(widget.icon, spell)
     bindSlider(widget, rule)
     widget.label:setTooltip(tr('Takes the magic shield off when your health is back at this percentage or more. It must be above the health the shield comes on at.'))
+    return widget
 end
 
-local function addTrainRule(panel, rule, spells)
-    local widget = g_ui.createWidget('TrainRule', panel)
-    widget.choice:setWidth(120)
-    bindCheck(widget.enabled, rule, 'on')
-    setSpellIcon(widget.icon, HealData.spell(rule.spell))
-    fillCombo(widget.choice, spells, rule.spell, spellLabel, function(id)
-        rule.spell = id
-        HealEngine.forget(id)
-        setSpellIcon(widget.icon, HealData.spell(id))
-    end)
+local function addTrainRule(list, rule, spells)
+    local widget = g_ui.createWidget('LevelRule', list)
+    widget.label:setText(tr('Mana from'))
+    widget.below:setMinimum(10)
+    bindSpellChoice(widget, rule, spells)
     bindSlider(widget, rule)
+    widget.label:setTooltip(tr('Casts the spell while your mana is at this percentage or more.'))
+    return widget
 end
 
-local function addCureRule(panel, vocation)
-    local widget = g_ui.createWidget('CureRule', panel)
+local function addCureRule(list, vocation)
+    local widget = g_ui.createWidget('CureRule', list)
     local words = {}
     for _, cure in ipairs(HealData.curesFor(vocation)) do
         words[#words + 1] = cure.spell.words
+        local icon = g_ui.createWidget('HealBotIcon', widget.icons)
+        setSpellIcon(icon, cure.spell)
     end
     bindCheck(widget.enabled, cfg.support, 'cures')
     if #words == 0 then
         widget.enabled:setEnabled(false)
         widget.note:setText(tr('Your vocation has no spell that cures conditions.'))
     else
-        widget.note:setText(tr('Cure conditions with %s', table.concat(words, ', ')))
+        widget.note:setText(tr('Cure conditions'))
+        widget.note:setTooltip(tr('Cure conditions with %s', table.concat(words, ', ')))
+    end
+    return widget
+end
+
+-- a switch of the bot's own (auto food, anti idle, the potion messages)
+local function addSwitch(list, field, text, tooltip)
+    local widget = g_ui.createWidget('SwitchRule', list)
+    bindCheck(widget.enabled, cfg.support, field)
+    widget.enabled:setText(text)
+    if tooltip then
+        widget.enabled:setTooltip(tooltip)
+    end
+    return widget
+end
+
+-- the rows of a list a shade apart
+local function stripe(list)
+    for index, row in ipairs(list:getChildren()) do
+        row:setBackgroundColor(index % 2 == 0 and ROW_EVEN or '#00000000')
     end
 end
 
-local function clearRules(page)
-    for i = page:getChildCount(), 1, -1 do
-        page:getChildByIndex(i):destroy()
-    end
+-- a part of the Support page: its list of rows, an optional line under it,
+-- and the panel as tall as they are (the page stacks its parts)
+local function newGroup(page, title)
+    local group = g_ui.createWidget('HealBotGroup', page)
+    group:setText(title)
+    return group
 end
 
--- rules the player opened with "Add rule" this session, by page and slot
--- (an empty rule in use is not hidden again under his hands)
-local opened = { spells = {}, potions = {}, friends = {} }
-
-local fill
-
--- Only the rules in use show; the empty slots come one at a time with the
--- "Add rule" button, where there used to be a column of "None" rows.
-local function addRules(page, kind, rules, field, add)
-    local nextEmpty
-    for index, rule in ipairs(rules) do
-        if (tonumber(rule[field]) or 0) ~= 0 or opened[kind][index] then
-            add(rule)
-        elseif not nextEmpty then
-            nextEmpty = index
-        end
+local function finishGroup(group, hint)
+    stripe(group.list)
+    local rows = 0
+    for _, row in ipairs(group.list:getChildren()) do
+        rows = rows + row:getHeight()
     end
-    if nextEmpty then
-        local button = g_ui.createWidget('HealBotAdd', page)
-        button:setText(tr('+ Add rule'))
-        button.onClick = function()
-            opened[kind][nextEmpty] = true
-            fill()
-        end
+    group.list:setHeight(rows + 2)
+    local height = group:getPaddingTop() + group:getPaddingBottom() + rows + 2
+    if hint then
+        group.hint:setText(hint)
+        group.hint:setTextWrap(false)
+        group.hint:setTextAutoResize(false)
+        group.hint:setHeight(14)
+        height = height + 6 + 14
+    else
+        group.hint:hide()
     end
+    group:setHeight(height)
 end
 
 -- ---------------------------------------------------------------------------
--- the Caster page: presets of attack spells and runes, in the order tried
+-- lists of rules in order (heal spells, potions, friends, the caster)
 -- ---------------------------------------------------------------------------
 
 -- rules opened with "Add" this session and still empty: they stay in sight
+-- (keyed by the rule's table, never by a widget)
 local shown = setmetatable({}, { __mode = 'k' })
-local fillCaster
-
-local function casterPreset()
-    local caster = cfg.caster
-    return caster.presets[caster.current] or caster.presets[1]
-end
 
 local function inUse(rule, field)
     return (tonumber(rule[field]) or 0) ~= 0 or shown[rule] == true
 end
 
--- the rules in use first, in their order: the list has no holes
+-- the rules in use first, in their order: the list has no holes (an empty
+-- rule does nothing in the engine, so where it sits changes nothing)
 local function compact(rules, field)
     local used, empty = {}, {}
     for _, rule in ipairs(rules) do
@@ -718,6 +797,194 @@ local function compact(rules, field)
         rules[index] = used[index] or empty[index - #used]
     end
     return #used
+end
+
+-- the three buttons of a rule in order: earlier, later, and out (back to
+-- `blank`, which hides it); `refill` draws the list again
+local function bindOrder(widget, rules, index, used, blank, refill)
+    local rule = rules[index]
+    widget.up.glyph:setImageSource('/game_healbot/images/arrow_up')
+    widget.down.glyph:setImageSource('/game_healbot/images/arrow_down')
+    widget.remove.glyph:setImageSource('/game_healbot/images/remove')
+    widget.up:setEnabled(index > 1)
+    widget.down:setEnabled(index < used)
+    widget.up.glyph:setOpacity(index > 1 and 1 or 0.3)
+    widget.down.glyph:setOpacity(index < used and 1 or 0.3)
+    widget.up:setTooltip(tr('Try it earlier'))
+    widget.down:setTooltip(tr('Try it later'))
+    widget.remove:setTooltip(tr('Remove this rule'))
+    widget.up.onClick = function()
+        rules[index], rules[index - 1] = rules[index - 1], rules[index]
+        save()
+        refill()
+    end
+    widget.down.onClick = function()
+        rules[index], rules[index + 1] = rules[index + 1], rules[index]
+        save()
+        refill()
+    end
+    widget.remove.onClick = function()
+        shown[rule] = nil
+        for key, value in pairs(blank) do
+            rule[key] = value
+        end
+        save()
+        refill()
+    end
+end
+
+-- A page of one list: the rules in use in their order, a line when there is
+-- none, the add button that opens the next empty rule, and how many there
+-- are of how many the bot keeps. `texts`: hint, empty, add, none (the
+-- vocation has nothing for this list: no add button)
+local function fillRuleList(section, rules, field, choices, blank, texts, refill, add)
+    local list = section.list
+    list:destroyChildren()
+    section.hint:setText(texts.hint)
+    local used = compact(rules, field)
+    for index = 1, used do
+        local widget = add(list, rules[index])
+        bindOrder(widget, rules, index, used, blank, refill)
+    end
+    local nothing = #choices == 0 and used == 0
+    if used == 0 then
+        local empty = g_ui.createWidget('HealBotEmpty', list)
+        empty:setText(nothing and texts.none or texts.empty)
+    end
+    stripe(list)
+    section.add:setVisible(not nothing)
+    section.counter:setVisible(not nothing)
+    section.add:setText(texts.add)
+    section.add:setEnabled(used < #rules)
+    section.add:setTooltip(used < #rules and '' or tr('The list is full: remove a rule to add another.'))
+    section.add.onClick = function()
+        if rules[used + 1] then
+            shown[rules[used + 1]] = true
+            refill()
+        end
+    end
+    section.counter:setText(tr('%d of %d rules', used, #rules))
+end
+
+local fill, fillHealing, fillPotions, fillFriends, fillSupport
+
+fillHealing = function()
+    local player = g_game.getLocalPlayer()
+    if not window or not cfg or not player then
+        return
+    end
+    local spells = HealData.healSpells(HealData.vocation(player))
+    fillRuleList(window.content.healingPage.section, cfg.spells, 'spell', spells,
+        { on = false, spell = 0, stat = 'hp', below = 70 }, {
+            hint = tr('Rules higher on the list go first. A spell is only cast when you have the level and the mana for it.'),
+            empty = tr('No healing spell yet: add one below.'),
+            none = tr('Your vocation has no healing spell.'),
+            add = tr('+ Add spell'),
+        }, fillHealing, function(list, rule)
+            return addSpellRule(list, rule, spells)
+        end)
+end
+
+fillPotions = function()
+    local player = g_game.getLocalPlayer()
+    if not window or not cfg or not player then
+        return
+    end
+    local page = window.content.potionsPage
+    local potions = HealData.potionsFor(HealData.vocation(player))
+    fillRuleList(page.section, cfg.potions, 'item', potions,
+        { on = false, item = 0, stat = 'hp', below = 50 }, {
+            hint = tr('Potions and spells have separate exhausts, so the bot can drink and cast in the same second.'),
+            empty = tr('No potion yet: add one below.'),
+            none = tr('No potion for your vocation.'),
+            add = tr('+ Add potion'),
+        }, fillPotions, function(list, rule)
+            return addPotionRule(list, rule, potions)
+        end)
+    local alerts = page.alerts
+    alerts.list:destroyChildren()
+    addSwitch(alerts.list, 'usingMsg', tr('Show the "Using one of ... potions" message'),
+        tr('Show "Using one of ... potions" when a potion is used (bot, hotkeys and action bar).'))
+    addSwitch(alerts.list, 'potionAlert', tr('Warn me when a potion of a rule runs out'))
+    finishGroup(alerts)
+end
+
+fillFriends = function()
+    local player = g_game.getLocalPlayer()
+    if not window or not cfg or not player then
+        return
+    end
+    local spells = HealData.friendSpells(HealData.vocation(player))
+    fillRuleList(window.content.friendsPage.section, cfg.friends, 'spell', spells,
+        { on = false, spell = 0, below = 60, target = FRIEND_PARTY }, {
+            hint = tr('Heals the player on screen with the lowest health. Your own healing always comes first.'),
+            empty = tr('No friend heal yet: add one below.'),
+            none = tr('Your vocation has no spell that heals others.'),
+            add = tr('+ Add spell'),
+        }, fillFriends, function(list, rule)
+            return addFriendRule(list, rule, spells)
+        end)
+end
+
+fillSupport = function()
+    local player = g_game.getLocalPlayer()
+    if not window or not cfg or not player then
+        return
+    end
+    local vocation = HealData.vocation(player)
+    local page, support = window.content.supportPage, cfg.support
+    page:destroyChildren()
+
+    -- the magic shield, only for who has it (or kept it on from before)
+    local shields = HealData.shieldSpells(vocation)
+    local unshield = HealData.unshieldSpell(vocation)
+    if #shields > 0 or (support.shield.on and support.shield.spell ~= 0) then
+        local group = newGroup(page, tr('Magic shield'))
+        addShieldRule(group.list, support.shield, shields)
+        if unshield then
+            addUnshieldRule(group.list, support.unshield, unshield)
+        end
+        finishGroup(group)
+    end
+
+    local group = newGroup(page, tr('Haste and conditions'))
+    addSupportRule(group.list, support.haste, HealData.hasteSpells(vocation), tr('Haste (also when paralyzed)'))
+    addCureRule(group.list, vocation)
+    finishGroup(group, tr('Magic shield and haste are not cast in protection zones.'))
+
+    group = newGroup(page, tr('Magic level training'))
+    addTrainRule(group.list, support.train, HealData.trainSpells(vocation))
+    finishGroup(group, tr('Only mana no other rule needs goes to training, in protection zones too.'))
+
+    group = newGroup(page, tr('Routine'))
+    addSwitch(group.list, 'food', tr('Auto food'), tr('Auto food: eats the food in your backpacks until you are full.'))
+    addSwitch(group.list, 'antiIdle', tr('Anti idle'), tr('Anti idle: turns your character every 5 minutes so the server does not log you out.'))
+    finishGroup(group, tr('The anti idle works with the bot off too.'))
+end
+
+-- ---------------------------------------------------------------------------
+-- the Caster page: presets of attack spells and runes, in the order tried
+-- ---------------------------------------------------------------------------
+
+local fillCaster
+
+local function casterPreset()
+    local caster = cfg.caster
+    return caster.presets[caster.current] or caster.presets[1]
+end
+
+-- a switch whose state must be seen at once: pressed with a green light
+-- while on, raised with a red one while off
+local function showPower(widget, on, text)
+    widget:setOn(on)
+    widget.led:setBackgroundColor(on and GREEN or RED)
+    widget:setText(text)
+end
+
+local function showCasterPower()
+    if window and cfg then
+        showPower(window.content.casterPage.head.on, cfg.caster.on, cfg.caster.on and tr('Caster on') or tr('Caster off'))
+    end
 end
 
 -- a percentage typed in a box: the mana a rule needs left, the health its
@@ -750,6 +1017,7 @@ end
 
 -- how many monsters a rule waits for: "1+" ... "10+"
 local function bindCount(combo, rule)
+    combo.onOptionChange = nil
     combo:clearOptions()
     for count = 1, CASTER_COUNT do
         combo:addOption(count .. '+', count)
@@ -762,40 +1030,12 @@ local function bindCount(combo, rule)
     combo:setTooltip(tr('Monsters it waits for: within 3 sqm of you for a spell cast on yourself, within 2 sqm of the target for a spell with a range or a rune, the ones the wave hits for a wave or a beam.'))
 end
 
--- the order number, the switch and the three buttons every rule has
-local function bindRow(widget, rules, index, used, field, blank)
-    local rule = rules[index]
-    widget.order:setText(tostring(index))
-    bindCheck(widget.enabled, rule, 'on')
-    widget.up:setEnabled(index > 1)
-    widget.down:setEnabled(index < used)
-    widget.up:setTooltip(tr('Try it earlier'))
-    widget.down:setTooltip(tr('Try it later'))
-    widget.remove:setTooltip(tr('Remove this rule'))
-    widget.up.onClick = function()
-        rules[index], rules[index - 1] = rules[index - 1], rules[index]
-        save()
-        fillCaster()
-    end
-    widget.down.onClick = function()
-        rules[index], rules[index + 1] = rules[index + 1], rules[index]
-        save()
-        fillCaster()
-    end
-    widget.remove.onClick = function()
-        shown[rule] = nil
-        for key, value in pairs(blank) do
-            rule[key] = value
-        end
-        save()
-        fillCaster()
-    end
-end
-
 local function addCasterSpell(list, rules, index, used, spells)
     local rule = rules[index]
     local widget = g_ui.createWidget('CasterSpellRow', list)
-    bindRow(widget, rules, index, used, 'spell', { on = false, spell = 0, below = 10, hp = 0, count = 1 })
+    widget.order:setText(tostring(index))
+    bindCheck(widget.enabled, rule, 'on')
+    bindOrder(widget, rules, index, used, { on = false, spell = 0, below = 10, hp = 0, count = 1 }, fillCaster)
     -- a wave or a beam says so: the character is turned for it
     local function showSpell(id)
         local spell = HealData.spell(id)
@@ -817,12 +1057,15 @@ local function addCasterSpell(list, rules, index, used, spells)
     bindPercent(widget.below, rule, 'below', 0, 99, tr('Cast only with this much mana or more.'))
     bindPercent(widget.hp, rule, 'hp', 0, 99, tr('Used only on a target with this much health or more. 0: on any.'))
     bindCount(widget.count, rule)
+    return widget
 end
 
 local function addCasterRune(list, rules, index, used)
     local rule = rules[index]
     local widget = g_ui.createWidget('CasterRuneRow', list)
-    bindRow(widget, rules, index, used, 'item', { on = false, item = 0, hp = 0, count = 1 })
+    widget.order:setText(tostring(index))
+    bindCheck(widget.enabled, rule, 'on')
+    bindOrder(widget, rules, index, used, { on = false, item = 0, hp = 0, count = 1 }, fillCaster)
     widget.item:setItemId(rule.item)
     fillCombo(widget.choice, HealData.runes, rule.item, function(rune)
         return rune.name
@@ -834,11 +1077,12 @@ local function addCasterRune(list, rules, index, used)
     end)
     bindPercent(widget.hp, rule, 'hp', 0, 99, tr('Used only on a target with this much health or more. 0: on any.'))
     bindCount(widget.count, rule)
+    return widget
 end
 
--- one part of the list: its heading, the rules in use and the button that
--- opens the next one
-local function addCasterPart(list, title, rules, field, addText, add)
+-- one part of the list: its heading, the rules in use (a sunken list), a
+-- line while there is none, and the button that opens the next one
+local function addCasterPart(list, title, rules, field, texts, add)
     local used = compact(rules, field)
     local heading = g_ui.createWidget('CasterHeading', list)
     heading.title:setText(title)
@@ -847,17 +1091,33 @@ local function addCasterPart(list, title, rules, field, addText, add)
     heading.mana:setVisible(used > 0 and field == 'spell')
     heading.hp:setVisible(used > 0)
     heading.count:setVisible(used > 0)
+    local rows = g_ui.createWidget('HealBotList', list)
     for index = 1, used do
-        add(index, used)
+        add(rows, index, used)
     end
-    if used < #rules then
-        local button = g_ui.createWidget('HealBotAdd', list)
-        button:setText(addText)
-        button.onClick = function()
+    if used == 0 then
+        local empty = g_ui.createWidget('HealBotEmpty', rows)
+        empty:setText(texts.empty)
+    end
+    stripe(rows)
+    local bar = g_ui.createWidget('UIWidget', list)
+    bar:setHeight(32)
+    local button = g_ui.createWidget('HealBotAdd', bar)
+    button:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+    button:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+    button:setText(texts.add)
+    button:setEnabled(used < #rules)
+    button:setTooltip(used < #rules and '' or tr('The list is full: remove a rule to add another.'))
+    button.onClick = function()
+        if rules[used + 1] then
             shown[rules[used + 1]] = true
             fillCaster()
         end
     end
+    local counter = g_ui.createWidget('HealBotCounter', bar)
+    counter:addAnchor(AnchorRight, 'parent', AnchorRight)
+    counter:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+    counter:setText(tr('%d of %d rules', used, #rules))
 end
 
 fillCaster = function()
@@ -866,120 +1126,148 @@ fillCaster = function()
         return
     end
     local page, caster = window.content.casterPage, cfg.caster
+    local head = page.head
     local preset = casterPreset()
-    bindCheck(page.on, caster, 'on')
-    bindCheck(page.noPlayers, caster, 'noPlayers')
-    bindCheck(page.runesFirst, caster, 'runesFirst')
-    bindCheck(page.autoAttack, caster, 'autoAttack')
-    page.autoAttack:setTooltip(tr('With no monster being attacked, attack one on screen that can be reached'))
-    page.pick.onOptionChange = nil
-    page.pick:clearOptions()
-    for _, pick in ipairs(CASTER_PICKS) do
-        page.pick:addOption(tr(CASTER_PICK_NAMES[pick]), pick)
+    showCasterPower()
+    head.on:setTooltip(tr('The caster attacks with the spells and runes below, once nobody needs healing. A key for it: Options, Hotkeys, Heal Bot.'))
+    head.on.onClick = function()
+        caster.on = not caster.on
+        save()
+        showCasterPower()
     end
-    page.pick:setCurrentOptionByData(caster.pick, true)
-    page.pick.onOptionChange = function(_, _, data)
+    bindCheck(head.noPlayers, caster, 'noPlayers')
+    bindCheck(head.runesFirst, caster, 'runesFirst')
+    bindCheck(head.autoAttack, caster, 'autoAttack')
+    head.autoAttack:setTooltip(tr('With no monster being attacked, attack one on screen that can be reached'))
+    head.pick.onOptionChange = nil
+    head.pick:clearOptions()
+    for _, pick in ipairs(CASTER_PICKS) do
+        head.pick:addOption(tr(CASTER_PICK_NAMES[pick]), pick)
+    end
+    head.pick:setCurrentOptionByData(caster.pick, true)
+    leftAlign(head.pick)
+    head.pick.onOptionChange = function(_, _, data)
+        leftAlign(head.pick)
         caster.pick = data
         save()
     end
-    page.pick:setTooltip(tr('Which monster the auto attack takes. Of two as good, the nearer.'))
-    bindCheck(page.safe, caster, 'safeOn')
-    page.safe:setTooltip(tr('With your health under this, no attack spell and no rune: the mana stays for the heals.'))
-    bindPercent(page.safeHp, caster, 'safeHp', 1, 99, tr('Type the percentage, from %d to %d.', 1, 99))
-    page.noPlayers:setTooltip(tr('Wait while a player who is not of my party is on screen'))
+    head.pick:setTooltip(tr('Which monster the auto attack takes. Of two as good, the nearer.'))
+    -- the boxes after a switch stand right after its words
+    for _, check in ipairs({ head.autoAttack, head.safe }) do
+        check:setWidth(check:getTextSize().width + 24)
+    end
+    bindCheck(head.safe, caster, 'safeOn')
+    head.safe:setTooltip(tr('With your health under this, no attack spell and no rune: the mana stays for the heals.'))
+    bindPercent(head.safeHp, caster, 'safeHp', 1, 99, tr('Type the percentage, from %d to %d.', 1, 99))
+    head.noPlayers:setTooltip(tr('Wait while a player who is not of my party is on screen'))
+    head.runesFirst:setTooltip(tr('Try the runes before the spells'))
 
     -- the presets by number and name; the box beside it renames the one in use
     local function listPresets()
-        page.preset.onOptionChange = nil
-        page.preset:clearOptions()
+        head.preset.onOptionChange = nil
+        head.preset:clearOptions()
         for index, entry in ipairs(caster.presets) do
-            page.preset:addOption(index .. '. ' .. entry.name, index)
+            head.preset:addOption(index .. '. ' .. entry.name, index)
         end
-        page.preset:setCurrentOptionByData(caster.current, true)
-        page.preset.onOptionChange = function(_, _, data)
+        head.preset:setCurrentOptionByData(caster.current, true)
+        leftAlign(head.preset)
+        head.preset.onOptionChange = function(_, _, data)
             caster.current = data
             save()
             fillCaster()
         end
     end
     listPresets()
-    page.presetName.onTextChange = nil
-    page.presetName:setText(preset.name)
-    page.presetName:setTooltip(tr('The name of this preset'))
-    page.presetName.onTextChange = function(_, text)
+    head.preset:setTooltip(tr('A preset is a list of spells and runes: keep one for each hunt and pick the one in use. A key changes it: Options, Hotkeys, Heal Bot.'))
+    head.presetName.onTextChange = nil
+    head.presetName:setText(preset.name)
+    head.presetName:setTooltip(tr('The name of this preset'))
+    head.presetName.onTextChange = function(_, text)
         text = text:gsub('^%s+', ''):sub(1, 16)
         preset.name = text ~= '' and text or ('Preset ' .. caster.current)
         save()
     end
-    page.presetName.onFocusChange = function(_, focused)
+    head.presetName.onFocusChange = function(_, focused)
         if not focused then
             listPresets()
         end
     end
 
-    local list = page.list
+    local list = page.rules.list
     list:destroyChildren()
     local spells = HealData.attackSpells(HealData.vocation(player))
-    addCasterPart(list, tr('Spells, tried from the top'), preset.spells, 'spell', tr('+ Add spell'), function(index, used)
-        addCasterSpell(list, preset.spells, index, used, spells)
+    addCasterPart(list, tr('Spells, tried from the top'), preset.spells, 'spell', {
+        empty = tr('No attack spell yet: add one below.'),
+        add = tr('+ Add spell'),
+    }, function(rows, index, used)
+        addCasterSpell(rows, preset.spells, index, used, spells)
     end)
-    addCasterPart(list, tr('Runes on the target'), preset.runes, 'item', tr('+ Add rune'), function(index, used)
-        addCasterRune(list, preset.runes, index, used)
+    addCasterPart(list, tr('Runes on the target'), preset.runes, 'item', {
+        empty = tr('No rune yet: add one below.'),
+        add = tr('+ Add rune'),
+    }, function(rows, index, used)
+        addCasterRune(rows, preset.runes, index, used)
     end)
+end
+
+-- ---------------------------------------------------------------------------
+-- the pages' buttons: how many rules of each are on
+-- ---------------------------------------------------------------------------
+
+local function countOn(rules, field)
+    local count = 0
+    for _, rule in ipairs(rules) do
+        if rule.on and (tonumber(rule[field]) or 0) ~= 0 then
+            count = count + 1
+        end
+    end
+    return count
+end
+
+refreshNav = function()
+    if not window or not cfg then
+        return
+    end
+    local function set(name, text, color)
+        local label = window.categories[name].count
+        label:setText(text)
+        label:setColor(color)
+    end
+    local function number(name, count)
+        set(name, count > 0 and tostring(count) or '-', count > 0 and GREEN or GREY)
+    end
+    number('healing', countOn(cfg.spells, 'spell'))
+    number('potions', countOn(cfg.potions, 'item'))
+    number('friends', countOn(cfg.friends, 'spell'))
+    local support = cfg.support
+    local on = 0
+    for _, rule in ipairs({ support.shield, support.haste, support.train }) do
+        if rule.on and (tonumber(rule.spell) or 0) ~= 0 then
+            on = on + 1
+        end
+    end
+    for _, value in ipairs({ support.unshield.on, support.cures, support.food, support.antiIdle }) do
+        if value then
+            on = on + 1
+        end
+    end
+    number('support', on)
+    set('caster', cfg.caster.on and 'ON' or 'OFF', cfg.caster.on and GREEN or GREY)
+    set('loot', '', GREY)
 end
 
 fill = function()
     local player = g_game.getLocalPlayer()
-    if not player or not cfg then
+    if not window or not player or not cfg then
         return
     end
-    local vocation = HealData.vocation(player)
-
-    local page = window.content.healingPage
-    clearRules(page)
-    local healSpells = HealData.healSpells(vocation)
-    addRules(page, 'spells', cfg.spells, 'spell', function(rule)
-        addSpellRule(page, rule, healSpells)
-    end)
-
-    page = window.content.potionsPage
-    clearRules(page)
-    local potions = HealData.potionsFor(vocation)
-    addRules(page, 'potions', cfg.potions, 'item', function(rule)
-        addPotionRule(page, rule, potions)
-    end)
-    local using = g_ui.createWidget('CureRule', page)
-    bindCheck(using.enabled, cfg.support, 'usingMsg')
-    using.note:setText(tr('Show the "Using one of ... potions" message'))
-    local alert = g_ui.createWidget('CureRule', page)
-    bindCheck(alert.enabled, cfg.support, 'potionAlert')
-    alert.note:setText(tr('Warn me when a potion of a rule runs out'))
-
-    page = window.content.friendsPage
-    clearRules(page)
-    local friendSpells = HealData.friendSpells(vocation)
-    addRules(page, 'friends', cfg.friends, 'spell', function(rule)
-        addFriendRule(page, rule, friendSpells)
-    end)
-
-    page = window.content.supportPage
-    clearRules(page)
-    addShieldRule(page, cfg.support.shield, HealData.shieldSpells(vocation))
-    addUnshieldRule(page, cfg.support.unshield, HealData.unshieldSpell(vocation))
-    addSupportRule(page, cfg.support.haste, HealData.hasteSpells(vocation), tr('Haste (also when paralyzed)'))
-    addCureRule(page, vocation)
-    local food = g_ui.createWidget('CureRule', page)
-    bindCheck(food.enabled, cfg.support, 'food')
-    food.note:setText(tr('Auto food'))
-    addTrainRule(page, cfg.support.train, HealData.trainSpells(vocation))
-    local idle = g_ui.createWidget('CureRule', page)
-    bindCheck(idle.enabled, cfg.support, 'antiIdle')
-    idle.note:setText(tr('Anti idle'))
-    idle.note:setTooltip(tr('Turns your character every 5 minutes so the server does not log you out.'))
-
+    fillHealing()
+    fillPotions()
+    fillFriends()
+    fillSupport()
     fillCaster()
-
     fillLoot()
+    refreshNav()
 end
 
 -- Tibia's "Using one of 37 great health potions..." / "Using the last ...",
@@ -1009,7 +1297,7 @@ local function refreshCounts()
     if not window or not window:isVisible() then
         return
     end
-    for _, widget in ipairs(window.content.potionsPage:getChildren()) do
+    for _, widget in ipairs(window.content.potionsPage.section.list:getChildren()) do
         if widget.potionRule then
             showPotion(widget, widget.potionRule.item)
         end
@@ -1079,8 +1367,9 @@ function setRunning(value, keep)
         cfg.running = HealEngine.isRunning()
         save()
     end
-    if window and window.master:isChecked() ~= HealEngine.isRunning() then
-        window.master:setChecked(HealEngine.isRunning())
+    if window then
+        local on = HealEngine.isRunning()
+        showPower(window.master, on, on and tr('Heal Bot on') or tr('Heal Bot off'))
     end
     updateButton()
 end
@@ -1108,7 +1397,8 @@ function toggleCaster()
     cfg.caster.on = not cfg.caster.on
     save()
     if window and window:isVisible() then
-        window.content.casterPage.on:setChecked(cfg.caster.on)
+        showCasterPower()
+        refreshNav()
     end
     say(cfg.caster.on and tr('Caster on') or tr('Caster off'))
 end
@@ -1159,7 +1449,8 @@ local function registerKeys()
     keysOn = true
     -- a failure here never stops the bot
     pcall(function()
-        for action, callback in pairs({ [KEY_BOT] = toggleBot, [KEY_CASTER] = toggleCaster, [KEY_PRESET] = nextPreset }) do
+        local keys = { [KEY_BOT] = toggleBot, [KEY_CASTER] = toggleCaster, [KEY_PRESET] = nextPreset, [KEY_WINDOW] = toggle }
+        for action, callback in pairs(keys) do
             Keybind.new(KEY_CATEGORY, action, '', '')
             Keybind.bind(KEY_CATEGORY, action, { { type = KEY_DOWN, callback = callback } })
         end
@@ -1172,7 +1463,7 @@ local function unregisterKeys()
     end
     keysOn = false
     pcall(function()
-        for _, action in ipairs({ KEY_BOT, KEY_CASTER, KEY_PRESET }) do
+        for _, action in ipairs({ KEY_BOT, KEY_CASTER, KEY_PRESET, KEY_WINDOW }) do
             Keybind.delete(KEY_CATEGORY, action)
         end
     end)

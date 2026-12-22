@@ -136,6 +136,23 @@ local function fillGradeButtons(items)
     end
 end
 
+-- a line longer than its room ends in "..." instead of a cut word (the
+-- row's tooltip has every bonus)
+local function elide(label, text, room)
+    label:setText(text)
+    if room <= 0 or label:getTextSize().width <= room then
+        return
+    end
+    local cut = text
+    while #cut > 4 do
+        cut = cut:sub(1, -2):gsub('[%s,]+$', '')
+        label:setText(cut .. '...')
+        if label:getTextSize().width <= room then
+            return
+        end
+    end
+end
+
 local function fillItems(items)
     local list = window.itemsSection.itemsList
     list:destroyChildren()
@@ -177,7 +194,9 @@ local function fillItems(items)
             info = tr('perfect roll') .. '  ' .. info
             row.info:setColor('#ffd84a')
         end
-        row.info:setText(info)
+        -- the room beside the tick, the frame and the price (RareSellRow)
+        local room = (list:getWidth() > 0 and list:getWidth() or 560) - (3 + 4 + 16 + 6 + 36 + 8) - (90 + 6 + 3)
+        elide(row.info, info, room)
         if #bonuses > 0 then
             row:setTooltip(name .. '\n' .. table.concat(bonuses, '\n'))
         end

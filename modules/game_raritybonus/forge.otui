@@ -171,28 +171,23 @@ ForgeResultLine < Label
 MythosWindow
   id: forgeWindow
   !text: tr('Rarity Forge')
-  size: 860 512
+  size: 860 544
   @onEscape: modules.game_raritybonus.hide()
 
-  Button
-    padding: 0
-    text-offset: 0 0
-    id: closeX
-    anchors.top: parent.top
+  MythosButton
+    id: closeButton
     anchors.right: parent.right
-    margin-top: -34
-    margin-right: -8
-    size: 22 22
-    text: X
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    change-cursor-image: true
-    cursor: pointer
-    !tooltip: tr('Close')
+    anchors.bottom: parent.bottom
+    size: 64 22
+    !text: tr('Close')
     @onClick: modules.game_raritybonus.hide()
 
-    $hover:
-      color: #ffffff
+  MythosSeparator
+    id: closeRule
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-bottom: 8
 
   UIWidget
     id: tabs
@@ -234,7 +229,8 @@ MythosWindow
     id: bottomBar
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.bottom: parent.bottom
+    anchors.bottom: closeRule.top
+    margin-bottom: 8
     height: 28
 
     UIWidget
@@ -969,7 +965,7 @@ MythosWindow
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             margin-right: 6
-            size: 140 24
+            size: 200 24
             @onClick: modules.game_raritybonus.forgeUpgrade()
 
         // the result, over the page, as Tibia's forge shows it
