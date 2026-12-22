@@ -1,0 +1,33 @@
+// plain mayhem blade: the family drawing of the blades (the sisters say "like: 4070")
+w = f2f4f4  edge
+g = b4b6ba
+G = 9ca0a2  the gem's frame
+s = d8d8dc !  studs
+K = 38383e
+L = 88888c
+m = 56565a
+d = 323236
+b = 8a4a34
+B = 54281c
+c = 20c8d0 !
+C = a0fff8 !
+v = 22d8e0
+T = 5c5c62
+V = 0c5458
+grid:
+.....^
+.....w
+....wm
+....wLd
+...wLmdd x10
+....wLd x3
+vv..wLd..vv
+vKKKGGGKKKv
+.KKKGccGKKK
+..KKGccGKK
+....KGGK
+....bbB
+....bbB <
+....bbB
+....Tcc
+....TTc

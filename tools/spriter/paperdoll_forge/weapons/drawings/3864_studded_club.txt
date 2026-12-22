@@ -1,0 +1,25 @@
+// studded club: a dark head with six pale spikes, two of them at its corners, a thick bright haft
+s = f0ece4 !
+g = c4c0b8 !
+w = 86583a
+c = 64402a
+m = 442a1c
+e = a87c50
+b = cc8848
+B = 8a4c22
+grid:
+.....^^
+..ss....ss
+..gss..ssg
+...wcccmm
+...wwccmm
+.sswwccmmss
+.sgwwccmmgs
+...wwccmm
+...wwccmm
+.sswwccmmss
+.sgwwccmmgs
+...wwccmm
+....bbBB x5
+....bbBB <
+....bbBB x3

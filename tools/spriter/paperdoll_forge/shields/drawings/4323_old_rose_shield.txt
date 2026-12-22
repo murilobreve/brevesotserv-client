@@ -1,0 +1,40 @@
+look: 4323
+name: old rose shield
+shape: free
+draft: no
+turned: drawn
+edge: 100406
+rim: 303034 7c7c82
+inside: 141012 2c2426
+
+palette:
+O 94949a   # steel rim, light to dark
+o 6a6a70
+q 3a3a40
+a b81010   # field
+b 8c0c0c
+c 540808
+R f02020   # the rose
+P ff7870
+r 300406
+g 28b028   # stem and leaves
+G 18701c
+
+face:
+....OO.......
+....OO.......
+...Oaao......
+...Oaaao.....
+..Occcaao....
+..OPPRcaao...
+.OcPrPRcbbo..
+.OcRPrrcbbbo.
+OaacRRrcbbbbo
+OaaacccgbgGbq
+.ooabbbbggGbq
+...obbbgggbcq
+....obbGGbgcq
+.....obbbbbgq
+......obccccq
+.......occcq.
+........qqq..

@@ -1,0 +1,25 @@
+// obsidian lance: a long blue-grey point between two short barbs that reach forward, a red shaft
+pole: yes
+w = e4ecf8
+L = a8b4cc
+m = 74809c
+d = 485270
+b = b4481a  shaft
+B = 68200a
+grid:
+.....^^
+.....w
+.....wm x2
+....wLmd x6
+w...wLmd...m
+wL..wLmd..md
+wwL.wLmd.mmd
+.wwLwLmdmmd
+..wwLLmmmd
+...wLLmmd
+....Lmmd
+.....dd
+.....bB x17
+.....bB <
+.....bB x13
+.....wm x2

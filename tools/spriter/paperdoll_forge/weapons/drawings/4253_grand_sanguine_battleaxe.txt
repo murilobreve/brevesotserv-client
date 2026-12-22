@@ -1,0 +1,6 @@
+// grand sanguine battleaxe: the same ring round golden vines
+like: 4252
+v = ffe890
+V = d8a040
+b = e8a850
+B = 98602c

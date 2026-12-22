@@ -1,0 +1,14 @@
+// ornate mayhem blade
+like: 4070
+L = 68b0b2
+m = 28747a
+d = 123e44
+b = 3a8c98
+B = 1c4858
+c = 20c8d0 !
+C = a0fff8 !
+V = 0c5458
+K = 28b8c0  guard alight
+v = b8fffa
+T = 40f0f4
+G = e8ffff

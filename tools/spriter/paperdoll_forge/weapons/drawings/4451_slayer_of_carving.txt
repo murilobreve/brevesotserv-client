@@ -1,0 +1,15 @@
+// slayer of carving: a long leaf with two barbs pointing back and a round stone at the hilt; bare steel, only the stone in colour
+like: 4073
+w = dce0e0
+g = 8c9294
+K = 2a2a2e
+T = 82828a
+D = 34343a
+h = c4c4ca
+e = 6a6a72
+n = c4c4ca
+c = a828f0 !
+C = ecc4ff !
+o = 50107c
+b = 8a4a34
+B = 54281c

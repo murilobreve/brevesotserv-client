@@ -1,0 +1,25 @@
+// war axe: a steel ball on top, two wings that sweep down beside a khaki haft
+w = e4e4e4
+l = b8b8b8
+m = 8c8c8c
+d = 5c5c5c
+b = c0a478
+B = 746040
+grid:
+......^^
+......wl
+.....wllm
+.....lmmd
+..ww..md..ww
+.wwlm.bB.mlww
+wwlmmmlmmmmlww
+wlmmddlmddmmlw
+wlmmd.bB.dmmlw
+wlmd..bB..dmlw
+wlm...bB...mlw
+ww....bB....ww
+w.....bB.....w
+......bB x13
+......bB <
+......bB x3
+......wl

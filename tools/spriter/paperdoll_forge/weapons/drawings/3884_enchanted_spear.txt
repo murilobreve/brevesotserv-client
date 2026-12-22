@@ -1,0 +1,30 @@
+// enchanted spear: a sky-blue crystal point, a pale cross of light, a shaft that fades from red to green
+pole: yes
+w = e8fcff
+L = 90e4fc
+m = 40b0e0
+d = 1c6c98
+c = fffcd0
+C = d8c878
+r = b83c10
+R = 681c08
+o = b0a010
+O = 605808
+g = 30b820
+G = 146010
+grid:
+....^^
+....w
+....wm x2
+...wLmd
+..wwLmmd
+..wLLmmd x3
+...LLmd
+....Lm
+.cccccCC
+.cccccCC
+....rR x7
+....oO x9
+....gG x4
+....gG <
+....gG x14

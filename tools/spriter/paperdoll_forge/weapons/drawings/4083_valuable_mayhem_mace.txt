@@ -1,0 +1,15 @@
+// valuable mayhem mace: the haft and the neck in the family's colour
+like: 4082
+w = d8dade
+L = 94949a
+m = 5e5e64
+d = 343438
+v = 28b4bc
+T = 188088
+V = 0c4c54
+C = d8fffc !
+c = 5cecec !
+b = 2c747c
+B = 143c44
+K = 2c747c
+k = 143c44

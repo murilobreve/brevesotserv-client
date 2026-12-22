@@ -1,0 +1,27 @@
+// jungle flail: a green stick, one loop of vine, and a burr with six thorns
+g = 88b850  stick
+G = 40702c
+t = c0944c  vine
+T = 74502a
+p = e8b098 !  thorns
+r = b87058
+R = 8c4c3c
+k = 542a24
+grid:
+^^
+.tttttt
+ttTTTTtT
+tT....tT
+gG....tT
+gG.pp.tT.pp
+gG..prrrrp
+gG..rrrrRR
+gG..rrrRRR
+gGpprrrRRkpp
+gG..rrRRkk
+gG..pRRkkp
+gG.pp....pp
+gG x12
+gG <
+gG x3
+GG

@@ -1,0 +1,31 @@
+// icy blacksteel sword: a slab of ice in facets
+like: 3904
+w = e4fcff
+l = a8d0ff
+m = 648ef4
+d = 3458c0
+grid:
+......^
+......w
+.....wl
+.....wlm
+....wlmd
+....wllmd x3
+....wwlmd
+....lwwmd
+....mlwwd
+....mmlwd x2
+....mmmld
+....lmmmd
+....wlmmd x3
+....wllmd x2
+.bb.wwlmd.bb
+bB..lwwmd..Bb
+bB..llwwd..BB
+bBB.DkKKD.BBD
+.bBBBkKKBBBD
+.....kKK
+.....kKK <
+.....kKK x2
+....bbBBD
+....bBBDD

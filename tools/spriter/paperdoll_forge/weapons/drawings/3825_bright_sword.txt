@@ -1,0 +1,23 @@
+// bright sword: pale lavender between white edges, a small golden guard, grip bound in gold
+w = ffffff
+v = a4aade
+s = 6a72ac
+y = ffe050
+o = f0a01c
+O = 9c5c0c
+b = c8ccd8  grip
+B = 6c7080
+grid:
+.....^
+.....w
+.....w
+....wv
+....wvs x16
+.yy.wvs.oO
+.yyyyoooOO
+...yyoOO
+....yoO
+....bbB <
+....yoO
+....bbB
+....yoO

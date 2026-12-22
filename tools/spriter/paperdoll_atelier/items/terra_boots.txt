@@ -1,0 +1,30 @@
+name: terra boots
+height: mid
+foot: A
+shaft: B
+cuff: C
+palette:
+A 140e06 33280f 5e4a1c 8a6c2a b8923e e4c878
+B 0e0a06 241b10 3e301b 58462a 746040 96825a
+C 060504 14100b 221a12 32271a 483826 645036
+D 06200c 0c3c16 186022 26882e 40b040 78d870
+south: 46
+54 ...kj.......kj
+55 .lkjca....ljjba
+56 ..jdqcb...jqdba
+57 ...dpdb...cdqcba
+58 ...cqcba..ccpdba#
+59 ....65cb#..55ecb#
+60 .....2541....2541
+61 .....3543....3543
+62 .....2441....2441
+north: 45
+54 ............kjh
+55 ...lkj.....ljjba
+56 .lkjcba....jdcba##
+57 ..cqddba...cpcbba#
+58 ...cpdcba..ceqcba#
+59 ....cqccba#.dpcba#
+60 ....5543211..54321
+61 .....33321....3321
+62 ......2221....2221

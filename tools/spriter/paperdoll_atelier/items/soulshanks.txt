@@ -1,0 +1,33 @@
+name: soulshanks
+look: 3537
+hang: D
+thigh: A
+shin: B
+palette:
+A 08070e 14131f 232233 37354c 555370 8987a6
+B 14161e 34364a 595b78 8486a4 b0b2ca dee0ee
+C 201808 4e4024 7a6842 a48e60 c8b286 ecdcb8
+D 12121c 2c2c40 474864 65688a 8b8eae b8bad2
+south: 45
+51 .........32
+52 ..opponm3221
+53 2noopponm22kj
+54 .2noponm12jied
+55 ..21noom12ieddcb
+56 ...2ibom11iedddcb
+57 ....edcb1#ieedcba
+58 .....edcb..eedcba
+59 .....edcb....dcb
+north: 45
+50 ........no
+51 .......noon
+52 ......noppon
+53 .....mnoponm2
+54 322231mnoonm32
+55 243321#mnokedb1
+56 .233kc1#2nkeddb
+57 ..23kedcb#2keedcb
+58 ...2kedcb#2edccb
+59 ....edcba...edcba
+60 ....edcba....dcba
+61 .....dcb......cb

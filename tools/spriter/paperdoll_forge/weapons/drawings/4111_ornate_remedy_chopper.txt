@@ -1,0 +1,10 @@
+// ornate remedy chopper: blades and haft in the family's colour
+like: 4079
+L = cc7060
+m = 943024
+b = 84302a
+B = 480e0c
+c = e01818 !
+C = ff9a88 !
+v = a02c24
+T = ac3028

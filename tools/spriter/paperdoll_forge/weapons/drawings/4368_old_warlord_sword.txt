@@ -1,0 +1,22 @@
+// old warlord sword: white, sky and blue, a golden cross with emeralds at its ends
+w = ffffff
+c = 58c4f4
+b = 1c78b8
+Y = fff080
+y = f4b818
+z = a87010
+g = 30d050 !
+G = 108030 !
+grid:
+......^
+......c
+.....wc
+....wwcb x22
+gg..wwcb...GG
+ggYYwwcb.yyGG
+..YYYYyyyyy
+....YYyyy
+.....Yyz x2
+.....Yyz <
+.....Yyz x2
+....YYyzz

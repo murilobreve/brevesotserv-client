@@ -1,0 +1,21 @@
+// machete: a plain blade, broader near the end and cut off aslant, black grip without a guard
+w = e4eaee
+v = b0bac0
+s = 727c84
+b = 6c6462
+B = 2e2a2a
+grid:
+.....^^
+...w
+...wv
+...wvs
+...wvvs x3
+....wvs x4
+....wvs
+.....ws x9
+.....bB
+.....bB
+.....bB <
+.....bB
+.....bB
+....bbB

@@ -1,0 +1,30 @@
+// avenger: slate blue steel with two green sparkles, a guard of dark steel that sweeps to two points, a blue stone
+a = ccdcf4
+b = 86a6d0
+c = 54709c
+d = 384468
+L = 9aa4bc  guard
+P = 4c5468
+k = 2a2d3c
+e = 3468ff !
+g = d8ffc0 !
+grid:
+......^
+......b
+.....ab
+.....abc
+....aabcd x3
+....aagcd
+....aabcd x7
+....aagcd
+....aabcd x8
+.L..aabcd..P
+.LP.aabcd.Pk
+..LPaabcdPPk
+..LPPPeePPPk
+...PPPeePkk
+....kPPkk
+.....LPk
+.....LPk <
+.....LPk x2
+....LPPkk

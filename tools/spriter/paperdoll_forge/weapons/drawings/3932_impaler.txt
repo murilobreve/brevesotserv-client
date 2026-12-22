@@ -1,0 +1,26 @@
+// impaler: a thin spike bar across the haft, one blade ahead of it joined to both, a green leaf behind
+w = e4f0e8
+L = c0d0c8 !  the bar
+l = a4b8ac
+m = 647c74
+d = 3e5450
+g = 78ac34  leaf
+G = 446820
+b = 7c9484
+B = 34484a
+grid:
+.....^^
+.....ll
+.....bB..ww
+.....bBddmlw
+LLLLLLLLLLLLLw
+.....bBddmmlw x2
+.....bB.dmmlw
+...ggbB..dmlw
+...ggbB..mlw
+...gGbB..lw
+....GbB..w
+.....bB x7
+.....bB <
+.....bB x2
+....llBB

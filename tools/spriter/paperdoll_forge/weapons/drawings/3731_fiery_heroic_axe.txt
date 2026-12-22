@@ -1,0 +1,10 @@
+// fiery heroic axe: the heroic axe (look 3896) in fire
+like: 3896
+w = ffe45c
+l = f8982c
+m = e04c20
+d = a81c2c
+y = ffc848
+o = f8982c
+g = d05c28
+G = 7c1c28

@@ -1,0 +1,21 @@
+// hatchet: a small bearded blade, a ring round the haft, a short spike behind, a khaki haft
+w = f0f4f8
+l = b0b6c4
+m = 848a9a
+d = 565c6c
+h = b8b088
+H = 6e684a
+grid:
+....^^
+....hH
+...mlld...w
+.lllwlmmmlw
+.mmmwlmmmllw
+...ddmdddllw
+....hH..dllw
+....hH..dlw
+....hH x5
+....hH <
+....hH
+....hH
+....hH

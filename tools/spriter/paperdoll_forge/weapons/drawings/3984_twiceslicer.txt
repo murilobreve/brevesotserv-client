@@ -1,0 +1,34 @@
+// twiceslicer: two sabre blades on one dark haft bound in brown, bent opposite ways
+pole: yes
+w = eef6f0
+l = b0c4ba
+m = 6c8478
+d = 4a5e56
+D = 2a3832
+u = 9c6838  binding
+U = 54341a
+grid:
+.....^^
+...w
+...lw
+....lw
+....mw
+....mlw x2
+....mmlw x4
+.....mlw x4
+.....dmlw
+.....dmm
+....ddDDD
+.....dD
+.....uU x6
+.....uU <
+.....uU x3
+.....dD
+...DddDD
+.....mmd
+....wlmd
+...wlm x4
+...wlmm x4
+....wlm x2
+.....wl x2
+......w

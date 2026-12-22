@@ -1,0 +1,25 @@
+// club: a knotty wooden cudgel, thin at the fist and thick at the top, two dark cuts across it and four stone studs
+p = d0c4ac !  studs
+c = 94643a
+m = 6c4424
+d = 462a16
+D = 28160a  the cuts
+grid:
+....^^
+...ccm
+..ccmmd
+ppccmmmdpp
+..ccDDmd
+..ccmmmd
+..ccmmmd
+ppccmmmdpp
+..ccmmmd
+..ccmDDd
+...cmmd
+...cmmd
+...cmmd
+...cmmd
+...cmd x2
+...cmd <
+...cmd
+..ccmd

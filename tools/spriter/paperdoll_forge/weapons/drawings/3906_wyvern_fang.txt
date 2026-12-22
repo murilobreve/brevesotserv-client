@@ -1,0 +1,34 @@
+// wyvern fang: a curved tooth, its tip bent back, red guard with a green stone
+w = f8ecd8
+l = dcc4a0
+d = a88860
+D = 745638
+r = f03028
+R = 98101c
+g = 38f03c !
+grid:
+.......^
+..w
+..ww
+..lww
+...lwd
+...lwwd
+...lwwwd
+....lwwd
+....lwwwd
+....lwwwd
+....llwwd
+.....lwwd
+.....lwwd
+.....lwd
+.....lwwd
+.....lwwd
+....llwwd
+r..llwwwdD.r
+rr..gglwdDrR
+.rrRggRrRRR
+...rrRRRR
+......rR
+......rR <
+......rR x2
+......rrR

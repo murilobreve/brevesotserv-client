@@ -1,0 +1,12 @@
+// energy cranial basher: the ball of 3912 in deep violet, its studs are pink sparks
+like: 3912
+w = f0a0ec !  sparks
+W = d070d0 !
+h = e8b0e8
+l = c464bc
+m = 983890
+d = 6c2068
+D = 441440
+k = 84406c
+K = 4c1c38
+g = d890b0

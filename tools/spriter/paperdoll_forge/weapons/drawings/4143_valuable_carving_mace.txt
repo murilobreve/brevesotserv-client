@@ -1,0 +1,15 @@
+// valuable carving mace: the haft and the neck in the family's colour
+like: 4082
+w = d8dade
+L = 94949a
+m = 5e5e64
+d = 343438
+v = a044dc
+T = 7020a0
+V = 3c1060
+C = f4d8ff !
+c = cc74ff !
+b = 7c3898
+B = 3c1450
+K = 7c3898
+k = 3c1450

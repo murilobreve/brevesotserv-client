@@ -1,0 +1,34 @@
+name: sanguine greaves
+look: 3550
+template: plate_legs
+hang: C
+thigh: D
+shin: A
+palette:
+A 181a0c 303418 4c5230 6c7446 90a068 bcc890
+B 0a1820 1a303e 2c4a5e 446478 6888a0 a0b8cc
+C 2c0608 5a1014 8c1a20 c02c30 e4504c f8a098
+D 06141a 0c242e 143a48 205262 34707e 5c98a0
+south: 45
+51 .........44
+52 ..nopon14554
+53 noppojk145543
+54 .oppojinp14fed
+55 ..oppon#nopoedb4
+56 ...opned#noom1554
+57 ....edb15#nm15543
+58 .....5543..565432
+59 .....443.....432
+north: 45
+50 ........op
+51 .......opon
+52 ......455433
+53 .....45565432
+54 opppom34454321
+55 opppon#noppoedm
+56 .opponc#noppdc43
+57 ..oppnedb#ndc5432
+58 ...nmdc543#c55432
+59 ....55432...55432
+60 ....44332....4432
+61 .....332......32

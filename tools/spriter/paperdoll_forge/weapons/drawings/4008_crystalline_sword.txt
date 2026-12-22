@@ -1,0 +1,42 @@
+// crystalline sword: a white barbed crystal on a green stem, golden wings, a red grip
+w = f8fcff
+l = c4e0f4
+b = 6ca0c4
+B = 34587c
+g = 60f0bc !
+G = 1c9c74
+y = ffe08c
+o = eca020
+O = 905408
+r = b81c18
+R = 5c0808
+grid:
+......^
+......w
+......w
+.....wl
+.....wl
+.....wlb
+.....wlb
+....wwlb
+....wwlbB
+....wwlbB
+...wwllbB
+...wwllbbB
+...wwllbbB
+..wwwggbbBB
+..wwlgGGbBB
+.www.gGG.bBB
+.ww..gGG..bB
+.....gGG
+.....gGG
+y....gGG....o
+yy...gGG...oo
+yyy..gGG..ooO
+.yyyyyooooOO
+...yyyooOO
+.....rrR
+.....rrR <
+.....rrR x2
+....yyooO
+....y.o.O

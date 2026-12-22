@@ -1,0 +1,21 @@
+// summerblade: a ray of pale sun; copper and gold wings
+w = fff8dc
+v = ecd8a0
+O = ffc83c
+o = d8883c
+d = 8c5020
+grid:
+.....^^
+.....w
+.....wv x15
+.....wv
+oo...wv...d
+Oo...wv..dd
+.OOo.Oo.odd
+...OOOood
+....Ooodd
+.....od
+.....od <
+.....od
+.....Oo
+.....oo

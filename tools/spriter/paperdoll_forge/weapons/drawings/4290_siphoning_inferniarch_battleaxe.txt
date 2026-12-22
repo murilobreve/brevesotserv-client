@@ -1,0 +1,5 @@
+// siphoning inferniarch battleaxe: the crystal is magenta
+like: 4288
+c = ff88e4
+C = d428a8
+x = 7c1060

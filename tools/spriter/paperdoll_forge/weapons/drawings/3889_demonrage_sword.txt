@@ -1,0 +1,40 @@
+// demonrage sword: a broad spear leaf of dark steel with a pale rim, its edges broken in steps, a red wound down the middle
+l = d4d4de
+m = 74747f
+n = 4e4e5a
+d = 343440
+r = e04848
+R = 842424
+g = d4c896  guard
+G = 7c7048
+b = 9c5c30
+B = 542c14
+grid:
+......^^
+......l x2
+.....lln
+.....lmn
+....llmnd x2
+....lmmnd
+...llmrnnd
+...lmmrRnd
+..llmrrRnnd
+..lmmrrRnnd x2
+.llmmrrRnnnd
+.lmmmrrRnnnd
+...lmrrRnd x3
+..llmrrRnnd
+..lmmrrRnnd
+.llmmrrRnnnd
+.lmmmrrRnnnd
+..lmmrrRnnd x2
+...lmrrRnd
+...lmmrRnd
+....lmrRd
+.gg.lmmnd.GG
+.gggglmndGGG
+..gggggGGGG
+......bB
+......bB <
+......bB x2
+.....bbBB

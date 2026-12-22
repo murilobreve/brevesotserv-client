@@ -1,0 +1,26 @@
+// plain mayhem chopper: the family drawing of the choppers (the sisters say "like: 4079")
+w = f2f4f4  edge
+L = 88888c
+m = 56565a
+G = b4b6ba  the gem's frame
+b = a86848
+B = 5c3020
+c = 20c8d0 !
+C = a0fff8 !
+v = 1e8c94
+T = 2498a0
+grid:
+.....^^
+.....TT
+ww...TT...ww
+wLL..GG..LLw
+wLmmGccGmmLw
+wLmmGccGmmLw
+wLvv.GG.vvLw
+wLvv.bB.vvLw
+.wLv.bB.vLw
+..ww.bB.ww
+.....bB x6
+.....bB <
+.....bB x2
+....bbBB

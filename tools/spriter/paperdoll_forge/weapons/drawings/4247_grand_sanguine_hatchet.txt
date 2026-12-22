@@ -1,0 +1,6 @@
+// grand sanguine hatchet: the same crystal in a golden vine
+like: 4246
+v = f0d470  golden vine
+V = a87828
+b = e8a850
+B = 98602c

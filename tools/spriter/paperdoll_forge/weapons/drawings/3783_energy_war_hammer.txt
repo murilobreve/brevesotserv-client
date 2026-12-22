@@ -1,0 +1,25 @@
+// energy war hammer: the cut stone in magenta crystal, a violet spark on the haft
+like: 3738
+y = ffd8ec
+o = f088b4
+r = b83c74
+R = 701848
+b = d060a0
+B = 7c2058
+v = c890ff
+V = 7034c0
+grid:
+.....^^
+...yyyyoo
+..yyyyooor
+yyyyyoooorrr
+.yyoooorrrr
+..oooorrrR
+..rrrrRRRR
+.....bB x3
+....vvV
+.....vVV
+.....bB x4
+.....bB <
+.....bB x2
+.....BB

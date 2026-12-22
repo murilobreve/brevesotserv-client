@@ -1,0 +1,13 @@
+// valuable remedy hammer: collar and haft are red
+like: 4085
+L = 88888c
+m = 56565a
+d = 323236
+v = e03028
+T = 8c1414
+t = e03028
+b = c04434
+B = 601410
+t = ffb0a0
+c = e01818 !
+C = ff9a88 !

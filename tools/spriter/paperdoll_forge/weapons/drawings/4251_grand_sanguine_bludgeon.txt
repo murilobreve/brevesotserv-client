@@ -1,0 +1,10 @@
+// grand sanguine bludgeon: the bludgeon with a coil of gold
+like: 4250
+p = ffb8c0
+r = e8404c
+R = c01c30
+g = f4dc8c
+G = dc9c40
+D = 6c3410
+b = f0c060
+B = a05c24

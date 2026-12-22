@@ -1,0 +1,37 @@
+look: 3637
+name: bonelord shield
+shape: round
+draft: no
+turned: drawn
+edge: 141002
+rim: 4c4408 b8a838
+inside: 13160f 2a2f20
+
+palette:
+O d8c858   # rim, light to dark
+o 988820
+q 5c5010
+G 389040   # outer field, green and olive
+g 246030
+L 58c030   # lids
+l 2c7818
+k 142c0c
+W e8e8dc   # the eye
+K 101010
+
+face:
+..OOOOo......
+.OGGGGGo.....
+.OGGGGkko....
+OGGGGGkLLo...
+OGGGGkLLWko..
+OGGGGLLWWlo..
+OGGGkLKKWlko.
+.oGGLLKKlkko.
+.oGkLWWWlkggq
+..oLLWWlkkggq
+..oLWWlkkgggq
+...oklkkkgggq
+....okkkgggq.
+.....okkgggq.
+......oqqqq..

@@ -1,0 +1,21 @@
+// hammer of destruction: a blue block ahead, a spike behind, the red gem of the family on the haft
+like: 4164
+k = 8078a0
+K = 443864
+grid:
+.....^^
+....wwwwwww#ww
+....cccccbb#cb
+ww..cccccbb#cb
+cccbccccbbb#cb
+.bbbccccbbb#cb
+....bbbbbbb#cb
+....ddddddd#dd
+....wrRb x2
+....ooOO
+.....kK x5
+....ooOO
+.....kK x7
+.....kK <
+.....kK x3
+....ooOO

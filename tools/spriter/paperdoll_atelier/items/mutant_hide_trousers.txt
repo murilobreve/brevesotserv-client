@@ -1,0 +1,33 @@
+name: mutant hide trousers
+look: 3554
+template: trousers
+thigh: A
+shin: D
+palette:
+A 1e0c12 3c1a26 56263a 74384e 946478 bc8c9c
+B 082105 143a18 205a26 347c38 58a058 90cc88
+C 1a1012 32221f 4c3632 6a4e48 8c6e64 b49888
+D 101c26 1e3244 2e4a64 44688a 6c90b0 a4c4dc
+south: 45
+51 .........dc
+52 ..edcbdcedcb
+53 dcb3443444432
+54 .34543#3443kji
+55 ..34432#2343kjih
+56 ...4kjih#23kjjiih
+57 ....33kji#2kkjih
+58 .....qpon..2iqppn
+59 .....ppo.....ppo
+north: 45
+50 ........dc
+51 .......edcb
+52 ......345443
+53 .....34544432
+54 344432234544kj
+55 345432#234434kj
+56 .344332#2344kjih
+57 ..4443kji#234kjih
+58 ...43kjipo#kjiqpo
+59 ....qqpon...qqpon
+60 ....pponn....ppon
+61 .....oon......on

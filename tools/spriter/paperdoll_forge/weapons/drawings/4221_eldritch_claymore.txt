@@ -1,0 +1,39 @@
+// eldritch claymore: black steel notched like a saw, teal fire running down it, two axe wings for a guard
+g = 8494a0
+m = 4c5c66
+n = 2c363e
+t = 48d0d4
+T = 1c7c88
+W = b0ecf0
+c = 78b0b0
+e = 70e8ff !
+k = 209098
+K = 125058
+grid:
+.......^^
+......g
+......gm
+......gmn
+.....gmtn x3
+....ggtmnn
+....gmtmnnn x2
+.....gmtn
+.....gmtnn x2
+.....gmtnnn
+......gtmn x2
+....gggtmn x2
+....gmmtnn
+.....gmtnnn x2
+......gtmn
+W....ggtmnn...W x2
+WW...gmtnn...WW
+WWc..gmtnn..cWW
+.WWc.cccccc.cWc
+.WWccceecccccc
+..WW.ceecc.cc
+.....cccc
+.......kK
+.......kK <
+.......kK x2
+......cckK
+.......cc

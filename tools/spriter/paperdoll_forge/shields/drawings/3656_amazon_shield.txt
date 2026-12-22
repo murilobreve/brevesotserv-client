@@ -1,0 +1,37 @@
+look: 3656
+name: amazon shield
+shape: free
+draft: no
+turned: drawn
+edge: 180828
+rim: 6c4c0c d0a030
+inside: 160a20 301c40
+
+palette:
+O e0b840   # gold edge, light to dark
+o a87018
+V a062c8   # violet, light to dark
+v 74389c
+u 501c78
+R dc2824   # gems, light to dark
+r 8c100c
+w f4a088   # glint
+
+face:
+....OO.......
+....OvO......
+...OVvO......
+OO.OVvvO.....
+OVOVVVvO.OO..
+.OVVVvvvOuO..
+.OVVwRRvvuo..
+.OVVRRRvvo...
+OVVVRRrvvo...
+OVVoVrvvuo...
+OOO.OVVvvuo..
+....OVvRruo..
+....OVVRrvuo.
+.....oVVvvuo.
+......oVvvuo.
+.......ooovuo
+..........oo.

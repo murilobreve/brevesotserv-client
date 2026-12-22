@@ -1,0 +1,28 @@
+// emerald sword: teal steel, half pale half dark, in a basket of two golden loops with one green stone
+w = dcf4fa
+l = 9cc8d4
+m = 5c8c98
+d = 34505a
+D = 1e3038
+y = ffd034
+g = dc8c14
+G = 844c08
+e = 2cf02c !
+grid:
+......^^
+......l
+.....wl
+.....wlm
+....wwlmd
+....wwlmdD x14
+.yyywwlmdDggg
+yy.ywwlmdDg.GG
+yy.yyllmdgg.GG
+.yyyygeegGGGG
+..yyygeegGGG
+.....ggGG
+......gG
+......gG <
+......gG x2
+.....ygGG
+.....ggGG

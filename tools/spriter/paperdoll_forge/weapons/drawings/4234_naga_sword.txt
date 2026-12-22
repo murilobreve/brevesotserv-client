@@ -1,0 +1,29 @@
+// naga sword: a slim lilac crescent, a guard and a hooked grip of blue scales
+w = f0f0ff
+v = bcbcdc
+s = 74748e
+b = 7ca4d8
+B = 446aa4
+d = 243c64
+grid:
+........^^
+...ww
+....wv
+.....wv
+.....wvs
+......wvs x2
+.......wvs x2
+.......wvvs x2
+........wvs x7
+........wv x2
+.......wv
+...bb..wv
+...bbbbBBBB..d
+.....bbBBBBBdd
+........bB
+........bB
+........bB <
+........bB
+.......bBd
+.....bbBd
+.....bBd

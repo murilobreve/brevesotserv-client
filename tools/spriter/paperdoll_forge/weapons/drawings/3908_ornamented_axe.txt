@@ -1,0 +1,29 @@
+// ornamented axe: a long hanging blade of carved grey stone, a haft wound with gold
+w = d5d3cd
+l = b2aea6
+m = 868078
+d = 5a544e
+b = e0b858
+B = 86621e
+g = 9c988e
+G = 5c5850
+grid:
+...^^
+...gG....w
+.lmmmllmmlw
+.mddddddmlw
+...bbdmddmlw
+...BB.dlmdlw
+...bb.dlmdlw
+...bb.ddddlw
+...gG..dmmlw
+...bb..dmlw
+...BB...dlw
+...bb...lw
+...bb x2
+...BB
+...bb x2
+...bb <
+...bB
+..ggG
+..ggGG

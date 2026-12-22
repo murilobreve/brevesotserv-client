@@ -1,0 +1,28 @@
+name: boots of homecoming
+look: 3596
+palette:
+A 280a04 521608 862a12 b04420 d0683c f0a878
+B 0a1624 142a44 203e66 345c8c 5480b0 90b4d8
+C 2c1800 5c3604 906010 c08c28 e8b84c fce49c
+height: mid
+foot: A
+shaft: C
+cuff: B
+south: 46
+55 dedc........edd
+56 efdccb..#.efdcb
+57 .cddcba..#dcbdca
+58 ...bccba.##bbdcba
+59 ....jlkh#...bjlkh
+60 ...65jkh#..65jkh#
+61 ...55443#..55443#
+62 ....43321...43321
+north: 45
+55 .dddc......dddc
+56 dedccb.....edccb##
+57 .cbbcdcb...cbcdcb#
+58 ...bcdcba...bdcba#
+59 ....hjkjih#.hjkih#
+60 ....3443321.34432#
+61 .....33332...33321
+62 ......2221....2221

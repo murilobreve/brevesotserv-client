@@ -1,0 +1,33 @@
+name: sanguine galoshes
+shorten: keep
+look: 3617
+height: mid
+foot: A
+shaft: C
+cuff: A
+toe: B
+palette:
+A 180f0e 32211f 503632 74524c 9a736c c4a098
+B 16180c 30341c 4e5630 6e7c48 92a468 bcd094
+C 2c0608 5a1014 8c1a20 c02c30 e4504c f8a098
+D 06141c 0e2c3c 184a62 28688a 4a90b0 88c0d4
+south: 48
+54 ..........e
+55 e..........d
+56 .d.........dcc
+57 .dccb.....dccbb
+58 .c554b....c5543
+59 ..kjon#...kjoon
+60 ...2332....2332
+61 ..ddcb#...ddcb#
+62 ..23322...23322
+north: 48
+54 ..........e
+55 .e.........d
+56 ..d.......dddc
+57 ddccc.....ddccc
+58 3kjon1...3kjon1
+59 .454321#.454321
+60 .c33322c.c332c#
+61 ..dcccb...dcccb
+62 ...2332....2332

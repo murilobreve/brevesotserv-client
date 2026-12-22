@@ -1,0 +1,33 @@
+// earth crystal mace: a grey boulder gripped by a brown root, one green vine across it
+like: 3861
+w = e8e4e0
+L = b8b0a8
+m = 8c6c58
+d = 543424
+s = b07c58
+S = 7c4e34
+t = 482c1c
+b = a87450
+B = 5c3422
+g = 3c8c2c
+G = 1c4c14
+grid:
+....^^
+.wwwwwLL
+.wwwwLLLm
+wwwwwLLLmm
+wwwwLLLLmm
+mmmLLLLmmd
+.mmmmmdddd
+..mmmmddd
+...mSSdd
+...sSSt
+...ggSt
+....ggG
+....bgG
+....bBgG
+....bB x2
+...ggB
+....gG <
+....bgG
+....bB x2

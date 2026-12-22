@@ -1,0 +1,39 @@
+// sanguine blade: a blood crystal that swells into a star of thorns, green vines climbing from the guard, a blue grip
+p = ff98b0
+R = e03044
+r = a4182c
+D = 5c0c1c
+G = b8dc94
+g = 789858
+d = 4a6038
+b = 4888a8
+B = 28506c
+grid:
+......^^
+......p
+.....Rp
+.....Rp
+.....Rpr x3
+.....RRpr
+....RRppr
+.RRRRRpprrrr
+...RRRpprr
+....RRppr
+....RRprr
+.....RprD x2
+.....Rpr
+.....Rprgg
+....RRpggD
+....RggrrD
+G...GGgrrD
+GG..GRRprD...g
+.GGG.GRpr..ggg
+...GGGGggggd
+.....GGgd
+...GGG.ggdd
+......bB
+......bB <
+......bB
+......bB
+.....Gggd
+......gd

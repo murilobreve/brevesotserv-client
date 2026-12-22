@@ -1,0 +1,27 @@
+// scythe: a long crooked wooden shaft, one thin pale blade that bends down
+pole: yes
+w = deded8
+l = b8b8b0
+m = 787870
+b = a87838
+B = 5e3e16
+grid:
+...^^
+...bB
+..bbBwwwwww
+..bbBlllllwww
+..bbBmmmmmllww
+...bB....mmlww
+...bB......mlw
+...bB.......lw
+...bB........w
+...bB x14
+...bB
+.bbbB
+.BBBB
+...bB x4
+...bB <
+...bB x6
+.bbbB
+.BBBB
+...bB x8

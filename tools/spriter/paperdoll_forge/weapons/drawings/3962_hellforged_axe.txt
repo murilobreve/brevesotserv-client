@@ -1,0 +1,26 @@
+// hellforged axe: a black iron field, a tall violet edge, one hook behind
+w = f0d4e4  edge
+v = b87ca0
+p = 846088  rim
+f = 4a3a52  field
+d = 302438
+h = a08c94  haft
+H = 54464c
+grid:
+....^^
+..........w
+vv.......vw
+pvv.ppppfvw
+.pvffffffvw
+.pfffffffvw
+.pffffdffvw
+.pvddddddvw
+pv..hH.ddvw
+v...hH..dvw
+....hH...vw
+....hH....w
+....hH x5
+....hH <
+....hH
+....hH
+....vp

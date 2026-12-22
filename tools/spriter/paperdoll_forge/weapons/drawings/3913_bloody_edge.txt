@@ -1,0 +1,42 @@
+// bloody edge: black steel, thorns on its back, blood along the edge, a guard of bone claws
+s = a4acbe
+m = 5c647a
+d = 343a4c
+r = d0201c
+R = 800808
+b = f0e8c0
+B = aca47c
+D = 5c5638
+k = 9a7434
+K = 503614
+grid:
+.......^
+...s
+...sr
+....sr
+....sdr
+....smrR
+..s.smrR
+..sssmrR
+...ssmrR
+....smdrR
+....smdrR
+.s..smdrR
+.ssssmdrR
+..sssmdrR
+....smdrR
+.....smdrR
+.....smdrR
+.s...smdrR
+.ssssmddrR
+..sssmddrR
+.....mddrR
+b....sddrR.b
+bb..bbBrRbbB
+.bbbbBrRbBD
+....BBBBDD
+......kK
+......kK <
+......kK x2
+....bbBBD
+.....bBD

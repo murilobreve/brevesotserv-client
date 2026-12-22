@@ -1,0 +1,26 @@
+// executioner: a black-ribbed blade with a broad notched white edge, a long spike behind
+w = e0e0e0
+l = b4b4b4
+m = 7c7c7c
+k = 343434
+b = a8602c
+B = 5c2c10
+g = a0a0a0
+G = 505050
+grid:
+.....^^
+.....bB.....ww
+wwwllgGllllllw
+.mmmmgGkkkkkww
+...kkgGkkkkkww
+....kgGlllllw.
+....kgGmmmmmw.
+.....gGkkkkkww x2
+.....gG.kkkkww
+.....bB...kkww
+.....bB....klw
+.....bB.....ww
+.....bB x14
+.....bB <
+.....bB x3
+....ggGG

@@ -1,0 +1,27 @@
+// bone sword: a cream tusk, broad in the belly, two knuckles for a guard, brown grip
+w = fff4dc
+v = dcc89c
+s = a4845c
+S = 5c4028
+c = c06a2a  grip
+b = 8a4214
+B = 4e2008
+grid:
+.....^
+..w
+..wv
+...wv
+...wvs
+...wvvs
+....wvvs x9
+....wvvsS x3
+....wvvs
+ww..wvvs.wv
+wvv.wvvs.vvs
+.vvvvvvsssss
+..s.vvss.sS
+....cbB
+....cbB <
+....cbB
+....wvs
+.....vs

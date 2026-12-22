@@ -1,0 +1,27 @@
+name: green demon slippers
+look: 3610
+palette:
+* 0c0608
++ f060b0
+% f4fcf4
+A 06240c 165220 2c8434 42a44a 68c46a b4eab0
+B 2b1d05 4f3a1b 75572e 946f3d b98e53 e8b46f
+height: low
+foot: A
+cuff: B
+south: 50
+56 5...4...5...4
+57 4d.54...4d.54
+58 55d44...55d44
+59 45544...45544
+60 %*5*%...%*5*%
+61 45544...45544
+62 34+43...34+43
+north: 48
+56 ..........defd#
+57 .ddeed...deeed#
+58 cdeeedc..cdedd#
+59 .3cddc3#.3cddc3
+60 .3455443.34554#
+61 ..45543...45543
+62 ...3443....3443

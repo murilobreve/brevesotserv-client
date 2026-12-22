@@ -1,0 +1,36 @@
+// life preserver: a steel leaf blade bound with a pale strap to a crooked dark branch
+pole: yes
+w = ecf4f8
+l = b0c0cc
+m = 788894
+d = 485460
+p = b8aa80  strap
+P = 746848
+b = 7c5444
+B = 402820
+grid:
+...^^
+...w
+..wwm
+..wlm
+.wwlmd
+.wllmd
+wwllmmd
+wwllmmd
+wwllmmd
+.wllmmd
+.wllmd
+..wlmd
+...bB
+...bB
+..ppPP
+..pPP
+...ppPP
+...bB
+...bB x4
+....bB x3
+...bB x4
+...bB <
+...bB x3
+..bB x4
+...bB x6

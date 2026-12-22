@@ -1,0 +1,32 @@
+// earth knight axe: the knight axe (look 3846) in weathered stone, a vine round the haft
+like: 3846
+w = f0e8dc
+l = c4b4a0
+m = a08874
+d = 7c5c48
+k = 58402f
+v = 3c8c2c
+V = 1c4c14
+b = 9c6238
+B = 542e16
+grid:
+...^^
+...lk
+...lk....w
+...lk...ww
+.w.lk.mmdww
+wllkkmmdddw
+wmmvvmddddw
+wm.kvvdddkw
+.w.lkvVdkww
+...bB...kw
+...vvV...w
+...vvB
+...bB
+...bB
+...vvV
+...bvvV
+...bB <
+...bB
+..vvV
+...bB

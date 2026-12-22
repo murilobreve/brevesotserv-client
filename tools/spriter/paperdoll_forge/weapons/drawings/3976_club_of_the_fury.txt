@@ -1,0 +1,16 @@
+// club of the fury: a rolling pin, a thick pale roller with square ends and a thin turned handle at each end
+w = f0cc94
+l = d0a86c
+m = b08450
+d = 845c34
+D = 5c3c1c
+b = 88481e
+B = 4c2208
+grid:
+..^^
+..bB x2
+..bB
+wllmmd x10
+..bB x5
+..bB <
+..bB x3

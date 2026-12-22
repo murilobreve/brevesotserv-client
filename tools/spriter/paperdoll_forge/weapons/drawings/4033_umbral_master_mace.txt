@@ -1,0 +1,33 @@
+// umbral master mace: three bone blades like leaves round a dark heart, a golden neck
+w = fcf4e4
+l = d4c6a8
+m = 948468
+d = 584a3a
+k = 2c221c
+o = f09c38
+O = 984c14
+b = 8c6a58
+B = 4c3428
+r = e02c1c !
+s = a49c94
+S = 605850
+grid:
+.....^^
+.....w
+....wwl
+....wlm
+....wlm
+w...wlm...l
+wl..wlm..lm
+wwl..m..lmd
+.wwl.kk.lmd
+..wllkkllm
+...wlkkmd
+.....oO
+....oOOO
+.....bB
+.....oO
+.....bB x3
+.....oO <
+.....bB
+....srrS

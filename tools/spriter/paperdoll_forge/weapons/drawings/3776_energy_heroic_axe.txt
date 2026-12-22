@@ -1,0 +1,26 @@
+// energy heroic axe: the heroic axe (look 3896) in energy, a violet spark in its back half
+like: 3896
+w = f8e8f0
+l = f8b8dc
+m = e884b8
+d = b04880
+z = 7c1cc8
+b = b84c80
+B = 641844
+g = c86094
+G = 581840
+grid:
+...^^
+...gG...ww
+wllgGmmmlw
+wllgGzmmmlw
+..dgGzzmmmlw
+...gG.zzmmlw
+...gG..zmmlw
+...lm...mlw
+...bB..mlww
+...bB..www
+...bB x5
+...bB <
+...bB x2
+..qqQQ

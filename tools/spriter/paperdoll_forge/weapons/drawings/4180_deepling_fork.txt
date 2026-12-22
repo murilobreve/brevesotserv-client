@@ -1,0 +1,28 @@
+// deepling fork: two long tines of steel, gold horns beside them
+pole: yes
+w = dce4ec  steel
+s = 8c98a8
+g = ffd048  gold
+G = b87c14
+o = 7c4c0c
+u = 68a0a4  shaft
+U = 34666c
+grid:
+.....^^
+..w.....w
+..ws...ws
+..ws...ws
+..ws...ws
+..ws...ws
+g.ws...ws.g
+gGws...wsgG
+gGwss.wwsgG
+.gGwwswssG
+..gGGgGGo
+....ggGo
+.....uU x2
+....ggGG
+.....uU x22
+.....uU <
+.....uU x12
+....ggGG

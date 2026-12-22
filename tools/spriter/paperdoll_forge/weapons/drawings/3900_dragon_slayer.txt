@@ -1,0 +1,29 @@
+// dragon slayer: a broad ivory blade with a dark ridge, bone bat wings joined to it, a green stone
+w = fbf7ec
+l = dccfb4
+m = 9c8464
+d = 64503a
+b = e0b888  wings
+B = a87a48
+D = 543820
+g = 38f03c !
+G = 0c8418
+k = 70787c
+K = 363c40
+grid:
+......^
+......w
+......l
+.....wl
+.....wlm
+....wwlmd
+...wwllmmd x19
+bb.wwllmmd.bB
+bbBBwwlmdbBBB
+.bBBggGBBBBD
+..b.BGGD.BD
+.....kKK x2
+.....kKK <
+.....kKK x2
+....bbBBB
+.....bBB

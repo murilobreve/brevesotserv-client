@@ -1,0 +1,37 @@
+look: 4391
+name: mathmaster shield
+shape: heater
+draft: no
+turned: drawn
+edge: 141006
+rim: 7a5a14 e0b850
+inside: 0a0c24 1a1e48
+strap: 3a2414 6a4626
+
+palette:
+W e8d490   # gold rim, light to dark
+Y c4a44c
+o a07e2c
+P dcc070   # the pi
+a 3642b0   # blue, light to dark
+b 262e88
+c 1c2268
+
+face:
+....WW........
+....WaY.......
+...WaaaY......
+...WaaaaY.....
+..WaaaPPaY....
+..WaaPPaaY....
+.WaaPPPPaaY...
+.WaPPaaPPbbY..
+WaPPPaaaPPbY..
+WaPaPPbbbPbo..
+.YaabPPbbbPo..
+..YbbbPPbbbbo.
+...YbbbbPbbbo.
+....YYbbbbbbco
+......Yobbbcco
+........ooooco
+............oo

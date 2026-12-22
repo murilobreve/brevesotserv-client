@@ -1,0 +1,36 @@
+// pointed rabbitslayer: a carrot held by its leaves
+y = ffb040
+o = f0801c
+r = b84c10
+R = 74280c
+g = 3cb468
+G = 1c6c50
+D = 0c3c38
+grid:
+.....^
+.....o
+.....o
+....oo
+....yor
+....yor
+....RRr
+....yor
+...yyor
+...yyorr
+...yRRRr
+...yyorr
+...yyorr
+..yyoorr
+..RRyorr
+..yyooRR
+..yyoorR
+..yyoorR
+.gyyoorRG
+ggGgGgGGGD
+gGggGGgGGG
+.G.gGDGD.D
+....gGD
+....gGD <
+....gGD
+...ggGGD
+...gG.GD

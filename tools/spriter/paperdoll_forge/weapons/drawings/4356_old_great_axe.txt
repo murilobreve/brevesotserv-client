@@ -1,0 +1,25 @@
+// old great axe: one huge grey blade, its beard hanging far down
+w = e4e4e4  edge
+l = c0c0c0
+m = 989898  blade
+d = 707070
+D = 484848
+b = b45c10  haft
+B = 6c3404
+grid:
+....^^
+....dD......w
+...ddDmmmmmlw
+...dDDdmmmmllw
+...dDDddmmmllw
+....dDddmmmmlw
+....bB.dmmmmlw
+....bB..dmmmlw
+....bB..ddmmlw
+....bB...dmmlw x2
+....bB....dmlw
+....bB....dml
+....bB.....w
+....bB x12
+....bB <
+....bB x4

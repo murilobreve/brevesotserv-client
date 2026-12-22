@@ -1,0 +1,50 @@
+look: 3675
+name: shield of the white knight
+shape: round
+draft: no
+turned: drawn
+edge: 141416
+rim: 44444a a0a0a8
+inside: 141416 2c2c32
+
+palette:
+O e4e4e6   # pale disc, light to dark
+o a0a0a6
+q 4c4c56
+a c6c6ca
+b b0b0b6
+c 84848c
+k 0c0c12   # the horse
+e e4e4e6   # its eye
+
+face:
+..OOOOo......
+.Oaaaaao.....
+.Oaakakao....
+Oaakkkkaao...
+Oakekkkkbbo..
+Okkkkkkkbbo..
+Okkakkkkkbbo.
+.oaaakkkkkbo.
+.oaakkkkkbbbq
+..obbkkkkkkcq
+..obbkkkkkkkq
+...obbbbbcccq
+....obbbcccq.
+.....obccccq.
+......oqqqq..
+
+face_w:
+...OOOO........
+.OOaaaaoo......
+Oaaaaakakoo....
+Oaaaakkkkbbo...
+Oaaakekkkkbbo..
+Oaakkkkkkkbbbo.
+oaakkakkkkkbbbo
+.oaaabbkkkkkbcq
+..oabbbkkkkkccq
+...obbbkkkkkkcq
+....oobkkkkkkkq
+......oobcccqq.
+........qqqq...

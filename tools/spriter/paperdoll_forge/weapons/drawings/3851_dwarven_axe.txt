@@ -1,0 +1,23 @@
+// dwarven axe: a golden sickle behind a white edge, hung from a steel socket, a beak behind, a golden knob
+w = f0f0f8
+l = b8b4d0
+m = 7c789c
+y = f0cc50
+Y = b08830
+b = 9a6c40
+B = 583820
+grid:
+....^^
+lllwlllllw
+wm.wlmyyyw
+w..wlm.yyYw
+...mlm..yYw
+....bB..yYw
+....bB..yYw
+....bB..Yww
+....bB..ww
+....bB..w
+....bB x6
+....bB <
+....bB
+....yY x2

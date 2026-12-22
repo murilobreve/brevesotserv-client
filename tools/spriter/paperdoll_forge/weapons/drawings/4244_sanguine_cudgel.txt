@@ -1,0 +1,29 @@
+// sanguine cudgel: a heart of rubies in a cage of green vines, five red spikes, a blue grip
+g = b4cc90  vines
+G = 7c9860
+D = 3c4c34
+r = f03834  rubies
+R = a4141c
+s = d02c2c !  studs
+t = 48a0c8  grip
+T = 1c5078
+b = 9cac78  haft
+B = 5c5c40
+grid:
+....^^
+.s......s
+.ssggggss
+.ggrrrgGG
+ggrrrRRgGG
+grrrRRGgGG
+grrRRGgrrG
+gGRRGgrrRG
+gGGGgrrRRD
+.GgGGrRRDD
+.ssGGGDDss
+.s.gGD..s
+....tT x6
+....tT <
+....bB
+...bB
+..bbB

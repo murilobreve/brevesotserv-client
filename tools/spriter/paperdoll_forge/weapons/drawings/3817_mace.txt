@@ -1,0 +1,24 @@
+// mace: a grey-brown ball with six blunt spikes on a thick wooden handle with a pale butt
+s = f8ecd8 !
+w = c4b49c
+L = 98866c
+m = 685a48
+d = 40342a
+e = b8a486  pale edge
+b = a07c4c
+B = 5c4424
+grid:
+....^^
+....ss
+.s.LLmm.s
+.sLwwLmms
+.LwwwLmmd
+.LwwLLmmde
+sLLLmmmdss
+s.LLmmde.s
+.s.mmde.s
+....bB x8
+....bB <
+....bB
+....bB
+...sbBm

@@ -1,0 +1,34 @@
+look: 3681
+name: warrior's shield
+shape: round
+draft: no
+turned: drawn
+edge: 2a1a02
+rim: 6a4206 c8941c
+inside: 171005 33250e
+strap: 3a2414 6a4626
+
+palette:
+W f8dc90   # gold
+Y e0b03c
+g bc861e
+o 946210
+p 68420a
+k 2c1a02   # the groove of the spiral
+
+face:
+..WWWWY......
+.WYYYYYg.....
+.WYYkkYgg....
+WYYkYYkkgg...
+WYkYYYYgkgg..
+WYkYYkkgkgg..
+YYkYYkYggkgo.
+.YkYYkYggkgo.
+.YgkYgkggkgoo
+..gkYggkkggop
+..ggkgggggkop
+...ggkkggkoop
+....gggkkoop.
+.....goooopp.
+......ppppp..

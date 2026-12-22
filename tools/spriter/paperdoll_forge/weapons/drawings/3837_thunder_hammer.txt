@@ -1,0 +1,24 @@
+// thunder hammer: a broad rusty block with a dark frame, one glowing panel with a yellow bolt across it, a spike on top and at each end
+a = c86c3c
+b = 94401c
+B = 6c2408
+D = 401006
+h = b8603c  haft
+H = 742c10
+r = f04018
+y = ffd038
+grid:
+.....^^
+.....hh
+.aaaaaaaabb
+.abbbbbbbBB
+aabrrryyrBBB
+abbrryyrrBBB
+abbryyrrrBBD
+.bBBBBBBBBD
+.BBBBBBBBDD
+.....hH x8
+.....hH <
+.....hH
+....hhHH
+....HHHD

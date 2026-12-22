@@ -1,0 +1,55 @@
+name: gill gugel
+look: 3274
+face: open
+palette:
+A 0a1618 16282c 264045 3a5a60 5a8086 8cb4ba
+B 0c1c04 163410 24501a 387228 559a42 86c26c
+C 2c1a08 5a3c10 8a661c b88e30 dcb850 f2dc90
+D 34302a 5a544a 868072 aea896 d2ccba f0ece0
+E 300604 640e08 981810 c42c1c e45038 f49078
+south: 27
+26 ..65
+27 .6544
+28 .54.3
+29 654
+30 .6543
+31 .65443
+32 ...6554332
+33 ....655443222
+34 ....55444332221
+35 ....54443332221
+36 ..v
+37 ..vvv55443322211t
+38 ...uvvvuuuuuuttt
+39 .....euttttttttd
+40 ....fdj.......cb
+41 ....edj.......cb
+42 ...feddj......cbb
+43 ...eedddj.....cjcb
+44 ..feddcdjjcckkjdcc
+45 ..eddccdjkkkjdccbb
+46 ...pqqdddkjdccpqo
+47 ....p.qpqqpqpo.o
+north: 27
+26 ..65
+27 .6544
+28 .54.3
+29 654
+30 .6543
+31 .65443
+32 ...6554333222
+33 ....655443332221
+34 ....555544333221
+35 ....555544333222
+36 .....55444333222
+37 .....45544433222t
+38 .....44444333221t
+39 ....vv4444333uu
+40 ....evvvuuuuuutcb
+41 ...feedddcddccccb
+42 ..feeddddckddccccb
+43 ..eeddcddckddccbccb
+44 ..jjcddcddkjdccbbii
+45 ..prkkjddckjccbiipo
+46 ....pqkkkkkjjjiqpo
+47 ......p.qr.qrq.p

@@ -1,0 +1,31 @@
+// glooth axe: a mossy crescent with blunt bone teeth, green glooth in the haft between two knobs
+w = e4dcc0  teeth
+l = a8a484
+m = 7c7a60
+d = 4c4c38
+v = 80f818 !
+b = a46c50  haft
+B = 542e24
+t = d0b07c
+T = 8c6c40
+grid:
+.....^^
+.ww..ww..ww
+.wwllwwllwwl
+..llllllllll
+..mdmmmmmmmlww
+.....bBddmmlww
+.....bB..dmml
+.....bB...dmlww
+.....bB...dmlww
+.....bB...dml
+.....bB..dmmlw
+.....bB..dmlww
+.....bB.wml
+.....tT.ww
+.....vv x2
+.....tT
+.....bB x11
+.....bB <
+.....bB x3
+.....tT

@@ -1,0 +1,27 @@
+// throwing axe: a small steel sickle on a mossy head, a tan fur knot, a brown handle
+w = e8e8e8  edge
+l = b0b0b4
+m = 787880  steel
+d = 4c4c54
+v = 74b028  moss
+V = 3c6c10
+t = e8bc78  fur
+T = a8783c
+r = c0703c  handle
+R = 743614
+grid:
+....^^
+....lm...w
+rr..vV..lw
+rrRvvVmmlw
+.RrvvVdmmlw
+....vVVdmlw
+....vV..mlw
+....vV..mlw
+...ttT.mlw
+..ttTTT.w
+..tTTT
+....rR
+....rR x4
+....rR <
+....rR x2

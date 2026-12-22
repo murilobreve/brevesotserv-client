@@ -1,0 +1,24 @@
+name: steel boots
+shorten: keep
+height: mid
+foot: A
+shaft: B
+cuff: C
+palette:
+A 121315 2c2e30 484c4f 6e7376 9a9ea0 c4c8ca
+B 121315 282a2c 46494c 66696c 8c9194 b4b8ba
+C 101113 222426 404346 5e6265 80858a a6abae
+south: 49
+57 .lkkj....lkkj
+58 .dfcb....dfdcb
+59 .cecb#...cedcb
+60 ..2211....2211
+61 ..5653....5653
+62 ..3542....3542
+north: 48
+57 ..lkk......lkkj
+58 .dedcb....dedcb
+59 .cedcba#.cedcba
+60 .2333221..22221
+61 ..34432....4432
+62 ...2331....2331

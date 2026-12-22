@@ -1,0 +1,35 @@
+// plain mayhem axe: the family drawing of the axes: a dark teal horn behind, a long white edge, a framed gem, one bright vein (the sisters say "like: 4076")
+w = f2f4f4  edge
+g = b4b6ba
+G = b8bcbe  the gem's frame
+K = 187880  cap
+T = 0c484e
+m = 345c60  field
+d = 183c40
+b = a86444
+B = 5c3020
+c = 20c8d0 !
+C = 70f0f0 !
+v = 22d8e0 !
+r = 9c9ca0  ring
+R = 5c5c60
+grid:
+....^^
+KKK
+.KKKTT...w
+..KTTTmmww
+...Tmmmmmww
+...mmmmvmgw
+...GGGGvmgw
+...GCcGvmgw
+...GccGvmgw
+...GGGGvmgw
+....bB.vdgw
+....bB..dgw
+....bB..gww
+....bB..ww
+....rR
+....bB x3
+....bB <
+....bB
+....cT

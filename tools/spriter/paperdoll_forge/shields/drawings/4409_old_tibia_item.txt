@@ -1,0 +1,37 @@
+look: 4409
+name: old tibia item
+shape: tower
+draft: no
+turned: drawn
+edge: 0c0c0e
+rim: 303034 74747a
+inside: 121214 28282c
+
+palette:
+l 8a8a92   # grey steel, light to dark
+g 66666c
+a 828288
+b 6e6e74
+c 5a5a60
+d 343438
+Y e8d440   # the three scratches
+
+face:
+...lll.........
+...laag........
+..laaaag.......
+..laaaYag......
+.laaaaYaag.....
+.laaaYaaYag....
+laaaaYaaYabg...
+laaaaYaYabYbg..
+laaaaYaYbbYbbg.
+gaaaYaaYbYbbbg.
+.gaaYabYbYbbbbd
+..gaabYbbYbbbcd
+...gbbYbbYbbccd
+....gbbbYbbccd.
+.....gbbYbcccd.
+......gbbcccd..
+.......gccccd..
+........gddd...

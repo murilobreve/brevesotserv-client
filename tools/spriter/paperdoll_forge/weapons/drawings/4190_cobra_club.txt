@@ -1,0 +1,29 @@
+// cobra club: a snake rearing in its dark hood, venom green spines on the hood's back, a crooked branch
+y = b8dc3c  spines
+Y = 7c9c24
+c = e0d8b0  hood
+C = a09468
+d = 685c44
+k = 2c2420  hollow
+g = a8ff20 !
+n = b07850  snake
+N = 6c4028
+b = a87850  branch
+B = 5c3c28
+grid:
+....^^
+..yy..yy
+..yyyyyY.y
+.yccccccYY
+yycckkkCCY
+..ckkkkkCd
+yyckgnnkCd
+yyckknNkCd
+..cckknNCd
+.yycckNNd
+...yy.nN
+.....nN
+....bB x5
+....bB <
+....bB
+...bB x2

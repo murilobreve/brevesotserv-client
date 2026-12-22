@@ -1,0 +1,12 @@
+// ornate mayhem axe: all teal, a blue haft
+like: 4076
+G = 98dce0
+K = 40c4cc
+T = 1c747c
+m = 2c8088
+d = 144c54
+b = 5c60c8
+B = 28286c
+v = 5cf4fc !
+r = 58e0e8
+R = 1c7880

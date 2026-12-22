@@ -1,0 +1,26 @@
+// soulcrusher: a wedge of pale steel, two deep grooves running down to dark claws, a blue grip
+w = dce6f4
+v = 9cacc6
+s = 68748e
+d = 3c445a
+k = 2c3248
+b = 48a0f0  grip
+B = 1c5494
+g = a8a8ac
+G = 606068
+grid:
+....^^
+wwwwwvvvs
+wwwwvvvvss
+wwwvvvvsss
+wwvvvvvsss
+wvvkvvksss
+.vvkvvkssd
+.vvkvskssd
+..vkvskdd
+.kkvsskkk
+.k..sd..k
+....bB x6
+....bB <
+....bB
+...ggGG

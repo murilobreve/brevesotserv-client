@@ -1,0 +1,12 @@
+// hammer of remedy: a steel collar, only the gem is red
+like: 4085
+L = 88888c
+m = 56565a
+d = 323236
+v = a8a8ae
+T = 5c5c62
+t = a8a8ae
+b = a45c40
+B = 5c2e20
+c = e01818 !
+C = ff9a88 !

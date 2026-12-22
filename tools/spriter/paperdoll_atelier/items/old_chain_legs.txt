@@ -1,0 +1,11 @@
+name: old chain legs
+look: 4319
+template: mail_legs
+thigh: A
+knee: -
+cuff: B-1
+belt: B+1
+weave: A
+palette:
+A 16161a 2c2c34 484852 6c6c7a 9090a0 c0c0d0
+B 1e1f28 3c3d4a 60616f 8a8a9a b4b4c6 e4e4f0

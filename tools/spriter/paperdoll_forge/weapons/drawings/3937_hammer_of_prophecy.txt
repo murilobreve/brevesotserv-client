@@ -1,0 +1,26 @@
+// hammer of prophecy: a heavy turquoise block with a pale frame and bright runes, brown haft
+w = c8f0ec
+l = 68b8b8
+m = 3a8c90
+d = 246c78
+c = 48e8ec !  runes
+b = 2858c8
+s = d8d8d4
+g = 98602c
+G = 543010
+grid:
+......^^
+.....sssd
+.wwwwwwwwwll
+wwlllllllllmd
+wlmccmmmccmmd
+wlcmmmccmmcmd
+wlcmbmcmmbcmd
+wlmccmmmccmmd
+wlmmmmmmmmmdd
+llddddddddddd
+.....swsd
+......gG x15
+......gG <
+......gG x3
+.....sccd

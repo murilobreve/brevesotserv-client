@@ -1,0 +1,14 @@
+// ornate remedy blade
+like: 4070
+L = b85a4c
+m = 82281e
+d = 4a0e0a
+b = a83428
+B = 601410
+c = e01818 !
+C = ff9a88 !
+V = 5c0c0c
+K = e03028  guard alight
+v = ffb8a8
+T = ff5040
+G = ffe4dc

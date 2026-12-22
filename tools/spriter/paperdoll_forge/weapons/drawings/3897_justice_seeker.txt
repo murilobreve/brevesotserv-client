@@ -1,0 +1,29 @@
+// justice seeker: lavender steel, a gold crescent with a ruby, silver grip
+l = f0f0ff
+m = b4b4dc
+d = 70709c
+y = ffd040
+g = e09820
+G = 94580e
+r = ff3020 !
+R = 980c08
+k = e8e8f0
+K = 7c7c8c
+grid:
+.....^
+.....m
+.....m
+....lm
+....lm
+....lmd x14
+y...lmd...g
+y...lmd...g
+yy..lmd..gG
+.yygrrRggG
+..ygrRRgG
+....gGG
+....kkK
+....kkK <
+....kkK x2
+....kkK
+...kkKK

@@ -1,0 +1,26 @@
+// mortal mace: a thick leg of grey stone, a claw of gold over its end and a band of gold round its ankle
+y = ffdc6c
+o = f0a028
+O = a85c14
+D = 5c2c0c
+s = c4c4c8  stone
+m = 88888e
+d = 4c4c54
+grid:
+....^^
+..yyooO
+.yyooooO
+yyyooooOOD
+yo.yoO..OD
+.o.ssmd.D
+...ssmd
+...ssmd
+...ssmd
+...ssmd
+..yyooO
+..yoooOD
+....yO x5
+....yO <
+....yO
+...ssmd
+...smdd

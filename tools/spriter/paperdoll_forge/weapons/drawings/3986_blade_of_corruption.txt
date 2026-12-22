@@ -1,0 +1,39 @@
+// blade of corruption: black feathers of steel round a pink vein, a golden crescent
+s = 9696a4
+m = 605c6c
+d = 36323e
+p = a8507e
+P = 5e2646
+y = ffdc3c
+g = d8961c
+G = 84500c
+k = 5c5458
+K = 2c2628
+grid:
+......^
+......m
+......p
+.....mp
+.....mpd x4
+.....mPd
+....mmpd
+....mppdd
+s...mpPdd
+ss..mpPdd..s
+.smmmppdd.sm
+..smmppdddm
+s...mppdd
+ss..mPpdd..s
+.smmmPpdd.sm
+..smmppdddm
+....mppdd
+y...mpPdd...g
+yy..mppdd..gg
+yyy.mppdd.ggG
+.yyyygggggGG
+...yyyggGG
+.....kKK
+.....kKK <
+.....kKK x2
+....yyggG
+....yggGG

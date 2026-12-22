@@ -1,0 +1,9 @@
+// axe of carving: all steel but the violet gem
+like: 4076
+m = 646468
+d = 3a3a3e
+K = b0b0b4
+T = 68686c
+c = a020e8 !
+C = e0a4ff !
+v = 9c9ca2

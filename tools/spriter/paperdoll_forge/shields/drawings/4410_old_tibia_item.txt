@@ -1,0 +1,36 @@
+look: 4410
+name: old tibia item
+shape: kite
+draft: no
+turned: drawn
+edge: 101012
+rim: 3c3c40 9a9aa0
+inside: 141416 2c2c30
+
+palette:
+w c0c0c6   # steel frame, light to dark
+l 94949a
+d 505056
+a 7c3e0c   # leather, light to dark
+b 602c06
+Y e8b42c   # brass rings, light to dark
+y b07c14
+
+face:
+....ww........
+....wal.......
+...waaal......
+...waaYYl.....
+..waaYaaal....
+..wYYaaaaal...
+.wYaaaaaaYal..
+.waaaaaYYabl..
+waaaaaYaabbyd.
+waaaaYaabbybd.
+.laYYaabyybbd.
+..laaabybbbbd.
+...laYybbbbbd.
+....lbbbbbbyyd
+.....lbbbbybbd
+......llyybbbd
+........dddddd

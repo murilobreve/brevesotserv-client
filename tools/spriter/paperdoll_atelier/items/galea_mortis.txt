@@ -1,0 +1,36 @@
+name: galea mortis
+look: 3307
+face: closed
+palette:
+A 14181a 2c3234 54585a 7c8082 a8aaac dcdedf
+B 0c161c 1c2c36 30485a 48687c 6c90a4 98b8c8
+C 2a0606 561010 881a1c b42c2c cc5048 f09080
+* 08090a
+south: 30
+32 ....dccccbb
+33 ...de4554cbb
+34 ...c456654cbb
+35 ...c5665544cb
+36 ...c5655544cb
+37 ...c4**55**3b
+38 ...c4**54**3b
+39 ...b4**54**3b
+40 ....b455*43bb
+41 .iib4*4*4*3bih
+42 .ih.b44443b#ih
+43 .ih..cddcba#ih
+44 .55...bbb.#.55
+north: 30
+32 .....deedccb
+33 ...deeeedccbb
+34 ...ceeeeddccba
+35 ...ddeeedbdcba
+36 ...cddeeddbcba
+37 ...cdddeedbcba
+38 ...ccddddddbba
+39 ...bccdddccba
+40 ....bbccccbba
+41 ..iibcccccbaih
+42 ..ih.bbbba..ih
+43 ..ih........ih
+44 ..55........55

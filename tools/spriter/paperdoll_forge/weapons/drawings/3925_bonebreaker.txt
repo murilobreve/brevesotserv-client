@@ -1,0 +1,36 @@
+// bonebreaker: a tuft of blue fur, its fringe hanging ahead, on a chain; the buckle is the handle
+w = e8f4ff
+l = a4c8f0
+m = 5c8cc8
+d = 345c98
+D = 203c6c
+c = d8e4f4 !  chain
+C = 5878a0
+b = b0aca0
+B = 646460
+grid:
+....^^
+...wl
+..wwlmm
+.wwllmmmd
+wwllmlmmddm
+wllmmlmmdd
+wlmmllmmddDd
+.lmmmmmdddD
+.wlm.mmd.dD
+..lm.lmd..D
+...l..m
+....cc
+....C#
+....cc
+....#C
+....cc
+....C#
+....cc
+....#C
+....bB
+....cc x5
+....bB <
+....cc x2
+...bBBb
+....bB

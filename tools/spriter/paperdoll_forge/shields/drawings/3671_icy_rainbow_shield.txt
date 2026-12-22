@@ -1,0 +1,56 @@
+look: 3671
+name: icy rainbow shield
+shape: free
+draft: no
+turned: drawn
+edge: 04141e
+rim: 0c3450 58a0c0
+inside: 0c1218 1e2e3a
+
+palette:
+l d0e6ee   # frosty edge
+h 6ca4c4
+b 14486a
+i b4d8e8   # icicles
+j 78b4d4
+s 2c6898   # ice
+c 1c5080
+d 103a5c
+
+face:
+....l.........
+....ll........
+.....ll.......
+.....lsh......
+.....lich.....
+....lsijch....
+....licjjh....
+..llsiicjh.hh.
+lliiiciicchdh.
+.ljijjciiccddh
+.hsjjjjcjidddb
+..hccjcccjjddb
+...hcccccddjdb
+....hhcccddddb
+......hbbddddb
+.........hbddb
+...........bbb
+
+outline:
+....x.........
+....xx........
+.....xx.......
+.....xxx......
+.....xxxx.....
+....xxxxxx....
+....xxxxxxx...
+..xxxxxxxxxx..
+xxxxxxxxxxxx..
+.xxxxxxxxxxxx.
+.xxxxxxxxxxxx.
+..xxxxxxxxxxxx
+..xxxxxxxxxxxx
+.xxxxxxxxxxxxx
+.xx...xxxxxxxx
+.........xxxxx
+...........xxx

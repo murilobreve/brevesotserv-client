@@ -1,0 +1,28 @@
+// heroic axe: a grey blade with a golden scroll, hooked under, a long level spike behind, bands of steel
+w = e4e4e4
+l = b8b8b8
+m = 868686
+d = 565656
+y = f0c868
+o = b07c34
+g = a0a0a8
+G = 505058
+b = 9a7240
+B = 543a1c
+q = a8a8b0
+Q = 505058
+grid:
+...^^
+...gG...ww
+wllgGmmmlw
+wllgGyymmlw
+..dgGyoymmlw
+...gG..ymmlw
+...gG...mmlw
+...lm...mlw
+...bB..mlww
+...bB..www
+...bB x5
+...bB <
+...bB x2
+..qqQQ

@@ -1,0 +1,7 @@
+// icy knight axe: the knight axe (look 3846) in blue ice, the spike pale
+like: 3846
+w = dcf4ff
+l = c8e8ff
+m = 78b0fc
+d = 4878e4
+k = 3454bc

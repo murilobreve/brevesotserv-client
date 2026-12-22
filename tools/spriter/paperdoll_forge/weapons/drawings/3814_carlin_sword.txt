@@ -1,0 +1,23 @@
+// carlin sword: white and grey, a golden guard with lifted ends
+w = ffffff
+v = d2d2d2
+s = 8c8c8c
+y = ffe884
+o = e0982c
+O = 8a5210
+b = b08a58
+B = 6c4e2a
+grid:
+.....^
+.....v
+....wv
+....wvs x14
+yy..wvs..o
+.yy.wvs.oO
+.yyyooooOO
+....bbB
+....bbB
+....bbB <
+....bbB
+....bbB
+....yoO

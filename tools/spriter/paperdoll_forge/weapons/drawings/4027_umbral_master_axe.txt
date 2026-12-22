@@ -1,0 +1,29 @@
+// umbral master axe: two bone sickles spread from a dark spike, the leading one longer, a red eye in a golden ring under them
+w = f8f0e0  bone
+l = d8ccb4
+m = 988c74
+g = f8b040  gold
+G = b06c1c
+r = d02018 !
+k = a08878  haft
+K = 584438
+s = c0b0ac  grip
+S = 685c5c
+grid:
+....^^
+....sS
+....sS
+..wwkKwwww
+.wwlkKlllww
+wwm.gG..mlw
+wl.grrG.mlw
+w..grrG.mlw
+....gG..mlw
+....kK..mlw
+....kK..ww
+....gG.ww
+....kK
+....gG
+....kK x3
+....sS <
+....sS x3

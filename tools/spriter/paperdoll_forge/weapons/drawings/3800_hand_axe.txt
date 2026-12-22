@@ -1,0 +1,23 @@
+// hand axe: a small steel blade with a square poll, a tan haft
+w = dadada
+l = b8bcc2
+m = 868a92
+d = 565a62
+b = c08a4c
+B = 7a4c22
+grid:
+...^^
+...bB
+...bB....ww
+...wl...dlw
+.mmwlmmmdlw
+.lmwlmmmmlw
+.mmwlmddmlw
+.ddmd...dlw
+...bB...dlw
+...bB....ww
+...bB x7
+...bB <
+...bB
+...bB
+...lm

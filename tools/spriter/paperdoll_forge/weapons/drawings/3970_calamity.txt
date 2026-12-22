@@ -1,0 +1,31 @@
+// calamity: a huge dark cleaver, its pale edge ahead, a slim steel guard
+w = f0fcff
+y = b4d0d8
+o = 7c98a4
+r = 54707c
+R = 34484f
+g = a4c0cc
+G = 445c68
+k = c8602c
+K = 682c14
+grid:
+.....^^
+.o
+.ow
+.oyw
+.royw
+.rroyw x2
+.rrooyw
+.Rrrooyw x2
+.Rrrrooyw
+.Rrrrooyww
+.RRrrrooyw x5
+..RRrrooyw x4
+...RRrroyw x4
+...RRrroy
+gg..RrroyggG
+.gggggGGGGGG
+.....kK x2
+.....kK <
+.....kK x2
+....kkKK

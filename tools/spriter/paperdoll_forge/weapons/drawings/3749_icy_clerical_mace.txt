@@ -1,0 +1,6 @@
+// icy clerical mace: the diamond in ice
+like: 3734
+y = f0fcff
+o = a8d4ff
+r = 5488f4
+R = 2c50bc

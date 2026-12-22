@@ -1,0 +1,36 @@
+// fiery spike sword: the spike sword glowing, one flame leaping off its leading side
+like: 3803
+w = ff7c1c
+m = ffe84c
+s = e83c18
+S = 980c28
+f = ffb030
+grid:
+.....^
+.....w
+....wms
+....wms
+...wwms
+..wwwmsS
+....wmsSS
+....wms..f
+...wwms.ws
+..wwwmsSws
+....wmswsS
+....wmswS
+...wwmwsS
+..wwwmsS
+....wmsSS
+....wms
+...wwms
+..wwwmsS
+....wmsSS
+....wms
+gg..wms..G
+.gggggGGGG
+...gbbBG
+....bbB
+....bbB <
+....bbB
+....bbB
+....cCC

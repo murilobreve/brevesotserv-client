@@ -1,0 +1,38 @@
+look: 3683
+name: prismatic shield
+shape: free, two golden wings on a blue blade
+draft: no
+turned: drawn
+edge: 0a1c30
+rim: 7a4e08 d89a1c
+inside: 0c1622 1c3048
+strap: 3a2414 6a4626
+
+palette:
+Y e8b84c   # gold
+y b88024
+o 7c4c10
+n 0c2c50   # blue
+b 1c5c98
+l 3c90d4
+L 98d0f8
+R d04040   # the red bar
+r 801418
+
+face:
+.....YYyy.....
+....YYnnyy....
+.Rl.YnLlnyy...
+.RRlbnLLlnyo..
+.RRRlbnLlbnyo.
+..RRRlbnlbbyo.
+Y..RRrlbynbyo.
+YYy.rrLlbyyyo.
+YnnY.nLLlb.oo.
+YnLnY.nLLlb...
+yynLlY.nLLlb..
+.yynllY.nLLlb.
+..ynnlbY.nLLlb
+...ynnbyo.nLlb
+....yynnyo.nlb
+......yyoo..nb

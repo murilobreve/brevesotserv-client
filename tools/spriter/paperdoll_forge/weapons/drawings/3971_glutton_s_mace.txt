@@ -1,0 +1,26 @@
+// glutton's mace: a roast drumstick, the white bone between meat and fist, its knuckle below
+w = fcecc8
+b = e4c0a0
+B = a87c60
+h = f4a858
+l = d47830
+m = a85418
+d = 78380c
+D = 502608
+grid:
+....^^
+..lllmm
+.lhhlmmd
+lhhllmmdd
+lhhlmmmdD
+lhllmmmdD
+lhllmmddD
+.lllmmdD
+..llmmdD
+..llmdd
+...lmd
+....wb
+....wB x6
+....wB <
+...wwbB
+...wb.B

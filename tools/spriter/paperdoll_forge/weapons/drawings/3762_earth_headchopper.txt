@@ -1,0 +1,32 @@
+// earth headchopper: the same blade in earth, a vine winding up the haft
+like: 3732
+w = e4e0d4
+l = b49c82
+m = 8a5c3c
+d = 5e3c24
+k = 402816
+v = 3c8c2c
+V = 1c4c14
+f = b49c82
+b = a8764c
+B = 5c3820
+grid:
+...^^
+.........ww
+........mlw
+..ll...mmlww
+.lwlmmmmmlw
+.lmvvmmmmlw
+.dmmvVdmmlw
+..ddvVddmlw
+...bvv.dmlw
+...bB..mlww
+...vB.wwlw
+...vv
+...bvv
+...bB x2
+..vvB
+...bB
+...bB <
+...bvv
+...bB x2

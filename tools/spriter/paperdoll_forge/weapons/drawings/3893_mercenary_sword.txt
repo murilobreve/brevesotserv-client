@@ -1,0 +1,25 @@
+// mercenary sword: a broad blue-grey blade, short gold guard, gold pommel
+w = eef0f6
+l = b4bccc
+m = 8890a6
+d = 5c647c
+y = ffd23c
+g = d8901c
+G = 8a5010
+k = 7a5220
+K = 40280e
+grid:
+.....^^
+.....l
+.....lm x2
+....wlm
+....wlmd x21
+y...wlmd..yg
+yy..wlmd.ygG
+.yygggggggG
+...ggGGG
+.....kK
+.....kK <
+.....kK x2
+....yygG
+....ygGG

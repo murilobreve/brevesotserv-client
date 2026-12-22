@@ -1,0 +1,14 @@
+name: falcon circlet
+look: 3296
+template: tiara
+palette:
+A 241606 50330f 82581f b5833a e0b468 fae0a8
+south: 33
+36 .........3
+37 45.....554
+38 .5566654
+39 ...2552
+north: 34
+37 ........4
+38 45....554
+39 ..5655

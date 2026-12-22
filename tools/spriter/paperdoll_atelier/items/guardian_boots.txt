@@ -1,0 +1,25 @@
+name: guardian boots
+shorten: keep
+look: 3586
+height: mid
+foot: A
+shaft: B
+cuff: C
+palette:
+A 12151e 282e3e 4a5266 737c94 a4acc2 e8ecf6
+B 12151e 2a3040 444c5e 687086 949cb2 ccd2e2
+C 1a1e28 343a4a 565e72 7c859c a8b0c6 dee4f0
+south: 49
+57 .lkji.....lkji
+58 .ihhg....ihhhg
+59 .lkjh#...kkjih
+60 ..ihhg....ihhg
+61 ..lkjh....lkjh
+62 ..kj#.....kj#
+north: 48
+57 ..kji......kjih
+58 .ihhgg....ihhhg
+59 .kkjjih#.kkjjih
+60 .ihhhhgg.ihhhg#
+61 ..kjjih...kjjih
+62 ...ihhg....ihhg

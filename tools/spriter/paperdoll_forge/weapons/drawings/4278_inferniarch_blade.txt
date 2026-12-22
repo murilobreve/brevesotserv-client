@@ -1,0 +1,35 @@
+// inferniarch blade: a long cleaver of dark red iron, four embers rooted in its back, the ground edge ahead
+o = ff8a14 !
+R = c05038  guard
+g = a08e88  spine, lit
+r = 6a3a36  field
+d = 46221f
+t = 988884
+w = f0eeec  edge
+k = 7a4c42  haft
+K = 3a1e1c
+grid:
+.....^^
+........w
+.......tw
+......rtw x2
+....Rgrtw
+..oRgrdtw
+....grdtw x2
+...ggrdtw
+..Rgrrdtw
+.oRgrrdtw
+...grrdtw x2
+.Rgrrddtw
+oRggrrdtw
+..grrddtww
+..grrddrtw
+..Rgrrddtw
+.oRRRrrdrtw
+...RRRrrtww
+...oRRkK.tw
+.....kK..w
+.....kK
+.....kK <
+.....kK x2
+....oooR

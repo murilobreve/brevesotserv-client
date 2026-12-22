@@ -1,0 +1,39 @@
+// ratana: the curved spine of a fish, teeth on its belly, claws of gold for a guard
+w = f4f2ea
+l = d0ccc0
+m = 9ca0a0
+d = 646a6c
+y = f0bc54
+g = b8782c
+G = 6c4010
+k = 7c3820
+K = 3c160c
+grid:
+.......^
+.w
+.lw
+..lw
+..mww
+...mlwww
+...mllw
+....mlw
+....mllw
+.....mlwww
+.....mllw
+.....mmlw
+......mlw
+......mlwww
+......mllw
+......mlw
+......mlw
+......mlwww
+......mllw
+y.....mlw
+yy....mlw....g
+.yyy.gmlwg.ggG
+..yyygggggggG
+....y.ggG.G
+......kkK
+......kkK <
+......kkK x2
+......kKK

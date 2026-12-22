@@ -1,0 +1,6 @@
+// icy crystal mace: the gem in blue ice
+like: 3861
+w = ecfcff
+L = a0ccff
+m = 5488f4
+d = 2c50c0

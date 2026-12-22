@@ -1,0 +1,31 @@
+// broken macuahuitl: a flat dark board with blocks of green glass along both sides, one knocked out, its end snapped off
+u = 9c6844
+U = 6c4028
+D = 40241a
+x = e8b888  fresh splinters
+g = d8f0d0 !
+G = 4c7c5c
+H = 24402e
+k = 8a6048
+K = 4a3028
+t = e0b088
+grid:
+......^^
+.....x..x
+.....xu.x
+...gGuuUDgG
+...GHuuUDGH
+.....uuUD x2
+...gGuuUDgG
+...GHuuUDGH
+.....uuUD x2
+...gGuuUD
+...GHuuUD
+.....uuUD x2
+...gGuuUDgG
+...GHuuUDGH
+.....uUUD
+......kK x4
+......kK <
+......kK x2
+......tt x2

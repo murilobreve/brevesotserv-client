@@ -1,0 +1,27 @@
+// havoc blade: a long white blade, green thorns for a guard
+w = fafaff
+l = c0c0d8
+m = 8686a2
+d = 5a5a70
+g = 22d432
+G = 0f8424
+D = 084a14
+e = 30ff30 !
+grid:
+......^^
+......l x2
+.....wlm
+....wwlm
+....wwlmd x10
+.....wlmd x9
+g....wlmd....g
+g....wlmd...gG
+gg...wmmd...gG
+.gg..DeeD..gG
+.gGgGGeeGGGG
+...gGGGGDD
+......gD
+......gD <
+......gD x2
+.....egGD
+.....gGGD

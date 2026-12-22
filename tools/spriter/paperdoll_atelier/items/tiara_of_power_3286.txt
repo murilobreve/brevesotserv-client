@@ -1,0 +1,27 @@
+name: tiara of power
+look: 3286
+template: tiara
+hair: show
+palette:
+A 43051f 7a1444 b0285c e0488c f88cc0 ffd4ec
+B 1c2830 3c4e58 607884 88a4b0 b4ccd8 e4f0f4
+C 2c1d00 5c3c08 90600c c08424 eab040 fcdc84
+south: 33
+30 .54
+31 ..53
+32 ...53
+33 ..543
+34 ...54
+35 ....5
+36 ....4....k
+37 ld.....kdd
+38 k.del.ld
+39 ....lk
+north: 34
+29 54
+30 .53
+31 ..53
+32 .54
+37 ........k
+38 ld....dd
+39 ..edlk

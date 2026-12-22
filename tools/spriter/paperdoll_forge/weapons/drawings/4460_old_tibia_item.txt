@@ -1,0 +1,23 @@
+// old tibia item: a sickle, its hollow side ahead, a yellow wooden grip
+w = d4d2ca
+l = 9c988e
+m = 625e56
+b = d89c38  handle
+B = 8c5418
+grid:
+..^^
+...wwww
+..wwlllm
+.wwlmmllm
+.wlm...lm
+wwl.....m
+wll.....m
+wll
+wllm
+.wllm
+..wllm
+...wlm
+...bB x5
+...bB <
+...bB
+..bbBB

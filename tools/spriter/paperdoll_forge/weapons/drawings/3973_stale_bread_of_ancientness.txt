@@ -1,0 +1,31 @@
+// stale bread of ancientness: a baguette, pale crumb in the slanting cuts
+h = fcc868
+l = e09428
+m = b87018
+d = 844a0c
+D = 5c3004
+grid:
+..^
+.lm
+hllm
+hlmmd
+hlhhd
+lhhmd
+hhmmd
+hlmmd
+hlmhd
+hlhhD
+lhhmd
+hhmmd
+hlmmd
+hlmhd
+hlhhD
+lhhmd
+hhmmD
+.hmmd
+.hmd
+.hmd
+.hmd <
+.hmd
+.lmD
+.mdD

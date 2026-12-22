@@ -1,0 +1,22 @@
+// fiery clerical mace: a small diamond of fire on a long golden stick, one hot spot in the middle
+y = fcec70
+o = f88c1c
+r = e03c18
+R = 98122c
+G = f0c050
+g = c08830
+B = 74480e
+grid:
+....^^
+....oo
+...oorr
+.oooorrr
+ooooyyrrrR
+.ooryyrrR
+..orrrRR
+...rrRR
+....rR
+....gB x8
+....gB <
+....gB
+...GggB x2

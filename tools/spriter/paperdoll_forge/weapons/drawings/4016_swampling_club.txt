@@ -1,0 +1,30 @@
+// swampling club: a knotty grey-brown log with short twigs, green moss on it near the hand
+l = b8a888
+m = 8c7c60
+d = 64543e
+e = a89878
+t = c8b888 !
+h = a4c848
+g = 6c8c28
+G = 40581c
+D = 4c3e2e
+grid:
+.....^^
+....lmmd
+...llmmde
+...lmmddett
+ttllmmdde
+...llmdde
+...lmmddett
+...lmddde
+ttllmmdde
+...lmmdde
+...lmmddett
+...llmdde
+...hhggG
+....hhgG
+....hgGG
+.....mD x3
+.....mD <
+.....mD x2
+....lmdD

@@ -1,0 +1,24 @@
+// heavy mace: a dark iron ball with a long spike on top and short ones all round, a slim haft with an iron butt
+s = c0d0c8 !
+w = a8bcb0
+L = 788a80
+m = 4e5e56
+d = 303e38
+b = a49c80
+B = 585440
+grid:
+.....^^
+.....s
+.....sm x2
+.ss.wLmm.ss
+..swwLmmms
+..wwLLmmmd
+..wLLLmmmd
+sssLLmmmdsss
+..LLmmmmdd x2
+..smmmmdds
+.ss.mmdd.ss
+.....bB x14
+.....bB <
+.....bB x2
+....wLmd x2

@@ -1,0 +1,23 @@
+// golden axe: a plain woodman's axe, its blade of polished gold
+w = fff8c0  edge
+y = ffd850
+o = f0a020  gold
+O = b86014
+R = 6c2410
+b = b87440  haft
+B = 6c3818
+grid:
+....^^
+...yRR....ww
+..yORRoooyyw
+..OOROooooyw
+..OORROoooyw
+...ORROOooyw
+....bB.Oooyw
+....bB..Ooyw
+....bB...oyw
+....bB....yw
+....bB....w
+....bB x14
+....bB <
+....bB x4

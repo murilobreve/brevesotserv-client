@@ -1,0 +1,31 @@
+// orcish axe: a skull on the tip, a pale hide-coloured blade with a bloody edge, a grey bound haft
+s = e6dcb4
+S = a89a70
+x = 1c1614 !
+f = d8caa0
+F = a48c68
+e = c0645a
+r = 7c2824
+k = 84828e
+K = 44424e
+c = b8b098
+grid:
+...^^
+..ssssS
+..sxsxS
+..sxsxS
+...sSS
+...kK......e
+f..kKff..ffer
+fFFkKfffffeer
+.fFkKffffeer
+..FkKfffeer
+...kKffeer
+...kK.eer
+...kK
+...cK
+...kK x3
+...kK <
+...cK
+...kK
+...cc

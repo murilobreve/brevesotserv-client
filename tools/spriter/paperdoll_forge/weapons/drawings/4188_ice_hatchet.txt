@@ -1,0 +1,22 @@
+// ice hatchet: a small wedge of blue ice flaring to a white edge, a slim haft
+w = f0ffff  edge
+l = a0e8ff
+m = 4ca4f4
+d = 2054d0  ice
+D = 14308c
+b = a87870  haft
+B = 5c3c3c
+grid:
+..^^
+........lw
+.mdd...mlw
+.mddddmllw
+.mdDddmmlw
+.mdDDddmlw
+..dD.ddmlw
+..bB..dmlw
+..bB....lw
+..bB x5
+..bB <
+..bB
+..bB

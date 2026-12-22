@@ -1,0 +1,35 @@
+look: 3633
+name: mastermind shield
+shape: free
+draft: no
+turned: drawn
+edge: 0c1210
+rim: 3c3226 a08c68
+inside: 101614 28342e
+
+palette:
+L ecd4a4   # the beige line, light to dark
+l b89868
+s 9cae9c   # green steel, light to dark
+c 6a8070
+b 485c50
+a 2e4640
+k 16211f
+G 8ce0b8
+
+face:
+...sssc......
+..ssLssc.....
+..ssLlssc....
+.ssLkkllcc...
+.ssLkkGklcc..
+sssLkkGklcc..
+ssLkkkGkklca.
+ssLkkkkkklba.
+.ccLGGkakkla.
+.cccLkkkakla.
+..ccLkkkkklba
+...ccLLLkkkla
+....cbbbLLLLa
+.....ccbbbbba
+.......aaaaa.

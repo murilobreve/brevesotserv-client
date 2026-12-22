@@ -1,0 +1,5 @@
+// draining inferniarch battleaxe: the crystal is blood red
+like: 4288
+c = ff7080
+C = e02840
+x = 881020

@@ -1,0 +1,26 @@
+// taurus mace: a grey bull's skull with black eyes between two long white horns that bend back; red-brown grip
+w = f8f8f8
+g = b0b0b8
+s = c4beb0  skull
+S = 847c70
+e = 100c10 !
+b = c0643c
+B = 6c3018
+k = 6c6c74
+K = 36363c
+grid:
+......^^
+..www....www
+.wwwwssSSwwww
+wwwsssssSSSwww
+ww.seesSeeS.wg
+ww.seesSeeS.wg
+ww..ssssSS..wg
+.ww..ssSS..wg
+.....ssSS
+......sS
+......bB x14
+......bB <
+......bB
+......kK x2
+......gK

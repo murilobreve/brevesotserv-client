@@ -1,0 +1,36 @@
+// demonwing axe: one long wing of pale teal steel beside the haft, both its points free
+w = d8fcff  edge
+L = 94d4dc
+m = 5c8c94  field
+d = 385c64
+s = c4d4d8
+S = 607c84
+r = b84830  haft
+R = 6c2018
+grid:
+.^^
+...www
+....LLw
+....mLLw
+.....mLLw
+.....mmLw
+.rR...mLLw
+.rR...mmLw
+.rR..dmmLLw
+.sSSddmmmLw
+sssSSdmdmLw
+sssSSdmmmLw
+sssSSdmdmLw
+.sSSddmmmLw
+.rR..dmmLLw
+.rR...mmLw
+.rR...mLLw
+.rR..mmLw
+.rR..mLLw
+.rR.mLLw
+.rR.LLw
+.rR.ww
+.rR x4
+.rR <
+.rR x3
+.sS

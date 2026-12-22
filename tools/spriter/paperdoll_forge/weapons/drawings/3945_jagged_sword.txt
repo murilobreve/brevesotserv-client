@@ -1,0 +1,39 @@
+// jagged sword: a dark curved blade, tip bent back, teeth on its belly, copper grip
+w = eceaea
+l = aaa6a6
+m = 787474
+d = 4a4646
+k = d08464
+K = 7c3c28
+p = d8d8e0
+P = 8c8c98
+grid:
+.......^^
+.l
+.lw
+..lw
+..mlw
+...mlww
+...mmlw
+....mmlw
+....dmllww
+....dmmlw
+.....dmlw
+.....dmllww
+.....dmmlw
+.....dmmlw
+.....dmmllww
+......dmmlw
+......dmmlw
+......dmmllww
+......dmmlw
+.....ddmmlw
+..llldddmmlw
+.lmmmmmmmmmdd
+....ddmmmdd
+.......kK
+.......kK <
+.......kK
+.......kkK
+.......kKK
+.......pPP

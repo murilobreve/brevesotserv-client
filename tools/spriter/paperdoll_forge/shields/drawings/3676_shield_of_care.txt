@@ -1,0 +1,36 @@
+look: 3676
+name: shield of care
+shape: free
+draft: no
+turned: drawn
+edge: 200408
+rim: 5c1010 b84038
+inside: 1c0a0a 401818
+
+palette:
+l d8745c   # rim
+h a84434
+m 5c1418
+R b42c28   # the heart
+r 8c1e20
+d 681418
+v 4c080c
+P f09c88   # gloss
+
+face:
+.....lll......
+....lRRRh.....
+...lRPRRRh....
+...lRPRRRRh...
+...lRRRRRRrh..
+.ll.lRRRRRRh..
+lRRllRRRRRRrh.
+lRPRRRRRRRRrh.
+lRPRRRRRRRrrm.
+lRRRRRRRRrrrm.
+.hRRRRRRrrrdm.
+..hRRRRrrrrddm
+...hhrrrrrdddm
+.....hhrrdddvm
+.......hhddvvm
+.........mmmmm

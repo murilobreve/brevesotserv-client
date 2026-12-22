@@ -1,0 +1,33 @@
+look: 4402
+name: old tibia item
+shape: round
+draft: no
+turned: drawn
+edge: 180c02
+rim: 5c3804 b8740c
+inside: 180e06 3a240e
+
+palette:
+O cc8a2c   # brass, light to dark
+b 885410
+c 5c3a0c
+d 341e04
+R bc2820   # the red ring
+r 8c1814
+
+face:
+..OOOOc......
+.OOOOOOc.....
+.OORRRRRc....
+OOORRRRRRc...
+OORRRbbRRRc..
+OORRbObbRRc..
+OORROOObdrrc.
+.cRROOOddrrc.
+.cRRbOOddrrcd
+..cRRddddrrcd
+..cRRrddrrrcd
+...crrrrrrccd
+....crrrrrcd.
+.....ccccccd.
+......cdddd..

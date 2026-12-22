@@ -1,0 +1,24 @@
+// wooden sword: a boy's sword, two planks nailed crosswise
+w = b8926a
+l = 86623c
+m = 5c4026
+d = 3c2816
+D = 24160c
+n = f4e6c0 !
+x = 7a5834  the crossbar
+X = 4e3520
+grid:
+......^
+......l
+......l
+.....wl
+.....wlm
+.....wlmd x10
+.....DDDD
+.llxxxxxxxX
+.lxxxnnxxxXX
+.xXXXXXXXXD
+.....wmd x2
+.....wmd <
+.....wmd x2
+.....lmd

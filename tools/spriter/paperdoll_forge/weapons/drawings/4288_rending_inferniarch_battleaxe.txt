@@ -1,0 +1,31 @@
+// rending inferniarch battleaxe: a hide blade with bone teeth and embers, a pale teal crystal behind
+w = f0ece4  bone
+l = c4b8b0
+R = a05850  hide
+r = 703830
+D = 442222
+o = ff9018  ember
+k = 9c6454  haft
+K = 4c2a26
+c = d8f8f4  crystal
+C = 7cb8b0
+x = 407870
+grid:
+....^^
+....oR
+cc..kK...ww
+ccC.kK.RRlw
+.ccCkKRRRRoo
+..cCRRRRRrlw
+...CxRRrrRlw
+....kK.rrRoo
+....kK..rRlw
+....kK..RRlw
+....kK.RRloo
+....kK.lww
+....oK
+....kK x4
+....oK
+....kK <
+....kK
+....oR

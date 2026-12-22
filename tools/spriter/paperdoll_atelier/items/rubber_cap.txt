@@ -1,0 +1,34 @@
+name: rubber cap
+look: 3278
+face: closed
+palette:
+A 12160e 2a3024 48503e 6c765a 969f82 ccd2b4
+B 180e0a 32201a 4e362a 6e5042 947464 bc9c8c
+C 143004 2a5e06 4a920a 78c814 aeec40 e4ff9c
+* 060a02
+south: 30
+32 ....de54ccb
+33 ...dde554ccbb
+34 ...cddd54cccb
+35 ...dcdd554cbb3
+36 ...5555554544
+37 ...5111451113
+38 ...*kj*5*kj*2
+39 .k.*ji*5*ji*2.kj
+40 kj.5111541113.kj
+41 kj*.544344332*ji
+42 kj.*.43bbb332*ii
+43 .jj*..4bba32*i
+44 ..ji*..4333
+north: 30
+32 ....dde54ccbb
+33 ...ddee554cccb
+34 ...ddeee54cccbb
+35 ...dddee554ccbb
+36 ...cdddd554cbbb
+37 ...4cdddc54bb33
+38 .k.45cccc5b4332
+39 kj.44554544333.kj
+40 kj*.444443322.ji
+41 .kj*.3444332.*ji
+42 ..kj*.3322..*ii

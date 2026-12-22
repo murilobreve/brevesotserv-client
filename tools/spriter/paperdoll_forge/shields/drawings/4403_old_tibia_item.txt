@@ -1,0 +1,34 @@
+look: 4403
+name: old tibia item
+shape: heater
+draft: no
+turned: drawn
+edge: 1c1210
+rim: 4c382c 9c7c64
+inside: 1a0c0a 3c1e18
+
+palette:
+T c8a488   # brown rim, light to dark
+t 94705a
+n 5c4234
+R b0201c   # red, light to dark
+r 881412
+Y e8cc3c   # the lines, light to dark
+y b8a01c
+W fff0b0   # the heart of the star
+
+face:
+...TT......
+..TRRt.....
+..TRRYt....
+.TRRRYRt...
+.TyRRYRRt..
+TRRyRYRyRt.
+TRRRyYyRRt.
+TYYYYWYYYYn
+tRRRyYyRRrn
+.tRyRYRyrrn
+..tRRYRryrn
+...tRYrrryn
+....tYrrrrn
+.....tnnnnn

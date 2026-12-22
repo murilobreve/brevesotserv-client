@@ -1,0 +1,24 @@
+// royal spear: a silver leaf, a long silver sleeve below it and on the butt, red-brown wood between
+pole: yes
+like: 3809
+s = dcdce0
+S = 707078
+grid:
+....^^
+....w
+....wm x2
+...wLmd
+...wLmd x2
+..wwLmdd x2
+..wLLmmd
+...wLmd
+...wLmd
+....Lm
+...wLmd
+....sS x6
+....dd
+....bB x15
+....bB <
+....bB x8
+....dd
+....sS x6

@@ -1,0 +1,28 @@
+// old giant sword: a lavender blade with a spur on each side of its root, a bowed guard, a red-brown grip
+w = f0f0fc
+v = b4b4e4
+s = 7474b4
+d = 44446c
+R = d8682c
+r = 8c3420
+D = 4c1a18
+grid:
+......^^
+......w
+.....wv
+.....wvs
+....wvvs x3
+....wvvsd x11
+.w..wvvsd x2
+.ww.wvvsd.d
+..wwwvvssss
+...wwvvsss x2
+....wvvsd
+.....vvs x2
+wwwwwvvsssss
+.vwwwvvssssd
+.....Rr x2
+.....Rr <
+.....Rr
+....RRrD
+....RrrD

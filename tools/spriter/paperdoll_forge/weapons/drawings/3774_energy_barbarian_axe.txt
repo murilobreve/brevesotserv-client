@@ -1,0 +1,22 @@
+// energy barbarian axe: the barbarian axe (look 3845) in rose, violet along the edge of the blade
+like: 3845
+w = ffdcec
+l = f8a8d0
+m = d85c98
+d = 8c2c64
+z = a45ce0
+b = 9c3468
+B = 5c1840
+grid:
+....^^
+....lm...zz
+..wwlm..wzz
+.wwllmmmmwz
+wwldlmmmwz
+wwd.lmdmwzz
+wd..lm.dmwzz
+w...bB..dmzz
+....bB....z
+....bB x6
+....bB <
+....bB x3

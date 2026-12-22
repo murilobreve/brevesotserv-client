@@ -1,0 +1,22 @@
+// clerical mace: a steel ball with a point above and one to each side, a gold ring, a golden haft
+w = f4f4f8
+L = b8b8c0
+m = 7c7c88
+d = 4c4c56
+G = f0c050
+g = c08a28
+B = 744a10
+grid:
+....^^
+....wL x2
+...wLmd
+..wwLmmd
+wwwwLmmddd
+wLwLLmmdmd
+..LLmmdd
+..LLmmdd
+...Lmm
+...GGgB
+....gB x6
+....gB <
+....gB x3

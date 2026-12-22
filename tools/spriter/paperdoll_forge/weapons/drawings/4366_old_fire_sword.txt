@@ -1,0 +1,38 @@
+// old fire sword: a yellow blade, tongues of flame leaping off it, a red cross
+y = fff060
+O = ffb020
+o = f07010
+r = a82c08
+s = b8b0a8
+R = ff3030
+Q = b00808
+D = 640404
+grid:
+.....^^
+.....y...r
+....yyo.rr
+....yyO.or
+....yyOoor
+....syOoo...r
+....syyO...rr
+....syyOo.oor
+....syyOOooo
+....syyOOo..r
+....syyO...rr
+....syyOo.oor
+....syyOOooo
+....syyOOo..r
+....syyO...rr
+....syyOo.oor
+....syyOOoor
+.RR.syyOOo..QQ
+RRR.syyOo...QQ
+.RRRsyyO..QQQ
+...RRRRQQQQ
+....RRRQQQ
+.....RQ
+.....RQ <
+.....RQ
+.....RQ
+....RRQQ
+....RQQD

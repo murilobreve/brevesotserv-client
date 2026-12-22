@@ -1,0 +1,36 @@
+// gilded eldritch warmace: gold edges, a cyan stone at the neck, gold and violet haft
+like: 4223
+t = f0b840  gold in place of teal
+c = ffe890
+T = 94601c
+q = 48e8ff !
+Q = 1c90c0 !
+h = a87c38
+H = 503414
+p = 7068b0  violet
+P = 3c3470
+grid:
+.....^^
+...ccttT
+.ccttttttT
+cctttttttTTT
+.lllmmmmddT
+.lllmmmmdd
+..llmmmdd
+..llmmmdd
+...llmmd
+...lqQmd
+.t..qQ...T
+ttt.qQd.TTT
+.tttttTTTT
+...ttTTT
+.....hH x3
+.....pP
+.....hH x3
+.....pP
+.....hH x3
+.....hH <
+.....hH
+.....pP
+....cttT
+....ttTT

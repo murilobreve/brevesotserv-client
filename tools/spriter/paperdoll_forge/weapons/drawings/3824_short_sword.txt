@@ -1,0 +1,25 @@
+// short sword: plain grey, the guard a pair of upright horns
+w = d8d8d8
+v = a8a8a8
+s = 646464
+g = c0c0c0
+G = 585858
+b = 8c6430
+B = 4c3214
+c = d8904c
+C = 8c5024
+grid:
+......^
+......v
+.....wv
+.....wvs x12
+.g...wvs...G
+.gg..wvs..GG
+.ggggwvsGGGG
+..ggggGGGGG
+.....bbB
+.....bbB
+.....bbB <
+.....bbB
+.....bbB
+....cccCC

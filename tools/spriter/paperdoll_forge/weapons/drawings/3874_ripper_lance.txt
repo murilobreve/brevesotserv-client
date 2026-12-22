@@ -1,0 +1,42 @@
+// ripper lance: a lilac blade with three big teeth on the leading side, two thin feathers, red bindings on a brown shaft
+pole: yes
+w = f4f4ff
+L = c0c0e4
+m = 8888b0
+d = 585880
+f = f0f0e8  feather
+F = 80807c
+r = f03020
+b = b87830
+B = 683c10
+K = 3c3c40
+K = 3c3c40
+grid:
+....^^
+....w
+....wL
+...wwL
+...wLm x2
+...wLmm
+...wLmmdd
+...wLLmmdd
+...wLm x2
+...wLmmdd
+...wLLmmdd
+...wLm x2
+...wLmmd
+....Lmd
+....rr
+....bBr
+....bBff
+....bB.fF x2
+....bB..F
+....bB..K
+....bB x6
+....rr x2
+....bB x5
+....bB <
+....bB x8
+....rr x2
+....bB x2
+....wd

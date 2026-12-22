@@ -1,0 +1,38 @@
+// hunting spear: a pale barbed point, two thin feathers, red and white bindings
+pole: yes
+w = fff4f0
+L = d8c8c8
+m = 9c8c90
+d = 64585c
+f = f0f0e8  feather
+F = 80807c
+r = f04020
+b = b87420
+B = 683c0c
+K = 3c3c40
+K = 3c3c40
+grid:
+....^^
+....w
+....wm
+...wwmm
+...wLmd
+..wwLmdd x2
+.wwLLmmdd
+.wL.Lm.dd
+.w..Lm..d
+....Lm
+....bB
+....bBr
+....bBff
+....bB.fF x2
+....bB..F
+....bB..K
+....bB x8
+....rr x2
+....ww
+....rr x2
+....bB x5
+....bB <
+....bB x13
+....wd x2

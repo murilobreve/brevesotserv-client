@@ -1,0 +1,19 @@
+// fiery war hammer: a cut stone of fire, pointed at both ends, a straight lower edge; a bare tan haft
+y = fce060
+o = f88418
+r = dc3414
+R = 941028
+b = a87c44  haft
+B = 644420
+grid:
+.....^^
+...yyyyoo
+..yyyyooor
+yyyyyoooorrr
+.yyoooorrrr
+..oooorrrR
+..rrrrRRRR
+.....bB x9
+.....bB <
+.....bB x2
+.....BB

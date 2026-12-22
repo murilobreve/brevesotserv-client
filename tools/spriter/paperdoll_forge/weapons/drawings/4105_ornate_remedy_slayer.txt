@@ -1,0 +1,15 @@
+// ornate remedy slayer: a long leaf with two barbs pointing back and a round stone at the hilt; ornate: the whole blade lit, the stone in a glowing ring
+like: 4073
+w = ffb8a8
+g = ff4034
+K = ff4034
+T = c04a40
+D = 9a2020
+h = f4f8f8
+e = ff4034
+n = f4f8f8
+c = e82020 !
+C = ffb8a8 !
+o = 7c0c0c
+b = a83428
+B = 601410

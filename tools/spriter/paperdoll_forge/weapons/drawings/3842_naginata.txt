@@ -1,0 +1,25 @@
+// naginata: a long curved blade, its belly ahead, on a drab shaft with a grey knob
+pole: yes
+w = f8f8f8  edge
+L = c4c4c8
+m = 8c8c92
+d = 58585e
+b = a08a5c  shaft
+B = 5a4a2c
+K = d0b070
+grid:
+....^^
+..ww
+..Lww
+..mLw
+..dmLw x3
+...dmLw x5
+...ddmLw
+...dmLw
+...ddmw
+....dd
+....KK
+....bB x18
+....bB <
+....bB x14
+...wLmd x2

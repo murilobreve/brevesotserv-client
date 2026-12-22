@@ -1,0 +1,16 @@
+name: blue spectacles
+look: 3294
+face: closed
+hair: show
+palette:
+A 3a1e04 6c400c a06c1c cc9834 ecc05c fce8a8
+B 00303c 0c5868 1a8ca0 28bcd4 70dcec c8f8fc
+C 28140c 48281a 6a3e28 8c5a40 a87858 c89c7c
+south: 33
+39 .444.443
+40 kedd55ddcj
+41 .ddc.4dc.i
+42 .343.332
+north: 33
+40 j........i
+41 .........i

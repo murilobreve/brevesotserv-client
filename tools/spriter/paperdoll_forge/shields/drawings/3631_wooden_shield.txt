@@ -1,0 +1,37 @@
+look: 3631
+name: wooden shield
+shape: small round
+draft: no
+turned: drawn
+edge: 16161c
+rim: 3c3c44 9898a4
+inside: 1a100a 3a2414
+
+palette:
+O c0c0cc   # steel rim, light to dark
+o 888894
+q 505058
+a c07430   # planks, light to dark
+b 9c5a20
+c 744016
+n 482810   # joints
+W f0f0f8   # boss
+s a0a0ac
+k 2c2c34
+
+face:
+...O.......
+.OOaOo.....
+.Oanaao....
+Oaaanaao...
+Oaaaanabo..
+Oaaakkkbbo.
+OnaaWsknbo.
+Oanasskbnbq
+.oansskbbnq
+.obbkkkbbcq
+..obbnbbccq
+...obbncccq
+....obcncq.
+.....oqcqq.
+.......q...

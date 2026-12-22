@@ -1,0 +1,8 @@
+// crimson sword in steel
+like: 3784
+l = f0f0f0
+m = a8a8ac
+d = 5e5e64
+b = d8d8e4
+B = 9494a4
+D = 56566a

@@ -1,0 +1,25 @@
+// battle axe: two pale trapezes with a white edge, a dark waist, a brown haft, the grip wound in red
+w = f0f0ec
+l = c6c8c2
+m = 9a9c98
+d = 6a6c6a
+D = 444644
+b = b07430
+B = 643c14
+r = d02820
+R = 7c1014
+grid:
+......^^
+wl..........lw
+wlm........mlw
+wlmm.dDDd.mmlw
+wlmmmdDDdmmmlw
+wlmmmdDDdmmmlw
+wlmm.dDDd.mmlw
+wlm...bB...mlw
+wl....bB....lw
+......bB x7
+......rR x7
+......rR <
+......rR x3
+......bB

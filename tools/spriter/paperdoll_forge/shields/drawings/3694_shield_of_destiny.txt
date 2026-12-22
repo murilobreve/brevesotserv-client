@@ -1,0 +1,64 @@
+look: 3694
+name: shield of destiny
+shape: free, a horned skull
+draft: no
+turned: drawn
+edge: 0e0e10
+rim: 4a4a50 8c8c92
+inside: 111113 28282c
+strap: 3a2414 6a4626
+
+palette:
+H d8c498   # horns, light to dark
+h a88a58
+S c6c6c8   # bone, light to dark
+s a0a0a6
+t 787880
+u 54545c
+v 34343c
+k 121216
+G 8cf030   # eyes
+1 8c8c92   # inside
+2 241a14   # inside
+3 4e3c2d   # inside
+4 3a2414   # inside
+5 64646a   # inside
+6 977148   # inside
+7 3c2e24   # inside
+8 4a4a50   # inside
+9 e8c892   # inside
+j 7e6238
+
+face:
+.......HH......
+........HHh....
+.....SS..HHh...
+....SSSs.HHh...
+...SSSSsshhtu..
+..SSSSSsGGstvu.
+..SSSSSsGGktvu.
+H..sssssskkttvu
+HH..sGGssststvu
+.HHHhGGkskksttv
+.hHHhskktktskvu
+..hhttttssskkvu
+....uvvtttkktvu
+.....uuvvtvvvvu
+.......uuvuuuuu
+
+back:
+.......hh......
+........hhj....
+.....11..hhj...
+....1221.hhj...
+...122321jj45..
+..122333266475.
+..123333364775.
+h..123336647778
+hh..12336432668
+.hhhj2266433648
+.jhhj7764336648
+..jj77964336438
+....57647266438
+.....5547764338
+.......88888888

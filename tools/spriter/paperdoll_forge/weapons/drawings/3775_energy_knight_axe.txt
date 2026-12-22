@@ -1,0 +1,9 @@
+// energy knight axe: the knight axe (look 3846) in rose with a whole pale edge, a violet spark off the blade
+like: 3846
+w = ffdcec
+l = f8a0d0
+m = e878b0
+d = c84888
+k = 8c2c64
+b = c44884
+B = 6c1848

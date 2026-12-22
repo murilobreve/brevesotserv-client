@@ -1,0 +1,21 @@
+// mammoth whopper: one huge bone, two knuckles at each end, lashed across the haft with brown hide
+w = fcfcfc
+L = d0d0d0
+m = 989898
+d = 606060
+c = e09850
+b = b06830
+B = 6c3814
+grid:
+....^^
+.ww....LL
+wwwL..LLLm
+wwLLccLLmm
+..LLcbLm
+wwLLcbLLmm
+wwLmcbmLmd
+.Lm.bB.md
+....bB x8
+....cb <
+....bB x2
+....LL

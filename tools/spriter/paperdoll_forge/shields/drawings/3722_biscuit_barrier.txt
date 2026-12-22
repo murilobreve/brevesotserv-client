@@ -1,0 +1,40 @@
+look: 3722
+name: biscuit barrier
+shape: round
+draft: no
+turned: drawn
+edge: 24120a
+rim: 6e6450 c8c0a8
+inside: 180e0a 3a2218
+
+palette:
+W e4dcc4   # icing, light to dark
+w bcb298
+v 8c826c
+h 7c4228   # biscuit, light to dark
+b 60301c
+c 48220f
+R e02420   # jam
+P 8c60d8   # the six sweets
+O e07020
+Y c8a020
+G 78a828
+T 3c98a0
+M c83088
+
+face:
+..WWWWw......
+.Whhwbbw.....
+.Whhhwbbw....
+WhRchwbbbw...
+WhRRhwObGbw..
+Wwhhhwbbbbw..
+Whwwwbbbbbbw.
+.whhPbWwMbbw.
+.whbbbbwwwwcv
+..wbbbbwcccwv
+..wbYbTwcRRcv
+...wbbbwccRcv
+....wbbwcccv.
+.....wbbwccv.
+......wvvvv..

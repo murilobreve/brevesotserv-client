@@ -1,0 +1,32 @@
+name: magma monocle
+look: 3202
+face: closed
+hair: show
+palette:
+A 3a0a04 6e160a a02410 cc3c1c e8683c ffb080
+B 2a1400 603c08 98701c cca03c ecc868 fff0b8
+south: 33
+39 .......de
+40 ......e54c
+41 ......d43cb
+42 .......bcd
+43 .........b
+44 ........d
+45 ........b
+north: 33
+40 .d
+41 .b
+42 ..d
+43 ..b
+44 ...d
+east: 33
+35 .......dc
+36 ......e54c
+37 ......d43b
+38 .......cc
+39 ..........db
+40 ...........d
+41 ...........b
+west: 33
+44 ......d.b
+45 .........d.b

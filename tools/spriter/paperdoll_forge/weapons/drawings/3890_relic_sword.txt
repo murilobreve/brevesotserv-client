@@ -1,0 +1,30 @@
+// relic sword: slate blade with a white middle; an old mossy collar with a turquoise stone, worn red grip
+a = 9498b0
+b = b8bacc
+c = f0f0f4
+d = 70748e
+e = 4c5066
+g = 94a468  collar
+h = 5c6c3c
+H = 343c24
+t = 28f0e8 !
+f = c0887c  grip
+F = 5c3834
+grid:
+......^
+......c
+.....bc
+.....bcd
+....abcde
+....abcde x15
+..gg.bcd.hH
+..ggghhhhHH
+..gghtthhHH
+...ghtthHH
+...ghhhhH
+.....ffF
+.....ffF <
+.....ffF
+.....ffF
+.....ghH
+.....gtH

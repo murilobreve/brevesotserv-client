@@ -1,0 +1,61 @@
+name: stoic iks robe
+look: 3478
+sleeve: full
+base: B
+arms: B
+cuff: B+1
+skirt: long
+palette:
+A 2a1a10 543620 80592f aa8b57 d2bd88 f0e4bc
+B 1c0f0b 38221a 583a2f 785243 9a6e5a c09480
+C 0f2233 1f3d5c 356490 5089b8 7cb4de bfe2f8
+south: 31
+36 ..............kkk
+37 .............klkjji
+38 .............lkkjjiih
+39 .ji..........kkkjjjiih
+40 jih..........kkjjjiihh
+41 jih..........jjjjiihhh
+42 .54.........#jjiii4h3
+43 ..bb.......jjjii54b3bb
+44 .........kkjji54b4bcbb
+45 .......klkkjji54b3cccbb
+46 ........jkkji5544b#cccbb
+47 .........54554bbcccba#
+48 .........deed5cbbbbaaaaa
+49 ..........dedb54bcbbaabb
+50 ...........deecb53bcccbba
+51 ............deedb54bccccbba
+52 .............deedcb53bcdcbba
+53 ..............deddcb54bcddcbb
+54 ...............deedccb55bcddcb
+55 ................ddeddcb54bcddc
+56 .................ddeddccb54bcdc
+57 ..................deeddccb55bcd
+58 ..................ddeeddccb54b
+59 ...................ddeddccb55
+60 ....................ccdddcc
+north: 32
+38 .............kkk
+39 ............klkjji
+40 ............lkkjjiih
+41 ji..........kkkjjjiih
+42 jih.......jjkkjjjiihh
+43 ijkkkjjijkkjjjiihhhh
+44 .ikkkjjjjkjjjiiihh4h4h
+45 ..ijkkkjjjjjiiihh45b3bb
+46 ...5ijkkkjjjiih54bdccbb
+47 ....45ijjjiih554bcbbbbb
+48 .....bb455555544bccbbaaa
+49 .......bbcddccbbccbbbbaa
+50 ........deeeddccbbaccbbaa
+51 .........deeedddcbbacccbaa
+52 ..........deeeeddcbbadccbba
+53 ...........deeceddcbbadccbb
+54 ............deceedddcbadccbb
+55 .............dceeedddcbadccbb
+56 ..............dceeeeddcbbaccba
+57 ...............ceeeeeddcbbacc
+58 ................ddeeeeddcbbac
+59 .................ddeeedddccb
+60 ..................cddddccb

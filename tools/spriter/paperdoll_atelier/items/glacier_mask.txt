@@ -1,0 +1,38 @@
+name: glacier mask
+face: closed
+palette:
+A 0a2440 18486e 2e6c9a 5094c0 86c0de ccecf8
+B 0a1040 1a2468 2a3c94 4058b8 6884d8 a4bcf4
+C 18181e 38383e 5c5c62 84848a a8a8b0 dcdcdc
+* 040408
+south: 32
+32 ..jkkjji
+33 .eefeeddcb
+34 .effeedddcb
+35 .eefedddccb
+36 .deededdccb
+37 bd5d6d5d5cb
+38 bc66655554bb
+39 bc**6654**bb
+40 bc5**65**3cb
+41 bc55465443cb
+42 bcb566654cbcb
+43 cb.53334bccb
+44 cb.46554.bcb
+45 b...4543..cb
+46 .....43....b
+north: 33
+32 ..jkkjji
+33 eefeeddccb
+34 effeeddccbb
+35 effeedddcbb
+36 eefeeddcccb
+37 deeedddcdcb
+38 deeededccbb
+39 cdeeddcdcbb
+40 cdedddcdcbb
+41 cddedcdccb
+42 bcdddcdcb
+43 .cddcdcb
+44 .c.dc.b
+45 ....c

@@ -1,0 +1,28 @@
+// axe of destruction: an ice-blue blade, one big red gem in a pale frame, a frost horn behind, ember bands
+w = ecfaff  edge
+l = 9cccf0
+m = 5484b8  blue
+d = 2c4878
+r = e01818 !
+b = 806488  haft
+B = 443250
+o = ffa038  ember
+O = b86018
+grid:
+....^^
+...llll..ww
+w..lrrm..lw
+wl.lrrmmmlw
+.wllmmmddmlw
+..mm.bBddmlw
+.....bB.dmlw
+.....oO..mlw
+.....bB..lw
+.....bB..w
+.....oO
+.....bB x3
+.....oO
+.....bB x2
+.....oO <
+.....bB
+.....oO

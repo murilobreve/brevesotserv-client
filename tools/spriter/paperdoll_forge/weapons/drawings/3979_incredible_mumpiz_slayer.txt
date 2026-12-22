@@ -1,0 +1,33 @@
+// incredible mumpiz slayer: white steel, silver hooks with red tips, a golden heart, two blue stars twinkling on the blade
+w = f8f8f8
+l = c4c4c8
+d = 74747c
+s = e0e0e4  hooks
+S = 88888e
+r = ff2820 !
+y = ffd828 !
+g = d88810
+k = 8c4818
+K = 4c220c
+b = 6c74ff
+B = d8e0ff !
+grid:
+......^
+......l x2
+.....wl
+.....wld x5
+.....wlB
+.....wld x4
+.....wlb
+.....wbBb
+.....wlb
+.....wld x3
+rr...wld...rr
+ss...wld...sS
+sss.ywldg.sSS
+.sssyyygggSS
+...ssyygSS
+.....kKK
+.....kKK <
+.....kKK x2
+.....sSS x2

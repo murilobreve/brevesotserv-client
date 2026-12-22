@@ -1,0 +1,12 @@
+// blade of remedy
+like: 4070
+L = 88888c
+m = 56565a
+d = 323236
+b = 8a4a34
+B = 54281c
+c = e01818 !
+C = ff9a88 !
+v = a8a8ae
+T = 6c6c72
+V = 3a3a3e

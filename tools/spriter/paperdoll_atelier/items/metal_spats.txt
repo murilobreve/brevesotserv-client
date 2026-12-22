@@ -1,0 +1,30 @@
+name: metal spats
+look: 3592
+height: mid
+foot: A
+shaft: B
+cuff: C
+palette:
+A 161212 34302e 565050 7e7672 aaa29c dcd6d0
+B 1c0c08 40261c 624032 845c4a a47e68 ccae98
+C 1c0c08 482c22 6e4a3a 94705c b89480 dcc0ac
+south: 46
+54 ...lk......lkj
+55 .lkjih....ljiih
+56 ..cefba...cfcba
+57 ...cfba...cfccba
+58 ...cedba..ccfcba#
+59 ....cfba#..cdfba#
+60 .....2431....2431
+61 .....5653....5653
+62 .....3441....3441
+north: 45
+54 ............lkj
+55 ...lkj.....ljiih
+56 .lkjjih....cbdcb##
+57 ..cddbcb...ccbdcb#
+58 ...cddbcb..cddbcb#
+59 ....cddbba#.cdcbba
+60 ....bdddcba..bdcba
+61 .....34432....3432
+62 ......2321....2321

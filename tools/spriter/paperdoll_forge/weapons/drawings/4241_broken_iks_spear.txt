@@ -1,0 +1,34 @@
+// broken iks spear: a small steel point, two knots of brown-red cloth with a hanging strip each, a bent foot
+pole: yes
+w = f0f8fa
+v = a8b4c0
+s = 5c6878
+f = a4503c  cloth
+F = 7c382c
+u = 8c6450  shaft
+U = 4c3228
+t = b8dcd8  foot
+T = 5c8484
+grid:
+....^^
+....w
+....wv
+...wwvs x2
+..wwvvss x2
+..w.vs.s
+....uU
+...ffFF
+....ffFF
+....uU.f
+....uU.F x3
+....uU x4
+...ffFF
+....ffFF
+....uU.f
+....uU.F x3
+....uU x14
+....uU <
+....uU x10
+....tT x3
+....ttT
+.....ttT

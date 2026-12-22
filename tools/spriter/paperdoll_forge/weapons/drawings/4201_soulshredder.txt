@@ -1,0 +1,27 @@
+// soulshredder: a slender bone thorn, broad at its root, between two lavender claws of two points each, blue stones
+w = f8f0ec
+v = b4a897
+s = 74705c
+b = 9c9cbc
+B = 6c6c8c
+d = 44445e
+e = 38a8ff !
+k = 3c80b8
+K = 24486c
+grid:
+......^^
+......v
+......wv
+......wvs x12
+.....wvvs x4
+.....wvvss x3
+....wvvvss
+bb..wvvvss..BB x2
+bbb.######.BBB
+.bbbbbeeBBBBd
+..bbbbeeBBBd
+bbb..bBd..BBd
+bb....kK...Bd
+......kK <
+......kK x2
+......ee x2

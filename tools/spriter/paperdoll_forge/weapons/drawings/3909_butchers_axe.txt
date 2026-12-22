@@ -1,0 +1,19 @@
+// butcher's axe: a tall straight blade held away from the haft by two bars
+w = e4e4e4
+l = c0c0c0
+m = 9a9a9a
+d = 585858
+b = b86a34
+B = 6a3414
+grid:
+.^^
+.bB...ww
+mbBmmmdlw
+dbBddddlw
+.bB...dlw x4
+mbBmmmdlw
+dbBddddlw
+.bB...ww
+.bB x7
+.bB <
+.bB x3

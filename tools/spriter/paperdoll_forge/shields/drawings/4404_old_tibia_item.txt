@@ -1,0 +1,36 @@
+look: 4404
+name: old tibia item
+shape: heater
+draft: no
+turned: drawn
+edge: 100c02
+rim: 44380a 9c8014
+inside: 14120a 2c2816
+
+palette:
+w d8b830   # olive gold, light to dark
+l a08414
+d 54440a
+a b0921c
+D 1c1c22   # the eagle
+R f03c18   # its eye
+W d8d0c0   # its beak
+
+face:
+....ww........
+....wal.......
+...waaal......
+...waaaDl.....
+..waaaaDDl....
+..wWDaaDDl....
+.waDRDaDDDl...
+.waaDDDDDDal..
+waaaaDDDDaad..
+wDDDDDDDDaad..
+.lDDDDDDDaad..
+..laDDaaaDDal.
+...laaaaaDDad.
+....llaaaaaDad
+......llaaDaad
+........ddddad
+............dd

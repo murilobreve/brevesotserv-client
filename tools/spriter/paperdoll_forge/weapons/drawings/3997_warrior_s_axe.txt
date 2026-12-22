@@ -1,0 +1,25 @@
+// warrior's axe: a broad wing of steel, white along the top and the edge, a golden guard
+w = f8fafc  edge
+l = c4d0dc
+m = 90a0b4  field
+d = 68809c
+g = f0c040  gold
+G = b07820
+b = a49068  grip
+B = 5c4c30
+grid:
+....^^
+.www
+wwllwww..ww
+..lmmmmmmlw
+...mmmmmmlw
+....mmmdmlw
+....mdddmlw
+....bB.dmlw
+....bB..mlw
+....bB...ww
+.gggggGGG
+.gg.bB.GG
+....bB x5
+....bB <
+....bB x2

@@ -1,0 +1,8 @@
+// fiery barbarian axe: the barbarian axe (look 3845) aflame, dark red between the blades
+like: 3845
+w = ffdc58
+l = f8902c
+m = d04820
+d = 8c1828
+b = d06030
+B = 84300f

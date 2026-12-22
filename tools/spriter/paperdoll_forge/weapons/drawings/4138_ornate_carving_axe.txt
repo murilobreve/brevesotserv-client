@@ -1,0 +1,14 @@
+// ornate carving axe: all violet
+like: 4076
+G = d8a4f0
+K = b058dc
+T = 581c84
+m = 74349c
+d = 401460
+b = 9c48c0
+B = 501c6c
+c = a020e8 !
+C = e0a4ff !
+v = d470ff !
+r = dc98ff
+R = 7c34a8

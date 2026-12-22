@@ -1,0 +1,24 @@
+// umbral slayer: two bone blades grown together, the slit open over the upper half, one fang a side, gold claws and a ruby
+like: 4022
+# = 000000 !
+S = a89878  the seam where the two bones meet
+r = d01818 !
+grid:
+......^^
+....w....v
+....wv..vs x2
+....wv##vs x11
+....wvSSvs x4
+...wwvSSvss
+.w.wwvSSvss.v
+.wwwwvSSvssvv
+...wwvSSvss
+....wvSvvs
+OO..Owvvso..oo
+.OOOOOvsoooood
+...OOOrroood
+....OOrrood
+......kK x2
+......kK <
+......kK x2
+.....gggg

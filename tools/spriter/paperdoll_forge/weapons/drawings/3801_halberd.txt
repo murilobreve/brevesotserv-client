@@ -1,0 +1,26 @@
+// halberd: a spike at the tip, the blade ahead, a hook behind
+pole: yes
+w = f4f4f4  edge
+L = c4c4c8
+m = 8e8e94
+d = 5e5e64
+b = b07c40  shaft
+B = 644016
+grid:
+....^^
+....w
+....wL x3
+....wL..w
+....wL.mLw
+w...wLmmLw
+wm.mwLmmmLw
+.Lmmwdmmmmw
+...mwdmmmmw
+....wdmmmLw
+....wd.mmLw
+....wd..mw
+....wd..w
+....bB x19
+....bB <
+....bB x14
+....md x2

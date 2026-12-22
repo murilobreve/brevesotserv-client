@@ -1,0 +1,28 @@
+// icy orcish maul: four knobs of ice, deep blue between them
+like: 3899
+w = f0fcff
+L = 98c4fc
+m = 5c8cec
+d = 3454b4
+r = 2c48a0
+h = 9c8478
+H = 4c3a34
+grid:
+....^^
+.wwL..wLL
+wwwLm.wwLLm
+wwLLmLLLLmd
+.LLLLLLmmd
+..mLwwLmdd
+.mLLwLmmdd
+wwLLLmmLLLm
+wLLLmmdLLmd
+.LLmd.Lmmd
+..dd...dd
+....hH
+....ss
+....hH x5
+....hH <
+....hH
+....ss
+....hH

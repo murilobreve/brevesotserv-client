@@ -1,0 +1,30 @@
+// heavy trident: three golden prongs, the outer two bent like horns, a dark golden shaft with knots
+pole: yes
+w = fce8a0
+y = e4b850
+g = b08428
+G = 745014
+b = a07424
+B = 543a10
+grid:
+.....^^
+w..........w
+wy........yg
+.wy..yg..yg
+.wy..yg..yG
+wy...yg...yg
+wy...yg...yG
+wy...yg...yG
+wyy..yg..ygG
+.wyyyygggggG
+..wyyyggggG
+....yygG
+.....yG
+.....bB
+....wyGG
+....yyGG
+.....bB x14
+.....bB <
+.....bB x12
+....wyGG
+....ygGG

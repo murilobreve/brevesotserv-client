@@ -1,0 +1,9 @@
+name: scale_legs
+slot: legs
+palette:
+A 081c0c 12381a 1e5426 2f7436 46a04a 98d88c
+B 2a1005 5c2408 8c3e10 bc6420 dc9640 f4d08c
+thigh: A
+knee: B
+scales: A
+belt: B-1

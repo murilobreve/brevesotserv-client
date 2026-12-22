@@ -1,0 +1,27 @@
+// ravenwing: black feathers fanned up and back, a pale beak for a blade, a long red haft
+w = f0eee6
+l = b8b4ac
+m = 74706c
+t = a8948c !  lit tips
+f = 705c5a
+k = 342a2c
+r = b03c44
+R = 641a28
+grid:
+......^^
+tt....k
+.tff.kkk..w
+..fffkkkk.lw
+....kkkkmmlww
+tff..kkkmmmlw
+.tffffkkmmmlw
+......kk.mlww
+.tffffRk..lw
+tff...rR...w
+......rR
+..tffkrR
+.tff..rR
+......rR x5
+......rR <
+......rR
+.....tffk

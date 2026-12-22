@@ -1,0 +1,11 @@
+// morning star: a wooden handle, two links of chain, a grey ball of white spikes
+like: 4276
+o = ffffff !  spikes
+a = b0b2bc  ball
+r = 84868f
+R = 5c5e68
+k = 3c3e48
+l = c4c8d4  chain
+L = 6c6e78
+h = d8a860  handle
+H = 8c5c30

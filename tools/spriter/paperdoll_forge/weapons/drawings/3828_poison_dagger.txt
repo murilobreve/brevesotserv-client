@@ -1,0 +1,26 @@
+// poison dagger: a thin black blade with four thorns a side and one sickly green line, a straight gold guard
+g = 7c9c58
+v = 30342c
+s = 6c7860 !
+y = ffc848
+o = f0941c
+O = 9c5008
+b = 9c5428
+B = 542808
+grid:
+.....^^
+.....v
+.....gv x3
+....sgvs
+.....gv x2
+....sgvs
+.....gv x2
+...ssgvss
+.....gv x2
+....sgvs
+.....gv
+..yyyyoooO
+.....bB x2
+.....bB <
+.....bB x2
+.....yB

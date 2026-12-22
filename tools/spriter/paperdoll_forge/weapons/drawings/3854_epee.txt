@@ -1,0 +1,25 @@
+// epee: a needle of steel, a white bell over the hand, red grip
+w = f0f0f0
+s = 86868c
+g = f8f8f8  bell
+v = bcbcc4
+G = 70707a
+r = e42020
+R = 8c0808
+c = f0f0f0
+C = 8c8c94
+grid:
+.....^^
+......s
+......s
+.....ws x18
+....gvvG
+...ggvvGG
+..ggvvvvGG
+..gv.rR.vG
+.....rR
+.....rR <
+.....rR
+.....rR
+.....rR
+.....cC

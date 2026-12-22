@@ -1,0 +1,34 @@
+// shimmer sword: a swordfish, its long bill the blade, its tail the guard
+b = 8c6cae  bill, fins
+B = 4e3868
+p = b888b8
+w = d8f4f0  the lit back
+c = 98ccc8
+C = 6ca0a2
+o = b86a30 !
+g = 6cac88
+G = 3c7a5c
+D = 285c50
+grid:
+.....^
+.....b
+.....bB x11
+....bbB
+....wcB
+...wccC
+...wccoC
+..wcoccC
+..wccccCp
+..wcccoCbp
+.pwcoccCbB
+pbwccccCB
+.bBwccoC
+...wcccC
+....wcC
+gg..wcC..gG
+.gg.ggG.gG
+..ggggGGG
+....ggG
+.....gGD <
+.....gGD x2
+.....GGD

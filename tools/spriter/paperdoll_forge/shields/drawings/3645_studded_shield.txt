@@ -1,0 +1,37 @@
+look: 3645
+name: studded shield
+shape: heater
+draft: no
+turned: drawn
+edge: 140a06
+rim: 44444a a0a09c
+inside: 160e08 34200e
+
+palette:
+O c0c0bc   # steel rim, light to dark
+o 888882
+q 52524e
+a 9c5628   # leather, light to dark
+b 7c4220
+c 54290f
+W dcdcd8   # spine and ribs
+s 94948e
+
+face:
+....OO........
+....Oao.......
+...Oaaao......
+...OaaaWo.....
+..Oaaaasao....
+..OWaaaaao....
+.OasWaaaaWo...
+.OaasWaabsbo..
+OaaaasWbbbbq..
+OaaaaasWbbWq..
+.oaWabbsWbsq..
+..osbbbbsWbbo.
+...obWbbbsWbq.
+....oobbWbsWcq
+......oosbbcWq
+........qqqqcq
+............qq

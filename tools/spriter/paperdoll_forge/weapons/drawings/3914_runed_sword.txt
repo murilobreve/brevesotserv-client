@@ -1,0 +1,31 @@
+// runed sword: a broad blade cut off square, one golden rune line down its middle
+w = eef2fc
+l = a8b2ce
+m = 7c86a4
+d = 4c5470
+y = ffd640 !
+g = d8962c
+G = 8c5814
+k = 746c54
+K = 3c3628
+grid:
+......^
+.........w
+.......lww
+.....llmmd
+...wlllmmd
+...wllmmmd
+...wllymmd x9
+...wllmmmd
+...wlymymd
+...wlyyymd
+...wllymmd x3
+y..wllymmd..g
+yygwllymmdggG
+.yyygggggggGG
+.....yggG
+.....kKK
+.....kKK <
+.....kKK x2
+.....yyG
+.....ygG

@@ -1,0 +1,37 @@
+look: 3648
+name: black shield
+shape: heater
+draft: no
+turned: drawn
+edge: 0a0a0c
+rim: 3a3a40 84848c
+inside: 101012 26262a
+
+palette:
+O a4a4ac   # rim, light to dark
+o 707078
+q 44444a
+a 50505a   # field
+b 3a3a40
+c 28282e
+R e82818   # the trident
+r a01410
+
+face:
+....OO........
+....Oao.......
+...ORaao......
+...OaRaao.....
+..OaaaRaao....
+..ORaaaRao....
+.OaaRaaRabo...
+.ORaaRRabbbo..
+OaaRaaRbbbbq..
+OaaaRRrRbbbq..
+.oaaaRbrRbbq..
+..oabbbbrRbbo.
+...obbbbbrRbq.
+....oobbbbrRcq
+......oobbbcRq
+........qqqqcq
+............qq

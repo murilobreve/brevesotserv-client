@@ -1,0 +1,34 @@
+// ron the ripper's sabre: the point is dipped in blood, one run of it down the back; a shell of red brown horn
+a = 77839f
+b = a2aec8
+w = eef2fc
+r = d42828
+R = 8c1418
+h = d08868  horn
+H = 9c4c34
+K = 5c2818
+g = 6c4020
+G = 3e2210
+c = 9cb0c8
+grid:
+.....^^
+.....R
+.....Rr
+.....Rrr
+.....Rrr x2
+.....Rrw
+......Rrw x3
+......Rrbw x3
+......Rabw
+......aabw x3
+......abbw
+.....aabw x2
+....hhbHH
+...hhhhHHHK
+...hh.gGHHK
+......gG.HK
+......gG.HK <
+......gG.HK
+......gGHHK
+.....cchHK
+.....c

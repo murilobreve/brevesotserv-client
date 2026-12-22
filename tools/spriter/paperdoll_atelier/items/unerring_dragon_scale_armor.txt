@@ -1,0 +1,54 @@
+name: unerring dragon scale armor
+look: 3474
+sleeve: full
+arms: A-1
+scales: A
+palette:
+A 2a1002 5a2606 8a430e b4681a d89232 f0c878
+B 1e1a18 443e3a 746c66 a49c94 d4ccc4 faf6f0
+C 2a1402 5e3406 8f5a0e c08418 e4ac34 fce48c
+south: 30
+31 ..............f
+32 ..............fe
+33 ...............fed
+34 ...............fedb..l
+35 ...............fedc.lk
+36 ...............fedblkj..l
+37 ..............fedcalkji.lk
+38 ..............fedcgkjihlkj
+39 ..k...........edcgkkjihkji
+40 .klj..........dcjkkjjiijih
+41 .kji..........ijjkjjjiiedd
+42 kjih...........iijjdeedccb
+43 ..ih............ddecbgggg
+44 ...........#fe##
+45 .........4ffeed3#
+46 .........345ffd4332
+47 ..........hijjjjihhg
+48 ...........jffdjcbh3
+49 ............fjdjdcbh
+50 .............ffjdcch2
+51 .............kfjdjcbih
+52 ..............kjjjihg
+north: 31
+33 ..............f
+34 ..............fe
+35 ...............fed
+36 ...............fedb..l
+37 ...............fedc.lk
+38 ...............fedblkj..l
+39 ..............fedcalkji.lk
+40 ..............fedcgkjihlkj
+41 .kk...........edcgkkjihkji
+42 klji..........dcjkkjjiijih
+43 kkjih.........ijjkjjjiiedd
+44 .ieffeeddc#....iijjdeedccb
+45 ...344eed4322.#..ddecbgggg
+46 .....344554322#
+47 ......34555432221#
+48 ......345554322211
+49 .......3445543222111
+50 ..........34454332211
+51 ...........jjkkkjj332211
+52 ............2222222jjii
+53 ..............22211111

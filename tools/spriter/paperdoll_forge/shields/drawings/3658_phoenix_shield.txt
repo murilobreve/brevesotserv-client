@@ -1,0 +1,35 @@
+look: 3658
+name: phoenix shield
+shape: round
+draft: no
+turned: drawn
+edge: 2a1408
+rim: 6a6660 c8c4bc
+inside: 1c1008 3c2010
+
+palette:
+W d8d4cc   # silver rim, light to dark
+m 88847c
+d 44403c
+Y fcd050   # the fire, light to dark
+y e08c28
+o b4541c
+r b42c1c
+R 801a10
+
+face:
+..WWWdm......
+.WYYyyom.....
+.WyYrryom....
+WYyrrrryom...
+WyrYYyrrrom..
+dyrYRRyrrRm..
+WyrYRyRyrRod.
+.myrYyRyrRom.
+.myrryyyrRRod
+..dorrrrrRRod
+..myorrrRRyod
+...myoRRRyood
+....moyyyood.
+.....mooooom.
+......mdddd..

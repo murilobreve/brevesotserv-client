@@ -1,0 +1,31 @@
+// sanguine battleaxe: a ring of blood crystal open towards the hand, slate and green thorn vines inside, a blue wrap
+p = ffa0a0
+r = e03840
+c = a81c28
+D = 681018
+v = b8d090
+V = 74904c
+u = 50a4c8
+U = 20607c
+b = 9a6448
+B = 4c2820
+s = 5c6464
+S = 3c444a
+grid:
+......^^
+......pr
+...pprrrrcc
+..pprrrrrccc
+.pprrSSSSrccc
+.prrSSvVSSrcc
+.prrSSvVSSrcc
+.prrSvvVVSrcc
+.prr.v..V.rcc
+..prr.vV.rcc
+..prr.vV.rcc
+.prr..vV..rcc
+.rr...vV...cc
+......uU x13
+......uU <
+......uU x2
+......bB x2

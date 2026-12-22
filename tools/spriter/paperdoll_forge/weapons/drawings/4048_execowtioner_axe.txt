@@ -1,0 +1,25 @@
+// execowtioner axe: a butcher's block of steel, its edge red with blood
+w = f4f8fa  steel
+l = b8c4ca
+m = 84949c
+d = 586870
+o = e04414  blood
+r = b01010
+b = 7c6030  haft
+B = 443010
+grid:
+......^^
+...........or
+.llll.....oor
+llwmdddlwmmor
+lwwmdmmlwmoor
+lwwmdmmlwmmor
+lwwmdmmlwmoor
+llwmdmmlwmmor
+.dddd.bBdmoor
+......bB.dmor
+......bB..oor
+......bB...r
+......bB x14
+......bB <
+......bB x4

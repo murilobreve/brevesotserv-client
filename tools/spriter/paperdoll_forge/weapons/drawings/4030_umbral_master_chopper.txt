@@ -1,0 +1,31 @@
+// umbral master chopper: a red eye in gold at the tip, two bone blades torn into three points each
+w = f8f0e0  bone
+l = d8ccb4
+m = 988868
+g = f8b040  gold
+G = a8641c
+r = d02018 !
+s = a08868  haft
+S = 544432
+k = 80543c  grip
+K = 44281c
+grid:
+......^^
+.....grrG x2
+ww....gG....ww
+wllm..sS..mllw
+.wllmmsSmmllw
+...wlmsSmllw
+ww.wlmgGmll.ww
+wllllmgGmllllw
+...wlmsSmllw
+..wllmsSmllw
+wwllm.sS.mllww
+ww....gG....ww
+......sS x4
+......gG x2
+......sS x9
+......kK <
+......kK
+......gG
+......sS

@@ -1,0 +1,36 @@
+look: 3641
+name: great shield
+shape: free
+draft: no
+turned: drawn
+edge: 04140a
+rim: 0c4018 2c9c44
+inside: 0c140e 1c3022
+
+palette:
+L 78d46c
+g 34943f
+b 1f6c35
+k 08280f
+R f0a848
+q 124a22
+
+face:
+....LL........
+....Lgb.......
+....Lggb......
+....Lgggb.....
+....Lggbkg....
+....LggbkLg...
+....LggbkLgb..
+...LggRbkLRgb.
+LLLggggbkLggb.
+Lgggggbbkggbq.
+.bbbbbbbkbbbq.
+..kkkkkkkLLLb.
+...LLLLLkLggbq
+....gRggkLRgbq
+.....bggkgggbq
+......qbkbgbq.
+........qbbbq.
+.........qq...

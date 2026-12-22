@@ -1,0 +1,36 @@
+look: 3650
+name: viking shield
+shape: round
+draft: no
+turned: drawn
+edge: 241a12
+rim: 5c4a3a c8b49c
+inside: 1a1410 3c3026
+
+palette:
+O d2c0a4   # rim, light to dark
+o a08a72
+q 5c4a3a
+a a28e74   # pale wood, light to dark
+b 8e785e
+c 7c664e
+k 3e2a1a   # the wheel: four spokes and a ring
+w f0e4d0   # the boss, light to dark
+W c4b094
+
+face:
+..OOOOo......
+.Oaaaaao.....
+.Oaaaaaao....
+Oakaaaaako...
+Oaakaaakbbo..
+Oaaakkkkbbo..
+Oaaakwwkbbbo.
+.oaakwwWkbbo.
+.oaabkWWkbbbq
+..obbkkkkbbcq
+..obbkbbbkccq
+...okbbbbckcq
+....obbbcccq.
+.....obccccq.
+......oqqqq..
