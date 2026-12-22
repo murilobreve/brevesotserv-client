@@ -27,16 +27,22 @@
 --   - The encoder "Automático" tries the video card once (NVIDIA, AMD, Intel,
 --     a 1 s test each) and falls back to x264 on two threads; the pick is kept
 --     in live/encoder.txt. A video card encodes without taking the game's CPU.
---   - FFmpeg captures the game's window (gdigrab, by the title this module
---     sets) with a silent audio track and sends it to Twitch over RTMP.
+--   - FFmpeg captures this client's window, by its handle, with Windows'
+--     own capture (the gfxcapture source: FFmpeg 8.1, Windows 10 2004 or
+--     newer), adds a silent audio track and sends it to Twitch over RTMP.
+--     Never gdigrab: it cannot read a window drawn with Direct3D 11, which
+--     is what the client the players have does (ANGLE), and sends black.
 --   - Hidden PowerShell scripts do the work (files of plain ASCII in the live
---     folder, started by a short -EncodedCommand; every outside value goes in
---     as base64, never as script text). The stream's supervisor keeps FFmpeg
+--     folder, started with -File: an -EncodedCommand is what antiviruses
+--     look for; every outside value goes in as base64, never as script
+--     text). The stream's supervisor keeps FFmpeg
 --     below the game's priority, reconnects up to 5 times, ends with the
 --     client, with a stop or with a newer run (live/ffmpeg.run), copies the
 --     last 2 KB of the log to live/ffmpeg.tail (the client never reads the
 --     growing log) with the stream key taken out, and writes live/ffmpeg.exit.
---   - The stream ends when the character leaves the game.
+--   - The stream ends when the character leaves the game (the login screen
+--     shows the account's e-mail) and starts again by itself when the player
+--     is back within RESUME seconds: a death or a change of character.
 --
 -- The server talks on extended opcode OPCODE (JSON): this module sends
 -- { a = "status" | "link" (channel) | "unlink" | "start" | "stop" } and gets
@@ -52,11 +58,12 @@ local TWITCH_SCOPES = 'channel:read:stream_key channel:manage:broadcast'
 local SITE = 'mythosot.com.br'
 local POLL_MS = 3000
 local INSTALL_TIMEOUT = 15 * 60 -- seconds
+local RESUME = 5 * 60 -- seconds
 
 local QUALITIES = {
-    { label = '720p 30 fps (3.000 kbps)', height = 720, fps = 30, kbps = 3000 },
-    { label = '1080p 30 fps (4.500 kbps)', height = 1080, fps = 30, kbps = 4500 },
-    { label = '480p 30 fps (1.500 kbps)', height = 480, fps = 30, kbps = 1500 },
+    { label = '720p 30 fps (3.000 kbps)', width = 1280, height = 720, fps = 30, kbps = 3000 },
+    { label = '1080p 30 fps (4.500 kbps)', width = 1920, height = 1080, fps = 30, kbps = 4500 },
+    { label = '480p 30 fps (1.500 kbps)', width = 854, height = 480, fps = 30, kbps = 1500 },
 }
 
 -- FFmpeg's encoders; x264 on two threads at most, so the game keeps its frames
@@ -67,7 +74,7 @@ local ENCODER_ARGS = {
     h264_qsv = '-c:v h264_qsv -preset veryfast',
 }
 local ENCODER_NAMES = {
-    libx264 = 'processador', h264_nvenc = 'placa NVIDIA', h264_amf = 'placa AMD', h264_qsv = 'Intel Quick Sync',
+    libx264 = 'pelo processador', h264_nvenc = 'pela placa NVIDIA', h264_amf = 'pela placa AMD', h264_qsv = 'pelo Intel Quick Sync',
 }
 local ENCODERS = {
     { label = 'Automático', name = 'auto' },
@@ -87,12 +94,16 @@ local streamRun, authRun -- the ids of the scripts running now
 local phaseSince = 0
 local install = 'none' -- none | running | done
 local installSince = 0
+local leftAt -- when the character left the game with the live on
+local comingBack = false -- in the game again soon after: start once the server answers
 local pendingStart = false -- start once FFmpeg is there and the server has the channel
 local pendingSince, linkSentAt = 0, 0
 local manualOpen = false
 local ffmpegText, ffmpegColor = '', PLAIN
 local pollEvent
-local lastFrames, lastDrop = 0, 0
+-- the frames sent between the last two lines of FFmpeg's stats (its own fps and
+-- speed are averages since the start: one pause would mark them for long)
+local lastFrames, lastElapsed, rate = 0, 0, nil
 
 -- the fonts draw one glyph per byte (Latin-1); this file and the server's JSON are UTF-8
 local function latin1(text)
@@ -166,8 +177,7 @@ end
 -- quote, or one of the Unicode quotes PowerShell also takes as one, would end
 -- the string there. Every such value goes in as base64 of its UTF-8 bytes
 -- (`psv`), which the script decodes. The scripts are files of plain ASCII in
--- the live folder, started by a short -EncodedCommand (ShellExecute limits
--- how long a command line may be).
+-- the live folder.
 
 local B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 local function base64(data)
@@ -246,21 +256,20 @@ local function fill(template, values)
     end))
 end
 
--- write the script to the live folder and start it hidden; `env` (ASCII,
--- base64 values only) runs before it, for what must not be in a file
-local function runScript(name, body, env)
+-- write the script to the live folder and start it hidden; `secret` (base64)
+-- is given as its argument, for what must not be in a file
+local function runScript(name, body, secret)
     pcall(g_resources.makeDir, '/live')
     local ok, written = pcall(g_resources.writeFileContents, '/live/' .. name, body)
     if not ok or written == false then
         return false
     end
-    local boot = (env or '') .. '& ' .. psv(liveDir() .. '\\' .. name)
-    -- the bootstrap is ASCII: UTF-16LE is each byte and a zero
-    local wide = boot:gsub('.', '%0\0')
-    return g_platform.spawnProcess('powershell', {
+    local args = {
         '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
-        '-EncodedCommand', base64(wide),
-    })
+        '-File', liveDir() .. '\\' .. name,
+    }
+    args[#args + 1] = secret
+    return g_platform.spawnProcess('powershell', args)
 end
 
 local PS_HEAD = [=[
@@ -349,10 +358,7 @@ function Finish { if (Mine) { Set-Content -Path $exit -Value 'fim' }; exit }
 function Fail($m) { State ('erro ' + $m); Finish }
 $a=@ARGS@
 $key=''
-if ($env:MYTHOS_LIVE_KEY) {
-  $key=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:MYTHOS_LIVE_KEY))
-  $env:MYTHOS_LIVE_KEY=''
-}
+if ($args.Count -gt 0) { $key=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($args[0])) }
 if (@TWITCH@) {
   State 'twitch'
   $cid=@CID@
@@ -361,7 +367,7 @@ if (@TWITCH@) {
   $tf=Join-Path $d 'twitch.token'
   try {
     $ErrorActionPreference='Stop'
-    $rt=[Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Get-Content $tf | ConvertTo-SecureString)))
+    $rt=[Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Get-Content $tf | ConvertTo-SecureString)))
     $t=Invoke-RestMethod -Method Post -Uri 'https://id.twitch.tv/oauth2/token' -Body @{client_id=$cid; grant_type='refresh_token'; refresh_token=$rt}
     Set-Content -Path $tf -Value (ConvertTo-SecureString $t.refresh_token -AsPlainText -Force | ConvertFrom-SecureString)
     $h=@{Authorization=('Bearer ' + $t.access_token); 'Client-Id'=$cid}
@@ -408,7 +414,11 @@ function Copy-Tail {
 $tries=0
 while ($true) {
   if (Gone) { break }
-  $p=Start-Process -FilePath $ff -ArgumentList $a -NoNewWindow -PassThru -RedirectStandardError $log -RedirectStandardOutput (Join-Path $d 'ffmpeg.out')
+  # the window of this client, looked up again on every try
+  $cp.Refresh()
+  $w=$cp.MainWindowHandle.ToInt64()
+  if ($w -eq 0) { Fail 'janela' }
+  $p=Start-Process -FilePath $ff -ArgumentList ($a.Replace('{HWND}', [string]$w)) -NoNewWindow -PassThru -RedirectStandardError $log -RedirectStandardOutput (Join-Path $d 'ffmpeg.out')
   try { $p.PriorityClass='BelowNormal' } catch {}
   State ('rodando ' + $tries)
   $start=Get-Date
@@ -584,10 +594,13 @@ local function ffmpegArgs()
     return table.concat({
         -- one stats line every 10 s: the log stays small over hours
         '-hide_banner -loglevel warning -stats -stats_period 10',
-        -- short input queues: a slow moment drops frames instead of piling memory
-        string.format('-f gdigrab -thread_queue_size 64 -framerate %d -draw_mouse 1 -i "title=%s"', q.fps, (g_app.getName():gsub('"', ''))),
-        '-f lavfi -thread_queue_size 64 -i anullsrc=channel_layout=stereo:sample_rate=44100 -map 0:v -map 1:a',
-        string.format('-vf "scale=-2:%d:flags=bilinear,format=nv12"', q.height),
+        -- the silent track runs by the clock: Windows hands out no picture of a
+        -- minimized window, and the connection has to live through that
+        '-re -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=44100',
+        -- the video card scales it to the stream's size, whatever the window's
+        string.format('-filter_complex "gfxcapture=hwnd={HWND}:max_framerate=%d:width=%d:height=%d:resize_mode=scale_aspect:scale_mode=bicubic,'
+            .. 'hwdownload,format=bgra,setpts=PTS-STARTPTS,fps=%d,scale=out_color_matrix=bt709:out_range=tv,format=nv12[v]"', q.fps, q.width, q.height, q.fps),
+        '-map "[v]" -map 0:a -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv',
         e.name == 'auto' and '{ENC}' or ENCODER_ARGS[e.name],
         string.format('-b:v %dk -maxrate %dk -bufsize %dk -g %d', q.kbps, q.kbps, q.kbps * 2, q.fps * 2),
         '-c:a aac -b:a 128k -ar 44100',
@@ -614,7 +627,11 @@ local FFMPEG_ERRORS = {
     { 'No NVENC', 'A placa NVIDIA não transmite em H.264. Escolha "Automático".', true },
     { 'amf', 'A placa AMD não respondeu. Escolha "Automático".', true },
     { 'qsv', 'O Intel Quick Sync não respondeu. Escolha "Automático".', true },
-    { "Can't find window", 'O FFmpeg não achou a janela do jogo. Deixe o jogo aberto, sem minimizar.', true },
+    { 'Failed to find capture source', 'O FFmpeg não achou a janela do jogo. Deixe o jogo aberto, sem minimizar.', true },
+    { 'Failed to setup graphics capture', 'O Windows não deixou capturar o jogo. A live precisa do Windows 10 (2004) ou mais novo.', true },
+    { 'Failed opening "', 'O Windows não deixou capturar o jogo. A live precisa do Windows 10 (2004) ou mais novo.', true },
+    { 'Capture window is iconic', 'O jogo está minimizado. Abra a janela do jogo.', false },
+    { "No such filter: 'gfxcapture'", 'O FFmpeg deste PC é antigo. Apague a pasta live do client e inicie de novo.', true },
     { 'Input/output error', 'A Twitch recusou a conexão. Confira a chave de transmissão.', false },
     { 'Connection refused', 'A Twitch recusou a conexão. Confira a chave e a internet.', false },
     { 'Error opening output', 'A Twitch recusou a conexão. Confira a chave de transmissão.', false },
@@ -625,10 +642,11 @@ local FFMPEG_ERRORS = {
 local function readTail()
     local tail = readLive('ffmpeg.tail') or ''
     local stats = { frames = nil }
-    for frame, fps, rest in tail:gmatch('frame=%s*(%d+)%s+fps=%s*([%d%.]+)([^\r\n]*)') do
-        stats.frames, stats.fps = tonumber(frame), tonumber(fps)
-        stats.drop = tonumber(rest:match('drop=%s*(%d+)')) or 0
-        stats.speed = tonumber(rest:match('speed=%s*([%d%.]+)x'))
+    for frame, rest in tail:gmatch('frame=%s*(%d+)([^\r\n]*)') do
+        local h, m, sec = rest:match('elapsed=(%d+):(%d+):([%d%.]+)')
+        if h then
+            stats.frames, stats.elapsed = tonumber(frame), h * 3600 + m * 60 + tonumber(sec)
+        end
     end
     local low = tail:lower()
     for _, rule in ipairs(FFMPEG_ERRORS) do
@@ -672,7 +690,6 @@ local function launch()
         setFfmpeg(tr('Cole a sua chave de transmissão da Twitch antes de iniciar.'), BAD)
         return render()
     end
-    g_window.setTitle(g_app.getName())
     for _, name in ipairs({ 'ffmpeg.tail', 'ffmpeg.exit', 'ffmpeg.state' }) do
         removeLive(name)
     end
@@ -684,14 +701,14 @@ local function launch()
         ARGS = psv(ffmpegArgs()), MAP = encoderMap(), TWITCH = viaTwitch and '$true' or '$false',
         CID = psv(twitchApp() or ''), BID = psv(account.id or ''), TITLE = psv(liveTitle()),
     })
-    -- a pasted key goes in the process's environment, never in the file
-    if not runScript('stream.ps1', script, viaTwitch and '' or ("$env:MYTHOS_LIVE_KEY='" .. base64(key) .. "'; ")) then
+    -- a pasted key goes to the script as its argument, never in the file
+    if not runScript('stream.ps1', script, not viaTwitch and base64(key) or nil) then
         signalStop()
         setFfmpeg(tr('O Windows não deixou abrir o PowerShell para iniciar a live.'), BAD)
         return render()
     end
     streamRun = run
-    lastFrames, lastDrop = 0, 0
+    lastFrames, lastElapsed, rate = 0, 0, nil
     setFfmpeg(tr(viaTwitch and 'Preparando o canal na Twitch...' or 'Conectando à Twitch...'), PLAIN)
     setPhase('starting')
     startPolling()
@@ -701,6 +718,10 @@ end
 local function startInstall()
     if install == 'running' or liveExists('ffmpeg.exe') then
         return
+    end
+    -- the end of an earlier try would be read as this one's
+    if (readLive('setup.txt') or ''):match('^%a+') ~= 'baixando' and (readLive('setup.txt') or ''):match('^%a+') ~= 'extraindo' then
+        removeLive('setup.txt')
     end
     if runScript('install.ps1', fill(PS_INSTALL, { DIR = psv(liveDir()), URL = FFMPEG_URL, SHAURL = FFMPEG_SHA_URL })) then
         install, installSince = 'running', os.time()
@@ -804,13 +825,22 @@ local function pollInstall()
 end
 
 local function pollStream()
+    -- another client on this PC started its own live: this one's is over
+    if (readLive('ffmpeg.run') or ''):match('%a+') ~= streamRun then
+        streamRun = nil
+        send({ a = 'stop' })
+        setFfmpeg(tr('A live parou: outro client deste PC começou a dele.'), DIM)
+        return setPhase('idle')
+    end
     local stats, err, fatal = readTail()
     local state = readLive('ffmpeg.state') or ''
     if liveExists('ffmpeg.exit') then
         send({ a = 'stop' })
         streamRun = nil
         local twitchErr = state:match('^erro ([^\r\n]*)')
-        if twitchErr == 'chave' then
+        if twitchErr == 'janela' then
+            setFfmpeg(tr('Não deu para achar a janela do jogo. Deixe o jogo aberto, sem minimizar.'), BAD)
+        elseif twitchErr == 'chave' then
             setFfmpeg(tr('A chave de transmissão não é válida. Cole a chave de novo.'), BAD)
         elseif twitchErr and (twitchErr:match('^40[01] ') or twitchErr:lower():find('token', 1, true)) then
             -- the saved authorization expired (30 days unused) or was revoked
@@ -830,7 +860,9 @@ local function pollStream()
         -- nothing a reconnect fixes: end the retries now (and forget a bad automatic pick)
         signalStop()
         removeLive('encoder.txt')
-        return setFfmpeg(tr(err), BAD)
+        send({ a = 'stop' })
+        setFfmpeg(tr(err), BAD)
+        return setPhase('idle')
     end
     local retry = tonumber(state:match('reconectando (%d+)'))
     if state:match('^twitch') then
@@ -844,14 +876,23 @@ local function pollStream()
             phase = 'streaming'
             send({ a = 'start' })
         end
-        -- the share of frames lost since the last look, and FFmpeg's speed
-        local sent, lost = stats.frames - lastFrames, (stats.drop or 0) - lastDrop
-        lastFrames, lastDrop = stats.frames, stats.drop or 0
-        local enc = ENCODER_NAMES[((readLive('encoder.txt') or ''):match('[%w_]+')) or ''] or ''
-        if (stats.speed and stats.speed < 0.9) or (sent > 0 and lost > sent * 0.05) then
-            setFfmpeg(tr('No ar, mas o PC não está dando conta (%d quadros perdidos). Baixe a qualidade.', stats.drop or 0), BAD)
+        if stats.elapsed < lastElapsed then
+            lastFrames, lastElapsed = 0, 0 -- a reconnect counts from zero
+        end
+        if stats.elapsed - lastElapsed >= 5 then
+            -- the first line has the start in it
+            rate = lastElapsed > 0 and (stats.frames - lastFrames) / (stats.elapsed - lastElapsed) or nil
+            lastFrames, lastElapsed = stats.frames, stats.elapsed
+        end
+        local q = QUALITIES[g_settings.getNumber('live.quality', 1)] or QUALITIES[1]
+        local e = ENCODERS[g_settings.getNumber('live.encoder', 1)] or ENCODERS[1]
+        local enc = ENCODER_NAMES[e.name] or ENCODER_NAMES[((readLive('encoder.txt') or ''):match('[%w_]+')) or ''] or ''
+        if rate and rate < 1 then
+            setFfmpeg(tr('A imagem do jogo parou na live. Deixe o jogo aberto, sem minimizar.'), BAD)
+        elseif rate and rate < q.fps * 0.85 then
+            setFfmpeg(tr('No ar, mas o PC não está dando conta (%d de %d fps). Baixe a qualidade.', math.floor(rate + 0.5), q.fps), BAD)
         else
-            setFfmpeg(tr('Transmitindo: %d fps%s.', math.floor((stats.fps or 0) + 0.5), enc ~= '' and (', pela ' .. enc) or ''), GOOD)
+            setFfmpeg(tr('Transmitindo: %d fps%s.', math.floor((rate or q.fps) + 0.5), enc ~= '' and (', ' .. enc) or ''), GOOD)
         end
     elseif err then
         setFfmpeg(tr(err), BAD)
@@ -993,6 +1034,12 @@ local function onOpcode(protocol, opcode, data)
         and (not connected() or server.channel == account.login) then
         launch()
     end
+    if comingBack then
+        comingBack = false
+        if phase == 'idle' and not pendingStart then
+            toggleStream()
+        end
+    end
     render()
 end
 
@@ -1026,7 +1073,7 @@ local function buildWindow()
     window = g_ui.createWidget('LiveWindow', rootWidget)
     window:hide()
     window:setText(tr('Live na Twitch'))
-    window.intro:setText(tr('Transmita o jogo na sua Twitch direto do client e ganhe +10% de experiência e +10% de loot enquanto a live estiver no ar.'))
+    window.intro:setText(tr('Transmita o jogo na sua Twitch direto do client e ganhe +10% de experiência e +10% de loot enquanto a live estiver no ar. Quem assiste vê a janela toda, até as suas mensagens.'))
     window.manual.channelCaption:setText(tr('Canal da Twitch'))
     window.manual.keyCaption:setText(tr('Chave de transmissão (fica só neste PC)'))
     window.manual.keyButton:setText(tr('Pegar a chave'))
@@ -1047,15 +1094,17 @@ local function buildWindow()
 end
 
 local function onGameStart()
+    comingBack = leftAt ~= nil and os.time() - leftAt <= RESUME
+    leftAt = nil
     loadAccount()
     send({ a = 'status' })
-    -- a supervisor left from before (the client was killed): end it
-    if liveExists('ffmpeg.run') and (readLive('ffmpeg.run') or ''):match('%a+') ~= 'stop' then
-        signalStop()
-    end
+    -- ffmpeg.run is left alone: a supervisor ends with its own client, and
+    -- one still running here is another client's live
 end
 
 local function onGameEnd()
+    leftAt = (phase ~= 'idle' or comingBack) and os.time() or nil
+    comingBack = false
     stopStream(true)
     cancelAuth()
     if account.state == 'waiting' then

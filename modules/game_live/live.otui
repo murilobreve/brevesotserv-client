@@ -2,6 +2,9 @@
 // account panel: one click, the key, title and category set by the client)
 // or the manual panel (channel and stream key typed by the player). The
 // texts are set from live.lua (Latin-1 through its tr), never here.
+// A field never anchors to the button beside it, which anchors to the field:
+// the layout goes round for ever and the client closes. It leaves room by its
+// margin (the button's width and 6).
 LiveCaption < Label
   anchors.left: parent.left
   anchors.right: parent.right
@@ -30,13 +33,12 @@ LiveWindow < MythosWindow
   LiveText
     id: accountLine
     anchors.top: intro.bottom
-    anchors.right: connectButton.left
     margin-top: 12
-    margin-right: 6
+    margin-right: 162
 
   MythosButton
     id: connectButton
-    width: 132
+    width: 156
     anchors.top: accountLine.top
     anchors.right: parent.right
     @onClick: modules.game_live.connectOrDisconnect()
@@ -72,14 +74,15 @@ LiveWindow < MythosWindow
       id: channel
       anchors.top: channelCaption.bottom
       anchors.left: parent.left
-      anchors.right: linkButton.left
+      anchors.right: parent.right
       margin-top: 4
-      margin-right: 6
+      margin-right: 116
       max-length: 40
       placeholder: nome do canal
 
     MythosButton
       id: linkButton
+      width: 110
       anchors.top: channel.top
       anchors.right: parent.right
       @onClick: modules.game_live.link()
@@ -92,15 +95,16 @@ LiveWindow < MythosWindow
       id: streamKey
       anchors.top: keyCaption.bottom
       anchors.left: parent.left
-      anchors.right: keyButton.left
+      anchors.right: parent.right
       margin-top: 4
-      margin-right: 6
+      margin-right: 116
       max-length: 120
       text-hidden: true
       placeholder: live_...
 
     MythosButton
       id: keyButton
+      width: 110
       anchors.top: streamKey.top
       anchors.right: parent.right
       @onClick: modules.game_live.openDashboard()
