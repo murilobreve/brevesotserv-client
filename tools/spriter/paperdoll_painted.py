@@ -329,11 +329,12 @@ def small(cell, size, corner, area):
     out = np.where(((part(trim) >= 0.40) & (part(trim) > part(ink)))[..., None], mean(trim)[0], out)
     every_second = max((X % 2 == k for k in (0, 1)), key=lambda columns: (part(slit) * columns).sum())
     out = np.where((every_second & (part(visor) >= 0.5))[..., None], mean(slit, slits)[0] * 0.85, out)
-    # an eye or a jewel is at least one whole pixel, a spike a line between two black ones
+    # an eye or a jewel is as many whole pixels as it is large, one at least; a spike is a line between two black ones
     spots, keep = gems(cell, on & ~outline, size[0] * size[1] / STEP**2), np.zeros((64, 64), bool)
     for i in range(1, spots.max() + 1):
-        share, tone = mean(spots == i)[::-1]
-        mine = (share >= 0.36) | (share == share.max())
+        tone, share = mean(spots == i)
+        count = max(round(part(spots == i).sum()), 1)
+        mine = np.unravel_index(np.argsort(-share.round(3), axis=None, kind="stable")[:count], share.shape)
         out[mine], keep[mine] = tone[mine], True
     tone, share = mean(spikes(cell, on, outline))
     mine = (share >= 0.3) & (share >= shifted(share, 0, 1)) & (share > shifted(share, 0, -1))

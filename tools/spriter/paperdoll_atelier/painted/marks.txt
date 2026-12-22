@@ -126,3 +126,8 @@ warrior N body 59-60,56-58
 warrior RS cloak 51-55,34-34
 warrior RN body 42-42,41-42
 yalahari S head 31-33,37-43
+magma N body 50-60,58-60
+magma RS feet 46-49,41-45
+magma RS body 48-55,37-40
+magma RN body 19-22,28-37
+magma RN body 23-27,36-37
