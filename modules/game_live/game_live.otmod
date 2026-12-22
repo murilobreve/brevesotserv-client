@@ -1,9 +1,9 @@
 Module
   name: game_live
-  description: Live na Twitch - stream the game from the client to the player's Twitch channel (+10% experience and loot while live)
+  description: Live na Twitch - stream the game from the client to the player's Twitch channel (+10% experience and loot while live), and record it to a video file
   author: Mythos
   website: https://mythosot.com.br
   sandboxed: true
-  scripts: [ live ]
+  scripts: [ live, record ]
   @onLoad: init()
   @onUnload: terminate()

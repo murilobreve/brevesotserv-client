@@ -336,12 +336,31 @@ try {
 } catch { if (Mine) { Set-Content -Path $f -Value ("state=error`nmsg=" + $_.Exception.Message) } }
 ]=]
 
+-- the encoder "Automatico": the first video card that works, once, kept in
+-- encoder.txt. The script that uses it has $d, $ff and State.
+local PS_PICK = [=[
+function Pick-Encoder {
+  $ef=Join-Path $d 'encoder.txt'
+  $enc=''
+  if (Test-Path $ef) { $enc=("" + (Get-Content $ef | Select-Object -First 1)).Trim() }
+  if ('libx264','h264_nvenc','h264_amf','h264_qsv' -contains $enc) { return $enc }
+  State 'testando'
+  $enc='libx264'
+  foreach ($n in 'h264_nvenc','h264_amf','h264_qsv') {
+    & $ff -hide_banner -loglevel quiet -f lavfi -i testsrc2=size=1280x720:rate=30 -t 1 -c:v $n -f null - 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) { $enc=$n; break }
+  }
+  Set-Content -Path $ef -Value $enc
+  return $enc
+}
+]=]
+
 -- the stream and its supervisor. It owns the state files only while
 -- ffmpeg.run holds its id: a stop (the client writes "stop" there) or a newer
 -- run ends it within 3 s and it writes nothing more. FFmpeg runs below the
 -- game's priority; a dropped connection is tried again up to 5 times; the
 -- stream key is taken out of everything copied or left on disk.
-local PS_STREAM = PS_HEAD .. [=[
+local PS_STREAM = PS_HEAD .. PS_PICK .. [=[
 $run='@RUN@'
 $ff=Join-Path $d 'ffmpeg.exe'
 $log=Join-Path $d 'ffmpeg.log'
@@ -386,19 +405,7 @@ if ($key -notmatch '^[A-Za-z0-9_\-]+$') { Fail 'chave' }
 $a=$a.Replace('{KEY}', $key)
 if ($a.Contains('{ENC}')) {
   $map=@MAP@
-  $ef=Join-Path $d 'encoder.txt'
-  $enc=''
-  if (Test-Path $ef) { $enc=("" + (Get-Content $ef | Select-Object -First 1)).Trim() }
-  if (-not $map.ContainsKey($enc)) {
-    State 'testando'
-    $enc='libx264'
-    foreach ($n in 'h264_nvenc','h264_amf','h264_qsv') {
-      & $ff -hide_banner -loglevel quiet -f lavfi -i testsrc2=size=1280x720:rate=30 -t 1 -c:v $n -f null - 2>$null
-      if ($LASTEXITCODE -eq 0) { $enc=$n; break }
-    }
-    Set-Content -Path $ef -Value $enc
-  }
-  $a=$a.Replace('{ENC}', $map[$enc])
+  $a=$a.Replace('{ENC}', $map[(Pick-Encoder)])
 }
 function Copy-Tail {
   try {
@@ -1115,6 +1122,13 @@ local function onGameEnd()
     hide()
 end
 
+-- what the recorder (record.lua) shares with the live
+LiveTools = {
+    tr = tr, latin1 = latin1, isWindows = isWindows, psv = psv, fill = fill, runId = runId, runScript = runScript,
+    liveDir = liveDir, readLive = readLive, liveExists = liveExists, removeLive = removeLive, startInstall = startInstall,
+    PS_HEAD = PS_HEAD, PS_PICK = PS_PICK, GOOD = GOOD, BAD = BAD, PLAIN = PLAIN, DIM = DIM,
+}
+
 function init()
     -- the stream needs Windows programs: no window and no button elsewhere
     -- (the browser game, Linux)
@@ -1127,6 +1141,7 @@ function init()
     button = modules.client_topmenu.addRightGameToggleButton('liveButton', tr('Live na Twitch'), '/game_live/images/live', toggle)
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    initRecorder()
     if g_game.isOnline() then
         onGameStart()
     end
@@ -1136,6 +1151,7 @@ function terminate()
     if not window then
         return
     end
+    terminateRecorder()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     if phase ~= 'idle' then

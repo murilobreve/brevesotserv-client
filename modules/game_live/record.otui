@@ -1,0 +1,65 @@
+// Gravar video (record.lua). The texts are set from record.lua (Latin-1).
+RecordWindow < MythosWindow
+  size: 380 288
+  @onEscape: modules.game_live.hideRecorder()
+
+  LiveText
+    id: intro
+    anchors.top: parent.top
+
+  LiveCaption
+    id: qualityCaption
+    anchors.top: intro.bottom
+
+  MythosComboBox
+    id: quality
+    anchors.top: qualityCaption.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+
+  LiveText
+    id: sizeLine
+    anchors.top: quality.bottom
+    margin-top: 4
+    color: #909090
+
+  LiveText
+    id: folderLine
+    anchors.top: sizeLine.bottom
+    margin-top: 10
+
+  MythosButton
+    id: chooseButton
+    width: 110
+    anchors.top: folderLine.bottom
+    anchors.left: parent.left
+    margin-top: 6
+    @onClick: modules.game_live.chooseRecordFolder()
+
+  MythosButton
+    id: openButton
+    width: 110
+    anchors.top: chooseButton.top
+    anchors.left: chooseButton.right
+    margin-left: 6
+    @onClick: modules.game_live.openRecordFolder()
+
+  LiveText
+    id: statusLine
+    anchors.top: chooseButton.bottom
+    margin-top: 12
+
+  MythosPrimaryButton
+    id: recordButton
+    width: 120
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_live.toggleRecording()
+
+  MythosButton
+    id: closeButton
+    anchors.right: recordButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    @onClick: modules.game_live.hideRecorder()
