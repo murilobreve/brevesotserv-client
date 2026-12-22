@@ -12,10 +12,11 @@
 
 A painted picture is as large as the model (1344 x 768) and drawn in blocks of 5 to 6 pixels, a little finer than the doll,
 whose pixels are 8 of the picture's. `read` brings it down: the outline and other thin lines stay one whole pixel wide or go,
-everything else is averaged and keeps its contrast. Then it finds the parts by where the body is and by their colours. Where
-it is wrong, a mark says what is what: "S head 27-31,28-35" is the pixels x 27 to 31, y 28 to 35 of the figure S (standing
-south; N north, RS and RN riding). "cloak" is what hangs from the shoulders beside an arm and must not move with it. The
-marks of a set stay in painted/marks.txt.
+an eye, a jewel, the tip of a horn and the slits of a visor stay whole pixels too, everything else is averaged and keeps its
+contrast. Then it finds the parts by where the body is and by their colours. Where it is wrong, a mark says what is what:
+"S head 27-31,28-35" is the pixels x 27 to 31, y 28 to 35 of the figure S (standing south; N north, RS and RN riding).
+"cloak" is what hangs from the shoulders beside an arm and must not move with it. The marks of a set stay in
+painted/marks.txt.
 """
 
 import argparse
@@ -231,6 +232,45 @@ def weave(light, on):
     return on & (uniform_filter(chess.astype(float), 5, mode="constant") > 0.34), apart
 
 
+def grille(light, on):
+    """the slits of a visor: dark upright lines, a cell wide and a cell apart, three or more side by side. The mask of the
+    slits, and of them with the bars between them"""
+    at = lambda mask, j, i: shifted(mask, j, i, False)
+    left, right = (np.where(at(on, 0, i), shifted(light, 0, i), light) for i in (1, -1))
+    slit = on & (np.minimum(left, right) - light > 34) & (light < 90)
+    slit &= at(slit, 1, 0) | at(slit, -1, 0)
+    beside = lambda mask, i: at(mask, -1, i) | at(mask, 0, i) | at(mask, 1, i)
+    middle = slit & beside(slit, 2) & beside(slit, -2)
+    slit &= middle | beside(middle, 2) | beside(middle, -2)
+    pieces, count = label(slit | at(slit, 0, 1) | at(slit, 0, -1), np.ones((3, 3)))
+    large = np.bincount(pieces.ravel(), weights=slit.ravel()) >= 8
+    return slit & large[pieces], (pieces > 0) & large[pieces]
+
+
+def spikes(cell, on, outline):
+    """lines one cell wide that stand out alone, black on both sides: the horn of a helmet"""
+    at = lambda j, i: shifted(outline, j, i, False)
+    paint = on & ~outline & (np.abs(cell - GROUND).max(-1) > 30)  # and no edge half ground
+    return paint & ((at(0, 1) & at(0, -1)) | (at(1, 0) & at(-1, 0)))
+
+
+def gems(cell, on, area):
+    """the numbers of the small spots of a colour of their own (eyes, jewels), 0 elsewhere. area: of a cell, in pixels"""
+    lab = kit.lab(cell)[..., 1:]
+    hue, out = np.arctan2(lab[..., 1], lab[..., 0]), np.zeros(on.shape, int)
+    strong = on & (np.hypot(*lab.transpose(2, 0, 1)) > 38)
+    for middle in np.arange(-np.pi, np.pi, np.pi / 6):
+        apart = np.abs((hue - middle + np.pi) % (2 * np.pi) - np.pi)
+        pieces, count = label(strong & (apart < np.pi / 7), np.ones((3, 3)))
+        for i in np.nonzero(np.bincount(pieces.ravel()) * area <= 3.2)[0]:
+            piece = pieces == i
+            if i and piece.sum() * area >= 0.5 and not (out[piece] > 0).any():
+                ring = spread(spread(piece), 1) & ~piece & on
+                if (np.hypot(*(lab[ring] - lab[piece].mean(0)).T) > 34).mean() >= 0.85:
+                    out[piece] = out.max() + 1
+    return out
+
+
 def cover(count, corner, length, size):
     """count x length: how much of each doll pixel every cell of the picture covers"""
     out = np.zeros((count, length))
@@ -258,6 +298,10 @@ def small(cell, size, corner, area):
         woven[..., None], np.clip(colour * ((light - 0.5 * apart) / np.maximum(light, 1))[..., None], 0, 255), colour
     )
     light = colour @ kit.LUMA
+    # so do the slits of a visor
+    (slit, visor), slits = grille(light, on), colour
+    colour = np.where(slit[..., None], (np.roll(colour, 1, 1) + np.roll(colour, -1, 1)) / 2, colour)
+    light = colour @ kit.LUMA
     beside = np.zeros_like(on)
     for dy in (-1, 0, 1):
         for dx in (-1, 0, 1):
@@ -269,9 +313,9 @@ def small(cell, size, corner, area):
     trim = thin(light, on, -1, 38) & ~outline & ~ink & ~woven
     field = on & ~outline & ~ink & ~trim
 
-    def mean(mask):
+    def mean(mask, tones=colour):
         weight = np.maximum(down(mask.astype(float)), 1e-6)
-        return np.stack([down(colour[..., c] * mask) for c in range(3)], -1) / weight[..., None], weight
+        return np.stack([down(tones[..., c] * mask) for c in range(3)], -1) / weight[..., None], weight
 
     plain, weight = mean(field)
     known = weight > 0.12
@@ -283,7 +327,18 @@ def small(cell, size, corner, area):
     out = np.clip(out * np.clip(1 + rings / np.maximum(out @ kit.LUMA, 24), 0.5, 1.5)[..., None], 0, 255)
     out = np.where((part(ink) >= 0.36)[..., None], mean(ink)[0] * 0.85, out)
     out = np.where(((part(trim) >= 0.40) & (part(trim) > part(ink)))[..., None], mean(trim)[0], out)
-    line, line_colour = part(outline) >= 0.33, mean(outline)[0]
+    every_second = max((X % 2 == k for k in (0, 1)), key=lambda columns: (part(slit) * columns).sum())
+    out = np.where((every_second & (part(visor) >= 0.5))[..., None], mean(slit, slits)[0] * 0.85, out)
+    # an eye or a jewel is at least one whole pixel, a spike a line between two black ones
+    spots, keep = gems(cell, on & ~outline, size[0] * size[1] / STEP**2), np.zeros((64, 64), bool)
+    for i in range(1, spots.max() + 1):
+        share, tone = mean(spots == i)[::-1]
+        mine = (share >= 0.36) | (share == share.max())
+        out[mine], keep[mine] = tone[mine], True
+    tone, share = mean(spikes(cell, on, outline))
+    mine = (share >= 0.3) & (share >= shifted(share, 0, 1)) & (share > shifted(share, 0, -1))
+    out[mine], keep[mine] = tone[mine], True
+    line, line_colour = (part(outline) >= 0.33) & ~keep, mean(outline)[0]
     blacker = lambda c, to=18: c * np.minimum(1, to / np.maximum(c @ kit.LUMA, 1))[..., None]
     out = np.where(line[..., None], blacker(line_colour), out)
     whole = (part(on) >= 0.5) | line
@@ -357,8 +412,10 @@ def hearts(pose, model):
     )
     feet = binary_erosion(m["foot"] | spread(m["foot"])) | (round_(BOOTS[key]) if model == "plate" else False)
     legs = m["leg"] & (m["u"] > 0.25) & (m["u"] < 0.95) & (away(feet) > 3) & (away(body) > 2.5)
-    if model == "robe":  # the robe is all one: it hides the legs
+    if model == "robe":  # the robe is all one: it hides the legs, and of the boots only the last rows look out
+        ground = np.array([max(np.nonzero(column)[0], default=99) for column in m["foot"].T])
         body, legs = body | legs, np.zeros((64, 64), bool)
+        feet = m["foot"] & (Y > ground - 2)
     return {"head": (binary_erosion(head) | helmet) & ~spread(plates), "body": body & ~legs, "legs": legs, "feet": feet}
 
 
@@ -385,7 +442,7 @@ def cut(picture, pose, model, marks=()):
         "head": (abs(X - head[:, 1].mean()) <= 11) & (Y <= head[:, 0].max() + 3),
         "body": np.ones((64, 64), bool),
         "legs": (Y >= np.nonzero(m["leg"])[0].min() - 3) if model == "plate" else np.zeros((64, 64), bool),
-        "feet": distance_transform_edt(~surely["feet"]) <= 6,
+        "feet": distance_transform_edt(~surely["feet"]) <= (6 if model == "plate" else 2.3),
     }
     cost, marked = np.zeros((4, 64, 64)), np.zeros((64, 64), bool)
     for i, slot in enumerate(slots):
