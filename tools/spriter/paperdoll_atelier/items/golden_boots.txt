@@ -1,27 +1,2 @@
 name: golden boots
-height: mid
-foot: A
-shaft: B
-cuff: C
-palette:
-A 2a1400 5c340a 965c12 c88c1c ecba3c fdf09a
-B 2a1400 502a06 84500e b47a16 dca830 f6dc78
-C 2a1400 64380a a06a14 d09a22 f0c648 fff4b0
-south: 46
-55 ............lkj
-56 ..lkj.....lkkjih
-57 .lkjkji...ljkjih
-58 .hjkjih...hkjihg#
-59 ...gdeba#..gdeba#
-60 .....3542....3542
-61 ....4653#...4653#
-62 ....553##...553##
-north: 45
-55 .............lkj
-56 ...lkkj....lkkjih#
-57 .lkkjkjih..kkjihhg
-58 .hjkjkihg..hjkihgg
-59 ...gcdcba##gcdcba#
-60 ....2454321..34321
-61 .....34432....3432
-62 ......2321....2321
+painted: s010

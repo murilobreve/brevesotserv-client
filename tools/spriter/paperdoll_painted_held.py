@@ -10,11 +10,12 @@
 A sheet shows a pink mannequin in a few standing poses with grey things in his hands or on his head; places.json says for
 every figure which way it looks (0 north, 1 east, 2 south, 3 west), at which x, y of the sheet the pixel x0, y0 of the doll's
 frame lies, how many of the frame's pixels are shown (w, h), how large one is (step), and what he holds: "shield" and
-"weapon", or "helmet", by name, or "look" by number. The key is the sheet's name in that file (its file name, if left out).
+"weapon", or "helmet", by name, or "look" by number; "mounted" when he sits. The key is the sheet's name in that file (its file name, if left out).
 
 Who paints a sheet keeps its raster, so a pixel of the doll is the middle of one square of the picture. The picture may be a
 part of the sheet and may have another size: it is found by the pink mannequin. Pink in front of a thing (the hand on a grip)
-is left open there. --pack is where the sheet's grey things came from, if the layers have changed since.
+is left open there. --pack is where the sheet's grey things came from, if the layers have changed since;
+--engine says that they are not in a pack yet.
 """
 
 import argparse
@@ -142,12 +143,17 @@ def drift(picture, sheet, place, scale, x, y):
 
 def things_of(place, grey, pack):
     """{look: the mask of its grey place on this figure}"""
+    import paperdoll_wardrobe as wardrobe
+
     if "look" in place or "helmet" in place:
         return {place.get("look", kit.NAMES.get(place.get("helmet"))): grey}
-    looks = [kit.NAMES[place[kind]] for kind in ("shield", "weapon") if place.get(kind)]
+    looks = [kit.NAMES.get(place[kind], place[kind]) for kind in ("shield", "weapon") if place.get(kind)]
     out, free = {}, grey.copy()
     for look in reversed(looks):  # the weapon lies over the shield
-        layer = pack.outfit_frame(look, place["way"], phase=0, addon=1, layer=0, moving=False)
+        if pack:
+            layer = pack.outfit_frame(look, place["way"], phase=0, addon=1, layer=0, moving=False)
+        else:
+            layer = wardrobe.CLASS_OF[look].frames(look)[place["way"], False, 0, bool(place.get("mounted"))]
         out[look] = free & (np.asarray(layer)[..., 3] > 0) if layer is not None else np.zeros((64, 64), bool)
         free = free & ~out[look]
     return out
@@ -232,13 +238,14 @@ def read(args):
     from tibia_sprites import TibiaSprites
 
     pack = TibiaSprites(args.pack, os.environ["PAPERDOLL_PB2"]) if args.pack else kit.things("custom")
+    pack = None if args.engine else pack
     picture = np.asarray(Image.open(args.picture).convert("RGB")).astype(float)
     sheet = np.asarray(Image.open(args.sheet).convert("RGB")).astype(float)
     places = json.load(open(args.places, encoding="utf-8"))
     places = places.get("folhas", places)[args.key or os.path.basename(args.sheet)]
     scale, x, y = found(picture, sheet)
     print(f"the sheet lies at {x:.1f}, {y:.1f}, {scale:.4f} times its size")
-    got = {}
+    got, mounted = {}, any(place.get("mounted") for place in places)
     for place in places:
         if args.row is not None and place.get("row") != args.row:
             continue
@@ -259,13 +266,13 @@ def read(args):
             own, hidden = ways[way]
             out[:64, 64 * i : 64 * i + 64] = own
             out[64:, 64 * i : 64 * i + 64][hidden] = (*over.HIDDEN, 255)
-        Image.fromarray(out).save(over.path_of(look), optimize=True)
-        print(f"{over.path_of(look)}: {kit.ITEMS[look][2]}")
+        Image.fromarray(out).save(over.path_of(look, mounted), optimize=True)
+        print(f"{over.path_of(look, mounted)}: {kit.ITEMS[look][2]}")
         if kit.ITEMS[look][1] == "head":
             continue
         engine = wardrobe.CLASS_OF[look].frames(look)
         for way in over.SHEET:
-            if over.agreement(*ways[way], engine[way, False, 0, False]) < over.ELSEWHERE:
+            if over.agreement(*ways[way], engine[way, False, 0, mounted]) < over.ELSEWHERE:
                 print(f"  going {NAMES[way]} the engine holds it another way today: that picture is not used")
 
 
@@ -309,6 +316,7 @@ def main():
         command.add_argument(word)
     command.add_argument("--key")
     command.add_argument("--pack")
+    command.add_argument("--engine", action="store_true", help="the grey things are what the engine draws today")
     command.add_argument("--row", type=int, help="only this row of the sheet")
     command = commands.add_parser("show")
     command.add_argument("picture")

@@ -1,0 +1,18 @@
+You are the best pixel artist Tibia ever had, a master of tiny sprites. This picture is the work. Return it finished: big square pixels, clean round shapes, one highlight, few tones, thick black outline.
+
+The picture has two rows. In each row the left column shows two item icons: on top a shield (or a spellbook, or a quiver), below it a weapon. To the right the same pink mannequin stands four times and holds those two items as plain gray placeholders. Repaint ONLY the gray placeholders and turn them into the two items of that row's icons.
+
+KEEP EXACTLY: the camera, the pink mannequins, their pose, place and size, the place, tilt and size of every gray object, the icons, the names, the lines, the flat gray background and the canvas size. This is the oblique view of Tibia from high above. Do not turn a shield to face the viewer, do not straighten a weapon, do not move the hands. An item may be one pixel bigger than its placeholder if its spikes, wings or horns need it.
+
+PIXELS: draw with BIG square pixels, exactly as big as the pixels of the mannequin and on the same grid. The shield is only about 13 pixels wide and the blade 3 or 4 pixels wide, so decide what matters and throw the rest away.
+
+SHIELDS: the light gray side is the painted front: a plain field in the main color, a clean rim, and the emblem of the icon as ONE big simple shape in one bright color, tilted with the shield. No rivets, no texture, no small dots. The dark gray side is the inside of the shield: plain dark wood or leather, one strap, and the rim in the color of the front. Books and quivers: simple shapes in the colors of the icon.
+
+WEAPONS: the blade or head, the guard, the grip and the colors of the icon. The same weapon in all four figures. Straight clean edges, one bright edge on the upper left side, one darker tone on the other side, a black outline. The hand stays pink and lies in front of the grip.
+
+Only 4 or 5 tones of each color, strong contrast, light from the upper left. Nothing pink on the items, no glow, no shadow, no new text.
+
+ROWS WITH ONLY ONE ICON: if a row shows only one icon, the mannequin holds only that one item. There is NO shield in that row: every gray placeholder is a part of the same weapon, in all four figures. Where a gray shape looks short, it is the same weapon seen half hidden, never a shield, never an emblem.
+The background stays flat gray, never dark, never a glow.
+
+BOWS: a bow is one curved limb, bent like a D, with the colors and the ornaments of its icon, and a thin straight string of one square from tip to tip on the upper left side. The pink fist closes round the middle of the limb. Where the man hides a part of the bow, that part is not drawn.

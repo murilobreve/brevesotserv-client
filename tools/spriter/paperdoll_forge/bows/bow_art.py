@@ -20,7 +20,6 @@ bow(
     "L=c89a62 M=976a37 D=7a4e22 Y=ffe410 y=c88a08",
     "MYYLLLLLLLLLLLLLL",
     "DyyDDDDDDDDDDDDDD",
-    lean=4,
 )
 bow(
     "elvish bow",
@@ -30,7 +29,6 @@ bow(
     "LYYLLLLLLYYLLLLYY",
     "DGGDDDDDDGGDDDDGG",
     "..GG.....G.......",
-    lean=4,
 )
 bow(
     "warsinger bow",
@@ -53,7 +51,6 @@ bow(
     "...G..........GG.",
     soft=0.7,
     nock=13,
-    drop=(8, 12, 10, 6, 7, 11, 1),
 )
 bow(
     "yol's bow",

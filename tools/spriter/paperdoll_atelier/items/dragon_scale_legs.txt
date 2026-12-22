@@ -1,2 +1,2 @@
 name: dragon scale legs
-painted: dragon_scale
+painted: s000

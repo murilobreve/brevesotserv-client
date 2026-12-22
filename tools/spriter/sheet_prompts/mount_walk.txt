@@ -1,0 +1,7 @@
+You are the best pixel artist Tibia ever had, a master of sprite animation. The top half of this picture shows four steps of the official walking animation of a mount of the game Tibia. The bottom half shows my capybara mount, four times in the SAME standing picture. Turn the four capybaras into the four steps of the walk: under each official step the capybara takes the same step.
+
+CHANGE ONLY THE LEGS: move the four short dark footed legs of each capybara like the legs of the official animal right above it: which leg reaches forward, which one pushes back, which one is lifted. The legs of a capybara are short: small clear steps of 2 to 4 squares, each step clearly different from the others, near legs lighter, far legs darker.
+
+KEEP: the body, the head, the saddle, the colors, the camera, the size and the place of the capybara stay the same pixels in all four pictures; the body may only move up or down by one square where the official animal does.
+
+PIXELS: big square pixels, one square is 7 x 7 screen pixels, one flat color for each square, on the same grid as now. No finer detail, no smooth lines. Thick black outline all around the legs too. Plain gray background, no shadow. Leave the top half and the words as they are. Same canvas size. Return the picture finished.

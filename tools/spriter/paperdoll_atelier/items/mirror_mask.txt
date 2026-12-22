@@ -1,22 +1,3 @@
 name: mirror mask
 look: 3305
-template: mask
-palette:
-A 2c1428 542a4c 7e4668 a86c8c c898b4 e8ccdc
-B 101c38 26385e 44608c 6886b0 94b0d0 cce0ec
-D 402818 6c4830 9c7450 c89c74 e8c49c fce8cc
-* 08060a
-south: 33
-37 .deeqpc432
-38 deerrqp4432
-39 eederqpe432
-40 e**5rq**432
-41 d1**q**1432
-42 .ddeqp54c2
-43 .c5111d432
-44 ..de5443
-45 ...343
-north: 34
-37 ........4
-38 34....443
-39 ..4444
+painted: s098

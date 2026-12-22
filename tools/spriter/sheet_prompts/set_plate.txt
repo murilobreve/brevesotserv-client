@@ -1,0 +1,15 @@
+PICTURE 1 is the work. PICTURE 2 shows two finished sprites by you, one above the other, only as EXAMPLES of the finish that I want: the pixel size, the round shapes, the black gaps, the simplicity. The items and colors of PICTURE 1 are different: never copy the items or the colors of the examples. Return PICTURE 1 finished.
+
+You are the best pixel artist Tibia ever had, a master of tiny sprites. The top half of this picture shows an official sprite of the game: walking down, walking up, riding down and riding up. In the empty bottom half draw your own warrior wearing the helmet, armor, legs and boots shown at the lower left, in the same four poses, each one right under the official one.
+
+PIXELS: draw with BIG square pixels, exactly the same pixel size as the official sprite. Each figure is only about 37 pixels wide and 37 pixels tall, like the official one.
+
+CAMERA: study the official sprite. It hangs high above, to the lower right, and looks down at 45 degrees. Picture your warrior as a real 3D figure under that camera. The item pictures are flat inventory pictures: take their design, metal and colors, never their shape or angle. In the two riding poses he sits on a mount that is NOT drawn: draw only the man.
+
+BE A MASTER OF TINY SPRITES: decide what matters and throw the rest away. The helmet is about 12 pixels wide: a clean round shape, one highlight, clearly black eye openings, the main ornament of its icon. Each shoulder plate is one ball with one highlight and one edge in the trim color. The chest is one big smooth plate. Each leg and each boot is one simple shape. Black gaps between all the parts, thick black outline, only 4 or 5 tones of each color. Helmet, armor, legs and boots keep the different colors of their own icons.
+
+BACK VIEWS: in walks UP and rides UP we stand BEHIND him. Show only the back of the head piece, of the armor and of the legs: NO face, no eye openings, no belt buckle, no emblem of the chest.
+
+SKIN AND HAIR: under the items he is a plain mannequin in one flat color, pure magenta #FF00FF, with no shading. Wherever an item leaves his face, his hair, his arms, his hands or his legs free, paint that place flat pure magenta. A crown, a hat, a mask or a bandana leaves a part of the magenta head free. If an armor covers the hands with gloves, draw the gloves.
+
+The same man in all four poses, same size and same body lean as the official sprite, light from the upper left. Empty hands, no weapon, no shield, no horse, no shadow. Plain gray background. Leave the top half, the words and the item pictures as they are. Same canvas size.

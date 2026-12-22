@@ -1,2 +1,2 @@
 name: steel boots
-painted: dark
+painted: s023

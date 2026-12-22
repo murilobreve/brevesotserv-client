@@ -1,2 +1,2 @@
 name: mage hat
-painted: magician
+painted: s036

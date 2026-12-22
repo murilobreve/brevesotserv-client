@@ -30,6 +30,8 @@ CLOAK, CLOAK_COLOUR = 4, (
     90,
 )  # what hangs from the shoulders beside an arm: the armour's, but the arm does not move it
 NUMBER = {slot: i for i, slot in enumerate(PARTS)}
+# the body itself (hair, skin): painted in flat magenta, it moves with what is round it and belongs to no item
+BARE_HEAD, BARE, BARE_COLOURS = 5, 6, ((255, 0, 128), (128, 0, 255))
 FRONT = ("legs", "feet", "body", "head")  # the later one lies before the others, and its black line with it
 HOMES = [(2, False, 0, False), (0, False, 0, False), (2, False, 0, True), (0, False, 0, True)]
 BLACK = (9, 7, 7)
@@ -63,7 +65,7 @@ def sheet(name):
     for i, pose in enumerate(HOMES):
         picture, flat = data[:64, 64 * i : 64 * i + 64].copy(), data[64:, 64 * i : 64 * i + 64]
         part = np.full((64, 64), -1)
-        for number, colour in enumerate((*PARTS.values(), CLOAK_COLOUR)):
+        for number, colour in enumerate((*PARTS.values(), CLOAK_COLOUR, *BARE_COLOURS)):
             part[(flat[..., :3] == colour).all(-1) & (flat[..., 3] > 0)] = number
         if ((picture[..., 3] > 0) != (part >= 0)).any():
             raise ValueError(f"{path[0]}: figure {i + 1} and its parts are not the same pixels")
@@ -83,9 +85,9 @@ def sources(pose, model, part):
     """
     move, on = moves(model)[pose]
     still, drawn, arm = moves(model)[home(pose)][1], part >= 0, forearms(home(pose))
-    whole = of(part, "head") | (of(part, "body") & (~arm | (part == CLOAK)))
+    whole = of(part, "head") | (part == BARE_HEAD) | (of(part, "body") & (~arm | (part == CLOAK)))
     if model == "robe":  # it sways as one with its model, but not the bag at its belt
-        whole = of(part, "head") | (part == CLOAK)
+        whole = of(part, "head") | (part == BARE_HEAD) | (part == CLOAK)
     yy, xx = np.mgrid[:64, :64]
     y, x = yy - move[..., 1], xx - move[..., 0]
     known = on & (y >= 0) & (y < 64) & (x >= 0) & (x < 64)
@@ -194,10 +196,11 @@ def finished(picture, part, pose, end=np.inf):
     for i in range(1, count + 1):
         if (holes == i).sum() < 4:
             new |= holes == i
-    whole = on | new
     # whose the new pixels are says the body itself, or else the pixel beside them
     near = distance_transform_edt(part < 0, return_distances=False, return_indices=True)
     part = part[near[0], near[1]]
+    new &= part < BARE_HEAD  # beside bare skin it is skin too
+    whole = on | new
     for mask, slot in ((m["foot"], "feet"), (m["hair"], "head"), (m["arm"] | m["hand"], "body")):
         part[new & mask] = NUMBER[slot]
     rim = whole & (spread(~whole) | edge())
@@ -206,6 +209,8 @@ def finished(picture, part, pose, end=np.inf):
     inside = (new | (on & ~filled & spread(new))) & ~rim
     picture[inside | (new & rim), :3] = BLACK
     for number in np.unique(part[inside]):
+        if number >= BARE_HEAD:
+            continue
         paint = filled & (part == number)
         far, near = distance_transform_edt(~(paint if paint.any() else filled), return_indices=True)
         soft = inside & (part == number) & (far <= 3.2)
@@ -259,6 +264,11 @@ def layer(name, slot, pose):
     hidden = sum((of(part, other) for other in before), np.zeros((64, 64), bool)) & ~face
     line = hidden & spread(mine | under) & (out[..., 3] == 0)
     out[line] = (*BLACK, 255)
+    if slot != "head":  # what the parts before it leave of a corner, alone in the air
+        pieces, _ = label(out[..., 3] > 0, np.ones((3, 3)))
+        beside = np.bincount(pieces.ravel()) < 4
+        beside[np.unique(pieces[body])] = False
+        out[beside[pieces]] = 0
     return out
 
 

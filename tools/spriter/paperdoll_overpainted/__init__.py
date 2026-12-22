@@ -2,7 +2,7 @@
 
 <look>.png is what paperdoll_painted_held.py reads from a painted sheet, 256 x 128: above the thing going south, east, north
 and west, in the doll's own pixels and where it is on the doll; below, in magenta, where the mannequin stood in front of it, so
-that nobody knows what is there. dyed.txt lends the pictures of one look to another whose icon is the same drawing in other
+that nobody knows what is there. <look>m.png shows the same on a mount, for things that are held another way there (bows). dyed.txt lends the pictures of one look to another whose icon is the same drawing in other
 colours.
 
 The engines (paperdoll_forge, paperdoll_atelier) still say how the thing moves. Their pictures of a held thing are a few
@@ -47,18 +47,20 @@ def _dyed():
 
 
 DYED = _dyed()
-PAINTED = {int(os.path.basename(path)[:-4]) for path in glob.glob(HERE + "/[0-9]*.png")}
+_NAMES = {os.path.basename(path)[:-4] for path in glob.glob(HERE + "/[0-9]*.png")}
+PAINTED = {int(name) for name in _NAMES if name.isdigit()}
+MOUNTED = {int(name[:-1]) for name in _NAMES if name.endswith("m")}  # painted on a mount too
 LOOKS = PAINTED | {look for look, other in DYED.items() if other in PAINTED}
 
 
-def path_of(look):
-    return f"{HERE}/{look}.png"
+def path_of(look, mounted=False):
+    return f"{HERE}/{look}{'m' if mounted else ''}.png"
 
 
 @functools.lru_cache(None)
-def sheet(look):
+def sheet(look, mounted=False):
     """{way: (the painted picture, the mask of what the mannequin hid)}"""
-    data = np.asarray(Image.open(path_of(look)).convert("RGBA"))
+    data = np.asarray(Image.open(path_of(look, mounted)).convert("RGBA"))
     return {
         way: (data[:64, 64 * i : 64 * i + 64], data[64:, 64 * i : 64 * i + 64, 3] > 0) for i, way in enumerate(SHEET)
     }
@@ -161,18 +163,18 @@ def closed(picture, look=None):
     return out
 
 
-def whole(look, engine):
+def whole(look, engine, mounted=False):
     """the four standing pictures without a hole: what the mannequin hid comes from the way that shows the same side in
     the mirror, or else from the engine's own picture"""
-    stand = {way: engine[way, False, 0, False] for way in range(4)}
+    stand = {way: engine[way, False, 0, mounted] for way in range(4)}
     out, hidden = {}, {}
-    for way, (picture, hid) in sheet(look).items():
+    for way, (picture, hid) in sheet(look, mounted).items():
         by = settled(picture, hid, stand[way])
         out[way], hidden[way] = moved(picture, by), moved(hid, by)
     full = {}
     for way in range(4):
         there = thing(stand[way])
-        if agreement(*sheet(look)[way], stand[way]) < ELSEWHERE:  # the sheet was drawn when it was held another way
+        if agreement(*sheet(look, mounted)[way], stand[way]) < ELSEWHERE:  # the sheet was drawn when it was held another way
             full[way] = np.where(there[..., None], stand[way], 0).astype(np.uint8)
             continue
         hole = hidden[way] & there & (out[way][..., 3] == 0)
@@ -217,7 +219,7 @@ def fingers(picture, engine, body, way, mounted):
 
 
 def without_pommel(picture, engine):
-    """nothing hangs out behind the fist: going south it would do so under the chin, riding north over the hair"""
+    """nothing hangs out behind the fist: going south it would do so under the chin"""
     skin, on = tones(engine, SKIN), thing(engine)
     if not skin.any() or not on.any():
         return picture
@@ -246,6 +248,7 @@ def crumbs(picture, engine, least=5):
 def held(look, engine):
     """a held thing in its 72 poses"""
     stand, full = {way: engine[way, False, 0, False] for way in range(4)}, whole(look, engine)
+    riding = {way: engine[way, False, 0, True] for way in range(4)}, whole(look, engine, True) if look in MOUNTED else None
     pole = look in weapons.LOOKS and Weapon(look).grid.pole
     west = (look in weapons.LOOKS and not pole) or look in wands.LOOKS
     out, gone = {}, {}
@@ -258,9 +261,11 @@ def held(look, engine):
         if pole and way == 1 and mounted:  # here it stands up beside the face, as in no standing picture
             out[pose], gone[pose] = there.copy(), np.zeros(2, int)
             continue
-        by, found = distance(there, stand[way])
-        picture = full[way]
-        if found < 0.75:  # another hold: in the saddle it may be the one that another way has on foot
+        if mounted and riding[1]:
+            (by, found), picture = distance(there, riding[0][way]), riding[1][way]
+        else:
+            (by, found), picture = distance(there, stand[way]), full[way]
+        if found < 0.75 and not (mounted and riding[1]):  # another hold: in the saddle it may be the one that another way has on foot
             by, found = distance(there, stand[way], by_hand=True)
             others = [(v, turned) for v in range(4) for turned in (False, True) if (v, turned) != (way, False)]
             for v, turned in others:
@@ -270,7 +275,7 @@ def held(look, engine):
                     by, found, picture = b, f, mirrored(full[v]) if turned else full[v]
         body = kit.body(pose)[..., 3] > 0
         picture = moved(picture, by)
-        if west and (way == 2 or (way == 0 and mounted)):
+        if west and way == 2:
             picture = without_pommel(picture, there)
         elif way == 3 and west:  # guard and pommel are behind the head; over a low one they would peep out
             picture[~spread(thing(there), 1)] = 0

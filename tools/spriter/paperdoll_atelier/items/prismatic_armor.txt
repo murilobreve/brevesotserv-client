@@ -1,3 +1,3 @@
 name: prismatic armor
 look: 3418
-painted: prismatic
+painted: s054

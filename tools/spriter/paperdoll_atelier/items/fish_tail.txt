@@ -1,25 +1,3 @@
 name: fish tail
 look: 3588
-height: mid
-foot: A
-shaft: A
-cuff: B
-palette:
-A 0e2022 1e3a3e 34565a 4a6e72 688c90 9cbcc0
-B 15212a 2c4850 4a666e 6c8892 98b0b8 c8dce2
-south: 46
-56 ...........ee
-57 .....ed...edcb
-58 ....eccd..ecdccb#
-59 ...ecdccb.cdecdcb
-60 ..ecdecbb.bcdecdb
-61 .edcdecb#..bcdecd
-62 e.edccb##...bcd#e
-north: 45
-56 ............ee..##
-57 .....edd...edcb..#
-58 ....eccdcb.ecdccb#
-59 ...ecdccbb#cdecdcb
-60 ..ecdeccbb#bcdecdb
-61 .edcdeccb#..bcdecd
-62 e.edcccb##....cd#e
+painted: s107

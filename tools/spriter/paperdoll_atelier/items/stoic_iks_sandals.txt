@@ -1,25 +1,3 @@
 name: stoic iks sandals
-shorten: keep
 look: 3619
-palette:
-A 2a1a10 543620 80592f aa8b57 d2bd88 f0e4bc
-B 1c0f0b 38221a 583a2f 74503c 906a50 ac8668
-C 3a2414 7a5236 a87850 c89468 e0b48c f0cca8
-height: mid
-foot: C
-shaft: A
-cuff: B
-south: 49
-57 .ecc.....eccc
-58 .lkj.....llkji
-59 .eccb#...eccbb
-60 ..lkji....lkji
-61 ..dccb....dccb
-62 ..kjkj....kjkj
-north: 48
-57 .dcc......dccb
-58 jkkjih...jkkjih
-59 .dcccbb#.dcccbb
-60 .jkkjihh.jkjih#
-61 ..jkkji...jkkji
-62 ...dccb....dccb
+painted: s007

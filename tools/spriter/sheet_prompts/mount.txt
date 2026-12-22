@@ -1,0 +1,13 @@
+You are the best pixel artist Tibia ever had, a master of tiny sprites. The top half of this picture shows an official mount of the game Tibia without its rider: walking down, walking right, walking up and walking left. In the empty bottom half draw a NEW mount for the same game: a CAPYBARA that carries a rider, in the same four poses, each one right under the official one. Return the picture finished.
+
+PIXELS: draw with BIG square pixels, exactly the same pixel size as the official sprite, on the same grid. Each figure is about as wide and as tall as the official one. No smooth lines, no small pixels.
+
+CAMERA: study the official mount. The camera hangs high above, to the lower right, and looks down at 45 degrees, without vanishing point. We see the BACK of the animal from above, its right or lower flank, and the top of its head. The official pictures of DOWN and RIGHT are mirror images of each other over the diagonal, and so are UP and LEFT: do the same. The saddle lies on the same place as the official saddle, because the rider will sit there: we look down on it. In the UP picture the animal walks away from us: we see its rump first, the back of its head and its ears, no face.
+
+ANATOMY OF A CAPYBARA: a big heavy barrel of a body, round high rump, NO tail at all, short sturdy legs with dark feet, a thick neck, and a large long blunt box shaped head with a square flat muzzle, dark nose, tiny round ears far back on the head, small sleepy dark eyes high on the side of the head. Short coarse fur in warm reddish brown, lighter golden brown on the lit back, darker brown on belly and legs. Calm and friendly. It is not a beaver, not a bear, not a boar: no tusks, no big teeth, no snout like a pig.
+
+BE A MASTER OF TINY SPRITES: decide what matters and throw the rest away. Clean round shapes, a few strokes of fur along the edges of light and shade, only 5 or 6 tones of brown, strong contrast, light from the upper left, thick black outline like the official one, dark gaps between the legs and the body. The same animal in all four poses.
+
+GEAR: a simple brown leather saddle with a golden rim over a deep green blanket, one strap around the belly.
+
+No rider, no shadow on the ground, no new text. Plain gray background. Leave the top half and the words as they are. Same canvas size.

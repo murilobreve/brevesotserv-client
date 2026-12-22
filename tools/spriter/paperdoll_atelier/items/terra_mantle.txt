@@ -1,2 +1,2 @@
 name: terra mantle
-painted: terra
+painted: s012

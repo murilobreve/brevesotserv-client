@@ -1,2 +1,2 @@
 name: dwarven armor
-painted: dwarven
+painted: s026

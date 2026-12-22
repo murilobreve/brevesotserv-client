@@ -1,31 +1,3 @@
 name: crown legs
 look: 3508
-shin: A
-thigh: B
-palette:
-A 280404 540c0a 86160e b42a18 d85634 f8a47c
-B 2c1000 6a2c06 a8540e d88420 f4b848 fce49c
-south: 44
-50 .........44
-51 ........eddc
-52 ...3332cddccb
-53 .4433221eddccb
-54 ..65432.6554432
-55 ...55432.55444332
-56 ....eddb..eeddcbb
-57 .....edcb.eeddccb
-58 ......dcb..dddcba
-59 ......dcb....dcb
-north: 44
-50 .........44
-51 ........eddc
-52 .......eeddcc
-53 ......cdeeddcb
-54 .44332226554432
-55 .555432.55554432
-56 ..544322.54444322
-57 ...eeddcb.eeddcbb
-58 ....eedcbb.eeddcb
-59 .....edcbb...edcb
-60 .....dccbb....dcb
-61 ......ccb......cb
+painted: s047

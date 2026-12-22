@@ -106,19 +106,20 @@ def joints():
 
 @functools.lru_cache(None)
 def order():
-    """the client's table: {look: (priority, ways drawn behind the body)}"""
+    """the client's table: {look: (priority, ways drawn behind the body, on a mount)}"""
     out, path = {}, os.path.join(CLIENT, "modules", "game_paperdolls", "equipment_layers.lua")
     for line in open(path, encoding="latin-1"):
-        row = re.search(r"look = (\d+),.*?priority = (-?\d+)(?:, behind = \{([^}]*)\})?", line)
+        row = re.search(r"look = (\d+),.*?priority = (-?\d+)(?:, behind = \{([^}]*)\})?(?:, behindMounted = \{([^}]*)\})?", line)
         if row:
-            out[int(row[1])] = int(row[2]), [int(way) for way in re.findall(r"\d+", row[3] or "")]
+            ways = [[int(way) for way in re.findall(r"\d+", part or "")] for part in (row[3], row[4] or row[3])]
+            out[int(row[1])] = int(row[2]), *ways
     return out
 
 
 def dressed(layers, pose):
     """the body wearing pictures, in the client's order. layers: {look: picture}"""
     looks = sorted(layers, key=lambda look: (order()[look][0], look))
-    behind = [look for look in looks if pose[0] in order()[look][1]]
+    behind = [look for look in looks if pose[0] in order()[look][2 if pose[3] else 1]]
     before = [look for look in looks if look not in behind]
     out = Image.new("RGBA", (64, 64))
     for picture in (*map(layers.get, behind), body(pose), *map(layers.get, before)):

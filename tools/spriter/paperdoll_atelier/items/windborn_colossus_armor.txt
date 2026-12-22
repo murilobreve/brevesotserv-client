@@ -1,4 +1,3 @@
 name: windborn colossus armor
 look: 3394
-painted: fireborn
-dyed: fireborn giant armor
+painted: s112
