@@ -16,6 +16,11 @@ Only the cars' art changed (same mounts, same number of frames):
 rewrites just the mounts' sheets and their outfits in the pack; every other
 sheet, item and the 7.4 creatures stay as they are, and the server is not
 touched (its copy of the looktypes only registers them).
+
+  python3 build_mounts.py ../../data/things/custom <server>/data/items/appearances.dat --late-mounts
+puts LATE_MOUNTS, on sheets of their own after every sprite id in use, into the
+pack and registers them on the server; nothing else changes. Run it again
+after a whole build, which leaves these outfits out.
 """
 import json, lzma, struct, sys, hashlib
 import numpy as np
@@ -41,10 +46,10 @@ ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art')
 # cut of 64 leaves it empty. The Fusca is drawn by tools/spriter/fusca.py
 # since 2026-11-30, in the official vehicles' view (the ground flat, seen
 # from above), a convertible with the rider in it and its walking phases
-# drawn: never edit its files by hand, change the model and run it again.
-# The Uno and the Gol are still the first drawings, a side view with a
-# saddle on the roof (no official mount is seen from beside: redo them the
-# Fusca's way before touching them). `offset` moves both layers.
+# drawn.
+# Since 2026-12-22 the three cars are painted over these models (the Uno and
+# the Gol have a saddle on the roof and no front layer). `offset` moves both
+# layers.
 # The client seats the rider of a mount that has a front layer (creature.cpp,
 # internalDraw): from the top row of that layer down, nothing of him is drawn
 # past the car's right side or under it, so his feet do not hang outside. A
@@ -63,6 +68,13 @@ MOUNTS = [
      'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
      'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}},
 ]
+# made after the pack's items: their sprites come after all others (--late-mounts)
+LATE_MOUNTS = [
+    {'id': 2903, 'name': 'Capybara', 'folder': 'capivara',
+     'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
+     'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}},
+]
+LATE_SHEET = 'sprites-creatures-mount-'  # the whole build keeps every sprites-creatures- sheet
 FRAMES_PER_MOUNT = 8 * (1 + PHASES)
 
 # Stackable items: art/<folder>/0.png .. 7.png, 32x32, one per stack size
@@ -284,6 +296,38 @@ def make_coin(coin, first):
     o.flags.take = True
     return o
 
+
+if len(sys.argv) > 3 and sys.argv[3] == '--late-mounts':
+    catalog = json.load(open(os.path.join(CLIENT_DIR, 'catalog-content.json')))
+    for e in [e for e in catalog if e['file'].startswith(LATE_SHEET)]:
+        os.remove(os.path.join(CLIENT_DIR, e['file']))
+        catalog.remove(e)
+    first = max(e['lastspriteid'] for e in catalog if e.get('type') == 'sprite') + 1
+    late, frames = [], []
+    for mount in LATE_MOUNTS:
+        mf = mount_frames(mount)
+        late.append(make_outfit(mount, mf, first + len(frames)))
+        frames += mf
+    for i in range(0, len(frames), 36):
+        cip = sheet_bytes(frames[i:i + 36])
+        name = LATE_SHEET + hashlib.sha256(cip).hexdigest()[:16] + '.bmp.lzma'
+        with open(os.path.join(CLIENT_DIR, name), 'wb') as f:
+            f.write(cip)
+        catalog.append({'type': 'sprite', 'file': name, 'spritetype': 3, 'firstspriteid': first + i,
+                        'lastspriteid': first + min(i + 36, len(frames)) - 1, 'area': 64})
+    with open(os.path.join(CLIENT_DIR, 'catalog-content.json'), 'w') as f:
+        json.dump(catalog, f, indent=2)
+    fresh = {o.id: o for o in late}
+    for path in (os.path.join(CLIENT_DIR, 'appearances-custom.dat'), SERVER_DAT):
+        data = A.Appearances()
+        data.ParseFromString(open(path, 'rb').read())
+        kept = [o for o in data.outfit if o.id not in fresh]
+        del data.outfit[:]
+        data.outfit.extend(kept + late)
+        with open(path, 'wb') as f:
+            f.write(data.SerializeToString())
+    print('ok, late mounts:', ', '.join('%s %d' % (o.name, o.id) for o in late), 'sprites from', first)
+    sys.exit(0)
 
 frames, outfits = [], []
 for mount in MOUNTS:
