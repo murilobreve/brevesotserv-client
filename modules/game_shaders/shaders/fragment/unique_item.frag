@@ -6,7 +6,7 @@
 // With "#define DOLL 1" it is the same piece worn on a paper doll figure.
 //
 // A rarity grade enriches an item and leaves its colours alone
-// (rarity_item.frag). A unique is the opposite, the owner's words: "itens
+// (rarity_doll.frag). A unique is the opposite, the owner's words: "itens
 // que mudariam o sprite mesmo, um shader mais esquisito, deixaria bem mais
 // diferente o item". So this one REPAINTS: the piece is redrawn in three
 // tones of its own (TONE_LOW, TONE_MID, TONE_HIGH, by the sprite's shading,
@@ -30,9 +30,11 @@
 //   8 STORM    dark metal; a bolt of lightning crosses it and lights
 //              everything for an instant
 //
-// Drawn in SPRITE pixels and in blocks of 32, as rarity_item.frag (read its
-// header: the atlas, the edge of the sprite's rect, u_Time wrapping at 600 s
-// so every period divides it). Texture reads: the pixel, eight around it for
+// Drawn in SPRITE pixels and in blocks of 32 (the atlas places sprites at
+// multiples of 32, so a pattern stays put from one walking frame to the
+// next). At the border of the sprite's rect a neighbour can be another
+// sprite: a few edge pixels then stay unlit. u_Time wraps at 600 s: every
+// period divides it. Texture reads: the pixel, eight around it for
 // the outline, and two more in GLITCH. No new uniforms.
 #ifndef STYLE
 #define STYLE 1
