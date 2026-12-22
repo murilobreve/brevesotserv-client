@@ -518,57 +518,39 @@ TaskDegreeCard < MythosTab
     anchors.right: parent.right
     margin-top: 8
 
-// the same card on the Linked page, wider: two lines
-TaskDegreeCardWide < MythosTab
-  height: 66
+// a difficulty of the Linked page: the whole page shows what it pays
+TrailDegreeTab < MythosTab
+  size: 120 24
   border-width: 0
   border-color: #ffffff
 
   $checked:
-    border-width: 2
+    border-width: 1
     border-color: #ffffff
 
   $disabled:
-    opacity: 0.6
+    opacity: 0.5
 
-  // its skulls and its name in its colour (tasktier.lua)
   TaskTierChip
     id: chip
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 8
+    anchors.centerIn: parent
 
   // suits the character's level; advice only
   UIWidget
     id: star
-    anchors.top: parent.top
     anchors.right: parent.right
-    margin: 5 5 0 0
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 5
     size: 13 13
     image-source: /images/ui/facts/star
     phantom: true
     visible: false
 
-  MythosFacts
-    id: row1
-    anchors.top: chip.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 5
-
-  MythosFacts
-    id: row2
-    anchors.top: row1.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 3
-
-// The current Linked step, on top of the Linked Tasks page: its monster, the
-// stopwatch when it is taken timed, the kills, the reward at the step chosen,
-// the row to take it as Normal / Difícil / Insano with what that asks and
-// pays, and the hunt teleport (hunttasks.lua: renderTrailCurrent)
+// The current Linked step, over the list: its monster, what it asks and what
+// it pays at the difficulty shown, the kills, and one button: the hunt, or
+// the change to that difficulty (hunttasks.lua: renderTrailCurrent)
 TrailCurrent < BrevesSection
-  height: 232
+  height: 124
 
   BrevesCell
     id: portrait
@@ -595,20 +577,28 @@ TrailCurrent < BrevesSection
     anchors.top: parent.top
     anchors.left: portrait.right
     anchors.right: clock.left
-    margin-top: 10
+    margin-top: 4
     margin-left: 12
     margin-right: 8
     height: 16
     font: Verdana Bold-11px
     color: #ffffff
 
-  // the level it asks and what it pays (hunttasks.lua: rewardFacts)
+  // what it asks: the level, the clock, a death that ends it
   MythosFacts
-    id: facts
+    id: asks
     anchors.top: name.bottom
     anchors.left: name.left
     anchors.right: clock.left
-    margin-top: 8
+    margin-top: 2
+
+  // what it pays
+  MythosFacts
+    id: facts
+    anchors.top: asks.bottom
+    anchors.left: name.left
+    anchors.right: clock.left
+    margin-top: 4
 
   // the items on top: a bag, a milestone's exercise weapon
   Panel
@@ -658,36 +648,12 @@ TrailCurrent < BrevesSection
     size: 120 20
     visible: false
 
-  Panel
-    id: degrees
-    anchors.top: bar.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 10
-    height: 66
-    layout:
-      type: horizontalBox
-      spacing: 4
-
-  // the next step; another difficulty picked: what the change costs, and it
-  Label
-    id: desc
-    anchors.top: degrees.bottom
-    anchors.left: parent.left
-    anchors.right: retake.left
-    margin-top: 8
-    margin-right: 8
-    height: 20
-    text-align: left
-    font: verdana-11px-antialised
-    color: #909090
-
-  MythosButton
+  // another difficulty picked: takes it, in the hunt button's place
+  MythosPrimaryButton
     id: retake
-    anchors.top: degrees.bottom
+    anchors.verticalCenter: bar.verticalCenter
     anchors.right: parent.right
-    margin-top: 8
-    size: 170 20
+    size: 140 20
     visible: false
 
 // "What I'm doing", over the map's top left (hunttasks.lua: tracker): the
@@ -1103,9 +1069,29 @@ MythosWindow
     anchors.fill: tasksPanel
     visible: false
 
+    Panel
+      id: degrees
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: search.left
+      height: 24
+      layout:
+        type: horizontalBox
+        spacing: 4
+
+    MythosTextEdit
+      id: search
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 2
+      size: 170 20
+      max-length: 30
+      placeholder-color: #707070
+
     TrailCurrent
       id: current
-      anchors.top: parent.top
+      anchors.top: degrees.bottom
+      margin-top: 8
       anchors.left: parent.left
       anchors.right: parent.right
 
