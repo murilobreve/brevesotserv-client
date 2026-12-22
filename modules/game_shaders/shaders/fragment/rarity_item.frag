@@ -3,9 +3,9 @@
 // shaders.lua puts "#define GRADE n" and "#define ELEMENT n" before it and
 // registers each variant (registerRarityItemShaders). The server picks the
 // name from the item's grade and its first element tag (Rarity.itemShaderName).
-// With "#define DOLL 1" it is the same drawing on a paper doll layer, the
-// piece worn on the figure ("... - Doll", game_paperdolls), each piece with
-// its own grade and element.
+// A piece worn on a paper doll figure has its own source since 2026-12-22,
+// rarity_doll.frag; the DOLL variant below ("#define DOLL 1") is what it was
+// before and is no longer registered.
 //
 // Rarity enriches the item, it does not repaint it: the item keeps its own
 // colours (a golden helmet stays gold, a red shield red), a little richer at

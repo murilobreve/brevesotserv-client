@@ -198,8 +198,6 @@ end
 local RARITY_ITEM_SOURCE = 'shaders/fragment/rarity_item.frag'
 local RARITY_GRADES = { 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic' }
 local RARITY_ELEMENTS = { 'None', 'Igneus', 'Terrenus', 'Fulmineus', 'Glacialis', 'Sacer', 'Mortifer', 'Corporalis' }
--- the figure's strength, DOLL_STRENGTH of rarity_item.frag (read once from its source; 1 when not found)
-local dollStrength = 1
 
 local function registerRarityItemShaders()
     local path = resolvepath(RARITY_ITEM_SOURCE)
@@ -208,8 +206,6 @@ local function registerRarityItemShaders()
         return
     end
     local source = g_resources.readFileContents(path)
-    local strength = tonumber(source:match('#define%s+DOLL_STRENGTH%s+([%d%.]+)'))
-    dollStrength = strength and math.max(0, math.min(1, strength)) or 1
     for grade, gradeName in ipairs(RARITY_GRADES) do
         local plain = 'Rarity - ' .. gradeName
         g_shaders.createFragmentShaderFromCode(plain, '#define GRADE ' .. grade .. '\n#define ELEMENT 0\n' .. source, false)
@@ -219,28 +215,89 @@ local function registerRarityItemShaders()
             local code = '#define GRADE ' .. grade .. '\n#define ELEMENT ' .. (element - 1) .. '\n' .. source
             g_shaders.createFragmentShaderFromCode(name, code, false)
             g_shaders.setupOutfitShader(name)
-            -- the same piece worn on a paper doll figure (rarityDollShader)
-            g_shaders.createFragmentShaderFromCode(name .. ' - Doll', '#define DOLL 1\n' .. code, false)
-            g_shaders.setupOutfitShader(name .. ' - Doll')
         end
     end
 end
 
--- The shader of a rare piece worn on a paper doll figure (game_paperdolls):
--- grade 1..5 and element 0..7 are rarity_item.frag's GRADE and ELEMENT, as
--- the server's paper doll message sends them. Nil for anything else.
-function rarityDollShader(grade, element)
-    local gradeName, elementName = RARITY_GRADES[grade], RARITY_ELEMENTS[(element or -1) + 1]
-    if not gradeName or not elementName then
-        return nil
-    end
-    return 'Rarity - ' .. gradeName .. ' - ' .. elementName .. ' - Doll'
+-- A rare piece worn on a paper doll figure (rarity_doll.frag): the piece in
+-- another material, by its grade, its theme and second theme (0..9) and the
+-- kind of layer it is (a row of game_paperdolls' equipment_shades.lua: main
+-- colour classes as bits, low, high and gain in hundredths, skin). There are
+-- thousands of combinations and a player sees a few: each is made the first
+-- time it is asked for, one every DOLL_PACE ms, so that a crowd coming into
+-- view does not stop the game.
+local RARITY_DOLL_SOURCE = 'shaders/fragment/rarity_doll.frag'
+local DOLL_PACE = 15
+local DOLL_WAIT = 5000 -- ms after which one that did not come out is given up
+local dollSource -- its text; false when it could not be read
+local dollQueue, dollEvent = {}, nil
+local dollMade = {} -- name -> when it was asked of the engine; true once it is there; false given up
+
+local function hundredths(n)
+    return string.format('%d.%02d', math.floor(n / 100), n % 100)
 end
 
--- How strong the rarity is on a paper doll figure, 0..1 (DOLL_STRENGTH in
--- rarity_item.frag): game_paperdolls sizes the pool of light under the feet by it.
-function rarityDollStrength()
-    return dollStrength
+local function makeDollShader()
+    dollEvent = nil
+    local wanted = table.remove(dollQueue, 1)
+    if not wanted then
+        return
+    end
+    g_shaders.createFragmentShaderFromCode(wanted.name, wanted.defines .. dollSource, false)
+    g_shaders.setupOutfitShader(wanted.name)
+    dollMade[wanted.name] = g_clock.millis()
+    if #dollQueue > 0 then
+        dollEvent = scheduleEvent(makeDollShader, DOLL_PACE)
+    end
+end
+
+-- The name of that shader and whether it is ready; not ready: ask again in a
+-- moment (nil: there is none, and there will not be).
+function rarityDollShader(grade, theme, second, shade)
+    if dollSource == nil then
+        local path = resolvepath(RARITY_DOLL_SOURCE)
+        dollSource = path and g_resources.fileExists(path) and g_resources.readFileContents(path) or false
+        if not dollSource then
+            g_logger.error('Rarity doll shaders: ' .. RARITY_DOLL_SOURCE .. ' not found')
+        end
+    end
+    if not dollSource or not shade or not RARITY_GRADES[grade] then
+        return nil
+    end
+    -- what the grade does not use does not make another variant
+    theme = grade >= 4 and theme or 0
+    second = grade == 5 and second or 0
+    local name = string.format('Rarity Doll - %d%d%d - %s', grade, theme, second, table.concat(shade, ' ', 1, 5))
+    local made = dollMade[name]
+    if made == true then
+        return name, true
+    elseif made == false then
+        return nil
+    elseif made == nil then
+        local defines = { '#define GRADE ' .. grade, '#define THEME ' .. theme, '#define SECOND ' .. second }
+        for class = 0, 5 do
+            defines[#defines + 1] = '#define MAIN' .. class .. ' ' .. math.floor(shade[1] / 2 ^ class) % 2
+        end
+        defines[#defines + 1] = '#define LOW ' .. hundredths(shade[2])
+        defines[#defines + 1] = '#define HIGH ' .. hundredths(shade[3])
+        defines[#defines + 1] = '#define GAIN ' .. hundredths(shade[4])
+        defines[#defines + 1] = '#define SKIN ' .. shade[5] .. '\n'
+        dollMade[name] = 0
+        dollQueue[#dollQueue + 1] = { name = name, defines = table.concat(defines, '\n') }
+        dollEvent = dollEvent or scheduleEvent(makeDollShader, DOLL_PACE)
+        return name, false
+    end
+    -- asked of the engine, which makes it on its own thread
+    if made > 0 then
+        if g_shaders.getShader(name) then
+            dollMade[name] = true
+            return name, true
+        elseif g_clock.millis() - made > DOLL_WAIT then
+            dollMade[name] = false
+            return nil
+        end
+    end
+    return name, false
 end
 
 -- Unique items (gamelib/uniqueitems.lua): one source, a shader per item,
@@ -317,6 +374,10 @@ function ShaderController:onInit()
 end
 
 function ShaderController:onTerminate()
+    if dollEvent then
+        removeEvent(dollEvent)
+        dollEvent = nil
+    end
     g_shaders.clear()
     Keybind.delete('Windows', 'show/hide Shader Windows')
 end
