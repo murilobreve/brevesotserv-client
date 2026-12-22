@@ -103,13 +103,20 @@ void LocalPlayer::onWalking() {
     }
 }
 
+// The steps shown and never answered are taken back. The server answers every
+// step (the move, or a cancel), so this is only for an answer that got lost:
+// short, it pulled the player two tiles back at each hiccup of the network
+// (a lost packet alone holds the line for 200 to 600 ms).
 void LocalPlayer::registerAdjustInvalidPosEvent() {
+    constexpr int ANSWER_GRACE = 900;
+    constexpr int ANSWER_MAX = 2000;
+
     cancelAdjustInvalidPosEvent();
     m_adjustInvalidPosEvent = g_dispatcher.scheduleEvent([this, self = asLocalPlayer()] {
         m_preWalks.clear();
         g_game.resetMapUpdatedAt();
         m_adjustInvalidPosEvent = nullptr;
-    }, std::min<int>(std::max<int>(getStepDuration(), g_game.getPing()) + 100, 1000));
+    }, std::min<int>(std::max<int>(getStepDuration(), g_game.getPing()) + ANSWER_GRACE, ANSWER_MAX));
 }
 
 void LocalPlayer::cancelAdjustInvalidPosEvent() {
