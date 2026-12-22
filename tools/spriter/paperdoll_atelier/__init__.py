@@ -13,7 +13,7 @@ import glob
 import numpy as np
 
 import paperdoll_wardrobe_kit as kit
-from paperdoll_atelier import skirts
+from paperdoll_atelier import painted, skirts
 from paperdoll_atelier.bodies import body, mended
 from paperdoll_atelier.boots import boots
 from paperdoll_atelier.heads import head
@@ -54,7 +54,10 @@ def faults(look):
 
 
 def picture(item, pose):
-    """one pose; east and west are the mirror of south and north unless the file draws them itself (one-sided pieces)"""
+    """one pose; east and west are the mirror of south and north unless the file draws them itself (one-sided pieces). An
+    item with `painted:` is a part of a set that was painted as one picture (painted.py)"""
+    if "painted" in item.opt:
+        return painted.picture(item, pose)
     way, *step = pose
     drawn = {1: "east", 3: "west"}.get(way)
     if not drawn:

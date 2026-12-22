@@ -12,7 +12,7 @@ MOST = {"width": 18, "height": 23, "area": 270, "light": 116, "chroma": 115, "wh
 
 def numbers(d):
     """the south picture of a text, measured, and that picture"""
-    a = shield.pictures(d)[2]
+    a = shield.front(d)[2]
     s = a[..., 3] > 0
     c = a[..., :3].astype(int)
     luma = c @ kit.LUMA

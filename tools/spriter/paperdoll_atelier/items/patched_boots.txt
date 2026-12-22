@@ -1,26 +1,3 @@
 name: patched boots
 look: 3569
-height: ankle
-foot: A
-shaft: B
-cuff: C
-palette:
-A 1c0d02 3c1f08 643a12 8e5c22 b98444 e8bc84
-B 180a02 34190a 502a0e 744418 9a6630 d4a468
-C 200e02 442208 6e4016 9a6428 c89050 f0c48c
-south: 46
-56 ............kj
-57 ...lkji...lkkjih
-58 ...gbcba..ggbcba#
-59 ....fecb#...fecb#
-60 .....1221....1221
-61 .....6643....6643
-62 .....4332....4332
-north: 45
-56 .............kj.##
-57 ....lkjih..lkkjih#
-58 ...ggbcba..gbccba#
-59 ....bcefba#.bcefa#
-60 ....1222111..12211
-61 .....45532....5532
-62 ......3321....3321
+painted: studded

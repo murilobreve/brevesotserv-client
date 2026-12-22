@@ -1,34 +1,33 @@
 name: stoic iks culet
 look: 3551
-hang: CD
-scales: A
-thigh: A
+hang: D
+thigh: B
 shin: B
 palette:
 A 2a1a10 543620 80592f aa8b57 d2bd88 f0e4bc
 B 1c0f0b 38221a 583a2f 785243 9a6e5a c09480
-C 0f2233 1c3854 2f5680 4678a4 6ca0cc a8d0ec
 D 1c1c30 32345a 50527e 7476a6 9698c6 c0c0e4
-south: 45
-51 .........54
-52 ..qnkno45543
-53 455qknko55432
-54 .543qnnno45dcb
-55 ..cdbqnkno4eddcb
-56 ...cbaqknkoaddccb
-57 ....cbaqo#qoadccb
-58 .....dcbb..ddccba
-59 .....ccb.....ccb
-north: 45
-50 ........55
-51 .......5444
-52 ......555443
-53 .....45544432
-54 44432455544332
-55 3dddcb#3455443b
-56 .ddccba#deeddccb
-57 ..dccbbaa#ddccbba
-58 ...cccbbaa#ccbbba
-59 ....ccbba...ccbba
-60 ....ccbba....cbba
-61 .....bba......ba
+south: 44
+50 .........dd
+51 ........dddc
+52 ...4433rqqp5443
+53 .55443bbqqp4432
+54 ..eedcbqqpdddcb
+55 ...eddcbqpedddccb
+56 ....ddcbpoddddcbb
+57 .....dccb.dddccba
+58 ......ccb..dddcba
+59 ......ccb....ccb
+north: 44
+50 .........dd
+51 ........dddc
+52 .......554432
+53 ......34554432
+54 .4433bbb3444322
+55 .eedccb.eeedddcb
+56 ..eddcbb.eedddcbb
+57 ...ddccbb.ddddcbb
+58 ....ddccbb.dddcba
+59 .....dccbb...ddcb
+60 .....dccbb....dcb
+61 ......ccb......cb

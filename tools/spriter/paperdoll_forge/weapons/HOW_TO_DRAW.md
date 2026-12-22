@@ -39,7 +39,9 @@ A square is .9 px; the fist is row 0, rows count upward. Kind and hands are in `
 | pole | 50-54 in all, fist 32-38 below the tip | head 7-10, 10-14 high | shaft 2, repeat it with xN |
 
 Two-handed axes and clubs are held steeper (south nearly level, east nearly upright), so their head stands free of the thighs.
-Going south a sword's pommel is cut to 2 dark pixels. Going west the weapon lies behind the head and only the far end shows (nothing
+Going south nothing is drawn behind the fist, for a pommel there would hang under the chin like a tongue; the other ways it shows, or
+nothing of it if only a crumb would. Going south the fist stands lower and more to the left than the bare hand, so that it is not under the chin; a weapon that the frame
+would cut there goes back towards the hand by itself (`SOUTH` in `weapon.py`). Going west the weapon lies behind the head and only the far end shows (nothing
 to draw; daggers and swords under 15 squares, clubs under 14 and axes under 12 are not seen there on foot); a two-handed haft runs through the raised fist when mounted. A haft is L 45 or lighter and never the colour of its head;
 the leading side of a brown or grey head has a pale edge, or it is lost on the armour.
 

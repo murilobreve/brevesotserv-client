@@ -1,33 +1,26 @@
 name: crystal boots
 look: 3584
 height: mid
-foot: A
-shaft: B
-cuff: C
+shorten: keep
+foot: D
+shaft: D
+cuff: B
 palette:
-A 14184c 303c88 5468bc 7c90dc a8b8f4 e8f0ff
 B 14184c 303c88 5468bc 7c90dc a8b8f4 e0e8ff
-C 1c1c5c 3c4498 6474c4 8c9ce0 b4c4f8 f0f4ff
-D 0a1c6c 1838a4 2458dc 4c88fc 8cb8ff d0e4ff
-south: 46
-53 ...........l.k...
-54 ..l.k.....lkkji
-55 .lkkjih...lkjiih
-56 .hjjih....hjiihg
-57 ...debb...debcbb
-58 ...cedpo...cedpo#
-59 ....depo#..bdepoo
-60 .....3431....3431
-61 .....5653....5653
-62 .....4542....4542
-north: 45
-53 ............l.k...
-54 ...l.k.....lkkj
-55 .lkkjih....lkjih
-56 .kjkjjih...kjiihh#
-57 ..hdedbb...hedcbb#
-58 ...cdedcb..cdedcb#
-59 ....cddppo#.cdeppo
-60 ....2454oo1..34oo1
-61 .....34432....3432
-62 ......2321....2321
+D 0a1c6c 2444a8 3c6cd8 6898f4 a0c4fc e4f0ff
+south: 48
+56 ...f........fe
+57 ..fee......feed
+58 .edddc....edddc
+59 ..oonn#...oonn#
+60 ...nnmm....nnmm
+61 ...qqpo....qqpo
+62 ...oonn....oonn
+north: 48
+56 ...f........fe
+57 ..fee......feed
+58 eeddcc....edddc
+59 .oonnnm#.oonnm#
+60 .nnnnmmm..nnnmm
+61 ..ppoon....ppon
+62 ...oonn....oonn

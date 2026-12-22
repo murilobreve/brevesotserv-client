@@ -12,10 +12,11 @@ section 1).
 
 from collections import namedtuple
 
+from paperdoll_forge import hands
 from paperdoll_wardrobe_kit import rgb
 
-# one light pixel only: more of them shine under every chin
-SKIN = {"A": (240, 196, 148), "a": (212, 160, 110), "+": (104, 62, 36), "b": (160, 106, 64), "c": (160, 106, 64)}
+# the tones of every fist (hands.py), with one light pixel only: more of them shine under every chin
+SKIN = {letter: hands.SKIN[tone] for letter, tone in zip("Aa+bc", "abdcc")}
 Grid = namedtuple("Grid", "cells")  # {(x, y): letter}, measured from the fist
 
 

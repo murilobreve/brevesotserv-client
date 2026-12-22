@@ -40,7 +40,7 @@ def hand(pose):
     if way == 3:  # the far arm swings against the near one, as in the official outfits 335 and 1331
         steps = hands.SWAY[3][phase] if mounted else hands.RIGHT_STEPS[3][(phase + 4) % 8]
         return np.array(WEST[mounted]) + (steps if moving else (0, 0))
-    return hands.right_hand(pose) + (SADDLE if way == 0 and mounted else (0, 0))
+    return hands.right_grip(pose) + (SADDLE if way == 0 and mounted else (0, 0))
 
 
 def frames(look):
@@ -51,7 +51,7 @@ def frames(look):
         way, at = pose[0], hand(pose)
         picture = hands.paste(pictures[way], at)
         if way in (1, 2):  # going north and west the body lies over it
-            picture = hands.fist(picture, at, way, kit.body(pose)[..., 3] > 0, foot=way == 1)
+            picture = hands.fist(picture, at, pose, kit.body(pose)[..., 3] > 0)
         out[pose] = hands.closed(picture)
     uncut = held_out(pictures[0].transpose(1, 0, 2))
     for mounted in (False, True):  # going west without the crumbs that the man would leave of it

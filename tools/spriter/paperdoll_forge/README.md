@@ -13,10 +13,16 @@ them alike:
 | `books/` | 33 books and other things in the left hand | `book_art.py`, painted with the brushes of `covers.py` |
 | `fists_thrown_quivers/` | 25 fist weapons, 10 thrown things, 8 quivers | `fists.py`, `thrown.py`, `quivers.py` |
 
-They share one law, `hands.py`: a thing is one picture for each way (south is east with x and y swapped, west is north
+They share one law, `hands.py`: where the hands are, how a fist closes on a grip, what shadow a thing throws on the body. A thing is one picture for each way (south is east with x and y swapped, west is north
 swapped), and the steps and the mount's sway only move it by whole pixels with the hand it lies in. Nothing is turned by a free
-angle, nothing is redrawn, so nothing flickers. The fist is drawn over the grip, and what would pass the border of the frame
-is moved in, for the whole walk at once.
+angle, nothing is redrawn, so nothing flickers. What would pass the border of the frame is moved in, for the whole walk at once.
+
+The fist is part of the held thing's picture, in the tones of the body's own skin. It joins the arm without a line, the grip
+darkens beside the fingers, and black is only where the hand ends in the air. Going south on foot it stands one pixel to the
+left and two below the bare hand (`GRIP`), free of the chin.
+
+A shield shows its whole face going south and west, with a dark line round it on the body. Going north and east the body is
+drawn over it; there its inside is seen, with the handle in the fist.
 
 Going west a weapon or a wand lies behind the man, and pieces of it could come out alone over a helmet. `loose.py` takes such
 crumbs away; it asks every head of the wardrobe, whose outlines it has in `hidden_west.xz`. After helmets have changed, the

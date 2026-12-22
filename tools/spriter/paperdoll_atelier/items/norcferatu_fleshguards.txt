@@ -1,33 +1,32 @@
 name: norcferatu fleshguards
 look: 3561
-hang: CD
 thigh: B
 shin: B
+hang: C
 palette:
-A 0e1018 20242e 3a4254 566178 7888ae a6b6dc
-B 1e0408 380a14 5a1220 802034 a43c50 c86878
+B 1e0408 440c18 6e1628 982640 bc4a60 e08a96
 C 0a1a12 183226 285040 3a7458 5a9c7a 9accae
-D 0e1018 20242e 3a4254 566178 7888ae a6b6dc
-south: 45
-51 .........ed
-52 ..qjkjpbdeed
-53 cddqjkjpdeedc
-54 .dedqjkjpdfcdc
-55 ..edcbqkjpbeecdb
-56 ...edcbakjabdebdc
-57 ....ddcbaajabdedc
-58 .....dcba..bdbdcb
-59 .....dcb.....dcb
-north: 45
-50 ........dd
-51 .......deed
-52 ......deedcd
-53 .....deefbdcb
-54 deddcbdeeebdcb
-55 eedbdc#deedebdc
-56 .ededbc#cdeedbdc
-57 ..dedbdcb#cdedbdc
-58 ...ddcbdcb#ddbdcb
-59 ....dbdcb...dbdcb
-60 ....cdbcb....dbcb
-61 .....dcb......cb
+south: 44
+50 .........dd
+51 ........dddc
+52 ...ccckjjdddc
+53 .ddccckjjiddcb
+54 ..eedcbjiedddcb
+55 ...eddcbjeedddccb
+56 ....ddcbb.ddddcbb
+57 .....dccb.dddccba
+58 ......ccb..dddcba
+59 ......ccb....ccb
+north: 44
+50 .........dd
+51 ........dddc
+52 .......ddddcb
+53 ......cddddccb
+54 .ddccbbbdeeddcb
+55 .eedccb.eeedddcb
+56 ..eddcbb.eedddcbb
+57 ...ddccbb.ddddcbb
+58 ....ddccbb.dddcba
+59 .....dccbb...ddcb
+60 .....dccbb....dcb
+61 ......ccb......cb

@@ -1,4 +1,4 @@
-"""Quivers, worn along the spine as the official Hunter, Ranger and Armoured Archer wear theirs. A quiver is drawn
+"""Quivers, worn along the spine on a strap as the official Hunter, Ranger and Armoured Archer wear theirs. One is drawn
 upright, 11 letters wide: its axis lies on the diagonal of the screen, see drawn.leaning. '|' in the margin marks the rim.
 """
 
@@ -19,19 +19,15 @@ def add(looks, drawing, mouth):
         QUIVERS[look] = dict(pal=palette(pal), back=leaning(drawing), front=Grid(front))
 
 
-# three arrows of three heights, so that they are not the fingers of a hand: two pixels of feather, a thin shaft, and at the
-# foot of each its shade in the black mouth. The tall one stands on the right, clear of horns and wings. The grid is two
+# a close bunch of short arrows: two rows of feathers, their shade, a row of shafts in the black mouth. The grid is two
 # letters wider on the left than the mouth
 ARROWS = """
-........Ff.
-........Ff.
-...Ff...Ff.
-...Ff...Ff.
-...Ff.FfAa.
-...Aa.FfA..
-....A.FfA..
-....A.A.A..
-..##a#a#a##
+...Ff....Ff
+...Ff.Ff.Ff
+..FfFfFfFfF
+..FfAfFfAfF
+..afaFafaFa
+..#a#a#a#a#
 """
 FEATHERS = """
 ....FF.....
