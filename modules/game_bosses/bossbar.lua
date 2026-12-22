@@ -22,6 +22,7 @@ local current -- { id, hp }
 local woundEvent
 
 local function portuguese()
+    local locales = modules.client_locales
     local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
     return locale == nil or locale.name == 'pt'
 end

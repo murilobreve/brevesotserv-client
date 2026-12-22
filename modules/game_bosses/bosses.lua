@@ -34,7 +34,6 @@ local messageEvent
 local searchEvent
 local ticks = 0
 local roulette -- the roulette over the map
-local rouletteEvent
 local quietCombo = false -- filling the quest combo must not rebuild the list
 local REFRESH_SECONDS = 15 -- the open window asks for the arenas again
 
@@ -403,99 +402,6 @@ end
 
 local function saveFavorites()
     g_settings.setNode('bossFavorites', favorites)
-end
-
--- ---------------------------------------------------------------- the wheel
-
--- the 100 ticks around a wheel (BossWheel), 1% each
-local function buildWheel(wheel)
-    if wheel.ticks then
-        return
-    end
-    wheel.ticks = {}
-    wheel.angle = 0
-    local c, radius = 120, 108
-    for i = 0, 99 do
-        local angle = (i + 0.5) * 3.6
-        local rad = math.rad(angle)
-        local tick = g_ui.createWidget('UIWidget', wheel)
-        tick:setImageSource('/game_bosses/images/tick')
-        tick:setSize({ width = 6, height = 18 })
-        tick:setPhantom(true)
-        tick:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        tick:addAnchor(AnchorTop, 'parent', AnchorTop)
-        tick:setMarginLeft(math.floor(c + radius * math.sin(rad) - 3 + 0.5))
-        tick:setMarginTop(math.floor(c - radius * math.cos(rad) - 9 + 0.5))
-        tick:setRotation(angle)
-        wheel.ticks[i + 1] = tick
-    end
-    wheel.needle:raise()
-end
-
--- the slices of the wheel: each tier as big as its chance, the rest normal.
--- Returns { key, from, to } in ticks (0..100)
-local function paintWheel(wheel, tiers)
-    buildWheel(wheel)
-    local slices, at = {}, 0
-    for _, tier in ipairs(tiers or {}) do
-        local size = math.max(1, math.floor((tonumber(tier.chance) or 0) + 0.5))
-        slices[#slices + 1] = { key = tier.key, from = at, to = math.min(100, at + size) }
-        at = math.min(100, at + size)
-    end
-    slices[#slices + 1] = { key = 'normal', from = at, to = 100 }
-    for i, tick in ipairs(wheel.ticks) do
-        local color = TIER_COLORS.normal
-        for _, slice in ipairs(slices) do
-            if i - 1 >= slice.from and i - 1 < slice.to then
-                color = TIER_COLORS[slice.key] or color
-                break
-            end
-        end
-        tick:setImageColor(color)
-    end
-    return slices
-end
-
--- turns the needle 5 times and stops it inside the slice of `key`
-local function spinWheel(wheel, slices, key, duration, onDone)
-    local slice
-    for _, s in ipairs(slices) do
-        if s.key == key then
-            slice = s
-        end
-    end
-    slice = slice or slices[#slices]
-    local land = (slice.from + (slice.to - slice.from) * (0.2 + math.random() * 0.6)) * 3.6
-    local from = wheel.angle or 0
-    local target = (math.floor(from / 360) + 5) * 360 + land
-    local t0 = g_clock.millis()
-    if wheel.spinEvent then
-        removeEvent(wheel.spinEvent)
-    end
-    local function step()
-        wheel.spinEvent = nil
-        if wheel:isDestroyed() then
-            return
-        end
-        local p = math.min(1, (g_clock.millis() - t0) / duration)
-        local eased = 1 - (1 - p) ^ 3
-        wheel.angle = from + (target - from) * eased
-        wheel.needle:setRotation(wheel.angle % 360)
-        -- a tick for every twelfth of a turn the needle passes: fast, then slower
-        local notch = math.floor(wheel.angle / 30)
-        if wheel.notch ~= notch then
-            wheel.notch = notch
-            MythosSound.play('tick', 0.5)
-        end
-        if p >= 1 then
-            if onDone then
-                onDone()
-            end
-            return
-        end
-        wheel.spinEvent = scheduleEvent(step, 16)
-    end
-    step()
 end
 
 local function tierName(tiers, key)
@@ -1063,47 +969,99 @@ end
 -- of the lever; the team sees it for `ms` before the arena
 local rouletteQueue = {} -- rolls that came while another one turns
 
-local function showRoulette(data)
-    if not roulette then
-        roulette = g_ui.createWidget('BossRoulette', rootWidget)
-        roulette:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-        roulette:addAnchor(AnchorTop, 'parent', AnchorTop)
-        roulette:setMarginTop(70)
-        roulette:hide() -- a new widget is visible: it would look like one turning
+local function say(pt, en)
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    return latin1((locale == nil or locale.name == 'pt') and pt or en)
+end
+
+local TIER_SHADERS = { deathlord = 'Rarity - Lord of Death' }
+local ROULETTE_SHOWN_MS = { boss = 2600, reward = 2200 } -- the result, before it goes
+
+-- the line under the name while it turns, and a reward's result: the tiers by
+-- name in their colours, the one of `key` lit
+local function lightTier(key)
+    for _, label in ipairs(roulette.plate.tiers:getChildren()) do
+        label:setOpacity(label.tierKey == key and 1 or 0.6)
     end
-    if roulette:isVisible() then
+end
+
+local function fillTiers(tiers)
+    local panel = roulette.plate.tiers
+    local total, labels = 0, {}
+    for _, tier in ipairs(tiers) do
+        if (tonumber(tier.chance) or 0) > 0 then
+            local label = g_ui.createWidget('BossRouletteTier', panel)
+            label.tierKey = tier.key
+            label:setText(tier.name or '')
+            label:setColor(TIER_COLORS[tier.key] or '#c0c0c0')
+            total = total + label:getTextSize().width + (#labels > 0 and 10 or 0)
+            labels[#labels + 1] = label
+        end
+    end
+    local left = math.max(0, math.floor((panel:getWidth() - total) / 2))
+    for _, label in ipairs(labels) do
+        label:setMarginLeft(left)
+        left = left + label:getTextSize().width + 10
+    end
+end
+
+-- the plate's name, in the small letters when the large ones do not fit
+local function nameRoulette(text, color)
+    local plate = roulette.plate
+    plate.big:setText(text)
+    plate.small:setText(text)
+    plate.big:setColor(color)
+    plate.small:setColor(color)
+    local fits = plate.big:getTextSize().width <= plate:getWidth() - 16
+    plate.big:setVisible(fits)
+    plate.small:setVisible(not fits)
+end
+
+local showRoulette
+
+local function endRoulette()
+    if roulette then
+        BossWheelMotion.stop(roulette.wheel)
+        if roulette.leave then
+            removeEvent(roulette.leave)
+        end
+        g_effects.cancelFade(roulette)
+        roulette:destroy()
+        roulette = nil
+    end
+end
+
+showRoulette = function(data)
+    if roulette then
         rouletteQueue[#rouletteQueue + 1] = data
         return
     end
-    if rouletteEvent then
-        removeEvent(rouletteEvent)
-        rouletteEvent = nil
-    end
+    roulette = g_ui.createWidget('BossRoulette', rootWidget)
     -- a quest reward's rarity (scripts/rarity/01_core.lua questRewardRoll) or
     -- a boss's tier at the lever (boss_tiers.lua preRoll)
     local reward = data.action == 'rewardRoll'
     local ms = math.max(2500, tonumber(data.ms) or 4000)
     local tiers = data.tiers or {}
-    roulette.title:setText(reward and tr('A RARIDADE DA RECOMPENSA') or tr('A ROLETA DO BOSS'))
-    roulette.boss:setText(reward and titleCase(data.name or '') or (data.boss or ''))
-    roulette.wheel.creature:setVisible(not reward)
-    roulette.wheel.item:setVisible(reward)
+    local name = reward and titleCase(data.name or '') or (data.boss or '')
+    local wheel, plate = roulette.wheel, roulette.plate
+    wheel.creature:setVisible(not reward)
+    wheel.item:setVisible(reward)
     if reward then
-        roulette.wheel.item:setItemId(tonumber(data.item) or 0)
+        wheel.item:setItemId(tonumber(data.item) or 0)
     else
-        roulette.wheel.creature:setOutfit(outfitOf(data.outfit))
+        wheel.creature:setOutfit(outfitOf(data.outfit))
     end
-    roulette.result:setText('')
-    roulette.effects:setText(reward and tr('O item pode vir com raridade...') or tr('O boss pode surgir raro...'))
-    roulette:setBorderColor('#6b5631')
-    roulette:show()
+    nameRoulette(name, '#ffffff')
+    fillTiers(tiers)
+    BossWheelMotion.paint(wheel, tiers, TIER_COLORS)
     roulette:raise()
-    local slices = paintWheel(roulette.wheel, tiers)
+    g_effects.fadeIn(roulette, 180)
     local key = data.result or 'normal'
     if key == 'none' then
         key = 'normal'
     end
-    spinWheel(roulette.wheel, slices, key, ms - 600, function()
+    BossWheelMotion.spin(wheel, key, ms - 600, lightTier, function()
         -- a quest reward's grade is written on the item now (the server's
         -- pending prize; the owner, 2026-12-06: no spoiler in the backpack)
         if reward and PrizeReel and PrizeReel.ended then
@@ -1114,38 +1072,38 @@ local function showRoulette(data)
         end
         MythosSound.event(key == 'normal' and 'plain' or key == 'deathlord' and 'deathlord' or 'win', 0)
         if key == 'normal' then
-            roulette.result:setText(reward and tr('Sem raridade') or tr('Normal'))
-            roulette.result:setColor('#c0c0c0')
-            roulette.effects:setText(reward and tr('Um item comum, sem bônus de raridade.') or tr('Um boss comum, com o loot de sempre.'))
+            plate.tiers:hide()
+            plate.note:setText(reward and say('Sem raridade', 'No rarity') or 'Normal')
         else
-            local color = TIER_COLORS[key] or '#ece6dc'
-            roulette.result:setText(reward and tierName(tiers, key) or (data.name or tierName(tiers, key)))
-            roulette.result:setColor(color)
-            roulette:setBorderColor(color)
-            if reward then
-                roulette.effects:setText(tr('O item veio com bônus de raridade!'))
-            else
-                local parts = {}
-                if data.health then
-                    parts[#parts + 1] = tr('Vida %s', multiplier(data.health))
-                end
-                if data.damage then
-                    parts[#parts + 1] = tr('Dano %s', multiplier(data.damage))
-                end
-                parts[#parts + 1] = tr('itens raros em cada reward bag')
-                roulette.effects:setText(table.concat(parts, tr('  ·  ')))
+            local tier = tierName(tiers, key)
+            nameRoulette((reward and tier or data.name or tier) .. ' ' .. name, TIER_COLORS[key] or '#ffffff')
+            local shader = TIER_SHADERS[key] or 'Rarity - ' .. key:gsub('^%l', string.upper)
+            local shown = reward and wheel.item:getItem() or not reward and wheel.creature:getCreature()
+            if shown then
+                shown:setShader(shader)
+            end
+            if not reward then
+                plate.tiers:hide()
+                Facts.fill(plate.facts, {
+                    data.health and { 'health', multiplier(data.health) },
+                    data.damage and { 'risk', multiplier(data.damage), color = '#f7a55f' },
+                    { 'rarity', say('itens raros', 'rare items') },
+                }, { center = true, phantom = true, gap = 16 })
             end
         end
-        rouletteEvent = scheduleEvent(function()
-            rouletteEvent = nil
-            if roulette then
-                roulette:hide()
+        roulette.leave = scheduleEvent(function()
+            if not roulette then
+                return
+            end
+            g_effects.fadeOut(roulette, 240)
+            roulette.leave = scheduleEvent(function()
+                endRoulette()
                 local nextRoll = table.remove(rouletteQueue, 1)
                 if nextRoll then
                     showRoulette(nextRoll)
                 end
-            end
-        end, reward and 2200 or 2600)
+            end, 260)
+        end, (reward and ROULETTE_SHOWN_MS.reward or ROULETTE_SHOWN_MS.boss) - 260)
     end)
 end
 
@@ -1361,9 +1319,7 @@ local function onGameEnd()
         window.quickSearch:setText('')
     end
     rouletteQueue = {}
-    if roulette then
-        roulette:hide()
-    end
+    endRoulette()
     if window then
         window.pages.hall.middle.list:destroyChildren()
     end
@@ -1396,10 +1352,10 @@ function terminate()
     BossBar.terminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     ProtocolGame.unregisterExtendedJSONOpcode(BOSS_OPCODE)
-    for _, event in ipairs({ tickEvent, messageEvent, searchEvent, rouletteEvent }) do
+    for _, event in ipairs({ tickEvent, messageEvent, searchEvent }) do
         removeEvent(event)
     end
-    tickEvent, messageEvent, searchEvent, rouletteEvent = nil, nil, nil, nil
+    tickEvent, messageEvent, searchEvent = nil, nil, nil
     if panelButton then
         panelButton:destroy()
         panelButton = nil
@@ -1408,10 +1364,7 @@ function terminate()
         toolbarButton:destroy()
         toolbarButton = nil
     end
-    if roulette then
-        roulette:destroy()
-        roulette = nil
-    end
+    endRoulette()
     if window then
         window:destroy()
         window = nil

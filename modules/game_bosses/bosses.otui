@@ -474,98 +474,124 @@ BossLegendRow < UIWidget
     font: Verdana Bold-11px
     color: #dfdfdf
 
-// the wheel of the rare boss: 100 ticks around, the needle, the boss inside
-BossWheel < UIWidget
-  size: 240 240
+// the wheel of a roulette (wheel.lua): every layer is the wheel's size around
+// its centre; the ring's arcs, then the light, then the boss or the item
+BossWheelLayer < UIWidget
+  size: 300 300
+  anchors.centerIn: parent
+  image-smooth: true
   phantom: true
 
-  UIWidget
-    id: disc
-    anchors.centerIn: parent
-    size: 150 150
-    image-source: /game_bosses/images/disc
-    image-color: #363636
-    phantom: true
+BossWheel < UIWidget
+  size: 300 300
+  phantom: true
+
+  BossWheelLayer
+    id: base
+    image-source: /game_bosses/images/wheel/base
+
+  BossWheelLayer
+    id: arcs
+
+  BossWheelLayer
+    id: gloss
+    image-source: /game_bosses/images/wheel/gloss
+
+  BossWheelLayer
+    id: comet
+    image-source: /game_bosses/images/wheel/comet
+
+  BossWheelLayer
+    id: rays
+    image-source: /game_bosses/images/wheel/rays
+    visible: false
+
+  BossWheelLayer
+    id: wave
+    image-source: /game_bosses/images/wheel/wave
+    visible: false
 
   UICreature
     id: creature
     anchors.centerIn: parent
-    size: 96 96
-    creature-size: 96
+    size: 128 128
+    creature-size: 128
     phantom: true
 
   // a quest reward's roulette shows the item instead of a boss
   UIItem
     id: item
     anchors.centerIn: parent
-    size: 64 64
+    size: 96 96
     virtual: true
     phantom: true
     visible: false
 
-  UIWidget
-    id: needle
-    anchors.centerIn: parent
-    size: 240 240
-    image-source: /game_bosses/images/needle
-    image-color: #f6efe2
-    phantom: true
+BossRouletteTier < UILabel
+  anchors.top: parent.top
+  anchors.left: parent.left
+  height: 14
+  font: Verdana-10px-antialiased
+  text-auto-resize: true
+  phantom: true
 
-// the roulette over the map, between the pull of the lever and the arena
+// the roulette over the map, between the pull of the lever and the arena, or
+// over a quest's reward: the wheel and, under it, a plate with the name
 BossRoulette < UIWidget
-  size: 340 410
-  background-color: #363636ee
-  border-width: 1
-  border-color: #747474
+  size: 340 358
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 62
   phantom: true
   focusable: false
 
-  Label
-    id: title
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 12
-    text-auto-resize: true
-    font: verdana-11px-antialised
-    color: #909090
-
-  Label
-    id: boss
-    anchors.top: title.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 4
-    text-auto-resize: true
-    font: Verdana Bold-11px
-    color: #dfdfdf
-
   BossWheel
     id: wheel
-    anchors.top: boss.bottom
+    anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 8
 
-  Label
-    id: result
-    anchors.top: wheel.bottom
+  HudCard
+    id: plate
+    anchors.bottom: parent.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 6
-    text-auto-resize: true
-    font: Verdana Bold-11px
-    color: #dfdfdf
+    size: 320 62
+    phantom: true
 
-  Label
-    id: effects
-    anchors.top: result.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 4
-    margin-left: 12
-    margin-right: 12
-    height: 30
-    text-align: center
-    text-wrap: true
-    font: verdana-11px-antialised
-    color: #c0c0c0
+    HudHeadline
+      id: big
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+
+    Label
+      id: small
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 5
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      phantom: true
+      visible: false
+
+    // while it turns: what may come
+    UIWidget
+      id: tiers
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      height: 14
+      phantom: true
+
+    // a result that gave nothing
+    HudLine
+      id: note
+      anchors.bottom: parent.bottom
+      anchors.horizontalCenter: parent.horizontalCenter
+
+    MythosFacts
+      id: facts
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
 
 MythosWindow
   id: bossesWindow
