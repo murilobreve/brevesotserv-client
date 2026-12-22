@@ -247,7 +247,7 @@ function TaskBuild.render(state)
             end
         end
     end
-    widget.title:setText(tr('Relíquias e chefe da task livre'))
+    widget.title:setText(isPortuguese() and tr('Relíquias e chefe') or 'Relics and boss')
     widget.title:setTooltip(tr('Em 1/3 e 2/3 das kills da task livre: três relíquias sorteadas, escolha uma (ou pule). Cada uma dá e cobra, e vale até o fim da task.\nCom a task completa, o chefe dela espera 24 h: clique em Enfrentar chefe quando quiser, vá com seu grupo para uma sala só de vocês e volte para onde estava.\nQuem ignora tudo isso não perde nada.'))
 
     -- the relics held, or the places still to come
@@ -272,16 +272,19 @@ function TaskBuild.render(state)
     end
     local lines = {}
     if not running then
-        lines[1] = tr('Relíquias: na próxima task livre, em 1/3 e 2/3 das kills.')
+        lines[1] = ''
     else
-        lines[1] = #names > 0 and tr('Relíquias: %s', table.concat(names, ', ')) or tr('Relíquias: nenhuma ainda')
+        lines[1] = table.concat(names, ', ')
         if build.forfeit then
-            lines[2] = tr('Tudo ou Nada: você morreu; esta task fica sem chefe.')
+            lines[#lines + 1] = tr('Tudo ou Nada: você morreu; esta task fica sem chefe.')
         elseif build.offer then
-            lines[2] = tr('Uma escolha espera por você.')
+            -- (the button at the right says it)
         elseif build.nextAt then
-            lines[2] = tr('Próxima escolha: %d kills (%d/%d).', build.nextAt, daily.kills or 0, daily.need or 0)
+            lines[#lines + 1] = isPortuguese() and tr('Próxima: %d kills', build.nextAt) or string.format('Next: %d kills', build.nextAt)
         end
+    end
+    if lines[1] == '' then
+        table.remove(lines, 1)
     end
     widget.relicText:setText(table.concat(lines, '\n'))
 
@@ -321,13 +324,14 @@ function TaskBuild.render(state)
             chestName = table.concat(names, ', ')
         end
         chestTip = tr('Caixas que o chefe desta task paga, com as relíquias de agora: %s.', chestName or '')
-        bossLines[1] = build.forfeit and tr('Sem chefe nesta task') or tr('Chefe ao fim: %s', preview.name or '')
-        bossLines[2] = not build.forfeit and tr('Prêmio: %s', chestName or '') or nil
+        bossLines[1] = build.forfeit and tr('Sem chefe nesta task') or (preview.name or '')
+        bossLines[2] = not build.forfeit and (chestName or '') or nil
     elseif type(build.bosses) == 'table' and #build.bosses > 0 then
-        bossLines[1] = tr('Chefe esperando: veja abaixo.')
+        bossLines[1] = ''
     else
         -- (one line: the timed bonus may take the second)
-        bossLines[1] = tr('Chefe: no fim da task, numa sala só sua.')
+        bossLines[1] = isPortuguese() and tr('Chefe no fim') or 'Boss at the end'
+        chestTip = tr('Chefe: no fim da task, numa sala só sua.')
     end
     if build.bonus then
         local bonus = tr('Bônus: +%d%% vs %s (%s)', math.floor((tonumber(build.bonus.pct) or 0) * 100 + 0.5), build.bonus.monster or '', clock(build.bonus.left))

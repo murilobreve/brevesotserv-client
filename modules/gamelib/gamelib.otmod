@@ -25,4 +25,5 @@ Module
     dofile 'races'
     dofile 'mythossound'
     dofile 'prizereel'
+    dofile 'facts'
     dofiles 'ui'

@@ -38,31 +38,34 @@ local INNER = { season = { 'Temporada', 'Season' }, feats = { 'Conquistas', 'Ach
     maestria = { 'Maestria', 'Mastery' } }
 
 -- Presentation only. Every destination reuses the feature's own controller.
+-- A place is its picture, its name and what it says right now (stateOf); the
+-- sentence is its tooltip (the owner, 2026-12-22: "a interface tem que falar
+-- por si só").
 local DIRECTORY = {
     hunt = {
-        { 'rates', 'portal', 'Hunts', 'Hunts', 'Compare XP e loot e escolha o TP da hunt.', 'Compare XP and loot and choose a teleport.', 'Ver hunts', 'Find hunts' },
-        { 'tasks', 'scroll', 'Task livre', 'Free task', 'Escolha o monstro e a dificuldade para ganhar Hunt Points.', 'Pick a monster and a difficulty to earn Hunt Points.', 'Escolher task', 'Select task' },
-        { 'trail', 'dragon', 'Linked Tasks', 'Linked Tasks', 'Siga a sequência de monstros. Ganhe um bônus a cada 5 etapas.', 'Follow the monster chain. Earn a bonus every 5 steps.', 'Ver etapas', 'View stages' },
-        { 'ranking', 'trophy', 'Ranking', 'Ranking', 'Confira a disputa da semana e os recordes por monstro.', 'Check weekly standings and records by monster.', 'Ver ranking', 'View ranking' },
-        { 'board', 'banner', 'Ranking de caça', 'Hunt leaderboard', 'Compare a XP e as kills das hunts.', 'Compare XP and kills.', 'Ver ranking', 'View ranking' },
+        { 'rates', 'portal', 'Hunts', 'Hunts', 'XP e loot de cada monstro, com teleporte.', 'XP and loot of every monster, with a teleport.' },
+        { 'tasks', 'scroll', 'Task livre', 'Free task', 'Você escolhe o monstro e a dificuldade.', 'You pick the monster and the difficulty.' },
+        { 'trail', 'dragon', 'Linked Tasks', 'Linked Tasks', 'Os monstros em sequência, do mais fraco ao mais forte.', 'The monsters in order, weakest to strongest.' },
+        { 'ranking', 'trophy', 'Ranking', 'Ranking', 'A disputa da semana e os recordes.', 'The week\'s standings and the records.' },
+        { 'board', 'banner', 'Ranking de caça', 'Hunt leaderboard', 'XP e kills das hunts.', 'XP and kills of the hunts.' },
     },
     challenge = {
-        { 'bosses', 'demon', 'Bosses', 'Bosses', 'Confira o level, o tempo de espera e as dificuldades.', 'Check levels, cooldowns and difficulties.', 'Ver bosses', 'View bosses' },
-        { 'quests', 'scroll', 'Quests', 'Quests', 'Veja quais quests estão disponíveis e o que elas dão.', 'See available quests and their rewards.', 'Ver quests', 'View quests' },
-        { 'warroom', 'banner', 'Eventos', 'Events', 'Veja o próximo evento e as salas abertas.', 'Check the next event and open rooms.', 'Ver eventos', 'View events' },
+        { 'bosses', 'demon', 'Bosses', 'Bosses', 'Cada boss na sua sala.', 'Each boss in its own room.' },
+        { 'quests', 'scroll', 'Quests', 'Quests', 'As quests do mapa e o que elas dão.', 'The quests of the map and what they give.' },
+        { 'warroom', 'banner', 'Eventos', 'Events', 'Um evento por hora.', 'One event an hour.' },
     },
     arsenal = {
-        { 'totals', 'crystal', 'Meus bônus', 'My bonuses', 'Confira o que cada bônus do seu set faz.', 'See how your equipped bonuses add up.', 'Ver bônus', 'View bonuses' },
-        { 'roleta', 'wheel', 'Roleta de bônus', 'Bonus roulette', 'Gaste Rarity XP para trocar os bônus de um item raro.', 'Spend Rarity XP to reroll a rare item.', 'Escolher item', 'Choose item' },
-        { 'upgrade', 'forge', 'Upgrade', 'Upgrade', 'Veja o custo e o risco de subir a raridade do item.', 'Check the cost and risk of raising item rarity.', 'Ver chances', 'Check odds' },
-        { 'market', 'purse', 'Mercado de raros', 'Rarity market', 'Compre e venda itens raros por gold.', 'Trade rare items for gold.', 'Ver ofertas', 'View offers' },
-        { 'shop', 'gold', 'Loja de Hunt Points', 'Hunt Points shop', 'Troque pontos de tasks e bosses por baús e itens.', 'Spend task and boss points on chests and items.', 'Ver loja', 'View shop' },
+        { 'totals', 'crystal', 'Meus bônus', 'My bonuses', 'A soma dos bônus do seu set.', 'What your set\'s bonuses add up to.' },
+        { 'roleta', 'wheel', 'Roleta', 'Roulette', 'Troca os bônus de um item raro.', 'Rerolls a rare item\'s bonuses.' },
+        { 'upgrade', 'forge', 'Upgrade', 'Upgrade', 'Sobe a raridade de um item.', 'Raises an item\'s rarity.' },
+        { 'market', 'purse', 'Mercado', 'Market', 'Compra e venda de itens raros.', 'Rare items bought and sold.' },
+        { 'shop', 'gold', 'Loja', 'Shop', 'Baús e itens por Hunt Points.', 'Chests and items for Hunt Points.' },
     },
     character = {
-        { 'trama', 'book', 'Opus', 'Opus', 'Distribua pontos e conecte os seis nós de uma célula.', 'Spend points and connect the six nodes around a cell.', 'Montar build', 'Plan build' },
-        { 'maestria', 'laurel', 'Maestria', 'Mastery', 'Use gold para desbloquear bônus permanentes.', 'Unlock permanent bonuses with gold.', 'Ver bônus', 'View bonuses' },
-        { 'season', 'banner', 'Temporada', 'Season', 'Acompanhe seu progresso e resgate os prêmios disponíveis.', 'Track progress and claim available prizes.', 'Ver prêmios', 'View rewards' },
-        { 'feats', 'trophy', 'Conquistas', 'Achievements', 'Confira seus troféus e o que falta para o próximo.', 'See trophies and your next milestone.', 'Ver troféus', 'View trophies' },
+        { 'trama', 'book', 'Opus', 'Opus', 'O tabuleiro da sua build.', 'The board of your build.' },
+        { 'maestria', 'laurel', 'Maestria', 'Mastery', 'Bônus permanentes por gold.', 'Permanent bonuses for gold.' },
+        { 'season', 'banner', 'Temporada', 'Season', 'Prêmios do mês por nível.', 'The month\'s prizes by level.' },
+        { 'feats', 'trophy', 'Conquistas', 'Achievements', 'Troféus, selos e recordes.', 'Trophies, seals and records.' },
     },
 }
 
@@ -346,12 +349,12 @@ local function renderWelcomeLine(w)
     elseif w.today then
         status, color = 'amanhã: ' .. (nextDay and nextDay.text or ''), TEXT
     elseif (w.level or 0) < (w.minLevel or 0) then
-        status, color = string.format('conta a partir do level %d', w.minLevel), DIM
+        status, color = string.format('level %d', w.minLevel), DIM
     else
-        status, color = 'jogue 30 min hoje: ' .. (nextDay and nextDay.text or ''), RISKY
+        status, color = '30 min hoje: ' .. (nextDay and nextDay.text or ''), RISKY
     end
     local row = g_ui.createWidget('MythosLinkRow', holder())
-    row.name:setText(tr(string.format('Primeira semana: dia %d de %d', math.min(total, taken + (w.today and 0 or 1)), total)))
+    row.name:setText(tr(string.format('Primeira semana  %d / %d', math.min(total, taken + (w.today and 0 or 1)), total)))
     row.value:setText(tr(status))
     row.value:setColor(color)
     row:setTooltip(tr(string.format('Cada dia que você joga 30 minutos (level %d ou mais) paga um prêmio, um dia por vez.\nNão precisa ser seguido. Uma vez por personagem.\nClique para ver os sete dias.', w.minLevel or 20)))
@@ -362,8 +365,8 @@ end
 -- scroll, as tall as what the page holds. CHROME: the title bar, the pages'
 -- tabs, the message line, the margins and the footer; the parts are stacked
 -- 4 px apart (the panel's layout)
-local BASE_HEIGHT, CHROME, PART_GAP = 600, 124, 4
-local CONTRACT_HEIGHT, WELCOME_HEIGHT, WALLET_HEIGHT = 192, 22, 48 -- contract, welcome, wallet
+local BASE_HEIGHT, CHROME, PART_GAP = 500, 124, 4
+local CONTRACT_HEIGHT, WELCOME_HEIGHT = 192, 22 -- contract, welcome
 
 -- ------------------------------------------------------------------ O que te espera
 
@@ -565,7 +568,7 @@ local function waitHeight()
 end
 
 -- Hoje's height: what waits, the contract and the vault (only from a server
--- that still sends them), the first week's line, the wallet
+-- that still sends them), the first week's line
 -- Read the task state already delivered by opcode 122. No extra poll or
 -- window rebuild on each kill. A free task takes priority over the chain.
 local function activeTask()
@@ -593,10 +596,10 @@ local function updateTask()
     local tasks = modules.game_hunttasks
     local pace = tasks.taskPace and tasks.taskPace(target == 'trail' and 'trail' or 'daily') or ''
     row.pace:setText(pace)
-    row.monsterName:setWidth(pace == '' and 450 or 172)
+    row.monsterName:setWidth(pace == '' and 480 or 202)
     row.monsterName:setTooltip(name)
-    setMeter(row.meter, 450, have, need, formatNumber(have) .. ' / ' .. formatNumber(need), '#486656')
-    row.open:setText(say('Ver task', 'View task'))
+    setMeter(row.meter, 480, have, need, formatNumber(have) .. ' / ' .. formatNumber(need), '#486656')
+    row.open:setText(say('Ver', 'View'))
     row.open.onClick = function() openTarget(target) end
 end
 
@@ -616,12 +619,11 @@ local function todayHeight()
     if state and state.welcome then
         parts[#parts + 1] = WELCOME_HEIGHT
     end
-    parts[#parts + 1] = WALLET_HEIGHT
     local height = CHROME
     for index, part in ipairs(parts) do
         height = height + part + (index > 1 and PART_GAP or 0)
     end
-    return math.max(height, 444)
+    return height
 end
 
 -- The list, made again only when its ids change; a new `pending` with the
@@ -656,9 +658,8 @@ local function updateWaiting()
             fillWaitRow(first, {
                 icon = { pic = 'rates' },
                 title = { 'Escolha uma task', 'Choose a task' },
-                sub = { 'Escolha o monstro, use o TP e complete a task para ganhar Hunt Points.',
-                        'Pick a monster, teleport and finish the task to earn Hunt Points.' },
-                go = 'tasks', btn = { 'Ver tasks', 'View tasks' },
+                sub = { 'Ela paga Hunt Points.', 'It pays Hunt Points.' },
+                go = 'tasks', btn = { 'Ver', 'View' },
             })
         end
         for index in ipairs(rows) do
@@ -687,66 +688,21 @@ local function refreshWaiting()
     end
 end
 
--- Keep the currency and the action that uses it together. These routes
--- only open windows. No balance or price is guessed before the reply.
-local walletRow, walletKey
+-- The two balances of the heading: an icon and a number, each the way to
+-- where it is spent. No balance is guessed before the reply.
 local function fillWallet()
-    local row = walletRow
     local tasks = modules.game_hunttasks
     local taskState = tasks and tasks.getState and tasks.getState()
     local points = taskState and tonumber(taskState.points)
     local rarity = modules.game_raritybonus
     local xp = rarity and rarity.Forge and rarity.Forge.xp and tonumber(rarity.Forge.xp())
     local head = window.heading
-    head.points:setText(points and (shortNumber(points) .. ' Hunt Points') or 'Hunt Points')
-    head.xp:setText(xp and (shortNumber(xp) .. ' Rarity XP') or 'Rarity XP')
-    head.points:setEnabled(canGo('shop'))
-    head.xp:setEnabled(canGo('roleta'))
-    head.points:setVisible(page ~= 'chests')
-    head.xp:setVisible(page ~= 'chests')
-    if not row or row:isDestroyed() or page ~= 'today' then return end
-    local chestCount = 0
-    local chests = state and state.chests
-    for _, count in pairs(chests and chests.counts or {}) do
-        chestCount = chestCount + (tonumber(count) or 0)
+    for _, entry in ipairs({ { head.points, points, 'shop', localeTr('Hunt Points: they come from tasks, bosses and the War Room, and are spent in the Shop of the Evolve door.') },
+        { head.xp, xp, 'roleta', localeTr('Rarity XP: it comes from chests and from breaking down rare items, and pays the Rarity Roulette.') } }) do
+        entry[1]:setText(entry[2] and formatNumber(entry[2]) or '-')
+        entry[1]:setTooltip(entry[4])
+        entry[1]:setEnabled(canGo(entry[3]))
     end
-    local key = table.concat({ tostring(points), tostring(xp), tostring(chests and chestCount),
-        tostring(canGo('shop')), tostring(canGo('roleta')), tostring(english()) }, ':')
-    if key == walletKey then
-        return
-    end
-    walletKey = key
-    row:destroyChildren()
-    local function shortcut(target, art, title, context, tip)
-        local tile = g_ui.createWidget('MythosWalletTile', row)
-        setPicture(tile.cell, art)
-        tile.action:setText(title)
-        tile.context:setText(context)
-        tile:setTooltip(tip)
-        tile:setEnabled(canGo(target))
-        tile.onClick = function() openTarget(target) end
-    end
-    local function balance(value, name)
-        if not value then
-            return name
-        end
-        local number = formatNumber(value)
-        return (english() and number:gsub('%.', ',') or number) .. ' ' .. name
-    end
-    shortcut('chests', { image = ART .. 'gold32' }, say('Meus baús', 'My chests'),
-        not chests and say('Ver recompensas', 'View rewards')
-        or chestCount == 0 and say('Como ganhar', 'How to earn them')
-        or say(chestCount .. ' para abrir', chestCount .. ' to open'),
-        say('Veja os baús que você ganhou e como conseguir o próximo.', 'See earned chests and how to earn the next one.'))
-    shortcut('shop', { image = ART .. 'purse32' }, say('Loja de baús e itens', 'Chests and items'), balance(points, 'Hunt Points'),
-        localeTr('Hunt Points: they come from tasks, bosses and the War Room, and are spent in the Shop of the Evolve door.'))
-    shortcut('roleta', { image = ART .. 'wheel32' }, say('Roleta de bônus', 'Bonus roulette'), balance(xp, 'Rarity XP'),
-        localeTr('Rarity XP: it comes from chests and from breaking down rare items, and pays the Rarity Roulette.'))
-end
-
-local function renderWallet()
-    walletRow, walletKey = g_ui.createWidget('MythosWalletRow', holder()), nil
-    fillWallet()
 end
 
 -- what the door counts: classes 1 and 2; urgent when one expires within the hour
@@ -946,9 +902,9 @@ local function updateStanding()
     local data = tasks and tasks.getState and tasks.getState()
     local weekly = data and data.ranking
     local me = weekly and ranking and ranking.recentStanding and ranking.recentStanding()
-    local label = weekly and say('Ranking semanal', 'Weekly ranking') or say('Ranking', 'Rankings')
+    local label = 'Ranking'
     if me then
-        label = string.format('Ranking  #%d   %s pts', me.pos, formatNumber(me.points))
+        label = string.format('#%d   %s', me.pos, formatNumber(me.points))
     end
     button:setText(label)
     button:setTooltip(me and say('Última consulta ao ranking semanal. Clique para atualizar.', 'Last weekly standings. Click to refresh.') or label)
@@ -961,10 +917,10 @@ local function renderToday()
     scene:setVisible(not state.contract)
     scene.playerName:setText(player and player:getName() or 'Mythos')
     scene.level:setText(player and ('Level ' .. tostring(player:getLevel())) or '')
-    scene.hunt:setText(say('Escolher hunt', 'Find a hunt'))
+    scene.hunt:setText(say('Caçar', 'Hunt'))
     scene.hunt:setEnabled(canGo('rates'))
     scene.hunt.onClick = function() openTarget('rates') end
-    scene.tasks:setText(say('Ver tasks', 'View tasks'))
+    scene.tasks:setText('Tasks')
     scene.tasks:setEnabled(canGo('tasks'))
     scene.tasks.onClick = function() openTarget('tasks') end
     updateStanding()
@@ -1054,14 +1010,12 @@ local function renderToday()
     if state.welcome then
         renderWelcomeLine(state.welcome)
     end
-    renderWallet()
 end
 
 -- Conquistas: what the character has done for good (the owner, 2026-12-03,
 -- found the Carreira "estranho"; its level path went to Baús, the next
 -- milestone being the next chest)
 local function renderFeats()
-    caption('TROFÉUS')
     local row = cardRow(112)
     local parts = { 'Outfit', '1° add-on', '2° add-on' }
     for _, trophy in ipairs(state.trophies or {}) do
@@ -1075,7 +1029,7 @@ local function renderFeats()
         end
         card.name:setText(tr(string.format('%s: %s', trophy.name, trophy.outfit)))
         pips(card.pips, trophy.owned, 3)
-        card.pieces:setText(tr(string.format('%d de 3 peças', trophy.owned)))
+        card.pieces:setText(string.format('%d / 3', trophy.owned))
         card.bonus:setText(tr(trophy.bonus))
         card.bonus:setColor(trophy.owned >= 3 and READY or DIM)
         local nextPiece
@@ -1103,10 +1057,10 @@ local function renderFeats()
     local seals = state.seals
     if seals then
         local by = seals.byLevel or {}
-        local cap = caption('SELOS DE MONSTRO', string.format('%d selos', seals.total or 0))
+        local cap = caption('SELOS', tostring(seals.total or 0))
         cap:setTooltip(tr('Cada task feita dá o selo do monstro: +1% de dano contra ele por dificuldade (Normal, Difícil, Insano), para sempre. No nível 3, +3% de loot.'))
         if (seals.total or 0) == 0 then
-            note('Complete a task de um monstro para ganhar o selo dele.', 1)
+            note('Um selo por monstro, ao terminar a task dele.', 1)
         end
         local sealRow
         for index, seal in ipairs(seals.list or {}) do
@@ -1150,7 +1104,8 @@ local function renderMaestria()
     if not m then
         return
     end
-    local cap = caption('MAESTRIA', string.format('seu gold: %s    investido: %s', shortNumber(m.gold), shortNumber(m.spent)))
+    local cap = caption('', '')
+    Facts.fill(cap.facts, { { 'gold', shortNumber(m.gold), tip = tr('Seu gold: ' .. formatNumber(m.gold or 0) .. '\nInvestido: ' .. formatNumber(m.spent or 0)) } }, { right = true })
     cap:setTooltip(tr('Quatro trilhas de dez graus. Cada grau é um bônus pequeno para sempre, pago com gold.\nNenhum deles é dano: o que dá força é caçar.'))
     local row
     for index, track in ipairs(m.tracks or {}) do
@@ -1160,27 +1115,27 @@ local function renderMaestria()
         local card = g_ui.createWidget('MythosTrackCard', row)
         setPicture(card.cell, TRACK_PICTURE[track.key])
         card.name:setText(tr(track.name))
-        card.rank:setText(tr(string.format('grau %d de %d', track.rank, track.max)))
+        card.rank:setText(string.format('%d / %d', track.rank, track.max))
         pips(card.pips, track.rank, track.max)
-        card.bonus:setText(tr(track.rank > 0 and ('Agora: ' .. track.bonus) or 'Sem bônus ainda'))
+        card.bonus:setText(track.rank > 0 and tr(track.bonus) or '')
         card.bonus:setColor(track.rank > 0 and READY or DIM)
         local nextRank = track.next
         if not nextRank then
             card.gain:setText('')
-            card.level:setText(tr('Trilha completa'))
-            card.level:setColor(READY)
+            Facts.fill(card.needs, { { 'done', say('Completa', 'Complete'), color = READY } })
             card.buy:setVisible(false)
         else
             -- what the next rank gives, so a track with no rank says what it is
-            card.gain:setText(tr(string.format('Grau %d: %s', track.rank + 1, nextRank.bonus)))
+            card.gain:setText((track.rank > 0 and '> ' or '') .. tr(nextRank.bonus))
             local hasLevel = (m.level or 0) >= nextRank.level
             local hasDeed = nextRank.deedHave >= nextRank.deedNeed
             local hasGold = (m.gold or 0) >= nextRank.price
-            card.level:setText(tr(string.format('level %d', nextRank.level)))
-            card.level:setColor(hasLevel and READY or LOCKED)
-            card.deed:setText(tr(string.format('%s de %s %s', formatNumber(nextRank.deedHave), formatNumber(nextRank.deedNeed), nextRank.deedShort or nextRank.deedText or '')))
-            card.deed:setColor(hasDeed and READY or LOCKED)
-            card.buy:setText(tr(string.format('Grau %d por %s', track.rank + 1, shortNumber(nextRank.price))))
+            -- what it asks: ticked when he has it, red when it is missing
+            Facts.fill(card.needs, {
+                { hasLevel and 'done' or 'lock', tr(string.format('level %d', nextRank.level)), color = hasLevel and DIM or LOCKED },
+                { hasDeed and 'done' or 'lock', tr(string.format('%s / %s %s', formatNumber(math.min(nextRank.deedHave, nextRank.deedNeed)), formatNumber(nextRank.deedNeed), nextRank.deedShort or nextRank.deedText or '')), color = hasDeed and DIM or LOCKED },
+            }, { phantom = true })
+            card.buy:setText(tr(shortNumber(nextRank.price) .. ' gold'))
             card.buy:setEnabled(hasLevel and hasDeed and hasGold)
             card.buy.onClick = function() send({ action = 'maestria', track = track.key }) end
             -- a greyed button says what it waits for (the card's lines in
@@ -1211,7 +1166,7 @@ local function renderSeason()
         return
     end
     local month = MONTHS[(tonumber(s.month) or 0) % 100] or ''
-    local cap = caption('TEMPORADA DE ' .. upper(month), 'termina em ' .. duration(left(s.ends)))
+    local cap = caption(upper(month), duration(left(s.ends)))
     -- (the contract only while the server has it: off since 2026-12-07)
     cap:setTooltip(tr('Tudo dá XP de temporada, e caçar dá mais: kills do seu level, Hunt Points ganhos,\n' .. (state.contract and 'contrato do dia, ' or '') .. 'bosses, War Room e horas online.'))
     local level = s.level or 0
@@ -1223,12 +1178,12 @@ local function renderSeason()
         setMeter(card.meter, 250, 1, 1, '')
     else
         local into = (s.xp or 0) - level * (s.perLevel or 1)
-        card.text:setText(tr(string.format('próximo nível: %s de %s XP', formatNumber(into), formatNumber(s.perLevel))))
+        card.text:setText(tr(string.format('%s / %s XP', formatNumber(into), formatNumber(s.perLevel))))
         setMeter(card.meter, 250, into, s.perLevel, '')
     end
     -- behind the pace of the month: the season XP is multiplied
     if s.catchUp then
-        local catch = caption(string.format('RECUPERAÇÃO: XP DE TEMPORADA x%d', s.catchUp), string.format('até alcançar o nível %d', s.pace or 0))
+        local catch = caption(string.format('XP x%d', s.catchUp), string.format('até o nível %d', s.pace or 0))
         catch.name:setColor(READY)
         catch:setTooltip(tr(string.format('Quem está atrás do ritmo do mês ganha %d vezes a XP de temporada até alcançá-lo.\nDá para completar a temporada mesmo começando no meio do mês.', s.catchUp)))
     end
@@ -1251,18 +1206,18 @@ local function renderSeason()
     end
     if waiting > 0 then
         card.button:setVisible(true)
-        card.button:setText(tr(waiting == 1 and 'Pegar 1 prêmio' or string.format('Pegar %d prêmios', waiting)))
+        card.button:setText(tr(string.format('Pegar %d', waiting)))
         card.button.onClick = function() send({ action = 'season_claim' }) end
     end
     local vipText
     if s.isVip then
-        vipText = string.format('VIP: %d de %d pegos', vipTaken, #list)
+        vipText = string.format('VIP  %d / %d', vipTaken, #list)
     elseif vipReached > 0 then
-        vipText = string.format('com Mythos VIP: mais %d %s agora', vipReached, vipReached == 1 and 'prêmio' or 'prêmios')
+        vipText = string.format('VIP: +%d agora', vipReached)
     else
-        vipText = 'com Mythos VIP: um prêmio a mais por nível'
+        vipText = 'VIP: +1 por nível'
     end
-    local legend = caption(string.format('PRÊMIOS: %d DE %d PEGOS', freeTaken, #list), vipText)
+    local legend = caption(string.format('PRÊMIOS  %d / %d', freeTaken, #list), vipText)
     legend.value:setColor(s.isVip and TEXT or '#e8c77a')
     legend:setTooltip(tr('Marcado: prêmio já pego.\nBorda verde: nível alcançado, pronto para pegar.\nCadeado: prêmio da linha VIP, só para quem tem Mythos VIP.'))
 
@@ -1554,8 +1509,8 @@ local function aheadRow(parent, line, tiers)
     if line.days then
         -- the first week's seven days take the room of the meter too
         row.steps:setWidth(7 * 47)
-        row.title:setWidth(190)
-        row.text:setWidth(190)
+        row.title:setWidth(236)
+        row.text:setWidth(236)
     end
     for _, step in ipairs(steps) do
         local box = g_ui.createWidget('MythosAheadStep', row.steps)
@@ -1624,7 +1579,8 @@ renderChests = function()
     local chosen = byKey[chosenTier]
 
     local shop = p.mineCaption.shop
-    shop:setText(say('Loja de Hunt Points', 'Hunt Points shop'))
+    shop:setText(say('Comprar', 'Buy'))
+    shop:setTooltip(say('Baús por Hunt Points, na Loja.', 'Chests for Hunt Points, in the Shop.'))
     shop:setEnabled(canGo('shop') and not reel.waiting)
     shop.onClick = function()
         if not reel.waiting and not reel.rolling then
@@ -1633,15 +1589,14 @@ renderChests = function()
     end
     local roulette = p.mineCaption.roulette
     roulette:setVisible(reel.result ~= nil and canGo('roleta'))
-    roulette:setText(say('Roleta de bônus', 'Bonus roulette'))
+    roulette:setText(say('Roleta', 'Roulette'))
     roulette.onClick = function()
         if not reel.waiting and not reel.rolling then
             openTarget('roleta')
         end
     end
-    p.mineCaption.value:setMarginRight(reel.result and 282 or 162)
-    p.mineCaption.name:setText(say('BAÚS GANHOS', 'EARNED CHESTS'))
-    p.mineCaption.value:setText(tr(total == 0 and 'nenhum para abrir' or (total == 1 and '1 para abrir' or string.format('%d para abrir', total))))
+    p.mineCaption.name:setText(say('SEUS BAÚS', 'YOUR CHESTS'))
+    p.mineCaption.value:setText('')
 
     -- one card a tier, the chosen one lit
     p.tierRow:destroyChildren()
@@ -1668,7 +1623,7 @@ renderChests = function()
                 source = chest.source
             end
         end
-        card.count:setText(tr(count == 0 and 'nenhum' or (count == 1 and '1 para abrir' or string.format('%d para abrir', count))))
+        card.count:setText('x' .. count)
         card.count:setColor(count > 0 and READY or DIM)
         card:setOn(view.key == chosenTier)
         card:setTooltip(tr(string.format('%s: vale em média %d Hunt Points.%s', view.name, view.value or 0, source and ('\nO próximo veio de: ' .. source) or '')))
@@ -1690,7 +1645,7 @@ renderChests = function()
         for _, chest in ipairs(c.list or {}) do
             if chest.tier == chosenTier then
                 p.openRow.result:setColor(DIM)
-                p.openRow.result:setText(tr(string.format('%s: %s%s', chosen and chosen.name or '', chest.source or '', chest.safe and ' (seguro)' or '')))
+                p.openRow.result:setText(tr(string.format('%s%s', chest.source or '', chest.safe and ' (seguro)' or '')))
                 break
             end
         end
@@ -1699,30 +1654,28 @@ renderChests = function()
     -- the luck, said before the button
     local luck
     if c.fight then
-        luck = { string.format('Um Mímico está acordado: vença-o em %s e o baú sobe um nível.', clock(left(c.fight.left))), LOCKED }
+        luck = { string.format('Mímico acordado: vença em %s', clock(left(c.fight.left))), LOCKED }
     elseif c.shelter then
-        luck = { string.format('%s Chance de Poeira (um pouco de gold): %d%%.', SHELTER_TEXT[c.shelter] or SHELTER_TEXT.pz, c.dud or 0), READY }
+        luck = { string.format('Lugar seguro. Poeira %d%%', c.dud or 0), READY }
     else
-        luck = { string.format('Fora da proteção: %d%% de Mímico (vença: o baú sobe um nível; morra: ele se perde). Poeira: %d%%.', c.mimic or 0, c.dud or 0), RISKY }
+        luck = { string.format('Mímico %d%%   Poeira %d%%', c.mimic or 0, c.dud or 0), RISKY }
     end
     local luckLabel = p.luck
     luckLabel:setText(tr(luck[1]))
     luckLabel:setColor(luck[2])
-    luckLabel:setTooltip(tr('Abrir numa zona de proteção é sempre seguro.\nFora dela, o baú pode ser um Mímico: um monstro raro do seu level acorda ao seu lado.\nVença-o (alguém pode ajudar) e o baú volta um nível melhor; se você morrer, ele se perde;\nse o Mímico for embora, o baú volta fechado.'))
+    luckLabel:setTooltip(tr('' .. (c.shelter and (SHELTER_TEXT[c.shelter] or SHELTER_TEXT.pz) .. '\n' or '') .. 'Poeira: só um pouco de gold.\nAbrir numa zona de proteção é sempre seguro.\nFora dela, o baú pode ser um Mímico: um monstro raro do seu level acorda ao seu lado.\nVença-o (alguém pode ajudar) e o baú volta um nível melhor; se você morrer, ele se perde;\nse o Mímico for embora, o baú volta fechado.'))
 
     local count = counts[chosenTier] or 0
     if count == 0 and not reel.result then
         p.openRow.result:setColor(TEXT)
-        p.openRow.result:setText(total > 0 and say('Selecione um baú que você tem.', 'Select a chest you own.')
-            or say('Veja abaixo como ganhar seu próximo baú.', 'See how to earn your next chest below.'))
+        p.openRow.result:setText('')
     end
     local button = p.openRow.open
     if reel.waiting then
         button:setText(tr('Abrindo...'))
         button:setEnabled(false)
     else
-        button:setText(c.fight and say('Mímico ativo', 'Mimic active')
-            or count > 0 and tr('Abrir ' .. (chosen and chosen.name or '')) or say('Sem baú', 'No chest'))
+        button:setText(say('Abrir', 'Open'))
         button:setEnabled(count > 0 and not c.fight)
     end
     local safe = c.shelter ~= nil
@@ -1747,20 +1700,20 @@ renderChests = function()
     p.odds:setHeight(8 + 14 * math.max(1, #(chosen and chosen.tiers or {})))
     p.odds:setVisible(showOdds)
     local toggle = p.openRow.oddsToggle
-    toggle:setText(tr(showOdds and 'esconder chances' or 'ver chances'))
+    toggle:setText(tr(showOdds and 'fechar' or 'chances'))
     toggle:setTooltip(tr(string.format('O que pode sair de um %s e a chance de cada prêmio.', chosen and chosen.name or 'baú')))
     toggle.onClick = function()
         showOdds = not showOdds
         if not reel.rolling then
-            renderChests()
+            render()
         else
             p.odds:setVisible(showOdds)
-            toggle:setText(tr(showOdds and 'esconder chances' or 'ver chances'))
+            toggle:setText(tr(showOdds and 'fechar' or 'chances'))
         end
     end
 
     -- what gives the next chests
-    p.aheadCaption.name:setText(tr('PRÓXIMOS BAÚS'))
+    p.aheadCaption.name:setText(say('PRÓXIMOS', 'NEXT'))
     p.aheadCaption.value:setText('')
     p.ahead:destroyChildren()
     local rows = 0
@@ -1788,27 +1741,88 @@ local function onChestResult(data)
     startReel(data)
 end
 
+-- what a place says right now, as facts (gamelib/facts.lua), or nil: only
+-- what the client already has, nothing is asked for it
+local function stateOf(target)
+    local bar = modules.game_brevespanel
+    local function badge(id)
+        return bar and bar.getFeatureState and bar.getFeatureState(id)
+    end
+    local tasks = modules.game_hunttasks
+    local ts = tasks and tasks.getState and tasks.getState()
+    if target == 'tasks' and ts then
+        local daily = ts.daily
+        if daily and not daily.done and (daily.need or 0) > 0 then
+            return { { 'kills', string.format('%s / %s', formatNumber(daily.kills or 0), formatNumber(daily.need)) } }
+        end
+        return (ts.dailyLimit or 0) > 0 and { { 'done', string.format('%d / %d', ts.dailyCount or 0, ts.dailyLimit), off = (ts.dailyCount or 0) == 0 } } or nil
+    elseif target == 'trail' and ts and ts.trail then
+        local all = #(ts.trail.steps or {})
+        return all > 0 and { { 'done', string.format('%d / %d', ts.trail.finished and all or (ts.trail.index or 1) - 1, all), off = (ts.trail.index or 1) <= 1 } } or nil
+    elseif target == 'ranking' then
+        local ranking = modules.game_taskranking
+        local me = ranking and ranking.recentStanding and ranking.recentStanding()
+        return me and { { 'star', '#' .. me.pos } } or nil
+    elseif target == 'bosses' or target == 'quests' then
+        local b = badge(target)
+        return b and { { target == 'bosses' and 'boss' or 'done', b.text, color = READY } } or nil
+    elseif target == 'warroom' then
+        local b = badge(target)
+        return b and { { 'time', b.text, color = b.color } } or nil
+    elseif target == 'roleta' or target == 'upgrade' then
+        local rarity = modules.game_raritybonus
+        local xp = rarity and rarity.Forge and rarity.Forge.xp and tonumber(rarity.Forge.xp())
+        return target == 'roleta' and xp and { { 'rarity', formatNumber(xp) } } or nil
+    elseif target == 'shop' then
+        return ts and tonumber(ts.points) and { { 'points', formatNumber(ts.points) } } or nil
+    elseif target == 'market' then
+        local b = badge('rarity')
+        return b and { { 'star', b.text, color = READY } } or nil
+    elseif target == 'trama' then
+        local b = badge(target)
+        return b and { { 'level', b.text, color = READY } } or nil
+    elseif target == 'maestria' and state and state.maestria then
+        local have, all = 0, 0
+        for _, track in ipairs(state.maestria.tracks or {}) do
+            have, all = have + (track.rank or 0), all + (track.max or 0)
+        end
+        return { { 'level', string.format('%d / %d', have, all), off = have == 0 } }
+    elseif target == 'season' and state and state.season then
+        return { { 'level', string.format('%d / %d', state.season.level or 0, state.season.levels or 30), off = (state.season.level or 0) == 0 } }
+    elseif target == 'feats' and state then
+        local have, all = 0, 0
+        for _, trophy in ipairs(state.trophies or {}) do
+            have, all = have + (trophy.owned or 0), all + 3
+        end
+        return all > 0 and { { 'star', string.format('%d / %d', have, all), off = have == 0 } } or nil
+    end
+end
+
 local function renderDirectory()
     local list = window.destinations
     local key = page .. tostring(english())
     for _, spec in ipairs(DIRECTORY[page]) do
         key = key .. (canGo(spec[1]) and '1' or '0')
     end
-    if list.lastAtlasKey == key then return end
-    list.lastAtlasKey = key
-    list:destroyChildren()
-    for _, spec in ipairs(DIRECTORY[page]) do
-        local target = spec[1]
-        local enabled = canGo(target)
-        if enabled or target ~= 'board' then
-            local row = g_ui.createWidget('MythosAtlasRow', list)
-            row.art:setImageSource(ART .. spec[2] .. '40')
-            row.name:setText(say(spec[3], spec[4]))
-            row.hint:setText(say(spec[5], spec[6]))
-            row.action:setText(enabled and say(spec[7], spec[8]) or say('Indisponível', 'Unavailable'))
-            row:setEnabled(enabled)
-            row.onClick = function() openTarget(target) end
+    if list.lastAtlasKey ~= key then
+        list.lastAtlasKey = key
+        list:destroyChildren()
+        for _, spec in ipairs(DIRECTORY[page]) do
+            local target = spec[1]
+            local enabled = canGo(target)
+            if enabled or target ~= 'board' then
+                local tile = g_ui.createWidget('MythosAtlasTile', list)
+                tile.target = target
+                tile.art:setImageSource(ART .. spec[2] .. '40')
+                tile.name:setText(say(spec[3], spec[4]))
+                tile:setTooltip(say(spec[5], spec[6]))
+                tile:setEnabled(enabled)
+                tile.onClick = function() openTarget(target) end
+            end
         end
+    end
+    for _, tile in ipairs(list:getChildren()) do
+        Facts.fill(tile.facts, stateOf(tile.target) or {}, { center = true, phantom = true })
     end
 end
 
@@ -1837,7 +1851,7 @@ local function layoutNavigation()
     end
     window.heading.name:setText(say(heading or 'Mythos'))
     window.heading.back:setVisible(INNER[page] ~= nil)
-    window.heading.back:setText(say('Personagem', 'Character'))
+    window.heading.back:setText('< ' .. say('Personagem', 'Character'))
 end
 
 render = function()
@@ -1845,7 +1859,7 @@ render = function()
         return
     end
     layoutNavigation()
-    if page ~= 'today' or not state then fillWallet() end
+    fillWallet()
     local scroll = window.listScroll:getValue()
     window.list:destroyChildren()
     -- (the list of what waits is made once and stays: updateWaiting)
@@ -1858,7 +1872,8 @@ render = function()
     local cards = page == 'today' and state ~= nil
     local chests = page == 'chests' and state ~= nil and state.chests ~= nil
     local directory = DIRECTORY[page] ~= nil
-    window:setHeight(cards and todayHeight() or (directory and 454 or BASE_HEIGHT))
+    -- one height for every page: the menu never moves under the mouse
+    window:setHeight(math.max(BASE_HEIGHT, cards and todayHeight() or 0, chests and showOdds and BASE_HEIGHT + 60 or 0))
     window.destinations:setVisible(directory)
     window.today:setVisible(cards)
     window.chestsPage:setVisible(chests)

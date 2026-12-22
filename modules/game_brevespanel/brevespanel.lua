@@ -1323,6 +1323,11 @@ function setFeatureState(id, text, color, tip)
     end
 end
 
+-- what a row's badge says now, { text, color, tip }, or nil
+function getFeatureState(id)
+    return states[id]
+end
+
 -- replaces the name shown on a row (nil puts the feature name back), e.g.
 -- the Tasks row shows the current monster and kills; `short` is kept for
 -- the modules that send it

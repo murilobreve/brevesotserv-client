@@ -374,3 +374,39 @@ BrevesNote < Label
 BrevesLabel < Label
   font: verdana-11px-antialised
   color: #c0c0c0
+
+// A fact: a small icon and its number, the words in the tooltip
+// (gamelib/facts.lua: Facts.fill puts them side by side in a panel).
+MythosFact < UIWidget
+  height: 15
+  anchors.left: parent.left
+  anchors.verticalCenter: parent.verticalCenter
+
+  UIWidget
+    id: room
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 16 15
+    phantom: true
+
+  UIWidget
+    id: icon
+    anchors.centerIn: room
+    size: 13 13
+    phantom: true
+
+  Label
+    id: value
+    anchors.left: room.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    height: 14
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+// the room facts are laid in
+MythosFacts < UIWidget
+  height: 16
+  phantom: true
