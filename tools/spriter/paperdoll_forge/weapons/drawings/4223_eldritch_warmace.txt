@@ -1,0 +1,34 @@
+// eldritch warmace: a flared head of dark steel under a teal brim, claws at its neck, a banded haft
+c = a0f4f0
+t = 30a0a8
+T = 1c6068
+l = 98a8b4  steel
+m = 485862
+d = 283238
+h = 387c80  haft
+H = 184048
+grid:
+.....^^
+...ccttT
+.ccttttttT
+cctttttttTTT
+.lllmmmmddT
+.lllmmmmdd
+..llmmmdd
+..llmmmdd
+...llmmd
+...llmmd
+.t..lmd..T
+ttt.lmd.TTT
+.tttttTTTT
+...ttTTT
+.....hH x3
+.....tt
+.....hH x3
+.....tt
+.....hH x3
+.....hH <
+.....hH
+.....tt
+....cttT
+....ttTT

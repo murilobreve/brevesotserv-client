@@ -1,0 +1,25 @@
+// knight axe: a dark spike on top, a broad black blade ahead and a small hook behind, both pale edged, rings on the haft
+w = c4c4c8
+l = 84848a
+m = 54545a
+d = 3c3c40
+k = 28282c
+b = c89048
+B = 7c4e20
+grid:
+...^^
+...lk
+...lk....w
+...lk...ww
+.w.lk.mmdww
+wllkkmmdddw
+wmmkkmddddw
+wm.kkddddkw
+.w.lk.ddkww
+...bB...kw
+..bbBB...w
+...bB x5
+...bB <
+...bB
+..bbBB
+...bB

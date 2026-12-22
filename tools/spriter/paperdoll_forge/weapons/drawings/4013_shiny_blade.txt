@@ -1,0 +1,9 @@
+// shiny blade: the same falchion in blue light
+like: 3969
+w = e8f8ff
+y = 38b0e0
+o = 1298bc
+r = 0e7298
+R = 144c80
+g = 38b0e0
+G = 144c80

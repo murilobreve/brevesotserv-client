@@ -1,0 +1,9 @@
+name: old tibia item
+look: 4383
+weave: A/B-1
+thigh: A
+belt: B
+cuff: B-1
+palette:
+A 221408 44290f 6a4522 845a2e 9c7040 c89a60
+B 26262a 545458 84848a b0b0b6 d0d0d4 fafafa

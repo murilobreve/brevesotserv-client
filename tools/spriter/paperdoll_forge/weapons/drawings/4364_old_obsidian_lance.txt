@@ -1,0 +1,28 @@
+// old obsidian lance: a flake of grey glass with two splinters lashed below it, a red-brown shaft
+pole: yes
+w = d8dce0
+v = 9498a0
+s = 5c6068
+d = 383c44
+u = c87030  shaft
+U = 743410
+grid:
+....^^
+....v
+....vs
+...wvs
+...wvsd
+..wwvsd
+..wwvssd
+..wwvssd
+..wvvssd
+..wvvssd
+...vvsd
+....vs
+.w..uU..s
+.wv.uU.sd
+..vvuUss
+...vuUs
+....uU x18
+....uU <
+....uU x15

@@ -1,0 +1,15 @@
+// ornate mayhem slayer: a long leaf with two barbs pointing back and a round stone at the hilt; ornate: the whole blade teal, its ridge lit
+like: 4073
+w = 7cd4d0
+g = 1f8f8e
+K = 27a6a8
+T = 56b8b8
+D = 1f8f8e
+h = f0fffc
+e = 1f8f8e
+n = f0fffc
+c = 20c8d0 !
+C = b8fffa !
+o = 0e6c78
+b = 3a8c98
+B = 1c4858

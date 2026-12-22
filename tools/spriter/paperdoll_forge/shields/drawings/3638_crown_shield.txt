@@ -1,0 +1,37 @@
+look: 3638
+name: crown shield
+shape: heater
+draft: no
+turned: drawn
+edge: 24040a
+rim: 6c3438 b8888a
+inside: 180f0f 352121
+
+palette:
+O e8c0b8   # rim, light to dark
+o b07478
+q 6c3440
+a a41c18   # field
+b 901010
+c 700a0e
+Y f4c04c   # the lily
+y c07c20
+
+face:
+....OO........
+....Oao.......
+...Oaaao......
+...Oaaaao.....
+..OaaaYaao....
+..OaaaaYYo....
+.OaaYaaaYYo...
+.OaaaYYaYYyo..
+OaaYaaYYYybq..
+OaaaYYaYYybq..
+.oaaaYYYYybq..
+..oaaaYYYybbo.
+...obbYYybbbq.
+....oobybbbbcq
+......oobbbccq
+........qqqqcq
+............qq

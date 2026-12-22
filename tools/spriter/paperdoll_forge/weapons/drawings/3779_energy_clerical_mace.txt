@@ -1,0 +1,24 @@
+// energy clerical mace: the head in magenta, one violet spark beside it
+like: 3839
+w = ffe4f2
+L = ff9ccc
+m = d44c8c
+d = 7c1c50
+G = ff9ccc
+g = c43c80
+B = 6c1848
+v = b468f0 !
+grid:
+....^^
+....wL x2
+...wLmd
+..wwLmmd
+wwwwLmmddd
+wLwLLmmdmd
+..LLmmdd
+..LLmmdd
+...Lmm.vv
+...GGgBv
+....gB x6
+....gB <
+....gB x3

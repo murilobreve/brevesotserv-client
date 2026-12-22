@@ -1,0 +1,43 @@
+look: 3700
+name: journal shield
+shape: a page over a winged star
+draft: no
+turned: drawn
+edge: 141008
+rim: 4a4a50 9a9aa0
+inside: 121214 28282c
+strap: 3a2414 6a4626
+
+palette:
+S b0b0b6   # page edge, light to dark
+s 8c8c94
+t 5a5a62
+a 6c6c72   # page
+b 58585e
+k 26262c   # the writing
+T ffe020   # the letter
+W fff49c   # star
+Y f4c830
+o b87818
+p 8a5a10
+
+face:
+....SS.........
+...Saas........
+...Saaas.......
+..Saaaaks......
+..SaaTakas.....
+.SaaTTkakboo...
+.SaTTakakbkoY..
+SaTTTaakbkbpoY.
+STTabTbkbbbkpoY
+STabbbTbbbkWkpo
+.SabbbbbWkkWkko
+..sbbbbbkWWWWkp
+...sbbbbkWWWWYk
+....skkWWWWWkkt
+....opkkkWYWkt.
+....oYopkkYkkt.
+.....oYoppktt..
+......oYopp....
+.......oop.....

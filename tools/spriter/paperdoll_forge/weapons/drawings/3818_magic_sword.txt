@@ -1,0 +1,25 @@
+// magic sword: a dark steel blade with a pale edge; golden arms around a red stone, a golden end
+w = c8c8c8
+v = 8c8c8c
+m = 666666
+s = 444444
+y = ffc848
+o = f0a01c
+O = a05c0c
+r = ff2424 !
+p = ffa0a0 !
+R = a01008 !
+grid:
+.....^^
+.....v
+....wv
+....wvm
+....wvms x17
+yyo.wrrs.oO
+.yyopprRoOO
+..yorrrRoO
+....orRO
+....yooO
+....yooO <
+....yooO x3
+....yoOO

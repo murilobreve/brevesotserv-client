@@ -1,0 +1,23 @@
+// daramian axe: a plain bright wedge, the haft looks out on top
+w = e0e0e0
+l = cacaca
+m = a0a0a0
+d = 727272
+b = c88020
+B = 78460c
+grid:
+...^^
+...bB
+..mbBd.....w
+..lllmm..mlw
+..llmmmmmmlww
+..lmmmmmmmmlw
+..lmdddddmmlw
+..ddd...ddmlw
+...bB.....mlw
+...bB......w
+...bB x4
+...bB <
+...bB
+...bB
+...bB

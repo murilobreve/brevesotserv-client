@@ -1,0 +1,840 @@
+# The second half of the wands. See wandart.py for the format.
+# ---------------------------------------------------------------- mayhem / remedy / carving
+
+design mrc_wand
+#    a b c d box, light to dark; E G g gem and the dark round it; t T spike; L M D core; C c claw; K k knot; s S shaft
+look 4438 a=ececec b=b8b8b8 c=8a8a8a d=5c5c5c G=5cffff g=00d0d4 t=afafaf T=efecec L=c0c0c0 M=8c8c8c D=5a5a5a C=efecec c=808080 K=c6c6c6 k=6c6c6c s=98563c S=5c3224 E=004448
+look 4448 = 4438 G=ff7868 g=e81010 E=500000
+look 4458 = 4438 G=e08cff g=b020f0 E=38005a
+look 4094 = 4438 t=01b8ba T=6cffff L=8ce8e8 M=3cb4b4 D=1c7c7c C=30f8f9 c=01989a K=30f8f9 k=019798 E=004448
+look 4095 = 4438 t=839393 T=c0d4d4 L=b4cccc M=7c9494 D=4c6060 C=30f8f9 c=01989a K=30f8f9 k=019798
+look 4096 a=d8ffff b=8ce0e0 c=4cb0b0 d=2c8484 G=c8ffff g=10e0e4 t=3aa1a1 T=a0ecec L=9ce4e4 M=54b0b0 D=2a7878 C=30f8f9 c=01989a K=6cffff k=019798 s=10b4b6 S=0b6c6e E=004448
+look 4124 = 4448 t=c00808 T=ff6050 L=f09080 M=d03c30 D=8c1c18 C=ff3a2c c=a80000 K=ff3a2c k=980101
+look 4125 = 4448 t=938383 T=d0b8b8 L=ccb0b0 M=947c7c D=604a4a C=ff3a2c c=a80000 K=ff3a2c k=980101
+look 4126 a=ffd8d8 b=f09c98 c=c45c58 d=8c3434 G=ffb0a0 g=f81818 t=a83a3a T=f0a0a0 L=f0a8a0 M=c05850 D=7c2c28 C=ff3a2c c=a80000 K=ff6c5c k=a80000 s=c01c18 S=740c0a E=500000
+look 4154 = 4458 t=8c18c0 T=dc84ff L=dc98f8 M=a03cd4 D=60187c C=c840ff c=7a08a8 K=c840ff k=6d0198
+look 4155 = 4458 t=8e8393 T=ccb8d8 L=c8b8d0 M=8c7c98 D=5a4c64 C=c840ff c=7a08a8 K=c840ff k=6d0198
+look 4156 a=f8e0ff b=d4a0f0 c=a064c0 d=6c3488 G=f4c8ff g=c030ff t=843aa1 T=dca8f4 L=dcb0f0 M=9c5cbc D=5c2c78 C=c840ff c=7a08a8 K=d870ff k=7a08a8 s=9428c0 S=58147c E=38005a
+way U shaft -3 17 sS heads 10-16 18-25/4
+25|........T
+24|........t
+23|......abbbbc
+22|......bEEEEd
+21|......bEGgEd
+20|......bEggEd
+19|......bEEEEd
+18|......cddddd
+16|...C..........C
+15|...Cc........Cc
+14|...Ccc.LLM.cccc
+13|....ccLLMMDccc
+12|......LMMMDD
+11|......cMMDDc
+10|.....cc.sS.cc
+6|.......KkkK
+-2|.......KkkK
+-3|.......Kkkk
+
+design mrc_rod
+#    h horn; a b c d box, light to dark; E G g gem and the dark round it; l m n side prongs; L M neck; K k collar; P p foot; s S shaft
+look 4439 h=9a9a9a a=ececec b=b8b8b8 c=8a8a8a d=5c5c5c G=5cffff g=00d0d4 l=b4b4b4 m=808080 n=545454 L=9a9a9a M=5c5c5c K=c6c6c6 k=6c6c6c P=bababa p=6c6c6c s=98563c S=5c3224 E=004448
+look 4449 = 4439 G=ff7868 g=e81010 E=500000
+look 4459 = 4439 G=e08cff g=b020f0 E=38005a
+look 4097 h=2cacae a=d8ffff b=8ce0e0 c=4cb0b0 d=2a8486 G=60ffff g=00c8cc l=5ce8ea m=10a8aa n=086c6e L=10c8ca M=0a7678 K=30f8f9 k=019798 P=20e0e2 p=0c8c8e s=98563c S=5c3224 E=003c40
+look 4098 = 4097 G=8cacac g=5c7878 l=b0c8c8 m=7c9292 n=4c6060 P=a8c4c4 p=5c7474 E=0c1c1c
+look 4099 = 4097 a=9cf4fc b=3cd4e0 c=18a8b4 d=0e7884 G=5cb8c0 g=2c7c84 l=8cc8cc m=3c8c94 n=1c5c62 K=9cffff k=18c2c6 P=8cc8cc p=2c646a s=18b4c0 S=0a7078 E=08181c
+look 4127 h=b42c28 a=ffdcd8 b=f09c98 c=c85c58 d=903230 G=ff6858 g=dc0c0c l=ff6c60 m=c01c18 n=7c0808 L=d01c18 M=7c0808 K=ff3a2c k=980101 P=f03020 p=980c0a s=98563c S=5c3224 E=480000
+look 4128 = 4127 G=b49494 g=806464 l=ccb4b4 m=947c7c n=604c4c P=c8acac p=745c5c E=1c0c0c
+look 4129 = 4127 a=ff9c8c b=ec5040 c=b82c20 d=801410 G=c86c60 g=8c3830 l=cc8c84 m=944038 n=602420 K=ff8c7c k=c61918 P=cc8c84 p=6c302c s=c02c1c S=780b0a E=200806
+look 4157 h=8c2cb4 a=f8e0ff b=d4a0f0 c=a064c0 d=6c3488 G=e08cff g=a818e8 l=d87cff m=9828c8 n=5c1080 L=a828dc M=5c1080 K=c840ff k=7a08a8 P=c040f0 p=6d1094 s=98563c S=5c3224 E=300050
+look 4158 = 4157 G=ac94b8 g=78647f l=c8b4d0 m=8c7c98 n=5a4c64 P=c0a8cc p=6c5c78 E=180c20
+look 4159 = 4157 a=e8a0ff b=c04ce8 c=9020b8 d=60127c G=a868c0 g=703488 l=bc8ccc m=80409c n=542468 K=ec9cff k=9518c6 P=bc8ccc p=5c2c6c s=a028cc S=5c107c E=1a0424
+way U shaft -3 13 sS heads 14-24/4
+24|......h....h
+23|......abbbbc
+22|......bEEEEd
+21|......bEGgEd
+20|......bEggEd
+19|......bEEEEd
+18|......cddddd
+17|.....l..LM..m
+16|.....lm.LM.mn
+15|.....lmmLMmnn
+14|......mmLMnn
+6|.......KkkK
+-2|.......pPpp
+-3|.......PPpp
+
+# ---------------------------------------------------------------- destruction
+
+design destruction_wand
+look 4168 n=2a4a86 b=96c4e8 w=e4f6ff B=5a86b8 R=ff1a1a r=b00808 q=6a0000 o=fead4b v=7a5a78 V=4c2c50 s=b8a4ae S=6a5268 f=ffd661 F=b86a24 P=fff4d8 p=e8b890
+way U shaft 8 19 sS heads 10-13 16-25
+25|...oV.......oV
+24|...vV.wbbB..vV
+23|...vVVbRRrBvVV
+22|....vVbRRrrVV
+21|.....VbRrqqn
+20|......BnnnV
+19|.....vVvsSVV
+18|....vV..sS.vV
+17|....oV..sS..oV
+16|........sS
+13|....oV.....oV
+12|....vVV.sSvVV
+11|.....vVbsSBVV
+10|.......bbBV
+9|........fF
+8|........fF
+7|........fF
+6|........fF
+5|........fF
+4|........fF
+3|........fF
+2|........fF
+1|........fF
+0|........fF
+-1|........fF
+-2|.......PPPp
+-3|.......pPPp
+
+design destruction_rod
+look 4169 n=2a4a86 b=96c4e8 w=e4f6ff B=5a86b8 R=ff1a1a r=b00808 q=6a0000 o=fead4b v=a8949d V=5c3c5c s=a8949d S=5c3c5c f=ffd661 F=b86a24 P=fff4d8 p=e8b890
+way U shaft 7 8 fF heads 10-17 18-25
+25|............v
+24|....v.......vV
+23|....v.wbbB..vV
+22|....vVbRRrn.vV
+21|....vVbRrqn.vV
+20|.....vBrqqnvV
+19|.....vVnnnnV
+18|......vVVVV
+17|....o..vV...o
+16|....ov.vV..vo
+15|....vV.....vV
+14|....vV.....vV
+13|.....vV...vV
+12|.....ovV.vVo
+11|......obvBo
+10|.......obo
+9|........fF
+8|........fF
+7|........fF
+6|.......fF
+5|.......fF
+4|.......fF
+3|........fF
+2|........fF
+1|........fF
+0|........fF
+-1|........fF
+-2|.......PPPp
+-3|.......pPPp
+
+# ---------------------------------------------------------------- falcon
+
+design falcon_rod
+look 4173 T=ffd398 t=ddb278 m=a68155 d=63512f k=1c1408 O=ffb040 o=c87818 W=e3be92 w=a8906a s=7c7c80 S=4c4a4c G=c8b0a0 g=7e7064 P=e0c19a p=947e6b
+way U shaft -3 16 sS heads 14-24
+25|.......................
+24|......TTTt.........WWWW
+23|.....TTttttm..WWWWWWww
+22|.....TtkkttmWWWwWWwwd
+21|...OOTtkkttmwwwwwwwd
+20|..OOotttttmmdwwwwdd
+19|..o...tttmmmddddd
+18|.......tmmdd
+17|.......GGgg
+16|.......GGgg
+15|........gg
+-2|.......Pppp
+-3|......PPPppp
+way E shaft -3 16 sS heads 14-24 low 2
+24|........TTTt
+23|..W....TTttttm
+22|..WWWWwTtkkttm
+21|...wwwwwtkkttOO
+20|...dwwwwttttmoOO
+19|....ddwwwtttm.oO
+18|.....dddwmmmd..o
+17|.......GGgg
+16|.......GGgg
+15|........gg
+-2|.......Pppp
+-3|......PPPppp
+way N shaft -3 16 sS
+24|......TTTt......W
+23|.....TTttttm.WWWW
+22|.....TtkkttmWWWWw
+21|...OOTtkkttmwwwwd
+20|..OOotttttmmdwwd
+19|..o...tttmmmddd
+18|.......tmmdd
+17|.......GGgg
+16|.......GGgg
+15|........gg
+-2|.......Pppp
+-3|......PPPppp
+
+design falcon_wand
+#    T t m d wings and ball in old gold, light to dark; G g w the grey bird between them
+look 4174 T=e0a850 t=b07c34 m=7c5222 d=482c10 G=c8c8cc g=88888c w=f4f4f4 s=66646a S=3c3a40
+way U shaft -3 7 sS heads 8-21
+21|.......Ttm
+20|......TTttm
+19|......Tttmm
+18|.......tmm
+17|.......gGg
+16|...T..GwGgg..t
+15|...tT.GGGgg.tTm
+14|...mtTgGgggtTmd
+13|....tmTgggtTmd
+12|....mtmTgtTmtd
+11|.....tmtTTmtd
+10|......mttmtd
+9|.......dmmd
+8|........dd
+6|.......sssS
+5|.......SSSS
+-3|........SS
+
+# ---------------------------------------------------------------- a sun on a stick
+design energized
+look 4186 y=ffcc50 o=ff8a40 O=ff4a28 R=d01c24 r=8a1028 p=ff7a9c s=c05080 S=80305c u=7c80b4 U=50527c
+way U shaft -3 11 sS rigid 12 23 heads 12-23
+23|......y....y
+22|......oOOOOo
+21|...yoOOoOOOROy
+20|....OOoyOOoyRR
+19|....OoOOOOORRR
+18|..yoOOOyyOOORRy
+17|...OOOOyyOORRr
+16|....OyOOOOyRRr
+15|....ROOOOORRrr
+14|...yRRoyRoyrry
+13|......RRRRrr
+12|......y.sS.y
+4|........uU
+3|........uU
+2|........uU
+1|........uU
+0|........uU
+-1|........uU
+-2|........uU
+-3|........uU
+
+# ---------------------------------------------------------------- cobra
+
+design cobra_wand
+look 4193 L=c8d070 l=9aa050 g=6c7040 G=44482a k=16140c e=80ff00 y=b4b860 t=c0a078 T=80705c b=8c6040 B=553a26 w=a0a0a0 W=686868
+way U shaft -3 13 bB heads 14-25/4 low 1
+25|.......yyyy
+24|......yyyyyy
+23|....llkeyyekgg
+22|...LlgkkyykkgGg
+21|...LlkkTyyTkkgG
+20|..LlgkkkyykkkgGG
+19|..LlgkkkLykkkgGG
+18|...LlgkkLykkgGG
+17|...tlgGkLykGgGT
+16|....tlgGLyGgGT
+15|.....tlGLyGgT
+14|......tlLyGT
+13|.......lLyG
+12|.......lyG
+11|......lyG
+10|......lgbB
+9|.......GbBg
+8|........blg
+7|.......lgGB
+6|......lgbB
+5|......GGbB
+4|........bB
+-2|.......wwWW
+-3|.......wWWW
+
+design cobra_rod
+look 4194 w=b4b4b4 g=7c7c7c G=4f4f4f e=80ff00 Y=c4f020 y=9cc40c l=729201 L=4c6400 b=946648 B=5d412b
+way U shaft 2 7 bB heads 13-26/4
+26|.....wwwg
+25|....wggegg
+24|....gGGGGG
+23|....gG
+22|....gGyyyl
+21|.....yyyyyll.
+20|.....yyYYylLwg
+19|.....lyyyllwgG
+18|......lwwwggG
+17|....wwwggGLL
+16|....gGGlyylL
+15|....GGllllLLG
+14|......GGLLLwG
+13|.........wgG
+12|........wgG
+11|.......bbB
+10|......bbB
+9|......bB
+8|......bbB
+7|.......gG
+6|........gG
+5|........gG
+4|........gG
+3|........gG
+2|........gG
+1|........gG
+0|........gG
+-1|........gG
+-2|........gG
+-3|........gG
+
+# ---------------------------------------------------------------- soul war
+
+design soultainter
+look 4208 t=ddcfb2 T=a89070 l=b4bce0 L=7e88b0 d=4a4a5c k=20202c b=5078b8 s=70707c S=46464e
+way U shaft -3 13 sS heads 13-26
+26|.....t......t
+25|.....tl....Lt
+24|.....llk..kLL
+23|.....lbk..kbL
+22|.....lldkkdLL
+21|......lttttL
+20|..lL..tkttkT..LL
+19|...lLLtkttkTLLL
+18|.....LlttTTLL
+17|.......lddL
+16|.......LddL
+15|...lLLLLddLLL
+14|..lL....dd..LL
+13|.......tdkT
+12|.......tTTT
+8|.......tTTT
+-1|........tT
+-2|........tT
+-3|.......ttTT
+
+design soulhexer
+look 4209 t=ddcfb2 l=9ba6cc L=727e9c n=4a4c66 N=2c2c40 C=9cf4ff B=3ca4f0 b=1c68b0 q=143c64 s=4aa0e0 S=1f5a94
+way U shaft -3 10 sS heads 12-26
+26|....t.......t
+25|....tL..tt..tL
+24|...lLn..lL..nL
+23|...lCBq.lL.CBqL
+22|...LBBbnlLnBBbL
+21|....Lbqn..nqbL
+20|.....LnnlLnnL
+19|......LnlLnN
+18|..l...lnnnNL..l
+17|..lLl.LnnnNL.LL
+16|....LL.lLN.LL
+15|.......lLN
+14|.....lLCBqLl
+13|......LBBbL
+12|.......nbqN
+11|.......tTT
+11|.......nttN
+9|........Ss
+7|........Ss
+5|........Ss
+3|........Ss
+-2|.......lnnL
+-3|......lLnnNL
+
+# ---------------------------------------------------------------- lion
+
+design lion_rod
+look 4211 Y=eec36e y=c89a48 o=8c6c28 W=ece8da w=bcb6a4 m=8c8777 d=5e594c R=ff8a7c r=c83020 q=780c04 s=80747c S=524850
+way U shaft -3 13 sS heads 13-25 low 1
+25|........Yy
+24|...Y....Yy...y
+23|...Yy..YYyo..yo
+22|...YYo.YYyo.yyo
+21|...YyoWwYywmyyo
+20|...yowWWwwmmdoo
+19|....wWWwwwmmmd
+18|....wwWwwmmmdd
+17|.....mwRrrqdd
+16|.WWw..rRrrq..wmd
+15|...wwm.rrq.wmd
+14|.......Wwmd
+13|.......wwmd
+-2|......Wwwmmd
+-3|.......wwmd
+
+design lion_wand
+look 4212 W=f2e6c4 w=cfc09a m=9a8f78 d=5e5648 Y=f4dc98 y=dcb450 g=b88c30 G=7b5a18 k=2a1c08 r=8c4028 s=8c808c S=584c54
+way U shaft 7 13 sS rigid 14 25 heads 14-25
+25|......W.wm.m
+24|.....WwWwmwm
+23|...y.gyygygg.G
+22|...yygyYYygggG
+21|..yGgyYYYyygGG
+20|...gykkYYYkkgG
+19|..yGgyYYyyggGG
+18|...gyWWwwmyG
+17|..yGgWkkkmgGGG
+16|...gGgwkmgGG
+15|....G.gGgG.G
+14|......GgGG
+13|.......Wwmd
+12|........wm
+7|.......WwmS
+6|.......wwmd
+5|........yg
+4|........yg
+3|........yg
+2|........yg
+1|........yg
+0|........yg
+-1|........yg
+-2|.......Wwmm
+-3|.......wwmd
+
+# ---------------------------------------------------------------- jungle
+
+design jungle_rod
+look 4219 N=8c7470 n=573c39 p=d88470 r=b0483a R=7a2214 w=a8a8a0 W=808078 D=565650 G=7cb818 g=4a7a08 q=284800 s=a87458 S=66402c
+way U shaft -3 14 sS heads 14-26/4 low 2
+26|....N.......N
+25|...NNn......nn
+24|...NNn......Nn
+23|...NNnn....NNn
+22|....NNpprrNnn
+21|.....ppprrrn
+20|.....ppprrrR
+19|.....pprrrR
+18|......prrR
+17|.....wGgGgqW
+16|...wwwgGgGqWWD
+15|..wwW..gGgq.WDD
+14|...W....gG
+13|......gGggq
+12|...wwWGgGgqW
+11|.wwwWDDgggqWWW
+10|.wWWDD.sS...DWD
+9|...DD..sS.....D
+
+design jungle_wand
+look 4220 Y=f4d070 y=c89428 o=8c5c10 b=c07c50 B=7c4a30 G=7cb824 g=4a7a10 s=80684c S=50402c m=80684c M=50402c c=606064 C=3c3c40
+way U shaft -3 21 sS heads 10-26/4 low 1
+26|.......Yy
+25|.......Yyo
+24|........yo
+23|.......yYo
+22|........sS
+21|...b....sS....b
+20|...bbB..sS..bBB
+19|....bbBbbBBbBB
+18|.....bbGgGBB
+17|.bbbbbbgYybBBbbB
+16|......bGgGBB
+15|.....bbbbBBBB
+14|....bbB.sS.BBB
+13|...bB...sS...BB
+12|........sS
+11|........sS
+10|........sS
+3|........cC
+2|........cC
+1|........cC
+0|........cC
+-1|........cC
+-2|.......Yyyo
+-3|.......yyoo
+
+# ---------------------------------------------------------------- eldritch
+
+design eldritch_wand
+#    W w blade; f F frame; k its dark field; T t lit core; C c collar; P p Q foot
+look 4229 W=b0aec0 w=747488 f=52c7c6 F=2e8b8a k=26282e T=7ce8f0 t=1ea2b5 C=a4dcd8 c=4a9c98 s=34bcd0 S=1a7484 P=7ce8f0 p=2e9b99 Q=1c6462
+look 4230 = 4229 f=f0c848 F=b07c20 C=f4e87c c=c49430 s=ecc848 S=5450a0 p=dcb834 Q=96621c T=6cdcf0
+way U shaft -3 14 sS heads 14-26/4 low 2
+26|........Ww
+25|.......WWw
+24|.......Wwwf
+23|......fWTwkf
+22|.....fkWTwkkF
+21|....fkkWTwkkkF
+20|...fkkkWTtkkkkF
+19|....fkkWTtkkkF
+18|.....fkkTtkkF
+17|......fCTtcF
+16|......CCcCcc
+15|.......CccF
+14|........cc
+-1|.......Q..Q
+-2|......pPPpQ
+-3|.......pPpQ
+
+design eldritch_rod
+look 4231 W=a4b0ba w=6a727c d=3a4048 f=52c0be F=237b79 k=14282c L=e4faff l=7fdafc b=1ea2b5 B=0c5c6c C=a8dcd4 c=42a09d s=59cfcc S=237b79 P=b8c8d0 p=6c7c84
+look 4232 = 4231 W=ecd870 w=c09030 d=70480c f=f4e48c F=b0761c C=f4e87c c=c4912c s=f0cc50 S=a06818
+way U shaft -3 11 sS rigid 12 26 heads 12-26 low 1
+26|.....Ww....Ww
+25|.....Wd.lb.wd
+24|....Wwf.Lb.Fwd
+23|....WfkbLlbkFd
+22|....WfkbLlbkFd
+21|...WwkblLLlbkwd
+20|..WwfkblLLlbkFwd
+19|..WwfkblLlbBkFwd
+18|...WwFkblbBkFwd
+17|....WwFkbBkFwd
+16|.....wwFkkFwd
+15|......cCCcF
+14|....fCcCCccCF
+13|....f..ccc..F
+12|.......cCcF
+9|........Ss
+8|........Ss
+5|........Ss
+4|........Ss
+-2|.......PPpp
+-3|......PPpppd
+
+# ---------------------------------------------------------------- naga
+
+design naga_wand
+look 4238 T=d4b878 b=a8784c B=744a2c D=4c2a1a r=a03820 R=5c1a14 o=ffb048 O=d04818 s=a07040 S=5c341e
+way U shaft -3 15 sS heads 14-25
+26|.....TTbbbb
+25|....TbbBBBbbB
+24|...TbBRRRRRbBB
+23|..TbBRRrrrrRbB
+22|..bBDRR..rrRbB
+21|..TbB.....RRbB
+20|..bBo.....RrbB
+19|...BO.....RrbB
+18|....O.....RbBD
+17|.........RbBD
+16|........ObBD
+15|........obD
+14|.......bBD
+13|.......bBOD
+12|........sOD
+11|........sOo
+10|........soO
+9|.......sOoS
+8|.......sOOS
+7|.......soOS
+6|........OoS
+5|........sOS
+4|........sS
+-2|........sO
+-3|........oO
+way E shaft -3 15 sS heads 14-25
+25|.....Tbbbb
+24|....TbBBBbbb
+23|...TbBRRRRbbB
+22|...bBRRrrRRbB
+21|...bBRrr.RRRbB
+20|...bBRR....RbB
+19|...bBRR....obB
+18|...bBRR....oB
+17|....bBRR....O
+16|....bBRr
+15|.....bBRo
+14|......bBRo
+13|.......bBOD
+12|........sOD
+11|........sOo
+10|........soO
+9|.......sOoS
+8|.......sOOS
+7|.......soOS
+6|........OoS
+5|........sOS
+4|........sS
+-2|........sO
+-3|........oO
+
+design naga_rod
+look 4239 M=e49ce8 P=c45ac8 p=8e3091 q=561058 g=788c50 G=465038 k=1c1a18 e=ccff60 b=9cb090 B=5c6050 d=36342e s=80606c S=4c343e
+way U shaft -3 10 sS heads 11-24/4
+24|.....PMMMMP
+23|....PMMMMMMPPp
+22|...PMMqqMMqqPPp
+21|...PMqgeqqegqPp
+20|...PqgkkbbkkgGp
+19|...PgGkbBBbkGGp
+18|...pgGkkbBkkGGp
+17|....pgGbBBbGGp
+16|....pgGkbBkGGp
+15|.....pGbBBbGp
+14|.....pgkbBkGp
+13|......pbBBbp
+12|.....MPqeeqPp
+11|.....pPPeePPp
+10|.......pgGp
+-2|......PMeePp
+-3|.......PPPp
+
+# ---------------------------------------------------------------- sanguine
+
+design sanguine_coil
+look 4258 P=ff8c8c R=e04040 r=a81828 q=5c0a10 m=e85cb0 H=c8e09c h=98ad73 D=5b624b u=4ca4d8 U=1f5a80 s=9c7c60 S=5c443c
+look 4259 = 4258 H=fff3a8 h=ecc94c D=b87c48 s=ecd361 S=b07040
+way U shaft -3 7 sS heads 12-26/4
+26|.......PR
+25|.......PRr
+24|......PRRr
+23|......RRmrq
+22|.....HRRmrq..h
+21|.....hRRmrqH.h
+20|....Hh.RRrqhD.H
+19|....hD.RRrqhD.hD
+18|....hD.hRrhD.HhD
+17|...H.hD.hHh.HhD
+16|...hD.hHhhHhhD
+15|....hDDhhDDDD
+14|....HhhDhD.hD
+13|.....DhhHD.D
+12|.......hHD
+11|........uU
+10|........uU
+9|........uU
+8|........uU
+7|........uU
+-2|.......hhDD
+-3|........hD
+
+design sanguine_rod
+look 4260 P=ffa0b0 R=ff3c50 r=b42840 q=640c1c H=d4e89c h=a6b068 D=6a704d u=7cb4c8 U=2c5868 s=9c6c60 S=58343c
+look 4261 = 4260 H=fff1aa h=f0c848 D=b87434 s=e8bc6c S=9c6028 u=5c98b0
+way U shaft -3 11 sS rigid 14 26 heads 13-26 low 1
+26|...h..HHHHh
+25|...hHHhhhhhhD..h
+24|....DDrqqDhhD.hD
+23|......rrrr.hhhD
+22|.....rRRRrq.hhD
+21|..H.rRRPRrrq.hD
+20|..h.rRPPRRrq.hD
+19|..hDrRPhRRrqhD
+18|..hhDRRhRrqhD
+17|...hhrrhhqqD
+16|....hhDhhDq..h
+15|.....hhhhD..hD
+14|.......hHhhhD
+13|........hhD
+12|........hD
+6|........uU
+5|........uU
+4|........uU
+3|........uU
+-2|.......Rrsq
+-3|.......srqS
+
+# ---------------------------------------------------------------- amber
+
+design amber_wand
+look 4266 Y=ffc83c y=ff9420 o=e86808 O=b03c04 b=b49448 B=7c6434 D=4c3c1c s=a88844 S=6c5428
+way U shaft -3 11 sS heads 13-26/4
+26|.......yyo
+25|......yYYoO
+24|......yYYyoO
+23|......yYyyoO.b
+22|....b.yYyyoO.bB
+21|....bByyYyoObB
+20|....bByyyooObB
+19|.....bByooObBO
+18|....ObBbooBbB
+17|.....OBbBbBBO
+16|......ObBbB
+15|......bBOyB
+14|.......bBbB
+13|.......BbBb
+12|........bB
+7|........bO
+6|.......bOy
+5|.......bBS
+-2|.......bBoO
+-3|........BB
+
+design amber_rod
+look 4267 Y=ffd048 y=ff9420 o=e86808 O=b03c04 b=c4a058 B=8c7038 D=544420 s=a88844 S=6c5428
+way U shaft -3 11 sS heads 13-25
+26|.....bbbbB
+25|...bbBBBBbbB
+24|..bbB.....BbB
+23|..bB........bB
+22|..bB........bB
+21|..bB........bB
+20|..bBB.yyo...bB
+19|...bB..Yyo..bB
+18|...oy..Yyo.bBD
+17|...oyoyyoO.bB
+16|....oooOO.bBD
+15|..........bB
+14|.........bB
+13|........ObB
+12|.......yYoB
+11|.......ooO
+-3|........BD
+way E shaft -3 11 sS heads 13-25
+25|....bbbbb
+24|..bbBBBBbbb
+23|..bB.....BbB
+22|.bB.......bB
+21|.bB.......bB
+20|.bB.......bB
+19|.bB..yyo.bbB
+18|.bB.yYyobBB
+17|.bB.yyoo
+16|..bB.ooO
+15|..bB
+14|...bB
+13|....bBb
+12|....ObBy
+11|......bOYy
+10|.......ooO
+-3|........BD
+
+# ---------------------------------------------------------------- inferniarch
+
+design inferniarch_wand
+#    A a Q the floating stones, light to dark (absent on the plain one: '_')
+look 4279 W=dcdada w=a89c9c m=7e6464 d=4c3030 Y=ffc030 o=ff7a00 r=94301c s=6c4438 S=3a2420 A=_ a=_ Q=_
+look 4306 = 4279 A=f0ffff a=8cc4bc Q=487068
+look 4307 = 4279 A=ff8c94 a=d81030 Q=760016
+look 4308 = 4279 A=ff90d8 a=d010a0 Q=760057
+way U shaft -3 11 sS heads 12-26/4
+26|....W..AAa..W
+25|....Ww.AaQ.Ww
+24|....Ww.aQQ.Wm
+23|....Wwm...Wwm
+22|....Wwm..Wwm
+21|.....WwWwwm
+20|......wYom
+19|......WwYom
+18|......wwoom
+17|.....dddddd
+16|......wwwmm
+15|......wwmmm
+14|......ddddd
+13|......wwmm
+12|.......ddd
+-2|.......oorr
+-3|.......orrr
+
+design inferniarch_rod
+look 4280 W=f0eeee w=bcb6b6 m=8c7a7a d=6c4a4a D=422626 Y=ffb040 o=ff7a00 r=a84020 R=5d1a10 A=_ a=_ Q=_
+look 4309 = 4280 A=f0ffff a=8cc4bc Q=487068
+look 4310 = 4280 A=ff8c94 a=d81030 Q=760016
+look 4311 = 4280 A=ff90d8 a=d010a0 Q=760057
+way U shaft -3 13 wd heads 14-26
+26|......AAa
+25|.....AAaaQ
+24|..W..AaaQQ
+23|..Ww..aQQ...W
+22|..wm..W....Ww
+21|...wmWwW...Wm
+20|...wmwmwm..Wwd
+19|...wwmwmwmWwmd
+18|....wwwwwwwmd
+17|....mwwwwwmdd
+16|.....mmwwmdD
+15|......dwmD
+14|.......wmD
+9|.......wWd
+8|.......wmD
+-2|.......oorR
+-3|.......orRR
+
+# ---------------------------------------------------------------- poles
+
+design simple_jo
+look 4336 s=b08050 S=74502e B=8cc4e4 b=4d87b1 q=2c5878
+way U shaft -3 23 sS
+23|........Bb
+22|........Bb
+21|........bq
+15|........Bb
+14|........bq
+7|........Bb
+6|........bq
+-3|........bq
+
+design jo_staff
+look 4341 s=a0503c S=682c34 B=a4d0ec b=5c94bc q=346488
+way U shaft -3 23 sS
+23|.......Bbb
+22|.......Bbbq
+21|.......BbBq
+20|.......bbbq
+19|.......Bbbq
+18|.......bqbq
+17|........bq
+-2|.......Bbbq
+-3|.......bbqq
+
+design bambus_jo
+look 4351 s=eec790 S=b88a48 n=8a6428 W=f0f4f4 w=a8b4b6
+way U shaft -3 23 sS rigid 22 23
+23|.......W..w
+22|.......WWww
+18|........Sn
+11|........Sn
+4|........Sn
+-3|.......WWww
+
+design cobra_bo
+look 4337 b=a0704c B=5d3a28 L=d8ec64 l=9cbc28 g=5f7814 G=3c4c10 e=80ff00 p=d8ccc0 P=9c8c78
+way U shaft -3 22 bB
+24|.....LLLl
+23|...PLeLLlg
+22|...pPlg.Llg
+21|.......bLlg
+20|........bLg
+19|........bBlg
+18|........bBlg
+17|........blg
+16|.......LgBB
+15|......Llb
+14|......lgbB
+13|......lgbB
+12|.......lgB
+11|........lg
+10|........bLg
+9|........bBlg
+8|........blg
+7|.......LgB
+6|......Llb
+5|......lgbB
+4|.......lgB
+3|........lg
+-3|........Pp
+
+design moon_spade
+look 4339 W=d8eaf0 w=9cb4bc F=5a7078 f=52c7c6 T=2e8c90 k=143c40 L=a0f0ff l=48c8d8 b=2088a0 C=b8dcd8 c=6ca89c D=3c6c68 s=34b0c0 S=1c6c7c
+look 4340 = 4339 W=fff0a0 w=e8c850 F=a87828 f=dcb83c T=96702c C=f8e47c c=e0a838 D=966020 s=dcc050 S=5c5498
+way U shaft -3 15 sS rigid 17 26 foot 6 11 heads 16-26
+26|......WWww
+25|....WWwwwwF
+24|...WfTkkkkTF
+23|..WfkkLLlkk.w
+22|..wfkLLlllk.w
+21|..wfkLlllbk.F
+20|..FfkkllbkkfF
+19|...ffTkkkkTF
+18|....FfTTTFF
+17|......FfTF
+16|.......lLb
+15|.......Ffb
+-2|......CCccDD
+-3|......C....D
+
+design skull_staff
+look 4362 W=ffffff w=d4d4d4 m=a0a0a0 d=6c6c6c k=100808 R=c81818 r=7c0404 s=a85a10 S=6a3600
+way U shaft -3 14 sS rigid 16 24 heads 15-24
+24|......WWww
+23|.....WWWWwwm
+22|....WWWWWwwmm
+21|....WkkWwkkmm
+20|....WkkWwkkmd
+19|....wWWkkwmmd
+18|.....wwwwmmd
+17|......wkwkm
+16|......wkwkd
+15|.......RrrR
+14|.......Rrr
+-2|.......RRrr
+-3|........Rr

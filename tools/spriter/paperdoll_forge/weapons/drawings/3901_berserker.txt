@@ -1,0 +1,20 @@
+// berserker: a huge leaf of steel with ribs like a feather, a short brown grip
+w = fcfcfc
+m = b4aca4
+L = dcd8d4
+k = 3c3834
+b = b87830
+B = 603810
+grid:
+....^^
+....wL x2
+...wwLw x2
+..wkwLkw x3
+.wmkwLkmw x3
+wmmkwLkmmw x3
+wmmkkkkmmw
+.wmkwLkmw
+..wwwwww
+....bB x10
+....bB <
+....bB x4

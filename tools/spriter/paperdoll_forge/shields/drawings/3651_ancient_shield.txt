@@ -1,0 +1,35 @@
+look: 3651
+name: ancient shield
+shape: round
+draft: no
+turned: drawn
+edge: 1c140e
+rim: 54443a b4a494
+inside: 151412 2f2b28
+
+palette:
+O d0bea6   # rim, light to dark
+o 9a8a7a
+q 5c4e40
+a b8a68e   # stone, light to dark
+b a08e78
+c 7c6a56
+k 30200f   # the three curls
+w d8c8b0   # inside of the curls
+
+face:
+..OOOOo......
+.Oaaaaao.....
+.Oakkaaao....
+Oakwwkaaao...
+Oakwkkaabbo..
+Oaakaaabkko..
+Oaaakabkwwko.
+.oaaakkbkwko.
+.oaabbkbkkbbq
+..obbbkbbbbcq
+..obkkwkbbccq
+...okwwkbcccq
+....okkbcccq.
+.....obccccq.
+......oqqqq..

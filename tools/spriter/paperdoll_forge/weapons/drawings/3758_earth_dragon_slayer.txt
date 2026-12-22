@@ -1,0 +1,35 @@
+// earth dragon slayer: grey ivory with a side of bark, one vine along it, grey wings
+like: 3900
+w = f0eee0
+l = c4bca8
+m = 7e5434  bark
+d = 442818
+b = d4d4d0
+B = 8e8e8a
+D = 484844
+g = 44d040 !
+G = 1f7a24
+grid:
+......^
+......w
+......l
+.....wl
+.....wlm
+....wwlmd x3
+....wwlmdg
+....wwlmg x2
+....wwlgG x2
+....wwgGd x2
+....wwlgG
+....wwlmg
+....wwlmdg
+....wwlmd x2
+bb..wwlmd..bB
+bbBBwwlmdbBBB
+.bBBggGBBBBD
+..b.BGGD.BD
+.....kKK x2
+.....kKK <
+.....kKK x2
+....bbBBB
+.....bBB

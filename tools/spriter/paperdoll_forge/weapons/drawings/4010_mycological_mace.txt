@@ -1,0 +1,30 @@
+// mycological mace: a green toadstool cap with pale thorns, beige gills, red-brown haft between golden rings
+w = f0e4bc !
+h = a0cc44
+l = 649c28
+m = 447420
+d = 2c4c1c
+p = d8c090
+P = 9c845c
+Q = 604c38
+y = fcc838
+g = b87010
+b = b0644c
+B = 6c3024
+grid:
+.....^^
+..w..ww..w
+..w.hllm.w
+...hhllmm
+w.hhlllmmd.w
+whhllllmmmdw
+.hhlllmmmdd
+hhllllmmmddd
+..pppPPPQQ
+.w.ppPPQQ.w
+.w..ppPQ..w
+....yygg
+.....bB x6
+.....bB <
+.....bB
+....yygg

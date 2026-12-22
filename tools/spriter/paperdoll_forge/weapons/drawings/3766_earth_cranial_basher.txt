@@ -1,0 +1,33 @@
+// earth cranial basher: the ball of 3912 as brown stone, a green vine along its lower side and round the haft
+like: 3912
+w = d8ccbc !
+W = b0a090 !
+h = c4b8a8
+l = a09484
+m = 7c6e60
+d = 5c4c3c
+D = 3c342c
+v = 3c8c2c !
+V = 245c1c
+k = 7c6850
+K = 443424
+grid:
+....^^
+....ww
+ww..ww..ww
+.wllmmmdw
+.lhhlmmmd
+wlhhlmmdvw
+wllmmmmdvw
+.lmmmmddv
+.wmmmdvvw
+ww.dvvv.ww
+....vV
+....kK
+...vvV
+....kK x2
+...vvV
+....kK x2
+....kK <
+....kK
+....vV

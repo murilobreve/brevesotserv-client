@@ -1,0 +1,5 @@
+// grand sanguine blade: the vines are gold and the pommel is a cut stone
+like: 4242
+G = fff0a0
+g = e8b850
+d = 98622c

@@ -1,0 +1,49 @@
+name: royal helmet
+look: 3232
+face: open
+palette:
+A 2a1604 503210 80581e b0883a d8b862 f8e8b0
+B 2c0402 5c0a08 8e1410 bc241c dc4030 f88068
+C 28221e 4c443c 746a60 9a9084 c2b8ac f4ece0
+south: 31
+24 .d
+25 .ed.d
+26 deedd.c
+27 cefeedcc
+28 .deffedccb
+29 .cdefeddcb
+30 ..cdeeddcb
+31 ...ceddcbb
+32 ...klkdcb2
+33 ..kllkj4c32
+34 ..kllljk4432
+35 ..kklkjk3443
+36 ..jjkkljk433
+37 ..5555666554
+38 ..5321111123
+39 ..54......23
+40 ..54.......3#
+41 ..44.......3#
+42 ...44.....43#
+43 ....54...43
+44 .....45.43
+north: 31
+24 .d
+25 .ed.d
+26 deedd.c
+27 cefeedcc
+28 .deffedccb
+29 .cdefeddcb
+30 ..cdeeddcb
+31 ...ceddcbb
+32 ....klddcbi
+33 ..kkllkj5cbi
+34 ..jkklllkj5ih
+35 ..jkkkklkj5ih
+36 ..jjkkkklkj5h
+37 ..jjkkkkkkj4h
+38 ..5jjkkkkkj45
+39 ..555jjjj444
+40 ...265555543
+41 ....kj222ji
+42 .....kjji

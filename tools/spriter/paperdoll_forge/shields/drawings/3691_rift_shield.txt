@@ -1,0 +1,40 @@
+look: 3691
+name: rift shield
+shape: free, a claw with five eyes
+draft: no
+turned: drawn
+edge: 060a0c
+rim: 1c2c2e 3e5a58
+inside: 0a0e10 1a2426
+strap: none
+
+palette:
+Y c8a428
+M 7c9c94   # the bright edge of the claws
+m 4e706c
+a 345250
+b 22383c
+c 17282c
+d 0f1a1e
+R e84028   # eyes
+
+face:
+......MMM......
+.....MM.mm.....
+.........mb....
+....MM...mab...
+...MM.m..Mab...
+......mm.Mab...
+.......mMmabb..
+.......mmmaab..
+.MMM....mmaRab.
+MM.mm...maaRabb
+M...mmmmaYYaabb
+.....Mmaaaaabbc
+.MM.MmaaaYYabbc
+MMmmmaaRaaaabbc
+...mmaaRaabbbcd
+....abaabbbbcd.
+.....bbbbbbcd..
+......bbbccd...
+........dd.....

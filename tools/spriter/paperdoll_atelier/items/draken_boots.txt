@@ -1,0 +1,31 @@
+name: draken boots
+look: 3576
+scales: B
+height: mid
+foot: A
+shaft: B
+cuff: C
+palette:
+A 2a1604 4a2c0a 7c5010 b0801c d8ac30 f6e070
+B 0e0a10 1e1820 382a3e 583e56 7c4c70 a470a2
+C 2a1604 5a360c 946414 c89422 ecc444 fcf09c
+south: 46
+54 ............lk
+55 ..lkk.....lkkkj
+56 .kjhhih...khhhih
+57 ..jiih....jiiihg
+58 ...eddc...eeddcb#
+59 ....dccb#..eddcb#
+60 .....3453....3453
+61 ....54432...54432
+62 ....655##...655##
+north: 45
+54 .............lk
+55 ...lkkj....lkkkj
+56 ..kjjjih...kjjiih#
+57 ..hjiihg...hiiihg#
+58 ...eeddcb..eeddcb#
+59 ....eddcba#.eddcba
+60 ....2454321..34421
+61 .....23321....2321
+62 ......3432....3432

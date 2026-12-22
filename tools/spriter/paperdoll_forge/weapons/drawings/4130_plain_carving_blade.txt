@@ -1,0 +1,12 @@
+// plain carving blade
+like: 4070
+L = 88888c
+m = 56565a
+d = 323236
+b = 8a4a34
+B = 54281c
+c = a020e8 !
+C = e0a4ff !
+v = b43cf4
+T = 5c5c62
+V = 400c60

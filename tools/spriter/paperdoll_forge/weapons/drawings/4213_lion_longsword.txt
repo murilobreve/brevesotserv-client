@@ -1,0 +1,29 @@
+// lion longsword: cream and grey blade out of a golden lion's head whose mane spreads into wings; a square golden pommel
+w = fff2d8
+v = c0a87c
+s = 7c8084
+O = ffd470
+o = d8a03c
+d = 8c6420
+m = 4c3010 !
+k = 54524c
+K = 2c2a28
+grid:
+.......^
+.......v
+......wv
+......wvs x11
+.....wvvss x3
+O....wvvss....d
+OO..OOOooo...dd
+.OO.OmOomo..dd
+..OOOOOooooodd
+...OOOmmood
+....OOoood
+......ooo
+......kKK
+......kKK <
+......kKK
+.....OOoo
+.....Oood
+.....oodd

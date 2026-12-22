@@ -1,0 +1,40 @@
+// haunted blade: a broad blade cut off square and slanting, blue veins in frosted grey
+w = eef4ff
+g = a4aac4
+h = 7c84a4
+s = 5c6488
+b = 3c9cf4
+c = a8f0ff
+B = 1c50b8
+k = 6c4a2c
+K = 3a2616
+p = b8c0d8
+grid:
+.....^^
+......www
+....wwggs
+..wwggghs
+..wggbghs
+..wgbgghs
+..wgcbghs
+..wbcgbhs
+..wbgcbhs
+..wggbchs
+..wgbbghs x5
+..wbcbghs
+..wbbcbhs
+..wgBcbbs
+..wgbbcbs
+..wbccbBs
+..wbBcbbs
+..wcbbcbs
+..wbbBcbs
+..wBbccbs
+..wbcbbBs
+...wbbbs
+....KKK
+.....kK x3
+.....kK <
+.....kK x2
+.....pp
+.....ph

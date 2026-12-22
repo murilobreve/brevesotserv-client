@@ -1,0 +1,39 @@
+// umbral blade: a thin bone fang with steps along its belly, an orange star with a ruby for a guard
+w = eee2ce
+v = d0bfa2
+s = 988c78
+O = ffb43c  star, lit
+o = cc7a24
+d = 7c4a1c
+r = d01818 !
+k = 6a4e44  grip
+K = 38261f
+g = a49c98
+grid:
+.......^^
+www
+wwwww
+..wwwvv
+....wwvv
+....wwvvss
+.....wwv
+.....wwvv
+.....wwvvvss
+......wwv
+......wwv
+......wwvvs
+......wwvvvss
+.......wvs
+.......wvs
+.......wvs x2
+..OO...wvs..o
+...OO.OOo..oo
+.....OrroO
+.....Orroo
+...OO.oo.dd
+..OO...d..dd
+.......kK
+.......kK <
+.......kK
+.......kK
+.......gg

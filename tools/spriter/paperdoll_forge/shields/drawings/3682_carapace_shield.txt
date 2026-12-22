@@ -1,0 +1,65 @@
+look: 3682
+name: carapace shield
+shape: free, a shell with spines
+draft: no
+turned: drawn
+edge: 100c0a
+rim: 8a5e08 d89c18
+inside: 141110 2b2523
+strap: none
+
+palette:
+E d2ccbe   # spines
+e 9c9486
+d 6a645a
+Y f0c040   # gold seam
+y b88020
+o 7c5010
+a 8c7e72   # shell
+b 5c5048
+c 443930
+k 1c1410
+0 d89c18   # the inside
+1 141110
+2 a9770e
+3 25201e
+4 362f2c
+5 8a5e08
+
+face:
+....E.........
+....EE........
+.....Ee...E...
+.....Eee..Ee..
+....YYYye..e..
+....Yaaby.ee..
+...YaabkayeeE.
+.EEYaabkaay.EE
+Ee.YabkaacyYee
+.eeYabkaacky..
+...ybkaackbyo.
+...ybkaackbbo.
+..ee.yackbbcko
+..ed..yckbbcko
+..e.eeykbbckoo
+....ed.obbcoo.
+....e...oooo..
+
+back:
+....E.........
+....EE........
+.....Ee...E...
+.....Eee..Ee..
+....0000e..e..
+....01112.ee..
+...0113332eeE.
+.EE01413332.EE
+Ee.014413332ee
+.ee011441332..
+...0131441332.
+...2233144132.
+..ee.233144135
+..ed..23314415
+..e.ee23331445
+....ed.233315.
+....e...2555..

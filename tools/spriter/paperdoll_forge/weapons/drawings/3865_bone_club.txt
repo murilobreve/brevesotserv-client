@@ -1,0 +1,23 @@
+// bone club: a big bone, two knuckles on top, a hide grip and the other knuckles below
+w = fcf4f4
+L = d0c4c4
+m = 988a8c
+d = 645860
+b = d09448
+B = 744618
+grid:
+.....^^
+..ww...wL
+.wwwL.wwLm
+.wwwLLwLLmd
+.wLLLLLLmmd
+..LLLLLmmd
+...LLLmmd
+....wLmd
+.....wm x4
+....bbBB
+.....bB x4
+.....bB <
+.....bB
+....wwmd
+...wwLmmd

@@ -1,0 +1,72 @@
+look: 3684
+name: spike shield
+shape: free, three planks and five spikes
+draft: no
+turned: drawn
+edge: 120a08
+rim: 3a241c 6a4a3c
+inside: 150e0b 2c1f19
+strap: 3a2414 6a4626
+
+palette:
+S dce4ec   # steel
+s a4b0be
+t 687482
+A 946240   # wood
+a 74492e
+b 523422
+k 1c0e08
+W f0e8d4   # the boss
+w b0a48c
+d 6a5c48
+0 6a4a3c   # the inside
+1 4d3329
+2 251911
+3 3d2b1e
+4 4f3928
+5 977148
+6 3a2414
+7 3a241c
+8 e8c892
+
+face:
+.....S........
+.....sS.......
+......stA.....
+......Atab....
+......Aabk..S.
+.....AabkA.Ss.
+S....AabkAast.
+SssAAabkAatkA.
+.sttaabkAabkAa
+...tabkWwbkAab
+...AabkwdbkAab
+....bkAabkAab.
+....tkAabkAab.
+...stAabkAab..
+..Ss.AabkAab..
+..S...bkAatt..
+.......kAabst.
+........ab.sS.
+.............S
+
+back:
+.....S........
+.....sS.......
+......st0.....
+......0t01....
+......0021..S.
+.....02221.Ss.
+S....023331st.
+Sss0022231t11.
+.stt0244251231
+...t0244563537
+...02224565667
+....033564567.
+....t03865667.
+...st0563567..
+..Ss.1265677..
+..S...1337....
+......s1337...
+......s.77....
+......S.......

@@ -1,0 +1,45 @@
+name: dark wizard's crown
+look: 4371
+face: closed
+palette:
+A 0c0c0e 262628 424244 68666a 928e92 c4bec0
+B 2a0e02 6a2a06 a4500e d08a20 f0c040 fdec9c
+C 062a04 0e5a0a 1c9018 48c838 a0f084 e8ffd8
+* d01c20
+$ 6a0c10
+south: 30
+27 e...........d
+28 fe..........ed
+29 ffe....f....ed
+30 .fee..ff...edd
+31 .eed..fe...edc
+32 ..eed4fe34edc
+33 ...eedfe3dedc
+34 ...deef*eeddc
+35 ...cdee*$eddcb
+36 ...2cddeddcc12
+37 ...5jj2ed1jj32
+38 ...5lk#ed#lk32
+39 ...5kj#ed#kj32
+40 ....554e#d443
+41 ....e55##44dc
+42 .....e5##4dc1
+43 .....e4##dc11
+44 ......d##c1
+north: 29
+27 .e...........d
+28 .fe..........ed
+29 .ffe....f....ed
+30 ..fee..ff...edd
+31 ..eed.efe.d.edc
+32 ...eedefe3dedc
+33 ....eeeffeddded
+34 ...4deeefeeddddc
+35 ...4deeefeeddcb
+36 ...55ddeeeedcc2
+37 ...4555dddcc322
+38 ...44555444322
+39 ...e34444433221
+40 ....de33333221c
+41 .....ddeeddccb
+42 .......2221

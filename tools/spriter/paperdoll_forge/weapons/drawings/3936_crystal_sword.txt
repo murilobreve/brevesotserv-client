@@ -1,0 +1,29 @@
+// crystal sword: lavender steel, a cross of four broad silver rays, a golden heart
+w = fff6dc !
+l = e4e4f2
+m = a4a4bc
+d = 646480
+s = f4f4fc  star
+S = b0b0c4
+D = 6c6c88
+y = f0b838 !
+o = 6c5830
+k = c89838
+K = 74501c
+grid:
+.....^^
+.....m
+.....lm
+....lmd
+....llmd x18
+.ss.llmd.SS
+.sssllmdSSS
+..sssoooSS
+...soyyoD x2
+..SSSoooDD
+.SSS.kK.DDD
+.SS..kK..DD
+.....kK
+.....kK <
+.....kK x2
+....lmSS

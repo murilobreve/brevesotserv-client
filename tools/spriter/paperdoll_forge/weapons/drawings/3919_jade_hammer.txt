@@ -1,0 +1,23 @@
+// jade hammer: a square dark green block with a bright ring, a jade rim
+g = 6ca880  rim
+G = 2c6440
+D = 1c5c2c
+d = 103c1c
+n = 48e058
+N = a8ff98 !
+k = 041c08
+b = 8a9c84
+B = 4a5c4c
+grid:
+....^^
+ggggggggGG
+gDDnnnnDdG
+gDnnkknndG
+gDnnkknndG
+gDDnnnnddG
+GGGGGGGGGG
+....gG
+....bB x8
+....bB <
+....bB x2
+....gG

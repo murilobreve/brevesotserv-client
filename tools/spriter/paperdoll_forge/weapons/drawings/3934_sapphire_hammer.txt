@@ -1,0 +1,27 @@
+// sapphire hammer: a golden hammer block with silver points and a blue stone, red wound haft
+w = f8f8f4
+s = b8b8b4
+S = 74747c
+y = fce498
+g = d8a840
+G = 8c601c
+c = 2c8cf0 !
+C = b8e8ff !
+r = f06038
+R = 9c2414
+grid:
+.....^^
+....yggG
+..syyggGGs
+wwssyCcGsssS
+wwssyccGssSS
+..syyggGGS
+....ggGG
+.....gG
+.....rR x3
+.....yG
+.....rR x4
+.....rR <
+.....rR
+.....yG
+....yggG

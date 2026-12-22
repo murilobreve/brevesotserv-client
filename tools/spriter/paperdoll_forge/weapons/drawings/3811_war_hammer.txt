@@ -1,0 +1,21 @@
+// war hammer: a stone block with two rusty bands, both ends equal
+w = e4e4e8
+L = b4b4ba
+m = 86868c
+d = 585860
+r = d07820  rust
+R = 8a4410
+b = 9c7424  haft
+B = 5a3e0a
+grid:
+......^^
+...rLLLwLLr
+.LLrLmmwmmrLm
+LLmrmmmwmmRmmd
+LmmRmmmwmmRmmd
+LmmRmmmLmmRmdd
+.mdRddddddRdd
+......bB x15
+......bB <
+......bB x3
+......BB

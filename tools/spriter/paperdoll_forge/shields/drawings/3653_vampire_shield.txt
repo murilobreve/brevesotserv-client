@@ -1,0 +1,54 @@
+look: 3653
+name: vampire shield
+shape: free
+draft: no
+turned: drawn
+edge: 04041c
+rim: 101c5c 4878c8
+inside: 10101c 24243c
+strap: 3a2414 6a4626
+
+palette:
+O 58a8f0   # rim, light to dark
+o 2858b0
+q 101c60
+a 2c4ca4   # field
+b 203480
+c 14205c
+R f04030   # the bat, light to dark
+r a82028
+
+face:
+......O.......
+.....OO.......
+....Oaao......
+...Oaaaao.....
+..Oaaaaabo....
+..Oaaaaabo....
+..OaaRaRbRo...
+..OaaRRRRRRo..
+.ORRRRRRRbRo..
+.ORRRRRRbbbbq.
+OaRaarRrbbbccq
+oooaabrbbbccqq
+...oabbbbbcc..
+....obbbbccb..
+......bbbccq..
+.......oqccq..
+.........qq...
+
+face_w:
+..........Oo.....
+........OOao.....
+....OOOOaaao.....
+...OaaaaaRaRo....
+..OaaaaRaRaRRo...
+.OaaRaaRRRRbRb...
+OOaaRRRRRRRbbbb..
+..oaRRRRRrbbbbbo.
+...oRbbrRbbbbbbq.
+....oobbrbbbbcccq
+......obbbbcccccq
+.......oobcccbqq.
+.........qcq.....
+..........qq.....

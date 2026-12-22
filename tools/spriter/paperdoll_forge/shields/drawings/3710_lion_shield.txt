@@ -1,0 +1,37 @@
+look: 3710
+name: lion shield
+shape: heater
+draft: no
+turned: drawn
+edge: 1c160c
+rim: 5a4c38 b0a084
+inside: 15110b 2e271a
+strap: 3a2414 6a4626
+
+palette:
+W b4a88a   # bone rim, light to dark
+r 9c8c6e
+s 7c6c50
+Y c0a040   # yellow field, light to dark
+y aa8a2c
+o 846422
+k 3a2410
+
+face:
+....WW........
+....WYr.......
+...WYYYr......
+...WYYYYr.....
+..WYYYYYYr....
+..WYYYkkYr....
+.WYYYYkkYYr...
+.WYYYYYYYkkr..
+WYYkkYYYYkks..
+WYYkkYYYyyys..
+.rYYYYYYkkks..
+..rYYkkykkkks.
+...rykkykkkks.
+....rryyykkyos
+......rryyooos
+........ssssos
+............ss

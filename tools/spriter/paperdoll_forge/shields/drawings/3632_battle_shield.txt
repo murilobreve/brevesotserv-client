@@ -1,0 +1,35 @@
+look: 3632
+name: battle shield
+shape: almond
+draft: no
+turned: drawn
+edge: 10181c
+rim: 34444a a0b0b6
+inside: 12171a 2a363a
+
+palette:
+O b0c0c6   # rim, lit side
+o 7a8c92
+q 38484e   # rim, dark side
+a 7c9098   # steel, light to dark
+b 5e727a
+c 44565e
+w e4eef0   # studs
+k 28383e
+
+face:
+...OO.......
+.OOaao......
+.Oaaaao.....
+Oaaawaao....
+Oaaakaaao...
+Oaaaaaabbo..
+Oaaaaabbbo..
+Oawaawbbwbo.
+oakabkbbkbq.
+.oabbbbbbbq.
+..obbbbbbbcq
+...obbwbbwcq
+....obkbckcq
+.....oqqqccq
+.........qq.

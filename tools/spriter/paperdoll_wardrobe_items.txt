@@ -1,0 +1,1265 @@
+# The items of the wardrobe: look | item id | slot | name. Items with the same sprite share a look; the first one stands for it.
+# Made from the server's table, one line a look: data-otservbr-global/scripts/paperdoll/layers.lua, which paperdoll_all.py writes.
+3201 | 139 | head | mining helmet
+3202 | 827 | head | magma monocle
+3203 | 828 | head | lightning headband
+3204 | 829 | head | glacier mask
+3205 | 830 | head | terra hood
+3206 | 894 | head | jester hat
+3207 | 3011 | head | crown
+3208 | 3022 | head | ancient tiara
+3209 | 3210 | head | hat of the mad
+3210 | 3226 | head | damaged helmet
+3211 | 3229 | head | helmet of the ancients
+3212 | 3230 | head | full helmet of the ancients
+3213 | 3351 | head | steel helmet
+3214 | 3352 | head | chain helmet
+3215 | 3353 | head | iron helmet
+3216 | 3354 | head | brass helmet
+3217 | 3355 | head | leather helmet
+3218 | 3356 | head | devil helmet
+3219 | 3365 | head | golden helmet
+3220 | 3367 | head | viking helmet
+3221 | 3368 | head | winged helmet
+3222 | 3369 | head | warrior helmet
+3223 | 3373 | head | strange helmet
+3224 | 3374 | head | legion helmet
+3225 | 3375 | head | soldier helmet
+3226 | 3376 | head | studded helmet
+3227 | 3384 | head | dark helmet
+3228 | 3385 | head | crown helmet
+3229 | 3387 | head | demon helmet
+3230 | 3390 | head | horned helmet
+3231 | 3391 | head | crusader helmet
+3232 | 3392 | head | royal helmet
+3233 | 3393 | head | amazon helmet
+3234 | 3395 | head | ceremonial mask
+3235 | 3396 | head | dwarven helmet
+3236 | 3400 | head | dragon scale helmet
+3237 | 3403 | head | tribal mask
+3238 | 3405 | head | horseman helmet
+3239 | 3406 | head | feather headdress
+3240 | 3407 | head | charmer's tiara
+3241 | 3408 | head | bonelord helmet
+3242 | 3573 | head | magician hat
+3243 | 3574 | head | mystic turban
+3244 | 3575 | head | wood cape
+3245 | 3576 | head | post officer's hat
+3246 | 5460 | head | helmet of the deep
+3247 | 5741 | head | skull helmet
+3248 | 5903 | head | ferumbras' hat
+3249 | 5917 | head | bandana
+3250 | 6096 | head | pirate hat
+3251 | 6531 | head | santa hat
+3252 | 6578 | head | party hat
+3253 | 7458 | head | fur cap
+3254 | 7459 | head | pair of earmuffs
+3255 | 7461 | head | krimhorn helmet
+3256 | 7462 | head | ragnir helmet
+3257 | 7992 | head | mage hat
+3258 | 8864 | head | yalahari mask
+3259 | 9013 | head | flower wreath
+3260 | 9103 | head | batwing hat
+3261 | 9221 | head | laurel wreath
+3262 | 9374 | head | odd hat
+3263 | 9381 | head | helmet of ultimate terror
+3264 | 9382 | head | helmet of nature
+3265 | 9399 | head | mighty helm of green sparks
+3266 | 9653 | head | witch hat
+3267 | 10385 | head | zaoan helmet
+3268 | 10451 | head | jade hat
+3269 | 11674 | head | cobra crown
+3270 | 11689 | head | elite draken helmet
+3271 | 11700 | head | sedge hat
+3272 | 12599 | head | mage's cap
+3273 | 13995 | head | depth galea
+3274 | 16104 | head | gill gugel
+3275 | 16109 | head | prismatic helmet
+3276 | 17852 | head | helmet of the lost
+3277 | 20184 | head | broken visor
+3278 | 21165 | head | rubber cap
+3279 | 21892 | head | crest of the deep seas
+3280 | 22062 | head | werewolf helmet
+3281 | 22088 | head | enchanted werewolf helmet
+3282 | 22192 | head | shamanic mask
+3283 | 22754 | head | visage of the end days
+3284 | 22757 | head | shroud of despair
+3285 | 23474 | head | tiara of power
+3286 | 23475 | head | tiara of power
+3287 | 24397 | head | ferumbras' candy hat
+3288 | 24405 | head | rusty winged helmet
+3289 | 25088 | head | porcelain mask
+3290 | 26187 | head | leaf crown
+3291 | 26188 | head | iron crown
+3292 | 26189 | head | incandescent crown
+3293 | 26190 | head | reflecting crown
+3294 | 27522 | head | blue spectacles
+3295 | 27647 | head | gnome helmet
+3296 | 28714 | head | falcon circlet
+3297 | 28715 | head | falcon coif
+3298 | 29427 | head | dark whispers
+3299 | 30275 | head | crown of the percht queen
+3300 | 30276 | head | crown of the percht queen
+3301 | 30397 | head | cobra hood
+3302 | 31369 | head | gryphon mask
+3303 | 31370 | head | silver mask
+3304 | 31371 | head | ivory mask
+3305 | 31372 | head | mirror mask
+3306 | 31577 | head | terra helmet
+3307 | 31582 | head | galea mortis
+3308 | 32100 | head | traditional gamsbart hat
+3309 | 32630 | head | spooky hood
+3310 | 32925 | head | golden crown
+3311 | 34156 | head | lion spangenhelm
+3312 | 36670 | head | eldritch cowl
+3313 | 36671 | head | eldritch hood
+3314 | 37164 | head | golden horned helmet
+3315 | 37336 | head | bridal wreath
+3316 | 37609 | head | green demon helmet
+3317 | 39148 | head | spiritthorn helmet
+3318 | 39149 | head | alicorn headguard
+3319 | 39151 | head | arcanomancer regalia
+3320 | 39153 | head | arboreal crown
+3321 | 40532 | head | broken iks headpiece
+3322 | 40588 | head | antler-horn helmet
+3323 | 44636 | head | stoic iks casque
+3324 | 44637 | head | stoic iks headpiece
+3325 | 49531 | head | maliceforged helmet
+3326 | 49532 | head | hellstalker visor
+3327 | 49533 | head | dreadfire headpiece
+3328 | 49534 | head | demonfang mask
+3329 | 50188 | head | ethereal coned hat
+3330 | 50189 | head | demon mengu
+3331 | 50190 | head | dark vision bandana
+3332 | 50193 | head | jade conical hat
+3333 | 50194 | head | light bandana
+3334 | 50274 | head | coned hat of enlightenment
+3335 | 51260 | head | norcferatu skullguard
+3336 | 51261 | head | norcferatu bonehood
+3337 | 811 | body | terra mantle
+3338 | 824 | body | glacier robe
+3339 | 825 | body | lightning robe
+3340 | 826 | body | magma coat
+3341 | 3357 | body | plate armor
+3342 | 3358 | body | chain armor
+3343 | 3359 | body | brass armor
+3344 | 3360 | body | golden armor
+3345 | 3361 | body | leather armor
+3346 | 3366 | body | magic plate armor
+3347 | 3370 | body | knight armor
+3348 | 3377 | body | scale armor
+3349 | 3378 | body | studded armor
+3350 | 3379 | body | doublet
+3351 | 3380 | body | noble armor
+3352 | 3381 | body | crown armor
+3353 | 3383 | body | dark armor
+3354 | 3386 | body | dragon scale mail
+3355 | 3388 | body | demon armor
+3356 | 3394 | body | amazon armor
+3357 | 3397 | body | dwarven armor
+3358 | 3399 | body | elven mail
+3359 | 3402 | body | native armor
+3360 | 3404 | body | leopard armor
+3361 | 3561 | body | jacket
+3362 | 3562 | body | coat
+3363 | 3563 | body | green tunic
+3364 | 3564 | body | red tunic
+3365 | 3565 | body | cape
+3366 | 3566 | body | red robe
+3367 | 3567 | body | blue robe
+3368 | 3568 | body | simple dress
+3369 | 3569 | body | white dress
+3370 | 3570 | body | ball gown
+3371 | 3571 | body | ranger's cloak
+3372 | 6095 | body | pirate shirt
+3373 | 7463 | body | mammoth fur cape
+3374 | 7991 | body | magician's robe
+3375 | 7993 | body | witchhunter's coat
+3376 | 8037 | body | dark lord's cape
+3377 | 8038 | body | robe of the ice queen
+3378 | 8039 | body | dragon robe
+3379 | 8040 | body | velvet mantle
+3380 | 8041 | body | greenwood coat
+3381 | 8042 | body | spirit cloak
+3382 | 8043 | body | focus cape
+3383 | 8044 | body | belted cape
+3384 | 8045 | body | hibiscus dress
+3385 | 8046 | body | summer dress
+3386 | 8047 | body | tunic
+3387 | 8048 | body | girl's dress
+3388 | 8049 | body | lavos armor
+3389 | 8050 | body | crystalline armor
+3390 | 8051 | body | voltage armor
+3391 | 8052 | body | swamplair armor
+3392 | 8053 | body | fireborn giant armor
+3393 | 8054 | body | earthborn titan armor
+3394 | 8055 | body | windborn colossus armor
+3395 | 8056 | body | oceanborn leviathan armor
+3396 | 8057 | body | divine plate
+3397 | 8058 | body | molten plate
+3398 | 8059 | body | frozen plate
+3399 | 8060 | body | master archer's armor
+3400 | 8061 | body | skullcracker armor
+3401 | 8062 | body | robe of the underworld
+3402 | 8063 | body | paladin armor
+3403 | 8064 | body | ethno coat
+3404 | 8862 | body | yalahari armor
+3405 | 9015 | body | flower dress
+3406 | 9379 | body | heavy metal t-shirt
+3407 | 10384 | body | zaoan armor
+3408 | 10438 | body | spellweaver's robe
+3409 | 10439 | body | zaoan robe
+3410 | 11651 | body | elite draken mail
+3411 | 11686 | body | royal draken mail
+3412 | 11687 | body | royal scale robe
+3413 | 11701 | body | old cape
+3414 | 13993 | body | ornate chestplate
+3415 | 13994 | body | depth lorica
+3416 | 14086 | body | calopteryx cape
+3417 | 16105 | body | gill coat
+3418 | 16110 | body | prismatic armor
+3419 | 17829 | body | buckle
+3420 | 17846 | body | leather harness
+3421 | 19358 | body | albino plate
+3422 | 19372 | body | goo shell
+3423 | 19391 | body | furious frock
+3424 | 21164 | body | glooth cape
+3425 | 21166 | body | mooh'tah plate
+3426 | 21167 | body | heat core
+3427 | 22085 | body | fur armor
+3428 | 22518 | body | fireheart cuirass
+3429 | 22519 | body | fireheart hauberk
+3430 | 22520 | body | fireheart platemail
+3431 | 22521 | body | earthheart cuirass
+3432 | 22522 | body | earthheart hauberk
+3433 | 22523 | body | earthheart platemail
+3434 | 22524 | body | thunderheart cuirass
+3435 | 22525 | body | thunderheart hauberk
+3436 | 22526 | body | thunderheart platemail
+3437 | 22527 | body | frostheart cuirass
+3438 | 22528 | body | frostheart hauberk
+3439 | 22529 | body | frostheart platemail
+3440 | 22530 | body | firesoul tabard
+3441 | 22531 | body | earthsoul tabard
+3442 | 22532 | body | thundersoul tabard
+3443 | 22533 | body | frostsoul tabard
+3444 | 22534 | body | firemind raiment
+3445 | 22535 | body | earthmind raiment
+3446 | 22536 | body | thundermind raiment
+3447 | 22537 | body | frostmind raiment
+3448 | 25779 | body | swan feather cloak
+3449 | 27648 | body | gnome armor
+3450 | 28719 | body | falcon plate
+3451 | 29418 | body | living armor
+3452 | 29423 | body | dream shroud
+3453 | 31578 | body | bear skin
+3454 | 31579 | body | embrace of nature
+3455 | 31583 | body | toga mortis
+3456 | 32099 | body | traditional shirt
+3457 | 32585 | body | burial shroud
+3458 | 32628 | body | ghost chestplate
+3459 | 32705 | body | pair of old bracers
+3460 | 34094 | body | soulshell
+3461 | 34095 | body | soulmantle
+3462 | 34096 | body | soulshroud
+3463 | 34157 | body | lion plate
+3464 | 36663 | body | eldritch cuirass
+3465 | 37608 | body | green demon armor
+3466 | 39147 | body | spiritthorn armor
+3467 | 39164 | body | dawnfire sherwani
+3468 | 39165 | body | midnight tunic
+3469 | 40533 | body | broken iks cuirass
+3470 | 40591 | body | mutated skin armor
+3471 | 44619 | body | stoic iks cuirass
+3472 | 44620 | body | stoic iks chestplate
+3473 | 44621 | body | dauntless dragon scale armor
+3474 | 44622 | body | unerring dragon scale armor
+3475 | 44623 | body | arcane dragon robe
+3476 | 44624 | body | mystical dragon robe
+3477 | 50254 | body | soulgarb
+3478 | 50255 | body | stoic iks robe
+3479 | 50257 | body | plain monk robe
+3480 | 50258 | body | monk robe
+3481 | 50259 | body | zaoan monk robe
+3482 | 50260 | body | death oyoroi
+3483 | 50261 | body | merudri nanbando
+3484 | 50262 | body | naga tanko
+3485 | 50263 | body | merudri scale mail
+3486 | 50264 | body | merudri battle mail
+3487 | 50268 | body | robe of enlightenment
+3488 | 50275 | body | ghazbaran oyoroi
+3489 | 50276 | body | gnomish cuirass
+3490 | 50277 | body | leaf robe
+3491 | 50278 | body | magma robe
+3492 | 50279 | body | energy robe
+3493 | 50280 | body | ice robe
+3494 | 51262 | body | norcferatu tuskplate
+3495 | 51263 | body | norcferatu bloodhide
+3496 | 51264 | body | norcferatu bonecloak
+3497 | 51294 | body | spirit bind
+3498 | 645 | legs | blue legs
+3499 | 812 | legs | terra legs
+3500 | 821 | legs | magma legs
+3501 | 822 | legs | lightning legs
+3502 | 823 | legs | glacier kilt
+3503 | 3362 | legs | studded legs
+3504 | 3363 | legs | dragon scale legs
+3505 | 3364 | legs | golden legs
+3506 | 3371 | legs | knight legs
+3507 | 3372 | legs | brass legs
+3508 | 3382 | legs | crown legs
+3509 | 3389 | legs | demon legs
+3510 | 3398 | legs | dwarven legs
+3511 | 3401 | legs | elven legs
+3512 | 3557 | legs | plate legs
+3513 | 3558 | legs | chain legs
+3514 | 3559 | legs | leather legs
+3515 | 3560 | legs | bast skirt
+3516 | 5918 | legs | pirate knee breeches
+3517 | 7464 | legs | mammoth fur shorts
+3518 | 8863 | legs | yalahari leg piece
+3519 | 9014 | legs | leaf legs
+3520 | 9383 | legs | trousers of the ancients
+3521 | 10387 | legs | zaoan legs
+3522 | 13996 | legs | depth ocrea
+3523 | 13999 | legs | ornate legs
+3524 | 14087 | legs | grasshopper legs
+3525 | 16106 | legs | gill legs
+3526 | 16111 | legs | prismatic legs
+3527 | 19366 | legs | icy culottes
+3528 | 21168 | legs | alloy legs
+3529 | 22087 | legs | wereboar loincloth
+3530 | 24402 | legs | chocolatey dragon scale legs
+3531 | 24404 | legs | tatty dragon scale legs
+3532 | 27649 | legs | gnome legs
+3533 | 28720 | legs | falcon greaves
+3534 | 32097 | legs | lederhosen
+3535 | 32617 | legs | fabulous legs
+3536 | 32618 | legs | soulful legs
+3537 | 34092 | legs | soulshanks
+3538 | 34093 | legs | soulstrider
+3539 | 35516 | legs | exotic legs
+3540 | 35517 | legs | bast legs
+3541 | 36667 | legs | eldritch breeches
+3542 | 37607 | legs | green demon legs
+3543 | 39166 | legs | dawnfire pantaloons
+3544 | 39167 | legs | midnight sarong
+3545 | 40531 | legs | broken iks faulds
+3546 | 40589 | legs | stitched mutant hide legs
+3547 | 40590 | legs | mutated skin legs
+3548 | 40595 | legs | mutant bone kilt
+3549 | 43876 | legs | sanguine legs
+3550 | 43881 | legs | sanguine greaves
+3551 | 44642 | legs | stoic iks culet
+3552 | 44643 | legs | stoic iks faulds
+3553 | 50146 | legs | sanguine trousers
+3554 | 50184 | legs | mutant hide trousers
+3555 | 50185 | legs | jade legs
+3556 | 50186 | legs | jungle survivor legs
+3557 | 50187 | legs | legs of wisdom
+3558 | 50269 | legs | legs of enlightenment
+3559 | 51265 | legs | norcferatu thornwraps
+3560 | 51266 | legs | norcferatu bloodstrider
+3561 | 51267 | legs | norcferatu fleshguards
+3562 | 813 | feet | terra boots
+3563 | 818 | feet | magma boots
+3564 | 819 | feet | glacier shoes
+3565 | 820 | feet | lightning boots
+3566 | 3079 | feet | boots of haste
+3567 | 3246 | feet | boots of waterwalking
+3568 | 3549 | feet | pair of soft boots
+3569 | 3550 | feet | patched boots
+3570 | 3551 | feet | sandals
+3571 | 3552 | feet | leather boots
+3572 | 3553 | feet | bunnyslippers
+3573 | 3554 | feet | steel boots
+3574 | 3555 | feet | golden boots
+3575 | 3556 | feet | crocodile boots
+3576 | 4033 | feet | draken boots
+3577 | 5461 | feet | pirate boots
+3578 | 6530 | feet | worn soft boots
+3579 | 7457 | feet | fur boots
+3580 | 9017 | feet | coconut shoes
+3581 | 9018 | feet | firewalker boots
+3582 | 9019 | feet | firewalker boots
+3583 | 9020 | feet | worn firewalker boots
+3584 | 10200 | feet | crystal boots
+3585 | 10201 | feet | dragon scale boots
+3586 | 10323 | feet | guardian boots
+3587 | 10386 | feet | zaoan shoes
+3588 | 11542 | feet | fish tail
+3589 | 13997 | feet | depth calcei
+3590 | 16112 | feet | prismatic boots
+3591 | 19374 | feet | vampire silk slippers
+3592 | 21169 | feet | metal spats
+3593 | 21981 | feet | oriental shoes
+3594 | 22086 | feet | badger boots
+3595 | 22756 | feet | treader of torment
+3596 | 22773 | feet | boots of homecoming
+3597 | 23476 | feet | void boots
+3598 | 23477 | feet | void boots
+3599 | 24409 | feet | filthy bunnyslippers
+3600 | 29424 | feet | pair of dreamwalkers
+3601 | 30196 | feet | yetislippers
+3602 | 30394 | feet | cobra boots
+3603 | 31617 | feet | winged boots
+3604 | 32098 | feet | traditional leather shoes
+3605 | 32619 | feet | pair of nightmare boots
+3606 | 34097 | feet | pair of soulwalkers
+3607 | 34098 | feet | pair of soulstalkers
+3608 | 35519 | feet | makeshift boots
+3609 | 35520 | feet | make-do boots
+3610 | 37610 | feet | green demon slippers
+3611 | 39158 | feet | frostflower boots
+3612 | 39161 | feet | feverbloom boots
+3613 | 40534 | feet | broken iks sandals
+3614 | 40592 | feet | alchemist's boots
+3615 | 40593 | feet | mutant bone boots
+3616 | 43884 | feet | sanguine boots
+3617 | 43887 | feet | sanguine galoshes
+3618 | 44648 | feet | stoic iks boots
+3619 | 44649 | feet | stoic iks sandals
+3620 | 50240 | feet | soulsoles
+3621 | 50266 | feet | eldritch monk boots
+3622 | 50267 | feet | boots of enlightenment
+3623 | 50289 | feet | yalahari footwraps
+3624 | 50290 | feet | gnomish footwraps
+3625 | 50291 | feet | iks footwraps
+3626 | 51268 | feet | norcferatu goretrampers
+3627 | 51269 | feet | norcferatu fangstompers
+3628 | 3409 | shield | steel shield
+3629 | 3410 | shield | plate shield
+3630 | 3411 | shield | brass shield
+3631 | 3412 | shield | wooden shield
+3632 | 3413 | shield | battle shield
+3633 | 3414 | shield | mastermind shield
+3634 | 3415 | shield | guardian shield
+3635 | 3416 | shield | dragon shield
+3636 | 3417 | shield | shield of honour
+3637 | 3418 | shield | bonelord shield
+3638 | 3419 | shield | crown shield
+3639 | 3420 | shield | demon shield
+3640 | 3421 | shield | dark shield
+3641 | 3422 | shield | great shield
+3642 | 3423 | shield | blessed shield
+3643 | 3424 | shield | ornamented shield
+3644 | 3425 | shield | dwarven shield
+3645 | 3426 | shield | studded shield
+3646 | 3427 | shield | rose shield
+3647 | 3428 | shield | tower shield
+3648 | 3429 | shield | black shield
+3649 | 3430 | shield | copper shield
+3650 | 3431 | shield | viking shield
+3651 | 3432 | shield | ancient shield
+3652 | 3433 | shield | griffin shield
+3653 | 3434 | shield | vampire shield
+3654 | 3435 | shield | castle shield
+3655 | 3436 | shield | medusa shield
+3656 | 3437 | shield | amazon shield
+3657 | 3438 | shield | eagle shield
+3658 | 3439 | shield | phoenix shield
+3659 | 3440 | shield | scarab shield
+3660 | 3441 | shield | bone shield
+3661 | 3442 | shield | tempest shield
+3662 | 3443 | shield | tusk shield
+3663 | 3444 | shield | sentinel shield
+3664 | 3445 | shield | salamander shield
+3665 | 6131 | shield | tortoise shield
+3666 | 6390 | shield | nightmare shield
+3667 | 6432 | shield | necromancer shield
+3668 | 7460 | shield | norse shield
+3669 | 8077 | shield | rainbow shield
+3670 | 8078 | shield | fiery rainbow shield
+3671 | 8079 | shield | icy rainbow shield
+3672 | 8080 | shield | sparking rainbow shield
+3673 | 8081 | shield | terran rainbow shield
+3674 | 9372 | shield | meat shield
+3675 | 9377 | shield | shield of the white knight
+3676 | 9380 | shield | shield of care
+3677 | 11688 | shield | shield of corruption
+3678 | 11691 | shield | snake god's wristguard
+3679 | 13998 | shield | depth scutum
+3680 | 14000 | shield | ornate shield
+3681 | 14042 | shield | warrior's shield
+3682 | 14088 | shield | carapace shield
+3683 | 16116 | shield | prismatic shield
+3684 | 17810 | shield | spike shield
+3685 | 19363 | shield | runic ice shield
+3686 | 19373 | shield | haunted mirror piece
+3687 | 20050 | shield | strange good night songs
+3688 | 21175 | shield | mino shield
+3689 | 22190 | shield | painted gourd rattle
+3690 | 22650 | shield | rattling gourd
+3691 | 22726 | shield | rift shield
+3692 | 22758 | shield | death gaze
+3693 | 22889 | shield | shield of destiny
+3694 | 22890 | shield | shield of destiny
+3695 | 25982 | shield | mathmaster shield
+3696 | 27650 | shield | gnome shield
+3697 | 28494 | shield | silver chimes
+3698 | 28721 | shield | falcon shield
+3699 | 28722 | shield | falcon escutcheon
+3700 | 28887 | shield | journal shield
+3701 | 28915 | shield | adamant shield
+3702 | 28917 | shield | adamant shield
+3703 | 29420 | shield | shoulder plate
+3704 | 29426 | shield | brain in a jar
+3705 | 29430 | shield | ectoplasmic shield
+3706 | 29431 | shield | spirit guide
+3707 | 30181 | shield | shield of endless search
+3708 | 32102 | shield | traditional stein
+3709 | 34099 | shield | soulbastion
+3710 | 34154 | shield | lion shield
+3711 | 35524 | shield | jungle quiver
+3712 | 35562 | shield | quiver
+3713 | 35848 | shield | blue quiver
+3714 | 35849 | shield | red quiver
+3715 | 36656 | shield | eldritch shield
+3716 | 36666 | shield | eldritch quiver
+3717 | 36994 | shield | golden blessed shield
+3718 | 37611 | shield | morshabaal's mask
+3719 | 39150 | shield | alicorn quiver
+3720 | 39160 | shield | naga quiver
+3721 | 40594 | shield | alchemist's notepad
+3722 | 45643 | shield | biscuit barrier
+3723 | 45644 | shield | candy-coated quiver
+3724 | 660 | weapon | fiery spike sword
+3725 | 661 | weapon | fiery relic sword
+3726 | 662 | weapon | fiery mystic blade
+3727 | 663 | weapon | fiery blacksteel sword
+3728 | 664 | weapon | fiery dragon slayer
+3729 | 665 | weapon | fiery barbarian axe
+3730 | 666 | weapon | fiery knight axe
+3731 | 667 | weapon | fiery heroic axe
+3732 | 668 | weapon | fiery headchopper
+3733 | 669 | weapon | fiery war axe
+3734 | 670 | weapon | fiery clerical mace
+3735 | 671 | weapon | fiery crystal mace
+3736 | 672 | weapon | fiery cranial basher
+3737 | 673 | weapon | fiery orcish maul
+3738 | 674 | weapon | fiery war hammer
+3739 | 679 | weapon | icy spike sword
+3740 | 680 | weapon | icy relic sword
+3741 | 681 | weapon | icy mystic blade
+3742 | 682 | weapon | icy blacksteel sword
+3743 | 683 | weapon | icy dragon slayer
+3744 | 684 | weapon | icy barbarian axe
+3745 | 685 | weapon | icy knight axe
+3746 | 686 | weapon | icy heroic axe
+3747 | 687 | weapon | icy headchopper
+3748 | 688 | weapon | icy war axe
+3749 | 689 | weapon | icy clerical mace
+3750 | 690 | weapon | icy crystal mace
+3751 | 691 | weapon | icy cranial basher
+3752 | 692 | weapon | icy orcish maul
+3753 | 693 | weapon | icy war hammer
+3754 | 779 | weapon | earth spike sword
+3755 | 780 | weapon | earth relic sword
+3756 | 781 | weapon | earth mystic blade
+3757 | 782 | weapon | earth blacksteel sword
+3758 | 783 | weapon | earth dragon slayer
+3759 | 784 | weapon | earth barbarian axe
+3760 | 785 | weapon | earth knight axe
+3761 | 786 | weapon | earth heroic axe
+3762 | 787 | weapon | earth headchopper
+3763 | 788 | weapon | earth war axe
+3764 | 789 | weapon | earth clerical mace
+3765 | 790 | weapon | earth crystal mace
+3766 | 791 | weapon | earth cranial basher
+3767 | 792 | weapon | earth orcish maul
+3768 | 793 | weapon | earth war hammer
+3769 | 794 | weapon | energy spike sword
+3770 | 795 | weapon | energy relic sword
+3771 | 796 | weapon | energy mystic blade
+3772 | 797 | weapon | energy blacksteel sword
+3773 | 798 | weapon | energy dragon slayer
+3774 | 801 | weapon | energy barbarian axe
+3775 | 802 | weapon | energy knight axe
+3776 | 803 | weapon | energy heroic axe
+3777 | 804 | weapon | energy headchopper
+3778 | 805 | weapon | energy war axe
+3779 | 806 | weapon | energy clerical mace
+3780 | 807 | weapon | energy crystal mace
+3781 | 808 | weapon | energy cranial basher
+3782 | 809 | weapon | energy orcish maul
+3783 | 810 | weapon | energy war hammer
+3784 | 860 | weapon | crimson sword
+3785 | 3065 | weapon | terra rod
+3786 | 3066 | weapon | snakebite rod
+3787 | 3067 | weapon | hailstorm rod
+3788 | 3069 | weapon | necrotic rod
+3789 | 3070 | weapon | moonlight rod
+3790 | 3071 | weapon | wand of inferno
+3791 | 3072 | weapon | wand of decay
+3792 | 3073 | weapon | wand of cosmic energy
+3793 | 3074 | weapon | wand of vortex
+3794 | 3075 | weapon | wand of dragonbreath
+3795 | 3208 | weapon | giant smithhammer
+3796 | 3264 | weapon | sword
+3797 | 3265 | weapon | two handed sword
+3798 | 3266 | weapon | battle axe
+3799 | 3267 | weapon | dagger
+3800 | 3268 | weapon | hand axe
+3801 | 3269 | weapon | halberd
+3802 | 3270 | weapon | club
+3803 | 3271 | weapon | spike sword
+3804 | 3272 | weapon | rapier
+3805 | 3273 | weapon | sabre
+3806 | 3274 | weapon | axe
+3807 | 3275 | weapon | double axe
+3808 | 3276 | weapon | hatchet
+3809 | 3277 | weapon | spear
+3810 | 3278 | weapon | magic longsword
+3811 | 3279 | weapon | war hammer
+3812 | 3280 | weapon | fire sword
+3813 | 3281 | weapon | giant sword
+3814 | 3283 | weapon | carlin sword
+3815 | 3284 | weapon | ice rapier
+3816 | 3285 | weapon | longsword
+3817 | 3286 | weapon | mace
+3818 | 3288 | weapon | magic sword
+3819 | 3289 | weapon | staff
+3820 | 3290 | weapon | silver dagger
+3821 | 3291 | weapon | knife
+3822 | 3292 | weapon | combat knife
+3823 | 3293 | weapon | sickle
+3824 | 3294 | weapon | short sword
+3825 | 3295 | weapon | bright sword
+3826 | 3296 | weapon | warlord sword
+3827 | 3297 | weapon | serpent sword
+3828 | 3299 | weapon | poison dagger
+3829 | 3300 | weapon | katana
+3830 | 3301 | weapon | broadsword
+3831 | 3302 | weapon | dragon lance
+3832 | 3303 | weapon | great axe
+3833 | 3304 | weapon | crowbar
+3834 | 3306 | weapon | golden sickle
+3835 | 3307 | weapon | scimitar
+3836 | 3308 | weapon | machete
+3837 | 3309 | weapon | thunder hammer
+3838 | 3310 | weapon | iron hammer
+3839 | 3311 | weapon | clerical mace
+3840 | 3312 | weapon | silver mace
+3841 | 3313 | weapon | obsidian lance
+3842 | 3314 | weapon | naginata
+3843 | 3315 | weapon | guardian halberd
+3844 | 3316 | weapon | orcish axe
+3845 | 3317 | weapon | barbarian axe
+3846 | 3318 | weapon | knight axe
+3847 | 3319 | weapon | stonecutter axe
+3848 | 3320 | weapon | fire axe
+3849 | 3321 | weapon | enchanted staff
+3850 | 3322 | weapon | dragon hammer
+3851 | 3323 | weapon | dwarven axe
+3852 | 3324 | weapon | skull staff
+3853 | 3325 | weapon | light mace
+3854 | 3326 | weapon | epee
+3855 | 3327 | weapon | daramian mace
+3856 | 3328 | weapon | daramian waraxe
+3857 | 3329 | weapon | daramian axe
+3858 | 3330 | weapon | heavy machete
+3859 | 3331 | weapon | ravager's axe
+3860 | 3332 | weapon | hammer of wrath
+3861 | 3333 | weapon | crystal mace
+3862 | 3334 | weapon | pharaoh sword
+3863 | 3335 | weapon | twin axe
+3864 | 3336 | weapon | studded club
+3865 | 3337 | weapon | bone club
+3866 | 3338 | weapon | bone sword
+3867 | 3339 | weapon | djinn blade
+3868 | 3340 | weapon | heavy mace
+3869 | 3341 | weapon | arcane staff
+3870 | 3342 | weapon | war axe
+3871 | 3343 | weapon | lich staff
+3872 | 3344 | weapon | beastslayer axe
+3873 | 3345 | weapon | templar scytheblade
+3874 | 3346 | weapon | ripper lance
+3875 | 3347 | weapon | hunting spear
+3876 | 3348 | weapon | banana staff
+3877 | 3349 | weapon | crossbow
+3878 | 3350 | weapon | bow
+3879 | 3453 | weapon | scythe
+3880 | 5803 | weapon | arbalest
+3881 | 6101 | weapon | ron the ripper's sabre
+3882 | 6527 | weapon | avenger
+3883 | 6553 | weapon | ruthless axe
+3884 | 7367 | weapon | enchanted spear
+3885 | 7378 | weapon | royal spear
+3886 | 7379 | weapon | brutetamer's staff
+3887 | 7380 | weapon | headchopper
+3888 | 7381 | weapon | mammoth whopper
+3889 | 7382 | weapon | demonrage sword
+3890 | 7383 | weapon | relic sword
+3891 | 7384 | weapon | mystic blade
+3892 | 7385 | weapon | crimson sword
+3893 | 7386 | weapon | mercenary sword
+3894 | 7387 | weapon | diamond sceptre
+3895 | 7388 | weapon | vile axe
+3896 | 7389 | weapon | heroic axe
+3897 | 7390 | weapon | justice seeker
+3898 | 7391 | weapon | thaian sword
+3899 | 7392 | weapon | orcish maul
+3900 | 7402 | weapon | dragon slayer
+3901 | 7403 | weapon | berserker
+3902 | 7404 | weapon | assassin dagger
+3903 | 7405 | weapon | havoc blade
+3904 | 7406 | weapon | blacksteel sword
+3905 | 7407 | weapon | haunted blade
+3906 | 7408 | weapon | wyvern fang
+3907 | 7410 | weapon | queen's sceptre
+3908 | 7411 | weapon | ornamented axe
+3909 | 7412 | weapon | butcher's axe
+3910 | 7413 | weapon | titan axe
+3911 | 7414 | weapon | abyss hammer
+3912 | 7415 | weapon | cranial basher
+3913 | 7416 | weapon | bloody edge
+3914 | 7417 | weapon | runed sword
+3915 | 7418 | weapon | nightmare blade
+3916 | 7419 | weapon | dreaded cleaver
+3917 | 7420 | weapon | reaper's axe
+3918 | 7421 | weapon | onyx flail
+3919 | 7422 | weapon | jade hammer
+3920 | 7423 | weapon | skullcrusher
+3921 | 7424 | weapon | lunar staff
+3922 | 7425 | weapon | taurus mace
+3923 | 7426 | weapon | amber staff
+3924 | 7427 | weapon | chaos mace
+3925 | 7428 | weapon | bonebreaker
+3926 | 7429 | weapon | blessed sceptre
+3927 | 7430 | weapon | dragonbone staff
+3928 | 7431 | weapon | demonbone
+3929 | 7432 | weapon | furry club
+3930 | 7433 | weapon | ravenwing
+3931 | 7434 | weapon | royal axe
+3932 | 7435 | weapon | impaler
+3933 | 7436 | weapon | angelic axe
+3934 | 7437 | weapon | sapphire hammer
+3935 | 7438 | weapon | elvish bow
+3936 | 7449 | weapon | crystal sword
+3937 | 7450 | weapon | hammer of prophecy
+3938 | 7451 | weapon | shadow sceptre
+3939 | 7452 | weapon | spiked squelcher
+3940 | 7453 | weapon | executioner
+3941 | 7454 | weapon | glorious axe
+3942 | 7455 | weapon | mythril axe
+3943 | 7456 | weapon | noble axe
+3944 | 7773 | weapon | steel axe
+3945 | 7774 | weapon | jagged sword
+3946 | 8021 | weapon | modified crossbow
+3947 | 8022 | weapon | chain bolter
+3948 | 8023 | weapon | royal crossbow
+3949 | 8024 | weapon | devileye
+3950 | 8025 | weapon | ironworker
+3951 | 8026 | weapon | warsinger bow
+3952 | 8027 | weapon | composite hornbow
+3953 | 8028 | weapon | yol's bow
+3954 | 8029 | weapon | silkweaver bow
+3955 | 8030 | weapon | elethriel's elemental bow
+3956 | 8082 | weapon | underworld rod
+3957 | 8083 | weapon | northwind rod
+3958 | 8084 | weapon | springsprout rod
+3959 | 8092 | weapon | wand of starstorm
+3960 | 8093 | weapon | wand of draconia
+3961 | 8094 | weapon | wand of voodoo
+3962 | 8096 | weapon | hellforged axe
+3963 | 8097 | weapon | solar axe
+3964 | 8098 | weapon | demonwing axe
+3965 | 8099 | weapon | dark trinity mace
+3966 | 8100 | weapon | obsidian truncheon
+3967 | 8101 | weapon | stomper
+3968 | 8102 | weapon | emerald sword
+3969 | 8103 | weapon | epiphany
+3970 | 8104 | weapon | calamity
+3971 | 9373 | weapon | glutton's mace
+3972 | 9375 | weapon | pointed rabbitslayer
+3973 | 9376 | weapon | stale bread of ancientness
+3974 | 9378 | weapon | musician's bow
+3975 | 9384 | weapon | scythe of the reaper
+3976 | 9385 | weapon | club of the fury
+3977 | 9386 | weapon | farmer's avenger
+3978 | 9387 | weapon | poet's fencing quill
+3979 | 9396 | weapon | incredible mumpiz slayer
+3980 | 10388 | weapon | drakinata
+3981 | 10390 | weapon | zaoan sword
+3982 | 10392 | weapon | twin hooks
+3983 | 10406 | weapon | zaoan halberd
+3984 | 11657 | weapon | twiceslicer
+3985 | 11692 | weapon | snake god's sceptre
+3986 | 11693 | weapon | blade of corruption
+3987 | 12603 | weapon | wand of dimensions
+3988 | 12673 | weapon | wooden sword
+3989 | 12683 | weapon | heavy trident
+3990 | 12731 | weapon | shimmer sword
+3991 | 12732 | weapon | shimmer rod
+3992 | 12733 | weapon | shimmer bow
+3993 | 12741 | weapon | shimmer wand
+3994 | 13987 | weapon | deepling staff
+3995 | 13991 | weapon | deepling axe
+3996 | 14001 | weapon | ornate mace
+3997 | 14040 | weapon | warrior's axe
+3998 | 14043 | weapon | guardian axe
+3999 | 14089 | weapon | hive scythe
+4000 | 14246 | weapon | hive bow
+4001 | 14247 | weapon | ornate crossbow
+4002 | 14250 | weapon | deepling squelcher
+4003 | 14768 | weapon | thorn spitter
+4004 | 16096 | weapon | wand of defiance
+4005 | 16115 | weapon | wand of everblazing
+4006 | 16117 | weapon | muck rod
+4007 | 16118 | weapon | glacial rod
+4008 | 16160 | weapon | crystalline sword
+4009 | 16161 | weapon | crystalline axe
+4010 | 16162 | weapon | mycological mace
+4011 | 16163 | weapon | crystal crossbow
+4012 | 16164 | weapon | mycological bow
+4013 | 16175 | weapon | shiny blade
+4014 | 17812 | weapon | ratana
+4015 | 17813 | weapon | life preserver
+4016 | 17824 | weapon | swampling club
+4017 | 17859 | weapon | spiky club
+4018 | 19362 | weapon | icicle bow
+4019 | 20064 | weapon | crude umbral blade
+4020 | 20065 | weapon | umbral blade
+4021 | 20066 | weapon | umbral masterblade
+4022 | 20067 | weapon | crude umbral slayer
+4023 | 20068 | weapon | umbral slayer
+4024 | 20069 | weapon | umbral master slayer
+4025 | 20070 | weapon | crude umbral axe
+4026 | 20071 | weapon | umbral axe
+4027 | 20072 | weapon | umbral master axe
+4028 | 20073 | weapon | crude umbral chopper
+4029 | 20074 | weapon | umbral chopper
+4030 | 20075 | weapon | umbral master chopper
+4031 | 20076 | weapon | crude umbral mace
+4032 | 20077 | weapon | umbral mace
+4033 | 20078 | weapon | umbral master mace
+4034 | 20079 | weapon | crude umbral hammer
+4035 | 20080 | weapon | umbral hammer
+4036 | 20081 | weapon | umbral master hammer
+4037 | 20082 | weapon | crude umbral bow
+4038 | 20083 | weapon | umbral bow
+4039 | 20084 | weapon | umbral master bow
+4040 | 20085 | weapon | crude umbral crossbow
+4041 | 20086 | weapon | umbral crossbow
+4042 | 20087 | weapon | umbral master crossbow
+4043 | 21158 | weapon | glooth spear
+4044 | 21171 | weapon | metal bat
+4045 | 21172 | weapon | glooth whip
+4046 | 21173 | weapon | moohtant cudgel
+4047 | 21174 | weapon | mino lance
+4048 | 21176 | weapon | execowtioner axe
+4049 | 21177 | weapon | cowtana
+4050 | 21178 | weapon | glooth club
+4051 | 21179 | weapon | glooth blade
+4052 | 21180 | weapon | glooth axe
+4053 | 21219 | weapon | one hit wonder
+4054 | 21348 | weapon | scorcher
+4055 | 21350 | weapon | chiller
+4056 | 22171 | weapon | ogre klubba
+4057 | 22172 | weapon | ogre choppa
+4058 | 22183 | weapon | ogre scepta
+4059 | 22727 | weapon | rift lance
+4060 | 22759 | weapon | plague bite
+4061 | 22760 | weapon | impaler of the igniter
+4062 | 22762 | weapon | maimer
+4063 | 22764 | weapon | ferumbras' staff
+4064 | 22765 | weapon | ferumbras' staff
+4065 | 22766 | weapon | ferumbras' staff
+4066 | 22866 | weapon | rift bow
+4067 | 22867 | weapon | rift crossbow
+4068 | 25700 | weapon | dream blossom staff
+4069 | 25760 | weapon | wand of darkness
+4070 | 25983 | weapon | plain mayhem blade
+4071 | 25984 | weapon | valuable mayhem blade
+4072 | 25985 | weapon | ornate mayhem blade
+4073 | 25986 | weapon | plain mayhem slayer
+4074 | 25987 | weapon | valuable mayhem slayer
+4075 | 25988 | weapon | ornate mayhem slayer
+4076 | 25989 | weapon | plain mayhem axe
+4077 | 25990 | weapon | valuable mayhem axe
+4078 | 25991 | weapon | ornate mayhem axe
+4079 | 25992 | weapon | plain mayhem chopper
+4080 | 25993 | weapon | valuable mayhem chopper
+4081 | 25994 | weapon | ornate mayhem chopper
+4082 | 25995 | weapon | plain mayhem mace
+4083 | 25996 | weapon | valuable mayhem mace
+4084 | 25997 | weapon | ornate mayhem mace
+4085 | 25998 | weapon | plain mayhem hammer
+4086 | 25999 | weapon | valuable mayhem hammer
+4087 | 26000 | weapon | ornate mayhem hammer
+4088 | 26001 | weapon | plain mayhem bow
+4089 | 26002 | weapon | valuable mayhem bow
+4090 | 26003 | weapon | ornate mayhem bow
+4091 | 26004 | weapon | plain mayhem crossbow
+4092 | 26005 | weapon | valuable mayhem crossbow
+4093 | 26006 | weapon | ornate mayhem crossbow
+4094 | 26007 | weapon | plain mayhem wand
+4095 | 26008 | weapon | valuable mayhem wand
+4096 | 26009 | weapon | ornate mayhem wand
+4097 | 26010 | weapon | plain mayhem rod
+4098 | 26011 | weapon | valuable mayhem rod
+4099 | 26012 | weapon | ornate mayhem rod
+4100 | 26014 | weapon | plain remedy blade
+4101 | 26015 | weapon | valuable remedy blade
+4102 | 26016 | weapon | ornate remedy blade
+4103 | 26017 | weapon | plain remedy slayer
+4104 | 26018 | weapon | valuable remedy slayer
+4105 | 26019 | weapon | ornate remedy slayer
+4106 | 26020 | weapon | plain remedy axe
+4107 | 26021 | weapon | valuable remedy axe
+4108 | 26022 | weapon | ornate remedy axe
+4109 | 26023 | weapon | plain remedy chopper
+4110 | 26024 | weapon | valuable remedy chopper
+4111 | 26025 | weapon | ornate remedy chopper
+4112 | 26026 | weapon | plain remedy mace
+4113 | 26027 | weapon | valuable remedy mace
+4114 | 26028 | weapon | ornate remedy mace
+4115 | 26029 | weapon | plain remedy hammer
+4116 | 26030 | weapon | valuable remedy hammer
+4117 | 26031 | weapon | ornate remedy hammer
+4118 | 26032 | weapon | plain remedy bow
+4119 | 26033 | weapon | valuable remedy bow
+4120 | 26034 | weapon | ornate remedy bow
+4121 | 26035 | weapon | plain remedy crossbow
+4122 | 26036 | weapon | valuable remedy crossbow
+4123 | 26037 | weapon | ornate remedy crossbow
+4124 | 26038 | weapon | plain remedy wand
+4125 | 26039 | weapon | valuable remedy wand
+4126 | 26040 | weapon | ornate remedy wand
+4127 | 26041 | weapon | plain remedy rod
+4128 | 26042 | weapon | valuable remedy rod
+4129 | 26043 | weapon | ornate remedy rod
+4130 | 26044 | weapon | plain carving blade
+4131 | 26045 | weapon | valuable carving blade
+4132 | 26046 | weapon | ornate carving blade
+4133 | 26047 | weapon | plain carving slayer
+4134 | 26048 | weapon | valuable carving slayer
+4135 | 26049 | weapon | ornate carving slayer
+4136 | 26050 | weapon | plain carving axe
+4137 | 26051 | weapon | valuable carving axe
+4138 | 26052 | weapon | ornate carving axe
+4139 | 26053 | weapon | plain carving chopper
+4140 | 26054 | weapon | valuable carving chopper
+4141 | 26055 | weapon | ornate carving chopper
+4142 | 26056 | weapon | plain carving mace
+4143 | 26057 | weapon | valuable carving mace
+4144 | 26058 | weapon | ornate carving mace
+4145 | 26059 | weapon | plain carving hammer
+4146 | 26060 | weapon | valuable carving hammer
+4147 | 26061 | weapon | ornate carving hammer
+4148 | 26062 | weapon | plain carving bow
+4149 | 26063 | weapon | valuable carving bow
+4150 | 26064 | weapon | ornate carving bow
+4151 | 26065 | weapon | plain carving crossbow
+4152 | 26066 | weapon | valuable carving crossbow
+4153 | 26067 | weapon | ornate carving crossbow
+4154 | 26068 | weapon | plain carving wand
+4155 | 26069 | weapon | valuable carving wand
+4156 | 26070 | weapon | ornate carving wand
+4157 | 26071 | weapon | plain carving rod
+4158 | 26072 | weapon | valuable carving rod
+4159 | 26073 | weapon | ornate carving rod
+4160 | 27449 | weapon | blade of destruction
+4161 | 27450 | weapon | slayer of destruction
+4162 | 27451 | weapon | axe of destruction
+4163 | 27452 | weapon | chopper of destruction
+4164 | 27453 | weapon | mace of destruction
+4165 | 27454 | weapon | hammer of destruction
+4166 | 27455 | weapon | bow of destruction
+4167 | 27456 | weapon | crossbow of destruction
+4168 | 27457 | weapon | wand of destruction
+4169 | 27458 | weapon | rod of destruction
+4170 | 27523 | weapon | strange mallet
+4171 | 27525 | weapon | mallet handle
+4172 | 27651 | weapon | gnome sword
+4173 | 28716 | weapon | falcon rod
+4174 | 28717 | weapon | falcon wand
+4175 | 28718 | weapon | falcon bow
+4176 | 28723 | weapon | falcon longsword
+4177 | 28724 | weapon | falcon battleaxe
+4178 | 28725 | weapon | falcon mace
+4179 | 28825 | weapon | deepling ceremonial dagger
+4180 | 28826 | weapon | deepling fork
+4181 | 29286 | weapon | golden axe
+4182 | 29417 | weapon | living vine bow
+4183 | 29419 | weapon | resizer
+4184 | 29421 | weapon | summerblade
+4185 | 29422 | weapon | winterblade
+4186 | 29425 | weapon | energized limb
+4187 | 30194 | weapon | soft hammer
+4188 | 30283 | weapon | ice hatchet
+4189 | 30393 | weapon | cobra crossbow
+4190 | 30395 | weapon | cobra club
+4191 | 30396 | weapon | cobra axe
+4192 | 30398 | weapon | cobra sword
+4193 | 30399 | weapon | cobra wand
+4194 | 30400 | weapon | cobra rod
+4195 | 31580 | weapon | mortal mace
+4196 | 31581 | weapon | bow of cataclysm
+4197 | 31614 | weapon | tagralt blade
+4198 | 32093 | weapon | schnitzel meat grinder
+4199 | 32616 | weapon | phantasmal axe
+4200 | 34082 | weapon | soulcutter
+4201 | 34083 | weapon | soulshredder
+4202 | 34084 | weapon | soulbiter
+4203 | 34085 | weapon | souleater
+4204 | 34086 | weapon | soulcrusher
+4205 | 34087 | weapon | soulmaimer
+4206 | 34088 | weapon | soulbleeder
+4207 | 34089 | weapon | soulpiercer
+4208 | 34090 | weapon | soultainter
+4209 | 34091 | weapon | soulhexer
+4210 | 34150 | weapon | lion longbow
+4211 | 34151 | weapon | lion rod
+4212 | 34152 | weapon | lion wand
+4213 | 34155 | weapon | lion longsword
+4214 | 34253 | weapon | lion axe
+4215 | 34254 | weapon | lion hammer
+4216 | 34331 | weapon | golden magic longsword
+4217 | 35514 | weapon | jungle flail
+4218 | 35518 | weapon | jungle bow
+4219 | 35521 | weapon | jungle rod
+4220 | 35522 | weapon | jungle wand
+4221 | 36657 | weapon | eldritch claymore
+4222 | 36658 | weapon | gilded eldritch claymore
+4223 | 36659 | weapon | eldritch warmace
+4224 | 36660 | weapon | gilded eldritch warmace
+4225 | 36661 | weapon | eldritch greataxe
+4226 | 36662 | weapon | gilded eldritch greataxe
+4227 | 36664 | weapon | eldritch bow
+4228 | 36665 | weapon | gilded eldritch bow
+4229 | 36668 | weapon | eldritch wand
+4230 | 36669 | weapon | gilded eldritch wand
+4231 | 36674 | weapon | eldritch rod
+4232 | 36675 | weapon | gilded eldritch rod
+4233 | 38642 | weapon | golden warlord sword
+4234 | 39155 | weapon | naga sword
+4235 | 39156 | weapon | naga axe
+4236 | 39157 | weapon | naga club
+4237 | 39159 | weapon | naga crossbow
+4238 | 39162 | weapon | naga wand
+4239 | 39163 | weapon | naga rod
+4240 | 40530 | weapon | broken macuahuitl
+4241 | 40535 | weapon | broken iks spear
+4242 | 43864 | weapon | sanguine blade
+4243 | 43865 | weapon | grand sanguine blade
+4244 | 43866 | weapon | sanguine cudgel
+4245 | 43867 | weapon | grand sanguine cudgel
+4246 | 43868 | weapon | sanguine hatchet
+4247 | 43869 | weapon | grand sanguine hatchet
+4248 | 43870 | weapon | sanguine razor
+4249 | 43871 | weapon | grand sanguine razor
+4250 | 43872 | weapon | sanguine bludgeon
+4251 | 43873 | weapon | grand sanguine bludgeon
+4252 | 43874 | weapon | sanguine battleaxe
+4253 | 43875 | weapon | grand sanguine battleaxe
+4254 | 43877 | weapon | sanguine bow
+4255 | 43878 | weapon | grand sanguine bow
+4256 | 43879 | weapon | sanguine crossbow
+4257 | 43880 | weapon | grand sanguine crossbow
+4258 | 43882 | weapon | sanguine coil
+4259 | 43883 | weapon | grand sanguine coil
+4260 | 43885 | weapon | sanguine rod
+4261 | 43886 | weapon | grand sanguine rod
+4262 | 47368 | weapon | amber slayer
+4263 | 47369 | weapon | amber greataxe
+4264 | 47370 | weapon | amber bludgeon
+4265 | 47371 | weapon | amber bow
+4266 | 47372 | weapon | amber wand
+4267 | 47373 | weapon | amber rod
+4268 | 47374 | weapon | amber sabre
+4269 | 47375 | weapon | amber axe
+4270 | 47376 | weapon | amber cudgel
+4271 | 47377 | weapon | amber crossbow
+4272 | 49520 | weapon | inferniarch bow
+4273 | 49522 | weapon | inferniarch arbalest
+4274 | 49523 | weapon | inferniarch battleaxe
+4275 | 49524 | weapon | inferniarch greataxe
+4276 | 49525 | weapon | inferniarch flail
+4277 | 49526 | weapon | inferniarch warhammer
+4278 | 49527 | weapon | inferniarch blade
+4279 | 49528 | weapon | inferniarch wand
+4280 | 49529 | weapon | inferniarch rod
+4281 | 49530 | weapon | inferniarch slayer
+4282 | 49858 | weapon | rending inferniarch bow
+4283 | 49859 | weapon | draining inferniarch bow
+4284 | 49860 | weapon | siphoning inferniarch bow
+4285 | 49861 | weapon | rending inferniarch arbalest
+4286 | 49862 | weapon | draining inferniarch arbalest
+4287 | 49863 | weapon | siphoning inferniarch arbalest
+4288 | 49864 | weapon | rending inferniarch battleaxe
+4289 | 49865 | weapon | draining inferniarch battleaxe
+4290 | 49866 | weapon | siphoning inferniarch battleaxe
+4291 | 49867 | weapon | rending inferniarch greataxe
+4292 | 49868 | weapon | draining inferniarch greataxe
+4293 | 49869 | weapon | siphoning inferniarch greataxe
+4294 | 49870 | weapon | rending inferniarch flail
+4295 | 49871 | weapon | draining inferniarch flail
+4296 | 49872 | weapon | siphoning inferniarch flail
+4297 | 49873 | weapon | rending inferniarch warhammer
+4298 | 49874 | weapon | draining inferniarch warhammer
+4299 | 49875 | weapon | siphoning inferniarch warhammer
+4300 | 49876 | weapon | rending inferniarch blade
+4301 | 49877 | weapon | draining inferniarch blade
+4302 | 49878 | weapon | siphoning inferniarch blade
+4303 | 49879 | weapon | rending inferniarch slayer
+4304 | 49880 | weapon | draining inferniarch slayer
+4305 | 49881 | weapon | siphoning inferniarch slayer
+4306 | 49882 | weapon | rending inferniarch wand
+4307 | 49883 | weapon | draining inferniarch wand
+4308 | 49884 | weapon | siphoning inferniarch wand
+4309 | 49885 | weapon | rending inferniarch rod
+4310 | 49886 | weapon | draining inferniarch rod
+4311 | 49887 | weapon | siphoning inferniarch rod
+4312 | 60062 | head | old viking helmet
+4313 | 60068 | head | old dark helmet
+4314 | 60133 | head | old iron helmet
+4315 | 60060 | body | old scale armor
+4316 | 60071 | body | old noble armor
+4317 | 60132 | body | old coat
+4318 | 60142 | body | old red robe
+4319 | 60064 | legs | old chain legs
+4320 | 60072 | feet | old steel boots
+4321 | 60066 | shield | old guardian shield
+4322 | 60069 | shield | old dark shield
+4323 | 60136 | shield | old rose shield
+4324 | 10389 | weapon | traditional sai
+4325 | 10391 | weapon | drachaku
+4326 | 17828 | weapon | pair of iron fists
+4327 | 50157 | weapon | sanguine claws
+4328 | 50158 | weapon | grand sanguine claws
+4329 | 50159 | weapon | soulkamas
+4330 | 50160 | weapon | naga katar
+4331 | 50161 | weapon | falcon sai
+4332 | 50162 | weapon | lion claws
+4333 | 50163 | weapon | crude umbral katar
+4334 | 50164 | weapon | umbral katar
+4335 | 50165 | weapon | umbral master katar
+4336 | 50166 | weapon | simple jo staff
+4337 | 50167 | weapon | cobra bo
+4338 | 50168 | weapon | nunchaku of destruction
+4339 | 50169 | weapon | eldritch crescent moon spade
+4340 | 50170 | weapon | gilded eldritch crescent moon spade
+4341 | 50171 | weapon | jo staff
+4342 | 50176 | weapon | depth claws
+4343 | 50181 | weapon | pair of monk fists
+4344 | 50182 | weapon | nunchaku
+4345 | 50183 | weapon | sais
+4346 | 50239 | weapon | amber kusarigama
+4347 | 50250 | weapon | inferniarch claws
+4348 | 50251 | weapon | rending inferniarch claws
+4349 | 50252 | weapon | draining inferniarch claws
+4350 | 50253 | weapon | siphoning inferniarch claws
+4351 | 50270 | weapon | bambus jo
+4352 | 50271 | weapon | fists of enlightenment
+4353 | 50272 | weapon | sai of enlightenment
+4354 | 50273 | weapon | nunchaku of enlightenment
+4355 | 60061 | weapon | old orcish axe
+4356 | 60063 | weapon | old great axe
+4357 | 60065 | weapon | old scimitar
+4358 | 60067 | weapon | old katana
+4359 | 60070 | weapon | old giant sword
+4360 | 60130 | weapon | old machete
+4361 | 60131 | weapon | old hatchet
+4362 | 60134 | weapon | old skull staff
+4363 | 60135 | weapon | old sabre
+4364 | 60137 | weapon | old obsidian lance
+4365 | 60138 | weapon | old bright sword
+4366 | 60139 | weapon | old fire sword
+4367 | 60140 | weapon | old two handed sword
+4368 | 60141 | weapon | old warlord sword
+4369 | 12809 | head | epic wisdom
+4370 | 22153 | head | dark wizard's crown
+4371 | 22154 | head | dark wizard's crown
+4372 | 24532 | head | old tibia item
+4373 | 24535 | head | old tibia item
+4374 | 24637 | head | old tibia item
+4375 | 24531 | body | old tibia item
+4376 | 24636 | body | old tibia item
+4377 | 24646 | body | old tibia item
+4378 | 24695 | body | old tibia item
+4379 | 24752 | body | old tibia item
+4380 | 24514 | legs | old tibia item
+4381 | 24533 | legs | old tibia item
+4382 | 24638 | legs | old tibia item
+4383 | 24871 | legs | old tibia item
+4384 | 3059 | shield | spellbook
+4385 | 8072 | shield | spellbook of enlightenment
+4386 | 8073 | shield | spellbook of warding
+4387 | 8074 | shield | spellbook of mind control
+4388 | 8075 | shield | spellbook of lost souls
+4389 | 8076 | shield | spellscroll of prophecies
+4390 | 8090 | shield | spellbook of dark mysteries
+4391 | 14761 | shield | mathmaster shield
+4392 | 14769 | shield | spellbook of ancient arcana
+4393 | 16107 | shield | spellbook of vigilance
+4394 | 20088 | shield | crude umbral spellbook
+4395 | 20089 | shield | umbral spellbook
+4396 | 20090 | shield | umbral master spellbook
+4397 | 20140 | shield | eerie song book
+4398 | 21400 | shield | spellbook of the novice
+4399 | 22755 | shield | book of lies
+4400 | 24508 | shield | old tibia item
+4401 | 24515 | shield | old tibia item
+4402 | 24530 | shield | old tibia item
+4403 | 24534 | shield | old tibia item
+4404 | 24536 | shield | old tibia item
+4405 | 24545 | shield | old tibia item
+4406 | 24578 | shield | old tibia item
+4407 | 24642 | shield | old tibia item
+4408 | 24648 | shield | old tibia item
+4409 | 24782 | shield | old tibia item
+4410 | 24870 | shield | old tibia item
+4411 | 25699 | shield | wooden spellbook
+4412 | 34153 | shield | lion spellbook
+4413 | 36672 | shield | eldritch folio
+4414 | 36673 | shield | eldritch tome
+4415 | 39152 | shield | arcanomancer folio
+4416 | 39154 | shield | arboreal tome
+4417 | 45639 | shield | cocoa grimoire
+4418 | 45640 | shield | creamy grimoire
+4419 | 904 | weapon | throwing cake
+4420 | 1781 | weapon | small stone
+4421 | 2992 | weapon | snowball
+4422 | 3282 | weapon | morning star
+4423 | 3287 | weapon | throwing star
+4424 | 3298 | weapon | throwing knife
+4425 | 7366 | weapon | viper star
+4426 | 7368 | weapon | assassin star
+4427 | 7409 | weapon | northern star
+4428 | 19356 | weapon | triple bolt crossbow
+4429 | 22870 | weapon | throwing star of sula
+4430 | 23223 | weapon | blade of mayhem
+4431 | 23224 | weapon | slayer of mayhem
+4432 | 23225 | weapon | axe of mayhem
+4433 | 23226 | weapon | chopper of mayhem
+4434 | 23227 | weapon | mace of mayhem
+4435 | 23228 | weapon | hammer of mayhem
+4436 | 23229 | weapon | bow of mayhem
+4437 | 23230 | weapon | crossbow of mayhem
+4438 | 23231 | weapon | wand of mayhem
+4439 | 23232 | weapon | rod of mayhem
+4440 | 23263 | weapon | blade of remedy
+4441 | 23267 | weapon | slayer of remedy
+4442 | 23271 | weapon | axe of remedy
+4443 | 23275 | weapon | chopper of remedy
+4444 | 23279 | weapon | mace of remedy
+4445 | 23283 | weapon | hammer of remedy
+4446 | 23287 | weapon | bow of remedy
+4447 | 23291 | weapon | crossbow of remedy
+4448 | 23295 | weapon | wand of remedy
+4449 | 23299 | weapon | rod of remedy
+4450 | 23303 | weapon | blade of carving
+4451 | 23307 | weapon | slayer of carving
+4452 | 23311 | weapon | axe of carving
+4453 | 23315 | weapon | chopper of carving
+4454 | 23319 | weapon | mace of carving
+4455 | 23323 | weapon | hammer of carving
+4456 | 23327 | weapon | bow of carving
+4457 | 23331 | weapon | crossbow of carving
+4458 | 23335 | weapon | wand of carving
+4459 | 23339 | weapon | rod of carving
+4460 | 24750 | weapon | old tibia item
+4461 | 25735 | weapon | leaf star
+4462 | 25759 | weapon | royal star
+4463 | 35515 | weapon | throwing axe

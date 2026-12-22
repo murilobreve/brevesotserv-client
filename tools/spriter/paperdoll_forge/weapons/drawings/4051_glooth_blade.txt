@@ -1,0 +1,32 @@
+// glooth blade: a rod in rings, olive and pale; a brown cup with curled ends holds a green drop
+w = dcd6b0
+v = b0aa88
+m = 7a745c
+n = 45422f
+G = b8ff40 !
+e = 58b800 !
+u = c09c70
+U = 80603f
+k = 6a5248
+K = 3e2e2a
+grid:
+.....^^
+.....v
+....wwm x2
+....nnn
+....wwm x5
+....nnn
+....wwm x5
+....nnn x2
+....wwm x4
+....nnn x2
+....wwm
+.uu.wwm..UU
+.uu..Ge..UU
+..uu.Ge.UU
+...uuuUUU
+.....uU
+.....kK
+.....kK <
+.....kK x3
+.....uU

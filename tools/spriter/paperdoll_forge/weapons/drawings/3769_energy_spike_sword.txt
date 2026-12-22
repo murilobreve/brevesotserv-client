@@ -1,0 +1,42 @@
+// energy spike sword: the spike sword in rose light, one violet spark jumping along its leading side
+like: 3803
+w = ffd8ec
+m = e04898
+s = f498c8
+S = a02878
+z = d060ff
+g = f070b8
+G = 881858
+b = b02468
+B = 5c0c34
+c = f070b0
+C = 881858
+grid:
+.....^
+.....w
+....wws
+....wms
+...wwms
+..wwwmsS
+....wmsSS
+....wms....z
+...wwms...zz
+..wwwmsS..z
+....wmsSSzz
+....wms..zzz
+...wwms....z
+..wwwmsS..zz
+....wmsSS.z
+....wms..zz
+...wwms..z
+..wwwmsS
+....wmsSS
+....wms
+gg..wms..G
+.gggggGGGG
+...gbbBG
+....bbB
+....bbB <
+....bbB
+....bbB
+....cCC

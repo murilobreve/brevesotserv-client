@@ -1,0 +1,8 @@
+// icy barbarian axe: the barbarian axe (look 3845) in blue ice, an icicle under the blade
+like: 3845
+w = dcf4ff
+l = 94c4ff
+m = 5088f0
+d = 2c50b8
+b = a8743c
+B = 603c1c

@@ -1,0 +1,26 @@
+// blade of destruction: ice white, sky and blue with an ember line down the middle; a ruby in a blue guard with ember tips
+w = f4fcff
+c = a8d8f8
+b = 4a78bc
+B = 2c4c88
+o = ffa840
+r = e01010 !
+u = b86a38
+U = 7a4424
+y = ffd878
+grid:
+.....^^
+.....w
+.....wc
+....wcb
+....wcbB x4
+....wcoB x11
+...ccccbb
+oBBcrrrrBBBo
+.oBcrrrrBBo
+....cbbB
+.....uU
+.....uU <
+.....uU
+....yuUU
+....uuUU

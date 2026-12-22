@@ -1,0 +1,28 @@
+// warlord sword: a slim blade that swells before the point, white and sky blue; great golden arms and a green stone
+w = ffffff
+v = b8e0f0
+s = 3c94c0
+d = 1c5c8c
+y = fff060
+o = f0c418
+O = 9c7010
+e = 20a45c !
+b = f07850  grip
+B = 9c3420
+grid:
+......^
+......v
+.....wv
+.....wvd
+....wwvsd x5
+....wwvs x16
+yy..wwvs..oO
+.yy.wwvs.oO
+..yyywesooO
+...yyeeoOO
+.....yoO
+.....bbB
+.....bbB <
+.....bbB
+.....yoO
+....yyoOO

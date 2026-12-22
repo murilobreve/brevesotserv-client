@@ -1,0 +1,26 @@
+// naga axe: a broad scaly fin of blue-grey steel ahead, scalloped, a forked tail behind, a mauve haft
+w = d8f0f8  edge
+l = a0c8d4
+m = 6c98a4  steel
+c = 8cdcf8  scales
+d = 48707c
+D = 345058
+h = b08c94  haft
+H = 543a42
+grid:
+...^^
+...hH....w
+ww.hH...lw
+.wlhH.mmlw
+.mlhHmcclw
+..mhHmccmw
+..mhHmmmmlw
+.mdhHdmccmlw
+md.hHddmcmlw
+...hH..dmmlw
+...hH....lw
+...hH....w
+...hH x4
+...hH <
+...hH
+...wm

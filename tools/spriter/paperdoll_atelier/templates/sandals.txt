@@ -1,0 +1,8 @@
+name: sandals
+slot: feet
+height: sandal
+foot: A
+strap: A
+palette:
+A 20120a 462a16 6e4422 966232 bc8848 e4c488
+B 17150f 38352c 5c584a 848070 b0ac9a e6e2d2

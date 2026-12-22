@@ -1,0 +1,31 @@
+// abyss hammer: a rough violet rock, high and pale behind, low and dark ahead, three grey claws under it; brown haft with pale ends
+w = f0dcf0
+l = b88ec0
+m = 7e5488
+d = 4e3462
+D = 2e2648
+s = d0ccd4  the claws
+S = 7c7884
+b = a86838
+B = 5e341c
+p = e0d4d0 !
+P = 8c7c78
+grid:
+......^^
+.wwwl
+wwwlllm
+wwllwllmm
+wllwwlmmmdd
+.lmmllmmdmmdd
+.lmmmlmmdmmddD
+..mmmmddmmdddD
+..dmmddmmdddDD
+.s.ddmmmddDDD.S
+.ss.dmddDDD.SS
+..sss.sS..SSS
+....ssSSSS
+......pP x2
+......bB x11
+......bB <
+......bB x3
+......pP

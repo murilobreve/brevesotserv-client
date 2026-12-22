@@ -1,0 +1,28 @@
+// mino lance: a long leaf of pale steel, a steel foot
+pole: yes
+w = f0f8fa
+c = c4d4dc
+v = 8c9cb0
+s = 505c74
+u = 98703c  shaft
+U = 543410
+grid:
+...^^
+...w
+...wc
+..wwv
+..wcvs
+.wwcvs
+.wwcvvs
+wwwcvvs
+wwwcvvs
+wwwcvvs
+.wwcvvs
+.wwcvs
+..wcvs
+..wcvs
+...vs x3
+...uU x18
+...uU <
+...uU x11
+...cv x3

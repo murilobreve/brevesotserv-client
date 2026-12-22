@@ -1,0 +1,40 @@
+// earth relic sword: a rusty root with a pale lit edge, a vine as a thread along it, a mossy collar
+like: 3890
+a = c4b8a4
+b = b07850
+c = c89068
+d = 7c4020
+e = 48200f
+x = 34cc28
+X = 1c7c1c
+g = c8c0a0
+h = 8c9068
+H = 4c5434
+t = 40e030 !
+f = a86c44
+F = 58301a
+grid:
+......^
+......a
+.....ab
+.....acd
+....abcd x2
+....xbcd
+....axcd x2
+....abxd x2
+....abcxe x2
+....abcdx
+....abcde
+....xbcde
+....axcde x2
+....abxde x2
+..gg.bcx.hH
+..ggghhxhHH
+..gghtthxHH
+...ghtthHH
+...ghhhhH
+.....ffF
+.....ffF <
+.....ffF x2
+.....ghH
+.....gtH

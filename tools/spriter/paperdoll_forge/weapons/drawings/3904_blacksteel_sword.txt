@@ -1,0 +1,27 @@
+// blacksteel sword: three clean stripes, light, mid and dark, a guard of two curled silver horns
+w = e8e8e2
+l = b4b2aa
+m = 84826e  fuller
+d = 625e54
+b = e4e6e8  horns
+B = 9a9ea2
+D = 4a4e52
+k = 5c666c  grip
+K = 2c3236
+grid:
+......^
+......l
+.....wl
+.....wlm
+....wwlmd
+...wwllmd x19
+.bbwwllmd.bb
+bBBwwllmd.bBB
+bB.wwllmd..BB
+bBBBDkKKDBBBD
+.bBBBkKKBBBD
+.....kKK
+.....kKK <
+.....kKK x2
+....bbBBD
+....bBBDD

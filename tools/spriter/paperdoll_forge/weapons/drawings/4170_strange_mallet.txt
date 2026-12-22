@@ -1,0 +1,23 @@
+// strange mallet: a felt ball on a thin rod, a silver collar
+w = d8c4a0
+a = b09878
+b = 8a745a
+k = 5c4c3c
+s = e0ecf4  silver
+S = 7c8c9c
+t = 8a7458  rod
+T = 54463a
+grid:
+...^^
+..aabb
+.awwabb
+awwwabbk
+awwaabbk
+aaaabbbk
+.abbbbk
+..bbkk
+..ssSS
+...tT x8
+...tT <
+...sS
+...tT

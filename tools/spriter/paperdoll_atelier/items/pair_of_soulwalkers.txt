@@ -1,0 +1,28 @@
+name: pair of soulwalkers
+shorten: keep
+look: 3606
+palette:
+A 281004 54220a 8c3a10 b4561c d87c34 eaa858
+B 161a28 2c3246 485068 6a7690 94a0ba c4cce0
+height: mid
+foot: B
+shaft: A
+cuff: B
+south: 48
+55 5............5
+56 45.........dc54
+57 3454c.....edb34
+58 .23521....b4332
+59 ..deec#...deedc
+60 ...eedc....eedc
+61 ..fedcb...fedcb
+62 ...edcb....edcb
+north: 47
+55 .5............5
+56 54.........dc54
+57 443cb.....bcdc34
+58 .cb3321...c3532
+59 ..ddcccb#.bddccb
+60 ..cdddccb.cddcc#
+61 ...cdccb...cdccb
+62 ....cdcb....cdcb

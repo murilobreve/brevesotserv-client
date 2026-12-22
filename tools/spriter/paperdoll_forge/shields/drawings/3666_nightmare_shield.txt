@@ -1,0 +1,88 @@
+look: 3666
+name: nightmare shield
+shape: nightmare
+draft: no
+turned: drawn
+edge: 140808
+rim: 5c1210 a83018
+inside: 140e10 302428
+
+palette:
+Y f8dc40   # gold corners and lids
+y c08818
+W f8f0c0
+R d42c20   # red rim and iris
+r 7c1414
+a 48404a   # cloth, light to dark
+b 342e36
+c 241e26
+k 100a0c
+0 b29e2e   # inside
+1 8a6111
+2 a83018
+3 251913
+4 7a1e13
+5 3e2c22
+6 977148
+7 503a2c
+8 3a2414
+9 5c1210
+A e8c892
+
+face:
+...Y..........
+...yr.........
+....rr........
+....Rar.......
+...raaar......
+...Raaaar.....
+..RaaaaYYr....
+.RaaaYYRRYYr..
+YRaaYRRkRRRYr.
+yRaYRRWkkRYbr.
+.RaaYRRkRYbbbr
+.RaaaYYYYbbbbr
+..RaaabbbbbbbY
+..Raabbbbbbccy
+...Rbbbbbbcccy
+....Rbbbbccccy
+.....RRbccccy.
+.......RRRcy..
+........RRry..
+
+back:
+...0..........
+...12.........
+....22........
+....234.......
+...23354......
+...235554.....
+..23335564....
+.23377356844..
+0237777668554.
+1233777685554.
+.2353766835559
+.2355368776859
+..455A68776890
+..455683768791
+...45685368791
+....4555687791
+.....44558391.
+.......45559..
+........9999..
+
+face_w:
+........Yy.........
+.......RRRRR.......
+......RaaaaaRR.....
+Yy..rRaaaaaaaaR....
+.rrRaaaaaYYaaabR...
+..raaaaYYRRYabbbR..
+...raaYRRkRRRYbbR..
+....rYRRWkkRYbbbbR.
+.....rYRRkRYbbbbcRR
+......rabbbbbbbccRR
+.......Ybbbbbbccccr
+.......rbbbbbccccyy
+........rrbbbcccy..
+..........rrYyyy...

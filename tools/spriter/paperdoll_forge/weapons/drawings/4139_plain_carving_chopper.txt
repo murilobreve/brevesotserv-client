@@ -1,0 +1,6 @@
+// plain carving chopper: grey blades, coloured veins, a brown haft
+like: 4079
+c = a020e8 !
+C = e0a4ff !
+v = 7c34ac
+T = 8838b8

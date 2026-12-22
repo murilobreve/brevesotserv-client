@@ -1,0 +1,15 @@
+// valuable remedy slayer: a long leaf with two barbs pointing back and a round stone at the hilt; valuable: bright barbs, a dark stone, three pairs of rivets
+like: 4073
+w = ffb8a8
+g = c04a40
+K = 2a2a2e
+T = 9a2020
+D = 3a0a0a
+h = d87868
+e = ff4034
+n = ffffff
+c = 7c0c0c !
+C = e82020 !
+o = 101014
+b = 8a4a34
+B = 54281c

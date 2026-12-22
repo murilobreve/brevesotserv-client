@@ -1,0 +1,20 @@
+// soft hammer: a plain wooden roller, a dark ring near each end, a dark red-brown haft
+h = f0d098
+l = d4a458
+m = a87838
+d = 74501c
+k = 38220c !
+b = 9c6038  haft
+B = 54301a
+grid:
+....^^
+hhkhhhhkhh
+llkllllkll
+llkllllkll
+mmkmmmmkmm
+mmkmmmmkmm
+ddkddddkdd
+....bB x9
+....bB <
+....bB x2
+....BB

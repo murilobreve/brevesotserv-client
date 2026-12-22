@@ -1,0 +1,27 @@
+// falcon longsword: a pale rosy blade with a collar at its root, a long tan cross with bent ends, a black grip
+w = f4e8e6
+v = c0b2ad
+s = 6e625c
+O = d8b480
+o = a07c50
+d = 6c5030
+k = 4c4a48
+K = 2a2826
+g = 8c7a66
+a = 9c8c86
+grid:
+......^
+......w
+.....wv
+....wvas x18
+....wvass x3
+....wvas
+OO..wvas...
+OOO.wvas....
+..OOOOooood
+...OOOoooddd
+.........ddd
+.....kKK
+.....kKK <
+.....kKK x2
+.....ggK

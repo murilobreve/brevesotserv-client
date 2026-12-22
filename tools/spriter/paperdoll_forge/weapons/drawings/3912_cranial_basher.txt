@@ -1,0 +1,26 @@
+// cranial basher: a black iron ball with short pale studs; the element sisters stand beside it (like: 3912)
+w = ececf0 !  studs
+h = 9a9aa2  light on the ball
+l = 64646c
+m = 48484e
+d = 323238
+D = 222226
+k = 8a8a94
+K = 44444c
+g = b0b0b4
+grid:
+....^^
+....ww
+ww..ww..ww
+.wllmmmdw
+.lhhlmmmd
+wlhhlmmddw
+wllmmmmddw
+.lmmmmddd
+.wmmmdddw
+ww.dddD.ww
+....gg
+....kK x7
+....kK <
+....kK
+....gg

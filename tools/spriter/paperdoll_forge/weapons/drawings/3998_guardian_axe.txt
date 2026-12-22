@@ -1,0 +1,24 @@
+// guardian axe: a hooked steel blade, a spike at the tip and one behind
+w = f4f8fc  edge
+l = b8c8d4
+m = 7c90a0  field
+d = 546878
+b = 8c7c40  haft
+B = 50441c
+grid:
+......^^
+......w
+......wl
+w.....wl...ww
+.wl...wl..mlw
+..wwllwlmmmlw
+...llmwldmmlw
+......bBdmmlw
+......bB.dmlw
+......bB..mlw
+......bB.llww
+......bB.ww
+......bB x15
+......bB <
+......bB x3
+......wl

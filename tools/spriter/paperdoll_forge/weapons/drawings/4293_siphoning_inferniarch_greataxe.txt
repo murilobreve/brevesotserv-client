@@ -1,0 +1,26 @@
+// siphoning inferniarch greataxe: the greataxe with its own cloth wound round the haft under the head
+like: 4275
+c = e848b4
+C = 8c1c6c
+grid:
+......^^
+......oo
+......kK
+oo....kK....oo
+wl....kK....lw
+wlR...kK...Rlw
+.wlR..kK..Rlw
+.wlRRrkKrRRlw
+.wlRRrkKrRRlw
+.wlRRrkKrRRlw
+.wlR..kK..Rlw
+wlR...kK...Rlw
+wl....kK....lw
+oo....kK....oo
+......kK
+.....ccCC x3
+......kK x8
+......kK <
+......kK x2
+......cC
+......cC

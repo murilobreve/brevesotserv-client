@@ -1,0 +1,36 @@
+// zaoan sword: a slim sabre widening to its bent tip, small gold cross, a red tassel
+w = f4f8ff
+l = c0c8dc
+m = 8892aa
+d = 5a6278
+y = ffcc3c
+g = a86c14
+k = 8c4c2c
+K = 4c2414
+r = d82450
+R = 7c1030
+grid:
+......^
+..l
+..lw
+..mlw
+..mlww
+..dmlww
+...dmlww
+...dmlww
+...dmlww
+....dmlw
+....dmlw
+....dmlw x3
+.....dlw x5
+.....mlw x3
+.yy..mlw..gg
+.yyyyyyggggg
+.....ygg
+.....kkK
+.....kkK <
+.....kkK x2
+.....ygg
+...rrryg
+..rrR
+..rR

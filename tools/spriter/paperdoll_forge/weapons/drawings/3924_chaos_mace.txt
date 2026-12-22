@@ -1,0 +1,28 @@
+// chaos mace: a red eye in a ball of flesh, yellow teeth all round, blue haft
+w = f8e4dc !
+p = c85c58
+R = 8c2c34
+r = 641c28
+d = 401420
+D = 2c0c18
+v = 5c3470
+t = d8c878 !  teeth
+b = 3c80a0
+B = 204860
+grid:
+......^^
+......tt
+.tt..Rrr..tt
+.tRRRRrrrrt
+..RRddddrrr
+..Rdppwwdrr
+ttRdpwwwdrdtt
+..RdpwwpdrdD
+..rrddddrrdD
+...rrrrrddv
+.tt.rrrddv.t
+.t...rddv..tt
+......dv
+......bB x14
+......bB <
+......bB x4

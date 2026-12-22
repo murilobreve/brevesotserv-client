@@ -1,0 +1,39 @@
+look: 4405
+name: old tibia item
+shape: oval
+draft: no
+turned: drawn
+edge: 0e0e10
+rim: 2c2c30 6c6c72
+inside: 14120f 2c2824
+
+palette:
+O 7c7c82   # grey rim, light to dark
+o 54545a
+q 2e2e32
+h 746452   # ground, light to dark
+k 5a4c40
+K 3a3028
+f dc4438   # the dragon, light to dark
+R bc1418
+r 8c0c10
+Y f8d020   # its eye
+m 180c08   # its mouth
+W e8dcc0   # a tooth
+
+face:
+.OOOOOo......
+.OhfhRko.....
+OhhRhRkko....
+OhfRRRhkko...
+OhffRRRrkko..
+OffYRRRrrko..
+offRRmRRrrko.
+.oRRmmRRRrko.
+..fRmkRRkRrko
+..oRWkkRkRrKq
+..okkkkkkRrKq
+...okkkkRRrKq
+....okKRRrKKq
+.....oRRrKKq.
+......oqqqqq.

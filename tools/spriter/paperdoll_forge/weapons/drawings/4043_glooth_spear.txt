@@ -1,0 +1,39 @@
+// glooth spear: a barbed grey-green head with a glowing vial in it, a second vial in the dark shaft
+pole: yes
+w = dce4cc
+l = a8ac90
+m = 74785c
+d = 484c3a
+h = e8ffb0 !
+g = 8cdc1c
+G = 4c8c10
+b = 685c58
+B = 342a28
+c = a07050
+C = 5c3828
+grid:
+.....^^
+.....w
+.....wl
+....wwlm
+....wlmm
+...wwlmmd
+...wlhgmd
+..wwlhgmmd
+..wlmhgGmd
+.wwl.hgG.md
+.wl..hgG..md
+wl...gGG...md
+w....lmm....d
+.....cC
+.....cC
+.....bB x9
+.....cC
+.....hg
+.....hG x4
+.....gG
+.....cC
+.....bB x3
+.....bB <
+.....bB x13
+.....cC

@@ -1,0 +1,35 @@
+// gnome sword: a dark red saw blade under a whole grey back with two olive knobs; the back ends in a hook; silver cross
+R = a42a32
+D = 641820
+g = b4c4c8
+G = 84969c
+o = b8b07c
+O = 6c6644
+k = 8a8458
+K = 5a5438
+grid:
+.....^^
+..gg
+.ggG
+..ggG.RR
+...gGDRR
+...gGDRRR
+...gGDRRR
+...gGDRR
+..ogGDRR
+..OgGDRRR x2
+...gGDRR
+...gGDRRR x2
+...gGDRR
+...gGDRRR x2
+...gGDRR
+..ogGDRRR
+..OgGDRRR
+...gGDRR
+...gGDRRR x2
+.gggGGGGGG
+..gggGGGG
+.....kK
+.....kK <
+.....kK x2
+.....RD

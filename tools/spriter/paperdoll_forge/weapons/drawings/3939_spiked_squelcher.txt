@@ -1,0 +1,31 @@
+// spiked squelcher: a grey iron body with three pairs of curved white spikes, brown haft
+w = fcfcfc !
+l = a4a4aa
+m = 646468
+d = 404046
+D = 28282c
+b = b06838
+B = 6c3818
+s = d0d0d4 !
+grid:
+......^^
+..ww....ww
+...ww..wl
+....llmd
+....lmmd
+...lwmmdd
+ww.wwlmmdd.ww
+.wwlwllmmdww
+...llllmmdd
+...lllmmmdd
+...llmmmmdd
+....lmmmdD
+....mmmddD
+..ww.mmdDww
+.ww..mdD..ww
+......sd
+......bB x11
+......bB <
+......bB x2
+......ss
+......bB

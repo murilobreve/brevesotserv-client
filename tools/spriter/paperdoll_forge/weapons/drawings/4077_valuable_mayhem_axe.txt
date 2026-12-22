@@ -1,0 +1,8 @@
+// valuable mayhem axe: teal cap and ring
+like: 4076
+m = 646468
+d = 3a3a3e
+K = 3cc0c8
+T = 18707c
+r = 22d8e0
+R = 0c6c74

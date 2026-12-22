@@ -1,0 +1,27 @@
+name: magma boots
+look: 3563
+height: mid
+foot: A
+shaft: B
+cuff: C
+palette:
+A 1c0604 4a1009 7a1e0e ac3e16 dc7a30 f8bc78
+B 0e0c0b 262220 3e3834 58504a 787068 a09890
+C 180404 380a08 5e120c 8c2614 c25a22 ee9c50
+south: 46
+56 ...lkj.....lkji
+57 ..kljjih..kljjih
+58 ..hjiihg..gjiihg#
+59 ....2cba#...2cba#
+60 .....4321....4321
+61 .....564#....564#
+62 .....53##....53##
+north: 45
+55 ............lkj
+56 ....lkkj...lkjjih#
+57 ..lkjjiih..kjjiihg
+58 ..hjjiihg..hjiihg#
+59 ....bccba##.bccba#
+60 ....2333211..23321
+61 .....34432....3432
+62 ......2321....2321

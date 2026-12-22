@@ -1,0 +1,252 @@
+; The boot mould, drawn by hand (after CipSoft's 512 and 1210): every foot in the 26 poses. foot = 1..6, shaft = a..f, cuff = g..l (dark -> light).
+; "stamp NAME: x" = a drawing in the place where it was drawn; "S4 = B R" puts stamps, later ones in front; "R,0,-5" = R moved. S/N on foot (S = standing, S0..S7), M mounted.
+stamp L: 48
+57 .lkkih
+58 ..cdcb
+59 ..bccb
+60 ...231
+61 ...4653
+62 ...3442
+stamp R: 56
+56 ....ki
+57 ..lkjh
+58 .kddcba
+59 ..bcdca
+60 ...2321
+61 ...4653
+62 ...3442
+stamp P: 48
+56 .....i
+57 ...lkh
+58 .kkdcb
+59 ..bcdb
+60 ...2321
+61 ...4653
+62 ...3442
+stamp R1: 56
+52 .kkjh
+53 .bdca
+54 ..2321
+55 ..4653
+56 ..3442
+stamp R2: 55
+52 .kkjh
+53 .bcdca
+54 ..bdca
+55 ..2321
+56 ..4653
+57 ..3442
+stamp R3: 54
+55 ..jk
+56 ..kljih
+57 ..bcddcb
+58 ...bcdcba
+59 ...122221
+60 ..356531
+61 ...34431
+stamp L3: 51
+57 .1
+58 .35
+59 .253
+stamp L4: 48
+55 .jki
+56 ..bdcb
+57 ....132
+58 ....354
+59 ....243
+stamp L5: 47
+54 .ikj
+55 .bddb
+56 ...bdc1
+57 .....23
+58 ....354
+59 ....243
+stamp L6: 47
+55 .jklih
+56 .bcddcb
+57 ..b1221
+58 ...122
+59 ..35531
+60 ..243
+stamp L7: 46
+56 ..kkjih
+57 .bcddca
+58 ...bcca
+59 ...1321
+60 ...4653
+61 ...3442
+stamp A: 48
+58 jklkjih
+59 .bcddcba
+60 .1223211
+61 ..35432
+62 ...2332
+stamp B: 48
+57 jklkjih
+58 .bcddcb
+59 ..bcdca
+60 ..12321
+61 ..35542
+62 ...2332
+stamp C: 56
+56 ...lkih
+57 ..kddca
+58 ..bdcba
+59 ..bdcba
+60 ..12321
+61 ...4431
+62 ...2332
+stamp B1: 48
+57 jklkih
+58 .bcddcb
+59 .122321
+60 .344321
+61 .233321
+62 ..2221
+stamp B2: 48
+56 jklkih
+57 bcddcb
+58 .124432
+59 .233321
+60 ..2221
+stamp B3: 47
+55 jklih
+56 .bcdcba
+57 ..13432
+58 ..2432
+stamp B4: 48
+55 ..jk
+56 ..cdcb
+57 ...3432
+stamp B5: 47
+55 .lkj
+56 ..cdcb
+57 ..1342
+58 ...343
+stamp B6: 46
+55 .jkkih
+56 .bcdcb1
+57 ..12321
+58 ..34532
+59 ...342
+stamp C5: 53
+53 .jklkih
+54 .bcddcb
+55 ..12321
+56 ..34432
+57 ..12221
+58 ..233321
+59 ..233321
+60 ...2221
+stamp C6: 53
+52 .jklkih
+53 .bcddcb
+54 .12332
+55 ..2344321
+56 ..1222221
+57 ..2333321
+58 ...22221
+stamp C7: 54
+47 .....4
+48 .....53
+49 ....342
+50 .kddc431
+51 .lddc331
+52 .jccb231
+53 .hb1.221
+stamp M: 50
+35 .k
+36 .kcb
+37 kdcb12
+38 kdcb21
+39 .12321
+40 .45432
+41 .56543
+42 ..343
+stamp W: 48
+42 ....43
+43 ..jd42
+44 .kjc32
+45 .kdc42
+46 .ic242
+47 ...331
+stamp W2: 48
+44 .kki.42
+45 .idc342
+46 ..b3442
+47 .443332
+48 .56542
+49 .3432
+S = L R
+S0 = R,0,-5 P
+S1 = R1 P,1,-1
+S2 = R2 P,1,-2
+S3 = L3 R3
+S4 = L4 R
+S5 = L5 R,0,-1
+S6 = L6 R,0,-2
+S7 = L7 R,0,-3
+N = A C
+N0 = C,0,-5 B
+N1 = C,0,-4 B1
+N2 = C,0,-2 B2
+N3 = C,0,-1 B3
+N4 = B4 C
+N5 = B5 C5
+N6 = B6 C6
+N7 = C7 B,0,-1
+MS = M
+MS0 = M,-1,0
+MS1 = M,0,-1
+MS2 = M,1,-2
+MS3 = M,0,-1
+MS4 = M,-1,0
+MS5 = M,0,1
+MS6 = M,1,2
+MS7 = M,0,1
+MN = W
+MN0 = W,1,0
+MN1 = W,2,1
+MN2 = W2
+MN3 = W,0,1
+MN4 = W,1,0
+MN5 = W,2,-1
+MN6 = W,1,-2
+MN7 = W,0,-1
+; knee caps: upper left corner of a 4x3 cap (its dark row lies below), first the far leg
+knees S = 47,53 55,52
+knees S0 = 48,53 57,48
+knees S1 = 49,53 56,49
+knees S2 = 48,53 55,49
+knees S3 = 48,53 54,51
+knees S4 = 47,52 55,52
+knees S5 = 46,51 56,52
+knees S6 = 47,52 56,51
+knees S7 = 47,52 56,50
+knees N = 48,54 55,53
+knees N0 = 48,54 56,51
+knees N1 = 47,54 55,51
+knees N2 = 48,53 55,52
+knees N3 = 47,52 55,53
+knees N4 = 55,53
+knees N5 = 55,51
+knees N6 = 55,50
+knees N7 = 48,53 53,49
+knees MS = 45,36
+knees MS0 = 44,36
+knees MS1 = 45,36
+knees MS2 = 46,36
+knees MS3 = 45,36
+knees MS4 = 44,36
+knees MS5 = 45,37
+knees MS6 = 46,37
+knees MS7 = 45,37
+knees MN = 45,38
+knees MN0 = 46,38
+knees MN1 = 47,39
+knees MN2 = 45,39
+knees MN3 = 45,39
+knees MN4 = 46,38
+knees MN5 = 47,38
+knees MN6 = 46,38
+knees MN7 = 45,38

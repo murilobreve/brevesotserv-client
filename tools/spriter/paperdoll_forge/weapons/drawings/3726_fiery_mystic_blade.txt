@@ -1,0 +1,36 @@
+// fiery mystic blade: the mystic blade burning, one bright core, two licks of flame
+like: 3891
+y = ffe46a
+o = ff9420
+r = e23a18
+R = 8e1230
+grid:
+.....^
+.....o
+.....o
+....yo
+....yor
+....yor
+....oyrR
+....oyrR
+....oyorR
+....ooyrR
+..o.ooyrR
+..oooyorR
+...ooyorR
+....oyorrR
+....yorrRrr
+....yorrR
+....oyrR
+....oyrR
+....oyorR
+....ooyrR
+b...oyorR.b
+bb..oyrR.bB
+.bbbBDBBBB
+...bBBBBD
+....kKK
+....kKK <
+....kKK x2
+....bBD
+....BBD

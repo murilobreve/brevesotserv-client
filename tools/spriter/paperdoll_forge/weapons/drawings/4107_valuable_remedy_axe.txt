@@ -1,0 +1,11 @@
+// valuable remedy axe: red cap and ring
+like: 4076
+m = 646468
+d = 3a3a3e
+K = d8382c
+T = 7c1410
+c = e01818 !
+C = ff9a88 !
+v = f02a22
+r = f04438
+R = 8c1814

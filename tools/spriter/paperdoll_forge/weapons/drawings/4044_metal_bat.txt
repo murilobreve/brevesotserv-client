@@ -1,0 +1,31 @@
+// metal bat: a bat of two dark red-brown shells, one blue light in the gap, teal wires at its foot
+l = b08478
+m = 7c5048
+d = 543230
+D = 341e20
+c = 3cb0f0 !
+C = 2048c0
+k = 1c1018
+t = a4d0d4 !  wires
+T = 48707c
+b = 9c6858
+B = 5c3834
+grid:
+...^^
+.llmmd
+llmkkmdd
+llmkkmdd
+llmccmdd
+llmccmdD
+llmcCmdD
+llmcCmdD
+.lmcCdD
+.lmCCdD
+.lmkkdD
+..mkkD
+.ttmdTT
+...tT
+...bB x5
+...bB <
+...bB
+..lmdD

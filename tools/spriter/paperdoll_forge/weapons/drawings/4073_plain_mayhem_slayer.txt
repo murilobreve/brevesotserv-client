@@ -1,0 +1,44 @@
+// plain mayhem slayer: a long leaf with two barbs pointing back and a round stone at the hilt; the plain one: coloured field, steel edge, bright stone
+w = dce0e0
+g = 8c9294
+K = 2a2a2e
+T = 176c6b
+D = 083033
+h = 56a09c
+e = 7a8084
+n = 56a09c
+c = 20c8d0 !
+C = b8fffa !
+o = 0e6c78
+b = 8a4a34
+B = 54281c
+grid:
+......^
+......w
+.....wT
+.....whD
+....wThD
+....wThDD
+....wThDD
+...wTThDDD
+...wTnhnDD
+...wTThDDD
+...wTThDDD
+...wTThDDD
+...wTnhnDD
+...wTThDDD
+...wTThDDD
+...wTThDDD
+..wwTThDDDg
+.wewTThDDDeg
+wee.wThDD.eeg
+we...KKK...eg
+w...KCcoK...g
+....KccoK
+....KoooK
+.....KKK
+.....bbB x2
+.....bbB <
+.....bbB x2
+.....KcK
+.....KKK

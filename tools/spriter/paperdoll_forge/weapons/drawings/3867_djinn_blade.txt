@@ -1,0 +1,30 @@
+// djinn blade: a slim neck that swells into a white crescent, a round copper guard with a blue stone, violet grip
+w = ffffff
+v = c4c4c4
+s = 808080
+y = f0943c  guard
+o = b85414
+O = 6c2808
+c = 3c8cff !
+e = e080c0  grip
+E = 6c2c84
+grid:
+.......^^
+.ww
+.wwvv
+..wwvvs
+...wwvvs
+....wwvs x3
+.....wwvs x2
+......wvs x3
+.......vs x4
+.......vs x4
+.....yyyooO
+....yyyccoOO
+.....yyccoO
+.......eE
+.......eE <
+.......eE
+.......eE
+.......eE
+......yyoO

@@ -1,0 +1,27 @@
+// amber bludgeon: a great drop of glowing amber held by the roots that make its haft
+y = f8c048
+o = ec8c1c
+r = c85408
+l = 88703a  roots
+m = 584820
+d = 3c2e12
+grid:
+.....^^
+....yyoo
+..yyyyoool
+.yyyyyoolmr
+llyyyyollmrr
+lllyyyolmorrd
+.lllyollmorrd
+yyllolmmorrdd
+oollllmorrmdd
+loolllmrrmmd
+lloollmrmmdd
+.llolmmmmdd
+..lllmmmdd
+...llmmdd
+....llmd
+.....lm x9
+.....lm <
+.....lm x3
+....llmd

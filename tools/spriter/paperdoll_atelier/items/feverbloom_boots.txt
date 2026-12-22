@@ -1,0 +1,35 @@
+name: feverbloom boots
+look: 3612
+height: mid
+foot: B-1
+shaft: C
+cuff: B
+toe: B
+palette:
+A 141210 2c2a26 4a4a44 6e7268 989c8c c4c8b4
+B 141c10 2c3824 485a40 6c805c 98ac7c c8daa4
+C 180e14 34202c 543648 745066 987088 bc98ac
+south: 46
+52 ..............f
+53 e.e........ee4f
+54 ee43......fe432
+55 e432e.....e432ee
+56 .2eedc1.#.32eedc
+57 ..edcb1..#.eddcb1
+58 ...jkjih.##.jkjih
+59 ....jkih#...jkjih
+60 ...f.cdcb..f.cdcb
+61 ...feedcb..feedcb
+62 ....cddcb...cddcb
+north: 45
+52 ...........e
+53 .e..........ede
+54 .edd4......edd43
+55 dd4433.....d4433
+56 .4333de....4333de#
+57 ..3dedcb...33dedcb
+58 ...djkjih...jkjiih
+59 ....jkjiih#.jkjiih
+60 ....bccdcbb.bccdb#
+61 .....cddcb...cddcb
+62 ......bccb....bccb

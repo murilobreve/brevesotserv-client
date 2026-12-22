@@ -1,0 +1,13 @@
+// valuable mayhem blade
+like: 4070
+L = 88888c
+m = 56565a
+d = 323236
+b = 8a4a34
+B = 54281c
+c = 20c8d0 !
+C = a0fff8 !
+V = 0c5458
+K = 1498a0  the whole guard in the colour
+v = 40f0f4
+T = 20c8d0

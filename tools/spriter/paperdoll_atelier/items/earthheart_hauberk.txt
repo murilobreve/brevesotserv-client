@@ -1,0 +1,62 @@
+name: earthheart hauberk
+sleeve: full
+arms: B
+base: B
+skirt: knee
+weave: B
+palette:
+A 1a1610 38322a 5e564a 8a7e70 b4a296 e2cfc8
+B 14110c 2a261d 413b30 5a5142 766a5a 94867a
+C 0f1e02 2a4a06 4a7a0a 5cae10 4ee01a 8cff50
+south: 31
+33 ..............6
+34 ..............64
+35 ..............6543
+36 .............66543
+37 6............556432ed
+38 64...........455432dee
+39 543..........3444321cee
+40 4432.........e333211cdd
+41 ddc..........deccbbbccd
+42 ccb..........cdeddcbbcc
+43 .bb...........bcddccbbb
+44 ..........543##bbb#bbbc
+45 .......56665433#
+46 ........4lk554kl31
+47 .........3ik54ki3221
+48 ..........c1444321cbb3
+49 ...........ec343cdcb432
+50 ............ecdcd554432
+51 ............45554432211b
+52 .............1111111cbbb
+53 .............cdeedcccdccbb
+54 .............ddeeddccdddccb
+55 ..............ddeeddccdddcbb
+56 ...............ddeeedccdddcb
+57 .................dddddcdcc
+north: 32
+35 .............6
+36 .............64
+37 .............6543
+38 ............66543
+39 6...........556432ed
+40 64..........455432deed
+41 543.........3444321ceed
+42 4432........e333211cdeed
+43 dd4432......deccbbbccdeed
+44 .cd45565432#cdeddcbbccde
+45 ....3445544321#bcddccbbcc
+46 ....ee34443321c##bbbbbb
+47 .....eee332ddccb#####
+48 .....deeeedccccbb
+49 ......deeeeccccbbbb
+50 .........deeccccbccb43
+51 .........444dcccb443211
+52 ..........13444544321111
+53 ...........cd111111111cbb
+54 ............cddeeddccdddccbb
+55 .............cddeeddccdddccbb
+56 ..............cddeeeddccdddcbb
+57 ...............cddeeeddccddccb
+58 ................cddeeedddccddb
+59 ..................dddddccdccc

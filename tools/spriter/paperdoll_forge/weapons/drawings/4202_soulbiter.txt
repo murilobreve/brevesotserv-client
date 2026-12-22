@@ -1,0 +1,27 @@
+// soulbiter: a crescent edged in bone ahead, a ring of blunt thorns behind, a black eye in the middle
+w = f8f0dc  bone edge
+l = d0bc98
+i = 78809c  field
+d = 50546c
+D = 343650
+t = a4acb8  thorns
+k = 7c809c  haft
+K = 3c4058
+grid:
+....^^
+....tt.w
+.t..tt.lw
+.tt.iidilw
+..tiiiddilw
+...i##ddilw
+tttd###dilw
+tttd###dilw
+...dd#DDilw
+.ttd.DDDilw
+.t..kK.ilw
+....kK.lw
+....kK.w
+....kK x4
+....kK <
+....kK x2
+....tt

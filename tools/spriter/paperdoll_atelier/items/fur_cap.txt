@@ -1,0 +1,36 @@
+name: fur cap
+look: 3253
+face: open
+palette:
+A 1c1a1a 3e3c3c 6a6866 989694 c4c4c0 ecece6
+B 260e06 4a1e10 6e3220 90482e b07052 d0a080
+south: 31
+31 ....4
+32 ..4eeddccb
+33 ..eedddccbb
+34 .5eddcddccbb
+35 ..deddccccbb
+36 ..dd554544bb
+37 .45544444334
+38 .555322223443
+39 .454.......43
+40 5543.......344
+41 .454.......33
+42 .554.......343
+43 ..4543....343
+44 ..5.44434333
+45 ....4.54.43
+north: 32
+31 ....4
+32 .4.eeddccb
+33 .eeedddccbb
+34 4eeddddcccbb
+35 .eeddcddccbb
+36 .eddcddddcbb3
+37 .dddddccdcbb
+38 5dddcdddccbb
+39 .4dddddcccb4
+40 .554ccccb443
+41 .45545444433
+42 ...45544433
+43 ...4.54.43

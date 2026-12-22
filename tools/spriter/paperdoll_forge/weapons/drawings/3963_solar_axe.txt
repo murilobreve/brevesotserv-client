@@ -1,0 +1,25 @@
+// solar axe: a yellow crescent with long points, a glowing square poll, a dark red haft
+y = fff080
+Y = ffd83c
+o = f89020
+O = e86410
+r = a83008
+h = b8380c
+H = 681404
+grid:
+...^^
+.........y
+.........yY
+........oyY
+.ooo..OOoyY
+oOoooOOOoyY
+oOOOOOOOoyY
+.rrrrrrOoyY
+...hH..OoyY
+...hH..oyY
+...hH...yY
+...hH...y
+...hH x5
+...hH <
+...hH x2
+..yyoo

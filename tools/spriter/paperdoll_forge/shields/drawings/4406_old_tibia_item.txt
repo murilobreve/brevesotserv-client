@@ -1,0 +1,40 @@
+look: 4406
+name: old tibia item
+shape: heater
+draft: no
+turned: drawn
+edge: 101012
+rim: 3c3c40 9a9aa0
+inside: 141416 2c2c30
+
+palette:
+O a8a8b0   # steel, light to dark
+o 707078
+q 38383f
+a 70707a
+b 5c5c64
+c 484850
+Y f0cc34   # crown, light to dark
+y c48c14
+n 6c460c
+R d81818   # its stones
+G 30b838
+
+face:
+....OO........
+....Oao.......
+...Oaaao......
+...OaaGao.....
+..OaaaaYao....
+..ORaaaYYo....
+.OaaYaaYYyo...
+.OaaaYYYynbo..
+OGaaaYYynbbq..
+OaYYYYyynbbq..
+.oaYYynnbbbq..
+..oaynbbbbbbo.
+...obbbbbbbbq.
+....oobbbbbbcq
+......oobbbccq
+........qqqqcq
+............qq

@@ -1,0 +1,14 @@
+// ornate carving blade
+like: 4070
+L = a870c4
+m = 682e88
+d = 32104c
+b = 8c3cac
+B = 4c1864
+c = a020e8 !
+C = e0a4ff !
+V = 400c60
+K = a438e8  guard alight
+v = ecc4ff
+T = c860ff
+G = f8e8ff

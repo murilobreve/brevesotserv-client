@@ -1,0 +1,8 @@
+// mallet handle: a rod and nothing else
+t = c4ac84
+T = 7c6444
+grid:
+^^
+tT x12
+tT <
+tT x3

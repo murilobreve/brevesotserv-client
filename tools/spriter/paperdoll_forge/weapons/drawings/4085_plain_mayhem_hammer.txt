@@ -1,0 +1,34 @@
+// plain mayhem hammer: the family drawing of the hammers (the sisters say "like: 4085"): a smooth ball
+// with five studs, a collar of two arms round a gem, a haft
+w = c4c4c8  light on the ball
+s = e4e4e8 !  studs
+S = b4b4ba !
+L = 88888c
+m = 56565a
+d = 323236
+v = 22c0c8  collar
+T = 14767c
+b = a45c40  haft
+B = 5c2e20
+t = 22c0c8  band and butt
+c = 20c8d0 !  gem
+C = a0fff8 !
+grid:
+....^^
+....ss
+ss.LLmm.ss
+s.LLLmmm.s
+.LLwwmmmd
+.LLwwmmmd
+sLLmmmmmds
+sLmmmmmdds
+..mmmmdd
+ss.mddd.ss
+...vCcT
+.vvvccTTT
+....bB x5
+....tT
+....bB
+....bB <
+....bB
+...ttTT

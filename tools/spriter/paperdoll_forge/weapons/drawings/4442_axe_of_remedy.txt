@@ -1,0 +1,9 @@
+// axe of remedy: all steel but the red gem
+like: 4076
+m = 646468
+d = 3a3a3e
+K = b0b0b4
+T = 68686c
+c = e01818 !
+C = ff9a88 !
+v = 9c9ca2

@@ -1,0 +1,35 @@
+look: 3655
+name: medusa shield
+shape: round
+draft: no
+turned: drawn
+edge: 140e0a
+rim: 3a2c20 a08a74
+inside: 16100c 34281e
+
+palette:
+b 3c2c1e
+c 6e5a46
+d 96806c
+e c4a484
+f ecd8bc
+k 140c08
+S 9ca068
+s 5e6438
+
+face:
+..ddddc......
+.dbSSbbc.....
+.dSbbSbsc....
+dbSbbSbsbc...
+dSbSbsbbssc..
+dbSSbeeesbc..
+dSbbfefkebbc.
+.cSbffffeessc
+.cbSfkffeebbc
+..cSbfffkesbc
+..cbSbffkebsc
+...cbSbeebsbc
+....cbSbbbsc.
+.....cbSSbbc.
+......ccccc..

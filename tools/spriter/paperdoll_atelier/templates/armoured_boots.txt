@@ -1,0 +1,10 @@
+name: armoured boots
+slot: feet
+palette:
+A 151f1c 344540 566c63 7a9186 a4b8ab dce6dd
+B 1a0d06 45220e 6e3a18 925626 c8a468 f0dca8
+height: mid
+foot: A
+shaft: A
+cuff: B
+plates: A

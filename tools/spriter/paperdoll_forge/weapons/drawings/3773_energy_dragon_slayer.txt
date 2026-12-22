@@ -1,0 +1,43 @@
+// energy dragon slayer: pink light, violet wings, one violet arc running along the blade
+like: 3900
+w = ffe8f4
+l = ffb4da
+m = ee68ac
+d = a03474
+b = c86cf0
+B = 8c30b8
+D = 4c1070
+g = ff70e0 !
+G = b01890
+k = a03468
+K = 5c1238
+v = 8a1ccc
+V = 4c0c7c
+q = fff4ff
+q = fff4ff
+q = fff4ff
+grid:
+......^
+......w
+......l
+.....wl
+.....wlm
+....wwlmd x2
+....wwlmdv
+....wwlmv
+....wwlvq x2
+....wwvqd x2
+....wvqmd x2
+....wwvqd x2
+....wwlvq
+....wwlmv
+....wwlmd
+bb..wwlmd..bB
+bbBBwwlmdbBBB
+.bBBggGBBBBD
+..b.BGGD.BD
+.....kKK x2
+.....kKK <
+.....kKK x2
+....bbBBB
+.....bBB

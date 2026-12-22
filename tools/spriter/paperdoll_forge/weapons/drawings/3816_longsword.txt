@@ -1,0 +1,27 @@
+// longsword: long and grey, two dark hooks with red ends beside the blade
+w = f6f6f6
+v = c6c6c6
+s = 7c7c7c
+g = a4a8b0  hooks
+G = 4c5058
+r = ff2020 !
+y = ffdc30 !
+b = 8c5028
+B = 48240e
+grid:
+......^
+......v
+......v
+.....wv
+.....wvs x15
+.rr..wvs..rr
+.gg..wvs..GG
+.gg..wvs..GG
+.ggg.wvs.GGG
+..ggggyyGGG
+.....gyyG
+.....bbB
+.....bbB <
+.....bbB
+.....bbB
+.....gGG

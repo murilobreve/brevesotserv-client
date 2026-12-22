@@ -1,0 +1,25 @@
+// deepling axe: a bone-white crescent with one golden inlay, a forked horn behind, a teal haft
+w = f8fafa  edge
+l = c0c4c8
+m = 888c90
+g = f0c040  gold
+G = a87818
+t = 4ca0a0  haft
+T = 1c5c64
+grid:
+....^^
+.......lw
+w..w....lw
+.wwm...mglw
+..wmtTmmgglw
+...mmmmmgglw
+....tTmmgglw
+....tT.mgglw
+....tT..mglw
+....gG...lw
+....tT..lw
+....tT x5
+....gG
+....tT <
+....tT
+....gG

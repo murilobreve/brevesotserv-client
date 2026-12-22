@@ -1,0 +1,30 @@
+// two handed sword: broad at the root and tapering to the point, sea green on the lit half, navy on the other; gold guard
+p = b8e0c8
+a = 86b6a2
+n = 4e587c
+d = 2c3250
+y = ffd868  gold
+o = d88c24
+O = 8a4c10
+b = 6a5c3c  grip
+B = 2e2818
+c = a8ccd0  pommel
+C = 54767e
+grid:
+......^
+......a x2
+.....pn
+.....pan x3
+.....pand x4
+....ppand x4
+....paand x4
+....paannd x7
+.y..paannd..O
+.yy.paannd.OO
+.yyyyoooooOOO
+..yyooooOOOO
+.....bbB
+.....bbB <
+.....bbB x2
+....ccCC
+.....cC

@@ -1,0 +1,35 @@
+look: 3674
+name: meat shield
+shape: free
+draft: no
+turned: drawn
+edge: 2a0808
+rim: 6a3c20 c8a070
+inside: 1c100c 3a2018
+
+palette:
+F e0c690   # fat
+f ac7848
+R b83030   # meat
+r 901c1c
+d 641014
+P d07c6c   # marbling
+W ecdcc4   # bone
+k 94604a
+
+face:
+...FFFFf......
+..FrrrrrFf....
+.FrRRRRRrrf...
+.FRRRRRPRRrf..
+FrRRWWWRPRRf..
+FRRWkkkWRPRrf.
+FRRWkkkWRRRRf.
+fRRRWkkWRRRRrf
+.fRRRWWRRRRRrf
+.fRPRRRRRRRrdf
+..fRPRRRRRrrdf
+...fRPPRRrrddf
+....frRRRrrdf.
+.....ffrrddf..
+.......ffff...

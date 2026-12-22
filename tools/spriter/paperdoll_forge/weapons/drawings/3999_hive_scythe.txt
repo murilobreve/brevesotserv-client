@@ -1,0 +1,26 @@
+// hive scythe: a grey chitin arch over the haft, saw teeth of gold inside
+l = c4b8a8
+m = 807468
+d = 544a40
+y = fcd040
+Y = b87c10
+b = a07c4c
+B = 54381c
+s = b8b8b0
+S = 68686c
+grid:
+...^^
+..llllll
+llmmmmmml
+mdyyyyymml
+yy.yY.yymml
+...bB..yyml
+...bB...yml
+...bB..yyml
+...bB...yml
+...bB...yl
+...yY...y
+...bB x5
+...sS <
+...sS x2
+...yY

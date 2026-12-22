@@ -1,0 +1,26 @@
+// spiky club: a steel cap with short points on a crooked wooden club, a leather collar under it
+w = f0f8fc
+l = b4c4cc
+m = 80909c
+d = 505c68
+s = f4f8fc !
+c = 9c7058  collar
+C = 5c3c30
+b = 9c6c50
+B = 4c3024
+grid:
+....^^
+....ss
+.ss.ss.ss
+.swwllmms
+..wwllmd
+..wllmmd
+sswlmmddss
+sslmmmddss
+..lmmddd
+...cccCC
+....cCC
+....bB x3
+....bB x3
+....bB <
+.....bB x3

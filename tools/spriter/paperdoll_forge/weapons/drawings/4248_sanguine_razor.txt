@@ -1,0 +1,30 @@
+// sanguine razor: a long needle of blood crystal out of a round cage of two green vines with a red eye
+p = ffa0b4
+R = e03044
+r = a4182c
+D = 4c1c24  the dark inside of the cage
+G = b8dc94
+g = 7ca060
+d = 4a6038
+e = ff2030 !
+b = 4888a8
+B = 28506c
+grid:
+......^^
+......p
+.....Rp
+.....Rpr x13
+.....Rprr x4
+....RRprr x3
+...G.RRprr.g
+..GG.RRprr.gg
+..GG#RRprr#gd
+..GG#DeerD#gd
+..GGDDeeDDgd
+...GGDDDDgd
+....GGgggd
+......bB
+......bB <
+......bB x2
+.....GGgd
+.....Gggd

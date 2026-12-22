@@ -1,0 +1,5 @@
+name: trousers
+slot: legs
+palette:
+A 0e1230 1a2450 28387a 3a50a0 5a74c4 94a8e0
+thigh: A

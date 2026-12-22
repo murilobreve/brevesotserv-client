@@ -1,0 +1,21 @@
+// twin hooks: the pair held as one, the two crooks turned outward, a leather grip with its thorn
+w = dce4f0
+l = a0acc4
+d = 5c6684
+b = a8683c  leather
+B = 5c3020
+grid:
+.....^^
+.wwwl..wwwl
+wwlllwlwlld
+wl..wlld..ld
+wl...ld...ld
+wd...ld...ld
+.....ld x7
+ww...ld...ww
+.wl..ld..ld
+..wllllldd
+.....bB x7
+.....bB <
+.....bB x3
+....wlld

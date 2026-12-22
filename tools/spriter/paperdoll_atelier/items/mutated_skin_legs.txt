@@ -1,0 +1,30 @@
+name: mutated skin legs
+look: 3547
+thigh: D
+shin: B
+palette:
+B 061a18 0f3431 1b5a50 2c8674 4cb49c 98e0cc
+D 0a0f1a 162032 24344a 385068 56708e 8aa4c0
+south: 45
+51 .........pp
+52 ..opqpomopqn
+53 opqqponmopqne
+54 .opqpn#nopqnde
+55 ..opqnb#nopnbdec
+56 ...opndb#nobdeedc
+57 ....nbdec#bdeedcb
+58 .....dfec..edfedc
+59 .....edc.....edc
+north: 45
+50 ........pp
+51 .......opqp
+52 ......opqqpo
+53 .....opqqppnb
+54 nppponnpqqpnde
+55 oppqnb#npqqpnde
+56 .npqnbd#npqnbdec
+57 ..nobdedc#nbdeedc
+58 ...nbdefdc#bdfedc
+59 ....dfedc...dfedc
+60 ....dfedc....dfec
+61 .....edc......dc

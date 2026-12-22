@@ -1,0 +1,36 @@
+// earth mystic blade: the blade gone to wood, one vine wound round it
+like: 3891
+l = c89060
+m = 86542e
+d = 4a2a16
+g = 44d040 !
+G = 1f7a24
+b = c88c58
+B = 8a5a36
+D = 4c2c18
+k = 7c7c74
+K = 44443e
+grid:
+.....^
+.....l x2
+....lm x2
+....lmd x2
+...gGmd
+...ggGd
+....lgGg
+....lmgG
+....lmd x4
+...gGmd
+...ggGd
+....lgGg
+....lmgG
+....lmd x2
+b...lmd...b
+bb..lmd..bB
+.bbbBDBBBB
+...bBBBBD
+....kKK
+....kKK <
+....kKK x2
+....gGG
+....GGG

@@ -1,0 +1,53 @@
+look: 4321
+name: old guardian shield
+shape: heater
+draft: no
+turned: drawn
+edge: 0e0e10
+rim: 38383c 8c8c92
+inside: 121216 28282e
+
+palette:
+O a8a8ae   # steel rim, light to dark
+o 707076
+q 404046
+a 2c80b0   # blue half
+b 1c5884
+Y ccb430   # yellow half
+y 9c8620
+R c81c1c   # the letter
+
+face:
+....OO........
+....OYo.......
+...OYYYo......
+...OYYYYo.....
+..OYRRRRYo....
+..OYRRYYYo....
+.OaRRYYYRRo...
+.OaRRYYYRRRo..
+OaaRRaYRRRRq..
+OaaaRRaYYYRq..
+.oaaRRaaYYRq..
+..oaaRRaaRRyo.
+...oaRRabRRyq.
+....ooRRRRbyyq
+......oobbbbyq
+........qqqqbq
+............qq
+
+face_w:
+........OO.......
+......OOYYo......
+....OOYYYYYo.....
+..OOaYYRRRYYo....
+OOaaaRRRRYRRYo...
+OaaaRRRYYYYYYYo..
+.oaaRRaaYYRRRYo..
+..oaaRRaYYYRRRo..
+...oaaRRaaYRRyyq.
+....ooaRRRRRyyyq.
+......oaRRRbyyyq.
+.......oqqqbbyyq.
+...........oqbyyq
+.............qqqq

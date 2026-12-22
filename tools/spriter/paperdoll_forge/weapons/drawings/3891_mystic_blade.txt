@@ -1,0 +1,25 @@
+// mystic blade: slim blue-grey steel, a bone guard with raised horns, a yellow-brown grip
+l = c6ccd8
+m = 8791a2
+d = 565f72
+b = d8c0a4  bone
+B = 9c7e68
+D = 604838
+k = b08a48  grip
+K = 6c4c24
+grid:
+.....^
+.....m
+.....m
+....lm
+....lm
+....lmd x14
+b...lmd...b
+bb..lmd..bB
+.bbbBDBBBB
+...bBBBBD
+....kKK
+....kKK <
+....kKK x2
+....bBD
+....BBD

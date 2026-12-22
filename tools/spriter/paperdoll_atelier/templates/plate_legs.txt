@@ -1,0 +1,6 @@
+name: plate_legs
+slot: legs
+palette:
+A 1c1511 42342c 6c5b50 978578 c0b3a7 f2eae2
+thigh: A
+knee: A

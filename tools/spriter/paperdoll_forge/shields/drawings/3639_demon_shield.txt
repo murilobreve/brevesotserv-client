@@ -1,0 +1,36 @@
+look: 3639
+name: demon shield
+shape: oval
+draft: no
+turned: drawn
+edge: 2c0002
+rim: 6a0002 c81008
+inside: 1c0606 4a0c0a
+
+palette:
+a 540204
+b 7c0204
+c a40806
+d b41a12
+e d44a34
+k 1e0002
+t b8745a
+T f2d0a0
+y ffc020
+
+face:
+.dddddb......
+.deddddb.....
+deedddydb....
+deddddydcb...
+dedddyyccTb..
+dddddcccTkb..
+bdyyccTkTkb..
+.byyccTkkktb.
+..bccTkkkktbb
+..bccTkTkktba
+..bbTkkkktbba
+...bbtkktbbba
+....bbttbbbba
+.....bbbbbba.
+......aaaaaa.

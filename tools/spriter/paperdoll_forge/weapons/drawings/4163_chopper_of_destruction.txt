@@ -1,0 +1,31 @@
+// chopper of destruction: two great blue wings, pale edges, a round red gem in a dark collar at the tip, a flame at the grip
+w = ecfaff  edge
+l = 9cccf0
+m = 5484b8  blue
+d = 304c80
+r = f03028 !
+R = a01018 !
+b = 7c6480  haft
+B = 342838
+o = ffa840  ember
+O = c06820
+grid:
+......^^
+......rr
+.w...rrRR...w
+wl...rRRR...lw
+wlm...BB...mlw
+wlmm..bB..mmlw
+wlmdmdbBdmdmlw
+wlmddmbBmddmlw
+wlmm..bB..mmlw
+wlm...bB...mlw
+.wl...bB...lw
+..w...bB...w
+......bB x5
+.....oooO
+......oO x8
+......oO <
+......oO x2
+......wo
+......oO

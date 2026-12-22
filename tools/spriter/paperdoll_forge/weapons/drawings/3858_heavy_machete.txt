@@ -1,0 +1,35 @@
+// heavy machete: a butcher's blade, broadest near the end, golden band, orange grip
+w = f2f2f2
+v = cacaca
+a = a0a0a0
+s = 6c6c6c
+y = ffd838
+o = d8901c
+O = 7c4c0c
+b = d88c1c
+B = 7c480c
+grid:
+......^
+....a
+....va
+....vvaw
+....vvaaw
+....svvaaw
+....svvaaww
+....svvvaww
+....svvvaaw
+....svvvaaw
+.....svvaaw
+.....svvaaw
+.....svvaw
+.....svvaw
+.....svaw
+.....svaw
+...yyyyooO
+...yyoooOO
+.....bbB
+.....bbB
+.....bbB <
+.....bbB
+.....bbB
+....bbBB

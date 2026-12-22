@@ -1,0 +1,41 @@
+look: 3657
+name: eagle shield
+shape: heater
+draft: no
+turned: drawn
+edge: 0e0c10
+rim: 3a3a40 a8a8b0
+inside: 141216 2e2a34
+
+palette:
+l b8b8c0   # silver rim, light to dark
+m 80808a
+n 42424a
+G 86681c   # gold quarters
+g 665014
+B 2e2694   # blue quarters
+w d4d2cc   # the head, light to dark
+e a0a0aa
+k 100c14   # eye
+y f0ac2c   # beak
+o b86c14
+
+face:
+...ll.........
+....ll........
+....lBl.......
+...lByyB......
+...lByyom.....
+..lBByyBBm....
+..lGwyyBBm....
+.lGwwkyBBBm...
+llGwwwweBBgm..
+lGGGwwwweggn..
+lGGGGwwwwegn..
+.mGGGwwwwegn..
+..mBBBwwewegn.
+...mBBBwBewgn.
+....mmBBBBeggn
+......mmBBBggn
+........nnnnBn
+............nn

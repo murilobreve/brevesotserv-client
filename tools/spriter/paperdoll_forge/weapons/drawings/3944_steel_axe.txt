@@ -1,0 +1,27 @@
+// steel axe: a bearded blade, a brass spur behind, a red leather knob on the haft
+w = eef0fa  edge
+L = a4b0d0
+m = 6c7898  field
+d = 444c68
+y = c8b850  brass
+Y = 7c7428
+r = c03420  leather
+R = 7c1414
+b = a07c44  haft
+B = 584020
+grid:
+....^^
+....Ld
+.yyyLdmmLw
+yYYYLdmmmLw
+....LddmmmLw
+....bBddmmLw
+....bB.ddmLw
+....bB..dmLw
+....bB...mLw
+...rrRR...w
+...rrRR
+....bB x4
+....bB <
+....bB x2
+....Ld

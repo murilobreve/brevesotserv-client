@@ -1,0 +1,40 @@
+look: 3644
+name: dwarven shield
+shape: heater
+draft: no
+turned: drawn
+edge: 101014
+rim: 40404a a0a0aa
+inside: 160e08 34200e
+
+palette:
+O d0d0d8   # steel rim, light to dark
+o 94949e
+q 585862
+a b86820   # wood, light to dark
+b 8c4818
+c 602c10
+n 4c220c
+Y e0b830   # handle
+w e4e4ec   # hammer head, light to dark
+s a0a0ac
+k 3c3c48
+
+face:
+....OO........
+....Oao.......
+...Oaaao......
+...Oaaaao.....
+..Oaawskao....
+..Oaawskao....
+.Oaawskaabo...
+.Oaawskabbbo..
+OaawskYbbbbq..
+OaaakknYbbbq..
+.oaaabbnYbbq..
+..oabbbbnYbbo.
+...obbbbbnYbq.
+....oobbbbnYcq
+......oobbbccq
+........qqqqcq
+............qq

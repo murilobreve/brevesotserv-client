@@ -1,0 +1,30 @@
+// sickle: the blade goes up at the back and comes over to the front, sharp inside
+c = 6e6632  back
+v = b4ac6c
+w = f0ecc4  the ground inside
+b = 8a5638  handle
+B = 482818
+y = d8cc84
+grid:
+......^^
+.....cccc
+...ccvvvvvw
+..cvvwwwwwvw
+.cvvww....wvw
+.cvww......vw
+cvww........w
+cvww
+cvww
+cvww
+.cvww
+.cvvww
+..cvvww
+...cvvw
+....cvvw
+.....yyc
+.....ybB
+.....bbB
+.....bbB <
+.....bbB
+.....bbB
+.....bBB

@@ -1,0 +1,37 @@
+look: 3707
+name: shield of endless search
+shape: eight corners
+draft: no
+turned: drawn
+edge: 141420
+rim: 3a4c5c 8cb0c0
+inside: 15100f 2e2524
+strap: 3a2414 6a4626
+
+palette:
+W c8dee6   # pale steel, light to dark
+S 8cbccc
+s 6c94a4
+t 445c70
+a 7a5450   # leather, light to dark
+b 60423e
+c 442e2c
+
+face:
+..SSSs.......
+..Saaas......
+.Saaaaas.....
+.Saaaaaas....
+SaaaSSSaas...
+SaaWSSSSaas..
+SaaWWcSSSbbs.
+SaaWWccSSSbbs
+SaaWWcccSSSbt
+saaWWWcccSSbt
+.saaWWWcccbbt
+..sabWWWccbbt
+...sbbWWcbbct
+....sbbbbbcct
+.....sbbbcct.
+......sbcct..
+.......sttt..

@@ -1,0 +1,30 @@
+name: sanguine boots
+shorten: keep
+look: 3616
+height: mid
+foot: C
+shaft: D
+cuff: B
+palette:
+A 2c0608 5a1014 741620 8c1a20 c02c30 d85048
+B 180f0e 32211f 503632 74524c 9a736c c4a098
+C 16180c 30301c 504c30 706c48 929066 bcc090
+D 06141c 0e2c3c 184a62 28688a 4a90b0 88c0d4
+south: 48
+55 .............5
+56 .5..........55
+57 4544......54545
+58 .oqpon....oqpon
+59 ..hkji#...hkjih
+60 ...jkjh....jkjh
+61 ...dekd....dekd
+62 ...ijih....ijih
+north: 48
+55 ............5
+56 .5.5......5.55
+57 45454.....45454
+58 nooonm...oppoon
+59 .hijkih#.hijkih
+60 .ijjkjih.ijkji#
+61 ..dcjdc...dcjdc
+62 ...hiih....hiih

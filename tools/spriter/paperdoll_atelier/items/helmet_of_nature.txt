@@ -1,0 +1,39 @@
+name: helmet of nature
+look: 3264
+face: open
+hair: under
+palette:
+A 241008 4a2814 74442a 986440 b88860
+B 3a0604 7c140c b02818 d44832 ec8468
+C 5a3a04 9c7410 cca41c e6d044 f6f090
+D 04300c 0c5a1c 148c34 38b858 80e090
+E 40042c 7c085a b01486 d83cb0 f090d4
+south: 30
+27 ....pqp
+28 ...pqqpo
+29 ...oqpponcd
+30 .jkkonnvvcded
+31 .jklkiuvwvdeedc
+32 .ijkjcduvudeddcb
+33 ..iidedckkjcddcb
+34 ..cdeedkllkjccb43
+35 .4cdedckllkjonb432
+36 44cdcbjkkjio33332
+37 3444bjjb4433322
+38 .2334444333222
+39 ...12222211
+north: 30
+27 ....pqp
+28 ...pqqpo
+29 ...oqpponjk
+30 .decconnvvjkl
+31 .deedbuvwvkllkj
+32 .cdedjkuvucdkjih
+33 ..ccjkkjcdedcjjh
+34 ..cbkkjcdeeddcb3
+35 .44344cddedcb33332
+36 4443444433444332
+37 344443344443322
+38 .3444433333332
+39 ..22333333322
+40 ....12222111

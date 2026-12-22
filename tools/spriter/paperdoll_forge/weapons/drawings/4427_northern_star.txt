@@ -1,0 +1,25 @@
+// northern star: a star of blue steel with eight points, a dark grip
+w = d4ecff
+c = 78a8dc
+b = 3c68b4
+m = 2a4688
+d = 1c2c5c
+k = 946850  grip
+K = 4c3024
+grid:
+....^^
+....wc
+....wc
+.wc.cb.bm
+.wcccbbbm
+..cwwcbm
+wwcwwcbbmm
+wcccbbbbmd
+..cbbbmm
+.bbbbmmmd
+.bb.bm.dd
+....md
+....kK x6
+....kK <
+....kK
+...cbmd

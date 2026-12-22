@@ -1,0 +1,28 @@
+// guardian halberd: one big crescent blade ahead, a lashing of brown hide behind it
+pole: yes
+w = f4f4f4  edge
+L = bcbcc0
+m = 84848a
+d = 54545a
+c = e8a860
+b = b87434  hide and shaft
+B = 6c3c16
+grid:
+....^^
+....w
+....Lw
+....mLw
+....dmLw
+....dmLww
+....dmLLw
+....dmLLww x3
+.cc.dmLLww
+.cbbbmLLww
+.cbbbBmLw
+..bbbBmLw
+...cbBLw
+....cbw
+....bB x18
+....bB <
+....cB
+....bB x13

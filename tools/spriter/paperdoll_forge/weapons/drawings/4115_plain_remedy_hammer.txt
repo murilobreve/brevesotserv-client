@@ -1,0 +1,12 @@
+// plain remedy hammer
+like: 4085
+L = 88888c
+m = 56565a
+d = 323236
+v = e03028
+T = 8c1414
+t = e03028
+b = a45c40
+B = 5c2e20
+c = e01818 !
+C = ff9a88 !

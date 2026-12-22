@@ -1,0 +1,24 @@
+// maimer: four crimson crescents, two on each side, a steel haft up to the tip
+p = ffb0c4  edge
+r = f04468
+c = b81c40  crimson
+D = 6c1024
+s = dce8ec  steel
+S = 74848c
+b = a0604c  haft
+B = 542820
+grid:
+.....^^
+pr...sS...cD
+pr..rsSc..cD
+prr.rsSc.ccD
+.prrrsScccD
+..prrsSccD
+.prrrsScccD
+prr.rsSc.ccD
+pr..rsSc..cD
+pr...sS...cD
+.....bB x7
+.....bB <
+.....bB x2
+.....sS

@@ -1,0 +1,9 @@
+// plain remedy axe: a dark red cap and field
+like: 4076
+K = 98241c
+T = 58100c
+m = 5c3430
+d = 3c1816
+c = e01818 !
+C = ff9a88 !
+v = f02a22 !

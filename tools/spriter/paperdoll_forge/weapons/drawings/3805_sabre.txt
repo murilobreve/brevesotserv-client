@@ -1,0 +1,30 @@
+// sabre: a blue grey blade with a pale edge, a shell of light horn over the hand
+a = 77839f
+b = a2aec8
+w = eef2fc
+h = ecc896  horn
+H = b98a58
+K = 74502c
+g = 6c4020
+G = 3e2210
+c = 9cb0c8
+grid:
+.....^^
+.....a
+.....ab
+.....abw
+.....abw x3
+......abw x3
+......aabw x4
+......aabw x3
+......abbw
+.....aabw x2
+....hhbHH
+...hhhhHHHK
+...hh.gGHHK
+......gG.HK
+......gG.HK <
+......gG.HK
+......gGHHK
+.....cchHK
+.....c

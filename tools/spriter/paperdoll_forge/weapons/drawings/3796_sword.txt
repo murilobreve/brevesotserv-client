@@ -1,0 +1,26 @@
+// sword: grey blade, small steel cross, bronze ball at the end
+w = f0f0ea
+m = bcbcb4
+s = 787870
+g = b0b4b8  cross
+G = 5c6068
+b = a87038  grip
+B = 5a3616
+c = d8944a  pommel
+C = 8a5222
+grid:
+......^
+......m
+......m
+.....wm
+.....wms x15
+.gg..wms..GG
+.gggg.m.GGGG
+....gggGG
+.....bbB
+.....bbB
+.....bbB <
+.....bbB
+.....bbB
+.....ccC
+.....cCC

@@ -1,0 +1,41 @@
+// earth blacksteel sword: a pink-brown wooden blade, green horns, one vine that turns round it near the middle and at the hilt
+like: 3904
+w = ecc4a0
+l = bc8860
+m = 7e5434
+d = 4a2e1c
+b = 8cc870
+B = 4a8a34
+D = 1e4418
+k = 5a4a30
+K = 2e2618
+g = 44d040 !
+G = 1f7a24
+grid:
+......^
+......w
+......l
+.....wl
+.....wlm
+....wllmd x3
+...gGllmd
+....gGlmd
+....wgGmd x2
+....wlgGd
+....wllgG
+....wllmg
+....wllmdg
+....wllmd
+....gGlmd
+....wgGmd
+....wlgGd
+.bb.wllgG.bb
+bBB.wllmd.bBB
+bB..wllmd..BB
+bBBBDkKKDBBBD
+.bBBBkKKBBBD
+.....kKK
+.....kKK <
+.....kKK x2
+....bbBBD
+....bBBDD

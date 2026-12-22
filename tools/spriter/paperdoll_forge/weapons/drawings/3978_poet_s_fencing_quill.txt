@@ -1,0 +1,36 @@
+// poet s fencing quill: a quill with a dark shaft and a cut vane, standing in a round ink pot
+w = fff4dc
+v = d8bc94
+k = 7c5838  shaft
+o = f08c18
+O = b45408
+D = 14122c  mouth of the pot
+q = f4f0ff !
+p = 7468b8
+P = 4a4088
+Q = 2a2458
+b = 9c6830
+B = 5a3814
+grid:
+.....^^
+.....w
+....ww
+....wkv x2
+...wwkv
+...wwkvv
+....wkvv
+...wwkv
+...wwkvv x5
+....wkvv
+...wwkv
+....ookO
+.....oO
+....oO
+..DDDDDDDD
+.ppqpPPPQQ
+.pppPPPQQQ x2
+..pPPPQQQ
+.....bB x2
+.....bB <
+.....bB x2
+.....BB

@@ -1,0 +1,24 @@
+// old bright sword: white and sky, a golden cross with upright ends, a grip wound with gold
+w = ffffff
+v = b8c8f0
+b = 7484b8
+Y = fff060
+y = f0b020
+z = a06c10
+g = 8c8c98
+grid:
+.....^^
+.....w
+.....wv
+.....wvb x15
+YY...wvb..yy
+YY...wvb..yy
+YYYYYYyyyyyy
+..YYYYyyyyy
+.....Yy
+.....gg
+.....Yy <
+.....gg
+.....Yy
+.....Yy
+.....zz

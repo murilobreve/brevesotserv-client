@@ -1,0 +1,38 @@
+look: 3647
+name: tower shield
+shape: tower
+draft: no
+turned: drawn
+edge: 1c1006
+rim: 8a4c08 f0a040
+inside: 16161a 34343a
+
+palette:
+O e8b468   # brass, light to dark
+o cc7e1a
+p b0660c
+h 828288   # iron, light to dark
+g 6c6c70
+s 505054
+W f8e0a4   # rivets
+
+face:
+....OO.........
+...Ohoo........
+...Ohoho.......
+..OhhohWo......
+..Ohhohhho.....
+.Ohhhohhggo....
+.Ohhhohggooo...
+OhhhhWooogggo..
+OhoooooggggWgo.
+Oohhggogggggggp
+.ohgggoggggggsp
+..oWggogggggWsp
+...oggoggggssp.
+....ogogggsssp.
+.....ooggsssp..
+......ogWsWsp..
+.......osssp...
+........ossp...
+.........pp....

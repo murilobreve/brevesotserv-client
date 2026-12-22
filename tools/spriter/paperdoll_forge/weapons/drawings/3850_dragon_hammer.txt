@@ -1,0 +1,22 @@
+// dragon hammer: a blue-green beast's head for a hammer, its black mouth behind, a flared neck ahead
+w = dcecff
+L = a4bcdc
+m = 6c8ca8
+T = 446478
+d = 2c4454
+k = 0c141c !  mouth and eye
+g = a8ac88  haft
+G = 5c6048
+grid:
+.....^^
+...LLLL..Lm
+.LwwwwLmdLmT
+LwwwLLLmmdmT
+wLLLLmmmTdmT
+kkkkmmTTTdTT
+LLLmTTTTddTd
+.LmTTT....d
+.....gG x9
+.....gG <
+.....gG x2
+.....gG

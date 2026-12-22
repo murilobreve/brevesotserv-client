@@ -1,0 +1,6 @@
+// chopper of carving: all grey, only the gem has colour
+like: 4079
+c = a020e8 !
+C = e0a4ff !
+v = 747478
+T = 98989e

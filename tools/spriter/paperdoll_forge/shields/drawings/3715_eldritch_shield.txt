@@ -1,0 +1,39 @@
+look: 3715
+name: eldritch shield
+shape: free
+draft: no
+turned: drawn
+edge: 041214
+rim: 2c4642 7ca49c
+inside: 0c1416 20302f
+strap: none
+
+palette:
+P b4dcd0   # pale green setting, light to dark
+g 7ca89e
+q 28524e
+W a8dce8
+C 48b0cc
+c 2088a4
+k 06262c   # seams
+S 9490a0   # spikes
+s 565464
+
+face:
+.....PP........
+.....PCg.......
+....PWCCg.S....
+....PCCCg.S....
+...PkCCCcSs....
+...PkkCccg..S..
+..PWCkkkkWg.S..
+..PCCCkWkCCSs..
+.PCCCckCCkCcq..
+.PgCcckCCckcq..
+..gkkkkkCckkkq.
+SSsWCCCkkkWCcq.
+.SsgCCcckWCCcq.
+...sggkkkCCCccq
+.SSss..ggkCcccq
+.Ss......ggcccq
+.............qq

@@ -1,0 +1,15 @@
+// ornate carving slayer: a long leaf with two barbs pointing back and a round stone at the hilt; ornate: the whole blade lit, the stone in a glowing ring
+like: 4073
+w = ecc4ff
+g = c450ff
+K = c450ff
+T = 9450c0
+D = 6a2a98
+h = f4f8f8
+e = c450ff
+n = f4f8f8
+c = a828f0 !
+C = ecc4ff !
+o = 50107c
+b = 8c3cac
+B = 4c1864

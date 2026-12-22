@@ -1,0 +1,451 @@
+# look | kind (sword, axe, club, dagger, spear) | hands that hold it, from the server's items.xml | name
+3724 | sword | 1 | fiery spike sword
+3725 | sword | 1 | fiery relic sword
+3726 | sword | 1 | fiery mystic blade
+3727 | sword | 1 | fiery blacksteel sword
+3728 | sword | 1 | fiery dragon slayer
+3729 | axe | 1 | fiery barbarian axe
+3730 | axe | 1 | fiery knight axe
+3731 | axe | 1 | fiery heroic axe
+3732 | axe | 1 | fiery headchopper
+3733 | axe | 1 | fiery war axe
+3734 | club | 1 | fiery clerical mace
+3735 | club | 1 | fiery crystal mace
+3736 | club | 1 | fiery cranial basher
+3737 | club | 1 | fiery orcish maul
+3738 | club | 1 | fiery war hammer
+3739 | sword | 1 | icy spike sword
+3740 | sword | 1 | icy relic sword
+3741 | sword | 1 | icy mystic blade
+3742 | sword | 1 | icy blacksteel sword
+3743 | sword | 1 | icy dragon slayer
+3744 | axe | 1 | icy barbarian axe
+3745 | axe | 1 | icy knight axe
+3746 | axe | 1 | icy heroic axe
+3747 | axe | 1 | icy headchopper
+3748 | axe | 1 | icy war axe
+3749 | club | 1 | icy clerical mace
+3750 | club | 1 | icy crystal mace
+3751 | club | 1 | icy cranial basher
+3752 | club | 1 | icy orcish maul
+3753 | club | 1 | icy war hammer
+3754 | sword | 1 | earth spike sword
+3755 | sword | 1 | earth relic sword
+3756 | sword | 1 | earth mystic blade
+3757 | sword | 1 | earth blacksteel sword
+3758 | sword | 1 | earth dragon slayer
+3759 | axe | 1 | earth barbarian axe
+3760 | axe | 1 | earth knight axe
+3761 | axe | 1 | earth heroic axe
+3762 | axe | 1 | earth headchopper
+3763 | axe | 1 | earth war axe
+3764 | club | 1 | earth clerical mace
+3765 | club | 1 | earth crystal mace
+3766 | club | 1 | earth cranial basher
+3767 | club | 1 | earth orcish maul
+3768 | club | 1 | earth war hammer
+3769 | sword | 1 | energy spike sword
+3770 | sword | 1 | energy relic sword
+3771 | sword | 1 | energy mystic blade
+3772 | sword | 1 | energy blacksteel sword
+3773 | sword | 1 | energy dragon slayer
+3774 | axe | 1 | energy barbarian axe
+3775 | axe | 1 | energy knight axe
+3776 | axe | 1 | energy heroic axe
+3777 | axe | 1 | energy headchopper
+3778 | axe | 1 | energy war axe
+3779 | club | 1 | energy clerical mace
+3780 | club | 1 | energy crystal mace
+3781 | club | 1 | energy cranial basher
+3782 | club | 1 | energy orcish maul
+3783 | club | 1 | energy war hammer
+3784 | sword | 1 | crimson sword
+3795 | club | 1 | giant smithhammer
+3796 | sword | 1 | sword
+3797 | sword | 2 | two handed sword
+3798 | axe | 2 | battle axe
+3799 | dagger | 1 | dagger
+3800 | axe | 1 | hand axe
+3801 | spear | 2 | halberd
+3802 | club | 1 | club
+3803 | sword | 1 | spike sword
+3804 | sword | 1 | rapier
+3805 | sword | 1 | sabre
+3806 | axe | 1 | axe
+3807 | axe | 2 | double axe
+3808 | axe | 1 | hatchet
+3809 | spear | 1 | spear
+3810 | sword | 2 | magic longsword
+3811 | club | 2 | war hammer
+3812 | sword | 1 | fire sword
+3813 | sword | 2 | giant sword
+3814 | sword | 1 | carlin sword
+3815 | sword | 1 | ice rapier
+3816 | sword | 1 | longsword
+3817 | club | 1 | mace
+3818 | sword | 1 | magic sword
+3820 | dagger | 1 | silver dagger
+3821 | dagger | 1 | knife
+3822 | dagger | 1 | combat knife
+3823 | dagger | 1 | sickle
+3824 | sword | 1 | short sword
+3825 | sword | 1 | bright sword
+3826 | sword | 2 | warlord sword
+3827 | sword | 1 | serpent sword
+3828 | dagger | 1 | poison dagger
+3829 | sword | 1 | katana
+3830 | sword | 2 | broadsword
+3831 | spear | 2 | dragon lance
+3832 | axe | 2 | great axe
+3833 | dagger | 1 | crowbar
+3834 | dagger | 1 | golden sickle
+3835 | sword | 1 | scimitar
+3836 | sword | 1 | machete
+3837 | club | 1 | thunder hammer
+3838 | club | 1 | iron hammer
+3839 | club | 1 | clerical mace
+3840 | club | 1 | silver mace
+3841 | spear | 2 | obsidian lance
+3842 | spear | 2 | naginata
+3843 | spear | 2 | guardian halberd
+3844 | axe | 1 | orcish axe
+3845 | axe | 1 | barbarian axe
+3846 | axe | 1 | knight axe
+3847 | axe | 1 | stonecutter axe
+3848 | axe | 1 | fire axe
+3850 | club | 1 | dragon hammer
+3851 | axe | 1 | dwarven axe
+3853 | club | 1 | light mace
+3854 | sword | 1 | epee
+3855 | club | 1 | daramian mace
+3856 | axe | 2 | daramian waraxe
+3857 | axe | 1 | daramian axe
+3858 | sword | 1 | heavy machete
+3859 | axe | 2 | ravager's axe
+3860 | club | 2 | hammer of wrath
+3861 | club | 1 | crystal mace
+3862 | sword | 1 | pharaoh sword
+3863 | axe | 2 | twin axe
+3864 | club | 1 | studded club
+3865 | club | 1 | bone club
+3866 | sword | 1 | bone sword
+3867 | sword | 1 | djinn blade
+3868 | club | 2 | heavy mace
+3870 | axe | 2 | war axe
+3872 | axe | 1 | beastslayer axe
+3873 | sword | 1 | templar scytheblade
+3874 | spear | 2 | ripper lance
+3875 | spear | 1 | hunting spear
+3879 | axe | 2 | scythe
+3881 | sword | 1 | ron the ripper's sabre
+3882 | sword | 2 | avenger
+3883 | axe | 2 | ruthless axe
+3884 | spear | 1 | enchanted spear
+3885 | spear | 1 | royal spear
+3887 | axe | 2 | headchopper
+3888 | club | 1 | mammoth whopper
+3889 | sword | 2 | demonrage sword
+3890 | sword | 1 | relic sword
+3891 | sword | 1 | mystic blade
+3892 | sword | 1 | crimson sword
+3893 | sword | 2 | mercenary sword
+3895 | axe | 1 | vile axe
+3896 | axe | 1 | heroic axe
+3897 | sword | 1 | justice seeker
+3898 | sword | 2 | thaian sword
+3899 | club | 2 | orcish maul
+3900 | sword | 2 | dragon slayer
+3901 | club | 2 | berserker
+3902 | dagger | 1 | assassin dagger
+3903 | sword | 2 | havoc blade
+3904 | sword | 2 | blacksteel sword
+3905 | sword | 2 | haunted blade
+3906 | dagger | 1 | wyvern fang
+3908 | axe | 1 | ornamented axe
+3909 | axe | 1 | butcher's axe
+3910 | axe | 2 | titan axe
+3911 | club | 2 | abyss hammer
+3912 | club | 1 | cranial basher
+3913 | sword | 1 | bloody edge
+3914 | sword | 1 | runed sword
+3915 | sword | 1 | nightmare blade
+3916 | axe | 1 | dreaded cleaver
+3917 | axe | 1 | reaper's axe
+3918 | club | 1 | onyx flail
+3919 | club | 1 | jade hammer
+3920 | club | 2 | skullcrusher
+3922 | club | 2 | taurus mace
+3924 | club | 2 | chaos mace
+3925 | club | 2 | bonebreaker
+3928 | club | 1 | demonbone
+3929 | club | 1 | furry club
+3930 | axe | 1 | ravenwing
+3931 | axe | 1 | royal axe
+3932 | spear | 1 | impaler
+3933 | axe | 2 | angelic axe
+3934 | club | 1 | sapphire hammer
+3936 | sword | 2 | crystal sword
+3937 | club | 2 | hammer of prophecy
+3939 | club | 2 | spiked squelcher
+3940 | axe | 2 | executioner
+3941 | axe | 2 | glorious axe
+3942 | axe | 1 | mythril axe
+3943 | axe | 1 | noble axe
+3944 | axe | 1 | steel axe
+3945 | sword | 1 | jagged sword
+3962 | axe | 1 | hellforged axe
+3963 | axe | 1 | solar axe
+3964 | axe | 2 | demonwing axe
+3965 | club | 1 | dark trinity mace
+3967 | club | 2 | stomper
+3968 | sword | 1 | emerald sword
+3969 | sword | 1 | epiphany
+3970 | sword | 2 | calamity
+3971 | club | 1 | glutton's mace
+3972 | sword | 1 | pointed rabbitslayer
+3973 | club | 1 | stale bread of ancientness
+3975 | axe | 2 | scythe of the reaper
+3976 | club | 1 | club of the fury
+3977 | spear | 2 | farmer's avenger
+3978 | sword | 1 | poet's fencing quill
+3979 | sword | 1 | incredible mumpiz slayer
+3980 | sword | 2 | drakinata
+3981 | sword | 1 | zaoan sword
+3982 | axe | 2 | twin hooks
+3983 | spear | 2 | zaoan halberd
+3984 | sword | 2 | twiceslicer
+3986 | sword | 1 | blade of corruption
+3988 | sword | 1 | wooden sword
+3989 | spear | 2 | heavy trident
+3990 | sword | 1 | shimmer sword
+3995 | axe | 1 | deepling axe
+3996 | club | 1 | ornate mace
+3997 | axe | 1 | warrior's axe
+3998 | axe | 2 | guardian axe
+3999 | axe | 1 | hive scythe
+4002 | club | 1 | deepling squelcher
+4008 | sword | 1 | crystalline sword
+4009 | axe | 1 | crystalline axe
+4010 | club | 1 | mycological mace
+4013 | sword | 1 | shiny blade
+4014 | sword | 1 | ratana
+4015 | club | 1 | life preserver
+4016 | club | 1 | swampling club
+4017 | club | 1 | spiky club
+4019 | sword | 1 | crude umbral blade
+4020 | sword | 1 | umbral blade
+4021 | sword | 1 | umbral masterblade
+4022 | sword | 2 | crude umbral slayer
+4023 | sword | 2 | umbral slayer
+4024 | sword | 2 | umbral master slayer
+4025 | axe | 1 | crude umbral axe
+4026 | axe | 1 | umbral axe
+4027 | axe | 1 | umbral master axe
+4028 | axe | 2 | crude umbral chopper
+4029 | axe | 2 | umbral chopper
+4030 | axe | 2 | umbral master chopper
+4031 | club | 1 | crude umbral mace
+4032 | club | 1 | umbral mace
+4033 | club | 1 | umbral master mace
+4034 | club | 2 | crude umbral hammer
+4035 | club | 2 | umbral hammer
+4036 | club | 2 | umbral master hammer
+4043 | spear | 1 | glooth spear
+4044 | club | 1 | metal bat
+4045 | club | 1 | glooth whip
+4046 | club | 2 | moohtant cudgel
+4047 | spear | 1 | mino lance
+4048 | axe | 2 | execowtioner axe
+4049 | sword | 1 | cowtana
+4050 | club | 2 | glooth club
+4051 | sword | 2 | glooth blade
+4052 | axe | 2 | glooth axe
+4053 | club | 2 | one hit wonder
+4056 | club | 2 | ogre klubba
+4057 | axe | 2 | ogre choppa
+4059 | spear | 2 | rift lance
+4060 | axe | 1 | plague bite
+4061 | spear | 1 | impaler of the igniter
+4062 | axe | 1 | maimer
+4070 | sword | 1 | plain mayhem blade
+4071 | sword | 1 | valuable mayhem blade
+4072 | sword | 1 | ornate mayhem blade
+4073 | sword | 1 | plain mayhem slayer
+4074 | sword | 1 | valuable mayhem slayer
+4075 | sword | 1 | ornate mayhem slayer
+4076 | axe | 1 | plain mayhem axe
+4077 | axe | 1 | valuable mayhem axe
+4078 | axe | 1 | ornate mayhem axe
+4079 | axe | 1 | plain mayhem chopper
+4080 | axe | 1 | valuable mayhem chopper
+4081 | axe | 1 | ornate mayhem chopper
+4082 | club | 1 | plain mayhem mace
+4083 | club | 1 | valuable mayhem mace
+4084 | club | 1 | ornate mayhem mace
+4085 | club | 1 | plain mayhem hammer
+4086 | club | 1 | valuable mayhem hammer
+4087 | club | 1 | ornate mayhem hammer
+4100 | sword | 1 | plain remedy blade
+4101 | sword | 1 | valuable remedy blade
+4102 | sword | 1 | ornate remedy blade
+4103 | sword | 1 | plain remedy slayer
+4104 | sword | 1 | valuable remedy slayer
+4105 | sword | 1 | ornate remedy slayer
+4106 | axe | 1 | plain remedy axe
+4107 | axe | 1 | valuable remedy axe
+4108 | axe | 1 | ornate remedy axe
+4109 | axe | 1 | plain remedy chopper
+4110 | axe | 1 | valuable remedy chopper
+4111 | axe | 1 | ornate remedy chopper
+4112 | club | 1 | plain remedy mace
+4113 | club | 1 | valuable remedy mace
+4114 | club | 1 | ornate remedy mace
+4115 | club | 1 | plain remedy hammer
+4116 | club | 1 | valuable remedy hammer
+4117 | club | 1 | ornate remedy hammer
+4130 | sword | 1 | plain carving blade
+4131 | sword | 1 | valuable carving blade
+4132 | sword | 1 | ornate carving blade
+4133 | sword | 1 | plain carving slayer
+4134 | sword | 1 | valuable carving slayer
+4135 | sword | 1 | ornate carving slayer
+4136 | axe | 1 | plain carving axe
+4137 | axe | 1 | valuable carving axe
+4138 | axe | 1 | ornate carving axe
+4139 | axe | 1 | plain carving chopper
+4140 | axe | 1 | valuable carving chopper
+4141 | axe | 1 | ornate carving chopper
+4142 | club | 1 | plain carving mace
+4143 | club | 1 | valuable carving mace
+4144 | club | 1 | ornate carving mace
+4145 | club | 1 | plain carving hammer
+4146 | club | 1 | valuable carving hammer
+4147 | club | 1 | ornate carving hammer
+4160 | sword | 1 | blade of destruction
+4161 | sword | 2 | slayer of destruction
+4162 | axe | 1 | axe of destruction
+4163 | axe | 2 | chopper of destruction
+4164 | club | 1 | mace of destruction
+4165 | club | 2 | hammer of destruction
+4170 | club | 1 | strange mallet
+4171 | club | 1 | mallet handle
+4172 | sword | 1 | gnome sword
+4176 | sword | 2 | falcon longsword
+4177 | axe | 2 | falcon battleaxe
+4178 | club | 1 | falcon mace
+4179 | dagger | 1 | deepling ceremonial dagger
+4180 | spear | 1 | deepling fork
+4181 | axe | 2 | golden axe
+4183 | club | 2 | resizer
+4184 | sword | 1 | summerblade
+4185 | sword | 1 | winterblade
+4187 | club | 1 | soft hammer
+4188 | axe | 1 | ice hatchet
+4190 | club | 1 | cobra club
+4191 | axe | 1 | cobra axe
+4192 | sword | 1 | cobra sword
+4195 | club | 1 | mortal mace
+4197 | sword | 2 | tagralt blade
+4198 | axe | 1 | schnitzel meat grinder
+4199 | axe | 2 | phantasmal axe
+4200 | sword | 1 | soulcutter
+4201 | sword | 2 | soulshredder
+4202 | axe | 1 | soulbiter
+4203 | axe | 2 | souleater
+4204 | club | 1 | soulcrusher
+4205 | axe | 2 | soulmaimer
+4213 | sword | 1 | lion longsword
+4214 | axe | 1 | lion axe
+4215 | club | 1 | lion hammer
+4216 | sword | 1 | golden magic longsword
+4217 | club | 2 | jungle flail
+4221 | sword | 2 | eldritch claymore
+4222 | sword | 2 | gilded eldritch claymore
+4223 | club | 2 | eldritch warmace
+4224 | club | 2 | gilded eldritch warmace
+4225 | axe | 2 | eldritch greataxe
+4226 | axe | 2 | gilded eldritch greataxe
+4233 | sword | 1 | golden warlord sword
+4234 | sword | 1 | naga sword
+4235 | axe | 1 | naga axe
+4236 | club | 1 | naga club
+4240 | sword | 1 | broken macuahuitl
+4241 | spear | 1 | broken iks spear
+4242 | sword | 1 | sanguine blade
+4243 | sword | 1 | grand sanguine blade
+4244 | club | 1 | sanguine cudgel
+4245 | club | 1 | grand sanguine cudgel
+4246 | axe | 1 | sanguine hatchet
+4247 | axe | 1 | grand sanguine hatchet
+4248 | sword | 2 | sanguine razor
+4249 | sword | 2 | grand sanguine razor
+4250 | club | 2 | sanguine bludgeon
+4251 | club | 2 | grand sanguine bludgeon
+4252 | axe | 2 | sanguine battleaxe
+4253 | axe | 2 | grand sanguine battleaxe
+4262 | sword | 2 | amber slayer
+4263 | axe | 2 | amber greataxe
+4264 | club | 2 | amber bludgeon
+4268 | sword | 1 | amber sabre
+4269 | axe | 1 | amber axe
+4270 | club | 1 | amber cudgel
+4274 | axe | 1 | inferniarch battleaxe
+4275 | axe | 2 | inferniarch greataxe
+4276 | club | 1 | inferniarch flail
+4277 | club | 2 | inferniarch warhammer
+4278 | sword | 1 | inferniarch blade
+4281 | sword | 2 | inferniarch slayer
+4288 | axe | 1 | rending inferniarch battleaxe
+4289 | axe | 1 | draining inferniarch battleaxe
+4290 | axe | 1 | siphoning inferniarch battleaxe
+4291 | axe | 2 | rending inferniarch greataxe
+4292 | axe | 2 | draining inferniarch greataxe
+4293 | axe | 2 | siphoning inferniarch greataxe
+4294 | club | 1 | rending inferniarch flail
+4295 | club | 1 | draining inferniarch flail
+4296 | club | 1 | siphoning inferniarch flail
+4297 | club | 2 | rending inferniarch warhammer
+4298 | club | 2 | draining inferniarch warhammer
+4299 | club | 2 | siphoning inferniarch warhammer
+4300 | sword | 1 | rending inferniarch blade
+4301 | sword | 1 | draining inferniarch blade
+4302 | sword | 1 | siphoning inferniarch blade
+4303 | sword | 2 | rending inferniarch slayer
+4304 | sword | 2 | draining inferniarch slayer
+4305 | sword | 2 | siphoning inferniarch slayer
+4355 | axe | 1 | old orcish axe
+4356 | axe | 2 | old great axe
+4357 | sword | 1 | old scimitar
+4358 | sword | 1 | old katana
+4359 | sword | 2 | old giant sword
+4360 | sword | 1 | old machete
+4361 | axe | 1 | old hatchet
+4363 | sword | 1 | old sabre
+4364 | spear | 2 | old obsidian lance
+4365 | sword | 1 | old bright sword
+4366 | sword | 1 | old fire sword
+4367 | sword | 2 | old two handed sword
+4368 | sword | 2 | old warlord sword
+4422 | club | 1 | morning star
+4424 | dagger | 1 | throwing knife
+4427 | club | 1 | northern star
+4430 | sword | 1 | blade of mayhem
+4431 | sword | 1 | slayer of mayhem
+4432 | axe | 1 | axe of mayhem
+4433 | axe | 1 | chopper of mayhem
+4434 | club | 1 | mace of mayhem
+4435 | club | 1 | hammer of mayhem
+4440 | sword | 1 | blade of remedy
+4441 | sword | 1 | slayer of remedy
+4442 | axe | 1 | axe of remedy
+4443 | axe | 1 | chopper of remedy
+4444 | club | 1 | mace of remedy
+4445 | club | 1 | hammer of remedy
+4450 | sword | 1 | blade of carving
+4451 | sword | 1 | slayer of carving
+4452 | axe | 1 | axe of carving
+4453 | axe | 1 | chopper of carving
+4454 | club | 1 | mace of carving
+4455 | club | 1 | hammer of carving
+4460 | club | 1 | old tibia item
+4463 | axe | 1 | throwing axe

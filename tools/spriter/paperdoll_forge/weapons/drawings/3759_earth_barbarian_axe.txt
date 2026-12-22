@@ -1,0 +1,30 @@
+// earth barbarian axe: the barbarian axe (look 3845) in weathered bone, a vine round the haft
+like: 3845
+w = f4ecdc
+l = d0b89c
+m = a07c5c
+d = 6c4830
+v = 3c8c2c
+V = 1c4c14
+b = 9c6238
+B = 542e16
+grid:
+....^^
+....lm...lw
+..wwlm..mlw
+.wwllmmmmlw
+wwldlmmmmw
+wwd.lmdmmlw
+wd..lm.dmllw
+w..vvV..dmlw
+....bvV...w
+....bB
+...vvV
+....vvV
+....bvV
+....bB
+....bB
+....bB <
+....bB
+....vvV
+....bB

@@ -1,0 +1,39 @@
+look: 3679
+name: depth scutum
+shape: tower
+draft: no
+turned: drawn
+edge: 1a1006
+rim: 503408 b88c30
+inside: 161208 30280f
+
+palette:
+Y ecc870   # gold rim
+y b8842c
+o 70460c
+b 5c3c14   # the plate
+G e0b04c   # the coil
+g b07c28
+k 2c1a06   # its groove
+S d0ccc8   # silver
+s 98928e
+
+face:
+....YY.........
+...YsSy........
+...Ybssy.......
+..YbGGbby......
+..YGGGGGby.....
+.YbGkkkGgby....
+.YGGkGGkggby...
+YSbGkGGGkgbby..
+YSSGGkkGkggbsy.
+yYbbgGGGkggbsso
+.oybggkkkggbboo
+..oybggggggbbbo
+...oybbgggbbbo.
+....oybbbbbbbo.
+.....osbbbbbo..
+......ossbbo...
+.......ossoo...
+........ooo....

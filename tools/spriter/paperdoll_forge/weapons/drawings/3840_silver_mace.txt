@@ -1,0 +1,22 @@
+// silver mace: a cage of silver bars, dark between them, a slim steel haft
+w = e4e4ec
+L = b8b8c2
+m = 80808c
+K = 26262e
+h = a8a8b2
+H = 4c4c56
+grid:
+....^^
+...wwLm
+..wwLLmm
+.wwKLLKmm
+wwKKLLKKmm x5
+.wwKLLKmm
+..wKLLKm
+...wLLm
+....hH x2
+...whHm
+....hH x3
+....hH <
+....hH
+...whHm x2

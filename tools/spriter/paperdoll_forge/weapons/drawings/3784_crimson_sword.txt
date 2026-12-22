@@ -1,0 +1,26 @@
+// crimson sword (copper): a slender copper blade, a red stone in the guard
+l = c88468
+m = 9a5a42
+d = 603024
+b = c07858  guard
+B = 8a4c38
+D = 542c20
+r = ff3c30 !
+R = 9c0c10
+k = b87c30  grip
+K = 6c4418
+grid:
+.....^
+.....m
+.....m
+....lm
+....lm
+....lmd x16
+bb..lmd..bB
+bbbbrrRBBBD
+..bBrRRBD
+.....K
+....kkK
+....kkK <
+....kkK x2
+....bBD x2

@@ -1,0 +1,26 @@
+// ogre choppa: a wedge of orange flint lashed to a tan club with pale bones
+o = ffb858  edge
+O = f08038
+r = c85c20
+R = 843010
+b = c0a478  haft
+B = 705834
+k = 4c3428  lashing
+t = ecd8b0 !  bones
+grid:
+.....^^
+.......OOO..o
+....rrrrrOOoo
+...RrrrrrrOoo
+ttkRrrrrrrOoo
+ttkkkkkrrrOoo
+...kkkkRrrOoo
+...R.bB.rrOoo
+tttkkkkkRrOoo
+tttkkkkk.rOoo
+.....bB...Ooo
+.....bB....oo
+.....bB.....o
+.....bB x14
+.....bB <
+.....bB x4

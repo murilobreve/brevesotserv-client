@@ -1,0 +1,26 @@
+// twin axe: a pink haft with a crescent on each end, the lower one small
+north: north
+w = e4e4e4
+l = b4b4b8
+m = 78787e
+c = 58b8ec
+C = 2c6ca8
+p = e8589c
+P = 8c2450
+grid:
+......^^
+....wwwwww
+..wwllllllww
+..w..mmmmllww
+......cC.mmlw
+......cC..mlw
+......pP..mlw
+......pP..mlw
+......pP.mlw
+......pP.ww
+......pP x14
+......pP <
+......pP x2
+......cCw
+......llw
+......ww

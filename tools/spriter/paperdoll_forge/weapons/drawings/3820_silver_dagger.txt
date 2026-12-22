@@ -1,0 +1,24 @@
+// silver dagger: a bright blade with a dark groove, silver guard with a golden middle, twisted grip
+w = ffffff
+v = d8d8dc
+s = 74747c
+g = c8c8d0
+G = 7c7c88
+y = ffcc3c
+o = b87818
+b = b89858  grip
+B = 5c4418
+grid:
+....^
+....v
+....v
+...wv
+...wvs x8
+gg.wvs.GG
+.ggyyoGG
+...yyo
+...bbB
+...bbB <
+...bBB
+...bbB
+...wvG

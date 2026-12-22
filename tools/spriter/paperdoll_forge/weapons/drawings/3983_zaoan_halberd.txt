@@ -1,0 +1,35 @@
+// zaoan halberd: a pale jade blade curving forward, a red tassel at its foot, a dark red shaft
+pole: yes
+w = e8fcf0
+l = b8dcc8
+m = 88b49c
+d = 547c6c
+r = d8282c
+R = 8c1018
+b = 8c4448
+B = 502024
+s = a4b8b0
+S = 5c6c68
+grid:
+....^^
+w
+wl
+wll
+.wlld
+.wllmd
+.wllmmd
+..wllmmd
+..wllmmd
+..wllmmd
+...wlmmd
+...wlmmd
+...wlmd
+...RbBR
+..rRbBrr
+..r.bB.rr
+.rr.bB..r
+.r..bB..r
+....bB x15
+....bB <
+....bB x13
+....sS x2

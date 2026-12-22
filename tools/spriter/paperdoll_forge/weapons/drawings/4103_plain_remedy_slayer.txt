@@ -1,0 +1,15 @@
+// plain remedy slayer: a long leaf with two barbs pointing back and a round stone at the hilt; the plain one: coloured field, steel edge, bright stone
+like: 4073
+w = dce0e0
+g = 8c9294
+K = 2a2a2e
+T = 751818
+D = 2e0808
+h = ac6053
+e = 7a8084
+n = ac6053
+c = e82020 !
+C = ffb8a8 !
+o = 7c0c0c
+b = 8a4a34
+B = 54281c

@@ -1,0 +1,54 @@
+look: 3634
+name: guardian shield
+shape: heater
+draft: no
+turned: drawn
+edge: 10142c
+rim: 50586c b0b8cc
+inside: 14161e 2a3040
+
+palette:
+O c8ccda   # rim, light to dark
+o 9498b0
+q 5c6084
+a 3a68b8   # blue field, the lighter half
+b 2a509c
+c 203c80
+Y f4d048   # the golden G, light to dark
+y c88c1c
+k 101c48   # its contour
+
+face:
+....OO........
+....Oao.......
+...Oaaao......
+...Okkkko.....
+..OkYYYYko....
+..OYYYYYYo....
+.OkYYkkkYko...
+.OkYYkakkkbo..
+OakYYkYYYYkq..
+OaakYykyYYkq..
+.oakYykkkyyq..
+..oakyYYYyyyo.
+...okkyyyykbq.
+....ookkkkbbcq
+......oobbbccq
+........qqqqcq
+............qq
+
+face_w:
+........OO.......
+......OOaao......
+....OOkkkkko.....
+..OOkkYYYYYko....
+OOaakYYYYYYYko...
+OaaakYYkkkkkkko..
+.oaakYYkkYYYYko..
+..oaakYykkyYYko..
+...oakYyykkyyko..
+....ookyyyyyykcq.
+......okkyyykkcq.
+.......oqqqkkccq.
+...........oqqccq
+.............qqqq

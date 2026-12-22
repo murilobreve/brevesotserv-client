@@ -1,0 +1,23 @@
+// plague bite: two torn crimson wings on a steel cross
+p = f08898
+r = c82c4c
+c = 9c1838
+D = 641028
+s = c0ccd0
+S = 748488
+b = 9a6448
+B = 54301e
+grid:
+.....^^
+pr...sS...rp
+prr..sS..rrp
+.rccDssDccr
+.rcDssSSDcr
+prcDssSSDcrp
+prccDSSDccrp
+.prc.bB.crp
+..pr.bB.rp
+.....bB x6
+.....bB <
+.....bB x2
+....ssSS

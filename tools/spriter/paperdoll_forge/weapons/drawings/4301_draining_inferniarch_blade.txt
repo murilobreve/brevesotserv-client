@@ -1,0 +1,30 @@
+// draining inferniarch blade: the blade with its own cloth at the root and round the hand
+like: 4278
+c = ff4058
+C = a81830
+grid:
+.....^^
+........w
+.......tw
+......rtw x2
+....Rgrtw
+..oRgrdtw
+....grdtw x2
+...ggrdtw
+..Rgrrdtw
+.oRgrrdtw
+...grrdtw x2
+.Rgrrddtw
+oRggrrdtw
+..grrddtww
+..grrddrtw
+..Rgrrddtw
+.oRRRcccrtw
+...RRccccCtw
+...oRRkKccCw
+.....kK..cc
+.....kK...c
+.....kK...c <
+.....kK..cC
+.....kKccC
+....ooCCC

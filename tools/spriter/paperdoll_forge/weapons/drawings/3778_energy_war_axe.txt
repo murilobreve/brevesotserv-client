@@ -1,0 +1,10 @@
+// energy war axe: rose wings, violet only in the socket
+like: 3733
+w = ffe8f4
+l = f8b0d8
+m = d870a8
+d = a04078
+f = b070f0
+F = 6424b0
+b = d868a0
+B = 7c2050

@@ -1,0 +1,38 @@
+look: 3685
+name: runic ice shield
+shape: heater, two points
+draft: no
+turned: drawn
+edge: 0a1428
+rim: 6a4c0c c89a28
+inside: 0c1420 1c2e44
+strap: 3a2414 6a4626
+
+palette:
+W dcc888   # gold rim
+Y c89c34
+o 7c5a10
+A a0c0d4   # ice
+a 6c9cbe
+b 3c74a4
+c 2c6494
+K 14285c   # the rune
+
+face:
+....W.........
+....WY........
+.....WY.......
+.....WaY......
+....WAaaY.....
+....WAaKaY....
+....WAaKabY...
+...WAAaKabbY..
+WWWAAAaKabbbY.
+.WAAAAaKbbbbY.
+..WKKKKKbbbbco
+..YAaaabKKbbco
+...YaabbbKKbco
+....YbbbbbKKco
+.....YbbbbbKco
+......Ybbbccco
+.......Yoooooo

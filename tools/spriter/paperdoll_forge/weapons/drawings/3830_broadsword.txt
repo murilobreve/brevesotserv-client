@@ -1,0 +1,22 @@
+// broadsword: a very broad pale blade, plain dark steel guard, tan grip
+w = f6f6fa
+v = b2b2be
+a = 8c8c9a
+s = 626274
+g = 9494a0  guard
+G = 484858
+b = c89850  grip
+B = 6c4820
+grid:
+......^
+......v
+.....wv
+.....wva
+....wvvas x22
+.gg.wvvas.GG
+.ggggggGGGGG
+...gggGGG
+.....bbB x2
+.....bbB <
+.....bbB x2
+....ggGGG

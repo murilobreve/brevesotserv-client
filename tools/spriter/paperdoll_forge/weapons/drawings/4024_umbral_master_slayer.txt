@@ -1,0 +1,31 @@
+// umbral master slayer: its outer edges stepped like a saw, the slit open over the upper half, a gold cradle and a big ruby
+like: 4022
+# = 000000 !
+S = a89878  the seam where the two bones meet
+r = d01818 !
+g = f0a838
+grid:
+......^^
+....w....v
+....wv..vs x2
+....wv##vs x7
+..wwwv##vsss
+...wwv##vss
+....wv##vs
+....wvSSvs
+.wwwwvSSvssss
+..wwwvSSvsss
+...wwvSSvss
+....wvSSvs
+wwwwwvSSvsssss
+.wwwwvSSvssss
+..wwwvSSvsss
+..OwwvSSvsso
+OO.Owwvvsso.oo
+.OOOOwrrsooood
+..OOOOrroooo
+...OOOOooood
+......kK x2
+......kK <
+......kK x2
+.....gggg

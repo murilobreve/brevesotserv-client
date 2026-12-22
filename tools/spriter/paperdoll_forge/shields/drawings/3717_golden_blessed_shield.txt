@@ -1,0 +1,39 @@
+look: 3717
+name: golden blessed shield
+shape: heater
+draft: no
+turned: drawn
+edge: 1c0e02
+rim: 6a3c08 d89c34
+inside: 1a1208 3c2810
+
+palette:
+B f8d078   # gold rim, lit side
+b d8942c
+n 7a480c   # rim, dark side
+h 8c4e14   # brown gold, light to dark
+g 6e4210
+s 582e06
+d 3c1e04
+Y ffd878   # ribs, light to dark
+y e49c30
+m fff0b4   # knots where the ribs meet
+
+face:
+....BB........
+....Bhb.......
+...Bhygb......
+...Bhyggb.....
+..BYhyggyb....
+..Bhmgggyb....
+.BhYhYggysb...
+.BYhhhYgysyb..
+BYhhhhhmssyn..
+BhhhhgYgYsyn..
+.bhhgYgggYyn..
+..bgYggggsmsb.
+...bggggsYsYn.
+....bbggYsssYn
+......bbsssdsn
+........nnnndn
+............nn

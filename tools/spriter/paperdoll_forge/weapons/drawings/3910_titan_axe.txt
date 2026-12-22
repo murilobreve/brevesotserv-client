@@ -1,0 +1,28 @@
+// titan axe: two great grey blades, a hub bound with red-brown thongs, a white ring and an orange knob
+w = d5d5d5
+l = b8b4b4
+m = 8c8686
+d = 625c5c
+k = 3a3434
+r = b04c18
+R = 642408
+o = d8743c
+O = 8a3c14
+grid:
+......^^
+..ww......ww..
+.wwl..rR..lww.
+wwlmm.kk.mmlww
+wlmmmdllkmmmlw
+wlmmddlkkddmlw
+wlmmmdkkkdmmlw
+wlmmd.kk.dmmlw
+wwlm..rR..mdlw
+.wwl.rrRR.dww.
+..ww.rrRR.ww..
+......rR x4
+......wl
+......rR x10
+......rR <
+......rR x2
+......oO x2

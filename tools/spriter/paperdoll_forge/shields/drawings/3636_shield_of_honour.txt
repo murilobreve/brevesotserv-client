@@ -1,0 +1,36 @@
+look: 3636
+name: shield of honour
+shape: heater
+draft: no
+turned: drawn
+edge: 2c0404
+rim: 7c1c14 f0907c
+inside: 1c100c 40281e
+
+palette:
+P d08c7e   # the rose rim, light to dark
+p b4665a
+r 8c3a34
+f d8c6a0   # ivory, light to dark
+e bea87e
+R cc1810   # the sign, a cup on a ring
+x 3c1612   # dark joint
+
+face:
+....PP........
+....Pxp.......
+...Pxfxp......
+...Pxffxp.....
+..PxfRffxp....
+..PxfRffxp....
+.PxfRRfffxp...
+.PxfRRRfeexp..
+PxfRffRRRexr..
+PxffffReeRxr..
+.pxffeReeRxr..
+..pxeeeRRRexp.
+...pxeeeeeRxr.
+....ppxxxeeexr
+......ppxxxxxr
+........rrrrxr
+............rr

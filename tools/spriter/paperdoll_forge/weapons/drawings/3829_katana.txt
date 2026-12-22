@@ -1,0 +1,23 @@
+// katana: a slim curved blade, a small dark gold guard, grip in white and tan binding
+w = f6f6ff
+s = 8484ac
+y = e0b850
+O = 7c5818
+b = e8d0a0
+B = 94642c
+grid:
+......^^
+..s
+..ws x2
+...ws x3
+....ws x4
+.....ws x5
+......ws x6
+....yyyOOO
+....yyyOOO
+......bB
+......BB <
+......bB
+......bB
+......BB
+......bB

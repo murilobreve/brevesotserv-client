@@ -1,0 +1,26 @@
+// amber greataxe: two amber half moons on dark wood, one root across each blade, a thorn at the tip
+y = ffd858  edge
+o = ff9818
+O = ec6810  amber
+r = b83c0c
+b = 9c8444  wood
+B = 4c4018
+grid:
+.....^^
+.....bB x2
+..y..bB..yy
+.yo..bB..ooy
+.yoO.bB.OOooy
+yoOr.bB.rOOoy
+yoOrrbBrrOOooy
+bbbbbbBBBBBBoy
+yoOrrbBrrOOooy
+yoOr.bB.rOOooy
+.yoO.bB..OOoy
+.yo..bB..OOoy
+..y..bB..ooy
+.....bB..yy
+.....bB x12
+.....bB <
+.....bB x3
+....bbB

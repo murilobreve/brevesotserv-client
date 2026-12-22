@@ -1,0 +1,29 @@
+// beastslayer axe: an ear of golden corn leaning back, a steel crescent on a dark neck ahead
+w = d3d5e5
+l = b0b4d0
+m = 787c98
+k = 505058
+K = 34343c
+y = f0c83c
+Y = b88c28
+g = 705210
+b = 8a7a40
+B = 50441c
+s = c4c6da
+S = 72748c
+grid:
+.....^^
+.yyy
+yyyYg...w
+YYYYg...lw
+yyyYYg..mlw
+.YYYYgkkmlw
+.yyyYbBkkmlw
+..gggbBkkmlw
+.....bB.kmlw
+.....bB.mlw
+.....bB.lw
+.....bB x7
+.....sS <
+.....sS
+.....sS

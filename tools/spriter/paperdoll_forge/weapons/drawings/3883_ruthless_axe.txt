@@ -1,0 +1,29 @@
+// ruthless axe: a golden ridge on top, two long steel blades hanging down, a dark red heart under the hub
+w = dce4f0
+l = a4aec4
+m = 727c94
+d = 4c5468
+k = 343a4c
+y = e8d060
+r = f05828
+R = 9c2410
+b = a07c3c
+B = 58441c
+grid:
+......^^
+.....yyyy.....
+.yyyyybByyyyy.
+wllmmdbBdmmllw
+wlmmdkbBkdmmlw
+wlmmd.bB.dmmlw
+wlmm..bB..mmlw
+wlmd.rrrR.dmlw
+wlm..rRRR..mlw
+wlm...RR...mlw
+.wm...bB...mw.
+.w....bB....w.
+......bB x15
+......bB <
+......bB x2
+.....llmm
+......wl

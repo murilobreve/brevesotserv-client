@@ -1,0 +1,11 @@
+// valuable carving axe: violet cap and ring
+like: 4076
+m = 646468
+d = 3a3a3e
+K = a844dc
+T = 541880
+c = a020e8 !
+C = e0a4ff !
+v = b43cf4
+r = c05cf8
+R = 5c1c88

@@ -1,0 +1,26 @@
+// lion axe: a golden lion's mane, shaggy behind, before a silver crescent
+w = f8f4ec
+l = c0c4cc
+m = 888c98
+y = f0cc68
+g = c49430
+G = 80581c
+x = 241408 !
+k = a49a94
+K = 544850
+grid:
+...^^
+.gg..gg..ww
+..ygyyG...lw
+gyyGyyG.mmlw
+.yygyGGmmmlw
+ggyyGyGGmmlw
+.yygyyGGmmlw
+gGyyGgG.mmlw
+..gGgG..mlw
+.gg.GG..lww
+...kK..ww
+...kK x5
+...gG <
+...gG x2
+..yygG

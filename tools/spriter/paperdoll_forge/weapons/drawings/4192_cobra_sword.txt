@@ -1,0 +1,36 @@
+// cobra sword: green venom at the tip runs into bone; a snake for a grip
+y = d8e860
+Y = 98ac30
+z = 647614
+n = d8d098
+N = 968c50
+M = 5c5630
+w = f0e6c8
+v = a8946c
+s = 6c5a3c
+u = d8ba84  guard
+U = 94703e
+k = 6c5a3c  grip
+K = 3c3022
+e = 9cf024 !
+grid:
+....^
+...y
+...yY
+...yYz x5
+...nYz
+...nNz
+...nNM x4
+...wNM
+...wvM
+...wvs x4
+u..wvs
+uu.wvs.uU
+.uuuvUuuU
+....uU
+....kK
+....kK <
+....kK
+...ukK
+...eNK
+...NM

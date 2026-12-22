@@ -1,0 +1,25 @@
+// ice rapier: a blade of clear ice, teal at the point
+t = 149494
+u = 5cd0d4
+w = e4feff
+c = a4ecf4
+s = 5cb4cc
+y = ffd44c
+o = d8841c
+O = 8a4a10
+b = 6e3a1c
+B = 3a1a0a
+grid:
+.....^
+.....t
+....ut x2
+....uct
+....wcs x14
+yyyywcsoooO
+.yyyyooooO
+....bbB
+....bbB
+....bbB <
+....bbB
+....bbB
+....bBB

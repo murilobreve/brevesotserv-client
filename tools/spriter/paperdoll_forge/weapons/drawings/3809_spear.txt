@@ -1,0 +1,23 @@
+// spear: a pale leaf on a red-brown shaft
+pole: yes
+w = f4f4f4
+L = c0c0c4
+m = 84848a
+d = 505056
+b = c0581e  shaft
+B = 742a0c
+grid:
+....^^
+....w
+....wm x2
+...wLmd
+...wLmd x2
+..wwLmdd x2
+..wLLmmd
+...wLmd
+...wLmd
+....Lm
+....dd
+....bB x22
+....bB <
+....bB x15

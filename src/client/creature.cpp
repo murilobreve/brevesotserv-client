@@ -425,8 +425,13 @@ void Creature::internalDraw(Point dest, const Color& color)
     if (!isHided()) {
         const int animationPhase = getCurrentAnimationPhase();
 
-        for (const auto& paperdoll : m_paperdolls)
-            paperdoll->draw(dest, animationPhase, hasDrawableMount(), false, true, color);
+        const auto& drawPaperdollsBehind = [&] {
+            for (const auto& paperdoll : m_paperdolls)
+                paperdoll->draw(dest, animationPhase, hasDrawableMount(), false, true, color);
+        };
+        const bool riding = m_outfit.isCreature() && hasDrawableMount();
+        if (!riding)
+            drawPaperdollsBehind();
 
         // outfit is a real creature
         if (m_outfit.isCreature()) {
@@ -444,6 +449,9 @@ void Creature::internalDraw(Point dest, const Color& color)
                 getMountThingType()->draw(dest, 0, m_numPatternX, 0, 0, getCurrentAnimationPhase(true), color);
 
                 dest += getDisplacement() * g_drawPool.getScaleFactor();
+
+                // behind the rider, not behind his mount: over the mount and where he sits
+                drawPaperdollsBehind();
             }
 
             const auto& datType = getThingType();

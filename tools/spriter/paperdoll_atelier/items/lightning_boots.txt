@@ -1,0 +1,26 @@
+name: lightning boots
+shorten: keep
+look: 3565
+height: mid
+foot: A
+shaft: B
+cuff: C
+palette:
+A 140a20 2c1a42 4c306c 72559e 9c90d0 d0dcfa
+B 121218 2c2c32 4a4a50 6c6c74 94949c c0c0c8
+C 26262c 4c4c54 74747c 9c9ca4 c8c8ce f0f0f4
+D 083038 105c68 1f8b98 3cc0cc 84e4ec c8fcff
+south: 49
+57 .klj.....klji
+58 .cfqb....cfcba
+59 .cfbb#...cfbba
+60 ..4432....4432
+61 ..5543....5543
+62 ..343#....343#
+north: 48
+57 ..kkj......kkj
+58 kkkjba....kkjba
+59 .3bbbaa#.bbbaa#
+60 .2443321..34321
+61 ..34432....3432
+62 ...2321....2321

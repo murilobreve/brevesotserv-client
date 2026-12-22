@@ -1,0 +1,28 @@
+// umbral axe: the bone sickle ahead, a bone thorn behind, one red eye in gold on the haft
+w = f8f0e0  bone
+l = d8ccb4
+m = 988c74
+g = f8b040  gold
+G = b06c1c
+r = d02018 !
+k = 8c6c58  haft
+K = 4c342c
+s = aca09c  grip
+S = 645858
+grid:
+...^^
+........w
+.wwkK...lw
+wwlgGgG.mlw
+wl.gGgGGmlww
+w..kK..Gmlww
+...kK...mlw
+...kK...mlw
+...kK..mllw
+..gggG.mlw
+..grrG.lww
+..grrG.w
+..gGGG
+...kK x4
+...sS <
+...sS x2

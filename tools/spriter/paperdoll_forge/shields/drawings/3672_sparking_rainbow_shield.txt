@@ -1,0 +1,57 @@
+look: 3672
+name: sparking rainbow shield
+shape: free
+draft: no
+turned: drawn
+edge: 20040e
+rim: 64243e c884a4
+inside: 180e14 382028
+
+palette:
+l e8bcd4   # edge
+h c07498
+b 641c3c
+s a84474   # pink
+c 86305c
+d 5c1c40
+X fcf0f4   # the spark
+W f0cce0
+w cc84ac
+
+face:
+....l.........
+....lh........
+.....lh.......
+.....lsh......
+.....lssh.....
+....lssssh....
+....lwsssh....
+..llssWsWh.hb.
+lhsssswWwWchb.
+.hssssswXXwcdb
+.hsssswXXwccdb
+..hssscWwWcddb
+...hscWccdWddb
+....hcWccddWdb
+......hcddddwb
+.........bdddb
+...........bbb
+
+outline:
+....x.........
+....xx........
+.....xx.......
+.....xxx......
+.....xxxx.....
+....xxxxxx....
+....xxxxxxx...
+..xxxxxxxxxx..
+xxxxxxxxxxxx..
+.xxxxxxxxxxxx.
+.xxxxxxxxxxxx.
+..xxxxxxxxxxxx
+..xxxxxxxxxxxx
+.xxxxxxxxxxxxx
+.xx...xxxxxxxx
+.........xxxxx
+...........xxx

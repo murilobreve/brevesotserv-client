@@ -1,0 +1,41 @@
+name: spooky hood
+template: hood
+face: closed
+palette:
+A 14110d 302a22 4e453a 6b6154 8a8270 a8a48c
+B 1e2618 444e38 6e7a60 98a68a c0d0b4 ecfcec
+* 0a0908
+@ b8d8a0
+south: 30
+32 ...34554332
+33 ...455543322
+34 ...4555443322
+35 ...45443333221
+36 ...4431113322221
+37 ...441***1132221
+38 ...441*****13221
+39 ...443*****1322b
+40 ...d3*@**@**132b
+41 ...dc1******1dcb
+42 ..dedc1*****cdcbb
+43 ..dedc1***1cdedccb
+44 .fe..eedccdeedeedc
+45 .e....f.eedee.fd.e
+46 .........e.f..e
+north: 30
+32 ....4554332
+33 ...4555443322
+34 ...45554433221
+35 ...45554433221
+36 ...45544433221
+37 ...44554443221
+38 ...44544432221
+39 ...d44544322221
+40 ...dd4454432222b
+41 ...eddc44d43332bb
+42 ..fedddccddcc3cbbb
+43 ..eeddedccdddccccbb
+44 .fe.eeeddcddeddcdcb
+45 .e..fe.eeddeeededcd
+46 .....e..feee.fe.e.e
+47 .........e.f..e

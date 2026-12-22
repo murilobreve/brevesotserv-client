@@ -1,0 +1,38 @@
+look: 3677
+name: shield of corruption
+shape: free
+draft: no
+turned: drawn
+edge: 1a1004
+rim: 5c3c10 c8982c
+inside: 141216 2e2a34
+
+palette:
+Y ecd068   # gold
+y c89c30
+o 946420
+O 604008
+a 6c6674   # steel
+b 484454
+c 2e2a36
+v b05898   # the veins
+
+face:
+...Y...Y......
+...YY..Yy.....
+....YYYayy....
+....Yaaay.y...
+Y...yaaaaayo..
+YY..Yaaaavbo..
+.YYYavaabvbbo.
+..Yaaavavbbbo.
+.YYaaaavvabbo.
+YYaaaaavabbbco
+.yyavvaavbbbco
+...yaavvvbvbco
+..YyabbbvvbbcO
+...ybbbbbvbcco
+....obbvvvbbcO
+.....oobbbvvcO
+.......ooccccO
+.........OOOOO

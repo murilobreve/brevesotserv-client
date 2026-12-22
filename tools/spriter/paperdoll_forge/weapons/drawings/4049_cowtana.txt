@@ -1,0 +1,30 @@
+// cowtana: a long thin curve of pale steel; a rosy flower of a guard
+w = f2faf8
+v = b8d0cc
+s = 708c8c
+O = f8a868
+o = d06838
+r = d85060 !
+p = ffc0a8
+k = 5a4030
+K = 34241c
+g = f8a050
+grid:
+.....^^
+w
+wv
+wvv
+.wvv
+.wvvs
+..wvs x3
+...wvs x4
+....wvs x7
+...OwvsO
+..OOpppoo
+..OorrroO
+...oorroo
+....Oooo
+.....kK
+.....kK <
+.....kK
+.....gg x2

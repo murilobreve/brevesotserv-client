@@ -1,0 +1,43 @@
+// slayer of destruction: a long blue knife, its back hollow, its edge full; one ember loop, a ruby in it, a barb that points back
+B = 24386c
+b = 4c74b4
+c = a8d8f8
+w = f4fcff
+o = ffa840
+r = e81818 !
+u = b86a38
+U = 7a4424
+K = 1c2848
+y = ffd878
+grid:
+.....^^
+..w
+..bw
+..bcw
+...bcw
+...bBcw
+...bBbcw
+....bBbcw
+....bBocw
+....bBobcw
+....bBobcw
+....bBobcw
+....bBobbcw
+....bBobbcw
+....bBobbcw
+...bBBobbcw
+...bBBobbcw
+...bBoBobcw
+...bBoBobbcw
+...bBorrobcw
+...bBorrobcw
+...bBBoobbcw
+..ccbBBBbbccw
+..c.KbbbK.bccw
+....KKKK...bcw
+.....uU.....cw
+.....uU x3
+.....uU <
+.....uU x2
+....yuUy
+....yyUU

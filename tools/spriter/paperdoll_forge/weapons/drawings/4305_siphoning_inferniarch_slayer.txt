@@ -1,0 +1,37 @@
+// siphoning inferniarch slayer: the slayer with its own guard, a cloth hook up on the edge side and one down behind
+like: 4281
+c = f050c0
+C = 90186c
+grid:
+.......^^
+.ggggtte
+.grrrdttww
+.ggrrdddtewww
+..grrdddtewww
+oogrrddtewwww
+.ogrrdddte.ww
+..grrddte...ww
+..grrddte...w
+..ggrrddte..w
+...grrddte
+...grrddte
+...ggrddte
+..oogrddte
+...ogrddte
+....grdte
+....grdte
+....grdte
+....grdte
+.....grte
+.....grte
+...oogrte
+....oRRRe...CC
+.cC.ooRRRoo..c
+cC...ccRRcccC
+c.......cC
+c......ckK
+.cCCcccckK
+.......kK <
+.......kK x2
+.......kK
+.......oR

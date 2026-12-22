@@ -1,0 +1,28 @@
+// earth orcish maul: four knobs in old wood, moss on two of them and on the haft
+like: 3899
+w = dcccb8
+L = a48064
+m = 74503a
+d = 4c3020
+r = 34201a
+g = 3c8c2c
+G = 1c4c14
+h = b88858
+H = 5c3a1e
+grid:
+....^^
+.wwL..ggg
+wwwLm.wggG
+wwLLmLLLgGd
+.LLLLLLmmd
+..mLwwLmdd
+.mLLwLmmdd
+gggLLmmLLLm
+wgGLmmdLLmd
+.GLmd.Lmmd
+..dd...dd
+....hH x2
+....gG x2
+....hH x3
+....hH <
+....hH x3

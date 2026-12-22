@@ -1,0 +1,30 @@
+// old machete: a blunt grey blade that swings back, a small copper guard, a red knob
+w = f0f0f0
+v = b4b4b4
+s = 70706e
+d = 484846
+O = e09c60
+o = 9c5c34
+r = b02020
+R = 681010
+grid:
+......^^
+..wwv
+.wwvvs
+.wwvvs
+.wwvvsd
+..wvvsd x3
+..wwvvsd x4
+...wwvsd x3
+....wvvs x2
+.....wvs
+OO...wvs
+OOOOOOooooo
+..OOOOoooo
+......Oo
+......Oo
+......Oo <
+......Oo
+.....rrRR
+.....rrRR
+.....rRRR

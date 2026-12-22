@@ -1,0 +1,26 @@
+name: iks footwraps
+shorten: keep
+look: 3625
+palette:
+A 1c1a14 45423a 747064 9c988a c0bcae e2dece
+B 20100a 442614 6a4024 90603a b88c5c dcbc88
+height: mid
+foot: A
+shaft: B
+cuff: A
+south: 47
+56 ...55.......655
+57 ..5654.....56554
+58 ..bdcba....44332
+59 ...efdc#...efdcb
+60 ....3443....3443
+61 ....6655....6655
+62 ....ddcc....ddcc
+north: 46
+56 ...44......555
+57 ..55544....55544
+58 ..bcccba...333222
+59 ...deddcb#.deddcb
+60 ...2333221.23332#
+61 ....45543...45543
+62 .....cccb....cccb

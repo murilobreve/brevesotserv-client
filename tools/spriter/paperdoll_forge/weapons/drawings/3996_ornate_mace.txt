@@ -1,0 +1,30 @@
+// ornate mace: a steel spine with two pairs of broad curved blades, the upper pair larger; teal guard and haft, golden pommel
+w = f8fcfc
+l = c8ccd0
+m = 8c9094
+d = 585c64
+s = 90a8c0
+S = 445464
+t = 68b0b4
+T = 2c6468
+y = f0c048 !
+G = 946010
+grid:
+.....^^
+.....ws
+.ww..sS..lm
+wwl..sS..lmd
+wwl..sS..lmd
+wwllwsSmlmmd
+.wllwsSmlmd
+..ll.sS.md
+.....sS
+.ww..sS..lm
+wwllwsSmlmmd
+.wllwsSmlmd
+..l..sS..m
+....ttTT
+.....tT x5
+.....tT <
+.....yG
+.....yG

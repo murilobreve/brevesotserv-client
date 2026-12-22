@@ -1,0 +1,25 @@
+// falcon mace: pale steel wings round two dark slits, a black grip
+w = f0ecea
+g = c4bab8
+G = 787074
+d = 5c5458
+k = 2a2628
+t = c8a878
+T = 7c6038
+l = 646068  grip
+L = 3c3a40
+grid:
+....^^
+...wwGG
+w..wgGG..d
+wwwwgGGGdd
+.wwgkkGGd
+..wgkkGG
+.wwgkkGGd
+wwwgkkGGdd
+w..wgGG..d
+...ttTT
+....lL x7
+....lL <
+....lL
+...ttTT

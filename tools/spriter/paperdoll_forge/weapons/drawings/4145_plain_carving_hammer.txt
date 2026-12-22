@@ -1,0 +1,12 @@
+// plain carving hammer
+like: 4085
+L = 88888c
+m = 56565a
+d = 323236
+v = b048e8
+T = 641890
+t = b048e8
+b = a45c40
+B = 5c2e20
+c = a020e8 !
+C = e0a4ff !

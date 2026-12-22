@@ -1,0 +1,20 @@
+// daramian waraxe: one steel crescent bent over the haft, the longer horn ahead, an orange haft
+w = d7d7d7
+l = bababa
+m = 8e8e8e
+d = 646464
+b = d88828
+B = 8a4c0c
+grid:
+.....^^
+...wwwwwww...
+.wwlllllllww.
+wllmmmmmmmlww
+wlmmddddmmmlww
+wlmd.dd..dmmlw
+wld..bB...dmlw
+.w...bB....dlw
+.....bB....dw
+.....bB x15
+.....bB <
+.....bB x4

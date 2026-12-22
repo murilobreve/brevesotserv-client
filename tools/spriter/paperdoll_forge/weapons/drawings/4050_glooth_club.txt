@@ -1,0 +1,27 @@
+// glooth club: brown plates grown round a glowing green bar, a bone at the butt
+a = b88c70  plates, lit
+b = 7a5444
+k = 442a24
+g = a8f428
+G = 5cb810
+h = 2c6a0c
+t = b0966a  haft
+T = 6c5434
+w = c8c4ac  bone
+grid:
+.....^^
+..aa.aab.b
+.aaakkkkbbb
+aaakgGGhkbbk
+.kkkgGGhkkk
+aaakggGhkbbb
+aabkggGhkbbk
+.kkkggGhkkk
+.aaakggGkbbb
+.aabkgGhkbbk
+..kkkkkkkkk
+...aabbbk
+.....tT x15
+.....tT <
+.....tT x3
+....wwTT

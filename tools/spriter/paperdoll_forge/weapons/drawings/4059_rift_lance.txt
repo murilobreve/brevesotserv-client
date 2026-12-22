@@ -1,0 +1,31 @@
+// rift lance: a jagged slate blade with barbs ahead, red and yellow sparks, a dark green shaft
+pole: yes
+w = e4eef4
+v = a4b0bc
+s = 647080
+d = 3c4654
+r = ff4030 !
+y = ffe060 !
+u = 4e7470  shaft
+U = 2c4848
+grid:
+...^^
+...w
+..wwv
+..wvs
+.wwvs
+.wvsd
+wwvvsd
+wwvrrsd
+.wvrrsdss
+.wvvssddsd
+..wvsd..sd
+..wvyyd
+.wwvyysd
+.wvvssddss
+wv.vsd.dsd
+v..vsd..sd
+...vd
+...uU x19
+...uU <
+...uU x14

@@ -1,0 +1,8 @@
+// golden sickle
+like: 3823
+c = a45c0c
+v = f0a820
+w = ffee6c
+y = fff0a0
+b = 8a5638
+B = 482818

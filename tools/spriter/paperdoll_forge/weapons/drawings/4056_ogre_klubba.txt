@@ -1,0 +1,31 @@
+// ogre klubba: a crooked root, thick at the top, three claws of bone of three lengths bent upward
+w = f0e8c8  claws
+W = b4a074
+b = 8c6450  root
+q = 6c4c3c
+B = 4c3024
+k = 34221c
+t = b09468  haft
+T = 6c5434
+grid:
+...^^
+..bbqqB...w
+.bbqqqBk.wW
+.bbqqqBkwwW
+.bbqqqBwwW
+.bbqqBkWW
+.bbqqBk
+.bbqqBk..w
+..bbqBk.wW
+..bbqBkwwW
+..bbqBwwW
+..bbqBkW
+...bqB
+...bqBk.w
+...bqBkwW
+...bqBwW
+...bqBk
+...tT x9
+...tT <
+...tT x3
+..ttTT

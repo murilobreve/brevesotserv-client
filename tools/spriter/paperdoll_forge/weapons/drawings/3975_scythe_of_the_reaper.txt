@@ -1,0 +1,23 @@
+// scythe of the reaper: a gnarled branch and a long pale hook ahead
+w = f4f4f4  blade
+l = c0c0c4
+d = 84848c
+b = b08440  branch
+B = 6c4818
+grid:
+..^^
+.bb
+bbBddwwww
+.bBB.lwwwww
+..bB...llwww
+..bB.....lwww
+..bB......lww
+..bB.......ww
+.bB.........w
+.bB
+bbB
+.bBB
+..bBb
+..bB x10
+..bB <
+..bB x4

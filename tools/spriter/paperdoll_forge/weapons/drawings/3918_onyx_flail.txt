@@ -1,0 +1,29 @@
+// onyx flail: a violet haft, three links, a second heavier arm that hangs from them straight down, with a flange and a point
+w = b4a8ec
+l = 6c58c0
+m = 463690
+d = 2c2064
+g = b0a488  grip
+G = 605844
+s = a8a8b8 !
+grid:
+.^^
+.lm
+.lmss
+.lm..s
+.lm..ss
+.lm....s
+.lm...wlm
+.lm...wlm
+.lm...wlm
+.lm...wlmd
+.lm...wlmd
+.gG..wllmmd
+.gG..wllmmd
+.gG...wlmd
+.gG....lm
+.gG x2
+.gG <
+.gG x2
+.lm
+.lm

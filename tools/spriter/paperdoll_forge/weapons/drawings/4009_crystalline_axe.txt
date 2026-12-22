@@ -1,0 +1,27 @@
+// crystalline axe: a fan of red crystal splinters, a pale facet along the edge, gold collar
+w = ffdcdc  edge
+p = ff7070
+r = d81820
+R = 940c14
+D = 640810
+g = f0b838  gold
+G = a86c14
+b = a45c40  haft
+B = 5c2820
+c = 30e0b0 !
+C = a0ffe8 !
+grid:
+....^^
+.pp.pp....w
+.prRprRR.pww
+..rRprRRrpww
+pprRprRRrpww
+.rrRrRRDrpww
+...RrRDDrpww
+....RD..rpww
+....gG...pw
+....gG....w
+....bB x7
+....bB <
+....gG
+....Cc

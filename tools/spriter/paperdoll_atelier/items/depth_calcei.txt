@@ -1,0 +1,29 @@
+name: depth calcei
+look: 3589
+height: mid
+foot: A
+shaft: B
+cuff: C
+palette:
+A 1c1716 383130 5c5350 827a76 aea8a6 e0dcd8
+B 2c1900 5a3608 845412 ac7a28 d6aa4a f1cc79
+C 1c1716 383130 5c5350 827a76 b4aeac e4e0dc
+D 2c1900 5a3608 9a6618 cc9432 f0c860 fff0b0
+south: 46
+55 ............lkj
+56 ..lkkj....lkkjih
+57 ..hfedb...hfeddb
+58 ...baba...bababa#
+59 ....fdcb#..eedcb#
+60 .....1331....1331
+61 .....4654....4654
+62 .....qp3#....qp3#
+north: 45
+55 .............lkj
+56 ...lkkj....lkkjih#
+57 ..kjjiih...heddcb#
+58 ..hbababb..bababaa
+59 ....eedcba#.eedcba
+60 ....2343211..23321
+61 .....34432....3432
+62 ......2321....2321

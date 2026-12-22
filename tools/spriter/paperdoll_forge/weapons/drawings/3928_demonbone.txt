@@ -1,0 +1,22 @@
+// demonbone: a red bone, two pale knuckles at its end, a dull red shaft
+w = f4dcd8
+p = d08c84
+R = b03c40
+r = 742026
+g = c08480
+G = 6c3c40
+s = dcd8d0
+grid:
+....^^
+.ww....pp
+wwpp..wwpR
+wwpRRwwpRr
+wppRRRpRRr
+.pRRRRRRr
+..pRRRRr
+...pRRr x3
+....gG x6
+....gG <
+....gG x2
+...ssgG
+...s..G

@@ -1,0 +1,28 @@
+name: prismatic boots
+look: 3590
+height: mid
+foot: A
+shaft: B
+cuff: C
+palette:
+A 2a1602 5a380a 8c5c12 c08820 e4b044 ffe8a8
+B 081a2c 163a58 285e8c 3f88bc 74b4e0 d0ecfc
+C 2a1602 5a380a 946214 c8902a ecbc50 fff0b8
+south: 46
+55 ............lkj
+56 ..lkkj....lkkjih
+57 ..jiiih...jiiihg
+58 ...edcb...eddcb.#
+59 ....dcba#..ddcba#
+60 .....2532....2532
+61 .....4643....4643
+62 .....fd3#....fd3#
+north: 45
+55 .............lkj
+56 ...lkkj....lkkjih#
+57 ..lkjjih...kjiihg#
+58 ...edddcb..edddcb#
+59 ....dcccba#.dcccba
+60 ....2454321..34421
+61 .....34432....3432
+62 ......2321....2321

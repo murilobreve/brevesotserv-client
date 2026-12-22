@@ -1,0 +1,40 @@
+look: 4408
+name: old tibia item
+shape: round
+draft: no
+turned: drawn
+edge: 141416
+rim: 48484e a4a4aa
+inside: 141416 2c2c32
+
+palette:
+x d8d8de   # silver, light to dark
+w b0b0b6
+l 86868e
+g 707076
+d 5c5c62
+e 404046
+S f0dc80   # the boss
+Y dcb42c   # gold, light to dark
+o 94640c
+R d82434
+G 34b448
+T 38b4cc
+M c02474
+
+face:
+..wwwwd......
+.wllllld.....
+.wwllGGld....
+wlxwleelYd...
+wllxwllYogd..
+wlllxwgYogd..
+wlRRlxYogMMd.
+.leeggSSoeed.
+.dlggYoxwgdde
+..dggYogxwdde
+..dggYoggxwde
+...dYoTTddxwe
+....doeeddde.
+.....dddddde.
+......deeee..

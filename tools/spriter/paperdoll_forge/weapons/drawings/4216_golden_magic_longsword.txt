@@ -1,0 +1,26 @@
+// golden magic longsword: glowing gold, brightest at the root, in a disc with six golden rays
+w = fff6c0
+y = ffe020
+O = ffa818
+o = d87808
+d = 7c3e0c
+D = 4c2208
+e = ffd888
+grid:
+......^^
+......O
+.....wO
+.....wOo
+.....wOoo x9
+.....wyOo x3
+....wwyyOo x3
+.eo.wwyyOo.oe
+..oodyyyyDoo
+....dddddD
+eooodddddDoooe
+....ddddDD
+..oo.ddDD.oo
+.ee...dD...ee
+......dD <
+......dD x2
+......oo x2

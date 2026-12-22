@@ -1,0 +1,35 @@
+// umbral masterblade: the longer, broader fang; its root is cased in gold
+like: 4020
+g = f0a838
+v = c8baa0  the bone inside the lit edge
+a = a29278
+s = 74684f
+grid:
+.......^^
+..ww
+..wwva
+...wvvaa
+....wvva
+....wvvaass
+.....wvva
+.....wvvaa
+.....wvvaaass
+......wvva
+......wvvaa
+......wvvaas
+......wvvaaass
+.......wvas
+.......Owao
+.......OOvo
+.OO....OOoo...o
+..OO..OOOo..oo
+...OOOOOrrooo
+.....OOrroo
+...OOO.oo.dd
+..OO...od..dd
+.......kK
+.......kK <
+.......kK
+.......kK
+......gggg
+.......gg

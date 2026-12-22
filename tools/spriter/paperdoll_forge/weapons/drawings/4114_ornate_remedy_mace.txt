@@ -1,0 +1,15 @@
+// ornate remedy mace: the ball as well
+like: 4082
+w = f4c0b0
+L = c05c4c
+m = 842a20
+d = 4a100c
+v = d83428
+T = 981c18
+V = 580c0c
+C = ffd0c0 !
+c = ff5040 !
+b = 943028
+B = 4c100c
+K = 943028
+k = 4c100c

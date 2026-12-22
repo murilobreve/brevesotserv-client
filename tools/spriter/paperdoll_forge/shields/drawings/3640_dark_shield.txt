@@ -1,0 +1,38 @@
+look: 3640
+name: dark shield
+shape: heater
+draft: no
+turned: drawn
+edge: 0c0a08
+rim: 40301e 806a44
+inside: 121110 2a2826
+
+palette:
+O c09c64
+o 90744a
+q 604a2e
+b 36363e
+c 24242a
+W e4dccc   # skull
+r d01810
+k 101014   # hollows
+w bcb4a4
+
+face:
+....OO........
+....Obo.......
+...Obbbo......
+...Obbbbo.....
+..ObbbWWbo....
+..ObbbbWWo....
+.ObbbbbWWbo...
+.ObbbWWrWbbo..
+ObWbbWWWWbbq..
+ObWWWrWkwbbq..
+.obWWWWwwkbq..
+..obbbbbkwbbo.
+...obbbbbbbbq.
+....oobbbbbbcq
+......oobbbccq
+........qqqqcq
+............qq

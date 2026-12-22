@@ -1,0 +1,21 @@
+// knife: a small pale blade, a brass band, a red handle
+w = f0f0f0
+v = b0b0b4
+s = 707078
+y = e8d878
+o = 9c8430
+r = f04454
+R = 9c1428
+grid:
+...^
+...v
+..wv
+..wvs x5
+..wvs
+.yyyoo
+..rrR
+..rrR
+..rrR <
+..rrR
+..rrR
+..rRR

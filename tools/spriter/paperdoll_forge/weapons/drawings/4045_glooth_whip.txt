@@ -1,0 +1,33 @@
+// glooth whip: a green lash swinging over in a wide bow, its steel barb falling ahead, a brown handle between steel rings
+h = d0ff50
+g = 84c810
+G = 4c7c08
+w = e8f4f8 !
+s = 8cb0c8
+S = 40607c
+b = 84584c
+B = 4c302c
+grid:
+....^^
+.....hhgg
+...hhgGGGgg
+..hgG....ggG
+.hgG......gG
+.hG........gG
+.hG........gG
+hgG........gG
+hG........hgG
+hG.......hgG
+hgG......gG
+.hG......gG
+.hgG.....hG
+..hgG....hgG
+...hg...wwsS
+....hG...wsS
+....hG...wsS
+....ww....wS
+...wwsS....S
+....bB x2
+....bB <
+...wwsS
+....sS

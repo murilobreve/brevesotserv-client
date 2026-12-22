@@ -1,0 +1,8 @@
+// icy headchopper: the same blade in ice
+like: 3732
+w = d8f4ff
+l = 94c0ff
+m = 5c88f0
+d = 345ac8
+k = 24409c
+f = b8dcff

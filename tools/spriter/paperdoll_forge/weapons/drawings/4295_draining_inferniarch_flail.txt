@@ -1,0 +1,6 @@
+// draining inferniarch flail: the flail with its own colour in chain and horns
+like: 4276
+l = f04850 !
+L = c02c38 !
+q = f04850
+Q = a01824

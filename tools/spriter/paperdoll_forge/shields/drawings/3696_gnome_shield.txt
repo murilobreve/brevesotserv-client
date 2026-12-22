@@ -1,0 +1,40 @@
+look: 3696
+name: gnome shield
+shape: round
+draft: no
+turned: drawn
+edge: 24201a
+rim: 5e5840 a8a07c
+inside: 16130f 302b22
+strap: 3a2414 6a4626
+
+palette:
+H c4be9c   # olive rim, light to dark
+h 98916e
+g 5c5638
+W c2b6b0   # cap, light to dark
+w 9e9088
+v 76695f
+F f08080   # red: gem and dots
+R c03038
+r 7c1a20
+S 98a8b0   # steel band
+s 6c7a82
+k 2a1a1a
+
+face:
+..HHHHh......
+.HWWWWWh.....
+.HWWRRWWh....
+HWWWRRWkSs...
+HWWWWWkSSs...
+HRRWWkRRks...
+HRRWkFRRkwwh.
+.hWWkFRrkwwh.
+.hWWkRRrkRRwg
+..hSkRrkwRRwg
+..SSSkkRRwwvg
+...SSkwRRwvvg
+....hwwwwvvg.
+.....hwwvvvg.
+......hgggg..

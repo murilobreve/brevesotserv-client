@@ -1,0 +1,24 @@
+// light mace: a golden barrel with four rows of teeth, dark grooves between
+w = fff4b0
+y = fcc83c
+o = d8901c
+B = 8c5410
+k = 4c2c0a
+b = b07434
+D = 5c3414
+grid:
+....^^
+..wwyoo
+.wwwyyooB
+.wwyyyooB
+..kkkkkk
+.wwwyyooB
+.wwyyyooB
+..kkkkkk
+.wwwyyooB
+.wwyyyooB
+..kkkkkk
+..yyooBB
+....bD x7
+....bD <
+....bD x3

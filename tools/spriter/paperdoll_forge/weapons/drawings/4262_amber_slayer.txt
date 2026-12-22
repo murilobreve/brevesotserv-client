@@ -1,0 +1,32 @@
+// amber slayer: a broad slab of amber with dark roots climbing into it and curling round for a guard
+y = ffc838
+o = f08018
+r = b84408
+u = a48c58
+U = 5c4a2c
+D = 3a2c18
+grid:
+......^^
+......y
+.....yo
+.....yoo
+....yyoor
+....yooor x7
+....yUoor
+....yUUor x2
+....yoUur x2
+....yUUor
+....yUuUr x3
+....uuUDr
+....uUUDr x2
+uu..uuUDD..U
+uuu.uuUDD.UU
+..uuuuUUDDUU
+....uuUUDDD
+uuuu..UU..DD
+uu....uD...DD
+......uU
+......uU <
+......uU x2
+.....uuUD
+.....uUDD

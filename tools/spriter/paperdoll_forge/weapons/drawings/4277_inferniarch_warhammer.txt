@@ -1,0 +1,28 @@
+// inferniarch warhammer: a fan of embers opening ahead with five thick flame tips, its pointed root behind, a bare steel haft
+o = ffa41c !  tips
+O = e8641c !
+r = a84c38
+R = 743028
+K = 4c2424
+s = c4b4b0  haft
+S = 6c5854
+p = a84c38  root
+P = 743028
+grid:
+......^^
+.........ooo
+.......rrOo
+.....rrRrO
+....RRRrRrr..ooo
+...KKRrRRrrrrOo
+pppPKKRrRRrrrO
+pppPPKKRRrrr..ooo
+.ppPPKKKRrRrrrOo
+....KKKRRrrrrO
+.....KKKRrr..oo
+.......KKRrrOOo
+......sS..rrOo
+......sS x13
+......sS <
+......sS x3
+......OO

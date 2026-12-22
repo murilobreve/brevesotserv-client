@@ -1,0 +1,29 @@
+// glorious axe: two equal blades of blue steel, their outer edges long and pointed below, a brown and white haft
+w = e4e8f4
+l = a8b2cc
+m = 6c7898
+d = 485070
+k = 8c94ac
+b = c07840
+B = 74401c
+s = d8dade
+S = 84868e
+grid:
+......^^
+w.....bB.....w
+wl....bB....lw
+wlmddkkkkddmlw
+wlmmddkkddmmlw
+wlmmd.kk.dmmlw
+wlmm..bB..mmlw
+.wlm..bB..mlw
+.wlm..bB..mlw
+..wl..bB..lw
+...w..bB..w
+......bB x2
+.....ssSS
+......sS x12
+......sS <
+......sS x2
+.....ssSS
+......bB

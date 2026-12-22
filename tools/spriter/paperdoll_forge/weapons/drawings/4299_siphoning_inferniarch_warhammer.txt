@@ -1,0 +1,4 @@
+// siphoning inferniarch warhammer: the warhammer with a root of its own colour
+like: 4277
+p = ff70d0
+P = b01c80
