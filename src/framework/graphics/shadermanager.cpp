@@ -22,6 +22,8 @@
 
 #include "shadermanager.h"
 
+#include <mutex>
+
 #include "paintershaderprogram.h"
 #include "framework/core/eventdispatcher.h"
 #include "framework/core/resourcemanager.h"
@@ -48,11 +50,13 @@ void ShaderManager::init() { PainterShaderProgram::release(); }
 void ShaderManager::terminate() { clear(); }
 
 void ShaderManager::clear() {
+    std::unique_lock lock(m_mutex);
     m_shaders.clear();
     m_shadersVector.clear();
 }
 
 void ShaderManager::putShader(std::string name, const PainterShaderProgramPtr& shader) {
+    std::unique_lock lock(m_mutex);
     if (m_shaders.try_emplace(std::move(name), shader).second) {
         m_shadersVector.emplace_back(shader);
         shader->m_id = m_shadersVector.size();
@@ -167,6 +171,16 @@ void ShaderManager::setupTextShader(const std::string_view name)
     });
 }
 
+void ShaderManager::aliasShader(const std::string_view name, const std::string_view of)
+{
+    g_mainDispatcher.addEvent([this, name = std::string(name), of = std::string(of)] {
+        const auto shader = getShader(of);
+        if (!shader) return;
+        std::unique_lock lock(m_mutex);
+        m_shaders.try_emplace(name, shader);
+    });
+}
+
 void ShaderManager::addMultiTexture(const std::string_view name, const std::string_view file)
 {
     const auto& filePath = g_resources.resolvePath(file.data());
@@ -179,6 +193,7 @@ void ShaderManager::addMultiTexture(const std::string_view name, const std::stri
 
 PainterShaderProgramPtr ShaderManager::getShader(const std::string_view name)
 {
+    std::shared_lock lock(m_mutex);
     const auto it = m_shaders.find(name.data());
     if (it != m_shaders.end())
         return it->second;

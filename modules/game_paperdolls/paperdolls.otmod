@@ -3,7 +3,7 @@ Module
   description: Attached Paperdolls System
   author: Mehah
   website:
-  scripts: [lib, setup, paperdolls, configs/demon, equipment_layers, equipment]
+  scripts: [lib, setup, paperdolls, configs/demon, equipment_layers, equipment_shades, equipment]
   sandboxed: true
   @onLoad: controller:init()
   @onUnload: controller:terminate()

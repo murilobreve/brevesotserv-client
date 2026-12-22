@@ -47,7 +47,8 @@ local CATEGORY_NAMES = {
 -- the grade quick filter over the list: a chip each
 local GRADE_CHIPS = {
     { key = nil, label = 'All grades', width = 72 },
-    { key = 'uncommon' }, { key = 'rare' }, { key = 'epic' }, { key = 'legendary' }, { key = 'mythic' }, { key = 'unique' },
+    { key = 'uncommon' }, { key = 'rare' }, { key = 'epic' }, { key = 'legendary' }, { key = 'mythic' },
+    -- { key = 'unique' }: off with the unique items (the server's RarityUniques.enabled)
 }
 
 local SORTS = {
