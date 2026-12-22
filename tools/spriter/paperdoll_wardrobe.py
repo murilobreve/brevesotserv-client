@@ -33,6 +33,7 @@ import sys
 import zipfile
 
 import numpy as np
+from scipy.ndimage import label
 
 import paperdoll_atelier
 import paperdoll_forge
@@ -57,10 +58,21 @@ def wanted(words):
     return sorted(out)
 
 
+def whole(picture, pose):
+    """a worn thing without the crumbs of a painting: a few pixels in the air, beside the body and the thing itself"""
+    pieces, count = label((picture[..., 3] > 0) | (kit.body(pose)[..., 3] > 0), np.ones((3, 3)))
+    if count == 1:
+        return picture
+    crumb = np.bincount(pieces.ravel()) < 9
+    crumb[np.unique(pieces[kit.body(pose)[..., 3] > 0])] = False
+    return np.where(crumb[pieces][..., None], 0, picture).astype(np.uint8)
+
+
 def frames(look):
     """{pose: picture} of a look: its engine's, or the painted ones that take their place"""
     out = CLASS_OF[look].frames(look)
-    return paperdoll_overpainted.frames(look, out) if look in paperdoll_overpainted.LOOKS else out
+    out = paperdoll_overpainted.frames(look, out) if look in paperdoll_overpainted.LOOKS else out
+    return {pose: whole(picture, pose) for pose, picture in out.items()} if look in paperdoll_atelier.LOOKS else out
 
 
 def draw(look):

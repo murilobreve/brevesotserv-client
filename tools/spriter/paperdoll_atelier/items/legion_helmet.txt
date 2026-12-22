@@ -1,2 +1,2 @@
 name: legion helmet
-painted: s087
+painted: h087

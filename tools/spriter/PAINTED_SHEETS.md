@@ -6,14 +6,18 @@ squares of 7 x 7: one square is one pixel of the doll, nothing is scaled down. T
 | What | The sheet shows | Prompt | Read by |
 |---|---|---|---|
 | a set (helmet, armour or robe, legs, boots) | above the official outfit 268 (plate) or 968 (robe) going south, north, riding south, riding north; below, empty, the item icons at the left | `set_plate.txt`, `set_robe.txt`, with `example_*.png` as second picture | `paperdoll_sheets.py read <picture> <set>` -> `paperdoll_atelier/painted/<set>.<model>.png`; an item takes its part with `painted: <set>` in `paperdoll_atelier/items/` |
+| a helmet on its own | the sheet of a set | `helmet.txt` in `set_plate.txt` | `paperdoll_sheets.py read --helmet` -> `painted/h<number>`; what it takes wrongly is told in `painted/marks.txt` |
 | shields and weapons | two pairs, each on a pink mannequin going south, east, north, west; the engine's pictures as grey places | `held.txt` | `paperdoll_painted_held.py read` -> `paperdoll_overpainted/<look>.png` |
 | bows on a mount | the same with the mannequin sitting (`"mounted": true` in the places) | `held.txt` | `<look>m.png` |
 | a mount | above an official mount in four ways, below empty | `mount.txt`, `car.txt` (above: a voxel model) | by hand; `tools/custom-assets/build_mounts.py` packs it |
-| its walk | above four official steps, below the standing picture four times | `mount_walk.txt` | |
+| its walk | above three official steps, below the standing picture three times | `mount_walk.txt` | then `tools/custom-assets/mount_bob.py`: body and head go up and down with the rider |
 
 What was learnt:
 
 * East is south and west is north seen in the diagonal mirror, so a set needs four figures, not eight.
+* "A clean round helmet" gives a ball with a small face. Ask for the brow, the face plate, hard planes and a ridge, and
+  name every horn, wing and crest of the icon (`helmet.txt`).
+* A shield keeps the oval of its grey place unless the prompt gives the outline of the icon in words.
 * Say the camera in words (high above, to the lower right, 45 degrees, no vanishing point) and let the model study an
   official sprite. A drawn template of the angle, or a turned helmet, made it worse.
 * Flat magenta #FF00FF is the body's own skin and hair: the layer has a hole there. A pink item beside it is told apart

@@ -1,2 +1,2 @@
 name: golden helmet
-painted: s018
+painted: x15

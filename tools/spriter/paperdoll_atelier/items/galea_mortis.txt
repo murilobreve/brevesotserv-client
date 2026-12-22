@@ -1,3 +1,3 @@
 name: galea mortis
 look: 3307
-painted: s064
+painted: h064

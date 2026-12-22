@@ -1,2 +1,2 @@
 name: dwarven helmet
-painted: s026
+painted: h026

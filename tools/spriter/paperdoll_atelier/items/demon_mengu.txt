@@ -1,3 +1,3 @@
 name: demon mengu
 look: 3330
-painted: s044
+painted: h044

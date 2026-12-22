@@ -122,3 +122,4 @@
 4349: 4347  # draining inferniarch claws
 4350: 4347  # siphoning inferniarch claws
 4418: 4417  # creamy grimoire
+3672: 3671  # sparking rainbow shield

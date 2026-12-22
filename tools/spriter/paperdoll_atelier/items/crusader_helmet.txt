@@ -1,2 +1,2 @@
 name: crusader helmet
-painted: s009
+painted: h009
