@@ -171,7 +171,7 @@ local function uniqueOf(data)
 end
 
 -- the item as the backpack shows it: its shader (a unique's own, a grade's
--- "Rarity - <Grade>"; never "Rarity - Unique", which does not exist) and the
+-- "Rarity - <Grade> - <Theme>"; never "Rarity - Unique", which does not exist) and the
 -- tooltip lines the rarity frame reads
 local function lootItem(data)
     local item = Item.create(tonumber(data.clientId) or 0, 1)
@@ -189,7 +189,8 @@ local function lootItem(data)
         shader = type(unique.shader) == 'string' and unique.shader ~= '' and unique.shader or nil
     else
         tooltip = '#rarity:' .. tostring(data.grade)
-        shader = ItemsDatabase.itemRarity[data.grade] and ('Rarity - ' .. titleCase(data.grade)) or nil
+        shader = type(data.shader) == 'string' and data.shader ~= '' and data.shader
+            or ItemsDatabase.itemRarity[data.grade] and ('Rarity - ' .. titleCase(data.grade)) or nil
     end
     if #elements > 0 then
         tooltip = tooltip .. '\n#elements:' .. table.concat(elements, ',')

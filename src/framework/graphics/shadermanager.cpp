@@ -171,6 +171,16 @@ void ShaderManager::setupTextShader(const std::string_view name)
     });
 }
 
+void ShaderManager::aliasShader(const std::string_view name, const std::string_view of)
+{
+    g_mainDispatcher.addEvent([this, name = std::string(name), of = std::string(of)] {
+        const auto shader = getShader(of);
+        if (!shader) return;
+        std::unique_lock lock(m_mutex);
+        m_shaders.try_emplace(name, shader);
+    });
+}
+
 void ShaderManager::addMultiTexture(const std::string_view name, const std::string_view file)
 {
     const auto& filePath = g_resources.resolvePath(file.data());

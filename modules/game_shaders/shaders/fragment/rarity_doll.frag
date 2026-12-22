@@ -1,11 +1,12 @@
-// A rare piece worn on a paper doll figure (2026-12-22). The piece itself
+// A rare piece, worn on a paper doll figure or as its picture in the backpack
+// (ICON 1), in the same materials (2026-12-22). The piece itself
 // changes material: nothing around it, no outline, nothing that moves (the
 // owner: "shaders internos mesmo, sem ser contorno... sem ficar mexendo").
 //   Communis, Rarus, Praeclarus   its own colours, the shadows of its main
 //       material green, blue or violet.
 //   Legendarius   obsidian: the main material is black glass with a breath
 //       of the THEME; its light starts in the theme and ends in gold. The
-//       trims keep their own colours.
+//       trims keep their own colours. (THEME 0: gold alone.)
 //   Mythicus   the main material becomes the THEME's: 1 nebula, 2 galaxy,
 //       3 phoenix, 4 regalia, 5 diamond, 6 aurora, 7 blood, 8 emerald,
 //       9 storm, 0 prism (a perfect roll). The trims take the colours of
@@ -13,12 +14,18 @@
 // THEME comes from the item's best bonus and SECOND from its next one of
 // another theme (the server's Rarity.itemLook).
 //
-// game_shaders puts the #defines before this source and makes each variant
-// the first time it is worn: GRADE 1..5, THEME and SECOND 0..9, and what
+// game_shaders puts the #defines before this source. On a figure it makes
+// each variant the first time it is worn: GRADE 1..5, THEME and SECOND 0..9, and what
 // game_paperdolls/equipment_shades.lua says of the layer (measured by
 // tools/spriter/paperdoll_shades.py): MAIN0..5 the hue classes that are its
 // main material, LOW and HIGH the levels its light runs between, GAIN, and
 // SKIN 1 when a face or a hand is drawn in it.
+//
+// A picture's shader is named by the server and is there from the start, one
+// for each grade and theme, its trims in gold (SECOND 0): it cannot know the
+// item, so it looks at the picture itself (SIDE x SIDE texture reads) for
+// what the table says of a layer. The lower grades are fainter on it: it is
+// seen larger and still.
 //
 // The drawing stays: every material follows the light and shade of the
 // piece, and its ink is kept. Patterns are drawn in sprite pixels and repeat
@@ -63,29 +70,48 @@ int cls(vec3 q) {
     if (q.y < 0.30 || (q.y < 0.52 && (q.x < 50.0 || q.x > 345.0) && !(q.x > 38.0 && q.z > 0.85))) return 0;
     if (q.x < 18.0 || q.x >= 340.0) return 1; if (q.x < 68.0) return 2; if (q.x < 165.0) return 3; if (q.x < 250.0) return 4; return 5;
 }
+#ifndef ICON
+#define ICON 0
+#endif
+#define SIDE 7
 void main() {
-    vec4 col = texture2D(u_Tex0, v_TexCoord); vec3 c = col.rgb; float l = lum(c); vec3 q = hsv(c);
+    vec4 col = texture2D(u_Tex0, v_TexCoord); vec3 c = col.rgb; float l = lum(c); vec3 q = hsv(c); int z = cls(q);
     float ink = smoothstep(0.045, 0.13, l);
-    int z = cls(q); bool body = (z == 0 && MAIN0 == 1) || (z == 1 && MAIN1 == 1) || (z == 2 && MAIN2 == 1) || (z == 3 && MAIN3 == 1) || (z == 4 && MAIN4 == 1) || (z == 5 && MAIN5 == 1);
+    vec2 px = abs(vec2(u_TextureMatrix[0][0], u_TextureMatrix[1][1])), at0 = floor(v_TexCoord / px), m = mod(at0, 32.0);
+#if ICON
+    vec2 m0 = at0 - m; bool skin = false;
+    // an icon looks at itself: the hue class of this pixel is the main material when enough of SIDE x SIDE pixels of
+    // the picture share it, and those say how light it is
+    float all = 0.0, same = 0.0, sum = 0.0, high = 0.0, peak = 0.0;
+    for (int y = 0; y < SIDE; y++) for (int x = 0; x < SIDE; x++) {
+        vec4 p = texture2D(u_Tex0, (m0 + floor((vec2(float(x), float(y)) + 0.5) * (32.0 / float(SIDE))) + 0.5) * px); float v = lum(p.rgb);
+        float on = step(0.5, p.a) * step(0.1, v), mine = cls(hsv(p.rgb)) == z ? on : 0.0;
+        all += on; same += mine; sum += mine * v; high = max(high, mine * v); peak = max(peak, on * v);
+    }
+    bool body = same >= 0.22 * all || q.y < 0.50 || (q.y < 0.60 && q.z < 0.60);
+    float low = 0.90 * sum / max(same, 1.0), bright = max(high * 1.02, low + 0.15), gain = clamp(0.85 / max(peak, 0.2), 1.0, 1.6);
+#else
+    bool body = (z == 0 && MAIN0 == 1) || (z == 1 && MAIN1 == 1) || (z == 2 && MAIN2 == 1) || (z == 3 && MAIN3 == 1) || (z == 4 && MAIN4 == 1) || (z == 5 && MAIN5 == 1);
     bool skin = SKIN == 1 && q.x > 14.0 && q.x < 40.0 && q.y > 0.20 && q.y < 0.60 && q.z > 0.62;
-    float x = pow(clamp(l * GAIN, 0.0, 1.0), 0.72), k = clamp((l - LOW) / (HIGH - LOW), 0.0, 1.0), top = smoothstep(0.86, 1.02, k);
-    vec2 px = abs(vec2(u_TextureMatrix[0][0], u_TextureMatrix[1][1])), m = mod(floor(v_TexCoord / px), 32.0);
+    float low = LOW, bright = HIGH, gain = GAIN;
+#endif
+    float x = pow(clamp(l * gain, 0.0, 1.0), 0.72), k = clamp((l - low) / (bright - low), 0.0, 1.0), top = smoothstep(0.86, 1.02, k);
     float u = (m.x + m.y) * CELL, w = (m.x - m.y) * CELL;
-    vec3 glass = vec3(0.050, 0.046, 0.075) * (0.6 + 1.6 * smoothstep(0.05, LOW, l)), own = min(c * 1.10 + 0.01, 1.0), o;
+    vec3 glass = vec3(0.050, 0.046, 0.075) * (0.6 + 1.6 * smoothstep(0.05, low, l)), own = min(c * 1.10 + 0.01, 1.0), o;
 #if GRADE < 4
 #if GRADE == 1
-    float a = 0.70 * (1.0 - smoothstep(0.0, 0.45, k)); vec3 g = at(VERDE, 0.12 + 1.15 * l);
+    float a = ICON == 1 ? 0.45 * (1.0 - smoothstep(0.0, 0.55, k)) : 0.70 * (1.0 - smoothstep(0.0, 0.45, k)); vec3 g = at(VERDE, 0.12 + 1.15 * l);
 #elif GRADE == 2
-    float a = 0.88 * (1.0 - smoothstep(0.15, 0.70, k)); vec3 g = at(AZUL, 0.12 + 1.15 * l);
+    float a = ICON == 1 ? 0.62 * (1.0 - smoothstep(0.10, 0.75, k)) : 0.88 * (1.0 - smoothstep(0.15, 0.70, k)); vec3 g = at(AZUL, 0.12 + 1.15 * l);
 #else
-    float a = 0.88 * (1.0 - smoothstep(0.15, 0.70, k)); vec3 g = at(ROXO, 0.12 + 1.15 * l);
+    float a = ICON == 1 ? 0.62 * (1.0 - smoothstep(0.10, 0.75, k)) : 0.88 * (1.0 - smoothstep(0.15, 0.70, k)); vec3 g = at(ROXO, 0.12 + 1.15 * l);
 #endif
     o = mix(own, g, a * (body ? 1.0 : 0.35));
 #elif GRADE == 4
     // black glass tinted with the theme; the light starts in the theme and always ends in gold
     float s = 0.20 + 0.42 * k + 0.26 * smoothstep(0.90, 1.0, k); Ramp te = tema(THEME);
     vec3 li = mix(at(te, s + 0.16), at(OURO, s), smoothstep(0.32, 0.68, k));
-    o = body ? mix(glass * 0.7 + te.b / 255.0 * 0.15 * (0.35 + smoothstep(0.05, LOW, l)), li, smoothstep(0.04, 0.55, k)) : own;
+    o = body ? mix(glass * 0.7 + te.b / 255.0 * 0.15 * (0.35 + smoothstep(0.05, low, l)), li, smoothstep(0.04, 0.55, k)) : own;
 #else
     vec3 det = at(tema(SECOND), 0.14 + 0.74 * x); float star = step(0.945, hash(m + 7.0)) * step(0.06, l) * 0.9; float dk = 0.55 + 1.5 * smoothstep(0.05, 0.35, l);
     float neb = wave(u + 1.7 * sin(w) + 0.8 * sin(2.0 * u));
@@ -102,7 +128,7 @@ void main() {
 #elif THEME == 3
     // phoenix
     float fl = 0.10 * sin(u * 2.0 + 1.3 * sin(w * 2.0)); Ramp fe = Ramp(vec3(26,4,14),vec3(120,6,30),vec3(236,44,20),vec3(255,176,40),vec3(255,250,214));
-    o = at(fe, 0.06 + 0.86 * (0.42 * l / max(HIGH, 0.2) + 0.58 * k) + fl);
+    o = at(fe, 0.06 + 0.86 * (0.42 * l / max(bright, 0.2) + 0.58 * k) + fl);
 #elif THEME == 4
     // regalia: black glass, its light in pearl and rose
     vec3 li = mix(vec3(1.0,0.38,0.66), vec3(1.0,0.90,0.96), 0.35 + 0.65 * k); o = mix(glass + vec3(0.05,0.0,0.04), li, smoothstep(0.10, 0.70, k));
@@ -122,7 +148,7 @@ void main() {
 #elif THEME == 8
     // emerald: deep green crystal, lighter facets, gold-green light
     vec2 f = floor(vec2(m.x + m.y, m.x - m.y + 32.0) / 4.0); float q1 = hash(mod(f, 8.0) + 3.0);
-    o = at(Ramp(vec3(2,26,22),vec3(4,82,52),vec3(16,168,88),vec3(120,240,130),vec3(246,255,210)), 0.08 + 0.80 * (0.45 * l / max(HIGH, 0.2) + 0.55 * k) + (q1 - 0.5) * 0.22); o = mix(o, vec3(1.0,1.0,0.86), top * 0.7);
+    o = at(Ramp(vec3(2,26,22),vec3(4,82,52),vec3(16,168,88),vec3(120,240,130),vec3(246,255,210)), 0.08 + 0.80 * (0.45 * l / max(bright, 0.2) + 0.55 * k) + (q1 - 0.5) * 0.22); o = mix(o, vec3(1.0,1.0,0.86), top * 0.7);
 #elif THEME == 9
     // storm: indigo night, a zigzag of white lightning every 16 pixels
     float zig = abs(mod(m.y, 8.0) - 4.0) - 2.0, bolt = abs(mod(m.x + m.y * 0.5 + zig * 1.5, 16.0) - 8.0); float v = bolt < 0.75 ? 1.0 : bolt < 1.75 ? 0.45 : 0.0;

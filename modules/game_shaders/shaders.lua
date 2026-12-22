@@ -191,30 +191,59 @@ local registerShader = function(opts, method)
     end
 end
 
--- Rarity items: one source, a variant per grade and element, named
--- "Rarity - <Grade> - <Element>" (the server's Rarity.itemShaderName). The
--- plain "Rarity - <Grade>" (the Wiki, the loot notice, items not yet
--- renamed) is the same drawing without an element.
-local RARITY_ITEM_SOURCE = 'shaders/fragment/rarity_item.frag'
+-- Rarity items (rarity_doll.frag, its picture variants): the names the server
+-- gives them (its Rarity.itemShaderName) are
+--   "Rarity - <Grade>"              the Wiki, the loot notice
+--   "Rarity - <Grade> - <Element>"  items of the lower grades, and of any
+--                                   grade from before 2026-12-22
+--   "Rarity - <Grade> - <Theme>"    Legendary and Mythic, by their bonuses
+-- An element of the last two grades is drawn as the theme nearest to it.
+local RARITY_SOURCE = 'shaders/fragment/rarity_doll.frag'
 local RARITY_GRADES = { 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic' }
-local RARITY_ELEMENTS = { 'None', 'Igneus', 'Terrenus', 'Fulmineus', 'Glacialis', 'Sacer', 'Mortifer', 'Corporalis' }
+local RARITY_ELEMENTS = { None = 0, Igneus = 3, Terrenus = 8, Fulmineus = 9, Glacialis = 5, Sacer = 4, Mortifer = 7, Corporalis = 4 }
+local RARITY_THEMES = { [0] = 'Prism', 'Nebula', 'Galaxy', 'Phoenix', 'Regalia', 'Diamond', 'Aurora', 'Blood', 'Emerald', 'Storm' }
+local raritySource -- its text; false when it could not be read
+
+local function readRaritySource()
+    if raritySource == nil then
+        local path = resolvepath(RARITY_SOURCE)
+        raritySource = path and g_resources.fileExists(path) and g_resources.readFileContents(path) or false
+        if not raritySource then
+            g_logger.error('Rarity shaders: ' .. RARITY_SOURCE .. ' not found')
+        end
+    end
+    return raritySource
+end
 
 local function registerRarityItemShaders()
-    local path = resolvepath(RARITY_ITEM_SOURCE)
-    if not path or not g_resources.fileExists(path) then
-        g_logger.error('Rarity item shaders: ' .. tostring(path) .. ' not found')
+    local source = readRaritySource()
+    if not source then
         return
     end
-    local source = g_resources.readFileContents(path)
+    local made = {} -- the variants asked for: many names are the same drawing
+    local function register(name, grade, theme)
+        local variant = grade * 10 + (grade >= 4 and theme or 0)
+        if made[variant] and g_shaders.aliasShader then
+            g_shaders.aliasShader(name, made[variant])
+            return
+        end
+        made[variant] = name
+        local defines = string.format('#define ICON 1\n#define GRADE %d\n#define THEME %d\n#define SECOND 0\n', grade, theme)
+        g_shaders.createFragmentShaderFromCode(name, defines .. source, false)
+        g_shaders.setupOutfitShader(name)
+    end
     for grade, gradeName in ipairs(RARITY_GRADES) do
-        local plain = 'Rarity - ' .. gradeName
-        g_shaders.createFragmentShaderFromCode(plain, '#define GRADE ' .. grade .. '\n#define ELEMENT 0\n' .. source, false)
-        g_shaders.setupOutfitShader(plain)
-        for element, elementName in ipairs(RARITY_ELEMENTS) do
-            local name = 'Rarity - ' .. gradeName .. ' - ' .. elementName
-            local code = '#define GRADE ' .. grade .. '\n#define ELEMENT ' .. (element - 1) .. '\n' .. source
-            g_shaders.createFragmentShaderFromCode(name, code, false)
-            g_shaders.setupOutfitShader(name)
+        local name = 'Rarity - ' .. gradeName
+        -- without a theme: gold on a Legendary (theme 0 is gold there), a nebula on a Mythic
+        local plain = grade == 5 and 1 or 0
+        register(name, grade, plain)
+        for element, theme in pairs(RARITY_ELEMENTS) do
+            register(name .. ' - ' .. element, grade, theme == 0 and plain or theme)
+        end
+        if grade >= 4 then
+            for theme = grade == 4 and 1 or 0, #RARITY_THEMES do
+                register(name .. ' - ' .. RARITY_THEMES[theme], grade, theme)
+            end
         end
     end
 end
@@ -226,10 +255,8 @@ end
 -- thousands of combinations and a player sees a few: each is made the first
 -- time it is asked for, one every DOLL_PACE ms, so that a crowd coming into
 -- view does not stop the game.
-local RARITY_DOLL_SOURCE = 'shaders/fragment/rarity_doll.frag'
 local DOLL_PACE = 15
 local DOLL_WAIT = 5000 -- ms after which one that did not come out is given up
-local dollSource -- its text; false when it could not be read
 local dollQueue, dollEvent = {}, nil
 local dollMade = {} -- name -> when it was asked of the engine; true once it is there; false given up
 
@@ -243,7 +270,7 @@ local function makeDollShader()
     if not wanted then
         return
     end
-    g_shaders.createFragmentShaderFromCode(wanted.name, wanted.defines .. dollSource, false)
+    g_shaders.createFragmentShaderFromCode(wanted.name, wanted.defines .. raritySource, false)
     g_shaders.setupOutfitShader(wanted.name)
     dollMade[wanted.name] = g_clock.millis()
     if #dollQueue > 0 then
@@ -254,14 +281,7 @@ end
 -- The name of that shader and whether it is ready; not ready: ask again in a
 -- moment (nil: there is none, and there will not be).
 function rarityDollShader(grade, theme, second, shade)
-    if dollSource == nil then
-        local path = resolvepath(RARITY_DOLL_SOURCE)
-        dollSource = path and g_resources.fileExists(path) and g_resources.readFileContents(path) or false
-        if not dollSource then
-            g_logger.error('Rarity doll shaders: ' .. RARITY_DOLL_SOURCE .. ' not found')
-        end
-    end
-    if not dollSource or not shade or not RARITY_GRADES[grade] then
+    if not readRaritySource() or not shade or not RARITY_GRADES[grade] then
         return nil
     end
     -- what the grade does not use does not make another variant

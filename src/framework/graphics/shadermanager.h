@@ -59,6 +59,9 @@ public:
     void createFragmentShader(std::string_view name, std::string_view file, bool useFramebuffer = false);
     void createFragmentShaderFromCode(std::string_view name, std::string_view code, bool useFramebuffer = false);
 
+    // another name for a shader already asked for, without compiling it again
+    void aliasShader(std::string_view name, std::string_view of);
+
     void addMultiTexture(std::string_view name, std::string_view file);
 
     PainterShaderProgramPtr getShader(std::string_view name);
