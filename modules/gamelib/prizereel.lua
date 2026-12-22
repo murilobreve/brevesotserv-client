@@ -18,6 +18,7 @@
 --       marker = details.reel.marker, cellStyle = 'ChestCell', iconImage = fn,
 --       onFinish = function(data) ... end })
 --   reel:show(list)          at rest: what it may give (cells { i, c, t, tip })
+--                            (fewer than fill the box: in its middle)
 --   reel:start(data)         data.strip = { { i, c, t } ... }, data.stop
 --   reel:finish()            the "Pular": straight to the prize
 --   reel:isRolling(), reel:destroy()
@@ -54,6 +55,8 @@ function PrizeReel.create(options)
     reel.cellStyle = options.cellStyle
     reel.cell, reel.gap = options.cell or 46, options.gap or 4
     reel.ms, reel.frameMs = options.ms or 5200, options.frameMs or 25
+    -- the rare look of an item of a tier (a shader's name, or nil)
+    reel.shaderOf = options.shaderOf
     reel.iconImage = options.iconImage
     reel.onFinish = options.onFinish
     reel.rolling = false
@@ -66,11 +69,16 @@ function PrizeReel:fillCell(cell, itemId, icon, tier)
     cell.icon:setVisible(not hasItem)
     if hasItem then
         cell.item:setItemId(itemId)
+        local item = self.shaderOf and cell.item:getItem()
+        if item then
+            item:setShader(self.shaderOf(tier) or '')
+        end
     elseif self.iconImage then
         cell.icon:setImageSource(self.iconImage(icon))
     end
     cell.bar:setBackgroundColor(PrizeReel.tierColor(tier))
     cell:setBorderColor('#272727')
+    cell:setOpacity(1)
 end
 
 -- `count` cells showing, the others kept hidden for the next strip
@@ -98,12 +106,14 @@ function PrizeReel:show(list)
     if self.rolling then
         return
     end
+    self:stopEvents()
     local cells = self:cells(#list)
     for index, entry in ipairs(list) do
         self:fillCell(cells[index], entry.i, entry.c, entry.t)
         cells[index]:setTooltip(entry.tip or '')
     end
-    self.strip:setMarginLeft(4)
+    local wide = #list * (self.cell + self.gap) - self.gap
+    self.strip:setMarginLeft(math.max(self.gap, math.floor((self.box:getWidth() - wide) / 2)))
     if self.marker then
         self.marker:setVisible(false)
     end
@@ -124,10 +134,15 @@ function PrizeReel:finish()
     PrizeReel.ended(data.pid)
     if not self.strip:isDestroyed() then
         self.strip:setMarginLeft(-math.floor(self.target + 0.5))
-        local cell = self.strip:getChildren()[data.stop]
-        if cell then
-            cell:setBorderColor(PrizeReel.tierColor(data.prize and data.prize.tier))
+        -- the prize lit, the others back in the dark
+        for index, cell in ipairs(self.strip:getChildren()) do
+            if index == data.stop then
+                cell:setBorderColor(PrizeReel.tierColor(data.prize and data.prize.tier))
+            else
+                cell:setOpacity(0.3)
+            end
         end
+        self:settle()
     end
     if MythosSound and MythosSound.event and data.prize then
         local tier = tonumber(data.prize.tier) or 1
@@ -139,6 +154,21 @@ function PrizeReel:finish()
     if self.onFinish then
         self.onFinish(data)
     end
+end
+
+-- the prize glides from where the strip stopped to the middle of the box
+function PrizeReel:settle()
+    local from, started = self.target, g_clock.millis()
+    self.event = cycleEvent(function()
+        if self.rolling or self.strip:isDestroyed() then
+            return
+        end
+        local t = math.min(1, (g_clock.millis() - started) / 260)
+        self.strip:setMarginLeft(-math.floor(from + (self.middle - from) * (1 - (1 - t) ^ 3) + 0.5))
+        if t >= 1 then
+            self:stopEvents()
+        end
+    end, self.frameMs)
 end
 
 function PrizeReel:step()
@@ -177,8 +207,8 @@ function PrizeReel:start(data)
         self.marker:setVisible(true)
     end
     -- the prize's cell under the mark, a little off its middle
-    local middle = (data.stop - 1) * (self.cell + self.gap) + self.cell / 2 + math.random(-15, 15)
-    self.target = math.max(0, middle - self.box:getWidth() / 2)
+    self.middle = math.max(0, (data.stop - 1) * (self.cell + self.gap) + self.cell / 2 - self.box:getWidth() / 2)
+    self.target = math.max(0, self.middle + math.random(-15, 15))
     self.data = data
     self.startedAt, self.lastCell, self.lastTick = g_clock.millis(), 0, 0
     self.rolling = true

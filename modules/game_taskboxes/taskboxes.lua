@@ -11,7 +11,13 @@
 -- UTF-8 here and from the server: latin1() at the boundary.
 
 local OPCODE = 156
-local DIM, TEXT, RISKY = '#909090', '#c0c0c0', '#f7a55f'
+local DIM, TEXT, RISKY = '#a0a0a0', '#c0c0c0', '#f7a55f'
+-- a grade's look on the item, by its tier (the inventory's own shaders)
+local SHADERS = { [2] = 'Rarity - Uncommon', [3] = 'Rarity - Rare', [4] = 'Rarity - Epic', [5] = 'Rarity - Legendary', [6] = 'Rarity - Mythic' }
+-- the prizes in rows of 9 (a box of equipment has 7 to 9; the Misteriosa a
+-- row a level); the window's height without them nor the grades
+local PER_ROW, CELL_WIDTH, ROW_HEIGHT = 9, 49, 62
+local BASE_HEIGHT, GRADES_HEIGHT = 236, 60
 
 local window
 local reel
@@ -25,20 +31,40 @@ local function latin1(text)
     end))
 end
 
--- (the arguments too: a box's `what` from the server is UTF-8)
-local function tr(text, ...)
+local function english()
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    return locale ~= nil and locale.name ~= 'pt'
+end
+
+-- the text in the player's language; the arguments too are UTF-8
+local function say(pt, en, ...)
+    local text = english() and en or pt
     if select('#', ...) > 0 then
         text = string.format(text, ...)
     end
     return latin1(text)
 end
 
--- 46 -> "46%", 3.5 -> "3,5%", 0.04 -> "0,04%"
+-- a text of the server: `field` and, for the English, `fieldEn`
+local function field(data, name)
+    return latin1(english() and data[name .. 'En'] or data[name] or '')
+end
+
+-- "wand of vortex" -> "Wand of Vortex", as the item card writes it
+local function title(name)
+    return (name:gsub("(%a)([%w']*)", function(first, rest)
+        local word = first .. rest
+        return (word == 'of' or word == 'the') and word or first:upper() .. rest
+    end):gsub('^%l', string.upper))
+end
+
+-- 46 -> "46%", 3.5 -> "3,5%" (EN "3.5%"), 0.04 -> "0,04%"
 local function chanceText(value)
     value = tonumber(value) or 0
     local text = value < 0.1 and string.format('%.2f', value) or string.format('%.1f', value)
     text = text:gsub('0+$', ''):gsub('%.$', '')
-    return text:gsub('%.', ',') .. '%'
+    return (english() and text or text:gsub('%.', ',')) .. '%'
 end
 
 local function send(data)
@@ -74,66 +100,89 @@ local function updateButton()
     local have = tonumber(current.have) or 0
     local button = window.openButton
     if reel and reel:isRolling() then
-        button:setText(tr('Pular'))
-        button:setEnabled(true)
+        button:setText(say('Pular', 'Skip'))
     elseif waiting then
-        button:setText(tr('Abrindo...'))
-        button:setEnabled(false)
+        button:setText(say('Abrindo...', 'Opening...'))
     else
-        button:setText(have > 0 and tr('Abrir outra (%d)', have) or tr('Abrir outra'))
-        button:setEnabled(have > 0)
+        button:setText(say('Abrir outra (%d)', 'Open another (%d)', have))
     end
+    button:setEnabled(not waiting)
+    button:setVisible(have > 0 or waiting or (reel ~= nil and reel:isRolling()))
 end
 
--- the box on top, its list and its grade table
+-- the line under the strip: a large word or two, a quiet line
+local function setResult(headline, color, line, lineColor)
+    window.result:setText(headline or '')
+    window.result:setColor(color or '#ffffff')
+    window.line:setText(line or '')
+    -- (the line alone sits in the middle of the room of the two)
+    window.line:setMarginTop((headline or '') == '' and -14 or 0)
+    window.prizes:setMarginTop((headline or '') == '' and 18 or 4)
+    window.line:setColor(lineColor or DIM)
+end
+
+-- the box: its prizes, its grades, its worth
 local function drawBox(view)
     current = view
-    window:setText(tr(view.name or 'Caixa'))
-    window.picture.item:setItemId(view.id or 0)
-    window.name:setText(tr(view.name or ''))
-    local facts = tr('Vale em média %d Hunt Points', tonumber(view.value) or 0)
-    if view.have then
-        facts = facts .. tr(' · Você tem %d', tonumber(view.have) or 0)
-    end
-    window.facts:setText(facts)
-    window.listPanel:setText(tr('O que pode vir: %s', view.what or ''))
+    window:setText(field(view, 'name'))
+    window.worth:setText(say('Vale em média %d Hunt Points', 'Worth %d Hunt Points on average', tonumber(view.value) or 0))
 
-    local list = window.listPanel.list
-    list:destroyChildren()
-    local cells = {}
+    window.prizes:destroyChildren()
+    -- the likeliest first
+    local prizes = {}
     for index, prize in ipairs(view.prizes or {}) do
-        local row = g_ui.createWidget('TaskBoxRow', list)
-        if index % 2 == 0 then
-            row:setBackgroundColor('#ffffff0a')
+        prizes[index] = prize
+        prize.at = index
+    end
+    table.sort(prizes, function(a, b)
+        if a.chance ~= b.chance then
+            return a.chance > b.chance
         end
-        setPicture(row.frame, prize.i, prize.c)
-        row.name:setText(tr(prize.label or ''))
-        row.name:setColor(prize.t and PrizeReel.tierColor(prize.t) or TEXT)
-        row.chance:setText(chanceText(prize.chance))
+        return a.at < b.at
+    end)
+    for _, prize in ipairs(prizes) do
+        local cell = g_ui.createWidget('TaskBoxPrize', window.prizes)
+        local name = field(prize, 'label')
+        setPicture(cell.frame, prize.i, prize.c)
+        cell.chance:setText(chanceText(prize.chance))
+        cell.chance:setColor(prize.t and PrizeReel.tierColor(prize.t) or TEXT)
+        cell.frame:setTooltip(title(name))
         -- what the item is, under the mouse (game_wiki)
         local wiki = modules.game_wiki
         if view.grades and wiki and wiki.WikiItems and wiki.WikiItems.hover and (tonumber(prize.i) or 0) > 0 then
-            wiki.WikiItems.hover(row.frame, prize.i, tr(prize.label or ''))
+            wiki.WikiItems.hover(cell.frame, prize.i, name)
         end
-        cells[#cells + 1] = { i = prize.i, c = prize.c, t = prize.t or 1, tip = tr(prize.label or '') .. ' (' .. chanceText(prize.chance) .. ')' }
     end
+    local rows = math.max(1, math.ceil(#prizes / PER_ROW))
+    local high = rows * ROW_HEIGHT
+    window.prizes:setSize({ width = math.min(PER_ROW, math.max(1, #prizes)) * CELL_WIDTH, height = high })
 
+    window.shares:destroyChildren()
     window.grades:destroyChildren()
-    for _, grade in ipairs(view.grades or {}) do
+    local grades = view.grades or {}
+    local room = window.shares:getWidth() - math.max(0, #grades - 1)
+    local left = room
+    for index = #grades, 1, -1 do
+        -- (the rarest first, so that a sliver keeps its 2 px)
+        local grade = grades[index]
+        local share = g_ui.createWidget('TaskBoxShare', window.shares)
+        window.shares:moveChildToIndex(share, 1)
+        local width = index == 1 and left or math.max(2, math.floor(room * (tonumber(grade.chance) or 0) / 100))
+        left = left - width
+        share:setWidth(width)
+        share:setBackgroundColor(PrizeReel.tierColor(grade.t))
+    end
+    for _, grade in ipairs(grades) do
         local label = g_ui.createWidget('TaskBoxGrade', window.grades)
-        label:setText(tr(grade.name or '') .. ' ' .. chanceText(grade.chance))
+        local name = grade.name == 'Comum' and say('Comum', 'Common') or latin1(grade.name or '')
+        label:setText(name .. ' ' .. chanceText(grade.chance))
         label:setColor(PrizeReel.tierColor(grade.t))
     end
-    if not view.grades then
-        local label = g_ui.createWidget('TaskBoxGrade', window.grades)
-        label:setColor(DIM)
-        -- (a grid cell of 140 px: a longer line is cut)
-        label:setText(tr('Entregue ao parar.'))
-    end
-    return cells
+    window:setHeight(BASE_HEIGHT + high + (#grades > 0 and GRADES_HEIGHT or 0))
 end
 
-local function show()
+local function showWindow()
+    window.closeButton:setText(say('Fechar', 'Close'))
     window:show()
     window:raise()
 end
@@ -144,20 +193,20 @@ function handlers.view(data)
     if reel:isRolling() then
         return
     end
-    local cells = drawBox(data)
-    reel:show(cells)
-    window.result:setColor(DIM)
-    window.result:setText(data.grades and tr('Um item da lista, com a raridade sorteada embaixo.') or '')
+    drawBox(data)
+    -- at rest: the box itself, and what is in it
+    reel:show({ { i = data.id, t = 1 } })
+    setResult(nil, nil, field(data, 'what'))
     updateButton()
-    show()
+    showWindow()
 end
 
 function handlers.result(data)
     waiting = false
     reel:finish()
     drawBox(data)
-    window.result:setText('')
-    show()
+    setResult()
+    showWindow()
     reel:start(data)
     updateButton()
 end
@@ -165,8 +214,7 @@ end
 function handlers.message(data)
     waiting = false
     if window:isVisible() then
-        window.result:setColor(RISKY)
-        window.result:setText(tr(data.text or ''))
+        setResult(nil, nil, field(data, 'text'), RISKY)
         updateButton()
     end
 end
@@ -183,11 +231,14 @@ local function onFinish(data)
         return
     end
     local prize = data.prize or {}
-    window.result:setColor(PrizeReel.tierColor(prize.tier))
-    window.result:setText(tr(prize.label or ''))
-    if prize.kept then
-        window.result:setColor(RISKY)
-        window.result:setText(tr(data.text or ''))
+    local color = PrizeReel.tierColor(prize.tier)
+    local name = field(prize, 'label')
+    if data.grades then
+        -- (the server writes the grade after the name: "battle hammer (Rarus)")
+        local grade = prize.tierName == 'Comum' and say('Comum', 'Common') or latin1(prize.tierName or '')
+        setResult(title((name:gsub(' %(%a+%)$', ''))), color, grade, color)
+    else
+        setResult(name, color)
     end
     updateButton()
 end
@@ -199,7 +250,7 @@ function show(key)
     if type(key) == 'string' then
         send({ action = 'view', key = key })
     elseif window then
-        window:show()
+        showWindow()
     end
 end
 
@@ -242,12 +293,17 @@ end
 function init()
     window = g_ui.displayUI('taskboxes')
     window:hide()
-    window.closeButton:setText(tr('Fechar'))
+    window.closeButton:setText(say('Fechar', 'Close'))
     reel = PrizeReel.create({
         box = window.reel,
         strip = window.reel.strip,
         marker = window.reel.marker,
         cellStyle = 'TaskBoxCell',
+        cell = 76,
+        frameMs = 16,
+        shaderOf = function(tier)
+            return current and current.grades and SHADERS[tonumber(tier) or 1]
+        end,
         iconImage = iconImage,
         onFinish = onFinish,
     })
