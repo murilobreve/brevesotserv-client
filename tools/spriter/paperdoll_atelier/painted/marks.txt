@@ -56,3 +56,13 @@ warrior RN body 42-46,43-51
 leather S head 32-34,38-42
 chain RS head 27-37,17-28
 chain RS feet 37-42,37-42
+zaoan S head 29-32,31-36
+zaoan S head 31-32,37-38
+zaoan S head 43-45,34-42
+zaoan S head 33-41,42-44
+zaoan RS head 24-27,16-22
+zaoan RS head 38-40,19-27
+zaoan RS head 28-37,28-30
+zaoan RN head 34-37,20-25
+zaoan RN head 35-38,25-35
+zaoan RN body 35-43,41-48
