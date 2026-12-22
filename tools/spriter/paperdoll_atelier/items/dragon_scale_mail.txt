@@ -1,2 +1,2 @@
 name: dragon scale mail
-painted: dragon_scale
+painted: s000

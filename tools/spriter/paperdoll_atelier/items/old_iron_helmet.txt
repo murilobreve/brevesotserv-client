@@ -1,31 +1,3 @@
 name: old iron helmet
 look: 4314
-face: open
-palette:
-A 16171a 303234 4a4e4e 676c6a 878c88 b4b8b2
-B 2a0404 580a0a 8e1414 bc201e d8483e f09c90
-* 48b0e0
-south: 30
-31 ....d
-32 ....5edc432
-33 ...566edc332
-34 ...5566dc3322
-35 ...4556dc3322
-36 ...44455dc322c
-37 ...34444dc3ddcb
-38 .eeedd44*dddcbb
-39 .dddddddccccb1
-40 ..11.......11
-north: 30
-31 .....d
-32 .....5edc432
-33 ...4566edc332
-34 ...45566dc3322
-35 ...45556dc3322
-36 ...44555edc322
-37 ...344455dc322
-38 ...344445dc32cc
-39 ..ed34444ddccb
-40 ..eeedd4dddcb
-41 ...deeeeddcb
-42 ......1111
+painted: s057

@@ -1,3 +1,3 @@
 name: soldier helmet
 look: 3225
-painted: royal_draken
+painted: s122

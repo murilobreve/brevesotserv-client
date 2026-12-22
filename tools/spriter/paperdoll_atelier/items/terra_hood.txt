@@ -1,2 +1,2 @@
 name: terra hood
-painted: terra
+painted: s012

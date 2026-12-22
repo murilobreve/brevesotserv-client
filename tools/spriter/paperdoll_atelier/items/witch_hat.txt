@@ -1,2 +1,2 @@
 name: witch hat
-painted: ice_queen
+painted: s096

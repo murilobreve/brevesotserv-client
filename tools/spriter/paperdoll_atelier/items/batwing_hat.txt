@@ -1,3 +1,3 @@
 name: batwing hat
 look: 3260
-painted: underworld
+painted: s081

@@ -1,3 +1,3 @@
 name: chain helmet
 look: 3214
-painted: chain
+painted: s016

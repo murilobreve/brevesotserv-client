@@ -1,33 +1,3 @@
 name: broken iks faulds
 look: 3545
-hang: CD
-thigh: B
-shin: A
-palette:
-A 2a1a10 4e3220 78532c a08250 c6b07a e6d8ac
-B 180d0a 2e1b15 4a3027 654439 82594a a67c69
-C 0f2233 1c3854 2f5680 4678a4 6ca0cc a8d0ec
-D 1c1c30 32345a 50527e 7476a6 9698c6 c0c0e4
-south: 45
-51 .........dc
-52 ..qlkjacddcb
-53 cdaqlkjabcddc
-54 .dcaqlkjadeddc
-55 ..dcaqlkjaddccbb
-56 ...cbaqlkjaccbb43
-57 ....443qak#115432
-58 .....4332..554332
-59 .....332.....432
-north: 45
-50 ........dc
-51 .......deec
-52 ......deedcb
-53 .....ddcbbbca
-54 cddcbbdeedcbbb
-55 cddcba#cdeedccb
-56 .bccbaa#cddccbb3
-57 ..bba4432#bb54432
-58 ...ab54432#154332
-59 ....54432...54432
-60 ....44332....4432
-61 .....332......32
+painted: s005

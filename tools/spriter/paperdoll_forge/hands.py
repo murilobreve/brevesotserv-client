@@ -34,8 +34,9 @@ SWAY = {
 }
 
 # Holding a thing the right hand leaves its place on the bare body: going south on foot it stands lower and more to the
-# left, so that the fist does not sit under the chin. By (way, mounted), in whole pixels
-GRIP = {(2, False): (-1, 2)}
+# left, so that the fist does not sit under the chin; riding north it is beside the man at his right, as the officials 335,
+# 633 and 846 hold theirs, and not over his head at the reins. By (way, mounted), in whole pixels
+GRIP = {(2, False): (-1, 2), (0, True): (10, 9)}
 
 # The skin, tone for tone the bare body's own, light to dark
 SKIN = {
@@ -56,11 +57,11 @@ FIST = {
     (0, False): ("....", ".bab", "cabc", ".cde"),
     (2, True): ("....", ".cb.", ".bac", ".bcd"),
     (1, True): ("....", ".cb.", ".bab", ".bcd"),
-    (0, True): ("....", ".ba.", "babc", "..bcc"),
+    (0, True): ("....", ".bab", "cabc", ".cde"),
 }
 FIST_MIDDLE = {(2, False): (1, 2)}  # its middle: column and row; (2, 2) where nothing is said
-# the arm comes from the upper left; only riding north from the lower right
-ARM_BELOW = {(0, True)}
+# the arm comes from the upper left; for these from the lower right
+ARM_BELOW = set()
 # up to so many steps from the fist a held thing throws a shadow on the body
 SHADOW_REACH = {(2, False): 9, (1, False): 40, (0, False): 9}
 

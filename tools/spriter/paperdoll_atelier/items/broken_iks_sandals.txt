@@ -1,25 +1,3 @@
 name: broken iks sandals
-shorten: keep
 look: 3613
-palette:
-A 2a1a10 4e3220 78532c a08250 c6b07a e6d8ac
-B 180d0a 2e1b15 4a3027 654439 82594a a67c69
-C 1f1612 3c2c26 5e4a42 82685c a48a7a c6b0a0
-height: mid
-foot: C
-shaft: A
-cuff: B
-south: 49
-57 .da......dedd
-58 edadc....56643
-59 .6143#...56543
-60 ..3432....3432
-61 ..kjkj....kjkj
-62 ..jihi....jihi
-north: 48
-57 dded......ddad
-58 ddcdcb...566432
-59 .455432#.345432
-60 .2333221.23332#
-61 ..jjjih...jjjih
-62 ...ijih....ijih
+painted: s005

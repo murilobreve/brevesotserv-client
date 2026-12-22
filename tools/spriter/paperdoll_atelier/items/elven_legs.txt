@@ -1,3 +1,3 @@
 name: elven legs
 look: 3511
-painted: ranger
+painted: s027

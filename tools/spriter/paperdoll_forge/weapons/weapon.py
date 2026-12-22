@@ -75,8 +75,6 @@ class Weapon:
             return "north" if self.west(mounted) else None
         if way:
             return "steep" if self.heavy and not mounted else "lean"
-        if mounted:
-            return "saddle" if self.grid.fist <= 26 else "lean"
         return self.grid.options.get("north") or self.north()
 
     def north(self):
@@ -145,6 +143,8 @@ class Weapon:
             at = (hands.RIGHT_RIDING if mounted else hands.RIGHT)[way]
         if way == 2 and not mounted:
             at = np.add(at, self.south)
+        if way == 0 and mounted:
+            at = np.add(at, hands.GRIP[0, True])
         return np.array(at) + ((hands.SWAY if mounted else STEPS)[way][phase] if moving else (0, 0))
 
     def slide(self, picture, way, mounted):
@@ -159,9 +159,6 @@ class Weapon:
         hand = self.hand(pose)
         if self.grid.pole:
             return hand, hand - self.slide(picture, pose[0], pose[3])
-        if hold == "saddle":  # a very long blade is held a little lower on the raised arm
-            top = np.nonzero(picture[..., 3])[0].min() - MIDDLE + hands.RIGHT_RIDING[0][1]
-            hand = hand + (0, min(3, max(0, 1 - top)))
         return hand, hand
 
     def frame(self, pose):

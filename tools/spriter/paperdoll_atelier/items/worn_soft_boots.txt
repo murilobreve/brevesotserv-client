@@ -1,25 +1,3 @@
 name: worn soft boots
 look: 3578
-height: ankle
-foot: A
-shaft: B
-cuff: C
-palette:
-A 160a30 2a1a52 432a7a 5e40a0 8060c4 b094ec
-B 100626 1c0f3a 2e1c58 44307a 604c98 806cb8
-C 160a30 2a1a52 46307c 6248a2 8870c8 b8a4ee
-south: 46
-57 .............l
-58 ...kk..j...kk..j#
-59 ...hjiih#.hjjiiih
-60 ....bb32#...bb321
-61 .....4543....4543
-62 ....3#342...3#342
-north: 45
-56 ................##
-57 ....l........l...#
-58 ...kkj.ji..kkj.ji#
-59 ..hjjijih##hjjijih
-60 ....3bb211#.13bb21
-61 .....34432....3432
-62 ....2.2321...2#231
+painted: x07

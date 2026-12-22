@@ -1,3 +1,3 @@
 name: studded helmet
 look: 3226
-painted: studded
+painted: s022

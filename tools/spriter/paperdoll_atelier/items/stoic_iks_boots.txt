@@ -1,24 +1,3 @@
 name: stoic iks boots
-shorten: keep
 look: 3618
-palette:
-A 2a1a10 543620 80592f aa8b57 d0b070 f0e4bc
-B 1c0f0b 38221a 583a2f 74503c 906a50 ac8668
-height: mid
-foot: B
-shaft: A
-cuff: B
-south: 49
-57 .5554....55543
-58 eddcb....eddcb
-59 .dccb#...dedcb
-60 ..dcba....dcba
-61 ..edcb....edcb
-62 ..dccb....dccb
-north: 48
-57 .5554.....55543
-58 eddccb...eddccb
-59 .dedccb#.dedccb
-60 .cddddcb.cdddc#
-61 ..cddcb...cddcb
-62 ...bccb....bccb
+painted: s008

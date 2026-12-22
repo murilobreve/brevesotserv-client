@@ -1,3 +1,3 @@
 name: crocodile boots
 look: 3575
-painted: chain
+painted: x06

@@ -1,4 +1,3 @@
 name: old dark helmet
 look: 4313
-painted: dark
-dyed: dark helmet
+painted: s121

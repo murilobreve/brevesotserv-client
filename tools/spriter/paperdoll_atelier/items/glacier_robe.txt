@@ -1,2 +1,2 @@
 name: glacier robe
-painted: glacier
+painted: s013

@@ -1,2 +1,2 @@
 name: brass helmet
-painted: brass
+painted: s017

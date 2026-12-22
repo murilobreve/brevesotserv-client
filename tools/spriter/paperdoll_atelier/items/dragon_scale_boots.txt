@@ -1,2 +1,2 @@
 name: dragon scale boots
-painted: dragon_scale
+painted: s000

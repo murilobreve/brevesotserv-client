@@ -1,2 +1,2 @@
 name: focus cape
-painted: focus
+painted: s037

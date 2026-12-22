@@ -1,33 +1,3 @@
 name: norcferatu bloodstrider
 look: 3560
-hang: E
-thigh: C
-shin: B
-palette:
-A 0e1018 20242e 3a4254 566178 7888ae a6b6dc
-B 24040a 440c18 6c1626 94283a b84054 e07a86
-C 0a1a12 183226 285040 3a7458 5a9c7a 9accae
-E 24040a 440c18 6c1626 94283a b84054 e07a86
-south: 45
-51 .........jj
-52 ..jvwuijkkji
-53 jkkjvwujkkjji
-54 .jkjivwuikkjji
-55 ..jkjivwuikkjjih
-56 ...jjihvwuhjjiihh
-57 ....dcb#wu#ddedcb
-58 .....dbdb..cdbdbb
-59 .....cbc.....cbc
-north: 45
-50 ........jj
-51 .......jkkj
-52 ......jkllkj
-53 .....ijkkkjih
-54 jkjihhijkkkjji
-55 kkjiih#hjkkjjih
-56 .jkjiih#hjkjjihh
-57 ..5543211#1554321
-58 ...3321dcb#21dedb
-59 ....dbdcb...dbdcb
-60 ....cdbcb....dbcb
-61 .....dcb......cb
+painted: s082

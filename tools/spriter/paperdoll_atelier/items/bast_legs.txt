@@ -1,31 +1,3 @@
 name: bast legs
 look: 3540
-shin: A
-thigh: B
-palette:
-A 221204 48290f 704420 966234 bc8850 e4b884
-B 1c1a04 3c3a0e 626016 8c8824 b0a840 dcd888
-south: 44
-50 .........dd
-51 ........dddc
-52 ...ccccbbdddc
-53 .ddcccbbddddcb
-54 ..eedcb.eedddcb
-55 ...edcbbeddeddcbb
-56 ....44332dc3dc322
-57 .....4332.4443321
-58 ......332..444321
-59 ......332....332
-north: 44
-50 .........dd
-51 ........dddc
-52 .......ddddcb
-53 ......cddddccb
-54 .ddccbbbdeeddcb
-55 .eedccb.eeedddcb
-56 ..eddcbb.edddccbb
-57 ...443322.dc4dc32
-58 ....443322.444321
-59 .....43322...4432
-60 .....43322....432
-61 ......332......32
+painted: s109

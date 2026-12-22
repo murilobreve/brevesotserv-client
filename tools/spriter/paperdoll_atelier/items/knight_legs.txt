@@ -1,2 +1,2 @@
 name: knight legs
-painted: dark
+painted: s020

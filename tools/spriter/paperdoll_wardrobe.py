@@ -36,6 +36,7 @@ import numpy as np
 
 import paperdoll_atelier
 import paperdoll_forge
+import paperdoll_overpainted
 import paperdoll_wardrobe_kit as kit
 import paperdoll_wardrobe_show as show
 from paperdoll_atelier.start import start
@@ -56,10 +57,16 @@ def wanted(words):
     return sorted(out)
 
 
+def frames(look):
+    """{pose: picture} of a look: its engine's, or the painted ones that take their place"""
+    out = CLASS_OF[look].frames(look)
+    return paperdoll_overpainted.frames(look, out) if look in paperdoll_overpainted.LOOKS else out
+
+
 def draw(look):
     """a look's 72 pictures in the order of kit.POSES, and what is wrong with them"""
-    frames = CLASS_OF[look].frames(look)
-    pictures = np.stack([frames[pose] for pose in kit.POSES])
+    drawn = frames(look)
+    pictures = np.stack([drawn[pose] for pose in kit.POSES])
     alpha, wrong = pictures[..., 3], []
     if ((alpha > 0) & (alpha < 255)).any():
         wrong.append("half transparent pixels")
@@ -130,13 +137,12 @@ def main():
     elif args.command == "lint":
         lint(wanted(args.what), args.jobs)
     elif args.command == "show":
-        frames = lambda look: CLASS_OF[look].frames(look)
         company = [look for word in args.company for look in wanted([word])]
         show.save(args.picture, wanted(args.what), company, frames, args.together, args.steps)
     elif args.command == "start":
         print(start(args.item, args.template))
     elif args.command == "hidden":
-        print(loose.measure(paperdoll_atelier.frames))
+        print(loose.measure(frames))
     elif args.command == "lay":
         print("\n".join(paperdoll_forge.shields.laid(args.look)))
 
