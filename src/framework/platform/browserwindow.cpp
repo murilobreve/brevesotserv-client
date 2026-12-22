@@ -361,11 +361,18 @@ extern "C" {
     }
 }
 
+// Every pointer event waits in the same queue and carries the place where it
+// happened. A press that waited while the moves after it did not was handled
+// where the pointer had got to: on a slow frame, dragging an item took the one
+// beside it, or the ground of the map. The event itself is only valid during
+// the callback, so what is needed of it is copied.
 void BrowserWindow::handleMouseCallback(int eventType, const EmscriptenMouseEvent* mouseEvent) {
     if (!m_usingTouch && mouseEvent->screenX != 0 && mouseEvent->screenY != 0 && mouseEvent->clientX != 0 && mouseEvent->clientY != 0 && mouseEvent->targetX != 0 && mouseEvent->targetY != 0) {
-        int button = mouseEvent->button;
-        g_dispatcher.addEvent([this, eventType, button] {
+        const int button = mouseEvent->button;
+        const Point mousePos(mouseEvent->clientX / m_displayDensity, mouseEvent->clientY / m_displayDensity);
+        g_dispatcher.addEvent([this, eventType, button, mousePos] {
             m_inputEvent.reset();
+            m_inputEvent.mousePos = mousePos;
             m_inputEvent.type = (eventType == EMSCRIPTEN_EVENT_MOUSEDOWN) ? Fw::MousePressInputEvent : Fw::MouseReleaseInputEvent;
             switch (button) {
                 case 0:
@@ -392,10 +399,11 @@ void BrowserWindow::handleMouseCallback(int eventType, const EmscriptenMouseEven
 
 void BrowserWindow::handleMouseWheelCallback(const EmscriptenWheelEvent* event) {
     if (event->mouse.screenX != 0 && event->mouse.screenY != 0 && event->mouse.clientX != 0 && event->mouse.clientY != 0 && event->mouse.targetX != 0 && event->mouse.targetY != 0) {
-        g_dispatcher.addEvent([this, event] {
+        const double deltaY = event->deltaY;
+        g_dispatcher.addEvent([this, deltaY] {
             m_inputEvent.reset();
             m_inputEvent.type = Fw::MouseReleaseInputEvent;
-            event->deltaY > 0 ? m_inputEvent.wheelDirection = Fw::MouseWheelDown : m_inputEvent.wheelDirection = Fw::MouseWheelUp;
+            deltaY > 0 ? m_inputEvent.wheelDirection = Fw::MouseWheelDown : m_inputEvent.wheelDirection = Fw::MouseWheelUp;
             m_inputEvent.type = Fw::MouseWheelInputEvent;
             m_inputEvent.mouseButton = Fw::MouseMidButton;
             if (m_inputEvent.type != Fw::NoInputEvent && m_onInputEvent)
@@ -417,13 +425,15 @@ void BrowserWindow::handleResizeCallback(const EmscriptenUiEvent* event) {
 }
 
 void BrowserWindow::handleMouseMotionCallback(const EmscriptenMouseEvent* mouseEvent) {
-    m_inputEvent.reset();
-    m_inputEvent.type = Fw::MouseMoveInputEvent;
-    Point newMousePos(mouseEvent->clientX / m_displayDensity, mouseEvent->clientY / m_displayDensity);
-    m_inputEvent.mouseMoved = newMousePos - m_inputEvent.mousePos;
-    m_inputEvent.mousePos = newMousePos;
-    if (m_onInputEvent)
-        m_onInputEvent(m_inputEvent);
+    const Point newMousePos(mouseEvent->clientX / m_displayDensity, mouseEvent->clientY / m_displayDensity);
+    g_dispatcher.addEvent([this, newMousePos] {
+        m_inputEvent.reset();
+        m_inputEvent.type = Fw::MouseMoveInputEvent;
+        m_inputEvent.mouseMoved = newMousePos - m_inputEvent.mousePos;
+        m_inputEvent.mousePos = newMousePos;
+        if (m_onInputEvent)
+            m_onInputEvent(m_inputEvent);
+    });
 }
 
 void BrowserWindow::handleTouchCallback(int eventType, const EmscriptenTouchEvent* event) {
@@ -434,9 +444,10 @@ void BrowserWindow::handleTouchCallback(int eventType, const EmscriptenTouchEven
             m_clickTimer.stop();
             return;
         };
-        g_dispatcher.addEvent([this, eventType, event] {
+        const Point newMousePos(event->touches->targetX / m_displayDensity, event->touches->targetY / m_displayDensity);
+        g_dispatcher.addEvent([this, eventType, newMousePos] {
             m_inputEvent.reset();
-            Point newMousePos(event->touches->targetX / m_displayDensity, event->touches->targetY / m_displayDensity);
+            m_inputEvent.mousePos = newMousePos;
             m_inputEvent.mouseButton = Fw::MouseLeftButton;
             if (eventType == EMSCRIPTEN_EVENT_TOUCHSTART) {
                 m_clickTimer.restart();
@@ -446,7 +457,7 @@ void BrowserWindow::handleTouchCallback(int eventType, const EmscriptenTouchEven
                 m_inputEvent.type = Fw::MouseReleaseInputEvent;
                 g_dispatcher.addEvent([this] { m_mouseButtonStates &= ~(1 << Fw::MouseLeftButton); });
                 if (m_clickTimer.running() && m_clickTimer.ticksElapsed() >= 200) {
-                    processLongTouch(event);
+                    processLongTouch();
                 }
                 m_clickTimer.stop();
             }
@@ -457,9 +468,9 @@ void BrowserWindow::handleTouchCallback(int eventType, const EmscriptenTouchEven
 }
 
 void BrowserWindow::updateTouchPosition(const EmscriptenTouchEvent* event) {
-    g_dispatcher.addEvent([this, event] {
+    const Point newMousePos(event->touches->targetX / m_displayDensity, event->touches->targetY / m_displayDensity);
+    g_dispatcher.addEvent([this, newMousePos] {
         m_inputEvent.reset();
-        Point newMousePos(event->touches->targetX / m_displayDensity, event->touches->targetY / m_displayDensity);
         m_inputEvent.mouseMoved = newMousePos - m_inputEvent.mousePos;
         m_inputEvent.mousePos = newMousePos;
         m_inputEvent.type = Fw::MouseMoveInputEvent;
@@ -468,16 +479,16 @@ void BrowserWindow::updateTouchPosition(const EmscriptenTouchEvent* event) {
     });
 }
 
-void BrowserWindow::processLongTouch(const EmscriptenTouchEvent* event) {
+void BrowserWindow::processLongTouch() {
     m_clickTimer.stop();
-    g_dispatcher.addEvent([this, event] {
+    g_dispatcher.addEvent([this] {
         m_inputEvent.reset();
         m_inputEvent.mouseButton = Fw::MouseRightButton;
         m_inputEvent.type = Fw::MousePressInputEvent;
         if (m_onInputEvent)
             m_onInputEvent(m_inputEvent);
     });
-    g_dispatcher.addEvent([this, event] {
+    g_dispatcher.addEvent([this] {
         m_inputEvent.reset();
         m_inputEvent.mouseButton = Fw::MouseRightButton;
         m_inputEvent.type = Fw::MouseReleaseInputEvent;

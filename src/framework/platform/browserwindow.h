@@ -78,7 +78,7 @@ public:
     void handleVisibilityChange(bool hidden);
     void handleTouchCallback(int eventType, const EmscriptenTouchEvent* event);
     void updateTouchPosition(const EmscriptenTouchEvent* event);
-    void processLongTouch(const EmscriptenTouchEvent* event);
+    void processLongTouch();
 
     Size getDisplaySize() override;
     std::string getClipboardText() override;
