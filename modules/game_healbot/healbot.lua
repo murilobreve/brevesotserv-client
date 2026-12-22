@@ -763,11 +763,8 @@ local function finishGroup(group, hint)
     group.list:setHeight(rows + 2)
     local height = group:getPaddingTop() + group:getPaddingBottom() + rows + 2
     if hint then
-        group.hint:setText(hint)
-        group.hint:setTextWrap(false)
-        group.hint:setTextAutoResize(false)
-        group.hint:setHeight(14)
-        height = height + 6 + 14
+        group.hint:setTooltip(hint)
+        group.hint:show()
     else
         group.hint:hide()
     end
@@ -840,7 +837,7 @@ end
 local function fillRuleList(section, rules, field, choices, blank, texts, refill, add)
     local list = section.list
     list:destroyChildren()
-    section.hint:setText(texts.hint)
+    section.info:setTooltip(texts.hint)
     local used = compact(rules, field)
     for index = 1, used do
         local widget = add(list, rules[index])
@@ -863,7 +860,7 @@ local function fillRuleList(section, rules, field, choices, blank, texts, refill
             refill()
         end
     end
-    section.counter:setText(tr('%d of %d rules', used, #rules))
+    section.counter:setText(string.format('%d / %d', used, #rules))
 end
 
 local fill, fillHealing, fillPotions, fillFriends, fillSupport
@@ -1117,7 +1114,7 @@ local function addCasterPart(list, title, rules, field, texts, add)
     local counter = g_ui.createWidget('HealBotCounter', bar)
     counter:addAnchor(AnchorRight, 'parent', AnchorRight)
     counter:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
-    counter:setText(tr('%d of %d rules', used, #rules))
+    counter:setText(string.format('%d / %d', used, #rules))
 end
 
 fillCaster = function()

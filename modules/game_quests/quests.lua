@@ -384,7 +384,6 @@ local function renderFacts(facts, quest)
     end
     if quest.wall then
         local _, others = wallNames(quest)
-        fact(tr('Kind'), tr('Quest of the teleport room'))
         if #others > 0 then
             fact(tr('Also'), fitted(table.concat(others, ', '), 30), nil, table.concat(others, '\n'))
         end

@@ -342,9 +342,17 @@ MythosWindow
     EventsFactValue
       id: last
 
+    MythosButton
+      id: howButton
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      margin-top: 12
+      size: 100 22
+
     EventsText
       id: how
-      color: #909090
+      margin-top: 8
+      color: #c0c0c0
 
     // what to know before the button: why not now, how to leave, the fee
     Label

@@ -410,3 +410,15 @@ MythosFact < UIWidget
 MythosFacts < UIWidget
   height: 16
   phantom: true
+
+// a fact of a list's row, a single widget (Facts.put): a list has a hundred
+MythosRowFact < UIWidget
+  height: 16
+  width: 60
+  phantom: true
+  text-align: left
+  text-offset: 19 0
+  icon-align: left
+  icon-offset: 0 0
+  font: verdana-11px-antialised
+  color: #c0c0c0

@@ -278,7 +278,7 @@ local function statusOf(boss)
         local free = busyLeft(boss)
         return 'busy', tr('Em luta'), '#f7a55f', free and tr('Em luta: a sala libera em até %s', formatWait(free)) or tr('Em luta: um time está na sala')
     end
-    return 'ready', tr('Pronto'), '#60f860', tr('Pronto: pode ir agora')
+    return 'ready', tr('Pronto'), '#60f860', tr('Pronto')
 end
 
 local function isReady(boss)
@@ -307,8 +307,10 @@ local function paintDot(dot, boss)
     if dot.stateKey ~= key or dot.stateText ~= text then
         local changed = dot.stateKey ~= key
         dot.stateKey, dot.stateText = key, text
-        dot:setText(text)
+        -- (ready: a tick, the word is what the others wait for)
+        dot:setText(key == 'ready' and '' or text)
         dot:setColor(color)
+        dot:getParent().ready:setVisible(key == 'ready')
         local row = dot:getParent()
         if row and changed then
             row.name:setColor(key == 'ready' and '#dfdfdf' or '#909090')
@@ -623,10 +625,10 @@ local function fillRow(row, boss)
     -- (below the lever's level the line says the one that opens it, the one
     -- number that matters then; the word at the right says Bloqueado)
     local locked = not canFight(boss)
-    local levelText = locked and tr('Abre no level %d', gateOf(boss)) or recommended(boss) > 0 and tr('Level %d', recommended(boss)) or tr('Level livre')
+    local levelText = locked and tostring(gateOf(boss)) or recommended(boss) > 0 and tostring(recommended(boss)) or '-'
     if row.levelText ~= levelText then
         row.levelText = levelText
-        row.info:setText(levelText)
+        Facts.put(row.info, locked and 'lock' or 'level', levelText)
     end
     row.info:setColor(infoColor(boss, (statusOf(boss))))
     local fav = favorites[boss.name] and true or false
@@ -760,34 +762,35 @@ local function renderDifficulty(panel, boss)
         return
     end
     local index, level = diffIndex()
-    local function row(name, text, color)
+    local function row(name, text, color, tip)
         local widget = g_ui.createWidget('BossPartyRow', panel.rows)
         widget.name:setText(tr(name))
         widget.text:setText(text)
         widget.dot:setImageColor(color or '#6b5631')
+        if tip then
+            widget:setTooltip(tip)
+        end
     end
     local mine = state.level or 0
     if index == 1 then
         local gate = boss.level or 0
-        row('Level', gate > 0 and tr('%d ou mais', gate) or tr('livre'), mine >= gate and '#60f860' or '#f75f5f')
+        row('Level', gate > 0 and gate .. '+' or tr('livre'), mine >= gate and '#60f860' or '#f75f5f')
         row('Entrada', tr('grátis'))
-        row('Boss', tr('como ele é, sem vida ou dano a mais'))
         -- (2026-12-06, D3: "Roleta" is only the item roulette)
-        row('Raro', tr('a alavanca pode trazer o boss raro'))
-        row('Recompensa', tr('o loot do boss; mais se ele vier raro'))
+        row('Boss raro', tr('pode vir'), nil, tr('A alavanca sorteia: Pale, Ashen, Obsidian ou Lord of Death, com loot melhor.'))
         local left = waitLeft(boss)
         if left > 0 then
             row('Espera', tr('falta %s', formatWait(left)), '#e8c77a')
         else
-            row('Espera', tr('%s depois de enfrentar', formatWait(boss.wait or 0)), '#60f860')
+            row('Espera', formatWait(boss.wait or 0), '#60f860')
         end
     else
         local gate = boss.dgate and boss.dgate[index - 1] or 0
         local wait = boss.dwait and boss.dwait[index - 1] or 0
         wait = math.max(0, wait - (os.time() - receivedAt))
         local price = math.floor((boss.power or 0) * (level.goldPerLevel or 0))
-        row('Level', tr('%d ou mais', gate), mine >= gate and '#60f860' or '#f75f5f')
-        row('Entrada', tr('%s gold por jogador', formatNumber(price)))
+        row('Level', gate .. '+', mine >= gate and '#60f860' or '#f75f5f')
+        row('Entrada', tr('%s gold', formatNumber(price)), nil, tr('Por jogador'))
         -- six rows fit above the note, so the fight's time goes with the boss
         local stats = tr('vida %s, dano %s', multiplier(level.health or 1), multiplier(level.damage or 1))
         if (level.time or 1) > 1 then
@@ -798,19 +801,20 @@ local function renderDifficulty(panel, boss)
         -- boss, the weakest and the strongest spell (by the boss's level)
         local hit = boss.dhit and boss.dhit[index - 1]
         if type(hit) == 'table' and (hit[2] or 0) > 0 then
-            row('Magias', tr('%s a %s de dano por marca', formatNumber(hit[1]), formatNumber(hit[2])))
+            row('Magias', tr('%s a %s', formatNumber(hit[1]), formatNumber(hit[2])), nil, tr('Dano por marca das magias do boss'))
         else
-            row('Magias', tr('de tier, pela força do boss'))
+            row('Magias', tr('do tier'))
         end
         local items = level.items or 0
-        row('Recompensa', items > 100 and tr('1 raro por bag, %d%% de outro', items - 100) or items == 100 and tr('1 item raro por bag') or tr('%d%% de um item raro por bag', items))
+        row('Recompensa', items > 100 and tr('1 raro por bag, %d%% de outro', items - 100) or items == 100 and tr('1 item raro por bag') or tr('%d%% de 1 raro por bag', items))
         if wait > 0 then
             row('Espera', tr('falta %s', longWait(wait)), '#e8c77a')
         else
-            row('Espera', tr('%d dias depois de enfrentar', level.lockDays or 7), '#60f860')
+            row('Espera', tr('%d dias', level.lockDays or 7), '#60f860')
         end
     end
-    panel.note:setText(tr('Difícil e Insano: todos do time precisam escolher a mesma dificuldade. Em qualquer uma, o boss ganha %d%% de vida por jogador a mais.', math.floor((info.teamHealth or 0) * 100 + 0.5)))
+    row('Time', tr('+%d%% de vida por jogador', math.floor((info.teamHealth or 0) * 100 + 0.5)), nil, tr('O boss ganha essa vida por jogador a mais.\nDifícil e Insano: todos do time escolhem a mesma dificuldade.'))
+    panel.note:setText('')
 end
 
 -- The bar over the list: the three difficulties, always in sight (the owner,
@@ -866,7 +870,6 @@ local function renderDiffBar()
             end
         end
     end
-    local current
     for index, entry in ipairs(levels) do
         local pick = picks:getChildByIndex(index)
         local on = entry.key == info.current
@@ -874,11 +877,8 @@ local function renderDiffBar()
         pick:setColor(on and (DIFF_COLORS[entry.key] or '#ffffff') or '#909090')
         pick:setBorderWidth(on and 1 or 0)
         pick:setBorderColor(DIFF_COLORS[entry.key] or '#ffffff')
-        if on then
-            current = entry
-        end
+        pick:setTooltip(diffNote(entry))
     end
-    bar.note:setText(current and diffNote(current) or '')
 end
 
 renderDetail = function()
@@ -902,15 +902,16 @@ renderDetail = function()
     d.name:setText('')
     d:setText(boss.name)
     local levelText = recommended(boss) > 0 and tr('level %d', recommended(boss)) or tr('level livre')
-    d.quest:setText(tr('%s · %s · espera %s', boss.quest or '', levelText, formatWait(boss.wait or 0)))
-    d.quest:setTooltip(gateOf(boss) > 0 and tr('Level recomendado: %d. A alavanca abre no level %d.', recommended(boss), gateOf(boss)) or '')
-    d.quest:setColor(recommended(boss) > 0 and readiness(boss) or '#909090')
+    d.quest:setText(boss.quest or '')
+    local levelTip = (gateOf(boss) > 0 and tr('Level recomendado: %d. A alavanca abre no level %d.', recommended(boss), gateOf(boss)) or '')
+    Facts.fill(d.facts, { { 'level', recommended(boss) > 0 and recommended(boss) or '-', color = recommended(boss) > 0 and readiness(boss) or nil, tip = levelTip ~= '' and levelTip or levelText },
+        { 'time', formatWait(boss.wait or 0), tip = tr('Espera de %s depois de enfrentar', formatWait(boss.wait or 0)) } }, { gap = 16 })
     d.stats:destroyChildren()
     -- (the health is the picked difficulty's)
     local _, picked = diffIndex()
     local health = (boss.health or 0) * (picked and picked.health or 1)
     for _, stat in ipairs({ { 'EXPERIÊNCIA', shortNumber(boss.experience) }, { 'VIDA', shortNumber(health) },
-        { 'JOGADORES', boss.players > 1 and tr('%d ou mais', boss.players) or tr('1 a 5') } }) do
+        { 'JOGADORES', boss.players > 1 and boss.players .. '+' or '1-5' } }) do
         local tile = g_ui.createWidget('BossStatTile', d.stats)
         tile.key:setText(tr(stat[1]))
         tile.value:setText(stat[2])
@@ -1045,10 +1046,10 @@ renderDetail = function()
         p.note:setColor('#60f860')
     end
 
-    d.wiki:setText(tr('Ver na Wiki'))
+    d.wiki:setText('Wiki')
     -- (the line under the name says when the room is taken: "Ir para a sala
     -- (ocupada agora)" ran under the portal)
-    d.go:setText(tr('Ir para a sala do boss'))
+    d.go:setText(tr('Ir para a sala'))
     d.go:setEnabled(true)
 end
 
@@ -1373,7 +1374,7 @@ function init()
     window = g_ui.displayUI('bosses')
     window:hide()
     window:setText(tr('Salão dos Bosses'))
-    if window.quickSearch.setPlaceholder then window.quickSearch:setPlaceholder(tr('Buscar boss, quest ou item do loot')) end
+    if window.quickSearch.setPlaceholder then window.quickSearch:setPlaceholder(tr('Boss, quest ou loot')) end
     window.favChip:setText(tr('Favoritos'))
     window.favChip:setTooltip(tr('Só os bosses que você marcou com a estrela'))
     local m = window.pages.hall.middle

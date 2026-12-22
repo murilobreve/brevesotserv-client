@@ -118,7 +118,7 @@ local function renderRound()
     local round = state.round or {}
     local box = window.round
     local inside = tonumber(state.inside) or 0
-    local people = inside == 1 and tr('1 jogador na arena') or tr('%d jogadores na arena', inside)
+    local people = inside == 1 and tr('1 na arena') or tr('%d na arena', inside)
     if round.running then
         box.title:setText(tr('Rodada valendo prêmio'))
         box.title:setColor('#e8c77a')
@@ -129,19 +129,23 @@ local function renderRound()
         box.title:setText(tr('Treino livre'))
         box.title:setColor('#dfdfdf')
         -- (short: the clock on the right shows hours, and the longer line ran under it)
-        box.text:setText(tr('%s · rodada de %d minutos (veja em Eventos)', people, round.minutes or 15))
-        box.clock:setText(tr('próxima rodada em %s', clock(roundLeft())))
+        box.text:setText(people)
+        box.clock:setText(tr('rodada em %s', clock(roundLeft())))
         box.clock:setColor('#dfdfdf')
     end
     -- (the bar's row is the Eventos window's: game_minigame/events.lua sets its badge)
 end
 
-local function fact(name, text, color)
+local function fact(name, text, color, tip)
     local widget = g_ui.createWidget('WarFact', window.about.facts)
     widget.name:setText(tr(name))
     widget.text:setText(text)
     if color then
         widget.text:setColor(color)
+    end
+    if tip then
+        widget:setTooltip(tip)
+        widget:setPhantom(false)
     end
 end
 
@@ -172,19 +176,19 @@ local function render()
             chosen = entry
         end
     end
-    fact(tr('Level %d', state.level or 0), chosen and tr('%s de vida · %s de mana', formatNumber(chosen[3]), formatNumber(chosen[4])) or '')
+    fact(tr('Level %d', state.level or 0), chosen and tr('%s vida · %s mana', formatNumber(chosen[3]), formatNumber(chosen[4])) or '')
     -- PvP Enforced: a kill gives levels, a death takes half of them
     local perKill = state.enforced and state.enforced.perKill or 10
     local mine = tonumber(state.myLevel) or 0
-    fact('Kill', mine > (state.level or 0) and tr('+%d levels · você é level %d', perKill, mine) or tr('+%d levels: vida, mana e pontos do Opus', perKill), '#60f860')
-    fact('Morte', tr('sem perder itens; metade dos levels ganhos'))
+    fact('Kill', mine > (state.level or 0) and tr('+%d levels · você: %d', perKill, mine) or tr('+%d levels', perKill), '#60f860', tr('Mais vida, mana e pontos do Opus'))
+    fact('Morte', tr('-50% dos levels ganhos'), nil, tr('Você não perde itens'))
     -- everyone plays by hand in there (the owner, 2026-11-30); the server
     -- sends bot = 1 only if it lets the bot run
     if state.bot ~= 1 then
-        fact('Bot', tr('desligado: todos jogam na mão'), '#f75f5f')
+        fact('Bot', tr('desligado'), '#f75f5f', tr('Todos jogam na mão'))
     end
-    fact('Prêmio', tr('%s, %s e %s gold; %s por kill', shortGold(top[1]), shortGold(top[2]), shortGold(top[3]), shortGold(rewards.perKill)), '#e8c77a')
-    fact('Rodada', tr('paga com %d jogadores ou mais', rewards.minPlayers or 0))
+    fact('Prêmio', tr('%s / %s / %s gold', shortGold(top[1]), shortGold(top[2]), shortGold(top[3])), '#c0c0c0', tr('1°, 2° e 3° lugar da rodada, e %s por kill', shortGold(rewards.perKill)))
+    fact('Rodada', tr('%d min · %d+ jogadores', (state.round or {}).minutes or 15, rewards.minPlayers or 0), nil, tr('Paga com %d jogadores ou mais', rewards.minPlayers or 0))
 
     -- (out of the square it is barred until death: the server's `barred`)
     local where = state.barred and tr('depois de morrer') or tr('troque na zona segura')
@@ -211,7 +215,7 @@ local function render()
     end
     -- alone or in a team: picked in the square, once inside
     local TEAM_COLORS = { red = '#ff7b7b', blue = '#7ba7ff' }
-    window.about.modeTitle:setText(war and tr('Lutar (%s)', state.barred and tr('depois de morrer') or tr('troque na zona segura')) or tr('Lá dentro: sozinho ou em time'))
+    window.about.modeTitle:setText(war and tr('Lutar (%s)', state.barred and tr('depois de morrer') or tr('troque na zona segura')) or tr('Lutar'))
     local modes = window.about.modes
     modes:destroyChildren()
     for _, mode in ipairs({ { 'solo', 'Sozinho' }, { 'team', 'Em time' } }) do
@@ -329,7 +333,7 @@ local function render()
         window.go:setEnabled(true)
         window.go:setTooltip(tr('Sai da War Room e entra no seu personagem'))
     else
-        window.go:setText(tr('Entrar como %s', vocationName(current)))
+        window.go:setText(tr('Entrar'))
         window.go:setEnabled(not state.why)
         window.go:setTooltip(state.why and latin1(state.why) or tr('Troca para o seu personagem de guerra. O seu personagem fica como está.'))
     end

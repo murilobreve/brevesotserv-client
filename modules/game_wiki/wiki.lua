@@ -310,7 +310,7 @@ function builders.cards(parent, block)
         if WIKI_PAGES[card.page] then
             local widget = g_ui.createWidget('WikiCard', grid)
             widget.title:setText(card.title or WIKI_PAGES[card.page].menu)
-            widget.text:setText(card.text or '')
+            widget:setTooltip(card.text or '')
             if card.tier and WIKI_TIERS[card.tier] then
                 widget.creature:setVisible(true)
                 previewCreature(widget.creature, WIKI_TIERS[card.tier])

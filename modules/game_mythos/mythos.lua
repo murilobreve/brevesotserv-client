@@ -1721,7 +1721,7 @@ renderChests = function()
         aheadRow(p.ahead, line, byKey)
         rows = rows + 1
     end
-    p.ahead:setHeight(math.max(0, rows * 44 - 4))
+    p.ahead:setHeight(math.max(0, rows * 40 - 4))
 end
 
 -- the server's answer to "Abrir": the strip

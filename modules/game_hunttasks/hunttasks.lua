@@ -966,18 +966,6 @@ local function renderPickerInfo(picker)
     end
 end
 
--- one fact of a list's row, a single widget (a list has a hundred rows)
-function setFact(widget, icon, text, color, tip)
-    widget:setIcon(Facts.icon(icon))
-    widget:setText(tostring(text))
-    if color then
-        widget:setColor(color)
-    end
-    if tip then
-        widget:setTooltip(tip)
-    end
-end
-
 -- the Hunt Points of the rows on screen, in the chosen step
 local function renderRowPoints(list)
     pointsDrawn = pickedDegree
@@ -1197,8 +1185,8 @@ local function renderPicker(card, daily)
             row.choice = choice
             row.creature:setOutfit(outfitOf(choice.outfit))
             row.name:setText(choice.label)
-            setFact(row.level, 'level', choice.level or 0, readiness(choice.level))
-            setFact(row.kills, 'kills', choice.need or 0)
+            Facts.put(row.level, 'level', choice.level or 0, readiness(choice.level))
+            Facts.put(row.kills, 'kills', choice.need or 0)
             row.points:setText('+' .. choicePoints(choice))
             row.onFocusChange = function(widget, focused)
                 widget.name:setColor(focused and '#ffffff' or '#c0c0c0')
@@ -1678,7 +1666,7 @@ local REWARD_WIDTH = { level = 52, kills = 60, exp = 108, points = 52, charms = 
 
 local function addReward(panel, icon, text, tooltip)
     local reward = g_ui.createWidget('TrailReward', panel)
-    setFact(reward, icon, text, nil, tooltip)
+    Facts.put(reward, icon, text, nil, tooltip)
     reward:setPhantom(false)
     reward:setWidth(REWARD_WIDTH[icon])
     return reward
@@ -2115,8 +2103,7 @@ local function openChest(chest)
     reel.pointsBefore = state.points or 0
     local details = window.shopPanel.details
     details.buy:setEnabled(false)
-    window.shopPanel.earned:setEnabled(false)
-    window.shopPanel.earnPoints:setEnabled(false)
+    window.earned:setEnabled(false)
     details.buy:setText(tr('Abrindo...'))
     send({ action = 'chest', key = chest.key })
     reel.waitEvent = scheduleEvent(function()
@@ -2161,7 +2148,7 @@ local function showChestDetails(offer)
         end
     else
         details.buy:setText(reel.waiting and say('Abrindo...', 'Opening...')
-            or say('Comprar e abrir', 'Buy and open'))
+            or say('Comprar', 'Buy'))
         details.buy:setEnabled(affordable and not reel.waiting)
         details.buy.onClick = function()
             openChest(chest)
@@ -2181,8 +2168,8 @@ local function showChestDetails(offer)
         local left = shownPoints() - chest.price
         result:setColor(affordable and '#c0c0c0' or '#f7a55f')
         result:setText(affordable
-            and say('Após a compra: %s Hunt Points', 'After purchase: %s Hunt Points', formatNumber(left))
-            or say('Faltam %s Hunt Points', '%s more Hunt Points needed', formatNumber(-left)))
+            and ''
+            or say('Faltam %s', '%s more', formatNumber(-left)))
     end
     if pending then
         result:setColor(RISKY)
@@ -2190,6 +2177,7 @@ local function showChestDetails(offer)
     end
 
     details.descBox:destroyChildren()
+    -- a grade a line: its chance, then its prizes, each with its own
     for _, tier in ipairs(chest.tiers or {}) do
         local parts = {}
         for _, prize in ipairs(chest.prizes) do
@@ -2197,27 +2185,24 @@ local function showChestDetails(offer)
                 parts[#parts + 1] = tostring(prize.label) .. ' ' .. chanceText(prize.chance)
             end
         end
-        local label = g_ui.createWidget('ShopDescLine', details.descBox)
-        label:setColor(TIER_COLORS[tier.tier] or TIER_COLORS[1])
-        label:setText(tostring(tier.name) .. ' ' .. chanceText(tier.chance) .. ': ' .. table.concat(parts, ', '))
+        local line = g_ui.createWidget('ShopChanceLine', details.descBox)
+        line.bar:setBackgroundColor(TIER_COLORS[tier.tier] or TIER_COLORS[1])
+        line.chance:setText(chanceText(tier.chance))
+        line.name:setText(tostring(tier.name))
+        line.name:setColor(TIER_COLORS[tier.tier] or TIER_COLORS[1])
+        line:setTooltip(table.concat(parts, '\n'))
     end
-    local note = g_ui.createWidget('ShopDescLine', details.descBox)
-    note:setColor('#909090')
     if pending then
+        local note = g_ui.createWidget('ShopDescLine', details.descBox)
+        note:setColor(RISKY)
         note:setText(tr('Libere a mochila ou a Store Inbox e clique em Receber.'))
-    elseif not affordable then
-        note:setText(say('Complete tasks ou derrote bosses para ganhar Hunt Points.',
-            'Complete tasks or defeat bosses to earn Hunt Points.'))
-    else
-        note:setText(tr('Equipamento: do seu level e da sua vocação. O prêmio chega quando a faixa para.'))
     end
 end
 
 local function showOfferDetails(offer)
     -- a strip still sliding ends here: its prize is given now
     finishReel(true)
-    window.shopPanel.earned:setEnabled(not reel.waiting)
-    window.shopPanel.earnPoints:setEnabled(not reel.waiting)
+    window.earned:setEnabled(not reel.waiting)
     if not selectedOffer or selectedOffer.key ~= offer.key then
         reel.result = nil
     end
@@ -2350,24 +2335,15 @@ local buildingShop = false
 local function renderShop()
     local panel = window.shopPanel
     local mythos = modules.game_mythos
-    panel.earned:setVisible(mythos ~= nil and mythos.openTarget ~= nil)
-    panel.earned:setText(say('Ver baús ganhos', 'View earned chests'))
-    panel.earned.onClick = function()
+    window.earned:setVisible(currentTab == 'shop' and mythos ~= nil and mythos.openTarget ~= nil)
+    window.earned:setText(say('Meus baús', 'My chests'))
+    window.earned.onClick = function()
         if not reel.waiting and not reel.rolling and mythos and mythos.openTarget then
             hide()
             mythos.openTarget('chests')
         end
     end
-    panel.earned:setEnabled(not reel.waiting and not reel.rolling)
-    panel.earnPoints:setText(say('Ver tasks', 'View tasks'))
-    panel.earnPoints:setEnabled(not reel.waiting and not reel.rolling)
-    panel.earnPoints.onClick = function()
-        if not reel.waiting and not reel.rolling then
-            showSection('tasks')
-        end
-    end
-    panel.summary:setText(say('%s Hunt Points   |   Ganhe mais com tasks e bosses.',
-        '%s Hunt Points   |   Earn more from tasks and bosses.', formatNumber(shownPoints())))
+    window.earned:setEnabled(not reel.waiting and not reel.rolling)
     if reel.rolling then
         -- the strip is sliding: the list is drawn when it stops (finishReel)
         return
@@ -2400,7 +2376,7 @@ local function renderShop()
         local info = OFFER_INFO[offer.key] or {}
         local row = g_ui.createWidget('ShopOffer', panel.listBox.list)
         row.name:setText(info.name and tr(info.name) or offer.label)
-        row.count:setText(offer.chest and tr('Baú') or info.count or '1x')
+        row.count:setText(not offer.chest and info.count or '')
         row.price:setText(formatNumber(offer.price))
         row.price:setColor((state.points or 0) >= offer.price and '#dfdfdf' or '#f75f5f')
         setOfferImage(row.image, offer, offer.key == 'montaria' and state.mounts and state.mounts[1] and state.mounts[1][2])
@@ -3161,6 +3137,9 @@ function selectTab(tab)
     window.trailPanel:setVisible(tab == 'trail')
     window.shopPanel:setVisible(tab == 'shop')
     window.recordsButton:setVisible(tab ~= 'shop')
+    window.trackerCheck:setVisible(tab ~= 'shop')
+    window.suggestCheck:setVisible(tab ~= 'shop')
+    window.earned:setVisible(false)
     -- opened from one of the three panel rows: no tabs, the row says where.
     -- With no row for the Daily Task in the bar (2026-11-19) the tabs stay:
     -- they are the way to it
@@ -3308,6 +3287,10 @@ function init()
     window.trackerCheck:setChecked(trackerOn())
     TaskBuild.init(window, send)
     TaskRecords.init(send)
+    window.tasksTab:setText(say('Task livre', 'Free task'))
+    window.shopTab:setText(say('Loja', 'Shop'))
+    window.trackerCheck:setText(say('Mostrar no mapa', 'Show on the map'))
+    window.closeButton:setText(say('Fechar', 'Close'))
     window.suggestCheck:setText(say('Sugerir task', 'Suggest a task'))
     window.suggestCheck:setTooltip(say('Sugerir task ao caçar', 'Suggest a task while hunting'))
     window.recordsButton:setText(say('Recordes', 'Records'))

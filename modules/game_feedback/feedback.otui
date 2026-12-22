@@ -37,34 +37,12 @@ FeedbackTab < UIWidget
 
 FeedbackKind < BrevesTab
   width: 78
-  anchors.top: kindLabel.bottom
-  margin-top: 5
+  anchors.top: parent.top
 
 FeedbackWindow < MythosWindow
   !text: tr('Feedback and bugs')
-  size: 360 336
+  size: 360 300
   @onEscape: modules.game_feedback.hide()
-
-  Label
-    id: help
-    !text: tr('Bug or idea? Tell the staff.')
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    font: verdana-11px-antialised
-    color: #c0c0c0
-    text-wrap: true
-    text-auto-resize: true
-
-  Label
-    id: kindLabel
-    !text: tr('What is it?')
-    anchors.top: help.bottom
-    anchors.left: parent.left
-    margin-top: 10
-    font: verdana-11px-antialised
-    color: #dfdfdf
-    text-auto-resize: true
 
   FeedbackKind
     id: bug

@@ -128,7 +128,6 @@ WIKI_PAGES.home = {
     menu = 'Página inicial',
     title = 'Wiki do Tibia',
     blocks = {
-        { 'lead', 'As criaturas, os itens, os NPCs e as magias do nosso mundo, como na TibiaWiki, com os números direto do servidor: vida, XP, elementos, loot com as chances, quem dropa cada item e quanto um NPC paga por ele.' },
         { 'cards', {
             { page = 'monsters', title = 'Criaturas', text = 'Filtre por classe, fraqueza e pelo item que dropa.', outfit = 34 },
             { page = 'weapons', title = 'Armas', text = 'Ataque, defesa, level e vocação de cada arma.', item = 3288 },
@@ -141,9 +140,6 @@ WIKI_PAGES.home = {
             { page = 'spells', title = 'Magias', text = 'Por vocação, com o cooldown real e como aprender.', item = 3155 },
             { page = 'hunts', title = 'Hunts', text = 'As hunts do Hunts TP por level, perto do seu.', outfit = 129, colors = { 95, 116, 121, 115 } },
         } },
-        { 'h', 'Quem dropa um item?' },
-        { 'p', 'Na lista de criaturas, escreva o nome do item em "Dropa o item": aparecem só as criaturas que o dropam, da maior chance para a menor, com a chance de cada uma. A página de cada item também mostra quem o dropa e quais NPCs compram e vendem.' },
-        { 'links', { 'monsters', 'loot' } },
     },
 }
 
@@ -151,7 +147,6 @@ WIKI_PAGES.mythos = {
     menu = 'Página inicial',
     title = 'Wiki do Mythos',
     blocks = {
-        { 'lead', 'O que só o Mythos tem: monstros raros que voltam mais fortes, itens raros com bônus sorteados, o Hunt Board, as Hunt Tasks, o Opus e o VIP.' },
         { 'tierstrip' },
         { 'cards', {
             { page = 'tiers', title = 'Monstros raros', text = 'Pale, Ashen, Obsidian e Lord of Death: mais vida, XP e loot.', tier = 'obsidian' },

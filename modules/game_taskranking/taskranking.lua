@@ -284,7 +284,7 @@ local function closesText(data)
     else
         rest = say('%d min', '%d min', math.max(1, minutes))
     end
-    return say('Fecha domingo às 23:59 (faltam %s)', 'Closes on Sunday at 23:59 (%s left)', rest)
+    return say('Fecha em %s', 'Closes in %s', rest)
 end
 
 local function renderWeek()
@@ -300,8 +300,8 @@ local function renderWeek()
     panel.headTasks:setTooltip(say('Tasks terminadas nesta semana (livres e Linked Tasks).', 'Tasks finished this week (free and Linked Tasks).'))
     panel.headMedals:setTooltip(say('Medalha de Ouro, de Prata e de Bronze das tasks da semana.', 'Gold, Silver and Bronze Medals of the week\'s tasks.'))
     panel.headRecords:setTooltip(say('Recordes do servidor desta semana que ele segura agora: +%d cada, até alguém bater.', 'Server records of this week he holds now: +%d each, until someone beats them.', rules.record or 2))
-    panel.note:setText(say('Medalha de Ouro vale %d, Prata %d, Bronze %d; cada recorde do servidor que você segura, +%d. Sem prêmio por posição.',
-        'A Gold Medal is worth %d, Silver %d, Bronze %d; each server record you hold, +%d. No prize for placing.',
+    panel.headPoints:setTooltip(say('Ouro %d, Prata %d, Bronze %d; recorde do servidor +%d.\nSem prêmio por posição.',
+        'Gold %d, Silver %d, Bronze %d; server record +%d.\nNo prize for placing.',
         rules.ouro or 3, rules.prata or 2, rules.bronze or 1, rules.record or 2))
     local list = panel.rows
     list:destroyChildren()
@@ -314,9 +314,9 @@ local function renderWeek()
     end
     window.closes:setText(closesText(data))
     if data.last and data.last.name then
-        panel.last:setText(say('Campeão da semana passada: %s, %s %s', 'Last week\'s champion: %s, %s %s', data.last.name, numberText(data.last.points), pointsWord(data.last.points)))
+        panel.last:setText(say('Semana passada: %s, %s %s', 'Last week: %s, %s %s', data.last.name, numberText(data.last.points), pointsWord(data.last.points)))
     else
-        panel.last:setText(say('Semana passada: ninguém terminou uma task.', 'Last week: nobody finished a task.'))
+        panel.last:setText('')
     end
     local top = data.top or {}
     local shownMe = false
@@ -333,7 +333,7 @@ local function renderWeek()
     end
     if #top == 0 then
         local empty = g_ui.createWidget('RankNote', list)
-        empty:setText(say('Ninguém terminou uma task nesta semana ainda: a primeira já põe você na tabela.', 'Nobody has finished a task this week yet: the first puts you on the table.'))
+        empty:setText(say('Ninguém ainda: a primeira task já põe você aqui.', 'Nobody yet: the first task puts you here.'))
     end
     local me = data.me
     if me and not shownMe then
@@ -345,7 +345,7 @@ local function renderWeek()
             -- no task this week: his name and what puts him on the table
             fillRow(row, me, rules)
             row.pos:setText('-')
-            row.name:setText(say('%s: nenhuma task terminada nesta semana', '%s: no task finished this week', me.name or ''))
+            row.name:setText(me.name or '')
             for _, widget in ipairs({ row.tasks, row.medals, row.records, row.points }) do
                 widget:setVisible(false)
             end
@@ -515,7 +515,7 @@ function renderRecords()
     if data and picked and data.monster and data.monster:lower() ~= picked.key:lower() then
         data = nil
     end
-    panel.caption:setText(picked and (picked.shown or picked.label) or say('Escolha um monstro na lista', 'Pick a monster in the list'))
+    panel.caption:setText(picked and (picked.shown or picked.label) or say('Escolha um monstro', 'Pick a monster'))
     panel.medalNote:setText(medalNote(data))
     local columns = panel.columns
     columns:destroyChildren()
@@ -579,7 +579,7 @@ local function renderMine()
         panel.weekLine:setText(say('Carregando...', 'Loading...'))
         panel.lastLine:setText('')
     elseif legacy then
-        panel.weekLine:setText(say('Seu melhor tempo em cada task que você terminou.', 'Your best time on each task you finished.'))
+        panel.weekLine:setText('')
         panel.lastLine:setText('')
     else
         if me and me.pos then
@@ -587,13 +587,13 @@ local function renderMine()
                 'This week: %s of %d, %s %s (tasks: %d; Gold %d, Silver %d, Bronze %d; records held: %d)',
                 ordinal(me.pos), data.players or 0, numberText(me.points), pointsWord(me.points), me.tasks or 0, me.ouro or 0, me.prata or 0, me.bronze or 0, me.records or 0))
         else
-            panel.weekLine:setText(say('Esta semana: nenhuma task terminada ainda.', 'This week: no task finished yet.'))
+            panel.weekLine:setText('')
         end
         local last = data.lastMe
         if last and last.pos then
             panel.lastLine:setText(say('Semana passada: %s de %d, %s %s', 'Last week: %s of %d, %s %s', ordinal(last.pos), last.of or 0, numberText(last.points), pointsWord(last.points)))
         else
-            panel.lastLine:setText(say('Semana passada: sem task terminada.', 'Last week: no task finished.'))
+            panel.lastLine:setText('')
         end
     end
     local list = panel.mineList
@@ -678,8 +678,8 @@ local function startTick()
 end
 
 local function setTexts()
-    window.weekTab:setText(say('Campeonato da semana', 'Week\'s championship'))
-    window.recordsTab:setText(say('Recordes por monstro', 'Records by monster'))
+    window.weekTab:setText(say('Semana', 'Week'))
+    window.recordsTab:setText(say('Recordes', 'Records'))
     window.mineTab:setText(say('Os meus', 'Mine'))
     window.closeButton:setText(say('Fechar', 'Close'))
     local panel = window.recordsPanel

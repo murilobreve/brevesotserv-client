@@ -416,15 +416,11 @@ HealBotListSection < HealBotSection
   anchors.left: parent.left
   anchors.right: parent.right
 
-  HealBotHint
-    id: hint
-
   HealBotList
     id: list
-    anchors.top: hint.bottom
+    anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 8
 
   HealBotAdd
     id: add
@@ -432,10 +428,17 @@ HealBotListSection < HealBotSection
     anchors.left: parent.left
     margin-top: 8
 
+  // how the list works, under the mouse
+  MythosInfo
+    id: info
+    anchors.verticalCenter: add.verticalCenter
+    anchors.right: parent.right
+
   HealBotCounter
     id: counter
     anchors.verticalCenter: add.verticalCenter
-    anchors.right: parent.right
+    anchors.right: info.left
+    margin-right: 8
 
 // a part of switches and support rules: a sunken list and an optional hint
 // under it; healbot.lua sizes it to its rows
@@ -448,12 +451,12 @@ HealBotGroup < HealBotSection
     anchors.left: parent.left
     anchors.right: parent.right
 
-  BrevesNote
+  MythosInfo
     id: hint
-    anchors.top: list.bottom
-    anchors.left: parent.left
+    anchors.top: parent.top
     anchors.right: parent.right
-    margin-top: 6
+    margin-top: -21
+    visible: false
 
 // The caster page (healbot.lua, fillCaster): its switch, the preset and its
 // name, the options, and the list of rules that scrolls. A rule is one

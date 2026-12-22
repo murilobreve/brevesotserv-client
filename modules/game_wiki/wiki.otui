@@ -745,8 +745,8 @@ WikiCreatureRowEven < WikiCreatureRow
 WikiCards < UIWidget
   layout:
     type: grid
-    // two cards a row: the page is 563 px less its 6 px padding (278 fitted one)
-    cell-size: 275 58
+    // three cards a row: the page is 563 px less its 6 px padding
+    cell-size: 181 58
     cell-spacing: 6
     flow: true
     fit-children: true
@@ -785,26 +785,14 @@ WikiCard < UIWidget
     id: title
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: parent.top
+    anchors.verticalCenter: parent.verticalCenter
     margin-left: 58
-    margin-top: 6
     margin-right: 6
-    height: 14
+    height: 28
+    text-align: left
+    text-wrap: true
     font: verdana-11px-antialised
     color: #dfdfdf
-    phantom: true
-
-  Label
-    id: text
-    anchors.left: title.left
-    anchors.right: parent.right
-    anchors.top: title.bottom
-    margin-top: 2
-    margin-right: 6
-    font: verdana-11px-monochrome
-    color: #909090
-    text-wrap: true
-    height: 28
     phantom: true
 
 // picture, tags and the numbers of one monster

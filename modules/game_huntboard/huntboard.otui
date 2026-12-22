@@ -37,30 +37,23 @@ HuntCard < UIWidget
 
   // how good the hunt is in this roll: the experience rate, and the loot
   // rate under it
-  Label
+  MythosRowFact
     id: xp
     anchors.right: parent.right
     anchors.top: parent.top
-    margin-right: 10
-    margin-top: 9
-    width: 84
-    height: 14
-    text-align: right
+    margin-right: 6
+    margin-top: 7
+    width: 52
     font: Verdana Bold-11px
-    phantom: true
 
-  Label
+  MythosRowFact
     id: loot
     anchors.right: parent.right
     anchors.top: xp.bottom
-    margin-right: 10
-    margin-top: 3
-    width: 84
-    height: 14
-    text-align: right
-    font: verdana-11px-antialised
+    margin-right: 6
+    margin-top: 1
+    width: 52
     color: #909090
-    phantom: true
 
   Label
     id: name
@@ -75,16 +68,13 @@ HuntCard < UIWidget
     color: #dfdfdf
     phantom: true
 
-  Label
+  MythosRowFact
     id: level
     anchors.left: name.left
     anchors.right: xp.left
     anchors.top: name.bottom
-    margin-top: 3
+    margin-top: 2
     margin-right: 6
-    height: 14
-    font: verdana-11px-antialised
-    phantom: true
 
 // a number of the chosen hunt with its name over it
 HuntTile < UIWidget
@@ -734,24 +724,26 @@ MythosWindow
           height: 0
           visible: false
 
-        Label
+        MythosFacts
           id: level
           anchors.top: name.bottom
           anchors.left: name.left
           anchors.right: parent.right
-          margin-top: 8
-          height: 14
-          font: Verdana Bold-11px
+          margin-top: 10
 
-        Label
-          id: fit
+        MythosFacts
+          id: elements1
           anchors.top: level.bottom
           anchors.left: name.left
           anchors.right: parent.right
+          margin-top: 6
+
+        MythosFacts
+          id: elements2
+          anchors.top: elements1.bottom
+          anchors.left: name.left
+          anchors.right: parent.right
           margin-top: 3
-          height: 14
-          font: verdana-11px-antialised
-          color: #909090
 
         HuntTile
           id: xpTile
@@ -795,30 +787,10 @@ MythosWindow
           anchors.right: parent.right
           margin-left: 8
 
-        HuntElementLine
-          id: line1
-          anchors.top: killTile.bottom
-          margin-top: 14
-
-        HuntElementLine
-          id: line2
-          anchors.top: line1.bottom
-          margin-top: 5
-
-        HuntElementLine
-          id: line3
-          anchors.top: line2.bottom
-          margin-top: 5
-
-        HuntElementLine
-          id: line4
-          anchors.top: line3.bottom
-          margin-top: 5
-
         // with an addon picked: the items of it this monster drops
         Label
           id: addonNote
-          anchors.top: line4.bottom
+          anchors.top: killTile.bottom
           anchors.left: parent.left
           anchors.right: parent.right
           anchors.bottom: go.top

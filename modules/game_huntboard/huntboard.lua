@@ -757,6 +757,8 @@ local function tile(widget, key, value, color)
     widget.value:setColor(color or '#dfdfdf')
 end
 
+local ELEMENT_ICON = '/game_cyclopedia/images/bestiary/icons/monster-icon-'
+
 local function showDetail(monster)
     local detail = window.ratesPanel.simplePanel.detail
     detail:setVisible(monster ~= nil)
@@ -772,53 +774,35 @@ local function showDetail(monster)
     detail.name:setText('')
     detail:setText(monster.name)
     local color, fit = fitOf(monster.lvl)
-    detail.level:setText(monster.lvl and tr('Level %d', monster.lvl) or '')
-    detail.level:setColor(color)
-    detail.fit:setText(fit)
+    -- its level, what hits harder in this roll, and the elements: weak to
+    -- (green), resists (orange), immune to (dimmed); the words on hover
+    Facts.fill(detail.level, { { 'level', monster.lvl or '-', color = color, tip = fit ~= '' and fit or nil },
+        monster.dmgMult > 1 and { 'risk', multText(monster.dmgMult * 10), color = '#f7a55f', tip = monster.hpMult > 1
+            and tr('Stronger at this rate: health x%.1f, damage x%.1f', monster.hpMult, monster.dmgMult) or tr('Hits harder at this rate: damage x%.1f', monster.dmgMult) } }, { gap = 16 })
     tile(detail.xpTile, tr('XP rate'), multText(monster.xp), xpTone(monster.xp))
     tile(detail.lootTile, tr('Loot rate'), multText(monster.loot), lootTone(monster.loot))
     tile(detail.rareTile, tr('Rare monsters'), multText(monster.rare), rareTone(monster.rare))
     tile(detail.killTile, tr('XP per kill'), formatNumber(monster.perKill))
     tile(detail.goldTile, tr('Gold per kill'), monster.goldPerKill and formatNumber(monster.goldPerKill) or '-', '#f7a55f')
     tile(detail.spawnTile, tr('Health'), formatShort(monster.hpNow))
-    -- up to four lines: tougher at this rate, weak to, resists, immune to
-    local lines = {}
-    if monster.dmgMult > 1 then
-        -- the health only when the rate raises it (the server's
-        -- strength.hp: 0 since 2026-11-19, the rate raises the damage only)
-        if monster.hpMult > 1 then
-            lines[#lines + 1] = { tr('Stronger at this rate: health x%.1f, damage x%.1f', monster.hpMult, monster.dmgMult), '#f7a55f' }
-        else
-            lines[#lines + 1] = { tr('Hits harder at this rate: damage x%.1f', monster.dmgMult), '#f7a55f' }
-        end
-    end
-    local weak, resists, immune = {}, {}, {}
-    for _, entry in ipairs(monster.elements or {}) do
-        if CHIP_ELEMENT[entry.key] and entry.taken ~= 100 then
-            local name = tr(ELEMENTS[entry.key][1])
-            if entry.taken == 0 then
-                immune[#immune + 1] = name
-            elseif entry.taken > 100 then
-                weak[#weak + 1] = name
-            else
-                resists[#resists + 1] = name
+    local entries = {}
+    for _, group in ipairs({ 'weak', 'resist', 'immune' }) do
+        for _, entry in ipairs(monster.elements or {}) do
+            local kind = entry.taken == 0 and 'immune' or entry.taken > 100 and 'weak' or entry.taken < 100 and 'resist'
+            if CHIP_ELEMENT[entry.key] and kind == group then
+                local name = tr(ELEMENTS[entry.key][1])
+                entries[#entries + 1] = { ELEMENT_ICON .. entry.key .. '-resist', kind == 'immune' and '0%' or elementChange(entry), size = 9, off = kind == 'immune',
+                    color = kind == 'weak' and '#60f860' or kind == 'resist' and '#f7a55f' or nil,
+                    tip = kind == 'weak' and tr('Weak to: %s', name) or kind == 'resist' and tr('Resists: %s', name) or tr('Immune to: %s', name) }
             end
         end
     end
-    if #weak > 0 then
-        lines[#lines + 1] = { tr('Weak to: %s', table.concat(weak, ', ')), '#60f860' }
+    local half = math.ceil(#entries / 2)
+    if #entries <= 5 then
+        half = #entries
     end
-    if #resists > 0 then
-        lines[#lines + 1] = { tr('Resists: %s', table.concat(resists, ', ')), '#f7a55f' }
-    end
-    if #immune > 0 then
-        lines[#lines + 1] = { tr('Immune to: %s', table.concat(immune, ', ')), '#909090' }
-    end
-    for i = 1, 4 do
-        local label = detail['line' .. i]
-        label:setText(lines[i] and lines[i][1] or '')
-        label:setColor(lines[i] and lines[i][2] or '#909090')
-    end
+    Facts.fill(detail.elements1, { unpack(entries, 1, half) }, { gap = 14 })
+    Facts.fill(detail.elements2, { unpack(entries, half + 1) }, { gap = 14 })
     -- an addon picked: what this monster drops for it
     local note = ''
     local drops = addonHunt and addonHunt.byMonster[monster.lname]
@@ -885,8 +869,7 @@ local function renderCards(first, last)
             card.name:setColor('#f7a55f')
             card:setTooltip(tr('Jackpot: XP 3.5x+ or loot 2.5x+.'))
         end
-        card.level:setText(monster.lvl and tr('Level %d', monster.lvl) or '')
-        card.level:setColor((fitOf(monster.lvl)))
+        Facts.put(card.level, 'level', monster.lvl or '-', (fitOf(monster.lvl)))
         -- an addon picked: the item of it this monster drops best, after its
         -- level (the list is of every level then)
         local drops = addonHunt and addonHunt.byMonster[monster.lname]
@@ -896,14 +879,13 @@ local function renderCards(first, last)
                 text = text .. string.format('  +%d', #drops - 1)
             end
             if monster.lvl then
-                text = tr('Level %d', monster.lvl) .. ' \183 ' .. text
+                text = monster.lvl .. '  ' .. text
             end
             card.level:setText(text)
             card.level:setColor('#c0c0c0')
         end
-        card.xp:setText(tr('XP %s', multText(monster.xp)))
-        card.xp:setColor(xpTone(monster.xp))
-        card.loot:setText(tr('Loot %s', multText(monster.loot)))
+        Facts.put(card.xp, 'exp', multText(monster.xp), xpTone(monster.xp))
+        Facts.put(card.loot, 'loot', multText(monster.loot))
         card.onClick = function()
             showDetail(monster)
         end
@@ -1010,7 +992,7 @@ local function renderPage()
     panel.rateEmpty:setVisible(filtersShown and #filtered == 0)
     panel.rateEmpty:setText(#rates.monsters == 0 and tr('Loading monster rates...') or tr('No monster matches your filters.'))
     -- a TP refusal on show keeps the label until it goes
-    panel.pageLabel.pageText = tr('Page %d of %d  (%d of %d monsters)', page, pages, #filtered, #rates.monsters)
+    panel.pageLabel.pageText = string.format('%d / %d', page, pages)
     if addonHunt and pages == 1 and currentSort == 'addon' then
         -- why the list is what it is, while an addon is picked
         panel.pageLabel.pageText = tr('%d monsters drop what the %s addon %d still asks for, the best chance first', #filtered, addonHunt.n, addonHunt.a)

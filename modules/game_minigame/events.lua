@@ -210,7 +210,7 @@ local function headOf(event)
     if event.live then
         return L('Partida em andamento'), '#f7a55f', L('%d jogando · a próxima abre às %s', players, event.hour or '?')
     end
-    local sub = event.fee and L('Ou abra agora, por %s gold', shortGold(event.fee)) or L('No horário da rotação')
+    local sub = event.fee and L('Ou abra agora: %s gold', shortGold(event.fee)) or L('No horário da rotação')
     return L('Abre às %s', event.hour or '?'), '#dfdfdf', sub, left(event.next), L('abre em')
 end
 
@@ -262,7 +262,9 @@ local function renderHead(event)
     end
 end
 
-local function renderDetail()
+local howShown = false
+local renderDetail
+renderDetail = function()
     local detail = window.detail
     local event = eventOf(chosen)
     if not event then
@@ -275,6 +277,7 @@ local function renderDetail()
         fact(detail.playersKey, detail.players, '', '')
         fact(detail.lastKey, detail.last, '', '')
         detail.how:setText('')
+        detail.howButton:setVisible(false)
         detail.note:setText('')
         detail.go:setVisible(false)
         detail.roomsLink:setVisible(false)
@@ -314,7 +317,16 @@ local function renderDetail()
         end
     end
     fact(detail.lastKey, detail.last, L('Última'), last, event.lastMine and '#60f860' or '#c0c0c0')
-    detail.how:setText(event.how or '')
+    -- how to play, on demand
+    local how = event.how or ''
+    detail.howButton:setVisible(how ~= '')
+    detail.howButton:setText(L('Como jogar'))
+    detail.howButton:setChecked(howShown)
+    detail.howButton.onClick = function()
+        howShown = not howShown
+        addEvent(renderDetail)
+    end
+    detail.how:setText(howShown and how or '')
     -- over the button: why not now (orange), else how it works (the fee,
     -- how to leave)
     local note, noteColor = '', '#909090'
@@ -322,7 +334,8 @@ local function renderDetail()
         if event.why then
             note, noteColor = event.why, '#f7a55f'
         else
-            note = event.rule or ''
+            -- (its rule is the button's tooltip)
+            note = ''
         end
     elseif not event.war and not event.truco and (event.open or event.joined) then
         if event.open and not event.joined and event.blocked then
@@ -338,7 +351,7 @@ local function renderDetail()
     -- nobody came to, or gave up)
     local link = detail.roomsLink
     link:setVisible(event.key == 'bomb' and hub.rooms ~= nil and not event.open and not event.joined)
-    link:setText(L('Jogar agora numa sala'))
+    link:setText(L('Jogar numa sala'))
     link:setTooltip(L('As Salas de Bombas abrem a qualquer hora, sem custo: entre e chame alguém.'))
     local go = detail.go
     go:setVisible(true)

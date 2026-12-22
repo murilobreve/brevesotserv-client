@@ -40,7 +40,7 @@ end
 function Facts.set(widget, entry, phantom)
     local text = entry[2] ~= nil and tostring(entry[2]) or ''
     widget.icon:setImageSource(Facts.icon(entry[1]))
-    local size = SIZE[entry[1]] or 13
+    local size = entry.size or SIZE[entry[1]] or 13
     widget.icon:setSize(tosize(size .. ' ' .. size))
     widget.icon:setOpacity(entry.off and 0.35 or 1)
     widget.value:setText(text)
@@ -50,6 +50,18 @@ function Facts.set(widget, entry, phantom)
     local width = ICON + (text ~= '' and 2 + widget.value:getTextSize().width or -2)
     widget:setWidth(width)
     return width
+end
+
+---One fact of a list's row: a MythosRowFact, one widget and not three.
+function Facts.put(widget, icon, text, color, tip)
+    widget:setIcon(Facts.icon(icon))
+    widget:setText(tostring(text))
+    if color then
+        widget:setColor(color)
+    end
+    if tip then
+        widget:setTooltip(tip)
+    end
 end
 
 ---Fills `panel` with the facts of `list`, side by side; returns their width.

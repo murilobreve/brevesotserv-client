@@ -642,6 +642,8 @@ local STEPS = { count = 1, type = 2, value = 3 }
 local function setSteps(box, stage, entry)
     local at = STEPS[stage] or 0
     local steps = box.steps
+    -- (only while it rolls)
+    steps:setVisible(at > 0)
     steps.s1:setText('1  ' .. tr('How many'))
     steps.s2:setText('2  ' .. tr('Which bonus'))
     steps.s3:setText('3  ' .. tr('Value'))
@@ -860,7 +862,7 @@ local function fillWheelBox(entry)
         for _, p in ipairs(pool) do
             table.insert(names, bonusName(p))
         end
-        box.caption:setText(tr('%d bonuses can come out', #pool))
+        box.caption:setText(guideText(#pool .. ' b\244nus', #pool .. ' bonuses'))
         box.caption:setColor('#c0c0c0')
         box.caption:setTooltip(Forge.wrapTip(table.concat(names, ', ')))
         if entry.unique then
@@ -956,7 +958,7 @@ local function fillRoll(entry)
     window.bottomBar.xpLabel:setText(tr('Rarity XP: %d', rarityXp))
     bar.costXp:setText(tr('%d Rarity XP', cost))
     bar.costXp:setColor(short and '#f75f5f' or '#c0c0c0')
-    bar.haveXp:setText(tr('you have %d', rarityXp))
+    bar.haveXp:setText('')
     bar.haveXp:setColor(short and '#f75f5f' or '#909090')
     local width = bar.xpBar:getWidth()
     bar.xpBar.fill:setWidth(math.floor((width > 0 and width or 300) * math.min(1, cost > 0 and rarityXp / cost or 1)))
@@ -973,7 +975,7 @@ local function fillRoll(entry)
     col.dismantleButton:setVisible(scrap > 0 and not (roll and roll.phase == 'show'))
     col.rollButton:setMarginRight(scrap > 0 and 110 or 0)
     col.dismantleButton:setEnabled(roll == nil and not busy())
-    col.dismantleButton:setText(guideText('Destruir por XP', 'Destroy for XP'))
+    col.dismantleButton:setText(guideText('Destruir', 'Destroy'))
     bar.xpBar.fill:setBackgroundColor(short and '#f7a55f' or '#60f860')
     if roll then
         guide(tr('Rolling...'))
@@ -988,15 +990,8 @@ local function fillRoll(entry)
     elseif short then
         guide(guideText('Cace monstros raros ou abra ba\250s para ganhar Rarity XP.',
             'Hunt rare monsters or open chests for Rarity XP.'), '#f7a55f')
-    elseif sealed then
-        guide(guideText('O cadeado mant\233m um b\244nus. Os outros podem mudar.',
-            'The lock keeps one bonus. The others can change.'))
-    elseif lockable(entry) then
-        guide(guideText('Quer manter um b\244nus? Marque o cadeado antes de girar.',
-            'Want to keep a bonus? Lock it before rolling.'))
     else
-        guide(guideText('Girar troca os b\244nus. A raridade continua a mesma.',
-            'A roll changes bonuses and keeps the same rarity.'))
+        guide('')
     end
     col.dismantleButton:setTooltip(tr('Destroy this item for %d Rarity XP', scrap))
     if roll then
@@ -1013,18 +1008,8 @@ local function fillRoll(entry)
             -- an item the Roleta cannot change (a unique one)
             col.rollButton:setText(guideText('Indispon\237vel', 'Unavailable'))
         else
-            -- the button says what the roll costs; the longest wording that fits
-            local again = deltaSlot == entry.slotId and next(deltas)
-            local texts = {}
-            if lockGold > 0 then
-                table.insert(texts, tr('Roll for %d XP + %s gold', cost, formatGold(lockGold)))
-                table.insert(texts, tr('Roll: %d XP + %s', cost, formatGold(lockGold)))
-            elseif again then
-                table.insert(texts, tr('Roll again for %d XP', cost))
-            end
-            table.insert(texts, tr('Roll for %d XP', cost))
-            table.insert(texts, again and tr('Roll again') or tr('Roll'))
-            Forge.fitText(col.rollButton, texts)
+            -- (the price is the line over it)
+            col.rollButton:setText(deltaSlot == entry.slotId and next(deltas) and tr('Roll again') or tr('Roll'))
         end
         col.rollButton:setEnabled(cost > 0)
     end
