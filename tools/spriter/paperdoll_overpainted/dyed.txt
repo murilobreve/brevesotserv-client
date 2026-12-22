@@ -1,0 +1,4 @@
+# look: the look whose painted pictures it takes, in the colours of its own icon
+4313: 3227  # old dark helmet
+4373: 3227  # another dark helmet of old Tibia
+4359: 3813  # old giant sword
