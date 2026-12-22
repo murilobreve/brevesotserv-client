@@ -3,6 +3,7 @@
     python3 tools/spriter/paperdoll_painted.py [--pb2 <dir>] models <out dir>
         <out dir>/plate.png and robe.png, the pictures to paint over: an official outfit, standing and riding, front and back
     python3 tools/spriter/paperdoll_painted.py [--pb2 <dir>] read <picture> <set> [--model plate] [--mark "<mark>" ...]
+                                                                     [--only S N RS RN]
         the painted picture -> paperdoll_atelier/painted/<set>.<model>.png, in the doll's own pixels, cut into its parts
     python3 tools/spriter/paperdoll_painted.py [--pb2 <dir>] parts <out.png> <set> ...
         the four figures of a set, large, with the borders of their parts and the numbers of the pixels
@@ -213,6 +214,16 @@ def thin(light, on, sign, step, reach=2):
     return out & (near >= 1) & (near <= 3) & (around <= 8)
 
 
+def weave(light, on):
+    """chain mail: where light and dark cells alternate like a chessboard. The mask, and how far each cell is from the
+    mean of its four neighbours"""
+    mean = lambda places: sum(np.where(shifted(on, j, i, False), shifted(light, j, i), light) for j, i in places) / 4
+    apart = light - mean(((1, 0), (-1, 0), (0, 1), (0, -1)))
+    like = np.abs(light - mean(((1, 1), (-1, -1), (1, -1), (-1, 1))))
+    chess = on & (np.abs(apart) > 7) & (like < 0.6 * np.abs(apart))
+    return on & (uniform_filter(chess.astype(float), 5, mode="constant") > 0.34), apart
+
+
 def cover(count, corner, length, size):
     """count x length: how much of each doll pixel every cell of the picture covers"""
     out = np.zeros((count, length))
@@ -234,13 +245,19 @@ def small(cell, size, corner, area):
     down = lambda q: rows @ q @ columns.T
     colour = np.where(hole[..., None], 10, cell)
     light = colour @ kit.LUMA
+    woven, apart = weave(light, on)
+    # the chessboard of the picture is finer than the doll's pixels: it goes, and comes back in their size at the end
+    colour = np.where(
+        woven[..., None], np.clip(colour * ((light - 0.5 * apart) / np.maximum(light, 1))[..., None], 0, 255), colour
+    )
+    light = colour @ kit.LUMA
     beside = np.zeros_like(on)
     for dy in (-1, 0, 1):
         for dx in (-1, 0, 1):
             beside |= shifted(~on, dy, dx, True)
     outline = on & beside & (light < 70)
-    ink = thin(light, on, 1, 34) & ~outline & (light < 54)
-    trim = thin(light, on, -1, 38) & ~outline & ~ink
+    ink = thin(light, on, 1, 34) & ~outline & (light < 54) & ~woven
+    trim = thin(light, on, -1, 38) & ~outline & ~ink & ~woven
     field = on & ~outline & ~ink & ~trim
 
     def mean(mask):
@@ -252,6 +269,9 @@ def small(cell, size, corner, area):
     plain = np.clip(plain * contrast(light, field, weight, known, down)[..., None], 0, 255)
     part = lambda mask: down(mask.astype(float))
     out = np.where(known[..., None], plain, mean(on & ~outline)[0])
+    rings = np.clip(down(np.abs(apart) * woven) / np.maximum(part(woven), 1e-6) * 0.45, 4, 11)
+    rings = np.where(part(woven) > 0.6, np.where((X + Y) % 2 == 0, rings, -rings), 0)
+    out = np.clip(out * np.clip(1 + rings / np.maximum(out @ kit.LUMA, 24), 0.5, 1.5)[..., None], 0, 255)
     out = np.where((part(ink) >= 0.36)[..., None], mean(ink)[0] * 0.85, out)
     out = np.where(((part(trim) >= 0.40) & (part(trim) > part(ink)))[..., None], mean(trim)[0], out)
     line, line_colour = part(outline) >= 0.33, mean(outline)[0]
@@ -284,7 +304,13 @@ def contrast(light, field, weight, known, down, strength=0.8):
 
 
 # ------------------------------------------------------------------ its parts
-# the shoulder plates and the boots of the model, where it stands on the doll: (x, y, half width, half height)
+# the helmet, the shoulder plates and the boots of the model, where it stands on the doll: (x, y, half width, half height)
+HELMET = {
+    (2, False): ((37.8, 36.5, 4.6, 6),),
+    (0, False): ((39.2, 36, 5.3, 6.3),),
+    (2, True): ((32.5, 22, 4.4, 5.8),),
+    (0, True): ((30.2, 30, 5, 6),),
+}
 SHOULDERS = {
     (2, False): ((48.5, 38, 3.6, 3.6), (29.3, 38.5, 1.9, 3.6)),
     (0, False): ((50.5, 39.5, 3.4, 3.4), (31.3, 40, 1.9, 3.2)),
@@ -310,11 +336,13 @@ def hearts(pose, model):
     """{part: pixels that are surely its own}, from the body under the figure"""
     m, key = mould(pose), (pose[0], pose[3])
     head, trunk = m["hair"] | m["face"], m["shirt"] | m["arm"] | m["hand"]
-    plates = round_(SHOULDERS[key]) if model == "plate" else np.zeros((64, 64), bool)
+    plates, helmet = (
+        round_(place[key]) if model == "plate" else np.zeros((64, 64), bool) for place in (SHOULDERS, HELMET)
+    )
     away = lambda mask: distance_transform_edt(~mask)
     hands = binary_erosion(m["hand"] | spread(m["hand"]))
     body = (
-        (binary_erosion(trunk | head) & trunk & (away(head) > 2.2) & (Y <= np.nonzero(m["leg"])[0].min()))
+        (binary_erosion(trunk | head) & trunk & (away(head | helmet) > 2.2) & (Y <= np.nonzero(m["leg"])[0].min()))
         | plates
         | hands
     )
@@ -322,7 +350,7 @@ def hearts(pose, model):
     legs = m["leg"] & (m["u"] > 0.25) & (m["u"] < 0.95) & (away(feet) > 3) & (away(body) > 2.5)
     if model == "robe":  # the robe is all one: it hides the legs
         body, legs = body | legs, np.zeros((64, 64), bool)
-    return {"head": binary_erosion(head) & ~spread(plates), "body": body & ~legs, "legs": legs, "feet": feet}
+    return {"head": (binary_erosion(head) | helmet) & ~spread(plates), "body": body & ~legs, "legs": legs, "feet": feet}
 
 
 def palette(colours, count=5):
@@ -405,8 +433,8 @@ def mark(text):
     return found[1], (found[2], *map(int, found.groups()[2:]))
 
 
-def read(path, name, model, new_marks=(), at=None):
-    """at: {home pose: corner}, when the figures do not stand where the model has them"""
+def read(path, name, model, new_marks=(), only=tuple(FIGURES)):
+    """only: the figures to take from the picture; the others stay as they are in the sheet"""
     for text in new_marks:
         mark(text)
     if new_marks:
@@ -416,22 +444,25 @@ def read(path, name, model, new_marks=(), at=None):
     if max(abs(picture.size[0] - WIDTH), abs(picture.size[1] - HEIGHT)) > 4:
         raise SystemExit(f"{path}: {picture.size[0]} x {picture.size[1]}, the model is {WIDTH} x {HEIGHT}")
     (cell, size), marks = cells(np.asarray(picture).astype(float)), marks_of(name)
-    out = np.zeros((128, 256, 4), np.uint8)
+    target = f"{painted.FOLDER}/{name}.{model}.png"
+    out = np.array(Image.open(target)) if os.path.exists(target) else np.zeros((128, 256, 4), np.uint8)
     h, w = cell.shape[0] // 2, cell.shape[1] // 2
     for i, (key, pose) in enumerate(FIGURES.items()):
+        if key not in only:
+            continue
+        out[:, 64 * i : 64 * i + 64] = 0
         area = np.s_[i // 2 * h : (i // 2 + 1) * h, i % 2 * w : (i % 2 + 1) * w]
-        figure = small(cell, size, (at or corners(model))[pose], area)
+        figure = small(cell, size, corners(model)[pose], area)
         dx, dy = PLACE[model][pose[0], pose[3]]
         figure = shifted(figure.transpose(2, 0, 1), dy, dx).transpose(1, 2, 0)
         parts = cut(figure, pose, model, marks.get(key, ()))
         out[:64, 64 * i : 64 * i + 64] = figure
         for j, colour in enumerate((*painted.PARTS.values(), painted.CLOAK_COLOUR)):
             out[64:, 64 * i : 64 * i + 64][parts == j] = (*colour, 255)
-    path = f"{painted.FOLDER}/{name}.{model}.png"
-    Image.fromarray(out).save(path, optimize=True)
+    Image.fromarray(out).save(target, optimize=True)
     painted.sheet.cache_clear()
     painted.figure.cache_clear()
-    print(path)
+    print(target)
 
 
 def parts(path, names, zoom=10):
@@ -475,6 +506,9 @@ def main():
     command.add_argument("set")
     command.add_argument("--model", choices=MODELS, default="plate")
     command.add_argument("--mark", action="append", default=[])
+    command.add_argument(
+        "--only", nargs="+", choices=FIGURES, default=list(FIGURES), help="these figures of the picture"
+    )
     command = commands.add_parser("parts")
     command.add_argument("picture")
     command.add_argument("sets", nargs="+")
@@ -486,7 +520,7 @@ def main():
     elif args.command == "learn":
         learn(args.jobs)
     elif args.command == "read":
-        read(args.picture, args.set, args.model, args.mark)
+        read(args.picture, args.set, args.model, args.mark, args.only)
     elif args.command == "parts":
         parts(args.picture, args.sets)
 
