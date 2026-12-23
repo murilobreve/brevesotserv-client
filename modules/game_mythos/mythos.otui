@@ -1014,75 +1014,9 @@ MythosSummaryCard < UIWidget
 // gives the next chests.
 
 // a tier of chests: its chest, its name, how many wait (click: choose it)
-MythosTierCard < UIWidget
-  size: 148 58
-  image-source: /images/ui/panel_flat
-  image-border: 1
-  border-width: 0
-  border-color: #c0c0c0
-  $hover:
-    background-color: #ffffff12
-  $!hover:
-    background-color: #00000000
-  $on:
-    border-width: 1
-    background-color: #ffffff1c
-
-  BrevesCell
-    id: cell
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 6
-    size: 42 42
-    phantom: true
-
-    UIItem
-      id: item
-      anchors.centerIn: parent
-      size: 32 32
-      virtual: true
-      phantom: true
-
-    UIWidget
-      id: art
-      anchors.centerIn: parent
-      size: 40 40
-      phantom: true
-      visible: false
-
-  Label
-    id: name
-    anchors.top: parent.top
-    anchors.left: cell.right
-    anchors.right: parent.right
-    margin-top: 9
-    margin-left: 7
-    margin-right: 4
-    height: 13
-    font: Verdana Bold-11px
-    color: #dfdfdf
-    text-wrap: false
-    phantom: true
-
-  Label
-    id: count
-    anchors.top: name.bottom
-    anchors.left: name.left
-    anchors.right: parent.right
-    margin-top: 4
-    margin-right: 4
-    height: 14
-    font: verdana-11px-antialised
-    color: #909090
-    text-wrap: false
-    phantom: true
-
-// a cell of the strip (the Tasks shop's ChestCell): the prize's picture over
-// a bar of its tier's colour; the cell the strip stopped on gets that colour
-// on its border
-MythosReelCell < UIWidget
-  size: 46 46
-  background-color: #363636
+MythosPrizeCell < UIWidget
+  size: 34 34
+  background-color: #2a2a2a
   border-width: 1
   border-color: #272727
 
@@ -1090,7 +1024,6 @@ MythosReelCell < UIWidget
     id: item
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 5
     size: 32 32
     virtual: true
     phantom: true
@@ -1099,7 +1032,6 @@ MythosReelCell < UIWidget
     id: icon
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 5
     size: 32 32
     phantom: true
     visible: false
@@ -1110,16 +1042,145 @@ MythosReelCell < UIWidget
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     margin: 0 1 1 1
-    height: 4
+    height: 2
+    phantom: true
+
+// a chest of the page: its picture, the best it may give, its price, the
+// button
+MythosChestCard < UIWidget
+  size: 204 300
+  image-source: /images/ui/panel_flat
+  image-border: 1
+  focusable: false
+
+  UIWidget
+    id: art
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 6
+    size: 128 128
+    phantom: true
+
+  Label
+    id: name
+    anchors.top: art.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 16
+    text-align: center
+    font: Verdana Bold-13px
+    color: #ffffff
+
+  UIWidget
+    id: best
+    anchors.top: name.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 12
+    size: 186 34
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  Label
+    id: price
+    anchors.top: best.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 12
+    height: 14
+    text-align: center
+    font: Verdana Bold-11px
+    color: #ffffff
+
+  MythosPrimaryButton
+    id: open
+    anchors.top: price.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 8
+    size: 186 30
+
+  UIButton
+    id: odds
+    anchors.top: open.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 10
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+    text-auto-resize: true
+    $hover:
+      color: #ffffff
+
+MythosReelCell < UIWidget
+  size: 76 76
+  background-color: #2a2a2a
+  border-width: 1
+  border-color: #272727
+  phantom: true
+
+  UIItem
+    id: item
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 4
+    size: 64 64
+    virtual: true
+    phantom: true
+
+  UIWidget
+    id: icon
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 4
+    size: 64 64
+    phantom: true
+    visible: false
+
+  UIWidget
+    id: bar
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 0 1 1 1
+    height: 3
     background-color: #c0c0c0
     phantom: true
 
-// a line of the odds, in its tier's colour
-MythosOddsLine < Label
-  height: 14
-  font: verdana-11px-antialised
-  color: #c0c0c0
-  text-wrap: false
+// a prize of a chest's odds: its picture, its name in its grade's colour,
+// its chance
+MythosOddsRow < UIWidget
+  height: 40
+  image-source: /images/ui/panel_flat
+  image-border: 1
+  phantom: true
+
+  MythosPrizeCell
+    id: cell
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+
+  Label
+    id: chance
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 10
+    width: 44
+    text-align: right
+    font: Verdana Bold-11px
+    color: #ffffff
+
+  Label
+    id: name
+    anchors.left: cell.right
+    anchors.right: chance.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 10
+    margin-right: 4
+    text-wrap: true
+    text-auto-resize: true
+    font: verdana-11px-antialised
 
 // a row of "Próximos baús": the chest it gives, what it is, how far, and
 // its steps (presence's hours, the first week's days, the contract's goals)
@@ -1622,8 +1683,8 @@ MythosWindow
       cell-spacing: 6
       num-columns: 3
 
-  // the Baús page: its parts are made once (the strip must not be rebuilt
-  // while it slides); renderChests fills them
+  // the Baús page (mythos.lua, renderChests): one of its four parts shows;
+  // the strip must not be rebuilt while it slides
   UIWidget
     id: chestsPage
     anchors.top: message.bottom
@@ -1634,127 +1695,280 @@ MythosWindow
     margin-bottom: 6
     focusable: false
     visible: false
-    layout:
-      type: verticalBox
-      spacing: 4
-
-    MythosCaption
-      id: mineCaption
-      height: 22
-
-      MythosButton
-        id: roulette
-        anchors.right: shop.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-right: 6
-        size: 90 22
-        visible: false
-
-      MythosButton
-        id: shop
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        size: 90 22
 
     UIWidget
-      id: tierRow
-      height: 58
+      id: cards
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      size: 628 300
+      phantom: true
       layout:
         type: horizontalBox
         spacing: 8
 
+    // the line under the cards: what matters now, and the free chests
     UIWidget
-      id: reel
-      height: 56
-      image-source: /images/ui/textedit
-      image-border: 1
-      clipping: true
+      id: foot
+      anchors.top: cards.bottom
+      anchors.left: cards.left
+      anchors.right: cards.right
+      margin-top: 8
+      height: 36
+      phantom: true
 
-      UIWidget
-        id: strip
-        anchors.top: parent.top
+      UIItem
+        id: item
         anchors.left: parent.left
-        margin-top: 5
+        anchors.verticalCenter: parent.verticalCenter
         margin-left: 4
-        height: 46
+        size: 32 32
+        virtual: true
         phantom: true
-        layout:
-          type: horizontalBox
-          spacing: 4
-
-      UIWidget
-        id: marker
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.horizontalCenter: parent.horizontalCenter
-        margin: 1 0 1 0
-        width: 2
-        background-color: #f1d399
-        phantom: true
-        visible: false
-
-    UIWidget
-      id: openRow
-      height: 22
 
       Label
-        id: result
+        id: text
         anchors.left: parent.left
-        anchors.right: oddsToggle.left
         anchors.verticalCenter: parent.verticalCenter
-        margin-left: 2
-        margin-right: 8
-        font: verdana-11px-antialised
-        color: #dfdfdf
-        text-wrap: false
-
-      // the odds by grade on demand
-      UIButton
-        id: oddsToggle
-        anchors.right: open.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-right: 12
-        height: 14
-        font: verdana-11px-antialised
-        color: #909090
+        margin-left: 4
         text-auto-resize: true
-
-        $hover:
-          color: #ffffff
+        font: verdana-11px-antialised
+        color: #c0c0c0
 
       MythosButton
-        id: open
+        id: free
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        size: 90 22
+        size: 100 22
 
-    Label
-      id: luck
-      height: 14
-      font: verdana-11px-antialised
-      color: #909090
-      text-wrap: false
+      MythosPrimaryButton
+        id: go
+        anchors.left: text.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 14
+        size: 86 22
 
+    // every prize of one chest and its chance
     UIWidget
       id: odds
-      height: 74
+      anchors.fill: parent
+      phantom: true
       visible: false
-      image-source: /images/ui/panel_flat
-      image-border: 1
-      padding: 4 8 4 8
-      layout:
-        type: verticalBox
-        spacing: 0
 
-    MythosCaption
-      id: aheadCaption
+      UIWidget
+        id: art
+        anchors.top: parent.top
+        anchors.left: parent.left
+        size: 56 56
+        phantom: true
 
+      UIItem
+        id: item
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin: 12 0 0 12
+        size: 32 32
+        virtual: true
+        phantom: true
+
+      Label
+        id: name
+        anchors.top: parent.top
+        anchors.left: art.right
+        margin-top: 12
+        margin-left: 10
+        text-auto-resize: true
+        font: Verdana Bold-13px
+        color: #ffffff
+
+      Label
+        id: luck
+        anchors.top: name.bottom
+        anchors.left: name.left
+        margin-top: 4
+        text-auto-resize: true
+        font: verdana-11px-antialised
+        color: #909090
+
+      MythosButton
+        id: back
+        anchors.top: parent.top
+        anchors.right: parent.right
+        margin-top: 16
+        size: 86 22
+
+      UIWidget
+        id: list
+        anchors.top: art.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-top: 8
+        phantom: true
+        layout:
+          type: grid
+          cell-size: 310 40
+          cell-spacing: 6
+          num-columns: 2
+
+    // what gives the next chests
     UIWidget
-      id: ahead
-      height: 180
-      layout:
-        type: verticalBox
-        spacing: 4
+      id: free
+      anchors.fill: parent
+      phantom: true
+      visible: false
+
+      Label
+        id: name
+        anchors.left: parent.left
+        anchors.verticalCenter: back.verticalCenter
+        margin-left: 2
+        text-auto-resize: true
+        font: Verdana Bold-11px
+        color: #ffffff
+
+      MythosButton
+        id: back
+        anchors.top: parent.top
+        anchors.right: parent.right
+        size: 86 22
+
+      UIWidget
+        id: list
+        anchors.top: back.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-top: 8
+        phantom: true
+        layout:
+          type: verticalBox
+          spacing: 4
+
+    // one chest opening: the strip runs, then the prize's name
+    UIWidget
+      id: stage
+      anchors.fill: parent
+      phantom: true
+      visible: false
+
+      UIWidget
+        id: art
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        size: 128 128
+        phantom: true
+
+      UIItem
+        id: item
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        margin-top: 32
+        size: 64 64
+        virtual: true
+        phantom: true
+
+      Label
+        id: name
+        anchors.top: art.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 16
+        text-align: center
+        font: Verdana Bold-13px
+        color: #ffffff
+
+      UIWidget
+        id: reel
+        anchors.top: name.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 6
+        height: 92
+        background-color: #161616
+        border-width: 1
+        border-color: #00000077
+        clipping: true
+        change-cursor-image: true
+        cursor: pointer
+
+        UIWidget
+          id: strip
+          anchors.top: parent.top
+          anchors.left: parent.left
+          margin-top: 8
+          margin-left: 4
+          height: 76
+          phantom: true
+          layout:
+            type: horizontalBox
+            spacing: 4
+
+        UIWidget
+          id: marker
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
+          anchors.horizontalCenter: parent.horizontalCenter
+          width: 2
+          phantom: true
+          visible: false
+
+          UIWidget
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 14
+            background-color: #ffffff
+            phantom: true
+
+          UIWidget
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 14
+            background-color: #ffffff
+            phantom: true
+
+      // what came, in its grade's colour
+      Label
+        id: prize
+        anchors.top: reel.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 12
+        height: 18
+        text-align: center
+        font: Verdana Bold-13px
+        color: #ffffff
+
+      Label
+        id: grade
+        anchors.top: prize.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 2
+        height: 14
+        text-align: center
+        font: verdana-11px-antialised
+        color: #909090
+
+      MythosPrimaryButton
+        id: again
+        anchors.top: grade.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        margin-top: 12
+        size: 200 30
+
+      MythosButton
+        id: back
+        anchors.left: parent.left
+        anchors.verticalCenter: again.verticalCenter
+        size: 86 22
+
+      MythosButton
+        id: roulette
+        anchors.right: parent.right
+        anchors.verticalCenter: again.verticalCenter
+        size: 140 22
 
   MythosScrollBar
     id: listScroll

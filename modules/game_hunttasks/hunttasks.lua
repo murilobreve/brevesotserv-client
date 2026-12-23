@@ -1883,21 +1883,14 @@ local OFFER_IMAGES = {
     preyslot = '/images/game/prey/prey_select',
 }
 
-local SHOP_ART = { madeira = 'wood', prata = 'silver', ouro = 'gold' }
-local function setOfferImage(box, offer, mountLook, large)
+local function setOfferImage(box, offer, mountLook)
     if offer.key == 'montaria' and not (mountLook and mountLook > 0) then
         mountLook = FALLBACK_MOUNT_LOOK
     end
     box.item:setVisible(false)
     box.icon:setVisible(false)
     box.creature:setVisible(false)
-    local sprite = offer.chest and SHOP_ART[offer.chest.key]
-    local size = sprite and (large and 80 or 56) or 32
-    box.icon:setSize({ width = size, height = size })
-    if sprite then
-        box.icon:setVisible(true)
-        box.icon:setImageSource('/images/mythos/atlas/' .. sprite .. size)
-    elseif offer.key == 'montaria' and mountLook and mountLook > 0 then
+    if offer.key == 'montaria' and mountLook and mountLook > 0 then
         box.creature:setVisible(true)
         box.creature:setOutfit({ type = mountLook })
     elseif offer.key == 'coins' then
@@ -1946,316 +1939,50 @@ end
 
 -- ---------------------------------------------------------------- chests
 
--- A chest of the shop (the owner, 2026-11-30: "tipo do CS, os itens que vão
--- vindo"): the server rolls and records the prize, then sends a strip of
--- prizes and where it stops ("chestResult"); the strip slides here and slows
--- down until the prize is under the mark, and the server gives the prize when
--- it stops (PrizeReel.ended(pid); the owner, 2026-12-06: no spoiler). The
--- slide decides nothing: closing the window, another tab or "Pular" only end
--- it sooner.
--- The cells are made once and moved as one (the strip's margin): the
--- browser build is slow, nothing is rebuilt while it slides.
+-- The shop's chests are bought and opened on the Baús page of the Mythos
+-- window (game_mythos, renderChests), beside the ones he earned: the shop
+-- has one row that leads there. The prices, the points and the messages are
+-- this module's (opcode 122), so the page asks through here.
+local chestAnswer, chestAnswerEvent
 
--- the tiers of the prizes, in the grades' colours of the rarity windows
-local TIER_COLORS = { '#c0c0c0', '#63c08a', '#4f8fe8', '#af78ea', '#e2a443', '#e8e4ff' }
-local CELL, CELL_GAP = 46, 4
-local REEL_MS, REEL_FRAME_MS = 5200, 25
-local DESC_TOP, DESC_TOP_CHEST = 40, 92
--- rolling: the strip is sliding; waiting: the server was asked; result: the
--- last "chestResult", shown until another offer is picked
-local reel = { rolling = false, waiting = false }
-
--- the Hunt Points to show: while the strip slides, the ones of before with
--- the chest paid, so a prize in points is not told by the balance first
-local function shownPoints()
-    if reel.rolling and reel.shownPoints then
-        return reel.shownPoints
+local function endChestAsk()
+    local answer = chestAnswer
+    chestAnswer = nil
+    if chestAnswerEvent then
+        removeEvent(chestAnswerEvent)
+        chestAnswerEvent = nil
     end
-    return state and state.points or 0
+    return answer
 end
 
--- 46 -> "46%", 3.5 -> "3,5%"
-local function chanceText(value)
-    local text = string.format('%.1f', tonumber(value) or 0)
-    text = text:gsub('%.0$', '')
-    text = text:gsub('%.', ',')
-    return text .. '%'
+---Buys and opens the shop's chest `key` (madeira, prata, ouro). `answer` gets
+---the server's "chestResult", or nil and the reason. False: nothing was asked.
+function buyChest(key, answer)
+    if chestAnswer or not state then
+        return false
+    end
+    chestAnswer = answer
+    chestAnswerEvent = scheduleEvent(endChestAsk, 6000)
+    send({ action = 'chest', key = key })
+    return true
 end
 
-local function reelWidgets()
-    local details = window.shopPanel.details
-    return details.reel, details.reel.strip, details.reel.marker, details.reelResult
+---A prize a full backpack left waiting (state.chestPending): takes it.
+function takeChestPrize()
+    send({ action = 'chestTake' })
 end
 
--- a cell of the strip: the prize's picture and its tier's colour
-local function fillCell(cell, itemId, icon, tier)
-    local hasItem = (tonumber(itemId) or 0) > 0
-    cell.item:setVisible(hasItem)
-    cell.icon:setVisible(not hasItem)
-    if hasItem then
-        cell.item:setItemId(itemId)
-    else
-        cell.icon:setImageSource(icon == 'wildcards' and '/images/game/prey/prey_select' or '/game_brevespanel/images/taskshop')
-    end
-    cell.bar:setBackgroundColor(TIER_COLORS[tonumber(tier) or 1] or TIER_COLORS[1])
-    cell:setBorderColor('#272727')
-end
-
--- `count` cells showing, the others kept hidden for the next strip
-local function stripCells(count)
-    local _, strip = reelWidgets()
-    while strip:getChildCount() < count do
-        g_ui.createWidget('ChestCell', strip)
-    end
-    local cells = strip:getChildren()
-    for index, cell in ipairs(cells) do
-        cell:setVisible(index <= count)
-    end
-    strip:setWidth(count * (CELL + CELL_GAP))
-    return cells
-end
-
-local function stopReelEvents()
-    if reel.event then
-        removeEvent(reel.event)
-        reel.event = nil
-    end
-    if reel.waitEvent then
-        removeEvent(reel.waitEvent)
-        reel.waitEvent = nil
-    end
-end
-
--- the strip stops on the prize, now. `quiet`: the caller draws the window
--- itself (another offer, another tab, the window closing)
--- the bar's points badge, drawn again when the reel ends (set further down,
--- where updateBadge is: a points prize left the badge at the balance of
--- before until the next kill)
-local reelBadge
-
-local function finishReel(quiet)
-    if not reel.rolling then
-        return
-    end
-    reel.rolling = false
-    stopReelEvents()
-    local data = reel.data
-    reel.result = data
-    -- the server gives the prize now (gamelib prizereel.lua)
-    if data and PrizeReel and PrizeReel.ended then
-        PrizeReel.ended(data.pid)
-    end
-    if window and data then
-        local _, strip, _, result = reelWidgets()
-        strip:setMarginLeft(-math.floor(reel.target + 0.5))
-        local color = TIER_COLORS[tonumber(data.prize.tier) or 1] or TIER_COLORS[1]
-        local cell = strip:getChildren()[data.stop]
-        if cell then
-            cell:setBorderColor(color)
-        end
-        result:setColor(color)
-        -- (an item's own name already ends with its grade: "glacial rod (Communis)")
-        local tierName, prizeLabel = tostring(data.prize.tierName or ''), tostring(data.prize.label or '')
-        result:setText(prizeLabel:find(tierName, 1, true) and prizeLabel or (tierName .. ': ' .. prizeLabel))
-        showMessage(data.text, true)
-        if MythosSound and MythosSound.event then
-            local tier = tonumber(data.prize.tier) or 1
-            if tier >= 6 and MythosSound.play then
-                MythosSound.play('bell', 0.9)
-            end
-            MythosSound.event(tier >= 4 and 'win' or 'plain', 0)
-        end
-    end
-    if not quiet then
-        -- the state that came while it slid
-        refresh()
-    end
-    if reelBadge then
-        reelBadge()
-    end
-end
-
-local function stepReel()
-    if not reel.rolling or not window then
-        return
-    end
-    local reelBox, strip = reelWidgets()
-    local t = math.min(1, (g_clock.millis() - reel.startedAt) / REEL_MS)
-    -- fast at first, then slower and slower
-    local offset = math.floor(reel.target * (1 - (1 - t) ^ 4) + 0.5)
-    strip:setMarginLeft(-offset)
-    local under = math.floor((offset + reelBox:getWidth() / 2) / (CELL + CELL_GAP))
-    if under ~= reel.lastCell then
-        reel.lastCell = under
-        local now = g_clock.millis()
-        if now - reel.lastTick >= 70 and MythosSound and MythosSound.play then
-            reel.lastTick = now
-            MythosSound.play('tick', 0.35)
-        end
-    end
-    if t >= 1 then
-        finishReel()
-    end
-end
-
-local function startReel(data)
-    local reelBox, strip, marker, result = reelWidgets()
-    local cells = stripCells(#data.strip)
-    for index, cell in ipairs(data.strip) do
-        fillCell(cells[index], cell.i, cell.c, cell.t)
-        cells[index]:setTooltip('')
-    end
-    marker:setVisible(true)
-    result:setText('')
-    -- the prize's cell under the mark, a little off its middle
-    local middle = (data.stop - 1) * (CELL + CELL_GAP) + CELL / 2 + math.random(-15, 15)
-    reel.target = math.max(0, middle - reelBox:getWidth() / 2)
-    reel.data, reel.result = data, nil
-    reel.startedAt, reel.lastCell, reel.lastTick = g_clock.millis(), 0, 0
-    reel.rolling = true
-    strip:setMarginLeft(0)
-    stopReelEvents()
-    reel.event = cycleEvent(stepReel, REEL_FRAME_MS)
-end
-
--- the server answered, or will not: the wait is over
-local function endChestWait()
-    reel.waiting = false
-    if reel.waitEvent then
-        removeEvent(reel.waitEvent)
-        reel.waitEvent = nil
-    end
-end
-
-local function openChest(chest)
-    if reel.rolling then
-        -- the button reads "Pular"; the second click of a double click on
-        -- "Abrir" is not a skip
-        if g_clock.millis() - (reel.sentAt or 0) >= 700 then
-            finishReel()
-        end
-        return
-    end
-    if reel.waiting or not state then
-        return
-    end
-    reel.waiting, reel.result = true, nil
-    reel.sentAt = g_clock.millis()
-    reel.pointsBefore = state.points or 0
-    local details = window.shopPanel.details
-    details.buy:setEnabled(false)
-    window.earned:setEnabled(false)
-    details.buy:setText(tr('Abrindo...'))
-    send({ action = 'chest', key = chest.key })
-    reel.waitEvent = scheduleEvent(function()
-        reel.waitEvent = nil
-        if reel.waiting then
-            reel.waiting = false
-            showMessage(tr('O servidor não respondeu. Se o baú abriu, o prêmio já está com você.'), false)
-            refresh()
-        end
-    end, 6000)
-end
-
--- the chosen chest: its picture and price, the strip, and every prize with
--- its chance
-local function showChestDetails(offer)
-    local chest = offer.chest
-    selectedOffer = offer
-    quantityKey = offer.key
-    local details = window.shopPanel.details
-    local reelBox, strip, marker, result = reelWidgets()
-    details.name:setText(chest.name)
-    details.quantity:setVisible(false)
-    details.options.onOptionChange = nil
-    details.options:clearOptions()
-    details.options:setVisible(false)
-    setOfferImage(details.image, offer, nil, true)
-    reelBox:setVisible(true)
-    result:setVisible(true)
-    details.descBox:setMarginTop(DESC_TOP_CHEST)
-
-    local affordable = shownPoints() >= chest.price
-    details.price:setText(formatNumber(chest.price))
-    details.price:setColor(affordable and '#dfdfdf' or '#f75f5f')
-    local pending = state.chestPending
-    local shown = reel.result and reel.result.key == chest.key
-    if pending then
-        -- a prize a full backpack left waiting: it comes before another chest
-        details.buy:setText(tr('Receber'))
-        details.buy:setEnabled(true)
-        details.buy.onClick = function()
-            send({ action = 'chestTake' })
-        end
-    else
-        details.buy:setText(reel.waiting and say('Abrindo...', 'Opening...')
-            or say('Comprar', 'Buy'))
-        details.buy:setEnabled(affordable and not reel.waiting)
-        details.buy.onClick = function()
-            openChest(chest)
-        end
-    end
-
-    if not shown then
-        -- at rest: what the chest holds, the best first
-        local cells = stripCells(#chest.prizes)
-        for index = 1, #chest.prizes do
-            local prize = chest.prizes[#chest.prizes + 1 - index]
-            fillCell(cells[index], prize.item, prize.icon, prize.tier)
-            cells[index]:setTooltip(tostring(prize.label) .. ' (' .. chanceText(prize.chance) .. ')')
-        end
-        strip:setMarginLeft(4)
-        marker:setVisible(false)
-        local left = shownPoints() - chest.price
-        result:setColor(affordable and '#c0c0c0' or '#f7a55f')
-        result:setText(affordable
-            and ''
-            or say('Faltam %s', '%s more', formatNumber(-left)))
-    end
-    if pending then
-        result:setColor(RISKY)
-        result:setText(tr('Prêmio guardado: ') .. tostring(pending))
-    end
-
-    details.descBox:destroyChildren()
-    -- a grade a line: its chance, then its prizes, each with its own
-    for _, tier in ipairs(chest.tiers or {}) do
-        local parts = {}
-        for _, prize in ipairs(chest.prizes) do
-            if prize.tier == tier.tier then
-                parts[#parts + 1] = tostring(prize.label) .. ' ' .. chanceText(prize.chance)
-            end
-        end
-        local line = g_ui.createWidget('ShopChanceLine', details.descBox)
-        line.bar:setBackgroundColor(TIER_COLORS[tier.tier] or TIER_COLORS[1])
-        line.chance:setText(chanceText(tier.chance))
-        line.name:setText(tier.name == 'Comum' and say('Sem raridade', 'No rarity') or tostring(tier.name))
-        line.name:setColor(TIER_COLORS[tier.tier] or TIER_COLORS[1])
-        line:setTooltip(table.concat(parts, '\n'))
-    end
-    if pending then
-        local note = g_ui.createWidget('ShopDescLine', details.descBox)
-        note:setColor(RISKY)
-        note:setText(tr('Libere a mochila ou a Store Inbox e clique em Receber.'))
+local function openChests()
+    local mythos = modules.game_mythos
+    if mythos and mythos.openTarget then
+        hide()
+        mythos.openTarget('chests')
     end
 end
 
 local function showOfferDetails(offer)
-    -- a strip still sliding ends here: its prize is given now
-    finishReel(true)
-    window.earned:setEnabled(not reel.waiting)
-    if not selectedOffer or selectedOffer.key ~= offer.key then
-        reel.result = nil
-    end
-    if offer.chest then
-        showChestDetails(offer)
-        return
-    end
     selectedOffer = offer
     local details = window.shopPanel.details
-    details.reel:setVisible(false)
-    details.reelResult:setVisible(false)
-    details.descBox:setMarginTop(DESC_TOP)
     local info = OFFER_INFO[offer.key] or {}
     details.name:setText(info.name and tr(info.name) or offer.label)
     -- a new offer starts at 1; after a purchase the same one keeps its count
@@ -2375,20 +2102,6 @@ local buildingShop = false
 
 local function renderShop()
     local panel = window.shopPanel
-    local mythos = modules.game_mythos
-    window.earned:setVisible(currentTab == 'shop' and mythos ~= nil and mythos.openTarget ~= nil)
-    window.earned:setText(say('Meus baús', 'My chests'))
-    window.earned.onClick = function()
-        if not reel.waiting and not reel.rolling and mythos and mythos.openTarget then
-            hide()
-            mythos.openTarget('chests')
-        end
-    end
-    window.earned:setEnabled(not reel.waiting and not reel.rolling)
-    if reel.rolling then
-        -- the strip is sliding: the list is drawn when it stops (finishReel)
-        return
-    end
     local keepKey = selectedOffer and selectedOffer.key
     buildingShop = true
     panel.listBox.list:destroyChildren()
@@ -2396,17 +2109,21 @@ local function renderShop()
     local focusRow, focusOffer
     -- cheapest first (a stable sort: equal prices keep the server's order)
     local offers = {}
-    -- the chests come first, whatever their price
-    for i, chest in ipairs(state.chests or {}) do
-        offers[#offers + 1] = { offer = { key = 'chest:' .. tostring(chest.key), chest = chest, price = chest.price, item = chest.item, label = chest.name }, index = i, first = true }
+    local cheapest
+    for _, chest in ipairs(state.chests or {}) do
+        cheapest = math.min(cheapest or chest.price, chest.price)
+    end
+    if cheapest then
+        local row = g_ui.createWidget('ShopChests', panel.listBox.list)
+        row.name:setText(say('Baús', 'Chests'))
+        row.from:setText(say('a partir de', 'from'))
+        row.price:setText(formatNumber(cheapest))
+        row.onClick = openChests
     end
     for i, offer in ipairs(state.shop or {}) do
         offers[#offers + 1] = { offer = offer, index = i }
     end
     table.sort(offers, function(a, b)
-        if (a.first or false) ~= (b.first or false) then
-            return a.first == true
-        end
         if a.offer.price ~= b.offer.price then
             return a.offer.price < b.offer.price
         end
@@ -2417,7 +2134,7 @@ local function renderShop()
         local info = OFFER_INFO[offer.key] or {}
         local row = g_ui.createWidget('ShopOffer', panel.listBox.list)
         row.name:setText(info.name and tr(info.name) or offer.label)
-        row.count:setText(not offer.chest and info.count or '')
+        row.count:setText(info.count or '')
         row.price:setText(formatNumber(offer.price))
         row.price:setColor((state.points or 0) >= offer.price and '#dfdfdf' or '#f75f5f')
         setOfferImage(row.image, offer, offer.key == 'montaria' and state.mounts and state.mounts[1] and state.mounts[1][2])
@@ -2445,7 +2162,7 @@ local function render()
     if not window or not state then
         return
     end
-    window.points:setText(formatNumber(shownPoints()))
+    window.points:setText(formatNumber(state.points or 0))
     renderDaily()
     -- the free task's relics and boss (taskboss.lua)
     TaskBuild.render(state)
@@ -2680,11 +2397,9 @@ local function updateBadge()
     setRowTier(panel, 'trail', trailTier)
     -- "feita", or a timed task's clock (the door shows it)
     updateBarClocks()
-    panel.setFeatureState('taskshop', state and (formatNumber(shownPoints()) .. ' Hunt Points') or nil, '#e2a443')
+    panel.setFeatureState('taskshop', state and (formatNumber(state.points or 0) .. ' Hunt Points') or nil, '#e2a443')
     updateBarTeleports()
 end
-
-reelBadge = updateBadge
 
 -- The row's badge: a timed task's time left ("65:10", whole minutes so the
 -- number never rises), in the step's colour, orange and red near the end; a
@@ -2924,6 +2639,11 @@ function handlers.state(data)
     -- the stopwatch: its event while a task is timed, the tracker now
     syncClock()
     updateTracker()
+    -- (the points and the chests' prices, on the Baús page)
+    local mythos = modules.game_mythos
+    if mythos and mythos.onShopState then
+        mythos.onShopState()
+    end
 end
 
 -- a free task suggested while he hunts without one (suggest.lua)
@@ -3038,11 +2758,10 @@ function handlers.message(data)
         data.ok = true
     end
     -- the answer to a chest that did not open (no points, a prize waiting)
-    if reel.waiting then
-        endChestWait()
-        if window and state then
-            refresh()
-        end
+    local chest = endChestAsk()
+    if chest then
+        chest(nil, data.text)
+        return
     end
     -- (at the hunt already: the window would hide it)
     if data.went and window and window:isVisible() then
@@ -3059,31 +2778,14 @@ function handlers.message(data)
     showMessage(data.text, data.ok)
 end
 
--- a chest opened: the prize is with the character already, the strip shows
--- which one it was
+-- a chest bought on the Baús page: its strip runs there
 function handlers.chestResult(data)
-    endChestWait()
-    if type(data.strip) ~= 'table' or type(data.prize) ~= 'table' or not data.strip[tonumber(data.stop) or 0] then
-        return
+    local chest = endChestAsk()
+    if chest then
+        chest(data)
+    elseif PrizeReel and PrizeReel.ended then
+        PrizeReel.ended(data.pid)
     end
-    local showing = window and window:isVisible() and currentTab == 'shop' and selectedOffer and selectedOffer.chest
-        and selectedOffer.chest.key == data.key
-    if not showing then
-        -- the window moved on: say what came, with no strip (and the server
-        -- gives it now)
-        if PrizeReel and PrizeReel.ended then
-            PrizeReel.ended(data.pid)
-        end
-        if window then
-            showMessage(data.text, true)
-        end
-        return
-    end
-    reel.shownPoints = (reel.pointsBefore or (state and state.points) or 0) - (tonumber(selectedOffer.chest.price) or 0)
-    startReel(data)
-    local details = window.shopPanel.details
-    details.buy:setText(tr('Pular'))
-    details.buy:setEnabled(true)
 end
 
 -- a daily task or a Trail step just done: a banner at the top of the map,
@@ -3173,8 +2875,6 @@ end
 
 local shopInside = false -- the shop is open from its tab, not from Evoluir
 function selectTab(tab)
-    -- a chest's strip still sliding ends with the tab
-    finishReel(true)
     -- the shop opened by its tab here keeps the strip (from Evoluir it has none)
     local inside = window:isVisible() and (currentTab ~= 'shop' or shopInside)
     shopInside = tab == 'shop' and inside
@@ -3214,7 +2914,6 @@ function selectTab(tab)
     window.recordsButton:setVisible(tab ~= 'shop')
     window.trackerCheck:setVisible(tab ~= 'shop')
     window.suggestCheck:setVisible(tab ~= 'shop')
-    window.earned:setVisible(false)
     -- opened from one of the three panel rows: no tabs, the row says where.
     -- With no row for the Daily Task in the bar (2026-11-19) the tabs stay:
     -- they are the way to it
@@ -3257,9 +2956,6 @@ end
 
 function hide()
     closeRerollBox()
-    -- (a chest's strip still sliding ends: its prize is given now)
-    finishReel(true)
-    endChestWait()
     if not window then
         return
     end
@@ -3353,7 +3049,8 @@ local function onGameEnd()
     warned = {}
     syncClock()
     destroyTracker()
-    reel.result, reel.data, reel.shownPoints, selectedOffer = nil, nil, nil, nil
+    endChestAsk()
+    selectedOffer = nil
     updateBadge()
     trailBuilt = false
     if window then
@@ -3415,8 +3112,7 @@ function terminate()
     TaskBuild.terminate()
     TaskRecords.terminate()
     TaskSuggest.terminate()
-    reel.rolling, reel.waiting = false, false
-    stopReelEvents()
+    endChestAsk()
     if toolbarButton then
         toolbarButton:destroy()
         toolbarButton = nil
