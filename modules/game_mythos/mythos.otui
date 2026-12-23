@@ -217,7 +217,7 @@ MythosIcon < UIWidget
 // too much information): its picture, its door, a few words, the bar. A
 // click goes to where it is done; the whole goal is in the tooltip.
 MythosGoalChip < UIWidget
-  size: 152 64
+  size: 144 64
   image-source: /images/ui/panel_flat
   image-border: 1
   $hover:
@@ -300,7 +300,7 @@ MythosSmallPip < MythosPip
 // the day's chest at the end of the contract's row: the chest, what it
 // gives, the days in a row (or the button that opens a kept contract)
 MythosDayChest < UIWidget
-  size: 144 64
+  size: 136 64
   image-source: /images/ui/panel_flat
   image-border: 1
 
@@ -397,7 +397,7 @@ MythosLinkRow < UIWidget
 
 // the week's contracts, one pip each
 MythosWeekCard < UIWidget
-  size: 196 84
+  size: 187 84
   image-source: /images/ui/panel_flat
   image-border: 1
 
@@ -448,7 +448,7 @@ MythosWeekCard < UIWidget
 // one option of the vault: its picture, its name, the button; or the place
 // of an option the week has yet to open
 MythosVaultSlot < UIWidget
-  size: 134 84
+  size: 127 84
   image-source: /images/ui/panel_flat
   image-border: 1
 
@@ -602,7 +602,7 @@ MythosDayBox < UIWidget
     phantom: true
 
 // ---------------------------------------------------------------- the other pages' cards
-// (rows of cards inside the list: 608 wide, the list's width without its bar)
+// (rows of cards inside the list: 576 wide, the list's width without its bar)
 
 // a track of the Maestria: its picture, its rank as pips, what it gives,
 // what the next rank asks and the button that buys it
@@ -711,7 +711,7 @@ MythosTrackCard < UIWidget
 
 // a trophy: the outfit as the character would wear it, its three pieces
 MythosTrophyCard < UIWidget
-  size: 300 112
+  size: 284 112
   image-source: /images/ui/panel_flat
   image-border: 1
 
@@ -797,7 +797,7 @@ MythosTrophyCard < UIWidget
 
 // a monster's seal: the monster, its level as pips
 MythosSealCell < UIWidget
-  size: 58 62
+  size: 55 62
   image-source: /images/ui/panel_flat
   image-border: 1
 
@@ -1048,7 +1048,7 @@ MythosPrizeCell < UIWidget
 // a chest of the page: its picture, the best it may give, its price, the
 // button
 MythosChestCard < UIWidget
-  size: 204 300
+  size: 192 300
   image-source: /images/ui/panel_flat
   image-border: 1
   focusable: false
@@ -1098,7 +1098,7 @@ MythosChestCard < UIWidget
     anchors.top: price.bottom
     anchors.horizontalCenter: parent.horizontalCenter
     margin-top: 8
-    size: 186 30
+    size: 176 30
 
   UIButton
     id: odds
@@ -1710,7 +1710,7 @@ MythosWindowMedium
       id: cards
       anchors.top: parent.top
       anchors.horizontalCenter: parent.horizontalCenter
-      size: 628 300
+      size: 592 300
       phantom: true
       layout:
         type: horizontalBox
@@ -1816,7 +1816,7 @@ MythosWindowMedium
         phantom: true
         layout:
           type: grid
-          cell-size: 310 40
+          cell-size: 292 40
           cell-spacing: 6
           num-columns: 2
 

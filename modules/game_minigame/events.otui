@@ -233,9 +233,9 @@ EventsRankHead < BrevesHeader
     text-auto-resize: true
     phantom: true
 
-MythosWindow
+// (as large as Bosses and Quests, the other pages of its door)
+MythosHubWindowMedium
   id: eventsWindow
-  size: 520 417
   @onEscape: modules.game_minigame.hideEvents()
 
   BrevesList

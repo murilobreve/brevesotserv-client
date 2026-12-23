@@ -45,9 +45,9 @@ local roomsShown = 'rooms' -- the page of the rooms' panel: 'rooms' or 'rank'
 -- Truco's is three cards of its own deck (tools/minigames/truco_icon.py)
 local PICTURES = { war = 3264, bomb = 60151, [ROOMS] = 3192, ball = 2990, poker = 60432 }
 local IMAGES = { truco = '/game_minigame/images/truco' }
--- (events.otui) the window is as tall as its rows, six at least: the room an
--- event's page and the rooms need. FRAME: the window without its list
-local ROW_HEIGHT, LEAST_ROWS, FRAME = 54, 6, 93
+-- (events.otui) the window is as tall as its rows, and never less than Bosses and
+-- Quests, the other pages of its door. FRAME: the window without its list
+local ROW_HEIGHT, LEAST_HEIGHT, FRAME = 54, 536, 93
 local roomRows -- the five rows of the rooms' list, made once
 local tickEvent
 local ticks = 0
@@ -729,7 +729,7 @@ function render()
         listKeys = signature
         list:destroyChildren()
         local bar = modules.game_brevespanel
-        window:setHeight(FRAME + (bar and bar.getHubRoom and bar.getHubRoom(window) or 0) + math.max(LEAST_ROWS, #keys) * ROW_HEIGHT)
+        window:setHeight((bar and bar.getHubRoom and bar.getHubRoom(window) or 0) + math.max(LEAST_HEIGHT, FRAME + #keys * ROW_HEIGHT))
         for _, key in ipairs(keys) do
             local row = g_ui.createWidget('EventsListRow', list)
             row.key = key

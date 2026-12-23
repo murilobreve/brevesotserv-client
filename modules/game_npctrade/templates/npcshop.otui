@@ -444,8 +444,8 @@ MythosWindow
     id: talkButton
     anchors.right: closeButton.left
     anchors.bottom: parent.bottom
-    margin-right: 6
-    size: 92 22
+    margin-right: 8
+    size: 92 20
     !text: tr('Talk to it')
     @onClick: modules.game_npctrade.showTalk()
 
@@ -453,6 +453,6 @@ MythosWindow
     id: closeButton
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    size: 76 22
+    size: 86 20
     !text: tr('Close')
     @onClick: modules.game_npctrade.closeShop()

@@ -1046,11 +1046,11 @@ local function renderFeats()
         end
         if nextPiece then
             card.gain:setText(tr((nextPiece.piece.text:gsub('^%l', string.upper))))
-            setMeter(card.meter, 200, nextPiece.piece.have, nextPiece.piece.need, string.format('%d / %d', nextPiece.piece.have, nextPiece.piece.need))
+            setMeter(card.meter, 186, nextPiece.piece.have, nextPiece.piece.need, string.format('%d / %d', nextPiece.piece.have, nextPiece.piece.need))
         else
             card.gain:setText(tr('Troféu completo'))
             card.gain:setColor(READY)
-            setMeter(card.meter, 200, 1, 1, tr('completo'))
+            setMeter(card.meter, 186, 1, 1, tr('completo'))
         end
         local lines = { string.format('%s (outfit %s)', trophy.name, trophy.outfit) }
         for index, piece in ipairs(trophy.pieces or {}) do

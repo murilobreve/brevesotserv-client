@@ -81,7 +81,7 @@ TaskRecordColumn < BrevesSection
 
 MythosWindow
   id: taskRecordsWindow
-  size: 760 470
+  size: 780 470
   @onEscape: modules.game_hunttasks.TaskRecords.hide()
 
   BrevesSection
