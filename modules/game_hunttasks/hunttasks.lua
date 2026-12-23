@@ -19,7 +19,6 @@ local SECTIONS = {
     shop = { title = 'Loja de Hunt Points', intro = 'Hunt Points vêm das tasks, dos bosses no Difícil ou Insano e da War Room' },
 }
 local tickEvent
-local shopInTasks = false -- the shop opened from the Tasks' own tab (selectTab)
 local messageEvent
 -- the "Trocar task" confirmation: closed with the window and on logout, so a
 -- "Sim" can never reroll (and charge) the next character
@@ -1683,7 +1682,7 @@ end
 -- the server's own label is the fallback. Shown through tr(), like every
 -- text of this window ("%" written "%%")
 local OFFER_INFO = {
-    pocao = { name = 'Poção de XP', lines = { '+50%% de experiência por 1 hora.', 'Vai para a Store inbox.' } },
+    pocao = { name = 'Poção de XP', lines = { '+50%% de experiência por 1 hora.', 'O mesmo do XP Boost da Loja, mas começa quando você beber.', 'Vai para a Store inbox.' } },
     arma = { name = 'Arma do Aprendiz', lines = { 'Uma arma aleatória de level baixo, até 28 de ataque.', 'Já vem Communis ou Rarus.', 'Escolha o tipo da arma na lista acima.' } },
     equipamento = { name = 'Equipamento do Aprendiz', lines = { 'Capacete, armadura, calça, bota ou escudo aleatório de level baixo.', 'Já vem Communis ou Rarus.' } },
     armalendaria = { name = 'Arma do Aprendiz Legendarius', lines = { 'Uma arma aleatória de level baixo, até 28 de ataque.', 'Já vem Legendarius, o segundo grau mais alto.', 'Escolha o tipo da arma na lista acima.' } },
@@ -1783,7 +1782,9 @@ local function refreshQuantity(offer, keepText)
     local affordable = (state.points or 0) >= total
     details.price:setText(formatNumber(total))
     details.price:setColor(affordable and '#dfdfdf' or '#f75f5f')
-    details.buy:setText(quantity > 1 and tr('Comprar %dx', quantity) or tr('Comprar'))
+    -- (short of points the button says how many are missing, as in the Store)
+    details.buy:setText(not affordable and say('Faltam %s', '%s short', formatNumber(total - (state.points or 0)))
+        or quantity > 1 and tr('Comprar %dx', quantity) or tr('Comprar'))
     return affordable
 end
 
@@ -1873,11 +1874,6 @@ local function showOfferDetails(offer)
     for _, line in ipairs(info.lines or { offer.label }) do
         local label = g_ui.createWidget('ShopDescLine', details.descBox)
         label:setText(info.lines and tr(line) or line)
-    end
-    if not affordable then
-        local label = g_ui.createWidget('ShopDescLine', details.descBox)
-        label:setColor('#f75f5f')
-        label:setText(tr('Faltam %s Hunt Points.', formatNumber(offer.price - (state.points or 0))))
     end
 
     -- a list to choose from: mounts, or the kind of weapon
@@ -2746,23 +2742,17 @@ function selectTab(tab)
         return hub and hub.getHubRoom and hub.getHubRoom(window) or 0
     end
     local topBefore = window:isVisible() and { x = window:getX(), y = window:getY(), strip = stripRoom() }
-    -- (the shop's tab pressed on a page of the Tasks keeps the strip; the
-    -- Hunt Points row of Evoluir opens it without one)
-    if tab ~= 'shop' then
-        shopInTasks = false
-    elseif currentTab ~= 'shop' then
-        shopInTasks = topBefore and topBefore.strip > 0 or false
-    end
     currentTab = tab
     window.tasksTab:setChecked(tab == 'tasks')
     window.trailTab:setChecked(tab == 'trail')
     window.shopTab:setChecked(tab == 'shop')
     window.tasksPanel:setVisible(tab == 'tasks')
     -- the pages of Caçar (Hunts, Tasks, Ranking) under the title bar
-    -- (game_brevespanel: attachHub)
+    -- (game_brevespanel: attachHub); the shop is one of the Tasks' tabs, and
+    -- looks the same from Caçar and from Evoluir
     if hub and hub.attachHub and hub.setHubCurrent then
         hub.attachHub(window, tab, hide)
-        hub.setHubCurrent(window, tab == 'shop' and (shopInTasks and 'tasks' or 'taskshop') or tab)
+        hub.setHubCurrent(window, tab == 'shop' and 'tasks' or tab)
     end
     local hubRoom = stripRoom()
     local height = pageHeight()
@@ -2784,7 +2774,7 @@ function selectTab(tab)
     window.trailTab:setVisible(not split)
     window.shopTab:setVisible(not split)
     window.sectionIntro:setVisible(split)
-    window:setText(tr(split and SECTIONS[tab].title or tab == 'shop' and not shopInTasks and SECTIONS.shop.title or 'Tasks'))
+    window:setText(tr(split and SECTIONS[tab].title or tab == 'shop' and SECTIONS.shop.title or 'Tasks'))
     window.tabHint:setText(split and '' or tab == 'tasks' and say('Você escolhe o monstro, todo dia.', 'You pick the monster, every day.')
         or tab == 'trail' and say('Em ordem, uma vez cada. Paga mais gold.', 'In order, once each. Pays more gold.') or '')
     if not messageEvent then
@@ -2846,7 +2836,6 @@ function hide()
         return
     end
     window:hide()
-    shopInTasks = false
     if toolbarButton then
         toolbarButton:setOn(false)
     end
