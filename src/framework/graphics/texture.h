@@ -69,6 +69,15 @@ public:
 
     virtual void allowAtlasCache();
 
+#ifdef __EMSCRIPTEN__
+    /// A picture of which only the size is known, until something draws it.
+    void setLate(const std::shared_ptr<LatePicture>& picture, const Size& size);
+    void setHere() { m_isLate.store(false, std::memory_order_release); }
+    /// Called by who is about to draw it: false while the pixels are not here,
+    /// and there is nothing to draw yet (see LatePicture::load).
+    bool isHere(const bool spread) { return !m_isLate.load(std::memory_order_acquire) || loadLate(spread); }
+#endif
+
 protected:
     void bind();
     void setupWrap() const;
@@ -92,6 +101,12 @@ protected:
     uint16_t m_transformMatrixId{ 0 };
 
     ImagePtr m_image;
+
+#ifdef __EMSCRIPTEN__
+    bool loadLate(bool spread);
+    std::shared_ptr<LatePicture> m_late;
+    std::atomic<bool> m_isLate{ false };
+#endif
 
     enum Prop : uint16_t
     {

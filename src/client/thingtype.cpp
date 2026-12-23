@@ -891,6 +891,23 @@ void ThingType::loadTexture(const int animationPhase)
     }
 
     const bool useCustomImage = animationPhase == 0 && !m_customImage.empty();
+#ifdef __EMSCRIPTEN__
+    // (browser) the sheets come from the site as they are needed: all the ones
+    // of this texture are asked for together, and only then is it drawn
+    if (!useCustomImage && g_game.isUsingProtobuf()) {
+        bool here = true;
+        for (int z = 0; z < m_numPatternZ; ++z) {
+            for (int y = 0; y < m_numPatternY; ++y) {
+                for (int x = 0; x < m_numPatternX; ++x) {
+                    for (int l = 0; l < std::min<int>(numLayers, m_layers); ++l)
+                        here &= g_spriteAppearances.isSheetHere(m_spritesIndex[getSpriteIndex(-1, -1, l, x, y, z, animationPhase)]);
+                }
+            }
+        }
+        if (!here)
+            return;
+    }
+#endif
     const int indexSize = textureLayers * m_numPatternX * m_numPatternY * m_numPatternZ;
     const auto& textureSize = getBestTextureDimension(m_size.width(), m_size.height(), indexSize);
     const auto& fullImage = useCustomImage ? Image::load(m_customImage) : std::make_shared<Image>(textureSize * g_gameConfig.getSpriteSize());

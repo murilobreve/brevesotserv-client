@@ -605,6 +605,8 @@ endif()
 
 if (WASM)
   set(SOURCE_FILES ${SOURCE_FILES}
+          framework/graphics/latepicture.cpp
+          framework/platform/browserpackage.cpp
           framework/platform/browserplatform.cpp
           framework/platform/browserwindow.cpp
           framework/net/webconnection.cpp
@@ -980,11 +982,27 @@ elseif(ANDROID)
 
 elseif(WASM)
   option(WASM_USE_WASM_EXCEPTIONS "Use native WebAssembly exception handling" ON)
+  # ON: browser/pack.py packs the client's files in blocks after the build, and
+  # the game opens with the first ones. OFF: emscripten puts them all in one
+  # preloaded package, and the game opens once the whole of it was downloaded.
+  option(WASM_SPLIT_PACKAGE "The game opens while its files are still being downloaded" ON)
 
   set(_WASM_LONGJMP_MODE "emscripten")
   set(_WASM_EXPORTED_FUNCTIONS "_main,_paste_return")
   set(_WASM_RUNTIME_METHODS "ccall")
   set(_WASM_SHELL_FILE "../browser/shell.html")
+  if(WASM_SPLIT_PACKAGE)
+    # the loader puts the blocks straight in the game's memory
+    set(_WASM_EXPORTED_FUNCTIONS "${_WASM_EXPORTED_FUNCTIONS},_malloc,_free")
+    # who brings the files ships inside index.html too
+    include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/PasteScript.cmake")
+    set(_LOADER_JS "${CMAKE_CURRENT_SOURCE_DIR}/../browser/loader.js")
+    set(_LOADER_SHELL_IN "${CMAKE_CURRENT_SOURCE_DIR}/../browser/shell.html")
+    set(_WASM_SHELL_FILE "${CMAKE_BINARY_DIR}/shell.loader.html")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_LOADER_SHELL_IN}" "${_LOADER_JS}")
+    mythos_paste_script("${_LOADER_SHELL_IN}" MYTHOS_LOADER "${_LOADER_JS}" "${_WASM_SHELL_FILE}")
+    set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${_WASM_SHELL_FILE}")
+  endif()
   if(TOGGLE_FRAMEWORK_VOICE)
     # the page's voice engine hands its events to otc_voice_event in a
     # malloc'd copy (a roster is too big for ccall's stack copy) and frees
@@ -993,7 +1011,10 @@ elseif(WASM)
     set(_WASM_RUNTIME_METHODS "${_WASM_RUNTIME_METHODS},stringToUTF8,lengthBytesUTF8")
     # the engine ships inside index.html: a copy of shell.html with it pasted in
     include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/VoiceShell.cmake")
-    set(_VOICE_SHELL_IN "${CMAKE_CURRENT_SOURCE_DIR}/../browser/shell.html")
+    set(_VOICE_SHELL_IN "${_WASM_SHELL_FILE}")
+    if(NOT IS_ABSOLUTE "${_VOICE_SHELL_IN}")
+      set(_VOICE_SHELL_IN "${CMAKE_CURRENT_SOURCE_DIR}/${_VOICE_SHELL_IN}")
+    endif()
     set(_VOICE_JS "${CMAKE_CURRENT_SOURCE_DIR}/../browser/voice/mythos-voice.js")
     set(_VOICE_SHELL_OUT "${CMAKE_BINARY_DIR}/shell.voice.html")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_VOICE_SHELL_IN}" "${_VOICE_JS}")
@@ -1114,28 +1135,32 @@ elseif(WASM)
           # one piece and the game stopped with "Aborted(OOM)".
           -sALLOW_MEMORY_GROWTH=0
           -sINITIAL_MEMORY=2097152000
-          --preload-file=../init.lua@init.lua
-          --preload-file=../config.ini@config.ini
-          # Tibia's sound effects (99 MB of .ogg, over a third of the package)
-          # stay out of the browser game: nothing plays them (the sound ids
-          # the server sends are read and dropped), and the page keeps the
-          # whole package in memory for as long as the game is open. The
-          # catalog and its .dat stay, so g_sounds.loadClientFiles still works.
-          "--exclude-file=*/data/sounds/*/sound-*.ogg"
-          --preload-file=../data@data
-          --preload-file=../mods@mods
-          --preload-file=../modules@modules
           "--shell-file=${_WASM_SHELL_FILE}"
-          --use-preload-cache
   )
+
+  if(NOT WASM_SPLIT_PACKAGE)
+    list(APPEND WASM_LINK_OPTIONS
+            --preload-file=../init.lua@init.lua
+            --preload-file=../config.ini@config.ini
+            # Tibia's sound effects (99 MB of .ogg, over a third of the package)
+            # stay out of the browser game: nothing plays them (the sound ids
+            # the server sends are read and dropped), and the page keeps the
+            # whole package in memory for as long as the game is open. The
+            # catalog and its .dat stay, so g_sounds.loadClientFiles still works.
+            "--exclude-file=*/data/sounds/*/sound-*.ogg"
+            --preload-file=../data@data
+            --preload-file=../mods@mods
+            --preload-file=../modules@modules
+            --use-preload-cache
+    )
+    # otclientrc.lua is optional (this client has none)
+    if(EXISTS "${CMAKE_SOURCE_DIR}/otclientrc.lua")
+      list(APPEND WASM_LINK_OPTIONS "--preload-file=../otclientrc.lua@otclientrc.lua")
+    endif()
+  endif()
 
   if(WASM_USE_WASM_EXCEPTIONS)
     list(APPEND WASM_LINK_OPTIONS "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=['emscripten_longjmp']")
-  endif()
-
-  # otclientrc.lua is optional (this client has none)
-  if(EXISTS "${CMAKE_SOURCE_DIR}/otclientrc.lua")
-    list(APPEND WASM_LINK_OPTIONS "--preload-file=../otclientrc.lua@otclientrc.lua")
   endif()
 
   if(CMAKE_BUILD_TYPE STREQUAL "Debug")

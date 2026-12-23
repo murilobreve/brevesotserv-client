@@ -36,6 +36,7 @@
 #include "map.h"
 #include "framework/graphics/drawpoolmanager.h"
 #include "framework/luaengine/luainterface.h"
+#include "framework/platform/browserpackage.h"
 
 // the memory line goes to the log at least once every this many checks (10 s each)
 #ifndef MEMORY_LOG_EVERY
@@ -87,6 +88,7 @@ void SpriteAppearances::init()
     // once a minute, in the log (and so in crash reports): how much memory
     // is in use. Past 80% the cache gives half of its sheets back.
     g_dispatcher.cycleEvent([this] {
+        g_browserPackage.freeUnused();
         const auto info = mallinfo();
         const size_t heap = emscripten_get_heap_size();
         const size_t used = info.uordblks;
@@ -204,6 +206,19 @@ int SpriteSheet::getSpritesPerSheet() const
     return getColumns() * spritesPerColumn;
 }
 
+#ifdef __EMSCRIPTEN__
+std::string SpriteAppearances::getSheetPath(const SpriteSheetPtr& sheet) const
+{
+    return sheet->file.starts_with('/') ? sheet->file : fmt::format("{}{}", getPath(), sheet->file);
+}
+
+bool SpriteAppearances::isSheetHere(const int spriteId)
+{
+    const auto& sheet = getSheetBySpriteId(spriteId, false);
+    return !sheet || sheet->m_loadingState != SpriteLoadState::NONE || g_browserPackage.isHere(getSheetPath(sheet));
+}
+#endif
+
 bool SpriteAppearances::loadSpriteSheet(const SpriteSheetPtr& sheet) const
 {
     const auto state = sheet->m_loadingState.load(std::memory_order_acquire);
@@ -234,12 +249,28 @@ bool SpriteAppearances::loadSpriteSheet(const SpriteSheetPtr& sheet) const
     };
 
     try {
+#ifdef __EMSCRIPTEN__
+        // (browser) straight from the package. One the page is still bringing
+        // is asked for again on the next frame
+        const auto& path = getSheetPath(sheet);
+        std::string contents;
+        const auto read = g_browserPackage.tryRead(path, contents);
+        if (read == BrowserPackage::Read::Coming) {
+            sheet->m_loadingState.store(SpriteLoadState::NONE, std::memory_order_release);
+            return false;
+        }
+        if (read != BrowserPackage::Read::Ok && !g_resources.fileExists(path))
+            return fail(fmt::format("file not found ({})", path));
+
+        const auto& fin = read == BrowserPackage::Read::Ok ? std::make_shared<FileStream>(path, contents) : g_resources.openFile(path);
+#else
         // custom sheets (ThingTypeManager::loadCustomAppearances) carry a full path
         const auto& path = sheet->file.starts_with('/') ? sheet->file : fmt::format("{}{}", g_spriteAppearances.getPath(), sheet->file);
         if (!g_resources.fileExists(path))
             return fail(fmt::format("file not found ({})", path));
 
         const auto& fin = g_resources.openFile(path);
+#endif
         fin->cache(true);
 
         thread_local static std::array<uint8_t, LZMA_UNCOMPRESSED_SIZE> decompressBuffer;

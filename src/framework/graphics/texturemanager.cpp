@@ -26,6 +26,7 @@
 #include "apngloader.h"
 #include "drawpool.h"
 #include "image.h"
+#include "latepicture.h"
 #include "texture.h"
 #include "framework/core/clock.h"
 #include "framework/core/eventdispatcher.h"
@@ -128,10 +129,23 @@ TexturePtr TextureManager::getTexture(const std::string& fileName, const bool sm
         try {
             const auto& filePathEx = g_resources.guessFilePath(filePath, "png");
 
+#ifdef __EMSCRIPTEN__
+            // read when something draws it
+            texture = LatePicture::open(filePathEx);
+            if (!texture) {
+                std::stringstream fin;
+                g_resources.readFileStream(filePathEx, fin);
+                texture = loadTexture(fin);
+            } else if (texture->isAnimatedTexture()) {
+                std::scoped_lock l(m_mutex);
+                m_animatedTextures.emplace_back(std::static_pointer_cast<AnimatedTexture>(texture));
+            }
+#else
             // load texture file data
             std::stringstream fin;
             g_resources.readFileStream(filePathEx, fin);
             texture = loadTexture(fin);
+#endif
         } catch (const stdext::exception& e) {
             g_logger.error("Unable to load texture '{}': {}", fileName, e.what());;
         }

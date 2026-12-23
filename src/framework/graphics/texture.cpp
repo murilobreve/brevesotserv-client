@@ -25,6 +25,7 @@
 #include "drawpoolmanager.h"
 #include "graphics.h"
 #include "image.h"
+#include "latepicture.h"
 #include "textureatlas.h"
 #include "texturemanager.h"
 #include "framework/core/eventdispatcher.h"
@@ -77,8 +78,24 @@ Texture::~Texture()
     g_stats.removeTexture();
 }
 
+#ifdef __EMSCRIPTEN__
+void Texture::setLate(const std::shared_ptr<LatePicture>& picture, const Size& size)
+{
+    m_late = picture;
+    m_isLate.store(true, std::memory_order_release);
+    setupSize(size);
+}
+
+bool Texture::loadLate(const bool spread) { return m_late->load(spread); }
+#endif
+
 void Texture::create()
 {
+#ifdef __EMSCRIPTEN__
+    // who asks for it without drawing it needs it now
+    if (m_isLate.load(std::memory_order_acquire))
+        m_late->loadNow();
+#endif
     if (m_image) {
         createTexture();
         uploadPixels(m_image, getProp(buildMipmaps), getProp(compress));

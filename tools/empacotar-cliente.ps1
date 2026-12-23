@@ -94,9 +94,10 @@ $things = Join-Path $Pasta "data\things"
 $sounds = Join-Path $Pasta "data\sounds"
 if ($SemAssets) {
     foreach ($d in @($things, $sounds)) {
-        # data\things\custom holds the server's own assets (custom mount): keep it
+        # data\things\custom holds the server's own assets (custom mount) and
+        # data\sounds\mythos the sounds of our windows and events: keep them
         Get-ChildItem -Path $d -Directory -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -ne "custom" } | Remove-Item -Recurse -Force
+            Where-Object { @("custom", "mythos") -notcontains $_.Name } | Remove-Item -Recurse -Force
     }
     Info "assets fora do pacote (o client baixa na primeira vez)"
 } else {

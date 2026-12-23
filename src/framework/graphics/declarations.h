@@ -86,6 +86,9 @@ class Texture;
 class TextureManager;
 class Image;
 class AnimatedTexture;
+#ifdef __EMSCRIPTEN__
+class LatePicture;
+#endif
 class BitmapFont;
 class CachedText;
 class FrameBuffer;

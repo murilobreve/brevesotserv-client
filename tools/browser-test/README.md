@@ -18,7 +18,7 @@ That writes `out/mine.png` (the whole 1280x800 screen) and `out/mine-crop2x.png`
 `./setup.sh` runs automatically from `up.sh` and `shot.js`, and is idempotent. It:
 - checks the tools: node with the `playwright` package and its Chromium, python3, openssl, mysql, ss, curl. It also checks for a built `canary` and the bridge `tools/deploy/ponte-navegador.py` in the server repo.
 - makes a self-signed certificate for the bridge in `certs/`.
-- downloads the release build into `downloads/release/` with `tools/fetch-release.sh` (about 190 MB, needs `gh`), unless `$BROWSER_TEST_RELEASE` already holds one.
+- downloads the release build into `downloads/release/` with `tools/fetch-release.sh` (about 160 MB, needs `gh`), unless `$BROWSER_TEST_RELEASE` already holds one.
 - starts MariaDB if it is not running and loads `test-accounts.sql` into the **local** database. That creates the accounts `bot41@test.com` and `bot42@test.com` (password `bot12345`) with the characters "Bot 41a" and "Bot 42a" if they are missing.
 
 Downloads, certificates, logs and screenshots stay out of git (`.gitignore`).
@@ -41,7 +41,7 @@ The bridge port is fixed at 7180 because the client always connects to `wss://<p
 
 | Piece | What it is |
 |---|---|
-| `downloads/release/` | The `navegador` release: index.html, otclient.js/.wasm/.data (174 MB), versao.txt. It is an untrusted download: only served, never run outside the browser. Not in git. |
+| `downloads/release/` | The `navegador` release: index.html, otclient.js/.wasm/.data (148 MB), versao.txt. It is an untrusted download: only served, never run outside the browser. Not in git. |
 | `tools/serve.py` | Web server on **http://127.0.0.1:80**. It serves the build with COOP/COEP headers, a stand-in `/login.php` that answers from the local MariaDB, and the overlay and Lua endpoints (`/__qa/...`). |
 | `$SERVER_REPO/tools/deploy/ponte-navegador.py` | The real WebSocket-to-TCP bridge, run unchanged. It listens on wss://127.0.0.1:7180 (with the self-signed cert in `certs/`) and connects to `GAME_PORT`. |
 | `$SERVER_REPO/canary` | The game server, started from the server repo with its own `config.lua`. Its log goes to `logs/canary.log`. |
@@ -49,6 +49,7 @@ The bridge port is fixed at 7180 because the client always connects to `wss://<p
 | `env.sh`, `setup.sh`, `test-accounts.sql` | Settings, first-run setup, and the two test characters. |
 | `shot.js` | The driver: log in, run Lua, take screenshots, log out. |
 | `lua.js` | Runs Lua in a page that is open right now. |
+| `first-files.js` | Writes `browser/first-files.txt` for `shot.js --first-files`. |
 | `buddy.sh` | Puts a second character next to yours, as a protocol bot. |
 | `up.sh` / `down.sh` | Start or reuse everything, and stop what this environment started. |
 | `examples/` | `game_qa_banner`, a tiny new module, and `make-demo.sh`, which builds the demo overlay from the current checkout. |
@@ -83,6 +84,7 @@ node shot.js [options]      # runs ./up.sh itself unless --no-up
 | `--keep-popups` | | Keep the first-login popups. Otherwise the news window, the "A barra Mythos" tour, the corner notice and the callouts over the Mythos bar (such as NOVAS RATES) are closed. Use it if your feature is one of them. |
 | `--no-crop`, `--crop-size 360x260`, `--size 1280x800` | | Crop and viewport size. |
 | `--hold S` | | Keep the page open S seconds after the screenshots, so `node lua.js` can poke it. |
+| `--first-files` | | Rewrites `browser/first-files.txt` (what the package brings first) from the files this run read. See "The package". |
 | `--verbose` | | Print every client console line. They are also in `logs/client-console.log`. |
 | `--timeout S` | 300 | Global deadline. |
 
@@ -90,13 +92,13 @@ Exit code 0 means the screenshots were written. When a step fails, the message n
 
 ## Seeing your changed modules (no WebAssembly rebuild)
 
-How it works: Emscripten's `otclient.data` is a plain concatenation of files. Its table of `{filename, start, end}` sits inside `otclient.js` (`tools/pkgtable.py` reads it: 9979 files under /modules, /data, /mods, /init.lua, /config.ini). The loader unpacks it into the in-memory filesystem before `main()` runs.
+How it works: `otclient.data` has the files in blocks (see "The package"), and `browserpackage.cpp` reads `/mythos-overlay` when it opens it: a file there takes the place of the one with the same path, and the ones named in `/mythos-overlay/.removed` are left out. A player's page never has that folder.
 
-The web server injects `/__qa/overlay.js` before `otclient.js`. It adds a `Module.preRun` step that holds a run dependency until the package is unpacked, then writes the overlay files with `FS.writeFile`. Those files replace packed ones or add new ones. It also deletes packed files that the checkout no longer has. Only after that does `main()` start, so the client never sees the packed versions. No file in `otclient.data` or `otclient.js` changes.
+The web server injects `/__qa/overlay.js` before `otclient.js`. It adds a `Module.preRun` step that writes the overlay files there with `FS.writeFile`, and the list of packed files that the checkout no longer has. Only after that does `main()` start, so the client never sees the packed versions. No file in `otclient.data` or `otclient.js` changes. A build from before the blocks still works: its files are written over the unpacked ones.
 
 The overlay is recomputed on every page load, from three sources (later ones win):
 
-1. **The client checkout** (`$CLIENT_REPO`): every file in `modules/`, `data/`, `mods/`, `init.lua` and `config.ini` that differs from the packed copy or is not packed. `.ogg` files are skipped, as in the real build. **Just edit the repo and run shot.js again.** A clean checkout of the build's commit (`versao.txt`) gives an empty overlay.
+1. **The client checkout** (`$CLIENT_REPO`): every file in `modules/`, `data/`, `mods/`, `init.lua` and `config.ini` that differs from the packed copy or is not packed. What the build leaves out (`.ogg`, `.psd`, `.jpg`...) is skipped. **Just edit the repo and run shot.js again.** A clean checkout of the build's commit (`versao.txt`) gives an empty overlay. The build's pictures and fonts are smaller copies, so those are compared with that commit instead: when the checkout does not have it (`git fetch`), all of them go in the overlay and the page takes some seconds more.
 2. **`--overlay DIR`**: DIR mirrors the package root, so `DIR/modules/game_x/x.lua` becomes `/modules/game_x/x.lua`. Use it for experiments outside the repo.
 3. The `qa_hook` mod.
 
@@ -116,6 +118,21 @@ node shot.js --overlay out/demo-overlay --out out/overlay.png
 The demo overlay holds the checkout's `game_journey/journey.lua` with its window title changed to "OVERLAY OK: titulo trocado". It also adds `game_qa_banner`, a yellow label over the map, listed in a copy of `interface.otmod`. It is generated each time, never committed, so it never carries a stale copy of a module.
 
 Limit: the overlay changes Lua, OTUI, images and data only. **Lua that calls C++ newer than the build will fail.** `up.sh` warns when the checkout is ahead of `versao.txt`. To get a newer build, `tools/fetch-release.sh` downloads the current `navegador` release. `tools/fetch-release.sh artifact <id>` downloads a branch build's `navegador-teste` artifact; that path is untested. Triggering a build is not done from here.
+
+## The package
+
+`browser/pack.py` (see its first lines) cuts the files into blocks and `browser/loader.js`, pasted in index.html, brings them with range requests: the game opens after the first 9 MB, the rest comes while it runs, and every block is kept in the browser's IndexedDB (`mythos-data`) by its hash, so an update brings only the blocks that changed. To try a build of your own:
+
+```
+python3 ../../browser/pack.py --fast BUILD/bin /tmp/my-release   # --fast: nothing is compressed, some seconds
+BROWSER_TEST_RELEASE=/tmp/my-release ./up.sh                     # after ./down.sh
+```
+
+`python3 -I tools/pkgtable.py DIR` lists the files of a build. In the page, `JSON.stringify(mythosData.stats)` says how much came from the site (`downloaded`), from the disk (`read`), and how many blocks the game asked for before they were here (`late`).
+
+- **What the game does while a file is missing.** A picture is not drawn until it arrives (a window opens without it for a moment), a creature or an item appears when its sheet is here, a sound waits. Only a script, a layout or a font holds the game, and those are all in the start.
+- **`browser/first-files.txt`** says which pictures and sheets come first. It is about speed only. When the login screen or the first minutes changed a lot, `node shot.js --first-files` writes it again (a character that stands where new ones start gives the best list).
+- **Pictures are decoded when something first draws them** (`src/framework/graphics/latepicture.h`), so `g_textures.preload` does nothing in the browser.
 
 ## Running Lua in the client
 
@@ -157,7 +174,7 @@ The buddy must be a `Bot NNa` or `Bot NNb` character, because that is bot.py's n
   - In game about 22 s after start. A run with one screenshot finishes in about 30 to 35 s.
 - Rendering is software WebGL (SwiftShader, 4 cores). The client reports `g_app.getFps()` of **13 to 26 fps in game at 1280x800**, typically 17 to 19. One `page.screenshot` takes about 100 ms.
 - A screenshot every 1 to 2 s is realistic. Animations are captured as they are, so there is no frame-exact timing; use several `--shots` to catch an effect.
-- Every run uses a fresh browser profile. The client's settings (`/user` IndexedDB) and the cached package start empty, so the language window and first-login popups appear each time; shot.js handles them.
+- Every run uses a fresh browser profile. The client's settings (`/user` IndexedDB) and the kept blocks (`mythos-data`) start empty, so the language window and first-login popups appear each time; shot.js handles them.
 
 ## Network guard
 
@@ -177,17 +194,17 @@ Each run ends with "no request to a non-local host was attempted" or with the li
 ## Known limits
 
 - The login is a stand-in (`serve.py`, `login()`), not MyAAC: it checks sha1(password) and lists the account's characters. Other `/plugins/brevesot/*.php` endpoints answer 404 (vip-status, patches: harmless) or are stubbed (crash.php is logged to `logs/crash-reports.log`; `/?mv=1` returns `{}`).
-- Sounds: `.ogg` files are not in the package, so a few "unable to open /data/sounds/..." errors in the console are normal.
+- Sounds: Tibia's `.ogg` effects are not in the package, so a few "unable to open /data/sounds/..." errors in the console are normal.
 - A character created by `setup.sh` gets a one-time server message ("[Marco do level 50] ...") over the map on its first login. Later runs do not.
 - The crop assumes your character is at the centre of the map widget, which it is unless the camera is detached.
 - Port 80 is used so the client's status requests, which ignore the port, reach the same server. Set `WEB_PORT=8780` for another port; login still works, status requests do not.
-- The release is fetched whole (about 190 MB).
+- The release is fetched whole (about 160 MB).
 - The server must have the local QA talkaction `/qaeval` (`data/scripts/talkactions/zz_qa_eval_tmp.lua`, git-excluded) for `--buddy` to move the bot. Without it the buddy logs in where it last stood.
 
 ## Nothing here ships
 
 The game's packages take only fixed paths:
-- the browser build: `--preload-file` of `init.lua`, `config.ini`, `data`, `mods` and `modules` (`src/CMakeLists.txt`, used by `.github/workflows/navegador.yml`);
+- the browser build: `init.lua`, `config.ini`, `data`, `mods` and `modules` (`collect()` in `browser/pack.py`, used by `.github/workflows/navegador.yml`);
 - the Windows package: `tools/empacotar-cliente.ps1` copies `data`, `modules`, `mods`, `init.lua`, `config.ini`, `servidor.ini` and `cacert.pem` next to the exe. `montar-instalador.ps1` and `publicar-atualizacao.ps1` take that folder.
 
 `tools/` is in none of them, so the `qa_hook` mod lives at `tools/browser-test/hook/mods/qa_hook`, never in the repo's `mods/`. The release's file table (`tools/pkgtable.py`) lists only `/data`, `/modules`, `/mods`, `/init.lua` and `/config.ini`, with nothing named `qa_hook`.
