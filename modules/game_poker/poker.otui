@@ -1,7 +1,6 @@
-// Poker on the map (poker.lua): no window. Cards, chips and what the dealer
-// says are drawn over the table itself; under the map's middle is the
-// player's hand, over it the table's line, both boxes of the HUD kit
-// (data/styles/60-hud.otui).
+// Poker on the map (poker.lua): no window. The board, the pot and the backs of
+// the cards are drawn on the felt, a plate beside each player, and along the
+// map's bottom the player's chips, his cards and what he may do now.
 
 // a card or a pile of chips on the table (the script sets the picture)
 PokerPiece < UIWidget
@@ -15,30 +14,30 @@ PokerChips < UIWidget
   phantom: true
   focusable: false
 
-// an amount beside its chips, and what somebody did
-PokerTag < UILabel
-  font: Verdana Bold-11px
-  color: #ffffff
-  background-color: #000000b0
-  padding: 1 4
-  text-auto-resize: true
-  text-align: center
+// the pot: a pile and what it is worth, side by side
+PokerPot < UIWidget
   phantom: true
   focusable: false
 
-PokerNote < PokerTag
-  font: Verdana-10px-antialiased
-  color: #d0d0d0
+  UIWidget
+    id: pile
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    image-smooth: false
+    phantom: true
 
-// over whoever has to act: an arrow, and his time under him
-PokerArrow < UIWidget
-  size: 18 16
-  image-source: /game_truco/images/turn
-  phantom: true
-  focusable: false
+  UILabel
+    id: value
+    anchors.left: pile.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+    font: Verdana Bold-11px
+    color: #ffd93b
+    text-auto-resize: true
+    phantom: true
 
 PokerTime < UIWidget
-  height: 6
+  height: 5
   background-color: #000000b0
   border-width: 1
   border-color: #000000
@@ -54,6 +53,70 @@ PokerTime < UIWidget
     width: 0
     background-color: #60f860
     phantom: true
+
+// a player's plate, beside him: his chips or his cards turned up, what he did,
+// and his time while he thinks (the script lays them out)
+PokerPlate < UIWidget
+  background-color: #000000b8
+  border-width: 1
+  border-color: #00000000
+  phantom: true
+  focusable: false
+
+  UIWidget
+    id: card1
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-top: 3
+    image-smooth: true
+    phantom: true
+
+  UIWidget
+    id: card2
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-top: 3
+    image-smooth: true
+    phantom: true
+
+  UIWidget
+    id: pile
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 4
+    image-smooth: false
+    phantom: true
+
+  UILabel
+    id: value
+    anchors.left: parent.left
+    anchors.top: parent.top
+    font: Verdana Bold-11px
+    color: #ffffff
+    text-auto-resize: true
+    phantom: true
+
+  UILabel
+    id: word
+    anchors.left: parent.left
+    anchors.top: parent.top
+    font: Verdana-10px-antialiased
+    color: #d0d0d0
+    text-auto-resize: true
+    phantom: true
+
+  PokerTime
+    id: time
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin: 0 0 2 3
+
+// over whoever has to act
+PokerArrow < UIWidget
+  size: 18 16
+  image-source: /game_truco/images/turn
+  phantom: true
+  focusable: false
 
 PokerCry < UIWidget
   image-smooth: true
@@ -108,136 +171,207 @@ PokerBar < HudCard
     color: #c0c0c0
 
 // ------------------------------------------------------------- the hand
+// one thing he may do: its key, the word, and what it means under it
+PokerAction < UIButton
+  anchors.left: parent.left
+  anchors.bottom: parent.bottom
+  border-width: 1
+  focusable: false
+  change-cursor-image: true
+  cursor: pointer
+  $hover:
+    opacity: 0.85
+
+  UILabel
+    id: cap
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 23 18
+    font: verdana-11px-antialised
+    color: #ffffff
+    text-align: center
+    phantom: true
+
+  UILabel
+    id: word
+    anchors.left: parent.left
+    anchors.top: parent.top
+    font: Verdana Bold-11px
+    color: #ffffff
+    text-auto-resize: true
+    phantom: true
+
+  UILabel
+    id: means
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin-bottom: 4
+    font: Verdana-10px-antialiased
+    color: #ffffffb0
+    text-auto-resize: true
+    phantom: true
+
+PokerStep < UIButton
+  anchors.left: parent.left
+  anchors.bottom: parent.bottom
+  font: Verdana Bold-11px
+  color: #ffffff
+  background-color: #6e4f12
+  border-width: 1
+  border-color: #c89a3a
+  focusable: false
+  change-cursor-image: true
+  cursor: pointer
+  $hover:
+    background-color: #8a661c
+
 PokerHand < UIWidget
-  size: 340 187
   anchors.bottom: parent.bottom
   anchors.horizontalCenter: parent.horizontalCenter
   margin-bottom: 6
   phantom: true
   focusable: false
 
-PokerHandCard < UIWidget
-  size: 83 117
-  image-smooth: true
-  phantom: true
-  focusable: false
-
-// his chips: the pile and its value, left of his cards
-PokerStack < UIWidget
-  size: 100 100
-  anchors.top: parent.top
-  anchors.horizontalCenter: parent.horizontalCenter
-  margin-top: 14
-  margin-left: -142
-  phantom: true
-  focusable: false
-
+  // his chips: the pile, its value, and what he has put in this street
   UIWidget
-    id: pile
-    anchors.bottom: value.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-bottom: 3
-    image-smooth: false
-    phantom: true
-
-  UILabel
-    id: value
-    anchors.bottom: parent.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    font: Verdana Bold-11px
-    color: #ffffff
-    background-color: #000000b0
-    padding: 2 6
-    text-auto-resize: true
-    text-align: center
-    phantom: true
-
-// what is happening and what each key does now
-PokerPrompt < HudCard
-  height: 56
-  padding: 5 10
-  anchors.bottom: parent.bottom
-  anchors.horizontalCenter: parent.horizontalCenter
-  phantom: false
-
-  // his time to act, along the box's top edge
-  UIWidget
-    id: time
-    anchors.top: parent.top
+    id: stack
+    size: 88 92
     anchors.left: parent.left
-    margin-top: -3
-    margin-left: -8
-    height: 3
-    width: 0
-    background-color: #60f860
+    anchors.bottom: parent.bottom
     phantom: true
 
-  HudTitle
-    id: text
-    anchors.top: parent.top
-    margin-top: 2
-    anchors.horizontalCenter: parent.horizontalCenter
+    UIWidget
+      id: pile
+      anchors.bottom: value.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-bottom: 3
+      image-smooth: false
+      phantom: true
+
+    UILabel
+      id: value
+      anchors.bottom: parent.bottom
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-bottom: 15
+      font: Verdana Bold-11px
+      color: #ffffff
+      background-color: #000000b8
+      padding: 2 6
+      text-auto-resize: true
+      text-align: center
+      phantom: true
+
+    UILabel
+      id: bet
+      anchors.bottom: parent.bottom
+      anchors.horizontalCenter: parent.horizontalCenter
+      font: Verdana-10px-antialiased
+      color: #ffd93b
+      background-color: #000000b8
+      text-auto-resize: true
+      text-align: center
+      phantom: true
 
   UIWidget
-    id: keys
-    anchors.bottom: parent.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    height: 22
-    phantom: true
-
-// a key cap and what it does; pressed with the mouse too
-PokerKey < UIButton
-  height: 22
-  phantom: false
-  focusable: false
-  change-cursor-image: true
-  cursor: pointer
-
-  UILabel
-    id: cap
+    id: card1
     anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    height: 18
-    padding: 0 6
-    font: verdana-11px-antialised
-    color: #ffffff
-    text-align: center
-    text-auto-resize: true
-    image-source: /images/ui/hud/button
-    image-border: 3
+    anchors.bottom: parent.bottom
+    image-smooth: true
     phantom: true
 
-  UILabel
-    id: word
-    anchors.left: cap.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 5
-    height: 14
-    font: verdana-11px-antialised
-    color: #dfdfdf
-    text-align: left
-    text-auto-resize: true
+  UIWidget
+    id: card2
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    image-smooth: true
     phantom: true
-  $hover:
-    opacity: 0.8
 
-// what the table is worth, a column beside the hand
+  // what is asked of him, what he has, and a button for each thing he may do
+  HudCard
+    id: prompt
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    padding: 7 8
+    border-color: #60f860
+
+    UIWidget
+      id: time
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: -7
+      margin-left: -7
+      height: 4
+      width: 0
+      background-color: #60f860
+      phantom: true
+
+    UILabel
+      id: text
+      anchors.top: parent.top
+      anchors.left: parent.left
+      font: Verdana Bold-11px
+      color: #ffffff
+      text-auto-resize: true
+      phantom: true
+
+    UILabel
+      id: chips
+      anchors.top: parent.top
+      anchors.right: parent.right
+      font: Verdana-10px-antialiased
+      color: #ffd93b
+      text-auto-resize: true
+      phantom: true
+
+    UILabel
+      id: under
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 15
+      font: Verdana-10px-antialiased
+      color: #d0d0d0
+      text-auto-resize: true
+      phantom: true
+
+    PokerAction
+      id: down
+      background-color: #6b2020
+      border-color: #b84a4a
+
+    PokerAction
+      id: up
+      background-color: #1d5c2a
+      border-color: #4fae62
+
+    PokerAction
+      id: space
+      background-color: #6e4f12
+      border-color: #c89a3a
+
+    PokerStep
+      id: less
+      text: <
+
+    PokerStep
+      id: more
+      text: >
+
+// what the table is worth, a row over the box
 PokerOptions < HudCard
-  width: 92
-  padding: 4
+  height: 24
+  padding: 3 4
+  anchors.right: parent.right
+  anchors.bottom: parent.bottom
   phantom: false
-  layout:
-    type: verticalBox
-    spacing: 2
-    fit-children: true
 
 PokerOptionsTitle < HudLine
-  text-auto-resize: false
-  text-align: center
+  anchors.left: parent.left
+  anchors.verticalCenter: parent.verticalCenter
 
 PokerOption < HudButton
+  anchors.left: parent.left
+  anchors.verticalCenter: parent.verticalCenter
   height: 18
-  padding: 0 4
-  text-auto-resize: false
+  padding: 0 7
   $on:
     color: #60f860

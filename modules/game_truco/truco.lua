@@ -24,7 +24,13 @@ local OPCODE = 152
 local CARDS = '/game_truco/images/cards/'
 local CRIES = '/game_truco/images/cries/'
 local ZOOM = 9 -- rows of the map shown while he sits (the map wants it odd)
-local CARD_AT = { x = 0.13, y = -0.04 } -- the table's top is a little off its tiles' middle
+-- Where the cards lie, in tiles from the table's middle, all of them on its top
+-- (from -0.85 to 1.25 across, from -1.02 down to 0.72: under that is the head
+-- of who sits on the near side, whom no card may cover): what each seat plays,
+-- the backs of what he still holds (and the way they are spread), and the vira.
+local PLAYED = { { 0.2, -0.66 }, { 0.77, -0.08 }, { 0.2, 0.35 }, { -0.33, -0.08 } }
+local HELD = { { -0.42, -0.82, 1, 0 }, { 1.14, 0.06, 0, 1 }, { -0.42, 0.5, 1, 0 }, { -0.73, -0.08, 0, 1 } }
+local VIRA = { 0.96, -0.7 }
 local RANK_NAMES = { 'Quatro', 'Cinco', 'Seis', 'Sete', 'Dama', 'Valete', 'Rei', 'Ás', 'Dois', 'Três' }
 local SUIT_NAMES = { 'Ouros', 'Espadas', 'Copas', 'Paus' }
 local BETS = { [3] = 'TRUCO', [6] = 'SEIS', [9] = 'NOVE', [12] = 'DOZE' }
@@ -260,7 +266,8 @@ local function fly(entry, seat)
     local widget = entry.widget
     local step = STEP[seat]
     local start = g_clock.millis()
-    local ox, oy = CARD_AT.x - step[1] * 0.12, CARD_AT.y - step[2] * 0.12
+    -- (it hangs from the tile before its owner)
+    local ox, oy = PLAYED[seat][1] - step[1], PLAYED[seat][2] - step[2]
     centre(widget, ox + step[1], oy + step[2])
     entry.event = cycleEvent(function()
         if not alive(widget) then
@@ -279,7 +286,7 @@ local function fly(entry, seat)
 end
 
 local function cardSize(part)
-    local size = tileSize() * (part or 0.9)
+    local size = tileSize() * part
     return { width = math.floor(size * 50 / 70), height = math.floor(size) }
 end
 
@@ -362,7 +369,7 @@ local function drawTable()
             end
             place(name, 'TrucoCard', step[1], step[2], function(card, made, self)
                 self.id, self.over = id, over
-                card:setSize(cardSize())
+                card:setSize(cardSize(0.72))
                 card:setImageSource(CARDS .. (id > 0 and id or 'back'))
                 card:setRotation(TILT[seat])
                 -- the round is over: the card that took it stays bright
@@ -371,7 +378,7 @@ local function drawTable()
                 if made and not over then
                     fly(self, seat)
                 elseif not self.event then
-                    centre(card, CARD_AT.x - step[1] * 0.12, CARD_AT.y - step[2] * 0.12)
+                    centre(card, PLAYED[seat][1] - step[1], PLAYED[seat][2] - step[2])
                 end
             end)
         else
@@ -385,8 +392,8 @@ local function drawTable()
                 place(back, 'TrucoBack', step[1], step[2], function(card)
                     local height = math.floor(tile * 0.34)
                     card:setSize({ width = math.floor(height * 0.7), height = height })
-                    local along = (index - (held + 1) / 2) * 0.2
-                    centre(card, CARD_AT.x + step[1] * 0.4 + (step[1] == 0 and along or 0), step[2] * 0.4 + (step[2] == 0 and along or 0))
+                    local along, at = (index - (held + 1) / 2) * 0.2, HELD[seat]
+                    centre(card, at[1] + along * at[3] - step[1], at[2] + along * at[4] - step[2])
                 end)
             else
                 drop(back)
@@ -424,17 +431,17 @@ local function drawTable()
             drop('vira')
         end
         place('deck', 'TrucoCard', 0, 0, function(card)
-            card:setSize(cardSize(0.78))
+            card:setSize(cardSize(0.56))
             card:setImageSource(CARDS .. 'back')
             card:setRotation(-14)
-            centre(card, CARD_AT.x - 0.16, CARD_AT.y - 0.04)
+            centre(card, VIRA[1] - 0.14, VIRA[2] - 0.02)
         end)
         place('vira', 'TrucoCard', 0, 0, function(card, made, self)
             self.id = state.vira
-            card:setSize(cardSize(0.78))
+            card:setSize(cardSize(0.56))
             card:setImageSource(CARDS .. state.vira)
             card:setRotation(8)
-            centre(card, CARD_AT.x + 0.16, CARD_AT.y)
+            centre(card, VIRA[1] + 0.05, VIRA[2])
         end)
     else
         drop('deck')
