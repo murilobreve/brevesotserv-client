@@ -1,6 +1,6 @@
 Module
   name: game_truco
-  description: Truco - the card tables of the tavern (three rooms, four chairs each), from the Eventos window
+  description: Truco - played on the map at the tables of the tavern, with the arrows and Space
   author: Mythos
   website: https://mythosot.com.br
   sandboxed: true

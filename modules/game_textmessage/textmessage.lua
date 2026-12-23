@@ -379,6 +379,11 @@ function displayMessage(mode, text)
     if not g_game.isOnline() then
         return
     end
+    -- (running into somebody on the football pitch is part of the match)
+    if mode == MessageModes.Failure and modules.game_minigame and modules.game_minigame.Football
+        and modules.game_minigame.Football.active() then
+        return
+    end
     -- (the quick loot's message says the rule that left the items)
     local loot = modules.game_quickloot and modules.game_quickloot.QuickLoot
     if loot and loot.explain and type(text) == 'string' and text:sub(1, 10) == 'You looted' then

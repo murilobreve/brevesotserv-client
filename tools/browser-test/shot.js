@@ -8,6 +8,7 @@
 //                [--overlay DIR]... [--no-repo] [--lang pt|en|es|de|pl]
 //                [--login-screen] [--keep-popups] [--size 1280x800] [--no-crop] [--crop-size 360x260]
 //                [--buddy "Bot 42a"] [--keep-buddy] [--hold SECONDS] [--cdp PORT] [--no-up] [--timeout 300] [--verbose]
+//                [--first-files]   (rewrites browser/first-files.txt from what this run read)
 //
 // Exit code 0 = screenshots written; non-zero = a step failed (the message says which).
 'use strict';
@@ -21,11 +22,28 @@ const ENV = __dirname;
 const WEB = Number(process.env.WEB_PORT || 80);
 const ORIGIN = `http://127.0.0.1${WEB === 80 ? '' : ':' + WEB}`;
 
+// While --hold keeps the page open, `node snap.js out.png [n] [every ms]`
+// writes logs/snap.json and this takes the pictures.
+async function hold(page) {
+  const order = path.join(ENV, 'logs', 'snap.json');
+  const end = Date.now() + A.hold * 1000;
+  while (Date.now() < end) {
+    if (!fs.existsSync(order)) { await sleep(60); continue; }
+    const { out, n, every } = JSON.parse(fs.readFileSync(order, 'utf8'));
+    for (let i = 1; i <= n; i++) {
+      const at = Date.now();
+      await page.screenshot({ path: n > 1 ? out.replace(/\.png$/, `-${i}.png`) : out });
+      await sleep(Math.max(0, every - (Date.now() - at)));
+    }
+    fs.unlinkSync(order);
+  }
+}
+
 // ------------------------------------------------------------------ args
 function parseArgs(argv) {
   const a = { char: 'Bot 41a', account: '', password: 'bot12345', wait: 8, out: path.join(ENV, 'out', 'shot.png'),
     shots: 1, every: 5, evals: [], preEvals: [], overlay: [], repo: true, lang: 'pt', loginScreen: false,
-    size: '1280x800', crop: true, cropSize: '360x260', buddy: '', keepBuddy: false, up: true, timeout: 300, verbose: false, hold: 0, cdp: 0, keepPopups: false };
+    size: '1280x800', crop: true, cropSize: '360x260', buddy: '', keepBuddy: false, up: true, timeout: 300, verbose: false, hold: 0, cdp: 0, keepPopups: false, firstFiles: false };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i], v = () => argv[++i];
     switch (k) {
@@ -51,11 +69,12 @@ function parseArgs(argv) {
       case '--no-up': a.up = false; break;
       case '--timeout': a.timeout = Number(v()); break;
       case '--keep-popups': a.keepPopups = true; break;
+      case '--first-files': a.firstFiles = true; a.lang = 'en'; break;
       case '--hold': a.hold = Number(v()); break;
       case '--cdp': a.cdp = Number(v()); break; // a DevTools port for play.js
       case '--verbose': case '-v': a.verbose = true; break;
       case '--help': case '-h':
-        console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 13).join('\n').replace(/^\/\/ ?/gm, ''));
+        console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 14).join('\n').replace(/^\/\/ ?/gm, ''));
         process.exit(0);
       default: console.error('unknown argument ' + k); process.exit(2);
     }
@@ -219,6 +238,8 @@ async function upscale2x(browser, pngPath, outPath) {
       if (A.verbose || /error|warning|Lua|qa-overlay|qa_hook/i.test(clean)) log('[client]', clean.slice(0, 400));
     });
     page.on('pageerror', (e) => log('[pageerror]', e.message));
+    // the client names every file of the package it reads (browserpackage.cpp)
+    if (A.firstFiles) await page.addInitScript(() => { window.mythosTrace = []; });
 
     const q = new URLSearchParams();
     if (!A.repo) q.set('repo', '0');
@@ -249,12 +270,14 @@ async function upscale2x(browser, pngPath, outPath) {
     // first-login popups come from the fresh browser profile: off unless --keep-popups
     if (!A.keepPopups) await lua(`g_settings.set('breves_news_version', 1000000) g_settings.set('mythos_tutorial_done', true) return true`);
     for (const code of A.preEvals) log('before-login eval ->', JSON.stringify(await lua(code, 30)));
+    if (A.firstFiles) await sleep(3000);
+    const startFiles = A.firstFiles ? await page.evaluate(() => window.mythosTrace.slice()) : [];
 
     if (A.loginScreen) {
       await sleep(A.wait * 1000);
       await page.screenshot({ path: A.out });
       log('login screen ->', A.out);
-      if (A.hold) { log(`holding the page open ${A.hold}s (node lua.js "<lua>" works now)`); await sleep(A.hold * 1000); }
+      if (A.hold) { log(`holding the page open ${A.hold}s (node lua.js "<lua>" works now)`); await hold(page); }
       return;
     }
 
@@ -289,6 +312,16 @@ async function upscale2x(browser, pngPath, outPath) {
       await sleep(2500);
       const n = await luaOk(CALM_LUA).catch((e) => e.message);
       if (A.verbose) log('popups hidden:', n);
+    }
+
+    if (A.firstFiles) {
+      // a square of steps, for the sheets around, and the usual windows
+      for (let i = 0; i < 60; i++) { await lua(`g_game.walk(${['North', 'East', 'South', 'West'][Math.floor(i / 15)]}) return true`, 5); await sleep(150); }
+      for (const w of ['game_battle.show', 'game_skills.show', 'game_viplist.show', 'game_brevespanel.toggle']) { await lua(`pcall(modules.${w}) return true`, 5); await sleep(700); }
+      await sleep(2000);
+      const all = await page.evaluate(() => window.mythosTrace.slice());
+      const file = require('./first-files.js').write({ start: startFiles, game: all.slice(startFiles.length) });
+      log(`${startFiles.length} files read until the login screen, ${all.length - startFiles.length} after it -> ${file}`);
     }
 
     for (const code of A.evals) {
@@ -328,7 +361,7 @@ async function upscale2x(browser, pngPath, outPath) {
       log(msg);
       if (i < A.shots) await sleep(A.every * 1000);
     }
-    if (A.hold) { log(`holding the page open ${A.hold}s (node lua.js "<lua>" works now)`); await sleep(A.hold * 1000); }
+    if (A.hold) { log(`holding the page open ${A.hold}s (node lua.js "<lua>" works now)`); await hold(page); }
     if (buddy && !A.keepBuddy) await buddy.stop();
   } catch (e) {
     log('FAILED:', e.message);

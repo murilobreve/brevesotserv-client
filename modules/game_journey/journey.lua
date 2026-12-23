@@ -446,7 +446,7 @@ local function showCard(hunt)
     card:addAnchor(AnchorLeft, 'gameMapPanel', AnchorLeft)
     card:addAnchor(AnchorBottom, 'gameMapPanel', AnchorBottom)
     -- over the bar, which it would cover
-    local bar = panel() and panel().roomOverMap and panel().roomOverMap() or 0
+    local bar = panel() and panel().barRoom and panel().barRoom() or 0
     card:setMarginLeft(8)
     card:setMarginBottom(bar + 8)
     -- the task running is the first hunt: the task card on screen and this one

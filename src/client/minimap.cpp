@@ -30,6 +30,11 @@
 #include "framework/graphics/image.h"
 #include "framework/graphics/texture.h"
 
+#ifdef __EMSCRIPTEN__
+#include "framework/core/eventdispatcher.h"
+#include "framework/platform/browserpackage.h"
+#endif
+
 Minimap g_minimap;
 static MinimapTile nulltile;
 
@@ -310,6 +315,14 @@ void Minimap::saveImage(const std::string&, const Rect&)
 
 bool Minimap::loadOtmm(const std::string& fileName)
 {
+#ifdef __EMSCRIPTEN__
+    // (browser) the map of the whole world may still be on its way from the
+    // site: put in when it arrives, not with the game standing still for it
+    if (const auto& path = g_resources.resolvePath(fileName); !g_browserPackage.isHere(g_browserPackage.locate(path))) {
+        g_dispatcher.scheduleEvent([this, path] { loadOtmm(path); }, 200);
+        return true;
+    }
+#endif
     try {
         const FileStreamPtr fin = g_resources.openFile(fileName);
         if (!fin)

@@ -1610,8 +1610,8 @@ local function dropHeldNotices()
     end
 end
 
--- the room the doors' bar takes at the map's bottom (0 when hidden)
-function roomOverMap()
+-- how much of the map's bottom the bar covers (the Truco hand stands on it)
+function barRoom()
     return (panel and panel:isVisible()) and panel:getHeight() or 0
 end
 
@@ -1622,7 +1622,7 @@ function placeNotice()
     if not notice or notice:isDestroyed() then
         return
     end
-    local room = roomOverMap()
+    local room = barRoom()
     -- (over a rare find's cards, game_raritybonus, which take that corner)
     local loot = modules.game_raritybonus
     room = room + (loot and loot.cardsHeight and loot.cardsHeight() or 0)
@@ -1952,6 +1952,7 @@ end
 -- the player closes it (x) or opens the row (a click on it or on the row);
 -- folded, or under an open menu, the bar hides it
 local callout, calloutId, calloutClose, calloutButton
+local quiet = false -- a game is played over the map: nothing of ours on it
 
 placeCallout = function()
     if not callout then
@@ -1960,7 +1961,7 @@ placeCallout = function()
     local doorId = doorOf(calloutId)
     local door = doorId and doors[doorId]
     -- (a menu that shows covers it: it comes back when the menu closes)
-    if collapsed or openMenu or not door or not door:isVisible() or not panel:isVisible() then
+    if quiet or collapsed or openMenu or not door or not door:isVisible() or not panel:isVisible() then
         callout:hide()
         return
     end
@@ -1971,6 +1972,13 @@ placeCallout = function()
     if map then
         callout:setPosition({ x = map:getX() + 8, y = panel:getY() - callout:getHeight() - 8 })
     end
+end
+
+-- true while a card table or a match has the map (game_truco, game_poker,
+-- game_minigame/football.lua): the chip would lie over the keys they show
+function quietMap(on)
+    quiet = on and true or false
+    placeCallout()
 end
 
 -- closes the callout of row `id` (any row when nil) and runs its onClose

@@ -20,6 +20,13 @@ void save_png(std::stringstream &file, const uint32_t width,
   }
 }
 
+#ifdef __EMSCRIPTEN__
+bool load_png_into(const std::string &file, uint8_t *pixels,
+                   const uint32_t width, const uint32_t height) {
+  return png_load_into(file, pixels, width, height);
+}
+#endif
+
 void free_apng(const apng_data *apng) {
   png_free_apng(apng);
 }

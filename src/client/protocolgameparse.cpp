@@ -7557,6 +7557,10 @@ void ProtocolGame::parseAttachedPaperdoll(const InputMessagePtr& msg) {
         return;
     }
 
+    // an id this client does not have yet (the server was updated first)
+    if (!paperdoll)
+        return;
+
     if (creature->hasPaperdoll(paperdoll->getId()))
         return;
 

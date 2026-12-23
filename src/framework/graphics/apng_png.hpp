@@ -419,6 +419,76 @@ int png_load_apng(std::stringstream &file, apng_data *apng) {
   return -1;
 }
 
+#ifdef __EMSCRIPTEN__
+struct MemoryReader {
+  const uint8_t *at;
+  const uint8_t *end;
+};
+
+void readMemory(png_structp pngPtr, png_bytep output, png_size_t length) {
+  auto *reader = static_cast<MemoryReader *>(png_get_io_ptr(pngPtr));
+  if (static_cast<png_size_t>(reader->end - reader->at) < length)
+    png_error(pngPtr, "png reader failure");
+  std::memcpy(output, reader->at, length);
+  reader->at += length;
+}
+
+bool png_load_into(const std::string &file, uint8_t *pixels,
+                   const uint32_t width, const uint32_t height) {
+  try {
+    const auto *begin = reinterpret_cast<const uint8_t *>(file.data());
+    MemoryReader reader{begin, begin + file.size()};
+
+    PngReadGuard png;
+    png.pngPtr = png_create_read_struct(PNG_LIBPNG_VER_STRING, nullptr,
+                                        pngErrorHandler, pngWarningHandler);
+    if (!png.pngPtr)
+      return false;
+    png.infoPtr = png_create_info_struct(png.pngPtr);
+    if (!png.infoPtr)
+      return false;
+
+    png_set_read_fn(png.pngPtr, &reader, readMemory);
+    png_read_info(png.pngPtr, png.infoPtr);
+    if (png_get_image_width(png.pngPtr, png.infoPtr) != width ||
+        png_get_image_height(png.pngPtr, png.infoPtr) != height)
+      return false;
+
+    // the same pixels as png_load_apng: RGBA, 8 bits
+    const int colorType = png_get_color_type(png.pngPtr, png.infoPtr);
+    const int bitDepth = png_get_bit_depth(png.pngPtr, png.infoPtr);
+    const bool hasTransparency =
+        png_get_valid(png.pngPtr, png.infoPtr, PNG_INFO_tRNS) != 0;
+    if (bitDepth == 16)
+      png_set_strip_16(png.pngPtr);
+    if (colorType == PNG_COLOR_TYPE_PALETTE)
+      png_set_palette_to_rgb(png.pngPtr);
+    if (colorType == PNG_COLOR_TYPE_GRAY && bitDepth < 8)
+      png_set_expand_gray_1_2_4_to_8(png.pngPtr);
+    if (hasTransparency)
+      png_set_tRNS_to_alpha(png.pngPtr);
+    if (!(colorType & PNG_COLOR_MASK_ALPHA) && !hasTransparency)
+      png_set_add_alpha(png.pngPtr, 0xFF, PNG_FILLER_AFTER);
+    if (colorType == PNG_COLOR_TYPE_GRAY ||
+        colorType == PNG_COLOR_TYPE_GRAY_ALPHA)
+      png_set_gray_to_rgb(png.pngPtr);
+    const int passes = png_set_interlace_handling(png.pngPtr);
+    png_read_update_info(png.pngPtr, png.infoPtr);
+
+    const size_t stride = static_cast<size_t>(width) * 4;
+    if (png_get_rowbytes(png.pngPtr, png.infoPtr) != stride)
+      return false;
+    for (int pass = 0; pass < passes; ++pass) {
+      for (uint32_t y = 0; y < height; ++y)
+        png_read_row(png.pngPtr, pixels + y * stride, nullptr);
+    }
+    return true;
+  } catch (...) {
+    return false;
+  }
+}
+#endif
+
 void png_save(std::stringstream &file, const uint32_t width,
               const uint32_t height, const int channels, uint8_t *pixels) {
   if (width == 0 || height == 0 || pixels == nullptr)

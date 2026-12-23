@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Get the browser build (about 190 MB) with `gh api` (REST only).
+# Get the browser build (about 160 MB) with `gh api` (REST only).
 #   tools/fetch-release.sh                 download the `navegador` release (built from main)
 #   tools/fetch-release.sh --verify        download nothing: compare the local build
 #                                          ($BROWSER_TEST_RELEASE) with the release's assets

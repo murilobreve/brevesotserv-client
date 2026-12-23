@@ -43,5 +43,11 @@ struct apng_data
 
 // returns -1 on error, 0 on success
 int load_apng(std::stringstream& file, apng_data* apng);
+#ifdef __EMSCRIPTEN__
+// a picture without animation straight into pixels (width * height * 4 bytes,
+// as load_apng makes them), with no copy in between; false when it is not one
+// of that size
+bool load_png_into(const std::string& file, uint8_t* pixels, uint32_t width, uint32_t height);
+#endif
 void save_png(std::stringstream& file, uint32_t width, uint32_t height, int channels, uint8_t* pixels);
 void free_apng(const apng_data* apng);

@@ -216,6 +216,20 @@
       #splash.ready .bar {
         display: none;
       }
+      /* everything is here and the game is opening: how long is not known */
+      #splash.opening .bar i {
+        width: 35%;
+        transition: none;
+        animation: opening 1.2s ease-in-out infinite alternate;
+      }
+      @keyframes opening {
+        from {
+          transform: translateX(-20%);
+        }
+        to {
+          transform: translateX(205%);
+        }
+      }
       #splash.ready #start {
         display: block;
       }
@@ -264,9 +278,13 @@
         <div class="bar"><i id="progress"></i></div>
         <div id="status">Carregando...</div>
         <button id="start" type="button" onclick="startGame()">Jogar</button>
-        <p class="foot">A primeira vez baixa cerca de 270 MB; depois abre na hora.<br />F11 ou o bot&atilde;o Tela cheia, na barra do jogo: tela cheia, com os atalhos livres para o jogo.<br /><a href="/">Voltar ao site</a></p>
+        <p class="foot">Na primeira vez o jogo termina de baixar enquanto voc&ecirc; joga; depois abre na hora.<br />F11 ou o bot&atilde;o Tela cheia, na barra do jogo: tela cheia, com os atalhos livres para o jogo.<br /><a href="/">Voltar ao site</a></p>
       </main>
     </div>
+    <!-- the game's files: the list of them (browser/pack.py puts it here) and
+         who brings them (browser/loader.js, pasted here at build time) -->
+    <script type="application/json" id="mythos-package">null</script>
+    <script>/*MYTHOS_LOADER*/</script>
     <div id="crash" role="alert" hidden>
       <p id="crash-text">O jogo parou com um erro. Recarregue a p&aacute;gina (F5) para voltar a jogar.</p>
       <button type="button" onclick="copyCrashReport(this)">Copiar relat&oacute;rio</button>
@@ -529,17 +547,44 @@
         keepLog(payload);
         // stderr is only a message, and a promise nobody waited on rarely
         // stops anything: kept for a later report. The others stop the game.
-        if (prefix === "stderr") return;
+        if (prefix === "stderr" || codeLost.waiting) return;
         // while the game is still loading, a promise that fails is the
-        // download or the start of the game failing (the wasm or the 270 MB
-        // data): without this the screen sat on "Baixando o jogo" forever
-        if (prefix === "unhandledrejection" && document.getElementById("splash").classList.contains("ready")) return;
+        // download or the start of the game failing (the wasm or the files):
+        // without this the screen sat on "Baixando o jogo" forever
+        if (prefix === "unhandledrejection" && (files ? shown : document.getElementById("splash").classList.contains("ready"))) return;
         window.mythosStopped = true;
         if (unsupported) return;
         showCrash(payload);
         // still on the first screen: say it there too
         showStatus("O jogo parou com um erro. Recarregue a p&aacute;gina (F5) para voltar a jogar.");
         document.getElementById("splash").classList.remove("ready");
+      }
+      // The connection fell while the game's code was arriving, which
+      // emscripten asks for only twice: the page starts over by itself when
+      // the site answers (the files that arrived stay in this browser).
+      function codeLost() {
+        try {
+          var times = Number(sessionStorage.getItem("mythos-code-lost")) || 0;
+          if (times >= 5) return false;
+          sessionStorage.setItem("mythos-code-lost", times + 1);
+        } catch (e) {
+          return false;
+        }
+        codeLost.waiting = true;
+        showStatus("O site n&atilde;o respondeu. Tentando de novo...");
+        var again = function () {
+          fetch("otclient.wasm", { method: "HEAD", cache: "no-store" })
+            .then(function (answer) {
+              if (!answer.ok) throw answer.status;
+              window.mythosLeaving = true;
+              location.reload();
+            })
+            .catch(function () {
+              setTimeout(again, 3000);
+            });
+        };
+        setTimeout(again, 2000);
+        return true;
       }
       function showStatus(html, percent) {
         document.getElementById("status").innerHTML = html;
@@ -584,13 +629,29 @@
       if (!unsupported && softwareRendering() && !slowNoticeClosed()) {
         document.getElementById("slow").hidden = false;
       }
-      // Enter on the first screen plays, as the button does
-      document.addEventListener("keydown", function (ev) {
-        var splash = document.getElementById("splash");
-        if (ev.key === "Enter" && !splash.hidden && splash.classList.contains("ready") && !splash.classList.contains("leaving")) {
-          ev.preventDefault();
-          startGame();
-        }
+      // The files in blocks (browser/loader.js): the game opens behind the
+      // first screen as soon as it can, and the screen leaves when the player
+      // clicked and the game is drawn. Without it (a build with everything in
+      // one piece) the game opens on the click, after the whole download.
+      var files = window.mythosData || null;
+      var entered = false; // the player clicked
+      var shown = false; // the game drew its first screen
+      // Enter on the first screen plays, as the button does. The other keys
+      // are the browser's: none reaches the game that is opening behind it.
+      ["keydown", "keypress", "keyup"].forEach(function (type) {
+        window.addEventListener(
+          type,
+          function (ev) {
+            if (entered) return;
+            if (type === "keydown" && ev.key === "Enter" && document.getElementById("splash").classList.contains("ready")) {
+              ev.preventDefault();
+              startGame();
+            }
+            // (F11 is the page's, below)
+            if (ev.key !== "F11") ev.stopImmediatePropagation();
+          },
+          true
+        );
       });
       // full screen, from F11 or the game's own button (Tela cheia, on the
       // Mythos bar): there Chrome and Edge leave the game its keys, Ctrl+N,
@@ -660,13 +721,37 @@
         },
         true
       );
-      function startGame() {
+      function leaveSplash() {
         var splash = document.getElementById("splash");
-        if (splash.classList.contains("leaving")) return;
         splash.classList.add("leaving");
         setTimeout(function () {
           splash.hidden = true;
         }, 400);
+      }
+      // the game's first screen is on the canvas (graphicalapplication.cpp)
+      window.mythosShown = function () {
+        shown = true;
+        if (entered) leaveSplash();
+      };
+      // the sound of a game that opened before the click waits for it
+      function wakeSound() {
+        try {
+          Object.keys(AL.contexts).forEach(function (id) {
+            AL.contexts[id].audioCtx.resume();
+          });
+        } catch (e) {}
+      }
+      function startGame() {
+        if (entered) return;
+        entered = true;
+        if (!files || shown) {
+          leaveSplash();
+        } else {
+          document.getElementById("splash").classList.remove("ready");
+          document.getElementById("splash").classList.add("opening");
+          showStatus("Abrindo o jogo...");
+        }
+        wakeSound();
         claimFullscreen();
         canvas.addEventListener("mousedown", claimFullscreen, true);
         canvas.focus();
@@ -677,8 +762,10 @@
           ev.preventDefault();
           ev.returnValue = "";
         });
-        callMain();
-        beginSession();
+        if (!files) {
+          callMain();
+          beginSession();
+        }
         document.addEventListener("touchstart", function (ev) {
           // the crash box and the notices keep their taps (their buttons)
           if (ev.target.closest && ev.target.closest("#crash, .notice")) return;
@@ -738,12 +825,12 @@
               0,
               window.location.pathname.lastIndexOf("/")
             );
-          return baseURL + "/" + path;
+          return baseURL + "/" + path + (files ? "?v=" + files.code : "");
         },
         preRun: [
           function () {
             addRunDependency("syncfs");
-            // the settings (and the 270 MB game cache) live in this site's
+            // the settings and the game's files live in this site's
             // IndexedDB: ask the browser to keep it when the disk gets full
             // instead of wiping it like a cache (Chrome and Edge decide on
             // their own, Firefox may ask the player once)
@@ -764,7 +851,17 @@
             });
           },
         ],
-        postRun: [],
+        postRun: [
+          function () {
+            if (!files) return;
+            try {
+              sessionStorage.removeItem("mythos-code-lost");
+            } catch (e) {}
+            files.open();
+            callMain();
+            beginSession();
+          },
+        ],
         print: (function () {
           return function (text) {
             text = Array.prototype.slice.call(arguments).join(" ");
@@ -780,10 +877,12 @@
           return canvas;
         })(),
         onAbort: function (reason) {
+          if (files && /fetching of the wasm failed/.test(reason) && codeLost()) return;
           reportRuntimeError("abort", reason || "unknown reason");
         },
         setStatus: function (text) {
           console.log("status: " + text);
+          if (files) return;
           if (text.includes("Running...")) {
             showStatus("Pronto!", 100);
             document.getElementById("splash").classList.add("ready");
@@ -800,7 +899,7 @@
         },
         monitorRunDependencies: function (left) {
           console.log("monitor run deps: " + left);
-          if (!document.getElementById("splash").classList.contains("ready")) showStatus("Preparando...");
+          if (!files && !document.getElementById("splash").classList.contains("ready")) showStatus("Preparando...");
         },
       };
       if (unsupported) {
@@ -808,6 +907,24 @@
         Module.monitorRunDependencies = function () {};
         document.querySelector(".bar").hidden = true;
         showStatus("Este navegador n&atilde;o consegue rodar o jogo. Use o Chrome, Edge ou Firefox atualizados, em https.");
+      }
+      if (files) {
+        files.onprogress = function (part) {
+          if (!files.started) showStatus("Baixando o jogo: " + Math.floor(100 * part) + "%", 100 * part);
+        };
+        files.onstarted = function () {
+          if (window.mythosStopped || entered || codeLost.waiting) return;
+          showStatus("Pronto!", 100);
+          document.getElementById("splash").classList.add("ready");
+        };
+        files.ontrouble = function (what) {
+          if (window.mythosStopped || files.started) return;
+          if (what === "offline") showStatus("Sem internet. O download continua de onde parou quando ela voltar.");
+          else if (what) showStatus("O site n&atilde;o respondeu. Tentando de novo...");
+        };
+        // (it began before this script)
+        files.onprogress(files.progress);
+        if (files.started) files.onstarted();
       }
       // An error from somewhere else on the page is not the game stopping:
       // the script of a browser extension (translators, ad blockers and

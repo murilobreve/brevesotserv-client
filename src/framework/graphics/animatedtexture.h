@@ -28,6 +28,10 @@ class AnimatedTexture final : public Texture
 {
 public:
     AnimatedTexture(const Size& size, const std::vector<ImagePtr>& frames, std::vector<uint16_t> framesDelay, uint16_t numPlays, bool buildMipmaps = false, bool compress = false);
+#ifdef __EMSCRIPTEN__
+    // frames that already exist (LatePicture)
+    AnimatedTexture(const Size& size, std::vector<TexturePtr>&& frames, std::vector<uint16_t>&& framesDelay, uint16_t numPlays);
+#endif
     ~AnimatedTexture() override = default;
 
     TexturePtr get(uint32_t& frame, Timer& timer);

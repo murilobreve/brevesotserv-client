@@ -40,6 +40,10 @@
 #include "framework/core/resourcemanager.h"
 #include "framework/util/stats.h"
 
+#ifdef __EMSCRIPTEN__
+#include "framework/platform/browserpackage.h"
+#endif
+
 #ifdef FRAMEWORK_PROTOBUF
 using namespace otclient::protobuf;
 #endif
@@ -81,6 +85,9 @@ void SoundManager::terminate()
         future.wait();
     }
     m_streamFiles.clear();
+#ifdef __EMSCRIPTEN__
+    m_comingFiles.clear();
+#endif
 
     m_sources.clear();
     m_buffers.clear();
@@ -115,6 +122,17 @@ void SoundManager::poll()
     lastUpdate = now;
 
     ensureContext();
+
+#ifdef __EMSCRIPTEN__
+    for (auto it = m_comingFiles.begin(); it != m_comingFiles.end();) {
+        if (g_browserPackage.isHere(g_browserPackage.locate(it->second))) {
+            loadStream(it->first, it->second);
+            it = m_comingFiles.erase(it);
+        } else {
+            ++it;
+        }
+    }
+#endif
 
     for (auto it = m_streamFiles.begin(); it != m_streamFiles.end();) {
         const auto& source = it->first;
@@ -181,6 +199,14 @@ void SoundManager::preload(std::string filename)
     const auto it = m_buffers.find(filename);
     if (it != m_buffers.end())
         return;
+
+#ifdef __EMSCRIPTEN__
+    // (browser) the login music: too large to be kept, and reading it here
+    // held the start until the page brought it. One that is still coming would
+    // hold the game: this asks for it, and it plays from the file meanwhile
+    if (const auto& path = g_browserPackage.locate(filename); g_browserPackage.size(path) > MAX_CACHE_SIZE || !g_browserPackage.isHere(path))
+        return;
+#endif
 
     ensureContext();
     const auto& soundFile = SoundFile::loadSoundFile(filename);
@@ -299,6 +325,14 @@ SoundSourcePtr SoundManager::createSoundSource(const std::string& name)
             source = combinedSource;
 #else
             const auto& streamSource = std::make_shared<StreamSoundSource>();
+#ifdef __EMSCRIPTEN__
+            // (browser) one the page is still bringing would hold a thread of
+            // the pool, which also draws: read once it is here (poll)
+            if (!g_browserPackage.isHere(g_browserPackage.locate(filename)))
+                m_comingFiles[streamSource] = filename;
+            else
+                loadStream(streamSource, filename);
+#else
             m_streamFiles[streamSource] = g_asyncDispatcher->submit_task([=]() -> SoundFilePtr {
                 try {
                     return SoundFile::loadSoundFile(filename);
@@ -307,6 +341,7 @@ SoundSourcePtr SoundManager::createSoundSource(const std::string& name)
                     return nullptr;
                 }
             });
+#endif
             source = streamSource;
 #endif
         }
@@ -317,6 +352,20 @@ SoundSourcePtr SoundManager::createSoundSource(const std::string& name)
 
     return source;
 }
+
+#ifdef __EMSCRIPTEN__
+void SoundManager::loadStream(const StreamSoundSourcePtr& source, const std::string& filename)
+{
+    m_streamFiles[source] = g_asyncDispatcher->submit_task([=]() -> SoundFilePtr {
+        try {
+            return SoundFile::loadSoundFile(filename);
+        } catch (std::exception& e) {
+            g_logger.error(e.what());
+            return nullptr;
+        }
+    });
+}
+#endif
 
 std::string SoundManager::resolveSoundFile(const std::string& file)
 {

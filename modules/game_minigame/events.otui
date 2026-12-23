@@ -381,7 +381,7 @@ MythosWindow
       margin-left: 6
       size: 170 26
       visible: false
-      @onClick: modules.game_minigame.roomsPage('rooms', true)
+      @onClick: modules.game_minigame.freeGo()
 
   // the Bomb Arena's rooms and its ranking, in the detail's place when
   // their row of the list is the chosen one

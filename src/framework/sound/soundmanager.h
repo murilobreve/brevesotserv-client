@@ -156,6 +156,9 @@ public:
 
 private:
     SoundSourcePtr createSoundSource(const std::string& name);
+#ifdef __EMSCRIPTEN__
+    void loadStream(const StreamSoundSourcePtr& source, const std::string& filename);
+#endif
     bool loadFromProtobuf(const std::string& directory, const std::string& fileName);
 
     ALCdevice* m_device{};
@@ -164,6 +167,10 @@ private:
     ALuint m_effectSlot;
 
     std::unordered_map<StreamSoundSourcePtr, std::shared_future<SoundFilePtr>> m_streamFiles;
+#ifdef __EMSCRIPTEN__
+    // (browser) sounds that wait for the page to bring their file
+    std::unordered_map<StreamSoundSourcePtr, std::string> m_comingFiles;
+#endif
     std::unordered_map<std::string, SoundBufferPtr> m_buffers;
     std::unordered_map<int, SoundChannelPtr> m_channels;
     std::unordered_map<std::string, SoundEffectPtr> m_effects;

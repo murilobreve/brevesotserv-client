@@ -870,8 +870,10 @@ function EnterGame.loginFailed(requestId, msg, result)
 end
 
 function EnterGame.doLogin()
-    G.account = enterGame:getChildById('accountNameTextEdit'):getText()
-    G.password = enterGame:getChildById('accountPasswordTextEdit'):getText()
+    -- the site takes the spaces off both ends of what is typed there: a password or a pasted
+    -- e-mail with one at its end was refused here only
+    G.account = enterGame:getChildById('accountNameTextEdit'):getText():trim()
+    G.password = enterGame:getChildById('accountPasswordTextEdit'):getText():trim()
     G.stayLogged = enterGame:getChildById('stayLoggedBox'):isChecked()
     G.host = enterGame:getChildById('serverHostTextEdit'):getText()
     G.port = tonumber(enterGame:getChildById('serverPortTextEdit'):getText())
@@ -1140,8 +1142,8 @@ function EnterGame.showAuthenticatorInput()
         
         hasAttemptedAuthenticator = true
         
-        G.account = enterGame:getChildById('accountNameTextEdit'):getText()
-        G.password = enterGame:getChildById('accountPasswordTextEdit'):getText()
+        G.account = enterGame:getChildById('accountNameTextEdit'):getText():trim()
+        G.password = enterGame:getChildById('accountPasswordTextEdit'):getText():trim()
         G.host = enterGame:getChildById('serverHostTextEdit'):getText()
         G.port = tonumber(enterGame:getChildById('serverPortTextEdit'):getText())
         G.authenticatorToken = token
