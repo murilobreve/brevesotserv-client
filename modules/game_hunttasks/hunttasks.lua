@@ -671,7 +671,7 @@ local function renderClock(box, kind)
         -- no clock: the task's own time, and the next medal's limit
         local time = runTime(kind)
         box.time:setText(time and clockText(time) or tr('Sem limite de tempo'))
-        box.time:setColor(resting(kind) and REST_COLOR or '#a0a0a0')
+        box.time:setColor(resting(kind) and REST_COLOR or '#c0c0c0')
         local medal, limit, color = nextMedal(kind)
         if resting(kind) then
             box.note:setText(say('medalha em pausa', 'medal on hold'))
