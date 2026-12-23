@@ -138,8 +138,8 @@ local function P(pair)
 end
 
 local KIND = {
-    grande = { 'Grande Mito', 'Great Myth' }, jurado = { 'Mito Jurado', 'Sworn Myth' },
-    mito = { 'Mito', 'Myth' }, campo = { 'Campo', 'Field' },
+    grande = { 'Bônus grande', 'Big bonus' }, jurado = { 'Bônus com condição', 'Bonus with a condition' },
+    mito = { 'Bônus médio', 'Medium bonus' }, campo = { 'Bônus pequeno', 'Small bonus' },
 }
 
 local function cellRows(cells, filter)
@@ -185,7 +185,7 @@ local function tramaCells(holder)
         end
     end
     if #rows == 0 then
-        paragraph(holder, T('Nenhuma célula com esse nome.'))
+        paragraph(holder, T('Nenhum bônus com esse nome.'))
         return
     end
     tableOf(holder, { 128, 380 }, nil, rows)
@@ -194,8 +194,8 @@ end
 -- the page's first lines, in the client's language
 function WIKI_BUILDERS.opuslead(parent)
     g_ui.createWidget('WikiLead', parent):setText(english()
-        and L('The Opus is your Great Work, your Magnum Opus: the talent board of every vocation, a honeycomb of 127 cells. You tie knots with points that come from the level and the Deeds; closing a cell\'s ring awakens it. Each vocation starts in its own corner, but may walk the whole board. Open it with !opus or from the Mythos bar. The Opus replaced the Ascensão.')
-        or L('O Opus é a sua Grande Obra, o Magnum Opus: o tabuleiro de talentos de todas as vocações, um favo de 127 células. Você amarra nós com pontos que vêm do level e dos Feitos; fechar o anel de uma célula a desperta. Cada vocação começa no seu canto, mas pode andar pelo tabuleiro todo. Abra com !opus ou pela barra Mythos. O Opus substituiu a Ascensão.'))
+        and L('The Opus is the talent board of every vocation, with 127 cells. Your level gives you points; with the six points around a bonus placed, it turns on. Each vocation starts in its own corner, but may walk the whole board. Open it with !opus or from the Mythos bar. The Opus replaced the Ascensão.')
+        or L('O Opus é o tabuleiro de talentos de todas as vocações. O level dá pontos; com os seis pontos em volta de um bônus ligados, ele passa a valer. Cada vocação começa no seu canto, mas pode andar pelo tabuleiro todo. Abra com !opus ou pela barra Mythos. O Opus substituiu a Ascensão.'))
 end
 
 function WIKI_BUILDERS.ascensaoinfo(parent)
@@ -206,8 +206,8 @@ function WIKI_BUILDERS.ascensaoinfo(parent)
     local en = english()
     heading(parent, en and 'The two rules' or T('As duas regras'))
     tableOf(parent, { 128, 380 }, nil, {
-        { { en and 'Rule 1' or T('Regra 1'), GOLD }, en and 'Close the mesh, awaken the myth: tie the six knots around a cell and it awakens. A knot costs a point and must touch a knot already tied.' or T('Feche a malha, desperte o mito: amarre os seis nós em volta de uma célula e ela desperta. Cada nó custa um ponto e precisa tocar um nó já amarrado.') },
-        { { en and 'Rule 2' or T('Regra 2'), GOLD }, en and 'Awaken the six petals, awaken the Great Myth: a Great Myth also needs the six cells around it awake.' or T('Desperte as seis pétalas, desperte o Grande Mito: um Grande Mito precisa também das seis células em volta despertas.') },
+        { { en and 'Rule 1' or T('Regra 1'), GOLD }, en and 'Place the six points around a bonus and it turns on. Each point must touch one already placed.' or T('Ligue os seis pontos em volta de um bônus e ele passa a valer. Cada ponto precisa tocar um ponto já ligado.') },
+        { { en and 'Rule 2' or T('Regra 2'), GOLD }, en and 'A big bonus also needs the six bonuses around it turned on.' or T('Um bônus grande precisa também dos seis bônus em volta dele ligados.') },
     })
     heading(parent, en and 'Points' or T('Pontos'))
     local marks = {}
@@ -220,12 +220,12 @@ function WIKI_BUILDERS.ascensaoinfo(parent)
     end
     tableOf(parent, { 128, 380 }, nil, {
         { { en and 'By level' or T('Pelo level'), WARM }, table.concat(marks, ', ') .. (en and ' (in between, a point every few levels)' or T(' (entre eles, um ponto a cada poucos levels)')) },
-        { { en and 'Deeds' or T('Feitos'), WARM }, (en and '+1 point each, once: ' or T('+1 ponto cada, uma vez: ')) .. table.concat(deeds, ', ') .. '.' },
+        { { en and 'Extra points' or T('Pontos extras'), WARM }, (en and '+1 point each, once: ' or T('+1 ponto cada, uma vez: ')) .. table.concat(deeds, ', ') .. '.' },
         { { en and 'Respec' or T('Refazer'), WARM }, en and 'Free, at any time out of combat and outside boss rooms and events. Three saved builds, 10 s between two swaps.' or T('Grátis, a qualquer hora fora de combate, de salas de boss e de eventos. Três builds salvas, 10 s entre duas trocas.') },
         { { en and 'Codes' or T('Códigos'), WARM }, en and 'Every build has a code: Copy code and Paste code in the window; !opus <code> in chat shows it to whoever is near.' or T('Toda build tem um código: Copiar código e Colar código na janela; !opus <código> no chat mostra a build para quem está perto.') },
         { { en and 'Open' or T('Abrir'), WARM }, en and '!opus, or the Opus on the Mythos bar.' or T('!opus, ou o Opus na barra Mythos.') },
     })
-    heading(parent, en and 'The cells' or T('As células'))
+    heading(parent, en and 'The bonuses' or T('Os bônus'))
     local tabs = g_ui.createWidget('WikiLinks', parent)
     local names = {}
     for i = 1, 6 do
@@ -243,10 +243,10 @@ function WIKI_BUILDERS.ascensaoinfo(parent)
             refresh('ascensao')
         end
     end
-    paragraph(parent, en and 'Find a cell by name:' or T('Buscar uma célula pelo nome:'))
+    paragraph(parent, en and 'Find a bonus by name:' or T('Buscar um bônus pelo nome:'))
     local search = g_ui.createWidget('MythosTextEdit', parent)
     search:setHeight(22)
-    if search.setPlaceholder then search:setPlaceholder(en and 'Find a cell by name' or T('Buscar uma célula pelo nome')) end
+    if search.setPlaceholder then search:setPlaceholder(en and 'Find a bonus by name' or T('Buscar um bônus pelo nome')) end
     search:setText(tramaFilter or '')
     local holder = g_ui.createWidget('UIWidget', parent)
     holder:setLayout(UIVerticalLayout.create(holder))

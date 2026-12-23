@@ -90,7 +90,7 @@ end
 -- how the spell is learned
 local function learnText(row)
     if row.src == 'ascensao' then
-        return T('Opus: o Grande Mito do caminho %s a ensina.', L(row.path))
+        return T('Opus: o bônus grande do caminho %s a ensina.', L(row.path))
     elseif row.src == 'wheel' then
         return T('Roda do Destino, a partir do level %d.', row.lv)
     elseif row.src == 'level' then
@@ -235,7 +235,7 @@ local function spellBlocks(row)
     end
     if row.src == 'ascensao' then
         table.insert(blocks, { 'h', T('Opus') })
-        table.insert(blocks, { 'p', T('Esta magia vem do Opus: desperte o Grande Mito que herdou o caminho %s (as seis pétalas e o anel dele). !opus ou a barra Mythos abre o tabuleiro.', L(row.path)) })
+        table.insert(blocks, { 'p', T('Esta magia vem do Opus: ligue o bônus grande do caminho %s (os seis pontos dele e os seis bônus em volta). !opus ou a barra Mythos abre o tabuleiro.', L(row.path)) })
     elseif row.src == 'wheel' then
         table.insert(blocks, { 'p', T('Esta magia vem da Roda do Destino (Wheel of Destiny), a partir do level %d.', row.lv) })
     end
