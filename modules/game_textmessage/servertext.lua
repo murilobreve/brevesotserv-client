@@ -6,6 +6,7 @@ ServerText = {}
 local EXACT = {
     ['Sorry, not possible.'] = 'Não dá para fazer isso.',
     ['You cannot use this object.'] = 'Isso não pode ser usado.',
+    ['You may use this only inside a house.'] = 'Isso só funciona dentro de uma casa.',
     ['There is no way.'] = 'Não há caminho até lá.',
     ['Destination is out of reach.'] = 'Não dá para chegar lá.',
     ['There is not enough room.'] = 'Não há espaço.',

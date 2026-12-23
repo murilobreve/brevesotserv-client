@@ -1124,6 +1124,9 @@ function talkToNpc(npc)
     npcWalkEvent = scheduleEvent(near, 250)
 end
 
+-- the carpet of the temple's first tile: usable, but only in a house
+local TEMPLE_CARPETS = { [31466] = true, [31467] = true, [31468] = true, [31469] = true }
+
 function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, useThing, creatureThing, attackCreature)
     local keyboardModifiers = g_keyboard.getModifiers()
 
@@ -1391,10 +1394,12 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
         -- ### MODE 0: LOOT RIGHT CLICK ##
         -- ###############################
         -- a right click on the own character, where there is nothing to use:
-        -- his menu (outfit, mount), not "You cannot use this object"
+        -- his menu (outfit, mount), not "You cannot use this object", nor
+        -- the temple carpet's "You may use this only inside a house."
         if creatureThing and creatureThing == player and mouseButton == MouseRightButton and keyboardModifiers == KeyboardNoModifier
             and (not useThing or useThing:isCreature() or not (useThing:isContainer() or useThing:isUsable() or useThing:isForceUse()
-                or useThing:isMultiUse() or useThing:isLyingCorpse())) then
+                or useThing:isMultiUse() or useThing:isLyingCorpse())
+                or TEMPLE_CARPETS[useThing:getId()]) then
             createThingMenu(menuPosition, lookThing, useThing, creatureThing)
             return true
         end
