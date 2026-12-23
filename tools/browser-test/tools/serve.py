@@ -5,8 +5,9 @@ Serves the downloaded release build with the COOP/COEP headers it needs, a
 stand-in /login.php that answers from the local MariaDB, and the QA endpoints:
 
   /__qa/overlay.js    injected before otclient.js: writes the overlay files
-                      into the client's virtual filesystem after the packed
-                      otclient.data is unpacked and before main() runs
+                      into the client's virtual filesystem before main() runs
+                      (a build in blocks reads them from /mythos-overlay, an
+                      older one has them written over its unpacked files)
   /__qa/overlay.json  the overlay's file table (recomputed on every page load)
   /__qa/overlay.bin   the overlay's bytes
   /__qa/cmd           (Lua hook polls) next Lua snippet to run, or empty
@@ -15,8 +16,9 @@ stand-in /login.php that answers from the local MariaDB, and the QA endpoints:
 
 The overlay (later wins):
   1. --repo: every file of <repo>/{modules,data,mods}, init.lua, config.ini
-     that differs from the packed one or is not packed (.ogg skipped, as the
-     build does)
+     that differs from the packed one or is not packed (SKIPPED ones aside).
+     The build holds smaller copies of the pictures and fonts:
+     those are compared with the commit in its versao.txt
   2. --overlay DIR (repeatable): DIR mirrors the package root
      (DIR/modules/game_x/x.lua -> /modules/game_x/x.lua)
   3. the env's hook mod (/mods/qa_hook), unless --no-hook
@@ -41,7 +43,11 @@ sys.path.insert(0, HERE)
 import pkgtable  # noqa: E402
 
 ARGS = None
-PACKED = {}          # filename -> (start, end, sha1)
+PACKED = {}          # filename -> sha1 of its bytes in the build
+IN_BLOCKS = False    # the build has the files in blocks (browser/pack.py)
+COMMIT = {}          # filename -> git's hash of it in the build's commit
+# what the build leaves out (SKIP_ENDS in browser/pack.py, and the sounds)
+SKIPPED = ('.ogg', '.psd', '.cpp', '.h', '.md', '.jpg', '.sublime-project', '.gitignore', '.gitkeep')
 OVERLAYS = {}  # token -> {'files', 'blob'}
 TOKEN_SEQ = [0]
 OVERLAY_LOCK = threading.RLock()
@@ -58,13 +64,33 @@ def log(*a):
 
 
 def load_packed():
-    t, _, _ = pkgtable.load(os.path.join(ARGS.release, 'otclient.js'))
-    with open(os.path.join(ARGS.release, 'otclient.data'), 'rb') as f:
-        data = f.read()
-    for e in t['files']:
-        a, b = e['start'], e['end']
-        PACKED[e['filename']] = (a, b, hashlib.sha1(data[a:b]).digest())
+    global IN_BLOCKS
+    files, IN_BLOCKS = pkgtable.load(ARGS.release)
+    PACKED.update(files)
     log('packed files:', len(PACKED))
+    if not IN_BLOCKS or not ARGS.repo:
+        return
+    try:
+        with open(os.path.join(ARGS.release, 'versao.txt')) as f:
+            commit = f.read().strip()
+        tree = subprocess.run(['git', '-C', ARGS.repo, 'ls-tree', '-r', '-z', commit + '^{commit}'],
+                              capture_output=True, text=True, check=True).stdout
+        for line in filter(None, tree.split('\0')):
+            meta, path = line.split('\t', 1)
+            COMMIT['/' + path] = meta.split()[2]
+    except (OSError, subprocess.CalledProcessError):
+        log("the build's commit is not in the checkout: every picture goes in the overlay (slower)")
+
+
+def same_as_packed(vpath, real):
+    """is the checkout's file the one the build was made from?"""
+    if vpath not in PACKED:
+        return False
+    with open(real, 'rb') as f:
+        data = f.read()
+    return hashlib.sha1(data).digest() == PACKED[vpath] or (
+        vpath.lower().endswith(('.png', '.ttf'))
+        and hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest() == COMMIT.get(vpath))
 
 
 def walk_tree(root, prefix=''):
@@ -95,15 +121,8 @@ def build_overlay(repo=True, extra=(), token='default'):
             if os.path.isfile(p):
                 cands.append(('/' + fn, p))
         for vpath, real in cands:
-            if vpath.endswith('.ogg'):
-                continue
-            packed = PACKED.get(vpath)
-            if packed:
-                if os.path.getsize(real) == packed[1] - packed[0]:
-                    with open(real, 'rb') as f:
-                        if hashlib.sha1(f.read()).digest() == packed[2]:
-                            continue
-            chosen[vpath] = real
+            if not vpath.lower().endswith(SKIPPED) and not same_as_packed(vpath, real):
+                chosen[vpath] = real
     for d in list(ARGS.overlay or []) + list(extra):
         if not os.path.isdir(d):
             log('overlay directory not found:', d)
@@ -132,8 +151,12 @@ def build_overlay(repo=True, extra=(), token='default'):
 
 OVERLAY_JS = r"""
 // QA test environment: put the overlay files into the client's filesystem
-// after otclient.data is unpacked and before the client's main() starts.
+// before the client's main() starts. A build with its files in blocks looks
+// in /mythos-overlay first (and in its .removed for the ones to leave out);
+// an older one has them written over its own, once otclient.data is unpacked.
 (function () {
+  var blocks = !!window.mythosData;
+  var root = blocks ? '/mythos-overlay' : '';
   var pending = Promise.all([
     fetch('/__qa/overlay.json?t=' + window.__qaToken, {cache: 'no-store'}).then(function (r) { return r.json(); }),
     fetch('/__qa/overlay.bin?t=' + window.__qaToken, {cache: 'no-store'}).then(function (r) { return r.arrayBuffer(); })
@@ -141,20 +164,26 @@ OVERLAY_JS = r"""
   var PKG = 'datafile_bin/otclient.data';
   Module.preRun = Module.preRun || [];
   Module.preRun.push(function () {
-    var pkgDone = false, ov = null, applied = false;
+    var pkgDone = blocks, ov = null, applied = false;
     addRunDependency('qa-overlay');
     function apply() {
       if (applied || !pkgDone || !ov) return;
       applied = true;
       var table = ov[0], bytes = new Uint8Array(ov[1]), n = 0;
       table.files.forEach(function (f) {
-        var dir = f.path.substring(0, f.path.lastIndexOf('/')) || '/';
+        var path = root + f.path;
+        var dir = path.substring(0, path.lastIndexOf('/')) || '/';
         try { FS.mkdirTree(dir); } catch (e) {}
-        try { FS.unlink(f.path); } catch (e) {}
-        FS.writeFile(f.path, bytes.subarray(f.start, f.end));
+        try { FS.unlink(path); } catch (e) {}
+        FS.writeFile(path, bytes.subarray(f.start, f.end));
         n++;
       });
-      (table.deleted || []).forEach(function (p) { try { FS.unlink(p); } catch (e) {} });
+      if (blocks) {
+        FS.mkdirTree(root);
+        FS.writeFile(root + '/.removed', (table.deleted || []).join('\n'));
+      } else {
+        (table.deleted || []).forEach(function (p) { try { FS.unlink(p); } catch (e) {} });
+      }
       console.log('[qa-overlay] deleted ' + (table.deleted || []).length + ', wrote ' + n + ' files: ' + table.files.map(function (f) { return f.path; }).join(' '));
       window.__qaOverlayApplied = n;
       removeRunDependency('qa-overlay');
@@ -284,14 +313,16 @@ class H(BaseHTTPRequestHandler):
         if p in ('/', '/index.html', '/play', '/play/'):
             with open(os.path.join(ARGS.release, 'index.html'), 'rb') as f:
                 html = f.read()
-            tag = b'<script async src=otclient.js>'
-            if tag not in html:
+            found = re.search(rb'<script async src="?otclient\.js[^>]*>', html)
+            tag = found.group(0) if found else b''
+            if not found:
                 log('WARNING: otclient.js script tag not found; overlay not injected')
             TOKEN_SEQ[0] += 1
             token = str(TOKEN_SEQ[0])
             extra = [d for d in ','.join(q.get('overlay', [])).split(',') if d]
             build_overlay(repo=q.get('repo', ['1'])[0] != '0', extra=extra, token=token)
-            html = html.replace(tag, ('<script>window.__qaToken="%s"</script><script src=/__qa/overlay.js></script>' % token).encode() + tag, 1)
+            if found:
+                html = html.replace(tag, ('<script>window.__qaToken="%s"</script><script src=/__qa/overlay.js></script>' % token).encode() + tag, 1)
             return self.send(200, html, 'text/html; charset=utf-8')
         if p == '/__qa/overlay.js':
             return self.send(200, OVERLAY_JS, 'text/javascript')
@@ -320,16 +351,26 @@ class H(BaseHTTPRequestHandler):
             path = os.path.join(ARGS.release, name)
             ctype = {'js': 'text/javascript', 'wasm': 'application/wasm'}.get(name.rsplit('.', 1)[1], 'application/octet-stream')
             size = os.path.getsize(path)
-            self.send_response(200)
-            self.hdrs(ctype, size, cache=False)
+            # (a build in blocks asks for pieces of otclient.data)
+            piece = re.match(r'bytes=(\d+)-(\d*)$', self.headers.get('Range') or '')
+            first, last = (int(piece[1]), min(int(piece[2] or size), size - 1)) if piece else (0, size - 1)
+            if piece and first > last:
+                return self.send(416, {'error': 'range'})
+            self.send_response(206 if piece else 200)
+            if piece:
+                self.send_header('Content-Range', 'bytes %d-%d/%d' % (first, last, size))
+            left = last - first + 1
+            self.hdrs(ctype, left, cache=False)
             self.end_headers()
             if self.command != 'HEAD':
                 with open(path, 'rb') as f:
-                    while True:
-                        b = f.read(1 << 20)
+                    f.seek(first)
+                    while left:
+                        b = f.read(min(left, 1 << 20))
                         if not b:
                             break
                         self.wfile.write(b)
+                        left -= len(b)
             return
         log('404 GET', self.path)
         return self.send(404, {'error': 'not found'})
