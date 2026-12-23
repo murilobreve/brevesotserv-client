@@ -395,6 +395,63 @@ MythosLinkRow < UIWidget
     text-wrap: false
     phantom: true
 
+// a hunt of his level on Hoje: the monster, what a kill pays, the way there
+MythosHuntRow < BrevesRow
+  height: 44
+  focusable: false
+
+  BrevesCell
+    id: cell
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+    size: 40 38
+    phantom: true
+
+    UICreature
+      id: creature
+      anchors.centerIn: parent
+      size: 34 34
+      creature-size: 34
+      phantom: true
+
+  Label
+    id: name
+    anchors.left: cell.right
+    anchors.top: parent.top
+    margin-left: 8
+    margin-top: 7
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    phantom: true
+
+  Label
+    id: level
+    anchors.left: name.left
+    anchors.bottom: parent.bottom
+    margin-bottom: 7
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+  MythosButton
+    id: go
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+
+  Label
+    id: xp
+    anchors.right: go.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 14
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
 // the week's contracts, one pip each
 MythosWeekCard < UIWidget
   size: 187 84

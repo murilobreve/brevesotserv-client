@@ -2115,6 +2115,32 @@ function toggle()
     send({ action = 'addonList' })
 end
 
+-- the best XP per kill of the hunts the player can take now, for the Hoje
+-- page (game_mythos): { name, level, xp per kill, outfit } each
+function huntsForMe(count)
+    local player = g_game.getLocalPlayer()
+    local level = player and player:getLevel() or 8
+    local found = {}
+    for _, monster in ipairs(rates.monsters or {}) do
+        local lvl = monster.lvl
+        if lvl and lvl <= level + 1 and lvl >= level * MY_LEVEL[1] and monster.tp > 0 and monster.boss ~= 1 and monster.exp > 0 then
+            found[#found + 1] = monster
+        end
+    end
+    table.sort(found, function(a, b)
+        if a.perKill ~= b.perKill then
+            return a.perKill > b.perKill
+        end
+        return a.name < b.name
+    end)
+    local picked = {}
+    for index = 1, math.min(count, #found) do
+        local monster = found[index]
+        picked[index] = { name = monster.name, level = monster.lvl, xp = math.floor(monster.perKill * expGain()), outfit = outfitOf(monster) }
+    end
+    return picked
+end
+
 -- the hunts of the player's level, whatever the list showed before (the
 -- Quests window's "Hunts for your level")
 function showMine()

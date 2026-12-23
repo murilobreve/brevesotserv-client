@@ -911,6 +911,35 @@ local function updateStanding()
     button:setTooltip(me and say('Última consulta ao ranking semanal. Clique para atualizar.', 'Last weekly standings. Click to refresh.') or label)
 end
 
+-- the room the contract leaves (it starts later) holds the hunts of his
+-- level: a new player opened Hoje on a half empty window
+local HUNT_ROW = 44
+local function renderHunts(room)
+    local board = modules.game_huntboard
+    local fit = math.min(4, math.floor((room - 16 - PART_GAP) / (HUNT_ROW + PART_GAP)))
+    local hunts = fit > 0 and board and board.huntsForMe and board.huntsForMe(fit) or {}
+    if #hunts == 0 then
+        return
+    end
+    caption(say('Hunts do seu level', 'Hunts for your level'))
+    for _, hunt in ipairs(hunts) do
+        local row = g_ui.createWidget('MythosHuntRow', holder())
+        row.cell.creature:setOutfit(hunt.outfit)
+        row.name:setText(hunt.name)
+        row.level:setText('Level ' .. hunt.level)
+        row.xp:setText(say(formatNumber(hunt.xp) .. ' XP por kill', formatNumber(hunt.xp) .. ' XP per kill'))
+        row.go:setText(say('Ir', 'Go'))
+        row.go.onClick = function()
+            local left = board.teleportToHunt(hunt.name)
+            if left > 0 then
+                modules.game_textmessage.displayFailureMessage(say('Espere ' .. left .. ' segundos.', 'Wait ' .. left .. ' seconds.'))
+            else
+                hide()
+            end
+        end
+    end
+end
+
 local function renderToday()
     updateTask()
     local scene = window.today.scene
@@ -1017,6 +1046,9 @@ local function renderToday()
         row.value:setText(line[2])
         row.value:setColor(TEXT)
         row.onClick = line[3]
+    end
+    if not state.contract then
+        renderHunts(BASE_HEIGHT - todayHeight())
     end
 end
 
