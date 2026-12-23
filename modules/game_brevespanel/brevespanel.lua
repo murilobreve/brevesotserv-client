@@ -343,7 +343,7 @@ local decors = {} -- feature id -> fn(button, right): setFeatureDecor
 -- The second line names the action; the right edge stays available for
 -- live badges, timers and actions. These strings go straight to the bitmap font.
 local MENU_HELP = {
-    rates = { 'Compare XP e loot e use o TP', 'Compare XP and loot, then teleport' },
+    rates = { 'Compare XP e loot e vá direto', 'Compare XP and loot, then teleport' },
     trail = { 'Ganhe levels, gold e Hunt Points', 'Earn levels, gold and Hunt Points' },
     ranking = { 'Veja os recordes de cada task', 'See records for each task' },
     board = { 'Veja a classifica\231\227o das hunts', 'View the hunt leaderboard' },

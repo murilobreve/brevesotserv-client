@@ -101,6 +101,7 @@ local tpMessageEvent
 -- the addons the character can still take, and the one picked with, for
 -- each monster of the list, the items it drops for it
 local addonList = {} -- { k = key, n = outfit, a = 1 | 2 }
+local hotMonster -- () -> the hunt "em alta" for his level (below)
 local addonHunt -- the server's answer for the picked addon, plus byMonster
 local addonWanted -- the key to pick once the server answers
 local sortBeforeAddon -- { key, desc }: the order the list goes back to
@@ -614,7 +615,7 @@ local SORT_HEADS = {
     { 'sortXpRate', 'xp', 'XP rate', 'The experience rate of this roll.' },
     { 'sortLootRate', 'loot', 'Loot rate', 'The loot rate of this roll.' },
     { 'sortRareRate', 'rare', 'Rare', 'How much more often this monster comes back Pale, Ashen or Obsidian in this roll.' },
-    { 'sortTp', 'tp', 'TP', 'The monsters with a hunt teleport first.' },
+    { 'sortTp', 'tp', 'Go', 'The monsters with a hunt teleport first.' },
 }
 
 -- the titles show which column sorts and which way
@@ -647,8 +648,8 @@ local function setSort(key, toggle)
     end
 end
 
--- the buttons show the wait between two hunt teleports (5 s), and how
--- many hunts a monster with more than one has
+-- the buttons show the wait between two hunt teleports (5 s); how many hunts
+-- a monster with more than one has is in the tooltip
 local warnedHunt, warnedUntil -- the hunt far over his level, clicked once
 local function updateTpButtons()
     if warnedHunt and g_clock.millis() > warnedUntil then
@@ -667,10 +668,8 @@ local function updateTpButtons()
             end
         elseif left > 0 then
             button:setText(left .. 's')
-        elseif button.hunts > 1 then
-            button:setText(string.format('%s (%d)', tr('TP'), button.hunts))
         else
-            button:setText(tr('TP'))
+            button:setText(tr('Go'))
         end
         button:setEnabled(left == 0)
     end
@@ -916,9 +915,13 @@ local function renderCards(first, last)
     list:destroyChildren()
     cards = {}
     local chosen
+    -- the one of his level, the same as on Hoje; far over him, the server's own
+    local hot, player = hotMonster(), g_game.getLocalPlayer()
+    local level = player and player:getLevel() or 1
     for i = first, last do
         local monster = filtered[i]
         local card = g_ui.createWidget('HuntCard', list)
+        local isHot = monster == hot or monster.hot and not forLevel(monster, level)
         card.frame.creature:setOutfit(outfitOf(monster))
         card.name:setText(monster.name)
         -- a jackpot rate: the name in orange, the same rule as the filter
@@ -928,7 +931,7 @@ local function renderCards(first, last)
         end
         if monster.guard then
             card:setTooltip(tr('Level %d because of %s, who lives in this hunt.', monster.lvl or 0, monster.guard))
-        elseif monster.hot then
+        elseif isHot then
             card:setTooltip(tr('Hot now: the best hunt of its levels until the rates change.'))
         end
         card.kill:setText(tr('%s XP', formatShort(math.floor(monster.perKill * expGain()))))
@@ -949,7 +952,7 @@ local function renderCards(first, last)
             card.level:setColor('#c0c0c0')
         end
         card.hot:setText(tr('Hot now'))
-        card.hot:setVisible(monster.hot and not drops)
+        card.hot:setVisible(isHot and not drops)
         Facts.put(card.xp, 'exp', multText(monster.xp), xpTone(monster.xp))
         Facts.put(card.loot, 'loot', multText(monster.loot))
         card.onClick = function()
@@ -1087,6 +1090,19 @@ end
 -- the client remembers it open.
 local FILTERS_KEY = 'huntboard-filters-shown'
 local MINE_KEY = 'huntboard-my-level-off'
+-- the order he chose; with none, the hunts of his level open by experience a
+-- kill (the order of the page Hoje), every level by the best rate
+local SORT_KEY = 'huntboard-sort'
+local function chosenSort()
+    local key = g_settings.getString(SORT_KEY)
+    return SORT_SPECS[key] and key ~= 'addon' and key or nil
+end
+
+local function openingSort()
+    if not addonHunt then
+        setSort(chosenSort() or (g_settings.getBoolean(MINE_KEY) and 'combined' or 'perKill'), false)
+    end
+end
 local rangeLevel -- the level the list was made for
 
 local function myLevelRange()
@@ -1229,16 +1245,23 @@ local function setupFilterPanel()
     bar.mineChip.onClick = function()
         setLevelRange(myLevelRange())
         g_settings.set(MINE_KEY, false)
+        if not chosenSort() then
+            openingSort()
+        end
         applyFilters()
     end
     bar.allChip.onClick = function()
         setLevelRange()
         g_settings.set(MINE_KEY, true)
+        if not chosenSort() then
+            openingSort()
+        end
         applyFilters()
     end
     for id, key in pairs({ sortBest = 'combined', sortXp = 'perKill', sortGold = 'gold' }) do
         bar[id].onClick = function()
             setSort(key, false)
+            g_settings.set(SORT_KEY, currentSort)
             applyFilters()
         end
     end
@@ -1268,6 +1291,7 @@ local function setupFilterPanel()
             widget:setTooltip(tr(entry[4]) .. '\n' .. sortHint)
             widget.onClick = function()
                 setSort(entry[2], true)
+                g_settings.set(SORT_KEY, currentSort)
                 applyFilters()
             end
         end
@@ -1536,6 +1560,23 @@ local function markRatesSeen()
     end
 end
 
+-- The hunt "em alta" for him: the best experience rate among the hunts of his
+-- level with a teleport, never far under it (a level 15 was sent to Rats).
+-- The server's HuntBoard.hotFor picks the same way: change both together.
+hotMonster = function()
+    local player = g_game.getLocalPlayer()
+    local level = player and player:getLevel() or 1
+    local best
+    for _, monster in ipairs(rates.monsters or {}) do
+        if forLevel(monster, level) and (monster.lvl or 0) >= level * 0.75 and monster.tp > 0 and monster.boss ~= 1 and monster.exp > 0 and monster.xp > 10 then
+            if not best or monster.xp > best.xp or monster.xp == best.xp and (monster.loot > best.loot or monster.loot == best.loot and monster.name < best.name) then
+                best = monster
+            end
+        end
+    end
+    return best
+end
+
 -- once for every roll of the rates, until the player closes it or opens the list
 local function pointNewRates()
     local panel = modules.game_brevespanel
@@ -1555,40 +1596,25 @@ local function pointNewRates()
     if (tour and tour.isRunning and tour.isRunning()) or (journey and journey.isShowingCard and journey.isShowingCard()) then
         return
     end
-    -- the one "em alta" nearest to his level (else the best rate of all)
+    -- the page Hoje's one, so both say the same (else the best rate of all)
     local player = g_game.getLocalPlayer()
     local level = player and player:getLevel() or 1
-    local best, bestGap
-    for _, monster in ipairs(rates.monsters) do
-        if monster.hot and forLevel(monster, level) then
-            local gap = math.abs((monster.lvl or 0) - level)
-            if not bestGap or gap < bestGap then
-                best, bestGap = monster, gap
-            end
-        elseif not bestGap and monster.tp > 0 and forLevel(monster, level) and (not best or monster.xp + monster.loot > best.xp + best.loot) then
+    local hot = hotMonster()
+    local best = hot
+    for _, monster in ipairs(hot and {} or rates.monsters) do
+        if monster.tp > 0 and forLevel(monster, level) and (not best or monster.xp + monster.loot > best.xp + best.loot) then
             best = monster
         end
     end
     -- (one line, the HUD kit's chip: the best hunt's rates, 2026-12-07)
-    panel.point('rates', best and best.hot and tr('Hot now') or tr('New rates'),
+    panel.point('rates', hot and tr('Hot now') or tr('New rates'),
         best and commaRates(string.format('%s  XP x%.1f  Loot x%.1f', best.name, best.xp / 10, best.loot / 10)) or tr('Teleports to the hunts here'),
         markRatesSeen)
 end
 
----The hot hunt nearest to the player's level, for the page Hoje (game_mythos):
----{ name, xp } or nil.
+---The hot hunt, for the page Hoje (game_mythos): { name, xp } or nil.
 function hotHunt()
-    local player = g_game.getLocalPlayer()
-    local level = player and player:getLevel() or 1
-    local best, bestGap
-    for _, monster in ipairs(rates.monsters or {}) do
-        if monster.hot and forLevel(monster, level) then
-            local gap = math.abs((monster.lvl or 0) - level)
-            if not bestGap or gap < bestGap then
-                best, bestGap = monster, gap
-            end
-        end
-    end
+    local best = hotMonster()
     return best and { name = best.name, xp = best.xp / 10 } or nil
 end
 
@@ -2058,6 +2084,7 @@ function show()
         if not g_settings.getBoolean(MINE_KEY) then
             setLevelRange(myLevelRange())
         end
+        openingSort()
         applyFilters()
         listStale = false
         rangeLevel = g_game.getLocalPlayer():getLevel()
@@ -2309,6 +2336,7 @@ function init()
     -- the panel's sort list and the column titles sort the same way
     section.sortBox.onOptionChange = function(_, _, key)
         setSort(key or 'combined', false)
+        g_settings.set(SORT_KEY, currentSort)
         applyFilters()
     end
     advancedInit()
