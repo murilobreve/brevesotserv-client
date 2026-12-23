@@ -1784,6 +1784,82 @@ function nextViewMode()
     end
 end
 
+-- A game played over the map (game_truco, game_poker, game_minigame/
+-- football.lua): the camera on one place, and widgets attached to the map
+-- put where the map shows things.
+local mapFocus -- { pos, rows, zoom = what it was }
+
+local function applyMapFocus()
+    if not mapFocus or not gameMapPanel then
+        return
+    end
+    local rows = mapFocus.rows
+    -- (odd, as the map wants it)
+    local columns = math.floor(rows * MAP_VISIBLE_WIDTH / MAP_VISIBLE_HEIGHT / 2) * 2 + 1
+    mapFocus.aspect = columns / rows
+    gameMapPanel:setZoom(rows)
+    gameMapPanel:setVisibleDimension({ width = columns, height = rows })
+    gameMapPanel:setCameraPosition(mapFocus.pos)
+end
+
+---The camera stays on `pos`, `rows` rows of the map shown (odd). Called again
+---it moves or comes closer.
+function focusMap(pos, rows)
+    if not gameMapPanel then
+        return
+    end
+    mapFocus = { pos = pos, rows = rows, zoom = mapFocus and mapFocus.zoom or gameMapPanel:getZoom() }
+    applyMapFocus()
+end
+
+---The camera follows the player again, as near as he had it.
+function releaseMap()
+    if not mapFocus or not gameMapPanel then
+        return
+    end
+    local zoom = mapFocus.zoom
+    mapFocus = nil
+    gameMapPanel:setZoom(MAP_VISIBLE_HEIGHT)
+    gameMapPanel:setVisibleDimension({ width = MAP_VISIBLE_WIDTH, height = MAP_VISIBLE_HEIGHT })
+    if zoom ~= MAP_VISIBLE_HEIGHT then
+        gameMapPanel:setZoom(zoom)
+    end
+    local player = g_game.getLocalPlayer()
+    if player then
+        gameMapPanel:followCreature(player)
+    end
+end
+
+---How large a tile of the map is on the screen, in the interface's pixels:
+---the largest that shows the whole chosen dimension (UIMap::updateFillView,
+---updateMapSize).
+function getMapTileSize()
+    local zoom = gameMapPanel and gameMapPanel:getZoom() or 0
+    if zoom <= 0 or gameMapPanel:getHeight() <= 0 then
+        return 32
+    end
+    local aspect = mapFocus and mapFocus.aspect or MAP_VISIBLE_WIDTH / MAP_VISIBLE_HEIGHT
+    local rows = zoom % 2 == 0 and zoom + 1 or zoom
+    local columns = math.floor(zoom * aspect + 0.5)
+    columns = columns % 2 == 0 and columns + 1 or columns
+    return math.max(16, math.min(gameMapPanel:getWidth() / columns, gameMapPanel:getHeight() / rows))
+end
+
+---Moves a widget attached to a tile or a creature: its corner `left`, `top`
+---from theirs, in the interface's pixels. (Map::updateAttachedWidgets adds
+---the margins before it divides by the interface's scale; and a margin set
+---again to the same value would lay the whole map panel out for nothing.)
+function moveOnMap(widget, left, top)
+    local scale = g_window.getDisplayDensity()
+    left, top = math.floor(left * scale + 0.5), math.floor(top * scale + 0.5)
+    if widget:getMarginLeft() ~= left then
+        widget:setMarginLeft(left)
+    end
+    if widget:getMarginTop() ~= top then
+        widget:setMarginTop(top)
+    end
+end
+
 function setMapZoom(value)
     local zoom = MAP_ZOOMS[value] or MAP_ZOOMS.medium
     MAP_VISIBLE_WIDTH = zoom.width
@@ -1803,6 +1879,7 @@ function setMapZoom(value)
     if g_game.isOnline() then
         updateStretchShrink()
     end
+    applyMapFocus()
 end
 
 function setupViewMode(mode)

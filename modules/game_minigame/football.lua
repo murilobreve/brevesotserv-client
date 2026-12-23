@@ -71,13 +71,7 @@ local function send(text)
 end
 
 local function tileSize()
-    local panel = mapPanel()
-    local dim = panel and panel:getVisibleDimension()
-    if not dim or dim.height <= 0 then
-        return 32
-    end
-    -- (the map fills the panel one way and leaves bars, or cuts, the other)
-    return math.max(16, math.min(panel:getWidth() / dim.width, panel:getHeight() / dim.height))
+    return modules.game_interface and modules.game_interface.getMapTileSize() or 32
 end
 
 local function barRoom()
@@ -141,8 +135,7 @@ end
 
 local function drawAt(widget, x, y, size)
     widget:setSize({ width = size, height = size })
-    widget:setMarginLeft(math.floor(x - size / 2))
-    widget:setMarginTop(math.floor(y - size / 2))
+    modules.game_interface.moveOnMap(widget, x - size / 2, y - size / 2)
 end
 
 local function picture(widget)
@@ -303,8 +296,7 @@ local function onSpaceDown()
         local player = g_game.getLocalPlayer()
         charge = g_ui.createWidget('FootCharge')
         charge:setVisible(false)
-        charge:setMarginLeft(-38)
-        charge:setMarginTop(-34)
+        modules.game_interface.moveOnMap(charge, -38, -34)
         player:attachWidget(charge)
         if not charge:getParent() then
             charge:destroy()

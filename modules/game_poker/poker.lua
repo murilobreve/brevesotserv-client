@@ -23,6 +23,7 @@
 local OPCODE = 157
 local IMAGES = '/game_poker/images/'
 local ROWS = 11 -- rows of the map shown while he sits
+local rows = ROWS -- ... in this window
 local NEAR = 5 -- tiles from the table's middle within which a passer-by gets its line
 local GO, WAIT, HURRY, NOTE, GOLD = '#60f860', '#c0c0c0', '#f75f5f', '#f7a55f', '#ffd93b'
 local HOLD_MS = 260 -- a key held down is one press
@@ -48,7 +49,6 @@ local bar, hand, options -- the boxes over the map
 local pieces = {} -- name -> the widget over the table
 local pops = {} -- the shouts on the screen
 local seatedView = false
-local savedZoom
 local tickEvent
 local leaveBox
 local note, noteAt = nil, 0
@@ -70,10 +70,19 @@ local function L(text, ...)
     return text
 end
 
+local turnedAt = 0
 local function send(data)
     local protocol = g_game.getProtocolGame()
-    if protocol then
-        protocol:sendExtendedJSONOpcode(OPCODE, data)
+    if not protocol then
+        return
+    end
+    protocol:sendExtendedJSONOpcode(OPCODE, data)
+    -- the server puts out who neither walks nor turns for a quarter of an
+    -- hour, and at the table he only sits: a turn to where he looks already
+    local player = g_game.getLocalPlayer()
+    if player and data.a ~= 'hub' and data.a ~= 'stand' and g_clock.millis() - turnedAt > 60000 then
+        turnedAt = g_clock.millis()
+        g_game.turn(player:getDirection())
     end
 end
 
@@ -89,7 +98,7 @@ end
 local function chips(value)
     value = math.floor(tonumber(value) or 0)
     if value >= 1000000 then
-        return (string.format('%.2f', value / 1000000):gsub('0+$', ''):gsub('%.$', ''):gsub('%.', ',')) .. 'kk'
+        return (string.format('%.2f', math.floor(value / 10000) / 100):gsub('0+$', ''):gsub('%.$', ''):gsub('%.', ',')) .. 'kk'
     elseif value >= 100000 or (value >= 10000 and value % 1000 == 0) then
         return math.floor(value / 1000) .. 'k'
     end
@@ -123,13 +132,7 @@ end
 -- ------------------------------------------------------------ the camera
 
 local function tileSize()
-    local panel = mapPanel()
-    local dim = panel and panel:getVisibleDimension()
-    if not dim or dim.height <= 0 then
-        return 32
-    end
-    -- (the map fills the panel one way and leaves bars, or cuts, the other)
-    return math.max(math.min(panel:getWidth() / dim.width, panel:getHeight() / dim.height), 16)
+    return modules.game_interface.getMapTileSize()
 end
 
 local function hideArcs(hidden)
@@ -150,11 +153,14 @@ local function lookAtTable()
         return
     end
     seatedView = true
-    savedZoom = panel:getVisibleDimension()
-    panel:setCameraPosition({ x = state.at.x, y = state.at.y + 1, z = state.at.z })
-    -- (always: a camera that follows nobody shows more rows than it says)
-    panel:setZoom(ROWS)
-    panel:setVisibleDimension({ width = math.floor(savedZoom.width * ROWS / savedZoom.height / 2) * 2 + 1, height = ROWS })
+    local at = { x = state.at.x, y = state.at.y + 1, z = state.at.z }
+    rows = ROWS
+    modules.game_interface.focusMap(at, rows)
+    if tileSize() < 36 then
+        -- (a small window: closer, the words over the table keep their size)
+        rows = 9
+        modules.game_interface.focusMap(at, rows)
+    end
     hideArcs(true)
 end
 
@@ -164,18 +170,7 @@ local function goBack()
     end
     seatedView = false
     hideArcs(false)
-    local panel = mapPanel()
-    if panel then
-        if savedZoom then
-            panel:setZoom(savedZoom.height)
-            panel:setVisibleDimension(savedZoom)
-        end
-        local player = g_game.getLocalPlayer()
-        if player then
-            panel:followCreature(player)
-        end
-    end
-    savedZoom = nil
+    modules.game_interface.releaseMap()
 end
 
 -- ------------------------------------------------------------ on the table
@@ -222,8 +217,7 @@ end
 -- the middle of a widget at (x, y), in tiles from the table's middle
 local function centre(widget, x, y)
     local size = tileSize()
-    widget:setMarginLeft(math.floor((size - widget:getWidth()) / 2 + x * size))
-    widget:setMarginTop(math.floor((size - widget:getHeight()) / 2 + y * size))
+    modules.game_interface.moveOnMap(widget, (size - widget:getWidth()) / 2 + x * size, (size - widget:getHeight()) / 2 + y * size)
 end
 
 local marked -- the names this drawing used: the others go
@@ -459,7 +453,7 @@ local function drawSpeech()
     if not speech or g_clock.millis() - speechAt > 6500 then
         return
     end
-    put('speech', 'PokerSpeech', DEALER[1], DEALER[2] - 1.62, function(widget, made, self)
+    local entry = put('speech', 'PokerSpeech', DEALER[1], DEALER[2] - 1.62, function(widget, made, self)
         if self.text ~= speech or made then
             self.text = speech
             widget:setTextWrap(false)
@@ -471,6 +465,11 @@ local function drawSpeech()
             widget:setHeight(math.ceil(size.width / math.max(1, width - 18) - 0.02) * 14 + 9)
         end
     end)
+    if entry and state.me then
+        -- (under the table's line, at the top of what he sees)
+        local top = 1 - rows / 2 + (32 + entry.widget:getHeight() / 2) / tileSize()
+        centre(entry.widget, DEALER[1], math.max(DEALER[2] - 1.62, top))
+    end
 end
 
 -- a shout that pops up over a seat, stands and goes
@@ -587,7 +586,7 @@ local function drawBar()
         bar.record:setText('')
         width = 2 * (math.max(left, bar.leave:getWidth()) + 26) + bar.pot:getTextSize().width
     end
-    bar:setWidth(math.max(380, width))
+    bar:setWidth(math.min(panel:getWidth() - 8, math.max(380, width)))
 end
 
 -- ------------------------------------------------------------ the hand
@@ -630,6 +629,12 @@ end
 
 local function act(kind, to)
     send({ a = 'act', k = kind, to = to })
+end
+
+-- his cards are as large as the window allows: 83 x 117, less in a low one,
+-- where they would lie over the table
+local function handScale()
+    return math.max(0.55, math.min(1, mapPanel():getHeight() / 540))
 end
 
 -- his own chips, left of his cards
@@ -730,14 +735,15 @@ local function drawPrompt()
     prompt.text:setColor(color)
     local box = prompt.keys
     -- (made again only when a key changes: the box is drawn every second)
-    local sign = ''
+    local room = mapPanel():getWidth() - 36
+    local sign = tostring(room)
     for _, order in ipairs(ORDER) do
         sign = sign .. '|' .. (keys[order[1]] and keys[order[1]][1] or '')
     end
     if box.sign ~= sign then
         box.sign = sign
         box:destroyChildren()
-        local width = 0
+        local width, rows, widest = 0, 1, 0
         for _, order in ipairs(ORDER) do
             local key = keys[order[1]]
             if key then
@@ -755,8 +761,13 @@ local function drawPrompt()
                 cap.word:setColor(order[1] == 'space' and '#f7c56f' or '#dfdfdf')
                 cap:setWidth(cap.cap:getWidth() + 5 + cap.word:getTextSize().width + 2)
                 cap:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-                cap:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+                cap:addAnchor(AnchorTop, 'parent', AnchorTop)
+                if width > 0 and width + cap:getWidth() > room then
+                    -- (a narrow window: the rest under them)
+                    widest, width, rows = math.max(widest, width), 0, rows + 1
+                end
                 cap:setMarginLeft(width)
+                cap:setMarginTop((rows - 1) * 24)
                 width = width + cap:getWidth() + 14
                 local name = order[1]
                 cap.onClick = function()
@@ -767,9 +778,11 @@ local function drawPrompt()
                 end
             end
         end
-        box:setWidth(math.max(0, width - 14))
+        box.rows = (rows > 1 or width > 0) and rows or 0
+        box:setWidth(math.max(0, widest - 14, width - 14))
+        box:setHeight(math.max(22, box.rows * 24 - 2))
     end
-    prompt:setHeight(sign == '||||' and 28 or 56)
+    prompt:setHeight(box.rows == 0 and 28 or 32 + 24 * box.rows)
     prompt:setWidth(math.max(220, box:getWidth() + 24, prompt.text:getTextSize().width + 24))
     -- (a key outside the hand's own width would not be drawn)
     hand:setWidth(math.max(340, prompt:getWidth()))
@@ -787,15 +800,20 @@ local function drawHand()
             local card = g_ui.createWidget('PokerHandCard', hand)
             card:addAnchor(AnchorTop, 'parent', AnchorTop)
             card:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-            card:setMarginLeft((index - 1.5) * 88)
             hand.cards[index] = card
         end
         hand.stack = g_ui.createWidget('PokerStack', hand)
         hand.prompt = g_ui.createWidget('PokerPrompt', hand)
     end
     local over = state.phase == 'over'
+    local scale = handScale()
+    hand:setHeight(math.floor(117 * scale) + 70)
+    hand.stack:setMarginLeft(-math.floor(85 * scale + 57))
+    hand.stack:setMarginTop(math.floor(117 * scale) - 103)
     for index = 1, 2 do
         local card, widget = state.hand and state.hand[index], hand.cards[index]
+        widget:setSize({ width = math.floor(83 * scale), height = math.floor(117 * scale) })
+        widget:setMarginLeft(math.floor((index - 1.5) * 88 * scale))
         widget:setVisible(card ~= nil)
         if card then
             widget:setImageSource(IMAGES .. 'cards/big/' .. card)
@@ -847,8 +865,10 @@ local function drawHand()
                 end)
             end
         end
-        options:setMarginLeft(math.floor(hand.prompt:getWidth() / 2) + 54)
-        options:setMarginBottom(hand:getMarginBottom())
+        -- (right of the keys, or over them in a narrow window)
+        local wanted, free = hand.prompt:getWidth() / 2 + 54, panel:getWidth() / 2 - 50
+        options:setMarginLeft(math.floor(math.min(wanted, free)))
+        options:setMarginBottom(hand:getMarginBottom() + (wanted > free and hand:getHeight() + 4 or 0))
     elseif alive(options) then
         options:destroy()
         options = nil
@@ -992,6 +1012,13 @@ local function onOpcode(protocol, opcode, data)
             closeAll()
         end
         local first = state == nil
+        if data.me and not (state and state.me) then
+            -- (the key he walked onto the chair with, still held, chooses nothing)
+            local now = g_clock.millis()
+            for _, dir in ipairs({ North, East, South, West }) do
+                lastKey[dir] = now
+            end
+        end
         state, stateAt = data, g_clock.millis()
         if first then
             seenBoard = #(data.board or {}) -- who comes by does not see them dealt
@@ -1038,14 +1065,27 @@ function show()
     send({ a = 'quick' })
 end
 
+-- back in the game (a connection that dropped, a module loaded again) with
+-- his character still on the chair: the table is asked for
+local function onGameStart()
+    scheduleEvent(function()
+        if g_game.isOnline() then
+            send({ a = 'hub' })
+        end
+    end, 700)
+end
+
 function init()
     g_ui.importStyle('poker')
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
-    connect(g_game, { onGameEnd = closeAll })
+    connect(g_game, { onGameStart = onGameStart, onGameEnd = closeAll })
+    if g_game.isOnline() then
+        onGameStart()
+    end
 end
 
 function terminate()
-    disconnect(g_game, { onGameEnd = closeAll })
+    disconnect(g_game, { onGameStart = onGameStart, onGameEnd = closeAll })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     closeAll()
 end

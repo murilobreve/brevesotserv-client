@@ -708,6 +708,9 @@ end
 -- out of the way of what is drawn over the map's middle (the Truco table),
 -- and back as the option has it
 function hideCircles(hidden)
+    if not healthCircle then
+        return -- (unloaded)
+    end
     fadeCircles(hidden and 0 or g_settings.getNumber('healthcircle_opacity', 0.35))
 end
 

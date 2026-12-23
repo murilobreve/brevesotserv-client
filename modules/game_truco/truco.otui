@@ -222,6 +222,28 @@ TrucoSigns < HudCard
     text-align: center
     !text: 'Sinais'
 
+// what the table is worth, for who sat first
+TrucoStakes < HudCard
+  width: 92
+  padding: 4
+  phantom: false
+  layout:
+    type: verticalBox
+    spacing: 2
+    fit-children: true
+
+  HudLine
+    text-auto-resize: false
+    text-align: center
+    !text: 'Valendo'
+
+TrucoStake < HudButton
+  height: 18
+  padding: 0 4
+  text-auto-resize: false
+  $on:
+    color: #60f860
+
 TrucoSign < HudButton
   height: 18
   padding: 0 4
