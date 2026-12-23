@@ -14,6 +14,11 @@
 -- the account's war character the server answers the War Room's window
 -- alone, so the bar's button opens that one.
 --
+-- The window is a list (the owner, 2026-12-23: "deixa mais simples sem muito
+-- texto, so fala a hora q abre"): a row is a picture, a name and the hour it
+-- opens in the player's own time, or "Aberto agora" and the button to go.
+-- Prize, players and rules are on the event's page, a click away.
+--
 -- The Bomb Arena has rooms too, open at any hour (the owner, 2026-11-30:
 -- "entrar no bomberman ao momento que eu quiser e chamar alguém"; the
 -- server's scripts/minigames/30_bomb_rooms.lua): the answer's `rooms` (the
@@ -32,12 +37,17 @@ local onlineAt = 0 -- when the character came in
 local window
 local hub -- the server's last answer
 local receivedAt = 0
-local chosen -- the key of the row picked (ROOMS: the Bomb Arena's rooms)
+local chosen -- nil: the list; a key: that event's page (ROOMS: the Bomb Arena's rooms)
 local ROOMS = 'rooms'
 local roomsShown = 'rooms' -- the page of the rooms' panel: 'rooms' or 'rank'
 -- each row's picture (32 px items of the game): the war's sword, the Bomb
--- Arena's barrel, its rooms' bonus rune, the ball, the tavern's mug
-local PICTURES = { war = 3264, bomb = 60151, [ROOMS] = 3192, ball = 2990, truco = 2880, poker = 60432 }
+-- Arena's barrel, its rooms' bonus rune, the ball, the poker's chips; the
+-- Truco's is three cards of its own deck (tools/minigames/truco_icon.py)
+local PICTURES = { war = 3264, bomb = 60151, [ROOMS] = 3192, ball = 2990, poker = 60432 }
+local IMAGES = { truco = '/game_minigame/images/truco' }
+-- (events.otui) the window is as tall as its rows, six at least: the room an
+-- event's page and the rooms need. FRAME: the window without its list
+local ROW_HEIGHT, LEAST_ROWS, FRAME = 54, 6, 93
 local roomRows -- the five rows of the rooms' list, made once
 local tickEvent
 local ticks = 0
@@ -97,15 +107,6 @@ local function clock(seconds)
     return string.format('%dmin %02ds', math.floor(seconds / 60), seconds % 60)
 end
 
--- a row's countdown, short enough for the list ("em 35min 0" was cut)
-local function inMinutes(seconds)
-    local minutes = math.max(1, math.ceil(seconds / 60))
-    if minutes >= 60 then
-        return string.format('em %dh%02d', math.floor(minutes / 60), minutes % 60)
-    end
-    return string.format('em %dmin', minutes)
-end
-
 local function eventNow()
     for _, event in ipairs(hub and hub.events or {}) do
         if (event.live or event.open) and not event.truco and not event.blocked then
@@ -163,102 +164,94 @@ local function eventOf(key)
     return nil
 end
 
--- what is said of an event's state, and its colour; `short` for a row of
--- the list, which has no room for the countdown of an open event
-local function statusOf(event, short)
-    if event.truco then
-        -- the tavern is always open (a row of the list has ~190 px: the
-        -- long texts were cut there, "... 2 partidas agor")
-        local games, players = tonumber(event.games) or 0, tonumber(event.players) or 0
-        if games > 0 then
-            if short then
-                return games == 1 and L('1 partida agora') or L('%d partidas agora', games), '#60f860'
-            end
-            return games == 1 and L('Sempre aberto · 1 partida agora') or L('Sempre aberto · %d partidas agora', games), '#60f860'
-        end
-        if short then
-            return players > 0 and L('Aberto · %d na taverna', players) or L('Sempre aberto'), '#60f860'
-        end
-        return players > 0 and L('Sempre aberto · %d na taverna', players) or L('Sempre aberto'), '#60f860'
+-- what an event is, in one line, on its page (the server's own text for one
+-- this client does not know)
+local ABOUT = {
+    war = 'Todos começam iguais e ninguém perde nada. Aberta para treino o dia todo; na hora marcada, vale prêmio.',
+    bomb = 'Solte barris, quebre as caixas e fuja da explosão. O último de pé vence.',
+    ball = 'Futebol com bola no pé, carrinho e chute. Se faltar gente, os bots completam os times.',
+    truco = 'Truco paulista, sozinho ou em dupla. Sempre tem alguém na taverna para jogar.',
+    poker = 'Texas Hold\'em, até 9 na mesa. De graça ou valendo gold.',
+}
+
+local WEEKDAYS = { 'domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado' }
+
+-- when an event opens, in the player's own time: "hoje", "21:00". The server
+-- sends the seconds left, so its hour never needs a time zone here
+local function whenOf(event)
+    local at = receivedAt + (tonumber(event.next) or 0)
+    at = math.floor(at / 60 + 0.5) * 60
+    local day, now = os.date('*t', at), os.date('*t')
+    local word
+    if day.yday == now.yday and day.year == now.year then
+        word = 'hoje'
+    else
+        local tomorrow = os.date('*t', os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 12 }))
+        word = day.yday == tomorrow.yday and 'amanhã' or WEEKDAYS[day.wday]
     end
-    if event.war then
-        -- the island is always open for practice; its hour is a round with
-        -- a prize (it read "Abre às ..." in grey, as if shut)
-        if event.live then
-            if short then
-                return L('Rodada valendo'), '#60f860'
-            end
-            return L('Rodada com prêmio valendo · termina em %s', clock(left(event.left))), '#60f860'
-        end
-        if event.blocked then
-            return L('Rodada às %s', event.hour or '?'), '#909090'
-        end
-        if short then
-            return L('Treino livre · rodada %s', event.hour or '?'), '#60f860'
-        end
-        return L('Treino livre agora · rodada com prêmio às %s (%s)', event.hour or '?', inMinutes(left(event.next))), '#60f860'
-    end
-    if event.joined then
-        if event.open then
-            return L(short and 'Inscrito · começa em %s' or 'Você está inscrito · começa em %s', clock(left(event.left))), '#60f860'
-        end
-        return L('Você está jogando'), '#60f860'
-    end
-    if short and event.live then
-        return L('Em andamento'), '#f7a55f'
-    elseif short and event.open then
-        return L('Inscrições abertas'), '#f7a55f'
-    end
-    if event.live then
-        if event.left then
-            return L('Valendo agora · termina em %s', clock(left(event.left))), '#60f860'
-        end
-        return L('Valendo agora'), '#60f860'
-    elseif event.open then
-        if event.opener then
-            return L('Aberto por %s · começa em %s', event.opener, clock(left(event.left))), '#f7a55f'
-        end
-        return L('Inscrições abertas · começa em %s', clock(left(event.left))), '#f7a55f'
-    end
-    return L('Abre às %s (%s)', event.hour or '?', inMinutes(left(event.next))), '#909090'
+    return L(word), string.format('%02d:%02d', day.hour, day.min)
 end
 
--- the state on top of the chosen event: a word in its colour, and the line
--- under it (its clock, who opened it, how many are in)
-local function headOf(event)
-    local players = tonumber(event.players) or 0
+-- the server's reason for a closed door, in the few words a row has room for
+local function shortReason(event)
+    if event.full then
+        return L('Lotado')
+    end
+    local why = tostring(event.blocked or '')
+    local level = event.war and why:match('(%d+)')
+    if level then
+        return L('Abre no level %s', level)
+    elseif event.fight then
+        return L('Saia do combate')
+    elseif why:find('sala', 1, true) and why:find('Bombas', 1, true) then
+        return L('Saia da sua sala')
+    elseif why:find('Taverna', 1, true) then
+        return L('Saia da taverna')
+    end
+    return L('Fechado para você')
+end
+
+-- The one thing a row says at its right: { day, hour } while it is closed;
+-- { open = its words, go = the button's } when he can go now; { why } when he
+-- cannot. `order`: the open ones first, then by the hour, then what is
+-- open at any hour.
+local function stateOf(event)
     if event.truco then
-        local games = tonumber(event.games) or 0
-        local sub = players > 0 and L(event.poker and '%d à mesa' or '%d na taverna', players) or L('Sente e jogue: tem sempre alguém na taverna')
-        if games > 0 then
-            sub = (games == 1 and L('1 partida agora') or L('%d partidas agora', games)) .. L(' · ') .. sub
+        return { open = L('Aberto agora'), go = L('Jogar'), order = 200000 }
+    elseif event.war and event.blocked then
+        return { why = shortReason(event), order = 100000 }
+    elseif event.war and event.live then
+        return { open = L('Aberto agora'), go = L('Entrar'), order = -2 }
+    elseif event.joined then
+        return { open = event.open and L('Você está inscrito') or L('Você está jogando'), order = -3 }
+    elseif event.open then
+        if event.full or event.blocked then
+            return { why = shortReason(event), order = -1 }
         end
-        return L('Sempre aberto'), '#60f860', sub
+        return { open = L('Aberto agora'), go = L('Entrar'), order = -2 }
     end
-    if event.war then
-        if event.live then
-            return L('Rodada com prêmio valendo'), '#60f860', L('%d na arena agora', players), left(event.left), L('termina em')
-        end
-        return event.blocked and L('Fechada para você') or L('Treino livre agora'), event.blocked and '#f7a55f' or '#60f860', L('Rodada com prêmio às %s', event.hour or '?'), left(event.next), L('rodada em')
+    local day, hour = whenOf(event)
+    return { day = day, hour = hour, order = tonumber(event.next) or 0 }
+end
+
+local function roomsState()
+    local mine = hub and hub.rooms and hub.rooms.mine
+    if mine then
+        return { open = L('Você está na sala %d', tonumber(mine) or 0), order = -4 }
     end
-    if event.joined then
-        if event.open then
-            return L('Você está inscrito'), '#60f860', L('%d de %d jogadores', players, tonumber(event.max) or 0), left(event.left), L('começa em')
-        end
-        return L('Você está jogando'), '#60f860', L('Boa sorte!')
+    return { open = L('Aberto agora'), go = L('Jogar'), order = 199999 }
+end
+
+-- `size`: 36 in a row, 72 on the event's page
+local function setPicture(box, key, size)
+    local image = IMAGES[key]
+    box.item:setVisible(not image)
+    box.image:setVisible(image ~= nil)
+    if image then
+        box.image:setImageSource(image .. size)
+    else
+        box.item:setItemId(PICTURES[key] or 0)
     end
-    if event.open then
-        local sub = L('%d de %d jogadores', players, tonumber(event.max) or 0)
-        if event.opener then
-            sub = L('Aberto por %s · %s', event.opener, sub)
-        end
-        return event.full and L('Lotado') or L('Inscrições abertas'), event.full and '#f75f5f' or '#f7a55f', sub, left(event.left), L('começa em')
-    end
-    if event.live then
-        return L('Partida em andamento'), '#f7a55f', L('%d jogando · a próxima abre às %s', players, event.hour or '?')
-    end
-    local sub = event.fee and L('Ou abra agora: %s gold', shortGold(event.fee)) or L('No horário da rotação')
-    return L('Abre às %s', event.hour or '?'), '#dfdfdf', sub, left(event.next), L('abre em')
 end
 
 local function renderBadge()
@@ -281,79 +274,64 @@ local function renderBadge()
     panel.setFeatureState('warroom', text, color)
 end
 
--- a fact of the detail ("Prêmio: ..."); an empty one takes no room
-local function fact(key, value, name, text, color)
+-- a fact of the page ("Prêmio"  "..."); an empty one takes no room
+local function fact(widget, name, text, color)
     text = text or ''
-    local shown = text ~= ''
-    key:setText(shown and name or '')
-    key:setHeight(shown and 14 or 0)
-    key:setMarginTop(shown and 4 or 0)
-    value:setText(text)
-    if not shown then
-        value:setHeight(0)
-    end
-    value:setColor(color or '#c0c0c0')
-end
-
-local function renderHead(event)
-    local head = window.detail.head
-    local state, color, sub, seconds, caption = headOf(event)
-    head.state:setText(state)
-    head.state:setColor(color)
-    head.sub:setText(sub or '')
-    head.clock:setVisible(seconds ~= nil)
-    head.clockCaption:setVisible(seconds ~= nil)
-    if seconds then
-        head.clock:setText(clock(seconds))
-        head.clockCaption:setText(caption or '')
-    end
+    widget.name:setText(name)
+    widget.value:setText(text)
+    widget.value:setColor(color or '#c0c0c0')
+    widget:setVisible(text ~= '')
+    widget:setHeight(text ~= '' and math.max(16, widget.value:getTextSize().height) or 0)
+    widget:setMarginTop(text ~= '' and 10 or 0)
 end
 
 local howShown = false
+
+-- the page of one event: what it is in a line, the prize, and one button
 local renderDetail
 renderDetail = function()
     local detail = window.detail
     local event = eventOf(chosen)
     if not event then
-        detail:setText('')
-        detail.head:setVisible(hub ~= nil)
-        detail.head:setHeight(hub and 44 or 0)
-        detail.about:setText(hub and '' or L('Carregando os eventos...'))
-        detail.about:setColor('#909090')
-        fact(detail.prizeKey, detail.prize, '', '')
-        fact(detail.playersKey, detail.players, '', '')
-        fact(detail.lastKey, detail.last, '', '')
-        detail.how:setText('')
-        detail.howButton:setVisible(false)
-        detail.note:setText('')
-        detail.go:setVisible(false)
-        detail.roomsLink:setVisible(false)
         return
     end
-    detail:setText(event.name or '')
-    detail.head:setVisible(true)
-    detail.head:setHeight(44)
-    detail.head.picture:setItemId(PICTURES[event.key] or 0)
-    renderHead(event)
-    detail.about:setText(event.about or '')
-    detail.about:setColor('#c0c0c0')
+    setPicture(detail.picture, event.key, 72)
+    detail.name:setText(event.name or '')
+    local closed = not event.war and not event.truco and not event.open and not event.live and not event.joined
+    -- its state under the name, as the row says it (with the clock of one
+    -- about to start)
+    local s = stateOf(event)
+    local line, color
+    if (event.open or event.live) and event.left then
+        line = L(event.open and 'Começa em %s' or 'Termina em %s', clock(left(event.left)))
+        color = '#60f860'
+        if s.why then
+            line, color = s.why, '#f7a55f'
+        end
+    elseif s.why then
+        line, color = s.why, '#f7a55f'
+    elseif s.open then
+        line, color = s.open, '#60f860'
+    else
+        line, color = L(event.war and 'Vale prêmio %s às %s' or 'Abre %s às %s', s.day, s.hour), '#ffffff'
+    end
+    detail.when:setText(line)
+    detail.when:setColor(color)
+
+    detail.about:setText(howShown and (event.how or '') or ABOUT[event.key] and L(ABOUT[event.key]) or event.about or '')
+    local prize = event.prize or ''
+    fact(detail.prize, L('Prêmio'), prize ~= '' and (prize:sub(1, 1):upper() .. prize:sub(2)) or '')
     local players = tonumber(event.players) or 0
     local count
-    if event.poker then
-        count = L('%d à mesa agora (até 9 em cada uma)', players)
-    elseif event.truco then
-        count = L('%d na taverna (%d sentados às mesas)', players, tonumber(event.seated) or 0)
-    elseif event.war then
-        count = players == 1 and L('1 na arena agora') or L('%d na arena agora', players)
+    if event.truco or event.war then
+        count = players > 0 and L('%d agora', players) or ''
     elseif event.open or event.live then
-        count = L('%d inscritos (de %d a %d)', players, event.min or 0, event.max or 0)
+        count = L('%d de %d', players, event.max or 0)
     else
         count = L('de %d a %d', event.min or 0, event.max or 0)
     end
-    fact(detail.prizeKey, detail.prize, L('Prêmio'), event.prize or '')
-    fact(detail.playersKey, detail.players, L('Jogadores'), count)
+    fact(detail.players, L('Jogadores'), count)
     -- a game out of its hours: how the last one ended, his own gold green
-    local closed = not event.war and not event.truco and not event.open and not event.live
     local last = closed and event.last or ''
     if last ~= '' then
         -- ("Última partida (há 12 min): Kaito venceu." -> "Kaito venceu (há 12 min).")
@@ -365,107 +343,70 @@ renderDetail = function()
             last = last .. ' ' .. event.lastMine
         end
     end
-    fact(detail.lastKey, detail.last, L('Última'), last, event.lastMine and '#60f860' or '#c0c0c0')
-    -- how to play, on demand
-    local how = event.how or ''
-    detail.howButton:setVisible(how ~= '')
-    detail.howButton:setText(L('Como jogar'))
-    detail.howButton:setChecked(howShown)
-    detail.howButton.onClick = function()
+    fact(detail.last, L('Última'), last, event.lastMine and '#60f860' or '#c0c0c0')
+
+    -- how to play, in the place of the line that says what it is
+    detail.how:setVisible((event.how or '') ~= '')
+    detail.how:setText(howShown and L('Voltar ao resumo') or L('Como jogar'))
+    detail.how.onClick = function()
         howShown = not howShown
-        addEvent(renderDetail)
+        addEvent(function()
+            if window and eventOf(chosen) then
+                renderDetail()
+            end
+        end)
     end
-    detail.how:setText(howShown and how or '')
-    -- over the button: why not now (orange), else how it works (the fee,
-    -- how to leave)
-    local note, noteColor = '', '#909090'
-    if closed then
-        if event.why then
-            note, noteColor = event.why, '#f7a55f'
-        else
-            -- (its rule is the button's tooltip)
-            note = ''
-        end
-    elseif not event.war and not event.truco and (event.open or event.joined) then
-        if event.open and not event.joined and event.blocked then
-            note, noteColor = event.blocked, '#f7a55f'
-        else
-            -- (how to leave: only to who is in)
-            note = event.joined and event.leave or ''
-        end
-    end
-    if event.war and event.blocked then
-        note, noteColor = event.blocked, '#f7a55f'
-    end
-    detail.note:setText(note)
-    detail.note:setColor(noteColor)
-    -- the Bomb Arena out of its hour, or under way without him: the rooms
-    -- are open now, for free (a new player paid 20k to open an event
-    -- nobody came to, or gave up)
-    local link = detail.roomsLink
-    link:setVisible((event.key == 'bomb' and hub.rooms ~= nil and not event.open and not event.joined) or event.free ~= nil)
-    if event.key == 'ball' then
-        -- (a match for nothing, with bots: the server's M.openFree)
-        link:setText(L('Jogar agora, grátis'))
-        link:setTooltip(L('Uma pelada sem custo e sem prêmio: os bots completam os times.'))
-    else
-        link:setText(L('Jogar numa sala'))
-        link:setTooltip(L('As Salas de Bombas abrem a qualquer hora, sem custo: entre e chame alguém.'))
-    end
-    local go = detail.go
+
+    -- the page's button; a second, quiet one where there is another way in
+    local go, other, note = detail.go, detail.other, ''
     go:setVisible(true)
+    go:setEnabled(true)
     go:setTooltip('')
+    other:setVisible(false)
+    other:setEnabled(true)
+    other:setTooltip('')
     if event.truco then
-        go:setText(L('Sentar e jogar'))
-        go:setEnabled(true)
+        go:setText(L('Jogar'))
+        go.onClick = eventGo
     elseif event.war then
-        go:setText(L('Abrir a War Room'))
-        go:setEnabled(not event.blocked)
-        go:setTooltip(event.blocked or '')
+        go:setText(event.live and L('Entrar') or L('Treinar agora'))
+        go:setVisible(not event.blocked)
+        go.onClick = eventGo
     elseif event.joined then
         -- (who leaves a game under way is paid nothing)
-        go:setText(event.live and L('Sair do evento (sem prêmio)') or L('Sair do evento'))
-        go:setEnabled(true)
+        go:setText(L('Sair do evento'))
+        go.onClick = eventGo
+        note = event.live and L('Quem sai no meio da partida não ganha nada.') or ''
     elseif event.open then
-        -- the server's own answer to it: full, or why not (in a room, at
-        -- the tavern, in a fight)
-        go:setText(event.full and L('Lotado') or L('Participar'))
-        go:setEnabled(not event.full and not event.blocked)
-        go:setTooltip(event.blocked or '')
-    elseif event.live then
-        go:setText(L('Já começou · volta às %s', event.hour or '?'))
-        go:setEnabled(false)
-    elseif event.fee then
-        go:setText(L('Abrir agora (%s gold)', shortGold(event.fee)))
-        go:setEnabled(event.can and true or false)
-        go:setTooltip(event.why and ((event.rule or '') .. '\n' .. event.why) or (event.rule or ''))
+        go:setText(L('Entrar'))
+        go:setVisible(not event.full and not event.blocked)
+        go.onClick = eventGo
+        note = event.blocked or ''
     else
-        go:setText(L('Abre às %s', event.hour or '?'))
-        go:setEnabled(false)
+        -- closed: play now for nothing (a room, a friendly match), or pay to
+        -- open the event itself
+        local free = event.key == 'bomb' and hub.rooms ~= nil or event.free ~= nil
+        -- (under the level that may open one, the offer is no news to him)
+        local pay = event.fee and not event.live and not tostring(event.why or ''):find('level', 1, true)
+        go:setVisible(free or pay or false)
+        if free then
+            go:setText(event.key == 'ball' and L('Jogar agora, sem prêmio') or L('Jogar agora numa sala'))
+            go.onClick = freeGo
+        end
+        if pay then
+            local button = free and other or go
+            button:setVisible(true)
+            button:setText(L('Abrir por %s gold', shortGold(event.fee)))
+            button:setEnabled(event.can and true or false)
+            button:setTooltip(event.rule or '')
+            button.onClick = eventGo
+            note = not event.can and event.why or ''
+        end
     end
+    detail.note:setText(note)
 end
 
 -- ---------------------------------------------------------------- the rooms
-
--- what the list's row of the rooms says under its name
-local function roomsStatus()
-    local rooms = hub and hub.rooms
-    local playing, waiting = 0, 0
-    for _, room in ipairs(rooms and rooms.list or {}) do
-        local count = tonumber(room.count) or 0
-        if room.state == 'play' then
-            playing = playing + count
-        else
-            waiting = waiting + count
-        end
-    end
-    if playing > 0 then
-        return L('%d jogando agora', playing + waiting), '#60f860'
-    elseif waiting > 0 then
-        return waiting == 1 and L('1 jogador esperando') or L('%d jogadores esperando', waiting), '#f7a55f'
-    end
-    return L('A qualquer hora'), '#909090'
-end
 
 -- what a room is doing (a word in its colour) and who is in it
 local function roomState(room)
@@ -517,7 +458,6 @@ local function renderRooms()
     local rooms = hub and hub.rooms
     local rank = hub and hub.rank
     -- (not "Arena de Bombas": that is the hour's event, a row of its own)
-    panel:setText(L('Salas de Bombas'))
     panel.roomsTab:setText(L('Salas'))
     panel.rankTab:setText(L('Ranking'))
     panel.roomsTab:setChecked(roomsShown == 'rooms')
@@ -526,7 +466,7 @@ local function renderRooms()
     panel.rankView:setVisible(roomsShown == 'rank')
 
     local view = panel.roomsView
-    view.about:setText(rooms and (rooms.about or '') or L('Carregando as salas...'))
+    view.about:setText(rooms and L('Entre e chame alguém. Com dois na sala, a partida começa.') or L('Carregando as salas...'))
     view.prize:setText(rooms and rooms.prize or '')
     -- (the rules under the (i): "passe o mouse aqui" said a line had a tooltip)
     view.rule:setVisible(rooms ~= nil and (rooms.rule or '') ~= '')
@@ -714,25 +654,47 @@ function onInvite(invite)
     end
 end
 
+-- what a click on a row's button does: the same as its page's
+local function goTo(key)
+    chosen = key
+    if key == ROOMS then
+        addEvent(render)
+        return
+    end
+    eventGo()
+    -- (it is on its way, or the reason comes as a message: the list stays)
+    chosen = nil
+end
+
+local function fillRow(row, key)
+    local event = eventOf(key)
+    local s = key == ROOMS and roomsState() or stateOf(event)
+    row.name:setText(key == ROOMS and L('Salas de Bombas') or event.name or '')
+    row.name:setColor(s.why and '#909090' or '#ffffff')
+    row.picture:setOpacity(s.why and 0.5 or 1)
+    row.hour:setText(s.hour or '')
+    row.day:setText(s.day or '')
+    row.go:setVisible(s.go ~= nil)
+    row.go:setText(s.go or '')
+    row.state:setText(s.open or s.why or '')
+    row.state:setColor(s.open and '#60f860' or '#f7a55f')
+    -- (beside the button; alone, at the row's end)
+    row.state:setMarginRight(s.go and 108 or 14)
+    row:setTooltip(s.why and event and event.blocked or '')
+end
+
 local function renderStatuses()
     if not window or not hub then
         return
     end
-    for _, row in ipairs(window.listBox.list:getChildren()) do
-        local event = eventOf(row.key)
-        if event then
-            local text, color = statusOf(event, true)
-            row.status:setText(text)
-            row.status:setColor(color)
-        elseif row.key == ROOMS then
-            local text, color = roomsStatus()
-            row.status:setText(text)
-            row.status:setColor(color)
+    if chosen == nil then
+        for _, row in ipairs(window.list:getChildren()) do
+            if row.key == ROOMS or eventOf(row.key) then
+                fillRow(row, row.key)
+            end
         end
-    end
-    local event = eventOf(chosen)
-    if event then
-        renderHead(event)
+    elseif eventOf(chosen) then
+        renderDetail()
     end
     renderRoomClocks()
 end
@@ -741,88 +703,62 @@ function render()
     if not window then
         return
     end
-    -- (not "Um evento por hora": the Truco and the rooms are at any hour)
-    window.listBox:setText(L('Eventos'))
     window.close:setText(L('Fechar'))
-    local list = window.listBox.list
+    window.back:setText(L('Voltar'))
     local events = hub and hub.events or {}
     local hasRooms = hub ~= nil and hub.rooms ~= nil
-    -- in a room: its panel is what he came to see
-    if hasRooms and hub.rooms.mine and not chosen then
-        chosen = ROOMS
-    end
-    if chosen == ROOMS and not hasRooms and hub then
+    if hub and (chosen == ROOMS and not hasRooms or chosen ~= ROOMS and not eventOf(chosen)) then
         chosen = nil
     end
-    if chosen ~= ROOMS and not eventOf(chosen) then
-        -- the one that is open or running first, else the next to open
-        chosen = nil
-        local soonest
-        for _, event in ipairs(events) do
-            if event.open or event.live then
-                chosen = chosen or event.key
-            end
-            if not soonest or (tonumber(event.next) or 0) < (tonumber(soonest.next) or 0) then
-                soonest = event
-            end
-        end
-        chosen = chosen or (soonest and soonest.key)
-    end
-    -- the rooms' row under the Bomb Arena's: the same game at any hour
-    local keys, roomsRow = {}, hasRooms or chosen == ROOMS
-    for _, event in ipairs(events) do
+    -- the open ones, then by the hour, then what is open at any hour
+    local order, keys = {}, {}
+    for index, event in ipairs(events) do
         keys[#keys + 1] = event.key
-        if event.key == 'bomb' and roomsRow then
-            keys[#keys + 1] = ROOMS
-            roomsRow = false
-        end
+        order[event.key] = stateOf(event).order + index / 100
     end
-    if roomsRow then
+    if hasRooms then
         keys[#keys + 1] = ROOMS
+        order[ROOMS] = roomsState().order
     end
+    table.sort(keys, function(a, b)
+        return order[a] < order[b]
+    end)
     local signature = table.concat(keys, ',')
+    local list = window.list
     if signature ~= listKeys then
         listKeys = signature
         list:destroyChildren()
+        local bar = modules.game_brevespanel
+        window:setHeight(FRAME + (bar and bar.getHubRoom and bar.getHubRoom(window) or 0) + math.max(LEAST_ROWS, #keys) * ROW_HEIGHT)
         for _, key in ipairs(keys) do
             local row = g_ui.createWidget('EventsListRow', list)
             row.key = key
-            row.picture:setItemId(PICTURES[key] or 0)
+            setPicture(row.picture, key, 36)
             row.onClick = function()
-                chosen = key
+                chosen, howShown = key, false
                 addEvent(render)
+            end
+            row.go.onClick = function()
+                goTo(key)
             end
         end
     end
-    -- (the list's own focus marks the chosen row; a colour set by hand left
-    -- the mark on the row the list had focused by itself)
-    for _, row in ipairs(list:getChildren()) do
-        local event = eventOf(row.key)
-        row.name:setText(row.key == ROOMS and L('Salas de Bombas') or (event and event.name or ''))
-        row.name:setColor(row.key == chosen and '#ffffff' or '#c0c0c0')
-        if row.key == chosen and list:getFocusedChild() ~= row then
-            list:focusChild(row, KeyboardFocusReason)
-        end
-    end
-    -- the next openings under the list (four fit)
-    local nextList = window.listBox.nextList
-    nextList:destroyChildren()
-    local openings = hub and hub.upcoming or {}
-    for index, opening in ipairs(openings) do
-        if index <= 4 then
-            local row = g_ui.createWidget('EventsNextRow', nextList)
-            row.hour:setText(opening.hour or '')
-            row.name:setText(opening.name or '')
-        end
-    end
-    window.listBox.nextTitle:setText(#openings > 0 and L('Próximas aberturas') or '')
-    window.detail:setVisible(chosen ~= ROOMS)
+    window.loading:setText(hub and '' or L('Carregando os eventos...'))
+    list:setVisible(chosen == nil)
+    window.detail:setVisible(chosen ~= nil and chosen ~= ROOMS)
     window.rooms:setVisible(chosen == ROOMS)
+    window.back:setVisible(chosen ~= nil)
+    window:setText(chosen == ROOMS and L('Salas de Bombas') or L('Eventos'))
     if chosen == ROOMS then
         renderRooms()
     end
     renderStatuses()
-    renderDetail()
+end
+
+---Back to the list (the window's "Voltar").
+function eventsBack()
+    chosen = nil
+    render()
 end
 
 local function closeLeaveBox()
@@ -980,6 +916,8 @@ end
 
 function hideEvents()
     pendingClose = nil
+    -- (the next time it opens on the list)
+    chosen, howShown = nil, false
     closeLeaveBox()
     if not window then
         return
@@ -1031,7 +969,6 @@ end
 function initEvents()
     window = g_ui.displayUI('events')
     window:hide()
-    window:setText(L('Eventos'))
     if g_game.isOnline() then
         eventsGameStart()
     end
