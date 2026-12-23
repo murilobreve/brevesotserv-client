@@ -498,8 +498,8 @@ local function medalNote(data)
         lines[#lines + 1] = kind .. say('Ouro até %s, Prata até %s.', 'Gold Medal up to %s, Silver up to %s, Bronze for finishing.', timeText(m.ouro), timeText(m.prata))
     end
     if #lines == 0 then
-        return say('Medalha de Ouro na metade do tempo esperado da task, Prata em 3/4, Bronze por terminar. O tempo conta da primeira kill, só online.',
-            'Gold Medal in half the task\'s expected time, Silver in 3/4, Bronze for finishing. The time counts from the first kill, online only.')
+        return say('Medalha de Ouro na metade do tempo esperado da task, Prata em 3/4, Bronze por terminar. O tempo conta da primeira kill e para na cidade.',
+            'Gold Medal in half the task\'s expected time, Silver in 3/4, Bronze for finishing. The time counts from the first kill and stops in the city.')
     end
     return table.concat(lines, '\n')
 end

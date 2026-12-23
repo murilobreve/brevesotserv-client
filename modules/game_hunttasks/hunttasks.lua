@@ -565,7 +565,7 @@ local function runTime(kind)
     return (task.runBase or 0) + (g_clock.millis() - task.runFrom) / 1000
 end
 
-local REST_COLOR = '#808080'
+local REST_COLOR = '#909090'
 
 -- whether that time stands still now: he is in a protection zone
 local function resting(kind)
@@ -599,7 +599,7 @@ local function medalLine(kind)
     local medal, limit = nextMedal(kind)
     local now = time and clockText(time) or tr('00:00')
     if resting(kind) then
-        return say('%s   pausado na área protegida', '%s   paused in the safe area', now)
+        return say('%s   medalha em pausa', '%s   medal on hold', now)
     end
     if medal then
         return say('%s  \183  %s até %s', '%s  \183  %s by %s', now, medal, clockText(limit))
@@ -674,7 +674,7 @@ local function renderClock(box, kind)
         box.time:setColor(resting(kind) and REST_COLOR or '#a0a0a0')
         local medal, limit, color = nextMedal(kind)
         if resting(kind) then
-            box.note:setText(say('pausado na área protegida', 'paused in the safe area'))
+            box.note:setText(say('medalha em pausa', 'medal on hold'))
             box.note:setColor(REST_COLOR)
         elseif time and medal then
             box.note:setText(say('%s até %s', '%s by %s', medal, clockText(limit)))
@@ -2852,7 +2852,9 @@ updateTracker = function()
         tracker.medal:setVisible(medal ~= nil)
         tracker.medal:setColor(resting(kind) and REST_COLOR or '#a0a0a0')
         bottom = 41 + (medal and 2 + fitLine(tracker.medal, medalLine(kind)) or 0)
-        tracker:setTooltip((free and say('Task livre: %s', 'Free task: %s', name or '') or say('Etapa %d das Linked Tasks: %s.\nMate a contagem e ganhe experiência, gold e Hunt Points; depois vem o próximo monstro.', 'Step %d of the Linked Tasks: %s.\nKill the count for experience, gold and Hunt Points; the next monster follows.', linked.index or 0, name or '')) .. '\n' .. tr('Clique para abrir a task'))
+        tracker:setTooltip((free and say('Task livre: %s', 'Free task: %s', name or '') or say('Etapa %d das Linked Tasks: %s.\nMate a contagem e ganhe experiência, gold e Hunt Points; depois vem o próximo monstro.', 'Step %d of the Linked Tasks: %s.\nKill the count for experience, gold and Hunt Points; the next monster follows.', linked.index or 0, name or ''))
+            .. (resting(kind) and say('\nO tempo da medalha para na área protegida e volta quando você sair dela.', '\nThe medal\'s time stops in a protected area and goes on when you leave it.') or '')
+            .. '\n' .. tr('Clique para abrir a task'))
     else
         tracker:setTooltip(nil)
     end

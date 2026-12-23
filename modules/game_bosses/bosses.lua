@@ -897,10 +897,25 @@ renderDetail = function()
             send({ action = 'loot', name = boss.name })
         end
     else
-        local all, pool = {}, {}
+        local pool = {}
+        -- a loot that always comes whole (The Dreadorian): how many of each,
+        -- the gold too, in place of a row of "100%"
+        local always = #loot > 0
         for _, item in ipairs(loot) do
-            all[#all + 1] = item
-            if not item.name:lower():find('coin', 1, true) then
+            always = always and (item.chance or 0) >= 100
+        end
+        if always then
+            l.strongTitle:setText(tr('Sempre cai'))
+        end
+        local function amount(item)
+            if not always then
+                return percent(item.chance)
+            end
+            local least, most = item.min or 1, item.max or 1
+            return most > least and tr('%d a %d', least, most) or tostring(most)
+        end
+        for _, item in ipairs(loot) do
+            if always or not item.name:lower():find('coin', 1, true) then
                 pool[#pool + 1] = item
             end
         end
@@ -913,6 +928,7 @@ renderDetail = function()
         table.sort(pool, function(a, b)
             local ga, gb = group(a), group(b)
             if ga ~= gb then return ga < gb end
+            if always then return (a.max or 1) > (b.max or 1) or (a.max or 1) == (b.max or 1) and a.id < b.id end
             return (a.chance or 0) < (b.chance or 0)
         end)
         for i = 1, math.min(10, #pool) do
@@ -926,14 +942,14 @@ renderDetail = function()
                 label = label:sub(1, 16):gsub('%s+$', '') .. '...'
             end
             card.name:setText(label)
-            card.chance:setText(percent(item.chance))
+            card.chance:setText(amount(item))
             card.chance:setColor(color)
             aboutItem(card, item)
             -- the first ones, under the difficulty's numbers too
             if i <= 7 then
                 local cell = g_ui.createWidget('BossBestItem', d.diff.best)
                 cell.frame.item:setItemId(item.id)
-                cell.chance:setText(percent(item.chance))
+                cell.chance:setText(amount(item))
                 cell.chance:setColor(color)
                 aboutItem(cell, item)
             end
