@@ -299,9 +299,8 @@ MythosWindowLarge
     TramaStrip
       id: hint
       anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 10
-      width: 420
+      anchors.left: parent.left
+      anchors.right: parent.right
       Label
         id: text
         anchors.fill: parent

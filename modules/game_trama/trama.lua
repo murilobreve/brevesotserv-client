@@ -1076,7 +1076,8 @@ local function renderDeeds()
         widget:setImageSource('/game_trama/images/' .. (isDone and 'trophy_done' or 'trophy_todo'))
         local about = pair(deed.text)
         connect(widget, { onHoverChange = hideCard }) -- (the board's card stayed over this tooltip)
-        widget:setTooltip(pair(deed.name) .. (about ~= '' and ('\n' .. about) or '') .. '\n' .. (isDone and T('Feito: deu 1 ponto.', 'Done: gave 1 point.') or T('A fazer: dá 1 ponto.', 'To do: gives 1 point.')))
+        -- (what to do says it all: the name is for a deed without words)
+        widget:setTooltip((about ~= '' and about or pair(deed.name)) .. '\n' .. (isDone and T('Feito: deu 1 ponto.', 'Done: gave 1 point.') or T('A fazer: dá 1 ponto.', 'To do: gives 1 point.')))
     end
     strip.caption:setText(#list > 0 and T('Pontos extras: %d de %d', 'Extra points: %d of %d', count, #list) or '')
     strip:setVisible(#list > 0)
@@ -1253,11 +1254,9 @@ local function hintText()
         else
             hint.text:setText(T('Tire pontos de outro lugar para ligar o primeiro bônus.', 'Take points from elsewhere for your first bonus.'))
         end
-        hint:setWidth(math.min(600, hint.text:getTextSize().width + 30))
         hint:show()
         return
     end
-    hint:setWidth(420)
     if missing == 1 then
         hint.text:setText(T('Ligue o ponto que falta para ganhar seu primeiro bônus.', 'Turn on the last point for your first bonus.'))
     else
@@ -1266,11 +1265,17 @@ local function hintText()
     hint:show()
 end
 
--- the sentence and, while it shows, room for it over the board's top
+-- the sentence and, while it shows, a line of its own: the board starts
+-- under it, and no icon is behind the words
+local function hintRoom()
+    local hint = window.boardBox.hint
+    return hint:isVisible() and hint:getHeight() or 0
+end
+
 local function renderHint()
     hintText()
-    local hint = window.boardBox.hint
-    TramaBoard.setTopRoom(hint:isVisible() and hint:getMarginTop() + hint:getHeight() + 4 or 0)
+    window.boardBox.viewport:setMarginTop(1 + hintRoom())
+    window.boardBox.zoomIn:setMarginTop(6 + hintRoom())
 end
 
 local function renderBanner()
@@ -1455,8 +1460,10 @@ function onSearch(text)
 end
 
 -- the two rules, in the board's own words, once (and from the "?")
+-- (before the first points there is nothing to click: he is told when they
+-- come, and the two rules wait for the day they do)
 local function rulesSeenKey()
-    return 'trama_rules_' .. tostring(g_game.getCharacterName() or '')
+    return (pointsTotal() == 0 and 'trama_look_' or 'trama_rules_') .. tostring(g_game.getCharacterName() or '')
 end
 
 function showRules()
@@ -1464,15 +1471,26 @@ function showRules()
         return
     end
     local rules = window.boardBox.rules
-    rules.intro:setText(T('O Opus deixa o seu personagem mais forte. Os levels dão pontos, e aqui você os gasta.', 'The Opus makes your character stronger: levels give points, and you spend them here.'))
-    rules.one:setText(T('Clique nos pontos: com os 6 em volta de um bônus, ele liga.', 'Click the points: with the 6 around a bonus, it turns on.'))
+    if board and state then
+        renderHint()
+    end
+    local waiting = pointsTotal() == 0
+    local level = type(state and state.next) == 'table' and state.next.level
+    rules.two:setVisible(not waiting)
+    rules.legend:setVisible(not waiting)
+    rules:setHeight(waiting and 48 or 92)
+    -- (the line over the board says the level of the first points)
+    rules.intro:setText(waiting and (window.boardBox.hint:isVisible() and T('Por enquanto, olhe à vontade.', 'For now, look around.') or level and T('Seus primeiros pontos vêm no level %d. Até lá, olhe à vontade.', 'Your first points come at level %d. Until then, look around.', level) or noPoints())
+        or T('O Opus deixa o seu personagem mais forte. Os levels dão pontos, e aqui você os gasta.', 'The Opus makes your character stronger: levels give points, and you spend them here.'))
+    rules.one:setText(waiting and T('O ponto aceso é grátis: todo caminho começa nele.', 'The point already on is free: every path starts there.')
+        or T('Clique nos pontos: com os 6 em volta de um bônus, ele liga.', 'Click the points: with the 6 around a bonus, it turns on.'))
     rules.two:setText(T('Os bônus grandes ligam com os 6 bônus em volta deles.', 'Great bonuses turn on with the 6 bonuses around them.'))
     -- the legend: what a knot and a thread look like in each state (the
     -- board's own pieces, images/z2)
     rules.legend:destroyChildren()
     local pieces = {
         { 'knot_reach', T('pode ligar', 'can turn on') },
-        { 'knot_plan', T('no plano', 'planned') }, { 'knot_tied', T('ligado', 'on') },
+        { 'knot_plan', T('escolhido', 'picked') }, { 'knot_tied', T('ligado', 'on') },
     }
     for _, piece in ipairs(pieces) do
         local icon = g_ui.createWidget('UIWidget', rules.legend)
@@ -1499,7 +1517,7 @@ function showRules()
         local top = first.y > (low + high) / 2
         rules:removeAnchor(top and AnchorBottom or AnchorTop)
         rules:addAnchor(top and AnchorTop or AnchorBottom, 'parent', top and AnchorTop or AnchorBottom)
-        rules:setMarginTop(top and 48 or 6)
+        rules:setMarginTop(top and hintRoom() + 6 or 6)
         rules:setMarginRight(top and 34 or 6) -- (clear of the zoom buttons)
     end
     rules:show()
@@ -1522,6 +1540,11 @@ end
 -- where the board opens: the first time, the near zoom on the corner;
 -- then the middle of the territory
 local function frame(first)
+    -- (the line over the board takes its room before the board is centred)
+    if state then
+        renderHint()
+        window.boardBox:updateLayout()
+    end
     local x, y = territoryCentre()
     if first then
         local start = startKnot()
