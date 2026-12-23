@@ -1,0 +1,458 @@
+// The NPC's shop (controllers/npc_shop.lua): the list on the left, what is
+// chosen on the right, one button that says what it does. It is every NPC's
+// window; the conversation has its own (game_npctrader.html), behind Talk.
+
+// one thing the NPC sells or buys
+NpcShopRow < UIWidget
+  height: 36
+  focusable: false
+  background-color: #00000000
+
+  $hover !on:
+    background-color: #ffffff12
+
+  $on:
+    background-color: #50565e
+
+  BrevesCell
+    id: cell
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 2
+    size: 34 34
+    phantom: true
+
+  UIItem
+    id: item
+    anchors.centerIn: cell
+    size: 32 32
+    virtual: true
+
+  Label
+    id: price
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-right: 8
+    margin-top: 4
+    size: 116 14
+    text-align: right
+    font: verdana-11px-antialised
+    color: #dfdfdf
+    phantom: true
+
+  Label
+    id: each
+    anchors.right: parent.right
+    anchors.top: price.bottom
+    margin-right: 8
+    margin-top: 1
+    size: 116 14
+    text-align: right
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: cell.right
+    anchors.right: price.left
+    anchors.top: parent.top
+    margin-left: 8
+    margin-top: 4
+    height: 14
+    font: verdana-11px-antialised
+    color: #dfdfdf
+    phantom: true
+
+  Label
+    id: have
+    anchors.left: name.left
+    anchors.right: each.left
+    anchors.top: name.bottom
+    margin-top: 1
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+NpcShopRowEven < NpcShopRow
+  background-color: #ffffff0a
+
+// Buy and Sell: the page that shows is the bright one
+NpcShopTab < MythosTab
+  size: 128 28
+  image-color: #85878a
+  color: #a0a0a0
+
+  $checked:
+    image-color: #ffffff
+    color: #ffffff
+
+// a quantity in one click: 1, 10, 100, all
+NpcShopQuick < MythosButton
+  height: 20
+  width: 52
+
+MythosWindow
+  id: npcShopWindow
+  size: 660 500
+  @onEscape: modules.game_npctrade.closeShop()
+
+  // who he is talking to, what he came for, and his gold
+  BrevesCell
+    id: face
+    anchors.left: parent.left
+    anchors.top: parent.top
+    size: 40 40
+
+  UICreature
+    id: npc
+    anchors.centerIn: face
+    size: 38 38
+    phantom: true
+
+  NpcShopTab
+    id: tabBuy
+    anchors.left: face.right
+    anchors.top: parent.top
+    margin-left: 8
+    margin-top: 6
+    !text: tr('Buy')
+
+  NpcShopTab
+    id: tabSell
+    anchors.left: tabBuy.right
+    anchors.top: tabBuy.top
+    margin-left: 4
+    !text: tr('Sell')
+
+  Label
+    id: walletLabel
+    anchors.right: wallet.left
+    anchors.verticalCenter: wallet.verticalCenter
+    margin-right: 6
+    height: 14
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+
+  BrevesValueBox
+    id: wallet
+    anchors.right: parent.right
+    anchors.verticalCenter: tabBuy.verticalCenter
+    size: 132 24
+    color: #ffffff
+    text-offset: -26 0
+
+    UIWidget
+      id: gold
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 8
+      size: 9 9
+      image-source: /images/game/prey/prey_gold
+      phantom: true
+
+    UIItem
+      id: coin
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 4
+      size: 18 18
+      virtual: true
+      phantom: true
+
+  BrevesSection
+    id: goods
+    anchors.left: parent.left
+    anchors.top: face.bottom
+    anchors.bottom: bottomSep.top
+    margin-top: 8
+    margin-bottom: 8
+    width: 384
+
+    BrevesList
+      id: list
+      anchors.left: parent.left
+      anchors.right: scroll.left
+      anchors.top: parent.top
+      anchors.bottom: rares.top
+      margin-bottom: 6
+      vertical-scrollbar: scroll
+
+    MythosScrollBar
+      id: scroll
+      anchors.right: parent.right
+      anchors.top: parent.top
+      anchors.bottom: rares.top
+      margin-bottom: 6
+      step: 36
+      pixels-scroll: true
+
+    // what an empty list says
+    Label
+      id: empty
+      anchors.left: list.left
+      anchors.right: list.right
+      anchors.top: list.top
+      margin: 40 24 0 24
+      height: 120
+      text-wrap: true
+      text-align: topCenter
+      font: verdana-11px-antialised
+      color: #c0c0c0
+      phantom: true
+      visible: false
+
+    // the rare items are never in the list: they have a window of their own
+    UIWidget
+      id: rares
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: tools.top
+      height: 0
+      visible: false
+
+      Label
+        id: text
+        anchors.left: parent.left
+        anchors.right: open.left
+        anchors.verticalCenter: open.verticalCenter
+        height: 14
+        font: verdana-11px-antialised
+        color: #f7a55f
+
+      MythosButton
+        id: open
+        anchors.right: parent.right
+        anchors.top: parent.top
+        size: 110 22
+        !text: tr('Sell rares')
+        @onClick: modules.game_npctrade.openRares()
+
+    UIWidget
+      id: tools
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      height: 26
+
+      MythosTextEdit
+        id: search
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        size: 140 22
+        max-length: 30
+        !placeholder: tr('Search')
+
+      MythosButton
+        id: searchClear
+        anchors.left: search.right
+        anchors.verticalCenter: search.verticalCenter
+        margin-left: 2
+        size: 22 22
+        text: x
+        visible: false
+        @onClick: modules.game_npctrade.clearSearch()
+
+      MythosButton
+        id: sellAll
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        size: 196 26
+        color: #ffffff
+        @onClick: modules.game_npctrade.openSellAll()
+
+  BrevesSection
+    id: choice
+    anchors.left: goods.right
+    anchors.right: parent.right
+    anchors.top: goods.top
+    anchors.bottom: goods.bottom
+    margin-left: 8
+
+    BrevesCell
+      id: cell
+      anchors.left: parent.left
+      anchors.top: parent.top
+      size: 68 68
+      phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: cell
+      size: 64 64
+      virtual: true
+
+    Label
+      id: each
+      anchors.left: cell.right
+      anchors.right: parent.right
+      anchors.top: cell.top
+      margin-left: 10
+      margin-top: 8
+      height: 14
+      font: verdana-11px-antialised
+      color: #ffffff
+
+    Label
+      id: have
+      anchors.left: each.left
+      anchors.right: parent.right
+      anchors.top: each.bottom
+      margin-top: 4
+      height: 14
+      font: verdana-11px-antialised
+      color: #c0c0c0
+
+    Label
+      id: weight
+      anchors.left: each.left
+      anchors.right: parent.right
+      anchors.top: have.bottom
+      margin-top: 4
+      height: 14
+      font: verdana-11px-antialised
+      color: #909090
+
+    Label
+      id: amountLabel
+      anchors.left: parent.left
+      anchors.top: cell.bottom
+      margin-top: 14
+      height: 14
+      text-auto-resize: true
+      font: verdana-11px-antialised
+      color: #909090
+      !text: tr('Amount')
+
+    MythosButton
+      id: less
+      anchors.left: parent.left
+      anchors.top: amountLabel.bottom
+      margin-top: 5
+      size: 32 26
+      text: -
+
+    MythosButton
+      id: more
+      anchors.right: parent.right
+      anchors.top: less.top
+      size: 32 26
+      text: +
+
+    MythosTextEdit
+      id: amount
+      anchors.left: less.right
+      anchors.right: more.left
+      anchors.top: less.top
+      margin-left: 4
+      margin-right: 4
+      height: 26
+      text-align: center
+      color: #ffffff
+      max-length: 5
+
+    UIWidget
+      id: quick
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: less.bottom
+      margin-top: 4
+      height: 20
+      layout:
+        type: horizontalBox
+        spacing: 4
+
+    CheckBox
+      id: option
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: quick.bottom
+      margin-top: 12
+      height: 12
+      font: verdana-11px-antialised
+      color: #c0c0c0
+
+    Label
+      id: note
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: totalSep.top
+      margin-bottom: 8
+      height: 28
+      text-wrap: true
+      text-align: bottomLeft
+      font: verdana-11px-antialised
+      color: #f7a55f
+
+    MythosSeparator
+      id: totalSep
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: totalLabel.top
+      margin-bottom: 8
+
+    Label
+      id: totalLabel
+      anchors.left: parent.left
+      anchors.bottom: act.top
+      margin-bottom: 10
+      height: 14
+      text-auto-resize: true
+      font: verdana-11px-antialised
+      color: #909090
+      !text: tr('Total')
+
+    Label
+      id: total
+      anchors.left: totalLabel.right
+      anchors.right: parent.right
+      anchors.verticalCenter: totalLabel.verticalCenter
+      height: 14
+      text-align: right
+      font: verdana-11px-antialised
+      color: #ffffff
+
+    MythosKitGoldButton
+      id: act
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      height: 34
+      @onClick: modules.game_npctrade.trade()
+
+  MythosSeparator
+    id: bottomSep
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-bottom: 8
+
+  // what the last purchase or sale did
+  Label
+    id: status
+    anchors.left: parent.left
+    anchors.right: talkButton.left
+    anchors.verticalCenter: closeButton.verticalCenter
+    margin-right: 8
+    height: 14
+    font: verdana-11px-antialised
+    color: #60f860
+
+  MythosButton
+    id: talkButton
+    anchors.right: closeButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    size: 92 22
+    !text: tr('Talk to it')
+    @onClick: modules.game_npctrade.showTalk()
+
+  MythosButton
+    id: closeButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 76 22
+    !text: tr('Close')
+    @onClick: modules.game_npctrade.closeShop()

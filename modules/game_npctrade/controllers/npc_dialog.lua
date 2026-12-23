@@ -78,9 +78,9 @@ function controllerNpcTrader:ensureDialogHeader(consoleBuffer)
     createDialogLabel(consoleBuffer, buildTalkingToEntry(self.creatureName, os.date('%H:%M')))
 end
 
--- what a purchase or a sale did, said in the window it was made in
-function controllerNpcTrader:addTradeLine(text)
-    local consoleBuffer = self.isTradeOpen and self:findWidget("#consoleBuffer")
+-- what a purchase or a sale did stays in the talk too
+function controllerNpcTrader:addTalkLine(text)
+    local consoleBuffer = self.ui and self:findWidget("#consoleBuffer")
     if consoleBuffer then
         createDialogLabel(consoleBuffer, { text = os.date('%H:%M') .. ' ' .. text, color = '#9fd16b' })
     end
@@ -102,7 +102,7 @@ function controllerNpcTrader:onConsoleTextClicked(widget, text)
         onNpcTalk(g_game.getCharacterName(), 0, MessageModes.NpcTo, text)
     end
     if text == "bye" then
-        controllerNpcTrader:onCloseNpcTrade()
+        controllerNpcTrader:leaveNpc()
     end
 end
 
@@ -138,41 +138,48 @@ function controllerNpcTrader:setupWindowDragBehavior()
     end
 end
 
+-- who he is talking to: the NPC that greeted him, the one he clicked (a trade
+-- that comes before its window does not say whose it is) or the one beside him
+function controllerNpcTrader:nameWho(creature)
+    if creature then
+        self.creatureName = creature:getName() or "NPC"
+        self.outfit = creature:getOutfit()
+        return
+    end
+    if self.ui then
+        return
+    end
+    if self.lastClicked then
+        self.creatureName = self.lastClicked.name
+        self.outfit = self.lastClicked.outfit
+        return
+    end
+    self.creatureName = 'NPC'
+    self.outfit = "/game_npctrade/assets/images/icon-npcdialog-multiplenpcs"
+    local me = g_game.getLocalPlayer()
+    local here = me and me:getPosition()
+    local best
+    for _, other in ipairs(here and g_map.getSpectators(here, false) or {}) do
+        local at = other:isNpc() and other:getPosition()
+        local far = at and math.max(math.abs(at.x - here.x), math.abs(at.y - here.y))
+        if far and far <= 4 and (not best or far < best) then
+            best = far
+            self.creatureName = other:getName()
+            self.outfit = other:getOutfit()
+        end
+    end
+end
+
 function controllerNpcTrader:initNpcWindow(creature, buttons)
     if self:isLegacyMode() then
         return
     end
     self:connectNpcTalkEvent()
-    local before = self.ui and self.ui:isVisible() and self.creatureName
-    self.widthConsole = self.DEFAULT_CONSOLE_WIDTH
-    self.isTradeOpen = false
-    if creature then
-        self.creatureName = creature:getName() or "Unknown"
-        self.outfit = creature:getOutfit()
-    elseif self.lastClicked then
-        -- (a trade that comes before its window does not say whose it is)
-        self.creatureName = self.lastClicked.name
-        self.outfit = self.lastClicked.outfit
-    else
-        self.creatureName = 'NPC'
-        self.outfit = "/game_npctrade/assets/images/icon-npcdialog-multiplenpcs"
-        -- (he typed "hi": the NPC beside him)
-        local me = g_game.getLocalPlayer()
-        local here = me and me:getPosition()
-        local best
-        for _, other in ipairs(here and g_map.getSpectators(here, false) or {}) do
-            local at = other:isNpc() and other:getPosition()
-            local far = at and math.max(math.abs(at.x - here.x), math.abs(at.y - here.y))
-            if far and far <= 4 and (not best or far < best) then
-                best = far
-                self.creatureName = other:getName()
-                self.outfit = other:getOutfit()
-            end
-        end
-    end
+    local before = self.ui and self.creatureName
+    self:nameWho(creature)
     self.buttons = buttons or self.buttons or self.buttonsDefault
     self:updateChatButton()
-    if not self.ui or not self.ui:isVisible() then
+    if not self.ui then
         self:loadHtml('templates/game_npctrader.html')
     end
     self:translateWindow()
@@ -191,25 +198,41 @@ function controllerNpcTrader:initNpcWindow(creature, buttons)
     end
 end
 
+-- the shop takes the talk's place; Talk in it brings the talk back
+function controllerNpcTrader:hideTalk()
+    self.talkWaits = nil
+    if self.ui then
+        self.ui:hide()
+    end
+end
+
+function showTalk()
+    local self = controllerNpcTrader
+    self.isTradeOpen = false
+    self:closeShopWindow()
+    if not self.ui then
+        self:initNpcWindow()
+    end
+    self.ui:show()
+    self.ui:raise()
+    self.ui:focus()
+end
+
+-- the X, Escape and bye of the talk: a shop open behind it is closed on the
+-- server too, or it would go on sending what he carries
+function controllerNpcTrader:leaveNpc()
+    self:onCloseNpcTrade()
+    if g_game.isOnline() then
+        g_game.closeNpcTrade()
+    end
+end
+
 -- the template's own words, in the player's language
 function controllerNpcTrader:translateWindow()
-    for id, text in pairs({ tabBuy = 'Buy', tabSell = 'Sell', amountLabel = 'Amount', totalLabel = 'Total',
-        toggleButton = 'Buy', sellLootButton = 'Sell all' }) do
-        local widget = self:findWidget('#' .. id)
-        if widget then
-            widget:setText(tr(text))
-        end
-    end
-    local all = self:findWidget('#sellLootButton')
-    if all then
-        all:setTooltip(tr('Sells everything in your bags that this NPC buys. Equipped items, rarity items, tools and the supplies this NPC sells are kept.'))
-    end
-    for class, text in pairs({ inputConsole = 'Type here to chat', tradeSearchInput = 'Search' }) do
-        local input = self:findWidget('.' .. class)
-        if input then
-            -- (setPlaceholder is not bound to Lua: the style attribute does it)
-            input:mergeStyle({ placeholder = tr(text) })
-        end
+    local input = self:findWidget('.inputConsole')
+    if input then
+        -- (setPlaceholder is not bound to Lua: the style attribute does it)
+        input:mergeStyle({ placeholder = tr('Type here to chat') })
     end
 end
 
@@ -254,6 +277,7 @@ local function openShop(creature, buttons)
     local tab = word and modules.game_console.consoleTabBar:getTab('NPCs')
     if tab then
         modules.game_console.sendMessage(word, tab)
+        return true
     end
 end
 
@@ -271,7 +295,22 @@ function onNpcChatWindow(data)
     local creature = g_map.getCreatureById(data.npcIds[#data.npcIds])
     if creature then
         controllerNpcTrader:initNpcWindow(creature, data.buttons)
-        openShop(creature, data.buttons)
+        -- his shop is coming: the talk stays behind it, and shows if it does not
+        if openShop(creature, data.buttons) then
+            controllerNpcTrader:hideTalk()
+            local waits = {}
+            controllerNpcTrader.talkWaits = waits
+            scheduleEvent(function()
+                if controllerNpcTrader.talkWaits == waits then
+                    controllerNpcTrader.talkWaits = nil
+                    if controllerNpcTrader.ui and not controllerNpcTrader:shopIsShown() then
+                        controllerNpcTrader.ui:show()
+                    end
+                end
+            end, 1500)
+        elseif controllerNpcTrader.ui and not controllerNpcTrader:shopIsShown() then
+            controllerNpcTrader.ui:show()
+        end
     end
 end
 
@@ -289,7 +328,7 @@ function controllerNpcTrader:onConsoleKeyPress(event)
 end
 
 function onNpcTalk(name, level, mode, text, channelId, creaturePos)
-    if not controllerNpcTrader.ui or not controllerNpcTrader.ui:isVisible() then
+    if not controllerNpcTrader.ui then
         return
     end
 

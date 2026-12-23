@@ -799,6 +799,33 @@ local PreviewOptions = {
     ["showEffects"] = onShowEffectsChange
 }
 
+-- The body that shows what the player wears (game_paperdolls, "Paper Doll" in the server's outfits.xml) heads the
+-- list, before the Citizen, under a name that says it (the owner, 2026-12-23)
+local DOLL = 3200
+
+local function dollFirst(outfits)
+    local list = {}
+    for _, entry in ipairs(outfits or {}) do
+        if entry[1] == DOLL then
+            entry = table.copy(entry)
+            entry[2] = tr('Your equipment')
+            table.insert(list, 1, entry)
+        else
+            list[#list + 1] = entry
+        end
+    end
+    return list
+end
+
+-- a figure of the window in the doll's body wears what the player wears, any other nothing of it
+local function dressDoll(uiCreature, lookType)
+    local dolls = modules.game_paperdolls and modules.game_paperdolls.EquipmentDolls
+    local creature = uiCreature:getCreature()
+    if dolls and dolls.dress and creature then
+        dolls.dress(creature, lookType == DOLL)
+    end
+end
+
 function create(player, outfitList, creatureMount, mountList, familiarList, wingsList, auraList, effectsList, shaderList)
     if ignoreNextOutfitWindow and g_clock.millis() < ignoreNextOutfitWindow + 1000 then
         return
@@ -813,6 +840,7 @@ function create(player, outfitList, creatureMount, mountList, familiarList, wing
     end
 
     loadSettings()
+    outfitList = dollFirst(outfitList)
     ServerData = {
         currentOutfit = currentOutfit,
         outfits = outfitList,
@@ -1335,6 +1363,7 @@ function showPresets()
             presetWidget:setId(presetId)
             presetWidget.title:setText(preset.title)
             presetWidget.creature:setOutfit(preset.outfit)
+            dressDoll(presetWidget.creature, preset.outfit.type)
 
             attachEffectIfValid(presetWidget.creature, preset.auras)
             attachEffectIfValid(presetWidget.creature, preset.effects)
@@ -1408,6 +1437,10 @@ function showOutfits()
         button.outfit:setOutfit(outfit)
 
         button.outfit:setCenter(true)
+        if outfitData[1] == DOLL then
+            dressDoll(button.outfit, DOLL)
+            button:setTooltip(tr('Your character shows the armor and the weapons it wears.'))
+        end
 
         local state = outfitData[4]
         if state then
@@ -2225,12 +2258,7 @@ function updatePreview()
     previewCreature:setOutfit(previewOutfit)
     previewCreature:getCreature():setDirection(direction)
 
-    for _, paperdoll in ipairs(g_game.getLocalPlayer():getPaperdolls()) do
-        if paperdoll:canDrawOnUI() then
-            local clone = paperdoll:clone()
-            previewCreature:getCreature():attachPaperdoll(clone)
-        end
-    end
+    dressDoll(previewCreature, previewOutfit.type)
 end
 
 function rotate(value)
