@@ -39,7 +39,7 @@ OutfitBuyBar < UIWidget
   anchors.left: parent.left
   anchors.right: parent.right
   anchors.bottom: parent.bottom
-  margin-right: 135
+  margin-right: 192
   height: 22
   visible: false
 
@@ -77,11 +77,10 @@ OutfitBuyBar < UIWidget
     color: #9a9a9a
     text-auto-resize: true
 
-  Button
+  MythosButton
     id: buyButton
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    width: 80
     !text: tr('Buy')
 
 // The addons an outfit trades for items (outfit.lua, addons). In the

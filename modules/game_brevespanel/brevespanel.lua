@@ -653,7 +653,13 @@ local function styleDoor(info)
         door.flag:setBackgroundColor(flag.color)
         door.flag:setText(title ~= '' and flag.text or (flag.short or flag.text))
     end
-    door:setTooltip(doorTooltip(info, text, source))
+    -- (its open menu says the same, and the tooltip lay over the action bar)
+    if openMenu == info.id then
+        door:removeTooltip()
+        g_tooltip.hide()
+    else
+        door:setTooltip(doorTooltip(info, text, source))
+    end
     -- pressed while its menu shows or one of its windows is open
     local on = openMenu == info.id
     if info.row then

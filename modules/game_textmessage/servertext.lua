@@ -62,8 +62,20 @@ local EXACT = {
     ['You already claimed your reward.'] = 'Você já pegou este prêmio.',
     ['No loot.'] = 'Sem loot.',
     ['One minute of stamina has been refilled.'] = 'Voltou 1 minuto de stamina.',
-    ['You are no longer refilling stamina, since you left a regeneration zone.'] = 'Stamina é o seu tempo com XP cheia: ela enche na área de descanso, e você saiu dela.',
+    ['You are no longer refilling stamina, since you left a regeneration zone.'] = 'A stamina parou de encher. Ela volta a encher quando você descansa na cidade.',
     ['You are no longer refilling stamina, because your stamina is already full.'] = 'A sua stamina está cheia.',
+    ['You are poisoned.'] = 'Você está envenenado.',
+    ['You are drowning.'] = 'Você está se afogando.',
+    ['You are paralyzed.'] = 'Você está paralisado: anda bem mais devagar.',
+    ['You are drunk.'] = 'Você está bêbado.',
+    ['You are hexed.'] = 'Você está sob uma maldição.',
+    ['You are rooted.'] = 'Você está preso no lugar.',
+    ['You are feared.'] = 'Você está com medo e foge sozinho.',
+    ['You are cursed.'] = 'Você está amaldiçoado.',
+    ['You are freezing.'] = 'Você está congelando.',
+    ['You are dazzled.'] = 'Você está ofuscado.',
+    ['You are bleeding.'] = 'Você está sangrando.',
+    ['You are in agony.'] = 'Você está em agonia.',
     ['You are dead.'] = 'Você morreu.',
     ['Target lost.'] = 'Alvo perdido.',
     ['Attack: target lost.'] = 'Alvo perdido.',
@@ -119,7 +131,9 @@ end
 
 local function loot(rest)
     if rest == ' but none of the dropped items' and ruleLeft() then
-        return '. Os itens baratos ficaram.'
+        local loots = modules.game_quickloot.QuickLoot
+        local least = loots.priceMin and tonumber(loots.priceMin())
+        return least and '. Ficaram os itens de menos de ' .. least .. ' gold.' or '. Os itens baratos ficaram.'
     end
     local gold = rest:match('^, but you only looted (%d+) of the dropped gold$')
     return rest == '' and '.' or gold and ' e ' .. gold .. ' gold (sobrou no corpo).' or LOOT_REST[rest] or '.'

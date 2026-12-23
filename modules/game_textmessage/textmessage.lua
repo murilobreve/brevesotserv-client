@@ -207,6 +207,7 @@ function init()
     end
 
     connect(g_game, 'onGameEnd', clearMessages)
+    connect(g_game, { onLootStats = onLootStats })
     ProtocolGame.registerOpcode(GameServerOpcodes.GameServerTextMessage, onTextMessagePacket)
     g_ui.importStyle('positionwindow')
     messagesPanel = g_ui.loadUI('textmessage', modules.game_interface.getRootPanel())
@@ -506,6 +507,7 @@ function terminate()
     end
 
     disconnect(g_game, 'onGameEnd', clearMessages)
+    disconnect(g_game, { onLootStats = onLootStats })
     ProtocolGame.unregisterOpcode(GameServerOpcodes.GameServerTextMessage)
     disconnect(g_game, { onGameStart = addPanelRow })
     hidePositionWindow()
@@ -521,6 +523,57 @@ end
 
 function calculateVisibleTime(text)
     return math.max(#text * 50, 4000)
+end
+
+-- What the player really took ("Voce pegou 12 gold e parte dos itens" said
+-- nothing: a blind test, 2026-12-23). The server tells each piece just before
+-- the sentence of the quick loot (g_game.onLootStats).
+local LOOT_TOGETHER = 1500
+local LOOT_NAMES = 3
+local COINS = { [3031] = true, [3035] = true, [3043] = true }
+local taken, takenAt = {}, 0
+
+local function onLootStats(item, name)
+    if not item or COINS[item:getId()] or type(name) ~= 'string' or name == '' then
+        return
+    end
+    local now = g_clock.millis()
+    if now - takenAt > LOOT_TOGETHER then
+        taken = {}
+    end
+    takenAt = now
+    local count = math.max(item:getCount(), 1)
+    for _, piece in ipairs(taken) do
+        if piece.name == name then
+            piece.count = piece.count + count
+            return
+        end
+    end
+    taken[#taken + 1] = { name = name, count = count }
+end
+
+-- "You looted the complete 12 gold and all dropped items." -> "12 gold, 2
+-- meat e rope", or nil when the server told no piece
+local function lootLine(raw)
+    local pieces = taken
+    taken = {}
+    if #pieces == 0 or g_clock.millis() - takenAt > LOOT_TOGETHER then
+        return nil
+    end
+    local parts = {}
+    local gold = raw:match('(%d+) gold') or raw:match('(%d+) of the dropped gold')
+    if gold then
+        parts[1] = gold .. ' gold'
+    end
+    for index = 1, math.min(#pieces, LOOT_NAMES) do
+        local piece = pieces[index]
+        parts[#parts + 1] = piece.count > 1 and piece.count .. ' ' .. piece.name or piece.name
+    end
+    if #pieces > LOOT_NAMES then
+        parts[#parts + 1] = tr('%d more', #pieces - LOOT_NAMES)
+    end
+    local last = table.remove(parts)
+    return tr('You took %s.', #parts > 0 and table.concat(parts, ', ') .. tr(' and ') .. last or last)
 end
 
 function displayMessage(mode, text)
@@ -540,7 +593,7 @@ function displayMessage(mode, text)
     end
     local trade = type(text) == 'string' and (text:find('^Bought %d') or text:find('^Sold %d'))
     local raw = text
-    text = ServerText.translate(text)
+    text = type(raw) == 'string' and (raw:find('^You looted') or raw:find('^You only looted')) and lootLine(raw) or ServerText.translate(text)
     -- (what a purchase or a sale did, or why not, is said in the shop's window)
     local shop = modules.game_npctrade and modules.game_npctrade.controllerNpcTrader
     if shop and trade then
@@ -706,5 +759,10 @@ function clearMessages()
 end
 
 function LocalPlayer:onAutoWalkFail(player)
+    -- (on the way back to town the walk says it itself, once: huntmark.lua)
+    local mark = modules.game_huntmark
+    if mark and mark.goingHome and mark.goingHome() then
+        return
+    end
     modules.game_textmessage.displayFailureMessage(tr('There is no way.'))
 end

@@ -263,6 +263,12 @@ local function setPriceTag(button, kind)
     end
 end
 
+-- the name the Store shows ("Cool Caiman" here was "Jacaré Estiloso" there)
+local function shopName(name)
+    local store = modules.game_store and modules.game_store.StoreText
+    return store and store.name and store.name(name) or name
+end
+
 -- the bar follows the selected outfit or mount: its price and Buy, or that
 -- it was just bought
 local function updateBuyBar()
@@ -281,7 +287,7 @@ local function updateBuyBar()
         bar.buyButton:show()
         bar.price:setText(offer.price)
         bar.text:setColor('#dfdfdf')
-        bar.text:setText(offer.name)
+        bar.text:setText(shopName(offer.name))
         bar.have:setText(tr('you have %d coins', storeCoins))
         bar.have:setColor(storeCoins >= offer.price and '#9a9a9a' or '#e06c6c')
         bar:show()
@@ -299,7 +305,7 @@ local function updateBuyBar()
 end
 
 local function askCoins(offer)
-    askShop(tr('Mythos Coins'), tr('The %s costs %d Mythos Coins and you have %d.\n\nOpen the site to get more coins?', offer.name, offer.price, storeCoins), openCoinsSite)
+    askShop(tr('Mythos Coins'), tr('The %s costs %d Mythos Coins and you have %d.\n\nOpen the site to get more coins?', shopName(offer.name), offer.price, storeCoins), openCoinsSite)
 end
 
 local function buyShop(kind, id)
@@ -310,7 +316,7 @@ local function buyShop(kind, id)
     if storeCoins < offer.price then
         askCoins(offer)
     else
-        askShop(tr(SHOP_KINDS[kind].title), tr('Buy the %s for %d Mythos Coins?\n\nYou have %d coins.', offer.name, offer.price, storeCoins), function()
+        askShop(tr(SHOP_KINDS[kind].title), tr('Buy the %s for %d Mythos Coins?\n\nYou have %d coins.', shopName(offer.name), offer.price, storeCoins), function()
             sendShop({ action = 'buy', kind = kind, id = id })
         end)
     end
@@ -1505,7 +1511,7 @@ function showMounts()
 
         button.outfit:setCenter(true)
 
-        button.name:setText(mountData[2])
+        button.name:setText(shopName(mountData[2]))
         if tempOutfit.mount == mountData[1] then
             focused = mountData[1]
         end

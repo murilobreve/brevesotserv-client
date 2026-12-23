@@ -51,7 +51,7 @@ end
 -- every change of floor since the arrival, { from, to }). A step of the
 -- player's own ends it.
 local HOME_LIMIT = 90000
-local HOME_TRIES = 30 -- times it may start again from the same leg
+local HOME_TRIES = 120 -- half seconds he may stand still: time to kill what blocks him
 local STAIRS_COLOR = 210 -- the minimap's yellow: stairs, ladders and holes
 path = {}
 local homeUntil
@@ -146,7 +146,7 @@ local function homeStep()
             lost(tr('The way back is blocked. Kill what is around you and try again.'))
             return
         end
-        if homeTries == 3 then
+        if homeTries == 2 then
             -- (he stood between two trolls with no word for a minute)
             modules.game_textmessage.displayFailureMessage(tr('A monster is in the way: kill it and you go on.'))
         end
@@ -166,6 +166,11 @@ local function homeStep()
         end
     end
     homeEvent = scheduleEvent(homeStep, 500)
+end
+
+-- whether the walk back is on (game_textmessage keeps "There is no way" out)
+function goingHome()
+    return homeUntil ~= nil
 end
 
 -- true when he is on his way

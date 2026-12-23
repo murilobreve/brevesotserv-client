@@ -229,5 +229,9 @@ function StoreText.line(text)
 end
 
 function StoreText.name(text)
-    return portuguese() and NAMES[text] or text
+    if not portuguese() or type(text) ~= 'string' then
+        return text
+    end
+    local outfit = text:match('^Full (.+) Outfit$')
+    return NAMES[text] or outfit and 'Roupa ' .. outfit .. ' completa' or text
 end
