@@ -252,6 +252,21 @@ local function rewardFacts(level, rooms, xp, experience, points, charms, gold)
     }
 end
 
+-- a new height with the top where it was: the window is centred, and its tabs
+-- ran from under the mouse at every change of page
+local function resizeFromTop(height)
+    if window:getHeight() == height then
+        return
+    end
+    local top = window:isVisible() and window:getHeight() > 100 and window:getY()
+    local left = window:getX()
+    window:setHeight(height)
+    if top then
+        window:breakAnchors()
+        window:setPosition({ x = left, y = math.max(0, math.min(top, rootWidget:getHeight() - height - 4)) })
+    end
+end
+
 -- the free task's card: tall while it holds the chooser, short with a task;
 -- the window follows it
 local PICKER_HEIGHT = 300
@@ -264,7 +279,7 @@ local function setCardHeight(height)
     cardHeight = height
     window.tasksPanel.dailyCard:setHeight(height)
     if currentTab == 'tasks' then
-        window:setHeight(window:getHeight() + delta)
+        resizeFromTop(window:getHeight() + delta)
     end
 end
 
@@ -3136,9 +3151,14 @@ local function updateSectionButtons()
     end
 end
 
+local shopInside = false -- the shop is open from its tab, not from Evoluir
 function selectTab(tab)
     -- a chest's strip still sliding ends with the tab
     finishReel(true)
+    -- the shop opened by its tab here keeps the strip (from Evoluir it has none)
+    local inside = window:isVisible() and (currentTab ~= 'shop' or shopInside)
+    shopInside = tab == 'shop' and inside
+    local topBefore = window:isVisible() and { x = window:getX(), y = window:getY() }
     currentTab = tab
     window.tasksTab:setChecked(tab == 'tasks')
     window.trailTab:setChecked(tab == 'trail')
@@ -3149,7 +3169,7 @@ function selectTab(tab)
     local hub = modules.game_brevespanel
     if hub and hub.attachHub and hub.setHubCurrent then
         hub.attachHub(window, tab, hide)
-        hub.setHubCurrent(window, tab == 'shop' and 'taskshop' or tab)
+        hub.setHubCurrent(window, tab == 'shop' and (shopInside and 'tasks' or 'taskshop') or tab)
     end
     local hubRoom = hub and hub.getHubRoom and hub.getHubRoom(window) or 0
     -- the two cards need less room than the lists of the other tabs
@@ -3165,6 +3185,10 @@ function selectTab(tab)
         height = height + math.max(0, math.min(TRAIL_ROOM, free))
     end
     window:setHeight(height)
+    if topBefore then
+        window:breakAnchors()
+        window:setPosition({ x = topBefore.x, y = math.max(0, math.min(topBefore.y, rootWidget:getHeight() - height - 4)) })
+    end
     window.trailPanel:setVisible(tab == 'trail')
     window.shopPanel:setVisible(tab == 'shop')
     window.recordsButton:setVisible(tab ~= 'shop')

@@ -391,6 +391,9 @@ local function renderFacts(facts, quest)
         local _, others = wallNames(quest)
         if recommended(quest) > 0 then
             fact(tr('Recommended level'), tostring(recommended(quest)), readiness(quest))
+            if readiness(quest) == LOCKED then
+                fact(tr('For you'), tr('Too early'), LOCKED)
+            end
         end
         if #(quest.rewards or {}) > 0 then
             fact(tr('What to do'), tr('Reach the chest at the end'))
