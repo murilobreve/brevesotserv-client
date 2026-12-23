@@ -61,6 +61,13 @@ void DrawPool::add(const Color& color, const TexturePtr& texture, DrawMethod&& m
             return; // invalid draw: texture has no source rect and no vertex coordinates
         }
 
+#ifdef __EMSCRIPTEN__
+        if (!texture->isHere(m_type == DrawPoolType::MAP)) {
+            resetOnlyOnceParameters();
+            return; // its picture is on the way: the next frames draw it
+        }
+#endif
+
         if (m_atlas) {
             if (const auto region = texture->getAtlasRegion(m_atlas->getType())) {
                 if (region->isEnabled()) {

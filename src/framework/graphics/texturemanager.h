@@ -36,7 +36,13 @@ public:
     void clearCache();
     void liveReload();
 
-    void preload(const std::string& fileName, const bool smooth = false) { getTexture(fileName, smooth); }
+    void preload(const std::string& fileName, const bool smooth = false)
+    {
+#ifndef __EMSCRIPTEN__
+        // (in the browser a picture waits to be drawn: see latepicture.h)
+        getTexture(fileName, smooth);
+#endif
+    }
     TexturePtr getTexture(const std::string& fileName, bool smooth = false);
     const TexturePtr& getEmptyTexture() { return m_emptyTexture; }
     TexturePtr loadTexture(std::stringstream& file);

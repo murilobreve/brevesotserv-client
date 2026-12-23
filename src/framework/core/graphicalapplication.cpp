@@ -49,6 +49,7 @@
 #include <emscripten/emscripten.h>
 #endif
 #include <framework/core/configmanager.h>
+#include <framework/graphics/latepicture.h>
 #include <framework/html/htmlmanager.h>
 #include <framework/platform/browserpackage.h>
 #include <framework/platform/platformwindow.h>
@@ -189,15 +190,28 @@ void GraphicalApplication::mainLoop() {
         g_drawPool.draw();
     }
 
-    // the page takes its first screen away once the game's own is drawn
-    // (shell.html); the frame after the one that drew it is surely on screen
-    static int framesDrawn = 0;
-    if (framesDrawn < 3 && m_interfaceReady && ++framesDrawn == 3) {
-        // clang-format off
-        MAIN_THREAD_ASYNC_EM_ASM({
-            if (window.mythosShown) window.mythosShown();
-        });
-        // clang-format on
+    // The page takes its first screen away once the game's own is there
+    // (shell.html): drawn with none of its pictures missing (the interface is
+    // drawn ten times a second), or after three seconds of waiting for them.
+    static bool shown = false;
+    if (!shown && m_interfaceReady) {
+        const auto now = stdext::millis();
+        static const auto since = now;
+        static auto lastMiss = now;
+        static uint32_t missed = 0;
+        static int frames = 0;
+        if (const auto missedNow = LatePicture::getMissed(); missed != missedNow) {
+            missed = missedNow;
+            lastMiss = now;
+        }
+        shown = ++frames >= 3 && (now - lastMiss >= 150 || now - since >= 3000);
+        if (shown) {
+            // clang-format off
+            MAIN_THREAD_ASYNC_EM_ASM({
+                if (window.mythosShown) window.mythosShown();
+            });
+            // clang-format on
+        }
     }
 
     if (m_graphicFrameCounter.update()) {

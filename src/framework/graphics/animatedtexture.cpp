@@ -41,6 +41,15 @@ AnimatedTexture::AnimatedTexture(const Size& size, const std::vector<ImagePtr>& 
     m_animTimer.restart();
 }
 
+#ifdef __EMSCRIPTEN__
+AnimatedTexture::AnimatedTexture(const Size& size, std::vector<TexturePtr>&& frames, std::vector<uint16_t>&& framesDelay, const uint16_t numPlays)
+    : m_frames(std::move(frames)), m_framesDelay(std::move(framesDelay)), m_numPlays(numPlays)
+{
+    setupSize(size);
+    m_animTimer.restart();
+}
+#endif
+
 void AnimatedTexture::buildHardwareMipmaps()
 {
     if (getProp(hasMipMaps)) return;
