@@ -11,18 +11,18 @@ WIKI_TRAMA = {
         { 1000, 78 },
     },
     deeds = {
-        { "Elo 10", "Link 10", "Conclua a Linked Task 10.", "Finish Linked Task 10." },
+        { "Linked Task 10", "Linked Task 10", "Conclua a Linked Task 10.", "Finish Linked Task 10." },
         { "Primeiro boss", "First task boss", "Vença um boss de task.", "Beat a task boss." },
         { "Alavanca", "Lever", "Vença um boss de alavanca.", "Beat a lever boss." },
         { "Task Difícil", "Hard task", "Conclua uma task no Difícil (ou Insano).", "Finish a task on Hard (or Insane)." },
         { "Medalha de Ouro", "Gold medal", "Ganhe uma medalha de Ouro numa task.", "Earn a Gold medal on a task." },
-        { "Elo 30", "Link 30", "Conclua a Linked Task 30.", "Finish Linked Task 30." },
+        { "Linked Task 30", "Linked Task 30", "Conclua a Linked Task 30.", "Finish Linked Task 30." },
         { "Alavanca Difícil", "Hard lever", "Vença um boss de alavanca no Difícil (ou Insano).", "Beat a lever boss on Hard (or Insane)." },
         { "Task Insana", "Insane task", "Conclua uma task no Insano.", "Finish a task on Insane." },
-        { "Elo 50", "Link 50", "Conclua a Linked Task 50.", "Finish Linked Task 50." },
+        { "Linked Task 50", "Linked Task 50", "Conclua a Linked Task 50.", "Finish Linked Task 50." },
         { "Boss Insano", "Insane task boss", "Vença um boss de task no Insano.", "Beat a task boss on Insane." },
         { "Alavanca Insana", "Insane lever", "Vença um boss de alavanca no Insano.", "Beat a lever boss on Insane." },
-        { "Elo 70", "Link 70", "Conclua a Linked Task 70.", "Finish Linked Task 70." },
+        { "Linked Task 70", "Linked Task 70", "Conclua a Linked Task 70.", "Finish Linked Task 70." },
     },
     sectors = {
         { key = "knight", label = { "Knight", "Knight" }, cells = {

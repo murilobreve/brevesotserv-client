@@ -1323,6 +1323,7 @@ function Forge.refresh()
         return
     end
     window.xpLabel:setText(tr('%s Rarity XP', formatMoney(math.floor(rarityXp), '.')))
+    window:setText(tab == 'totals' and tr('My bonuses') or tab == 'up' and tr('Upgrade') or tr('Rarity Roulette'))
     window.tabs.tabRoll:setOn(tab == 'roll')
     window.tabs.tabUp:setOn(tab == 'up')
     window.tabs.tabTotals:setOn(tab == 'totals')
