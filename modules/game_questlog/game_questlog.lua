@@ -1274,7 +1274,6 @@ function questLogController:onInit()
     questLogController.ui.panelQuestLog:setText(tr('Quest Log'))
     questLogController.ui.panelQuestLineSelected:setText(tr('No quest line Selected'))
     questLogController:findWidget('#checkboxShowInQuestTracker'):setText(tr('Show in quest tracker'))
-    questLogController:findWidget('#textEditSearchQuest'):setPlaceholder(tr('Type to search'))
     hide()
 
     UITextList.questLogList = questLogController.ui.panelQuestLog.areaPanelQuestList.questList
