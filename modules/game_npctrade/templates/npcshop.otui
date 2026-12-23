@@ -80,13 +80,7 @@ NpcShopRowEven < NpcShopRow
 
 // Buy and Sell: the page that shows is the bright one
 NpcShopTab < MythosTab
-  size: 128 28
-  image-color: #85878a
-  color: #a0a0a0
-
-  $checked:
-    image-color: #ffffff
-    color: #ffffff
+  size: 128 22
 
 // a quantity in one click: 1, 10, 100, all
 NpcShopQuick < MythosButton
@@ -116,7 +110,7 @@ MythosWindow
     anchors.left: face.right
     anchors.top: parent.top
     margin-left: 8
-    margin-top: 6
+    margin-top: 9
     !text: tr('Buy')
 
   NpcShopTab
