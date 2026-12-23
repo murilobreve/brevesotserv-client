@@ -53,30 +53,30 @@ WIKI_TIERS = {
         name = 'Pale', color = '#c9d6e3', shader = 'Rarity - Pale', outfit = 34, monster = 'Dragon',
         chance = '1,2%', hp = 'x1,75', attack = 'x1,1', defense = 'x1', xp = 'x3,85',
         loot = 'x3', rolls = '+1', gold = 'x10', affix = '0,45 por morte', skull = 'Branca',
-        grades = { 66, 28, 5.2, 0.75, 0.05 },
-        arrival = '"You sense something pale stirring..." e um brilho azul no corpo.',
+        grades = { 66.27, 28.11, 5.22, 0.375, 0.025 },
+        arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
     ashen = {
         name = 'Ashen', color = '#9aa0a8', shader = 'Rarity - Ashen', outfit = 55, monster = 'Behemoth',
         chance = '0,8%', hp = 'x2,15', attack = 'x1,15', defense = 'x1', xp = 'x4,73',
         loot = 'x6', rolls = '+1', gold = 'x30', affix = '0,72 por morte', skull = 'Vermelha',
-        grades = { 50, 33, 12.5, 3.9, 0.6 },
-        arrival = 'Fogo no chão, fumaça em volta e "*the ground scorches*".',
+        grades = { 51.2, 33.8, 12.75, 1.95, 0.3 },
+        arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
     obsidian = {
         name = 'Obsidian', color = '#9b7bff', shader = 'Rarity - Obsidian', outfit = 121, monster = 'Hydra',
         chance = '0,6%', hp = 'x2,65', attack = 'x1,2', defense = 'x1', xp = 'x5,83',
         loot = 'x12', rolls = '+2', gold = 'x50', affix = '0,9 por morte', skull = 'Preta',
-        grades = { 33, 32, 23, 8, 4 },
-        arrival = 'Explosões, anéis de morte e "IT HAS ARRIVED!".',
+        grades = { 35.25, 34.2, 24.55, 4, 2 },
+        arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
     deathlord = {
         name = 'Lord of Death', color = '#e04848', shader = 'Rarity - Lord of Death', outfit = 25, monster = 'Minotaur',
         effect = 20,
         chance = '0,2%', hp = 'x3,30', attack = 'x1,3', defense = 'x1', xp = 'x7,26',
         loot = 'x20', rolls = '+3', gold = 'x50', affix = '1,16 por morte', skull = 'Preta',
-        grades = { 20, 20, 20, 28, 12 },
-        arrival = 'A luz some, o pentagrama preto aparece e tudo em volta morre.',
+        grades = { 26.7, 26.7, 26.6, 14, 6 },
+        arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
 }
 
@@ -497,7 +497,7 @@ WIKI_PAGES.tiers = {
     menu = 'Como funciona',
     title = 'Monstros raros',
     blocks = {
-        { 'lead', 'Qualquer monstro comum que você mata pode voltar dos mortos mais forte. O corpo treme, cinco avisos tocam no lugar e, 7 segundos depois, ele se levanta com um prefixo no nome, uma cor própria e um loot muito melhor.' },
+        { 'lead', 'Qualquer monstro comum que você mata pode voltar dos mortos mais forte. O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e, 3,5 segundos depois, ele se levanta com um prefixo no nome, uma cor própria e um loot muito melhor.' },
         { 'tierstrip' },
         { 'h', 'As quatro camadas' },
         { 'table', widths = { 110, 64, 58, 58, 52, 52, 58 },
@@ -553,19 +553,19 @@ WIKI_PAGES.ashen = tierPage('ashen', 'Ashen', {
 
 WIKI_PAGES.obsidian = tierPage('obsidian', 'Obsidian', {
     { 'p', 'Roxo e azul, com caveira preta. Aparece em 0,6% das mortes (1 em 167).' },
-    { 'p', 'Em 90% das vezes ele deixa um item raro. O corpo tem 2 rolagens extras de loot. Um terço dos raros já sai Praeclarus ou melhor.' },
+    { 'p', 'Em 90% das vezes ele deixa um item raro. O corpo tem 2 rolagens extras de loot. Três em cada dez raros já saem Praeclarus ou melhor.' },
     { 'links', { 'ashen', 'deathlord' } },
 })
 
 WIKI_PAGES.deathlord = tierPage('deathlord', 'Lord of Death', {
-    { 'p', 'O monstro mais raro do jogo: 1 em 500 mortes. Deixa um item raro sempre e, em 16% das vezes, um segundo; 40% deles saem Legendarius ou Mythicus. Fica todo preto, com o pentagrama preto embaixo dele.' },
+    { 'p', 'O monstro mais raro do jogo: 1 em 500 mortes. Deixa um item raro sempre e, em 16% das vezes, um segundo; 20% deles saem Legendarius ou Mythicus. Fica todo preto, com o pentagrama preto embaixo dele.' },
     { 'h', 'Quando ele chega' },
     { 'p', 'Todo outro monstro a até 6 sqm, no mesmo andar, morre na hora. Eles não dão loot nem XP e voltam pelo respawn normal. Bosses e summons de jogadores não morrem.' },
     { 'h', 'Se ele matar você' },
     { 'note', 'Em 70% das mortes para ele, a maldição cobra a experiência de 2 levels inteiros do seu level, além da perda normal. Os itens seguem a regra normal das bênçãos.' },
     { 'p', 'Vale quando ele dá o último golpe ou quando foi quem mais causou dano. Nos outros 30% das vezes não há perda extra.' },
     { 'h', 'O prêmio' },
-    { 'p', 'Os itens raros podem sair de qualquer grau, mas 40% deles saem Legendarius ou Mythicus, mesmo de monstro fraco. Se o monstro não tiver equipamento na lista de loot dele (um rato, por exemplo), o corpo recebe equipamentos comuns sorteados, já raros.' },
+    { 'p', 'Os itens raros podem sair de qualquer grau, mas 20% deles saem Legendarius ou Mythicus, mesmo de monstro fraco. Se o monstro não tiver equipamento na lista de loot dele (um rato, por exemplo), o corpo recebe equipamentos comuns sorteados, já raros.' },
     { 'links', { 'obsidian', 'grades' } },
 })
 
@@ -596,7 +596,7 @@ WIKI_PAGES.huntboard = {
         -- (the ranking of the hour, day and month and its prizes were here:
         -- paused by the server since 2026-12-06, huntboard leaderboard.enabled)
         { 'h', 'Coin por hora online' },
-        { 'p', 'A coin por hora online só conta enquanto você caça (XP de monstro nos últimos 15 minutos), para um personagem por conta e poucas contas por conexão. A janela do Hunt Board avisa embaixo da barra quando o seu tempo não está contando.' },
+        { 'p', 'A coin por hora online só conta enquanto você caça (XP de monstro nos últimos 5 minutos), para um personagem por conta e poucas contas por conexão. A janela do Hunt Board avisa embaixo da barra quando o seu tempo não está contando.' },
         { 'links', { 'tiers', 'experience' } },
     },
 }
@@ -650,7 +650,7 @@ WIKI_PAGES.items = {
               gradeRow('Quest', '#c8c8c8', { 40, 32, 18, 8, 2 }),
           } },
         { 'h', 'Qualquer monstro raro, qualquer grau' },
-        { 'p', 'Todo monstro raro pode dar todos os graus, do rat ao demon. O que muda a chance é o tier: um Pale quase nunca dá Legendarius ou Mythicus, um Obsidian dá com frequência e o Lord of Death dá Legendarius ou Mythicus em 40% dos itens.' },
+        { 'p', 'Todo monstro raro pode dar todos os graus, do rat ao demon. O que muda a chance é o tier: um Pale quase nunca dá Legendarius ou Mythicus, um Obsidian dá em 6% dos itens e o Lord of Death em 20%.' },
         { 'h', 'Bônus de quem achou' },
         { 'p', 'Quem matou o monstro tem o nome gravado no item ("Found by ..."). Enquanto essa pessoa usa o item, todos os bônus dele ficam 20% mais fortes. Para qualquer outro jogador, o item vale o valor que aparece na descrição.' },
         { 'h', 'Rolagem perfeita' },
@@ -944,7 +944,7 @@ WIKI_PAGES.experience = {
           } },
         { 'h', 'Exemplo' },
         { 'p', 'Um Ashen Dragon (700 de XP base) que é o boosted creature do dia, com um anel de +10% e o Dragon a 2x no Hunt Board:' },
-        { 'p', '700 x 1,9 x 2 x 1,1 x 2 = 5.852, e depois a stamina e a rate do servidor.' },
+        { 'p', '700 x 4,73 x 2 x 1,1 x 2 = 14.568, e depois a stamina e a rate do servidor.' },
         { 'p', 'Monstros invocados por outros monstros não recebem a rate do Hunt Board.' },
         { 'links', { 'huntboard', 'stacking' } },
     },
@@ -1018,7 +1018,7 @@ WIKI_PAGES.travel = {
         } },
         { 'p', 'O Gersao, no templo de Ventera, compra o loot pelo melhor preço. A promoção da vocação se compra com o comando !promotion.' },
         { 'h', 'Hunts TP' },
-        { 'p', 'Na janela do Hunt Board, o Hunts TP leva direto até a hunt de qualquer monstro que tem teleport de hunt, sem passar pelas salas. É de graça, tem 30 segundos de espera entre um teleport e outro e só funciona fora de luta: numa área protegida ou sem o sinal de batalha, nunca com PZ. A janela de Tasks usa o mesmo teleport para a task livre e para as Linked Tasks.' },
+        { 'p', 'Na janela do Hunt Board, o Hunts TP leva direto até a hunt de qualquer monstro que tem teleport de hunt, sem passar pelas salas. É de graça, tem 5 segundos de espera entre um teleport e outro e só funciona fora de luta: numa área protegida ou sem o sinal de batalha, nunca com PZ. A janela de Tasks usa o mesmo teleport para a task livre e para as Linked Tasks.' },
         { 'h', 'Cidades' },
         { 'p', 'A sala das cidades, no prédio de teleports, tem teleports para Melrose, Cidade Real, Carlin, Basco, Namrah, Paw Port, Storvik, Torvena, Astier e Pinegarden, além do Castle. Nas cidades, o teleport "Voltar" leva de volta para Ventera.' },
         { 'links', { 'hunts', 'npcs' } },
