@@ -371,6 +371,12 @@ locale = {
     ["What you carry and what is in the bank"] = "O que você carrega e o que está no banco",
     ["Your equipment"] = "Seu equipamento",
     ["Your character shows the armor and the weapons it wears."] = "Seu personagem mostra a armadura e as armas que está usando.",
+    ["Hotkey Action"] = "Ação do atalho",
+    ["Enables disabling chat and enabling WASD when pressed Enter."] = "Enter desliga o chat e libera o WASD para andar.",
+    ["Mode: \"Chat On\""] = "Modo: \"Chat ligado\"",
+    ["If you have named your hotkey presets the same like your\ncharacters and have checked this option, the preset with the same\nname as the corresponding character will be activated upon login\nautomatically."] = "Se um conjunto de atalhos tiver o nome do personagem,\nele é usado sozinho quando esse personagem entra.",
+    ["Regular Controls: Right-click opens menu, use Ctrl+Click for direct item use\nClassic Controls: Right-click for direct use\nLeft Smart-Click: Left-click for direct item use, look at non-walkable objects, or walk to walkable objects. Right-click opens menu"] = "Normal: o botão direito abre o menu, e Ctrl com clique usa o item\nClássico: o botão direito usa direto\nClique inteligente: o esquerdo usa, olha ou anda, e o direito abre o menu",
+    ["Choose how to loot items when using Classic Controls\nLoot: Right - Use right-click to quickloot AND open containers/corpses\nLoot: SHIFT+Right - Use SHIFT+right-click for quick looting (right-click maintains normal use/open behavior)\nLoot: Left - Use left-click for quick looting only (right-click maintains normal use/open behavior)"] = "Como pegar o loot nos controles clássicos\nDireito: pega o loot e abre corpos e bolsas\nShift com direito: pega o loot, e o direito sozinho abre\nEsquerdo: pega o loot, e o direito abre",
     -- the words of the first screen, the shops and the hotkeys (2026-12-23)
     ["Talk"] = "Falar",
     ["Inspect"] = "Inspecionar",
