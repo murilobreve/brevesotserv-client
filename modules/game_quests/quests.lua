@@ -224,6 +224,11 @@ local function wallItem(quest)
     return reward and reward.id or UNKNOWN_REWARD
 end
 
+-- one with no chest in the list is its monsters: a chest would promise a prize
+local function showsMonster(quest)
+    return #(quest.rewards or {}) == 0 and #(quest.monsters or {}) > 0 and not quest.name:lower():find('mount')
+end
+
 local function noteOf(quest)
     return (isPortuguese() and quest.text or quest.textEn) or ''
 end
@@ -453,6 +458,9 @@ local function renderFacts(facts, quest)
     end
     if quest.wall then
         local _, others = wallNames(quest)
+        if quest.place then
+            fact(tr('Where it is'), tr('near %s', quest.place), nil, tr('The button under it takes you there.'))
+        end
         if recommended(quest) > 0 then
             fact(tr('Recommended level'), tostring(recommended(quest)), readiness(quest))
             if readiness(quest) == LOCKED then
@@ -508,9 +516,10 @@ local function renderCard()
     detail:setText(fitted(title, 46))
 
     local main = strongestFirst(quest)[1]
-    detail.picture.creature:setVisible(not quest.wall and main ~= nil)
-    detail.picture.item:setVisible(quest.wall == true)
-    if quest.wall then
+    local item = quest.wall and not showsMonster(quest)
+    detail.picture.creature:setVisible(not item and main ~= nil)
+    detail.picture.item:setVisible(item == true)
+    if item then
         detail.picture.item:setItemId(wallItem(quest))
     elseif main then
         detail.picture.creature:setOutfit(outfitOf(main.outfit))
@@ -663,9 +672,13 @@ local function addRow(list, quest, even)
     local row = g_ui.createWidget(even and 'QuestRowEven' or 'QuestRow', list)
     if quest.wall then
         -- the item the quest gives, in the monster's place
-        row.frame.creature:setVisible(false)
-        row.frame.item:setItemId(wallItem(quest))
-        row.frame.item:setVisible(true)
+        if showsMonster(quest) then
+            row.frame.creature:setOutfit(outfitOf(strongestFirst(quest)[1].outfit))
+        else
+            row.frame.creature:setVisible(false)
+            row.frame.item:setItemId(wallItem(quest))
+            row.frame.item:setVisible(true)
+        end
         local title, others = wallNames(quest)
         row.name:setText(title)
         -- under the name: its level in the colour of what it is for him,
@@ -762,7 +775,7 @@ function refreshList()
     local list = ui.list
     list:destroyChildren()
     rows = {}
-    local first, firstKey, given, givenKey, keep
+    local first, firstKey, keep
     local count = 0
     for _, quest in ipairs(ordered()) do
         if shown(quest) then
@@ -770,10 +783,6 @@ function refreshList()
             local row = addRow(list, quest, count % 2 == 0)
             if not first then
                 first, firstKey = row, quest.key
-            end
-            -- (it opens on the first one that shows what it gives)
-            if not given and #rewardsFor(quest) > 0 then
-                given, givenKey = row, quest.key
             end
             if quest.key == selectedKey then
                 keep = row
@@ -786,7 +795,6 @@ function refreshList()
     end
     ui.empty:setVisible(first == nil)
     ui.empty:setText(tr('No quest found.'))
-    first, firstKey = given or first, givenKey or firstKey
     local focus = keep or first
     if focus then
         list:focusChild(focus, KeyboardFocusReason)

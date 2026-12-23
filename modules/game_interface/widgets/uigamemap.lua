@@ -101,8 +101,85 @@ function UIGameMap:onMousePress()
     end
 end
 
+-- The mark beside the name of a monster of the Exaltation Forge (a blue arrow
+-- with 1 to 5, or a fiendish face) says what it is when the mouse rests on it:
+-- never while the mouse moves or in a fight, where it would cover the map.
+local REST = 500 -- ms the mouse stays still
+local STAY = 6000 -- ms the words stay
+local MODIFICATION, INFLUENCED, FIENDISH = 1, 4, 5
+local movedAt, restEvent, stayEvent = 0, nil, nil
+
+local function markText(creature)
+    if not creature or not creature:isMonster() or not creature.getIcons then
+        return nil
+    end
+    for _, icon in ipairs(creature:getIcons()) do
+        if icon[2] == MODIFICATION and icon[1] == INFLUENCED then
+            return tr('Influenced monster: it has more health and hits harder, but gives more experience and dust for the Exaltation Forge.')
+                .. '\n' .. tr('The number, from 1 to 5, is its strength.')
+        elseif icon[2] == MODIFICATION and icon[1] == FIENDISH then
+            return tr('Fiendish monster: far stronger, it gives a lot of experience and slivers for the Exaltation Forge.')
+        end
+    end
+end
+
+-- the creature on the square under the mouse, or the next one below or to the
+-- right: a monster is drawn up and to the left of its square, the mark over it
+local function markUnder(map, mousePos)
+    local pos = map:getPosition(mousePos)
+    if not pos then
+        return nil
+    end
+    for _, step in ipairs({ { 0, 0 }, { 0, 1 }, { 1, 1 }, { 1, 0 } }) do
+        local tile = g_map.getTile({ x = pos.x + step[1], y = pos.y + step[2], z = pos.z })
+        local creature = tile and tile:getTopCreature()
+        if creature then
+            return markText(creature)
+        end
+    end
+end
+
+local function hideMark()
+    if stayEvent then
+        removeEvent(stayEvent)
+        stayEvent = nil
+        g_tooltip.hide()
+    end
+end
+
+local function onRest(map)
+    restEvent = nil
+    if map:isDestroyed() then
+        return
+    end
+    local left = REST - (g_clock.millis() - movedAt)
+    if left > 0 then
+        restEvent = scheduleEvent(function() onRest(map) end, left)
+        return
+    end
+    if not g_game.isOnline() or g_game.isAttacking() or not map:isHovered() or map:isDragging() then
+        return
+    end
+    local text = markUnder(map, g_window.getMousePosition())
+    if text then
+        g_tooltip.display(text)
+        stayEvent = scheduleEvent(hideMark, STAY)
+    end
+end
+
 function UIGameMap:onMouseMove()
+    movedAt = g_clock.millis()
+    hideMark()
+    if not restEvent then
+        restEvent = scheduleEvent(function() onRest(self) end, REST)
+    end
     return false
+end
+
+function UIGameMap:onHoverChange(hovered)
+    if not hovered then
+        hideMark()
+    end
 end
 
 function UIGameMap:onMouseRelease(mousePosition, mouseButton)

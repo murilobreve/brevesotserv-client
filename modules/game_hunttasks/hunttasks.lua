@@ -16,7 +16,7 @@ local SECTION_ROWS = { tasks = 'tasks', trail = 'trail', shop = 'taskshop' }
 local SECTIONS = {
     tasks = { title = 'Task livre', intro = 'Você escolhe o monstro e a dificuldade' },
     trail = { title = 'Linked Tasks', intro = 'Todas as etapas, da mais fraca à mais forte' },
-    shop = { title = 'Loja de Hunt Points', intro = 'Hunt Points vêm das tasks, dos bosses e da War Room' },
+    shop = { title = 'Loja de Hunt Points', intro = 'Hunt Points vêm das tasks, dos bosses no Difícil ou Insano e da War Room' },
 }
 local tickEvent
 local shopInTasks = false -- the shop opened from the Tasks' own tab (selectTab)
@@ -263,7 +263,8 @@ local function rewardFacts(xp, experience, points, charms, gold)
         (lv or experience) and { 'exp', lv and TaskTier.levelsBetween(lv, xp.levels.ouro) .. (xp.cut and ' (' .. cutShare() .. '%)' or '') or '+' .. goldText(experience), tip = xp and expTooltip(xp) or tr('+%s de experiência', formatNumber(experience)) },
         { 'points', '+' .. (points or 0) .. ' Hunt Points', tip = say('Os Hunt Points compram na aba Hunt Points.', 'Hunt Points buy things in the Hunt Points tab.') },
         (gold or 0) > 0 and { 'gold', '+' .. goldText(gold) .. ' gold', tip = tr('+%s de gold (no banco)', formatNumber(gold)) },
-        (charms or 0) > 0 and { 'charms', '+' .. charms, tip = tr('+%d charm points', charms) },
+        -- (no room for the words beside the running card's buttons)
+        (charms or 0) > 0 and { 'charms', '+' .. charms, tip = tr('+%d charm points', charms) .. '\n' .. say('Liberam charms no Bestiário.', 'They unlock charms in the Bestiary.') },
     }
 end
 
@@ -1409,7 +1410,7 @@ local function renderTrailRelics(card, step)
         elseif relic then
             text = tr('Pulada')
         else
-            text = say('Com %d kills você escolhe 1 de 3 bônus', 'At %d kills you pick 1 of 3 bonuses', math.ceil(need * slot / 3))
+            text = say('Com %d kills você escolhe 1 de 3 relíquias', 'At %d kills you pick 1 of 3 relics', math.ceil(need * slot / 3))
         end
         mark:setTooltip(text)
         mark:setVisible(need > 0)
@@ -1505,7 +1506,7 @@ local function renderTrailCurrent()
     -- what every difficulty of it pays alike
     local wide = Facts.fill(hero.pays, {
         (step.gold or 0) > 0 and { 'gold', '+' .. goldText(step.gold) .. ' gold', tip = tr('+%s de gold (no banco)', formatNumber(step.gold)) },
-        (step.charms or 0) > 0 and { 'charms', '+' .. step.charms, tip = tr('+%d charm points', step.charms) },
+        (step.charms or 0) > 0 and { 'charms', '+' .. step.charms .. ' charm points', tip = tr('+%d charm points', step.charms) },
         step.milestone and { 'star', '', tip = tr('Etapa de marco: +%d Hunt Points de bônus.', trail.milestonePoints or 0) },
     }, { gap = 14 })
     card.items:setMarginLeft(126 + wide + (wide > 0 and 14 or 0))

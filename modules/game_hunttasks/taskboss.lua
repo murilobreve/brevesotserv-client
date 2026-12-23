@@ -334,7 +334,7 @@ function TaskBuild.render(state)
     for slot = 1, 2 do
         local cell, label = widget['relic' .. slot], widget['text' .. slot]
         local relic = held[slot]
-        local first, second = say('Relíquia (bônus)', 'Relic (a bonus)'), ''
+        local first, second = say('Relíquia', 'Relic'), ''
         local color = '#909090'
         if relic and relic.key then
             setCell(cell, relic.icon, nil, relicTooltip(relic))
@@ -349,7 +349,7 @@ function TaskBuild.render(state)
             local now = offered == slot
             second = now and say('escolha agora', 'pick it now') or build.forfeit and '' or say('com %d kills', 'at %d kills', at)
             color = now and '#60f860' or '#909090'
-            setCell(cell, 0, now and '!' or '?', say('Com %d kills você escolhe 1 de 3 bônus.\nEle vale até o fim da task.', 'At %d kills you pick 1 of 3 bonuses.\nIt lasts until the task ends.', at))
+            setCell(cell, 0, now and '!' or '?', say('Com %d kills você escolhe 1 de 3 relíquias.\nUma relíquia é um bônus que vale até o fim da task.', 'At %d kills you pick 1 of 3 relics.\nA relic is a bonus that lasts until the task ends.', at))
         end
         label.first:setText(first)
         label.second:setText(second)
