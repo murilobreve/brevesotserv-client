@@ -659,6 +659,7 @@ locale = {
     ["Feet"] = "Pés",
     ["Quests start at level %d."] = "As quests começam no level %d.",
     ["Exercise weapon (500 cargas)"] = "Arma de treino (500 cargas)",
+    ["Lasting exercise weapon (14.400 cargas)"] = "Arma de treino Lasting (14.400 cargas)",
     ["2 exercise weapons (500 cargas)"] = "2 armas de treino (500 cargas)",
     ["3 exercise weapons (500 cargas)"] = "3 armas de treino (500 cargas)",
     ["5 Prey Wildcards"] = "5 cartas de presa",

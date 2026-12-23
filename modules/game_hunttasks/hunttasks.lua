@@ -1668,7 +1668,7 @@ local OFFER_INFO = {
     pouch = { name = 'Loot Pouch', lines = { 'Uma bolsa sem fim para o loot: o que está nela não pesa nada.', 'Vai para a Store Inbox.' } },
     rarityxp50 = { name = '50 Rarity XP', lines = { 'Para girar a Roleta e trocar os bônus de um item raro.', 'Também cai de monstros raros e baús.' } },
     rarityxp = { name = '500 Rarity XP', lines = { 'Para girar a Roleta e trocar os bônus de um item raro.', 'Também cai de monstros raros e baús.' } },
-    wildcards = { name = '5 Prey Wildcards', lines = { 'Para rerrolar e travar as suas presas na janela de Prey.' } },
+    wildcards = { name = '5 cartas de presa', lines = { 'Para rerrolar e travar as suas presas na janela de Presas.' } },
     blessings = { name = 'Blessings', lines = { 'Todas as 7 blessings regulares que você ainda não tem (não inclui a Twist of Fate).', 'Fora de luta.' } },
     templo = { name = 'Temple Teleport', lines = { 'Leva você de volta ao templo na hora.', 'Fora de luta.' } },
     conversor = { name = 'Magic Gold Converter', lines = { 'Troca as moedas sozinho: 100 gold viram 1 platinum e assim por diante.', 'Vai para a Store Inbox.' } },
