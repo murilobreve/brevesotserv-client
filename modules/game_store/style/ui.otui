@@ -99,12 +99,12 @@ stackOfferPanel < Panel
 
   StoreFlatPanel
     id: lblPrice
-    size: 104 20
+    size: 88 20
     anchors.bottom: parent.bottom
     anchors.right: parent.right
     margin: 0 5 5 0
-    text-align: center
-    text-offset: 15 0
+    text-align: right
+    text-offset: -20 0
     image-color: #1111118c
     icon: /images/ui/tibiaCoin
     icon-align: right

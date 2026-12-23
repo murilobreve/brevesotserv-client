@@ -372,6 +372,10 @@ local function convert_timestamp(timestamp)
 end
 
 local function getProductData(product)
+    -- (Rarity XP is no item: the gem it has in every other window)
+    if tostring(product.name):find('Rarity XP', 1, true) then
+        return { VALOR = "picture", ID = '/images/mythos/currency/rarity_xp64' }
+    end
     if product.itemId or product.itemType then
         return {
             VALOR = "item",
@@ -402,6 +406,12 @@ local function createProductImage(imageParent, data)
         itemWidget:setItemId(data.ID)
         itemWidget:setVirtual(true)
         itemWidget:fill('parent')
+    elseif data.VALOR == "picture" then
+        local widget = g_ui.createWidget('UIWidget', imageParent)
+        widget:setImageSource(data.ID)
+        widget:setImageSmooth(true)
+        widget:setPhantom(true)
+        widget:fill('parent')
     elseif data.VALOR == "icon" then
         local widget = g_ui.createWidget('UIWidget', imageParent)
         setImagenHttp(widget, "/64/" .. data.ID, false)
@@ -695,7 +705,9 @@ function onParseStoreCreateProducts(storeProducts)
             priceLabel:setText(StoreText.number(subOffer.price))
 
             if subOffer.count and subOffer.count > 0 then
-                offerI:getChildById('count'):setText(subOffer.count .. "x")
+                -- (a name that says the amount needs no "1500x" beside it)
+                local said = tostring(product.name):match('^%d+') == tostring(subOffer.count)
+                offerI:getChildById('count'):setText(said and '' or (StoreText.number(subOffer.count) .. "x"))
             end
             fixServerNoSend0xF2()
             local coinsBalance2, coinsBalance1 = getCoinsBalance()
@@ -1140,7 +1152,7 @@ function chooseOffert(self, focusedChild)
 
         local itemCount = (offer.count and offer.count > 0) and offer.count or 1
         if itemCount > 1 then
-            offerPanel:getChildById('btnBuy'):setText(tr("Buy") .. " " .. itemCount .. "x")
+            offerPanel:getChildById('btnBuy'):setText(tr("Buy") .. " " .. StoreText.number(itemCount) .. "x")
         end
 
         if product.configurable then
@@ -1229,21 +1241,13 @@ function chooseOffert(self, focusedChild)
             end
 
             local coinType = "Mythos Coins"
-            local confirmationMessage = string.format(
-                'Do you want to buy the product "%s" for %d %s?', 
-                product.name, 
-                offer.price, 
-                coinType
-            )
+            local name, price = StoreText.name(product.name), StoreText.number(offer.price)
+            local confirmationMessage = tr('Buy %s for %s %s?', name, price, coinType)
 
             local itemCountConfirm = (offer.count and offer.count > 0) and offer.count or 1
-            local detailsMessage = string.format(
-                "%dx %s\nPrice: %d %s",
-                itemCountConfirm,
-                product.name,
-                offer.price,
-                coinType
-            )
+            local said = tostring(product.name):match('^%d+') == tostring(itemCountConfirm)
+            local detailsMessage = (said and '' or StoreText.number(itemCountConfirm) .. 'x ') .. name
+                .. '\n' .. tr('Price: %s %s', price, coinType)
 
             acceptWindow = displayGeneralSHOPBox(
                 tr('Confirmation of Purchase'),
