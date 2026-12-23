@@ -218,7 +218,7 @@ local function fillStep(widget, index, done, active)
         end
     elseif def.key == 'boss' then
         -- the task's boss waits in the Tasks window's first page, its block
-        -- with "Enfrentar chefe" (where the boss tracker's click goes too)
+        -- with "Enfrentar boss" (where the boss tracker's click goes too)
         button = tr('FACE')
         onClick = function()
             local tasks = modules.game_hunttasks
@@ -738,10 +738,10 @@ end
 -- messages scripts/mythos/intro.lua sends, through the same handler.
 --   modules.game_journey.demoIntro('baus' | 'loja' | 'taskboss' | 'bosses')
 local DEMO_INTROS = {
-    taskboss = { key = 'taskboss', title = 'Chefe da task', titleEn = 'Task boss',
+    taskboss = { key = 'taskboss', title = 'Boss da task', titleEn = 'Task boss',
         text = 'Ele espera 24 h (ou até a próxima task acabar) e dá 3 tentativas.',
         textEn = 'It waits 24 h (or until your next task ends) and gives 3 tries.',
-        button = 'Ver chefe', buttonEn = 'See boss', open = 'tasks', page = 'tasks' },
+        button = 'Ver boss', buttonEn = 'See boss', open = 'tasks', page = 'tasks' },
     baus = { key = 'baus', title = 'Você ganhou um Baú de Madeira', titleEn = 'You won a Wooden Chest',
         text = 'Ele espera na página Baús. Abra numa área protegida: fora dela pode vir um Mímico.',
         textEn = 'It waits on the Chests page. Open it in a protection zone: outside, a Mimic may come.',

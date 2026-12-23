@@ -871,7 +871,7 @@ local function fillDegreeRow(row, degree, info)
         { 'points', info.points and '+' .. info.points or timesText(degree.points), color = '#ffffff' },
     }, { right = true, phantom = true })
     local boxes = DEGREE_BOXES[key]
-    row:setTooltip(degreeTooltip(degree) .. (boxes and '\n' .. say('O chefe da task paga %s.', 'The task\'s boss pays %s.', say(boxes[1], boxes[2])) or '')
+    row:setTooltip(degreeTooltip(degree) .. (boxes and '\n' .. say('O boss da task paga %s.', 'The task\'s boss pays %s.', say(boxes[1], boxes[2])) or '')
         .. (levels ~= '' and '\n' .. say('Experiência, de Bronze a Ouro: ', 'Experience, Bronze to Gold: ') .. levelsText(key, info.level, info.cut) or '')
         .. (info.suggested == key and '\n' .. say('Sugerido para o seu level.', 'Suggested for your level.') or ''))
 end

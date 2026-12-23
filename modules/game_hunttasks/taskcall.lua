@@ -416,7 +416,7 @@ local function fillBoss(boss)
         send({ action = 'bossGo', kind = boss.kind })
     end
     banner.later:setText(say('Depois', 'Later'))
-    banner.later:setTooltip(say('Fechar. O chefe espera 24 h no canto do mapa (fora de battle ou em PZ).',
+    banner.later:setTooltip(say('Fechar. O boss espera 24 h no canto do mapa (fora de battle ou em PZ).',
         'Close. The boss waits 24 h in the map\'s corner (out of battle or in a protection zone).'))
 end
 
@@ -467,7 +467,7 @@ function TaskCall.show(message)
         local result = message.result
         message.alone = true
         message.boss = { name = result.monster, outfit = result.outfit, kind = result.kind,
-            note = say('Sem chefe nesta task', 'No boss on this task') }
+            note = say('Sem boss nesta task', 'No boss on this task') }
     end
     data = message
     shownAt = g_clock.millis()
