@@ -26,8 +26,8 @@ Panel
   // the experience of the last kills, to the right of the character
   TextMessageLabel
     id: experienceLabel
-    font: verdana-9px-rounded
-    color: #d8d8d8
+    font: verdana-10px-rounded
+    color: #e8e0c8
     text-wrap: false
     text-align: left
     anchors.verticalCenter: parent.verticalCenter

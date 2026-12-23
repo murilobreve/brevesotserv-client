@@ -271,10 +271,12 @@ end
 -- The middle of the screen shows one message at a time. A message that says
 -- the same with other numbers takes the place of the first ("+15 dust" of
 -- each kill); another one waits until the one on screen had time to be read.
--- A warning or the answer to a look shows at once. Everything is in the
+-- The answer to a look shows at once; a warning too, or right after the warning
+-- on screen. Everything is in the
 -- Server Log anyway, so of many only the last ones wait.
 local READ_TIME, MOST_WAITING = 1800, 3
-local noticeShown -- { key, since }
+local LOOK, WARNING = 2, 1 -- what goes ahead of the others
+local noticeShown -- { key, since, rank }
 local waiting = {}
 local noticeEvent
 
@@ -290,7 +292,7 @@ local function drawNotice(notice)
     end
     label:setVisible(true)
     removeEvent(noticeEvent)
-    noticeShown = { key = notice.key, since = g_clock.millis() }
+    noticeShown = { key = notice.key, since = g_clock.millis(), rank = notice.rank }
     noticeEvent = scheduleEvent(nextNotice, #waiting > 0 and READ_TIME or notice.time)
 end
 
@@ -307,10 +309,10 @@ nextNotice = function()
     end
 end
 
-local function showNotice(text, color, colored, urgent)
+local function showNotice(text, color, colored, rank)
     local notice = { text = text, color = color, colored = colored, time = calculateVisibleTime(text),
-        key = text:gsub('%d[%d%.,]*', '#') }
-    if urgent or not noticeShown or noticeShown.key == notice.key then
+        rank = rank or 0, key = text:gsub('%d[%d%.,]*', '#') }
+    if not noticeShown or noticeShown.key == notice.key or notice.rank == LOOK or notice.rank > noticeShown.rank then
         drawNotice(notice)
         return
     end
@@ -320,9 +322,18 @@ local function showNotice(text, color, colored, urgent)
             return
         end
     end
-    waiting[#waiting + 1] = notice
+    local place = #waiting + 1
+    while place > 1 and waiting[place - 1].rank < notice.rank do
+        place = place - 1
+    end
+    table.insert(waiting, place, notice)
     if #waiting > MOST_WAITING then
-        table.remove(waiting, 1)
+        -- (the oldest of the least important goes)
+        local out = #waiting
+        while out > 1 and waiting[out - 1].rank == waiting[out].rank do
+            out = out - 1
+        end
+        table.remove(waiting, out)
     end
     removeEvent(noticeEvent)
     noticeEvent = scheduleEvent(nextNotice, math.max(1, READ_TIME - (g_clock.millis() - noticeShown.since)))
@@ -378,7 +389,7 @@ function onTextMessagePacket(protocol, msg)
 end
 
 local function showSample()
-    showNotice(tr('Messages show here.'), TextColors.green, false, true)
+    showNotice(tr('Messages show here.'), TextColors.green, false, LOOK)
 end
 
 local function setPosition(x, y)
@@ -558,7 +569,8 @@ function displayMessage(mode, text)
             if msgtype == MessageSettings.loot then
                 text, colored = ItemsDatabase.setColorLootMessage(text), true
             end
-            showNotice(text, msgtype.color, colored, mode == MessageModes.Look or msgtype == MessageSettings.centerRed)
+            showNotice(text, msgtype.color, colored,
+                mode == MessageModes.Look and LOOK or msgtype == MessageSettings.centerRed and WARNING)
             return
         elseif msgtype == MessageSettings.valuableLoot then
             label:setColoredText(ItemsDatabase.setColorLootMessage(text))
