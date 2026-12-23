@@ -344,7 +344,7 @@ local decors = {} -- feature id -> fn(button, right): setFeatureDecor
 -- live badges, timers and actions. These strings go straight to the bitmap font.
 local MENU_HELP = {
     rates = { 'Compare XP e loot e use o TP', 'Compare XP and loot, then teleport' },
-    trail = { 'Escolha o monstro e ganhe Hunt Points', 'Pick a monster and earn Hunt Points' },
+    trail = { 'Ganhe levels, gold e Hunt Points', 'Earn levels, gold and Hunt Points' },
     ranking = { 'Veja os recordes de cada task', 'See records for each task' },
     board = { 'Veja a classifica\231\227o das hunts', 'View the hunt leaderboard' },
     bosses = { 'Confira o level e quem j\225 pode entrar', 'Check levels and available fights' },

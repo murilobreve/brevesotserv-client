@@ -172,7 +172,7 @@ end
 
 -- what the player's own click or word says to an NPC, as he reads it (the
 -- server gets the English word)
-local SAID = { hi = 'Oi', yes = 'Sim', no = 'Não', bye = 'Tchau', trade = 'Comprar e vender', ['deposit all'] = 'Guardar tudo', withdraw = 'Sacar', balance = 'Saldo', sail = 'Viajar', bank = 'Banco' }
+local SAID = { hi = 'Oi', yes = 'Sim', no = 'Não', bye = 'Tchau', trade = 'Comprar e vender', comprar = 'Comprar e vender', ['deposit all'] = 'Guardar tudo', withdraw = 'Sacar', balance = 'Saldo', sail = 'Viajar', bank = 'Banco' }
 function ServerText.toNpc(text)
     local locales = modules.client_locales
     local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
@@ -182,7 +182,18 @@ function ServerText.toNpc(text)
     return SAID[text:lower()] or text
 end
 
+-- the words he may say in Portuguese, which the server knows too
+local function ownWords(text)
+    return (text:gsub('{trade}', '{comprar}'):gsub('([Dd])iga trade%f[%A]', '%1iga {comprar}'):gsub('{bank} %(banco%)', '{banco}'))
+end
+
+local speech
 function ServerText.npc(text)
+    local shown = speech(text)
+    return shown ~= text and ownWords(shown) or shown
+end
+
+speech = function(text)
     local locales = modules.client_locales
     local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
     if type(text) ~= 'string' or not locale or locale.name ~= 'pt' then

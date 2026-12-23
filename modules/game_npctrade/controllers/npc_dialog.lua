@@ -34,6 +34,8 @@ end
 local function createDialogLabel(consoleBuffer, entry)
     local label = g_ui.createWidget('ConsoleLabel', consoleBuffer)
     label:setId("consoleLabel" .. consoleBuffer:getChildCount())
+    -- (the line wrapped a letter too late and lost it under the scroll bar)
+    label:setMarginRight(10)
 
     if entry.coloredData then
         label:setColoredText(entry.coloredData)

@@ -186,6 +186,8 @@ local PATTERNS = {
             return 'Loot de ' .. rest
         end
         name = name:gsub('^an? ', ''):gsub('^the ', '')
+        -- (the names stay in English, the little words around them do not)
+        items = items:gsub('gold coins?%f[%A]', 'gold'):gsub('^an? ', ''):gsub(', an? ', ', ')
         return 'Loot de ' .. name .. ': ' .. (items == 'nothing.' and 'nada.' or items)
     end },
     { '^You gained (%d+) experience points?%.(.*)$', function(exp, rest)

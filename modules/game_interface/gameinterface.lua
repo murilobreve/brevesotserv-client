@@ -1039,15 +1039,22 @@ end
 
 -- the NPC whose body covers this tile: he is drawn over the tiles behind him,
 -- and a click on his head said "There is no way"
+-- (a floor he can walk to stays a floor; the one behind a counter does not)
 local function npcOver(pos)
     local tile = pos and g_map.getTile(pos)
-    if not tile or tile:isWalkable() then
+    if not tile then
         return nil
     end
     for _, step in ipairs({ { 1, 1 }, { 0, 1 }, { 1, 0 } }) do
         local near = g_map.getTile({ x = pos.x + step[1], y = pos.y + step[2], z = pos.z })
         local creature = near and near:getTopCreature()
         if creature and creature:isNpc() then
+            if tile:isWalkable() then
+                local _, result = g_map.findPath(g_game.getLocalPlayer():getPosition(), pos, 1000, 0)
+                if result == PathFindResults.Ok or result == PathFindResults.Position then
+                    return nil
+                end
+            end
             return creature
         end
     end
@@ -1432,7 +1439,8 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     if playerPos.z == npcPos.z then
                         local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
                         if dist <= 3 then
-                            g_game.talk("hi")
+                            -- (a plain hi is answered by the nearest NPC)
+                            talkToNpc(creatureThing)
                             return true
                         end
                     end
@@ -1517,7 +1525,8 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     if playerPos.z == npcPos.z then
                         local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
                         if dist <= 3 then
-                            g_game.talk("hi")
+                            -- (a plain hi is answered by the nearest NPC)
+                            talkToNpc(creatureThing)
                             return true
                         end
                     end
@@ -1606,7 +1615,8 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     if playerPos.z == npcPos.z then
                         local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
                         if dist <= 3 then
-                            g_game.talk("hi")
+                            -- (a plain hi is answered by the nearest NPC)
+                            talkToNpc(creatureThing)
                             return true
                         end
                     end
