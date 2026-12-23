@@ -72,10 +72,12 @@ function controllerNpcTrader:onOpenNpcTrade(items, currencyId, currencyName)
 
     if isNewSession then
         -- Initial State
+        controllerNpcTrader.maybeBuyer = false
         local initialMode = controllerNpcTrader.BUY
         if #controllerNpcTrader.sellItems > #controllerNpcTrader.buyItems then
             -- a loot buyer (Gersao): the player came to sell
             initialMode = controllerNpcTrader.SELL
+            controllerNpcTrader.maybeBuyer = #controllerNpcTrader.buyItems > 0
         elseif #controllerNpcTrader.buyItems > 0 then
             initialMode = controllerNpcTrader.BUY
         elseif #controllerNpcTrader.sellItems > 0 then
@@ -234,9 +236,10 @@ function controllerNpcTrader:onTradeListRendered()
             end
         end
         if self.shouldFocusFirst then
-            local firstChild = list:getChildByIndex(1)
+            local first = self:firstRow()
+            local firstChild = list:getChildByIndex(first)
             if firstChild then
-                self:selectTradeItem(self.tradeItems[1], firstChild)
+                self:selectTradeItem(self.tradeItems[first], firstChild)
             end
             self.shouldFocusFirst = false
         elseif self.selectedItem then
@@ -268,6 +271,18 @@ function controllerNpcTrader:onTradeItemMouseRelease(item, widget, mousePos, mou
         return true
     end
     return false
+end
+
+-- the row chosen when a list opens: the first he can pay, among those in view
+function controllerNpcTrader:firstRow()
+    if self.tradeMode == controllerNpcTrader.BUY then
+        for index = 1, math.min(8, #self.tradeItems) do
+            if self:canTradeItem(self.tradeItems[index]) then
+                return index
+            end
+        end
+    end
+    return 1
 end
 
 function controllerNpcTrader:selectTradeItem(item, widget)
@@ -332,6 +347,15 @@ function controllerNpcTrader:updateAmount(amount)
         end
     end
     self.amount = amount
+    -- the button says why it can not buy: it was pressed twice with nothing
+    -- happening and no word (a blind test, 2026-12-23)
+    local button = self:findWidget("#toggleButton")
+    if button then
+        local buying = self.tradeMode == controllerNpcTrader.BUY
+        local short = buying and self.selectedItem and self:getPlayerMoney() < self.selectedItem.price
+        button:setEnabled(not short)
+        button:setText(short and tr('Short of gold') or buying and tr('Buy') or tr('Sell'))
+    end
     if self.selectedItem then
         self.totalPrice = self.selectedItem.price * amount
         self.totalWeight = string.format("%.2f", self.selectedItem.weight * amount)
@@ -543,8 +567,27 @@ function controllerNpcTrader:onInventoryChange()
     end
 end
 
+local TOOLS = { ['shovel'] = true, ['light shovel'] = true, ['rope'] = true, ['elvenhair rope'] = true,
+    ['pick'] = true, ['machete'] = true, ['fishing rod'] = true, ['scythe'] = true, ['worm'] = true }
+
 function controllerNpcTrader:refreshPlayerGoods(skipFilter)
     local money = self:getPlayerMoney()
+    -- nothing but his tools to sell: he came to buy
+    if self.maybeBuyer and self.playerItems and self.tradeMode == controllerNpcTrader.SELL then
+        self.maybeBuyer = false
+        local equippedCounts = self:getEquippedCounts()
+        local any = false
+        for _, item in ipairs(self.sellItems) do
+            if not TOOLS[item.name:lower()] and self:getSellQuantity(item.ptr, equippedCounts) > 0 then
+                any = true
+                break
+            end
+        end
+        if not any then
+            self:setTradeMode(controllerNpcTrader.BUY)
+            return
+        end
+    end
     local display = self:findWidget("#playerMoneyDisplay")
     if display then
         display:setText(self:formatGold(money))
@@ -576,6 +619,15 @@ function controllerNpcTrader:clearSearch()
     end
 end
 
+-- the items' names are English: what a Brazilian types for them
+local SEARCH_WORDS = {
+    { 'po\231\227o', 'potion' }, { 'pocao', 'potion' }, { 'po\231\245es', 'potion' }, { 'pocoes', 'potion' },
+    { 'vida', 'health potion' }, { 'cura', 'health potion' }, { 'mochila', 'backpack' }, { 'bolsa', 'bag' },
+    { 'espada', 'sword' }, { 'machado', 'axe' }, { 'escudo', 'shield' }, { 'arco', 'bow' }, { 'besta', 'crossbow' },
+    { 'flecha', 'arrow' }, { 'corda', 'rope' }, { 'runa', 'rune' }, { 'varinha', 'wand' }, { 'comida', 'meat' },
+    { 'armadura', 'armor' }, { 'capacete', 'helmet' }, { 'bota', 'boots' }, { 'cal\231a', 'legs' }, { 'anel', 'ring' },
+}
+
 function controllerNpcTrader:filterTradeList(searchText)
     if not self.allTradeItems then
         return
@@ -583,6 +635,13 @@ function controllerNpcTrader:filterTradeList(searchText)
 
     self.searchText = searchText
     local lowerSearch = searchText:lower()
+    local english = lowerSearch
+    for _, word in ipairs(SEARCH_WORDS) do
+        if #lowerSearch >= 3 and (word[1]:find(lowerSearch, 1, true) == 1 or lowerSearch:find(word[1], 1, true) == 1) then
+            english = word[2]
+            break
+        end
+    end
     local filteredItems = {}
 
     -- where the chosen row stood before the list changes (after a sale the
@@ -599,7 +658,8 @@ function controllerNpcTrader:filterTradeList(searchText)
 
     for _, item in ipairs(self.allTradeItems) do
         local includeItem = true
-        if searchText ~= "" and not item.name:lower():find(lowerSearch, 1, true) then
+        if searchText ~= "" and not item.name:lower():find(lowerSearch, 1, true)
+                and not item.name:lower():find(english, 1, true) then
             includeItem = false
         end
 
@@ -675,7 +735,7 @@ function controllerNpcTrader:filterTradeList(searchText)
             end
         end
         if not found then
-            self:selectTradeItem(pick or self.tradeItems[1])
+            self:selectTradeItem(pick or self.tradeItems[self:firstRow()])
         end
     else
         self.selectedItem = nil
@@ -772,7 +832,7 @@ function controllerNpcTrader:updateEmptyNote(searchText, count)
     local lower = searchText:lower()
     for _, word in ipairs(POTION_WORDS) do
         if lower:find(word, 1, true) or lower:sub(1, 2) == 'po' then
-            hint = tr("Potions: talk to Mehkesh, west of Ventera's temple.")
+            hint = tr("Potions: Gersao sells them, beside Ventera's temple.")
             break
         end
     end

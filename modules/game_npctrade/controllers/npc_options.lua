@@ -37,6 +37,12 @@ function controllerNpcTrader:sortTradeItems(items)
         elseif self.sortBy == 'weight' then
             return a.weight < b.weight
         else
+            -- potions first: what a player comes back to buy
+            local potionA = a.name:lower():find('potion', 1, true) ~= nil
+            local potionB = b.name:lower():find('potion', 1, true) ~= nil
+            if potionA ~= potionB then
+                return potionA
+            end
             return a.name:lower() < b.name:lower()
         end
     end)

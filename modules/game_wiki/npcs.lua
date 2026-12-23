@@ -145,6 +145,25 @@ end
 
 -- ---------------------------------------------------------------- one NPC
 
+-- "12 passos a oeste e 3 ao sul do templo": coordinates told a player nothing
+local function whereText(place)
+    local dx, dy, dz = tonumber(place[6]), tonumber(place[7]), tonumber(place[8])
+    if not dx or not dy or not dz or (tonumber(place[5]) or 0) > 120 then
+        return T('%d, %d, andar %d', place[2], place[3], place[4])
+    end
+    local parts = {}
+    if dx ~= 0 then
+        table.insert(parts, dx < 0 and T('%d a oeste', -dx) or T('%d a leste', dx))
+    end
+    if dy ~= 0 then
+        table.insert(parts, dy < 0 and T('%d ao norte', -dy) or T('%d ao sul', dy))
+    end
+    if dz ~= 0 then
+        table.insert(parts, dz < 0 and T('%d andar acima', -dz) or T('%d andar abaixo', dz))
+    end
+    return #parts > 0 and T('Passos do templo:') .. ' ' .. table.concat(parts, ', ') or T('No templo')
+end
+
 local function npcBlocks(d)
     local blocks = { { 'npchead', d } }
     local info = infoOf(d.name)
@@ -156,7 +175,7 @@ local function npcBlocks(d)
 
     local rows = {}
     for _, place in ipairs(d.places or {}) do
-        table.insert(rows, { { L(place[1]), WARM }, T('%d, %d, andar %d', place[2], place[3], place[4]),
+        table.insert(rows, { { L(place[1]), WARM }, whereText(place),
             (tonumber(place[5]) or 0) > 60 and { T('longe do templo'), DIM } or { T('perto do templo'), DIM } })
     end
     table.insert(blocks, { 'h', #rows == 1 and T('Onde fica') or T('Onde fica (%d lugares)', #rows) })

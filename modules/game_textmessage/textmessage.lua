@@ -384,7 +384,11 @@ function displayMessage(mode, text)
     if loot and loot.explain and type(text) == 'string' and text:sub(1, 10) == 'You looted' then
         text = loot.explain(text)
     end
+    local trade = type(text) == 'string' and (text:find('^Bought %d') or text:find('^Sold %d'))
     text = ServerText.translate(text)
+    if trade and modules.game_npctrade and modules.game_npctrade.controllerNpcTrader then
+        modules.game_npctrade.controllerNpcTrader:addTradeLine(text)
+    end
     if mode == MessageModes.Transaction and modules.game_npctrade and modules.game_npctrade.controllerNpcTrader then
         modules.game_npctrade.controllerNpcTrader:onSaleMessage(text)
     end

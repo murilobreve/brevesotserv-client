@@ -152,8 +152,8 @@ WIKI_PAGES.mythos = {
             { page = 'tiers', title = 'Monstros raros', text = 'Pale, Ashen, Obsidian e Lord of Death: mais vida, XP e loot.', tier = 'obsidian' },
             { page = 'items', title = 'Itens raros', text = 'De Communis a Mythicus, com 1 a 5 bônus sorteados.', item = 3288, shader = 'Rarity - Legendary' },
             { page = 'affixes', title = 'Bônus', text = 'Cada bônus, quanto rola e como eles somam.', item = 3296, shader = 'Rarity - Mythic' },
-            { page = 'huntboard', title = 'Hunt Board', text = 'Rates de XP e loot de cada monstro, sorteadas a cada hora.', outfit = 121 },
-            { page = 'hunttasks', title = 'Hunt Tasks', text = 'As Linked Tasks, a task livre e os Hunt Points.', item = 3043 },
+            { page = 'huntboard', title = 'Hunts', text = 'Rates de XP e loot de cada monstro, sorteadas a cada hora.', outfit = 121 },
+            { page = 'hunttasks', title = 'Tasks', text = 'As Linked Tasks, a task livre e os Hunt Points.', item = 3043 },
             { page = 'seals', title = 'Selos e troféus', text = 'O que a caça deixa no personagem: dano contra o monstro e outfits.', outfit = 289 },
             { page = 'welcome', title = 'Primeira semana', text = 'Sete prêmios nos seus sete primeiros dias.', outfit = 34 },
             { page = 'bosses', title = 'Bosses', text = 'Mais de 100 bosses pela janela Bosses, que podem surgir raros.', outfit = 12 },
@@ -173,12 +173,14 @@ WIKI_PAGES.start = {
         { 'table', widths = { 110, 430 }, head = { 'Quero', 'Como' },
           rows = {
               { 'Caçar', 'Botão Caçar, embaixo do mapa: escolha a hunt e o teleporte leva você até ela, de graça.' },
+              { 'Andar', 'Clique no chão, ou use as setas do teclado. Escada e buraco: clique neles. Escada de mão: botão direito, Usar.' },
               { 'Atacar', 'Clique no monstro. No teclado, a barra F1 a F12 usa as magias que já acenderam.' },
               { 'Ver o bônus', '"XP x1,8" embaixo da vida do monstro: ele dá 1,8 vez a experiência. Muda a cada hora.' },
               { 'Pegar o loot', 'Vai sozinho para a sua bolsa: gold, itens raros e o que vale 500 gold ou mais.' },
+              { 'Abrir a mochila', 'Clique nela, à direita da tela, embaixo do minimapa.' },
               { 'Vender o loot', 'Em Ventera, fale com Gersao, ao lado do templo. "Vender tudo" vende o que estiver nas suas bolsas.' },
-              { 'Comprar poções', 'Em Ventera, fale com Mehkesh, a oeste do templo: de vida (health) e de mana.' },
-              { 'Voltar à cidade', 'Botão Caçar, Voltar à cidade: o personagem anda até o portal da hunt e volta para o templo.' },
+              { 'Comprar poções', 'Gersao também vende: de vida (health potion) e de mana (mana potion). As maiores ficam com Mehkesh, a oeste do templo.' },
+              { 'Voltar à cidade', 'Botão Caçar, Voltar à cidade: o personagem anda até o portal da hunt, sobe a escada se precisar, e volta para o templo.' },
               { 'Se morrer', 'Você volta ao templo da cidade e perde um pouco de experiência. Caçar leva você de novo à hunt.' },
               { 'Fugir', 'O portal por onde você chegou é área protegida: lá ninguém ataca você.' },
               { 'Gastar', 'Tasks, bosses e War Room dão Hunt Points. Gaste em Evoluir, Loja de Hunt Points.' },
@@ -266,8 +268,8 @@ WIKI_PAGES.rates = {
 }
 
 WIKI_PAGES.hunttasks = {
-    menu = 'Hunt Tasks',
-    title = 'Hunt Tasks (Szuszkin)',
+    menu = 'Tasks',
+    title = 'Tasks (Szuszkin)',
     blocks = {
         { 'lead', 'As Tasks são as Linked Tasks, uma sequência de monstros do mais fraco ao mais forte, e a task livre, com o monstro que você escolher (até 3 por dia, por uma recompensa menor). As tasks pagam experiência, Hunt Points e charm points; os pontos compram itens na Loja de Tasks.' },
         { 'tasksinfo' },
@@ -479,7 +481,7 @@ WIKI_PAGES.tiers = {
         { 'p', 'Cada monstro raro lança a sua magia: o chão marca a área uns 3 segundos antes e o mapa fica na cor dele (azul gelado no Pale, brasa no Ashen, roxo escuro no Obsidian, escuro no Lord of Death). Saia da área marcada.' },
         { 'p', 'Todo o loot de um monstro raro vai para uma Loot Bag dentro do corpo. A bag não sai do corpo, só os itens de dentro.' },
         { 'p', 'Nada é anunciado para o servidor: só quem está perto vê os avisos.' },
-        { 'p', 'Se o monstro estiver com rate alta no Hunt Board, as chances sobem. Veja a página do Hunt Board.' },
+        { 'p', 'Se o monstro estiver com rate alta na janela Hunts, as chances sobem. Veja a página Hunts.' },
         { 'links', { 'pale', 'ashen', 'obsidian', 'deathlord', 'huntboard' } },
     },
 }
@@ -529,10 +531,10 @@ WIKI_PAGES.deathlord = tierPage('deathlord', 'Lord of Death', {
 })
 
 WIKI_PAGES.huntboard = {
-    menu = 'Hunt Board e raros',
-    title = 'Hunt Board e monstros raros',
+    menu = 'Hunts e raros',
+    title = 'Hunts e monstros raros',
     blocks = {
-        { 'lead', 'A cada rotação do Hunt Board, cada monstro sorteia três bônus separados: XP, loot e chance de monstros raros.' },
+        { 'lead', 'A cada rotação da janela Hunts, cada monstro sorteia três bônus separados: XP, loot e chance de monstros raros.' },
         { 'h', 'XP' },
         { 'p', 'A rate de XP vai de 1x a 3x. Cerca de dois em cada três monstros ficam em 1x e as rates altas são raras: só 4% passam de 2x. A média fica perto de 1,2x.' },
         { 'h', 'Monstros raros' },
@@ -549,13 +551,13 @@ WIKI_PAGES.huntboard = {
         { 'p', 'O loot tem o seu próprio sorteio, separado da XP: de 1x a 3x, com média perto de 1,2x. Um monstro pode estar com XP alta e loot em 1x, ou o contrário. Acima de 1x o monstro rola o loot mais vezes; itens únicos nunca saem duas vezes.' },
         { 'h', 'Força' },
         { 'p', 'Com XP acima de 1x o monstro também bate mais forte: dano x (1 + (rate - 1) x 0,125). A 2x ele bate 1,125 vez mais forte; a 3x, 1,25 vez. A vida dele não muda. Um monstro raro (Pale, Ashen, Obsidian, Lord of Death) bate mais forte na mesma medida e ainda ganha vida: 1,5 vez a 2x e 2 vezes a 3x, além da força do próprio tier.' },
-        { 'p', 'O Hunt Board (no painel Mythos, à direita) mostra a rate de cada monstro agora. A rotação muda a cada hora.' },
+        { 'p', 'A janela Hunts (botão Caçar) mostra a rate de cada monstro agora. A rotação muda a cada hora.' },
         { 'p', 'Os três bônus do sorteio aparecem em cima do nome de cada monstro, a partir de 2x, cada um com um ícone e o valor arredondado ao lado (2x, 3x, 4x). Em 1x não aparece nada.' },
         { 'p', 'A estrela é a rate de XP: clara em 2x e laranja em 3x. As moedas douradas são o loot e os cristais azuis são a chance de monstros raros: quanto maior o bônus, mais moedas ou cristais. No valor mais alto (XP 3x, loot 3x, raros 4x) o ícone brilha de tempos em tempos.' },
         -- (the ranking of the hour, day and month and its prizes were here:
         -- paused by the server since 2026-12-06, huntboard leaderboard.enabled)
         { 'h', 'Coin por hora online' },
-        { 'p', 'A coin por hora online só conta enquanto você caça (XP de monstro nos últimos 15 minutos), para um personagem por conta e poucas contas por conexão. A janela do Hunt Board avisa embaixo da barra quando o seu tempo não está contando.' },
+        { 'p', 'A coin por hora online só conta enquanto você caça (XP de monstro nos últimos 15 minutos), para um personagem por conta e poucas contas por conexão. A janela avisa embaixo da barra quando o seu tempo não está contando.' },
         { 'links', { 'tiers', 'experience' } },
     },
 }
@@ -883,12 +885,12 @@ WIKI_PAGES.experience = {
               { 'XP Boost e level baixo', 'o valor de cada', 'somam entre si' },
               { 'Stamina', 'a da sua stamina', 'multiplica' },
               { 'Rate do servidor', 'a do seu level', 'multiplica' },
-              { 'Hunt Board', 'a rate do monstro', 'multiplica' },
+              { 'Hunts', 'a rate do monstro', 'multiplica' },
           } },
         { 'h', 'Exemplo' },
-        { 'p', 'Um Ashen Dragon (700 de XP base) que é o boosted creature do dia, com um anel de +10% e o Dragon a 2x no Hunt Board:' },
+        { 'p', 'Um Ashen Dragon (700 de XP base) que é o boosted creature do dia, com um anel de +10% e o Dragon a 2x na janela Hunts:' },
         { 'p', '700 x 1,9 x 2 x 1,1 x 2 = 5.852, e depois a stamina e a rate do servidor.' },
-        { 'p', 'Monstros invocados por outros monstros não recebem a rate do Hunt Board.' },
+        { 'p', 'Monstros invocados por outros monstros não recebem a rate da janela Hunts.' },
         { 'links', { 'huntboard', 'stacking' } },
     },
 }
@@ -941,7 +943,7 @@ WIKI_PAGES.hunts = {
     menu = 'Hunts por nível',
     title = 'Hunts por nível',
     blocks = {
-        { 'lead', 'Todas as hunts que o Hunts TP do Hunt Board alcança, do nível mais baixo ao mais alto. O nível é o recomendado pelas Hunt Tasks para o monstro, já contando o ritmo do servidor: aqui o XP sobe bem mais rápido que skill e magic level, então um monstro pede mais nível do que no Tibia normal (um Dragon pede 165, um Demon 440); "Perto de" é a cidade mais perto da hunt.' },
+        { 'lead', 'Todas as hunts que o teleporte da janela Hunts alcança, do nível mais baixo ao mais alto. O nível é o recomendado pelas Tasks para o monstro, já contando o ritmo do servidor: aqui o XP sobe bem mais rápido que skill e magic level, então um monstro pede mais nível do que no Tibia normal (um Dragon pede 165, um Demon 440); "Perto de" é a cidade mais perto da hunt.' },
         { 'p', '"Perto do meu level" mostra só as hunts de 55% a 110% do seu level. Clique num monstro para ver a página dele.' },
         { 'huntlist' },
         { 'links', { 'travel', 'huntboard' } },
@@ -961,7 +963,7 @@ WIKI_PAGES.travel = {
         } },
         { 'p', 'O Gersao, no templo de Ventera, compra o loot pelo melhor preço. A promoção da vocação se compra com o comando !promotion.' },
         { 'h', 'Hunts TP' },
-        { 'p', 'Na janela do Hunt Board, o Hunts TP leva direto até a hunt de qualquer monstro que tem teleport de hunt, sem passar pelas salas. É de graça, tem 5 segundos de espera entre um teleport e outro e só funciona fora de luta. Para voltar ao templo, use o botão Caçar, Voltar à cidade. A janela de Tasks usa o mesmo teleport para a task livre e para as Linked Tasks.' },
+        { 'p', 'Na janela Hunts, o teleporte leva direto até a hunt de qualquer monstro que tem teleport de hunt, sem passar pelas salas. É de graça, tem 5 segundos de espera entre um teleport e outro e só funciona fora de luta. Para voltar ao templo, use o botão Caçar, Voltar à cidade. A janela de Tasks usa o mesmo teleport para a task livre e para as Linked Tasks.' },
         { 'h', 'Cidades' },
         { 'p', 'A sala das cidades, no prédio de teleports, tem teleports para Melrose, Cidade Real, Carlin, Basco, Namrah, Paw Port, Storvik, Torvena, Astier e Pinegarden, além do Castle. Nas cidades, o teleport "Voltar" leva de volta para Ventera.' },
         { 'links', { 'hunts', 'npcs' } },

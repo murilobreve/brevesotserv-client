@@ -267,7 +267,7 @@ function WIKI_BUILDERS.tasksinfo(parent)
     end
     local t = d.tasks
     if type(t) ~= 'table' then
-        return paragraph(parent, T('As Hunt Tasks estão desligadas.'))
+        return paragraph(parent, T('As tasks estão desligadas.'))
     end
     -- the free task (the daily task's place since 2026-11-28): the player
     -- picks the monster, up to perDay a day, for about half a linked task's
@@ -301,7 +301,7 @@ function WIKI_BUILDERS.tasksinfo(parent)
         table.insert(rows, { { T('%s Hunt Points', num(offer[2])), GOLD }, L(offer[3]) })
     end
     tableOf(parent, { 110, 436 }, nil, rows)
-    paragraph(parent, T('Diga shop para o Szuszkin ou abra a janela de Hunt Tasks para comprar.'))
+    paragraph(parent, T('Diga shop para o Szuszkin ou abra a janela Tasks para comprar.'))
 end
 
 -- ---------------------------------------------------------------- VIP
@@ -333,7 +333,7 @@ function WIKI_BUILDERS.vipinfo(parent)
         end
     end
     if (tonumber(v.extraFreeRerolls) or 0) > 0 then
-        table.insert(rows, { T('Hunt Tasks'), { T('+%d task livre com prêmio cheio por dia', v.extraFreeRerolls), GOLD } })
+        table.insert(rows, { T('Tasks'), { T('+%d task livre com prêmio cheio por dia', v.extraFreeRerolls), GOLD } })
     end
     if #(v.mounts or {}) > 0 then
         local mounts = {}

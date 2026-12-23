@@ -114,7 +114,7 @@ end
 
 local function loot(rest)
     if rest == ' but none of the dropped items' and ruleLeft() then
-        return '. O Auto Loot deixou os itens baratos.'
+        return '. Os itens baratos ficaram no corpo.'
     end
     local gold = rest:match('^, but you only looted (%d+) of the dropped gold$')
     return rest == '' and '.' or gold and ' e ' .. gold .. ' gold (sobrou no corpo).' or LOOT_REST[rest] or '.'
@@ -176,8 +176,17 @@ local PATTERNS = {
     { '^In protection zone%. Recharging (%d+) stamina every (%d+) minutes%.$', function(gain, every)
         return 'Área de descanso: +' .. gain .. ' min de stamina a cada ' .. every .. ' minutos.'
     end },
-    { '^(%d+) minutes? of stamina has been refilled%.$', function(count) return 'Voltaram ' .. count .. ' min de stamina.' end },
-    { '^(%d+) of stamina has been refilled%.$', function(count) return 'Voltaram ' .. count .. ' min de stamina.' end },
+    { '^Bought (%d+)x (.+) and (%d+) shopping bags? for (%d+) gold coins?%.$', function(count, name, bags, gold)
+        return 'Você comprou ' .. count .. ' ' .. name .. ' e ' .. bags .. ' shopping bag por ' .. gold .. ' gold.'
+    end },
+    { '^Bought (%d+)x (.+) for (%d+) gold[ coins]*%.$', function(count, name, gold)
+        return 'Você comprou ' .. count .. ' ' .. name .. ' por ' .. gold .. ' gold.'
+    end },
+    { '^Sold (%d+)x (.+) for (%d+) gold[ coins]*%.$', function(count, name, gold)
+        return 'Você vendeu ' .. count .. ' ' .. name .. ' por ' .. gold .. ' gold.'
+    end },
+    { '^(%d+) minutes? of stamina has been refilled%.$', function(count) return (tonumber(count) == 1 and 'Voltou ' or 'Voltaram ') .. count .. ' min de stamina.' end },
+    { '^(%d+) of stamina has been refilled%.$', function(count) return (tonumber(count) == 1 and 'Voltou ' or 'Voltaram ') .. count .. ' min de stamina.' end },
     { '^No loot from (%d+) corpses%.$', function(corpses) return 'Nada em ' .. corpses .. ' corpos.' end },
     { '^You looted nothing from (%d+) corpses%.$', function(corpses) return 'Nada pego em ' .. corpses .. ' corpos.' end },
     { '^You looted (.+) from (%d+) corpses(.*)%.$', function(what, corpses, rest)

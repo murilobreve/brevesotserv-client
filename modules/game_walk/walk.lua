@@ -74,6 +74,10 @@ end
 
 --- Makes the player walk in the given direction.
 local function walk(dir)
+    -- his own step: "Back to town" stops walking for him
+    if modules.game_huntmark then
+        modules.game_huntmark.stopHome()
+    end
     local player = g_game.getLocalPlayer()
     if not player or g_game.isDead() or player:isDead() then
         return

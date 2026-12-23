@@ -27,6 +27,7 @@
 local OPCODE = 151
 local REFRESH_SECONDS = 5 -- the open window asks again
 local QUIET_SECONDS = 60 -- closed, for the bar's badge
+local onlineAt = 0 -- when the character came in
 
 local window
 local hub -- the server's last answer
@@ -876,7 +877,10 @@ local function notifyOpened()
         if event.open and not event.war and not event.truco then
             open[event.key] = true
             -- (not in a room or at the tavern: he could not join from there)
-            local can = not event.joined and not event.full and (not event.blocked or event.fight)
+            -- (nor in the first minutes of a new character: it hid the hunt)
+            local player = g_game.getLocalPlayer()
+            local rookie = player and player:getLevel() < 20 and os.time() - onlineAt < 900
+            local can = not rookie and not event.joined and not event.full and (not event.blocked or event.fight)
             if not wasOpen[event.key] and can and not visible and not onWarCharacter() and panel and panel.notify then
                 local text = event.opener and L('%s abriu %s! Começa em %s.', event.opener, event.name or '', clock(left(event.left)))
                     or L('%s abriu! Começa em %s.', event.name or '', clock(left(event.left)))
@@ -974,6 +978,7 @@ function toggleEvents()
 end
 
 function eventsGameStart()
+    onlineAt = os.time()
     hub, chosen, wasOpen, inviteNote = nil, nil, {}, nil
     -- (the badge of the character before this one would stay: a war
     -- character never asks for the list)

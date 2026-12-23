@@ -419,10 +419,11 @@ BrevesBar < UIWidget
     anchors.top: parent.top
     margin-top: 4
     margin-left: 4
-    size: 12 14
-    text: ?
+    height: 14
+    text-auto-resize: true
+    !text: tr('Help')
     font: verdana-11px-rounded
-    color: #8a7650
+    color: #c9a96a
     cursor: pointer
     !tooltip: tr('What is new in Mythos')
     @onClick: modules.game_brevespanel.toggleNews()

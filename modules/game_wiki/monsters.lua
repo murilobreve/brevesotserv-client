@@ -623,15 +623,15 @@ local function monsterBlocks(d)
             end
             table.insert(places, text)
         end
-        table.insert(blocks, { 'p', T('O Hunts TP do Hunt Board leva direto até %s %s.', #d.hunts == 1 and T('a hunt') or T('as hunts'), table.concat(places, '; ')) })
+        table.insert(blocks, { 'p', T('O teleporte da janela Hunts leva direto até %s %s.', #d.hunts == 1 and T('a hunt') or T('as hunts'), table.concat(places, '; ')) })
         table.insert(blocks, { 'links', { 'hunts', 'travel' } })
     else
         table.insert(blocks, { 'p', T('Nenhum teleport de hunt leva até este monstro.') })
     end
 
     if d.xpRate then
-        table.insert(blocks, { 'h', T('Hunt Board agora') })
-        table.insert(blocks, { 'p', T('XP x%s e loot x%s. A taxa muda a cada sorteio do Hunt Board; quanto maior a de XP, mais vida e dano ele tem enquanto ela durar. A vida e o dano desta página são os de base.', decimal(d.xpRate / 10, 1), decimal((d.lootRate or 10) / 10, 1)) })
+        table.insert(blocks, { 'h', T('Hunts agora') })
+        table.insert(blocks, { 'p', T('XP x%s e loot x%s. A taxa muda a cada sorteio da janela Hunts; quanto maior a de XP, mais vida e dano ele tem enquanto ela durar. A vida e o dano desta página são os de base.', decimal(d.xpRate / 10, 1), decimal((d.lootRate or 10) / 10, 1)) })
     end
 
     table.insert(blocks, { 'h', T('Loot') })
@@ -659,7 +659,7 @@ local function monsterBlocks(d)
         end
     end
     if any then
-        table.insert(blocks, { 'p', T('Chance de cada item por kill, antes da taxa de loot do Hunt Board. Qualquer item de equipamento ainda pode cair raro (Communis a Mythicus).') })
+        table.insert(blocks, { 'p', T('Chance de cada item por kill, antes da taxa de loot da janela Hunts. Qualquer item de equipamento ainda pode cair raro (Communis a Mythicus).') })
     else
         table.insert(blocks, { 'p', T('Não dropa nada.') })
     end
@@ -731,7 +731,7 @@ function WIKI_BUILDERS.monsterlist(parent)
         end
     end
     scope.tp:setText(T('Com TP'))
-    scope.tp:setTooltip(T('Só as que o Hunts TP do Hunt Board leva até a hunt'))
+    scope.tp:setTooltip(T('Só as que o teleporte da janela Hunts leva até a hunt'))
     scope.tp.onClick = function()
         filter.tp = not filter.tp
         filter.page = 1
@@ -769,7 +769,7 @@ function WIKI_BUILDERS.monsterlist(parent)
             fillList(box)
         end
     end
-    box.head.gold:setTooltip(T('O que uma kill rende em média vendendo o loot ao Gersao, na taxa de loot do servidor (sem o bônus do Hunt Board)'))
+    box.head.gold:setTooltip(T('O que uma kill rende em média vendendo o loot ao Gersao, na taxa de loot do servidor (sem o bônus da janela Hunts)'))
     box.head.weak:setText(T('Fraco a'))
 
     box.pager.prev.onClick = function()

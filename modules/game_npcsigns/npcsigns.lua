@@ -8,7 +8,7 @@
 -- nothing of it.
 local BAG = '/game_npcsigns/images/loot_bag'
 local SIGNS = {
-    ['gersao'] = { text = 'Loot Buyer', icon = BAG },
+    ['gersao'] = { text = 'Loot & Potions', icon = BAG },
     -- the same bag for the two other shops of the temple (the owner, 2026-11-19)
     ['morvena'] = { text = 'Imbuements', icon = BAG },
     ['mehkesh'] = { text = 'Potions', icon = BAG },

@@ -27,7 +27,7 @@ WIKI_NPC_INFO = {
     ['Flora'] = { role = 'Leva para a luta contra a Glooth Fairy (diga fight).' },
     ['Fray'] = { role = 'Trox Quest: troca 10 giant spider silks por 1 spool of yarn.', quest = 'trox' },
     ['Gaara'] = { role = 'Gladiators Missions: 3ª missão.', quest = 'gladiators' },
-    ['Gersao'] = { role = 'Compra todo o loot que os outros NPCs compram, pelo melhor preço, e tem a janela de venda de itens raros. Vende armas de knight e monk, arcos, bestas e munição.' },
+    ['Gersao'] = { role = 'Compra todo o loot que os outros NPCs compram, pelo melhor preço, e tem a janela de venda de itens raros. Vende armas de knight e monk, arcos, bestas, munição e as poções básicas.' },
     ['Gorn'] = { role = 'Utilidades: cordas, pás, varas de pesca, livros, garrafas e outras ferramentas.' },
     ['Hamax'] = { role = 'Trox Quest: 2ª missão.', quest = 'trox' },
     ['Haroun'] = { role = 'Djinn que troca itens: Enchanted Chicken Wing, Warrior Sweat, Fighting Spirit e Magic Sulphur (diga job).' },

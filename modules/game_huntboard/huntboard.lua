@@ -54,6 +54,10 @@ local NO_MEDALS = { name = true, level = true }
 -- the list hid Troll and Bear (9), the best hunts of a new character
 local MY_LEVEL, MY_LEVEL_ROOM = { 0.55, 1.1 }, 3
 
+local function forLevel(monster, level)
+    return (monster.lvl or 0) <= math.max(level + MY_LEVEL_ROOM, math.floor(level * MY_LEVEL[2]))
+end
+
 local PERIOD_LABELS = { hour = 'Hourly', day = 'Daily', month = 'Monthly' }
 local MEDALS = {
     { text = '#ffe066' },
@@ -1531,12 +1535,12 @@ local function pointNewRates()
     local level = player and player:getLevel() or 1
     local best, bestGap
     for _, monster in ipairs(rates.monsters) do
-        if monster.hot then
+        if monster.hot and forLevel(monster, level) then
             local gap = math.abs((monster.lvl or 0) - level)
             if not bestGap or gap < bestGap then
                 best, bestGap = monster, gap
             end
-        elseif not bestGap and monster.tp > 0 and (not best or monster.xp + monster.loot > best.xp + best.loot) then
+        elseif not bestGap and monster.tp > 0 and forLevel(monster, level) and (not best or monster.xp + monster.loot > best.xp + best.loot) then
             best = monster
         end
     end
@@ -1553,7 +1557,7 @@ function hotHunt()
     local level = player and player:getLevel() or 1
     local best, bestGap
     for _, monster in ipairs(rates.monsters or {}) do
-        if monster.hot then
+        if monster.hot and forLevel(monster, level) then
             local gap = math.abs((monster.lvl or 0) - level)
             if not bestGap or gap < bestGap then
                 best, bestGap = monster, gap

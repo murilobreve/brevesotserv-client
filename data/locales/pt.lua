@@ -59,6 +59,12 @@ locale = {
     ["Sell a character in an auction"] = "Vender um personagem em leilão",
     ["Transfer Coins"] = "Transferir coins",
     [", from the Opus"] = ", do Opus",
+    ["The way back is blocked. Kill what is around you and try again."] = "O caminho de volta está bloqueado. Mate o que está em volta e tente de novo.",
+    ["The portal is on another floor: go back the way you came, with the stairs or the rope."] = "O portal fica em outro andar: volte por onde você veio, pela escada ou com a corda.",
+    ["Short of gold"] = "Falta gold",
+    ["Potions: Gersao sells them, beside Ventera's temple."] = "Poções: o Gersao vende, ao lado do templo de Ventera.",
+    ["Loot & Potions"] = "Compra loot, vende poções",
+    ["Help"] = "Ajuda",
     -- the words of the first screen, the shops and the hotkeys (2026-12-23)
     ["Talk"] = "Falar",
     ["Inspect"] = "Inspecionar",

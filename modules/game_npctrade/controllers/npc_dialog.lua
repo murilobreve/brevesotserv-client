@@ -78,6 +78,14 @@ function controllerNpcTrader:ensureDialogHeader(consoleBuffer)
     createDialogLabel(consoleBuffer, buildTalkingToEntry(self.creatureName, os.date('%H:%M')))
 end
 
+-- what a purchase or a sale did, said in the window it was made in
+function controllerNpcTrader:addTradeLine(text)
+    local consoleBuffer = self.isTradeOpen and self:findWidget("#consoleBuffer")
+    if consoleBuffer then
+        createDialogLabel(consoleBuffer, { text = os.date('%H:%M') .. ' ' .. text, color = '#9fd16b' })
+    end
+end
+
 function controllerNpcTrader:onConsoleTextClicked(widget, text)
     if type(widget) == "string" and not text then
         text = widget
