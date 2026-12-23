@@ -1,5 +1,4 @@
 controllerNpcTrader = Controller:new()
-controllerNpcTrader.widthConsole = controllerNpcTrader.DEFAULT_CONSOLE_WIDTH
 controllerNpcTrader.creatureName = ""
 controllerNpcTrader.outfit = nil
 controllerNpcTrader.buttons = {}
@@ -114,34 +113,24 @@ function controllerNpcTrader:onCloseNpcTrade()
         self:legacy_hide()
     else
         self:disconnectNpcTalkEvent()
-        if controllerNpcTrader.ui and controllerNpcTrader.ui:isVisible() then
-            controllerNpcTrader:unloadHtml()
+        if self.ui then
+            self:unloadHtml()
         end
-        controllerNpcTrader.isTradeOpen = false
-        controllerNpcTrader:closeSaleBox()
+        self.isTradeOpen = false
+        self.talkWaits = nil
+        self:closeShopWindow()
         -- (the button under the mouse is gone with the window)
         g_tooltip.hide()
-        if controllerNpcTrader.sellAllWithDelayEvent then
-            removeEvent(controllerNpcTrader.sellAllWithDelayEvent)
-            controllerNpcTrader.sellAllWithDelayEvent = nil
-        end
-        if controllerNpcTrader.sellLootBox then
-            controllerNpcTrader.sellLootBox:destroy()
-            controllerNpcTrader.sellLootBox = nil
-        end
-        if controllerNpcTrader.goodsRefreshEvent then
-            removeEvent(controllerNpcTrader.goodsRefreshEvent)
-            controllerNpcTrader.goodsRefreshEvent = nil
+        if self.sellAllWithDelayEvent then
+            removeEvent(self.sellAllWithDelayEvent)
+            self.sellAllWithDelayEvent = nil
         end
         -- Clean up state
-        controllerNpcTrader.buyItems = {}
-        controllerNpcTrader.sellItems = {}
-        controllerNpcTrader.playerItems = {}
-        controllerNpcTrader.playerMoney = nil
-        controllerNpcTrader.selectedItem = nil
-        controllerNpcTrader.tradeItems = {}
-        controllerNpcTrader.currentList = {}
-        controllerNpcTrader.allTradeItems = {}
+        self.buyItems = {}
+        self.sellItems = {}
+        self.playerItems = nil
+        self.playerMoney = nil
+        self.selectedItem = nil
     end
 end
 

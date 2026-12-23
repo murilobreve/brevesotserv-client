@@ -390,12 +390,16 @@ function displayMessage(mode, text)
         text = loot.explain(text)
     end
     local trade = type(text) == 'string' and (text:find('^Bought %d') or text:find('^Sold %d'))
+    local raw = text
     text = ServerText.translate(text)
-    if trade and modules.game_npctrade and modules.game_npctrade.controllerNpcTrader then
-        modules.game_npctrade.controllerNpcTrader:addTradeLine(text)
-    end
-    if mode == MessageModes.Transaction and modules.game_npctrade and modules.game_npctrade.controllerNpcTrader then
-        modules.game_npctrade.controllerNpcTrader:onSaleMessage(text)
+    -- (what a purchase or a sale did, or why not, is said in the shop's window)
+    local shop = modules.game_npctrade and modules.game_npctrade.controllerNpcTrader
+    if shop and trade then
+        shop:addTradeLine(text, raw)
+    elseif shop and mode == MessageModes.Transaction then
+        shop:onSaleMessage(text, raw)
+    elseif shop and mode == MessageModes.Failure then
+        shop:onTradeFailure(text, raw)
     end
     if g_game.getClientVersion() >= 1300 then
         MessageTypes[MessageModes.Loot] = MessageSettings.loot
