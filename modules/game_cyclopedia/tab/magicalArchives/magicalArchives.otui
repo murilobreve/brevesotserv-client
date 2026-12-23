@@ -67,7 +67,7 @@ UIWidget
 
   MiniPanel
     id: spellAndRune
-    text: Spell / Rune Information
+    !text: tr('Spell / Rune Information')
     anchors.top: InformationBase.top
     anchors.left: InformationBase.right
     anchors.right: parent.right

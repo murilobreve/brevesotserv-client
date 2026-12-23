@@ -60,7 +60,7 @@ UIWidget
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        text: UnLock
+        !text: tr('UnLock')
         @onClick: modules.game_cyclopedia.Cyclopedia.actionCharmButton(self)
       UIWidget
         id: PriceBaseCharm
@@ -89,7 +89,7 @@ UIWidget
         anchors.top: prev.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        text: Clear Charm
+        !text: tr('Clear Charm')
         margin-top: 3
         @onClick: modules.game_cyclopedia.Cyclopedia.clearCharm()
 
@@ -195,7 +195,7 @@ UIWidget
       QtButton 
         id: CreaturesLabel
         height: 20
-        text: Select
+        !text: tr('Select')
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right

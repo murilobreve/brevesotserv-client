@@ -13,7 +13,7 @@ function showBosstiary()
     UI.FilterBase.NemesisIcon:setTooltip(
         "Nemesis\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60")
     -- UI.FilterBase.NemesisIcon:setTooltipAlign(AlignTopLeft)
-    UI.StarBase.Info1:setTooltip("Once you have reached the Prowess level, you can assign the boss\nto a boss slot.")
+    UI.StarBase.Info1:setTooltip(tr("Once you have reached the Prowess level, you can assign the boss\nto a boss slot."))
     -- UI.StarBase.Info1:setTooltipAlign(AlignTopLeft)
     UI.StarBase.Info2:setTooltip(
         "Once you have reached the Expertise Level, you can display the\nboss on a Podium of Vigour.")

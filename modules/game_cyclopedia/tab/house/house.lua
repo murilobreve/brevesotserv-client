@@ -865,7 +865,7 @@ function Cyclopedia.bidHouse(widget)
         if house.bidHolderLimit then
             local label = g_ui.createWidget("Label", UI.bidArea)
             label:setId("yourLimit")
-            label:setText("Your Limit: ")
+            label:setText(tr("Your Limit: "))
             label:setColor("#909090")
             label:setWidth(90)
             label:setHeight(15)
@@ -900,7 +900,7 @@ function Cyclopedia.bidHouse(widget)
 
         local label = g_ui.createWidget("Label", UI.bidArea)
         label:setId("soFar")
-        label:setText("There is not bid so far.")
+        label:setText(tr("There is not bid so far."))
         label:setColor("#C0C0C0")
         label:addAnchor(AnchorTop, "prev", AnchorBottom)
         label:addAnchor(AnchorLeft, "parent", AnchorLeft)
@@ -1141,7 +1141,7 @@ function Cyclopedia.reloadHouseList()
                 if data.shop then
                     local icon = g_ui.createWidget("HouseIcon", widget.icons)
                     -- icon:setImageSource("/game_cyclopedia/images/house-shop")
-                    icon:setTooltip("This house is a shop.")
+                    icon:setTooltip(tr("This house is a shop."))
                 end
             end
         end
@@ -1276,7 +1276,7 @@ function Cyclopedia.selectHouse(widget)
     if widget.data.shop then
         local icon = g_ui.createWidget("HouseIcon", UI.LateralBase.icons)
         -- icon:setImageSource("/game_cyclopedia/images/house-shop")
-        icon:setTooltip("This house is a shop.")
+        icon:setTooltip(tr("This house is a shop."))
     end
 
     if widget.data.description ~= "" then
@@ -1289,7 +1289,7 @@ function Cyclopedia.selectHouse(widget)
     resetSelectedInfo()
 
     if widget.data.hasBid then
-        UI.LateralBase.AuctionLabel:setText("Auction")
+        UI.LateralBase.AuctionLabel:setText(tr("Auction"))
 
         local formattedDate = os.date("%b %d, %H:%M", widget.data.bidEnd)
         local date = string.format("%s %s", formattedDate, "CET")
@@ -1311,7 +1311,7 @@ function Cyclopedia.selectHouse(widget)
         local formattedDate = os.date("%b %d, %H:%M", widget.data.paidUntil)
         local date = string.format("%s %s", formattedDate, "CET")
 
-        UI.LateralBase.AuctionLabel:setText("Rental Details")
+        UI.LateralBase.AuctionLabel:setText(tr("Rental Details"))
         UI.LateralBase.AuctionText:setColoredText("{            Tenant: , #909090}" .. widget.data.owner ..
                                                       "\n{         Paid Until: , #909090}" .. date)
 
@@ -1329,15 +1329,15 @@ function Cyclopedia.selectHouse(widget)
             UI.LateralBase.transferValue:setText(comma_value(widget.data.transferValue))
         end
     else
-        UI.LateralBase.AuctionLabel:setText("Auction")
-        UI.LateralBase.AuctionText:setText("There is no bid so far.\nBe the first to bid on this house.")
+        UI.LateralBase.AuctionLabel:setText(tr("Auction"))
+        UI.LateralBase.AuctionText:setText(tr("There is no bid so far.\nBe the first to bid on this house."))
     end
 
     if widget.data.rented then
         if widget.data.isYourOwner then
             local button = g_ui.createWidget("Button", UI.LateralBase)
             button:setId("transferButton")
-            button:setText("Transfer")
+            button:setText(tr("Transfer"))
             button:setColor("#C0C0C0")
             -- button:setFont("verdana-bold-8px-antialiased")
             button:setWidth(64)
@@ -1349,7 +1349,7 @@ function Cyclopedia.selectHouse(widget)
             button.onClick = Cyclopedia.transferHouse
             button = g_ui.createWidget("Button", UI.LateralBase)
             button:setId("moveOutButton")
-            button:setText("Move Out")
+            button:setText(tr("Move Out"))
             button:setColor("#C0C0C0")
             -- button:setFont("verdana-bold-8px-antialiased")
             button:setWidth(64)
@@ -1362,7 +1362,7 @@ function Cyclopedia.selectHouse(widget)
     elseif widget.data.inTransfer and not widget.data.isTransferOwner then
         local button = g_ui.createWidget("Button", UI.LateralBase)
         button:setId("cancelTransfer")
-        button:setText("Cancel Transfer")
+        button:setText(tr("Cancel Transfer"))
         button:setColor("#C0C0C0")
         -- button:setFont("verdana-bold-8px-antialiased")
         button:setWidth(86)
@@ -1375,7 +1375,7 @@ function Cyclopedia.selectHouse(widget)
     elseif widget.data.isTransferOwner then
         local button = g_ui.createWidget("Button", UI.LateralBase)
         button:setId("rejectTransfer")
-        button:setText("Reject Transfer")
+        button:setText(tr("Reject Transfer"))
         button:setColor("#C0C0C0")
         -- button:setFont("verdana-bold-8px-antialiased")
         button:setWidth(86)
@@ -1389,7 +1389,7 @@ function Cyclopedia.selectHouse(widget)
 
         local transferButton = g_ui.createWidget("Button", UI.LateralBase)
         transferButton:setId("acceptTransfer")
-        transferButton:setText("Accept Transfer")
+        transferButton:setText(tr("Accept Transfer"))
         transferButton:setColor("#C0C0C0")
         -- transferButton:setFont("verdana-bold-8px-antialiased")
         transferButton:setWidth(86)
@@ -1408,7 +1408,7 @@ function Cyclopedia.selectHouse(widget)
     else
         local button = g_ui.createWidget("Button", UI.LateralBase)
         button:setId("bidButton")
-        button:setText("Bid")
+        button:setText(tr("Bid"))
         button:setColor("#C0C0C0")
         -- button:setFont("verdana-bold-8px-antialiased")
         button:setWidth(64)
