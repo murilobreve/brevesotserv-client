@@ -60,6 +60,8 @@
   var arriving = 0; // bytes here of the start's next block
   var wakeUp = null;
   var updates = 0; // times the site's file was not the one of the list
+  var doubt = false; // it has not what the start needs: its list is read first
+  var useful = 0; // blocks that arrived right, or part of one that is kept
 
   var startBytes = 0;
   for (var s = 0; s < list.start; s++) startBytes += blocks[s].size;
@@ -374,7 +376,10 @@
     blocks[first].part = null;
     var checks = [];
     var answer = null;
+    var had = got;
     try {
+      // (the blocks may be elsewhere in the file now: `bring` looks again)
+      if (doubt) return void (await readList());
       answer = await request(
         blocks[first].at + got,
         blocks[last].at + blocks[last].size - 1,
@@ -421,6 +426,7 @@
       if (part && index <= last) {
         blocks[index].part = part;
         blocks[index].got = got;
+        if (index > first || got > had) useful++;
       }
       var seconds = (performance.now() - began) / 1000;
       if (bytes > 100000 && seconds > 0.05) speed = speed ? speed * 0.6 + (bytes / seconds) * 0.4 : bytes / seconds;
@@ -432,6 +438,7 @@
   // a block just downloaded: the bytes must be the ones of the list
   async function check(index, bytes) {
     if ((await hashOf(bytes)) !== blocks[index].hash) return false;
+    useful++;
     arrived(index, bytes);
     store(index, bytes);
     return true;
@@ -453,16 +460,18 @@
       both.set(head);
       both.set(piece.value, head.length);
       head = both;
-      if (head.length >= HEAD) size = HEAD + new DataView(head.buffer).getUint32(8, true);
+      if (head.length < HEAD) continue;
+      if (String.fromCharCode.apply(null, head.subarray(0, 8)) !== "MYTHPACK") break;
+      size = HEAD + new DataView(head.buffer).getUint32(8, true);
     }
     reader.cancel().catch(function () {});
     var now = null;
     try {
       now = JSON.parse(new TextDecoder().decode(head.subarray(HEAD, size)));
     } catch (e) {}
-    if (now && now.base === list.base && now.blocks.join() === list.blocks.join()) throw new Error("the bytes arrived damaged");
-
-    if (!data.started && startOver(now ? now.code + now.base : "another format")) return new Promise(function () {});
+    var same = now && now.base === list.base && now.blocks.join() === list.blocks.join();
+    if (same && !doubt) throw new Error("the bytes arrived damaged");
+    if (!same && !data.started && startOver(now ? now.code + now.base : "another format")) return new Promise(function () {});
     if (!now) now = { base: 0, blocks: [] };
     var places = new Map();
     var at = now.base;
@@ -470,16 +479,18 @@
       places.set(now.blocks[i], at);
       at += now.blocks[i + 1];
     }
-    var lost = false;
+    var lacks = function (block) {
+      return !block.stored && !block.here && !places.has(block.hash);
+    };
+    // the game does not open without its start: the site is asked again, only
+    // for its list, until it has it
+    doubt = !data.started && blocks.slice(0, list.start).some(lacks);
     blocks.forEach(function (block, index) {
       block.part = null;
       if (places.has(block.hash)) block.at = places.get(block.hash);
-      else if (block.stored || block.here) return;
-      // (the game does not open without these: the site is asked again)
-      else if (index < list.start && !data.started) lost = true;
-      else gone(index);
+      else if (!doubt && lacks(block)) gone(index);
     });
-    if (lost || ++updates > 3) throw new Error("the site has another version");
+    if (doubt || (!same && ++updates > 3)) throw new Error("the site has another version");
   }
 
   // once for each version, or a page kept by a proxy would reload forever
@@ -497,7 +508,7 @@
 
   // tries until it works: a cut connection goes on from the byte it stopped at
   async function insist(work) {
-    var had = data.stats.downloaded;
+    var had = useful;
     for (var tries = 1; ; tries++) {
       try {
         await work();
@@ -505,8 +516,8 @@
         return;
       } catch (e) {
         // a line that falls often but brings something each time
-        if (data.stats.downloaded > had) tries = 1;
-        had = data.stats.downloaded;
+        if (useful > had) tries = 1;
+        had = useful;
         console.warn("[package] " + ((e && e.message) || e) + ", again (" + tries + ")");
         if (tries > 1 || !navigator.onLine) trouble(navigator.onLine ? "site" : "offline");
         await Promise.race([
@@ -668,11 +679,12 @@
     await readStored(here);
     progress();
     readAhead();
-    await bringAll();
-    data.complete = true;
-    // the package of older versions, in one piece (182 MB)
+    // the package of older versions, in one piece (182 MB): its room is for
+    // these blocks now
     try {
       indexedDB.deleteDatabase("EM_PRELOAD_CACHE");
     } catch (e) {}
+    await bringAll();
+    data.complete = true;
   })();
 })();
