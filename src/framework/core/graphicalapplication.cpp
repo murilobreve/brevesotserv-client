@@ -50,6 +50,7 @@
 #endif
 #include <framework/core/configmanager.h>
 #include <framework/html/htmlmanager.h>
+#include <framework/platform/browserpackage.h>
 #include <framework/platform/platformwindow.h>
 
 GraphicalApplication g_app;
@@ -188,6 +189,17 @@ void GraphicalApplication::mainLoop() {
         g_drawPool.draw();
     }
 
+    // the page takes its first screen away once the game's own is drawn
+    // (shell.html); the frame after the one that drew it is surely on screen
+    static int framesDrawn = 0;
+    if (framesDrawn < 3 && m_interfaceReady && ++framesDrawn == 3) {
+        // clang-format off
+        MAIN_THREAD_ASYNC_EM_ASM({
+            if (window.mythosShown) window.mythosShown();
+        });
+        // clang-format on
+    }
+
     if (m_graphicFrameCounter.update()) {
         g_dispatcher.addEvent([this, fps = FPS()] {
             g_lua.callGlobalField("g_app", "onFps", fps);
@@ -241,6 +253,11 @@ void GraphicalApplication::run()
         while (!m_stopping) {
             poll();
 
+#ifdef __EMSCRIPTEN__
+            // the files still being downloaded leave room for the game's traffic
+            g_browserPackage.setPlaying(g_game.isOnline());
+#endif
+
             if (!g_window.isVisible()) {
                 stdext::millisleep(10);
                 continue;
@@ -256,6 +273,9 @@ void GraphicalApplication::run()
             if (!g_game.isOnline() && canDrawForeground) {
                 AutoStat s(STATS_RENDER, "DrawForegroundUI");
                 g_ui.render(DrawPoolType::FOREGROUND);
+#ifdef __EMSCRIPTEN__
+                m_interfaceReady = true;
+#endif
             } else if (canDrawMap()) {
                 if (canDrawForeground) {
                     tasks.emplace_back(g_asyncDispatcher->submit_task([] {

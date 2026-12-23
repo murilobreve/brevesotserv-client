@@ -144,6 +144,10 @@ protected:
 private:
     bool canDrawMap() const;
     bool m_onInputEvent{ false };
+#ifdef __EMSCRIPTEN__
+    // the interface was rendered for the first time
+    std::atomic<bool> m_interfaceReady{ false };
+#endif
     bool m_optimize{ true };
     bool m_forceEffectOptimization{ true };
     bool m_drawEffectOnTop{ false };

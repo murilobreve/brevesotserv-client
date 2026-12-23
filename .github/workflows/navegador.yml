@@ -111,11 +111,23 @@ jobs:
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           cmake --build build-emscripten --target otclient -j"$(nproc)"
 
+      # the pictures and fonts already made smaller: only new ones take time
+      - name: Restore the smaller pictures
+        uses: actions/cache@v4
+        with:
+          path: .pack-cache
+          key: pack-${{ hashFiles('browser/pack.py', 'data/**/*.png', 'modules/**/*.png', 'mods/**/*.png', 'data/**/*.ttf') }}
+          restore-keys: pack-
+
+      # the files in blocks: the game opens after the first ones
       - name: Package
         run: |
-          mkdir out
-          cp build-emscripten/bin/otclient.html out/index.html
-          cp build-emscripten/bin/otclient.js build-emscripten/bin/otclient.wasm build-emscripten/bin/otclient.data out/
+          python=python3
+          # (without these two it works the same, only with a larger download)
+          if python3 -m venv "$RUNNER_TEMP/pack" && "$RUNNER_TEMP/pack/bin/pip" install -q pyoxipng==9.1.1 fonttools==4.60.1; then
+            python="$RUNNER_TEMP/pack/bin/python"
+          fi
+          "$python" browser/pack.py --cache .pack-cache build-emscripten/bin out
           echo "$GITHUB_SHA" > out/versao.txt
           ls -la out
 
