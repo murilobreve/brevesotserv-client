@@ -2359,7 +2359,7 @@ updateTracker = function()
         tracker.medal:setColor(resting(kind) and REST_COLOR or '#a0a0a0')
         bottom = 41 + (medal and 2 + fitLine(tracker.medal, medalLine(kind)) or 0)
         tracker:setTooltip((free and say('Task livre: %s', 'Free task: %s', name or '') or say('Etapa %d das Linked Tasks: %s.\nMate a contagem e ganhe experiência, gold e Hunt Points; depois vem o próximo monstro.', 'Step %d of the Linked Tasks: %s.\nKill the count for experience, gold and Hunt Points; the next monster follows.', linked.index or 0, name or ''))
-            .. (resting(kind) and say('\nO tempo da medalha para na área protegida e volta quando você sair dela.', '\nThe medal\'s time stops in a protected area and goes on when you leave it.') or '')
+            .. (resting(kind) and say('\nO tempo da medalha para na cidade e em área protegida, e volta quando você sair.', '\nThe medal\'s time stops in town and in a protected area, and goes on when you leave.') or '')
             .. '\n' .. tr('Clique para abrir a task'))
     else
         tracker:setTooltip(nil)

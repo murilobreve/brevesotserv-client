@@ -351,7 +351,7 @@ WIKI_PAGES.seals = {
               { { 'Difícil (2 caveiras)', '#f7a55f' }, 'Dentro do tempo da task (level 100)', 'x1,5', 'nível 2' },
               { { 'Insano (3 caveiras)', '#f75f5f' }, 'Num tempo menor e sem morrer (level 200)', 'x2,5', 'nível 3' },
           } },
-        { 'p', 'Vale para a task livre e para cada Linked Task. Se o tempo acabar, ou se você morrer no Insano, a task é perdida com as kills feitas (uma Linked Task volta a zero). Esse relógio só para com você offline; o tempo da medalha também para na área protegida (a cidade).' },
+        { 'p', 'Vale para a task livre e para cada Linked Task. Se o tempo acabar, ou se você morrer no Insano, a task é perdida com as kills feitas (uma Linked Task volta a zero). Esse relógio só para com você offline; o tempo da medalha também para na cidade e em área protegida.' },
         { 'h', 'O selo' },
         { 'p', 'Cada nível do selo é +1% de dano contra aquele monstro (e os que valem para a task dele), para sempre. No nível 3, +3% no loot dele. Uma Linked Task dá o selo de nível 1.' },
         { 'h', 'Troféus' },
