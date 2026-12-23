@@ -677,7 +677,7 @@ function showItems()
         local ItemCat = g_ui.createWidget("ItemCategory", UI.CategoryList)
 
         ItemCat:setId(data.id)
-        ItemCat:setText(data.name)
+        ItemCat:setText(tr(data.name))
         ItemCat:setBackgroundColor(CategoryColor)
         ItemCat:setPhantom(false)
         ItemCat.BaseColor = CategoryColor

@@ -32,17 +32,17 @@ function showHouse()
 
     if not Cyclopedia.House.Loaded then
         for i = 1, #Cyclopedia.StateList do
-            UI.TopBase.StatesOption:addOption(Cyclopedia.StateList[i].Title, i)
+            UI.TopBase.StatesOption:addOption(tr(Cyclopedia.StateList[i].Title), i)
             UI.TopBase.StatesOption.onOptionChange = Cyclopedia.houseChangeState
         end
 
         for i = 0, #Cyclopedia.CityList do
-            UI.TopBase.CityOption:addOption(Cyclopedia.CityList[i].Title, i)
+            UI.TopBase.CityOption:addOption(tr(Cyclopedia.CityList[i].Title), i)
             UI.TopBase.CityOption.onOptionChange = Cyclopedia.selectTown
         end
 
         for i = 1, #Cyclopedia.SortList do
-            UI.TopBase.SortOption:addOption(Cyclopedia.SortList[i].Title, i)
+            UI.TopBase.SortOption:addOption(tr(Cyclopedia.SortList[i].Title), i)
             UI.TopBase.SortOption.onOptionChange = Cyclopedia.houseSort
         end
 
@@ -55,9 +55,9 @@ function showHouse()
     Cyclopedia.selectTown({
         data = 0
     })
-    UI.TopBase.StatesOption:setOption("All States", true)
-    UI.TopBase.CityOption:setOption("Own Houses", true)
-    UI.TopBase.SortOption:setOption("Sort by name", true)
+    UI.TopBase.StatesOption:setOption(tr("All States"), true)
+    UI.TopBase.CityOption:setOption(tr("Own Houses"), true)
+    UI.TopBase.SortOption:setOption(tr("Sort by name"), true)
 
     Cyclopedia.House.lastTown = nil
 end
@@ -316,8 +316,8 @@ function Cyclopedia.rejectTransfer()
             end
             ]]--
 
-            UI.TopBase.StatesOption:setOption("All States", true)
-            UI.TopBase.SortOption:setOption("Sort by name", true)
+            UI.TopBase.StatesOption:setOption(tr("All States"), true)
+            UI.TopBase.SortOption:setOption(tr("Sort by name"), true)
         end
 
         local function noCallback()
@@ -384,8 +384,8 @@ function Cyclopedia.acceptTransfer()
             Cyclopedia.House.ignore = true
 
             -- g_game.requestShowHouses("")
-            UI.TopBase.StatesOption:setOption("All States", true)
-            UI.TopBase.SortOption:setOption("Sort by name", true)
+            UI.TopBase.StatesOption:setOption(tr("All States"), true)
+            UI.TopBase.SortOption:setOption(tr("Sort by name"), true)
         end
 
         local function noCallback()
@@ -459,8 +459,8 @@ function Cyclopedia.cancelTransfer()
             end
             ]]--
 
-            UI.TopBase.StatesOption:setOption("All States", true)
-            UI.TopBase.SortOption:setOption("Sort by name", true)
+            UI.TopBase.StatesOption:setOption(tr("All States"), true)
+            UI.TopBase.SortOption:setOption(tr("Sort by name"), true)
         end
 
         local function noCallback()
@@ -570,8 +570,8 @@ function Cyclopedia.transferHouse()
             end
             ]]--
 
-            UI.TopBase.StatesOption:setOption("All States", true)
-            UI.TopBase.SortOption:setOption("Sort by name", true)
+            UI.TopBase.StatesOption:setOption(tr("All States"), true)
+            UI.TopBase.SortOption:setOption(tr("Sort by name"), true)
         end
 
         local function noCallback()

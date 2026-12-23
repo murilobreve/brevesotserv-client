@@ -132,7 +132,7 @@ UIWidget
           anchors.fill: parent
           margin-left: 5
           height: 17
-          placeholder: Type to search
+          !placeholder: tr('Type to search')
           placeholder-color: #6E706F
           @onTextChange: modules.game_cyclopedia.Cyclopedia.onSearchTextChange(self:getText(), self:getParent():getParent())
 

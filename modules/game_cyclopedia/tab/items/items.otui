@@ -218,7 +218,7 @@ UIWidget
     size: 14 14
     image-source: /images/ui/buttons/button-erase-small-up-2
     image-clip: 0 0 14 14
-    tooltip: Clear all text from the search field.
+    !tooltip: tr('Clear all text from the search field.')
     @onClick: modules.game_cyclopedia.Cyclopedia.ItemSearch("", true)
     $pressed:
       image-source: /images/ui/buttons/button-erase-small-down-2

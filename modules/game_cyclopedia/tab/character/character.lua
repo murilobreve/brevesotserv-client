@@ -1161,16 +1161,13 @@ function Cyclopedia.createCharacterDescription()
     local descriptions = {
         { Level = player:getLevel() },
         { Vocation = player:getVocationNameByClientId() },
-        { loyaltyTitle = "?" },
-        { Prey = "?" },
-        { Outfit = "?" },
         { }
     }
 
     for _, description in ipairs(descriptions) do
         local widget = g_ui.createWidget("UIWidget", UI.InfoBase.DetailsBase.List)
         for key, value in pairs(description) do
-            widget:setText(key .. ": " .. value)
+            widget:setText(tr(key) .. ": " .. value)
             widget:setColor("#C0C0C0")
         end
         widget:setTextWrap(true)
