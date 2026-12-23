@@ -31,6 +31,7 @@ local ghosts = {}
 local spin = 0 -- how far it has rolled, in turns
 local heading = 0
 local frameEvent, lastFrame
+local downAt -- Space went down
 local pressedAt -- Space went down with the ball at his feet
 local charge
 local dots = {}
@@ -287,12 +288,13 @@ local function endCharge()
 end
 
 local function onSpaceDown()
-    if pressedAt or not data or not data.foot then
+    if downAt or not data or not data.foot then
         return
     end
+    downAt = g_clock.millis()
     send('ball')
     if mine() then
-        pressedAt = g_clock.millis()
+        pressedAt = downAt
         local player = g_game.getLocalPlayer()
         charge = g_ui.createWidget('FootCharge')
         charge:setVisible(false)
@@ -309,11 +311,14 @@ local function onSpaceDown()
     end
 end
 
+-- (always told: the server may have seen the ball at his feet when this
+-- client did not yet)
 local function onSpaceUp()
-    if pressedAt then
-        send('ball:' .. (g_clock.millis() - pressedAt))
-        endCharge()
+    if downAt then
+        send('ball:' .. (g_clock.millis() - downAt))
+        downAt = nil
     end
+    endCharge()
 end
 
 -- ------------------------------------------------------------ the choice
@@ -442,15 +447,18 @@ local function drawRadar(text)
         return
     end
     local radar = boxes.radar
-    local cell = 6
+    -- (a small window has a smaller one)
+    local cell = mapPanel():getHeight() < 400 and 4 or 6
     if not alive(radar) then
         radar = g_ui.createWidget('FootRadar', mapPanel())
-        radar:setSize({ width = foot.w * cell, height = foot.h * cell })
         radar:setMarginRight(8)
         boxes.radar = radar
         dots = {}
     end
-    radar:setMarginBottom(barRoom() + 8)
+    radar:setSize({ width = foot.w * cell, height = foot.h * cell })
+    -- (over the box of his breath where both do not fit side by side)
+    local narrow = mapPanel():getWidth() < 340 + 2 * (foot.w * cell + 16)
+    radar:setMarginBottom(barRoom() + (narrow and 56 or 8))
     local count = 0
     local function dot(x, y, color, size)
         count = count + 1
@@ -531,6 +539,11 @@ local function drawMatch()
         end
         me.hint:setText(L('Espaço: passa ou dribla · segure: chuta · sem a bola: carrinho'))
         me:setWidth(math.max(330, me.hint:getTextSize().width + 18))
+    end
+    -- (penalties have their own line, on top, and nobody runs)
+    me:setVisible(not foot.pens)
+    if alive(boxes.radar) then
+        boxes.radar:setVisible(not foot.pens)
     end
     me:setMarginBottom(barRoom() + 8)
     me.name:setText((foot.name or '') .. (foot.fire and L('  (chuteira de fogo!)') or ''))
@@ -635,7 +648,7 @@ function Football.close()
     if not data and not ball then
         return
     end
-    data = nil
+    data, downAt = nil, nil
     endCharge()
     setBall(nil)
     if frameEvent then
