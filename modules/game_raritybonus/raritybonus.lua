@@ -303,7 +303,7 @@ local function onOpcode(protocol, opcode, data)
         local wears = journey and journey.wearsRare and journey.wearsRare()
         if data.ready and wears ~= false and not (window and window:isVisible()) and modules.game_brevespanel then
             modules.game_brevespanel.notify('bonus',
-                tr('You have %d Rarity XP: enough for new bonuses.', xp),
+                trNumbers('You have %d Rarity XP: enough for new bonuses.', xp),
                 tr('Open'))
         end
     elseif action == 'bonuses' then
@@ -354,7 +354,7 @@ local function openCoinsSite()
 end
 
 local function packPrice(pack)
-    return pack.currency == 'coins' and tr('%d coins', pack.price) or tr('%d Hunt Points', pack.price)
+    return pack.currency == 'coins' and trNumbers('%d coins', pack.price) or trNumbers('%d Hunt Points', pack.price)
 end
 
 fillShop = function()
@@ -387,23 +387,23 @@ fillShop = function()
         row.buy:setText(packPrice(pack))
         if coins then
             -- short of coins: the button still works, and opens the site
-            row.buy:setTooltip(enough and tr('Buy %d Rarity XP for %d Mythos Coins.', pack.xp, pack.price)
-                or tr('You have %d Mythos Coins, %d short. Click to get coins on the site.', have, pack.price - have))
+            row.buy:setTooltip(enough and trNumbers('Buy %d Rarity XP for %d Mythos Coins.', pack.xp, pack.price)
+                or trNumbers('You have %d Mythos Coins, %d short. Click to get coins on the site.', have, pack.price - have))
             row.buy.onClick = function()
                 if not enough then
-                    confirm(tr('Mythos Coins'), tr('This pack costs %d Mythos Coins and you have %d.\n\nOpen the site to get more coins?', pack.price, have), openCoinsSite)
+                    confirm(tr('Mythos Coins'), trNumbers('This pack costs %d Mythos Coins and you have %d.\n\nOpen the site to get more coins?', pack.price, have), openCoinsSite)
                     return
                 end
-                confirm(tr('Buy Rarity XP'), tr('Buy %d Rarity XP for %d Mythos Coins?', pack.xp, pack.price), function()
+                confirm(tr('Buy Rarity XP'), trNumbers('Buy %d Rarity XP for %d Mythos Coins?', pack.xp, pack.price), function()
                     send({ action = 'buyXp', pack = pack.id })
                 end)
             end
         else
             row.buy:setEnabled(enough)
-            row.buy:setTooltip(enough and tr('Buy %d Rarity XP for %d Hunt Points.', pack.xp, pack.price)
-                or tr('You have %d Hunt Points, %d short. The Linked Tasks and the free task give more.', have, pack.price - have))
+            row.buy:setTooltip(enough and trNumbers('Buy %d Rarity XP for %d Hunt Points.', pack.xp, pack.price)
+                or trNumbers('You have %d Hunt Points, %d short. The Linked Tasks and the free task give more.', have, pack.price - have))
             row.buy.onClick = function()
-                confirm(tr('Buy Rarity XP'), tr('Buy %d Rarity XP for %d Hunt Points?', pack.xp, pack.price), function()
+                confirm(tr('Buy Rarity XP'), trNumbers('Buy %d Rarity XP for %d Hunt Points?', pack.xp, pack.price), function()
                     send({ action = 'buyXp', pack = pack.id })
                 end)
             end

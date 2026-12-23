@@ -338,6 +338,35 @@ ForgeMain < MythosPrimaryButton
     anchors.centerIn: parent
 
 // one total of My bonuses
+// a rare item of the backpack under the totals: what it would give if worn
+ForgeBagRow < UIWidget
+  height: 40
+
+  ForgeSlot
+    id: slot
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+
+  Label
+    id: name
+    anchors.left: slot.right
+    anchors.right: parent.right
+    anchors.top: slot.top
+    margin-top: 4
+    margin-left: 8
+    height: 14
+    font: verdana-11px-antialised
+
+  Label
+    id: gives
+    anchors.left: name.left
+    anchors.right: parent.right
+    anchors.top: name.bottom
+    margin-top: 1
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+
 ForgeTotalRow < UIWidget
   height: 22
 
@@ -1071,15 +1100,16 @@ MythosWindow
           height: 18
           text-auto-resize: false
           anchors.right: parent.right
-          !text: tr('What your rare items and the Opus add up to.')
+          !text: tr('Only what you wear counts, plus the Opus.')
 
         ScrollablePanel
           id: list
           anchors.top: parent.top
           anchors.left: parent.left
           anchors.right: listScroll.left
-          anchors.bottom: from.top
+          anchors.bottom: bag.top
           margin-right: 4
+          margin-bottom: 4
           vertical-scrollbar: listScroll
           layout:
             type: grid
@@ -1099,5 +1129,44 @@ MythosWindow
           id: none
           anchors.centerIn: parent
           text-auto-resize: true
-          !text: tr('No bonus from the items worn')
+          text-align: center
+          !text: tr('No bonus yet: wear a rare item to get what it gives.')
           visible: false
+
+        // the rare items he carries and does not wear
+        UIWidget
+          id: bag
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: from.top
+          margin-bottom: 6
+          height: 58
+          visible: false
+
+          ForgeDim
+            id: caption
+            anchors.left: parent.left
+            anchors.top: parent.top
+            text-auto-resize: true
+            color: #f7a55f
+            !text: tr('In the backpack, not counting:')
+
+          UIWidget
+            id: slots
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            anchors.right: parent.right
+            anchors.top: caption.bottom
+            margin-top: 4
+            layout:
+              type: grid
+              cell-size: 326 40
+              cell-spacing: 2
+              num-columns: 2
+
+          ForgeDim
+            id: more
+            anchors.right: parent.right
+            anchors.top: parent.top
+            margin-right: 8
+            text-auto-resize: true

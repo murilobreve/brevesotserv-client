@@ -85,9 +85,7 @@ local PT = {
     ['Unique effect'] = 'Efeito único',
     ['and'] = 'e',
     ["+%d%% stronger in its finder's hands"] = '+%d%% mais forte nas mãos de quem achou',
-    -- the flat bonuses as the server names them (RarityConfig.flatPhrases)
-    ['%s damage on every hit and spell'] = '%s de dano em cada golpe e magia',
-    ['%s damage from every monster hit'] = '%s no dano de cada golpe de monstro',
+    -- a flat bonus the looker's level cuts
     ['(%s at your level, all of it from level %d)'] = '(%s no seu nível, inteiro a partir do nível %d)',
     ['(%s at your level)'] = '(%s no seu nível)',
     ['Classification'] = 'Classificação',
@@ -205,6 +203,12 @@ local function addStat(parent, label, value, valueColor)
     return row
 end
 
+-- the server's look text says "46.00 oz"
+local function weightLine(text)
+    local oz = tostring(text):match('^([%d%.]+) oz$')
+    return oz and weightText(oz) or text
+end
+
 local function addLine(parent, text, color)
     local line = g_ui.createWidget('ItemCardLine', parent)
     line:setText(text)
@@ -319,16 +323,13 @@ local function bonusRow(widget, text, hasBar)
     return row
 end
 
--- a flat bonus as a sentence ("+120 damage on every hit and spell") and,
--- when the looker's level lets less of it through, what he gets now
+-- a bonus by its one name (bonusnames.lua) and, for a flat one when the
+-- looker's level lets less of it through, what he gets now
 local function bonusLine(bonus)
-    if type(bonus.phrase) ~= 'string' or bonus.phrase == '' then
-        return bonusInLanguage(bonus.text or '')
-    end
+    local text = bonusInLanguage(bonus.text or '')
     local function signed(v)
         return (bonus.sign or '+') .. tostring(math.floor((tonumber(v) or 0) + 0.5))
     end
-    local text = string.format(t(bonus.phrase), signed(bonus.value))
     if tonumber(bonus.now) then
         text = text .. ' ' .. (tonumber(bonus.fullLevel) and string.format(t('(%s at your level, all of it from level %d)'), signed(bonus.now), tonumber(bonus.fullLevel))
             or string.format(t('(%s at your level)'), signed(bonus.now)))
@@ -510,7 +511,7 @@ local function fill(widget, data)
             addLine(widget, line)
         end
         if data.weight then
-            addStat(widget, t('Weight'), data.weight)
+            addStat(widget, t('Weight'), weightLine(data.weight))
         end
     end
 
