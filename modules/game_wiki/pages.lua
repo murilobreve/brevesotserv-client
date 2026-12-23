@@ -330,8 +330,8 @@ WIKI_PAGES.bosses = {
 -- the bar in doors, "caçar tem que ser o mais importante"). The numbers are
 -- those files' own config tables: seals.lua, trophies.lua, welcome.lua,
 -- milestones.lua, points.lua and hunt_tasks/00_config.lua (daily.degrees).
--- (2026-12-23: the Maestria, the Temporada, the presence prizes, Rarity XP
--- and its Roulette left the game and these pages.) Keep them in sync when one of
+-- (2026-12-23: the Maestria, the Temporada and the presence prizes left the
+-- game and these pages.) Keep them in sync when one of
 -- them is rebalanced. (2026-12-06, Phase 1: the divisions, the hunt's Alfa,
 -- the server goal and the full server's bonus left the game on 2026-12-03
 -- and left these pages; the door is Hoje, the boss difficulties Normal /
@@ -376,10 +376,10 @@ WIKI_PAGES.welcome = {
         { 'lead', 'Os 7 primeiros dias que a sua conta joga 30 minutos (com um personagem level 20 ou mais) pagam um prêmio cada, um melhor que o outro. Não precisa ser seguido.' },
         { 'table', widths = { 100, 440 }, head = { 'Dia', 'Prêmio (preso ao personagem)' },
           rows = {
-              { '1', '80 Hunt Points' },
+              { '1', '20 Hunt Points e 100 Rarity XP' },
               { '2', 'Poção de XP (+50% por 1 hora)' },
               { '3', '2 exercise weapons (500 cargas)' },
-              { '4', '160 Hunt Points' },
+              { '4', '40 Hunt Points e 200 Rarity XP' },
               { '5', '5 Prey Wildcards' },
               { '6', '3 exercise weapons (500 cargas)' },
               { '7', 'Pergaminho de Raridade, 50 Hunt Points e um Baú de Madeira' },
@@ -605,11 +605,12 @@ WIKI_PAGES.items = {
               { { 'Legendarius', '#e2a443' }, '15%', '25%', '30%', '30%', '' },
               { { 'Mythicus', '#e8e4ff' }, '10%', '20%', '25%', '25%', '20%' },
           } },
-        { 'p', 'Nenhum grau passa do teto que só o grau acima alcança, e nenhum bônus fica abaixo da metade do começo da faixa do grau (num Mythicus, nunca abaixo de 15% da faixa do bônus).' },
+        { 'p', 'Nenhum grau passa do teto que só o grau acima alcança, e nenhum bônus fica abaixo da metade do começo da faixa do grau (num Mythicus, nunca abaixo de 15% da faixa do bônus). Girar a Roleta sorteia tudo de novo, inclusive quantos bônus o item tem.' },
         { 'table', widths = { 140, 74, 60, 80, 86, 70 }, head = { 'Origem', 'Communis', 'Rarus', 'Praeclarus', 'Legendarius', 'Mythicus' },
           rows = {
-              gradeRow('Quest', '#c8c8c8', { 40, 32, 18, 8, 2 }),
+              gradeRow('Quest', '#c8c8c8', { 40, 32, 18, 10, 0 }),
           } },
+        { 'note', 'Mythicus só cai de monstro. O Upgrade, os pergaminhos, os baús e a Loja vão até Legendarius.' },
         { 'h', 'Qualquer monstro raro, qualquer grau' },
         { 'p', 'Todo monstro raro pode dar todos os graus, do rat ao demon. O que muda a chance é o tier: um Pale quase nunca dá Legendarius ou Mythicus, um Obsidian dá em 6% dos itens e o Lord of Death em 20%.' },
         { 'h', 'Bônus de quem achou' },
@@ -840,6 +841,20 @@ WIKI_PAGES.affixes = {
               { 'Holy', { 'Sacer', '#ffe082' } }, { 'Death', { 'Mortifer', '#b07ad8' } },
               { 'Physical', { 'Corporalis', '#b0bec5' } },
           } },
+        { 'h', 'Rarity XP e a Roleta' },
+        { 'p', 'Na Roleta (porta Evoluir) você troca os bônus de um item raro: ele é sorteado de novo no mesmo grau, com outra quantidade, outros bônus e outros valores. Os bônus antigos se perdem e os novos podem sair melhores ou piores. O grau e o nome de quem achou continuam.' },
+        { 'p', 'A partir de 2 bônus dá para travar um deles por gold e girar só o resto. "Ver chances" mostra tudo o que pode sair, do mais comum ao mais raro.' },
+        { 'table', widths = { 160, 120 }, head = { 'Grau do item', 'Rarity XP' },
+          rows = {
+              { 'Communis', '20' }, { 'Rarus', '50' }, { 'Praeclarus', '125' },
+              { 'Legendarius', '300' }, { 'Mythicus', '700' },
+          } },
+        { 'p', 'O preço muda com o item, de 0,6x a 5x a tabela: anel ou amuleto sem level 0,6x, plate armor 1,25x, golden armor 2,3x, magic plate armor 2,75x, falcon plate 4,7x, itens soul 5x.' },
+        { 'p', 'Rarity XP vem de monstros Pale, Ashen, Obsidian e Lord of Death: a experiência do monstro dividida por 100, vezes 1, 2, 4 ou 10. Um Pale Dragon dá 7, um Obsidian Dragon dá 28. Também sai de baús, e a Loja vende 50 por 30 Hunt Points ou 500 por 270.' },
+        { 'h', 'Upgrade' },
+        { 'p', 'Na aba Upgrade o item sobe um grau por gold e Rarity XP, até Legendarius: Mythicus só cai de monstro. Se subir, mantém os bônus que tinha e ganha um novo. Também pode ficar como está, ou quebrar e sumir; proteger o item diminui essa chance, por um preço maior.' },
+        { 'h', 'Desmanchar' },
+        { 'p', 'Destrói o item raro e devolve Rarity XP: 5 (Communis), 15 (Rarus), 40 (Praeclarus), 100 (Legendarius) ou 250 (Mythicus), vezes o mesmo multiplicador do preço da Roleta.' },
         { 'h', 'Vender itens raros' },
         { 'p', 'Nenhum NPC compra item raro na janela de troca, nem no vender tudo, então um raro nunca é vendido sem querer. Para vender, fale hi e depois raros (ou rare) ao Gersao, no templo de Ventera.' },
         { 'p', 'Abre uma janela com os itens raros das suas mochilas que o Gersao compra, com os bônus de cada um e o preço: o que o Gersao paga pelo item comum, mais 300 gold, vezes o grau (Communis x1, Rarus x2, Praeclarus x3, Legendarius x4, Mythicus x5). Uma espada que ele compra por 100 sai por 400 Communis e 2.000 Mythicus. Marque um por um ou use os botões de grau (por exemplo, Communis marca todos os Communis), confira o total e clique em Vender marcados. O ouro vai para o banco.' },
