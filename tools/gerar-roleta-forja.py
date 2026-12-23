@@ -1,4 +1,4 @@
-"""Wheel pictures for the Roleta de Raridade (for 2 to 40 slices: lines_n.png,
+"""The old wheel of the Roleta de Raridade (out since 2026-12-23: the window has a reel; for 2 to 40 slices: lines_n.png,
 the trim, and wedge_n.png, one white slice the client tints), the disc at its
 centre (wheel/center.png), the keep lock (ui/lock.png: open, open
 under the mouse, closed) and the bonus icons pre-scaled with a smooth filter

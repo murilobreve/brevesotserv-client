@@ -362,9 +362,9 @@ fillShop = function()
         return
     end
     local balances = { coins = tonumber(xpShop.coins) or 0, points = tonumber(xpShop.points) or 0 }
-    shopWindow.balance:setText(tr('You have %d Rarity XP.', Forge.xp()))
-    shopWindow.coinsHave:setText(tr('you have %d', balances.coins))
-    shopWindow.pointsHave:setText(tr('you have %d', balances.points))
+    shopWindow.balance:setText(tr('You have %s Rarity XP.', formatMoney(math.floor(Forge.xp()), '.')))
+    shopWindow.coinsHave:setText(tr('you have %s', formatMoney(balances.coins, '.')))
+    shopWindow.pointsHave:setText(tr('you have %s', formatMoney(balances.points, '.')))
     shopWindow.coinsList:destroyChildren()
     shopWindow.pointsList:destroyChildren()
     -- the smallest pack's price per point: the others say how much less
@@ -379,7 +379,7 @@ fillShop = function()
         local list = coins and shopWindow.coinsList or shopWindow.pointsList
         counts[pack.currency] = (counts[pack.currency] or 0) + 1
         local row = g_ui.createWidget('RarityXpPack', list)
-        row.amount:setText(tr('%d Rarity XP', pack.xp))
+        row.amount:setText(tr('%s Rarity XP', formatMoney(pack.xp, '.')))
         local saving = math.floor((1 - (pack.price / math.max(1, pack.xp)) / baseRate[pack.currency]) * 100 + 0.5)
         row.note:setText(saving >= 1 and tr('%d%% cheaper', saving) or '')
         local have = balances[pack.currency] or 0

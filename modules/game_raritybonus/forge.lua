@@ -903,6 +903,10 @@ end
 local function restRows(entry)
     local lock = seals[entry.slotId]
     local made = fillRows(entry, entry.bonuses or {}, nil, lock)
+    local mixed = false
+    for i = 1, #(entry.bonuses or {}) do
+        mixed = mixed or deltas[i] ~= 'new'
+    end
     local lockTip = tr('Keep this bonus on the next roll: %s gold', formatGold(entry.lockCost or 0))
     for i, row in ipairs(made) do
         local bonus = (entry.bonuses or {})[i]
@@ -927,10 +931,11 @@ local function restRows(entry)
                 end
             end
             local d = deltaSlot == entry.slotId and deltas[i] or nil
-            if d == 'new' then
+            -- (the word only helps beside a bonus that stayed)
+            if d == 'new' and mixed then
                 row.delta:setText(tr('new'))
                 row.delta:setColor('#909090')
-            elseif d then
+            elseif d and d ~= 'new' then
                 row.delta:setText(math.abs(d) < 0.05 and '=' or ((d > 0 and '+' or '-') .. number(math.abs(math.floor(d * 10 + 0.5) / 10))))
                 row.delta:setColor(d > 0.05 and '#60f860' or d < -0.05 and '#f75f5f' or '#909090')
             end
