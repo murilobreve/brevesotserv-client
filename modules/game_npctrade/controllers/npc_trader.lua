@@ -705,8 +705,32 @@ function controllerNpcTrader:onSaleMessage(text)
     end
     self.saleAskedAt = nil
     if self.isTradeOpen then
-        displayInfoBox(tr('Sell all'), text)
+        -- nothing sold: the usual reason is the Auto Loot's price
+        local loots = modules.game_quickloot and modules.game_quickloot.QuickLoot
+        if not text:find('%d') and loots and loots.priceRuleActive and loots.priceRuleActive() then
+            text = tr('Nothing to sell now.\nAuto Loot only takes what is worth %d gold or more.\nYou change the price in the Auto Loot window.', loots.priceRule().min)
+        end
+        self:closeSaleBox()
+        local box = displayInfoBox(tr('Sell all'), text)
+        self.saleBox = box
+        -- a click on the shop hid it behind, to come back later: it closes
+        box.onFocusChange = function(_, focused)
+            if not focused then
+                addEvent(function()
+                    if self.saleBox == box then
+                        self:closeSaleBox()
+                    end
+                end)
+            end
+        end
     end
+end
+
+function controllerNpcTrader:closeSaleBox()
+    if self.saleBox and not self.saleBox:isDestroyed() then
+        self.saleBox:destroy()
+    end
+    self.saleBox = nil
 end
 
 -- the words a player looks a potion up by

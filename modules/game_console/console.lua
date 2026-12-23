@@ -1953,6 +1953,8 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
     if isNpcMode then
         -- (drawn in the player's language; the {words} stay the server's)
         message = modules.game_textmessage.ServerText.npc(message)
+    elseif mode == MessageModes.Say and name ~= g_game.getCharacterName() and not isPlayerSpeaking(name, level, creaturePos) then
+        message = modules.game_textmessage.ServerText.npc(message)
     end
 
     speaktype = SpeakTypes[mode]
@@ -2511,8 +2513,8 @@ function consoleController:onGameStart()
         if widget then
             widget:setTooltip(
                 active
-                    and "Select Characters that can Exiva you"
-                    or "Exiva Options are only available on Optional Pvp game worlds"
+                    and tr("Select Characters that can Exiva you")
+                    or tr("Exiva Options are only available on Optional Pvp game worlds")
             )
             widget:setOn(active)
         end

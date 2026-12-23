@@ -3016,7 +3016,17 @@ function handlers.openShop(data)
     toggle()
 end
 
+-- "Voltar à cidade" (the bar, and game_huntmark once at the portal)
+function goHome()
+    send({ action = 'home' })
+end
+
 function handlers.message(data)
+    -- away from the portal: the character walks there and goes home
+    if data.walk and modules.game_huntmark and modules.game_huntmark.walkHome() then
+        data.text = say('Indo até o portal; de lá você volta para a cidade.', 'On the way to the portal; from there you go back to town.')
+        data.ok = true
+    end
     -- the answer to a chest that did not open (no points, a prize waiting)
     if reel.waiting then
         endChestWait()
@@ -3305,7 +3315,7 @@ local function onGameStart()
         if not next(sectionButtons) then
             sectionButtons = {}
         end
-        modules.game_brevespanel.addFeature('home', function() send({ action = 'home' }) end)
+        modules.game_brevespanel.addFeature('home', goHome)
         modules.game_brevespanel.addFeature('outfit', function() g_game.requestOutfit() end)
         updateBadge()
     end

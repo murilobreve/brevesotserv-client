@@ -59,6 +59,7 @@ local journey -- the server's state (see the server file)
 local taskState -- game_hunttasks' state: the daily task and the Trail
 local cardDismissed = false -- the card's x: no idle card again this login
 local cardShownAt = 0
+local cardTask = false -- the card on the screen is the task's, not a hunt's
 local lastMoveAt = 0
 local portalHinted = false
 local hintShown = false -- the portal hint is on the Teleports row
@@ -460,6 +461,7 @@ local function showCard(hunt)
     if task and not task.which then
         task = nil
     end
+    cardTask = task ~= nil
     if task then
         local o = task.outfit or {}
         card.title:setText(tr('Your first task: %s', task.name))
@@ -467,7 +469,9 @@ local function showCard(hunt)
         card.creature:setOutfit({ type = o[1] or 0, head = o[2] or 0, body = o[3] or 0, legs = o[4] or 0, feet = o[5] or 0, addons = o[6] or 0 })
     else
         card.title:setText(tr('%s, for your level', hunt.name))
-        card.rates:setText(tr('XP x%.1f    Loot x%.1f', tonumber(hunt.xp) or 1, tonumber(hunt.loot) or 1))
+        local rates = tr('XP x%.1f    Loot x%.1f', tonumber(hunt.xp) or 1, tonumber(hunt.loot) or 1)
+        local locale = modules.client_locales.getCurrentLocale()
+        card.rates:setText(locale and locale.name == 'pt' and rates:gsub('(%d)%.(%d)', '%1,%2') or rates)
         card.creature:setOutfit(outfitOf(hunt.outfit))
     end
     card.goButton:setText(tr('Hunt now'))
@@ -850,6 +854,12 @@ function onTaskState(state)
     taskState = state
     if card and hunted() then
         hideCard()
+    elseif card and not cardTask and journey and journey.hunt then
+        -- the card came before the task: two monsters on the screen at once
+        local task = taskOf()
+        if task and task.which then
+            showCard(journey.hunt)
+        end
     end
     if window and window:isVisible() and journey then
         fillSoon()

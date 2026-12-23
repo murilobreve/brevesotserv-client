@@ -50,6 +50,36 @@ local SPEECH = {
     ['Hello, stranger... I like to guide adventurers, and I can use my magic to take you to the {temple}.'] = 'Olá... Eu gosto de guiar aventureiros, e a minha magia leva você ao {temple} (templo).',
     ['Hello |P|. {Szuszkin} probably sent you here.'] = 'Olá, |P|. O {Szuszkin} deve ter mandado você aqui.',
     ['Greetings, |P|.'] = 'Saudações, |P|.',
+    ['General goods and paperware for sale!'] = 'Artigos gerais e papelaria!',
+    ['Bread, cheese, ham and meat! All fresh!'] = 'Pão, queijo, presunto e carne! Tudo fresco!',
+    ['Need food? I have plenty for sale!'] = 'Quer comida? Tenho bastante!',
+    ['Buying many types of food and ingredients, too!'] = 'Também compro vários tipos de comida e ingredientes!',
+    ['Buying fresh dead rats!'] = 'Compro ratos mortos fresquinhos!',
+    ['Imbuement materials! No hunting needed, just a heavy purse. Say {trade}.'] = 'Materiais de imbuement! Sem caçar, só com a bolsa cheia. Diga {trade}.',
+    ['Vampire teeth, demon horns, wyrm scales... every material, for a price.'] = 'Dentes de vampiro, chifres de demon, escamas de wyrm... tudo tem seu preço.',
+    ['Imbuement scrolls ready to use: no shrine, no chance to fail. Say {trade}.'] = 'Pergaminhos de imbuement prontos: sem altar, sem chance de falhar. Diga {trade}.',
+    ['May your gear shine.'] = 'Que o seu equipamento brilhe.',
+    ['Yeah, bye.'] = 'Falou.',
+    ['Everything an adventurer needs!'] = 'Tudo que um aventureiro precisa!',
+    ['A rope is the adventurer\'s best friend!'] = 'A corda é a melhor amiga do aventureiro!',
+    ['Fresh meat! Durable provisions! Ropes and shovels!'] = 'Carne fresca! Mantimentos! Cordas e pás!',
+    ['Don\'t forget to always have a rope with you! Buy one here, only the best quality!'] = 'Tenha sempre uma corda com você! Compre aqui, da melhor qualidade!',
+    ['Come in, young mages! Purchase the latest in runes and wands!'] = 'Entrem, jovens magos! As novidades em runas e varinhas!',
+    ['Perhaps I need to bake them hotter? Or was it longer?'] = 'Será que preciso assar mais quente? Ou por mais tempo?',
+    ['Offering all sorts of magic equipment!'] = 'Todo tipo de equipamento mágico!',
+    ['Now where did Alaistar put the wood for the new wands?'] = 'Onde será que o Alaistar pôs a madeira das varinhas novas?',
+    ['Hmmm.. Maybe those crushed gems caused the strange side effect?'] = 'Hmm... Será que as gemas moídas causaram aquele efeito estranho?',
+    ['Wands and rods, the true magician\'s weapons of choice!'] = 'Varinhas e bastões, as armas do verdadeiro mago!',
+    ['Take care, child.'] = 'Cuide-se, criança.',
+    ['Ah, the impetuosity of youth.'] = 'Ah, a pressa da juventude.',
+    ['Good hunting!'] = 'Boa caçada!',
+    ['Come into my tavern and share some stories!'] = 'Entre na minha taverna e conte umas histórias!',
+    ['Selling all sorts of magic equipment. Come and have a look'] = 'Vendo todo tipo de equipamento mágico. Venha ver',
+    ['See you, |P|.'] = 'Até logo, |P|.',
+    ['Farewell, human.'] = 'Adeus, humano.',
+    ['At your service, just browse through my wares.'] = 'Às ordens. Veja o que tenho.',
+    ['Check out my good and sturdy weapons!'] = 'Venha ver minhas armas, boas e fortes!',
+    ['Hello! I buy and sell here. Say {trade}, or click the bag, and I show you everything.'] = 'Olá! Eu compro e vendo. Diga {trade}, ou clique no saquinho, e eu mostro tudo.',
     ['Good bye, |P|.'] = 'Até mais, |P|.',
     ['Good bye.'] = 'Até mais.',
     ['Good bye!'] = 'Até mais!',
@@ -87,6 +117,15 @@ function ServerText.npc(text)
     local found = SPEECH[text]
     if found then
         return found
+    end
+    -- a shop with parts: "...look only at {runes}, {wands} and {others}."
+    local parts = text:match('look only at (.+)%.$')
+    if parts then
+        return 'Dê uma olhada. Se quiser ver só uma parte, diga ' .. parts:gsub(' and ', ' ou ') .. '.'
+    end
+    parts = text:match('^Of course, just browse through my wares%. You can also look at (.+)%.$')
+    if parts then
+        return 'Dê uma olhada. Tenho também ' .. parts:gsub(' or ', ', ') .. '.'
     end
     local name = g_game.getCharacterName()
     if not name or name == '' then

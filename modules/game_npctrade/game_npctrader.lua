@@ -118,6 +118,9 @@ function controllerNpcTrader:onCloseNpcTrade()
             controllerNpcTrader:unloadHtml()
         end
         controllerNpcTrader.isTradeOpen = false
+        controllerNpcTrader:closeSaleBox()
+        -- (the button under the mouse is gone with the window)
+        g_tooltip.hide()
         if controllerNpcTrader.sellAllWithDelayEvent then
             removeEvent(controllerNpcTrader.sellAllWithDelayEvent)
             controllerNpcTrader.sellAllWithDelayEvent = nil

@@ -151,6 +151,9 @@ local PATTERNS = {
     { '^You lose (%d+) (%a+) due to an attack by (.+)%.$', function(n, what, who)
         return 'Você perdeu ' .. n .. ' de ' .. (what == 'mana' and 'mana' or 'vida') .. ' para ' .. bare(who):lower() .. '.'
     end },
+    { '^(.+) loses (%d+) hitpoints? due to an attack by (.+)%.$', function(who, n, by)
+        return bare(who) .. ' perdeu ' .. n .. ' de vida para ' .. bare(by) .. '.'
+    end },
     { '^You lose (%d+) hitpoints?%.$', function(n) return 'Você perdeu ' .. n .. ' de vida.' end },
     { '^You lose (%d+) mana%.$', function(n) return 'Você perdeu ' .. n .. ' de mana.' end },
     { '^Loot of (.+)$', function(rest)
