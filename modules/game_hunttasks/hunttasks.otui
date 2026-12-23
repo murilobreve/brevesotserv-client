@@ -99,6 +99,19 @@ TaskHero < UIWidget
     anchors.right: parent.right
     margin-top: 8
 
+  // which monsters count (the picker: hunttasks.lua, renderPickerInfo)
+  Label
+    id: counts
+    anchors.top: pays.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 28
+    text-wrap: true
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
 // a task that runs: the hero, its difficulty and time, then the kills in a
 // thick bar (hunttasks.lua: renderDaily, renderTrailCurrent)
 TaskRunHero < TaskHero
@@ -373,9 +386,15 @@ TaskDegreeRow < MythosTab
   MythosFacts
     id: pays
     anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 10
-    width: 150
+    anchors.top: parent.top
+    margin: 6 10 0 0
+    width: 170
+
+  MythosFacts
+    id: points
+    anchors.right: pays.right
+    anchors.top: pays.bottom
+    width: 170
 
 // a step of the Linked chain: its monster, its number under it, a star on a
 // milestone (hunttasks.lua: renderChain)
