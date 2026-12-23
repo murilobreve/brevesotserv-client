@@ -180,6 +180,8 @@ WIKI_PAGES.start = {
               { 'Abrir a mochila', 'Clique nela, à direita da tela, embaixo do minimapa.' },
               { 'Vender o loot', 'Em Ventera, fale com Gersao, ao lado do templo. "Vender tudo" mostra o que vai: desmarque o que quer guardar.' },
               { 'Comprar poções', 'Gersao vende de vida (health) e de mana (mana potion), normais e strong. Great, ultimate e supreme: Mehkesh, a oeste do templo.' },
+              { 'Falar com NPC', 'Clique nele: o personagem anda até lá e a conversa abre.' },
+              { 'Guardar gold', 'Fale com Rokyn, o banqueiro, na sala do truco, ao norte do templo.' },
               { 'Voltar à cidade', 'Botão Caçar, Voltar à cidade: o personagem anda até o portal da hunt, sobe a escada se precisar, e volta para o templo.' },
               { 'Se morrer', 'Você volta ao templo da cidade e perde um pouco de experiência. Caçar leva você de novo à hunt.' },
               { 'Fugir', 'O portal por onde você chegou é área protegida: lá ninguém ataca você.' },
@@ -199,7 +201,7 @@ WIKI_PAGES.stuck = {
         { 'table', widths = { 110, 430 }, head = { 'Aparece', 'O que é' }, rows = {
             { 'Não há rota', 'Não há caminho livre até onde você clicou. Clique mais perto, ou passe antes pela escada ou pelo buraco.' },
             { 'Pede level', 'A magia, o item ou a quest é para um level maior que o seu. Passe o mouse em cima para ver qual.' },
-            { 'Stamina', 'É o seu fôlego para caçar: começa em 42 horas e só gasta caçando. Acima de 39 horas, a XP é x1,5. Com 14 ou menos, metade da XP e nenhum loot. Volta sozinha na cidade, nos Trainers ou fora do jogo.' },
+            { 'Stamina', 'É o seu fôlego para caçar: começa em 42 horas e só gasta caçando. Acima de 39 horas, a XP é x1,5. Com 14 ou menos, metade da XP e nenhum loot. Volta sozinha em área protegida, como o templo, nos Trainers ou fora do jogo.' },
         } },
         { 'links', { 'start', 'experience' } },
     },
@@ -1001,7 +1003,7 @@ WIKI_PAGES.travel = {
         { 'table', widths = { 150, 396 }, rows = {
             { { 'Teleportes', '#ffd27a' }, 'Leva ao prédio de teleports: a sala das hunts, o salão das Novas Hunts, a sala dos Iniciantes, os Eventos e, um andar abaixo, a sala das cidades.' },
             { { 'Trainers', '#ffd27a' }, 'Leva à sala de treino, para treinar skills com armas de exercício.' },
-            { { 'Bank System', '#ffd27a' }, 'O banco (NPC Rokyn).' },
+            { { 'Banco', '#ffd27a' }, 'Rokyn guarda o seu gold, na sala do truco, ao norte do templo.' },
         } },
         { 'p', 'O Gersao, no templo de Ventera, compra o loot pelo melhor preço. A promoção da vocação se compra com o comando !promotion.' },
         { 'h', 'Hunts TP' },

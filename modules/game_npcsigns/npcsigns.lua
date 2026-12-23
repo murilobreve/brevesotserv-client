@@ -14,6 +14,8 @@ local SIGNS = {
     ['mehkesh'] = { text = 'Potions', icon = BAG },
     ['mordecai'] = { text = 'Runes & Wands', icon = BAG },
     ['nimral'] = { text = 'Food & Equipment', icon = BAG },
+    -- in place of the "Bank System" that hung over the floor beside him
+    ['rokyn'] = { text = 'Bank', icon = BAG },
 }
 
 local ICON_ROOM = 14 -- the bag and its gap, left of the words

@@ -1959,13 +1959,13 @@ end
 function makeRoomFor(child, minContentHeight)
     local panel = gameSelectedPanel
     if not panel or not panel:isVisible() or panel.ignoreFillAll or panel:fits(child, minContentHeight, 0) >= 0 then
-        return
+        return true
     end
     for _, v in pairs(panelsList) do
         if v.panel ~= panel and v.panel:isVisible() then
             for _, other in ipairs(v.panel:getChildren()) do
                 if other:isVisible() then
-                    return -- he uses the other columns: he looks there too
+                    return true -- he uses the other columns: he looks there too
                 end
             end
         end
@@ -1987,17 +1987,17 @@ function makeRoomFor(child, minContentHeight)
         end
     end
     if all < need then
-        return
+        return false
     end
     table.sort(give, function(a, b) return a[2] > b[2] end)
     for _, entry in ipairs(give) do
-        if need <= 0 then
-            return
-        end
         local take = math.min(entry[2], need)
-        entry[1]:setHeight(entry[1]:getHeight() - take)
-        need = need - take
+        if take > 0 then
+            entry[1]:setHeight(entry[1]:getHeight() - take)
+            need = need - take
+        end
     end
+    return true
 end
 
 function nextViewMode()
