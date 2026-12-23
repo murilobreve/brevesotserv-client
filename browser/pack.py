@@ -30,6 +30,9 @@ pyoxipng (the pictures) and fonttools (the client draws 224 letters of each
 font, the files bring thousands). Without them it only says so. --fast skips
 every compression, for local tests; --cache keeps the optimised files between
 runs; --add puts the files of another folder over the client's.
+
+The way back: a build configured with -DWASM_SPLIT_PACKAGE=OFF has everything
+in one package made by the linker, as it used to be. It is only copied.
 """
 import argparse
 import base64
@@ -439,7 +442,21 @@ def lay_out(data, fast):
     return package.blocks, start
 
 
+def in_one_piece(args):
+    """Copies a build whose files the linker packed, if this is one."""
+    with open(os.path.join(args.build, "otclient.js"), encoding="utf-8") as file:
+        if "EM_PRELOAD_CACHE" not in file.read():
+            return False
+    os.makedirs(args.out, exist_ok=True)
+    for name in ("otclient.html", "otclient.js", "otclient.wasm", "otclient.data"):
+        shutil.copyfile(os.path.join(args.build, name), os.path.join(args.out, name.replace("otclient.html", "index.html")))
+    print("built with WASM_SPLIT_PACKAGE=OFF: everything in one package, copied as it is")
+    return True
+
+
 def build(args):
+    if in_one_piece(args):
+        return
     files = collect([ROOT] + args.add)
     names = {}
     for path in files:
@@ -485,7 +502,7 @@ def build(args):
     # (emscripten minifies the page: the quotes may be gone)
     place = re.compile(r'(<script[^>]*id="?mythos-package"?[^>]*>)null(</script>)')
     if len(place.findall(page)) != 1:
-        raise SystemExit("otclient.html has no place for the list of blocks: was it built with WASM_SPLIT_PACKAGE=OFF?")
+        raise SystemExit("otclient.html has no place for the list of blocks (see browser/shell.html)")
     page = place.sub(lambda tag: tag.group(1) + text.decode() + tag.group(2), page)
     version = f"?v={package['code']}"
     page = re.sub(r'src="?otclient\.js"?', f'src="otclient.js{version}"', page)
