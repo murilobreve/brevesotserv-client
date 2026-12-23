@@ -38,7 +38,6 @@
 }
 
 .questLogButton {
-  font: cipsoftFont;
   --text-auto-resize: true;
 }
 
@@ -54,12 +53,12 @@
   border-width: 1;
   border-color: #00000077;
   height: 425px;
-  background-color: #404040;
+  background-color: #303439;
 }
 
 .quest-info {
   margin-top: 5px;
-  background-color: #363636;
+  background-color: #303439;
   height: 300px;
 }
 
@@ -79,14 +78,14 @@
 }
 
 #trackerButton {
-  float: right;
-  margin-right: 2px;
-  width: 85px;
+  float: left;
+  width: 110px;
 }
 
 #closeButton {
-  float: left;
-  width: 25px;
+  float: right;
+  margin-right: 2px;
+  width: 66px;
   --text-auto-resize: false;
 }
 

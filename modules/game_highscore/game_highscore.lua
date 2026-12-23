@@ -31,11 +31,11 @@ local function getMinutesDifference(t1, t2)
     local diffInHours = diffInMinutes / 60
 
     if diffInHours >= 1 then
-        return string.format("Last Update: %.0f Hrs Ago", diffInHours)
+        return tr('Updated %d h ago', math.floor(diffInHours + 0.5))
     elseif diffInMinutes >= 1 then
-        return string.format("Last Update: %.0f minutes Ago", diffInMinutes)
+        return tr('Updated %d min ago', math.floor(diffInMinutes + 0.5))
     else
-        return string.format("Last Update: %.0f Second Ago", math.abs(diffInSeconds))
+        return tr('Updated just now')
     end
 end
 

@@ -32,6 +32,14 @@ MythosWindowMedium < MythosWindow
 MythosWindowLarge < MythosWindow
   size: 960 660
 
+// the same two for the windows behind a door: attachHub (game_brevespanel)
+// adds the 44 px of the strip with the door's pages
+MythosHubWindowMedium < MythosWindow
+  size: 780 536
+
+MythosHubWindowLarge < MythosWindow
+  size: 960 616
+
 // The rows of the buttons' sheet: 0 at rest, 20 pressed or chosen, 40 under
 // the mouse, 60 80 100 the same for the primary one.
 MythosButton < Button
@@ -117,6 +125,21 @@ MythosKitButton28 < MythosKitButton
 MythosTab < MythosButton
   size: 118 22
   color: #c0c0c0
+
+// a tab or a filter as wide as its word (22 px tall with this padding). The
+// word stays in its place when pressed, or the tab would grow a pixel
+MythosWordTab < MythosTab
+  text-auto-resize: true
+  padding: 4 12
+
+  $pressed:
+    text-offset: 0 0
+
+  $on:
+    text-offset: 0 0
+
+  $checked:
+    text-offset: 0 0
 
 MythosTextEdit < UITextEdit
   font: verdana-11px-antialised

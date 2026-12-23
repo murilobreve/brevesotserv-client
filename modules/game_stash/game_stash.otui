@@ -112,22 +112,21 @@ StashWindow < MainWindow
     margin-top: 11
 
 
-  Button
+  MythosButton
     id: manageButton
     !text: tr('Manage Containers')
     anchors.top: separator.bottom
     anchors.left: mainTabContent.left
     margin-top: 12
-    width: 140
     @onClick: openManageContainers()
+    width: 150
 
-  Button
+  MythosButton
     id: closeButton
     !text: tr('Close')
     anchors.top: separator.bottom
     anchors.right: mainTabContent.right
     margin-top: 12
-    width: 110
     @onClick: onSupplyStashClose()
 
 StashItemBox < UICheckBox
@@ -160,7 +159,7 @@ StashItemBox < UICheckBox
 StashSelectAmount < MainWindow
   id: stashSelectAmount
   !text: tr('Stash Withdraw')
-  size: 196 90
+  size: 240 92
 
   Item
     id: item
@@ -180,20 +179,18 @@ StashSelectAmount < MainWindow
     margin-top: -2
     focusable: false
 
-  Button
+  MythosButton
     id: buttonCancel
     !text: tr('Cancel')
-    height: 20
     anchors.left: countScrollBar.horizontalCenter
     anchors.right: countScrollBar.right
     anchors.top: countScrollBar.bottom
     margin-top: 7
     focusable: false
 
-  Button
+  MythosButton
     id: buttonOk
     !text: tr('Ok')
-    height: 20
     anchors.right: countScrollBar.horizontalCenter
     anchors.left: countScrollBar.left
     anchors.top: countScrollBar.bottom

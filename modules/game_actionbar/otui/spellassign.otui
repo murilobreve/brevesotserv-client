@@ -297,7 +297,7 @@ SpellAssignWindow < MainWindow
         text-wrap: true
         text-auto-resize: true
 
-    Button
+    MythosButton
       id: action
       anchors.top: statusBox.bottom
       anchors.left: statusBox.left
@@ -327,25 +327,22 @@ SpellAssignWindow < MainWindow
     anchors.bottom: okButton.top
     margin-bottom: 8
 
-  Button
+  MythosButton
     id: cancelButton
     !text: tr('Cancel')
-    width: 64
     anchors.right: parent.right
     anchors.bottom: parent.bottom
 
-  Button
+  MythosButton
     id: applyButton
     !text: tr('Apply')
-    width: 64
     anchors.right: cancelButton.left
     anchors.bottom: parent.bottom
-    margin-right: 6
+    margin-right: 8
 
-  Button
+  MythosButton
     id: okButton
     !text: tr('Ok')
-    width: 64
     anchors.right: applyButton.left
     anchors.bottom: parent.bottom
-    margin-right: 6
+    margin-right: 8

@@ -7,7 +7,7 @@
 // a page button: its picture, its name and, at the right, how many of its
 // rules are on (healbot.lua, refreshNav)
 HealBotCategory < BrevesTab
-  height: 24
+  height: 22
   margin-top: 2
   text-align: left
   text-offset: 30 0
@@ -748,10 +748,9 @@ CasterPage < UIWidget
         type: verticalBox
         spacing: 0
 
-MythosWindow
+MythosWindowMedium
   id: healBotWindow
   !text: tr('Heal Bot')
-  size: 800 590
   @onEscape: modules.game_healbot.hide()
 
   UIWidget
@@ -869,12 +868,8 @@ MythosWindow
           size: 180 22
           !text: tr('Choose what to loot')
 
-  MythosSeparator
+  MythosFootLine
     id: separator
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: ok.top
-    margin-bottom: 8
 
   HealBotPower
     id: master
@@ -894,10 +889,6 @@ MythosWindow
     color: #909090
     text-auto-resize: false
 
-  MythosButton
+  MythosCloseButton
     id: ok
-    size: 76 22
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    !text: tr('Close')
     @onClick: modules.game_healbot.hide()

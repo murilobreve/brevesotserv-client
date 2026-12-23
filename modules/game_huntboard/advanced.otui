@@ -307,12 +307,8 @@ MythosWindow
     layout:
       type: verticalBox
 
-  MythosSeparator
+  MythosFootLine
     id: sep2
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: closeButton.top
-    margin-bottom: 8
 
   MythosTextEdit
     id: saveName
@@ -338,10 +334,5 @@ MythosWindow
     size: 110 24
     !text: tr('Clear steps')
 
-  MythosButton
-    id: closeButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    size: 90 24
-    !text: tr('Close')
+  MythosCloseButton
     @onClick: modules.game_huntboard.closeAdvanced()

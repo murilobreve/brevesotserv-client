@@ -31,15 +31,13 @@ PlayerOptionInfo < Panel
     image-source: /images/ui/checkbox
     image-clip: 0 0 12 12
 
-NewMainWindow
+MythosWindow
   id: advancedOptionsWindow
   size: 450 320
   !text: tr('Loot Splitter - Advanced Options')
-  anchors.horizontalCenter: parent.horizontalCenter
   Panel
     id: contentPanel
     anchors.fill: parent
-    margin: 15 13 17 13
     Panel
       id: playersList
       anchors.top: parent.top
@@ -61,18 +59,16 @@ NewMainWindow
       anchors.right: parent.right
       margin-bottom: 10
 
-    Button
+    MythosButton
       id: cancel
       anchors.bottom: parent.bottom
       anchors.right: parent.right
       !text: tr('Close')
-      size: 43 20
       @onClick: advancedOptions:hide() lootsplitter:show()
-    Button
+    MythosButton
       id: apply
-      size: 43 20
       anchors.bottom: parent.bottom
       anchors.right: prev.left
-      margin-right: 5
+      margin-right: 8
       !text: tr('Apply')
       @onClick: applyChanges()

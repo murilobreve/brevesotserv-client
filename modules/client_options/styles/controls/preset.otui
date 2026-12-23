@@ -1,4 +1,4 @@
-MainWindow
+MythosWindow
   width: 360
   text: Add hotkey preset
   layout:
@@ -29,15 +29,13 @@ MainWindow
     layout:
       type: horizontalBox
       align-right: true
-      spacing: -8
+      spacing: 8
     
     SmallButton
       id: ok
-      width: 40
       !text: tr("Ok")
     
     SmallButton
       id: cancel
-      width: 45
       !text: tr("Cancel")
   

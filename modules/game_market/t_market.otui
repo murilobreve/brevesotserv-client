@@ -1550,7 +1550,7 @@ MarketMainWindow < Panel
     anchors.right: parent.right
     visible: false
     !text: tr('Market')
-    size: 75 20
+    size: 100 20
     @onClick: offersButton()
 
   Button
@@ -1559,9 +1559,7 @@ MarketMainWindow < Panel
     anchors.right: parent.right
     visible: true
     !text: tr('Close')
-    font: cipsoftFont
-    color: #dfdfdfff
-    size: 75 20
+    size: 100 20
     @onClick: closeMarket()
 
   Button
@@ -1569,10 +1567,8 @@ MarketMainWindow < Panel
     anchors.bottom: parent.bottom
     anchors.right: prev.left
     !text: tr('My Offers')
-    font: cipsoftFont
-    color: #dfdfdfff
-    size: 75 20
-    margin-right: 5
+    size: 100 20
+    margin-right: 8
     @onClick: myOffersButton(self)
 
   Button
@@ -1580,10 +1576,8 @@ MarketMainWindow < Panel
     anchors.bottom: parent.bottom
     anchors.right: prev.left
     !text: tr('Details')
-    font: cipsoftFont
-    color: #dfdfdfff
-    size: 75 20
-    margin-right: 5
+    size: 100 20
+    margin-right: 8
     @onClick: detailsButton()
 
   Button
@@ -1591,10 +1585,8 @@ MarketMainWindow < Panel
     anchors.bottom: parent.bottom
     anchors.right: prev.left
     !text: tr('Offers')
-    font: cipsoftFont
-    color: #dfdfdfff
-    size: 75 20
-    margin-right: 5
+    size: 100 20
+    margin-right: 8
     @onClick: offersButton()
 
 MarketHistory < Panel
@@ -1614,7 +1606,7 @@ MarketHistory < Panel
       anchors.top: parent.top
       anchors.right: parent.right
       !text: tr('Cancel Offer')
-      size: 75 20
+      size: 100 20
       enabled: false
       @onClick: modules.game_market.MarketOwnOffers.cancelMarketOffer(true)
 
@@ -1843,7 +1835,7 @@ MarketHistory < Panel
       anchors.top: prev.top
       anchors.right: parent.right
       !text: tr('Cancel Offer')
-      size: 75 20
+      size: 100 20
       enabled: false
       @onClick: modules.game_market.MarketOwnOffers.cancelMarketOffer(false)
 
@@ -2117,7 +2109,7 @@ MarketHistory < Panel
       anchors.bottom: parent.bottom
       anchors.right: parent.right
       !text: tr('Market')
-      size: 75 20
+      size: 100 20
       @onClick: myOffersButton(self)
 
     Button
@@ -2125,8 +2117,8 @@ MarketHistory < Panel
       anchors.bottom: parent.bottom
       anchors.right: prev.left
       !text: tr('Offer History')
-      size: 75 20
-      margin-right: 5
+      size: 118 20
+      margin-right: 8
       @onClick: myOffersButton(self)
 
     Button
@@ -2134,8 +2126,8 @@ MarketHistory < Panel
       anchors.bottom: parent.bottom
       anchors.right: prev.left
       !text: tr('Current Offers')
-      size: 75 20
-      margin-right: 5
+      size: 118 20
+      margin-right: 8
       @onClick: myOffersButton(self)
 
   Panel
@@ -2580,7 +2572,7 @@ MarketHistory < Panel
       anchors.bottom: parent.bottom
       anchors.right: parent.right
       !text: tr('Market')
-      size: 75 20
+      size: 100 20
       @onClick: myOffersButton(self)
 
     Button
@@ -2588,8 +2580,8 @@ MarketHistory < Panel
       anchors.bottom: parent.bottom
       anchors.right: prev.left
       !text: tr('Offer History')
-      size: 75 20
-      margin-right: 5
+      size: 118 20
+      margin-right: 8
       @onClick: myOffersButton(self)
 
     Button
@@ -2597,8 +2589,8 @@ MarketHistory < Panel
       anchors.bottom: parent.bottom
       anchors.right: prev.left
       !text: tr('Current Offers')
-      size: 75 20
-      margin-right: 5
+      size: 118 20
+      margin-right: 8
       @onClick: myOffersButton(self)
 
 NewMainWindow

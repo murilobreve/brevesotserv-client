@@ -1,5 +1,5 @@
 HotkeyListLabel < UILabel
-  font: verdana-11px-monochrome
+  font: verdana-11px-antialised
   background-color: alpha
   text-offset: 2 0
   focusable: true
@@ -8,10 +8,10 @@ HotkeyListLabel < UILabel
   $focus:
     background-color: #ffffff22
 
-MainWindow
+MythosWindow
   id: hotkeysWindow
   !text: tr('Hotkeys')
-  size: 340 470
+  size: 380 470
 
   @onEnter: modules.game_hotkeys.ok()
   @onEscape: modules.game_hotkeys.cancel()
@@ -40,28 +40,26 @@ MainWindow
     anchors.bottom: prev.bottom
     focusable: false
 
-  Button
+  MythosButton
     id: resetButton
-    width: 96
     !text: tr('Reset All')
     anchors.left: parent.left
     anchors.top: next.top
     @onClick: modules.game_hotkeys.reset()
     margin-right: 10
+    width: 96
 
-  Button
+  MythosButton
     id: addHotkeyButton
     !text: tr('Add')
-    width: 64
     anchors.right: next.left
     anchors.top: next.top
-    margin-right: 5
+    margin-right: 8
     @onClick: modules.game_hotkeys.addHotkey()
 
-  Button
+  MythosButton
     id: removeHotkeyButton
     !text: tr('Remove')
-    width: 64
     enabled: false
     anchors.right: parent.right
     anchors.top: currentHotkeys.bottom
@@ -121,26 +119,26 @@ MainWindow
     margin-top: 10
     virtual: true
 
-  Button
+  MythosButton
     id: selectObjectButton
     !text: tr('Select object')
-    width: 128
     enabled: false
     anchors.left: prev.right
     anchors.top: prev.top
     margin-left: 10
     @onClick: modules.game_hotkeys.startChooseItem()
+    width: 128
 
-  Button
+  MythosButton
     id: clearObjectButton
     !text: tr('Clear object')
-    width: 128
     enabled: false
     anchors.left: prev.left
     anchors.right: prev.right
     anchors.top: prev.bottom
     margin-top: 2
     @onClick: modules.game_hotkeys.clearObject()
+    width: 128
 
   ButtonBox
     id: useOnSelf
@@ -193,19 +191,17 @@ MainWindow
     anchors.bottom: next.top
     margin-bottom: 10
 
-  Button
+  MythosButton
     id: okButton
     !text: tr('Ok')
-    width: 64
     anchors.right: next.left
     anchors.bottom: parent.bottom
     @onClick: modules.game_hotkeys.ok()
-    margin-right: 10
+    margin-right: 8
 
-  Button
+  MythosButton
     id: cancelButton
     !text: tr('Cancel')
-    width: 64
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     @onClick: modules.game_hotkeys.cancel()
@@ -239,19 +235,17 @@ HotkeyAssignWindow < MainWindow
     anchors.bottom: next.top
     margin-bottom: 10
 
-  Button
+  MythosButton
     id: addButton
     !text: tr('Add')
-    width: 64
     anchors.right: next.left
     anchors.bottom: parent.bottom
-    margin-right: 10
+    margin-right: 8
     @onClick: modules.game_hotkeys.hotkeyCaptureOk(self:getParent(), self:getParent():getChildById('comboPreview').keyCombo)
 
-  Button
+  MythosButton
     id: cancelButton
     !text: tr('Cancel')
-    width: 64
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     @onClick: self:getParent():destroy()

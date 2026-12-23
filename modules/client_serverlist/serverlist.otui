@@ -93,19 +93,17 @@ MainWindow
     anchors.bottom: parent.bottom
     @onClick: AddServer.show()
 
-  Button
+  MythosButton
     id: buttonOk
     !text: tr('Select')
-    width: 64
     anchors.right: next.left
     anchors.bottom: parent.bottom
-    margin-right: 10
+    margin-right: 8
     @onClick: ServerList.select()
 
-  Button
+  MythosButton
     id: buttonCancel
     !text: tr('Cancel')
-    width: 64
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     @onClick: ServerList.hide()

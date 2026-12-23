@@ -95,9 +95,5 @@ RecordWindow < MythosWindow
     margin-right: 8
     @onClick: modules.game_live.toggleRecording()
 
-  MythosButton
-    id: closeButton
-    width: 60
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
+  MythosCloseButton
     @onClick: modules.game_live.hideRecorder()

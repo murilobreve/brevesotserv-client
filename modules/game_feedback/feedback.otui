@@ -36,12 +36,12 @@ FeedbackTab < UIWidget
     phantom: true
 
 FeedbackKind < BrevesTab
-  width: 78
+  width: 92
   anchors.top: parent.top
 
 FeedbackWindow < MythosWindow
   !text: tr('Feedback and bugs')
-  size: 360 300
+  size: 420 300
   @onEscape: modules.game_feedback.hide()
 
   FeedbackKind
@@ -116,16 +116,14 @@ FeedbackWindow < MythosWindow
   MythosPrimaryButton
     id: sendButton
     !text: tr('Send')
-    width: 86
-    anchors.right: parent.right
+    anchors.right: cancelButton.left
+    margin-right: 8
     anchors.bottom: parent.bottom
     @onClick: modules.game_feedback.send()
 
   MythosButton
     id: cancelButton
     !text: tr('Cancel')
-    width: 86
-    anchors.right: sendButton.left
+    anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin-right: 6
     @onClick: modules.game_feedback.hide()

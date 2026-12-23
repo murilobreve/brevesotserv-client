@@ -1377,9 +1377,8 @@ MythosAtlasTile < UIButton
     anchors.top: name.bottom
     margin-top: 6
 
-MythosWindow
+MythosWindowMedium
   id: mythosWindow
-  size: 816 500
   @onEscape: modules.game_mythos.hide()
 
   UIWidget
@@ -1505,21 +1504,21 @@ MythosWindow
         anchors.left: playerName.left
         anchors.bottom: parent.bottom
         margin-bottom: 16
-        size: 114 26
+        size: 114 28
 
       MythosButton
         id: tasks
         anchors.left: hunt.right
         anchors.bottom: hunt.bottom
         margin-left: 6
-        size: 98 26
+        size: 98 28
 
       MythosButton
         id: standings
         anchors.right: parent.right
         anchors.bottom: hunt.bottom
         margin-right: 16
-        size: 120 26
+        size: 120 28
         icon: /images/mythos/atlas/trophy16
         icon-align: left
         icon-offset: 8 0
@@ -1579,7 +1578,7 @@ MythosWindow
         margin-top: 6
         margin-left: 48
         height: 16
-        width: 480
+        width: 440
         font: Verdana Bold-11px
         color: #ffffff
 
@@ -1587,7 +1586,7 @@ MythosWindow
         id: pace
         anchors.right: meter.right
         anchors.verticalCenter: monsterName.verticalCenter
-        width: 276
+        width: 240
         height: 16
         text-align: right
         color: #c0c0c0
@@ -1599,14 +1598,14 @@ MythosWindow
         anchors.top: monsterName.bottom
         anchors.left: monsterName.left
         margin-top: 4
-        size: 480 14
+        size: 440 14
 
       MythosButton
         id: open
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        margin-right: 9
-        size: 70 24
+        margin-right: 8
+        size: 70 22
 
   UIWidget
     id: destinations
@@ -1618,7 +1617,7 @@ MythosWindow
     visible: false
     layout:
       type: grid
-      cell-size: 204 136
+      cell-size: 192 136
       cell-spacing: 6
       num-columns: 3
 
@@ -1766,12 +1765,8 @@ MythosWindow
     step: 20
     pixels-scroll: true
 
-  MythosSeparator
+  MythosFootLine
     id: bottomSep
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: close.top
-    margin-bottom: 8
 
   MythosButton
     id: tracker
@@ -1780,11 +1775,7 @@ MythosWindow
     size: 170 20
     @onClick: modules.game_mythos.toggleTracker()
 
-  MythosButton
+  MythosCloseButton
     id: close
-    !text: tr('Close')
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    size: 86 20
     @onClick: modules.game_mythos.hide()
 

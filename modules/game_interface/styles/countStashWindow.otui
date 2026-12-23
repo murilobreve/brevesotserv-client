@@ -1,7 +1,7 @@
 CountStashWindow < MainWindow
   id: countStashWindow
   !text: tr('Stow Items')
-  size: 196 90
+  size: 240 92
 
   SpinBox
     id: spinBox
@@ -31,20 +31,18 @@ CountStashWindow < MainWindow
     margin-top: -2
     focusable: false
 
-  Button
+  MythosButton
     id: buttonCancel
     !text: tr('Cancel')
-    height: 20
     anchors.left: countScrollBar.horizontalCenter
     anchors.right: countScrollBar.right
     anchors.top: countScrollBar.bottom
     margin-top: 7
     focusable: false
 
-  Button
+  MythosButton
     id: buttonOk
     !text: tr('Ok')
-    height: 20
     anchors.right: countScrollBar.horizontalCenter
     anchors.left: countScrollBar.left
     anchors.top: countScrollBar.bottom

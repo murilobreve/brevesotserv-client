@@ -16,7 +16,7 @@ QuestRow < UIWidget
     background-color: #ffffff12
 
   $focus:
-    background-color: #585858
+    background-color: #50565e
 
   UIWidget
     id: frame
@@ -203,9 +203,8 @@ QuestGrid < UIWidget
     cell-spacing: 4
     num-columns: 2
 
-MythosWindow
+MythosHubWindowMedium
   id: questsWindow
-  size: 778 600
   !text: tr('Quests')
   @onEscape: modules.game_quests.hide()
 
@@ -430,20 +429,26 @@ MythosWindow
       pixels-scroll: true
 
     // the one action of the window: go to the quest
-    MythosButton
+    MythosKitGoldButton28
       id: go
       anchors.bottom: parent.bottom
+      anchors.left: parent.left
       anchors.right: parent.right
-      width: 190
       !text: tr('Teleport to the quest')
       @onClick: modules.game_quests.goSelected()
 
-  MythosSeparator
+      // the portal of the bar's Teleports, as in Hunts and Bosses
+      UIWidget
+        id: icon
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 12
+        size: 16 16
+        image-source: /game_brevespanel/images/teleport
+        phantom: true
+
+  MythosFootLine
     id: bottomSep
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: closeButton.top
-    margin-bottom: 8
 
   // what the server answers to a teleport (quests.lua: showMessage)
   Label
@@ -455,10 +460,5 @@ MythosWindow
     height: 15
     font: verdana-11px-antialised
 
-  MythosButton
-    id: closeButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    width: 60
-    !text: tr('Close')
+  MythosCloseButton
     @onClick: modules.game_quests.hide()

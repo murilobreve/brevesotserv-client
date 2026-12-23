@@ -66,14 +66,12 @@ historyData2 < UIWidget
 
   
 OfferPanel2 < Panel
-  StoreButton
+  MythosPrimaryButton
     id: btnBuy
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
     !text: tr('Buy')
-    font: cipsoftFont
-    image-color: #75bfff
 
   StoreFlatPanel
     id: lblPrice
@@ -144,23 +142,12 @@ StoreFlatLabel < UILabel
 storeCategory < UIWidget
   size: 180 22
 
-  image-source: /images/ui/1pixel_down_frame
-  image-border: 5
-  
-  UIWidget
+  // the kit's tab, its picture and its name on the left
+  MythosTab
     id: Button
-    size: 178 20
+    size: 180 22
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-left: 1
-    margin-top: 1
-    image-source: /images/ui/button-grey-up
-    image-border: 5
-    opacity: 1.0
-    $pressed:
-      image-source: /images/ui/button-grey-down
-    $checked:
-      image-source: /images/ui/button-grey-down
     UIWidget
       id: Icon
       size: 13 13
@@ -168,12 +155,6 @@ storeCategory < UIWidget
       anchors.verticalCenter: parent.verticalCenter
       margin-left: 10
       phantom: true
-      $checked:
-        margin-left: 11
-        margin-top: 1
-      $!checked:
-        margin-left: 10
-        margin-top: 0
     Label
       id: Title
       anchors.left: Icon.right
@@ -182,12 +163,9 @@ storeCategory < UIWidget
       text-align: center
       text-auto-resize: true
       !text: tr('General Stats')
-      color: #ffffff
-      font: cipsoftFont
-      $checked:
-        text-offset: 12 10
-      $!checked:
-        text-offset: 0 0
+      color: #c0c0c0
+      font: verdana-11px-antialised
+      phantom: true
     UIWidget
       id: Arrow
       size: 7 7

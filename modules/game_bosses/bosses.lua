@@ -730,7 +730,7 @@ end
 -- know shows the server's own name. (The server said "Roleta", "Heroico" and
 -- "Mythos", shown as "Boss Roleta"...)
 local DIFF_WORDS = { normal = 'Normal', heroic = 'Difícil', mythic = 'Insano' }
-local DIFF_COLORS = { normal = '#e8c77a', heroic = '#b9a3ff', mythic = '#ff7b7b' }
+local DIFF_COLORS = { normal = '#60f860', heroic = '#f7a55f', mythic = '#f75f5f' } -- (TaskTier's)
 local updateStatuses
 
 local function diffNote(entry)
@@ -778,9 +778,7 @@ local function renderDiffBar()
         local pick = picks:getChildByIndex(index)
         local on = entry.key == info.current
         pick:setOn(on)
-        pick:setColor(on and (DIFF_COLORS[entry.key] or '#ffffff') or '#909090')
-        pick:setBorderWidth(on and 1 or 0)
-        pick:setBorderColor(DIFF_COLORS[entry.key] or '#ffffff')
+        pick:setColor(on and (DIFF_COLORS[entry.key] or '#ffffff') or '#c0c0c0')
         pick:setTooltip(diffNote(entry))
     end
 end
@@ -809,13 +807,13 @@ renderDetail = function()
         child:setVisible(boss ~= nil)
     end
     if not boss then
+        d:setText('')
         return
     end
     local key = statusOf(boss)
     d.pedestal.creature:setOutfit(outfitOf(boss.outfit))
     paintPill(d.status, boss)
-    d.name:setText(boss.name)
-    d.name:setHeight(math.max(20, d.name:getTextSize().height + 2))
+    d:setText(boss.name)
     local levelText = recommended(boss) > 0 and tr('level %d', recommended(boss)) or tr('level livre')
     d.quest:setText(boss.quest or '')
     -- the picked difficulty's own wait, as in the tab under it

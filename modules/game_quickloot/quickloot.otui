@@ -396,12 +396,8 @@ MythosWindow
     anchors.right: ignoreList.right
     step: 48
     pixels-scroll: true
-  MythosButton
-    size: 64 20
-    !text: tr('Close')
+  MythosCloseButton
     color: #c0c0c0
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
     @onClick: QuickLoot.toggle()
   MythosSeparator
     id: separator

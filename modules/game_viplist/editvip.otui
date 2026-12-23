@@ -236,17 +236,15 @@ MainWindow
     anchors.bottom: next.top
     margin-bottom: 5
 
-  Button
+  MythosButton
     id: buttonOK
     !text: tr('Ok')
-    width: 64
     anchors.right: next.left
     anchors.bottom: parent.bottom
-    margin-right: 10
+    margin-right: 8
 
-  Button
+  MythosButton
     id: buttonCancel
     !text: tr('Cancel')
-    width: 64
     anchors.right: parent.right
     anchors.bottom: parent.bottom

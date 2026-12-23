@@ -6,7 +6,7 @@
 // of last week.
 
 RankViewTab < BrevesTab
-  size: 160 24
+  size: 140 22
   anchors.top: parent.top
 
 // a column title of the table (Tibia's Highscores header)
@@ -267,9 +267,8 @@ RankMineRow < UIWidget
     width: 150
     margin-right: 8
 
-MythosWindow
+MythosHubWindowMedium
   id: taskRankingWindow
-  size: 760 430
   @onEscape: modules.game_taskranking.hide()
 
   RankViewTab
@@ -373,7 +372,8 @@ MythosWindow
       anchors.top: headPos.bottom
       anchors.left: parent.left
       anchors.right: parent.right
-      height: 209
+      anchors.bottom: note.top
+      margin-bottom: 6
 
     Label
       id: note
@@ -555,16 +555,8 @@ MythosWindow
       step: 18
       pixels-scroll: true
 
-  MythosSeparator
+  MythosFootLine
     id: bottomSep
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: closeButton.top
-    margin-bottom: 8
 
-  MythosButton
-    id: closeButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    size: 60 22
+  MythosCloseButton
     @onClick: modules.game_taskranking.hide()

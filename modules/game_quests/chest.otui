@@ -14,7 +14,7 @@ QuestChestCard < UIWidget
     border-color: #909090
 
   $focus:
-    background-color: #585858
+    background-color: #50565e
     border-color: #c0c0c0
 
   // the item on a lit plate
@@ -137,7 +137,7 @@ MythosWindow
     margin-top: 3
     height: 8
     padding: 1
-    background-color: #585858
+    background-color: #50565e
     border-width: 1
     border-color: #272727
 
@@ -162,11 +162,7 @@ MythosWindow
     font: verdana-11px-antialised
     color: #f75f5f
 
-  MythosButton
-    id: closeButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    !text: tr('Close')
+  MythosCloseButton
     @onClick: modules.game_quests.closeChest()
 
   MythosPrimaryButton

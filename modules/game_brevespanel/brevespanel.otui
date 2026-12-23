@@ -521,12 +521,8 @@ BrevesNewsWindow < MythosWindow
     step: 30
     pixels-scroll: true
 
-  MythosSeparator
+  MythosFootLine
     id: bottomSep
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: closeButton.top
-    margin-bottom: 8
 
   // every row, from the bar's "?" (the tour's button stood here until 2026-12-07)
   MythosButton
@@ -537,12 +533,7 @@ BrevesNewsWindow < MythosWindow
     padding: 0 10
     text-auto-resize: true
 
-  MythosButton
-    id: closeButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    size: 60 22
-    !text: tr('Close')
+  MythosCloseButton
     @onClick: modules.game_brevespanel.hideNews()
 
 // a small notice over the top right corner of the game screen; it never takes

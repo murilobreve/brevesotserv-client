@@ -40,7 +40,7 @@ WarKitItem < BrevesCell
 
 // a vocation: the picked one stays pressed in
 WarVocation < MythosTab
-  size: 50 24
+  size: 50 22
 
 // a line of the ranking
 WarRow < BrevesRow
@@ -101,9 +101,8 @@ WarRow < BrevesRow
     font: verdana-11px-antialised
     color: #e8c77a
 
-MythosWindow
+MythosWindowMedium
   id: warRoomWindow
-  size: 700 562
   @onEscape: modules.game_warroom.hide()
 
   // the round: running and how long, or when the next one starts
@@ -155,7 +154,7 @@ MythosWindow
     anchors.bottom: bottomSep.top
     margin-top: 2
     margin-bottom: 8
-    width: 336
+    width: 376
 
     UIWidget
       id: facts
@@ -316,12 +315,8 @@ MythosWindow
       font: verdana-11px-antialised
       color: #c0c0c0
 
-  MythosSeparator
+  MythosFootLine
     id: bottomSep
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: go.top
-    margin-bottom: 8
 
   // the gold of the rounds waiting for the player's own character
   Label
@@ -337,20 +332,17 @@ MythosWindow
     anchors.left: prize.right
     anchors.verticalCenter: go.verticalCenter
     margin-left: 8
-    size: 76 22
+    size: 86 20
     @onClick: modules.game_warroom.claim()
 
-  MythosButton
+  MythosCloseButton
     id: close
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    size: 76 26
     @onClick: modules.game_warroom.hide()
 
   MythosPrimaryButton
     id: go
     anchors.right: close.left
     anchors.bottom: parent.bottom
-    margin-right: 6
-    size: 210 26
+    margin-right: 8
+    size: 210 20
     @onClick: modules.game_warroom.go()

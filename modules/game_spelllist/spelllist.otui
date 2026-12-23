@@ -1,5 +1,5 @@
 SpellListLabel < Label
-  font: verdana-11px-monochrome
+  font: verdana-11px-antialised
   background-color: alpha
   text-offset: 42 3
   focusable: true
@@ -14,8 +14,8 @@ SpellListLabel < Label
     color: #ffffff
 
 SpellInfoLabel < Label
-  width: 70
-  font: verdana-11px-monochrome
+  width: 86
+  font: verdana-11px-antialised
   text-align: right
   margin-left: 10
   margin-top: 5
@@ -26,20 +26,17 @@ SpellInfoValueLabel < Label
   margin-left: 10
   margin-top: 5
 
-FilterButton < Button
-  width: 64
+FilterButton < MythosTab
+  size: 64 20
   anchors.left: prev.right
   anchors.top: spellList.bottom
   @onClick: toggleFilter(self)
   margin: 5 0 0 6
-  color: #630000
-  $on:
-    color: green
 
-MainWindow
+MythosWindow
   id: spelllistWindow
   !text: tr('Spell List')
-  size: 550 400
+  size: 566 400
   @onEscape: toggle()
 
   TextList
@@ -53,24 +50,23 @@ MainWindow
     width: 210
     focusable: false
 
-  Button
+  MythosButton
     id: buttonCancel
     !text: tr('Close')
-    width: 64
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     @onClick: toggle()
 
   // the selected spell on the first free button of the action bars
-  Button
+  MythosButton
     id: buttonToBar
     !text: tr('Put on action bar')
     !tooltip: tr('Puts the selected spell on the first free button of your action bars. A double click on a spell does the same.')
-    width: 130
     anchors.right: buttonCancel.left
     anchors.bottom: parent.bottom
-    margin-right: 6
+    margin-right: 8
     @onClick: putOnActionBar()
+    width: 150
 
   // what "Put on action bar" did
   Label
@@ -82,7 +78,7 @@ MainWindow
     margin-bottom: 6
     height: 28
     text-wrap: true
-    font: verdana-11px-monochrome
+    font: verdana-11px-antialised
     color: #c0c0c0
 
   VerticalScrollBar
@@ -225,7 +221,7 @@ MainWindow
     anchors.top: labelPremium.bottom
     anchors.left: spellList.right
     width: 70
-    font: verdana-11px-monochrome
+    font: verdana-11px-antialised
     !text: tr('Vocation')
     margin-top: 30
     margin-left: 20
@@ -284,7 +280,7 @@ MainWindow
     anchors.top: labelPremium.bottom
     anchors.left: labelVocationFilter.right
     width: 70
-    font: verdana-11px-monochrome
+    font: verdana-11px-antialised
     !text: tr('Group')
     margin-top: 30
     margin-left: 20
@@ -327,7 +323,7 @@ MainWindow
     anchors.top: labelPremium.bottom
     anchors.left: labelGroupFilter.right
     width: 70
-    font: verdana-11px-monochrome
+    font: verdana-11px-antialised
     !text: tr('Premium')
     margin-top: 30
     margin-left: 20

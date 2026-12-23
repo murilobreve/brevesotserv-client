@@ -92,38 +92,28 @@ MenuCategoryStore < UIWidget
   $focus:
     image-clip: 0 22 166 22
 
-StoreWindow
-  size: 780 537
+MythosWindowMedium
   !text: tr('Store')
-  color: #909090
   visible: false
   @onEscape: modules.game_store.toggle()
 
-  StoreButton
+  MythosCloseButton
     id: btnClose
-    size: 45 20
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    !text: tr('Close')
-    font: cipsoftFont
     @onClick: modules.game_store.toggle()
 
   StoreButton
     id: btnHistory
-    size: 45 20
     anchors.bottom: parent.bottom
     anchors.right: btnClose.left
-    margin-right: 5
+    margin-right: 8
     !text: tr('History')
-    font: cipsoftFont
     @onClick: modules.game_store.toggleTransferHistory()
 
   Panel
     id: lblCoins
-    size: 260 20
+    size: 190 20
     anchors.bottom: parent.bottom
     anchors.left: parent.left
-    margin-bottom: 2
     image-color: #1111118c
     focusable: false
     phantom: true
@@ -152,42 +142,33 @@ StoreWindow
       margin-left:5
       margin-bottom: 3 
 
-  StoreButton
+  MythosPrimaryButton
     id: btnCoins
-    size: 104 20
+    size: 126 20
     anchors.bottom: parent.bottom
     anchors.left: prev.right
-    margin-left: 5
-    margin-bottom: 2
+    margin-left: 8
     !tooltip: tr('Get Mythos Coins')
-    image-color: green
     icon: /images/ui/tibiaCoin
-    icon-align: center
-    icon-offset: 40 -1
+    icon-align: right
+    icon-offset: -8 0
     text-offset: -8 0
     !text: tr('Buy coins')
-    font: cipsoftFont
     @onClick: modules.game_store.getCoinsWebsite()
 
     $pressed:
-      text-offset: -8 1
-      icon-offset: 40 0
+      text-offset: -8 0
 
   StoreButton
     id: transferPoints
     anchors.top: btnCoins.top
     !tooltip: tr('Transfer Coins')
     anchors.left: btnCoins.right
-    margin-left: 5
+    margin-left: 8
     !text: tr('Transfer Coins')
-    font: cipsoftFont
-    size: 100 20
+    size: 126 20
 
-  HorizontalSeparator
-    anchors.bottom: prev.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-bottom: 8
+  MythosFootLine
 
   UIScrollArea
     id: listCategory
@@ -202,13 +183,12 @@ StoreWindow
     margin-bottom: 8
     padding: 5
 
-  TextEdit
+  MythosTextEdit
     id: SearchEdit
     anchors.bottom: listCategory.bottom
     anchors.left: parent.left
     margin-left: 5
     margin-bottom: 10
-    height: 17
     width: 180
     !placeholder: tr('Search')
     placeholder-color: #6E706F
@@ -216,8 +196,7 @@ StoreWindow
   UIWidget
     id: SearchClearButton
     anchors.right: SearchEdit.right
-    anchors.top: SearchEdit.top
-    margin-top: 1
+    anchors.verticalCenter: SearchEdit.verticalCenter
     margin-right: 2
     image-source: /game_cyclopedia/images/button_clear_search
     image-color: white
@@ -365,7 +344,7 @@ StoreWindow
       layout:
         type: verticalBox
 
-    Button
+    MythosButton
       id: btnNextPage
       anchors.bottom: parent.bottom
       anchors.right: parent.right
@@ -379,7 +358,7 @@ StoreWindow
       anchors.horizontalCenter: parent.horizontalCenter
       !text: tr('Page 1 / 4')
 
-    Button
+    MythosButton
       id: btnPrevPage
       anchors.bottom: parent.bottom
       anchors.left: parent.left

@@ -36,7 +36,7 @@ local MEDAL_COLORS = { ouro = '#f2c84b', prata = '#c0c0c0', bronze = '#b5713a' }
 local DIM = '#909090'
 local TEXT = '#c0c0c0'
 local CHOSEN = '#ffffff'
-local CHOSEN_ROW = '#585858'
+local CHOSEN_ROW = '#50565e'
 local TOP = 10
 
 local window
@@ -260,7 +260,7 @@ local function fillRow(row, data, rules)
     row.records:setColor((data.records or 0) > 0 and TEXT or DIM)
     row.points:setText(numberText(data.points))
     if data.me then
-        -- his own row: the chosen row's look (the kit's #585858, white text)
+        -- his own row: the chosen row's look (the kit's #50565e, white text)
         row:setBackgroundColor(CHOSEN_ROW)
         row.name:setColor(CHOSEN)
         row.pos:setColor(CHOSEN)

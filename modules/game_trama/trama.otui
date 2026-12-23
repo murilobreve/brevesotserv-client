@@ -195,9 +195,8 @@ TramaStrip < UIWidget
   padding: 0 8 0 8
   phantom: false
 
-MythosWindow
+MythosWindowLarge
   id: tramaWindow
-  size: 940 640
   @onEscape: modules.game_trama.hide()
 
   TramaTab
@@ -256,7 +255,7 @@ MythosWindow
     anchors.bottom: deeds.top
     margin-top: 8
     margin-bottom: 6
-    width: 630
+    width: 650
     background-color: #111010
     border-width: 1
     border-color: #000000
@@ -546,12 +545,8 @@ MythosWindow
       color: #909090
       text-auto-resize: true
 
-  MythosSeparator
+  MythosFootLine
     id: bottomSep
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: closeButton.top
-    margin-bottom: 8
 
   Label
     id: points
@@ -573,34 +568,26 @@ MythosWindow
     font: verdana-11px-antialised
     color: #909090
 
-  MythosButton
-    id: closeButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    width: 60
-    !text: tr('Close')
+  MythosCloseButton
     @onClick: modules.game_trama.hide()
 
   MythosPrimaryButton
     id: applyButton
     anchors.right: closeButton.left
     anchors.bottom: parent.bottom
-    margin-right: 12
-    width: 86
+    margin-right: 8
     @onClick: modules.game_trama.apply()
 
   MythosButton
     id: undoButton
     anchors.right: applyButton.left
     anchors.bottom: parent.bottom
-    margin-right: 4
-    width: 86
+    margin-right: 8
     @onClick: modules.game_trama.undo()
 
-  MythosButton
+  MythosDangerButton
     id: clearButton
     anchors.right: undoButton.left
     anchors.bottom: parent.bottom
-    margin-right: 4
-    width: 86
+    margin-right: 8
     @onClick: modules.game_trama.clearAll()

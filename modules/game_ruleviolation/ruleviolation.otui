@@ -104,16 +104,14 @@ MainWindow
   RVTextEdit
     id: commentText
 
-  Button
+  MythosButton
     !text: tr('Cancel')
-    width: 64
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     @onClick: hide()
 
-  Button
+  MythosButton
     !text: tr('Ok')
-    width: 64
     margin-right: 5
     anchors.right: prev.left
     anchors.bottom: parent.bottom
