@@ -202,8 +202,9 @@ void SoundManager::preload(std::string filename)
 
 #ifdef __EMSCRIPTEN__
     // (browser) the login music: too large to be kept, and reading it here
-    // held the start until the page brought it
-    if (g_browserPackage.size(g_browserPackage.locate(filename)) > MAX_CACHE_SIZE)
+    // held the start until the page brought it. One that is still coming would
+    // hold the game: this asks for it, and it plays from the file meanwhile
+    if (const auto& path = g_browserPackage.locate(filename); g_browserPackage.size(path) > MAX_CACHE_SIZE || !g_browserPackage.isHere(path))
         return;
 #endif
 

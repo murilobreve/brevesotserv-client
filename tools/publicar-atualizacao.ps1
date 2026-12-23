@@ -91,7 +91,7 @@ if (Test-Path $caminhoManifest) {
 # configuracoes e logs do jogador, e o que so serve para o Windows Explorer
 function Ignorar($rel) {
     if ($rel -like "data/things/*" -and $rel -notlike "data/things/custom/*") { return $true }
-    if ($rel -like "data/sounds/*") { return $true }
+    if ($rel -like "data/sounds/*" -and $rel -notlike "data/sounds/mythos/*") { return $true }
     if ($rel -like "*.log" -or $rel -like "*.pdb" -or $rel -like "*.part") { return $true }
     $nome = Split-Path -Leaf $rel
     return @("desktop.ini", "config.otml", "versao.json") -contains $nome

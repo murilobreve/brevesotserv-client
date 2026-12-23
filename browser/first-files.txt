@@ -98,6 +98,7 @@ modules/game_shaders/images/
 
 # the first minutes in the game
 [game]
+data/sounds/mythos/
 data/images/automap/
 data/images/game/actionbar/actionbarslot.png
 data/images/game/actionbar/arrow-left.png
