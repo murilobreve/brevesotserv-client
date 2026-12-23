@@ -1,14 +1,17 @@
--- The experience rate of a monster, a few small letters under its health bar:
--- "x3xp" (the owner, 2026-12-23: the icon on the name was not seen, large words
--- over it were ugly, and the chip was "muito grande e chamativo, tira o preto de
--- baixo e deixa x3xp sem o decimal e menor"). No box: the font's own outline
--- reads on light and dark floors. One quiet colour, whole numbers only, from the
--- rate that rounds to x2 up, only on the player's floor. The loot and rare
--- monsters badges stay on the name (Creature::setBoostBadges).
+-- The experience rate of a monster, a few small letters at the right of its
+-- health bar: "x3" (the owner chose it among six on 2026-12-23; under the bar it
+-- covered the monster). The same day: the icon on the name was not seen, large
+-- words over it were ugly, and the chip was "muito grande e chamativo, tira o
+-- preto de baixo e deixa x3xp sem o decimal e menor". No box: the font's own
+-- outline reads on light and dark floors. One quiet colour, whole numbers only,
+-- from the rate that rounds to x2 up, only on the player's floor. The loot and
+-- rare monsters badges stay on the name (Creature::setBoostBadges).
 
 RateTags = {}
 
-local UNDER_BAR = 5
+-- from the point the map hands over (the middle of the bar, its top): past the
+-- bar's right end, level with it and above a monster's icon or skull
+local RIGHT_OF_BAR, BESIDE_BAR = 17, -2
 
 local shown = {} -- creature id -> widget
 local owners = {}
@@ -101,10 +104,9 @@ function RateTags.set(creature, tenths)
         widget:lower()
         widget.onGeometryChange = clipToMap
     end
-    widget:setText('x' .. rate .. 'xp')
-    -- the map hands the point over the middle of the head
-    widget:setMarginLeft(-math.floor(widget:getWidth() / 2))
-    widget:setMarginTop(UNDER_BAR)
+    widget:setText('x' .. rate)
+    widget:setMarginLeft(RIGHT_OF_BAR)
+    widget:setMarginTop(BESIDE_BAR)
     widget:setVisible(sameFloor(creature))
     return true
 end
