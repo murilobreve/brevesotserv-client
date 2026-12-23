@@ -819,6 +819,15 @@ MythosHubWindowLarge
           anchors.left: parent.left
           anchors.right: parent.right
 
+        // the same monster's other hunts, when there are any
+        HuntGoButton
+          id: other
+          anchors.top: go.top
+          anchors.bottom: go.bottom
+          anchors.right: parent.right
+          width: 118
+          visible: false
+
         UIWidget
           id: goIcon
           anchors.left: go.left

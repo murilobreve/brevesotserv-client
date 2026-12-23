@@ -590,6 +590,11 @@ function displayMessage(mode, text)
     if text == 'You are full.' and bot and bot.HealEngine and bot.HealEngine.fullIsMine() then
         return
     end
+    -- (the skills that follow the trained one, and other players' hits)
+    if type(text) == 'string' and (text:find('^.+ also advanced to level %d+%.$')
+        or text:find('^.+ loses %d+ hitpoints? due to an attack by .+%.$')) then
+        return
+    end
     -- (running into somebody on the football pitch is part of the match)
     if mode == MessageModes.Failure and modules.game_minigame and modules.game_minigame.Football
         and modules.game_minigame.Football.active() then

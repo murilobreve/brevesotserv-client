@@ -170,6 +170,18 @@ local function dots(value)
     return sign .. digits:reverse():gsub('(%d%d%d)', '%1.'):reverse():gsub('^%.', '')
 end
 
+-- what the player's own click or word says to an NPC, as he reads it (the
+-- server gets the English word)
+local SAID = { hi = 'Oi', yes = 'Sim', no = 'Não', bye = 'Tchau', trade = 'Comprar e vender', ['deposit all'] = 'Guardar tudo', withdraw = 'Sacar', balance = 'Saldo', sail = 'Viajar', bank = 'Banco' }
+function ServerText.toNpc(text)
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    if type(text) ~= 'string' or not locale or locale.name ~= 'pt' then
+        return text
+    end
+    return SAID[text:lower()] or text
+end
+
 function ServerText.npc(text)
     local locales = modules.client_locales
     local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()

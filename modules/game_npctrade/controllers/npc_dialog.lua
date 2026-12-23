@@ -360,7 +360,7 @@ function onNpcTalk(name, level, mode, text, channelId, creaturePos)
             if mode == MessageModes.NpcFrom or mode == MessageModes.NpcFromStartBlock then
                 fullText = name .. ": " .. modules.game_textmessage.ServerText.npc(text)
             elseif mode == MessageModes.NpcTo then
-                fullText = name .. ": " .. text
+                fullText = name .. ": " .. modules.game_textmessage.ServerText.toNpc(text)
             end
             local entry = {
                 text = fullText,

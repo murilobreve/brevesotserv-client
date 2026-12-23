@@ -1864,6 +1864,9 @@ function sendMessage(message, tab)
         local player = g_game.getLocalPlayer()
         g_game.talkPrivate(speaktype.speakType, name, message)
         if not dontAdd then
+            if tab.npcChat then
+                message = modules.game_textmessage.ServerText.toNpc(message)
+            end
             message = applyMessagePrefixies(g_game.getCharacterName(), player:getLevel(), message)
             addPrivateText(message, speaktype, tabname, isPrivateCommand, g_game.getCharacterName())
         end

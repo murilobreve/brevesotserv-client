@@ -662,8 +662,6 @@ local function updateTpButtons()
                 button:setText(tr('Wait %d seconds', left))
             elseif warnedHunt and warnedHunt == button.hunt then
                 button:setText(tr('Too strong for you: click again to go'))
-            elseif button.hunts > 1 then
-                button:setText(tr('Choose the hunt (%d)', button.hunts))
             else
                 button:setText(tr('Teleport to the hunt'))
             end
@@ -881,16 +879,23 @@ local function showDetail(monster)
     local goName = monster.tp > 0 and monster.name or (drops and drops.via)
     go:setVisible(goName ~= nil)
     detail.goIcon:setVisible(goName ~= nil)
+    local many = goName ~= nil and monster.tp > 0 and monster.tpHunts ~= nil and #monster.tpHunts > 1
+    detail.other:setVisible(many)
+    go:setMarginRight(many and 126 or 0)
     if goName then
         go.go = true
         go.hunt = monster.name
         go.hunts = monster.tp > 0 and monster.tpHunts and #monster.tpHunts or 1
+        -- one click goes to the first of its hunts; the others wait in a menu
+        -- (a beginner had "Near Orc Fortress, floor +3" to choose from)
         go.onClick = function()
-            if go.hunts > 1 then
-                chooseHunt(monster)
-            elseif not warnHunt(monster) then
+            if not warnHunt(monster) then
                 teleportTo(goName)
             end
+        end
+        detail.other:setText(tr('Other places'))
+        detail.other.onClick = function()
+            chooseHunt(monster)
         end
         go:setTooltip(tr('Teleport to the %s hunt (every 5 seconds)', goName))
         local kept = {}
