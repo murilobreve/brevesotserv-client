@@ -225,6 +225,7 @@ MythosWindowLarge
     text-auto-resize: true
     font: verdana-11px-antialised
     color: #c0c0c0
+    phantom: false
     !tooltip: tr('Purchases and bids are paid from your bank balance; sales are paid into it')
 
   MythosSeparator
@@ -488,7 +489,7 @@ MythosWindowLarge
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       text-align: center
-      !text: tr('Select an item to see its details.')
+      !text: tr('Select an item to see its details.') .. '\n' .. tr('You pay with the gold in your bank.')
 
     Panel
       id: content

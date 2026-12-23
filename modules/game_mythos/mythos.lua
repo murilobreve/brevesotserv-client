@@ -1183,6 +1183,12 @@ local function prizeImage(icon)
     return icon == 'wildcards' and ICON_ART.rates.image or ICON_ART.taskshop.image
 end
 
+-- a prize's name in the player's language (the server's few English ones:
+-- "Exercise weapon (500 cargas)", "5 Prey Wildcards")
+local function prizeName(prize)
+    return localeTr(tr(tostring(prize.label or '')))
+end
+
 local function fillPrize(cell, prize)
     local item = tonumber(prize.item) or 0
     -- (no item and no word of Prey Wildcards: Hunt Points)
@@ -1398,7 +1404,7 @@ local function renderChestCards(p)
             cell:setVisible(prize ~= nil)
             if prize then
                 fillPrize(cell, prize)
-                cell:setTooltip(tr(tostring(prize.label)) .. '  ' .. chanceText(prize.chance))
+                cell:setTooltip(prizeName(prize) .. '  ' .. chanceText(prize.chance))
             end
         end
         if chest.have > 0 then
@@ -1473,7 +1479,7 @@ local function renderChestOdds(p)
     for _, prize in ipairs(chest.prizes) do
         local row = g_ui.createWidget('MythosOddsRow', box.list)
         fillPrize(row.cell, prize)
-        row.name:setText(tr(tostring(prize.label)))
+        row.name:setText(prizeName(prize))
         row.name:setColor(PrizeReel.tierColor(prize.tier))
         row.chance:setText(chanceText(prize.chance))
     end
@@ -1489,7 +1495,7 @@ local function renderChestStage(p)
     local label, grade = '', ''
     if result then
         -- (the server writes the grade after an item's name: "battle hammer (Rarus)")
-        label = tr(tostring(result.prize.label or ''))
+        label = prizeName(result.prize)
         local base, tier = label:match('^(.-) %((%a+)%)$')
         if base then
             label, grade = base:gsub('^%l', string.upper), tier

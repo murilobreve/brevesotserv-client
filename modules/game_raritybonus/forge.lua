@@ -1181,10 +1181,48 @@ end
 -- My bonuses
 -- ---------------------------------------------------------------------------
 
+-- what he wears, head to ring: the slot's number and its name
+local WORN = {
+    { 1, 'Head' }, { 2, 'Neck' }, { 4, 'Body' }, { 6, 'Left hand' }, { 5, 'Right hand' },
+    { 7, 'Legs' }, { 8, 'Feet' }, { 9, 'Ring' },
+}
+
+-- the worn items over the totals: a rare one says its grade and opens its
+-- card, any other (or an empty slot) its place's name, dimmed
+local function fillWorn(holder)
+    holder:destroyChildren()
+    local player = g_game.getLocalPlayer()
+    for _, place in ipairs(WORN) do
+        local cell = g_ui.createWidget('ForgeWorn', holder)
+        local entry
+        for _, known in ipairs(items) do
+            if not known.bag and known.slotId == place[1] then
+                entry = known
+            end
+        end
+        local item = player and player:getInventoryItem(place[1])
+        if entry then
+            setItem(cell.slot.item, entry)
+            cell.name:setText(grade(entry.rarity).label)
+            cell.name:setColor(grade(entry.rarity).color)
+            hoverCard(cell.slot, entry)
+            cell.slot.onClick = function() pickItem(entry.slotId) end
+        else
+            if item then
+                cell.slot.item:setItemId(item:getId())
+            end
+            cell.slot:setEnabled(false)
+            cell.slot.item:setOpacity(0.6)
+            cell.name:setText(tr(place[2]))
+        end
+    end
+end
+
 local BAG_SLOTS = 4 -- backpack items shown under the totals, as not counting
 
 local function fillTotals()
     local tp = page().totalsPage
+    fillWorn(tp.worn)
     tp.list:destroyChildren()
     local totals = (data and data.totals) or {}
     -- two columns, read down each: the grid fills across, so the second
@@ -1295,7 +1333,7 @@ function Forge.refresh()
     if result and result.broken and tab == 'up' then
         entry = result.entry
     end
-    local empty = not entry and (tab ~= 'totals' or #(data and data.totals or {}) == 0 and #items == 0)
+    local empty = not entry and tab ~= 'totals'
     -- the totals take the whole width: they are of everything worn
     local left = window.body.left
     local list = tab ~= 'totals' and #items > 0
@@ -1313,7 +1351,7 @@ function Forge.refresh()
     if empty then
         setStatus('')
         right.empty.title:setText(tr('No rare items yet'))
-        right.empty.hint:setText(tab == 'totals' and tr('Wear a rare item and its bonuses add up here.\nRare monsters and chests give them.')
+        right.empty.hint:setText(tab == 'up' and tr('Here a rare item goes up one grade, up to Legendarius.\nRare monsters and chests give them.')
             or tr('Here you swap the bonuses of a rare item.\nRare monsters and chests give them.'))
         linkChests(right.empty.chests)
     end

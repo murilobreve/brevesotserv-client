@@ -881,7 +881,7 @@ end
 function refreshContainerPages(container)
     local currentPage = 1 + math.floor(container:getFirstIndex() / container:getCapacity())
     local pages = 1 + math.floor(math.max(0, (container:getSize() - 1)) / container:getCapacity())
-    container.window:recursiveGetChildById('pageLabel'):setText(string.format('Page %i of %i', currentPage, pages))
+    container.window:recursiveGetChildById('pageLabel'):setText(tr('Page %d of %d', currentPage, pages))
 
     local prevPageButton = container.window:recursiveGetChildById('prevPageButton')
     local nextPageButton = container.window:recursiveGetChildById('nextPageButton')
@@ -1093,6 +1093,11 @@ function onContainerOpen(container, previousContainer)
 
     local name = container:getName()
     name = name:sub(1, 1):upper() .. name:sub(2)
+
+    -- ("Your store inbox" does not fit)
+    if name == 'Your store inbox' then
+        name = 'Store inbox'
+    end
 
     if name:len() > 14 then
         name = name:sub(1, 14) .. "..."

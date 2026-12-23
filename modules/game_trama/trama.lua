@@ -71,12 +71,15 @@ end
 local NUMBERS = { 'um', 'dois', 'tr\195\170s', 'quatro', 'cinco', 'seis' }
 local NUMBERS_EN = { 'one', 'two', 'three', 'four', 'five', 'six' }
 
--- "faltam 2 nós" / "falta 1 nó"
+-- "faltam 2 pontos" / "falta 1 ponto". The window has two words only, point
+-- and bonus (the owner's blind players got lost among knot, cell, Myth, Great
+-- Myth and Deed, 2026-12-23): a point is what a level gives and the place it
+-- goes to, a bonus is what six of them close
 local function knotsLeft(n)
     if n == 1 then
-        return T('falta 1 nó', '1 knot to go')
+        return T('falta 1 ponto', '1 point to go')
     end
-    return T('faltam %d nós', '%d knots to go', n)
+    return T('faltam %d pontos', '%d points to go', n)
 end
 
 local function formatValue(value, unit)
@@ -114,13 +117,13 @@ end
 
 local function kindName(cell)
     if cell.kind == 'grande' then
-        return T('Grande Mito', 'Great Myth')
+        return T('Bônus grande', 'Great bonus')
     elseif cell.jurado or cell.slot == 'J1' then
-        return T('Mito com condição', 'Sworn Myth')
+        return T('Bônus com condição', 'Bonus with a condition')
     elseif cell.kind == 'mito' then
-        return T('Mito', 'Myth')
+        return T('Bônus médio', 'Medium bonus')
     end
-    return cell.inert and T('Casa vazia', 'Quiet cell') or T('Bônus pequeno', 'Small bonus')
+    return cell.inert and T('Só caminho', 'Just a path') or T('Bônus pequeno', 'Small bonus')
 end
 
 local function cellName(cell)
@@ -224,6 +227,7 @@ end
 
 local hintEvent
 local blinkHint -- (below, by the banner it lights)
+local firstRing -- (below, by the banner too)
 
 -- why nothing can be tied now: the level of the next point, which is not
 -- always the next level
@@ -237,7 +241,7 @@ local function noPoints()
     if level then
         return T('Sem pontos livres. O próximo vem no level %d.', 'No points left. The next comes at level %d.', level)
     end
-    return T('Sem pontos livres: desligue um nó.', 'No points left: untie a knot.')
+    return T('Sem pontos livres: tire um de outro lugar.', 'No points left: take one from elsewhere.')
 end
 
 -- the awake cells of the build shown: the server's for the active build,
@@ -500,33 +504,35 @@ local function cellState(cell)
     local now = awakeNow()
     local other = cell.voc and myVocation() and cell.voc ~= myVocation()
     if other then
-        return T('De outra vocação: liga, mas não faz nada em você.', 'Another vocation\'s: it awakens but does nothing for you.'), '#f75f5f'
+        return T('De outra vocação: liga, mas não faz nada em você.', 'Another vocation\'s: it turns on but does nothing for you.'), '#f75f5f'
     end
     local idle = awake[cell.id] and idleOf(plan, awake)[cell.id]
     if idle == 'solo' then
-        return T('Só sem vizinhos: para de valer se um vizinho estiver ligado.', 'Solitary: an awake neighbour silences it.'), '#f7a55f'
+        return T('Só sem vizinhos: para de valer se um vizinho estiver ligado.', 'Only alone: it stops while a bonus beside it is on.'), '#f7a55f'
     elseif idle == 'inert' then
-        return T('Liga, mas ainda não faz nada.', 'Awakens, but does nothing yet.'), '#909090'
+        return T('Liga, mas ainda não faz nada.', 'Turns on, but does nothing yet.'), '#909090'
     end
     if awake[cell.id] then
         if now[cell.id] then
-            return T('Ligado.', 'Awake.'), '#60f860'
+            return T('Ligado.', 'On.'), '#60f860'
         end
-        return T('Vai ligar quando você aplicar.', 'Awakens with your plan.'), '#60f860'
+        return T('Vai ligar quando você aplicar.', 'Turns on when you apply.'), '#60f860'
     end
     if now[cell.id] then
         return T('O plano desfaz este.', 'Your plan undoes this one.'), '#f7a55f'
     end
-    local missing = #cell.knots - TramaGeom.ringCount(board, cell, plan)
+    -- (one number: the points of the whole way there, not only of its ring)
+    local path = TramaGeom.pathTo(board, plan, cell.id, startKnot())
+    local missing = path and #path > 0 and #path or #cell.knots - TramaGeom.ringCount(board, cell, plan)
     if cell.kind == 'grande' then
         local petals, total = TramaGeom.petals(board, cell, awake)
         if total < 6 then
-            return T('Na borda: faltam vizinhos, este não liga.', 'On the rim: without six petals it never awakens.'), '#f75f5f'
+            return T('Na borda: faltam vizinhos, este não liga.', 'On the rim: with fewer than six around it, it never turns on.'), '#f75f5f'
         end
-        if missing == 0 then
-            return T('Faltam %d casas em volta.', 'Ring closed: %d petals to go.', total - petals), '#f7a55f'
+        if #cell.knots == TramaGeom.ringCount(board, cell, plan) then
+            return T('Faltam %d bônus em volta.', '%d more bonuses around it.', total - petals), '#f7a55f'
         end
-        return T('%s; casas em volta: %d de %d.', '%s; petals %d of %d.', knotsLeft(missing), petals, total):gsub('^%l', string.upper), '#909090'
+        return T('Liga com os %d bônus em volta: tem %d.', 'Turns on with the %d bonuses around it: %d so far.', total, petals), '#909090'
     end
     return (knotsLeft(missing):gsub('^%l', string.upper)) .. '.', missing <= 2 and '#f7a55f' or '#909090'
 end
@@ -554,7 +560,7 @@ local function showCellCard(cellId, pos)
     local width = card:getWidth() - 20
     local body = pair(cell.text)
     if body == '' and cell.inert then
-        body = T('Uma casa vazia: serve de caminho, sem bônus.', 'A quiet cell: it awakens by the rules, with no effect.')
+        body = T('Serve de caminho, sem bônus.', 'A way through, with no bonus.')
     end
     if cell.jurado then
         body = body .. T(' Fervor sobe 1 a cada 3 s de luta cumprindo a condição, até 10.', ' Fervor rises by 1 every 3 s of combat while you keep the vow, up to 10.')
@@ -580,12 +586,7 @@ local function showCellCard(cellId, pos)
     local words, colour = cellState(cell)
     -- what a click would do
     if offer and offer.cell == cell.id then
-        words = words .. T(' Clique de novo para ligar.', ' Click again: tie.')
-    elseif not offer and colour ~= '#60f860' and not (cell.voc and myVocation() and cell.voc ~= myVocation()) then
-        local path = TramaGeom.pathTo(board, plan, cell.id, startKnot())
-        if path and #path > 0 then
-            words = words .. T(' Clique: %d pontos.', ' Click: %d points.', #path)
-        end
+        words = words .. T(' Clique de novo para ligar.', ' Click again to turn it on.')
     end
     local stateText, stateLines = wrapText(card.state, words, width, 2)
     card.state:setText(stateText)
@@ -604,13 +605,10 @@ local function showKnotCard(knotId, pos)
     card.icon:setImageSource('/game_trama/images/z3/knot_tied')
     card.icon:setImageClip(torect('0 0 0 0'))
     local start = startKnot()
-    card.name:setText(knotId == start and T('Seu primeiro nó', 'Your first knot') or T('Nó', 'Knot'))
+    card.name:setText(knotId == start and T('Seu primeiro ponto', 'Your first point') or T('Ponto', 'Point'))
     card.name:setColor('#ffffff')
-    local names = {}
-    for _, cellId in ipairs(knot.cells) do
-        table.insert(names, cellName(board.cells[cellId]))
-    end
-    card.kind:setText((wrapText(card.kind, T('Ao lado de: ', 'Next to: ') .. table.concat(names, ', '), card:getWidth() - 62, 1)))
+    card.kind:setText(#knot.cells == 1 and T('Conta para 1 bônus', 'Counts for 1 bonus')
+        or T('Conta para %d bônus', 'Counts for %d bonuses', #knot.cells))
     setCardTags({})
     local parts = {}
     for _, bonus in ipairs(TramaGeom.knotBonus(board, knotId)) do
@@ -629,12 +627,12 @@ local function showKnotCard(knotId, pos)
     elseif plan[knotId] and not shown[knotId] then
         words, colour = T('No seu plano. Clique para tirar.', 'In your plan. Click to take it out.'), '#ffffff'
     elseif shown[knotId] and not plan[knotId] then
-        words, colour = T('Este nó será desligado quando você aplicar.', 'Your plan unties this knot.'), '#f7a55f'
+        words, colour = T('Sai quando você aplicar.', 'Taken out when you apply.'), '#f7a55f'
     elseif plan[knotId] then
-        words, colour = T('Ligado. Clique para desligar.', 'Tied. Click to untie.'), '#60f860'
+        words, colour = T('Ligado. Clique para tirar.', 'On. Click to take it out.'), '#60f860'
     elseif TramaGeom.tieable(board, plan, start)[knotId] then
         if pointsLeft() > 0 then
-            words, colour = T('Clique para ligar (1 ponto).', 'You can tie it now: click (1 point).'), '#ffffff'
+            words, colour = T('Clique para ligar.', 'Click to turn it on.'), '#ffffff'
         else
             -- (before the first points the banner says when they come)
             words = pointsTotal() == 0 and window.boardBox.hint:isVisible()
@@ -642,7 +640,7 @@ local function showKnotCard(knotId, pos)
             colour = '#f7a55f'
         end
     else
-        words, colour = T('Ligue um vizinho antes.', 'Tie a neighbour first.'), '#909090'
+        words, colour = T('Ligue antes um ponto ao lado.', 'Turn on a point beside it first.'), '#909090'
     end
     local stateText, stateLines = wrapText(card.state, words, width, 2)
     card.state:setText(stateText)
@@ -707,14 +705,8 @@ local function makeOffer(cellId)
     offer = { cell = cellId, knots = path, set = TramaGeom.toSet(path) }
     local strip = window.boardBox.offer
     local left = pointsLeft()
-    local text
-    if #path > left then
-        text = T('%s: %d nós (faltam %d pontos)', '%s: %d knots (%d points short)', cellName(cell), #path, #path - left)
-        strip.text:setColor('#f7a55f')
-    else
-        text = T('%s: ligar %d nós', '%s: tie %d knots', cellName(cell), #path)
-        strip.text:setColor('#ffffff')
-    end
+    local text = T(#path == 1 and '%s: %d ponto' or '%s: %d pontos', #path == 1 and '%s: %d point' or '%s: %d points', cellName(cell), #path)
+    strip.text:setColor(#path > left and '#f7a55f' or '#ffffff')
     strip.text:setText(text)
     strip.take:setEnabled(#path <= left)
     strip:show()
@@ -771,7 +763,7 @@ local function onClick(kind, id, pos, button)
             plan[id] = true
             TramaBoard.flashKnots({ id })
         else
-            setMessage(T('Ligue um nó vizinho antes, ou clique na casa para ver o caminho.', 'Tie a neighbouring knot first, or click the cell for the way.'), '#909090', 4000)
+            setMessage(T('Ligue antes um ponto ao lado, ou clique no bônus para ver o caminho.', 'Turn on a point beside it first, or click the bonus for the way.'), '#909090', 4000)
             return
         end
         planChanged(true)
@@ -832,7 +824,10 @@ local function renderSummary()
     awakeCount = #list
     if #list == 0 then
         local note = g_ui.createWidget('BrevesNote', panel)
-        note:setText(T('Nenhuma casa ligada. Ligue os 6 nós em volta de uma; cada nó já dá um pouco.', 'No Myth awake yet. Close a cell\'s ring to awaken it. Each knot gives a little.'))
+        -- (6 around it and one on from the start: the banner's 5 are the rest)
+        local first, have = firstRing()
+        note:setText((first and T('Primeiro bônus: %d de %d pontos ligados. ', 'First bonus: %d of %d points on. ', have, #first.knots) or '')
+            .. T('Cada ponto já dá um pouco.', 'Each point gives a little.'))
         note:setTextWrap(true)
         note:setWidth(panel:getWidth())
         -- (two lines of the note: the numbers come right under it)
@@ -852,7 +847,7 @@ local function renderSummary()
         for index = shown + 1, #list do
             table.insert(rest, cellName(list[index]))
         end
-        more:setText(T('+%d Mitos', '+%d Myths', #list - shown))
+        more:setText(T('+%d bônus', '+%d bonuses', #list - shown))
         more:setTooltip(table.concat(rest, '\n'))
         more:setPhantom(false)
     end
@@ -1081,9 +1076,9 @@ local function renderDeeds()
         widget:setImageSource('/game_trama/images/' .. (isDone and 'trophy_done' or 'trophy_todo'))
         local about = pair(deed.text)
         connect(widget, { onHoverChange = hideCard }) -- (the board's card stayed over this tooltip)
-        widget:setTooltip(pair(deed.name) .. (about ~= '' and ('\n' .. about) or '') .. '\n' .. (isDone and T('Feito: vale um nó.', 'Done: worth one knot.') or T('A fazer: vale um nó.', 'To do: worth one knot.')))
+        widget:setTooltip(pair(deed.name) .. (about ~= '' and ('\n' .. about) or '') .. '\n' .. (isDone and T('Feito: deu 1 ponto.', 'Done: gave 1 point.') or T('A fazer: dá 1 ponto.', 'To do: gives 1 point.')))
     end
-    strip.caption:setText(#list > 0 and T('Feitos %d/%d', 'Deeds %d/%d', count, #list) or '')
+    strip.caption:setText(#list > 0 and T('Pontos extras: %d de %d', 'Extra points: %d of %d', count, #list) or '')
     strip:setVisible(#list > 0)
 end
 
@@ -1172,9 +1167,9 @@ local function renderFooter()
     local over = state and tonumber(state.over) or 0
     if over > 0 and isActive and not planned and window.message:getText() == '' then
         if over == 1 then
-            setMessage(T('Sua build tem 1 nó a mais que seus pontos: fica inteira até a próxima mudança.', 'Your build has 1 knot more than your points: it stays whole until your next change.'), '#f7a55f')
+            setMessage(T('Sua build usa 1 ponto a mais do que você tem: fica inteira até a próxima mudança.', 'Your build uses 1 point more than you have: it stays whole until your next change.'), '#f7a55f')
         else
-            setMessage(T('Sua build tem %d nós a mais que seus pontos: fica inteira até a próxima mudança.', 'Your build has %d knots more than your points: it stays whole until your next change.', over), '#f7a55f')
+            setMessage(T('Sua build usa %d pontos a mais do que você tem: fica inteira até a próxima mudança.', 'Your build uses %d points more than you have: it stays whole until your next change.', over), '#f7a55f')
         end
         window.overShown = window.message:getText()
     elseif over <= 0 and window.overShown then
@@ -1203,6 +1198,20 @@ blinkHint = function()
     end, 1500)
 end
 
+-- the bonus beside the first point with the most of its ring on, and how much
+firstRing = function()
+    local start = startKnot()
+    local knot = start and board.knots[start]
+    local best, bestCount
+    for _, cellId in ipairs(knot and knot.cells or {}) do
+        local count = TramaGeom.ringCount(board, board.cells[cellId], plan)
+        if not best or count > bestCount then
+            best, bestCount = board.cells[cellId], count
+        end
+    end
+    return best, bestCount
+end
+
 -- the first five minutes (study B, 2.8): one sentence until the first Mito
 -- awakens
 local function hintText()
@@ -1217,22 +1226,14 @@ local function hintText()
     local awake = TramaGeom.awake(board, plan)
     if next(awake) then
         if planned and not next(awakeNow()) then
-            hint.text:setText(T('Seu primeiro bônus está pronto: clique em Aplicar.', 'Your first Myth awakens: click Apply.'))
+            hint.text:setText(T('Seu primeiro bônus está pronto: clique em Aplicar.', 'Your first bonus is ready: click Apply.'))
             hint:show()
         else
             hint:hide()
         end
         return
     end
-    -- the cell of the first knot with the most of its ring tied
-    local knot = board.knots[start]
-    local best, bestCount
-    for _, cellId in ipairs(knot.cells) do
-        local count = TramaGeom.ringCount(board, board.cells[cellId], plan)
-        if not best or count > bestCount then
-            best, bestCount = board.cells[cellId], count
-        end
-    end
+    local best, bestCount = firstRing()
     local missing = #best.knots - bestCount
     local words = isPortuguese() and NUMBERS[missing] or NUMBERS_EN[missing] or tostring(missing)
     -- honest about what he has: short of points, it says how many more the
@@ -1244,12 +1245,13 @@ local function hintText()
         local nextPoints = state and type(state.next) == 'table' and state.next or {}
         local gain = (tonumber(nextPoints.points) or 0) - pointsTotal()
         if nextPoints.level and gain >= short then
-            hint.text:setText(gain == 1 and T('No level %d você ganha 1 ponto e já pode ligar o primeiro bônus.', 'At level %d you get 1 point, enough for your first bonus.', nextPoints.level)
+            hint.text:setText(gain == short and gain > 1 and T('No level %d você ganha os %d pontos que faltam para o primeiro bônus.', 'At level %d you get the %d points missing for your first bonus.', nextPoints.level, gain)
+                or gain == 1 and T('No level %d você ganha 1 ponto e já pode ligar o primeiro bônus.', 'At level %d you get 1 point, enough for your first bonus.', nextPoints.level)
                 or T('No level %d você ganha %d pontos e já pode ligar o primeiro bônus.', 'At level %d you get %d points, enough for your first bonus.', nextPoints.level, gain))
         elseif nextPoints.level then
             hint.text:setText(T('Faltam %d pontos para o primeiro bônus. O próximo vem no level %d.', '%d more points for your first bonus. The next comes at level %d.', short, nextPoints.level))
         else
-            hint.text:setText(T('Desligue nós de outra casa para ligar o primeiro bônus.', 'Untie the knots of another cell for your first bonus.'))
+            hint.text:setText(T('Tire pontos de outro lugar para ligar o primeiro bônus.', 'Take points from elsewhere for your first bonus.'))
         end
         hint:setWidth(math.min(600, hint.text:getTextSize().width + 30))
         hint:show()
@@ -1257,9 +1259,9 @@ local function hintText()
     end
     hint:setWidth(420)
     if missing == 1 then
-        hint.text:setText(T('Ligue o nó que falta para ganhar seu primeiro bônus.', 'Tie the last knot to awaken your first Myth.'))
+        hint.text:setText(T('Ligue o ponto que falta para ganhar seu primeiro bônus.', 'Turn on the last point for your first bonus.'))
     else
-        hint.text:setText(T('Ligue os %s nós que faltam para ganhar seu primeiro bônus.', 'Tie the %s missing knots to awaken your first Myth.', latin1(words)))
+        hint.text:setText(T('Ligue os %s pontos que faltam para ganhar seu primeiro bônus.', 'Turn on the %s missing points for your first bonus.', latin1(words)))
     end
     hint:show()
 end
@@ -1278,7 +1280,7 @@ local function renderBanner()
         return
     end
     local who = preview.name and preview.name ~= '' and preview.name or T('um código', 'a code')
-    banner.text:setText(T('Prévia: build de %s, %d nós', 'Preview: %s\'s build, %d knots', who, TramaGeom.cost(preview.knots, preview.start)))
+    banner.text:setText(T('Prévia: build de %s, %d pontos', 'Preview: %s\'s build, %d points', who, TramaGeom.cost(preview.knots, preview.start)))
     banner:show()
 end
 
@@ -1295,7 +1297,7 @@ refresh = function(animate)
     renderHint()
     renderBanner()
     -- the caption counts what works: "Sua build: 5 Mitos"
-    local mitos = awakeCount == 1 and T('1 Mito', '1 Myth') or T('%d Mitos', '%d Myths', awakeCount)
+    local mitos = awakeCount == 1 and T('1 bônus', '1 bonus') or T('%d bônus', '%d bonuses', awakeCount)
     window.side:setText(planned and T('Seu plano: %s', 'Your plan: %s', mitos) or T('Sua build: %s', 'Your build: %s', mitos))
     paintBoard(animate)
 end
@@ -1335,7 +1337,7 @@ function clearAll()
     offer = nil
     window.boardBox.offer:hide()
     planChanged(false)
-    setMessage(T('Tudo desligado. Clique em Aplicar para receber os pontos de volta.', 'Everything untied in the plan. Apply gives the points back.'), '#909090', 5000)
+    setMessage(T('Tudo desligado. Clique em Aplicar para receber os pontos de volta.', 'Everything off. Click Apply to get the points back.'), '#909090', 5000)
 end
 
 function zoomBy(step)
@@ -1463,15 +1465,14 @@ function showRules()
     end
     local rules = window.boardBox.rules
     rules.intro:setText(T('O Opus deixa o seu personagem mais forte. Os levels dão pontos, e aqui você os gasta.', 'The Opus makes your character stronger: levels give points, and you spend them here.'))
-    rules.one:setText(T('1. Clique nos nós. Com os seis nós em volta de uma casa, o bônus dela (o Mito) liga.', '1. Click the knots. With the six knots around a cell, its bonus (the Myth) turns on.'))
-    rules.two:setText(T('2. O Grande Mito é maior: liga com as seis casas em volta dele.', '2. With the six cells around a Great Myth on, it turns on too.'))
+    rules.one:setText(T('Clique nos pontos: com os 6 em volta de um bônus, ele liga.', 'Click the points: with the 6 around a bonus, it turns on.'))
+    rules.two:setText(T('Os bônus grandes ligam com os 6 bônus em volta deles.', 'Great bonuses turn on with the 6 bonuses around them.'))
     -- the legend: what a knot and a thread look like in each state (the
     -- board's own pieces, images/z2)
     rules.legend:destroyChildren()
     local pieces = {
-        { 'knot_free', T('livre', 'free') }, { 'knot_reach', T('ao alcance', 'reachable') },
-        { 'knot_plan', T('no plano', 'planned') }, { 'knot_tied', T('ligado', 'tied') },
-        { 'edge_h_tied', T('caminho ligado', 'tied thread'), 39 },
+        { 'knot_reach', T('pode ligar', 'can turn on') },
+        { 'knot_plan', T('no plano', 'planned') }, { 'knot_tied', T('ligado', 'on') },
     }
     for _, piece in ipairs(pieces) do
         local icon = g_ui.createWidget('UIWidget', rules.legend)
@@ -1546,19 +1547,19 @@ local function ensureWindow()
     window.copyButton:setText(T('Copiar código', 'Copy code'))
     window.copyButton:setTooltip(T('O código da build salva nesta aba, para colar no chat ou dar a alguém.', 'The code of the build saved in this tab, to paste in chat or give away.'))
     window.pasteButton:setText(T('Colar código', 'Paste code'))
-    window.help:setTooltip(T('O que é o Opus e as duas regras.', 'What the Opus is and its two rules.'))
+    window.help:setTooltip(T('Como funciona o Opus.', 'How the Opus works.'))
     window.applyButton:setText(T('Aplicar', 'Apply'))
     window.applyButton:setTooltip(T('Troca a build agora, de graça, fora de combate.', 'Changes the build now, for free, out of combat.'))
     window.undoButton:setText(T('Desfazer', 'Undo'))
     window.undoButton:setTooltip(T('Joga fora o plano e volta à build salva.', 'Drops the plan and goes back to the saved build.'))
     window.clearButton:setText(T('Limpar tudo', 'Clear all'))
-    window.clearButton:setTooltip(T('Desliga tudo, menos o primeiro nó. Só vale quando você clicar em Aplicar.', 'Unties everything in the plan but the first knot.'))
+    window.clearButton:setTooltip(T('Tira tudo, menos o primeiro ponto. Só vale quando você clicar em Aplicar.', 'Takes everything out but the first point. Counts when you click Apply.'))
     window.boardBox.homeButton:setTooltip(T('Voltar ao seu território', 'Back to your territory'))
     window.boardBox.zoomIn:setTooltip(T('Aproximar (roda do mouse)', 'Zoom in (mouse wheel)'))
     window.boardBox.zoomOut:setTooltip(T('Afastar (roda do mouse)', 'Zoom out (mouse wheel)'))
     window.boardBox.banner.use:setText(T('Usar esta build', 'Use this build'))
     window.boardBox.banner.close:setText(T('Fechar', 'Close'))
-    window.boardBox.offer.take:setText(T('Ligar', 'Tie'))
+    window.boardBox.offer.take:setText(T('Ligar', 'Turn on'))
     window.boardBox.offer.cancel:setText(T('Cancelar', 'Cancel'))
     window.boardBox.rules.ok:setText('Ok')
     -- (setPlaceholder is not bound to Lua: the style attribute does it; the
@@ -1824,7 +1825,7 @@ function onLink(data)
         return
     end
     local who = tostring(data.from or '')
-    local text = T('%s mostrou uma build do Opus (%d nós).', '%s showed a build of the Opus (%d knots).', who, tonumber(data.used) or 0)
+    local text = T('%s mostrou uma build do Opus (%d pontos).', '%s showed a build of the Opus (%d points).', who, tonumber(data.used) or 0)
     modules.game_brevespanel.notify('trama', text, T('Ver', 'See'), function()
         previewCode(data.code, who)
     end)

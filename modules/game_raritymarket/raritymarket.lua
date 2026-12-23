@@ -274,7 +274,7 @@ local function clearDetails(message, ok)
     window.details:setText(tr('Details'))
     window.details.content:setVisible(false)
     window.details.placeholder:setVisible(true)
-    window.details.placeholder:setText(message or tr('Select an item to see its details.'))
+    window.details.placeholder:setText(message or tr('Select an item to see its details.') .. '\n' .. tr('You pay with the gold in your bank.'))
     window.details.placeholder:setColor(message and (ok == false and '#f75f5f' or '#60f860') or '#909090')
 end
 
@@ -856,7 +856,7 @@ local newsEvent
 
 local function showNews()
     if modules.game_brevespanel and modules.game_brevespanel.setFeatureState then
-        modules.game_brevespanel.setFeatureState('rarity', newListings > 0 and tr('%d new', newListings) or nil, '#7fd35a')
+        modules.game_brevespanel.setFeatureState('rarity', newListings > 0 and (newListings == 1 and tr('1 new') or tr('%d new', newListings)) or nil, '#7fd35a')
     end
 end
 
@@ -1030,6 +1030,15 @@ local function setupCombo(combo, options)
     end
 end
 
+-- the names are Latin: the tooltip says which grade is the stronger one
+local GRADE_ORDER = {
+    uncommon = 'Grade 1 of 5, the weakest',
+    rare = 'Grade 2 of 5',
+    epic = 'Grade 3 of 5',
+    legendary = 'Grade 4 of 5, the best the Upgrade makes',
+    mythic = 'Grade 5 of 5, the best: the Upgrade does not reach it',
+}
+
 local function setupGradeChips()
     local holder = window.browsePanel.grades
     holder:destroyChildren()
@@ -1056,7 +1065,7 @@ local function setupGradeChips()
             -- in the style, not setColor: the hover and checked states give
             -- the style's colour back when they end
             widget:mergeStyle({ color = rarity.color })
-            widget:setTooltip(tr('Only %s items', rarity.label))
+            widget:setTooltip(tr(GRADE_ORDER[chip.key] or 'Only %s items', rarity.label))
             local share = index == #GRADE_CHIPS and (rest - used) or math.floor(rest * weights[index] / total)
             used = used + share
             widget:setWidth(share)

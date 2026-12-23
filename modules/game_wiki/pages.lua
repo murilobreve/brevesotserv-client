@@ -114,7 +114,7 @@ WIKI_GROUPS = {
     { section = 'mythos', title = 'Início', pages = { 'mythos', 'start', 'stuck' } },
     { section = 'mythos', title = 'Monstros raros', pages = { 'tiers', 'pale', 'ashen', 'obsidian', 'deathlord', 'huntboard' } },
     { section = 'mythos', title = 'Itens raros', pages = { 'items', 'grades', 'quality', 'pools' } },
-    { section = 'mythos', title = 'Bônus', pages = { 'affixes', 'stacking', 'experience' } },
+    { section = 'mythos', title = 'Bônus', pages = { 'mybonuses', 'affixes', 'stacking', 'experience' } },
     { section = 'mythos', title = 'Sistemas Mythos', pages = { 'rates', 'hunttasks', 'bosses', 'ascensao', 'bless', 'vip' } },
     { section = 'mythos', title = 'Progresso', pages = { 'seals', 'welcome' } },
     { section = 'mythos', title = 'Loot', pages = { 'autoloot' } },
@@ -780,6 +780,18 @@ local function affixTable(rows)
     end
     return { 'table', widths = { 120, 390 }, head = { 'Bônus', 'O que faz' }, rows = shown }
 end
+
+WIKI_PAGES.mybonuses = {
+    menu = 'Meus bônus',
+    title = 'Meus bônus',
+    blocks = {
+        { 'lead', 'Tudo o que os itens raros que você veste e o Opus dão, somado numa página só.' },
+        { 'p', 'Abra a porta Evoluir da barra e clique em Meus bônus. Também é uma aba da Roleta.' },
+        { 'p', 'No alto ficam os itens que você veste, com o grau dos raros. Embaixo, o total de cada bônus: passe o mouse para ver quanto vem de cada item.' },
+        { 'p', 'Um item raro na mochila não conta. Ele aparece no fim da página, com o que daria.' },
+        { 'links', { 'stacking', 'affixes' } },
+    },
+}
 
 WIKI_PAGES.affixes = {
     menu = 'Lista de bônus',
