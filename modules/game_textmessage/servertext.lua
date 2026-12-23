@@ -119,7 +119,7 @@ end
 
 local function loot(rest)
     if rest == ' but none of the dropped items' and ruleLeft() then
-        return '. Os itens baratos ficaram no corpo.'
+        return '. Os itens baratos ficaram.'
     end
     local gold = rest:match('^, but you only looted (%d+) of the dropped gold$')
     return rest == '' and '.' or gold and ' e ' .. gold .. ' gold (sobrou no corpo).' or LOOT_REST[rest] or '.'
@@ -206,6 +206,9 @@ local PATTERNS = {
     { '^You looted all items(.*)%.$', function(rest) return 'Você pegou todos os itens' .. loot(rest) end },
     { '^You looted some of the dropped items(.*)%.$', function(rest) return 'Você pegou parte dos itens' .. loot(rest) end },
     { '^You only looted (%d+) of the dropped gold(.*)%.$', function(gold, rest) return 'Você pegou só ' .. gold .. ' gold' .. loot(rest) end },
+    { '^You received (%d+) dust for the Exaltation Forge%. You now have (%d+) out of a maximum of (%d+) dusts?%.$', function(count, have, most)
+        return '+' .. count .. ' dust da forja (' .. have .. ' de ' .. most .. ').'
+    end },
     { '^You need to wait (%d+) seconds? .*$', function(seconds) return 'Espere ' .. seconds .. ' s.' end },
 }
 

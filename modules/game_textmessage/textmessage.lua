@@ -331,7 +331,7 @@ end
 -- The experience of a kill: small, beside the character, and the kills of one
 -- moment as one number. The engine writes it over the head, in the way of the
 -- damage and the name, so this module reads that message itself.
-local EXPERIENCE_CODE = 25 -- MessageExp on the wire (protocolcodes.cpp)
+local EXPERIENCE_CODE = 26 -- MessageExp on the wire (protocolcodes.cpp); 25 is a heal
 local EXPERIENCE_MERGE, EXPERIENCE_TIME = 1000, 2500
 local gained, gainedAt, gainedPending = 0, 0, false
 

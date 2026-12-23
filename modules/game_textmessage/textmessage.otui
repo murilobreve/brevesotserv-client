@@ -47,7 +47,7 @@ Panel
     anchors.bottom: parent.bottom
     anchors.horizontalCenter: parent.horizontalCenter
     margin-bottom: 7
-    width: 300
+    width: 330
 
   // what a hotkey used ("Usando: health potion"), over the status line
   TextMessageLabel
