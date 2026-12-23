@@ -36,10 +36,9 @@ MainWindow
     anchors.bottom: next.top
     margin-bottom: 10
 
-  Button
+  MythosButton
     id: buttonCancel
     !text: tr('Cancel')
-    width: 64
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     @onClick: CharacterList.cancelWait()

@@ -406,10 +406,9 @@ MainWindow
     anchors.right: parent.right
     margin-top: 5
     
-  Button
+  MythosButton
     id: close
     !text: tr('Close')
-    width: 50
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     @onClick: modules.game_imbuing.hide()

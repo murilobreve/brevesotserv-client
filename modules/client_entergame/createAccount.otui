@@ -206,10 +206,10 @@ MainWindow
           $disabled:
             image-source: /images/ui/createaccount/icon-no
 
-        Button
+        MythosButton
           text: "Suggest Name"
-          font: cipsoftFont
           @onClick: onClickSuggestName()
+          width: 115
       Panel
         id: panelSex
         anchors.left: parent.left
@@ -269,26 +269,25 @@ MainWindow
           margin-top: 12
           $disabled:
             image-source: /images/ui/createaccount/icon-no
-        Button
+        MythosButton
           text: "Change World"
-          font: cipsoftFont
           margin-left: -30
           @onClick: toggleMainPanels(true)
+          width: 115
     HorizontalSeparator
       id: separatorOne
       margin-top: 5
       anchors.top: prev.bottom
       anchors.left: parent.left
       anchors.right: parent.right
-    Button
+    MythosButton
       text: "Already Registered"
-      size: 115 22
       margin-top: 15
       margin-left: 5
       anchors.top: separatorOne.bottom
       anchors.left: parent.left
-      font: cipsoftFont
       @onClick: toggleCreateAccount(true)
+      width: 150
     UIButton
       id: buttonStartPlaying
       text: "Start Playing"
@@ -709,32 +708,26 @@ MainWindow
       anchors.left: parent.left
       anchors.right: parent.right
 
-    Button
+    MythosButton
       text: "back"
-      size: 115 22
       margin-top: 10
       margin-left: 5
       anchors.top: separadorThee.bottom
       anchors.left: parent.left
-      font: cipsoftFont
       @onClick: toggleMainPanels(false)
 
-    Button
+    MythosButton
       text: "Ok"
-      size: 115 22
       margin-top: 10
       margin-left: 5
       anchors.top: separadorThee.bottom
       anchors.right: parent.right
-      font: cipsoftFont
       @onClick: onClickOkChangeWorld()
 
-    Button
+    MythosButton
       text: "Reset"
-      size: 115 22
       margin-top: 10
       margin-right: 5
       anchors.top: separadorThee.bottom
       anchors.right: prev.left
-      font: cipsoftFont
       @onClick: onClickResetGameWorld()

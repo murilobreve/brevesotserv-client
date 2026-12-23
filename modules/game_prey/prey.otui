@@ -710,19 +710,17 @@ SlotPanel < Panel
     anchors.horizontalCenter: parent.horizontalCenter
     visible: false
 
-MainWindow
+MythosWindow
   id: preyWindow
   !text: tr('Preys')
-  size: 688 520
+  size: 680 520
   @onEscape: modules.game_prey.hide()
-  padding: 20
   @onHoverChange: modules.game_prey.onHover(self)
 
   SlotPanel
     id: slot1
     anchors.left: parent.left
     anchors.top: parent.top
-    margin-top: 10
 
   SlotPanel
     id: slot2
@@ -748,20 +746,10 @@ MainWindow
     padding: 6
     !text: tr('Move the mouse over a button to see what it does.')
 
-  HorizontalSeparator
+  MythosFootLine
     id: bottomSep
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: closeButton.top
-    margin-bottom: 10
 
-  Button
-    id: closeButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    size: 45 21
-    !text: tr('Close')
-    font: cipsoftFont
+  MythosCloseButton
     @onClick: modules.game_prey.hide()
 
   GoldLabel

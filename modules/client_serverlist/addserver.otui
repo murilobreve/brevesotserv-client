@@ -1,7 +1,7 @@
 MainWindow
   id: addServerWindow
   !text: tr('New Server')
-  size: 180 195
+  size: 212 195
   visible: false
   @onEscape: AddServer.hide()
   @onEnter: AddServer.add()
@@ -56,19 +56,17 @@ MainWindow
         self:addOption(proto)
       end
 
-  Button
+  MythosButton
     id: buttonAdd
     !text: tr('Add')
-    width: 64
     anchors.right: parent.horizontalCenter
     anchors.bottom: parent.bottom
     margin-right: 2
     @onClick: AddServer.add()
 
-  Button
+  MythosButton
     id: buttonCancel
     !text: tr('Cancel')
-    width: 64
     anchors.left: parent.horizontalCenter
     anchors.bottom: parent.bottom
     margin-left: 2

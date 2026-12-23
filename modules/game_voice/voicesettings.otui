@@ -315,8 +315,7 @@ VoiceSettingsWindow < MythosWindow
     anchors.bottom: parent.bottom
     @onClick: modules.game_voice.toggleMicTest()
 
-  MythosPrimaryButton
-    id: closeButton
+  MythosCloseButton
     !text: tr('Close')
     anchors.right: parent.right
     anchors.bottom: parent.bottom

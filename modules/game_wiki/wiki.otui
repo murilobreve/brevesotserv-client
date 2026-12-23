@@ -473,7 +473,7 @@ WikiCreatureTable < UIWidget
 
   UIWidget
     id: scope
-    height: 24
+    height: 22
 
     BrevesTab
       id: here
@@ -500,14 +500,14 @@ WikiCreatureTable < UIWidget
       anchors.left: prev.right
       anchors.top: parent.top
       margin-left: 6
-      size: 124 24
+      size: 118 22
 
     MythosComboBox
       id: weak
       anchors.left: prev.right
       anchors.top: parent.top
       margin-left: 4
-      size: 118 24
+      size: 112 22
 
     BrevesTab
       id: tp
@@ -745,8 +745,8 @@ WikiCreatureRowEven < WikiCreatureRow
 WikiCards < UIWidget
   layout:
     type: grid
-    // three cards a row: the page is 563 px less its 6 px padding
-    cell-size: 181 58
+    // three cards a row: the page is 543 px less its 6 px padding
+    cell-size: 174 58
     cell-spacing: 6
     flow: true
     fit-children: true
@@ -1544,24 +1544,23 @@ WikiSpellHead < UIWidget
 
 // ---------------------------------------------------------------- window
 
-MythosWindow
+MythosWindowMedium
   id: wikiWindow
   !text: tr('Mythos Wiki')
-  size: 800 580
   @onEscape: modules.game_wiki.hide()
 
   BrevesTab
     id: section_tibia
     anchors.top: parent.top
     anchors.left: parent.left
-    size: 86 24
+    size: 88 22
 
   BrevesTab
     id: section_mythos
     anchors.top: parent.top
     anchors.left: section_tibia.right
     margin-left: 4
-    size: 86 24
+    size: 88 22
 
   MythosTextEdit
     id: searchEdit
@@ -1569,7 +1568,6 @@ MythosWindow
     anchors.left: parent.left
     margin-top: 6
     width: 176
-    height: 22
     !placeholder: tr('Buscar...')
     placeholder-color: #707070
     @onTextChange: modules.game_wiki.onSearch(self:getText())
@@ -1578,7 +1576,7 @@ MythosWindow
     id: topics
     anchors.top: searchEdit.bottom
     anchors.left: parent.left
-    anchors.bottom: closeButton.top
+    anchors.bottom: footLine.top
     margin-top: 6
     margin-bottom: 8
     width: 164
@@ -1642,7 +1640,7 @@ MythosWindow
     anchors.top: titleSep.bottom
     anchors.left: group.left
     anchors.right: pageScroll.left
-    anchors.bottom: closeButton.top
+    anchors.bottom: footLine.top
     margin-top: 8
     margin-bottom: 8
     margin-right: 6
@@ -1655,25 +1653,21 @@ MythosWindow
   MythosScrollBar
     id: pageScroll
     anchors.top: titleSep.bottom
-    anchors.bottom: closeButton.top
+    anchors.bottom: footLine.top
     margin-top: 8
     margin-bottom: 8
     anchors.right: parent.right
     step: 40
     pixels-scroll: true
 
+  MythosFootLine
+
   MythosButton
     id: backButton
     anchors.bottom: parent.bottom
     anchors.left: parent.left
-    width: 70
     !text: tr('Voltar')
     @onClick: modules.game_wiki.back()
 
-  MythosButton
-    id: closeButton
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    width: 70
-    !text: tr('Fechar')
+  MythosCloseButton
     @onClick: modules.game_wiki.hide()

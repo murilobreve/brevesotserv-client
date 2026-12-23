@@ -15,10 +15,10 @@ UIWidget
     Label
       id: TextBase
       text: "killin a monster has 10% chance to deal physical damage equal to 15& of its maximum health to all monsters in a small rabius"
-      width: 165
+      width: 158
       text-wrap: true
       margin-top: 25
-      margin-right: 5
+      margin-right: 12
     BorderBox
       id: ItemBase
       image-source: /images/ui/panel_flat
@@ -195,7 +195,7 @@ UIWidget
       QtButton 
         id: CreaturesLabel
         height: 20
-        text: Select Creature
+        text: Select
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -224,7 +224,7 @@ UIWidget
 
     QtButton
       id: resetAllButton
-      text: Reset all charms
+      !text: tr('Reset all')
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter

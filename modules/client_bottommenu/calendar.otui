@@ -126,10 +126,9 @@ CalendarGrid < MiniQtWindow
     height: 1
     image-source: /images/ui/horizontal_line_bright
 
-  QtButton
+  MythosButton
     !text: tr('Close')
     anchors.right: calendarWidget.right
     anchors.top: prev.bottom
     margin-top: 10
-    width: 43
     @onClick: modules.client_bottommenu.onClickCloseCalendar()

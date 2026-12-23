@@ -21,7 +21,7 @@ UIWidget
       &scrollSize: 21
       @onSetup: |
         local value = modules.client_options.getOption('ambientLight')
-        self:setText(string.format('Ambient light: %s%%', value))
+        self:setText(tr('Ambient light: %s%%', value))
 
     OptionScaleScroll
       id: shadowFloorIntensity
@@ -51,7 +51,7 @@ UIWidget
     height: 32
   
     Label
-      !text: 'Floor View Mode:'
+      !text: tr('Floor View Mode:')
       anchors.left: parent.left
       margin-left: 18
       color: #c0c0c0ff
@@ -99,7 +99,7 @@ UIWidget
   
     OptionCheckBox
       id: floatingEffect
-      !text: 'Draw Floating Effects'
+      !text: tr('Draw Floating Effects')
       
   SmallReversedQtPanel
     id: clientEffectOpacity

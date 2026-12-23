@@ -52,9 +52,9 @@ local questLogCache = {
 
 -- const
 local COLORS = {
-    BASE_1 = "#484848",
-    BASE_2 = "#414141",
-    SELECTED = "#585858"
+    BASE_1 = "#373b40",
+    BASE_2 = "#303439",
+    SELECTED = "#50565e"
 }
 local file = "/settings/questtracking.json"
 local settingsDirectory = "/settings/"
@@ -1270,12 +1270,16 @@ end
 function questLogController:onInit()
     g_ui.importStyle("styles/game_questlog.otui")
     questLogController:loadHtml('game_questlog.html')
+    questLogController.ui:setText(tr('Quest Log'))
+    questLogController.ui.panelQuestLog:setText(tr('Quest Log'))
+    questLogController.ui.panelQuestLineSelected:setText(tr('No quest line Selected'))
+    questLogController:findWidget('#checkboxShowInQuestTracker'):setText(tr('Show in quest tracker'))
     hide()
 
     UITextList.questLogList = questLogController.ui.panelQuestLog.areaPanelQuestList.questList
     UITextList.questLogLine = questLogController.ui.panelQuestLineSelected.ScrollAreaQuestList.questList
     UITextList.questLogInfo = questLogController.ui.panelQuestLineSelected.panelQuestInfo.questList
-    UITextList.questLogInfo:setBackgroundColor('#363636')
+    UITextList.questLogInfo:setBackgroundColor('#303439')
 
     UITextEdit.search = questLogController.ui.panelQuestLog.textEditSearchQuest
     UIlabel.numberQuestComplete = questLogController:findWidget("#lblCompleteNumber")

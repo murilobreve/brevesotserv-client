@@ -149,12 +149,8 @@ MythosWindow
     text-wrap: true
     color: #60f860
 
-  MythosSeparator
+  MythosFootLine
     id: bottomSep
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: closeButton.top
-    margin-bottom: 8
 
   Label
     id: total
@@ -168,15 +164,10 @@ MythosWindow
     id: sellButton
     anchors.right: closeButton.left
     anchors.bottom: parent.bottom
-    margin-right: 6
-    size: 126 22
+    margin-right: 8
+    size: 126 20
     !text: tr('Sell selected')
     @onClick: modules.game_raresell.sellSelected()
 
-  MythosButton
-    id: closeButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    size: 60 22
-    !text: tr('Close')
+  MythosCloseButton
     @onClick: modules.game_raresell.hide()

@@ -61,16 +61,14 @@ UIWidget
       flow: true
       fit-children: true
 
-  Button
+  MythosButton
     !text: tr('Reset')
-    width: 64
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     @onClick: modules.game_notifications.resetValues()
     
-  Button
+  MythosButton
     !text: tr('Open Screenshots Folder') 
-    width: 164
     anchors.left: parent.left
     anchors.bottom: parent.bottom
     @onClick: modules.game_notifications.OpenFolder()

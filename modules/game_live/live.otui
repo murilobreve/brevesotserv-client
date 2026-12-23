@@ -53,7 +53,7 @@ LiveStep < UIWidget
     anchors.left: parent.left
     margin: 10 0 0 2
     size: 6 6
-    background-color: #585858
+    background-color: #50565e
     phantom: true
 
   Label
@@ -276,9 +276,5 @@ LiveWindow < MythosWindow
     margin-right: 8
     @onClick: modules.game_live.toggleStream()
 
-  MythosButton
-    id: closeButton
-    width: 60
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
+  MythosCloseButton
     @onClick: modules.game_live.hide()

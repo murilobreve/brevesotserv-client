@@ -1,17 +1,13 @@
-NewMainWindow
+MythosWindow
   id: setXpTarget
-  anchors.horizontalCenter: parent.horizontalCenter
   !text: tr('Set XP Per Hour Target')
-  font: Verdana Bold-11px
-  color: #909090
-  size: 360 147
+  size: 360 152
   @onClose:
   @onEscape: self:hide()
 
   Panel
     id: contentPanel
     anchors.fill: parent
-    margin: 14 12 12 12
 
     UIWidget
       id: text
@@ -40,17 +36,15 @@ NewMainWindow
       anchors.right: parent.right
       margin-top: 11
 
-    Button
+    MythosButton
       id: cancel
       anchors.bottom: parent.bottom
       anchors.right: parent.right
       !text: tr('Cancel')
-      size: 43 20
 
-    Button
+    MythosButton
       id: ok
       anchors.bottom: parent.bottom
       anchors.right: prev.left
-      margin-right: 10
+      margin-right: 8
       !text: tr('Ok')
-      size: 43 20

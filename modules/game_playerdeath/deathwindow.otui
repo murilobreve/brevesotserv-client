@@ -13,18 +13,16 @@ MainWindow
     margin-left: 10
     margin-top: 2
 
-  Button
+  MythosButton
     id: buttonOk
     !text: tr('Ok')
-    width: 64
     anchors.left: parent.left
     anchors.bottom: parent.bottom
     margin-left: 160
 
-  Button
+  MythosButton
     id: buttonCancel
     !text: tr('Cancel')
-    width: 64
     anchors.left: prev.right
     anchors.bottom: parent.bottom
     margin-left: 5

@@ -32,7 +32,7 @@ IconButton < CheckBox
   $hover checked:
     image-clip: 52 0 26 26
 
-MainWindow
+MythosWindow
   size: 272 170
   !text: tr('Edit VIP')
 
@@ -145,7 +145,7 @@ MainWindow
       icon-clip: 120 0 12 12
   
   Label
-    text: Enter a short description:
+    !text: tr('Enter a short description:')
     anchors.top: prev.bottom
     anchors.left: parent.left
     margin-left: -1
@@ -236,17 +236,15 @@ MainWindow
     anchors.bottom: next.top
     margin-bottom: 5
 
-  Button
+  MythosButton
     id: buttonOK
     !text: tr('Ok')
-    width: 64
     anchors.right: next.left
     anchors.bottom: parent.bottom
-    margin-right: 10
+    margin-right: 8
 
-  Button
+  MythosButton
     id: buttonCancel
     !text: tr('Cancel')
-    width: 64
     anchors.right: parent.right
     anchors.bottom: parent.bottom

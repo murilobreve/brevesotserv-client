@@ -11,7 +11,7 @@ LocalesButton < UIWidget
 
 // closes the picker opened later on, without choosing
 LocalesCloseButton < MythosButton
-  size: 90 24
+  size: 86 20
   anchors.top: parent.top
   anchors.right: parent.right
   margin-top: 16

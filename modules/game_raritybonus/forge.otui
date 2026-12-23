@@ -379,7 +379,7 @@ MythosWindow
     id: closeButton
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    size: 64 22
+    size: 86 20
     !text: tr('Close')
     @onClick: modules.game_raritybonus.hide()
 
@@ -787,8 +787,9 @@ MythosWindow
 
           MythosScrollBar
             id: listScroll
-            anchors.top: list.top
+            anchors.top: counts.bottom
             anchors.bottom: parent.bottom
+            margin-top: 6
             anchors.right: parent.right
             step: 40
             pixels-scroll: true

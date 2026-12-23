@@ -12,7 +12,7 @@ KeybindsTableRow < UITableRow
   layout: horizontalBox
 
   $focus:
-    background-color: #585858
+    background-color: #50565e
 
 KeybindsTableColumn < Label
   color: #c0c0c0
@@ -90,29 +90,29 @@ UIWidget
 
     QtComboBox
       id: list
-      width: 320
+      width: 240
 
     SmallButton
       id: add
-      width: 30
+      width: 76
       !text: tr("Add")
       @onClick: addNewPreset()
 
     SmallButton
       id: copy
-      width: 35
+      width: 76
       !text: tr("Copy")
       @onClick: copyPreset()
 
     SmallButton
       id: rename
-      width: 45
+      width: 76
       !text: tr("Rename")
       @onClick : renamePreset()
 
     SmallButton
       id: remove
-      width: 45
+      width: 76
       !text: tr("Remove")
       @onClick : removePreset()
   
@@ -208,7 +208,7 @@ UIWidget
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.top: prev.bottom
-    height: 305
+    height: 350
     margin-top: 5
     image-source: /images/ui/1pixel_down_frame
     image-border: 1
@@ -229,19 +229,19 @@ UIWidget
 
         KeybindsTableHeaderColumn
           !text: tr("Action")
-          width: 286
+          width: 320
         
         VerticalSeparator
 
         KeybindsTableHeaderColumn
           !text: tr("Primary Key")
-          width: 100
+          width: 116
         
         VerticalSeparator
 
         KeybindsTableHeaderColumn
           !text: tr("Secondary Key")
-          width: 100
+          width: 116
     
       HorizontalSeparator
 
@@ -271,7 +271,7 @@ UIWidget
       id: newAction
       anchors.top: parent.top
       anchors.left: parent.left
-      width: 75
+      width: 110
       !text: tr('New Action')
       visible: false
       @onClick : newHotkeyAction()
@@ -280,7 +280,7 @@ UIWidget
       id: reset
       anchors.top: parent.top
       anchors.right: parent.right
-      width: 45
+      width: 86
       margin-top: 8
       !text: tr('Reset')
       @onClick : resetActions()

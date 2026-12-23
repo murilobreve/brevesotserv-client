@@ -53,7 +53,7 @@ HighScoreData < UIWidget
     anchors.left: prev.right
     anchors.bottom : parent.bottom
     id: name
-    width: 223
+    width: 305
 
     !text: tr('-')
     text-align: left
@@ -131,27 +131,19 @@ HighScoreData < UIWidget
     phantom: true
     text-overflow-length: 19
 
-MainWindow
+MythosWindowMedium
   id: highscoresWindow
   !text: tr('Highscores')
-  size: 698 590
-  text-offset: 0 1
   @onEscape: modules.game_highscore.hide()
 
-  Panel
+  BrevesSection
     id: filters
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
     height: 125
-    text-offset: 0 -54
     !text: tr('Highscores Filter')
-    padding-top: 21
-    margin-bottom: 21
-    image-source: /images/ui/window_new
-    image-border: 4
-    color: #BFBFBF
-    font: verdana-11px-monochrome
+    padding: 26 4 4 4
 
     Label
       anchors.top: parent.top
@@ -161,7 +153,7 @@ MainWindow
       text-offset: 0 4
       text-auto-resize: true
       color: #BFBFBF
-      font: verdana-11px-monochrome
+      font: verdana-11px-antialised
     
     ComboBox
       id: gameWorldBox
@@ -179,7 +171,7 @@ MainWindow
       text-offset: 0 4
       text-auto-resize: true
       color: #BFBFBF
-      font: verdana-11px-monochrome
+      font: verdana-11px-antialised
     
     ComboBox
       id: BattlEyeBox
@@ -200,7 +192,7 @@ MainWindow
       text-offset: 0 4
       text-auto-resize: true
       color: #BFBFBF
-      font: verdana-11px-monochrome
+      font: verdana-11px-antialised
     
     ComboBox
       id: vocationBox
@@ -220,7 +212,7 @@ MainWindow
       text-offset: 0 4
       text-auto-resize: true
       color: #BFBFBF
-      font: verdana-11px-monochrome
+      font: verdana-11px-antialised
     
     ComboBox
       id: categoryBox
@@ -239,7 +231,7 @@ MainWindow
       text-offset: 0 4
       text-auto-resize: true
       color: #BFBFBF
-      font: verdana-11px-monochrome
+      font: verdana-11px-antialised
 
     Panel
       id: PanelWorld
@@ -258,10 +250,9 @@ MainWindow
         flow: true
         fit-children: true
 
-    Button
+    MythosButton
       anchors.right: parent.right
       anchors.bottom: parent.bottom
-      width: 70
       margin-right: 12
       margin-bottom: 12
       !text: tr('Submit')
@@ -289,7 +280,7 @@ MainWindow
     Label
       anchors.fill: parent
       font: verdana-11px-antialised
-      color: #dfdfdf88
+      color: #dfdfdf
       !text: tr('Rank')
       text-offset: 5 3
 
@@ -302,12 +293,12 @@ MainWindow
   PlayersTableHeaderColumn
     anchors.top: data.top
     anchors.left: prev.right
-    size: 228 20
+    size: 310 20
 
     Label
       anchors.fill: parent
       font: verdana-11px-antialised
-      color: #dfdfdf88
+      color: #dfdfdf
       !text: tr('Character')
       text-offset: 5 3
 
@@ -323,7 +314,7 @@ MainWindow
     !text: tr('Vocation')
     size: 116 20
     font: verdana-11px-antialised
-    color: #dfdfdf88
+    color: #dfdfdf
 
   VerticalSeparator
     anchors.top: data.top
@@ -337,7 +328,7 @@ MainWindow
     !text: tr('Game World')  
     size: 85 20
     font: verdana-11px-antialised
-    color: #dfdfdf88
+    color: #dfdfdf
 
   VerticalSeparator
     anchors.top: data.top
@@ -351,7 +342,7 @@ MainWindow
     !text: tr('Level')  
     size: 50 20
     font: verdana-11px-antialised
-    color: #dfdfdf88
+    color: #dfdfdf
 
   VerticalSeparator
     anchors.top: data.top
@@ -371,7 +362,7 @@ MainWindow
       anchors.top: parent.top
       anchors.right: parent.right
       font: verdana-11px-antialised
-      color: #dfdfdf88
+      color: #dfdfdf
       !text: tr('Points')  
       margin-right: 6
       text-offset: 0 3
@@ -379,10 +370,8 @@ MainWindow
   Label
     id: page
     anchors.horizontalCenter: parent.horizontalCenter
-    anchors.top: data.bottom
+    anchors.verticalCenter: closeButton.verticalCenter
     !text: tr('1 / 50')
-    margin-top: 20
-    text-offset: 0 -5
     text-align: center
     width: 90
 
@@ -410,10 +399,12 @@ MainWindow
   Label
     id: last_update
     anchors.left: prev.right
-    anchors.top: prev.top
-    !text: tr('Last Update: 9999999 Second Ago')
-    text-align: center
-    text-offset: 10 2
+    anchors.right: closeButton.left
+    anchors.verticalCenter: closeButton.verticalCenter
+    margin-left: 8
+    margin-right: 12
+    text-align: right
+    color: #909090
 
 
   PreviousButton
@@ -436,25 +427,17 @@ MainWindow
       opacity: 0.5
     $!disabled:
       opacity: 1.0
-  Button
+
+  MythosButton
     id: ownRankButton
-    anchors.right: prev.left
-    anchors.top: prev.top
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
     !text: tr('Show Own Rank')
-    width: 100
+    width: 126
     @onClick: modules.game_highscore.showOwnRank()
 
 
-  HorizontalSeparator
-    id: separator
-    anchors.left: data.left
-    anchors.right: data.right
-    anchors.top: prev.bottom
-    margin-top: 10
+  MythosFootLine
 
-  Button
-    anchors.right: separator.right
-    anchors.top: separator.top
-    !text: tr('Close')
+  MythosCloseButton
     @onClick: modules.game_highscore.hide()
-    margin-top: 10

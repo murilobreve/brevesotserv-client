@@ -814,7 +814,7 @@ TaskList < BrevesList
 
 MythosWindow
   id: huntTasksWindow
-  size: 760 560
+  size: 780 560
   @onEscape: modules.game_hunttasks.hide()
 
   TaskTab

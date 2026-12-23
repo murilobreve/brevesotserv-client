@@ -40,19 +40,15 @@ Hps < Panel
     only-number: true
     @onTextChange: modules.game_analyser.checkNumber(self, self:getText())
 
-NewMainWindow
+MythosWindow
   id: dspHpsWindow
-  anchors.horizontalCenter: parent.horizontalCenter
   !text: tr('Set DPS Target')
-  font: Verdana Bold-11px
-  color: #909090
-  size: 360 134
+  size: 360 139
   @onEscape: self:hide()
 
   Panel
     id: contentPanel
     anchors.fill: parent
-    margin: 14 12 12 12
 
     Dps
       id: dps
@@ -68,17 +64,15 @@ NewMainWindow
       anchors.right: parent.right
       margin-bottom: 11
 
-    Button
+    MythosButton
       id: cancel
       anchors.bottom: parent.bottom
       anchors.right: parent.right
       !text: tr('Cancel')
-      size: 43 20
 
-    Button
+    MythosButton
       id: ok
       anchors.bottom: parent.bottom
       anchors.right: prev.left
-      margin-right: 10
+      margin-right: 8
       !text: tr('Ok')
-      size: 43 20

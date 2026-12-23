@@ -1,9 +1,9 @@
 HuntTab < BrevesTab
-  size: 140 24
+  size: 140 22
   anchors.top: parent.top
 
 PeriodTab < BrevesTab
-  size: 110 24
+  size: 110 22
 
 // ---- the simple view (the default): a short list of hunts and the chosen
 // one in full beside it, as the Bosses and Quests windows do
@@ -24,7 +24,7 @@ HuntCard < UIWidget
   $hover !checked:
     background-color: #ffffff12
   $checked:
-    background-color: #585858
+    background-color: #50565e
 
   UIWidget
     id: frame
@@ -140,18 +140,7 @@ HuntTile < UIWidget
     phantom: true
 
 // the one action of the simple view: go to the hunt
-HuntGoButton < Button
-  padding: 0
-  text-offset: 0 0
-  height: 38
-  font: Verdana Bold-11px
-  color: #dfdfdf
-  change-cursor-image: true
-  cursor: pointer
-  $hover !disabled:
-    color: #dfdfdf
-  $disabled:
-    color: #707070
+HuntGoButton < MythosKitGoldButton28
 
 // a line of the chosen hunt's elements (weak to, resists, immune to)
 HuntElementLine < Label
@@ -161,19 +150,8 @@ HuntElementLine < Label
   font: verdana-11px-antialised
   phantom: true
 
-// a quick choice over the hunts list: one of a few, the one in use in gold
-HuntChip < Button
-  padding: 0
-  text-offset: 0 0
-  height: 22
-  font: verdana-11px-antialised
-  color: #c0c0c0
-  change-cursor-image: true
-  cursor: pointer
-  $hover !checked:
-    color: #ffffff
-  $checked:
-    color: #dfdfdf
+// a quick choice over the hunts list: one of a few, the one in use pressed
+HuntChip < MythosTab
 
 // multiplier bar: dark track, coloured fill, value on top
 MultBar < UIWidget
@@ -252,9 +230,9 @@ RateRow < BrevesRow
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 6
-    size: 64 24
+    size: 64 22
     // its text to the right of the portal (tpIcon)
-    text-offset: 8 1
+    text-offset: 8 0
 
   // a teleport: the portal of the Teleports row of the bar
   UIWidget
@@ -491,10 +469,9 @@ BoardColumn < BrevesSection
     text-align: center
     color: #60f860
 
-MythosWindow
+MythosHubWindowLarge
   id: huntBoardWindow
   !text: tr('Hunt Board')
-  size: 962 630
   @onEscape: modules.game_huntboard.hide()
 
   HuntTab
@@ -1212,12 +1189,8 @@ MythosWindow
       step: 16
       pixel-scroll: true
 
-  MythosSeparator
+  MythosFootLine
     id: bottomSep
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: closeButton.top
-    margin-bottom: 8
 
   Label
     id: footer
@@ -1228,12 +1201,7 @@ MythosWindow
     color: #909090
     text:
 
-  MythosButton
-    id: closeButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    size: 60 22
-    !text: tr('Close')
+  MythosCloseButton
     @onClick: modules.game_huntboard.hide()
 
 HuntToast < MythosBox

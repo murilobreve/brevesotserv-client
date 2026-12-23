@@ -513,7 +513,7 @@ local function createSubWidget(parent, subId, subButton)
     subWidget:setVisible(false)
     subWidget.open = subButton.open
     subWidget:setMarginLeft(15)
-    subWidget.Button:setSize('163 20')
+    subWidget.Button:setSize('165 22')
     function subWidget.Button.onClick()
         disableAllButtons()
         local selectedOption = controllerShop.ui.selectedOption

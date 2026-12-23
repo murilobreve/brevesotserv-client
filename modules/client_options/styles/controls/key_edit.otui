@@ -1,4 +1,4 @@
-MainWindow
+MythosWindow
   size: 400 225
   layout:
     type: verticalBox
@@ -49,19 +49,16 @@ MainWindow
     layout:
       type: horizontalBox
       align-right: true
-      spacing: -5
+      spacing: 8
     
     SmallButton
       id: ok
-      width: 40
       !text: tr("Ok")
     
     SmallButton
       id: clear
-      width: 45
       !text: tr("Clear")
     SmallButton
       id: cancel
-      width: 45
       !text: tr("Cancel")
 

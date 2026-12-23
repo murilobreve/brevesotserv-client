@@ -300,27 +300,19 @@ UIWidget
     margin-left: 5
     visible: false
     padding: 15
-    Button
+    MythosButton
       id: cancel
-      size: 43 20
+      size: 86 20
       !text: tr('Cancel')
-      color: #C0C0C0
       anchors.bottom: parent.bottom
       anchors.right: parent.right
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      change-cursor-image: false
-    Button
+    MythosButton
       id: bid
-      size: 64 20
+      size: 86 20
       !text: tr('Bid')
-      color: #C0C0C0
       anchors.top: cancel.top
       anchors.right: cancel.left
       margin-right: 7
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      change-cursor-image: false
     Label
       !text: tr('House Information')
       anchors.top: parent.top
@@ -412,27 +404,19 @@ UIWidget
     margin-left: 5
     visible: false
     padding: 15
-    Button
+    MythosButton
       id: cancel
-      size: 43 20
+      size: 86 20
       !text: tr('Cancel')
-      color: #C0C0C0
       anchors.bottom: parent.bottom
       anchors.right: parent.right
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      change-cursor-image: false
-    Button
+    MythosButton
       id: move
-      size: 64 20
+      size: 86 20
       !text: tr('Move Out')
-      color: #C0C0C0
       anchors.top: cancel.top
       anchors.right: cancel.left
       margin-right: 7
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      change-cursor-image: false
     Label
       !text: tr('House Information')
       anchors.top: parent.top
@@ -606,27 +590,19 @@ UIWidget
     margin-left: 5
     visible: false
     padding: 15
-    Button
+    MythosButton
       id: cancel
-      size: 43 20
+      size: 86 20
       !text: tr('Cancel')
-      color: #C0C0C0
       anchors.bottom: parent.bottom
       anchors.right: parent.right
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      change-cursor-image: false
-    Button
+    MythosButton
       id: transfer
-      size: 64 20
+      size: 86 20
       !text: tr('Transfer')
-      color: #C0C0C0
       anchors.top: cancel.top
       anchors.right: cancel.left
       margin-right: 7
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      change-cursor-image: false
     Label
       !text: tr('House Information')
       anchors.top: parent.top
@@ -852,27 +828,19 @@ UIWidget
     margin-left: 5
     visible: false
     padding: 15
-    Button
+    MythosButton
       id: cancel
-      size: 43 20
+      size: 86 20
       !text: tr('Cancel')
-      color: #C0C0C0
       anchors.bottom: parent.bottom
       anchors.right: parent.right
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      change-cursor-image: false
-    Button
+    MythosButton
       id: transfer
-      size: 86 20
+      size: 118 20
       !text: tr('Cancel Transfer')
-      color: #C0C0C0
       anchors.top: cancel.top
       anchors.right: cancel.left
       margin-right: 7
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      change-cursor-image: false
     Label
       !text: tr('House Information')
       anchors.top: parent.top
@@ -1037,27 +1005,19 @@ UIWidget
     margin-left: 5
     visible: false
     padding: 15
-    Button
+    MythosButton
       id: cancel
-      size: 43 20
+      size: 86 20
       !text: tr('Cancel')
-      color: #C0C0C0
       anchors.bottom: parent.bottom
       anchors.right: parent.right
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      change-cursor-image: false
-    Button
+    MythosButton
       id: transfer
-      size: 86 20
+      size: 118 20
       !text: tr('Accept Transfer')
-      color: #C0C0C0
       anchors.top: cancel.top
       anchors.right: cancel.left
       margin-right: 7
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      change-cursor-image: false
     Label
       !text: tr('House Information')
       anchors.top: parent.top
@@ -1222,27 +1182,19 @@ UIWidget
     margin-left: 5
     visible: false
     padding: 15
-    Button
+    MythosButton
       id: cancel
-      size: 43 20
+      size: 86 20
       !text: tr('Cancel')
-      color: #C0C0C0
       anchors.bottom: parent.bottom
       anchors.right: parent.right
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      change-cursor-image: false
-    Button
+    MythosButton
       id: transfer
-      size: 86 20
+      size: 118 20
       !text: tr('Reject Transfer')
-      color: #C0C0C0
       anchors.top: cancel.top
       anchors.right: cancel.left
       margin-right: 7
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      change-cursor-image: false
     Label
       !text: tr('House Information')
       anchors.top: parent.top

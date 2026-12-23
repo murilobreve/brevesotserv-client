@@ -178,21 +178,19 @@ UIWidget
     Label
       id: showInHudLabel
       anchors.top: prev.top
-      anchors.left: specialConditionLabel.right
-      margin-left: 123
+      anchors.right: hudMasterCheckBox.left
+      margin-right: 6
       !text: tr('Show in HUD')
       text-auto-resize: true
-      $mobile:
-        margin-left: -5
 
   
     CheckBox
       id: hudMasterCheckBox
       size: 12 12
-      anchors.bottom: prev.bottom
-      anchors.left: prev.right
-      margin-left: 8
-      margin-bottom: 2
+      anchors.top: specialConditionLabel.top
+      anchors.right: conditionsList.right
+      // over the boxes of its column (options.otui: SpecialConditionLabelSettings)
+      margin-right: 142
       image-source: /images/ui/checkbox
       image-clip: 0 0 12 12
 
@@ -201,8 +199,8 @@ UIWidget
     Label
       id: showInBarLabel
       anchors.top: showInHudLabel.top
-      anchors.left: prev.right
-      margin-left: 16
+      anchors.right: barMasterCheckBox.left
+      margin-right: 6
       !text: tr('Show in Bar')
       text-auto-resize: true
 
@@ -210,10 +208,9 @@ UIWidget
     CheckBox
       id: barMasterCheckBox
       size: 12 12
-      anchors.bottom: prev.bottom
-      anchors.left: prev.right
-      margin-left: 8
-      margin-bottom: 2
+      anchors.top: specialConditionLabel.top
+      anchors.right: conditionsList.right
+      margin-right: 51
       image-source: /images/ui/checkbox
       image-clip: 0 0 12 12
 

@@ -831,10 +831,12 @@ ScrollImbue < UIWidget
           margin-left: 2
           image-source: /images/game/cyclopedia/icons/icon-goldcoin
 
-NewMainWindow
+MythosWindow
   id: imbuingWindow
   !text: tr('Imbuement Shrine')
-  size: 740 640
+  size: 740 650
+  // (the insides keep their own margins, made for a thinner frame)
+  padding: 27 4 4 4
   @onEscape: modules.game_imbuing.close()
   Panel
     id: contentPanel
@@ -843,22 +845,22 @@ NewMainWindow
 
     SelectItemOrScroll
       id: selectItemOrScroll
-      main-window-size: 740 388
+      main-window-size: 740 398
       visible: true
 
     ScrollImbue
       id: scrollImbue
-      main-window-size: 740 655
+      main-window-size: 740 665
       visible: false
 
     SelectImbue
       id: selectImbue
-      main-window-size: 740 528
+      main-window-size: 740 538
       visible: false
     
     ClearImbue
       id: clearImbue
-      main-window-size: 740 502
+      main-window-size: 740 512
       visible: false
 
     HorizontalSeparator
@@ -867,10 +869,10 @@ NewMainWindow
       anchors.right: parent.right
       anchors.bottom: close.top
       margin-bottom: 11
-    Button
+    MythosButton
       id: close
       !text: tr('Close')
-      size: 43 20
+      size: 86 20
       anchors.right: parent.right
       anchors.bottom: parent.bottom
       @onClick: modules.game_imbuing.close()

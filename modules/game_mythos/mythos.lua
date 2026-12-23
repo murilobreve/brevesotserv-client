@@ -335,7 +335,7 @@ end
 -- scroll, as tall as what the page holds. CHROME: the title bar, the pages'
 -- tabs, the message line, the margins and the footer; the parts are stacked
 -- 4 px apart (the panel's layout)
-local BASE_HEIGHT, CHROME, PART_GAP = 500, 124, 4
+local BASE_HEIGHT, CHROME, PART_GAP = 580, 124, 4
 local CONTRACT_HEIGHT, WELCOME_HEIGHT = 192, 22 -- contract, welcome
 
 -- ------------------------------------------------------------------ O que te espera
@@ -567,9 +567,9 @@ local function updateTask()
     local tasks = modules.game_hunttasks
     local pace = tasks.taskPace and tasks.taskPace(target == 'trail' and 'trail' or 'daily') or ''
     row.pace:setText(pace)
-    row.monsterName:setWidth(pace == '' and 480 or 202)
+    row.monsterName:setWidth(pace == '' and 440 or 196)
     row.monsterName:setTooltip(name)
-    setMeter(row.meter, 480, have, need, formatNumber(have) .. ' / ' .. formatNumber(need), '#486656')
+    setMeter(row.meter, 440, have, need, formatNumber(have) .. ' / ' .. formatNumber(need), '#486656')
     row.open:setText(say('Ver', 'View'))
     row.open.onClick = function() openTarget(target) end
 end
@@ -1046,11 +1046,11 @@ local function renderFeats()
         end
         if nextPiece then
             card.gain:setText(tr((nextPiece.piece.text:gsub('^%l', string.upper))))
-            setMeter(card.meter, 200, nextPiece.piece.have, nextPiece.piece.need, string.format('%d / %d', nextPiece.piece.have, nextPiece.piece.need))
+            setMeter(card.meter, 186, nextPiece.piece.have, nextPiece.piece.need, string.format('%d / %d', nextPiece.piece.have, nextPiece.piece.need))
         else
             card.gain:setText(tr('Troféu completo'))
             card.gain:setColor(READY)
-            setMeter(card.meter, 200, 1, 1, tr('completo'))
+            setMeter(card.meter, 186, 1, 1, tr('completo'))
         end
         local lines = { string.format('%s (outfit %s)', trophy.name, trophy.outfit) }
         for index, piece in ipairs(trophy.pieces or {}) do
@@ -1518,8 +1518,8 @@ local function aheadRow(parent, line, tiers)
     if line.days then
         -- the first week's seven days take the room of the meter too
         row.steps:setWidth(7 * 47)
-        row.title:setWidth(236)
-        row.text:setWidth(236)
+        row.title:setWidth(210)
+        row.text:setWidth(210)
     end
     for _, step in ipairs(steps) do
         local box = g_ui.createWidget('MythosAheadStep', row.steps)
@@ -1676,7 +1676,7 @@ local RENDER = { today = renderToday, chests = function() renderChests() end, fe
 local function layoutNavigation()
     local narrow = rootWidget and rootWidget:getWidth() < 830
     local width = narrow and 44 or 144
-    if window:getWidth() ~= 672 + width then window:setWidth(672 + width) end
+    if window:getWidth() ~= 636 + width then window:setWidth(636 + width) end
     window.pages:setWidth(width)
     local heading
     for _, entry in ipairs(PAGES) do
@@ -1972,7 +1972,7 @@ local function tick()
     end
     ticks = ticks + 1
     if window and window:isVisible() and rootWidget then
-        local width = rootWidget:getWidth() < 830 and 716 or 816
+        local width = rootWidget:getWidth() < 830 and 680 or 780
         if window:getWidth() ~= width then layoutNavigation() end
     end
     if window and window:isVisible() and state and not chestBusy() and (page == 'chests' or ticks % 6 == 0) then

@@ -182,10 +182,9 @@ EmptyNote < Label
   text-wrap: true
   visible: false
 
-MythosWindow
+MythosWindowLarge
   id: rarityMarketWindow
   !text: tr('Rarity Market')
-  size: 900 620
   @onEscape: modules.game_raritymarket.hide()
 
   MarketTab
@@ -243,7 +242,7 @@ MythosWindow
     anchors.bottom: bottomSep.top
     margin-top: 8
     margin-bottom: 8
-    width: 540
+    width: 580
 
     MythosTextEdit
       id: searchEdit
@@ -704,12 +703,8 @@ MythosWindow
               color: #c0c0c055
             @onClick: modules.game_raritymarket.onBuyNow()
 
-  MythosSeparator
+  MythosFootLine
     id: bottomSep
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: closeButton.top
-    margin-bottom: 8
 
   Label
     id: status
@@ -719,10 +714,5 @@ MythosWindow
     margin-right: 10
     font: verdana-11px-antialised
 
-  MythosButton
-    id: closeButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    size: 60 22
-    !text: tr('Close')
+  MythosCloseButton
     @onClick: modules.game_raritymarket.hide()

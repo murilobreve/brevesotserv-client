@@ -131,7 +131,6 @@ SelectionButton < Panel
 OutfitWindow < MainWindow
   size: 735 575
   !text: tr('Customise Character')
-  color: #929292
   @onEnter: modules.game_outfit.accept()
   @onEscape: modules.game_outfit.destroy()
 
@@ -933,17 +932,15 @@ OutfitWindow < MainWindow
     anchors.right: parent.right
     margin-bottom: 30
 
-  Button
+  MythosButton
     anchors.bottom: parent.bottom
     anchors.right: parent.right
     !text: tr('Cancel')
-    width: 65
     @onClick: modules.game_outfit.destroy()
   
-  Button
+  MythosPrimaryButton
     anchors.bottom: parent.bottom
     anchors.right: prev.left
     !text: tr('Ok')
-    width: 55
-    margin-right: 5
+    margin-right: 8
     @onClick: modules.game_outfit.accept()

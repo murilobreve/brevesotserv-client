@@ -646,14 +646,12 @@ UIWidget
         opacity: 0.8
         change-cursor-image: false
 
-  Button
+  MythosButton
     id: ManageButton
-    size: 128 20
+    size: 150 20
     anchors.left: parent.left
     anchors.bottom: parent.bottom
     !text: tr('Manage Containers')
-    font: cipsoftFont
-    text-color: #c0c0c0
     enabled: true
     @onClick: |
       modules.game_cyclopedia.toggle()
