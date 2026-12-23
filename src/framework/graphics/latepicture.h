@@ -59,9 +59,11 @@ public:
     static uint32_t getMissed() { return s_missed.load(std::memory_order_relaxed); }
 
 private:
-    enum class State : uint8_t { Waiting, Loading, Done };
+    // Failed: not on the site any more, or not a picture. Nothing is drawn for it
+    enum class State : uint8_t { Waiting, Loading, Done, Failed };
 
     bool decode(const std::string& bytes);
+    bool fail(const char* why);
 
     std::string m_path;
     uint32_t m_pixels{ 0 };

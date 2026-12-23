@@ -86,8 +86,9 @@ bool LatePicture::load(const bool spread)
 
     auto waiting = State::Waiting;
     if (!m_state.compare_exchange_strong(waiting, State::Loading, std::memory_order_acq_rel)) {
-        s_missed.fetch_add(1, std::memory_order_relaxed);
-        return false;
+        if (waiting == State::Loading)
+            s_missed.fetch_add(1, std::memory_order_relaxed);
+        return waiting == State::Done;
     }
 
     std::string bytes;
@@ -98,9 +99,7 @@ bool LatePicture::load(const bool spread)
             return false;
 
         case BrowserPackage::Read::Missing:
-            // (it stays as it is: nothing is ever drawn for it)
-            g_logger.error("Unable to load texture '{}': no longer on the site", m_path);
-            return false;
+            return fail("no longer on the site");
 
         case BrowserPackage::Read::Ok:
             break;
@@ -127,13 +126,20 @@ void LatePicture::loadNow()
         if (g_browserPackage.read(m_path, bytes))
             decode(bytes);
         else
-            g_logger.error("Unable to load texture '{}'", m_path);
+            fail("no longer on the site");
         return;
     }
 
     // another thread is at it
-    for (int i = 0; i < 5000 && m_state.load(std::memory_order_acquire) != State::Done; ++i)
+    for (int i = 0; i < 5000 && m_state.load(std::memory_order_acquire) == State::Loading; ++i)
         stdext::millisleep(1);
+}
+
+bool LatePicture::fail(const char* why)
+{
+    g_logger.error("Unable to load texture '{}': {}", m_path, why);
+    m_state.store(State::Failed, std::memory_order_release);
+    return false;
 }
 
 bool LatePicture::decode(const std::string& bytes)
@@ -157,10 +163,8 @@ bool LatePicture::decode(const std::string& bytes)
         return false; // nobody has it any more
     }
 
-    if (images.empty()) {
-        g_logger.error("Unable to load texture '{}': not a picture this client can read", m_path);
-        return false;
-    }
+    if (images.empty())
+        return fail("not a picture this client can read");
 
     for (size_t i = 0; i < m_textures.size(); ++i) {
         const auto& texture = m_textures[i].lock();
