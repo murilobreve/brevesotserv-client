@@ -26,11 +26,21 @@ from paperdoll_atelier import painted
 FIRST = 4700
 TEAMS = "brasil alemanha argentina portugal verdao timao mengao tricolor vascao gremio colorado galo".split()
 PLAYERS = [team + str(n) for team in TEAMS for n in (1, 2, 3)] + ["goleiro1", "goleiro2"]
+# who sits at the card tables with a player, and the poker's two dealers (the server's npc/truco_regulars.lua and
+# npc/poker_people.lua): the same pipeline, painted as sheet_prompts/card_people.txt says. After the players: 4738 on
+FOLK = ["dealer1", "dealer2", "poker1", "poker2", "poker3", "poker4", "poker5", "truco1", "truco2", "truco3"]
+PLAYERS += FOLK
 
 
 def frame(name, pose):
     """a player in a pose, on foot (nobody rides here: the mounted places take the same picture)"""
     way, moving, phase, _ = pose
+    if name in FOLK:
+        # they sit or stand and never walk: the painting as it is, with no step cut from it
+        sheet = Image.open(os.path.join(painted.FOLDER, "k_%s.plate.png" % name)).convert("RGBA")
+        x = 0 if way in (1, 2) else 64
+        picture = np.array(sheet.crop((x, 0, x + 64, 64)))
+        return Image.fromarray(picture.transpose(1, 0, 2).copy() if way in (1, 3) else picture)
     if way in (1, 3):  # east is south and west is north, seen in the diagonal mirror
         picture = painted.figure("k_" + name, (3 - way, moving, phase, False))[0].transpose(1, 0, 2).copy()
     else:

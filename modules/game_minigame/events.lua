@@ -36,7 +36,7 @@ local ROOMS = 'rooms'
 local roomsShown = 'rooms' -- the page of the rooms' panel: 'rooms' or 'rank'
 -- each row's picture (32 px items of the game): the war's sword, the Bomb
 -- Arena's barrel, its rooms' bonus rune, the ball, the tavern's mug
-local PICTURES = { war = 3264, bomb = 60151, [ROOMS] = 3192, ball = 2990, truco = 2880 }
+local PICTURES = { war = 3264, bomb = 60151, [ROOMS] = 3192, ball = 2990, truco = 2880, poker = 60432 }
 local roomRows -- the five rows of the rooms' list, made once
 local tickEvent
 local ticks = 0
@@ -182,7 +182,7 @@ local function headOf(event)
     local players = tonumber(event.players) or 0
     if event.truco then
         local games = tonumber(event.games) or 0
-        local sub = players > 0 and L('%d na taverna', players) or L('Sente e jogue: tem sempre alguém na taverna')
+        local sub = players > 0 and L(event.poker and '%d à mesa' or '%d na taverna', players) or L('Sente e jogue: tem sempre alguém na taverna')
         if games > 0 then
             sub = (games == 1 and L('1 partida agora') or L('%d partidas agora', games)) .. L(' · ') .. sub
         end
@@ -292,7 +292,9 @@ renderDetail = function()
     detail.about:setColor('#c0c0c0')
     local players = tonumber(event.players) or 0
     local count
-    if event.truco then
+    if event.poker then
+        count = L('%d à mesa agora (até 9 em cada uma)', players)
+    elseif event.truco then
         count = L('%d na taverna (%d sentados às mesas)', players, tonumber(event.seated) or 0)
     elseif event.war then
         count = players == 1 and L('1 na arena agora') or L('%d na arena agora', players)
@@ -811,8 +813,10 @@ function eventGo()
     end
     if event.truco then
         hideEvents()
-        if modules.game_truco then
-            modules.game_truco.show()
+        -- (the poker is a row like the Truco's: always open, in the tavern)
+        local cards = event.poker and modules.game_poker or modules.game_truco
+        if cards then
+            cards.show()
         end
     elseif event.war then
         hideEvents()

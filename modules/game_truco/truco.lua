@@ -130,7 +130,8 @@ local function tileSize()
     if not dim or dim.height <= 0 then
         return 32
     end
-    return math.max(panel:getHeight() / dim.height, 16)
+    -- (the map fills the panel one way and leaves bars, or cuts, the other)
+    return math.max(math.min(panel:getWidth() / dim.width, panel:getHeight() / dim.height), 16)
 end
 
 local function setRows(rows)
@@ -482,9 +483,25 @@ local function askLeave()
     }, nil, close)
 end
 
+-- who only passes by, further than this from the table (the one in the
+-- temple is on everybody's screen), gets the cards but not the score's box
+local NEAR = 4
+local function near()
+    local player = not state.me and g_game.getLocalPlayer()
+    local pos = player and player:getPosition()
+    return not pos or math.max(math.abs(pos.x - state.at.x), math.abs(pos.y - state.at.y)) <= NEAR
+end
+
 local function drawScore()
     local panel = mapPanel()
     if not panel then
+        return
+    end
+    if not near() then
+        if alive(hud) then
+            hud:destroy()
+        end
+        hud = nil
         return
     end
     if not alive(hud) then
@@ -738,6 +755,7 @@ local function drawHand()
         end
     end
     drawPrompt()
+    hand:raise() -- (a notice that comes later lies under it)
     -- over the bar at the map's bottom
     local bar = modules.game_brevespanel
     hand:setMarginBottom(6 + (bar and bar.barRoom and bar.barRoom() or 0))

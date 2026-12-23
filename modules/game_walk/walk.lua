@@ -84,9 +84,9 @@ local function walk(dir)
         return
     end
 
-    -- seated at a Truco table the arrows play (game_truco)
+    -- seated at a Truco or a poker table the arrows play (game_truco, game_poker)
     -- and choose a kit before a football match (game_minigame)
-    for _, name in ipairs({ 'game_truco', 'game_minigame' }) do
+    for _, name in ipairs({ 'game_truco', 'game_poker', 'game_minigame' }) do
         local taker = modules[name]
         if taker and taker.onWalkKey and taker.onWalkKey(dir) then
             nextWalkDir = nil

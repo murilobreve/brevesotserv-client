@@ -37,6 +37,7 @@ PREFIX = 'sprites-props-'
 # `look: 'ref'`: no picture of ours, the official item's own sprites (an
 # official thing that behaves otherwise)
 TRUCO_SETS = ('school', 'yellow', 'red', 'checked')
+POKER_SETS = ('green', 'red')
 
 
 
@@ -100,6 +101,15 @@ PROPS = [
     # ... and four chairs: the one north, east, south, west of it (60340 + 4 per set)
     {'id': 60340 + s * 4 + side, 'name': 'bar chair', 'ref': ref, 'file': 'truco-%s-chair-%s' % (name, where), 'set': {'unmove': True}}
     for s, name in enumerate(TRUCO_SETS) for side, (where, ref) in enumerate((('north', 2360), ('east', 2361), ('south', 2358), ('west', 2359)))
+] + [
+    # the poker's tables (the owner, 2026-12-23: "faz um poker também"), 5 x 3 tiles, row by row (60430 + 15 per set)
+    # and their chairs: one that stands north, east, south, west of the table (60460 + 4 per set)
+    {'id': 60430 + s * 15 + row * 5 + column, 'name': 'poker table', 'ref': 2303, 'file': 'poker-%s-table-%d%d' % (name, row, column),
+     'set': {'unpass': True, 'unmove': True}}
+    for s, name in enumerate(POKER_SETS) for row in range(3) for column in range(5)
+] + [
+    {'id': 60460 + s * 4 + side, 'name': 'club chair', 'ref': ref, 'file': 'poker-%s-chair-%s' % (name, where), 'set': {'unmove': True}}
+    for s, name in enumerate(POKER_SETS) for side, (where, ref) in enumerate((('north', 2360), ('east', 2361), ('south', 2358), ('west', 2359)))
 ] + pitch_props()
 
 

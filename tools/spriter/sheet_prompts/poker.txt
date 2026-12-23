@@ -1,0 +1,58 @@
+The poker's painted pictures (tools/poker/build_images.py sheets, tools/custom-assets/art/props/poker-*). Each is one sheet.
+
+== fichas
+A sheet of tiny pixel art sprites for the game Tibia: POKER CHIPS. A perfectly flat pure magenta #FF00FF background, nothing else on it. PIXELS: draw with BIG square pixels, each pixel a square of 7 x 7, all on one grid, 4 or 5 tones of each color, thick black outline, light from the upper left. No smooth lines.
+CAMERA: it hangs high above and looks down at 45 degrees: each chip is a flat round disc seen as a slightly flattened circle, with its thin striped edge below.
+Draw eight separate little groups in a tidy grid of 4 columns and 2 rows, each alone in the middle of its cell with much empty magenta around it. Left to right, top to bottom:
+1) one single white and red chip; 2) a short stack of 3 red and white chips; 3) two stacks: 4 blue chips and 3 red chips; 4) three stacks: green, blue and red chips of different heights;
+5) a rich heap: five stacks of black, purple, green, blue and red chips with golden stripes, some loose chips before them; 6) a huge pile of golden, black and purple chips, stacks and loose chips; 7) the round white DEALER BUTTON of poker, a thick white disc with one black capital letter D on it; 8) two small red card backs lying side by side, a little turned.
+Sizes: number 1 about 11 pixels wide, 2 about 12, 3 about 20, 4 about 26, 5 about 36, 6 about 44, 7 about 14, 8 about 24. No shadow, no other text.
+== gr1
+A sheet of big cartoon shout words for a cheerful pixel art game about POKER, Texas Hold'em. A perfectly flat pure magenta #FF00FF background, nothing else on it.
+
+Draw ten separate words in a tidy grid of 2 columns and 5 rows, each word alone in the middle of its cell with much empty magenta around it, never touching another one. Read left to right, top to bottom, exactly these words, spelled exactly so:
+ALL-IN!   AUMENTO!
+PAGO!   MESA!
+CORRI!   APOSTO!
+GANHOU!   BLEFE!
+QUEBROU!   DIVIDIU!
+
+STYLE: chunky hand lettered comic capitals in crisp PIXEL ART with visible square pixels, fat letters that bounce up and down a little and lean, a thick dark outline around the whole word and a small hard drop edge below. Each word sits on a jagged comic burst shape of its own, just a little bigger than the word.
+COLORS: ALL-IN! golden yellow letters on a black and red burst with small flames. AUMENTO! white letters on an orange burst. PAGO! white letters on a green burst. MESA! white letters on a blue burst. CORRI! white letters on a gray blue burst. APOSTO! yellow letters on a purple burst. GANHOU! golden letters on a dark green burst with small stars. BLEFE! white letters on a teal burst. QUEBROU! pale letters on a dark gray burst. DIVIDIU! white letters on a brown burst.
+No pink, no magenta in the words, no shadows on the background, no other text, no people.
+== gr2
+A sheet of big cartoon shout words for a cheerful pixel art game about POKER, Texas Hold'em. A perfectly flat pure magenta #FF00FF background, nothing else on it.
+
+Draw ten separate words in a tidy grid of 2 columns and 5 rows, each word alone in the middle of its cell with much empty magenta around it, never touching another one. Read left to right, top to bottom, exactly these words, spelled exactly so:
+PAR!   DOIS PARES!
+TRINCA!   SEQUÊNCIA!
+FLUSH!   FULL HOUSE!
+QUADRA!   STRAIGHT FLUSH!
+ROYAL FLUSH!   CARTA ALTA
+
+STYLE: chunky hand lettered comic capitals in crisp PIXEL ART with visible square pixels, fat letters that bounce up and down a little and lean, a thick dark outline around the whole word and a small hard drop edge below. Each word sits on a jagged comic burst shape of its own, just a little bigger than the word.
+COLORS: PAR! white letters on a gray blue burst. DOIS PARES! white letters on a blue burst. TRINCA! white letters on a teal burst. SEQUÊNCIA! yellow letters on a green burst. FLUSH! white letters on a bright blue burst. FULL HOUSE! yellow letters on a red burst. QUADRA! golden letters on a purple burst with small stars. STRAIGHT FLUSH! golden letters on a black and orange burst with small flames, on one line. ROYAL FLUSH! golden letters on a black and red burst with a small golden crown and flames. CARTA ALTA pale letters on a dark gray burst.
+No pink, no magenta in the words, no shadows on the background, no other text, no people.
+== larga_b1
+You are the best pixel artist Tibia ever had, a master of tiny sprites. PICTURE 1 shows a long table for the game Tibia, made in a hurry by stretching a smaller one. Draw it again as the finished, beautiful POKER TABLE of a fine card club, at exactly the same place, with exactly the same outer size and the same camera. Return PICTURE 1 finished.
+
+PIXELS: draw with BIG square pixels of 7 x 7, all on the same grid, exactly like in PICTURE 1. No smooth lines, no small pixels, no gradients of many colors.
+
+CAMERA: it hangs high above, to the lower right, and looks down, without vanishing point. We see the top straight from above, big and flat, and only a thin strip of its lower edge and its right edge with the feet of the legs peeping out below, as in PICTURE 1.
+
+THE TABLE: the playing field is dark wine RED felt, large, and all around it runs a padded rail of black leather about 9 big pixels wide with small golden studs, over a polished dark wooden body with four short turned legs. The top is a long shape like a race track: straight long sides and fully ROUND ends. The outside corners beyond the round ends stay plain gray background. On the felt one thin golden betting line follows the shape, and in the very middle of the UPPER long side, sunk into the rail, lies the DEALER'S small metal chip tray with five short rows of colored chips (black, green, blue, red, white), about 26 big pixels wide and 7 tall. The middle of the felt stays calm, even and empty, because playing cards will lie there.
+
+BE A MASTER OF TINY SPRITES: clean shapes, only 4 or 5 tones of each color, strong contrast, light from the upper left, thick black outline. No people, no cards, no shadow on the ground, no letters, no logo. Plain gray background. Same canvas size.
+== larga_c1
+You are the best pixel artist Tibia ever had, a master of tiny sprites. PICTURE 1 shows a finished poker table for the game Tibia, pixel art drawn with big square pixels of 7 x 7 on one grid. Draw exactly the same table again at exactly the same place, with exactly the same shape, size, outline, golden line, chip tray, studs and legs, pixel for pixel, and change ONLY two materials: the felt is now deep GREEN instead of wine red, and the padded rail is now rich dark BROWN leather (with 4 tones of brown and a soft light on its upper left) instead of black. No cards, no letters. Plain gray background. Same canvas size.
+
+== cad_a
+You are the best pixel artist Tibia ever had, a master of tiny sprites. The top half of this picture shows an official chair of the game Tibia, four times: standing north, east, south and west of a table and always looking at the table. In the empty bottom half draw a NEW chair for the same game, in the same four poses, each one right under the official one, of the same size: a club chair of a POKER room. Return the picture finished.
+
+PIXELS: draw with BIG square pixels, exactly the same pixel size as the official sprite, on the same grid. No smooth lines, no small pixels, no gradients of many colors.
+
+CAMERA: study the official one. The camera hangs high above, to the lower right, and looks down, without vanishing point: every edge of the top runs exactly horizontal or exactly vertical. The back of the chair always stands away from the table: at the chair NORTH the back is at the upper end, at the chair EAST at the right end, at the chair SOUTH at the lower end nearest to us, at the chair WEST at the left end. We look down on the free seat. Each chair fits into a square of 32 x 32 big pixels.
+
+THE CHAIR: an elegant wooden chair with a thick padded seat of dark GREEN leather and a curved padded backrest of the same leather with a few golden studs, a dark brown wooden frame, four turned legs.
+
+BE A MASTER OF TINY SPRITES: clean shapes, only 4 or 5 tones of each color, strong contrast, light from the upper left, thick black outline like the official one, slightly worn with a few scratches and rust spots at the edges. No people, no cards, no shadow on the ground, no letters, no logo, no brand, no new text. Plain gray background. Leave the rest of the picture as it is. Same canvas size.

@@ -76,7 +76,8 @@ local function tileSize()
     if not dim or dim.height <= 0 then
         return 32
     end
-    return math.max(16, panel:getHeight() / dim.height)
+    -- (the map fills the panel one way and leaves bars, or cuts, the other)
+    return math.max(16, math.min(panel:getWidth() / dim.width, panel:getHeight() / dim.height))
 end
 
 local function barRoom()
