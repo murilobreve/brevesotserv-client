@@ -46,7 +46,7 @@ local function fillLoot()
     if not loot or not loot.priceRule then
         text = tr('The auto loot is not available on this client.')
     elseif loot.priceRule().enabled then
-        text = tr('Auto loot on: coins, items worth %d gold or more, and your list', loot.priceRule().min)
+        text = tr('Auto loot on: coins, items worth %d gold or more, and your list', loot.priceMin())
     else
         text = tr('Auto loot on: the items on your list')
     end

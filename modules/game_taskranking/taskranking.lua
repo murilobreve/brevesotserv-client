@@ -492,10 +492,10 @@ local function medalNote(data)
     for _, m in ipairs(type(at) == 'table' and at or {}) do
         local kind = say('Para você: ', 'For you: ')
         if picked and picked.needs.free and picked.needs.linked then
-            kind = (tonumber(m.need) == tonumber(picked.needs.linked)) and say('Linked Task de %d: ', 'Linked Task of %d: ', m.need) or say('Task livre de %d: ', 'Free task of %d: ', m.need)
+            kind = (tonumber(m.need) == tonumber(picked.needs.linked)) and say('Começando agora, Linked Task de %d: ', 'Linked Task of %d: ', m.need) or say('Começando agora, task livre de %d: ', 'Free task of %d: ', m.need)
         end
         -- (the owner's words, the audit 2.4: the caption says the time)
-        lines[#lines + 1] = kind .. say('Medalha de Ouro até %s, Prata até %s, Bronze terminando.', 'Gold Medal up to %s, Silver up to %s, Bronze for finishing.', timeText(m.ouro), timeText(m.prata))
+        lines[#lines + 1] = kind .. say('Ouro até %s, Prata até %s.', 'Gold Medal up to %s, Silver up to %s, Bronze for finishing.', timeText(m.ouro), timeText(m.prata))
     end
     if #lines == 0 then
         return say('Medalha de Ouro na metade do tempo esperado da task, Prata em 3/4, Bronze por terminar. O tempo conta da primeira kill, só online.',

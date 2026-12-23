@@ -271,7 +271,7 @@ WIKI_PAGES.hunttasks = {
     menu = 'Tasks',
     title = 'Tasks (Szuszkin)',
     blocks = {
-        { 'lead', 'As Tasks são as Linked Tasks, uma sequência de monstros do mais fraco ao mais forte, e a task livre, com o monstro que você escolher (até 3 por dia, por uma recompensa menor). As tasks pagam experiência, Hunt Points e charm points; os pontos compram itens na Loja de Tasks.' },
+        { 'lead', 'As Tasks são as Linked Tasks, uma sequência de monstros do mais fraco ao mais forte, e a task livre, com o monstro que você escolher (até 3 por dia, por uma recompensa menor). As tasks pagam experiência, Hunt Points e charm points; os pontos compram itens na Loja de Hunt Points.' },
         { 'tasksinfo' },
         { 'h', 'Hunt Points fora das tasks' },
         { 'table', widths = { 330, 210 }, head = { 'De onde', 'Hunt Points' },
@@ -360,7 +360,7 @@ WIKI_PAGES.seals = {
               { 'Caçador (outfit Demon Hunter)', 'Um terço das Linked Tasks: o outfit. Dois terços: o primeiro add-on. Todas: o segundo.', { '+2% de dano em monstros', '#63c08a' } },
               { 'Matador (outfit Fiend Slayer)', '5 bosses diferentes no Difícil: o outfit. 10: o primeiro add-on. 10 no Insano: o segundo.', { '+2% de dano em bosses', '#63c08a' } },
           } },
-        { 'p', 'O bônus vale com qualquer outfit vestido. Os outfits da Store são só visuais.' },
+        { 'p', 'O bônus vale com qualquer outfit vestido. Os outfits da Loja são só visuais.' },
         { 'h', 'Marcos de level' },
         { 'p', 'A cada 50 levels: um baú e Hunt Points (que juntos valem 80% do level em Hunt Points) e gold (level x 1.000). A cada 100, uma exercise weapon da sua vocação. Quem já tinha passado de marcos quando eles chegaram recebe o último que alcançou.' },
         { 'h', 'Recordes de boss' },

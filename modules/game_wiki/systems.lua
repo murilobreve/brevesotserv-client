@@ -280,22 +280,22 @@ function WIKI_BUILDERS.tasksinfo(parent)
         { T('Monstro'), T('Você escolhe entre todos os que têm teleporte de hunt, e pode trocar quando quiser. Abaixo de %d%% do seu level o monstro paga menos Hunt Points', math.floor((window[1] or 0) * 100 + 0.5)) },
         { T('Por dia'), T('%d tasks livres com o prêmio cheio; as seguintes pagam menos', t.perDay or 0) },
         { T('Kills'), T('%d a %d (mais spawns, mais kills)', t.kills[1] or 0, t.kills[2] or 0) },
-        { T('Experiência'), T('Até %d%% de um level, no máximo o que as kills da task valem', math.floor((t.experience or 0) * 100 + 0.5)) },
+        { T('Experiência'), T('Mais com medalha melhor. A janela Tasks mostra quantos levels, para o seu level') },
         { T('Hunt Points'), T('%d a %d pelas kills; a primeira do dia dá +%d por dia seguido (até +%d)', low, high, t.streakBonus or 0, (t.streakBonus or 0) * (t.streakMax or 0)) },
         { T('Gold'), T('%d%% do gold de uma Linked Task do mesmo monstro', math.floor((t.goldShare or 1) * 100 + 0.5)) },
     })
     heading(parent, T('Linked Tasks'))
     if (t.milestoneShare or 0) > 0 then
-        paragraph(parent, T('Uma corrente fixa de %d monstros, do %s até o %s. Cada passo pede de %s a %s kills, dá %d%% de um level, Hunt Points e charm points; a cada %d passos vem um bônus de %d%% dos pontos do passo e %d charm points.',
-            t.trailSteps or 0, L(t.trailFirst), L(t.trailLast), num(t.trailKills[1]), num(t.trailKills[2]), math.floor((t.trailExperience or 0) * 100 + 0.5),
+        paragraph(parent, T('Uma corrente fixa de %d monstros, do %s até o %s. Cada passo pede de %s a %s kills, dá XP, Hunt Points e charm points; a cada %d passos vem um bônus de %d%% dos pontos do passo e %d charm points.',
+            t.trailSteps or 0, L(t.trailFirst), L(t.trailLast), num(t.trailKills[1]), num(t.trailKills[2]),
             t.milestoneEvery or 0, t.milestoneShare, t.milestoneCharms or 0))
     else
-    paragraph(parent, T('Uma corrente fixa de %d monstros, do %s até o %s. Cada passo pede de %s a %s kills, dá %d%% de um level, Hunt Points e charm points; a cada %d passos vem um bônus de %d pontos e %d charm points.',
-        t.trailSteps or 0, L(t.trailFirst), L(t.trailLast), num(t.trailKills[1]), num(t.trailKills[2]), math.floor((t.trailExperience or 0) * 100 + 0.5),
+    paragraph(parent, T('Uma corrente fixa de %d monstros, do %s até o %s. Cada passo pede de %s a %s kills, dá XP, Hunt Points e charm points; a cada %d passos vem um bônus de %d pontos e %d charm points.',
+        t.trailSteps or 0, L(t.trailFirst), L(t.trailLast), num(t.trailKills[1]), num(t.trailKills[2]),
         t.milestoneEvery or 0, t.milestonePoints or 0, t.milestoneCharms or 0))
     end
-    paragraph(parent, T('A janela de Tasks leva até o monstro da task livre e da Linked Task pelo mesmo teleport do Hunts TP (%d segundos de espera, só fora de luta).', t.cooldown or 0))
-    heading(parent, T('Loja do Szuszkin'))
+    paragraph(parent, T('A janela de Tasks leva até o monstro da task livre e da Linked Task pelo mesmo teleport do Hunts TP (só fora de luta, com %d segundos entre um e outro).', t.cooldown or 0))
+    heading(parent, T('Loja de Hunt Points'))
     local rows = {}
     for _, offer in ipairs(t.shop or {}) do
         table.insert(rows, { { T('%s Hunt Points', num(offer[2])), GOLD }, L(offer[3]) })

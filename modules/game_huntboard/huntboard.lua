@@ -985,6 +985,7 @@ local function renderPage()
         row.name:setText(monster.boss == 1 and (monster.name .. '  [boss]') or monster.name)
         if isJackpot(monster) then
             row.name:setColor('#f7a55f')
+            row.name:setTooltip(tr('One of the best now: XP x3.5 or more, or loot x2.5 or more.'))
         elseif monster.boss == 1 then
             row.name:setColor('#e07bff')
         end
@@ -1380,6 +1381,7 @@ local function updateOnline()
         tip = tr(skip, online.activeMinutes or 15) .. '\n' .. tip
     end
     bar:setTooltip(tip)
+    bar.value:setTooltip(tip)
     window.onlineTitle:setTooltip(tip)
 end
 
@@ -1629,7 +1631,7 @@ function handlers.rates(data)
         -- the server's pick of this roll for a range of level
         monster.hot = tonumber(monster.hot) == 1
         monster.elements, monster.taken = parseElements(monster.elements)
-        monster.perKill = math.floor(monster.exp * monster.xp / 10)
+        monster.perKill = monster.exp * monster.xp / 10
         -- the Hunt Tasks' recommended level; nil with a server that does not send it
         monster.lvl = tonumber(monster.lvl)
         monster.guard = type(monster.guard) == 'string' and monster.guard ~= '' and monster.guard or nil

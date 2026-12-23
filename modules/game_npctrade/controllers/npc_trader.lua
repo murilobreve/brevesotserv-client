@@ -773,7 +773,7 @@ function controllerNpcTrader:onSaleMessage(text)
         -- nothing sold: the usual reason is the Auto Loot's price
         local loots = modules.game_quickloot and modules.game_quickloot.QuickLoot
         if not text:find('%d') and loots and loots.priceRuleActive and loots.priceRuleActive() then
-            text = tr('Nothing to sell now.\nAuto Loot only takes what is worth %d gold or more.\nYou change the price in the Auto Loot window.', loots.priceRule().min)
+            text = tr('Nothing to sell now.\nAuto Loot only takes what is worth %d gold or more.\nYou change the price in the Auto Loot window.', loots.priceMin())
         end
         self:closeSaleBox()
         local box = displayInfoBox(tr('Sell all'), text)

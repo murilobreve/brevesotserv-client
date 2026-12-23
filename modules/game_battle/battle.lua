@@ -2536,6 +2536,9 @@ function onBattleButtonMouseRelease(self, mousePosition, mouseButton) -- Interac
     elseif mouseButton == MouseLeftButton and not g_mouse.isPressed(MouseRightButton) then
         if self.isTarget then
             g_game.cancelAttack()
+        elseif self.creature and self.creature:isNpc() and modules.game_interface.talkToNpc then
+            -- (an NPC is not fought: a click talks to him, as on the map)
+            modules.game_interface.talkToNpc(self.creature)
         else
             g_game.attack(self.creature)
         end

@@ -822,7 +822,7 @@ renderDetail = function()
     local difIndex, difLevel = diffIndex()
     local waitText = difIndex > 1 and tr('%d dias', difLevel and difLevel.lockDays or 7) or formatWait(boss.wait or 0)
     local levelTip = (gateOf(boss) > 0 and tr('Level recomendado: %d. A alavanca abre no level %d.', recommended(boss), gateOf(boss)) or '')
-    Facts.fill(d.facts, { { 'level', recommended(boss) > 0 and tr(difIndex > 1 and 'recomendado %d no Normal' or 'recomendado %d', recommended(boss)) or '-', color = recommended(boss) > 0 and readiness(boss) or nil, tip = levelTip ~= '' and levelTip or levelText },
+    Facts.fill(d.facts, { { 'level', recommended(boss) > 0 and tr(difIndex > 1 and 'level %d no Normal' or 'recomendado %d', recommended(boss)) or '-', color = recommended(boss) > 0 and readiness(boss) or nil, tip = levelTip ~= '' and levelTip or levelText },
         { 'time', waitText, tip = tr('Espera de %s depois de enfrentar', waitText) } }, { gap = 16 })
     d.stats:destroyChildren()
     -- (the health is the picked difficulty's)
@@ -887,7 +887,7 @@ renderDetail = function()
     l.lootWait:setText(tr('Carregando o loot...'))
     l.lootWait:setVisible(loot == nil)
     if loot and #loot == 0 then
-        l.lootWait:setText(tr('Este boss não dropa itens: ele dá XP, e Hunt Points no Difícil e no Insano.'))
+        l.lootWait:setText(tr('Sem loot próprio: ele dá XP. No Difícil e no Insano, também 1 item raro e Hunt Points.'))
         l.lootWait:setVisible(true)
     end
     l.strongTitle:setVisible(loot ~= nil and #loot > 0 and subtab == 'loot')

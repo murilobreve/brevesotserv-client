@@ -174,7 +174,7 @@ local function drawBox(view)
     end
     for _, grade in ipairs(grades) do
         local label = g_ui.createWidget('TaskBoxGrade', window.grades)
-        local name = grade.name == 'Comum' and say('Comum', 'Common') or latin1(grade.name or '')
+        local name = grade.name == 'Comum' and say('Sem raridade', 'No rarity') or latin1(grade.name or '')
         label:setText(name .. ' ' .. chanceText(grade.chance))
         label:setColor(PrizeReel.tierColor(grade.t))
     end
@@ -235,7 +235,7 @@ local function onFinish(data)
     local name = field(prize, 'label')
     if data.grades then
         -- (the server writes the grade after the name: "battle hammer (Rarus)")
-        local grade = prize.tierName == 'Comum' and say('Comum', 'Common') or latin1(prize.tierName or '')
+        local grade = prize.tierName == 'Comum' and say('Sem raridade', 'No rarity') or latin1(prize.tierName or '')
         setResult(title((name:gsub(' %(%a+%)$', ''))), color, grade, color)
     else
         setResult(name, color)

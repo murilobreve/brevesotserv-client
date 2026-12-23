@@ -655,7 +655,7 @@ local function renderClock(box, kind)
     if not left then
         -- no clock: the task's own time, and the next medal's limit
         local time = runTime(kind)
-        box.time:setText(time and clockText(time) or tr('Sem limite. Mais rápido, medalha melhor'))
+        box.time:setText(time and clockText(time) or tr('Sem limite de tempo'))
         box.time:setColor('#c0c0c0')
         local medal, limit, color = nextMedal(kind)
         if time and medal then
@@ -665,7 +665,7 @@ local function renderClock(box, kind)
             box.note:setText('Bronze')
             box.note:setColor('#909090')
         else
-            box.note:setText('')
+            box.note:setText(say('Rápido: medalha melhor', 'Faster: better medal'))
             box.note:setColor('#909090')
         end
         box.fill:setVisible(false)
@@ -2229,7 +2229,7 @@ local function showChestDetails(offer)
         local line = g_ui.createWidget('ShopChanceLine', details.descBox)
         line.bar:setBackgroundColor(TIER_COLORS[tier.tier] or TIER_COLORS[1])
         line.chance:setText(chanceText(tier.chance))
-        line.name:setText(tostring(tier.name))
+        line.name:setText(tier.name == 'Comum' and say('Sem raridade', 'No rarity') or tostring(tier.name))
         line.name:setColor(TIER_COLORS[tier.tier] or TIER_COLORS[1])
         line:setTooltip(table.concat(parts, '\n'))
     end
@@ -2819,7 +2819,10 @@ updateTracker = function()
         -- which task it is, quiet beside the difficulty: a free task holds
         -- the Linked step, and the player must see where a kill counts (the
         -- coloured "Linked N:" prefix went with the kit, 2026-12-07)
-        tracker.which:setText(free and say('Task livre', 'Free task') or say('Etapa %d de %d', 'Step %d of %d', linked.index or 0, #(linked.steps or {})))
+        local pays = not free and TaskTier.levelsShort(state and state.results, linked.degree or 'normal', ((linked.steps or {})[linked.index] or {}).level, false) or ''
+        tracker.which:setText(free and say('Task livre', 'Free task')
+            or pays ~= '' and say('Paga +%s', 'Pays +%s', pays)
+            or say('Etapa %d de %d', 'Step %d of %d', linked.index or 0, #(linked.steps or {})))
         tracker.part = math.min(1, kills / math.max(1, need))
         local left = timeLeft(kind)
         tracker.clock:setText(left and clockText(math.max(0, left)) or '')

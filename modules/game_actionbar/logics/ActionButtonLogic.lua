@@ -136,7 +136,9 @@ local function getItemNameById(itemId)
             return k[2]
         end
     end
-    return "this object"
+    local thing = g_things.getThingType(itemId, ThingCategoryItem)
+    local market = thing and thing:getMarketData()
+    return market and market.name and market.name ~= '' and market.name or tr('this object')
 end
 
 --- Checks if player can use a spell
@@ -684,7 +686,9 @@ function setupButtonTooltip(button, isEmpty)
     local spellData = cache.spellData
     local function addSpellStats(data)
         if data then
-            lines[#lines + 1] = tr('Mana: %s', data.mana or 0)
+            if (data.mana or 0) > 0 then
+                lines[#lines + 1] = tr('Mana: %s', data.mana)
+            end
             lines[#lines + 1] = tr('Waits %ss', (data.exhaustion or 0) / 1000)
         end
     end
