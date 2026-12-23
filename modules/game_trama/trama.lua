@@ -636,7 +636,10 @@ local function showKnotCard(knotId, pos)
         if pointsLeft() > 0 then
             words, colour = T('Clique para ligar (1 ponto).', 'You can tie it now: click (1 point).'), '#ffffff'
         else
-            words, colour = noPoints(), '#f7a55f'
+            -- (before the first points the banner says when they come)
+            words = pointsTotal() == 0 and window.boardBox.hint:isVisible()
+                and T('Você ainda não tem pontos.', 'You have no points yet.') or noPoints()
+            colour = '#f7a55f'
         end
     else
         words, colour = T('Ligue um vizinho antes.', 'Tie a neighbour first.'), '#909090'
