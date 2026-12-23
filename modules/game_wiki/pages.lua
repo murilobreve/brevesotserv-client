@@ -181,7 +181,7 @@ WIKI_PAGES.start = {
               { 'Vender o loot', 'Em Ventera, fale com Gersao, ao lado do templo. "Vender tudo" mostra o que vai: desmarque o que quer guardar.' },
               { 'Comprar poções', 'Gersao vende de vida (health) e de mana (mana potion), normais e strong. Great, ultimate e supreme: Mehkesh, a oeste do templo.' },
               { 'Falar com NPC', 'Clique nele: o personagem anda até lá e a conversa abre.' },
-              { 'Guardar gold', 'Fale com Rokyn, o banqueiro, na sala do truco, ao norte do templo.' },
+              { 'Guardar gold', 'Fale com Rokyn, o banqueiro, no templo, ao norte, perto da mesa de truco.' },
               { 'Voltar à cidade', 'Botão Caçar, Voltar à cidade: o personagem anda até o portal da hunt, sobe a escada se precisar, e volta para o templo.' },
               { 'Se morrer', 'Você volta ao templo da cidade e perde um pouco de experiência. Caçar leva você de novo à hunt.' },
               { 'Fugir', 'O portal por onde você chegou é área protegida: lá ninguém ataca você.' },
@@ -1003,7 +1003,7 @@ WIKI_PAGES.travel = {
         { 'table', widths = { 150, 396 }, rows = {
             { { 'Teleportes', '#ffd27a' }, 'Leva ao prédio de teleports: a sala das hunts, o salão das Novas Hunts, a sala dos Iniciantes, os Eventos e, um andar abaixo, a sala das cidades.' },
             { { 'Trainers', '#ffd27a' }, 'Leva à sala de treino, para treinar skills com armas de exercício.' },
-            { { 'Banco', '#ffd27a' }, 'Rokyn guarda o seu gold, na sala do truco, ao norte do templo.' },
+            { { 'Banco', '#ffd27a' }, 'Rokyn guarda o seu gold, no templo, ao norte, perto da mesa de truco.' },
         } },
         { 'p', 'O Gersao, no templo de Ventera, compra o loot pelo melhor preço. A promoção da vocação se compra com o comando !promotion.' },
         { 'h', 'Hunts TP' },
