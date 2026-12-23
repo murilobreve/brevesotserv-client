@@ -522,7 +522,7 @@ return {
             end, 250)
 
             local hudWidget = panels.interfaceHUD:recursiveGetChildById('hudScale')
-            hudWidget:setText(string.format('HUD Scale: %sx', math.max(value + 0.5, 1)))
+            hudWidget:setText(tr('HUD Scale: %sx', math.max(value + 0.5, 1)))
         end
     },
     creatureInformationScale          = {
@@ -534,7 +534,7 @@ return {
                 value = value / 2
             end
             g_app.setCreatureInformationScale(math.max(value + 0.5, 1))
-            panels.interfaceHUD:recursiveGetChildById('creatureInformationScale'):setText(string.format(
+            panels.interfaceHUD:recursiveGetChildById('creatureInformationScale'):setText(tr(
                 'Creature Information Scale: %sx', math.max(value + 0.5, 1)))
         end
     },
@@ -547,7 +547,7 @@ return {
                 value = value / 2
             end
             g_app.setStaticTextScale(math.max(value + 0.5, 1))
-            panels.interfaceHUD:recursiveGetChildById('staticTextScale'):setText(string.format('Message Scale: %sx',
+            panels.interfaceHUD:recursiveGetChildById('staticTextScale'):setText(tr('Message Scale: %sx',
                 math.max(value + 0.5, 1)))
         end
     },

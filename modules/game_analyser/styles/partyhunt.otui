@@ -1,15 +1,8 @@
-PartyLootTab < Button
-  height: 17
-  font: verdana-11px-monochrome
-  text-offset: 0 1
-  color: #9d9d9d
-  $on:
-    color: #ffffff
+PartyLootTab < MythosTab
+  height: 18
 
-PartyLootSmallButton < Button
-  height: 17
-  font: verdana-11px-monochrome
-  text-offset: 0 1
+PartyLootSmallButton < MythosButton
+  height: 18
 
 PartyLootText < Label
   font: verdana-11px-monochrome

@@ -1270,6 +1270,11 @@ end
 function questLogController:onInit()
     g_ui.importStyle("styles/game_questlog.otui")
     questLogController:loadHtml('game_questlog.html')
+    questLogController.ui:setText(tr('Quest Log'))
+    questLogController.ui.panelQuestLog:setText(tr('Quest Log'))
+    questLogController.ui.panelQuestLineSelected:setText(tr('No quest line Selected'))
+    questLogController:findWidget('#checkboxShowInQuestTracker'):setText(tr('Show in quest tracker'))
+    questLogController:findWidget('#textEditSearchQuest'):setPlaceholder(tr('Type to search'))
     hide()
 
     UITextList.questLogList = questLogController.ui.panelQuestLog.areaPanelQuestList.questList

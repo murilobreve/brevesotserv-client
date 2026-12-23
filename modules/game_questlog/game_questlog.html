@@ -19,21 +19,21 @@
         <td class="col1">
           <label>
             <input type="checkbox" id="checkboxShowComplete" checked onchange="self:filterQuestListShowComplete(event)">
-            Show completed
+            {{tr('Show completed')}}
           </label>
         </td>
-        <td class="col2">Quests completed:</td>
-        <td class="col3" id="lblCompleteNumber">0</td>
+        <td class="col2">{{tr('Quests completed:')}}</td>
+        <td class="col3" id="lblCompleteNumber"></td>
       </tr>
       <tr>
         <td class="col1">
           <label>
             <input type="checkbox" id="checkboxShowHidden" onchange="self:filterQuestListShowHidden(event)">
-            Show hidden
+            {{tr('Show hidden')}}
           </label>
         </td>
-        <td class="col2">Quests hidden:</td>
-        <td class="col3" id="lblHiddenNumber">0</td>
+        <td class="col2">{{tr('Quests hidden:')}}</td>
+        <td class="col3" id="lblHiddenNumber"></td>
       </tr>
     </table>
   </div>
@@ -49,8 +49,8 @@
   <hr class="separator"/>
 
   <div id="buttonsPanel" class="buttons" focusable="false">
-    <button id="trackerButton" onclick="self:toggleMiniWindowsTracker()" >Quest Tracker</button>
-    <button id="closeButton" onclick="self:close()" >Close</button>
+    <button id="trackerButton" onclick="self:toggleMiniWindowsTracker()" >{{tr('Quest Tracker')}}</button>
+    <button id="closeButton" onclick="self:close()" >{{tr('Close')}}</button>
   </div>
 
 </window>

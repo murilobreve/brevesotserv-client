@@ -3,16 +3,8 @@
 // the celebration of the first rarity item.
 
 // the button of a step ("go hunt"): Tibia's button, its words in white
-JourneyGoldButton < Button
-  padding: 0
+JourneyGoldButton < MythosPrimaryButton
   height: 22
-  font: Verdana Bold-11px
-  color: #ffffff
-  text-offset: 0 0
-  change-cursor-image: true
-  cursor: pointer
-  $disabled:
-    color: #909090
 
 // the close of a card or a window: a framed x, easy to find
 JourneyCloseButton < Button

@@ -919,28 +919,22 @@ UIWidget
         margin-top: -15
         step: 80
         pixel-scroll: true
-    Button
+    MythosButton
       id: previous
       size: 86 20
       !text: tr('Previous')
-      //font: verdana-bold-8px-antialiased
       anchors.top: ListBase.bottom
       anchors.left: parent.left
       margin-top: 7
-      text-offset: 0 -1
-      color: #C0C0C0
       enabled: false
-    Button
+    MythosButton
       id: next
       size: 86 20
       !text: tr('Next')
-      //font: verdana-bold-8px-antialiased
       anchors.top: ListBase.bottom
       anchors.right: parent.right
       margin-right: -5
       margin-top: 7
-      text-offset: 0 -1
-      color: #C0C0C0
       enabled: false
     Label
       id: pages
@@ -1030,28 +1024,22 @@ UIWidget
         margin-top: -15
         step: 80
         pixel-scroll: true
-    Button
+    MythosButton
       id: previous
       size: 86 20
       !text: tr('Previous')
-      //font: verdana-bold-8px-antialiased
       anchors.top: ListBase.bottom
       anchors.left: parent.left
       margin-top: 7
-      text-offset: 0 -1
-      color: #C0C0C0
       enabled: false
-    Button
+    MythosButton
       id: next
       size: 86 20
       !text: tr('Next')
-      //font: verdana-bold-8px-antialiased
       anchors.top: ListBase.bottom
       anchors.right: parent.right
       margin-right: -5
       margin-top: 7
-      text-offset: 0 -1
-      color: #C0C0C0
       enabled: false
     Label
       id: pages

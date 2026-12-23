@@ -18,6 +18,7 @@ UIWidget
 
       Label
         !text: tr('Show Bottom Action Bars:')
+        width: 160
         anchors.left: parent.left
         anchors.top: parent.top
         margin-top: 5
@@ -38,7 +39,7 @@ UIWidget
         anchors.top: parent.top
         text-offset: 14 0
         margin-top: 5
-        margin-left: 53
+        margin-left: 66
 
       OptionCheckBox
         id: actionBarShowBottom2
@@ -46,7 +47,7 @@ UIWidget
         anchors.left: prev.left
         anchors.top: parent.top
         margin-top: 5
-        margin-left: 53
+        margin-left: 66
         text-offset: 14 0
       OptionCheckBox
         id: actionBarShowBottom3
@@ -54,11 +55,12 @@ UIWidget
         anchors.left: prev.left
         anchors.top: parent.top
         margin-top: 5
-        margin-left: 53
+        margin-left: 66
         text-offset: 14 0
       Label
         id: leftActionLabel
         !text: tr('Show Left Action Bars:')
+        width: 160
         anchors.left: parent.left
         anchors.top: prev.bottom
         margin-top: 5
@@ -69,7 +71,7 @@ UIWidget
         !text: tr('All')
         anchors.left: prev.right
         anchors.top: prev.top
-        margin-left: 30
+        margin-left: 12
 
       OptionCheckBox
         id: actionBarShowLeft1
@@ -77,25 +79,26 @@ UIWidget
         text-offset: 14 0
         anchors.left: prev.left
         anchors.top: prev.top
-        margin-left: 53
+        margin-left: 66
 
       OptionCheckBox
         id: actionBarShowLeft2
         !text: tr('Bar 2')
         anchors.left: prev.left
         anchors.top: prev.top
-        margin-left: 53
+        margin-left: 66
         text-offset: 14 0
       OptionCheckBox
         id: actionBarShowLeft3
         !text: tr('Bar 3')
         anchors.left: prev.left
         anchors.top: prev.top
-        margin-left: 53
+        margin-left: 66
         text-offset: 14 0
       Label
         id: rightActionLabel
         !text: tr('Show Right Action Bars:')
+        width: 160
         anchors.left: parent.left
         anchors.top: leftActionLabel.bottom
         margin-top: 5
@@ -106,7 +109,7 @@ UIWidget
         !text: tr('All')
         anchors.left: prev.right
         anchors.top: prev.top
-        margin-left: 23
+        margin-left: 12
 
       OptionCheckBox
         id: actionBarShowRight1
@@ -114,7 +117,7 @@ UIWidget
         text-offset: 14 0
         anchors.left: prev.left
         anchors.top: prev.top
-        margin-left: 53
+        margin-left: 66
 
       OptionCheckBox
         id: actionBarShowRight2
@@ -130,7 +133,7 @@ UIWidget
         text-offset: 14 0
         anchors.left: prev.left
         anchors.top: prev.top
-        margin-left: 53
+        margin-left: 66
 
     SmallReversedQtPanel
       anchors.left: parent.left

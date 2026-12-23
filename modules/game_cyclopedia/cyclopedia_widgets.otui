@@ -435,15 +435,12 @@ SlotBossSlots < UIWidget
       @onClick: modules.game_cyclopedia.Cyclopedia.SelectBossSearchText("", true, self)
       $pressed:
         image-source: /images/ui/button-clear-18x18-down
-    Button
+    MythosButton
       id: SelectButton
-      size: 43 20
+      size: 86 20
       anchors.bottom: parent.bottom
       anchors.right: parent.right
       !text: tr('Select')
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      color: #C0C0C0
       enabled: false
       margin-bottom: 2
       margin-right: 2
@@ -505,7 +502,7 @@ SlotBossSlots < UIWidget
       anchors.verticalCenter: Value.verticalCenter
       margin-left: 2
       margin-top: 1
-    Button
+    MythosButton
       id: RemoveButton
       height: 20
       anchors.bottom: ValueBackground.bottom
@@ -513,9 +510,6 @@ SlotBossSlots < UIWidget
       anchors.left: ValueBackground.left
       margin-bottom: 25
       !text: tr('Remove')
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      color: #C0C0C0
 BossSlotProgress < UIWidget
   size: 140 35
   ProgressBackground

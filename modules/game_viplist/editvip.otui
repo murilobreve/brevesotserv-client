@@ -32,7 +32,7 @@ IconButton < CheckBox
   $hover checked:
     image-clip: 52 0 26 26
 
-MainWindow
+MythosWindow
   size: 272 170
   !text: tr('Edit VIP')
 

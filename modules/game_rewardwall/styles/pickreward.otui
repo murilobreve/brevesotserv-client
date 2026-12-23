@@ -55,25 +55,22 @@ MainWindow
     anchors.top: prev.bottom
     margin-top: 10
 
-  QtButton
+  MythosButton
     id: btnClose
     anchors.right: parent.right
     anchors.top: prev.bottom
-    size: 45 20
+    size: 86 20
     margin-top: 5
     text: Close
-    font: cipsoftFont
     @onClick: modules.game_rewardwall.destroyPickReward(true)
 
-  QtButton
+  MythosButton
     id: btnOk
     anchors.right: prev.left
     anchors.top: separator.bottom
-    size: 60 20
+    size: 86 20
     margin-top: 5
     margin-right: 10
     text: Ok
-    color: #FFFFFF
-    font: cipsoftFont
     enabled: false
     @onClick: modules.game_rewardwall.onClickBtnOk()

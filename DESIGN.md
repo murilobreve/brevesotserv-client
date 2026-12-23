@@ -8,13 +8,13 @@ The site has its own `DESIGN.md`, in the server repository.)
 | Part | Style | Look |
 |---|---|---|
 | Window | `MythosWindow` | 27 px title bar, title centred, padding 16 (36 on top) |
-| Sizes | `MythosWindowSmall`, `Medium`, `Large` | 420 wide and as tall as it needs, 780x580, 960x660. Pages of one door share a size. Nothing is taller or wider than the large one: it is what a 1024x700 screen holds |
+| Sizes | `MythosWindowSmall`, `Medium`, `Large` | 420 wide and as tall as it needs, 780x580, 960x660. A page of a door (its strip adds 44 px) takes `MythosHubWindowMedium` or `Large`, which come out the same size. Nothing is taller or wider than the large one: it is what a 1024x700 screen holds |
 | Foot | `MythosFootLine`, `MythosCloseButton` | a line, then Close at the bottom right, 86x20. The window's action goes to its left, 8 px apart. No X in the title bar |
 | Button | `MythosButton` | 86x20, Verdana 11; wider only for a longer word (text + 20). Lighter under the mouse, dark and sunken when pressed, faded when disabled |
 | The action | `MythosPrimaryButton` | the same in lighter stone, white words. One per window: what it is for |
 | Cannot be undone | `MythosDangerButton` | the same with red words: delete, give up, clear all |
 | With a picture | `MythosKitGoldButton28`, `MythosKitButton28` | 28 px, primary and normal |
-| Tabs | `MythosTab` | 22 px; the open one is dark, sunken, with white words |
+| Tabs | `MythosTab` | 22 px; the open one is dark, sunken, with white words. `MythosWordTab` is as wide as its word, for filters |
 | Panel | `BrevesSection`, `BrevesPanelBox` | with its caption in the strip on top, and without |
 | List | `BrevesList`, `BrevesRow`, `BrevesHeader` | dark and sunken; a row lights under the mouse, the chosen one stays lighter. `TextList` looks the same |
 | Fields | `MythosTextEdit`, `MythosComboBox`, `MythosScrollBar`, `CheckBox` | 20 px tall; the hint in the field, not beside it |

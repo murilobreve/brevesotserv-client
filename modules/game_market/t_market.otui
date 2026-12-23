@@ -805,14 +805,12 @@ MarketMainWindow < Panel
       font: Verdana Bold-11px
       color: #C0C0C0
 
-    Button
+    MythosButton
       id: sellAcceptButton
-      size: 43 20
+      size: 54 20
       anchors.top: parent.top
       anchors.right: parent.right
       !text: tr('Accept')
-      font: cipsoftFont
-      color: #dfdfdfff
       enabled: false
       @onClick: modules.game_market.onAcceptSellOffer()
 
@@ -1056,15 +1054,13 @@ MarketMainWindow < Panel
       font: Verdana Bold-11px
       color: #C0C0C0
 
-    Button
+    MythosButton
       id: buyAcceptButton
-      size: 43 20
+      size: 54 20
       anchors.top: sellOffersList.bottom
       anchors.right: parent.right
       margin-top: 12
       !text: tr('Accept')
-      font: cipsoftFont
-      color: #dfdfdfff
       enabled: false
       @onClick: modules.game_market.onAcceptBuyOffer()
 
@@ -1447,15 +1443,13 @@ MarketMainWindow < Panel
       $hover !disabled:
         color: #c0c0c0
 
-    Button
+    MythosButton
       id: createButton
-      size: 43 20
+      size: 54 20
       anchors.bottom: parent.bottom
       anchors.right: parent.right
       enabled: false
       !text: tr('Create')
-      font: cipsoftFont
-      color: #dfdfdfff
       @onClick: modules.game_market.createMarketOffer()
 
     Button
@@ -1544,7 +1538,7 @@ MarketMainWindow < Panel
       image-clip: 0 20 64 20
     @onClick: modules.game_market.buyPoints()
 
-  Button
+  MythosButton
     id: marketButton
     anchors.bottom: parent.bottom
     anchors.right: parent.right
@@ -1553,7 +1547,7 @@ MarketMainWindow < Panel
     size: 100 20
     @onClick: offersButton()
 
-  Button
+  MythosButton
     id: closeButton
     anchors.bottom: parent.bottom
     anchors.right: parent.right
@@ -1562,7 +1556,7 @@ MarketMainWindow < Panel
     size: 100 20
     @onClick: closeMarket()
 
-  Button
+  MythosButton
     id: myOffers
     anchors.bottom: parent.bottom
     anchors.right: prev.left
@@ -1571,7 +1565,7 @@ MarketMainWindow < Panel
     margin-right: 8
     @onClick: myOffersButton(self)
 
-  Button
+  MythosButton
     id: details
     anchors.bottom: parent.bottom
     anchors.right: prev.left
@@ -1580,7 +1574,7 @@ MarketMainWindow < Panel
     margin-right: 8
     @onClick: detailsButton()
 
-  Button
+  MythosButton
     id: offers
     anchors.bottom: parent.bottom
     anchors.right: prev.left
@@ -1601,7 +1595,7 @@ MarketHistory < Panel
     margin: 12 12 12 12
     visible: true
 
-    Button
+    MythosButton
       id: sellCancelOffer
       anchors.top: parent.top
       anchors.right: parent.right
@@ -1830,7 +1824,7 @@ MarketHistory < Panel
       font: Verdana Bold-11px
       color: #C0C0C0
 
-    Button
+    MythosButton
       id: buyCancelOffer
       anchors.top: prev.top
       anchors.right: parent.right
@@ -2104,7 +2098,7 @@ MarketHistory < Panel
         image-clip: 0 20 64 20
       @onClick: modules.game_market.buyPoints()
 
-    Button
+    MythosButton
       id: marketButton
       anchors.bottom: parent.bottom
       anchors.right: parent.right
@@ -2112,7 +2106,7 @@ MarketHistory < Panel
       size: 100 20
       @onClick: myOffersButton(self)
 
-    Button
+    MythosButton
       id: historyButton
       anchors.bottom: parent.bottom
       anchors.right: prev.left
@@ -2121,7 +2115,7 @@ MarketHistory < Panel
       margin-right: 8
       @onClick: myOffersButton(self)
 
-    Button
+    MythosButton
       id: currentOffers
       anchors.bottom: parent.bottom
       anchors.right: prev.left
@@ -2567,7 +2561,7 @@ MarketHistory < Panel
         image-clip: 0 20 64 20
       @onClick: openPlataform(self)
 
-    Button
+    MythosButton
       id: marketButton
       anchors.bottom: parent.bottom
       anchors.right: parent.right
@@ -2575,7 +2569,7 @@ MarketHistory < Panel
       size: 100 20
       @onClick: myOffersButton(self)
 
-    Button
+    MythosButton
       id: historyButton
       anchors.bottom: parent.bottom
       anchors.right: prev.left
@@ -2584,7 +2578,7 @@ MarketHistory < Panel
       margin-right: 8
       @onClick: myOffersButton(self)
 
-    Button
+    MythosButton
       id: currentOffers
       anchors.bottom: parent.bottom
       anchors.right: prev.left
@@ -2593,14 +2587,12 @@ MarketHistory < Panel
       margin-right: 8
       @onClick: myOffersButton(self)
 
-NewMainWindow
+MythosWindow
   id: marketWindow
   !text: tr('Market')
-  font: Verdana Bold-11-px-lowspace
-  color: #909090
-  text-offset: 0 2
-  anchors.horizontalCenter: parent.horizontalCenter
-  size: 1000 645
+  size: 1000 655
+  // (the insides keep their own margins, made for a thinner frame)
+  padding: 27 4 4 4
   @onEscape: modules.game_market.hide()
 
   MarketMainWindow

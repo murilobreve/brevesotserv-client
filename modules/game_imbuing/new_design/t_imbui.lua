@@ -131,13 +131,13 @@ return function(context)
         if key == menu then
           value:show()
           if menu == 'selectItemOrScroll' then
-            self.window:setHeight(388)
+            self.window:setHeight(398)
           elseif menu == 'scrollImbue' then
-            self.window:setHeight(655)
+            self.window:setHeight(665)
           elseif menu == 'selectImbue' then
-            self.window:setHeight(528)
+            self.window:setHeight(538)
           elseif menu == 'clearImbue' then
-            self.window:setHeight(502)
+            self.window:setHeight(512)
           end
         else
           value:hide()

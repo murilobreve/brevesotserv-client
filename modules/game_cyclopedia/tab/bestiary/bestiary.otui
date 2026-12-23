@@ -3,16 +3,13 @@ UIWidget
   anchors.fill: parent
   visible: false
 
-  Button
+  MythosButton
     id: SearchButton
-    size: 40 20
+    size: 64 20
     anchors.bottom: parent.bottom
     anchors.right: parent.right
     margin-bottom: 35
     !text: tr('Search')
-    font: small-9px
-    text-offset: 0 -1
-    color: #C0C0C0
     @onClick:  modules.game_cyclopedia.Cyclopedia.BestiarySearch(self:getText())
   TextEdit
     id: SearchEdit
@@ -272,16 +269,13 @@ UIWidget
         image-source: /images/ui/panel_flat
         image-border: 10
         size: 45 45
-      Button
+      MythosButton
         id: SelectButton
-        size: 70 20
+        size: 86 20
         anchors.left: CharmBase.right
         anchors.bottom: CharmBase.bottom
         margin-left: 5
         !text: tr('Select')
-        //font: verdana-bold-8px-antialiased
-        text-offset: 0 -1
-        color: #C0C0C0
       ComboBox
         id: CharmSelector
         anchors.left: SelectButton.left

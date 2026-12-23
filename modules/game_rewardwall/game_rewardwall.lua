@@ -549,6 +549,7 @@ end
 function rewardWallController:onInit()
     g_ui.importStyle("styles/style.otui")
     rewardWallController:loadHtml('game_rewardwall.html')
+    rewardWallController.ui:setText(tr('Reward Wall'))
     rewardWallController.ui:hide()
 
     rewardWallController:registerEvents(g_game, {

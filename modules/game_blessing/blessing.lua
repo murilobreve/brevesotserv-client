@@ -102,6 +102,7 @@ function show()
     BlessingController.historyButtonText = "History"
     g_ui.importStyle("style.otui")
     BlessingController:loadHtml('blessing.html')
+    BlessingController.ui:setText(tr('Blessings'))
     g_game.requestBless()
     BlessingController.ui:show()
     BlessingController.ui:raise()
