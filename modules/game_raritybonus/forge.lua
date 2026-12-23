@@ -1211,7 +1211,7 @@ local function fillTotals()
         for _, bonus in ipairs(entry.bonuses or {}) do
             table.insert(gives, bonusText(bonus, true))
         end
-        row.gives:setText(#gives > 1 and gives[1] .. '  +' .. #gives - 1 or gives[1] or '')
+        row.gives:setText(#gives > 1 and gives[1] .. ' ' .. tr('and %d more', #gives - 1) or gives[1] or '')
         if type(entry.card) == 'table' then
             hoverCard(row.slot, entry)
         else
@@ -1221,7 +1221,10 @@ local function fillTotals()
     end
     tp.bag.more:setText(#bag > shown and tr('and %d more', #bag - shown) or '')
     tp.listScroll:setVisible(rows * 22 > tp.list:getHeight())
-    tp.none:setVisible(#totals == 0)
+    -- nothing rare worn: say so in the empty middle (the Opus alone still lists)
+    tp.none:setVisible(#items == #bag)
+    tp.none:setText(#bag > 0 and tr('Wear a rare item and its bonuses add up here.')
+        or tr('Wear a rare item and its bonuses add up here.\nRare monsters and chests give them.'))
     for cell = 0, rows * 2 - 1 do
         local t = totals[(cell % 2) * rows + math.floor(cell / 2) + 1]
         if not t then

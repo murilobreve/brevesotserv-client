@@ -1130,7 +1130,6 @@ MythosWindow
           anchors.centerIn: parent
           text-auto-resize: true
           text-align: center
-          !text: tr('No bonus yet: wear a rare item to get what it gives.')
           visible: false
 
         // the rare items he carries and does not wear

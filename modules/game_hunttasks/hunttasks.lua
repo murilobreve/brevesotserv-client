@@ -1651,16 +1651,16 @@ local OFFER_INFO = {
     armalendaria = { name = 'Arma do Aprendiz Legendarius', lines = { 'Uma arma aleatória de level baixo, até 28 de ataque.', 'Já vem Legendarius, o segundo grau mais alto.', 'Escolha o tipo da arma na lista acima.' } },
     equiplendario = { name = 'Equipamento do Aprendiz Legendarius', lines = { 'Capacete, armadura, calça, bota ou escudo aleatório de level baixo.', 'Já vem Legendarius, o segundo grau mais alto.' } },
     exercise500 = { name = 'Exercise Weapon', count = '500x', lines = { '500 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store Inbox.' } },
-    exercise = { name = 'Lasting Exercise Weapon', count = '14400x', lines = { '14.400 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store Inbox.' } },
+    exercise = { name = 'Lasting Exercise Weapon', count = '14.400x', lines = { '14.400 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store Inbox.' } },
     pergaminho = { name = 'Pergaminho de Raridade', lines = { 'Use em uma arma ou armadura para sortear uma raridade nova.', 'Chances: Communis 40%%, Rarus 32%%, Praeclarus 18%%, Legendarius 10%%.' } },
     ascensao = { name = 'Pergaminho de Ascensão', lines = { 'Use em um item com raridade: ele sobe um grau, até Legendarius, e ganha um bônus novo.', 'Os bônus que o item já tem ficam iguais.' } },
     desire = { name = 'Bag You Desire', lines = { 'Abre um item da Soul War: arma, armadura, calça, bota ou o Soulbastion.' } },
     -- the level and the cap are the server's HuntTaskConfig.coinsOffer
-    coins = { name = '25 Mythos Coins', count = '25x', lines = { 'Coins para gastar na Store.', 'A partir do level 100.', 'Até 250 coins por semana por conta.' } },
+    coins = { name = '25 Mythos Coins', lines = { 'Coins para gastar na Store.', 'A partir do level 100.', 'Até 250 coins por semana por conta.' } },
     pouch = { name = 'Loot Pouch', lines = { 'Uma bolsa sem fim para o loot: o que está nela não pesa nada.', 'Vai para a Store Inbox.' } },
-    rarityxp50 = { name = '50 Rarity XP', count = '50x', lines = { 'Para girar a Roleta e trocar os bônus de um item raro.', 'Também cai de monstros raros e baús.' } },
-    rarityxp = { name = '500 Rarity XP', count = '500x', lines = { 'Para girar a Roleta e trocar os bônus de um item raro.', 'Também cai de monstros raros e baús.' } },
-    wildcards = { name = '5 Prey Wildcards', count = '5x', lines = { 'Para rerrolar e travar as suas presas na janela de Prey.' } },
+    rarityxp50 = { name = '50 Rarity XP', lines = { 'Para girar a Roleta e trocar os bônus de um item raro.', 'Também cai de monstros raros e baús.' } },
+    rarityxp = { name = '500 Rarity XP', lines = { 'Para girar a Roleta e trocar os bônus de um item raro.', 'Também cai de monstros raros e baús.' } },
+    wildcards = { name = '5 Prey Wildcards', lines = { 'Para rerrolar e travar as suas presas na janela de Prey.' } },
     blessings = { name = 'Blessings', lines = { 'Todas as 7 blessings regulares que você ainda não tem (não inclui a Twist of Fate).', 'Fora de luta.' } },
     templo = { name = 'Temple Teleport', lines = { 'Leva você de volta ao templo na hora.', 'Fora de luta.' } },
     conversor = { name = 'Magic Gold Converter', lines = { 'Troca as moedas sozinho: 100 gold viram 1 platinum e assim por diante.', 'Vai para a Store Inbox.' } },
@@ -1670,7 +1670,7 @@ local OFFER_INFO = {
     -- 2026-11-30
     duplex = { name = 'Wealth Duplex', lines = { 'Um sorteio de loot a mais em cada monstro, por 1 hora.', 'O jogo deixa usar uma a cada 24 horas.', 'Vai para a Store Inbox.' } },
     bestiario = { name = 'Bestiary Betterment', lines = { 'Cada kill conta em dobro no Bestiário, por 1 hora.', 'O jogo deixa usar uma a cada 24 horas.', 'Vai para a Store Inbox.' } },
-    charms = { name = '50 Charm Points', count = '50x', lines = { 'Para liberar charms no Bestiário.', 'As tasks também pagam charm points.' } },
+    charms = { name = '50 Charm Points', lines = { 'Para liberar charms no Bestiário.', 'As tasks também pagam charm points.' } },
     bossreset = { name = 'Recarga de boss', lines = { 'Zera a recarga de um boss: você pode lutar de novo na hora.', 'Escolha o boss na lista acima.' } },
 }
 
