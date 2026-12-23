@@ -2079,9 +2079,10 @@ local function placeBar()
                 toggleMenu(info.id)
             end
         end
-        door.onHoverChange = function(widget, hovered)
+        -- (connect: an assignment takes the place of the tooltip's handler)
+        connect(door, { onHoverChange = function(widget, hovered)
             widget.title:setColor((hovered or widget:isOn()) and '#ffffff' or '#f1d399')
-        end
+        end })
         doors[info.id] = door
         if not info.row then
             makeMenu(info.id)

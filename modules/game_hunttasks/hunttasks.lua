@@ -789,8 +789,14 @@ end
 
 -- asks for the list when there is none, or when the day's count changed
 -- since it came (the rewards shown are of the next task)
+-- (and with his level: a weak monster pays less as he grows)
+local function choicesKey()
+    local player = g_game.getLocalPlayer()
+    return (state and state.dailyCount or 0) .. ':' .. (player and player:getLevel() or 0)
+end
+
 local function askChoices()
-    local count = state and state.dailyCount or 0
+    local count = choicesKey()
     if choices and choicesFor == count then
         return
     end
@@ -2933,7 +2939,7 @@ function handlers.choices(data)
     end
     choices = data.list
     forYou = type(data.forYou) == 'table' and data.forYou or nil
-    choicesFor = state and state.dailyCount or 0
+    choicesFor = choicesKey()
     TaskRecords.renderList()
     if window and state then
         render()

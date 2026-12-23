@@ -607,7 +607,7 @@ local function showKnotCard(knotId, pos)
         table.insert(parts, formatValue(bonus.value, unit) .. ' ' .. label:lower())
     end
     local width = card:getWidth() - 20
-    local text, lines = wrapText(card.text, #parts > 0 and table.concat(parts, ', ') or T('Um passo do caminho.', 'A step of the way.'), width, 2)
+    local text, lines = wrapText(card.text, #parts > 0 and table.concat(parts, ', ') or T('Um passo do caminho.', 'A step of the way.'), width, 4)
     card.text:setText(text)
     card.text:setHeight(lines * 14)
     card.cost:hide()
@@ -810,7 +810,7 @@ local function renderSummary()
     awakeCount = #list
     if #list == 0 then
         local note = g_ui.createWidget('BrevesNote', panel)
-        note:setText(T('Nenhum bônus ligado ainda. Ligue os seis nós em volta de uma casa.', 'No Myth awake yet. Close a cell\'s ring to awaken it.'))
+        note:setText(T('Nenhuma casa ligada. Ligue os 6 nós em volta de uma; cada nó já dá um pouco.', 'No Myth awake yet. Close a cell\'s ring to awaken it. Each knot gives a little.'))
         note:setTextWrap(true)
         note:setWidth(panel:getWidth())
         -- (two lines of the note: the numbers come right under it)

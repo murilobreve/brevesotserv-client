@@ -883,7 +883,7 @@ local function renderCards(first, last)
         -- a jackpot rate: the name in orange, the same rule as the filter
         if isJackpot(monster) then
             card.name:setColor('#f7a55f')
-            card:setTooltip(tr('Jackpot: XP 3.5x+ or loot 2.5x+.'))
+            card:setTooltip(tr('One of the best now: XP x3.5 or more, or loot x2.5 or more.'))
         end
         if monster.hot then
             card:setTooltip(tr('Hot now: the best hunt of its levels until the rates change.'))
@@ -1150,7 +1150,7 @@ local function setupFilterPanel()
     section.xpLabel:setTooltip(tr('Experience per kill for you now: the XP/kill column.'))
     section.goldLabel:setTooltip(tr('Gold per kill at this loot rate, at the prices Gersao pays: the Gold/kill column.'))
     section.levelLabel:setTooltip(tr('The level the Hunt Tasks recommend for the monster.'))
-    section.rateBox:setTooltip(tr('Jackpot: XP 3.5x+ or loot 2.5x+.'))
+    section.rateBox:setTooltip(tr('One of the best now: XP x3.5 or more, or loot x2.5 or more.'))
     section.elementBox:setTooltip(tr('Weak to: it takes more damage from the element. No resistance: it takes at least the normal damage.'))
 
     section.myLevel.onClick = function()
@@ -2031,6 +2031,11 @@ function hide()
         return
     end
     window:hide()
+    -- an addon's hunts are asked for each time: kept, every other way into
+    -- the window ("Em alta: Bear") showed that addon's monsters
+    if addonHunt or addonWanted then
+        pickAddon(0)
+    end
     if toolbarButton then
         toolbarButton:setOn(false)
     end

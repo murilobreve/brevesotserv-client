@@ -281,6 +281,18 @@ local function bonusName(bonus)
     return bonus.label or ''
 end
 
+-- the totals mix the items' bonuses with the Opus's: there a bonus has the
+-- Opus's Portuguese name, the same as in its window
+local function totalName(bonus)
+    local vocab = modules.game_trama and modules.game_trama.TramaVocab
+    local known = not bonus.labelPt and vocab and vocab.stats[bonus.key or '']
+    local locale = modules.client_locales and modules.client_locales.getCurrentLocale()
+    if known and (not locale or locale.name == 'pt') then
+        return (known[1]:gsub('\195(.)', function(c) return string.char(c:byte() + 64) end))
+    end
+    return bonusName(bonus)
+end
+
 -- what the player's level lets through of a flat bonus, or nil
 local function nowText(bonus)
     local now = tonumber(bonus.now)
@@ -1224,14 +1236,14 @@ local function fillTotals()
             end
             local sum = tonumber(t.total) or 0
             local full = cap and (t.capped or sum >= cap)
-            row.name:setText(bonusName(t))
+            row.name:setText(totalName(t))
             row.name:setColor(full and '#dfdfdf' or '#c0c0c0')
             row.total:setText(plus(sum, unit, t.sign) .. (cap and tr(' (max. %s)', number(cap) .. unit) or ''))
             -- a cost of the Trama (or any total under zero) reads as one
             local cost = t.cost or sum < 0
             row.total:setColor(cost and '#f7a55f' or '#dfdfdf')
             -- the items that give it, under the mouse
-            local lines = { bonusName(t) }
+            local lines = { totalName(t) }
             for _, src in ipairs(t.sources or {}) do
                 local it = items[tonumber(src.item) or 0]
                 table.insert(lines, titleCase(src.name or (it and it.name) or '') .. '  ' .. plus(src.value, unit, t.sign))

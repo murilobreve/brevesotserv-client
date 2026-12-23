@@ -51,6 +51,8 @@ locale = {
     ["Nothing to sell now.\nAuto Loot only takes what is worth %d gold or more.\nYou change the price in the Auto Loot window."] = "Nada para vender agora.\nO Auto Loot só pega o que vale %d gold ou mais.\nVocê muda esse valor na janela Auto Loot.",
     ["Exiva Options are only available on Optional Pvp game worlds"] = "As opções de Exiva só existem em mundos de PvP opcional",
     ["Select Characters that can Exiva you"] = "Escolha quem pode usar Exiva em você",
+    ["One of the best now: XP x3.5 or more, or loot x2.5 or more."] = "Uma das melhores agora: XP x3,5 ou mais, ou loot x2,5 ou mais.",
+    ["%d short"] = "Faltam %d",
     -- the words of the first screen, the shops and the hotkeys (2026-12-23)
     ["Talk"] = "Falar",
     ["Inspect"] = "Inspecionar",

@@ -163,7 +163,7 @@ async function upscale2x(browser, pngPath, outPath) {
       // and anything else (an IP literal, a WebSocket) goes to a dead proxy
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
       '--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=127.0.0.1;localhost',
-      '--no-first-run', '--disable-background-networking', '--disable-component-update', '--disable-sync',
+      '--window-size=1280,800', '--no-first-run', '--disable-background-networking', '--disable-component-update', '--disable-sync',
       '--disable-default-apps', '--disable-domain-reliability', '--metrics-recording-only'],
   });
   let page;

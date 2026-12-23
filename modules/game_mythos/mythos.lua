@@ -1482,9 +1482,9 @@ renderChests = function()
     if c.fight then
         luck = { string.format('Mímico acordado: vença em %s', clock(left(c.fight.left))), LOCKED }
     elseif c.shelter then
-        luck = { string.format('Aqui é seguro abrir. Em %d%% das vezes vem só gold, no lugar do prêmio.', c.dud or 0), READY }
+        luck = { string.format('Aqui é seguro abrir. Em %d%% das vezes o baú só tem gold; nas outras, um destes prêmios.', c.dud or 0), READY }
     else
-        luck = { string.format('%d%% de virar monstro. Em %d%% das vezes vem só gold, no lugar do prêmio.', c.mimic or 0, c.dud or 0), RISKY }
+        luck = { string.format('%d%% de virar monstro. Em %d%% das vezes o baú só tem gold; nas outras, um destes prêmios.', c.mimic or 0, c.dud or 0), RISKY }
     end
     local luckLabel = p.luck
     luckLabel:setText(tr(luck[1]))
@@ -1511,6 +1511,7 @@ renderChests = function()
 
     -- the odds of the chosen tier, one line a grade (the shop's)
     p.odds:destroyChildren()
+    local oddsRows = 0
     for _, tier in ipairs(chosen and chosen.tiers or {}) do
         local parts = {}
         for _, prize in ipairs(chosen.prizes) do
@@ -1520,10 +1521,21 @@ renderChests = function()
         end
         local label = g_ui.createWidget('MythosOddsLine', p.odds)
         label:setColor(TIER_COLORS[tier.tier] or TIER_COLORS[1])
-        label:setText(tr((tier.tier and tier.tier > 0 and tier.tier .. '. ' or '') .. tostring(tier.name) .. ' ' .. chanceText(tier.chance) .. ': ' .. table.concat(parts, ', ')))
-        label:setTooltip(label:getText())
+        -- a long grade goes on in a second line, cut between two prizes
+        local rows, text = 1, (tier.tier and tier.tier > 0 and tier.tier .. '. ' or '') .. tostring(tier.name) .. ' ' .. chanceText(tier.chance) .. ': '
+        for i, part in ipairs(parts) do
+            local piece = part .. (i < #parts and ', ' or '')
+            label:setText(tr(text:match('[^\n]*$') .. piece))
+            if i > 1 and label:getTextSize().width > p.odds:getWidth() - 20 then
+                text, rows = text .. '\n     ', rows + 1
+            end
+            text = text .. piece
+        end
+        label:setText(tr(text))
+        label:setHeight(14 * rows)
+        oddsRows = oddsRows + rows
     end
-    p.odds:setHeight(8 + 14 * math.max(1, #(chosen and chosen.tiers or {})))
+    p.odds:setHeight(8 + 14 * math.max(1, oddsRows))
     p.odds:setVisible(showOdds)
     local toggle = p.openRow.oddsToggle
     toggle:setText(tr(showOdds and 'Ocultar prêmios' or 'Ver prêmios'))

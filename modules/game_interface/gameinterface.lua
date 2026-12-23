@@ -197,6 +197,19 @@ function bindKeys()
         gameMapPanel:zoomOut()
     end, gameRootPanel)
 
+    -- the window on top when the player clicked outside of it: Escape closes
+    -- it as if it still had the focus
+    local function closeTopWindow()
+        local children = rootWidget:getChildren()
+        for i = #children, 1, -1 do
+            local child = children[i]
+            if child:isVisible() and child.onEscape and child:getStyleName():find('MythosWindow$') then
+                signalcall(child.onEscape, child)
+                return
+            end
+        end
+    end
+
     Keybind.new("Movement", "Stop All Actions", "Escape", "", true)
     Keybind.bind("Movement", "Stop All Actions", {
         {
@@ -205,6 +218,7 @@ function bindKeys()
                 if lastStopAction + 50 > g_clock.millis() then return end
                 lastStopAction = g_clock.millis()
                 g_game.cancelAttackAndFollow()
+                closeTopWindow()
             end,
         }
     }, gameRootPanel)

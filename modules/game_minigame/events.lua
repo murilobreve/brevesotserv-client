@@ -189,6 +189,9 @@ local function statusOf(event, short)
             end
             return L('Rodada com prêmio valendo · termina em %s', clock(left(event.left))), '#60f860'
         end
+        if event.blocked then
+            return L('Rodada às %s', event.hour or '?'), '#909090'
+        end
         if short then
             return L('Treino livre · rodada %s', event.hour or '?'), '#60f860'
         end
@@ -225,7 +228,7 @@ local function headOf(event)
     local players = tonumber(event.players) or 0
     if event.truco then
         local games = tonumber(event.games) or 0
-        local sub = players > 0 and L('%d na taverna', players) or L('Taverna vazia: sente e chame alguém')
+        local sub = players > 0 and L('%d na taverna', players) or L('Taverna vazia: chame alguém')
         if games > 0 then
             sub = (games == 1 and L('1 partida agora') or L('%d partidas agora', games)) .. L(' · ') .. sub
         end
@@ -235,7 +238,7 @@ local function headOf(event)
         if event.live then
             return L('Rodada com prêmio valendo'), '#60f860', L('%d na arena agora', players), left(event.left), L('termina em')
         end
-        return L('Treino livre agora'), '#60f860', L('Rodada com prêmio às %s', event.hour or '?'), left(event.next), L('rodada em')
+        return event.blocked and L('Fechada para você') or L('Treino livre agora'), event.blocked and '#f7a55f' or '#60f860', L('Rodada com prêmio às %s', event.hour or '?'), left(event.next), L('rodada em')
     end
     if event.joined then
         if event.open then
@@ -408,7 +411,8 @@ renderDetail = function()
         go:setEnabled(true)
     elseif event.war then
         go:setText(L('Abrir a War Room'))
-        go:setEnabled(true)
+        go:setEnabled(not event.blocked)
+        go:setTooltip(event.blocked or '')
     elseif event.joined then
         -- (who leaves a game under way is paid nothing)
         go:setText(event.live and L('Sair do evento (sem prêmio)') or L('Sair do evento'))

@@ -1096,6 +1096,8 @@ function configureAddons(addons)
     local hasAddon2 = addons == 2 or addons == 3
     window.configure.addon1.check:setEnabled(hasAddon1)
     window.configure.addon2.check:setEnabled(hasAddon2)
+    window.configure.addon1:setOpacity(hasAddon1 and 1 or 0.5)
+    window.configure.addon2:setOpacity(hasAddon2 and 1 or 0.5)
 
     window.configure.addon1.check.onCheckChange = nil
     window.configure.addon2.check.onCheckChange = nil

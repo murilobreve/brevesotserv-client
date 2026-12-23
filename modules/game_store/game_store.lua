@@ -1140,6 +1140,8 @@ function chooseOffert(self, focusedChild)
         if currentBalance < offer.price then
             priceLabel:setColor("#d33c3c")
             offerPanel:getChildById('btnBuy'):disable()
+            -- why it is grey
+            offerPanel:getChildById('btnBuy'):setText(tr('%d short', offer.price - currentBalance))
         else
             priceLabel:setColor("white")
             offerPanel:getChildById('btnBuy'):enable()

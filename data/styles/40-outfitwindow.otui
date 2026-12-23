@@ -866,6 +866,7 @@ OutfitWindow < MainWindow
     TextEdit
       id: search
       anchors.left: prev.right
+      margin-left: 6
       anchors.right: parent.right
       !placeholder: tr('Search by name')
       placeholder-color: #c0c0c0c0
