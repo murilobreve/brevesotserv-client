@@ -558,7 +558,19 @@ local function runTime(kind)
     if not task or not task.runFrom then
         return nil
     end
+    -- (in a protection zone it stands still: the server's `rest`)
+    if task.rest then
+        return task.runBase or 0
+    end
     return (task.runBase or 0) + (g_clock.millis() - task.runFrom) / 1000
+end
+
+local REST_COLOR = '#808080'
+
+-- whether that time stands still now: he is in a protection zone
+local function resting(kind)
+    local task = runningTask(kind)
+    return task ~= nil and task.rest and task.runFrom ~= nil or false
 end
 
 -- the next medal his time can still reach: its name, its limit, its colour;
@@ -586,6 +598,9 @@ local function medalLine(kind)
     local time = runTime(kind)
     local medal, limit = nextMedal(kind)
     local now = time and clockText(time) or tr('00:00')
+    if resting(kind) then
+        return say('%s   pausado na área protegida', '%s   paused in the safe area', now)
+    end
     if medal then
         return say('%s  \183  %s até %s', '%s  \183  %s by %s', now, medal, clockText(limit))
     end
@@ -656,9 +671,12 @@ local function renderClock(box, kind)
         -- no clock: the task's own time, and the next medal's limit
         local time = runTime(kind)
         box.time:setText(time and clockText(time) or tr('Sem limite de tempo'))
-        box.time:setColor('#c0c0c0')
+        box.time:setColor(resting(kind) and REST_COLOR or '#a0a0a0')
         local medal, limit, color = nextMedal(kind)
-        if time and medal then
+        if resting(kind) then
+            box.note:setText(say('pausado na área protegida', 'paused in the safe area'))
+            box.note:setColor(REST_COLOR)
+        elseif time and medal then
             box.note:setText(say('%s até %s', '%s by %s', medal, clockText(limit)))
             box.note:setColor(color)
         elseif time then
@@ -736,7 +754,7 @@ local function renderMedal(card)
     if runTime('daily') then
         local medal, _, color = nextMedal('daily')
         card.medal:setText(say('Seu tempo: ', 'Your time: ') .. medalLine('daily'))
-        card.medal:setColor(color or '#c0c0c0')
+        card.medal:setColor(resting('daily') and REST_COLOR or color or '#c0c0c0')
     else
         local gold = task.par * (tonumber(state.results.gold) or 0.5)
         local silver = task.par * (tonumber(state.results.silver) or 0.75)
@@ -2832,6 +2850,7 @@ updateTracker = function()
         -- (once its time runs: the first kill)
         local medal = state and state.results and task.par and runTime(kind)
         tracker.medal:setVisible(medal ~= nil)
+        tracker.medal:setColor(resting(kind) and REST_COLOR or '#a0a0a0')
         bottom = 41 + (medal and 2 + fitLine(tracker.medal, medalLine(kind)) or 0)
         tracker:setTooltip((free and say('Task livre: %s', 'Free task: %s', name or '') or say('Etapa %d das Linked Tasks: %s.\nMate a contagem e ganhe experiência, gold e Hunt Points; depois vem o próximo monstro.', 'Step %d of the Linked Tasks: %s.\nKill the count for experience, gold and Hunt Points; the next monster follows.', linked.index or 0, name or '')) .. '\n' .. tr('Clique para abrir a task'))
     else
@@ -2950,6 +2969,24 @@ function handlers.choices(data)
     end
 end
 
+-- the medals' time stopped (he entered a protection zone) or goes on
+function handlers.rest(data)
+    if not state then
+        return
+    end
+    for _, kind in ipairs({ 'daily', 'trail' }) do
+        local task, now = state[kind], data[kind]
+        if task and now then
+            task.rest = tonumber(now.rest) == 1 or nil
+            if task.runFrom then
+                task.runBase, task.runFrom = tonumber(now.run) or 0, g_clock.millis()
+            end
+        end
+    end
+    onClockTick()
+    syncClock()
+end
+
 function handlers.progress(data)
     if not state then
         return
@@ -2961,7 +2998,7 @@ function handlers.progress(data)
     if data.trail and state.trail then
         if data.trail.index and data.trail.index ~= state.trail.index then
             -- a new step: its own time
-            state.trail.runFrom, state.trail.runBase = nil, nil
+            state.trail.runFrom, state.trail.runBase, state.trail.rest = nil, nil, nil
         end
         state.trail.index = data.trail.index or state.trail.index
         state.trail.kills = data.trail.kills or state.trail.kills
