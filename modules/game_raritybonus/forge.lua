@@ -1236,7 +1236,7 @@ end
 local function linkChests(button)
     local mythos = modules.game_mythos
     button:setVisible(mythos ~= nil and mythos.openTarget ~= nil)
-    button:setText(tr('See chests'))
+    setPrice(button, tr('See chests'))
     button.onClick = function()
         if not busy() and mythos and mythos.openTarget then
             modules.game_raritybonus.hide()
@@ -1263,10 +1263,11 @@ function Forge.refresh()
     local empty = not entry and (tab ~= 'totals' or #(data and data.totals or {}) == 0)
     -- the totals take the whole width: they are of everything worn
     local left = window.body.left
-    left:setVisible(tab ~= 'totals')
-    left:setWidth(tab ~= 'totals' and 148 or 0)
-    right:setMarginLeft(tab ~= 'totals' and 10 or 0)
-    if tab ~= 'totals' then
+    local list = tab ~= 'totals' and #items > 0
+    left:setVisible(list)
+    left:setWidth(list and 148 or 0)
+    right:setMarginLeft(list and 10 or 0)
+    if list then
         fillItems()
     end
     -- the gold where something is paid with it
@@ -1277,7 +1278,7 @@ function Forge.refresh()
     if empty then
         setStatus('')
         right.empty.title:setText(tr('No rare items yet'))
-        right.empty.hint:setText(tr('Rare monsters and chests give them.'))
+        right.empty.hint:setText(tr('Here you swap the bonuses of a rare item.\nRare monsters and chests give them.'))
         linkChests(right.empty.chests)
     end
     right.rollPage:setVisible(entry ~= nil and tab == 'roll')
@@ -1868,11 +1869,6 @@ function Forge.apply(d)
     end
     if not bySlot[selected] then
         selected = items[1] and items[1].slotId or nil
-    end
-    -- no rare item to roll or upgrade (a new player): the window opens on
-    -- what there is, the totals (the Trama's rows), not on an empty page
-    if selected == nil and tab ~= 'totals' and #(d.totals or {}) > 0 then
-        tab = 'totals'
     end
     Forge.refresh()
 end

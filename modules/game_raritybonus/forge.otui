@@ -570,34 +570,51 @@ MythosWindow
       anchors.bottom: parent.bottom
       margin-left: 10
 
-      ForgeInset
+      // nobody without a rare item is sent away: what it is, where one comes from
+      UIWidget
         id: empty
-        anchors.centerIn: parent
-        size: 430 124
+        anchors.fill: parent
         visible: false
 
-        ForgeText
-          id: title
-          anchors.horizontalCenter: parent.horizontalCenter
+        ForgeStage
+          id: stage
           anchors.top: parent.top
-          margin-top: 20
-          text-auto-resize: true
-          font: Verdana Bold-11px
-          color: #ffffff
+          anchors.left: parent.left
+          anchors.right: parent.right
+          height: 228
+
+        UIWidget
+          id: icon
+          anchors.top: parent.top
+          anchors.horizontalCenter: parent.horizontalCenter
+          margin-top: 48
+          size: 40 40
+          image-source: /images/mythos/atlas/crystal40
+          phantom: true
+
+        HudHeadline
+          id: title
+          anchors.top: icon.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin-top: 18
+          height: 22
+          text-align: center
+          text-auto-resize: false
 
         ForgeText
           id: hint
           anchors.horizontalCenter: parent.horizontalCenter
           anchors.top: title.bottom
-          margin-top: 8
+          margin-top: 6
           text-auto-resize: true
+          text-align: center
+          color: #dfdfdf
 
-        ForgeButton
+        ForgeMain
           id: chests
           anchors.horizontalCenter: parent.horizontalCenter
           anchors.bottom: parent.bottom
-          margin-bottom: 18
-          size: 148 24
 
       // ---------------------------------------------------- Roll
       UIWidget

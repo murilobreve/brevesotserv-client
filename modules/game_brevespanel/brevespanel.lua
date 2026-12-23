@@ -1176,8 +1176,9 @@ end
 local GAIN_STEPS, GAIN_STEP_MS = 40, 40 -- the count up takes about 1.6 seconds
 local FLOAT_STEPS, FLOAT_STEP_MS = 70, 40 -- the "+N" pill rises for about 2.8 seconds
 local FLOAT_RISE = 46 -- pixels the pill climbs
--- door id -> the "+N" pill in the air: { label, sum, at }. A gain that comes
--- while the pill is still young is added to it instead of making another
+-- door id -> the "+N" pill in the air: { label, id, sum, at }. A gain of the
+-- same row while the pill is still young is added to it; another row's gets a
+-- pill of its own, over it (Opus points and Rarity XP come in the same kill)
 local floats = {}
 local FLOAT_MERGE_MS = 600
 
@@ -1203,7 +1204,7 @@ end
 
 -- a gold pill with "+500 pts" over the door: it pops in, climbs, holds and
 -- fades; it never takes a click
-local function floatGain(button, text)
+local function floatGain(button, text, lift)
     local root = panel and panel:getParent()
     if not root then
         return
@@ -1214,7 +1215,7 @@ local function floatGain(button, text)
     label:setSize({ width = size.width + 24, height = size.height + 10 })
     local pos = button:getPosition()
     local x = math.max(0, pos.x + math.floor((button:getWidth() - label:getWidth()) / 2))
-    local y = pos.y - label:getHeight() - 8
+    local y = pos.y - label:getHeight() - 8 - (lift or 0)
     label:setPosition({ x = x, y = y })
     label:raise()
     for step = 1, FLOAT_STEPS do
@@ -1250,13 +1251,15 @@ local function animateGain(id, from, to, text)
         return
     end
     local pill = floats[doorId]
-    if pill and not pill.label:isDestroyed() and g_clock.millis() - pill.at < FLOAT_MERGE_MS then
+    local young = pill and not pill.label:isDestroyed() and g_clock.millis() - pill.at < FLOAT_MERGE_MS
+    if young and pill.id == id then
         pill.sum = pill.sum + (to - from)
         pill.label:setText('+' .. withNumber(text, pill.sum))
         sizePill(pill.label)
     else
-        local label = floatGain(door, '+' .. withNumber(text, to - from))
-        floats[doorId] = label and { label = label, sum = to - from, at = g_clock.millis() } or nil
+        local lift = young and pill.lift + pill.label:getHeight() + 4 or 0
+        local label = floatGain(door, '+' .. withNumber(text, to - from), lift)
+        floats[doorId] = label and { label = label, id = id, sum = to - from, at = g_clock.millis(), lift = lift } or nil
     end
     if gainEvents[doorId] then
         removeEvent(gainEvents[doorId])
