@@ -663,6 +663,15 @@ end
 -- a boss's phases in its room: the boss bar carries its clock and exit
 local ROOM = { fight = true, prep = true, won = true, helping = true }
 
+-- the player is in a boss's room / a boss of his waits outside it
+function TaskBuild.inRoom()
+    return ROOM[(pressing() or {}).phase] == true
+end
+
+function TaskBuild.bossWaits()
+    return #bosses > 0 and not TaskBuild.inRoom()
+end
+
 -- the pixels the boss's chip takes at the map's top right (0 when hidden):
 -- the bar's corner notices sit under it (game_brevespanel)
 function TaskBuild.cornerTaken()
