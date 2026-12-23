@@ -33,7 +33,6 @@ local EVENTS = {
     rare = { { 'rise', 0.6, 0 } },
 }
 
-local preloaded = {}
 local lastPlayed = {}
 local pending = {} -- event -> its scheduled play (later)
 
@@ -60,11 +59,9 @@ function MythosSound.play(name, gain)
         return
     end
     local file = DIRECTORY .. name
-    if not preloaded[name] then
-        preloaded[name] = true
-        -- (a short file: decoded once and kept)
-        pcall(g_sounds.preload, file)
-    end
+    -- (a short file: decoded once and kept; in the browser one that has not
+    -- come yet is only kept the next time)
+    pcall(g_sounds.preload, file)
     pcall(g_sounds.play, file, 0, math.min(1, volume), 1)
 end
 
