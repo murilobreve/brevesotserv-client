@@ -1659,16 +1659,16 @@ local OFFER_INFO = {
     armalendaria = { name = 'Arma do Aprendiz Legendarius', lines = { 'Uma arma aleatória de level baixo, até 28 de ataque.', 'Já vem Legendarius, o segundo grau mais alto.', 'Escolha o tipo da arma na lista acima.' } },
     equiplendario = { name = 'Equipamento do Aprendiz Legendarius', lines = { 'Capacete, armadura, calça, bota ou escudo aleatório de level baixo.', 'Já vem Legendarius, o segundo grau mais alto.' } },
     exercise500 = { name = 'Exercise Weapon', count = '500x', lines = { '500 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store Inbox.' } },
-    exercise = { name = 'Lasting Exercise Weapon', count = '14400x', lines = { '14.400 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store Inbox.' } },
+    exercise = { name = 'Lasting Exercise Weapon', count = '14.400x', lines = { '14.400 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store Inbox.' } },
     pergaminho = { name = 'Pergaminho de Raridade', lines = { 'Use em uma arma ou armadura para sortear uma raridade nova.', 'Chances: Communis 40%%, Rarus 32%%, Praeclarus 18%%, Legendarius 10%%.' } },
     ascensao = { name = 'Pergaminho de Ascensão', lines = { 'Use em um item com raridade: ele sobe um grau, até Legendarius, e ganha um bônus novo.', 'Os bônus que o item já tem ficam iguais.' } },
     desire = { name = 'Bag You Desire', lines = { 'Abre um item da Soul War: arma, armadura, calça, bota ou o Soulbastion.' } },
     -- the level and the cap are the server's HuntTaskConfig.coinsOffer
-    coins = { name = '25 Mythos Coins', count = '25x', lines = { 'Coins para gastar na Store.', 'A partir do level 100.', 'Até 250 coins por semana por conta.' } },
-    pouch = { name = 'Loot Pouch', lines = { 'Vai para a Store Inbox.' } },
-    rarityxp50 = { name = '50 Rarity XP', count = '50x', lines = { 'Para girar a Roleta e trocar os bônus de um item raro.', 'Também cai de monstros raros e baús.' } },
-    rarityxp = { name = '500 Rarity XP', count = '500x', lines = { 'Para girar a Roleta e trocar os bônus de um item raro.', 'Também cai de monstros raros e baús.' } },
-    wildcards = { name = '5 Prey Wildcards', count = '5x', lines = { 'Para rerrolar e travar as suas presas na janela de Prey.' } },
+    coins = { name = '25 Mythos Coins', lines = { 'Coins para gastar na Store.', 'A partir do level 100.', 'Até 250 coins por semana por conta.' } },
+    pouch = { name = 'Loot Pouch', lines = { 'Uma bolsa sem fim para o loot: o que está nela não pesa nada.', 'Vai para a Store Inbox.' } },
+    rarityxp50 = { name = '50 Rarity XP', lines = { 'Para girar a Roleta e trocar os bônus de um item raro.', 'Também cai de monstros raros e baús.' } },
+    rarityxp = { name = '500 Rarity XP', lines = { 'Para girar a Roleta e trocar os bônus de um item raro.', 'Também cai de monstros raros e baús.' } },
+    wildcards = { name = '5 Prey Wildcards', lines = { 'Para rerrolar e travar as suas presas na janela de Prey.' } },
     blessings = { name = 'Blessings', lines = { 'Todas as 7 blessings regulares que você ainda não tem (não inclui a Twist of Fate).', 'Fora de luta.' } },
     templo = { name = 'Temple Teleport', lines = { 'Leva você de volta ao templo na hora.', 'Fora de luta.' } },
     conversor = { name = 'Magic Gold Converter', lines = { 'Troca as moedas sozinho: 100 gold viram 1 platinum e assim por diante.', 'Vai para a Store Inbox.' } },
@@ -1678,7 +1678,7 @@ local OFFER_INFO = {
     -- 2026-11-30
     duplex = { name = 'Wealth Duplex', lines = { 'Um sorteio de loot a mais em cada monstro, por 1 hora.', 'O jogo deixa usar uma a cada 24 horas.', 'Vai para a Store Inbox.' } },
     bestiario = { name = 'Bestiary Betterment', lines = { 'Cada kill conta em dobro no Bestiário, por 1 hora.', 'O jogo deixa usar uma a cada 24 horas.', 'Vai para a Store Inbox.' } },
-    charms = { name = '50 Charm Points', count = '50x', lines = { 'Para liberar charms no Bestiário.', 'As tasks também pagam charm points.' } },
+    charms = { name = '50 Charm Points', lines = { 'Para liberar charms no Bestiário.', 'As tasks também pagam charm points.' } },
     bossreset = { name = 'Recarga de boss', lines = { 'Zera a recarga de um boss: você pode lutar de novo na hora.', 'Escolha o boss na lista acima.' } },
 }
 
@@ -1699,6 +1699,8 @@ local FALLBACK_MOUNT_LOOK = 370
 local OFFER_IMAGES = {
     wildcards = '/images/game/prey/prey_select',
     preyslot = '/images/game/prey/prey_select',
+    rarityxp = '/images/mythos/currency/rarity_xp64',
+    rarityxp50 = '/images/mythos/currency/rarity_xp64',
 }
 
 local function setOfferImage(box, offer, mountLook)
@@ -2708,12 +2710,12 @@ local function updateSectionButtons()
     end
 end
 
-local shopInside = false -- the shop is open from its tab, not from Evoluir
 function selectTab(tab)
-    -- the shop opened by its tab here keeps the strip (from Evoluir it has none)
-    local inside = window:isVisible() and (currentTab ~= 'shop' or shopInside)
-    shopInside = tab == 'shop' and inside
-    local topBefore = window:isVisible() and { x = window:getX(), y = window:getY() }
+    local hub = modules.game_brevespanel
+    local function stripRoom()
+        return hub and hub.getHubRoom and hub.getHubRoom(window) or 0
+    end
+    local topBefore = window:isVisible() and { x = window:getX(), y = window:getY(), strip = stripRoom() }
     currentTab = tab
     window.tasksTab:setChecked(tab == 'tasks')
     window.trailTab:setChecked(tab == 'trail')
@@ -2721,12 +2723,11 @@ function selectTab(tab)
     window.tasksPanel:setVisible(tab == 'tasks')
     -- the pages of Caçar (Hunts, Tasks, Ranking) under the title bar; the
     -- shop is Evoluir's, with no strip (game_brevespanel: attachHub)
-    local hub = modules.game_brevespanel
     if hub and hub.attachHub and hub.setHubCurrent then
         hub.attachHub(window, tab, hide)
-        hub.setHubCurrent(window, tab == 'shop' and (shopInside and 'tasks' or 'taskshop') or tab)
+        hub.setHubCurrent(window, tab == 'shop' and 'taskshop' or tab)
     end
-    local hubRoom = hub and hub.getHubRoom and hub.getHubRoom(window) or 0
+    local hubRoom = stripRoom()
     -- the two cards need less room than the lists of the other tabs
     -- (and the strip of the free task's relics and boss: taskboss.lua)
     -- (the free task's list and the Linked page are as tall: the tabs stay
@@ -2735,7 +2736,8 @@ function selectTab(tab)
     window:setHeight(height)
     if topBefore then
         window:breakAnchors()
-        window:setPosition({ x = topBefore.x, y = math.max(0, math.min(topBefore.y, rootWidget:getHeight() - height - 4)) })
+        -- (without the strip the title comes down: the tabs stay under the mouse)
+        window:setPosition({ x = topBefore.x, y = math.max(0, math.min(topBefore.y + topBefore.strip - hubRoom, rootWidget:getHeight() - height - 4)) })
     end
     window.trailPanel:setVisible(tab == 'trail')
     window.shopPanel:setVisible(tab == 'shop')

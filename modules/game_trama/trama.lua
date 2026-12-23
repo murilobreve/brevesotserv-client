@@ -222,10 +222,18 @@ local function pointsLeft()
     return pointsTotal() - TramaGeom.cost(plan or {}, startKnot())
 end
 
+local hintEvent
+local blinkHint -- (below, by the banner it lights)
+
 -- why nothing can be tied now: the level of the next point, which is not
 -- always the next level
 local function noPoints()
     local level = state and type(state.next) == 'table' and state.next.level
+    if level and pointsTotal() == 0 then
+        local first = tonumber(state.next.points) or 1
+        return first == 1 and T('Seu primeiro ponto vem no level %d.', 'Your first point comes at level %d.', level)
+            or T('Seus primeiros %d pontos vêm no level %d.', 'Your first %d points come at level %d.', first, level)
+    end
     if level then
         return T('Sem pontos livres. O próximo vem no level %d.', 'No points left. The next comes at level %d.', level)
     end
@@ -628,7 +636,10 @@ local function showKnotCard(knotId, pos)
         if pointsLeft() > 0 then
             words, colour = T('Clique para ligar (1 ponto).', 'You can tie it now: click (1 point).'), '#ffffff'
         else
-            words, colour = noPoints(), '#f7a55f'
+            -- (before the first points the banner says when they come)
+            words = pointsTotal() == 0 and window.boardBox.hint:isVisible()
+                and T('Você ainda não tem pontos.', 'You have no points yet.') or noPoints()
+            colour = '#f7a55f'
         end
     else
         words, colour = T('Ligue um vizinho antes.', 'Tie a neighbour first.'), '#909090'
@@ -746,7 +757,15 @@ local function onClick(kind, id, pos, button)
             plan = TramaGeom.untie(board, plan, id, start)
         elseif TramaGeom.tieable(board, plan, start)[id] then
             if pointsLeft() <= 0 then
-                setMessage(noPoints(), '#f7a55f', 4000)
+                -- (the first ones' level is on the banner over the board)
+                local level = state and type(state.next) == 'table' and state.next.level
+                if pointsTotal() == 0 and window.boardBox.hint:isVisible() then
+                    blinkHint()
+                elseif level then
+                    setMessage(T('O próximo ponto vem no level %d.', 'The next point comes at level %d.', level), '#f7a55f', 4000)
+                else
+                    setMessage(noPoints(), '#f7a55f', 4000)
+                end
                 return
             end
             plan[id] = true
@@ -1123,9 +1142,9 @@ local function renderFooter()
         window.points:setText(-left == 1 and T('Falta 1 ponto', '1 point short') or T('Faltam %d pontos', '%d points short', -left))
         window.points:setColor('#f75f5f')
     else
-        local first = total == 0 and state and type(state.next) == 'table' and state.next.level
-        window.points:setText(first and T('O primeiro ponto vem no level %d', 'The first point comes at level %d', first)
-            or T('Pontos livres: %d de %d', 'Points left: %d of %d', left, total))
+        -- (the banner over the board says when the first ones come; the
+        -- line beside this one says the next, when a click finds none)
+        window.points:setText(total == 0 and T('Pontos livres: 0', 'Points left: 0') or T('Pontos livres: %d de %d', 'Points left: %d of %d', left, total))
         window.points:setColor(left > 0 and '#ffffff' or '#c0c0c0')
     end
     local nextPoint = state and type(state.next) == 'table' and state.next.level
@@ -1168,6 +1187,22 @@ local function renderFooter()
     window.clearButton:setEnabled(not preview and TramaGeom.count(plan) > 1)
 end
 
+-- a click that finds no point while the banner says when they come: the
+-- banner lights up for a moment
+blinkHint = function()
+    local text = window.boardBox.hint.text
+    text:setColor('#f7a55f')
+    if hintEvent then
+        removeEvent(hintEvent)
+    end
+    hintEvent = scheduleEvent(function()
+        hintEvent = nil
+        if window then
+            text:setColor('#ffffff')
+        end
+    end, 1500)
+end
+
 -- the first five minutes (study B, 2.8): one sentence until the first Mito
 -- awakens
 local function hintText()
@@ -1205,9 +1240,17 @@ local function hintText()
     local left = pointsLeft()
     if missing > left then
         local short = missing - left
-        hint.text:setText(T('Você tem %d %s. Com mais %d, dos próximos levels, você liga o primeiro bônus.',
-            'You have %d %s. With %d more, from your next levels, the first bonus turns on.',
-            left, left == 1 and T('ponto', 'point') or T('pontos', 'points'), short))
+        -- (level 20 brings five at once: enough for the first bonus)
+        local nextPoints = state and type(state.next) == 'table' and state.next or {}
+        local gain = (tonumber(nextPoints.points) or 0) - pointsTotal()
+        if nextPoints.level and gain >= short then
+            hint.text:setText(gain == 1 and T('No level %d você ganha 1 ponto e já pode ligar o primeiro bônus.', 'At level %d you get 1 point, enough for your first bonus.', nextPoints.level)
+                or T('No level %d você ganha %d pontos e já pode ligar o primeiro bônus.', 'At level %d you get %d points, enough for your first bonus.', nextPoints.level, gain))
+        elseif nextPoints.level then
+            hint.text:setText(T('Faltam %d pontos para o primeiro bônus. O próximo vem no level %d.', '%d more points for your first bonus. The next comes at level %d.', short, nextPoints.level))
+        else
+            hint.text:setText(T('Desligue nós de outra casa para ligar o primeiro bônus.', 'Untie the knots of another cell for your first bonus.'))
+        end
         hint:setWidth(math.min(600, hint.text:getTextSize().width + 30))
         hint:show()
         return

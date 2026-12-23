@@ -551,16 +551,7 @@ ACHIEVEMENTS = {
 }
 
 function Cyclopedia.formatGold(value)
-    local number = tostring(value)
-    number = string.reverse(number)
-    number = string.gsub(number, "(%d%d%d)", "%1,")
-    number = string.reverse(number)
-
-    if string.sub(number, 1, 1) == "," then
-        number = string.sub(number, 2)
-    end
-
-    return number
+    return _G.comma_value(value)
 end
 
 function Cyclopedia.calculateCombatValues(percent)

@@ -498,8 +498,11 @@ end
 local function setPicture(card, id, count, level, shader)
     local slot = ui(card, 'item')
     id = tonumber(id) or 0
-    ui(card, 'icon'):setVisible(id <= 0)
-    if id <= 0 then
+    -- Rarity XP and the prizes with no item: their own picture
+    local picture = PrizeReel and PrizeReel.picture(id, 'points')
+    ui(card, 'icon'):setVisible(picture ~= nil)
+    if picture then
+        ui(card, 'icon'):setImageSource(picture)
         slot:setItemId(0)
         return
     end

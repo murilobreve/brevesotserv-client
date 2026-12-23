@@ -330,15 +330,6 @@ local function renderDescription(panel, text, errorText)
     end
 end
 
-local function formatNumberWithCommas(value)
-    local sign = value < 0 and "-" or ""
-    value = math.abs(value)
-    local formattedValue = string.format("%d", value)
-    formattedValue = formattedValue:reverse():gsub("(%d%d%d)", "%1,")
-    formattedValue = formattedValue:reverse():gsub("^,", "")
-    return sign .. formattedValue
-end
-
 -- returns normal, transferable like before; with one currency everything is
 -- "transferable", so both kinds of offer check the same Mythos Coins balance
 local function getCoinsBalance()
@@ -348,7 +339,7 @@ end
 local function setBrevesCoins(amount)
     brevesCoins = math.max(0, tonumber(amount) or 0)
     if controllerShop.ui then
-        controllerShop.ui.lblCoins.lblTibiaCoins:setText(formatNumberWithCommas(brevesCoins) .. " Mythos Coins")
+        controllerShop.ui.lblCoins.lblTibiaCoins:setText(comma_value(brevesCoins) .. " Mythos Coins")
     end
 end
 
@@ -372,6 +363,10 @@ local function convert_timestamp(timestamp)
 end
 
 local function getProductData(product)
+    -- (Rarity XP is no item: the gem it has in every other window)
+    if tostring(product.name):find('Rarity XP', 1, true) then
+        return { VALOR = "picture", ID = '/images/mythos/currency/rarity_xp64' }
+    end
     if product.itemId or product.itemType then
         return {
             VALOR = "item",
@@ -402,6 +397,12 @@ local function createProductImage(imageParent, data)
         itemWidget:setItemId(data.ID)
         itemWidget:setVirtual(true)
         itemWidget:fill('parent')
+    elseif data.VALOR == "picture" then
+        local widget = g_ui.createWidget('UIWidget', imageParent)
+        widget:setImageSource(data.ID)
+        widget:setImageSmooth(true)
+        widget:setPhantom(true)
+        widget:fill('parent')
     elseif data.VALOR == "icon" then
         local widget = g_ui.createWidget('UIWidget', imageParent)
         setImagenHttp(widget, "/64/" .. data.ID, false)
@@ -695,7 +696,9 @@ function onParseStoreCreateProducts(storeProducts)
             priceLabel:setText(StoreText.number(subOffer.price))
 
             if subOffer.count and subOffer.count > 0 then
-                offerI:getChildById('count'):setText(subOffer.count .. "x")
+                -- (a name that says the amount needs no "1500x" beside it)
+                local said = tostring(product.name):match('^%d+') == tostring(subOffer.count)
+                offerI:getChildById('count'):setText(said and '' or (StoreText.number(subOffer.count) .. "x"))
             end
             fixServerNoSend0xF2()
             local coinsBalance2, coinsBalance1 = getCoinsBalance()
@@ -802,7 +805,7 @@ function onParseStoreGetHistory(currentPage, pageCount, historyData)
         local row = g_ui.createWidget("historyData2", transferHistory)
         row.date:setText(convert_timestamp(data[1]))
         local balance = data[3]
-        row.Balance:setText(formatNumberWithCommas(balance))
+        row.Balance:setText(comma_value(balance))
         row.Balance:setColor(balance < 0 and "#D33C3C" or "#3CD33C")
         row.Description:setText(data[5])
         row.Balance:setIcon("images/ui/tibiaCoin")
@@ -1139,8 +1142,9 @@ function chooseOffert(self, focusedChild)
         priceLabel:setText(StoreText.number(offer.price))
 
         local itemCount = (offer.count and offer.count > 0) and offer.count or 1
-        if itemCount > 1 then
-            offerPanel:getChildById('btnBuy'):setText(tr("Buy") .. " " .. itemCount .. "x")
+        local said = tostring(product.name):match('^%d+') == tostring(itemCount)
+        if itemCount > 1 and not said then
+            offerPanel:getChildById('btnBuy'):setText(tr("Buy") .. " " .. StoreText.number(itemCount) .. "x")
         end
 
         if product.configurable then
@@ -1229,21 +1233,13 @@ function chooseOffert(self, focusedChild)
             end
 
             local coinType = "Mythos Coins"
-            local confirmationMessage = string.format(
-                'Do you want to buy the product "%s" for %d %s?', 
-                product.name, 
-                offer.price, 
-                coinType
-            )
+            local name, price = StoreText.name(product.name), StoreText.number(offer.price)
+            local confirmationMessage = tr('Buy %s for %s %s?', name, price, coinType)
 
             local itemCountConfirm = (offer.count and offer.count > 0) and offer.count or 1
-            local detailsMessage = string.format(
-                "%dx %s\nPrice: %d %s",
-                itemCountConfirm,
-                product.name,
-                offer.price,
-                coinType
-            )
+            local said = tostring(product.name):match('^%d+') == tostring(itemCountConfirm)
+            local detailsMessage = (said and '' or StoreText.number(itemCountConfirm) .. 'x ') .. name
+                .. '\n' .. tr('Price: %s %s', price, coinType)
 
             acceptWindow = displayGeneralSHOPBox(
                 tr('Confirmation of Purchase'),
@@ -1347,7 +1343,7 @@ function transferPoints()
         playerBalance = transferableCoins -- temp fix canary 1340
     end
 
-    transferPointsWindow.giftable:setText(formatNumberWithCommas(playerBalance))
+    transferPointsWindow.giftable:setText(comma_value(playerBalance))
 
     local initialValue, minimumValue = 0, 0
     if playerBalance >= 25 then
@@ -1360,7 +1356,7 @@ function transferPoints()
     local maxStep = math.floor(playerBalance / 25) * 25 -- coins multiple 25
     transferPointsWindow.amountBar:setMaximum(maxStep)
     transferPointsWindow.amountBar:setValue(initialValue)
-    transferPointsWindow.amount:setText(formatNumberWithCommas(initialValue))
+    transferPointsWindow.amount:setText(comma_value(initialValue))
 
     local sliderButton = transferPointsWindow.amountBar:getChildById('sliderButton')
     if sliderButton then
@@ -1380,7 +1376,7 @@ function transferPoints()
         -- Only update the display if the value has changed
         if val ~= lastDisplayedValue then
             lastDisplayedValue = val
-            transferPointsWindow.amount:setText(formatNumberWithCommas(val))
+            transferPointsWindow.amount:setText(comma_value(val))
         end
     end
 

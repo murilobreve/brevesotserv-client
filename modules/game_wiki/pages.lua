@@ -693,7 +693,7 @@ WIKI_PAGES.pools = {
     blocks = {
         { 'lead', 'Cada tipo de item tem a sua lista de bônus. Um item com 5 bônus nunca repete o mesmo bônus.' },
         { 'note', 'As faixas abaixo são as de um item de qualidade 0%. A qualidade do item base aumenta a maioria delas, até 3 vezes (página Qualidade do item).' },
-        { 'p', 'Magic Level, skills, Damage per Hit e Damage Taken per Hit vêm em pontos e crescem com o level do item. Damage per Hit vai de 8% a 38% de um golpe típico do level do item: no level 400, onde uma Great Fireball tira uns 380, de +47 a +144. Anel e amuleto sem level contam como level 100. Os exemplos são de um Mythicus. Itens rolados antes de 05/12/2026 com Magic Level ou skill em % (+20% Magic Level) continuam valendo igual.' },
+        { 'p', 'Magic Level, skills, Dano por golpe e Dano recebido por golpe vêm em pontos e crescem com o level do item. Dano por golpe vai de 8% a 38% de um golpe típico do level do item: no level 400, onde uma Great Fireball tira uns 380, de +47 a +144. Anel e amuleto sem level contam como level 100. Os exemplos são de um Mythicus. Itens rolados antes de 05/12/2026 com Magic Level ou skill em % (+20% Magic Level) continuam valendo igual.' },
         { 'h', 'Armas corpo a corpo' },
         poolTable({
             { 'Attack', '8% a 50%', 'do ataque da arma, com o elemento' }, { 'Melee Skills', 'pontos', 'sword, axe, club e fist juntas (punho: Fist Skill); level 270: +15 a +47' },
@@ -792,7 +792,7 @@ WIKI_PAGES.affixes = {
             { 'Melee Skills', 'Pontos a mais em sword, axe, club e fist ao mesmo tempo (+6 Melee Skills). Vem de espadas, machados, clavas e armaduras de knight. Todos os itens juntos dão no máximo 5 mais 25% do seu level.', '' },
             { 'Fist Skill', 'Pontos a mais em fist fighting. Vem das armas de punho e das armaduras de monk.', '' },
             { 'Distance Skill', 'Pontos a mais em distance.', '' },
-            { 'Damage per Hit', 'Dano a mais em cada golpe e magia num monstro (+120 Damage per Hit: +120 em cada golpe), nunca mais que o próprio golpe; magia de área dá metade a cada monstro depois do primeiro. Não vale em jogador, queimadura, campo, invocação, splinter, cleave nem reflect. Vem de armas, wands, rods, anéis e amuletos. Todos os itens juntos dão no máximo metade de um golpe típico do seu level: 100 no level 100, 190 no 400, 307 no 1000. Um item acima disso mostra quanto vale no seu level.', '' },
+            { 'Damage per Hit', 'Dano a mais em cada golpe e magia num monstro (+120 Dano por golpe: +120 em cada golpe), nunca mais que o próprio golpe; magia de área dá metade a cada monstro depois do primeiro. Não vale em jogador, queimadura, campo, invocação, splinter, cleave nem reflect. Vem de armas, wands, rods, anéis e amuletos. Todos os itens juntos dão no máximo metade de um golpe típico do seu level: 100 no level 100, 190 no 400, 307 no 1000. Um item acima disso mostra quanto vale no seu level.', '' },
             { 'Hit Chance', 'Chance de acerto a mais na arma de distância.', '' },
             { 'Critical Hit Chance', 'Chance de golpe crítico.', '50%' },
             { 'Critical Hit Damage', 'Dano a mais no golpe crítico.', '100%' },
@@ -834,7 +834,7 @@ WIKI_PAGES.affixes = {
             { 'Healing Received', 'Magias, runas e poções curam mais. Leech não conta.', '100%' },
             { 'Dodge Chance', 'Chance de desviar de um golpe.', '12%' },
             { 'Physical Reflect', 'Devolve parte do dano físico que um monstro causa em você.', '15%' },
-            { 'Damage Taken per Hit', 'Cada golpe de monstro tira esse tanto a menos de dano (-30 Damage Taken per Hit), depois de armor e resistências, nunca mais que metade do golpe. Não vale em queimadura, campo nem golpe de jogador. Forte contra muitos monstros, fraco contra boss. Todos os itens juntos dão no máximo um quinto do golpe de um monstro do seu level: 24 no level 100, 92 no 400, 190 no 1000.', '' },
+            { 'Damage Taken per Hit', 'Cada golpe de monstro tira esse tanto a menos de dano (-30 Dano recebido por golpe), depois de armor e resistências, nunca mais que metade do golpe. Não vale em queimadura, campo nem golpe de jogador. Forte contra muitos monstros, fraco contra boss. Todos os itens juntos dão no máximo um quinto do golpe de um monstro do seu level: 24 no level 100, 92 no 400, 190 no 1000.', '' },
             { 'Speed', 'Velocidade a mais. Vem de botas e calças.', '80' },
         }),
         { 'h', 'Anéis e amuletos' },

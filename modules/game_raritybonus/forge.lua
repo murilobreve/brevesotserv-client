@@ -160,7 +160,7 @@ function Forge.formatGold(value)
     value = tonumber(value) or 0
     if value >= 1000000 then
         local kk = value / 1000000
-        return (math.floor(kk) == kk and string.format('%dkk', kk) or string.format('%.1fkk', math.floor(kk * 10) / 10))
+        return (math.floor(kk) == kk and string.format('%d', kk) or oneDecimal(math.floor(kk * 10) / 10)) .. 'kk'
     elseif value >= 1000 then
         return string.format('%dk', math.floor(value / 1000))
     end
@@ -291,13 +291,12 @@ local function nowText(bonus)
         or tr('(%s for your level)', plus(now, bonus.unit, bonus.sign))
 end
 
--- a flat bonus reads as a sentence the server names ("+120 damage on every
--- hit and spell"), and says what the player's level lets through of it now
--- (`short`: without that, for a row that has no room; its tooltip says it)
+-- "-4 Dano recebido por golpe": the value and the bonus's one name (the
+-- server's sentence for the flat ones was a second name for the same thing),
+-- and what the player's level lets through of a flat one now (`short`:
+-- without that, for a row that has no room; its tooltip says it)
 local function bonusText(bonus, short)
-    local value = plus(bonus.value, bonus.unit, bonus.sign)
-    local text = (type(bonus.phrase) == 'string' and bonus.phrase ~= '') and tr(bonus.phrase, value)
-        or (value .. ' ' .. bonusName(bonus))
+    local text = plus(bonus.value, bonus.unit, bonus.sign) .. ' ' .. bonusName(bonus)
     local now = not short and nowText(bonus)
     if now then
         text = text .. ' ' .. now
@@ -936,8 +935,9 @@ local function restRows(entry)
                 row.delta:setText(tr('new'))
                 row.delta:setColor('#909090')
             elseif d and d ~= 'new' then
-                row.delta:setText(math.abs(d) < 0.05 and '=' or ((d > 0 and '+' or '-') .. number(math.abs(math.floor(d * 10 + 0.5) / 10))))
-                row.delta:setColor(d > 0.05 and '#60f860' or d < -0.05 and '#f75f5f' or '#909090')
+                local same = math.abs(d) < 0.05
+                row.delta:setText(same and tr('the same came out') or tr('it was %s', plus((tonumber(bonus.value) or 0) - d, bonus.unit, bonus.sign)))
+                row.delta:setColor(same and '#f7a55f' or d > 0 and '#60f860' or '#f75f5f')
             end
         end
     end
@@ -1020,7 +1020,7 @@ local function fillRoll(entry)
     rp.skipArea:setVisible(false)
     rp.oddsButton:setVisible(#(entry.pool or {}) > 0)
     rp.dismantleButton:setVisible(scrap > 0)
-    rp.dismantleButton:setTooltip(tr('Destroy this item for %d Rarity XP', scrap))
+    rp.dismantleButton:setTooltip(trNumbers('Destroy this item for %d Rarity XP', scrap))
     -- (a unique has no price: it never rolls)
     rp.rollButton:setVisible(cost > 0)
     rp.rollButton:setEnabled(cost > 0 and not short and not poor)
@@ -1148,7 +1148,7 @@ local function fillUp(entry)
             step:setEnabled(not busy())
         end
         local extraGold, extraXp = needGold - (tonumber(offer.gold) or 0), needXp - (tonumber(offer.xp) or 0)
-        box.extra:setText((extraGold > 0 or extraXp > 0) and tr('+%s gold, +%d Rarity XP', formatGold(extraGold), extraXp) or '')
+        box.extra:setText((extraGold > 0 or extraXp > 0) and trNumbers('+%s gold, +%d Rarity XP', formatGold(extraGold), extraXp) or '')
     end
     local poor, short = gold < needGold, rarityXp < needXp
     up.upButton:setEnabled(not busy() and not poor and not short)
@@ -1181,6 +1181,8 @@ end
 -- My bonuses
 -- ---------------------------------------------------------------------------
 
+local BAG_SLOTS = 4 -- backpack items shown under the totals, as not counting
+
 local function fillTotals()
     local tp = page().totalsPage
     tp.list:destroyChildren()
@@ -1188,8 +1190,41 @@ local function fillTotals()
     -- two columns, read down each: the grid fills across, so the second
     -- half of the list goes on the right
     local rows = math.ceil(#totals / 2)
+    -- the rare items that do not count, for what they are: not worn
+    local bag = {}
+    for _, entry in ipairs(items) do
+        if entry.bag then
+            table.insert(bag, entry)
+        end
+    end
+    tp.bag:setVisible(#bag > 0)
+    local shown = math.min(#bag, BAG_SLOTS)
+    tp.bag:setHeight(shown > 0 and 18 + math.ceil(shown / 2) * 42 or 0)
+    tp.bag.slots:destroyChildren()
+    for i = 1, shown do
+        local entry = bag[i]
+        local row = g_ui.createWidget('ForgeBagRow', tp.bag.slots)
+        setItem(row.slot.item, entry)
+        row.name:setText(titleCase(entry.name))
+        row.name:setColor(grade(entry.rarity).color)
+        local gives = {}
+        for _, bonus in ipairs(entry.bonuses or {}) do
+            table.insert(gives, bonusText(bonus, true))
+        end
+        row.gives:setText(#gives > 1 and gives[1] .. ' ' .. tr('and %d more', #gives - 1) or gives[1] or '')
+        if type(entry.card) == 'table' then
+            hoverCard(row.slot, entry)
+        else
+            row.slot:setTooltip(itemTip(entry))
+        end
+        row.slot.onClick = function() pickItem(entry.slotId) end
+    end
+    tp.bag.more:setText(#bag > shown and tr('and %d more', #bag - shown) or '')
     tp.listScroll:setVisible(rows * 22 > tp.list:getHeight())
-    tp.none:setVisible(#totals == 0)
+    -- nothing rare worn: say so in the empty middle (the Opus alone still lists)
+    tp.none:setVisible(#items == #bag)
+    tp.none:setText(#bag > 0 and tr('Wear a rare item and its bonuses add up here.')
+        or tr('Wear a rare item and its bonuses add up here.\nRare monsters and chests give them.'))
     for cell = 0, rows * 2 - 1 do
         local t = totals[(cell % 2) * rows + math.floor(cell / 2) + 1]
         if not t then
@@ -1260,7 +1295,7 @@ function Forge.refresh()
     if result and result.broken and tab == 'up' then
         entry = result.entry
     end
-    local empty = not entry and (tab ~= 'totals' or #(data and data.totals or {}) == 0)
+    local empty = not entry and (tab ~= 'totals' or #(data and data.totals or {}) == 0 and #items == 0)
     -- the totals take the whole width: they are of everything worn
     local left = window.body.left
     local list = tab ~= 'totals' and #items > 0
@@ -1278,7 +1313,8 @@ function Forge.refresh()
     if empty then
         setStatus('')
         right.empty.title:setText(tr('No rare items yet'))
-        right.empty.hint:setText(tr('Here you swap the bonuses of a rare item.\nRare monsters and chests give them.'))
+        right.empty.hint:setText(tab == 'totals' and tr('Wear a rare item and its bonuses add up here.\nRare monsters and chests give them.')
+            or tr('Here you swap the bonuses of a rare item.\nRare monsters and chests give them.'))
         linkChests(right.empty.chests)
     end
     right.rollPage:setVisible(entry ~= nil and tab == 'roll')
@@ -1360,8 +1396,8 @@ local function finishRoll()
     deltas, deltaSlot = {}, slot
     for i, bonus in ipairs(after) do
         if bonus.key ~= lock then
-            local old = before[i]
-            deltas[i] = (old and old.key == bonus.key) and ((tonumber(bonus.value) or 0) - (tonumber(old.value) or 0)) or 'new'
+            local old = sameKey(before, bonus.key)
+            deltas[i] = old and ((tonumber(bonus.value) or 0) - (tonumber(old.value) or 0)) or 'new'
         end
     end
     roll = nil
@@ -1757,7 +1793,7 @@ function forgeDismantle()
         Forge.send({ action = 'dismantle', slot = now.bag and nil or slot, fid = now.fid })
         Forge.expectAnswer()
     end
-    Forge.confirm(tr('Break down'), tr('Break down %s?\n\nThe item is gone and you get %d Rarity XP.', titleCase(entry.name), scrap), go)
+    Forge.confirm(tr('Break down'), trNumbers('Break down %s?\n\nThe item is gone and you get %d Rarity XP.', titleCase(entry.name), scrap), go)
 end
 
 function forgeCloseResult()
@@ -1776,10 +1812,10 @@ local function messageOf(d)
     end
     local code = res.code
     if code == 'rerolled' and res.upgrade then
-        return tr('Upgrade! -%s gold, -%d Rarity XP', formatGold(res.gold), tonumber(res.cost) or 0)
+        return trNumbers('Upgrade! -%s gold, -%d Rarity XP', formatGold(res.gold), tonumber(res.cost) or 0)
     elseif code == 'rerolled' then
         -- the lines show what came out: this only says what it cost
-        local text = tr('Rolled: -%d Rarity XP', tonumber(res.cost) or 0)
+        local text = trNumbers('Rolled: -%d Rarity XP', tonumber(res.cost) or 0)
         if (tonumber(res.gold) or 0) > 0 then
             text = text .. tr(', -%s gold', formatGold(res.gold))
         end
@@ -1790,24 +1826,24 @@ local function messageOf(d)
     elseif code == 'top' then
         return tr('Mythicus only drops from monsters.')
     elseif code == 'dismantled' then
-        return tr('%s was dismantled: +%d Rarity XP', titleCase(res.name), tonumber(res.xp) or 0)
+        return trNumbers('%s was dismantled: +%d Rarity XP', titleCase(res.name), tonumber(res.xp) or 0)
     elseif code == 'upgradeBroken' then
-        return tr('%s broke in the forge and is gone. (-%s gold, -%d Rarity XP)', titleCase(res.name), formatGold(res.gold), tonumber(res.xp) or 0)
+        return trNumbers('%s broke in the forge and is gone. (-%s gold, -%d Rarity XP)', titleCase(res.name), formatGold(res.gold), tonumber(res.xp) or 0)
     elseif code == 'upgradeFailed' then
-        return tr('The upgrade to %s failed (%d%% chance): %s stays as it was. (-%s gold, -%d Rarity XP)', res.to or '', tonumber(res.chance) or 0, titleCase(res.name), formatGold(res.gold), tonumber(res.xp) or 0)
+        return trNumbers('The upgrade to %s failed (%d%% chance): %s stays as it was. (-%s gold, -%d Rarity XP)', res.to or '', tonumber(res.chance) or 0, titleCase(res.name), formatGold(res.gold), tonumber(res.xp) or 0)
     elseif code == 'xp' then
-        return tr('You need %d Rarity XP and have %d. Kill Pale, Ashen, Obsidian and Lord of Death monsters to earn more.', tonumber(res.cost) or 0, tonumber(res.balance) or 0)
+        return trNumbers('You need %d Rarity XP and have %d. Kill Pale, Ashen, Obsidian and Lord of Death monsters to earn more.', tonumber(res.cost) or 0, tonumber(res.balance) or 0)
     elseif code == 'gone' then
         return tr('That item is no longer equipped or in your backpack.')
     elseif code == 'gold' then
         return tr('You need %s gold in your backpack and bank.', formatGold(res.gold))
     elseif code == 'bought' then
-        return res.currency == 'coins' and tr('+%d Rarity XP! (-%d Mythos Coins)', tonumber(res.xp) or 0, tonumber(res.price) or 0)
-            or tr('+%d Rarity XP! (-%d Hunt Points)', tonumber(res.xp) or 0, tonumber(res.price) or 0)
+        return res.currency == 'coins' and trNumbers('+%d Rarity XP! (-%d Mythos Coins)', tonumber(res.xp) or 0, tonumber(res.price) or 0)
+            or trNumbers('+%d Rarity XP! (-%d Hunt Points)', tonumber(res.xp) or 0, tonumber(res.price) or 0)
     elseif code == 'coins' then
-        return tr('This pack costs %d Mythos Coins and you have %d.', tonumber(res.price) or 0, tonumber(res.have) or 0)
+        return trNumbers('This pack costs %d Mythos Coins and you have %d.', tonumber(res.price) or 0, tonumber(res.have) or 0)
     elseif code == 'points' then
-        return tr('This pack costs %d Hunt Points and you have %d.', tonumber(res.price) or 0, tonumber(res.have) or 0)
+        return trNumbers('This pack costs %d Hunt Points and you have %d.', tonumber(res.price) or 0, tonumber(res.have) or 0)
     elseif code == 'pack' then
         return tr('This pack is not sold any more.')
     end

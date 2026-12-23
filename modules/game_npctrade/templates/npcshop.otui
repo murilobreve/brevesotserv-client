@@ -46,7 +46,7 @@ NpcShopRow < UIWidget
     anchors.top: price.bottom
     margin-right: 8
     margin-top: 1
-    size: 116 14
+    size: 84 14
     text-align: right
     font: verdana-11px-antialised
     color: #909090
@@ -256,6 +256,19 @@ MythosWindow
         size: 196 26
         color: #ffffff
         @onClick: modules.game_npctrade.openSellAll()
+
+      Label
+        id: why
+        anchors.left: searchClear.right
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 8
+        height: 14
+        text-align: right
+        font: verdana-11px-antialised
+        color: #909090
+        visible: false
+        !text: tr('Sell them one by one')
 
   BrevesSection
     id: choice

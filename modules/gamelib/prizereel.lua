@@ -64,6 +64,17 @@ function PrizeReel.ended(pid)
     end
 end
 
+-- Rarity XP and Hunt Points are no items: the server names them by one
+-- (exalted core, gold token) or by an icon. They have one picture each, the
+-- bar's purple gem and compass at 32 and 64 px (tools/hud-art/currency.py),
+-- in every window. nil: draw the item.
+local CURRENCY = { [37110] = 'rarity_xp', [22721] = 'hunt_points', rarity = 'rarity_xp', points = 'hunt_points', taskshop = 'hunt_points' }
+function PrizeReel.picture(itemId, icon, size)
+    itemId = tonumber(itemId) or 0
+    local name = CURRENCY[itemId > 0 and itemId or icon]
+    return name and ('/images/mythos/currency/' .. name .. (size or 32)) or nil
+end
+
 function PrizeReel.tierColor(tier)
     return PrizeReel.TIER_COLORS[tonumber(tier) or 1] or PrizeReel.TIER_COLORS[1]
 end
@@ -90,7 +101,8 @@ function PrizeReel.create(options)
 end
 
 function PrizeReel:fillCell(cell, itemId, icon, tier)
-    local hasItem = (tonumber(itemId) or 0) > 0
+    local picture = PrizeReel.picture(itemId, icon)
+    local hasItem = not picture and (tonumber(itemId) or 0) > 0
     cell.item:setVisible(hasItem)
     cell.icon:setVisible(not hasItem)
     if hasItem then
@@ -99,6 +111,8 @@ function PrizeReel:fillCell(cell, itemId, icon, tier)
         if item then
             item:setShader(self.shaderOf(tier) or '')
         end
+    elseif picture then
+        cell.icon:setImageSource(picture)
     elseif self.iconImage then
         cell.icon:setImageSource(self.iconImage(icon))
     end

@@ -1714,7 +1714,10 @@ function notify(id, text, buttonText, onOpen, picture, still)
     notice:setMarginRight(8)
     placeNotice()
     local item = tonumber(picture)
-    if item and item > 0 then
+    local art = item and PrizeReel and PrizeReel.picture(item)
+    if art then
+        notice.picture:setImageSource(art)
+    elseif item and item > 0 then
         notice.picture:setItemId(item)
     else
         notice.picture:setVisible(false)

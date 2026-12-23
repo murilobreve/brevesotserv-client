@@ -181,7 +181,7 @@ local SKILLS = {
 }
 
 local PATTERNS = {
-    { '^usable (%d+) times a piece$', function(n) return n .. ' usos cada' end },
+    { '^usable (%d+) times a piece$', function(n) return StoreText.number(n) .. ' usos cada' end },
     { '^maximum amount that can be owned by character: (%d+)$', function(n) return 'máximo por personagem: ' .. n end },
     { '^%- (%d) blessing = ([%d%.]+)%% less Skill / XP loss, (%d+)%% equipment protection$', function(n, less, gear)
         return string.format('- %s blessing%s: perde %d%% menos skill e XP, %s%% de proteção dos itens', n, n == '1' and '' or 's', tonumber(less), gear)
@@ -229,9 +229,11 @@ function StoreText.line(text)
 end
 
 function StoreText.name(text)
-    if not portuguese() or type(text) ~= 'string' then
+    if type(text) ~= 'string' then
         return text
     end
     local outfit = text:match('^Full (.+) Outfit$')
-    return NAMES[text] or outfit and 'Roupa ' .. outfit .. ' completa' or text
+    local known = portuguese() and (NAMES[text] or outfit and 'Roupa ' .. outfit .. ' completa') or text
+    -- "1500 Rarity XP" as the numbers of every window
+    return (known:gsub('^%d%d%d%d+', StoreText.number))
 end

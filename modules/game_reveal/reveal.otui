@@ -48,7 +48,7 @@ RevealCard < UIWidget
       id: icon
       anchors.centerIn: parent
       size: 32 32
-      image-source: /game_brevespanel/images/taskshop
+      image-source: /images/mythos/currency/hunt_points32
       phantom: true
       focusable: false
       visible: false

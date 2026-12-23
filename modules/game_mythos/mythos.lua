@@ -272,8 +272,8 @@ end
 -- size; the bar's 16 px icons doubled looked pixelated (the owner,
 -- 2026-12-03, of the Temporada: "os ícones pixelados são feios").
 local ICON_ART = {
-    rarity = { item = 37110 }, -- exalted core: the chests' Rarity XP already
-    taskshop = { item = 22721 }, -- gold token: Hunt Points
+    rarity = { image = PrizeReel.picture(0, 'rarity') }, -- the bar's gem
+    taskshop = { image = PrizeReel.picture(0, 'points') }, -- the bar's compass
     rates = { image = '/images/game/prey/prey_select' }, -- Prey Wildcards
 }
 
@@ -282,6 +282,11 @@ local ICON_ART = {
 local function setPicture(cell, view)
     view = view or {}
     local art = (view.item or view.image) and view or ICON_ART[view.icon or 'taskshop'] or ICON_ART.taskshop
+    -- (the server names Rarity XP and Hunt Points by an item)
+    local picture = art.item and PrizeReel.picture(art.item)
+    if picture then
+        art = { image = picture }
+    end
     if art.item then
         cell.item:setVisible(true)
         cell.icon:setVisible(false)
@@ -1175,26 +1180,19 @@ end
 
 -- the picture of a prize that is no item
 local function prizeImage(icon)
-    return icon == 'wildcards' and ICON_ART.rates.image or '/game_brevespanel/images/taskshop'
-end
-
--- the item that stands for a prize: Hunt Points are the gold token, as on
--- the other pages (ICON_ART)
-local function prizeItem(item, icon)
-    if (tonumber(item) or 0) > 0 then
-        return item
-    end
-    return icon ~= 'wildcards' and ICON_ART.taskshop.item or 0
+    return icon == 'wildcards' and ICON_ART.rates.image or ICON_ART.taskshop.image
 end
 
 local function fillPrize(cell, prize)
-    local item = prizeItem(prize.item, prize.icon)
-    cell.item:setVisible(item > 0)
-    cell.icon:setVisible(item == 0)
-    if item > 0 then
-        cell.item:setItemId(item)
+    local item = tonumber(prize.item) or 0
+    -- (no item and no word of Prey Wildcards: Hunt Points)
+    local picture = PrizeReel.picture(item, prize.icon) or item == 0 and prizeImage(prize.icon) or nil
+    cell.item:setVisible(not picture)
+    cell.icon:setVisible(picture ~= nil)
+    if picture then
+        cell.icon:setImageSource(picture)
     else
-        cell.icon:setImageSource(prizeImage(prize.icon))
+        cell.item:setItemId(item)
     end
     cell.bar:setBackgroundColor(PrizeReel.tierColor(prize.tier))
 end
@@ -1306,9 +1304,6 @@ local function onChestResult(data)
         end
         return
     end
-    for _, cell in ipairs(data.strip) do
-        cell.i = prizeItem(cell.i, cell.c)
-    end
     reel.result = nil
     chestView = 'stage'
     renderChests()
@@ -1364,7 +1359,7 @@ local function openChest(chest)
     showChestView('stage')
     local list = {}
     for _, prize in ipairs(chest.prizes) do
-        list[#list + 1] = { i = prizeItem(prize.item, prize.icon), c = prize.icon, t = prize.tier }
+        list[#list + 1] = { i = prize.item, c = prize.icon, t = prize.tier }
     end
     reel.strip:spin(list)
     shakeChest(window.chestsPage.stage.art)
@@ -2136,6 +2131,10 @@ function show()
         return
     end
     layoutNavigation()
+    -- (Baús opens on its three chests, not on the odds read last time)
+    if not window:isVisible() and not chestBusy() then
+        chestView, reel.result = 'cards', nil
+    end
     window:show()
     window:raise()
     window:focus()

@@ -88,22 +88,14 @@ local sellMode = 'fixed'
 local auctionClock
 
 local function formatNumber(value)
-    local text = tostring(math.floor(tonumber(value) or 0))
-    while true do
-        local replaced, count = text:gsub('^(-?%d+)(%d%d%d)', '%1,%2')
-        text = replaced
-        if count == 0 then
-            break
-        end
-    end
-    return text
+    return comma_value(math.floor(tonumber(value) or 0))
 end
 
 -- 8000 -> "8k", 21500 -> "21,5k", 1200000 -> "1,2kk" (as the Tasks window)
 local function goldShort(value)
     value = tonumber(value) or 0
     local function short(v, unit)
-        local text = (math.floor(v * 10 + 0.5) % 10 == 0) and string.format('%d', math.floor(v + 0.5)) or string.format('%.1f', math.floor(v * 10) / 10):gsub('%.', ',')
+        local text = (math.floor(v * 10 + 0.5) % 10 == 0) and string.format('%d', math.floor(v + 0.5)) or oneDecimal(math.floor(v * 10) / 10)
         return text .. unit
     end
     if value >= 1000000 then
@@ -249,7 +241,11 @@ end
 
 local function affixSummary(entry)
     if entry.lines and #entry.lines > 0 then
-        return table.concat(entry.lines, ', ')
+        local lines = {}
+        for i, line in ipairs(entry.lines) do
+            lines[i] = bonusInLanguage(line)
+        end
+        return table.concat(lines, ', ')
     end
     return tr('No bonus attributes')
 end
@@ -342,7 +338,7 @@ local function showDetails(kind, entry)
         addFact(content.facts, tr('Tier:'), tostring(entry.tier))
     end
     if (entry.weight or 0) > 0 then
-        addFact(content.facts, tr('Weight:'), string.format('%.2f oz', entry.weight / 100))
+        addFact(content.facts, tr('Weight:'), weightText(entry.weight / 100))
     end
 
     local count = #(entry.lines or {})
