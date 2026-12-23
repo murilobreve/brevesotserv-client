@@ -4,7 +4,9 @@
 -- character with a free task to take and none running kills 5 of one task
 -- monster in a few minutes: a card over the top of the map, the relic
 -- offer's place and look, never modal and never focused, that waits while
--- another card or the "TASK COMPLETA" banner is on screen. Normal is
+-- another card or the "TASK COMPLETA" banner is on screen, and never covers
+-- a fight: it comes once he has no target and took no damage for CALM ms,
+-- and steps aside (waiting again) if one starts. Normal is
 -- picked, the "Sugerido" tag as on the window's cards; Pegar task starts it
 -- with the kills made (`suggestTake`), Agora não silences that monster for
 -- the day (`suggestNo`, the third of a day all of them).
@@ -17,6 +19,8 @@ local waiting -- the offer not shown yet (another card was up)
 local current -- the offer shown
 local picked = 'normal'
 local waitEvent
+local lastFight = 0 -- g_clock.millis() of the last target or damage seen
+local CALM = 4000
 
 local function latin1(text)
     return (tostring(text):gsub('[\194\195][\128-\191]', function(pair)
@@ -75,6 +79,13 @@ local function otherCardUp()
     return false
 end
 
+local function fighting()
+    if g_game.isAttacking() then
+        lastFight = g_clock.millis()
+    end
+    return lastFight > 0 and g_clock.millis() - lastFight < CALM
+end
+
 local function ensureCard()
     if card and not card:isDestroyed() then
         return card
@@ -108,8 +119,10 @@ local function renderInfo()
         -- (as the server's HuntTask.dailySeconds: never under the least, no most)
         seconds = math.floor(math.max(tonumber(offer.paceMin) or 0, choice.secs * degree.time) / 300 + 0.5) * 300
     end
-    local clock = seconds and say('%d min no relógio', '%d min on the clock', math.floor(seconds / 60)) or say('sem limite de tempo', 'no time limit')
-    card.info:setText(string.format('%d kills, %s \183 +%d Hunt Points \183 %s', tonumber(choice.need) or 0, clock, tonumber(by[picked]) or tonumber(choice.points) or 0, levelsOf(offer, picked)))
+    local levels = levelsOf(offer, picked)
+    card.info:setText(say('%d kills%s: +%d Hunt Points', '%d kills%s: +%d Hunt Points', tonumber(choice.need) or 0,
+        seconds and say(' em %d min', ' in %d min', math.floor(seconds / 60)) or '', tonumber(by[picked]) or tonumber(choice.points) or 0)
+        .. (levels ~= '' and say(' e ', ' and ') .. levels or ''))
     card.take:setText(say('Pegar task', 'Take the task'))
     for _, button in ipairs(card.tiers:getChildren()) do
         button:setChecked(button.tierKey == picked)
@@ -170,19 +183,27 @@ local function show(offer)
     TaskTier.placeCard(widget)
 end
 
--- waits while another card is up, then shows
-local function tryShow()
+-- once a second while an offer waits or shows: it shows in a quiet moment,
+-- and goes back to waiting when a fight starts
+local function watch()
     waitEvent = nil
-    if not waiting then
-        return
+    if current and (g_game.isAttacking() or fighting()) then
+        waiting = waiting or current
+        TaskSuggest.hide()
+    elseif waiting and not otherCardUp() and not fighting() then
+        local offer = waiting
+        waiting = nil
+        show(offer)
     end
-    if otherCardUp() then
-        waitEvent = scheduleEvent(tryShow, 1000)
-        return
+    if waiting or current then
+        waitEvent = scheduleEvent(watch, 1000)
     end
-    local offer = waiting
-    waiting = nil
-    show(offer)
+end
+
+local function onHealthChange(_, health, _, before)
+    if (waiting or current) and before and health < before then
+        lastFight = g_clock.millis()
+    end
 end
 
 function TaskSuggest.onOffer(data)
@@ -193,7 +214,9 @@ function TaskSuggest.onOffer(data)
     if waitEvent then
         removeEvent(waitEvent)
     end
-    tryShow()
+    -- (the kill that brought it is the fight still on)
+    lastFight = g_clock.millis()
+    watch()
 end
 
 -- a free task was taken (any way): the card has no reason to stay
@@ -207,6 +230,7 @@ end
 function TaskSuggest.init(sender)
     sendFn = sender
     g_ui.importStyle('suggest')
+    connect(LocalPlayer, { onHealthChange = onHealthChange })
 end
 
 function TaskSuggest.reset()
@@ -220,6 +244,7 @@ end
 
 function TaskSuggest.terminate()
     TaskSuggest.reset()
+    disconnect(LocalPlayer, { onHealthChange = onHealthChange })
     if card and not card:isDestroyed() then
         card:destroy()
     end

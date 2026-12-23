@@ -392,6 +392,7 @@ locale = {
     ["Hunts for your level"] = "Hunts do seu level",
     ["Go anyway"] = "Ir mesmo assim",
     ["Its monsters are far too strong for your level."] = "Os monstros de lá são fortes demais para o seu level.",
+    ["This asks for level %d."] = "Isto pede level %d.",
     -- the words of the first screen, the shops and the hotkeys (2026-12-23)
     ["Talk"] = "Falar",
     ["Inspect"] = "Inspecionar",
