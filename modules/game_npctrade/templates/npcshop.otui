@@ -78,7 +78,7 @@ NpcShopRow < UIWidget
 NpcShopRowEven < NpcShopRow
   background-color: #ffffff0a
 
-// Buy and Sell: the page that shows is the bright one
+// Buy and Sell, a little wider than the usual tab
 NpcShopTab < MythosTab
   size: 128 22
 
