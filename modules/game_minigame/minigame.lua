@@ -40,6 +40,7 @@ local clockEvent
 local bound = false
 local boundChat -- the chat's input the key is also bound on
 local lastAct = 0
+local holder -- who else holds Space now: { name, down } (game_truco)
 local shownGame -- the game of the HUD shown
 local canKick = false
 local lastKick = 0
@@ -90,9 +91,13 @@ local function onSpace()
         return true
     end
     lastAct = now
-    local protocol = g_game.getProtocolGame()
-    if protocol then
-        protocol:sendExtendedOpcode(OPCODE, 'act')
+    if holder then
+        holder.down()
+    else
+        local protocol = g_game.getProtocolGame()
+        if protocol then
+            protocol:sendExtendedOpcode(OPCODE, 'act')
+        end
     end
     -- the space this key also typed into an empty chat line goes away
     if input then
@@ -131,6 +136,18 @@ local function bind(on)
     end
 end
 
+-- Space for another module's game (the Truco table): the same rules, a
+-- sentence in the chat keeps its spaces. `down` nil lets it go
+function holdSpace(name, down)
+    if down then
+        holder = { name = name, down = down }
+        bind(true)
+    elseif holder and holder.name == name then
+        holder = nil
+        bind(hud ~= nil)
+    end
+end
+
 local function showClock()
     if not clockLabel then
         return
@@ -159,7 +176,7 @@ local function placeCorners()
 end
 
 local function close()
-    bind(false)
+    bind(holder ~= nil)
     if clockEvent then
         removeEvent(clockEvent)
         clockEvent = nil

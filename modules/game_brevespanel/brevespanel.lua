@@ -1601,6 +1601,11 @@ local function dropHeldNotices()
     end
 end
 
+-- how much of the map's bottom the bar covers (the Truco hand stands on it)
+function barRoom()
+    return (panel and panel:isVisible()) and panel:getHeight() or 0
+end
+
 -- the map's bottom right, just over the bar (the HUD kit, 2026-12-07: the
 -- owner's "pode seguir com a A"; it was under the boss's chip, top right,
 -- and stacked with it). Called when the bar's height changes too.
@@ -1608,7 +1613,7 @@ function placeNotice()
     if not notice or notice:isDestroyed() then
         return
     end
-    local room = (panel and panel:isVisible()) and panel:getHeight() or 0
+    local room = barRoom()
     -- (over a rare find's cards, game_raritybonus, which take that corner)
     local loot = modules.game_raritybonus
     room = room + (loot and loot.cardsHeight and loot.cardsHeight() or 0)

@@ -1,750 +1,228 @@
-// Truco: the window of the tavern's card tables (the server's scripts/truco).
-// Two faces: the tavern's three tables to pick a chair from (lobby), and the
-// table the player sits at or watches (game): the scoreboard (tentos to 12,
-// what the hand is worth, its three rounds), the felt with a plate for each
-// seat and the card it played in front of it, the vira in its corner, the
-// bar of whose turn it is and its time, his hand of big cards under it with
-// the buttons of what he may do beside them, and the table's log.
+// Truco on the map (truco.lua): no window. The cards lie on the tavern's
+// table itself; under the map's middle is the player's hand, over it the
+// score, both boxes of the HUD kit (data/styles/60-hud.otui).
 
-// a card on the felt: its picture is set by the script
+// a card on the table (the script sets its picture and its place)
 TrucoCard < UIWidget
   size: 50 70
-  image-source: /game_truco/images/cards/back
-  image-smooth: false
+  image-smooth: true
   phantom: true
+  focusable: false
 
-// a card of the hand, pressed to play it (or its key, 1 to 3): it rises
-// under the mouse on his turn, and is dimmed while it is not
-TrucoHandCard < UIButton
-  size: 64 90
-  image-source: /game_truco/images/cards/big/back
-  image-smooth: false
-  anchors.top: parent.top
-  margin-top: 10
-  border-width: 0
-  border-color: #00000000
-  opacity: 1
-  change-cursor-image: true
-  cursor: pointer
-  $hover !disabled:
-    margin-top: 2
-    border-width: 2
-    border-color: #60f860
-  $disabled:
-    opacity: 0.7
+// a card somebody still holds, face down before him
+TrucoBack < UIWidget
+  size: 14 20
+  image-source: /game_truco/images/cards/mini
+  phantom: true
+  focusable: false
 
-// the key and, for a manilha, its name under a card of the hand
-TrucoHandKey < Label
-  anchors.top: parent.top
-  margin-top: 102
+TrucoTag < UILabel
+  font: Verdana-10px-antialiased
+  color: #ffffff
+  background-color: #000000a0
+  padding: 1 4
   text-auto-resize: true
-  font: verdana-11px-antialised
-  color: #909090
+  text-align: center
   phantom: true
+  focusable: false
 
-// a seat at the felt: the name, what it is doing (or the dealer's mark) and
-// the cards it still holds; on: it has to act now (green edge, its time
-// emptying under it)
-TrucoSeat < UIWidget
-  size: 140 34
-  background-color: #141414d8
+// over whoever has to act: an arrow, and his time under him
+TrucoArrow < UIWidget
+  size: 18 16
+  image-source: /game_truco/images/turn
+  phantom: true
+  focusable: false
+
+TrucoTime < UIWidget
+  height: 6
+  background-color: #000000b0
   border-width: 1
-  border-color: #00000099
-  $on:
-    border-width: 2
-    border-color: #60f860
+  border-color: #000000
+  phantom: true
+  focusable: false
 
-  Label
-    id: name
+  UIWidget
+    id: fill
+    anchors.left: parent.left
     anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin: 3 6 0 6
-    height: 14
-    font: Verdana Bold-11px
-    color: #dfdfdf
-    phantom: true
-
-  Label
-    id: info
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin: 0 6 0 6
-    height: 14
-    font: verdana-11px-antialised
-    color: #909090
-    phantom: true
-
-  UIWidget
-    id: backs
-    anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin: 0 6 3 0
-    size: 34 14
-    phantom: true
-    layout:
-      type: horizontalBox
-      spacing: 2
-
-  UIWidget
-    id: timer
-    anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    margin: 0 2 2 2
-    height: 2
+    margin: 1
     width: 0
     background-color: #60f860
     phantom: true
 
-// a card a seat still holds, face down, on its plate
-TrucoBack < UIWidget
-  size: 10 14
-  image-source: /game_truco/images/cards/mini
+// a shout ("TRUCO!"), over the seat that gives it
+TrucoCry < UIWidget
+  image-smooth: true
+  phantom: true
+  focusable: false
+
+// ------------------------------------------------------------- the score
+TrucoScore < HudCard
+  size: 400 28
+  padding: 4 8
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 0
   phantom: true
 
-// a tento of the scoreboard (on: won)
-TrucoPip < UIWidget
-  size: 8 10
-  background-color: #262626
-  border-width: 1
-  border-color: #00000099
-  phantom: true
-
-// a round of the hand on the scoreboard: its number, edged in who took it
-TrucoRound < Label
-  size: 28 18
-  text-align: center
-  font: verdana-11px-antialised
-  color: #707070
-  background-color: #1b1b1b
-  border-width: 1
-  border-color: #3a3a3a
-
-// a card of the lobby's strength row, its name under it
-TrucoStrengthCard < UIWidget
-  size: 25 52
-
-  UIWidget
-    id: card
-    anchors.top: parent.top
+  HudHeadline
+    id: points
+    anchors.verticalCenter: parent.verticalCenter
     anchors.horizontalCenter: parent.horizontalCenter
-    size: 25 35
-    image-smooth: false
-
-  Label
-    id: name
-    anchors.top: card.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 2
-    text-auto-resize: true
-    font: Verdana-9px-antialiased
-    color: #c0c0c0
-
-// a chair of a table in the lobby
-TrucoChair < MythosButton
-  size: 124 22
-  font: verdana-11px-antialised
-
-// a table of the tavern in the lobby: its state, and its chairs as the two
-// pairs that play together
-TrucoTableRow < UIWidget
-  height: 62
-  background-color: #404040
-  border-width: 1
-  border-color: #272727
-
-  Label
-    id: name
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 7
-    margin-left: 10
-    text-auto-resize: true
-    font: Verdana Bold-11px
-    color: #dfdfdf
-
-  Label
-    id: status
-    anchors.top: parent.top
-    anchors.left: name.right
-    margin-top: 7
-    margin-left: 10
-    text-auto-resize: true
-    font: verdana-11px-antialised
-    color: #909090
-
-  TrucoChair
-    id: seat1
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    margin-left: 10
-    margin-bottom: 8
-
-  TrucoChair
-    id: seat3
-    anchors.bottom: parent.bottom
-    anchors.left: prev.right
-    margin-left: 6
-    margin-bottom: 8
-
-  Label
-    id: versus
-    anchors.verticalCenter: seat3.verticalCenter
-    anchors.left: seat3.right
-    width: 64
     text-align: center
+
+  HudTitle
+    id: us
+    anchors.right: points.left
+    anchors.verticalCenter: points.verticalCenter
+    margin-right: 12
+    color: #9fe89f
+
+  HudTitle
+    id: them
+    anchors.left: points.right
+    anchors.verticalCenter: points.verticalCenter
+    margin-left: 12
+    color: #f7c58f
+
+  // the hand's three rounds: green ours, orange theirs, grey a tie
+  UIWidget
+    id: rounds
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 48 12
+    phantom: true
+
+  HudLine
+    id: manilha
+    anchors.left: rounds.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    color: #e8c77a
+
+  HudQuiet
+    id: leave
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: -6
+
+  HudTitle
+    id: worth
+    anchors.right: leave.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    color: #e8c77a
+
+TrucoRound < UIWidget
+  size: 12 12
+  background-color: #1c1c1c
+  border-width: 1
+  border-color: #6a6a6a
+  phantom: true
+
+// ------------------------------------------------------------- the hand
+TrucoHand < UIWidget
+  size: 340 187
+  anchors.bottom: parent.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-bottom: 6
+  phantom: true
+  focusable: false
+
+TrucoHandCard < UIButton
+  size: 83 117
+  image-smooth: true
+  phantom: false
+  focusable: false
+  change-cursor-image: true
+  cursor: pointer
+
+// what is happening and what each key does now
+TrucoPrompt < HudCard
+  height: 56
+  padding: 5 10
+  anchors.bottom: parent.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  phantom: false
+
+  // his time to act, along the box's top edge
+  UIWidget
+    id: time
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: -3
+    margin-left: -8
+    height: 3
+    width: 0
+    background-color: #60f860
+    phantom: true
+
+  HudTitle
+    id: text
+    anchors.top: parent.top
+    margin-top: 2
+    anchors.horizontalCenter: parent.horizontalCenter
+
+  UIWidget
+    id: keys
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    height: 22
+    phantom: true
+
+// a key cap and what it does; pressed with the mouse too
+TrucoKey < UIButton
+  height: 22
+  phantom: false
+  focusable: false
+  change-cursor-image: true
+  cursor: pointer
+
+  UILabel
+    id: cap
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    height: 18
+    padding: 0 6
     font: verdana-11px-antialised
-    color: #909090
-    text: contra
-
-  TrucoChair
-    id: seat2
-    anchors.bottom: parent.bottom
-    anchors.left: prev.right
-    margin-bottom: 8
-
-  TrucoChair
-    id: seat4
-    anchors.bottom: parent.bottom
-    anchors.left: prev.right
-    margin-left: 6
-    margin-bottom: 8
-
-MythosWindow
-  id: trucoWindow
-  size: 780 570
-  @onEscape: modules.game_truco.onEscape()
-
-  // ------------------------------------------------------------ the lobby
-  UIWidget
-    id: lobby
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: bottomSep.top
-    margin-bottom: 6
-
-    Label
-      id: intro
-      anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      font: verdana-11px-antialised
-      color: #c0c0c0
-      text-wrap: true
-      text-auto-resize: true
-
-    TrucoTableRow
-      id: table1
-      anchors.top: intro.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 10
-
-    TrucoTableRow
-      id: table2
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 6
-
-    TrucoTableRow
-      id: table3
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 6
-
-    Label
-      id: rules
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 10
-      font: verdana-11px-antialised
-      color: #909090
-      text-wrap: true
-      text-auto-resize: true
-
-    // what the server answered (why he could not sit or go in)
-    Label
-      id: note
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 12
-      font: Verdana Bold-11px
-      color: #f7a55f
-      text-wrap: true
-      text-auto-resize: true
-
-    // how strong each card is: what a new player asks first
-    BrevesSection
-      id: strength
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.bottom: parent.bottom
-      height: 104
-
-      Label
-        id: commonCaption
-        anchors.top: parent.top
-        anchors.left: parent.left
-        text-auto-resize: true
-        font: verdana-11px-antialised
-        color: #909090
-
-      UIWidget
-        id: common
-        anchors.top: commonCaption.bottom
-        anchors.left: parent.left
-        margin-top: 4
-        size: 300 52
-        layout:
-          type: horizontalBox
-          spacing: 4
-
-      Label
-        id: manilhaCaption
-        anchors.top: parent.top
-        anchors.left: common.right
-        margin-left: 30
-        text-auto-resize: true
-        font: verdana-11px-antialised
-        color: #909090
-
-      UIWidget
-        id: manilhas
-        anchors.top: manilhaCaption.bottom
-        anchors.left: manilhaCaption.left
-        margin-top: 4
-        size: 300 52
-        layout:
-          type: horizontalBox
-          spacing: 8
-
-  // ------------------------------------------------------------ a table
-  UIWidget
-    id: game
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: bottomSep.top
-    margin-bottom: 6
-
-    // the score in tentos (a pip each, to the goal), what the hand is worth
-    // and who took each of its rounds
-    BrevesPanelBox
-      id: score
-      anchors.top: parent.top
-      anchors.left: parent.left
-      width: 488
-      height: 44
-      padding: 5 8 5 8
-
-      Label
-        id: usName
-        anchors.top: parent.top
-        anchors.left: parent.left
-        width: 92
-        height: 16
-        font: Verdana Bold-11px
-        color: #9fe89f
-
-      UIWidget
-        id: usPips
-        anchors.verticalCenter: usName.verticalCenter
-        anchors.left: usName.right
-        size: 118 10
-        phantom: true
-        layout:
-          type: horizontalBox
-          spacing: 2
-
-      Label
-        id: usPoints
-        anchors.verticalCenter: usName.verticalCenter
-        anchors.left: usPips.right
-        margin-left: 8
-        width: 24
-        font: Verdana Bold-11px
-        color: #ffffff
-
-      Label
-        id: themName
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        width: 92
-        height: 16
-        font: Verdana Bold-11px
-        color: #f7c58f
-
-      UIWidget
-        id: themPips
-        anchors.verticalCenter: themName.verticalCenter
-        anchors.left: themName.right
-        size: 118 10
-        phantom: true
-        layout:
-          type: horizontalBox
-          spacing: 2
-
-      Label
-        id: themPoints
-        anchors.verticalCenter: themName.verticalCenter
-        anchors.left: themPips.right
-        margin-left: 8
-        width: 24
-        font: Verdana Bold-11px
-        color: #ffffff
-
-      TrucoRound
-        id: round3
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-
-      TrucoRound
-        id: round2
-        anchors.right: round3.left
-        anchors.bottom: parent.bottom
-        margin-right: 3
-
-      TrucoRound
-        id: round1
-        anchors.right: round2.left
-        anchors.bottom: parent.bottom
-        margin-right: 3
-
-      Label
-        id: roundsCaption
-        anchors.top: parent.top
-        anchors.left: round1.left
-        anchors.right: round3.right
-        margin-top: -2
-        text-align: center
-        font: Verdana-9px-antialiased
-        color: #909090
-        text: rodadas
-
-      UIWidget
-        id: worthSep
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: round1.left
-        margin-right: 12
-        width: 1
-        background-color: #00000066
-
-      Label
-        id: worth
-        anchors.bottom: parent.bottom
-        anchors.right: worthSep.left
-        margin-right: 12
-        margin-bottom: -1
-        width: 56
-        text-align: center
-        font: Verdana Bold-13px
-        color: #ffffff
-
-      Label
-        id: worthCaption
-        anchors.top: parent.top
-        anchors.left: worth.left
-        anchors.right: worth.right
-        margin-top: -2
-        text-align: center
-        font: Verdana-9px-antialiased
-        color: #909090
-
-    // the table: a seat on each side, its card in front of it, the vira in
-    // the corner and what happened (a hand, the match) in the middle
-    UIWidget
-      id: felt
-      anchors.top: score.bottom
-      anchors.left: parent.left
-      margin-top: 6
-      size: 488 280
-      image-source: /game_truco/images/felt
-
-      Label
-        id: viraLabel
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 16
-        margin-left: 24
-        width: 50
-        text-align: center
-        font: Verdana-9px-antialiased
-        color: #c9d8c0
-
-      TrucoCard
-        id: vira
-        anchors.top: viraLabel.bottom
-        anchors.left: viraLabel.left
-        margin-top: 2
-        visible: false
-        phantom: false
-
-      Label
-        id: manilha
-        anchors.top: vira.bottom
-        anchors.left: parent.left
-        margin-top: 3
-        margin-left: 14
-        width: 110
-        font: verdana-11px-antialised
-        color: #f7a55f
-        phantom: false
-
-      TrucoSeat
-        id: seatTop
-        anchors.top: parent.top
-        anchors.horizontalCenter: parent.horizontalCenter
-        margin-top: 10
-
-      TrucoSeat
-        id: seatBottom
-        anchors.bottom: parent.bottom
-        anchors.horizontalCenter: parent.horizontalCenter
-        margin-bottom: 10
-
-      TrucoSeat
-        id: seatLeft
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 14
-        margin-top: 20
-
-      TrucoSeat
-        id: seatRight
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        margin-right: 14
-        margin-top: 20
-
-      TrucoCard
-        id: playTop
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: seatTop.bottom
-        margin-top: 5
-        visible: false
-
-      TrucoCard
-        id: playBottom
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: seatBottom.top
-        margin-bottom: 5
-        visible: false
-
-      TrucoCard
-        id: playLeft
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.left: seatLeft.right
-        margin-left: 10
-        visible: false
-
-      TrucoCard
-        id: playRight
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.right: seatRight.left
-        margin-right: 10
-        visible: false
-
-      // the result of a hand or of the match, or why it has not started
-      UIWidget
-        id: banner
-        anchors.centerIn: parent
-        size: 320 30
-        background-color: #000000b8
-        border-width: 1
-        border-color: #00000000
-        phantom: true
-        visible: false
-
-        Label
-          id: text
-          anchors.fill: parent
-          margin: 0 8 0 8
-          text-align: center
-          text-wrap: true
-          font: Verdana Bold-11px
-          color: #ffffff
-          phantom: true
-
-    // whose turn it is, what is expected and how long it has: the bar
-    // under the text empties with the time
-    UIWidget
-      id: status
-      anchors.top: felt.bottom
-      anchors.left: parent.left
-      margin-top: 4
-      size: 488 28
-      background-color: #404040
-      border-width: 1
-      border-color: #272727
-
-      Label
-        id: text
-        anchors.fill: parent
-        margin-bottom: 5
-        text-align: center
-        font: Verdana Bold-11px
-        color: #c0c0c0
-
-      UIWidget
-        id: fill
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        margin: 0 1 1 1
-        height: 4
-        width: 0
-        phantom: true
-
-    // the hand: three big cards, their keys under them
-    UIWidget
-      id: handBox
-      anchors.top: status.bottom
-      anchors.left: parent.left
-      size: 240 118
-
-      TrucoHandCard
-        id: hand1
-        anchors.left: parent.left
-        margin-left: 12
-
-      TrucoHandCard
-        id: hand2
-        anchors.left: parent.left
-        margin-left: 92
-
-      TrucoHandCard
-        id: hand3
-        anchors.left: parent.left
-        margin-left: 172
-
-      TrucoHandKey
-        id: key1
-        anchors.horizontalCenter: hand1.horizontalCenter
-
-      TrucoHandKey
-        id: key2
-        anchors.horizontalCenter: hand2.horizontalCenter
-
-      TrucoHandKey
-        id: key3
-        anchors.horizontalCenter: hand3.horizontalCenter
-
-    // what the player can do now: the main action on top, the others under
-    UIWidget
-      id: actions
-      anchors.top: status.bottom
-      anchors.left: handBox.right
-      anchors.right: felt.right
-      margin-top: 10
-      margin-left: 6
-      height: 108
-
-      MythosKitGoldButton28
-        id: actPrimary
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-
-      MythosButton
-        id: actA
-        anchors.top: actPrimary.bottom
-        anchors.left: parent.left
-        margin-top: 6
-        width: 118
-        height: 22
-
-      MythosButton
-        id: actB
-        anchors.top: actPrimary.bottom
-        anchors.right: parent.right
-        margin-top: 6
-        width: 118
-        height: 22
-
-      CheckBox
-        id: cover
-        anchors.top: actA.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        margin-top: 8
-        font: verdana-11px-antialised
-        color: #c0c0c0
-
-      // the partner's cards, while a mao de onze is decided
-      Label
-        id: partnerLabel
-        anchors.top: actA.bottom
-        anchors.left: parent.left
-        margin-top: 6
-        text-auto-resize: true
-        font: verdana-11px-antialised
-        color: #909090
-
-      UIWidget
-        id: partner
-        anchors.top: actA.bottom
-        anchors.left: partnerLabel.right
-        margin-top: 2
-        margin-left: 6
-        size: 90 35
-        layout:
-          type: horizontalBox
-          spacing: 4
-
-      MythosButton
-        id: signs
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 20
-
-    // the log
-    BrevesSection
-      id: logBox
-      anchors.top: parent.top
-      anchors.left: score.right
-      anchors.right: parent.right
-      anchors.bottom: parent.bottom
-      margin-left: 8
-      text: Jogadas
-
-      Label
-        id: log
-        anchors.fill: parent
-        font: verdana-11px-antialised
-        color: #c0c0c0
-        text-wrap: true
-        text-align: bottomLeft
-
-  MythosSeparator
-    id: bottomSep
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: close.top
-    margin-bottom: 8
-
-  MythosButton
-    id: tavern
-    anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    width: 150
-
-  MythosButton
-    id: stand
-    anchors.left: tavern.right
-    anchors.bottom: parent.bottom
-    margin-left: 6
-    width: 120
-
-  MythosButton
-    id: close
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    width: 90
-    @onClick: modules.game_truco.hide()
+    color: #ffffff
+    text-align: center
+    text-auto-resize: true
+    image-source: /images/ui/hud/button
+    image-border: 3
+    phantom: true
+
+  UILabel
+    id: word
+    anchors.left: cap.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+    height: 14
+    font: verdana-11px-antialised
+    color: #dfdfdf
+    text-align: left
+    text-auto-resize: true
+    phantom: true
+  $hover:
+    opacity: 0.8
+
+// the signs to the partner, a column beside the hand
+TrucoSigns < HudCard
+  width: 74
+  padding: 4
+  phantom: false
+  layout:
+    type: verticalBox
+    spacing: 2
+    fit-children: true
+
+  HudLine
+    text-auto-resize: false
+    text-align: center
+    !text: 'Sinais'
+
+TrucoSign < HudButton
+  height: 18
+  padding: 0 4
+  text-auto-resize: false

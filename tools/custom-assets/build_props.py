@@ -35,6 +35,8 @@ PREFIX = 'sprites-props-'
 # buys it, a furniture kit it packs into); `set`: flags it gets on top
 # `look: 'ref'`: no picture of ours, the official item's own sprites (an
 # official thing that behaves otherwise)
+TRUCO_SETS = ('school', 'yellow', 'red', 'checked')
+
 PROPS = [
     # (the Truco tavern's yellow bar table, 60150, was tried here and taken
     # back on 2026-11-30: the owner, "ta muito ruim esquece")
@@ -44,6 +46,19 @@ PROPS = [
     # stands on it when it is dropped walks off, as in the classic game
     {'id': 60151, 'name': 'powder barrel', 'ref': 23486, 'look': 'ref',
      'drop': ['npcsaledata', 'wrap'], 'set': {'unpass': True, 'unmove': True}},
+] + [
+    # the Truco tavern's furniture (the owner, 2026-12-23: "aquelas mesas de
+    # bar, ou talvez da escola"), painted by an image model over a sheet with
+    # an official table and chair and read back pixel by pixel. A set a room:
+    # a school desk, two folding bar tables and one with a checked cloth.
+    # A table is 3 x 3 tiles, row by row (60300 + 9 per set)
+    {'id': 60300 + s * 9 + row * 3 + column, 'name': 'card table', 'ref': 2303, 'file': 'truco-%s-table-%d%d' % (name, row, column),
+     'set': {'unpass': True, 'unmove': True}}
+    for s, name in enumerate(TRUCO_SETS) for row in range(3) for column in range(3)
+] + [
+    # ... and four chairs: the one north, east, south, west of it (60340 + 4 per set)
+    {'id': 60340 + s * 4 + side, 'name': 'bar chair', 'ref': ref, 'file': 'truco-%s-chair-%s' % (name, where), 'set': {'unmove': True}}
+    for s, name in enumerate(TRUCO_SETS) for side, (where, ref) in enumerate((('north', 2360), ('east', 2361), ('south', 2358), ('west', 2359)))
 ]
 
 

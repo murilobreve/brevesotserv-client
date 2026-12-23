@@ -182,7 +182,7 @@ local function headOf(event)
     local players = tonumber(event.players) or 0
     if event.truco then
         local games = tonumber(event.games) or 0
-        local sub = players > 0 and L('%d na taverna', players) or L('Taverna vazia: sente e chame alguém')
+        local sub = players > 0 and L('%d na taverna', players) or L('Sente e jogue: tem sempre alguém na taverna')
         if games > 0 then
             sub = (games == 1 and L('1 partida agora') or L('%d partidas agora', games)) .. L(' · ') .. sub
         end
@@ -357,7 +357,7 @@ renderDetail = function()
     go:setVisible(true)
     go:setTooltip('')
     if event.truco then
-        go:setText(L('Abrir o Truco'))
+        go:setText(L('Sentar e jogar'))
         go:setEnabled(true)
     elseif event.war then
         go:setText(L('Abrir a War Room'))

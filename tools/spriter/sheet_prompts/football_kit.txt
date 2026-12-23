@@ -1,0 +1,17 @@
+PICTURE 1 is the work. PICTURE 2 shows two finished sprites by you, one above the other, only as EXAMPLES of the finish that I want: the pixel size, the round shapes, the black gaps, the simplicity. He wears light cloth and no armor at all: never copy the items or the colors of the examples. Return PICTURE 1 finished.
+
+You are the best pixel artist Tibia ever had, a master of tiny sprites. The top half of this picture shows an official sprite of the game: walking down, walking up, riding down and riding up. In the empty bottom half draw a FOOTBALL PLAYER (soccer) in his team's kit, in the same four poses, each one right under the official one.
+
+THE KIT: the shirt is bright canary YELLOW with a green collar and green sleeve edges, the shorts are royal BLUE with a thin white side line, the socks are WHITE with a green and yellow top. The shirt is a light loose football shirt with SHORT sleeves that end above the elbow and a small collar, worn over the shorts. The shorts end above the knee. The socks reach up to just under the knee. Small black football boots with a white line. His head, his neck, his forearms, his hands and his knees are BARE. No crest, no badge, no sponsor, no letters, no numbers.
+
+PIXELS: draw with BIG square pixels, exactly the same pixel size as the official sprite. Each figure is only about 37 pixels wide and 37 pixels tall, like the official one.
+
+CAMERA: study the official sprite. It hangs high above, to the lower right, and looks down at 45 degrees. Picture your player as a real 3D figure under that camera, slim, much thinner than the armored man above: the cloth lies close to the body. In the two riding poses he sits on a mount that is NOT drawn: draw only the man.
+
+BE A MASTER OF TINY SPRITES: decide what matters and throw the rest away. The head is a plain round bare head of about 12 pixels. Each sleeve is one simple shape with one edge in the trim color. The shirt is one smooth shape whose pattern reads at a glance. Each leg shows, from top to bottom: shorts, bare knee, sock, boot. Thin black gaps between the parts, black outline, only 4 or 5 tones of each color, bright clean team colors.
+
+BACK VIEWS: in walks UP and rides UP we stand BEHIND him. Show only the back of the head, of the shirt and of the shorts: NO face.
+
+SKIN AND HAIR: he is a plain mannequin in one flat color, pure magenta #FF00FF, with no shading and no face. The whole head with the hair, the neck, the forearms, the hands and the knees are flat pure magenta.
+
+The same man in all four poses, same size and same body lean as the official sprite, light from the upper left. Empty hands, no weapon, no shield, no horse, no shadow. Plain gray background. Leave the top half and the words as they are. Same canvas size.

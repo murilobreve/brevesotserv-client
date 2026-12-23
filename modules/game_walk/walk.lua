@@ -84,6 +84,13 @@ local function walk(dir)
         return
     end
 
+    -- seated at a Truco table the arrows play (game_truco)
+    local truco = modules.game_truco
+    if truco and truco.onWalkKey and truco.onWalkKey(dir) then
+        nextWalkDir = nil
+        return
+    end
+
     if g_game.isFollowing() then
         g_game.cancelFollow()
     end

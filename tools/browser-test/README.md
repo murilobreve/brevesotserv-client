@@ -82,7 +82,7 @@ node shot.js [options]      # runs ./up.sh itself unless --no-up
 | `--login-screen` | | Stop at the login screen and screenshot it. |
 | `--keep-popups` | | Keep the first-login popups. Otherwise the news window, the "A barra Mythos" tour, the corner notice and the callouts over the Mythos bar (such as NOVAS RATES) are closed. Use it if your feature is one of them. |
 | `--no-crop`, `--crop-size 360x260`, `--size 1280x800` | | Crop and viewport size. |
-| `--hold S` | | Keep the page open S seconds after the screenshots, so `node lua.js` can poke it. |
+| `--hold S` | | Keep the page open S seconds after the screenshots, so `node lua.js` can poke it and `node snap.js out.png [n] [every ms]` can photograph it. |
 | `--verbose` | | Print every client console line. They are also in `logs/client-console.log`. |
 | `--timeout S` | 300 | Global deadline. |
 
