@@ -384,6 +384,7 @@ function displayMessage(mode, text)
     if loot and loot.explain and type(text) == 'string' and text:sub(1, 10) == 'You looted' then
         text = loot.explain(text)
     end
+    text = ServerText.translate(text)
     if g_game.getClientVersion() >= 1300 then
         MessageTypes[MessageModes.Loot] = MessageSettings.loot
         MessageTypes[MessageModes.ValuableLoot] = MessageSettings.valuableLoot

@@ -10,11 +10,26 @@ function dirtostring(dir)
     end
 end
 
+-- the separators of the language in use: 13.275 and 2,7 in Portuguese
+function localeSeparators()
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    return locale and locale.thousandsSeperator or ',', locale and locale.decimalSeperator or '.'
+end
+
+-- 2.7 -> "2,7" (one decimal)
+function oneDecimal(value)
+    local _, decimal = localeSeparators()
+    return (string.format('%.1f', tonumber(value) or 0):gsub('%.', decimal))
+end
+
 function comma_value(n)
     if not n then return "" end
     local left, num, right = string.match(tostring(n), '^([^%d]*%d)(%d*)(.-)$')
     if not left then return tostring(n) end
-    return left .. (num:reverse():gsub('(%d%d%d)', '%1,'):reverse()) .. right
+    local thousands, decimal = localeSeparators()
+    right = right:gsub('^%.(%d)', decimal .. '%1')
+    return left .. (num:reverse():gsub('(%d%d%d)', '%1' .. thousands):reverse()) .. right
 end
 
 function formatTimeBySeconds(totalSeconds)

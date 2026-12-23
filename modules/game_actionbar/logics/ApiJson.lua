@@ -1249,8 +1249,7 @@ end
 
 -- bar 1, buttons 1..n from the template, on F1..Fn (chat on and off); the
 -- set's other hotkeys stay
-local function fillFromTemplate(set, template)
-    local count = #template
+local function templateMappings(template)
     local mappings = {}
     for index, entry in ipairs(template) do
         local setting
@@ -1261,6 +1260,29 @@ local function fillFromTemplate(set, template)
         end
         mappings[#mappings + 1] = { actionBar = 1, actionButton = index, actionsetting = setting }
     end
+    return mappings
+end
+
+-- the bar exactly as a template left it: nothing of the player's
+local function isTemplateSet(set, template)
+    local mappings = set and set.actionBarOptions and set.actionBarOptions.mappings or {}
+    local wanted = templateMappings(template)
+    if #mappings ~= #wanted then
+        return false
+    end
+    for index, entry in ipairs(wanted) do
+        local mine = mappings[index]
+        if tonumber(mine.actionBar) ~= entry.actionBar or tonumber(mine.actionButton) ~= entry.actionButton or
+            not sameSetting(mine.actionsetting, entry.actionsetting) then
+            return false
+        end
+    end
+    return true
+end
+
+local function fillFromTemplate(set, template)
+    local count = #template
+    local mappings = templateMappings(template)
     set.actionBarOptions = set.actionBarOptions or {}
     set.actionBarOptions.mappings = mappings
 
@@ -1287,7 +1309,7 @@ end
 --- Moves the player onto the hotkey set `setName`, filled from `template`
 --- while it is still stock. A set named after the character, or any set that
 --- isn't one of the vocation sets, is the player's choice and is kept.
-function ApiJson.useVocationHotkeySet(setName, template, characterName)
+function ApiJson.useVocationHotkeySet(setName, template, characterName, earlier)
     ApiJson.bootstrap()
     local options = ensureState()
     local array = options.array
@@ -1323,7 +1345,11 @@ function ApiJson.useVocationHotkeySet(setName, template, characterName)
         end
     end
 
-    if isStockHotkeySet(sets[setName]) then
+    local untouched = isStockHotkeySet(sets[setName])
+    for _, before in ipairs(earlier or {}) do
+        untouched = untouched or isTemplateSet(sets[setName], before)
+    end
+    if untouched then
         fillFromTemplate(sets[setName], template)
     end
 

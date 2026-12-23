@@ -104,24 +104,17 @@ local sortBeforeAddon -- { key, desc }: the order the list goes back to
 -- ---------------------------------------------------------------- helpers
 
 local function formatNumber(value)
-    local text = tostring(math.floor(tonumber(value) or 0))
-    while true do
-        local replaced, count = text:gsub('^(-?%d+)(%d%d%d)', '%1,%2')
-        text = replaced
-        if count == 0 then
-            return text
-        end
-    end
+    return comma_value(math.floor(tonumber(value) or 0))
 end
 
 local function formatShort(value)
     value = tonumber(value) or 0
     if value >= 1000000000 then
-        return string.format('%.2fB', value / 1000000000)
+        return oneDecimal(value / 1000000000) .. 'B'
     elseif value >= 1000000 then
-        return string.format('%.2fM', value / 1000000)
+        return oneDecimal(value / 1000000) .. 'M'
     elseif value >= 100000 then
-        return string.format('%.1fk', value / 1000)
+        return oneDecimal(value / 1000) .. 'k'
     end
     return formatNumber(value)
 end
@@ -339,7 +332,7 @@ local function isJackpot(monster)
 end
 
 local function multText(tenths)
-    return string.format('x%.1f', tenths / 10)
+    return 'x' .. oneDecimal(tenths / 10)
 end
 
 local function flushSendQueue()
@@ -860,6 +853,12 @@ local function showDetail(monster)
     end
 end
 
+-- the player's own experience gain now, which every "XP per kill" counts
+local function expGain()
+    local skills = modules.game_skills
+    return skills and skills.getExperienceRate and skills.getExperienceRate() or 1
+end
+
 local function renderCards(first, last)
     local panel = window.ratesPanel.simplePanel
     local list = panel.cardList
@@ -876,6 +875,11 @@ local function renderCards(first, last)
             card.name:setColor('#f7a55f')
             card:setTooltip(tr('Jackpot: XP 3.5x+ or loot 2.5x+.'))
         end
+        if monster.hot then
+            card:setTooltip(tr('Hot now: the best hunt of its levels until the rates change.'))
+        end
+        card.kill:setText(tr('%s XP', formatShort(math.floor(monster.perKill * expGain()))))
+        card.kill:setTooltip(tr('For you, now: your XP Gain Rate is counted.'))
         Facts.put(card.level, 'level', monster.lvl or '-', (fitOf(monster.lvl)))
         -- an addon picked: the item of it this monster drops best, after its
         -- level (the list is of every level then)
@@ -1024,6 +1028,7 @@ end
 -- the client remembers it open.
 local FILTERS_KEY = 'huntboard-filters-shown'
 local MINE_KEY = 'huntboard-my-level-off'
+local rangeLevel -- the level the list was made for
 
 local function myLevelRange()
     local player = g_game.getLocalPlayer()
@@ -1502,6 +1507,23 @@ local function pointNewRates()
         markRatesSeen)
 end
 
+---The hot hunt nearest to the player's level, for the page Hoje (game_mythos):
+---{ name, xp } or nil.
+function hotHunt()
+    local player = g_game.getLocalPlayer()
+    local level = player and player:getLevel() or 1
+    local best, bestGap
+    for _, monster in ipairs(rates.monsters or {}) do
+        if monster.hot then
+            local gap = math.abs((monster.lvl or 0) - level)
+            if not bestGap or gap < bestGap then
+                best, bestGap = monster, gap
+            end
+        end
+    end
+    return best and { name = best.name, xp = best.xp / 10 } or nil
+end
+
 function handlers.rates(data)
     timeOffset = (data.now or os.time()) - os.time()
     -- the server's leaderboard switch (nil from an older server: unchanged)
@@ -1957,6 +1979,16 @@ function show()
         end
         applyFilters()
         listStale = false
+        rangeLevel = g_game.getLocalPlayer():getLevel()
+    end
+    -- levels gained since: the list follows him while it is of his level
+    local own = g_game.getLocalPlayer()
+    if own and rangeLevel and rangeLevel ~= own:getLevel() then
+        rangeLevel = own:getLevel()
+        if not g_settings.getBoolean(MINE_KEY) and not addonHunt then
+            setLevelRange(myLevelRange())
+        end
+        listStale = true
     end
     if listStale then
         listStale = false

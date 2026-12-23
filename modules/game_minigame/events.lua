@@ -96,6 +96,24 @@ local function clock(seconds)
     return string.format('%dmin %02ds', math.floor(seconds / 60), seconds % 60)
 end
 
+-- a row's countdown, short enough for the list ("em 35min 0" was cut)
+local function inMinutes(seconds)
+    local minutes = math.max(1, math.ceil(seconds / 60))
+    if minutes >= 60 then
+        return string.format('em %dh%02d', math.floor(minutes / 60), minutes % 60)
+    end
+    return string.format('em %dmin', minutes)
+end
+
+---The next opening, for the page Hoje: "Futebol às 05:00", or nil.
+function nextEvent()
+    local opening = hub and hub.upcoming and hub.upcoming[1]
+    if not opening or not opening.name then
+        return nil
+    end
+    return L('%s às %s', opening.name, opening.hour or '?')
+end
+
 -- 20000 -> "20k"
 local function shortGold(value)
     value = tonumber(value) or 0
@@ -149,7 +167,7 @@ local function statusOf(event, short)
         if short then
             return L('Treino livre · rodada %s', event.hour or '?'), '#60f860'
         end
-        return L('Treino livre agora · rodada com prêmio às %s (em %s)', event.hour or '?', clock(left(event.next))), '#60f860'
+        return L('Treino livre agora · rodada com prêmio às %s (%s)', event.hour or '?', inMinutes(left(event.next))), '#60f860'
     end
     if event.joined then
         if event.open then
@@ -173,7 +191,7 @@ local function statusOf(event, short)
         end
         return L('Inscrições abertas · começa em %s', clock(left(event.left))), '#f7a55f'
     end
-    return L('Abre às %s (em %s)', event.hour or '?', clock(left(event.next))), '#909090'
+    return L('Abre às %s (%s)', event.hour or '?', inMinutes(left(event.next))), '#909090'
 end
 
 -- the state on top of the chosen event: a word in its colour, and the line

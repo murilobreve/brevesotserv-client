@@ -316,7 +316,7 @@ local function renderWelcomeLine(w)
     elseif w.today then
         status, color = 'amanhã: ' .. (nextDay and nextDay.text or ''), TEXT
     elseif (w.level or 0) < (w.minLevel or 0) then
-        status, color = string.format('começa no level %d', w.minLevel), DIM
+        status, color = string.format('começa no level %d: %s', w.minLevel, nextDay and nextDay.text or ''), DIM
     else
         status, color = '30 min hoje: ' .. (nextDay and nextDay.text or ''), RISKY
     end
@@ -568,6 +568,22 @@ local function updateTask()
     row.open.onClick = function() openTarget(target) end
 end
 
+-- what is on right now: the hot hunt of his level and the next event, each a
+-- row that goes there (from the lists those windows already have)
+function nowLines()
+    local lines = {}
+    local hunts, events = modules.game_huntboard, modules.game_minigame
+    local hot = hunts and hunts.hotHunt and hunts.hotHunt()
+    if hot then
+        lines[#lines + 1] = { say('Hunt em alta', 'Hot hunt'), hot.name .. '  XP x' .. oneDecimal(hot.xp), function() openTarget('rates') end }
+    end
+    local event = events and events.nextEvent and events.nextEvent()
+    if event then
+        lines[#lines + 1] = { say('Próximo evento', 'Next event'), event, function() openTarget('warroom') end }
+    end
+    return lines
+end
+
 local function todayHeight()
     local parts = {}
     if not (state and state.contract) then
@@ -582,6 +598,9 @@ local function todayHeight()
         parts[#parts + 1] = CONTRACT_HEIGHT
     end
     if state and state.welcome then
+        parts[#parts + 1] = WELCOME_HEIGHT
+    end
+    for _ = 1, #nowLines() do
         parts[#parts + 1] = WELCOME_HEIGHT
     end
     local height = CHROME
@@ -848,7 +867,7 @@ local function receivePending(value)
             render()
         else
             updateTask()
-            window:setHeight(todayHeight())
+            window:setHeight(math.max(BASE_HEIGHT, todayHeight()))
         end
     end
 end
@@ -969,6 +988,13 @@ local function renderToday()
     end
     if state.welcome then
         renderWelcomeLine(state.welcome)
+    end
+    for _, line in ipairs(nowLines()) do
+        local row = g_ui.createWidget('MythosLinkRow', holder())
+        row.name:setText(line[1])
+        row.value:setText(line[2])
+        row.value:setColor(TEXT)
+        row.onClick = line[3]
     end
 end
 
@@ -1449,7 +1475,7 @@ renderChests = function()
     elseif c.shelter then
         luck = { string.format('Lugar seguro. %d%% de vir só gold', c.dud or 0), READY }
     else
-        luck = { string.format('%d%% de Mímico, %d%% de vir só gold', c.mimic or 0, c.dud or 0), RISKY }
+        luck = { string.format('%d%% de virar monstro, %d%% de vir só gold', c.mimic or 0, c.dud or 0), RISKY }
     end
     local luckLabel = p.luck
     luckLabel:setText(tr(luck[1]))
@@ -1485,7 +1511,7 @@ renderChests = function()
         end
         local label = g_ui.createWidget('MythosOddsLine', p.odds)
         label:setColor(TIER_COLORS[tier.tier] or TIER_COLORS[1])
-        label:setText(tr(tostring(tier.name) .. ' ' .. chanceText(tier.chance) .. ': ' .. table.concat(parts, ', ')))
+        label:setText(tr((tier.tier and tier.tier > 0 and tier.tier .. '. ' or '') .. tostring(tier.name) .. ' ' .. chanceText(tier.chance) .. ': ' .. table.concat(parts, ', ')))
         label:setTooltip(label:getText())
     end
     p.odds:setHeight(8 + 14 * math.max(1, #(chosen and chosen.tiers or {})))
@@ -1886,7 +1912,7 @@ local function tick()
         refreshWaiting()
         if not state.contract then updateStanding() end
         updateTask()
-        local height = todayHeight()
+        local height = math.max(BASE_HEIGHT, todayHeight())
         if window:getHeight() ~= height then window:setHeight(height) end
         fillWallet()
     end

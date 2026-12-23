@@ -153,7 +153,7 @@ function Forge.number(value)
     if math.floor(value) == value then
         return tostring(math.floor(value))
     end
-    return string.format('%.1f', value)
+    return oneDecimal(value)
 end
 local number = Forge.number
 
@@ -1293,7 +1293,7 @@ function Forge.refresh()
         if not ROULETTE then
             -- as tall as its two columns of lines, the list scrolls past 14
             local lines = math.ceil(right.totalsPage.list:getChildCount() / 2)
-            window:setHeight(110 + 22 * math.max(4, math.min(14, lines)))
+            window:setHeight(130 + 22 * math.max(4, math.min(14, lines)))
         end
         return
     end

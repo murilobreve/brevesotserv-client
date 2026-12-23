@@ -1105,7 +1105,9 @@ local function renderFooter()
         window.points:setText(-left == 1 and T('Falta 1 ponto', '1 point short') or T('Faltam %d pontos', '%d points short', -left))
         window.points:setColor('#f75f5f')
     else
-        window.points:setText(T('Pontos livres: %d de %d', 'Points left: %d of %d', left, total))
+        local first = total == 0 and state and type(state.next) == 'table' and state.next.level
+        window.points:setText(first and T('O primeiro ponto vem no level %d', 'The first point comes at level %d', first)
+            or T('Pontos livres: %d de %d', 'Points left: %d of %d', left, total))
         window.points:setColor(left > 0 and '#ffffff' or '#c0c0c0')
     end
     local nextPoint = state and type(state.next) == 'table' and state.next.level
@@ -1185,9 +1187,9 @@ local function hintText()
     local left = pointsLeft()
     if missing > left then
         local short = missing - left
-        hint.text:setText(T('Você tem %d %s. Faltam %d para despertar seu primeiro Mito: ganhe mais %d subindo de nível.',
-            'You have %d %s. %d are missing to awaken your first Myth: gain %d more by levelling up.',
-            left, left == 1 and T('nó', 'knot') or T('nós', 'knots'), missing, short))
+        hint.text:setText(T('Você tem %d %s. Com mais %d, dos próximos levels, você liga o primeiro bônus.',
+            'You have %d %s. With %d more, from your next levels, the first bonus turns on.',
+            left, left == 1 and T('ponto', 'point') or T('pontos', 'points'), short))
         hint:setWidth(math.min(600, hint.text:getTextSize().width + 30))
         hint:show()
         return
@@ -1399,9 +1401,9 @@ function showRules()
         return
     end
     local rules = window.boardBox.rules
-    rules.intro:setText(T('O Opus é a sua Grande Obra, o Magnum Opus: um tabuleiro para todas as vocações.', 'The Opus is your Great Work, your Magnum Opus: one board for every vocation.'))
-    rules.one:setText(T('Regra 1. Feche a malha, desperte o mito: amarre os seis nós em volta de uma célula.', 'Rule 1. Close the weave, wake the myth: tie the six knots around a cell.'))
-    rules.two:setText(T('Regra 2. Desperte as seis pétalas, desperte o Grande Mito.', 'Rule 2. Wake the six petals, wake the Great Myth.'))
+    rules.intro:setText(T('O Opus deixa o seu personagem mais forte: cada level dá pontos, e aqui você os gasta.', 'The Opus makes your character stronger: levels give points, and you spend them here.'))
+    rules.one:setText(T('1. Clique nos nós. Com os seis nós em volta de uma célula, o bônus dela (o Mito) liga.', '1. Click the knots. With the six knots around a cell, its bonus (the Myth) turns on.'))
+    rules.two:setText(T('2. Com seis células ligadas em volta de um Grande Mito, ele liga também.', '2. With the six cells around a Great Myth on, it turns on too.'))
     -- the legend: what a knot and a thread look like in each state (the
     -- board's own pieces, images/z2)
     rules.legend:destroyChildren()

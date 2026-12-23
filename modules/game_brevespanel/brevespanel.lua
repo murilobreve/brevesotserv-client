@@ -75,6 +75,9 @@ local FEATURES = {
       tip = 'The week\'s task championship, every task\'s records and your own.',
       since = 19,
       news = 'Ranking: the week\'s championship of the tasks. Each task scores its medal (Gold 3, Silver 2, Bronze 1) and each server record you hold +2. Also the records of every monster and your own.' },
+    -- (from the hunt's portal straight to the temple: game_hunttasks)
+    { id = 'home', group = 'hunt', label = 'Back to town', short = 'Town', icon = 'home',
+      tip = 'From a protected area to the temple, free.' },
     -- (no news row since 2026-12-06: its coin race is paused on the server)
     { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking de caça', icon = 'board', optional = true },
     -- CHALLENGE
@@ -109,7 +112,10 @@ local FEATURES = {
       since = 18,
       news = 'The Opus, your Great Work: one board for every vocation. Tie the six knots around a cell and its Myth awakens; awaken the six around a Great Myth and it awakens too. Free to change, three saved builds.' },
     { id = 'bonus', group = 'grow', label = 'My bonuses', short = 'Bonus', icon = 'rarity',
-      tip = 'What the bonuses of your rare items add up to.' },
+      tip = 'What your rare items and the Opus add up to.' },
+    -- (the game's own window: nobody found it behind a right click)
+    { id = 'outfit', group = 'grow', label = 'Outfit and mount', short = 'Outfit', icon = 'outfit',
+      tip = 'Your clothes, their colours, the addons and the mount.' },
     { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
       badgeTip = 'The currency of the Shop; it comes from tasks, bosses and the War Room.',
       news = 'Hunt Points buy XP potions, rarity scrolls, Mythos Coins, the Bag of Mythical and more. Bosses and the War Room pay Hunt Points too.' },
@@ -247,7 +253,7 @@ end
 local ATLAS_ICONS = {
     trail = 'compass', rates = 'dragon', teleport = 'portal', tasks = 'scroll',
     board = 'trophy', bosses = 'demon', quests = 'scroll', war = 'banner',
-    bonus = 'wheel', market = 'forge', trama = 'book', taskshop = 'purse', chests = 'gold',
+    bonus = 'wheel', market = 'forge', trama = 'book', taskshop = 'purse', chests = 'gold', home = 'compass', outfit = 'banner',
     rarity = 'crystal', vip = 'laurel',
 }
 
@@ -334,7 +340,9 @@ local MENU_HELP = {
     warroom = { 'Confira o hor\225rio e entre no evento', 'Check the time and join an event' },
     rarity = { 'Compre ou venda itens raros por gold', 'Trade rare items for gold' },
     chests = { 'Abra seus baús e veja os prêmios', 'Open your chests and see the prizes' },
-    bonus = { 'Veja a soma dos seus itens raros', 'See what your rare items add up to' },
+    home = { 'Do portal da hunt direto para o templo', 'From the hunt\'s portal straight to the temple' },
+    outfit = { 'Mude a roupa, as cores e a montaria', 'Change your clothes, colours and mount' },
+    bonus = { 'Veja a soma dos itens raros e do Opus', 'See what rare items and the Opus add up to' },
     trama = { 'Use pontos para montar sua build', 'Spend points on your build' },
     taskshop = { 'Compre ba\250s e itens com Hunt Points', 'Buy chests and items with Hunt Points' },
 }
@@ -1021,6 +1029,24 @@ local function setHubShown(window, hub, shown)
     hub.strip:setVisible(shown)
 end
 
+-- a page of the door opened from another one's tab: its window takes the
+-- place of the one that closed, so the tabs stay under the mouse
+local function keepPlace(place)
+    addEvent(function()
+        for window, hub in pairs(hubs) do
+            if hub.shown and window:isVisible() then
+                local width, height = rootWidget:getWidth(), rootWidget:getHeight()
+                window:breakAnchors()
+                window:setPosition({
+                    x = math.max(0, math.min(width - window:getWidth(), place.x)),
+                    y = math.max(0, math.min(height - window:getHeight(), place.y)),
+                })
+                return
+            end
+        end
+    end)
+end
+
 -- the tabs of the window's door, made again when it changes
 local function buildTabs(window, hub, group)
     if hub.group == group then
@@ -1048,10 +1074,12 @@ local function buildTabs(window, hub, group)
         tab.onClick = function()
             local current = hubs[window]
             if current and id ~= hubPage(current.current) and callbacks[id] then
+                local place = window:getPosition()
                 hub.hideWindow()
                 -- the Tasks page opens on the free task, as its menu row does
                 local target = ENTRY_OPENS[id]
                 open((target and callbacks[target]) and target or id)
+                keepPlace(place)
             end
         end
         hub.tabs[id] = tab

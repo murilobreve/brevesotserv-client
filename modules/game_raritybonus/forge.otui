@@ -1042,12 +1042,21 @@ MythosWindow
         anchors.fill: parent
         visible: false
 
+        ForgeDim
+          id: from
+          anchors.left: parent.left
+          anchors.bottom: parent.bottom
+          height: 18
+          text-auto-resize: false
+          anchors.right: parent.right
+          !text: tr('What your rare items and the Opus add up to.')
+
         ScrollablePanel
           id: list
           anchors.top: parent.top
           anchors.left: parent.left
           anchors.right: listScroll.left
-          anchors.bottom: parent.bottom
+          anchors.bottom: from.top
           margin-right: 4
           vertical-scrollbar: listScroll
           layout:
@@ -1059,7 +1068,7 @@ MythosWindow
         MythosScrollBar
           id: listScroll
           anchors.top: parent.top
-          anchors.bottom: parent.bottom
+          anchors.bottom: from.top
           anchors.right: parent.right
           step: 22
           pixels-scroll: true

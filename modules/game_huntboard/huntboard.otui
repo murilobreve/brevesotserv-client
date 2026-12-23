@@ -9,7 +9,10 @@ PeriodTab < BrevesTab
 // one in full beside it, as the Bosses and Quests windows do
 // the experience rate over a monster (ratetags.lua)
 HuntRateTag < UILabel
-  font: verdana-8px-rounded
+  font: verdana-9px-bold
+  background-color: #14110dcc
+  border-width: 1
+  border-color: #00000080
   text-align: center
   phantom: true
   focusable: false
@@ -75,10 +78,24 @@ HuntCard < UIWidget
     color: #dfdfdf
     phantom: true
 
+  // what a kill pays him now: the order of "Mais XP"
+  Label
+    id: kill
+    anchors.right: loot.left
+    anchors.top: name.bottom
+    margin-top: 2
+    margin-right: 6
+    width: 76
+    height: 14
+    text-align: right
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
   MythosRowFact
     id: level
     anchors.left: name.left
-    anchors.right: xp.left
+    anchors.right: kill.left
     anchors.top: name.bottom
     margin-top: 2
     margin-right: 6

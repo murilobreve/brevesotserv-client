@@ -47,7 +47,7 @@ Panel
     SpellProgressRect
       id: progressRectAttack
       anchors.fill: groupIconAttack
-      !tooltip: tr('Attack')
+      !tooltip: tr('Cooldown: Attack', tr('Attack'))
 
     SpellGroupIcon
       id: groupIconHealing
@@ -59,7 +59,7 @@ Panel
     SpellProgressRect
       id: progressRectHealing
       anchors.fill: groupIconHealing
-      !tooltip: tr('Healing')
+      !tooltip: tr('Cooldown: Healing', tr('Healing'))
 
     SpellGroupIcon
       id: groupIconSupport
@@ -71,7 +71,7 @@ Panel
     SpellProgressRect
       id: progressRectSupport
       anchors.fill: groupIconSupport
-      !tooltip: tr('Support')
+      !tooltip: tr('Cooldown: Support', tr('Support'))
 
     SpellGroupIcon
       id: groupIconSpecial
@@ -83,7 +83,7 @@ Panel
     SpellProgressRect
       id: progressRectSpecial
       anchors.fill: groupIconSpecial
-      !tooltip: tr('Special')
+      !tooltip: tr('Cooldown: Special', tr('Special'))
 
     SpellGroupIcon
       id: groupIconCrippling

@@ -1,0 +1,157 @@
+-- The server's own sentences (refusals, skill and level gains) in Portuguese.
+-- Only what is drawn changes: every other listener reads the server's text.
+-- A sentence that is not here is shown as it came. Latin-1.
+ServerText = {}
+
+local EXACT = {
+    ['Sorry, not possible.'] = 'Não dá para fazer isso.',
+    ['You cannot use this object.'] = 'Isso não pode ser usado.',
+    ['There is no way.'] = 'Não há caminho até lá.',
+    ['Destination is out of reach.'] = 'Não dá para chegar lá.',
+    ['There is not enough room.'] = 'Não há espaço.',
+    ['This is impossible.'] = 'Isso é impossível.',
+    ['Too far away.'] = 'Longe demais.',
+    ['First go downstairs.'] = 'Desça primeiro.',
+    ['First go upstairs.'] = 'Suba primeiro.',
+    ['You cannot throw there.'] = 'Não dá para jogar ali.',
+    ['You cannot take this object.'] = 'Isso não pode ser pego.',
+    ['You cannot move this object.'] = 'Isso não pode ser movido.',
+    ['This item cannot be moved there.'] = 'O item não pode ir para lá.',
+    ['This item is not yours.'] = 'Este item não é seu.',
+    ['You are not the owner.'] = 'Você não é o dono.',
+    ['You are not invited.'] = 'Você não foi convidado.',
+    ['This object is too heavy for you to carry.'] = 'Pesado demais para a sua capacidade.',
+    ['You cannot put more objects in this container.'] = 'Não cabe mais nada aqui.',
+    ['You cannot put more items in this container.'] = 'Não cabe mais nada aqui.',
+    ['You cannot put more items in this depot.'] = 'O seu depot está cheio.',
+    ['Both hands need to be free.'] = 'Você precisa das duas mãos livres.',
+    ['Drop the double-handed object first.'] = 'Tire antes a arma de duas mãos.',
+    ['You cannot dress this object there.'] = 'Isso não se usa aí.',
+    ['Put this object in your hand.'] = 'Ponha isto na mão.',
+    ['Put this object in both hands.'] = 'Isto precisa das duas mãos.',
+    ['You may only use one weapon.'] = 'Só dá para usar uma arma.',
+    ['You may use only one shield.'] = 'Só dá para usar um escudo.',
+    ['You are exhausted.'] = 'Calma: ainda está recarregando.',
+    ['You do not have enough mana.'] = 'Falta mana.',
+    ['You do not have enough soul.'] = 'Faltam pontos de alma.',
+    ['You do not have enough level.'] = 'O seu level ainda não chega.',
+    ['You do not have enough magic level.'] = 'O seu magic level ainda não chega.',
+    ['You do not have the required magic level to use this rune.'] = 'O seu magic level ainda não chega para esta runa.',
+    ['You do not have enough money.'] = 'Falta gold.',
+    ['You need a premium account.'] = 'É preciso ter conta premium.',
+    ['You need to learn this spell first.'] = 'Você ainda não aprendeu esta magia.',
+    ['Your vocation cannot use this spell.'] = 'A sua vocação não usa esta magia.',
+    ['You need to equip a weapon to use this spell.'] = 'Equipe uma arma para usar esta magia.',
+    ['You need a magic item to cast this spell.'] = 'Esta magia precisa de um item mágico.',
+    ['You can only use this rune on creatures.'] = 'Esta runa só funciona em criaturas.',
+    ['You can only use it on creatures.'] = 'Isso só funciona em criaturas.',
+    ['Creature is not reachable.'] = 'Não dá para alcançar a criatura.',
+    ['Player is not reachable.'] = 'Não dá para alcançar o jogador.',
+    ['This action is not permitted in a protection zone.'] = 'Aqui é área protegida: ninguém luta.',
+    ['You may not attack this player.'] = 'Você não pode atacar este jogador.',
+    ['You may not attack this creature.'] = 'Esta criatura não pode ser atacada.',
+    ['You may not attack a person in a protection zone.'] = 'O alvo está em área protegida.',
+    ['You may not attack a person while you are in a protection zone.'] = 'Você está em área protegida: saia para atacar.',
+    ['Turn secure mode off if you really want to attack unmarked players.'] = 'Desligue o modo seguro para atacar jogadores sem caveira.',
+    ['You may not logout during or immediately after a fight!'] = 'Você está em combate: espere um pouco para sair.',
+    ['You can not logout here.'] = 'Não dá para sair do jogo aqui.',
+    ['You can not enter a protection zone after attacking another player.'] = 'Você atacou um jogador: a área protegida fica fechada por um tempo.',
+    ['A player with this name is not online.'] = 'Esse jogador não está online.',
+    ['You already claimed your reward.'] = 'Você já pegou este prêmio.',
+    ['No loot.'] = 'Sem loot.',
+    ['You are dead.'] = 'Você morreu.',
+    ['Target lost.'] = 'Alvo perdido.',
+    ['Attack: target lost.'] = 'Alvo perdido.',
+    ['New mail has arrived.'] = 'Chegou correio novo.',
+    ['No lootable corpses nearby.'] = 'Nenhum corpo com loot por perto.',
+    ['You could not loot any nearby corpses.'] = 'Nenhum corpo por perto que você possa saquear.',
+    ['You looted none of the dropped items.'] = 'Você não pegou nenhum dos itens.',
+    ['You looted all items.'] = 'Você pegou tudo.',
+    ['The chest is currently empty. You did not take part in any battles in the last seven days or already claimed your reward.'] = 'O baú está vazio: sem batalhas nos últimos sete dias, ou o prêmio já foi pego.',
+}
+
+local SKILLS = {
+    ['fist fighting'] = 'Luta com punhos', ['club fighting'] = 'Luta com clava', ['sword fighting'] = 'Luta com espada',
+    ['axe fighting'] = 'Luta com machado', ['distance fighting'] = 'Luta à distância', ['shielding'] = 'Defesa',
+    ['fishing'] = 'Pesca', ['magic level'] = 'magic level',
+}
+
+local function skill(name)
+    return SKILLS[name] or name
+end
+
+local function skills(names)
+    names = names:gsub(' and ', ', ')
+    local list = {}
+    for name in names:gmatch('[^,]+') do
+        list[#list + 1] = skill(name:match('^%s*(.-)%s*$'))
+    end
+    local last = table.remove(list)
+    return #list > 0 and table.concat(list, ', ') .. ' e ' .. last or last
+end
+
+-- what follows the count in the quick loot's sentence
+local LOOT_REST = {
+    [' and all dropped items'] = ' e todos os itens.',
+    [', but you only looted some of the items'] = ' e parte dos itens.',
+    [' but none of the dropped items'] = '. Os itens ficaram no corpo.',
+    [' and some of the dropped items'] = ' e parte dos itens.',
+    [' but none of the dropped gold'] = '. O gold ficou no corpo.',
+}
+
+-- the auto loot's price rule left the cheap items: said as such, or the player
+-- thinks he missed something
+local function ruleLeft()
+    local loots = modules.game_quickloot
+    local quick = loots and loots.QuickLoot
+    return quick and quick.priceRuleActive and quick.priceRuleActive() and true or false
+end
+
+local function loot(rest)
+    if rest == ' but none of the dropped items' and ruleLeft() then
+        return '. O Auto Loot deixou os itens baratos.'
+    end
+    local gold = rest:match('^, but you only looted (%d+) of the dropped gold$')
+    return rest == '' and '.' or gold and ' e ' .. gold .. ' gold (sobrou no corpo).' or LOOT_REST[rest] or '.'
+end
+
+-- the first that matches; each gives the sentence of its captures
+local PATTERNS = {
+    { '^You advanced from Level (%d+) to Level (%d+)%.$', function(from, to) return 'Você subiu do level ' .. from .. ' para o ' .. to .. '.' end },
+    { '^You were downgraded from Level (%d+) to Level (%d+)%.$', function(from, to) return 'Você caiu do level ' .. from .. ' para o ' .. to .. '.' end },
+    { '^You advanced to magic level (%d+)%.$', function(level) return 'Magic level ' .. level .. '!' end },
+    { '^You advanced to (.+) level (%d+)%.$', function(name, level) return skill(name) .. ' subiu para ' .. level .. '.' end },
+    { '^(.+) also advanced to level (%d+)%.$', function(names, level) return 'Também subiu para ' .. level .. ': ' .. skills(names) .. '.' end },
+    { '^No loot from (%d+) corpses%.$', function(corpses) return 'Nada em ' .. corpses .. ' corpos.' end },
+    { '^You looted nothing from (%d+) corpses%.$', function(corpses) return 'Nada pego em ' .. corpses .. ' corpos.' end },
+    { '^You looted (.+) from (%d+) corpses(.*)%.$', function(what, corpses, rest)
+        return 'Você pegou ' .. what:gsub(' and ', ' e '):gsub('items', 'itens') .. ' de ' .. corpses .. ' corpos' .. (rest ~= '' and '; sobrou loot neles.' or '.')
+    end },
+    { '^You looted the complete (%d+) gold(.*)%.$', function(gold, rest) return 'Você pegou ' .. gold .. ' gold' .. loot(rest) end },
+    { '^You looted (%d+) gold(.*)%.$', function(gold, rest) return 'Você pegou ' .. gold .. ' gold' .. loot(rest) end },
+    { '^You looted (%d+) items?(.*)%.$', function(count, rest) return 'Você pegou ' .. count .. (count == '1' and ' item' or ' itens') .. loot(rest) end },
+    { '^You looted all of the dropped items(.*)%.$', function(rest) return 'Você pegou todos os itens' .. loot(rest) end },
+    { '^You looted all items(.*)%.$', function(rest) return 'Você pegou todos os itens' .. loot(rest) end },
+    { '^You looted some of the dropped items(.*)%.$', function(rest) return 'Você pegou parte dos itens' .. loot(rest) end },
+    { '^You only looted (%d+) of the dropped gold(.*)%.$', function(gold, rest) return 'Você pegou só ' .. gold .. ' gold' .. loot(rest) end },
+    { '^You need to wait (%d+) seconds? .*$', function(seconds) return 'Espere ' .. seconds .. ' s.' end },
+}
+
+function ServerText.translate(text)
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    if type(text) ~= 'string' or not locale or locale.name ~= 'pt' then
+        return text
+    end
+    local exact = EXACT[text]
+    if exact then
+        return exact
+    end
+    for _, entry in ipairs(PATTERNS) do
+        local a, b, c = text:match(entry[1])
+        if a then
+            return entry[2](a, b, c)
+        end
+    end
+    return text
+end

@@ -282,7 +282,7 @@ MythosWindow
         anchors.bottom: parent.bottom
         margin-right: 8
         margin-bottom: 6
-        width: 70
+        width: 90
         height: 16
         font: Verdana Bold-13px
         color: #ffffff

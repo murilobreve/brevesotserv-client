@@ -992,6 +992,78 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
     menu:display(menuPosition)
 end
 
+local NPC_TALK_RANGE = 3
+local npcWalkEvent
+
+local function distanceTo(npc)
+    local player = g_game.getLocalPlayer()
+    local mine, his = player and player:getPosition(), npc:getPosition()
+    if not mine or not his or mine.z ~= his.z then
+        return nil
+    end
+    return math.max(math.abs(mine.x - his.x), math.abs(mine.y - his.y))
+end
+
+-- the nearest tile to the player he can stand on and be heard by the NPC
+local function tilesNear(npc)
+    local mine, his = g_game.getLocalPlayer():getPosition(), npc:getPosition()
+    local list = {}
+    for dx = -NPC_TALK_RANGE, NPC_TALK_RANGE do
+        for dy = -NPC_TALK_RANGE, NPC_TALK_RANGE do
+            local pos = { x = his.x + dx, y = his.y + dy, z = his.z }
+            local tile = g_map.getTile(pos)
+            if tile and tile:isWalkable() and tile:isPathable() then
+                list[#list + 1] = { pos = pos, far = math.max(math.abs(mine.x - pos.x), math.abs(mine.y - pos.y)) }
+            end
+        end
+    end
+    table.sort(list, function(a, b) return a.far < b.far end)
+    return list
+end
+
+-- says hi to a NPC; from afar he walks there first (8 s at most)
+function talkToNpc(npc)
+    removeEvent(npcWalkEvent)
+    npcWalkEvent = nil
+    local distance = distanceTo(npc)
+    if not distance then
+        return
+    end
+    if distance <= NPC_TALK_RANGE then
+        g_game.talk('hi')
+        return
+    end
+    local goal
+    for index, tile in ipairs(tilesNear(npc)) do
+        -- (a counter or a wall may shut some of them off)
+        if index > 12 then
+            break
+        end
+        if g_game.getLocalPlayer():autoWalk(tile.pos) then
+            goal = tile.pos
+            break
+        end
+    end
+    if not goal then
+        return
+    end
+    local tries = 0
+    local function near()
+        npcWalkEvent = nil
+        tries = tries + 1
+        if not g_game.isOnline() or npc:isRemoved() then
+            return
+        end
+        local left = distanceTo(npc)
+        if left and left <= NPC_TALK_RANGE then
+            g_game.talk('hi')
+        elseif left and tries < 32 then
+            npcWalkEvent = scheduleEvent(near, 250)
+        end
+    end
+    npcWalkEvent = scheduleEvent(near, 250)
+end
+
 function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, useThing, creatureThing, attackCreature)
     local keyboardModifiers = g_keyboard.getModifiers()
 
@@ -1261,13 +1333,21 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
         -- a right click on the own character, where there is nothing to use:
         -- his menu (outfit, mount), not "You cannot use this object"
         if creatureThing and creatureThing == player and mouseButton == MouseRightButton and keyboardModifiers == KeyboardNoModifier
-            and (not useThing or useThing == player or useThing:isGround()) then
+            and (not useThing or useThing:isCreature() or not (useThing:isContainer() or useThing:isUsable() or useThing:isForceUse()
+                or useThing:isMultiUse() or useThing:isLyingCorpse())) then
             createThingMenu(menuPosition, lookThing, useThing, creatureThing)
             return true
         end
         -- a left click on a monster attacks it: its tile cannot be walked to
         -- ("There is no way"), and that was all a new player got
         if mouseButton == MouseLeftButton and keyboardModifiers == KeyboardNoModifier and not g_mouse.isPressed(MouseRightButton) then
+            -- and one on a NPC talks to it, walking there first ("There is no
+            -- way" too: its tile is taken)
+            local npc = creatureThing and creatureThing:isNpc() and creatureThing or nil
+            if npc and npc:getPosition().z == player:getPosition().z then
+                talkToNpc(npc)
+                return true
+            end
             local target = attackCreature or creatureThing
             if target and target:isMonster() and not target:isDead() and autoWalkPos and target:getPosition().z == player:getPosition().z then
                 if g_game.getAttackingCreature() ~= target then

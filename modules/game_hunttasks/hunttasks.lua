@@ -16,7 +16,7 @@ local SECTION_ROWS = { tasks = 'tasks', trail = 'trail', shop = 'taskshop' }
 local SECTIONS = {
     tasks = { title = 'Task livre', intro = 'Você escolhe o monstro e a dificuldade' },
     trail = { title = 'Linked Tasks', intro = 'Todas as etapas, da mais fraca à mais forte' },
-    shop = { title = 'Loja de Hunt Points', intro = 'Baús e itens' },
+    shop = { title = 'Loja de Hunt Points', intro = 'Você ganha Hunt Points ao completar tasks' },
 }
 local tickEvent
 local messageEvent
@@ -200,6 +200,14 @@ local function setBar(bar, value, total, color)
     bar.value:setText(string.format('%s / %s', formatNumber(value), formatNumber(total)))
 end
 
+-- the line at the foot when nothing was answered: in the shop, where the
+-- points come from
+local function idleMessage()
+    local shop = currentTab == 'shop'
+    window.message:setText(shop and tr(SECTIONS.shop.intro) .. '.' or '')
+    window.message:setColor('#909090')
+end
+
 local function showMessage(text, ok)
     if not window then
         return
@@ -212,7 +220,7 @@ local function showMessage(text, ok)
     messageEvent = scheduleEvent(function()
         messageEvent = nil
         if window then
-            window.message:setText('')
+            idleMessage()
         end
     end, 8000)
 end
@@ -631,7 +639,7 @@ local function renderClock(box, kind)
     if not left then
         -- no clock: the task's own time, and the next medal's limit
         local time = runTime(kind)
-        box.time:setText(time and clockText(time) or tr('Sem relógio'))
+        box.time:setText(time and clockText(time) or tr('Sem limite de tempo'))
         box.time:setColor('#c0c0c0')
         local medal, limit, color = nextMedal(kind)
         if time and medal then
@@ -2975,6 +2983,14 @@ function handlers.message(data)
             refresh()
         end
     end
+    -- (asked from the bar or a card, with the window closed: over the map)
+    if not window or not window:isVisible() then
+        local messages = modules.game_textmessage
+        if messages and data.text and data.text ~= '' then
+            messages[data.ok and 'displayStatusMessage' or 'displayFailureMessage'](data.text)
+        end
+        return
+    end
     showMessage(data.text, data.ok)
 end
 
@@ -3134,8 +3150,11 @@ function selectTab(tab)
     window.trailTab:setVisible(not split)
     window.shopTab:setVisible(not split)
     window.sectionIntro:setVisible(split)
+    window:setText(tr(SECTIONS[tab].title))
+    if not messageEvent then
+        idleMessage()
+    end
     if split then
-        window:setText(tr(SECTIONS[tab].title))
         window.sectionIntro:setText(tr(SECTIONS[tab].intro))
     end
     updateSectionButtons()
@@ -3224,11 +3243,16 @@ end
 local function onGameStart()
     if not next(sectionButtons) and modules.game_brevespanel then
         for tab, row in pairs(SECTION_ROWS) do
-            sectionButtons[tab] = modules.game_brevespanel.addFeature(row, function() openSection(tab) end)
+            sectionButtons[tab] = modules.game_brevespanel.addFeature(row, function()
+                -- (the row of the tasks opens on the one that runs)
+                openSection(tab == 'tasks' and runningTask('trail') and 'trail' or tab)
+            end)
         end
         if not next(sectionButtons) then
             sectionButtons = {}
         end
+        modules.game_brevespanel.addFeature('home', function() send({ action = 'home' }) end)
+        modules.game_brevespanel.addFeature('outfit', function() g_game.requestOutfit() end)
         updateBadge()
     end
     -- ask for the tasks once, quietly, so the panel row can show them

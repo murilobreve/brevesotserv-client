@@ -60,15 +60,30 @@ local function moveSpecialToolTip(first)
     SpecialToolTipLabel:setPosition(pos)
 end
 
+local watchEvent
+
+-- a widget that goes away under a still mouse (the x of a card) gets no hover
+-- change, and its tooltip stayed on the screen
+local function watchHovered()
+    watchEvent = nil
+    local widget = currentHoveredWidget
+    if not widget then
+        return
+    end
+    if widget:isDestroyed() or not widget:isVisible() then
+        currentHoveredWidget = nil
+        g_tooltip.hide()
+        g_tooltip.hideSpecial()
+        return
+    end
+    watchEvent = scheduleEvent(watchHovered, 250)
+end
+
 local function onWidgetDestroy(widget)
     if widget == currentHoveredWidget then
-        if widget.tooltip or widget.parseColoreDisplay then
-            g_tooltip.hide()
-        end
-        if widget.specialtooltip then
-            g_tooltip.hideSpecial()
-        end
         currentHoveredWidget = nil
+        g_tooltip.hide()
+        g_tooltip.hideSpecial()
     end
 end
 
@@ -83,6 +98,9 @@ local function onWidgetHoverChange(widget, hovered)
         elseif widget.parseColoreDisplay and not g_mouse.isPressed() then
             g_tooltip.parseColoreDisplay(widget.parseColoreDisplay)
             currentHoveredWidget = widget
+        end
+        if currentHoveredWidget and not watchEvent then
+            watchEvent = scheduleEvent(watchHovered, 250)
         end
     else
         if widget == currentHoveredWidget then

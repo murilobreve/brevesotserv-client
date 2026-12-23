@@ -176,7 +176,8 @@ function TaskTier.placeCard(widget)
     if not map then
         return
     end
-    local top = 66
+    -- (under the level up's banner, which hid the card's title)
+    local top = 98
     local left = math.floor((map:getWidth() - widget:getWidth()) / 2)
     local right, bottom = 0, 0
     for _, child in ipairs(map:getChildren()) do

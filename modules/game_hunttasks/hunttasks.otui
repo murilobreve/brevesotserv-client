@@ -907,7 +907,7 @@ ShopPrice < ShopPanelDark
   text-offset: -6 0
   font: verdana-11px-antialised
   color: #dfdfdf
-  icon: /images/mythos/atlas/purse16
+  icon: /game_brevespanel/images/tasks
   icon-align: right
   icon-offset: -4 0
 

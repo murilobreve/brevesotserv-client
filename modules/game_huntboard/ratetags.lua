@@ -1,4 +1,4 @@
--- The experience rate of a monster, small under its health bar: "xp x1.8"
+-- The experience rate of a monster, a small dark chip under its health bar: "XP x1,8"
 -- (the owner, 2026-12-23: the icon on the name was not seen, and large words
 -- over it were "meio feio... mais discreto, menorzinho, embaixo da barra").
 -- One soft colour, warmer only near the top rate; from SHOW_FROM up, only on
@@ -49,6 +49,9 @@ local function pictureRect()
     return mapRect
 end
 
+-- the monster under the tag shows too: at the bottom edge the tag stood alone
+local FEET = 24
+
 local function clipToMap(widget)
     local rect = pictureRect()
     if not rect then
@@ -56,7 +59,7 @@ local function clipToMap(widget)
     end
     local pos = widget:getPosition()
     local inside = pos.x >= rect.x and pos.y >= rect.y
-        and pos.x + widget:getWidth() <= rect.x + rect.width and pos.y + widget:getHeight() <= rect.y + rect.height
+        and pos.x + widget:getWidth() <= rect.x + rect.width and pos.y + widget:getHeight() + FEET <= rect.y + rect.height
     if widget.inside ~= inside then
         widget.inside = inside
         widget:setOpacity(inside and 1 or 0)
@@ -99,9 +102,10 @@ function RateTags.set(creature, tenths)
         widget:lower()
         widget.onGeometryChange = clipToMap
     end
-    widget:setText(string.format('xp x%.1f', tenths / 10))
+    widget:setText('XP x' .. oneDecimal(tenths / 10))
     widget:setColor(tenths >= HOT_FROM and HOT_COLOR or COLOR)
-    widget:resizeToText()
+    local text = widget:getTextSize()
+    widget:setSize({ width = text.width + 8, height = text.height + 2 })
     -- the map hands the point over the middle of the head
     widget:setMarginLeft(-math.floor(widget:getWidth() / 2))
     widget:setMarginTop(UNDER_BAR)

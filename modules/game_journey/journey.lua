@@ -463,7 +463,7 @@ local function showCard(hunt)
     if task then
         local o = task.outfit or {}
         card.title:setText(tr('Your first task: %s', task.name))
-        card.rates:setText(tr('Kill %d. The teleport is free.', task.need))
+        card.rates:setText(tr('Kill %d. The teleport is free.\nClick the monster to attack.', task.need))
         card.creature:setOutfit({ type = o[1] or 0, head = o[2] or 0, body = o[3] or 0, legs = o[4] or 0, feet = o[5] or 0, addons = o[6] or 0 })
     else
         card.title:setText(tr('%s, for your level', hunt.name))

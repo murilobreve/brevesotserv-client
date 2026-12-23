@@ -197,7 +197,7 @@ JourneyWindow < MiniWindow
 
 // the best hunt for the player's level now, over the bottom left of the map
 JourneyHuntCard < HudCard
-  size: 268 84
+  size: 268 96
 
   UICreature
     id: creature
@@ -218,6 +218,7 @@ JourneyHuntCard < HudCard
     anchors.top: title.bottom
     anchors.left: title.left
     margin-top: 2
+    height: 28
 
   JourneyCloseButton
     id: closeButton

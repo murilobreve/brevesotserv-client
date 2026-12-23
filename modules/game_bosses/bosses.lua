@@ -966,8 +966,12 @@ renderDetail = function()
     d.wiki:setText('Wiki')
     -- (the line under the name says when the room is taken: "Ir para a sala
     -- (ocupada agora)" ran under the portal)
-    d.go:setText(tr('Ir para a sala'))
-    d.go:setEnabled(true)
+    -- (a boss he has no level for: the button says so, it answered "Saia do
+    -- combate antes" to who could not go anyway)
+    local mine = g_game.getLocalPlayer() and g_game.getLocalPlayer():getLevel() or 0
+    local shut = mine > 0 and mine < gateOf(boss)
+    d.go:setText(shut and tr('Abre no level %d', gateOf(boss)) or tr('Ir para a sala'))
+    d.go:setEnabled(not shut)
 end
 
 -- ---------------------------------------------------------------- Rare boss

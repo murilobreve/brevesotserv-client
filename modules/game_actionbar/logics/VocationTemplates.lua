@@ -88,6 +88,20 @@ VocationHotkeyTemplates = {
     },
 }
 
+-- F1 before the first template's healing can be cast (exura vita and exura san
+-- are of higher levels: a new character's only F key with a use was grey)
+local FIRST_HEAL = { Sorcerer = 30, Druid = 30, Paladin = 35 }
+
+local function templateFor(setName, level)
+    local full = VocationHotkeyTemplates[setName]
+    if not full or level >= (FIRST_HEAL[setName] or 0) then
+        return full
+    end
+    local early = table.recursivecopy(full)
+    early[1] = { 'exura' }
+    return early
+end
+
 -- translateVocation() (const.lua) gives the promoted server id
 local SET_OF_VOCATION = {
     [5] = 'Sorcerer',
@@ -105,6 +119,8 @@ function useVocationHotkeySet()
     if not setName then
         return false
     end
-    ApiJson.useVocationHotkeySet(setName, VocationHotkeyTemplates[setName], g_game.getCharacterName())
+    -- (both: a bar still as one of them came is filled again for the level)
+    ApiJson.useVocationHotkeySet(setName, templateFor(setName, localPlayer:getLevel()), g_game.getCharacterName(),
+        { templateFor(setName, 0), VocationHotkeyTemplates[setName] })
     return true
 end
