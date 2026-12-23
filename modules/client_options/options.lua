@@ -152,13 +152,13 @@ local function setupComboBox()
         end, 50)
     end
 
-    mouseControlModeCombobox:addOption('Regular Controls', 0)
-    mouseControlModeCombobox:addOption('Classic Controls', 1)
-    mouseControlModeCombobox:addOption('Left Smart-Click', 2)
+    mouseControlModeCombobox:addOption(tr('Regular Controls'), 0)
+    mouseControlModeCombobox:addOption(tr('Classic Controls'), 1)
+    mouseControlModeCombobox:addOption(tr('Left Smart-Click'), 2)
 
-    lootControlModeCombobox:addOption('Loot: Right', 0)
-    lootControlModeCombobox:addOption('Loot: SHIFT+Right', 1)
-    lootControlModeCombobox:addOption('Loot: Left', 2)
+    lootControlModeCombobox:addOption(tr('Loot: Right'), 0)
+    lootControlModeCombobox:addOption(tr('Loot: SHIFT+Right'), 1)
+    lootControlModeCombobox:addOption(tr('Loot: Left'), 2)
     
     lootControlModeCombobox.onOptionChange = function(comboBox, option)
         setOption('lootControlMode', comboBox:getCurrentOption().data)

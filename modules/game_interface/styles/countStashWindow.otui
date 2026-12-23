@@ -5,6 +5,8 @@ CountStashWindow < MainWindow
 
   SpinBox
     id: spinBox
+    // (only takes the keys: the amount is on the item)
+    opacity: 0
     anchors.left: parent.left
     anchors.top: parent.top
     width: 1

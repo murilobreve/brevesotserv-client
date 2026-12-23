@@ -261,10 +261,10 @@ function createEditWindow(widget)
     local id = widget:getId():sub(4)
     -- @Groups
     if not g_game.getFeature(GameVipGroups) then
-        editVipWindow:setText('Edit VIP')
+        editVipWindow:setText(tr('Edit VIP'))
         editVipWindow:setSize('272 170')
     else
-        editVipWindow:setHeight(350 + 2 * (#vipGroups))
+        editVipWindow:setHeight(362 + 2 * (#vipGroups))
     end
     editVipWindow.groups:destroyChildren()
     table.sort(vipGroups, function(a, b)
