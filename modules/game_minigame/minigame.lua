@@ -40,7 +40,7 @@ local clockEvent
 local bound = false
 local boundChat -- the chat's input the key is also bound on
 local lastAct = 0
-local holder -- who else holds Space now: { name, down } (game_truco)
+local holder -- who else holds Space now: { name, down, up } (game_truco, football.lua)
 local shownGame -- the game of the HUD shown
 local canKick = false
 local lastKick = 0
@@ -111,6 +111,12 @@ local function onSpace()
     return true
 end
 
+local function onSpaceUp()
+    if holder and holder.up then
+        holder.up()
+    end
+end
+
 local function bind(on)
     if on == bound then
         return
@@ -123,24 +129,29 @@ local function bind(on)
     local input = console and console.consoleTextEdit
     if on then
         g_keyboard.bindKeyDown('Space', onSpace)
+        g_keyboard.bindKeyUp('Space', onSpaceUp)
         if input then
             g_keyboard.bindKeyDown('Space', onSpace, input)
+            g_keyboard.bindKeyUp('Space', onSpaceUp, input)
             boundChat = input
         end
     else
         g_keyboard.unbindKeyDown('Space', onSpace)
+        g_keyboard.unbindKeyUp('Space', onSpaceUp)
         if boundChat then
             g_keyboard.unbindKeyDown('Space', onSpace, boundChat)
+            g_keyboard.unbindKeyUp('Space', onSpaceUp, boundChat)
             boundChat = nil
         end
     end
 end
 
 -- Space for another module's game (the Truco table): the same rules, a
--- sentence in the chat keeps its spaces. `down` nil lets it go
-function holdSpace(name, down)
+-- sentence in the chat keeps its spaces. `down` nil lets it go; `up` is the
+-- key let go
+function holdSpace(name, down, up)
     if down then
-        holder = { name = name, down = down }
+        holder = { name = name, down = down, up = up }
         bind(true)
     elseif holder and holder.name == name then
         holder = nil
@@ -176,6 +187,7 @@ local function placeCorners()
 end
 
 local function close()
+    Football.close()
     bind(holder ~= nil)
     if clockEvent then
         removeEvent(clockEvent)
@@ -194,6 +206,11 @@ local function close()
         leaveBox = nil
     end
     placeCorners()
+end
+
+-- An arrow before it is a step (game_walk): football's choice takes it
+function onWalkKey(dir)
+    return Football.walkKey(dir)
 end
 
 -- The Bomb Arena walks the grid's four ways (game_walk asks before a step):
@@ -310,6 +327,12 @@ end
 local function show(data)
     local parent = mapPanel()
     if not parent then
+        return
+    end
+    if data.foot then
+        -- football has boxes of its own (football.lua)
+        shownPhase, shownIcons = data.phase, 1
+        Football.show(data)
         return
     end
     closeLeaveBox()
@@ -476,6 +499,10 @@ local function show(data)
 end
 
 local function onOpcode(protocol, opcode, buffer)
+    if buffer:sub(1, 1) == '~' then
+        Football.line(buffer:sub(2))
+        return
+    end
     local ok, data = pcall(json.decode, buffer)
     if ok and type(data) == 'table' and data.hub then
         -- the Eventos window's list (events.lua)
@@ -501,6 +528,8 @@ end
 
 function init()
     g_ui.importStyle('minigame')
+    g_ui.importStyle('football')
+    Football.askLeave = leaveGame
     initEvents()
     ProtocolGame.registerExtendedOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = eventsGameStart, onGameEnd = onGameEnd })

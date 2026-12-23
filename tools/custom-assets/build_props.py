@@ -33,9 +33,50 @@ PREFIX = 'sprites-props-'
 
 # `drop`: flags of the official item the prop must not have (a shop that
 # buys it, a furniture kit it packs into); `set`: flags it gets on top
+# `pattern`, `at`, `pick`, `frames`: one item over a whole picture (tiles_of).
 # `look: 'ref'`: no picture of ours, the official item's own sprites (an
 # official thing that behaves otherwise)
 TRUCO_SETS = ('school', 'yellow', 'red', 'checked')
+
+
+
+def pitch_props():
+    """the football stadium's (tools/football/build_pitch.py draws it; the server's tools/maps/build_minigames.py lays it).
+
+    One item covers a whole picture: its pattern goes by the position on the map, `at` being the map position of the
+    picture's first tile. The ids: 60360 the grass, 60361 the same where nobody walks, 60362-60365 the walls (north, south,
+    west, east), 60366-60367 the goals, 60368-60369 the corner flags, 60380 + 4 per kit the crowd (north, south, west, east)."""
+    still = {'unmove': True}
+    solid = {'unmove': True, 'unpass': True}
+    x, y = 4460, 1600  # the pitch's first tile
+    grass = {'ref': 4526, 'name': 'grass', 'file': 'pitch/ground', 'pattern': (33, 17), 'at': (x - 3, y - 1)}
+    props = [
+        {'id': 60360, **grass, 'set': still},
+        {'id': 60361, **grass, 'set': solid},
+        # (lit: the pitch is as bright at night)
+        {'id': 60362, 'name': 'painted wall', 'ref': 2222, 'file': 'pitch/wall-north', 'pattern': (33, 1), 'at': (x - 3, 0), 'set': solid, 'light': (8, 215)},
+        {'id': 60363, 'name': 'wall', 'ref': 2222, 'file': 'pitch/wall-south', 'pattern': (2, 1), 'at': (x - 3, 0), 'set': solid, 'light': (8, 215)},
+        {'id': 60364, 'name': 'painted wall', 'ref': 2224, 'file': 'pitch/wall-west', 'pattern': (1, 2), 'at': (0, y - 1), 'set': solid},
+        {'id': 60365, 'name': 'wall', 'ref': 2224, 'file': 'pitch/wall-east', 'pattern': (1, 2), 'at': (0, y - 1), 'set': solid},
+        # (`top`: the net is over who stands in the goal)
+        {'id': 60366, 'name': 'goal', 'ref': 2222, 'file': 'pitch/goal-west', 'pattern': (4, 6), 'at': (x - 3, y + 4), 'drop': ['unpass'], 'set': {'unmove': True, 'top': True}},
+        {'id': 60367, 'name': 'goal', 'ref': 2222, 'file': 'pitch/goal-east', 'pattern': (4, 6), 'at': (x + 25, y + 4), 'drop': ['unpass'], 'set': {'unmove': True, 'top': True}},
+        {'id': 60368, 'name': 'corner flag', 'ref': 2222, 'file': 'pitch/corner-west', 'set': solid},
+        {'id': 60369, 'name': 'corner flag', 'ref': 2222, 'file': 'pitch/corner-east', 'set': solid},
+    ]
+    crowds = (
+        # (the second tier is the same picture moved, so that nobody sees it repeat)
+        ('north', 'north', (12, 6), (x, y - 7), lambda c, r: (c + 6 * (r // 3), r % 3)),
+        ('south', 'south', (6, 6), (x, y + 16), lambda c, r: (c + 3 * (r // 3), r % 3)),
+        ('west', 'side', (6, 6), (x - 9, y), lambda c, r: (c % 3, r + 3 * (c // 3))),
+        ('east', 'side', (6, 6), (x + 30, y), lambda c, r: (2 - c % 3, r + 3 * (c // 3))),
+    )
+    for index, kit in enumerate('brasil alemanha argentina portugal verdao timao mengao tricolor vascao gremio colorado galo'.split()):
+        for side, (where, picture, pattern, at, pick) in enumerate(crowds):
+            props.append({'id': 60380 + index * 4 + side, 'name': 'crowd', 'ref': 2222, 'file': 'pitch/%s-%s' % (picture, kit),
+                          'pattern': pattern, 'at': at, 'pick': pick, 'mirror': where == 'east', 'frames': 2, 'set': solid})
+    return props
+
 
 PROPS = [
     # (the Truco tavern's yellow bar table, 60150, was tried here and taken
@@ -59,7 +100,7 @@ PROPS = [
     # ... and four chairs: the one north, east, south, west of it (60340 + 4 per set)
     {'id': 60340 + s * 4 + side, 'name': 'bar chair', 'ref': ref, 'file': 'truco-%s-chair-%s' % (name, where), 'set': {'unmove': True}}
     for s, name in enumerate(TRUCO_SETS) for side, (where, ref) in enumerate((('north', 2360), ('east', 2361), ('south', 2358), ('west', 2359)))
-]
+] + pitch_props()
 
 
 def picture_of(prop):
@@ -71,6 +112,26 @@ def picture_of(prop):
     return Image.open(os.path.join(ART, 'props', prop['file'] + '.png')).convert('RGBA')
 
 
+def tiles_of(prop):
+    """the 32x32 pictures of a prop with a `pattern`, in the client's order: every row and column of it, frame by frame
+
+    The client shows column (map x % columns), row (map y % rows), so the picture is turned until `at` falls on its first
+    tile. Its frames are one under the other. `pick(column, row)`: which tile of the picture goes there (else the same)"""
+    picture = Image.open(os.path.join(ART, 'props', prop['file'] + '.png')).convert('RGBA')
+    columns, rows = prop['pattern']
+    frames = prop.get('frames', 1)
+    wide, high = picture.width // 32, picture.height // 32 // frames
+    for frame in range(frames):
+        for row in range(rows):
+            for column in range(columns):
+                c, r = (column - prop['at'][0]) % columns, (row - prop['at'][1]) % rows
+                if 'pick' in prop:
+                    c, r = prop['pick'](c, r)
+                c, r = c % wide, r % high + frame * high
+                tile = picture.crop((c * 32, r * 32, c * 32 + 32, r * 32 + 32))
+                yield tile.transpose(Image.FLIP_LEFT_RIGHT) if prop.get('mirror') else tile
+
+
 def official_objects(A, things_dir):
     catalog = json.load(open(os.path.join(things_dir, 'catalog-content.json')))
     name = next(e['file'] for e in catalog if e['type'] == 'appearances')
@@ -79,7 +140,7 @@ def official_objects(A, things_dir):
     return {o.id: o for o in things.object}
 
 
-def make_prop(A, prop, ref, sprite_id):
+def make_prop(A, prop, ref, sprite_ids):
     o = A.Appearance()
     o.CopyFrom(ref)
     o.id = prop['id']
@@ -88,14 +149,22 @@ def make_prop(A, prop, ref, sprite_id):
         o.flags.ClearField(flag)
     for flag, value in prop.get('set', {}).items():
         setattr(o.flags, flag, value)
-    if sprite_id is None:  # the official item's own look
+    if 'light' in prop:
+        o.flags.light.brightness, o.flags.light.color = prop['light']
+    if sprite_ids is None:  # the official item's own look
         return o
     del o.frame_group[1:]
     info = o.frame_group[0].sprite_info
     del info.sprite_id[:]
-    info.sprite_id.append(sprite_id)
-    info.pattern_width = info.pattern_height = info.pattern_depth = info.layers = 1
+    info.sprite_id.extend(sprite_ids)
+    info.pattern_width, info.pattern_height = prop.get('pattern', (1, 1))
+    info.pattern_depth = info.layers = 1
     info.ClearField('animation')
+    if prop.get('frames', 1) > 1:
+        info.animation.synchronized = True
+        info.animation.loop_type = A.ANIMATION_LOOP_TYPE_INFINITE
+        for _ in range(prop['frames']):
+            info.animation.sprite_phase.add(duration_min=420, duration_max=420)
     return o
 
 
@@ -128,27 +197,33 @@ def main():
     server_refs = {o.id: o for o in server.object}
 
     first = max(e['lastspriteid'] for e in catalog if e['type'] == 'sprite') + 1
-    pictures, client_props, server_props = [], [], []
+    pictures, client_props, server_props, seen = [], [], [], {}
     for prop in PROPS:
         if prop.get('look') == 'ref':
             client_props.append(make_prop(A, prop, official[prop['ref']], None))
             server_props.append(make_prop(A, prop, server_refs[prop['ref']], None))
             continue
-        picture = picture_of(prop)
-        if picture.size != (32, 32):
-            raise ValueError(f"{prop['file']}: {picture.size}, a prop is 32x32")
-        sprite_id = first + len(pictures)
-        pictures.append(picture)
-        client_props.append(make_prop(A, prop, official[prop['ref']], sprite_id))
-        server_props.append(make_prop(A, prop, server_refs[prop['ref']], sprite_id))
+        ids_of = []
+        for picture in tiles_of(prop) if 'pattern' in prop else [picture_of(prop)]:
+            if picture.size != (32, 32):
+                raise ValueError(f"{prop['file']}: {picture.size}, a prop is 32x32")
+            key = picture.tobytes()
+            if key not in seen:  # (the same picture twice is one sprite)
+                seen[key] = first + len(pictures)
+                pictures.append(picture)
+            ids_of.append(seen[key])
+        client_props.append(make_prop(A, prop, official[prop['ref']], ids_of))
+        server_props.append(make_prop(A, prop, server_refs[prop['ref']], ids_of))
 
-    name = '(no sheet: every prop has an official look)'
-    if pictures:
-        data = sheet_bytes(pictures, 32)
+    sheets = 0
+    for start in range(0, len(pictures), 144):  # (a sheet holds 12 x 12)
+        part = pictures[start:start + 144]
+        data = sheet_bytes(part, 32)
         name = PREFIX + hashlib.sha256(data).hexdigest()[:16] + '.bmp.lzma'
         open(os.path.join(pack_dir, name), 'wb').write(data)
-        catalog.append({'type': 'sprite', 'file': name, 'spritetype': 0, 'firstspriteid': first,
-                        'lastspriteid': first + len(pictures) - 1, 'area': 32})
+        catalog.append({'type': 'sprite', 'file': name, 'spritetype': 0, 'firstspriteid': first + start,
+                        'lastspriteid': first + start + len(part) - 1, 'area': 32})
+        sheets += 1
     pack.object.extend(client_props)
     open(os.path.join(pack_dir, dat_name), 'wb').write(pack.SerializeToString())
     json.dump(catalog, open(catalog_path, 'w'), indent=2)
@@ -158,7 +233,7 @@ def main():
     server.object.extend(kept)
     server.object.extend(server_props)
     open(server_dat, 'wb').write(server.SerializeToString())
-    print('ok', len(PROPS), 'props,', len(pictures), 'new sprites', name)
+    print('ok', len(PROPS), 'props,', len(pictures), 'new sprites in', sheets, 'sheets')
 
 
 if __name__ == '__main__':

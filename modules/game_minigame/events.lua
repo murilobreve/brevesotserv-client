@@ -350,9 +350,15 @@ renderDetail = function()
     -- are open now, for free (a new player paid 20k to open an event
     -- nobody came to, or gave up)
     local link = detail.roomsLink
-    link:setVisible(event.key == 'bomb' and hub.rooms ~= nil and not event.open and not event.joined)
-    link:setText(L('Jogar numa sala'))
-    link:setTooltip(L('As Salas de Bombas abrem a qualquer hora, sem custo: entre e chame alguém.'))
+    link:setVisible((event.key == 'bomb' and hub.rooms ~= nil and not event.open and not event.joined) or event.free ~= nil)
+    if event.key == 'ball' then
+        -- (a match for nothing, with bots: the server's M.openFree)
+        link:setText(L('Jogar agora, grátis'))
+        link:setTooltip(L('Uma pelada sem custo e sem prêmio: os bots completam os times.'))
+    else
+        link:setText(L('Jogar numa sala'))
+        link:setTooltip(L('As Salas de Bombas abrem a qualquer hora, sem custo: entre e chame alguém.'))
+    end
     local go = detail.go
     go:setVisible(true)
     go:setTooltip('')
@@ -773,6 +779,17 @@ local function closeLeaveBox()
 end
 
 -- the one button of the chosen event
+-- the button beside it: football for nothing, else the Bomb Arena's rooms
+function freeGo()
+    local event = eventOf(chosen)
+    if event and event.key == 'ball' then
+        expect('ball')
+        send('free', 'ball')
+    else
+        roomsPage('rooms', true)
+    end
+end
+
 function eventGo()
     local event = eventOf(chosen)
     if not event then

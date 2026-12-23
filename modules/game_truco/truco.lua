@@ -411,7 +411,8 @@ local function drawTable()
         -- whose turn it is
         if acting[seat] and entry then
             place('arrow' .. seat, 'TrucoArrow', step[1] * 2, step[2] * 2, function(arrow)
-                centre(arrow, -0.2, -1.2)
+                -- (the score is over the seat at the top: there it goes beside him)
+                centre(arrow, seat == 1 and -1.05 or -0.2, seat == 1 and -0.35 or -1.2)
             end)
             -- (his own time is on the box of the keys: his cards lie there)
             place('time' .. seat, 'TrucoTime', step[1] * 2, step[2] * 2, function(bar)
