@@ -1081,7 +1081,17 @@ local function tilesNear(npc)
 end
 
 -- says hi to a NPC; from afar he walks there first (8 s at most)
+-- the truco players at the table hold no talk: a click on them got no answer
+local function isTrucoPlayer(npc)
+    local name = npc:getName():lower()
+    return name:find('do truco$') or name:find('sete copas$') or name:find('dona cida$')
+end
+
 function talkToNpc(npc)
+    if isTrucoPlayer(npc) then
+        modules.game_textmessage.displayGameMessage(tr('To play truco: Challenge, Events, Truco.'))
+        return
+    end
     removeEvent(npcWalkEvent)
     npcWalkEvent = nil
     local distance = distanceTo(npc)

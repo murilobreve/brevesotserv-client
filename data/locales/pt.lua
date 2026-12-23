@@ -47,6 +47,7 @@ locale = {
     ["The Wiki shows who sells each item."] = "A Wiki mostra quem vende cada item.",
     ["For you"] = "Para você",
     ["Too early"] = "Ainda é cedo",
+    ["To play truco: Challenge, Events, Truco."] = "Para jogar truco: Desafiar, Eventos, Truco.",
     ["Runes & Wands"] = "Runas e varinhas",
     ["Nothing to sell now.\nAuto Loot only takes what is worth %d gold or more.\nYou change the price in the Auto Loot window."] = "Nada para vender agora.\nO Auto Loot só pega o que vale %d gold ou mais.\nVocê muda esse valor na janela Auto Loot.",
     ["Exiva Options are only available on Optional Pvp game worlds"] = "As opções de Exiva só existem em mundos de PvP opcional",
