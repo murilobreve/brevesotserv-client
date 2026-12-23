@@ -567,7 +567,7 @@ local function lootLine(raw)
     end
     for index = 1, math.min(#pieces, LOOT_NAMES) do
         local piece = pieces[index]
-        parts[#parts + 1] = piece.count > 1 and piece.count .. ' ' .. piece.name or piece.name
+        parts[#parts + 1] = piece.count .. ' ' .. piece.name
     end
     if #pieces > LOOT_NAMES then
         parts[#parts + 1] = tr('%d more', #pieces - LOOT_NAMES)

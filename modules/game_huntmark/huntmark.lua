@@ -2,11 +2,14 @@
 -- arrival (extended opcode 143, JSON { x, y, z, name }: hunt_tasks/
 -- 05_teleport.lua, HuntTaskTeleport.markArrival) and the minimap shows the
 -- teleport icon there, so the way back to the Voltar is easy to find. One
--- mark at a time: the next teleport moves it. It stays while the character
--- is online and goes away at logout (a temporary flag, not saved).
+-- mark at a time: the next teleport moves it. The flag is temporary; the mark
+-- is kept for the character, who may leave the game in the hunt and come back.
 
 local OPCODE = 143
 local ICON = '/game_brevespanel/images/teleport_small'
+
+local KEPT = 'huntmark' -- setting: character -> { mark, path }
+local KEPT_RANGE = 80
 
 local mark -- { pos, name } of the mark on the minimap now
 local path -- (below) the changes of floor since then
@@ -31,6 +34,60 @@ local function clear()
     path = {}
 end
 
+local function flat(pos)
+    return pos.x .. ',' .. pos.y .. ',' .. pos.z
+end
+
+local function read(text)
+    local x, y, z = tostring(text or ''):match('^(%d+),(%d+),(%d+)$')
+    return x and { x = tonumber(x), y = tonumber(y), z = tonumber(z) }
+end
+
+-- (text only: a settings node gives numbers and lists back as text)
+local function keep()
+    local player = g_game.getLocalPlayer()
+    if not mark or not player then
+        return
+    end
+    local steps = {}
+    for _, step in ipairs(path) do
+        steps[#steps + 1] = flat(step.from) .. '>' .. flat(step.to)
+    end
+    local all = g_settings.getNode(KEPT) or {}
+    all[player:getName()] = { at = flat(mark.pos), name = mark.name, path = table.concat(steps, ';') }
+    g_settings.setNode(KEPT, all)
+end
+
+-- back in the game in the hunt he left: the way home is known again
+local function restore()
+    local player = g_game.getLocalPlayer()
+    if mark or not player or not g_game.isOnline() then
+        return
+    end
+    local kept = (g_settings.getNode(KEPT) or {})[player:getName()]
+    local pos, at = player:getPosition(), kept and read(kept.at)
+    if not at or not pos then
+        return
+    end
+    local steps = {}
+    for from, to in tostring(kept.path or ''):gmatch('([%d,]+)>([%d,]+)') do
+        steps[#steps + 1] = { from = read(from), to = read(to) }
+    end
+    local last = steps[#steps] and steps[#steps].to or at
+    if last.z ~= pos.z or math.max(math.abs(last.x - pos.x), math.abs(last.y - pos.y)) > KEPT_RANGE then
+        return
+    end
+    local widget = minimap()
+    if widget then
+        widget:addFlag(at, ICON, tr('Way back'), true)
+        mark, path = { pos = at, name = tostring(kept.name or '') }, steps
+    end
+end
+
+local function onStart()
+    scheduleEvent(restore, 1500)
+end
+
 local function onArrival(protocol, opcode, data)
     if type(data) ~= 'table' or not tonumber(data.x) then
         return
@@ -44,6 +101,8 @@ local function onArrival(protocol, opcode, data)
     local name = tostring(data.name or '')
     widget:addFlag(pos, ICON, tr('Way back'), true)
     mark = { pos = pos, name = name }
+    keep()
+    g_settings.save()
 end
 
 -- "Voltar à cidade" out in the hunt: the character walks to the way back and
@@ -84,6 +143,7 @@ local function onPosition(player, newPos, oldPos)
     else
         path[#path + 1] = { from = oldPos, to = newPos }
     end
+    keep()
 end
 
 -- from the foot (or the top) of the stair of `step`, through it
@@ -196,14 +256,14 @@ end
 
 function init()
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onArrival)
-    connect(g_game, { onGameEnd = clear })
+    connect(g_game, { onGameStart = onStart, onGameEnd = clear })
     connect(LocalPlayer, { onPositionChange = onPosition })
 end
 
 function terminate()
     stopHome()
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
-    disconnect(g_game, { onGameEnd = clear })
+    disconnect(g_game, { onGameStart = onStart, onGameEnd = clear })
     disconnect(LocalPlayer, { onPositionChange = onPosition })
     clear()
 end
