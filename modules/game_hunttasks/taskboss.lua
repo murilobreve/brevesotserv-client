@@ -276,12 +276,9 @@ end
 -- the window as tall as the strip and the bosses' blocks ask
 function TaskBuild.fitWindow()
     local extra = (stripShown and STRIP_HEIGHT or 0) + #bosses * (BLOCK_HEIGHT + STRIP_GAP)
-    local delta = extra - TaskBuild.extraHeight
-    if delta ~= 0 then
+    if extra ~= TaskBuild.extraHeight then
         TaskBuild.extraHeight = extra
-        if window.tasksPanel:isVisible() then
-            window:setHeight(window:getHeight() + delta)
-        end
+        fitHeight() -- (hunttasks.lua)
     end
 end
 

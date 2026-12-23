@@ -482,16 +482,33 @@ local function near()
     return not pos or (pos.z == state.at.z and math.max(math.abs(pos.x - state.at.x), math.abs(pos.y - state.at.y)) <= NEAR)
 end
 
+-- the task card steps under the score's box, and back up when it goes
+local function placeCorners()
+    addEvent(function()
+        local tasks = modules.game_hunttasks
+        if tasks and tasks.TaskTier then
+            tasks.TaskTier.placeCorners()
+        end
+    end)
+end
+
+local function dropScore()
+    if alive(hud) then
+        hud:destroy()
+        placeCorners()
+    end
+    hud = nil
+end
+
 local function drawScore()
     local panel = mapPanel()
     if not panel then
         return
     end
-    if not near() then
-        if alive(hud) then
-            hud:destroy()
-        end
-        hud = nil
+    -- (between two games there is no score: only who sits there keeps the
+    -- box, for the stake and Levantar)
+    if not near() or (state.phase == 'lobby' and not state.me) then
+        dropScore()
         return
     end
     if not alive(hud) then
@@ -524,7 +541,9 @@ local function drawScore()
     local worth = ''
     if state.phase == 'lobby' then
         worth = state.stake and state.stake > 0 and L('Valendo %s por jogador', shortGold(state.stake)) or L('Até %d, pela honra', 12)
-        hud.points:setText('x')
+        hud.points:setText('')
+        hud.us:setText('')
+        hud.them:setText('')
     elseif state.phase == 'play' then
         worth = (state.value or 1) > 1 and L('A mão vale %d', state.value) or L('Vale 1')
     end
@@ -538,7 +557,12 @@ local function drawScore()
         hud.manilha:setText('')
         width = 2 * (math.max(54 + hud.us:getTextSize().width, right) + 24) + hud.points:getTextSize().width
     end
+    local before = hud:getWidth()
     hud:setWidth(math.min(panel:getWidth() - 8, math.max(360, width)))
+    if hud:getWidth() ~= before or not hud.placed then
+        hud.placed = true
+        placeCorners()
+    end
     for index = 1, 3 do
         local winner = state.rounds and state.rounds[index]
         local dot = hud.rounds:getChildById('round' .. index)
@@ -911,10 +935,7 @@ end
 local function closeAll()
     dropAll()
     clearHand()
-    if alive(hud) then
-        hud:destroy()
-    end
-    hud = nil
+    dropScore()
     if tickEvent then
         removeEvent(tickEvent)
         tickEvent = nil

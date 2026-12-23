@@ -497,6 +497,7 @@ function closeMenu()
         menu:ungrabMouse()
         menu:hide()
     end
+    g_keyboard.unbindKeyDown('Escape', closeMenu)
     if door then
         refreshDoorsSoon()
     end
@@ -516,6 +517,7 @@ local function showMenu(doorId)
     placeMenu(doorId)
     -- a click anywhere else closes it (onMousePress)
     menu:grabMouse()
+    g_keyboard.bindKeyDown('Escape', closeMenu)
     refreshDoorsSoon()
     placeCallout()
 end
@@ -600,20 +602,15 @@ local function doorTooltip(info, badge, source)
         return buttons[info.row] and rowTooltip(info.row) or tr(info.label)
     end
     local lines = { tr(info.label) }
-    -- the door's badge first: what its number counts (2026-12-06)
+    -- what is inside, in a line, then what the door's number counts
+    local inside = {}
+    for _, row in ipairs(menuRows(info.id)) do
+        inside[#inside + 1] = tr(featureOf(row:getId()).label)
+    end
+    lines[2] = table.concat(inside, ', ')
     local feature = badge and source and featureOf(source)
     if feature and feature.badgeTip then
         lines[#lines + 1] = badgeWords(feature, badge)
-    end
-    for _, row in ipairs(menuRows(info.id)) do
-        local id = row:getId()
-        local feature = featureOf(id)
-        local line = tr(feature.label)
-        local text = summaryOf(id)
-        if text then
-            line = line .. ': ' .. text
-        end
-        lines[#lines + 1] = '  ' .. line
     end
     return table.concat(lines, '\n')
 end
