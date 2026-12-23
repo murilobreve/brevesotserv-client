@@ -50,7 +50,9 @@ local NO_MEDALS = { name = true, level = true }
 
 -- the "My level" button: the hunts of the daily task's level window
 -- (hunt_tasks/00_config.lua, daily.levelWindow) and the wiki's "near my level"
-local MY_LEVEL = { 0.55, 1.1 }
+-- and never less than MY_LEVEL_ROOM levels above: 1.1x of level 8 is 8, and
+-- the list hid Troll and Bear (9), the best hunts of a new character
+local MY_LEVEL, MY_LEVEL_ROOM = { 0.55, 1.1 }, 3
 
 local PERIOD_LABELS = { hour = 'Hourly', day = 'Daily', month = 'Monthly' }
 local MEDALS = {
@@ -782,7 +784,12 @@ local function showDetail(monster)
     tile(detail.xpTile, tr('XP rate'), multText(monster.xp), xpTone(monster.xp))
     tile(detail.lootTile, tr('Loot rate'), multText(monster.loot), lootTone(monster.loot))
     tile(detail.rareTile, tr('Rare monsters'), multText(monster.rare), rareTone(monster.rare))
-    tile(detail.killTile, tr('XP per kill'), formatNumber(monster.perKill))
+    -- what the player gets: the board's number times his own rate of now (a
+    -- level 8 read 57 and got 12,937)
+    local skills = modules.game_skills
+    local gain = skills and skills.getExperienceRate and skills.getExperienceRate() or 1
+    tile(detail.killTile, tr('XP per kill'), formatShort(math.floor(monster.perKill * gain)))
+    detail.killTile:setTooltip(tr('For you, now: your XP Gain Rate is counted.'))
     tile(detail.goldTile, tr('Gold per kill'), monster.goldPerKill and formatNumber(monster.goldPerKill) or '-', '#f7a55f')
     tile(detail.spawnTile, tr('Health'), formatShort(monster.hpNow))
     local entries = {}
@@ -1024,7 +1031,7 @@ local function myLevelRange()
         return nil
     end
     local level = player:getLevel()
-    return tostring(math.floor(level * MY_LEVEL[1])), tostring(math.floor(level * MY_LEVEL[2]))
+    return tostring(math.floor(level * MY_LEVEL[1])), tostring(math.max(level + MY_LEVEL_ROOM, math.floor(level * MY_LEVEL[2])))
 end
 
 -- the chips show what the list is doing, whoever set it (a chip, the
@@ -1138,14 +1145,14 @@ local function setupFilterPanel()
         end
         local level = player:getLevel()
         section.levelMin:setText(tostring(math.floor(level * MY_LEVEL[1])))
-        section.levelMax:setText(tostring(math.floor(level * MY_LEVEL[2])))
+        section.levelMax:setText(tostring(math.max(level + MY_LEVEL_ROOM, math.floor(level * MY_LEVEL[2]))))
         onFilterChanged()
     end
     section.myLevel.onHoverChange = function(widget, hovered)
         local player = g_game.getLocalPlayer()
         if hovered and player then
             local level = player:getLevel()
-            widget:setTooltip(tr('Monsters for your level: %d to %d.', math.floor(level * MY_LEVEL[1]), math.floor(level * MY_LEVEL[2])))
+            widget:setTooltip(tr('Monsters for your level: %d to %d.', math.floor(level * MY_LEVEL[1]), math.max(level + MY_LEVEL_ROOM, math.floor(level * MY_LEVEL[2]))))
         end
     end
     local bar = window.ratesPanel.quickBar

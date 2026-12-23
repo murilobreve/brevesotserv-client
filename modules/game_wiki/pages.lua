@@ -111,7 +111,7 @@ WIKI_GROUPS = {
     { section = 'tibia', title = 'NPCs e quests', pages = { 'npcs', 'quests' } },
     { section = 'tibia', title = 'Magias', pages = { 'spells' } },
     { section = 'tibia', title = 'Hunts e viagem', pages = { 'hunts', 'travel' } },
-    { section = 'mythos', title = 'Início', pages = { 'mythos' } },
+    { section = 'mythos', title = 'Início', pages = { 'mythos', 'start' } },
     { section = 'mythos', title = 'Monstros raros', pages = { 'tiers', 'pale', 'ashen', 'obsidian', 'deathlord', 'huntboard' } },
     { section = 'mythos', title = 'Itens raros', pages = { 'items', 'grades', 'quality', 'pools' } },
     { section = 'mythos', title = 'Bônus', pages = { 'affixes', 'stacking', 'experience' } },
@@ -162,6 +162,25 @@ WIKI_PAGES.mythos = {
             { page = 'vip', title = 'VIP', text = 'O que o VIP dá e como conseguir.', item = 3381 },
             { page = 'autoloot', title = 'Autoloot', text = 'Como o loot vai sozinho para a sua bolsa.', item = 2854 },
         } },
+    },
+}
+
+-- what the bar's "?" opens
+WIKI_PAGES.start = {
+    menu = 'Como jogar',
+    title = 'Como jogar',
+    blocks = {
+        { 'table', widths = { 110, 430 }, head = { 'Quero', 'Como' },
+          rows = {
+              { 'Caçar', 'Botão Caçar, embaixo do mapa: escolha a hunt e o teleporte leva você até ela, de graça.' },
+              { 'Atacar', 'Clique no monstro. No teclado, a barra F1 a F12 usa as magias que já acenderam.' },
+              { 'Ver o bônus', '"xp x1.8" embaixo da vida do monstro: ele dá 1,8 vez a experiência. Muda a cada hora.' },
+              { 'Pegar o loot', 'Vai sozinho para a sua bolsa: gold, itens raros e o que vale 500 gold ou mais.' },
+              { 'Fugir', 'O portal por onde você chegou é área protegida: lá ninguém ataca você.' },
+              { 'Gastar', 'Tasks e bosses dão Hunt Points. Gaste em Evoluir, Loja.' },
+              { 'Mudar a roupa', 'Botão direito no seu personagem, Personalizar personagem.' },
+          } },
+        { 'links', { 'hunttasks', 'huntboard', 'welcome' } },
     },
 }
 

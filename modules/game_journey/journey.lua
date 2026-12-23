@@ -124,7 +124,7 @@ function hunted()
     end
     local trail, daily = taskState and taskState.trail, taskState and taskState.daily
     return trail ~= nil and ((trail.kills or 0) > 0 or (trail.index or 1) > 1)
-        or daily ~= nil and (daily.kills or 0) > 0 or false
+        or daily ~= nil and ((daily.kills or 0) > 0 or (daily.monster ~= nil and not daily.done)) or false
 end
 
 -- done before this login, or a character past a newcomer's levels: no panel
@@ -589,7 +589,9 @@ local function onPositionChange(creature, newPos, oldPos)
     if not creature:isLocalPlayer() then
         return
     end
-    if card and wentAt and os.time() - wentAt < 10 and newPos and oldPos
+    -- (any far teleport: he went to a hunt of his own choice, and the card
+    -- followed him there still pointing at the Troll)
+    if card and newPos and oldPos
         and math.max(math.abs(newPos.x - oldPos.x), math.abs(newPos.y - oldPos.y)) > 10 then
         closeForGood()
         hideCard()
@@ -846,6 +848,9 @@ end
 -- game_hunttasks tells the task and its kills
 function onTaskState(state)
     taskState = state
+    if card and hunted() then
+        hideCard()
+    end
     if window and window:isVisible() and journey then
         fillSoon()
     end

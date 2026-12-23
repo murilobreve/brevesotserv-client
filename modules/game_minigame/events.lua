@@ -93,7 +93,7 @@ local function clock(seconds)
     if seconds >= 3600 then
         return string.format('%d:%02d:%02d', math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
     end
-    return string.format('%d:%02d', math.floor(seconds / 60), seconds % 60)
+    return string.format('%dmin %02ds', math.floor(seconds / 60), seconds % 60)
 end
 
 -- 20000 -> "20k"

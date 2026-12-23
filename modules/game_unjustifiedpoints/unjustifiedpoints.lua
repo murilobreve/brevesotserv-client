@@ -155,6 +155,15 @@ end
 function online()
     if g_game.getFeature(GameUnjustifiedPoints) and not unjustifiedPointsButton then
         unjustifiedPointsWindow:setupOnStart() -- load character window configuration
+        -- closed until the player opens it (its icon comes at level 30): a
+        -- new character read "Unjustified Points" and nobody knew what it was
+        local windows = g_settings.getNode('CharMiniWindows')
+        local own = windows and windows[g_game.getCharacterName()]
+        local saved = own and own[unjustifiedPointsWindow:getId()]
+        -- (a place alone is saved for every window; `closed` only by a choice)
+        if not saved or saved.closed == nil then
+            unjustifiedPointsWindow:close(true)
+        end
         unjustifiedPointsButton = modules.game_mainpanel.addToggleButton('unjustifiedPointsButton',
         tr('Unjustified Points'), '/images/options/button_frags', toggle)
         unjustifiedPointsButton:setOn(false)

@@ -27,42 +27,14 @@ local pending, pendingAt
 local ART = '/images/mythos/atlas/'
 local PAGES = {
     { id = 'today', art = 'compass', text = { 'Hoje', 'Today' } },
-    { id = 'hunt', art = 'dragon', text = { 'Caçar', 'Hunt' } },
-    { id = 'challenge', art = 'demon', text = { 'Desafiar', 'Dare' } },
-    { id = 'grow', art = 'forge', text = { 'Evoluir', 'Evolve' } },
     { id = 'chests', art = 'gold', text = { 'Baús', 'Chests' } },
+    { id = 'feats', art = 'trophy', text = { 'Conquistas', 'Achievements' } },
     { id = 'wiki', art = 'scroll', text = { 'Wiki', 'Wiki' } },
 }
-local INNER = { feats = { 'Conquistas', 'Achievements' } }
--- (the pages carry the names of the bar's doors since 2026-12-23. The
--- Roulette, the Upgrade, the Maestria and the Temporada left the game that
--- day, the owner: "dá pra tirar... simplifique um pouco a interface")
-
--- Presentation only. Every destination reuses the feature's own controller.
--- A place is its picture, its name and what it says right now (stateOf); the
--- sentence is its tooltip (the owner, 2026-12-22: "a interface tem que falar
--- por si só").
-local DIRECTORY = {
-    hunt = {
-        { 'rates', 'portal', 'Hunts', 'Hunts', 'XP e loot de cada monstro, com teleporte.', 'XP and loot of every monster, with a teleport.' },
-        { 'tasks', 'scroll', 'Task livre', 'Free task', 'Você escolhe o monstro e a dificuldade.', 'You pick the monster and the difficulty.' },
-        { 'trail', 'dragon', 'Linked Tasks', 'Linked Tasks', 'Os monstros em sequência, do mais fraco ao mais forte.', 'The monsters in order, weakest to strongest.' },
-        { 'ranking', 'trophy', 'Ranking', 'Ranking', 'A disputa da semana e os recordes.', 'The week\'s standings and the records.' },
-        { 'board', 'banner', 'Ranking de caça', 'Hunt leaderboard', 'XP e kills das hunts.', 'XP and kills of the hunts.' },
-    },
-    challenge = {
-        { 'bosses', 'demon', 'Bosses', 'Bosses', 'Cada boss na sua sala.', 'Each boss in its own room.' },
-        { 'quests', 'scroll', 'Quests', 'Quests', 'As quests do mapa e o que elas dão.', 'The quests of the map and what they give.' },
-        { 'warroom', 'banner', 'Eventos', 'Events', 'Um evento por hora.', 'One event an hour.' },
-    },
-    grow = {
-        { 'trama', 'book', 'Opus', 'Opus', 'O tabuleiro da sua build.', 'The board of your build.' },
-        { 'shop', 'gold', 'Loja', 'Shop', 'Baús e itens por Hunt Points.', 'Chests and items for Hunt Points.' },
-        { 'market', 'purse', 'Mercado', 'Market', 'Compra e venda de itens raros.', 'Rare items bought and sold.' },
-        { 'totals', 'crystal', 'Meus bônus', 'My bonuses', 'A soma dos bônus dos seus itens raros.', 'What your rare items\' bonuses add up to.' },
-        { 'feats', 'trophy', 'Conquistas', 'Achievements', 'Troféus, selos e recordes.', 'Trophies, seals and records.' },
-    },
-}
+-- (Caçar, Desafiar and Evoluir were pages here too, with other lists than the
+-- bar's menus of the same names: three players who never saw the game got
+-- lost between the two, 2026-12-23. The bar's menus have every place now,
+-- "Baús" and "Meus bônus" too)
 
 -- state colours of the kit (AGENTS.md): done, close, missing
 local READY, RISKY, LOCKED = '#60f860', '#f7a55f', '#f75f5f'
@@ -344,7 +316,7 @@ local function renderWelcomeLine(w)
     elseif w.today then
         status, color = 'amanhã: ' .. (nextDay and nextDay.text or ''), TEXT
     elseif (w.level or 0) < (w.minLevel or 0) then
-        status, color = string.format('level %d', w.minLevel), DIM
+        status, color = string.format('começa no level %d', w.minLevel), DIM
     else
         status, color = '30 min hoje: ' .. (nextDay and nextDay.text or ''), RISKY
     end
@@ -1475,14 +1447,14 @@ renderChests = function()
     if c.fight then
         luck = { string.format('Mímico acordado: vença em %s', clock(left(c.fight.left))), LOCKED }
     elseif c.shelter then
-        luck = { string.format('Lugar seguro. Poeira %d%%', c.dud or 0), READY }
+        luck = { string.format('Lugar seguro. %d%% de vir só gold', c.dud or 0), READY }
     else
-        luck = { string.format('Mímico %d%%   Poeira %d%%', c.mimic or 0, c.dud or 0), RISKY }
+        luck = { string.format('%d%% de Mímico, %d%% de vir só gold', c.mimic or 0, c.dud or 0), RISKY }
     end
     local luckLabel = p.luck
     luckLabel:setText(tr(luck[1]))
     luckLabel:setColor(luck[2])
-    luckLabel:setTooltip(tr('' .. (c.shelter and (SHELTER_TEXT[c.shelter] or SHELTER_TEXT.pz) .. '\n' or '') .. 'Poeira: só um pouco de gold.\nAbrir numa zona de proteção é sempre seguro.\nFora dela, o baú pode ser um Mímico: um monstro raro do seu level acorda ao seu lado.\nVença-o (alguém pode ajudar) e o baú volta um nível melhor; se você morrer, ele se perde;\nse o Mímico for embora, o baú volta fechado.'))
+    luckLabel:setTooltip(tr('' .. (c.shelter and (SHELTER_TEXT[c.shelter] or SHELTER_TEXT.pz) .. '\n' or '') .. 'Abrir numa zona de proteção é sempre seguro.\nFora dela, o baú pode ser um Mímico: um monstro raro do seu level acorda ao seu lado.\nVença-o (alguém pode ajudar) e o baú volta um nível melhor; se você morrer, ele se perde;\nse o Mímico for embora, o baú volta fechado.'))
 
     local count = counts[chosenTier] or 0
     if count == 0 and not reel.result then
@@ -1519,7 +1491,7 @@ renderChests = function()
     p.odds:setHeight(8 + 14 * math.max(1, #(chosen and chosen.tiers or {})))
     p.odds:setVisible(showOdds)
     local toggle = p.openRow.oddsToggle
-    toggle:setText(tr(showOdds and 'fechar' or 'chances'))
+    toggle:setText(tr(showOdds and 'Fechar' or 'Ver prêmios'))
     toggle:setTooltip(tr(string.format('O que pode sair de um %s e a chance de cada prêmio.', chosen and chosen.name or 'baú')))
     toggle.onClick = function()
         showOdds = not showOdds
@@ -1527,7 +1499,7 @@ renderChests = function()
             render()
         else
             p.odds:setVisible(showOdds)
-            toggle:setText(tr(showOdds and 'fechar' or 'chances'))
+            toggle:setText(tr(showOdds and 'Fechar' or 'Ver prêmios'))
         end
     end
 
@@ -1605,45 +1577,14 @@ local function stateOf(target)
     end
 end
 
-local function renderDirectory()
-    local list = window.destinations
-    local key = page .. tostring(english())
-    for _, spec in ipairs(DIRECTORY[page]) do
-        key = key .. (canGo(spec[1]) and '1' or '0')
-    end
-    if list.lastAtlasKey ~= key then
-        list.lastAtlasKey = key
-        list:destroyChildren()
-        for _, spec in ipairs(DIRECTORY[page]) do
-            local target = spec[1]
-            local enabled = canGo(target)
-            if enabled or target ~= 'board' then
-                local tile = g_ui.createWidget('MythosAtlasTile', list)
-                tile.target = target
-                tile.art:setImageSource(ART .. spec[2] .. '40')
-                tile.name:setText(say(spec[3], spec[4]))
-                tile:setTooltip(say(spec[5], spec[6]))
-                tile:setEnabled(enabled)
-                tile.onClick = function() openTarget(target) end
-            end
-        end
-    end
-    for _, tile in ipairs(list:getChildren()) do
-        Facts.fill(tile.facts, stateOf(tile.target) or {}, { center = true, phantom = true })
-    end
-end
-
 local RENDER = { today = renderToday, chests = function() renderChests() end, feats = renderFeats }
-
-for id in pairs(DIRECTORY) do RENDER[id] = renderDirectory end
 
 local function layoutNavigation()
     local narrow = rootWidget and rootWidget:getWidth() < 830
     local width = narrow and 44 or 144
     if window:getWidth() ~= 672 + width then window:setWidth(672 + width) end
     window.pages:setWidth(width)
-    local section = INNER[page] and 'grow' or page
-    local heading = INNER[page]
+    local heading
     for _, entry in ipairs(PAGES) do
         local tab = window.pages:getChildById('page_' .. entry.id)
         if tab then
@@ -1651,14 +1592,13 @@ local function layoutNavigation()
             tab:setWidth(width)
             tab:setText(narrow and '' or title)
             tab:setTooltip(title)
-            tab:setChecked(entry.id == section)
+            tab:setChecked(entry.id == page)
             if entry.id == 'wiki' then tab:setEnabled(canGo('wiki')) end
         end
         if page == entry.id then heading = entry.text end
     end
     window.heading.name:setText(say(heading or 'Mythos'))
-    window.heading.back:setVisible(INNER[page] ~= nil)
-    window.heading.back:setText('< ' .. say('Evoluir', 'Evolve'))
+    window.heading.back:setVisible(false)
 end
 
 render = function()
@@ -1678,16 +1618,15 @@ render = function()
     -- Hoje and Baús are panels of their own; the other pages are a list
     local cards = page == 'today' and state ~= nil
     local chests = page == 'chests' and state ~= nil and state.chests ~= nil
-    local directory = DIRECTORY[page] ~= nil
     -- one height for every page: the menu never moves under the mouse
     window:setHeight(math.max(BASE_HEIGHT, cards and todayHeight() or 0, chests and showOdds and BASE_HEIGHT + 60 or 0))
-    window.destinations:setVisible(directory)
+    window.destinations:setVisible(false)
     window.today:setVisible(cards)
     window.chestsPage:setVisible(chests)
-    window.list:setVisible(not cards and not chests and not directory)
-    window.listScroll:setVisible(not cards and not chests and not directory)
+    window.list:setVisible(not cards and not chests)
+    window.listScroll:setVisible(not cards and not chests)
     rowCount = 0
-    if (not state and not directory) or (page == 'chests' and not chests) then
+    if not state or (page == 'chests' and not chests) then
         note('Carregando...', 1)
         return
     end
@@ -1709,7 +1648,7 @@ function openPage(id)
             window.listScroll:setValue(0)
             setOn(true)
             render()
-            if not DIRECTORY[id] then send({ action = 'state' }) end
+            send({ action = 'state' })
         end
     end
 end
@@ -1939,11 +1878,6 @@ local function tick()
         local width = rootWidget:getWidth() < 830 and 716 or 816
         if window:getWidth() ~= width then layoutNavigation() end
     end
-    if window and window:isVisible() and DIRECTORY[page] then
-        renderDirectory()
-        fillWallet()
-        return
-    end
     if window and window:isVisible() and state and not reel.rolling and (page == 'chests' or ticks % 6 == 0) then
         send({ action = 'state' })
     end
@@ -2108,20 +2042,12 @@ function toggle()
     end
 end
 
-function returnToAtlas(section)
-    if not DIRECTORY[section] then return end
-    local bar = modules.game_brevespanel
-    if bar and bar.atlasAvailable and bar.atlasAvailable('mythos') then
-        page = section
-        show()
-    end
-end
-
 local function onGameStart()
     state, trackerData = nil, nil
     if modules.game_brevespanel then
         if not panelButton then
             panelButton = modules.game_brevespanel.addFeature('mythos', toggle)
+            modules.game_brevespanel.addFeature('chests', mythosPage('chests'))
         end
     end
     -- the contract's lines and the row's badge, without the window: a
@@ -2150,7 +2076,6 @@ function init()
     window = g_ui.displayUI('mythos')
     window:hide()
     window:setText('Mythos')
-    window.heading.back.onClick = function() openPage('grow') end
     window.heading.points.onClick = function() openTarget('shop') end
     for _, entry in ipairs(PAGES) do
         local tab = g_ui.createWidget('MythosPage', window.pages)

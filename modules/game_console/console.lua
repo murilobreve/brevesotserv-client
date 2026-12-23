@@ -481,7 +481,9 @@ function disableChatOnCall()
         return
     end
 
-    if isChatEnabled() and not consoleToggleChat.isChecked then
+    -- only a chat that Enter opened for one message: Esc also closes windows,
+    -- and one press too many took the chat away and moved the whole screen
+    if walkAfterSend and isChatEnabled() and not consoleToggleChat.isChecked then
         toggleChat()
     end
 end

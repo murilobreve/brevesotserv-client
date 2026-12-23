@@ -37,8 +37,28 @@ local optionsShrink = false
 -- the Control Buttons page does not list it. Take an id out to bring it back.
 local HIDDEN_BUTTONS = { taskHuntButton = true, ForgeButton = true }
 
+-- Buttons a new character has no use for yet, by the level that brings them
+-- (28 icons at level 8: nobody knew half of them). The Control Buttons page
+-- lists what shows; a player who arranged his buttons sees his arrangement.
+local BUTTON_LEVEL = {
+    unjustifiedPointsButton = 30, analyzerButton = 30, preyButton = 30, preyTrackerButton = 30,
+    trackerButton = 30, taskboardTrackerButton = 30, ProficiencyButton = 30, rewardWall = 30,
+    imbuementTrackerButton = 50, wheelButton = 50, bossSlot = 50, bosstiary = 50, bosstiarytrackerButton = 50,
+}
+
 local function hiddenButton(id)
-    return id ~= nil and HIDDEN_BUTTONS[id] == true
+    if id == nil then
+        return false
+    end
+    if HIDDEN_BUTTONS[id] then
+        return true
+    end
+    local level, player = BUTTON_LEVEL[id], g_game.getLocalPlayer()
+    if not level or not player or player:getLevel() == 0 or player:getLevel() >= level then
+        return false
+    end
+    local config = g_settings.getNode('control_buttons')
+    return not (config and config.buttons and config.buttons[id])
 end
 
 local function calculatePanelHeight(panel, max_icons_per_row)

@@ -297,6 +297,13 @@ function inventoryController:onGameStart()
     if player then
         local char = g_game.getCharacterName()
         local lastCombatControls = g_settings.getNode('LastCombatControls')
+        -- a character with no settings of his own that fights hand to hand
+        -- follows his target: a monster almost dead runs, and a new player
+        -- stood still until "Target lost"
+        if (not lastCombatControls or not lastCombatControls[char]) and player:getLevel() <= 20
+            and table.find({ 0, 1, 5, 11, 15 }, player:getVocation()) then
+            g_game.setChaseMode(ChaseOpponent)
+        end
         if not table.empty(lastCombatControls) then
             if lastCombatControls[char] then
                 g_game.setFightMode(lastCombatControls[char].fightMode)

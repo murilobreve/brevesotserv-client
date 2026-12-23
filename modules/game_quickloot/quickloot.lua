@@ -571,6 +571,15 @@ function QuickLoot.Define()
         end
     end
 
+    ---What the player reads for the server's "You looted none of the dropped
+    ---items.": the rule that left them, not a fault of his backpack.
+    function QuickLoot.explain(text)
+        if text ~= 'You looted none of the dropped items.' or not QuickLoot.priceRuleActive() then
+            return text
+        end
+        return tr('Nothing worth %d gold: Auto Loot left it (Heal Bot, Auto Loot).', QuickLoot.priceRule().min)
+    end
+
     -- "Loot of a dragon: {3031|53 gold coins}, {5920|a green dragon scale}."
     function QuickLoot.onTextMessage(mode, text)
         if mode ~= MessageModes.Loot and mode ~= MessageModes.ValuableLoot then

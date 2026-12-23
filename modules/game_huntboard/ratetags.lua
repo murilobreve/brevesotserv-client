@@ -14,6 +14,55 @@ local COLOR, HOT_FROM, HOT_COLOR = '#e6cf8a', 25, '#f7b267'
 local shown = {} -- creature id -> widget
 local owners = {}
 
+-- the map draws names only inside its own picture, but a widget over a
+-- creature at the edge went on over the bar and the side panels: there it is
+-- clear, never hidden (a hidden one is not moved, so it would not come back)
+local mapRect, mapRectAt = nil, 0
+
+-- the picture inside the map's panel, as UIMap::updateMapSize and
+-- updateFillView lay it (Lua cannot read it); read again 5 times a second
+local function pictureRect()
+    local now = g_clock.millis()
+    if mapRect and now - mapRectAt < 200 then
+        return mapRect
+    end
+    local map = modules.game_interface and modules.game_interface.getMapPanel()
+    if not map then
+        return nil
+    end
+    local area = map:getPaddingRect()
+    local width, height = area.width - 2, area.height - 2
+    local seen = map:getVisibleDimension()
+    local columns, rows = seen.width, seen.height
+    if map.isFillViewEnabled and map:isFillViewEnabled() then
+        local odd = function(n) return n % 2 == 0 and n + 1 or n end
+        rows = odd(math.max(map:getZoom(), 3))
+        columns = odd(math.max(math.floor(map:getZoom() * 15 / 11 + 0.5), 3))
+    end
+    local tile = math.min(width / columns, height / rows)
+    local w, h = math.min(width, seen.width * tile), math.min(height, seen.height * tile)
+    if not map:isKeepAspectRatioEnabled() and not (map.isFillViewEnabled and map:isFillViewEnabled()) then
+        w, h = width, height
+    end
+    mapRect = { x = area.x + (area.width - w) / 2, y = area.y + (area.height - h) / 2, width = w, height = h }
+    mapRectAt = now
+    return mapRect
+end
+
+local function clipToMap(widget)
+    local rect = pictureRect()
+    if not rect then
+        return
+    end
+    local pos = widget:getPosition()
+    local inside = pos.x >= rect.x and pos.y >= rect.y
+        and pos.x + widget:getWidth() <= rect.x + rect.width and pos.y + widget:getHeight() <= rect.y + rect.height
+    if widget.inside ~= inside then
+        widget.inside = inside
+        widget:setOpacity(inside and 1 or 0)
+    end
+end
+
 local function sameFloor(creature)
     local player = g_game.getLocalPlayer()
     local mine, his = player and player:getPosition(), creature and creature:getPosition()
@@ -46,6 +95,9 @@ function RateTags.set(creature, tenths)
             return false
         end
         shown[id], owners[id] = widget, creature
+        -- under the boxes of the HUD, which are children of the same panel
+        widget:lower()
+        widget.onGeometryChange = clipToMap
     end
     widget:setText(string.format('xp x%.1f', tenths / 10))
     widget:setColor(tenths >= HOT_FROM and HOT_COLOR or COLOR)

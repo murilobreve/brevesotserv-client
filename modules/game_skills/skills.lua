@@ -4,6 +4,12 @@ skillsWindow = nil
 skillsButton = nil
 skillsSettings = nil
 local ExpRating = {}
+local totalExperienceRate = 1
+
+---The XP Gain Rate of the Skills window as a factor (225 is 22500%).
+function getExperienceRate()
+    return totalExperienceRate
+end
 local smallSkillsCache = {}
 
 -- Cache for stats data when UI elements are hidden
@@ -1337,6 +1343,7 @@ updateExperienceRate = function(localPlayer)
     local staminaMultiplier = ExpRating[ExperienceRate.STAMINA_MULTIPLIER] or 100
     expRateTotal = expRateTotal * staminaMultiplier / 100
 
+    totalExperienceRate = expRateTotal / 100
     local xpgainrate = skillsWindow:recursiveGetChildById("xpGainRate")
     if not xpgainrate then
         return

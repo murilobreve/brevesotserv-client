@@ -1011,7 +1011,7 @@ local function renderDegrees(picker, daily, changing)
             button.degreeKey = key
             button:setWidth(width)
             if degree.open == false then
-                button:setTooltip(tr('Abre no level %d', degree.minLevel or 0))
+                button:setTooltip(tr('Abre no level %d', degree.minLevel or 0) .. '\n' .. degreeTooltip(degree))
                 button:setEnabled(false)
             else
                 button:setTooltip(degreeTooltip(degree))
@@ -1467,7 +1467,7 @@ local function renderTrailDegrees(trail, step)
             button.degreeKey = key
             TaskTier.fill(button.chip, key)
             if degree.open == false then
-                button:setTooltip(tr('Abre no level %d', degree.minLevel or 0))
+                button:setTooltip(tr('Abre no level %d', degree.minLevel or 0) .. '\n' .. degreeTooltip(degree))
                 Facts.put(button.opens, 'level', degree.minLevel or 0)
                 button.opens:setVisible(true)
                 button:setEnabled(false)
@@ -2763,7 +2763,7 @@ updateTracker = function()
         -- which task it is, quiet beside the difficulty: a free task holds
         -- the Linked step, and the player must see where a kill counts (the
         -- coloured "Linked N:" prefix went with the kit, 2026-12-07)
-        tracker.which:setText(free and say('Task livre', 'Free task') or tr('Linked %d', linked.index or 0))
+        tracker.which:setText(free and say('Task livre', 'Free task') or say('Etapa %d de %d', 'Step %d of %d', linked.index or 0, #(linked.steps or {})))
         tracker.part = math.min(1, kills / math.max(1, need))
         local left = timeLeft(kind)
         tracker.clock:setText(left and clockText(math.max(0, left)) or '')
@@ -2774,7 +2774,7 @@ updateTracker = function()
         local medal = state and state.results and task.par and runTime(kind)
         tracker.medal:setVisible(medal ~= nil)
         bottom = 41 + (medal and 2 + fitLine(tracker.medal, medalLine(kind)) or 0)
-        tracker:setTooltip((free and say('Task livre: %s', 'Free task: %s', name or '') or say('Linked %d: %s', 'Linked %d: %s', linked.index or 0, name or '')) .. '\n' .. tr('Clique para abrir a task'))
+        tracker:setTooltip((free and say('Task livre: %s', 'Free task: %s', name or '') or say('Etapa %d das Linked Tasks: %s.\nMate a contagem e ganhe experiência, gold e Hunt Points; depois vem o próximo monstro.', 'Step %d of the Linked Tasks: %s.\nKill the count for experience, gold and Hunt Points; the next monster follows.', linked.index or 0, name or '')) .. '\n' .. tr('Clique para abrir a task'))
     else
         tracker:setTooltip(nil)
     end

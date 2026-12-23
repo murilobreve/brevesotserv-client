@@ -96,7 +96,9 @@ local FEATURES = {
     -- EVOLVE: where what was earned is spent
     -- (the Roulette's and the Maestria's rows left on 2026-12-23, the owner:
     -- "tira a roleta de raridade... presen\231a e maestria")
-    { id = 'rarity', group = 'grow', label = 'Rarity Market', short = 'Market', icon = 'market',
+    { id = 'chests', group = 'grow', label = 'Chests', icon = 'chests',
+      tip = 'Your chests, what each one can give and what brings the next.' },
+    { id = 'rarity', group = 'grow', label = 'Market', short = 'Market', icon = 'market',
       badgeTip = 'Rare items put on sale since you last looked.',
       news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
     -- the board of the build (game_trama); it took the Ascens\227o's row
@@ -106,6 +108,8 @@ local FEATURES = {
       badgeTip = 'Points to tie on the board.',
       since = 18,
       news = 'The Opus, your Great Work: one board for every vocation. Tie the six knots around a cell and its Myth awakens; awaken the six around a Great Myth and it awakens too. Free to change, three saved builds.' },
+    { id = 'bonus', group = 'grow', label = 'My bonuses', short = 'Bonus', icon = 'rarity',
+      tip = 'What the bonuses of your rare items add up to.' },
     { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
       badgeTip = 'The currency of the Shop; it comes from tasks, bosses and the War Room.',
       news = 'Hunt Points buy XP potions, rarity scrolls, Mythos Coins, the Bag of Mythical and more. Bosses and the War Room pay Hunt Points too.' },
@@ -243,7 +247,7 @@ end
 local ATLAS_ICONS = {
     trail = 'compass', rates = 'dragon', teleport = 'portal', tasks = 'scroll',
     board = 'trophy', bosses = 'demon', quests = 'scroll', war = 'banner',
-    bonus = 'wheel', market = 'purse', trama = 'book', taskshop = 'gold',
+    bonus = 'wheel', market = 'forge', trama = 'book', taskshop = 'purse', chests = 'gold',
     rarity = 'crystal', vip = 'laurel',
 }
 
@@ -329,6 +333,8 @@ local MENU_HELP = {
     quests = { 'Veja onde ir e o que ganhar', 'Find objectives and rewards' },
     warroom = { 'Confira o hor\225rio e entre no evento', 'Check the time and join an event' },
     rarity = { 'Compre ou venda itens raros por gold', 'Trade rare items for gold' },
+    chests = { 'Abra seus baús e veja os prêmios', 'Open your chests and see the prizes' },
+    bonus = { 'Veja a soma dos seus itens raros', 'See what your rare items add up to' },
     trama = { 'Use pontos para montar sua build', 'Spend points on your build' },
     taskshop = { 'Compre ba\250s e itens com Hunt Points', 'Buy chests and items with Hunt Points' },
 }
@@ -1059,7 +1065,6 @@ refreshHubs = function()
         if hub.shown then
             window:setText(tr(HUB_LABEL[page] or ''))
         end
-        local occupied = 4
         for id, tab in pairs(hub.tabs) do
             local state = states[id]
             local tooltip = tr(HUB_TIP[id])
@@ -1086,9 +1091,7 @@ refreshHubs = function()
             end
             tab:setWidth(width)
             tab:setTooltip(tooltip)
-            if tab:isExplicitlyVisible() then occupied = occupied + width + 2 end
         end
-        hub.back:setVisible(atlasAvailable('mythos') and occupied + 84 < hub.strip:getWidth())
     end
 end
 
@@ -1104,22 +1107,7 @@ function attachHub(window, current, hideWindow)
     strip:addAnchor(AnchorRight, 'parent', AnchorRight)
     strip:setMarginTop(-HUB_ROOM)
     strip:setVisible(false)
-    local back = g_ui.createWidget('MythosButton', strip)
-    back:setText('Mythos')
-    back:setSize({ width = 72, height = 26 })
-    back:addAnchor(AnchorRight, 'parent', AnchorRight)
-    back:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
-    back:setMarginRight(5)
-    back.onClick = function()
-        local currentHub = hubs[window]
-        local atlas = modules.game_mythos
-        if atlasAvailable('mythos') and currentHub and atlas and atlas.returnToAtlas then
-            local section = currentHub.group == 'hunt' and 'hunt' or 'challenge'
-            currentHub.hideWindow()
-            atlas.returnToAtlas(section)
-        end
-    end
-    local hub = { current = current, tabs = {}, strip = strip, back = back, shown = false, hideWindow = hideWindow }
+    local hub = { current = current, tabs = {}, strip = strip, shown = false, hideWindow = hideWindow }
     hubs[window] = hub
     connect(window, { onDestroy = function() hubs[window] = nil end })
     local group = hubGroup(current)
@@ -1875,12 +1863,14 @@ function showNews(after)
     newsWindow:focus()
 end
 
--- the bar's "?": the news window (it started the tour too until the owner
--- took the tour out, 2026-12-07: "a interface tem que ser tão boa que não
--- precise de tour"; game_tutorial is no longer in interface.otmod's list)
+-- the bar's "?": the wiki's page for who has just arrived (three players who
+-- never saw the game expected help there, 2026-12-23, and found patch notes;
+-- the news still open by themselves when there are new rows)
 function toggleNews()
     if newsWindow then
         hideNews()
+    elseif modules.game_wiki and modules.game_wiki.show then
+        modules.game_wiki.show('start')
     else
         showNews()
     end

@@ -1258,6 +1258,25 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
         -- ###############################
         -- ### MODE 0: LOOT RIGHT CLICK ##
         -- ###############################
+        -- a right click on the own character, where there is nothing to use:
+        -- his menu (outfit, mount), not "You cannot use this object"
+        if creatureThing and creatureThing == player and mouseButton == MouseRightButton and keyboardModifiers == KeyboardNoModifier
+            and (not useThing or useThing == player or useThing:isGround()) then
+            createThingMenu(menuPosition, lookThing, useThing, creatureThing)
+            return true
+        end
+        -- a left click on a monster attacks it: its tile cannot be walked to
+        -- ("There is no way"), and that was all a new player got
+        if mouseButton == MouseLeftButton and keyboardModifiers == KeyboardNoModifier and not g_mouse.isPressed(MouseRightButton) then
+            local target = attackCreature or creatureThing
+            if target and target:isMonster() and not target:isDead() and autoWalkPos and target:getPosition().z == player:getPosition().z then
+                if g_game.getAttackingCreature() ~= target then
+                    g_game.attack(target)
+                end
+                return true
+            end
+        end
+
         if lootControlMode == 0 then
             -- Right click with no modifiers: main loot functionality
             if mouseButton == MouseRightButton and keyboardModifiers == KeyboardNoModifier then

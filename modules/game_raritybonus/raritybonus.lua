@@ -510,7 +510,7 @@ local function onInventoryChange(player, slot, item, oldItem)
 end
 
 local function onGameStart()
-    if Forge.ROULETTE and not featureButton and modules.game_brevespanel then
+    if not featureButton and modules.game_brevespanel then
         featureButton = modules.game_brevespanel.addFeature('bonus', toggle)
     end
     -- the Rarity XP balance for the Mythos bar: the server sends it at login,

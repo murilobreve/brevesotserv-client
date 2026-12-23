@@ -379,6 +379,11 @@ function displayMessage(mode, text)
     if not g_game.isOnline() then
         return
     end
+    -- (the quick loot's message says the rule that left the items)
+    local loot = modules.game_quickloot and modules.game_quickloot.QuickLoot
+    if loot and loot.explain and type(text) == 'string' and text:sub(1, 10) == 'You looted' then
+        text = loot.explain(text)
+    end
     if g_game.getClientVersion() >= 1300 then
         MessageTypes[MessageModes.Loot] = MessageSettings.loot
         MessageTypes[MessageModes.ValuableLoot] = MessageSettings.valuableLoot
