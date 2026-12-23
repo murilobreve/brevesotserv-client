@@ -1,3 +1,5 @@
+// The one frame of the game: Tibia's stone, a shade darker so that its panels
+// and buttons stand out, 27 px of title bar, 16 px of padding.
 Window < UIWindow
   font: verdana-11px-antialised
   size: 200 200
@@ -6,6 +8,7 @@ Window < UIWindow
   text-offset: 0 6
   text-align: top
   image-source: /images/ui/window
+  image-color: #adafb2
   image-border: 6
   image-border-top: 27
   padding-top: 36
@@ -21,6 +24,7 @@ Window < UIWindow
 
 HeadlessWindow < UIWindow
   image-source: /images/ui/window_headless
+  image-color: #adafb2
   image-border: 5
   padding: 5
 
@@ -42,11 +46,13 @@ UpdaterMainWindow < StaticWindow
   padding-bottom: 3
 
 NewWindow < UIWindow
-  font: Verdana Bold-11px
+  font: verdana-11px-antialised
   size: 200 200
-  color: #909090
-  text-offset: -2 1
+  color: #dfdfdf
+  text-align: top
+  text-offset: 0 1
   image-source: /images/ui/popupwindow
+  image-color: #adafb2
   image-border: 4
   image-border-top: 17
   padding-top: 17
@@ -57,6 +63,7 @@ NewWindow < UIWindow
 
 NewHeadlessWindow < UIWindow
   image-source: /images/ui/3pixel-frame-borderimage
+  image-color: #adafb2
   image-border: 5
   anchors.centerIn: parent
 

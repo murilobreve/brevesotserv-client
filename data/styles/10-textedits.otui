@@ -1,5 +1,5 @@
 TextEdit < UITextEdit
-  font: Verdana Bold-11px
+  font: verdana-11px-antialised
   color: #c0c0c0
   padding-left: 2
   height: 16

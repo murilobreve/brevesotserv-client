@@ -1,16 +1,19 @@
+// Every text button: the window's Verdana on the one sheet of the kit (its rows
+// are in tools/ui-redesign/kit_buttons.py). No light row on hover here: many
+// buttons with a picture of their own derive from this one; MythosButton has it.
 Button < UIButton
-  font: cipsoftFont
+  font: verdana-11px-antialised
   color: #dfdfdfff
   size: 43 20
-  text-offset: 0 2
-  image-source: /images/ui/buttons
+  text-offset: 0 0
+  image-source: /images/ui/kit_buttons
   image-clip: 0 0 43 20
   image-border: 1
   padding: 10
   opacity: 1.0
 
   $hover !disabled:
-    image-clip: 0 0 43 20
+    color: #ffffff
 
   $pressed:
     image-clip: 0 20 43 20
@@ -211,7 +214,7 @@ NextQtButton < UIButton
     image-clip: 48 16 16 16
 
 QtButton < UIButton
-  font: cipsoftFont
+  font: verdana-11px-antialised
   size: 106 23
   text-offset: 0 0
   image-source: /images/ui/button
@@ -219,7 +222,10 @@ QtButton < UIButton
   image-border: 3
   padding: 5 10 5 10
   opacity: 1.0
-  color: #b9b9b9ff
+  color: #dfdfdfff
+
+  $hover !disabled:
+    color: #ffffff
 
   $pressed:
     image-clip: 0 46 22 23

@@ -12,24 +12,37 @@
 // The references are the client's copies of Tibia's windows: Quest Log,
 // Highscores, Cyclopedia, Prey (modules game_questlog, game_highscore,
 // game_cyclopedia, game_prey). A new window uses these styles and those
-// colours; it brings no palette of its own.
+// colours; it brings no palette of its own. What to use when: DESIGN.md.
+//
+// Gaps are 4, 8, 12 and 16 px: 16 around a window (its padding), 12 between
+// its parts, 8 between buttons, 4 inside a row.
 
+// the frame is Window's (10-windows.otui), the same for every window
 MythosWindow < MainWindow
-  image-color: #adafb2
 
-// (the window's own Verdana on every button of ours, in the middle of it:
-// the small button font of the base style reads too small on our taller
-// buttons and sits 2 px low in them)
+// The three sizes. A dialog keeps the width and takes its height from what it
+// says; the pages of one door have one size, so that nothing jumps between
+// them. The large one is what fits a 1024x700 screen.
+MythosWindowSmall < MythosWindow
+  size: 420 300
+
+MythosWindowMedium < MythosWindow
+  size: 780 580
+
+MythosWindowLarge < MythosWindow
+  size: 960 660
+
+// The rows of the buttons' sheet: 0 at rest, 20 pressed or chosen, 40 under
+// the mouse, 60 80 100 the same for the primary one.
 MythosButton < Button
   size: 86 20
   padding: 0
-  font: verdana-11px-antialised
-  text-offset: 0 0
   change-cursor-image: true
   cursor: pointer
 
   $hover !disabled:
     color: #ffffff
+    image-clip: 0 40 43 20
 
   $checked:
     color: #ffffff
@@ -37,35 +50,62 @@ MythosButton < Button
   $on:
     color: #ffffff
 
-// the one action a window is about: the same button, its words in white
+// the one action a window is about, in lighter stone; one per window
 MythosPrimaryButton < MythosButton
   color: #ffffff
-  image-color: #ece8df
-  $hover !disabled:
-    image-color: #ffffff
+  image-clip: 0 60 43 20
 
-// the larger buttons of an action (go to the hunt, pull the lever): Tibia's
-// button at their size, with the window's letters
-MythosKitGoldButton < Button
-  padding: 0
-  font: verdana-11px-antialised
-  color: #ffffff
+  $hover !disabled:
+    image-clip: 0 80 43 20
+
+  $pressed:
+    image-clip: 0 100 43 20
+
+  $on:
+    image-clip: 0 100 43 20
+
+  $checked:
+    image-clip: 0 100 43 20
+
+  $disabled:
+    image-clip: 0 0 43 20
+
+// what cannot be undone (delete, give up, clear all): the red of a bad state
+MythosDangerButton < MythosButton
+  color: #f75f5f
+
+  $hover !disabled:
+    color: #ff8a8a
+
+  $disabled:
+    color: #f75f5f77
+
+// The foot of a window: the line, and Close under it at the right. Other
+// buttons of the foot go to its left, 8 px apart.
+MythosCloseButton < MythosButton
+  id: closeButton
+  anchors.right: parent.right
+  anchors.bottom: parent.bottom
+  !text: tr('Close')
+
+MythosFootLine < UIWidget
+  id: footLine
+  height: 2
+  image-source: /images/ui/separator_horizontal
+  image-border: 1
+  phantom: true
+  anchors.left: parent.left
+  anchors.right: parent.right
+  anchors.bottom: parent.bottom
+  margin-bottom: 30
+
+// the larger buttons of an action (go to the hunt, pull the lever), with a
+// picture beside the words: 28 px, the first two names keep their old heights
+MythosKitGoldButton < MythosPrimaryButton
   height: 40
-  text-offset: 0 0
-  change-cursor-image: true
-  cursor: pointer
 
-MythosKitButton < Button
-  padding: 0
-  font: verdana-11px-antialised
-  color: #dfdfdf
+MythosKitButton < MythosButton
   height: 30
-  text-offset: 0 0
-  change-cursor-image: true
-  cursor: pointer
-
-  $hover !disabled:
-    color: #ffffff
 
 MythosKitGoldButton28 < MythosKitGoldButton
   height: 28
@@ -74,21 +114,9 @@ MythosKitButton28 < MythosKitButton
   height: 28
 
 // a page of a window: a button that stays pressed while its page shows
-MythosTab < Button
-  image-color: #c3c4c5
+MythosTab < MythosButton
   size: 118 22
-  padding: 0
-  font: verdana-11px-antialised
   color: #c0c0c0
-  text-offset: 0 0
-  change-cursor-image: true
-  cursor: pointer
-
-  $hover !checked:
-    color: #ffffff
-
-  $checked:
-    color: #ffffff
 
 MythosTextEdit < UITextEdit
   font: verdana-11px-antialised

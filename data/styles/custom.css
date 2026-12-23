@@ -3,6 +3,10 @@ minipanel {
   position: relative;
 }
 
+window {
+  --image-color: #adafb2;
+}
+
 window,
 FloatingInputWindow {
   padding-top: 36;

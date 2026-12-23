@@ -46,6 +46,7 @@ function UIMessageBox.display(title, message, buttons, onEnterCallback, onEscape
     messageBox.holder = messageBox:getChildById('holder')
 
     currentSizes.height = currentSizes.height + 22
+    local buttonsWidth = horizontalPadding - 8
     -- the buttons line up from the right edge: the last one is created first,
     -- so the first one (Yes, Ok, Sell...) ends up on the left
     for i = #buttons, 1, -1 do
@@ -56,18 +57,21 @@ function UIMessageBox.display(title, message, buttons, onEnterCallback, onEscape
             currentSizes.height = currentSizes.height + button:getHeight() + 22
         else
             button:addAnchor(AnchorRight, 'prev', AnchorLeft)
-            button:setMarginRight(10)
+            button:setMarginRight(8)
         end
+        buttonsWidth = buttonsWidth + button:getWidth() + 8
     end
 
-    local finalWidth = math.min(staticSizes.width.max, math.max(staticSizes.width.min, currentSizes.width))
+    local finalWidth = math.min(staticSizes.width.max,
+        math.max(staticSizes.width.min, currentSizes.width, buttonsWidth))
     messageBox:setWidth(finalWidth)
     messageBox.content:setWidth(finalWidth - horizontalPadding)
     messageBox.content:resizeToText()
 
-    currentSizes.height = messageBox.content:getHeight() + 20 + 22
+    -- 36 over the words, 16 under; the line and the buttons with their gaps
+    currentSizes.height = messageBox.content:getHeight() + 36 + 16
     if #buttons > 0 then
-        currentSizes.height = currentSizes.height + 42
+        currentSizes.height = currentSizes.height + 44
     end
     messageBox:setHeight(math.min(staticSizes.height.max, math.max(staticSizes.height.min, currentSizes.height)))
 
@@ -133,15 +137,12 @@ function displayGeneralSHOPBox(title, message, description, buttons, onEnterCall
     return UIMessageBox.displaySHOP(title, message, description, buttons, onEnterCallback, onEscapeCallback)
 end
 
-function UIMessageBox:addButton(text, callback)
+function UIMessageBox:addButton(text, callback, style)
     local holder = self:getChildById('holder')
-    local button = g_ui.createWidget('QtButton', holder)
-    button:setWidth(math.max(48, 10 + (string.len(text) * 8)))
-    button:setHeight(20)
+    -- the kit's button, as in every window: 86 px, wider only for a long word
+    local button = g_ui.createWidget(style or 'MythosButton', holder)
     button:setText(text)
-    -- as bright as the message: the button's own grey read as a disabled
-    -- button on the confirmations (Roleta, market, logout)
-    button:setColor('#f2f2f2')
+    button:setWidth(math.max(86, button:getTextSize().width + 20))
     connect(button, {
         onClick = callback
     })
@@ -167,8 +168,8 @@ function UIMessageBox.displaySHOP(title, message, description, buttons, onEnterC
             min = 390
         },
         height = {
-            min = 200,
-            max = 200
+            min = 216,
+            max = 216
         }
     }
     local currentSizes = {
@@ -202,24 +203,21 @@ function UIMessageBox.displaySHOP(title, message, description, buttons, onEnterC
     messageBox.holder = messageBox:getChildById('holder')
 
     currentSizes.height = currentSizes.height + 22
-    -- as in display: the first button (Buy, in blue) on the left
+    -- as in display: the first button (Buy, the kit's primary) on the left
     for i = #buttons, 1, -1 do
-        local button = messageBox:addButton(buttons[i].text, buttons[i].callback)
+        local button = messageBox:addButton(buttons[i].text, buttons[i].callback,
+            i == 1 and 'MythosPrimaryButton' or nil)
         button:addAnchor(AnchorTop, 'parent', AnchorTop)
         if i == #buttons then
             button:addAnchor(AnchorRight, 'parent', AnchorRight)
             currentSizes.height = currentSizes.height + button:getHeight() + 22
         else
             button:addAnchor(AnchorRight, 'prev', AnchorLeft)
-            button:setMarginRight(10)
-        end
-        if i == 1 then
-            button:setImageSource('/images/options/blue_large')
-            button:setImageClip("0 0 108 20")
+            button:setMarginRight(8)
         end
     end
 
-    messageBox:setWidth(currentSizes.width)
+    messageBox:setWidth(math.max(staticSizes.width.min, currentSizes.width))
     messageBox:setHeight(math.min(staticSizes.height.max, math.max(staticSizes.height.min, currentSizes.height)))
 
     if onEnterCallback then

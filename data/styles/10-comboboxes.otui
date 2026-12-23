@@ -1,6 +1,6 @@
 ComboBoxPopupScrollMenuButton < UIButton
   height: 17
-  font: Verdana Bold-11px
+  font: verdana-11px-antialised
   text-align: left
   text-offset: 4 0
   color: #c0c0c0
@@ -21,7 +21,7 @@ ComboBoxPopupScrollMenu < UIPopupScrollMenu
 
 ComboBoxPopupMenuButton < UIButton
   height: 17
-  font: Verdana Bold-11px
+  font: verdana-11px-antialised
   text-align: left
   text-offset: 4 0
   color: #c0c0c0
@@ -41,9 +41,10 @@ ComboBoxPopupMenu < UIPopupMenu
   image-border: 1
 
 ComboBox < UIComboBox
-  font: Verdana Bold-11px
+  font: verdana-11px-antialised
   color: #c0c0c0
-  text-offset: -15 2
+  text-align: center
+  text-offset: -9 1
   size: 91 20
   image-source: /images/ui/combobox_square
   image-border: 3

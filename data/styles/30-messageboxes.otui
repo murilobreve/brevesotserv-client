@@ -2,15 +2,12 @@ MessageBoxWindow < UIMessageBox
   icon-rect: 4 4 16 16
   size: 246 116
   image-source: /images/ui/window
-  image-border: 4
-  image-border-top: 16
-  image-border-bottom: 4
+  image-color: #adafb2
+  image-border: 6
+  image-border-top: 27
   &minimizedHeight: 17
   anchors.centerIn: parent
   draggable: false
-
-  $on:
-    image-border-bottom: 2
 
   UIWidget
     id: miniwindowTopBar
@@ -26,14 +23,12 @@ MessageBoxWindow < UIMessageBox
   Label
     id: title
     font: verdana-11px-antialised
-    text-offset: 0 2
+    text-offset: 0 6
     text-align: top
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    opacity: 0.5
-    margin-top: 3
 
   Label
     id: content
@@ -43,8 +38,8 @@ MessageBoxWindow < UIMessageBox
     text-auto-resize: true
     overflow-wrap: anywhere
     color: #c0c0c0ff
-    margin-left: 15
-    margin-top: 32
+    margin-left: 16
+    margin-top: 36
 
   HorizontalSeparator
     id: messageBoxSeparator
@@ -52,8 +47,8 @@ MessageBoxWindow < UIMessageBox
     anchors.right: parent.right
     anchors.top: content.bottom
     margin-top: 10
-    margin-right: 15
-    margin-left: 15
+    margin-right: 16
+    margin-left: 16
 
   UIWidget
     id: holder
@@ -66,16 +61,13 @@ MessageBoxWindow < UIMessageBox
 MessageBoxShopWindow < UIMessageBox
   icon-rect: 4 4 16 16
   size: 246 116
-  image-source: /images/ui/window_new
-  image-border: 4
-  image-border-top: 16
-  image-border-bottom: 4
+  image-source: /images/ui/window
+  image-color: #adafb2
+  image-border: 6
+  image-border-top: 27
   &minimizedHeight: 17
   anchors.centerIn: parent
   draggable: false
-
-  $on:
-    image-border-bottom: 2
 
   UIWidget
     id: miniwindowTopBar
@@ -91,14 +83,13 @@ MessageBoxShopWindow < UIMessageBox
   Label
     id: title
     font: verdana-11px-antialised
-    text-offset: 0 2
+    text-offset: 0 6
     text-align: top
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     text-vertical-auto-resize: true
-    opacity: 0.5
     margin-right: 10
   Label
     id: content
@@ -109,7 +100,7 @@ MessageBoxShopWindow < UIMessageBox
     overflow-wrap: anywhere
     color: #c0c0c0ff
     margin-left: 15
-    margin-top: 32
+    margin-top: 36
 
   UIWidget
 
