@@ -788,7 +788,7 @@ WIKI_PAGES.mybonuses = {
         { 'lead', 'Tudo o que os itens raros que você veste e o Opus dão, somado numa página só.' },
         { 'p', 'Abra a porta Evoluir da barra e clique em Meus bônus. Também é uma aba da Roleta.' },
         { 'p', 'No alto ficam os itens que você veste, com o grau dos raros. Embaixo, o total de cada bônus: passe o mouse para ver quanto vem de cada item.' },
-        { 'note', 'Um item raro na mochila não conta. Ele aparece no fim da página, com o que daria.' },
+        { 'p', 'Um item raro na mochila não conta. Ele aparece no fim da página, com o que daria.' },
         { 'links', { 'stacking', 'affixes' } },
     },
 }
