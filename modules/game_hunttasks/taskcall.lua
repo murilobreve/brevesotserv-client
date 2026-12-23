@@ -501,6 +501,9 @@ function TaskCall.show(message)
     widget:setOpacity(0)
     widget:show()
     widget:raise()
+    if modules.game_textmessage then
+        modules.game_textmessage.makeRoom(400)
+    end
     shadeTrackers(true)
     -- the bar's corner notices (game_brevespanel) wait while it is up
     local panel = modules.game_brevespanel

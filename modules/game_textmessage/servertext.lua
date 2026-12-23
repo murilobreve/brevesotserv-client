@@ -197,7 +197,7 @@ local PATTERNS = {
     { '^No loot from (%d+) corpses%.$', function(corpses) return 'Nada em ' .. corpses .. ' corpos.' end },
     { '^You looted nothing from (%d+) corpses%.$', function(corpses) return 'Nada pego em ' .. corpses .. ' corpos.' end },
     { '^You looted (.+) from (%d+) corpses(.*)%.$', function(what, corpses, rest)
-        return 'Você pegou ' .. what:gsub(' and ', ' e '):gsub('items', 'itens') .. ' de ' .. corpses .. ' corpos' .. (rest ~= '' and '; sobrou loot neles.' or '.')
+        return 'Você pegou ' .. what:gsub(' and ', ' e '):gsub('items', 'itens') .. ' de ' .. corpses .. ' corpos' .. (rest ~= '' and '; sobrou loot.' or '.')
     end },
     { '^You looted the complete (%d+) gold(.*)%.$', function(gold, rest) return 'Você pegou ' .. gold .. ' gold' .. loot(rest) end },
     { '^You looted (%d+) gold(.*)%.$', function(gold, rest) return 'Você pegou ' .. gold .. ' gold' .. loot(rest) end },

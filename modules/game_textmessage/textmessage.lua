@@ -268,6 +268,40 @@ function applyPosition()
     end
 end
 
+-- A card over the top of the map (a task to take, a relic to choose) has the
+-- notices' place while it is open: they go to the foot of the map, over the
+-- line of the hotkeys. Asked when a notice or a card shows, never per frame.
+local CARDS = { TaskSuggestCard = true, TaskRelicCard = true, TaskCallBanner = true, BossTopBar = true,
+    MinigameHud = true, FootScore = true, TrucoScore = true }
+
+local function placeNotice()
+    local map = modules.game_interface.getMapPanel()
+    local panel = messagesPanel and messagesPanel:getChildById('centerTextMessagePanel')
+    if not map or not panel then
+        return
+    end
+    local x, y = savedPosition()
+    local top = math.floor(math.max(0, messagesPanel:getHeight() - PANEL_HEIGHT) * y / 100)
+    local from, left = messagesPanel:getY() + top, panel:getX()
+    for _, child in ipairs(map:getChildren()) do
+        if CARDS[child:getStyleName()] and child:isVisible() and child:getY() < from + PANEL_HEIGHT - 16
+            and child:getY() + child:getHeight() > from and child:getX() < left + panel:getWidth()
+            and child:getX() + child:getWidth() > left then
+            top = messagesPanel:recursiveGetChildById('hotkeyCenterLabel'):getY() - messagesPanel:getY() - 48
+            break
+        end
+    end
+    if panel:getMarginTop() ~= top then
+        panel:setMarginTop(top)
+    end
+end
+
+-- for the module of a card that just showed (its place is known a frame later,
+-- or when it is done sliding in)
+function makeRoom(delay)
+    scheduleEvent(placeNotice, delay or 1)
+end
+
 -- The middle of the screen shows one message at a time. A message that says
 -- the same with other numbers takes the place of the first ("+15 dust" of
 -- each kill); another one waits until the one on screen had time to be read.
@@ -291,6 +325,7 @@ local function drawNotice(notice)
         label:setText(notice.text)
     end
     label:setVisible(true)
+    placeNotice()
     removeEvent(noticeEvent)
     noticeShown = { key = notice.key, since = g_clock.millis(), rank = notice.rank }
     noticeEvent = scheduleEvent(nextNotice, #waiting > 0 and READ_TIME or notice.time)
