@@ -1403,7 +1403,7 @@ UIWidget
       CheckBoxCircle
         id: store
         width: 100
-        !text: tr('Store Inbox')
+        !text: tr('Store inbox')
         color: #C0C0C0
         text-offset: 15 0
         anchors.top: inbox.bottom

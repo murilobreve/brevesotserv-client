@@ -636,7 +636,7 @@ local function showKnotCard(knotId, pos)
         else
             -- (before the first points the banner says when they come)
             words = pointsTotal() == 0 and window.boardBox.hint:isVisible()
-                and T('Você ainda não tem pontos.', 'You have no points yet.') or noPoints()
+                and T('Sem pontos livres.', 'No points left.') or noPoints()
             colour = '#f7a55f'
         end
     else

@@ -160,7 +160,7 @@ local PATTERNS = {
     { "^You have adventurer's blessings for being level lower than (%d+)!$", function(level) return 'Até o level ' .. level .. ' você tem todas as blessings de graça.' end },
     { '^Your last visit in Mythos: (.+)%.$', function(when) return 'Sua última visita: ' .. when .. '.' end },
     { '^You sold (%d+) items? from your bags for (%d+) (.+)%. A letter with the full list has been sent to your store inbox%.$', function(count, price, currency)
-        return 'Vendido: ' .. count .. (count == '1' and ' item' or ' itens') .. ' por ' .. price .. ' ' .. (currency:find('gold') and 'gold' or currency) .. '. A lista completa foi para a sua Store Inbox.'
+        return 'Vendido: ' .. count .. (count == '1' and ' item' or ' itens') .. ' por ' .. price .. ' ' .. (currency:find('gold') and 'gold' or currency) .. '. A lista completa foi para a sua Store inbox.'
     end },
     { '^You heal yourself for (%d+) hitpoints?%.$', function(n) return 'Você se curou: +' .. n .. ' de vida.' end },
     { '^(.+) healed %a+self for (%d+) hitpoints?%.$', function(who, n) return who .. ' recuperou ' .. n .. ' de vida.' end },

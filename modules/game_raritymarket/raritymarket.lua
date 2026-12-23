@@ -274,7 +274,8 @@ local function clearDetails(message, ok)
     window.details:setText(tr('Details'))
     window.details.content:setVisible(false)
     window.details.placeholder:setVisible(true)
-    window.details.placeholder:setText(message or tr('Select an item to see its details.') .. '\n' .. tr('You pay with the gold in your bank.'))
+    window.details.placeholder:setText(message or tr('Select an item to see its details.') .. '\n' .. (currentTab == 'browse' and tr('You pay with the gold in your bank.')
+        or tr('The sale goes to your bank, minus the %d%% fee.', marketFee)))
     window.details.placeholder:setColor(message and (ok == false and '#f75f5f' or '#60f860') or '#909090')
 end
 

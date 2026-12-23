@@ -159,6 +159,9 @@ local AppearanceData = { "preset", "outfit", "mount", "familiar", "wings", "aura
 local SHOP_OPCODE = 137
 local storePrices = { outfit = {}, mount = {} } -- kind -> id -> { price, name }
 local storeCoins = 0
+-- what the Store does not sell and the game gives another way: kind -> id ->
+-- { way = 'points' | 'vip' | 'items', price }; nil until the server says it
+local otherWays = nil
 local shopBox = nil
 
 -- what differs between an outfit and a mount: where the window keeps it (and
@@ -235,6 +238,41 @@ local function forSale(kind, id)
     return nil
 end
 
+-- one he does not have and the coins do not buy: how the game gives it
+local function wayOf(kind, id)
+    local entry = kind and id and shopEntry(kind, id)
+    if otherWays and entry and entry[SHOP_KINDS[kind].stateIndex] == statesOutft.store and not storePrices[kind][id] then
+        return otherWays[kind][id]
+    end
+    return nil
+end
+
+-- the same in words, for the bar under the list and for Ok
+local function wayText(way)
+    if way.way == 'points' then
+        return tr('%d Hunt Points, in the Hunt Points shop', way.price or 0)
+    elseif way.way == 'vip' then
+        return tr('Comes with Mythos VIP')
+    end
+    return tr('Trade items for it in "Get addons"')
+end
+
+-- a look he does not have and nothing in the game gives is not listed
+local function dropUnknown()
+    if not otherWays then
+        return
+    end
+    for kind, info in pairs(SHOP_KINDS) do
+        local list = info.list() or {}
+        for i = #list, 1, -1 do
+            local id = list[i][1]
+            if list[i][info.stateIndex] == statesOutft.store and not storePrices[kind][id] and not otherWays[kind][id] then
+                table.remove(list, i)
+            end
+        end
+    end
+end
+
 -- the kind of the list on screen, if it sells
 local function shownKind()
     if not window then
@@ -260,6 +298,20 @@ local function setPriceTag(button, kind)
         tag.price:setText(offer.price)
         tag:setWidth(3 + 12 + 3 + tag.price:getWidth() + 4)
         button.priceTag = tag
+        return
+    end
+    local way = wayOf(kind, tonumber(button:getId()))
+    if way then
+        local tag = g_ui.createWidget('OutfitPriceTag', button)
+        if way.way == 'points' then
+            tag.coin:setImageSource(PrizeReel.picture(0, 'points'))
+        else
+            tag.coin:setWidth(0)
+            tag.price:setMarginLeft(1)
+        end
+        tag.price:setText(way.way == 'points' and way.price or way.way == 'vip' and 'VIP' or tr('Items'))
+        tag:setWidth(3 + tag.coin:getWidth() + 3 + tag.price:getWidth() + 4)
+        button.priceTag = tag
     end
 end
 
@@ -280,16 +332,30 @@ local function updateBuyBar()
     local focused = kind and window.selectionList:getFocusedChild()
     local id = focused and tonumber(focused:getId())
     local offer = forSale(kind, id)
+    local way = not offer and wayOf(kind, id)
+    bar.way = way and way.way or nil
     bar.kind = offer and kind or nil
     bar.id = offer and id or nil
     if offer then
         bar.coin:show()
+        bar.coin:setImageSource('/images/store/icon-tibiacoin')
+        bar.buyButton:setText(tr('Buy'))
         bar.buyButton:show()
         bar.price:setText(offer.price)
         bar.text:setColor('#dfdfdf')
         bar.text:setText(shopName(offer.name))
         bar.have:setText(tr('you have %d coins', storeCoins))
         bar.have:setColor(storeCoins >= offer.price and '#9a9a9a' or '#e06c6c')
+        bar:show()
+    elseif way then
+        bar.coin:hide()
+        bar.price:setText('')
+        bar.text:setColor('#dfdfdf')
+        bar.text:setText(wayText(way))
+        bar.have:setText('')
+        -- (items: "Get addons" is on the window already)
+        bar.buyButton:setText(tr('Open'))
+        bar.buyButton:setVisible(way.way ~= 'items')
         bar:show()
     elseif id and bar.bought == kind .. ':' .. id then
         bar.coin:hide()
@@ -604,8 +670,24 @@ local function onShopMessage(protocol, opcode, data)
                 end
             end
         end
+        if type(data.ways) == 'table' then
+            otherWays = { outfit = {}, mount = {} }
+            for _, entry in ipairs(data.ways) do
+                local id = tonumber(entry.id)
+                if id and otherWays[entry.kind] then
+                    otherWays[entry.kind][id] = { way = entry.way, price = tonumber(entry.price) }
+                end
+            end
+            dropUnknown()
+        end
         local kind = shownKind()
         if kind then
+            for _, child in ipairs(window.selectionList:getChildren()) do
+                local id = tonumber(child:getId())
+                if id and id > 0 and not shopEntry(kind, id) and not child:isFocused() then
+                    child:destroy()
+                end
+            end
             for _, child in ipairs(window.selectionList:getChildren()) do
                 setPriceTag(child, kind)
             end
@@ -861,6 +943,7 @@ function create(player, outfitList, creatureMount, mountList, familiarList, wing
         title = titleList]]
 
     }
+    dropUnknown()
 
     window = g_ui.displayUI("outfitwindow")
 
@@ -1060,6 +1143,12 @@ function create(player, outfitList, creatureMount, mountList, familiarList, wing
     buyBar.buyButton.onClick = function()
         if buyBar.kind then
             buyShop(buyBar.kind, buyBar.id)
+        elseif buyBar.way == 'points' then
+            destroy()
+            modules.game_brevespanel.open('taskshop')
+        elseif buyBar.way == 'vip' then
+            destroy()
+            modules.game_store.openCategory('Mythos VIP')
         end
     end
     sendShop({ action = 'prices' })
@@ -2445,7 +2534,9 @@ function accept()
         local id = kind == 'outfit' and tempOutfit.type or tempOutfit.mount
         local entry = id and id > 0 and shopEntry(kind, id)
         if entry and entry[SHOP_KINDS[kind].stateIndex] ~= statesOutft.available then
-            tellShop(tr('Customise Character'), tr('You do not have %s yet. Pick another one; "Only mine" shows what you have.', tostring(entry[2])))
+            local way = wayOf(kind, id)
+            tellShop(tr('Customise Character'), way and tr('You do not have %s yet.', tostring(entry[2])) .. '\n' .. wayText(way) .. '.'
+                or tr('You do not have %s yet. Pick another one; "Only mine" shows what you have.', tostring(entry[2])))
             return
         end
     end
