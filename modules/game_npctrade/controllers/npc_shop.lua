@@ -633,6 +633,10 @@ local function render(fresh)
     -- what is sold out leaves the list, and the row that takes its place is
     -- chosen; a new page starts on the first he can pay (or sell cheaply)
     local pick = not fresh and place and current[math.min(place, #current)] or nil
+    -- (never his rope or shovel: the same button would sell it next)
+    if pick and selling() and search == '' and not isLoot(pick) then
+        pick = nil
+    end
     if not pick then
         for index = 1, math.min(8, #current) do
             local entry = current[index]

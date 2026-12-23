@@ -2128,7 +2128,7 @@ function huntsForMe(count)
     local found = {}
     for _, monster in ipairs(rates.monsters or {}) do
         local lvl = monster.lvl
-        if lvl and lvl <= level + 1 and lvl >= level * MY_LEVEL[1] and monster.tp > 0 and monster.boss ~= 1 and monster.exp > 0 then
+        if lvl and forLevel(monster, level) and lvl >= level * MY_LEVEL[1] and monster.tp > 0 and monster.boss ~= 1 and monster.exp > 0 then
             found[#found + 1] = monster
         end
     end
