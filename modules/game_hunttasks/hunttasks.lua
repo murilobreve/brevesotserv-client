@@ -2140,7 +2140,7 @@ function openRecords()
     if currentTab == 'trail' then
         local trail = state and state.trail
         local step = trail and trail.steps and trail.steps[trail.index or 0]
-        monster = step and step.name
+        monster = step and (step.record or step.name)
     else
         local daily = state and state.daily
         monster = daily and daily.key

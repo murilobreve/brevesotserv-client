@@ -383,7 +383,8 @@ local function monsters()
         add(choice.name, choice.label, choice.need, 'free')
     end
     for _, step in ipairs(state and state.trail and state.trail.steps or {}) do
-        add(step.name, step.name, step.need, 'linked')
+        -- (`record`: the monster its times are kept under, when it shows another)
+        add(step.record or step.name, step.record or step.name, step.need, 'linked')
     end
     local labels = {}
     for _, entry in ipairs(list) do
