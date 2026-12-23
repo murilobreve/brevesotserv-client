@@ -547,7 +547,7 @@
         keepLog(payload);
         // stderr is only a message, and a promise nobody waited on rarely
         // stops anything: kept for a later report. The others stop the game.
-        if (prefix === "stderr") return;
+        if (prefix === "stderr" || codeLost.waiting) return;
         // while the game is still loading, a promise that fails is the
         // download or the start of the game failing (the wasm or the files):
         // without this the screen sat on "Baixando o jogo" forever
@@ -558,6 +558,33 @@
         // still on the first screen: say it there too
         showStatus("O jogo parou com um erro. Recarregue a p&aacute;gina (F5) para voltar a jogar.");
         document.getElementById("splash").classList.remove("ready");
+      }
+      // The connection fell while the game's code was arriving, which
+      // emscripten asks for only twice: the page starts over by itself when
+      // the site answers (the files that arrived stay in this browser).
+      function codeLost() {
+        try {
+          var times = Number(sessionStorage.getItem("mythos-code-lost")) || 0;
+          if (times >= 5) return false;
+          sessionStorage.setItem("mythos-code-lost", times + 1);
+        } catch (e) {
+          return false;
+        }
+        codeLost.waiting = true;
+        showStatus("O site n&atilde;o respondeu. Tentando de novo...");
+        var again = function () {
+          fetch("otclient.wasm", { method: "HEAD", cache: "no-store" })
+            .then(function (answer) {
+              if (!answer.ok) throw answer.status;
+              window.mythosLeaving = true;
+              location.reload();
+            })
+            .catch(function () {
+              setTimeout(again, 3000);
+            });
+        };
+        setTimeout(again, 2000);
+        return true;
       }
       function showStatus(html, percent) {
         document.getElementById("status").innerHTML = html;
@@ -827,6 +854,9 @@
         postRun: [
           function () {
             if (!files) return;
+            try {
+              sessionStorage.removeItem("mythos-code-lost");
+            } catch (e) {}
             files.open();
             callMain();
             beginSession();
@@ -847,6 +877,7 @@
           return canvas;
         })(),
         onAbort: function (reason) {
+          if (files && /fetching of the wasm failed/.test(reason) && codeLost()) return;
           reportRuntimeError("abort", reason || "unknown reason");
         },
         setStatus: function (text) {
@@ -882,7 +913,7 @@
           if (!files.started) showStatus("Baixando o jogo: " + Math.floor(100 * part) + "%", 100 * part);
         };
         files.onstarted = function () {
-          if (window.mythosStopped || entered) return;
+          if (window.mythosStopped || entered || codeLost.waiting) return;
           showStatus("Pronto!", 100);
           document.getElementById("splash").classList.add("ready");
         };
