@@ -475,8 +475,16 @@ local function buildCharacters(pinnedLookup)
 end
 
 -- private functions
-local function tryLogin(charInfo, tries)
+-- a connection that opened and then went quiet left "Connecting to game
+-- server..." up for good: it is dropped and tried again, twice at most
+local LOGIN_WAIT, LOGIN_RETRIES = 15 * 1000, 2
+local stuckEvent
+
+local function tryLogin(charInfo, tries, again)
     tries = tries or 1
+    again = again or 0
+    removeEvent(stuckEvent)
+    stuckEvent = nil
 
     if tries > 50 then
         return
@@ -491,7 +499,7 @@ local function tryLogin(charInfo, tries)
 			end
         end
         loginEvent = scheduleEvent(function()
-            tryLogin(charInfo, tries + 1)
+            tryLogin(charInfo, tries + 1, again)
         end, 100)
         return
     end
@@ -515,6 +523,24 @@ local function tryLogin(charInfo, tries)
             CharacterList.show()
         end
     })
+    local box = loadBox
+    stuckEvent = scheduleEvent(function()
+        stuckEvent = nil
+        if loadBox ~= box or g_game.isOnline() then
+            return
+        end
+        CharacterList.destroyLoadBox()
+        g_game.cancelLogin()
+        if again < LOGIN_RETRIES then
+            tryLogin(charInfo, 1, again + 1)
+            return
+        end
+        errorBox = displayErrorBox(tr('Connection Error'), tr('The game server did not answer. Try again in a moment.'))
+        errorBox.onOk = function()
+            errorBox = nil
+            CharacterList.showAgain()
+        end
+    end, LOGIN_WAIT)
 
     -- save last used character
     g_settings.set('last-used-character', charInfo.characterName)
