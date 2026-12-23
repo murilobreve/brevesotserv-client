@@ -31,6 +31,10 @@
 #include "framework/platform/platform.h"
 #include "framework/util/crypt.h"
 
+#ifdef __EMSCRIPTEN__
+#include "framework/platform/browserpackage.h"
+#endif
+
 #ifndef USE_PRECOMPILED_HEADERS
 #include <array>
 #include <cstdint>
@@ -354,6 +358,14 @@ void ResourceManager::terminate()
 
 bool ResourceManager::discoverWorkDir(const std::string& existentFile)
 {
+#ifdef __EMSCRIPTEN__
+    // (browser) the client's files are in the package the page downloads
+    if (g_browserPackage.mount("/", true)) {
+        m_workDir = "/";
+        return PHYSFS_exists(existentFile.c_str());
+    }
+#endif
+
     // search for modules directory
     std::string possiblePaths[] = { g_platform.getCurrentDir(),
                                     g_resources.getBaseDir(),
@@ -447,6 +459,9 @@ bool ResourceManager::setWriteDir(const std::string& writeDir, bool)
 bool ResourceManager::addSearchPath(const std::string& path, const bool pushFront)
 {
     std::string savePath = path;
+#ifdef __EMSCRIPTEN__
+    if (!g_browserPackage.mount(path, pushFront))
+#endif
     if (!PHYSFS_mount(path.c_str(), nullptr, pushFront ? 0 : 1)) {
         bool found = false;
         for (const auto& searchPath : m_searchPaths) {
@@ -478,6 +493,9 @@ bool ResourceManager::addSearchPath(const std::string& path, const bool pushFron
 
 bool ResourceManager::removeSearchPath(const std::string& path)
 {
+#ifdef __EMSCRIPTEN__
+    if (!g_browserPackage.unmount(path))
+#endif
     if (!PHYSFS_unmount(path.c_str()))
         return false;
     const auto it = std::ranges::find(m_searchPaths, path);
@@ -515,6 +533,11 @@ bool ResourceManager::fileExistsInWorkDir(const std::string& fileName)
     const auto relativePath = safeRelativePath(fileName);
     if (relativePath.empty())
         return false;
+
+#ifdef __EMSCRIPTEN__
+    if (g_browserPackage.contains(relativePath.generic_string()))
+        return true;
+#endif
 
     std::error_code ec;
     const auto fullPath = workDirPath(relativePath);
@@ -562,8 +585,16 @@ std::string ResourceManager::readFileContents(const std::string& fileName)
 
     const int fileSize = PHYSFS_fileLength(file);
     std::string buffer(fileSize, 0);
+#ifdef __EMSCRIPTEN__
+    // (browser) the site may no longer have the block this file is in
+    const auto read = PHYSFS_readBytes(file, &buffer[0], fileSize);
+    PHYSFS_close(file);
+    if (read != fileSize)
+        throw Exception("unable to read file '{}'", fullPath);
+#else
     PHYSFS_readBytes(file, &buffer[0], fileSize);
     PHYSFS_close(file);
+#endif
 
 #if ENABLE_ENCRYPTION == 1
     const std::string encHeader(ENCRYPTION_HEADER);
@@ -584,6 +615,13 @@ std::string ResourceManager::readFileContentsFromWorkDir(const std::string& file
         throw Exception("invalid workdir file path '{}'", fileName);
 
     const auto fullPath = workDirPath(relativePath);
+#ifdef __EMSCRIPTEN__
+    if (std::string contents; g_browserPackage.contains(relativePath.generic_string())) {
+        if (!g_browserPackage.read(relativePath.generic_string(), contents))
+            throw Exception("unable to read workdir file '{}'", pathToUtf8(fullPath));
+        return contents;
+    }
+#endif
     std::ifstream file(fullPath, std::ios::binary);
     if (!file.is_open())
         throw Exception("unable to open workdir file '{}'", pathToUtf8(fullPath));

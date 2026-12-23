@@ -126,6 +126,11 @@ public:
     std::string getPath() const { return m_path; }
 
     bool loadSpriteSheet(const SpriteSheetPtr& sheet) const;
+#ifdef __EMSCRIPTEN__
+    // (browser) false while the page is still bringing the sheet of a sprite,
+    // which this asks for
+    bool isSheetHere(int spriteId);
+#endif
     void saveSheetToFileBySprite(int id, const std::string& file);
     void saveSheetToFile(const SpriteSheetPtr& sheet, const std::string& file);
     SpriteSheetPtr getSheetBySpriteId(int id, bool load = true) {
@@ -154,6 +159,11 @@ public:
     void saveSpriteToFile(int id, const std::string& file);
 
 private:
+#ifdef __EMSCRIPTEN__
+    // custom sheets (ThingTypeManager::loadCustomAppearances) carry a full path
+    std::string getSheetPath(const SpriteSheetPtr& sheet) const;
+#endif
+
     uint32_t m_spritesCount{ 0 };
     std::vector<SpriteSheetPtr> m_sheets;
     size_t m_maxLoadedSheets{ 0 };
