@@ -1058,6 +1058,16 @@ function BattleListInstance:doCreatureFitFilters(creature)
         return false
     end
     
+    -- the poker's and the truco's own people (server npc/poker_people.lua,
+    -- npc/truco_regulars.lua) come and go by the temple's tables all day: there
+    -- is nothing to do to them from here
+    if creature:isNpc() then
+        local look = creature:getOutfit().type
+        if look >= 4738 and look <= 4747 then
+            return false
+        end
+    end
+
     for i, v in pairs(self.hideButtons or {}) do
         if v:isChecked() then
             if (i == 'hidePlayers' and creature:isPlayer()) or 

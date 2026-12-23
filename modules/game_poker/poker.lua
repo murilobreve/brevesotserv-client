@@ -2,19 +2,21 @@
 -- do truco, mas melhor ainda; um pouco mais lento; o dealer pra organizar
 -- tudo; mostrar suas fichas pros outros"). The player's character sits on a
 -- chair of the table and plays there:
---   - the board lies in the middle with the pot over it, each player's bet
---     before him, his pile of chips with its value under him, higher the more
---     he has, the backs of his cards at the table's edge;
+--   - on the table lie only the board, the pot, the backs of the cards of who
+--     is in the hand and the dealer's button, each on the felt: nothing is
+--     ever drawn over a person;
+--   - each player has a plate beside him, away from the table: his chips,
+--     what he did, his time to act, and his cards when they are turned up;
 --   - the dealer's words are in a balloon over him, who has to act has an
---     arrow and a bar of time, an all-in or a full house bursts over a head;
---   - his own two cards are under the map's middle with what they make so far,
---     and a box with what each key does now.
+--     arrow, an all-in or a full house bursts over a head;
+--   - along the map's bottom: his own chips, his two cards, and a box that
+--     says what is asked of him, with a button for each thing he may do.
 -- The arrows (game_walk hands them over: seated, there is nowhere to walk)
--- and Space:
---   up            pays, or passes for free; comes in, comes back
+-- and Space, the buttons in the keyboard's order:
 --   down          folds
---   left, right   how much to raise
---   Space         raises to that; turns his cards up after a win by folds
+--   up            pays, or passes for free; comes in, comes back
+--   Space         raises; left and right choose how much. Turns his cards up
+--                 after a win by folds
 -- Who only passes by sees the table being played.
 --
 -- The server is scripts/poker/poker.lua (opcode OPCODE, JSON; the messages
@@ -22,25 +24,30 @@
 
 local OPCODE = 157
 local IMAGES = '/game_poker/images/'
-local ROWS = 11 -- rows of the map shown while he sits
-local rows = ROWS -- ... in this window
+local ROWS = 9 -- rows of the map shown while he sits (odd)
 local NEAR = 5 -- tiles from the table's middle within which a passer-by gets its line
-local GO, WAIT, HURRY, NOTE, GOLD = '#60f860', '#c0c0c0', '#f75f5f', '#f7a55f', '#ffd93b'
+local GO, WAIT, HURRY, NOTE, GOLD, DIM = '#60f860', '#c0c0c0', '#f75f5f', '#f7a55f', '#ffd93b', '#909090'
 local HOLD_MS = 260 -- a key held down is one press
 local DEALER = { 0, -2 }
--- where things lie, in tiles from the table's middle, for each seat (clockwise
--- from the dealer's left): the character, his cards, his bet, the button
+-- Where things lie, in tiles from the table's middle, for each seat (clockwise
+-- from the dealer's left): the chair, the backs of his cards and the button on
+-- the felt, and his plate. A figure is drawn up and left of its tile (from a
+-- tile before to a fifth after, BODY its middle), so the plates right of the
+-- table start nearer than the ones left of it. `side`: 1 the plate's left edge
+-- is at x, -1 its right edge, 0 its middle; `flat`: its words beside the chips.
+local BODY = { -0.4, -0.45 }
 local SPOTS = {
-    { at = { 2, -2 }, cards = { 1.55, -0.98 }, bet = { 1.02, -0.74 }, button = { 1.08, -1.16 } },
-    { at = { 3, -1 }, cards = { 2.14, -0.5 }, bet = { 1.98, -0.12 }, button = { 2.3, -0.98 } },
-    { at = { 3, 1 }, cards = { 2.22, 0.62 }, bet = { 1.98, 0.3 }, button = { 2.3, 1.05 } },
-    { at = { 2, 2 }, cards = { 1.72, 1.08 }, bet = { 1.3, 0.72 }, button = { 1.24, 1.12 } },
-    { at = { 0, 2 }, cards = { 0, 1.08 }, bet = { 0, 0.72 }, button = { -0.48, 1.12 } },
-    { at = { -2, 2 }, cards = { -1.72, 1.08 }, bet = { -1.3, 0.72 }, button = { -1.24, 1.12 } },
-    { at = { -3, 1 }, cards = { -2.22, 0.62 }, bet = { -1.98, 0.3 }, button = { -2.3, 1.05 } },
-    { at = { -3, -1 }, cards = { -2.14, -0.5 }, bet = { -1.98, -0.12 }, button = { -2.3, -0.98 } },
-    { at = { -2, -2 }, cards = { -1.55, -0.98 }, bet = { -1.02, -0.74 }, button = { -1.08, -1.16 } },
+    { at = { 2, -2 }, cards = { 1.36, -0.52 }, button = { 0.98, -0.52 }, plate = { 1.74, -1.45 }, side = -1 },
+    { at = { 3, -1 }, cards = { 1.84, -0.42 }, button = { 1.84, -0.1 }, plate = { 3.32, -1.45 }, side = 1 },
+    { at = { 3, 1 }, cards = { 1.84, 0.36 }, button = { 1.84, 0.68 }, plate = { 3.32, 0.5 }, side = 1 },
+    { at = { 2, 2 }, cards = { 1.2, 0.66 }, button = { 1.52, 0.68 }, plate = { 2.32, 1.6 }, side = 1 },
+    { at = { 0, 2 }, cards = { -0.1, 0.66 }, button = { 0.26, 0.68 }, plate = { -0.35, 2.28 }, side = 0, flat = true },
+    { at = { -2, 2 }, cards = { -1.3, 0.66 }, button = { -0.94, 0.68 }, plate = { -3.1, 1.6 }, side = -1 },
+    { at = { -3, 1 }, cards = { -1.72, 0.36 }, button = { -1.72, 0.68 }, plate = { -4.1, 0.5 }, side = -1 },
+    { at = { -3, -1 }, cards = { -1.72, -0.42 }, button = { -1.72, -0.1 }, plate = { -4.2, -1.45 }, side = -1 },
+    { at = { -2, -2 }, cards = { -1.28, -0.52 }, button = { -0.9, -0.52 }, plate = { -2.47, -1.45 }, side = 1 },
 }
+local BOARD = { x = 0.06, y = 0.07, step = 0.6, wide = 0.57 }
 local LAST = { fold = 'correu', check = 'mesa', call = 'pagou', bet = 'apostou', raise = 'aumentou', allin = 'ALL-IN' }
 local BIG_CRIES = { allin = true, sequencia = true, flush = true, fullhouse = true, quadra = true, straightflush = true, royal = true, blefe = true }
 
@@ -56,6 +63,9 @@ local speech, speechAt = nil, 0
 local lastKey = {}
 local step, stepOf = 1, nil -- the chosen raise, and the turn it belongs to
 local seenBoard = 0 -- cards of the board already turned
+local paid = {} -- seat -> what he had put in this street when last drawn
+local throw, measure
+local lower = 0 -- rows the camera looks under the table's middle
 
 -- the fonts draw one glyph per byte (Latin-1); this file is UTF-8, what the
 -- server sends already is Latin-1
@@ -112,7 +122,7 @@ local function pileOf(value)
     return part <= 0.05 and 1 or (part <= 0.25 and 2 or (part <= 0.8 and 3 or (part <= 1.6 and 4 or (part <= 3.2 and 5 or 6))))
 end
 
-local function betPile(value)
+local function potPile(value)
     local part = value / math.max(1, state.big or 20)
     return part <= 1 and 1 or (part <= 5 and 2 or (part <= 15 and 3 or 4))
 end
@@ -146,20 +156,19 @@ local function hideArcs(hidden)
     end
 end
 
--- the table in the upper half: his hand is under it
 local function lookAtTable()
     local panel = mapPanel()
     if seatedView or not panel or not state or not state.at then
         return
     end
     seatedView = true
-    local at = { x = state.at.x, y = state.at.y + 1, z = state.at.z }
-    rows = ROWS
-    modules.game_interface.focusMap(at, rows)
-    if tileSize() < 36 then
-        -- (a small window: closer, the words over the table keep their size)
-        rows = 9
-        modules.game_interface.focusMap(at, rows)
+    modules.game_interface.focusMap(state.at, ROWS)
+    -- (a small window: the table higher, or the hand would lie over who sits
+    -- on its near side)
+    lower = 0
+    if (ROWS / 2 - 2.3) * tileSize() < measure().high + 10 then
+        lower = 1
+        modules.game_interface.focusMap({ x = state.at.x, y = state.at.y + 1, z = state.at.z }, ROWS)
     end
     hideArcs(true)
 end
@@ -293,19 +302,46 @@ local function lit(card)
     return false
 end
 
+-- chips on their way from who bets to the pot
+function throw(seat, amount)
+    local widget = hang('PokerChips')
+    if not widget then
+        return
+    end
+    local spot, start = SPOTS[seat], g_clock.millis()
+    pile(widget, potPile(amount), 0.6)
+    pops[widget] = true
+    local event
+    local function frame()
+        local part = (g_clock.millis() - start) / 420
+        if part >= 1 or not alive(widget) then
+            removeEvent(event)
+            pops[widget] = nil
+            if alive(widget) then
+                widget:destroy()
+            end
+            return
+        end
+        local left = (1 - part) * (1 - part)
+        centre(widget, BOARD.x + (spot.cards[1] - BOARD.x) * left, -0.57 + (spot.cards[2] + 0.57) * left)
+    end
+    event = cycleEvent(frame, 16)
+    frame()
+end
+
 local function drawBoard()
     local board = state.board or {}
     if #board < seenBoard then
         seenBoard = 0
     end
     for index, card in ipairs(board) do
-        local x, y = (index - 3) * 0.72, 0
+        local x, y = BOARD.x + (index - 3) * BOARD.step, BOARD.y
         local entry = put('board' .. index, 'PokerPiece', x, y, function(widget, made, self)
             if self.card ~= card then
                 self.card = card
                 widget:setImageSource(IMAGES .. 'cards/' .. card)
             end
-            sized(widget, 0.68, 1.4)
+            sized(widget, BOARD.wide, 1.4)
             local over = state.phase == 'over' and state.best ~= nil
             if not self.event then
                 widget:setOpacity((over and not lit(card)) and 0.4 or 1)
@@ -320,16 +356,118 @@ local function drawBoard()
         end
     end
     seenBoard = #board
-    -- the pot over it
+    -- the pot over it: a pile and its worth side by side, on the felt
     if (state.pot or 0) > 0 and state.phase ~= 'idle' then
-        local text = chips(state.pot)
-        put('potchips', 'PokerChips', -0.42, -0.74, function(widget)
-            pile(widget, betPile(state.pot), 0.8)
+        put('pot', 'PokerPot', BOARD.x, -0.57, function(widget)
+            pile(widget.pile, potPile(state.pot), 0.6)
+            widget.value:setText(chips(state.pot))
+            widget:setSize({ width = widget.pile:getWidth() + 5 + widget.value:getTextSize().width, height = math.max(14, widget.pile:getHeight()) })
         end)
-        put('pot', 'PokerTag', 0.16, -0.72, function(widget)
-            widget:setText(text)
-            widget:setColor(GOLD)
-        end)
+    end
+end
+
+-- what he did, or what he had, and its colour
+local function wordOf(entry)
+    local over = state.phase == 'over'
+    local had = entry.h and entry.h:match('^[^,]+') -- ("Dois pares"; the dealer says of what)
+    if entry.off then
+        return L('caiu'), DIM
+    elseif entry.out then
+        return L('fora'), DIM
+    elseif entry.new then
+        return L('sem fichas'), DIM
+    elseif over and entry.w and entry.w > 0 then
+        return had or '+' .. chips(entry.w), GO
+    elseif over and had then
+        return had, '#d0d0d0'
+    elseif not entry.k then
+        return state.phase == 'play' and L('na próxima') or nil, DIM
+    elseif entry.f then
+        return L(LAST.fold), DIM
+    elseif entry.a then
+        return entry.b and 'ALL-IN ' .. chips(entry.b) or 'ALL-IN', HURRY
+    elseif entry.l == 'check' then
+        return L(LAST.check), '#d0d0d0'
+    elseif entry.b then
+        return L(LAST[entry.l] or 'blind') .. ' ' .. chips(entry.b), GOLD
+    end
+    return nil
+end
+
+-- his plate: his chips and what they are worth (his cards instead, turned up
+-- at the end), what he did under it, and his time while he thinks
+local function drawPlate(seat, spot, entry)
+    local over = state.phase == 'over'
+    local won = over and entry.w and entry.w > 0
+    local acts = state.turn == seat and state.phase == 'play'
+    local word, color = wordOf(entry)
+    if not word and entry.c <= 0 and not entry.up then
+        return
+    end
+    put('plate' .. seat, 'PokerPlate', spot.plate[1], spot.plate[2], function(widget, _, self)
+        local size = tileSize()
+        local wide, high = 0, 0 -- the first row
+        for index = 1, 2 do
+            local card, face = entry.up and entry.up[index], widget['card' .. index]
+            face:setVisible(card ~= nil)
+            if card then
+                face:setImageSource(IMAGES .. 'cards/' .. card)
+                sized(face, 0.5, 1.4)
+                face:setMarginLeft(4 + (index - 1) * (face:getWidth() + 2))
+                face:setImageColor((won and lit(card)) and '#fff2a8' or 'white')
+                wide, high = index * (face:getWidth() + 2) - 2, face:getHeight()
+            end
+        end
+        local rich = not entry.up and entry.c > 0
+        widget.pile:setVisible(rich)
+        widget.value:setVisible(rich)
+        if rich then
+            pile(widget.pile, pileOf(entry.c), 0.62)
+            widget.value:setText(chips(entry.c))
+            widget.value:setColor(entry.f and DIM or '#ffffff')
+            wide = widget.pile:getWidth() + 5 + widget.value:getTextSize().width
+            high = math.max(14, widget.pile:getHeight())
+            widget.pile:setMarginTop(3 + math.floor((high - widget.pile:getHeight()) / 2))
+            widget.value:setMarginLeft(4 + widget.pile:getWidth() + 5)
+            widget.value:setMarginTop(3 + math.floor((high - 14) / 2))
+        end
+        if entry.up and won and entry.h then
+            -- (what he takes, beside the cards he shows)
+            widget.value:setVisible(true)
+            widget.value:setText('+' .. chips(entry.w))
+            widget.value:setColor(GO)
+            widget.value:setMarginLeft(4 + wide + 6)
+            widget.value:setMarginTop(3 + math.floor((high - 14) / 2))
+            wide = wide + 6 + widget.value:getTextSize().width
+        end
+        widget.word:setText(word or '')
+        widget.word:setColor(color or '#ffffff')
+        local said = word and widget.word:getTextSize().width or 0
+        local width, height
+        if spot.flat then
+            widget.word:setMarginLeft(4 + wide + (wide > 0 and said > 0 and 6 or 0))
+            widget.word:setMarginTop(3 + math.max(0, math.floor((high - 13) / 2)))
+            width, height = wide + (wide > 0 and said > 0 and 6 or 0) + said + 8, math.max(high, 13) + 6
+        else
+            widget.word:setMarginLeft(4)
+            widget.word:setMarginTop(3 + high + (high > 0 and 1 or 0))
+            width, height = math.max(wide, said) + 8, high + (word and 14 or 0) + 6
+        end
+        widget.time:setVisible(acts)
+        if acts then
+            width = math.max(width, math.floor(size * 0.95))
+            height = height + 5
+            widget.time:setWidth(width - 6)
+        end
+        widget:setSize({ width = width, height = height })
+        widget:setBorderColor(acts and GO or (won and GOLD or '#00000000'))
+        self.x = spot.plate[1] + spot.side * width / size / 2
+        self.y = spot.plate[2]
+        self.time = acts and widget.time or nil
+    end)
+    local plate = pieces['plate' .. seat]
+    if plate then
+        centre(plate.widget, plate.x, plate.y)
     end
 end
 
@@ -338,114 +476,43 @@ local function drawSeat(seat)
     if not entry then
         return
     end
-    local x, y = spot.at[1], spot.at[2]
-    local over = state.phase == 'over'
-    local won = over and entry.w and entry.w > 0
-    -- his pile and what it is worth, for everybody to see
-    -- (his own is beside his cards, drawStack; the others' keeps clear of
-    -- the cards on the table and of his)
-    local feet = y + 0.66
-    if x ~= 0 and y ~= -2 then
-        x = x + (x > 0 and 0.3 or -0.3)
+    local own = seat == state.me -- (his own chips and cards are at the bottom)
+    if not own then
+        drawPlate(seat, spot, entry)
     end
-    if entry.new and seat ~= state.me then
-        put('stack' .. seat, 'PokerNote', x, feet, function(widget)
-            widget:setText(L('sem fichas'))
-        end)
-    elseif seat ~= state.me then
-        local index = pileOf(entry.c)
-        local shift = PILES[index][1] / 64 * 0.5 * 0.5
-        if entry.c > 0 then
-            put('pile' .. seat, 'PokerChips', x - 0.42, feet - PILES[index][2] / 64 * 0.3 + 0.12, function(widget)
-                pile(widget, index, 0.72)
-            end)
-        end
-        put('stack' .. seat, 'PokerTag', x + (entry.c > 0 and shift + 0.12 or 0), feet, function(widget)
-            widget:setText(entry.c > 0 and chips(entry.c) or (entry.a and 'ALL-IN' or '0'))
-            widget:setColor(won and GO or (entry.a and HURRY or (entry.f and '#909090' or '#ffffff')))
-        end)
-    end
-    -- what he did, or what he had
-    local word, color
-    if entry.off then
-        word, color = L('caiu'), '#909090'
-    elseif entry.out then
-        word, color = L('fora'), '#909090'
-    elseif won then
-        word, color = '+' .. chips(entry.w), GO
-    elseif over and entry.h then
-        word, color = entry.h, '#d0d0d0'
-    elseif entry.l and entry.k then
-        word, color = L(LAST[entry.l] or entry.l), entry.l == 'allin' and HURRY or (entry.l == 'fold' and '#909090' or '#d0d0d0')
-    elseif not entry.k and not entry.new and state.phase == 'play' then
-        word, color = L('na próxima'), '#909090'
-    end
-    if word and seat ~= state.me then
-        local side = put('word' .. seat, 'PokerNote', x, feet + 0.33, function(widget)
-            widget:setText(word)
-            widget:setColor(color)
-        end)
-        if side and state.me and y == 2 and x ~= 0 then
-            -- (a long one would go under the cards of who looks)
-            local half = side.widget:getWidth() / tileSize() / 2
-            centre(side.widget, (x > 0 and 1 or -1) * math.max(math.abs(x), 1.85 + half), feet + 0.33)
-        end
-    end
-    -- his cards: turned up, or their backs while he is in the hand
-    local cx, cy = spot.cards[1], spot.cards[2]
-    if entry.up then
-        for index = 1, 2 do
-            local card = entry.up[index]
-            put('up' .. seat .. index, 'PokerPiece', cx + (index - 1.5) * 0.46, cy, function(widget)
-                widget:setImageSource(IMAGES .. 'cards/' .. card)
-                sized(widget, 0.52, 1.4)
-                widget:setOpacity((over and state.best and won and not lit(card)) and 0.55 or 1)
-                widget:setImageColor((over and won and lit(card)) and '#fff2a8' or 'white')
-            end)
-        end
-    elseif entry.k and not entry.f and not (over and state.folded == nil) then
+    -- the backs of his cards on the felt, while he is in the hand
+    if not own and entry.k and not entry.up and not entry.f and not (state.phase == 'over' and state.folded == nil) then
         local deal = state.street == 0 and state.phase == 'play'
         for index = 1, 2 do
-            local bx = cx + (index - 1.5) * 0.24
-            put('back' .. seat .. index, 'PokerPiece', bx, cy, function(widget, made, self)
+            local bx, by = spot.cards[1] + (index - 1.5) * 0.14, spot.cards[2]
+            put('back' .. seat .. index, 'PokerPiece', bx, by, function(widget, made, self)
                 widget:setImageSource(IMAGES .. 'cards/back')
-                sized(widget, 0.34, 1.4)
-                widget:setRotation(index == 1 and -6 or 7)
+                sized(widget, 0.21, 1.4)
                 if made and deal and self.hands ~= state.hands then
-                    slide(self, DEALER[1], DEALER[2] + 0.9, bx, cy, 240, ((seat - (state.button or 0) - 1) % 9 + (index - 1) * 9) * 45)
+                    slide(self, BODY[1], -1, bx, by, 240, ((seat - (state.button or 0) - 1) % 9 + (index - 1) * 9) * 45)
                 end
                 self.hands = state.hands
             end)
         end
     end
-    -- what he has put in this street
-    if entry.b then
-        local bx, by = spot.bet[1], spot.bet[2]
-        put('betchips' .. seat, 'PokerChips', bx - 0.24, by, function(widget)
-            pile(widget, betPile(entry.b), 0.62)
-        end)
-        put('bet' .. seat, 'PokerNote', bx + 0.2, by, function(widget)
-            widget:setText(chips(entry.b))
-            widget:setColor('#ffffff')
-        end)
+    -- what he puts in slides to the pot
+    local put_, before = entry.b or 0, paid[seat] or 0
+    paid[seat] = put_
+    if put_ > before and state.phase == 'play' then
+        throw(seat, put_ - before)
     end
     if state.button == seat and state.phase ~= 'idle' then
         put('button', 'PokerChips', spot.button[1], spot.button[2], function(widget)
             widget:setImageSource(IMAGES .. 'chips/button')
-            local size = tileSize() / 64
-            widget:setSize({ width = math.floor(36 * size * 0.8), height = math.floor(34 * size * 0.8) })
+            local width = tileSize() * 0.3
+            widget:setSize({ width = math.floor(width), height = math.floor(width * 34 / 36) })
         end)
     end
     -- whose turn it is
-    if state.turn == seat and state.phase == 'play' then
-        put('arrow', 'PokerArrow', x - 0.2, y - 1.2, function(widget, _, self)
-            self.x, self.y = x - 0.2, y - 1.2
+    if state.turn == seat and state.phase == 'play' and not (own and tileSize() < 48) then
+        put('arrow', 'PokerArrow', spot.at[1] + BODY[1], spot.at[2] - 1.42, function(_, _, self)
+            self.x, self.y = spot.at[1] + BODY[1], spot.at[2] - 1.42
         end)
-        if seat ~= state.me then
-            put('time', 'PokerTime', x, feet + 0.62, function(widget)
-                widget:setWidth(math.floor(tileSize() * 0.9))
-            end)
-        end
     end
 end
 
@@ -453,22 +520,26 @@ local function drawSpeech()
     if not speech or g_clock.millis() - speechAt > 6500 then
         return
     end
-    local entry = put('speech', 'PokerSpeech', DEALER[1], DEALER[2] - 1.62, function(widget, made, self)
+    local entry = put('speech', 'PokerSpeech', BODY[1], DEALER[2] - 1.9, function(widget, made, self)
         if self.text ~= speech or made then
             self.text = speech
             widget:setTextWrap(false)
             widget:setText(speech)
             local size = widget:getTextSize()
-            local width = math.min(300, size.width + 18)
+            -- (one line whenever it fits between the map's corners: two would
+            -- come down over who sits beside him)
+            local panel = mapPanel()
+            local room = state.me and panel and panel:getWidth() - 2 * (alive(bar) and bar:getWidth() or 0) - 50 or 300
+            local width = math.min(math.max(200, math.min(room, 440)), size.width + 18)
             widget:setTextWrap(true)
             widget:setWidth(width)
             widget:setHeight(math.ceil(size.width / math.max(1, width - 18) - 0.02) * 14 + 9)
         end
     end)
     if entry and state.me then
-        -- (under the table's line, at the top of what he sees)
-        local top = 1 - rows / 2 + (32 + entry.widget:getHeight() / 2) / tileSize()
-        centre(entry.widget, DEALER[1], math.max(DEALER[2] - 1.62, top))
+        -- (at the very top of what he sees, over the names)
+        local top = lower - ROWS / 2 + (4 + entry.widget:getHeight() / 2) / tileSize()
+        centre(entry.widget, BODY[1], math.min(DEALER[2] - 1.5, top))
     end
 end
 
@@ -505,7 +576,8 @@ local function pop(word, seat)
         end
         local full = tileSize() * width * scale
         widget:setSize({ width = math.floor(full), height = math.floor(full * 0.28) })
-        centre(widget, spot.at[1], spot.at[2] - 0.45)
+        -- (over his head, not on it)
+        centre(widget, spot.at[1] + BODY[1], math.max(lower - ROWS / 2 + 1, spot.at[2] - 1.55))
         if at > stay then
             widget:setOpacity(math.max(0, 1 - (at - stay) / 250))
         end
@@ -574,9 +646,23 @@ local function drawBar()
             end
         end
     end
-    bar.blinds:setText((state.stake or 0) > 0 and L('Valendo gold, blinds %s/%s', chips(state.small), chips(state.big)) or L('Blinds %s/%s', chips(state.small), chips(state.big)))
+    bar.blinds:setText((state.stake or 0) > 0 and L('Gold, blinds %s/%s', chips(state.small), chips(state.big)) or L('Blinds %s/%s', chips(state.small), chips(state.big)))
     bar.pot:setText((state.phase ~= 'idle' and (state.pot or 0) > 0) and L('Pote %s', chips(state.pot)) or L("Poker"))
     bar.leave:setVisible(state.me ~= nil)
+    if state.me then
+        -- seated: the pot is on the table and what the dealer says is over
+        -- him, so this is only a small line in the corner
+        bar.pot:setText('')
+        bar.record:setText('')
+        bar:breakAnchors()
+        bar:addAnchor(AnchorTop, 'parent', AnchorTop)
+        bar:addAnchor(AnchorRight, 'parent', AnchorRight)
+        bar:setWidth(bar.blinds:getTextSize().width + bar.leave:getWidth() + 22)
+        return
+    end
+    bar:breakAnchors()
+    bar:addAnchor(AnchorTop, 'parent', AnchorTop)
+    bar:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
     bar.record:setText(state.me and '' or (state.record or L('Sente em uma cadeira para jogar')))
     local left = bar.blinds:getTextSize().width
     local right = bar.record:getTextSize().width + bar.leave:getWidth()
@@ -631,161 +717,193 @@ local function act(kind, to)
     send({ a = 'act', k = kind, to = to })
 end
 
--- his cards are as large as the window allows: 83 x 117, less in a low one,
--- where they would lie over the table
-local function handScale()
-    return math.max(0.55, math.min(1, mapPanel():getHeight() / 540))
+-- The hand's sizes in this window: his cards as large as it allows (96 x 135
+-- is the picture; in a low window they would lie over the table), his chips
+-- left of them where there is room, and the box with what he may do.
+function measure()
+    local panel = mapPanel()
+    local room, tall = panel:getWidth() - 12, panel:getHeight()
+    local card = math.floor(math.max(44, math.min(96, tall * 0.155)))
+    local size = { card = card, small = room < 700, high = math.floor(card * 1.4) }
+    size.cards = card * 2 + 5
+    size.stack = size.small and 0 or 92
+    size.box = math.min(480, room - size.cards - size.stack - 8)
+    size.key = size.small and 22 or 36
+    -- (a narrow window: the raise in a row of its own)
+    size.rows = size.small and 2 or 1
+    size.boxHigh = 44 + size.rows * (size.key + 3) - 3
+    size.width = size.stack + size.cards + 8 + size.box
+    return size
 end
 
 -- his own chips, left of his cards
-local function drawStack()
+local function drawStack(size)
     local entry = mine()
     local box = hand.stack
     local value = entry and entry.c or 0
     local shown = entry ~= nil and state.bought ~= nil
-    box:setVisible(shown)
+    box:setVisible(shown and not size.small)
+    hand.prompt.chips:setText((shown and size.small) and L('Fichas: %s', chips(value)) or '')
     if not shown then
         return
     end
     local index = pileOf(value)
     box.pile:setVisible(value > 0)
     box.pile:setImageSource(IMAGES .. 'chips/chips' .. index)
-    box.pile:setSize({ width = PILES[index][1], height = PILES[index][2] })
+    box.pile:setSize({ width = math.floor(PILES[index][1] * 0.9), height = math.floor(PILES[index][2] * 0.9) })
     box.value:setText(value > 0 and chips(value) or (entry.a and 'ALL-IN' or '0'))
     box.value:setColor((entry.w and state.phase == 'over') and GO or (entry.a and HURRY or '#ffffff'))
+    local bet = state.phase == 'play' and entry.b or nil
+    box.bet:setText(bet and L('apostou %s', chips(bet)) or '')
 end
 
--- what each key does now: { up, down, space, side } of { word, action }, the
--- box's text and its colour
+-- What each key does now: { down, up, space, side } of { word, what it means,
+-- action }; then the box's line, its colour, and the quieter line under it.
 local function choices()
     local keys, me = {}, mine() or {}
     local gold = (state.stake or 0) > 0
+    local has = (state.hint and state.hint ~= '') and L('Você tem: ') .. state.hint or ''
+    local function stand()
+        send({ a = 'stand' })
+    end
     if not state.bought then
-        keys.down = { L('levantar'), function() send({ a = 'stand' }) end }
+        keys.down = { L('LEVANTAR'), L('sai da mesa'), stand }
         if gold then
-            keys.up = { L('entrar com %s gold', chips(state.buy)), function() send({ a = 'buy' }) end }
-            return keys, L('Mesa valendo: cada ficha é 1 gold seu'), GOLD
+            keys.up = { L('ENTRAR'), L('%s gold em fichas', chips(state.buy)), function() send({ a = 'buy' }) end }
+            return keys, L('Mesa valendo gold'), GOLD, L('Cada ficha é 1 gold seu; ao levantar, volta para o banco')
         end
-        return keys, L('Você entra na próxima mão'), WAIT
+        return keys, L('Você entra na próxima mão'), WAIT, L('As fichas desta mesa são de graça')
     end
     if state.out then
-        keys.up = { L('voltar ao jogo'), function() send({ a = 'buy' }) end }
-        keys.down = { L('levantar'), function() send({ a = 'stand' }) end }
-        return keys, L('Você está fora das próximas mãos'), NOTE
+        keys.up = { L('VOLTAR'), L('joga a próxima mão'), function() send({ a = 'buy' }) end }
+        keys.down = { L('LEVANTAR'), L('sai da mesa'), stand }
+        return keys, L('Você está fora das próximas mãos'), NOTE, ''
     end
     if state.phase == 'over' then
         if state.mayShow then
-            keys.space = { L('mostrar as cartas'), function() send({ a = 'show' }) end }
+            keys.space = { L('MOSTRAR AS CARTAS'), L('só se você quiser'), function() send({ a = 'show' }) end }
         end
         if me.w and me.w > 0 then
-            return keys, L('Você levou %s!', chips(me.w)), GO
+            return keys, L('Você levou %s!', chips(me.w)), GO, has
         end
-        return keys, (state.hint and not state.folded_) and L('Não foi desta vez: ') .. state.hint or L('A próxima mão já vem...'), WAIT
+        return keys, (state.hand and not state.folded_) and L('Não foi desta vez') or L('A próxima mão já vem...'), WAIT, has
     end
     if state.phase == 'idle' then
-        return keys, L('Esperando mais gente na mesa...'), WAIT
+        return keys, L('Esperando mais gente na mesa...'), WAIT, ''
     end
     if not state.hand then
-        return keys, L('Você entra na próxima mão'), WAIT
+        return keys, L('Você entra na próxima mão'), WAIT, ''
     end
     if state.folded_ then
-        return keys, L('Você correu desta mão'), WAIT
+        return keys, L('Você correu desta mão'), WAIT, L('A próxima já vem')
     end
-    local hint = state.hint or ''
     if myTurn() then
-        local can = state.can
-        if can.check then
-            keys.up = { L('mesa (passa)'), function() act('check') end }
-        else
-            keys.up = { can.call >= (me.c or 0) and L('paga %s (ALL-IN)', chips(can.call)) or L('paga %s', chips(can.call)), function() act('call') end }
-            keys.down = { L('corre'), function() act('fold') end }
-        end
+        local can, text = state.can, nil
         local list = raises()
+        if can.check then
+            keys.up = { L('PASSAR'), L('de graça'), function() act('check') end }
+            text = #list > 0 and L('Sua vez: passe de graça ou aposte') or L('Sua vez: passe de graça')
+        else
+            local all = can.call >= (me.c or 0)
+            keys.up = { L('PAGAR %s', chips(can.call)), all and L('todas as suas fichas') or L('continua'), function() act('call') end }
+            keys.down = { L('CORRER'), L('desiste'), function() act('fold') end }
+            text = L('Sua vez: pague %s ou corra', chips(can.call))
+        end
         if #list > 0 then
             step = math.max(1, math.min(step, #list))
             local chosen = list[step]
-            local word = chosen.to >= can.raise[2] and L('ALL-IN: %s', chips(chosen.to))
-                or L(can.bet and 'aposta %s' or 'aumenta para %s', chips(chosen.to))
+            local all = chosen.to >= can.raise[2]
+            keys.space = { all and L('ALL-IN %s', chips(chosen.to)) or L(can.bet and 'APOSTAR %s' or 'AUMENTAR: %s', chips(chosen.to)),
+                all and L('todas as suas fichas') or chosen.name, function() act('raise', chosen.to) end }
             if #list > 1 then
-                keys.side = { chosen.name, function()
-                    step = step % #list + 1
-                    render()
-                end }
+                keys.side = { step > 1, step < #list }
             end
-            keys.space = { word, function() act('raise', chosen.to) end }
         end
-        return keys, L('Sua vez: ') .. hint, GO
+        return keys, text, GO, has
     end
     if me.a then
-        return keys, L('ALL-IN com ') .. hint, HURRY
+        return keys, L('Você está de ALL-IN'), HURRY, has
     end
     local turn = state.turn and state.seats[state.turn]
-    return keys, (turn and L('Vez de %s', turn.n) or L('O dealer vira as cartas')) .. L('   ·   ') .. hint, WAIT
+    return keys, turn and L('Vez de %s', turn.n) or L('O dealer vira as cartas'), WAIT, has
 end
 
-local ORDER = { { 'side', 34 }, { 'up', 23 }, { 'down', 23 }, { 'space' } }
+local function choose(by)
+    local count = myTurn() and #raises() or 0
+    if count > 1 then
+        step = math.max(1, math.min(count, step + by))
+        render()
+    end
+end
+
+local function press(name)
+    local keys = state and state.me and choices()
+    if keys and keys[name] then
+        keys[name][3]()
+    end
+end
 
 local function drawPrompt()
-    local keys, text, color = choices()
+    local size = measure()
+    local keys, text, color, under = choices()
     if note and g_clock.millis() - noteAt < 5000 and not myTurn() then
         text, color = note, NOTE
     end
     local prompt = hand.prompt
+    -- (without a thing to choose it is only a line: when it grows, it is his turn)
+    prompt:setSize({ width = size.box, height = size.boxHigh - (next(keys) and 0 or size.rows * (size.key + 3) - 1) })
     prompt.text:setText(text)
     prompt.text:setColor(color)
-    local box = prompt.keys
-    -- (made again only when a key changes: the box is drawn every second)
-    local room = mapPanel():getWidth() - 36
-    local sign = tostring(room)
-    for _, order in ipairs(ORDER) do
-        sign = sign .. '|' .. (keys[order[1]] and keys[order[1]][1] or '')
+    prompt.under:setText(under)
+    prompt:setBorderWidth(myTurn() and 1 or 0)
+    -- the buttons keep their places from turn to turn: down, up, Space, and
+    -- the two arrows that choose how much
+    local inner, gap = size.box - 16, 4
+    local arrows = 2 * 26 + gap
+    local part = math.floor((inner - arrows - 3 * gap) * 0.29)
+    if not myTurn() then
+        part = math.min(180, math.floor((inner - gap) / 2)) -- (nothing to raise: room for more words)
     end
-    if box.sign ~= sign then
-        box.sign = sign
-        box:destroyChildren()
-        local width, rows, widest = 0, 1, 0
-        for _, order in ipairs(ORDER) do
-            local key = keys[order[1]]
-            if key then
-                local cap = g_ui.createWidget('PokerKey', box)
-                if order[2] then
-                    cap.cap:setTextAutoResize(false)
-                    cap.cap:setPadding(0)
-                    cap.cap:setImageBorder(0)
-                    cap.cap:setImageSource('/game_truco/images/key_' .. order[1])
-                    cap.cap:setSize({ width = order[2], height = 18 })
-                else
-                    cap.cap:setText(L('Espaço'))
-                end
-                cap.word:setText(key[1])
-                cap.word:setColor(order[1] == 'space' and '#f7c56f' or '#dfdfdf')
-                cap:setWidth(cap.cap:getWidth() + 5 + cap.word:getTextSize().width + 2)
-                cap:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-                cap:addAnchor(AnchorTop, 'parent', AnchorTop)
-                if width > 0 and width + cap:getWidth() > room then
-                    -- (a narrow window: the rest under them)
-                    widest, width, rows = math.max(widest, width), 0, rows + 1
-                end
-                cap:setMarginLeft(width)
-                cap:setMarginTop((rows - 1) * 24)
-                width = width + cap:getWidth() + 14
-                local name = order[1]
-                cap.onClick = function()
-                    local now = state and state.me and choices()
-                    if now and now[name] then
-                        now[name][2]()
-                    end
-                end
-            end
+    local places = {
+        down = { 0, part, 0 },
+        up = { part + gap, part, 0 },
+        space = myTurn() and { 2 * (part + gap), inner - arrows - 3 * gap - 2 * part, 0 } or { 0, 220, 0 },
+        less = { inner - arrows, 26, 0 },
+        more = { inner - 26, 26, 0 },
+    }
+    if size.rows == 2 then
+        local half, above = math.floor((inner - gap) / 2), size.key + 3
+        places.down = { 0, half, above }
+        places.up = { half + gap, inner - half - gap, above }
+        places.space = { 0, inner - arrows - gap, 0 }
+    end
+    for name, place in pairs(places) do
+        local button = prompt[name]
+        button:setMarginLeft(place[1])
+        button:setMarginBottom(place[3])
+        button:setSize({ width = place[2], height = size.key })
+    end
+    for _, name in ipairs({ 'down', 'up', 'space' }) do
+        local key, button = keys[name], prompt[name]
+        button:setVisible(key ~= nil)
+        if key then
+            button.word:setText(key[1])
+            button.means:setText(size.small and '' or key[2])
+            local cap = button.cap:getWidth() + 5
+            local wide = math.max(button.word:getTextSize().width, button.means:getTextSize().width)
+            local left = math.max(4, math.floor((places[name][2] - cap - wide) / 2))
+            button.cap:setMarginLeft(left)
+            button.word:setMarginLeft(left + cap)
+            button.means:setMarginLeft(left + cap)
+            button.word:setMarginTop(size.small and 4 or 5)
         end
-        box.rows = (rows > 1 or width > 0) and rows or 0
-        box:setWidth(math.max(0, widest - 14, width - 14))
-        box:setHeight(math.max(22, box.rows * 24 - 2))
     end
-    prompt:setHeight(box.rows == 0 and 28 or 32 + 24 * box.rows)
-    prompt:setWidth(math.max(220, box:getWidth() + 24, prompt.text:getTextSize().width + 24))
-    -- (a key outside the hand's own width would not be drawn)
-    hand:setWidth(math.max(340, prompt:getWidth()))
+    prompt.less:setVisible(keys.side ~= nil)
+    prompt.more:setVisible(keys.side ~= nil)
+    if keys.side then
+        prompt.less:setOpacity(keys.side[1] and 1 or 0.35)
+        prompt.more:setOpacity(keys.side[2] and 1 or 0.35)
+    end
 end
 
 local function drawHand()
@@ -795,80 +913,85 @@ local function drawHand()
     end
     if not alive(hand) then
         hand = g_ui.createWidget('PokerHand', panel)
-        hand.cards = {}
-        for index = 1, 2 do
-            local card = g_ui.createWidget('PokerHandCard', hand)
-            card:addAnchor(AnchorTop, 'parent', AnchorTop)
-            card:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-            hand.cards[index] = card
+        for _, name in ipairs({ 'down', 'up', 'space' }) do
+            hand.prompt[name].onClick = function()
+                press(name)
+            end
         end
-        hand.stack = g_ui.createWidget('PokerStack', hand)
-        hand.prompt = g_ui.createWidget('PokerPrompt', hand)
+        hand.prompt.down.cap:setImageSource('/game_truco/images/key_down')
+        hand.prompt.up.cap:setImageSource('/game_truco/images/key_up')
+        hand.prompt.space.cap:setImageSource('/images/ui/hud/button')
+        hand.prompt.space.cap:setImageBorder(3)
+        hand.prompt.space.cap:setText(L('Espaço'))
+        hand.prompt.space.cap:setWidth(48)
+        hand.prompt.less.onClick = function()
+            choose(-1)
+        end
+        hand.prompt.more.onClick = function()
+            choose(1)
+        end
     end
+    local size = measure()
     local over = state.phase == 'over'
-    local scale = handScale()
-    hand:setHeight(math.floor(117 * scale) + 70)
-    hand.stack:setMarginLeft(-math.floor(85 * scale + 57))
-    hand.stack:setMarginTop(math.floor(117 * scale) - 103)
+    hand:setSize({ width = size.width, height = math.max(size.high + 4, size.boxHigh + 28) })
     for index = 1, 2 do
-        local card, widget = state.hand and state.hand[index], hand.cards[index]
-        widget:setSize({ width = math.floor(83 * scale), height = math.floor(117 * scale) })
-        widget:setMarginLeft(math.floor((index - 1.5) * 88 * scale))
+        local card, widget = state.hand and state.hand[index], hand['card' .. index]
+        widget:setSize({ width = size.card, height = size.high })
+        widget:setMarginLeft(size.stack + (index - 1) * (size.card + 5))
         widget:setVisible(card ~= nil)
         if card then
             widget:setImageSource(IMAGES .. 'cards/big/' .. card)
-            widget:setMarginTop(myTurn() and 2 or 12)
             widget:setOpacity(state.folded_ and 0.45 or ((over and state.best and not lit(card)) and 0.7 or 1))
             widget:setImageColor((over and lit(card) and (mine() or {}).w) and '#fff2a8' or 'white')
         end
     end
-    drawStack()
+    drawStack(size)
     drawPrompt()
     hand:raise()
     -- over the bar at the map's bottom
     local below = modules.game_brevespanel
     hand:setMarginBottom(6 + (below and below.barRoom and below.barRoom() or 0))
 
-    -- what the table is worth (who sits alone chooses), and the regulars
-    if state.stakes or state.bots then
+    -- what the table is worth (who sits alone chooses) and the regulars: a row
+    -- over the box, out of the way while he has a hand to play
+    local free = not (state.phase == 'play' and state.hand and not state.folded_)
+    if free and (state.stakes or state.bots) then
         local sign = (state.stakes and 's' or '') .. tostring(state.stake) .. tostring(state.bots)
         if alive(options) and options.sign ~= sign then
             options:destroy()
             options = nil
         end
         if not alive(options) then
-            options = g_ui.createWidget('PokerOptions', panel)
+            options = g_ui.createWidget('PokerOptions', hand)
             options.sign = sign
-            options:addAnchor(AnchorBottom, 'parent', AnchorBottom)
-            options:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-            local function button(text, on, action)
-                local widget = g_ui.createWidget('PokerOption', options)
+            local width = 0
+            local function add(style, text, on, action)
+                local widget = g_ui.createWidget(style, options)
                 widget:setText(text)
-                widget:setOn(on)
-                widget.onClick = action
-            end
-            local function title(text)
-                g_ui.createWidget('PokerOptionsTitle', options):setText(text)
+                widget:setMarginLeft(width)
+                if action then
+                    widget:setOn(on)
+                    widget.onClick = action
+                end
+                width = width + widget:getWidth() + 4
             end
             if state.stakes then
-                title(L('Entrada'))
+                add('PokerOptionsTitle', L('Entrada:'))
                 for _, stake in ipairs(state.stakes) do
-                    button(stake == 0 and L('de graça') or chips(stake) .. ' gold', stake == state.stake, function()
+                    add('PokerOption', stake == 0 and L('grátis') or chips(stake), stake == state.stake, function()
                         send({ a = 'stake', v = stake })
                     end)
                 end
             end
             if state.bots then
-                title(L('Pessoal da casa'))
-                button(state.bots == 1 and L('jogando') or L('fora'), state.bots == 1, function()
+                add('PokerOptionsTitle', L('Pessoal da casa:'))
+                add('PokerOption', state.bots == 1 and L('jogando') or L('fora'), state.bots == 1, function()
                     send({ a = 'bots' })
                 end)
             end
+            options:setWidth(width + 4)
         end
-        -- (right of the keys, or over them in a narrow window)
-        local wanted, free = hand.prompt:getWidth() / 2 + 54, panel:getWidth() / 2 - 50
-        options:setMarginLeft(math.floor(math.min(wanted, free)))
-        options:setMarginBottom(hand:getMarginBottom() + (wanted > free and hand:getHeight() + 4 or 0))
+        options:setMarginBottom(size.boxHigh + 3)
     elseif alive(options) then
         options:destroy()
         options = nil
@@ -925,13 +1048,14 @@ local function tick()
     local part = math.min(1, left / total)
     local color = part > 0.5 and GO or (part > 0.25 and NOTE or HURRY)
     if alive(hand) then
-        hand.prompt.time:setWidth(myTurn() and math.floor((hand.prompt:getWidth() - 4) * part) or 0)
+        hand.prompt.time:setWidth(myTurn() and math.floor((hand.prompt:getWidth() - 2) * part) or 0)
         hand.prompt.time:setBackgroundColor(color)
     end
-    local time = pieces.time
-    if time and alive(time.widget) then
-        time.widget.fill:setWidth(math.floor((time.widget:getWidth() - 2) * part))
-        time.widget.fill:setBackgroundColor(color)
+    for _, piece in pairs(pieces) do
+        if piece.time and alive(piece.time) then
+            piece.time.fill:setWidth(math.floor((piece.time:getWidth() - 2) * part))
+            piece.time.fill:setBackgroundColor(color)
+        end
     end
     local arrow = pieces.arrow
     if arrow and alive(arrow.widget) then
@@ -941,10 +1065,7 @@ end
 
 -- Space is the action key while he sits (game_minigame holds it)
 local function onSpace()
-    local keys = state and state.me and choices()
-    if keys and keys.space then
-        keys.space[2]()
-    end
+    press('space')
 end
 
 local function holdSpace(on)
@@ -971,7 +1092,7 @@ local function closeAll()
     end
     holdSpace(false)
     goBack()
-    speech, seenBoard = nil, 0
+    speech, seenBoard, paid = nil, 0, {}
     state = nil
 end
 
@@ -988,18 +1109,10 @@ function onWalkKey(dir)
         return true
     end
     if dir == West or dir == East then
-        local count = myTurn() and #raises() or 0
-        if count > 1 then
-            step = math.max(1, math.min(count, step + (dir == East and 1 or -1)))
-            render()
-        end
+        choose(dir == East and 1 or -1)
         return true
     end
-    local keys = choices()
-    local key = (dir == North and keys.up) or (dir == South and keys.down)
-    if key then
-        key[2]()
-    end
+    press(dir == North and 'up' or 'down')
     return true
 end
 
@@ -1022,6 +1135,9 @@ local function onOpcode(protocol, opcode, data)
         state, stateAt = data, g_clock.millis()
         if first then
             seenBoard = #(data.board or {}) -- who comes by does not see them dealt
+            for seat, entry in ipairs(data.seats or {}) do
+                paid[seat] = entry and entry.b or 0
+            end
         end
         -- each turn of his starts at the least raise
         local turn = data.can and string.format('%s:%s:%s', data.hands or 0, data.street or 0, data.mine or 0)
