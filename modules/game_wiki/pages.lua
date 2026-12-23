@@ -53,21 +53,21 @@ WIKI_TIERS = {
         name = 'Pale', color = '#c9d6e3', shader = 'Rarity - Pale', outfit = 34, monster = 'Dragon',
         chance = '1,2%', hp = 'x1,75', attack = 'x1,1', defense = 'x1', xp = 'x3,85',
         loot = 'x3', rolls = '+1', gold = 'x10', affix = '0,45 por morte', skull = 'Branca',
-        grades = { 66.27, 28.11, 5.22, 0.375, 0.025 },
+        grades = { 66.287, 28.11, 5.22, 0.375, 0.008 },
         arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
     ashen = {
         name = 'Ashen', color = '#9aa0a8', shader = 'Rarity - Ashen', outfit = 55, monster = 'Behemoth',
         chance = '0,8%', hp = 'x2,15', attack = 'x1,15', defense = 'x1', xp = 'x4,73',
         loot = 'x6', rolls = '+1', gold = 'x30', affix = '0,72 por morte', skull = 'Vermelha',
-        grades = { 51.2, 33.8, 12.75, 1.95, 0.3 },
+        grades = { 51.4, 33.8, 12.75, 1.95, 0.1 },
         arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
     obsidian = {
         name = 'Obsidian', color = '#9b7bff', shader = 'Rarity - Obsidian', outfit = 121, monster = 'Hydra',
         chance = '0,6%', hp = 'x2,65', attack = 'x1,2', defense = 'x1', xp = 'x5,83',
         loot = 'x12', rolls = '+2', gold = 'x50', affix = '0,9 por morte', skull = 'Preta',
-        grades = { 35.25, 34.2, 24.55, 4, 2 },
+        grades = { 36.58, 34.2, 24.55, 4, 0.67 },
         arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
     deathlord = {
@@ -75,7 +75,7 @@ WIKI_TIERS = {
         effect = 20,
         chance = '0,2%', hp = 'x3,30', attack = 'x1,3', defense = 'x1', xp = 'x7,26',
         loot = 'x20', rolls = '+3', gold = 'x50', affix = '1,16 por morte', skull = 'Preta',
-        grades = { 26.7, 26.7, 26.6, 14, 6 },
+        grades = { 28, 28, 28, 14, 2 },
         arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
 }
@@ -519,14 +519,14 @@ WIKI_PAGES.obsidian = tierPage('obsidian', 'Obsidian', {
 })
 
 WIKI_PAGES.deathlord = tierPage('deathlord', 'Lord of Death', {
-    { 'p', 'O monstro mais raro do jogo: 1 em 500 mortes. Deixa um item raro sempre e, em 16% das vezes, um segundo; 20% deles saem Legendarius ou Mythicus. Fica todo preto, com o pentagrama preto embaixo dele.' },
+    { 'p', 'O monstro mais raro do jogo: 1 em 500 mortes. Deixa um item raro sempre e, em 16% das vezes, um segundo; 16% deles saem Legendarius ou Mythicus. Fica todo preto, com o pentagrama preto embaixo dele.' },
     { 'h', 'Quando ele chega' },
     { 'p', 'Todo outro monstro a até 6 sqm, no mesmo andar, morre na hora. Eles não dão loot nem XP e voltam pelo respawn normal. Bosses e summons de jogadores não morrem.' },
     { 'h', 'Se ele matar você' },
     { 'note', 'Em 70% das mortes para ele, a maldição cobra a experiência de 2 levels inteiros do seu level, além da perda normal. Os itens seguem a regra normal das bênçãos.' },
     { 'p', 'Vale quando ele dá o último golpe ou quando foi quem mais causou dano. Nos outros 30% das vezes não há perda extra.' },
     { 'h', 'O prêmio' },
-    { 'p', 'Os itens raros podem sair de qualquer grau, mas 20% deles saem Legendarius ou Mythicus, mesmo de monstro fraco. Se o monstro não tiver equipamento na lista de loot dele (um rato, por exemplo), o corpo recebe equipamentos comuns sorteados, já raros.' },
+    { 'p', 'Os itens raros podem sair de qualquer grau, mas 16% deles saem Legendarius ou Mythicus, mesmo de monstro fraco. Se o monstro não tiver equipamento na lista de loot dele (um rato, por exemplo), o corpo recebe equipamentos comuns sorteados, já raros.' },
     { 'links', { 'obsidian', 'grades' } },
 })
 
@@ -612,7 +612,7 @@ WIKI_PAGES.items = {
           } },
         { 'note', 'Mythicus só cai de monstro. O Upgrade, os pergaminhos, os baús e a Loja vão até Legendarius.' },
         { 'h', 'Qualquer monstro raro, qualquer grau' },
-        { 'p', 'Todo monstro raro pode dar todos os graus, do rat ao demon. O que muda a chance é o tier: um Pale quase nunca dá Legendarius ou Mythicus, um Obsidian dá em 6% dos itens e o Lord of Death em 20%.' },
+        { 'p', 'Todo monstro raro pode dar todos os graus, do rat ao demon. O que muda a chance é o tier: um Pale quase nunca dá Legendarius ou Mythicus, um Obsidian dá em quase 5% dos itens e o Lord of Death em 16%.' },
         { 'h', 'Bônus de quem achou' },
         { 'p', 'Quem matou o monstro tem o nome gravado no item ("Found by ..."). Enquanto essa pessoa usa o item, todos os bônus dele ficam 20% mais fortes. Para qualquer outro jogador, o item vale o valor que aparece na descrição.' },
         { 'h', 'Rolagem perfeita' },

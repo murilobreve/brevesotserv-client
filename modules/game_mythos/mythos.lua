@@ -1125,8 +1125,10 @@ local chestView, oddsOf = 'cards', nil
 local renderChests
 
 local function chanceText(value)
-    local text = string.format('%.1f', tonumber(value) or 0)
-    text = text:gsub('%.0$', '')
+    value = tonumber(value) or 0
+    -- (two decimals under 1%: a wooden chest's Mythicus is 0,03%)
+    local text = string.format(value < 1 and '%.2f' or '%.1f', value)
+    text = text:gsub('0+$', ''):gsub('%.$', '')
     text = text:gsub('%.', ',')
     return text .. '%'
 end
