@@ -642,7 +642,9 @@ local function render(fresh)
         end
     end
     trader.selectedItem = nil
-    choose(pick or current[1])
+    -- (with only his rope and shovel left, none waits chosen beside a big Sell)
+    local first = (not selling() or search ~= '' or #lootList() > 0) and current[1] or nil
+    choose(pick or first)
 end
 
 local function setTab(mode)
