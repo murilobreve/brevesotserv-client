@@ -1787,7 +1787,7 @@ local OFFER_INFO = {
     equipmitico = { name = 'Equipamento do Aprendiz Mythicus', lines = { 'Capacete, armadura, calça, bota ou escudo aleatório de level baixo.', 'Já vem Mythicus, o grau mais alto.' } },
     exercise500 = { name = 'Exercise Weapon', count = '500x', lines = { '500 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store Inbox.' } },
     exercise = { name = 'Lasting Exercise Weapon', count = '14400x', lines = { '14.400 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store Inbox.' } },
-    pergaminho = { name = 'Pergaminho de Raridade', lines = { 'Use em uma arma ou armadura para sortear uma raridade nova.', 'Chances: Communis 40%%, Rarus 32%%, Praeclarus 18%%, Legendarius 8%%, Mythicus 2%%.' } },
+    pergaminho = { name = 'Pergaminho de Raridade', lines = { 'Use em uma arma ou armadura para sortear uma raridade nova.', 'Chances: Communis 41,33%%, Rarus 32%%, Praeclarus 18%%, Legendarius 8%%, Mythicus 0,67%%.' } },
     ascensao = { name = 'Pergaminho de Ascensão', lines = { 'Use em um item com raridade: ele sobe um grau e ganha um bônus novo.', 'Os bônus que o item já tem ficam iguais.' } },
     mitica = { name = 'Bag of Mythical', lines = { 'Abre um item aleatório que já vem Mythicus, o grau mais alto.' } },
     desire = { name = 'Bag You Desire', lines = { 'Abre um item da Soul War: arma, armadura, calça, bota ou o Soulbastion.' } },
@@ -1920,10 +1920,11 @@ local function shownPoints()
     return state and state.points or 0
 end
 
--- 46 -> "46%", 3.5 -> "3,5%"
+-- 46 -> "46%", 3.5 -> "3,5%", 0.17 -> "0,17%", 0.03 -> "0,03%"
 local function chanceText(value)
-    local text = string.format('%.1f', tonumber(value) or 0)
-    text = text:gsub('%.0$', '')
+    value = tonumber(value) or 0
+    local text = string.format(value < 1 and '%.2f' or '%.1f', value)
+    text = text:gsub('0+$', ''):gsub('%.$', '')
     text = text:gsub('%.', ',')
     return text .. '%'
 end

@@ -1414,7 +1414,7 @@ function demoMessage(kind, level, id)
         local names = { 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic' }
         local g = math.max(1, clampLevel(level))
         message.p.g, message.p.t, message.p.sh = g, g + 1, 'Rarity - ' .. names[g] .. ' - None'
-        message.odds = ({ 40, 32, 18, 8, 2 })[g]
+        message.odds = ({ 41.33, 32, 18, 8, 0.67 })[g]
     end
     return message
 end
