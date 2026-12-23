@@ -635,7 +635,7 @@ local function render(fresh)
     if not pick then
         for index = 1, math.min(8, #current) do
             local entry = current[index]
-            if selling() and (search ~= '' or not valuable(entry)) or not selling() and trader:getPlayerMoney() >= entry.price then
+            if selling() and (search ~= '' or isLoot(entry) and not valuable(entry)) or not selling() and trader:getPlayerMoney() >= entry.price then
                 pick = entry
                 break
             end
