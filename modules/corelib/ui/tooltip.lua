@@ -70,7 +70,7 @@ local function watchHovered()
     if not widget then
         return
     end
-    if widget:isDestroyed() or not widget:isVisible() then
+    if widget:isDestroyed() or not widget:isVisible() or not widget:isHovered() then
         currentHoveredWidget = nil
         g_tooltip.hide()
         g_tooltip.hideSpecial()

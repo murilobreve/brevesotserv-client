@@ -2070,6 +2070,7 @@ function point(id, label, value, onClose)
         open(id)
     end
     callout.closeButton.onClick = function()
+        g_tooltip.hide()
         closeCallout(id)
         return true
     end

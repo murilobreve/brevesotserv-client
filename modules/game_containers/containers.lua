@@ -1192,6 +1192,7 @@ function onContainerOpen(container, previousContainer)
     end
 
     if not previousContainer then
+        modules.game_interface.makeRoomFor(containerWindow, cellSize.height)
         local panel = modules.game_interface.findContentPanelAvailable(containerWindow, cellSize.height)
         panel:addChild(containerWindow)
     end

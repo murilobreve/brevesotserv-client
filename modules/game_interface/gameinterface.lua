@@ -1953,6 +1953,53 @@ function findContentPanelAvailable(child, minContentHeight)
     return gameSelectedPanel
 end
 
+-- A bag that does not fit in the main column went to the empty one on the far
+-- left, and nobody saw it open: the resizable windows of the column get
+-- shorter first, the tallest before the others.
+function makeRoomFor(child, minContentHeight)
+    local panel = gameSelectedPanel
+    if not panel or not panel:isVisible() or panel.ignoreFillAll or panel:fits(child, minContentHeight, 0) >= 0 then
+        return
+    end
+    for _, v in pairs(panelsList) do
+        if v.panel ~= panel and v.panel:isVisible() then
+            for _, other in ipairs(v.panel:getChildren()) do
+                if other:isVisible() then
+                    return -- he uses the other columns: he looks there too
+                end
+            end
+        end
+    end
+    local contents = child:getChildById('contentsPanel')
+    local need = minContentHeight + contents:getMarginTop() + contents:getMarginBottom() + contents:getPaddingTop() + contents:getPaddingBottom()
+    need = need - (panel:getHeight() - panel:getPaddingTop() - panel:getPaddingBottom())
+    local give, all = {}, 0
+    for _, other in ipairs(panel:getChildren()) do
+        if other:isVisible() then
+            need = need + other:getHeight()
+            if other.isResizeable and other:isResizeable() and not other:isOn() then
+                local spare = other:getHeight() - other:getMinimumHeight()
+                if spare > 0 then
+                    table.insert(give, { other, spare })
+                    all = all + spare
+                end
+            end
+        end
+    end
+    if all < need then
+        return
+    end
+    table.sort(give, function(a, b) return a[2] > b[2] end)
+    for _, entry in ipairs(give) do
+        if need <= 0 then
+            return
+        end
+        local take = math.min(entry[2], need)
+        entry[1]:setHeight(entry[1]:getHeight() - take)
+        need = need - take
+    end
+end
+
 function nextViewMode()
     setupViewMode((currentViewMode + 1) % 3)
     -- Ctrl+. between the normal and the zoomed view is remembered like the option

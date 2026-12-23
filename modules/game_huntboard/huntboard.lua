@@ -932,7 +932,7 @@ local function renderCards(first, last)
         if monster.guard then
             card:setTooltip(tr('Level %d because of %s, who lives in this hunt.', monster.lvl or 0, monster.guard))
         elseif isHot then
-            card:setTooltip(tr('Hot now: the best hunt of its levels until the rates change.'))
+            card:setTooltip(tr('Hot now: the highest XP rate among the hunts of your level, until the rates change.'))
         end
         card.kill:setText(tr('%s XP', formatShort(math.floor(monster.perKill * expGain()))))
         card.kill:setTooltip(tr('For you, now: your XP Gain Rate is counted.'))
@@ -1134,6 +1134,7 @@ updateQuickBar = function()
     bar.sortXp:setChecked(currentSort == 'perKill' and sortDesc)
     bar.sortGold:setChecked(currentSort == 'gold' and sortDesc)
     bar.filtersButton:setText(filtersShown and tr('Simple view') or tr('Table and filters'))
+    bar.filtersButton:setTooltip(filtersShown and tr('Back to one hunt per card.') or tr('The table with every column and every filter.'))
 end
 
 local function setLevelRange(low, high)
@@ -1241,7 +1242,6 @@ local function setupFilterPanel()
     bar.sortBest:setTooltip(tr('XP rate and loot rate together, the best first.'))
     bar.sortXp:setTooltip(tr('The most experience per kill first.'))
     bar.sortGold:setTooltip(tr('The most gold per kill first.'))
-    bar.filtersButton:setTooltip(tr('The table with every column and every filter.'))
     bar.mineChip.onClick = function()
         setLevelRange(myLevelRange())
         g_settings.set(MINE_KEY, false)

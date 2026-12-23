@@ -1240,6 +1240,12 @@ function configureAddons(addons)
     window.configure.addon2.check.onCheckChange = onAddonChange
 end
 
+-- the empty list says what it is for
+function updatePresetHint()
+    local empty = #window.presetsList:getChildren() == 0
+    window.presetsList:setText(empty and tr('No outfit saved yet.\nClick New to keep the one you wear.') or '')
+end
+
 function newPreset()
     if not settings.presets then
         settings.presets = {}
@@ -1264,6 +1270,7 @@ function newPreset()
         familiar = "None"
     }
 
+    updatePresetHint()
     presetWidget:focus()
     window.presetsList:ensureChildVisible(presetWidget, {
         x = 0,
@@ -1292,6 +1299,7 @@ function deletePreset()
 
     table.remove(settings.presets, presetId)
     window.presetsList[presetId]:destroy()
+    updatePresetHint()
     settings.currentPreset = 0
     local newId = 1
     for _, child in ipairs(window.presetsList:getChildren()) do
@@ -1504,6 +1512,7 @@ function showPresets()
     window.presetsList:show()
     window.presetsScroll:show()
     window.presetButtons:show()
+    updatePresetHint()
 end
 
 function showOutfits()

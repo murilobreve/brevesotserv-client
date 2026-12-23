@@ -553,7 +553,8 @@ local function showCellCard(cellId, pos)
     local kind = kindName(cell)
     local sector = sectorName(cell.sector)
     if cell.solitary then
-        kind = kind .. T(', só sem vizinhos', ' (solitary)')
+        -- (alone on the line: with the sector after it the card cut it)
+        kind, sector = T('Só vale sem bônus ligado ao lado', 'Only with no bonus on beside it'), ''
     end
     card.kind:setText(sector ~= '' and (kind .. ' - ' .. sector) or kind)
     setCardTags(cell.tags)
