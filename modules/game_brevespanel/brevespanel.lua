@@ -1052,11 +1052,10 @@ local function keepPlace(place)
         for window, hub in pairs(hubs) do
             if hub.shown and window:isVisible() then
                 local width, height = rootWidget:getWidth(), rootWidget:getHeight()
-                -- a wider window goes left before it covers the right panels
-                local map = modules.game_interface.getMapPanel()
-                local mapRight = map and map:getX() + map:getWidth() or width
-                if place.x + window:getWidth() > mapRight and place.fits then
-                    width = math.max(mapRight, window:getWidth())
+                -- one he never dragged stays in the middle: the pages have
+                -- different widths
+                if place.middle then
+                    place.x = math.floor((width - window:getWidth()) / 2)
                 end
                 window:breakAnchors()
                 window:setPosition({
@@ -1097,9 +1096,7 @@ local function buildTabs(window, hub, group)
             local current = hubs[window]
             if current and id ~= hubPage(current.current) and callbacks[id] then
                 local place = window:getPosition()
-                local map = modules.game_interface.getMapPanel()
-                -- (one he dragged over the panels himself stays there)
-                place.fits = map and place.x + window:getWidth() <= map:getX() + map:getWidth()
+                place.middle = math.abs(place.x - (rootWidget:getWidth() - window:getWidth()) / 2) <= 2
                 hub.hideWindow()
                 -- the Tasks page opens on the free task, as its menu row does
                 local target = ENTRY_OPENS[id]
