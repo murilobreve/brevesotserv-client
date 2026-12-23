@@ -154,7 +154,7 @@ StoreWindow
 
   StoreButton
     id: btnCoins
-    size: 64 20
+    size: 78 20
     anchors.bottom: parent.bottom
     anchors.left: prev.right
     margin-left: 5
@@ -163,15 +163,15 @@ StoreWindow
     image-color: green
     icon: /images/ui/tibiaCoin
     icon-align: center
-    icon-offset: 10 -1
+    icon-offset: 24 -1
     text-offset: -10 0
-    !text: tr('Get')
+    !text: tr('Get coins')
     font: cipsoftFont
     @onClick: modules.game_store.getCoinsWebsite()
 
     $pressed:
-      text-offset: -18 0
-      icon-offset: 10 0
+      text-offset: -10 1
+      icon-offset: 24 0
 
   StoreButton
     id: transferPoints
@@ -219,7 +219,7 @@ StoreWindow
     margin-bottom: 10
     height: 17
     width: 180
-    placeholder: Type to search
+    !placeholder: tr('Search')
     placeholder-color: #6E706F
 
   UIWidget
@@ -446,7 +446,7 @@ StoreWindow
       anchors.bottom: parent.bottom
       size: 530 407
       margin-top:10
-      text: Recently Added
+      !text: tr('Recently added')
       UIScrollArea
         id: HomeProductos
         size: 505 190

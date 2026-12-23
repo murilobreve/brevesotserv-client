@@ -1,0 +1,201 @@
+-- The Store's sentences and names in Portuguese. The server's catalog stays in
+-- English (the ids and the purchase use it); only what is drawn changes. A
+-- sentence that is not here is shown as it came. Latin-1.
+StoreText = {}
+
+local LINES = {
+    ['only usable by purchasing character'] = 'só o personagem que comprou pode usar',
+    ['can be used by all characters that have access to the house'] = 'qualquer personagem com acesso à casa pode usar',
+    ['comes in a box which can only be unwrapped by purchasing character'] = 'vem numa caixa que só quem comprou pode abrir',
+    ['will be sent to your Store inbox and can only be stored there and in depot box'] = 'vai para o seu Store inbox; só pode ficar lá ou no depot',
+    ['can only be unwrapped in a house owned by the purchasing character'] = 'só abre numa casa do personagem que comprou',
+    ['can only be purchased once'] = 'só dá para comprar uma vez',
+    ['will be wrapped back and sent to inbox if the purchasing character is no longer the house owner'] = 'volta embalado para o inbox se quem comprou deixar de ser dono da casa',
+    ['only buyable if fitting vocation and level of purchasing character'] = 'só compra quem tem a vocação e o level do item',
+    ['provides character with a speed boost'] = 'deixa o personagem mais rápido',
+    ['activated at purchase'] = 'ativa na hora da compra',
+    ['cannot be purchased by characters with protection zone block or battle sign'] = 'não dá para comprar em combate nem com PZ travado',
+    ['cannot be purchased if capacity is exceeded'] = 'não dá para comprar sem capacidade livre',
+    ['can be used'] = 'pode ser usado',
+    ['can be purchased with Mythos Coins'] = 'compra com Mythos Coins',
+    ['maximum amount that can be owned by character: %s'] = 'máximo por personagem: %s',
+    ['colours can be changed using the Outfit dialog'] = 'as cores mudam em Roupa e montaria',
+    ['includes basic outfit and 2 addons which can be selected individually'] = 'vem a roupa e os 2 addons, que você liga separado',
+    ['use it to open up some storage space'] = 'use para abrir um espaço de guardar itens',
+    ['Sleep in a bed to restore soul, mana and hit points and to train your skills!'] = 'Durma na cama para recuperar alma, mana e vida e treinar as skills!',
+    ['comes in 2 boxes which can only be unwrapped by purchasing character, put the 2 parts together to get a functional bed'] = 'vem em 2 caixas que só quem comprou pode abrir; junte as 2 partes para montar a cama',
+    ['if not already occupied, it can be used by every Premium character that has access to the house'] = 'se estiver livre, qualquer personagem com acesso à casa pode usar',
+    ['use it to sleep in it'] = 'use para dormir',
+    ['added directly to the Record of Blessings'] = 'entra direto no seu registro de blessings',
+    ['can be used to fill up potions by all characters that have access to the house'] = 'qualquer personagem com acesso à casa pode encher potions',
+    ['potions created from this cask will be sent to your Store inbox and can only be stored there and in depot box'] = 'as potions vão para o seu Store inbox; só podem ficar lá ou no depot',
+    ['potions created from this keg will be sent to your Store inbox and can only be stored there and in depot box'] = 'as potions vão para o seu Store inbox; só podem ficar lá ou no depot',
+    ['saves capacity because it\'s constant weight equals only 250 potions'] = 'economiza capacidade: pesa sempre o mesmo que 250 potions',
+    ['Restores your character\'s hit points.'] = 'Recupera a sua vida.',
+    ['Refills your character\'s mana.'] = 'Recupera a sua mana.',
+    ['Restores your character\'s hit points and mana.'] = 'Recupera a sua vida e a sua mana.',
+    ['Reduces your character\'s chance to lose any items as well as the amount of your character\'s experience and skill loss upon death:'] = 'Ao morrer, você perde menos XP e menos skill, e tem menos chance de perder itens:',
+    ['characters with a red or black skull will always lose all equipment upon death'] = 'quem tem caveira vermelha ou preta sempre perde todo o equipamento ao morrer',
+    ['can only be used for hirelings of the purchasing character'] = 'só serve nos hirelings de quem comprou',
+    ['the purchased dress can be used by all hirelings, however, how many hirelings can wear this outfit at the same time depends on the number of dresses you own'] = 'serve em todos os seus hirelings, um de cada vez por roupa comprada',
+    ['number that can be purchased depends on the amount of hirelings you own'] = 'a quantidade depende de quantos hirelings você tem',
+    ['Use it to train your magic level on an exercise dummy!'] = 'Treina o seu magic level num exercise dummy!',
+    ['use it on an exercise dummy to train your magic level'] = 'use num exercise dummy para treinar o magic level',
+    ['Place it in your house and fill up potions to restore your hit points!'] = 'Ponha na sua casa e encha potions de vida!',
+    ['Place it in your house and fill up potions to refill your mana!'] = 'Ponha na sua casa e encha potions de mana!',
+    ['Place it in your house and fill up potions to restore your hit points and mana!'] = 'Ponha na sua casa e encha potions de vida e mana!',
+    ['Fill up potions to restore your hit points no matter where you are!'] = 'Encha potions de vida em qualquer lugar!',
+    ['Fill up potions to refill your mana no matter where you are!'] = 'Encha potions de mana em qualquer lugar!',
+    ['Fill up potions to restore your hit points and mana no matter where you are!'] = 'Encha potions de vida e mana em qualquer lugar!',
+    ['added directly to Prey dialog'] = 'entra direto na janela de Prey',
+    ['Protects your character\'s regular blessings or an Amulet of Loss if you are unfortunate enough to die in a PvP fight.'] = 'Protege as suas blessings ou o Amulet of Loss se você morrer num PvP.',
+    ['does not work for characters with a red or black skull'] = 'não funciona com caveira vermelha ou preta',
+    ['Use Prey Wildcards to reroll the bonus of an active prey, to lock your active prey or to select a prey of your choice.'] = 'Use para sortear de novo o bônus de uma prey, travar a prey ativa ou escolher a prey que quiser.',
+    ['valid for all characters on this account'] = 'vale para todos os personagens da conta',
+    ['use it to open'] = 'use para abrir',
+    ['use it to open it'] = 'use para abrir',
+    ['Purchase a boost that increases the experience points your character gains from hunting by 50%!'] = 'Mais 50% de XP nas suas hunts!',
+    ['lasts for 1 hour hunting time'] = 'dura 1 hora de hunt',
+    ['paused if stamina falls under 14 hours'] = 'pausa se a stamina cair abaixo de 14 horas',
+    ['can be purchased up to 5 times between 2 server saves'] = 'até 5 compras por dia (entre um server save e outro)',
+    ['price increases with every purchase'] = 'o preço sobe a cada compra',
+    ['cannot be purchased if an XP boost is already active'] = 'não dá para comprar com um XP Boost ativo',
+    ['Reduces the penalty of your character\'s most recent death.'] = 'Diminui o que você perdeu na última morte.',
+    ['can only be used for the most recent death and only within 24 hours after this death'] = 'só vale para a última morte, até 24 horas depois',
+    ['Tired of your current character name? Purchase a new one!'] = 'Cansou do nome do personagem? Troque!',
+    ['relog required after purchase to finalise the name change'] = 'saia e entre de novo para o nome mudar',
+    ['Turns your female character into a male one - or vice versa.'] = 'Troca o sexo do personagem.',
+    ['you will keep all outfits you have purchased or earned in quest'] = 'você fica com todas as roupas que comprou ou ganhou',
+    ['An endless pouch for your loot. Whatever it holds weighs nothing, so it never uses your capacity.'] = 'Uma bolsa sem fim para o loot. O que está nela não pesa nada.',
+    ['quick loot and auto loot go straight into it, unless you picked another loot container'] = 'o loot rápido e o Auto Loot vão direto para ela, se você não escolheu outra bolsa',
+    ['only loot goes in: you cannot drag items into it, but you can take them out'] = 'só entra loot: não dá para arrastar itens para dentro, mas dá para tirar',
+    ['holds any item except other containers'] = 'guarda qualquer item, menos outras bolsas',
+    ['always placed on the first position of your Store inbox'] = 'fica sempre no primeiro lugar do Store inbox',
+    ['No matter where you are in Tibia, claim your daily reward on the spot!'] = 'Pegue a recompensa diária de onde você estiver!',
+    ['added to your reward wall'] = 'entra na janela da recompensa diária',
+    ['Assign as many of your unlocked Charms as you like and get a 25% discount whenever you are removing a Charm from a creature!'] = 'Use quantos charms liberados quiser, e pague 25% menos para tirar um charm de uma criatura!',
+    ['Get an additional prey slot to activate additional prey!'] = 'Mais um espaço de prey, para ter mais uma prey ativa!',
+    ['Permanently expand every weekly task cycle.'] = 'Aumenta para sempre as tasks da semana.',
+    ['increases Kill Tasks from 6 to 9'] = 'tasks de matar: de 6 para 9',
+    ['increases Delivery Tasks from 6 to 9'] = 'tasks de entrega: de 6 para 9',
+    ['Changes either a stack of 100 gold pieces into 1 platinum coin, or a stack of 100 platinum coins into 1 crystal coin!'] = 'Troca 100 gold coins por 1 platinum coin, ou 100 platinum coins por 1 crystal coin!',
+    ['use it on a stack of 100 to change it to the superior currency'] = 'use numa pilha de 100 para trocar pela moeda maior',
+    ['Changes automatically either a stack of 100 gold pieces into 1 platinum coin, or a stack of 100 platinum coins into 1 crystal coin!'] = 'Troca sozinho 100 gold coins por 1 platinum coin, ou 100 platinum coins por 1 crystal coin!',
+    ['use it to activate or deactivate the automatic conversion'] = 'use para ligar ou desligar a troca automática',
+    ['converts all stacks of 100 gold or platinum in the inventory whenever it is activated'] = 'ligado, troca todas as pilhas de 100 da sua mochila',
+    ['deactivated upon purchase'] = 'vem desligado',
+    ['Teleports you instantly to your home temple.'] = 'Leva você na hora para o templo da sua cidade.',
+    ['use it to teleport you to your home temple'] = 'use para ir ao templo da sua cidade',
+    ['does not work in no-logout zones or close to a character\'s home temple'] = 'não funciona perto do templo nem onde não dá para sair do jogo',
+    ['Mythos VIP for your whole account. Every coin helps pay for the server.'] = 'Mythos VIP para a conta toda. Cada coin ajuda a pagar o servidor.',
+    ['- +10% experience'] = '- +10% de XP',
+    ['- +10% loot'] = '- +10% de loot',
+    ['- +10% skill and magic level training'] = '- +10% no treino de skill e magic level',
+    ['- +10% Hunt Points and one more free change of the daily task'] = '- +10% de Hunt Points e mais uma troca grátis da task livre',
+    ['- +10% chance of rare monsters (Pale, Ashen, Obsidian, Lord of Death)'] = '- +10% de chance de monstro raro (Pale, Ashen, Obsidian, Lord of Death)',
+    ['- 30% off blessings (!bless)'] = '- 30% de desconto nas blessings (!bless)',
+    ['- the VIP mounts: Blue Fusca, Uno with Ladder, Gol Bolinha and Capybara (while the VIP lasts)'] = '- as montarias VIP: Fusca, Uno, Gol e Capivara (enquanto o VIP durar)',
+    ['- a VIP mark when someone looks at you'] = '- a marca VIP quando alguém olha para você',
+    ['days add up: buying again extends the end date. Type !vip in game to see it.'] = 'os dias somam: comprar de novo aumenta o prazo. Digite !vip para ver.',
+    ['225 coins a month: 10% off'] = '225 coins por mês: 10% de desconto',
+    ['213 coins a month: 15% off'] = '213 coins por mês: 15% de desconto',
+    ['200 coins a month: 20% off'] = '200 coins por mês: 20% de desconto',
+    ['Rolls a new rarity on a weapon or armor you carry.'] = 'Sorteia uma raridade nova numa arma ou armadura sua.',
+    ['use it on the weapon or armor'] = 'use na arma ou armadura',
+    ['grade chances: Communis 40%, Rarus 32%, Praeclarus 18%, Legendarius 8%, Mythicus 2%'] = 'chances: Communis 40%, Rarus 32%, Praeclarus 18%, Legendarius 8%, Mythicus 2%',
+    ['also works on an item that already has a rarity'] = 'também funciona num item que já tem raridade',
+    ['Raises the rarity of an item one grade: Communis, Rarus, Praeclarus, Legendarius, Mythicus.'] = 'Sobe a raridade do item em um grau: Communis, Rarus, Praeclarus, Legendarius, Mythicus.',
+    ['use it on an item with rarity that you carry'] = 'use num item com raridade que está com você',
+    ['adds one new bonus, rolled at the new grade; the bonuses it has stay the same'] = 'ganha um bônus novo, do grau novo; os que ele já tem ficam iguais',
+    ['the item needs a rarity first (a drop or a Rarity Scroll)'] = 'o item já precisa ter raridade (de um drop ou do Pergaminho de Raridade)',
+    ['Opens into one Soul War item: a soul weapon, a piece of soul armor, legs or boots, or the Soulbastion.'] = 'Abre em um item da Soul War: arma, armadura, calça ou bota soul, ou o Soulbastion.',
+    ['Opens into a random weapon, armor or shield that is already Mythicus, the highest rarity.'] = 'Abre em uma arma, armadura ou escudo que já vem Mythicus, a maior raridade.',
+    ['the item comes from the equipment the monsters of this server drop'] = 'o item sai dos equipamentos que os monstros daqui dropam',
+}
+
+local NAMES = {
+    ['Home'] = 'Início',
+    ['Consumables'] = 'Consumíveis',
+    ['Cosmetics'] = 'Visual',
+    ['Houses'] = 'Casa',
+    ['Boosts'] = 'Mais XP',
+    ['Extras'] = 'Extras',
+    ['Tournament'] = 'Torneio',
+    ['Rarity'] = 'Raridade',
+    ['Blessings'] = 'Blessings',
+    ['Casks'] = 'Barris de potion',
+    ['Kegs'] = 'Kegs de potion',
+    ['Exercise Weapons'] = 'Armas de treino',
+    ['Potions'] = 'Potions',
+    ['Runes'] = 'Runas',
+    ['Mounts'] = 'Montarias',
+    ['Outfits'] = 'Roupas',
+    ['Extra Services'] = 'Nome e sexo',
+    ['Useful Things'] = 'Itens úteis',
+    ['Beds'] = 'Camas',
+    ['Decorations'] = 'Decoração',
+    ['Furniture'] = 'Móveis',
+    ['Hireling Dresses'] = 'Roupas de hireling',
+    ['Hirelings'] = 'Hirelings',
+    ['Upgrades'] = 'Melhorias',
+    ['Exclusive Offers'] = 'Ofertas exclusivas',
+    ['Tickets'] = 'Ingressos',
+    ['Rarity Scroll'] = 'Pergaminho de Raridade',
+    ['Ascension Scroll'] = 'Pergaminho de Ascensão',
+    ['Character Name Change'] = 'Trocar de nome',
+    ['Character Sex Change'] = 'Trocar de sexo',
+    ['Permanent Prey Slot'] = 'Espaço de prey permanente',
+    ['Permanent Weekly Task Expansion'] = 'Mais tasks por semana',
+    ['Instant Reward Access'] = 'Recompensa diária onde estiver',
+    ['Charm Expansion'] = 'Expansão de charms',
+    ['Mythos VIP 1 month'] = 'Mythos VIP 1 mês',
+    ['Mythos VIP 3 months'] = 'Mythos VIP 3 meses',
+    ['Mythos VIP 6 months'] = 'Mythos VIP 6 meses',
+    ['Mythos VIP 12 months'] = 'Mythos VIP 12 meses',
+    ['Caramel Mutt'] = 'Caramelo',
+}
+
+local SKILLS = {
+    ['axe fighting skill'] = 'luta com machado',
+    ['distance fighting skill'] = 'luta à distância',
+    ['club fighting skill'] = 'luta com clava',
+    ['sword fighting skill'] = 'luta com espada',
+    ['shielding skill'] = 'defesa',
+    ['fist skill'] = 'luta com punhos',
+}
+
+local PATTERNS = {
+    { '^usable (%d+) times a piece$', function(n) return n .. ' usos cada' end },
+    { '^maximum amount that can be owned by character: (%d+)$', function(n) return 'máximo por personagem: ' .. n end },
+    { '^%- (%d) blessing = ([%d%.]+)%% less Skill / XP loss, (%d+)%% equipment protection$', function(n, less, gear)
+        return string.format('- %s blessing%s: perde %d%% menos skill e XP, %s%% de proteção dos itens', n, n == '1' and '' or 's', tonumber(less), gear)
+    end },
+    { '^Use it to train your (.+) on an exercise dummy!$', function(name) return SKILLS[name] and 'Treina ' .. SKILLS[name] .. ' num exercise dummy!' end },
+    { '^use it on an exercise dummy to train your (.+)$', function(name) return SKILLS[name] and 'use num exercise dummy para treinar ' .. SKILLS[name] end },
+}
+
+local function portuguese()
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    return locale and locale.name == 'pt'
+end
+
+function StoreText.line(text)
+    if type(text) ~= 'string' or not portuguese() then
+        return text
+    end
+    if LINES[text] then
+        return LINES[text]
+    end
+    for _, entry in ipairs(PATTERNS) do
+        local a, b, c = text:match(entry[1])
+        if a then
+            return entry[2](a, b, c) or text
+        end
+    end
+    return text
+end
+
+function StoreText.name(text)
+    return portuguese() and NAMES[text] or text
+end

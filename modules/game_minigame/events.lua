@@ -114,6 +114,17 @@ function nextEvent()
     return L('%s às %s', opening.name, opening.hour or '?')
 end
 
+-- the page Hoje's "Próximo evento": the window opens on that one
+function selectNext()
+    local opening = hub and hub.upcoming and hub.upcoming[1]
+    if opening and opening.key then
+        chosen = opening.key
+        if window and window:isVisible() then
+            render()
+        end
+    end
+end
+
 -- 20000 -> "20k"
 local function shortGold(value)
     value = tonumber(value) or 0

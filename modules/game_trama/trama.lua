@@ -222,6 +222,16 @@ local function pointsLeft()
     return pointsTotal() - TramaGeom.cost(plan or {}, startKnot())
 end
 
+-- why nothing can be tied now: the level of the next point, which is not
+-- always the next level
+local function noPoints()
+    local level = state and type(state.next) == 'table' and state.next.level
+    if level then
+        return T('Sem pontos livres. O próximo vem no level %d.', 'No points left. The next comes at level %d.', level)
+    end
+    return T('Sem pontos livres: desamarre um nó.', 'No points left: untie a knot.')
+end
+
 -- the awake cells of the build shown: the server's for the active build,
 -- worked out here for another
 local function awakeNow()
@@ -612,7 +622,11 @@ local function showKnotCard(knotId, pos)
     elseif plan[knotId] then
         words, colour = T('Amarrado. Clique para desamarrar.', 'Tied. Click to untie.'), '#60f860'
     elseif TramaGeom.tieable(board, plan, start)[knotId] then
-        words, colour = T('Pode amarrar agora: clique (1 ponto).', 'You can tie it now: click (1 point).'), '#ffffff'
+        if pointsLeft() > 0 then
+            words, colour = T('Pode amarrar agora: clique (1 ponto).', 'You can tie it now: click (1 point).'), '#ffffff'
+        else
+            words, colour = noPoints(), '#f7a55f'
+        end
     else
         words, colour = T('Amarre um vizinho antes.', 'Tie a neighbour first.'), '#909090'
     end
@@ -729,7 +743,7 @@ local function onClick(kind, id, pos, button)
             plan = TramaGeom.untie(board, plan, id, start)
         elseif TramaGeom.tieable(board, plan, start)[id] then
             if pointsLeft() <= 0 then
-                setMessage(T('Sem pontos livres: desamarre um nó ou ganhe um level.', 'No points left: untie a knot or gain a level.'), '#f7a55f', 4000)
+                setMessage(noPoints(), '#f7a55f', 4000)
                 return
             end
             plan[id] = true

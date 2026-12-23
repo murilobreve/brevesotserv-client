@@ -469,11 +469,11 @@ function controllerNpcTrader:getSellQuantity(itemPtr, equippedCounts)
     return inventoryTotal
 end
 
--- 52131501 -> 52,131,501
+-- 52131501 -> 52.131.501
 function controllerNpcTrader:formatGold(value)
     local text = tostring(math.floor(tonumber(value) or 0))
-    local formatted = text:reverse():gsub('(%d%d%d)', '%1,'):reverse()
-    return (formatted:gsub('^,', ''))
+    local formatted = text:reverse():gsub('(%d%d%d)', '%1.'):reverse()
+    return (formatted:gsub('^%.', ''))
 end
 
 -- the server sends some names capitalised and some not: show them all alike
@@ -490,7 +490,7 @@ function controllerNpcTrader:sideText(item, quantity)
     end
     if self.tradeMode == controllerNpcTrader.SELL then
         quantity = quantity or self:getSellQuantity(item.ptr)
-        return quantity > 0 and ('you have ' .. quantity) or ''
+        return quantity > 0 and tr('you have %d', quantity) or ''
     end
     return item.weight .. ' oz'
 end

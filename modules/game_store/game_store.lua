@@ -116,7 +116,7 @@ end
 
 local function getPageLabelHistory()
     local text = controllerShop.ui.transferHistory.lblPage:getText()
-    local currentPage, pageCount = text:match("Page (%d+)/(%d+)")
+    local currentPage, pageCount = text:match("(%d+)%s*/%s*(%d+)")
     return tonumber(currentPage), tonumber(pageCount)
 end
 
@@ -291,12 +291,13 @@ local function addDescriptionLine(container, lineText, color)
             iconWidget:setImageClip(info.clip)
         end
         local tagText = (cap and info.text:format(cap)) or info.text
-        local rest    = lineText:sub(tagEnd + 1):match("^%s*(.-)%s*$")
+        tagText = (cap and StoreText.line(info.text):format(cap)) or StoreText.line(info.text)
+        local rest    = StoreText.line(lineText:sub(tagEnd + 1):match("^%s*(.-)%s*$"))
         textWidget:setMarginLeft(16)
         textWidget:setText(tagText ~= "" and (tagText .. " " .. rest) or rest)
     else
         textWidget:setMarginLeft(0)
-        textWidget:setText(lineText:match("^%s*(.-)%s*$"))
+        textWidget:setText(StoreText.line((lineText:match("^%s*(.-)%s*$"))))
     end
 
     widget:setHeight(math.max(14, textWidget:getTextSize().height + 2))
@@ -500,7 +501,7 @@ local function createSubWidget(parent, subId, subButton)
     local subWidget = g_ui.createWidget("storeCategory", parent)
     subWidget:setId(subId)
     setImagenHttp(subWidget.Button.Icon, subButton.icon, true)
-    subWidget.Button.Title:setText(subButton.text)
+    subWidget.Button.Title:setText(StoreText.name(subButton.text))
     subWidget:setVisible(false)
     subWidget.open = subButton.open
     subWidget:setMarginLeft(15)
@@ -548,8 +549,8 @@ controllerShop:setUI('game_store')
 function controllerShop:onInit()
     controllerShop.ui:hide()
 
-    for k, v in pairs({{'Most Popular Fist', 'MostPopularFist'}, {'Alphabetically', 'Alphabetically'},
-                       {'Newest Fist', 'NewestFist'}}) do
+    for k, v in pairs({{tr('Most popular first'), 'MostPopularFist'}, {tr('Alphabetically'), 'Alphabetically'},
+                       {tr('Newest first'), 'NewestFist'}}) do
         controllerShop.ui.panelItem.comboBoxContainer.MostPopularFirst:addOption(v[1], v[2])
     end
 
@@ -649,7 +650,7 @@ end
 function onParseStoreCreateProducts(storeProducts)
     local comboBox = controllerShop.ui.panelItem.comboBoxContainer.showAll
     comboBox:clearOptions()
-    comboBox:addOption("Disable", 0)
+    comboBox:addOption(tr("Show all"), 0)
 
     if #storeProducts.menuFilter > 0 then
         for k, t in pairs(storeProducts.menuFilter) do
@@ -670,7 +671,7 @@ function onParseStoreCreateProducts(storeProducts)
         row.product, row.type = product, product.type
 
         local nameLabel = row:getChildById('lblName')
-        nameLabel:setText(product.name)
+        nameLabel:setText(StoreText.name(product.name))
         nameLabel:setTextAlign(AlignCenter)
         nameLabel:setMarginRight(10)
 
@@ -745,7 +746,7 @@ function onParseStoreCreateHome(offer)
         row.product, row.type = product, product.type
 
         local nameLabel = row:getChildById('lblName')
-        nameLabel:setText(product.name)
+        nameLabel:setText(StoreText.name(product.name))
         nameLabel:setTextAlign(AlignCenter)
         nameLabel:setMarginRight(10)
         
@@ -785,10 +786,10 @@ function onParseStoreGetHistory(currentPage, pageCount, historyData)
     headerRow:setBackgroundColor("#363636")
     headerRow:setBorderColor("#00000077")
     headerRow:setBorderWidth(1)
-    headerRow.date:setText("Date")
-    headerRow.Balance:setText("Balance")
-    headerRow.Description:setText("Description")
-    controllerShop.ui.transferHistory.lblPage:setText(string.format("Page %d/%d", currentPage + 1, pageCount))
+    headerRow.date:setText(tr("Date"))
+    headerRow.Balance:setText(tr("Balance"))
+    headerRow.Description:setText(tr("Description"))
+    controllerShop.ui.transferHistory.lblPage:setText(tr("Page %d/%d", currentPage + 1, pageCount))
     for i, data in ipairs(historyData) do
         local row = g_ui.createWidget("historyData2", transferHistory)
         row.date:setText(convert_timestamp(data[1]))
@@ -869,7 +870,7 @@ function onParseStoreGetCategories(buttons)
                 setImagenHttp(widget.Button.Icon, "/13/" .. category.icons[1], true)
             end
 
-            widget.Button.Title:setText(category.name)
+            widget.Button.Title:setText(StoreText.name(category.name))
             widget.open = category.name
 
             if #category.subCategories > 0 then
@@ -1092,7 +1093,7 @@ function chooseOffert(self, focusedChild)
 
     local product = focusedChild.product
     local panel = controllerShop.ui.panelItem
-    panel:getChildById('lblName'):setText(product.name)
+    panel:getChildById('lblName'):setText(StoreText.name(product.name))
     local description = product.description or ""
     local subOffers = product.subOffers or {}
     if not table.empty(subOffers) then
@@ -1124,11 +1125,11 @@ function chooseOffert(self, focusedChild)
 
         local itemCount = (offer.count and offer.count > 0) and offer.count or 1
         if itemCount > 1 then
-            offerPanel:getChildById('btnBuy'):setText("Buy " .. itemCount .. "x")
+            offerPanel:getChildById('btnBuy'):setText(tr("Buy") .. " " .. itemCount .. "x")
         end
 
         if product.configurable then
-            offerPanel:getChildById('btnBuy'):setText("Configurable")
+            offerPanel:getChildById('btnBuy'):setText(tr("Configurable"))
         end
 
         local isTransferable = offer.coinType == GameStore.CoinType.Transferable

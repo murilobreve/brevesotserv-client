@@ -747,7 +747,7 @@ local function fitOf(lvl)
         return '#c0c0c0', ''
     elseif mine >= lvl then
         return '#60f860', tr('Good for your level')
-    elseif mine >= lvl * 0.75 then
+    elseif mine >= lvl * 0.75 or lvl - mine <= 5 then
         return '#f7a55f', tr('A little above your level')
     end
     return '#f75f5f', tr('Far above your level')
@@ -910,7 +910,7 @@ local function renderCards(first, last)
     -- the hunt that was open stays; else the first of the page
     showDetail(chosen or filtered[first])
     panel.cardEmpty:setVisible(#filtered == 0)
-    panel.cardEmpty:setText(#rates.monsters == 0 and tr('Loading monster rates...') or addonHunt and addonHunt.emptyText or tr('No monster matches your filters.'))
+    panel.cardEmpty:setText(#rates.monsters == 0 and tr('Loading monster rates...') or addonHunt and addonHunt.emptyText or tr('No monster here with these filters. Try "Every level".'))
     panel.cardScroll:setValue(0)
 end
 
@@ -948,7 +948,7 @@ local function renderPage()
         -- above the recommended level, orange not far below it, red below
         local mine = g_game.getLocalPlayer() and g_game.getLocalPlayer():getLevel() or 0
         local lvl = tonumber(monster.lvl) or 0
-        row.level:setColor(lvl == 0 and '#c0c0c0' or mine >= lvl and '#60f860' or mine >= lvl * 0.75 and '#f7a55f' or '#f75f5f')
+        row.level:setColor(lvl == 0 and '#c0c0c0' or mine >= lvl and '#60f860' or (mine >= lvl * 0.75 or lvl - mine <= 5) and '#f7a55f' or '#f75f5f')
         row.health:setText(formatShort(monster.hpNow))
         row.health:setColor(monster.hpMult > 1 and '#f7a55f' or '#c0c0c0')
         row.perKill:setText(formatShort(math.floor(monster.perKill * expGain())))
@@ -1003,7 +1003,7 @@ local function renderPage()
     updateTpButtons()
 
     panel.rateEmpty:setVisible(filtersShown and #filtered == 0)
-    panel.rateEmpty:setText(#rates.monsters == 0 and tr('Loading monster rates...') or tr('No monster matches your filters.'))
+    panel.rateEmpty:setText(#rates.monsters == 0 and tr('Loading monster rates...') or tr('No monster here with these filters. Try "Every level".'))
     -- a TP refusal on show keeps the label until it goes
     panel.pageLabel.pageText = string.format('%d / %d', page, pages)
     if addonHunt and pages == 1 and currentSort == 'addon' then
@@ -1839,7 +1839,7 @@ function handlers.addonHunt(data)
         lines[#lines + 1] = tr('It also costs %s gold.', formatNumber(data.gold))
     end
     data.summary = table.concat(lines, '\n')
-    data.emptyText = (next(byMonster) and tr('No monster matches your filters.') or tr('No hunt monster drops what the %s addon %d still asks for.', data.n, data.a))
+    data.emptyText = (next(byMonster) and tr('No monster here with these filters. Try "Every level".') or tr('No hunt monster drops what the %s addon %d still asks for.', data.n, data.a))
         .. (data.summary ~= '' and ('\n' .. data.summary) or '')
 
     if not addonHunt then
@@ -1963,6 +1963,18 @@ function selectPeriod(period)
     currentPeriod = period
     renderBoard()
     send({ action = 'board', period = period })
+end
+
+-- the page Hoje's "Hunt em alta": the window opens on that hunt
+function showHot()
+    local hot = hotHunt()
+    for _, monster in ipairs(hot and rates.monsters or {}) do
+        if monster.name == hot.name then
+            selectedName = monster.lname
+            showDetail(monster)
+            break
+        end
+    end
 end
 
 function show()

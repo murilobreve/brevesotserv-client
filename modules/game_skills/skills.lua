@@ -1356,23 +1356,23 @@ updateExperienceRate = function(localPlayer)
 
     widget:setText(math.floor(expRateTotal) .. "%")
 
-    local tooltip = string.format("Your current XP gain rate amounts to %d%%.", math.floor(expRateTotal))
-    tooltip = tooltip .. string.format("\nYour XP gain rate is calculated as follows:\n- Base XP gain rate %d%%", baseRate)
+    local tooltip = tr("You gain %d%% of a monster's base XP.", math.floor(expRateTotal))
+    tooltip = tooltip .. "\n" .. tr("- Rate of your level: %d%%", baseRate)
 
     if (ExpRating[ExperienceRate.VOUCHER] or 0) > 0 then
         tooltip = tooltip .. string.format("\n- Voucher: %d%%", ExpRating[ExperienceRate.VOUCHER])
     end
 
     if (ExpRating[ExperienceRate.XP_BOOST] or 0) > 0 then
-        tooltip = tooltip .. string.format("\n- XP Boost: %d%% (%s h remaining)", ExpRating[ExperienceRate.XP_BOOST],
+        tooltip = tooltip .. "\n" .. tr("- XP Boost: %d%% (%s h left)", ExpRating[ExperienceRate.XP_BOOST],
             formatTimeBySeconds(localPlayer:getStoreExpBoostTime()))
     end
 
     if (ExpRating[ExperienceRate.LOW_LEVEL] or 0) > 0 then
-        tooltip = tooltip .. string.format("\n- Low Level Bonus: %d%%", ExpRating[ExperienceRate.LOW_LEVEL])
+        tooltip = tooltip .. "\n" .. tr("- Low level bonus: %d%%", ExpRating[ExperienceRate.LOW_LEVEL])
     end
 
-    tooltip = tooltip .. string.format("\n- Stamina multiplier: x%.1f (%s h remaining)", staminaMultiplier / 100,
+    tooltip = tooltip .. "\n" .. tr("- Stamina: x%.1f (%s h left)", staminaMultiplier / 100,
         formatTimeByMinutes(localPlayer:getStamina() - 2340))
 
     xpgainrate:setTooltip(tooltip)

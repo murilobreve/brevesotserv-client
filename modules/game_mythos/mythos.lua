@@ -575,11 +575,17 @@ function nowLines()
     local hunts, events = modules.game_huntboard, modules.game_minigame
     local hot = hunts and hunts.hotHunt and hunts.hotHunt()
     if hot then
-        lines[#lines + 1] = { say('Hunt em alta', 'Hot hunt'), hot.name .. '  XP x' .. oneDecimal(hot.xp), function() openTarget('rates') end }
+        lines[#lines + 1] = { say('Hunt em alta', 'Hot hunt'), hot.name .. '  XP x' .. oneDecimal(hot.xp), function()
+            openTarget('rates')
+            if hunts.showHot then hunts.showHot() end
+        end }
     end
     local event = events and events.nextEvent and events.nextEvent()
     if event then
-        lines[#lines + 1] = { say('Próximo evento', 'Next event'), event, function() openTarget('warroom') end }
+        lines[#lines + 1] = { say('Próximo evento', 'Next event'), event, function()
+            if events.selectNext then events.selectNext() end
+            openTarget('warroom')
+        end }
     end
     return lines
 end
@@ -1630,6 +1636,12 @@ end
 render = function()
     if not window or not window:isVisible() then
         return
+    end
+    -- (the title is the page's name, as the bar calls it)
+    for _, entry in ipairs(PAGES) do
+        if entry.id == page then
+            window:setText(say(entry.text))
+        end
     end
     layoutNavigation()
     fillWallet()

@@ -135,13 +135,18 @@ function controllerNpcTrader:initNpcWindow(creature, buttons)
         return
     end
     self:connectNpcTalkEvent()
+    local before = self.ui and self.ui:isVisible() and self.creatureName
     self.widthConsole = self.DEFAULT_CONSOLE_WIDTH
     self.isTradeOpen = false
     if creature then
         self.creatureName = creature:getName() or "Unknown"
         self.outfit = creature:getOutfit()
+    elseif self.lastClicked then
+        -- (a trade that comes before its window does not say whose it is)
+        self.creatureName = self.lastClicked.name
+        self.outfit = self.lastClicked.outfit
     else
-        self.creatureName = "Unknown"
+        self.creatureName = 'NPC'
         self.outfit = "/game_npctrade/assets/images/icon-npcdialog-multiplenpcs"
     end
     self.buttons = buttons or self.buttons or self.buttonsDefault
@@ -159,7 +164,10 @@ function controllerNpcTrader:initNpcWindow(creature, buttons)
             creatureOutfit:setOutfit(self.outfit)
         end
     end
-    self:cloneConsoleMessages()
+    -- (the same NPC again, its shop asked for in the talk: the talk stays)
+    if before ~= self.creatureName then
+        self:cloneConsoleMessages()
+    end
 end
 
 -- the template's own words, in the player's language
@@ -202,7 +210,8 @@ local TRADE_ICONS = {
 }
 local clicked -- { name, at }
 
-function expectShop(name)
+function expectShop(name, npc)
+    controllerNpcTrader.lastClicked = npc and { name = name, outfit = npc:getOutfit() } or nil
     clicked = { name = name, at = g_clock.millis() }
 end
 

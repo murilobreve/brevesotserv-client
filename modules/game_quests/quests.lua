@@ -118,7 +118,12 @@ local function readiness(quest)
     if level < (quest.level or 0) then
         return LOCKED
     end
-    return level >= recommended(quest) and READY or RISKY
+    -- (a quest of the teleport room lets anyone in: red says it is too much)
+    local need = recommended(quest)
+    if quest.wall and level < need * 0.75 and need - level > 10 then
+        return LOCKED
+    end
+    return level >= need and READY or RISKY
 end
 
 -- the list's word at the right of a quest: only what is not the normal case
@@ -564,7 +569,7 @@ local function updateStatuses()
     end
     if window then
         -- as the Quest Log's "Quests completed: N", of those that are marked
-        ui.summary:setText(tr('Completed: %d of %d', done, versions))
+        ui.summary:setText(tr('Harder versions done: %d of %d', done, versions))
     end
     local panel = modules.game_brevespanel
     if panel and panel.setFeatureState then
@@ -701,11 +706,20 @@ function clearSearch()
     end
 end
 
+local warnedKey -- the quest whose level was warned about
+
 function goSelected()
     local quest = findQuest(selectedKey)
     if not quest then
         return
     end
+    -- far over his level: said once, and the second click goes
+    if quest.wall and readiness(quest) == LOCKED and warnedKey ~= quest.key then
+        warnedKey = quest.key
+        showMessage(tr('This quest asks for about level %d and you are %d. Click again to go anyway.', recommended(quest), state.level or 0), false)
+        return
+    end
+    warnedKey = nil
     send({ action = 'go', key = quest.key })
 end
 
@@ -926,6 +940,8 @@ function handlers.message(data)
     showMessage(data.text, data.ok)
     if data.went then
         hide()
+        -- (the window is gone: the arrival's words over the map)
+        modules.game_textmessage.displayGameMessage(data.text)
     end
 end
 

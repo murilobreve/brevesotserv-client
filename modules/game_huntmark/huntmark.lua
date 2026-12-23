@@ -40,7 +40,7 @@ local function onArrival(protocol, opcode, data)
     end
     local pos = { x = tonumber(data.x), y = tonumber(data.y), z = tonumber(data.z) }
     local name = tostring(data.name or '')
-    widget:addFlag(pos, ICON, name ~= '' and tr('Teleport: %s', name) or tr('Teleport'), true)
+    widget:addFlag(pos, ICON, tr('Way back'), true)
     mark = { pos = pos, name = name }
 end
 

@@ -35,7 +35,7 @@ local function readiness(level)
     if mine >= level then
         return READY
     end
-    return mine >= level * 0.75 and RISKY or LOCKED
+    return (mine >= level * 0.75 or level - mine <= 5) and RISKY or LOCKED
 end
 
 local function closeRerollBox()
@@ -643,7 +643,7 @@ local function renderClock(box, kind)
         box.time:setColor('#c0c0c0')
         local medal, limit, color = nextMedal(kind)
         if time and medal then
-            box.note:setText(say('medalha de %s até %s', '%s medal by %s', medal, clockText(limit)))
+            box.note:setText(say('%s até %s', '%s by %s', medal, clockText(limit)))
             box.note:setColor(color)
         elseif time then
             box.note:setText('Bronze')
@@ -1244,7 +1244,7 @@ local function renderPicker(card, daily)
     end
     renderPickerInfo(picker)
     if more > 0 then
-        picker.info:setText(say('+%d na busca', '+%d in the search', more))
+        picker.info:setText(say('Mais %d: use a busca.', '%d more: use the search.', more))
     end
 end
 

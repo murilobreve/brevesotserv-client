@@ -470,13 +470,13 @@ OutfitWindow < MainWindow
       anchors.right: parent.right
       image-source: /images/ui/panel_flat
       image-border: 1
-      padding: 5
+      padding: 2
       padding-right: 15
-      height: 86
+      height: 87
       vertical-scrollbar: scrollbar
       layout:
         type: verticalBox
-        spacing: 2
+        spacing: 1
       
       Panel
         id: preset
@@ -867,7 +867,7 @@ OutfitWindow < MainWindow
       id: search
       anchors.left: prev.right
       anchors.right: parent.right
-      placeholder: Search by name
+      !placeholder: tr('Search by name')
       placeholder-color: #c0c0c0c0
 
   ScrollablePanel

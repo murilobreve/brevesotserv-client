@@ -118,13 +118,34 @@ local function loot(rest)
     return rest == '' and '.' or gold and ' e ' .. gold .. ' gold (sobrou no corpo).' or LOOT_REST[rest] or '.'
 end
 
+-- "A troll" -> "Troll"
+local function bare(name)
+    return (name:gsub('^[Aa]n? ', ''):gsub('^[Tt]he ', ''):gsub('^%l', string.upper))
+end
+
 -- the first that matches; each gives the sentence of its captures
 local PATTERNS = {
     { '^You advanced from Level (%d+) to Level (%d+)%.$', function(from, to) return 'Você subiu do level ' .. from .. ' para o ' .. to .. '.' end },
     { '^You were downgraded from Level (%d+) to Level (%d+)%.$', function(from, to) return 'Você caiu do level ' .. from .. ' para o ' .. to .. '.' end },
-    { '^You advanced to magic level (%d+)%.$', function(level) return 'Magic level ' .. level .. '!' end },
+    { '^You advanced to magic level (%d+)%.$', function(level) return 'Magic level subiu para ' .. level .. '.' end },
     { '^You advanced to (.+) level (%d+)%.$', function(name, level) return skill(name) .. ' subiu para ' .. level .. '.' end },
     { '^(.+) also advanced to level (%d+)%.$', function(names, level) return 'Também subiu para ' .. level .. ': ' .. skills(names) .. '.' end },
+    { "^You unlocked details for the creature '(.+)'$", function(who) return 'Bestiário: você liberou os detalhes de ' .. bare(who) .. '.' end },
+    { "^Today's boosted boss: (.+)%.$", function(who) return 'Boss do dia: ' .. who .. '.' end },
+    { "^Today's boosted creature: (.+)%.$", function(who) return 'Monstro do dia: ' .. who .. '.' end },
+    { '^Welcome to Mythos%. Right%-click your character to change the outfit%.$', function() return 'Bem-vindo ao Mythos. Clique com o botão direito no seu personagem para trocar a roupa.' end },
+    { '^You heal yourself for (%d+) hitpoints?%.$', function(n) return 'Você se curou: +' .. n .. ' de vida.' end },
+    { '^You were healed for (%d+) hitpoints?%.$', function(n) return 'Você recuperou ' .. n .. ' de vida.' end },
+    { '^You were healed by (.+) for (%d+) hitpoints?%.$', function(who, n) return 'Você foi curado por ' .. who .. ': +' .. n .. ' de vida.' end },
+    { '^You heal (.+) for (%d+) hitpoints?%.$', function(who, n) return 'Você curou ' .. who .. ': +' .. n .. ' de vida.' end },
+    { '^(.+) loses (%d+) hitpoints? due to your (.*)attack%.', function(who, n, kind)
+        return bare(who) .. ' perdeu ' .. n .. ' de vida' .. (kind:find('critical') and ' (crítico).' or '.')
+    end },
+    { '^You lose (%d+) (%a+) due to an attack by (.+)%.$', function(n, what, who)
+        return 'Você perdeu ' .. n .. ' de ' .. (what == 'mana' and 'mana' or 'vida') .. ' para ' .. bare(who):lower() .. '.'
+    end },
+    { '^You lose (%d+) hitpoints?%.$', function(n) return 'Você perdeu ' .. n .. ' de vida.' end },
+    { '^You lose (%d+) mana%.$', function(n) return 'Você perdeu ' .. n .. ' de mana.' end },
     { '^Loot of (.+)$', function(rest)
         -- (the {id|name|...} marks of the items stay as they came)
         local name, items = rest:match('^(.-): (.*)$')

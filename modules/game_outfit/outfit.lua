@@ -101,7 +101,7 @@ local function showSelectionList(data, tempValue, tempField, onSelectCallback)
         local button = g_ui.createWidget("SelectionButton", window.selectionList)
         button:setId("0")
 
-        button.name:setText("None")
+        button.name:setText(tr("None"))
         if tempValue == 0 then
             focused = 0
         end
@@ -965,7 +965,17 @@ function create(player, outfitList, creatureMount, mountList, familiarList, wing
     appearanceGroup:addWidget(window.appearance.settings.effects.check)
     appearanceGroup:addWidget(window.appearance.settings.title.check)
     appearanceGroup.onSelectionChange = onAppearanceChange
-    appearanceGroup:selectWidget(window.appearance.settings.preset.check)
+    -- the name of what one wears is a button too: it opens its list, as the
+    -- small circle beside it does
+    for _, key in ipairs({ 'preset', 'outfit', 'mount', 'familiar' }) do
+        local row = window.appearance.settings[key]
+        row.name:setPhantom(false)
+        row.name.onClick = function()
+            appearanceGroup:selectWidget(row.check)
+        end
+    end
+    -- (the clothes first: what the player opened the window for)
+    appearanceGroup:selectWidget(window.appearance.settings.outfit.check)
 
     colorModeGroup = UIRadioGroup.create()
     colorModeGroup:addWidget(window.appearance.colorMode.head)
@@ -1446,7 +1456,7 @@ function showMounts()
 
     local button = g_ui.createWidget("SelectionButton", window.selectionList)
     button:setId(0)
-    button.name:setText("None")
+    button.name:setText(tr("None"))
     button.state = 0
     focused = 0
 
@@ -1513,7 +1523,7 @@ function showFamiliars()
 
     local button = g_ui.createWidget("SelectionButton", window.selectionList)
     button:setId(0)
-    button.name:setText("None")
+    button.name:setText(tr("None"))
     focused = 0
     for _, familiarData in ipairs(ServerData.familiars) do
         local button = g_ui.createWidget("SelectionButton", window.selectionList)
@@ -1631,7 +1641,7 @@ function showHealthBars()
         button:setId("0")
 
         button.outfit:hide()
-        button.name:setText("None")
+        button.name:setText(tr("None"))
         if tempOutfit.healthBar == 0 then
             focused = 0
         end
@@ -1689,7 +1699,7 @@ function showTitle()
         button:setId("0")
 
 
-        button.name:setText("None")
+        button.name:setText(tr("None"))
         if tempOutfit.tile == 0 then
             focused = 0
         end
@@ -2025,6 +2035,9 @@ end
 
 function updateAppearanceText(widget, text)
     if window.appearance.settings[widget] then
+        if text == "None" then
+            text = (widget == "preset" or widget == "familiar") and tr("None saved") or tr("None")
+        end
         window.appearance.settings[widget].name:setText(text)
     end
 end

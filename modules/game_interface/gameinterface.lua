@@ -1030,7 +1030,7 @@ function talkToNpc(npc)
         return
     end
     if modules.game_npctrade and modules.game_npctrade.expectShop then
-        modules.game_npctrade.expectShop(npc:getName())
+        modules.game_npctrade.expectShop(npc:getName(), npc)
     end
     if distance <= NPC_TALK_RANGE then
         g_game.talk('hi')
