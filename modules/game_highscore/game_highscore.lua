@@ -1,18 +1,6 @@
 local highscoreButton = nil
-local worldTypeRadioGroup = nil
 local currentPage = 0
 local countPages = 0
-
-local vocationArray = {}
-local Category = {}
-
-local tempFixworldType = {
-    {0, "Open Pvp"},
-    {1, "Optional Pvp"},
-    {2, "Hardcore Pvp"},
-    {3, "Retro Open Pvp"},
-    {4, "Retro Hardcore Pvp"}
-}
 
 local serverSide = {
     action = 0,
@@ -39,35 +27,10 @@ local function getMinutesDifference(t1, t2)
     end
 end
 
-local function getCategory(arg)
-    if type(arg) == "string" then
-        for i, cat in ipairs(Category) do
-            if cat[2] == arg then
-                return cat[1]
-            end
-        end
-    end
-    return 0
-end
+local ALL_VOCATIONS = 0xFFFFFFFF
 
-local function getVocation(arg)
-    if type(arg) == "number" then
-        return vocationNamesByClientId[arg] or "All Vocations"
-    elseif type(arg) == "string" then
-        -- First, search in vocationArray which comes from server
-        for _, voc in ipairs(vocationArray) do
-            if voc[2] == arg then
-                return voc[1]
-            end
-        end
-        -- If not found in vocationArray, search in vocationNamesByClientId
-        for id, name in pairs(vocationNamesByClientId) do
-            if name == arg then
-                return id
-            end
-        end
-    end
-    return "All Vocations"
+local function vocationName(id)
+    return id ~= 0 and vocationNamesByClientId[id] or tr('None')
 end
 
 highscoreController = Controller:new()
@@ -85,57 +48,28 @@ function highscoreController:onTerminate()
         highscoreButton:destroy()
         highscoreButton = nil
     end
-
-    if worldTypeRadioGroup then
-        worldTypeRadioGroup:destroy()
-        worldTypeRadioGroup = nil
-    end
 end
 
 function onProcessHighscores(serverName, world, worldType, battlEye, vocations, categories, page, totalInPages,
     highscores, entriesTs)
-    vocationArray = table.copy(vocations)
-    Category = table.copy(categories)
     currentPage = page
     countPages = totalInPages
     local ui = highscoreController.ui
     local uiFilters = ui.filters
 
-    if not uiFilters.PanelWorld.isFilled then
-        worldTypeRadioGroup = UIRadioGroup.create()
-        for _, temp in ipairs(tempFixworldType) do
-            local label = g_ui.createWidget("WorldType", uiFilters.PanelWorld)
-            label.text:setText(temp[2])
-            worldTypeRadioGroup:addWidget(label.enabled)
+    -- one world, with no BattlEye: only the category and the vocation to
+    -- choose, and a choice asks at once
+    if not uiFilters.categoryBox.isFilled then
+        for _, category in ipairs(categories) do
+            uiFilters.categoryBox:addOption(tr(category[2]), category[1])
         end
-        uiFilters.PanelWorld.isFilled = true
-    end
-
-    local filterData = {
-        {box = uiFilters.vocationBox, data = vocations, label = "All Vocations"},
-        {box = uiFilters.categoryBox, data = categories, label = nil},
-    }
-
-    for _, filter in ipairs(filterData) do
-        if not filter.box.isFilled then
-            if filter.label then
-                filter.box:addOption(filter.label)
-            end
-            for _, item in ipairs(filter.data) do
-                filter.box:addOption(item[2])
-            end
-            filter.box.isFilled = true
+        uiFilters.vocationBox:addOption(tr('All Vocations'), ALL_VOCATIONS)
+        for _, vocation in ipairs(vocations) do
+            uiFilters.vocationBox:addOption(vocation[2], vocation[1])
         end
-    end
-
-    if not uiFilters.BattlEyeBox.isFilled then
-        uiFilters.BattlEyeBox:addOption(battlEye)
-        uiFilters.BattlEyeBox.isFilled = true
-    end
-
-    if not uiFilters.gameWorldBox.isFilled then
-        uiFilters.gameWorldBox:addOption(world ~= "" and world or serverName)
-        uiFilters.gameWorldBox.isFilled = true
+        uiFilters.categoryBox.isFilled = true
+        uiFilters.categoryBox.onOptionChange = submit
+        uiFilters.vocationBox.onOptionChange = submit
     end
 
     local isFirstPage = currentPage == 1
@@ -218,12 +152,11 @@ function createHighscores(list)
         row:setBackgroundColor(index % 2 == 0 and "#ffffff12" or "#00000012")
         row.rank:setText(entry[1] .. ".")
         row.name:setText(entry[2])
-        row.voc:setText(entry[4] == 0 and "None" or getVocation(entry[4]))
-        row.world:setText(entry[5])
+        row.voc:setText(vocationName(entry[4]))
         row.level:setText(entry[6])
         row.points:setText(comma_value(entry[8]))
         if playerName:lower() == entry[2]:lower() then
-            for _, widget in pairs({"rank", "name", "voc", "world", "level", "points"}) do
+            for _, widget in pairs({"rank", "name", "voc", "level", "points"}) do
                 row[widget]:setColor("#60f860")
             end
         end
@@ -266,16 +199,14 @@ function highscoreRequest(currentPage, typex)
     if not vocation or not category then
         return
     end
-    local id = getVocation(vocation.text)
-    id = (id == "All Vocations" and 0xFFFFFFFF or id)
-
-    local categoryId = getCategory(category.text)
-
-    g_game.requestHighscore(typex, categoryId, id, serverSide.world, serverSide.worldType, serverSide.battlEye,
+    g_game.requestHighscore(typex, category.data, vocation.data, serverSide.world, serverSide.worldType, serverSide.battlEye,
         currentPage, serverSide.totalInPages)
 end
 
 function requestInfo()
+    if highscoreController.ui.filters.categoryBox.isFilled then
+        return submit() -- opened again: what the boxes say
+    end
     g_game.requestHighscore(serverSide.action, serverSide.category, serverSide.vocation, serverSide.world,
         serverSide.worldType, serverSide.battlEye, serverSide.page, serverSide.totalInPages)
 end
