@@ -761,6 +761,13 @@ function HealEngine.blockedReason()
     return blocked
 end
 
+-- the "You are full." on the way is the answer to a meal of the bot's (either
+-- side of its own onTextMessage), nothing the player did
+function HealEngine.fullIsMine()
+    local t = now()
+    return (ateAt ~= nil and t - ateAt < MEAL_WAIT) or fullUntil - t > FULL_PAUSE - 500
+end
+
 function HealEngine.isRunning()
     return running
 end

@@ -585,6 +585,11 @@ function displayMessage(mode, text)
     if (text == 'Sorry, not possible.' or text == 'There is not enough room.') and modules.game_huntmark and modules.game_huntmark.goingHome and modules.game_huntmark.goingHome() then
         return
     end
+    -- (the bot ate until full: not news to him)
+    local bot = modules.game_healbot
+    if text == 'You are full.' and bot and bot.HealEngine and bot.HealEngine.fullIsMine() then
+        return
+    end
     -- (running into somebody on the football pitch is part of the match)
     if mode == MessageModes.Failure and modules.game_minigame and modules.game_minigame.Football
         and modules.game_minigame.Football.active() then
