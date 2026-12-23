@@ -1093,11 +1093,11 @@ local function fillUp(entry)
         fillHero(up.top.hero, entry)
         up.top.grade:setText(from.label)
         up.top.grade:setColor(from.color)
-        -- (the owner, 2026-12-23: only a monster gives a Mythicus; said here,
+        -- (the owner, 2026-12-23: a Mythicus is never made by an upgrade; said here,
         -- where a Legendarius would go up, and nowhere else)
         up.top.text:setText(entry.unique and tr('A unique item has no grade to rise to.')
             or entry.rarity == 'mythic' and tr('This is the highest grade.')
-            or tr('Mythicus only drops from monsters.'))
+            or tr('Mythicus only comes from monsters and the Golden Chest.'))
         setStatus('')
         return
     end
@@ -1863,7 +1863,7 @@ local function messageOf(d)
         end
         return text
     elseif code == 'top' then
-        return tr('Mythicus only drops from monsters.')
+        return tr('Mythicus only comes from monsters and the Golden Chest.')
     elseif code == 'dismantled' then
         return trNumbers('%s was dismantled: +%d Rarity XP', titleCase(res.name), tonumber(res.xp) or 0)
     elseif code == 'upgradeBroken' then
