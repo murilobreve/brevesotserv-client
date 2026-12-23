@@ -1,95 +1,122 @@
-// Eventos: every event of the server's turn (one opens each hour), what it
-// is, when it opens next and the button to take part. A list and its choice
-// side by side, as the Quest Log; the next openings under the list.
-// (The styles carry the module's prefix: a "RankRow" of game_taskranking
-// took the place of this window's own and the ranking page broke.)
+// Eventos (the owner, 2026-12-23: "deixa mais simples sem muito texto, so
+// fala a hora q abre"): a list where a row is an event's picture, its name
+// and the hour it opens, or "Aberto agora" and the button to go. A click on
+// a row opens that event's page in the list's place: what it is in a line,
+// the prize and its button. (The styles carry the module's prefix: a
+// "RankRow" of game_taskranking took the place of this window's own.)
 
-// an event of the list: its picture, its name and its state in its colour
-EventsListRow < BrevesRow
-  height: 40
+EventsPicture < BrevesCell
+  size: 42 42
+  phantom: true
 
   UIItem
-    id: picture
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 4
+    id: item
+    anchors.centerIn: parent
     size: 32 32
     virtual: true
     phantom: true
 
+  UIWidget
+    id: image
+    anchors.centerIn: parent
+    size: 36 36
+    phantom: true
+    visible: false
+
+EventsListRow < UIWidget
+  height: 54
+  border-width-bottom: 1
+  border-color-bottom: #00000050
+  change-cursor-image: true
+  cursor: pointer
+  $hover:
+    background-color: #ffffff12
+
+  EventsPicture
+    id: picture
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+
   Label
     id: name
-    anchors.top: parent.top
     anchors.left: picture.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 12
+    text-auto-resize: true
+    font: Verdana Bold-13px
+    color: #ffffff
+    phantom: true
+
+  // closed: "hoje" and the hour, the row's one large number
+  Label
+    id: hour
     anchors.right: parent.right
-    margin-top: 6
-    margin-left: 6
-    font: Verdana Bold-11px
-    color: #dfdfdf
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 14
+    width: 50
+    text-align: right
+    font: Verdana Bold-13px
+    color: #ffffff
     phantom: true
 
   Label
-    id: status
-    anchors.top: name.bottom
-    anchors.left: name.left
-    anchors.right: parent.right
-    margin-top: 1
+    id: day
+    anchors.right: hour.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    width: 70
+    text-align: right
     font: verdana-11px-antialised
     color: #909090
     phantom: true
 
-// a coming opening under the list: the hour, the event
-EventsNextRow < UIWidget
-  height: 15
+  // open: the button, and "Aberto agora" beside it; shut to him: why
+  MythosPrimaryButton
+    id: go
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 12
+    size: 84 26
+
+  Label
+    id: state
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 14
+    width: 160
+    text-align: right
+    font: verdana-11px-antialised
+    color: #60f860
+    phantom: true
+
+// a fact of an event's page: its name in grey, the value beside it
+EventsFact < UIWidget
+  height: 16
+  anchors.left: parent.left
+  anchors.right: parent.right
+  anchors.top: prev.bottom
   phantom: true
 
   Label
-    id: hour
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    width: 40
-    font: verdana-11px-antialised
-    color: #dfdfdf
-    phantom: true
-
-  Label
     id: name
-    anchors.left: hour.right
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
+    anchors.left: parent.left
+    anchors.top: parent.top
+    width: 80
     font: verdana-11px-antialised
     color: #909090
     phantom: true
 
-// a fact of the chosen event: its name in grey, the value beside it
-EventsFactKey < Label
-  anchors.left: parent.left
-  anchors.top: prev.bottom
-  margin-top: 4
-  width: 74
-  height: 14
-  font: verdana-11px-antialised
-  color: #909090
-
-EventsFactValue < Label
-  anchors.left: prev.right
-  anchors.right: parent.right
-  anchors.top: prev.top
-  font: verdana-11px-antialised
-  color: #c0c0c0
-  text-wrap: true
-  text-auto-resize: true
-
-// a paragraph of the chosen event
-EventsText < Label
-  anchors.left: parent.left
-  anchors.right: parent.right
-  anchors.top: prev.bottom
-  margin-top: 8
-  font: verdana-11px-antialised
-  color: #c0c0c0
-  text-wrap: true
-  text-auto-resize: true
+  Label
+    id: value
+    anchors.left: name.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: true
+    text-auto-resize: true
+    phantom: true
 
 // a room of the Bomb Arena: its number and state, who is in it, the button
 EventsRoomRow < UIWidget
@@ -208,161 +235,111 @@ EventsRankHead < BrevesHeader
 
 MythosWindow
   id: eventsWindow
-  size: 640 500
+  size: 520 417
   @onEscape: modules.game_minigame.hideEvents()
 
-  BrevesSection
-    id: listBox
+  BrevesList
+    id: list
     anchors.top: parent.top
     anchors.left: parent.left
+    anchors.right: parent.right
     anchors.bottom: bottomSep.top
     margin-bottom: 8
-    width: 216
 
-    BrevesList
-      id: list
-      anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.bottom: nextTitle.top
-      margin-bottom: 8
+  Label
+    id: loading
+    anchors.centerIn: list
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
 
-    // the next openings of the turn
-    Label
-      id: nextTitle
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.bottom: nextList.top
-      margin-bottom: 3
-      font: verdana-11px-antialised
-      color: #909090
-
-    UIWidget
-      id: nextList
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.bottom: parent.bottom
-      margin-left: 2
-      height: 60
-      layout:
-        type: verticalBox
-
-  BrevesSection
+  // one event, in the list's place
+  BrevesPanelBox
     id: detail
-    anchors.top: listBox.top
-    anchors.left: listBox.right
-    anchors.right: parent.right
-    anchors.bottom: listBox.bottom
-    margin-left: 8
+    anchors.fill: list
+    padding: 20
+    visible: false
 
-    // the state on top: picture, the state in its colour, its clock
-    UIWidget
-      id: head
+    BrevesCell
+      id: picture
       anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      height: 44
-      background-color: #363636
-      border-width: 1
-      border-color: #272727
+      size: 80 80
+      phantom: true
 
       UIItem
-        id: picture
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 6
-        size: 32 32
+        id: item
+        anchors.centerIn: parent
+        size: 64 64
         virtual: true
         phantom: true
 
-      // its clock on the right: the words over the number
-      Label
-        id: clock
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        margin-right: 8
-        margin-bottom: 6
-        width: 90
-        height: 16
-        font: Verdana Bold-13px
-        color: #ffffff
-        text-align: right
+      UIWidget
+        id: image
+        anchors.centerIn: parent
+        size: 72 72
+        phantom: true
+        visible: false
 
-      Label
-        id: clockCaption
-        anchors.right: clock.right
-        anchors.bottom: clock.top
-        width: 90
-        height: 14
-        font: verdana-11px-antialised
-        color: #909090
-        text-align: right
+    Label
+      id: name
+      anchors.top: picture.top
+      anchors.left: picture.right
+      anchors.right: parent.right
+      margin-top: 18
+      margin-left: 16
+      height: 18
+      font: Verdana Bold-13px
+      color: #ffffff
 
-      Label
-        id: state
-        anchors.top: parent.top
-        anchors.left: picture.right
-        anchors.right: clockCaption.left
-        margin-top: 7
-        margin-left: 8
-        margin-right: 6
-        font: Verdana Bold-11px
-        color: #c0c0c0
+    Label
+      id: when
+      anchors.top: name.bottom
+      anchors.left: name.left
+      anchors.right: parent.right
+      margin-top: 6
+      height: 16
+      font: verdana-11px-antialised
+      color: #ffffff
 
-      Label
-        id: sub
-        anchors.top: state.bottom
-        anchors.left: state.left
-        anchors.right: clock.left
-        margin-top: 2
-        margin-right: 6
-        font: verdana-11px-antialised
-        color: #c0c0c0
-
-    EventsText
+    Label
       id: about
-      margin-top: 8
+      anchors.top: picture.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 16
+      margin-bottom: 4
+      font: verdana-11px-antialised
+      color: #c0c0c0
+      text-wrap: true
+      text-auto-resize: true
 
-    EventsFactKey
-      id: prizeKey
-      margin-top: 8
-
-    EventsFactValue
+    EventsFact
       id: prize
 
-    EventsFactKey
-      id: playersKey
-
-    EventsFactValue
+    EventsFact
       id: players
 
-    EventsFactKey
-      id: lastKey
-
-    EventsFactValue
+    EventsFact
       id: last
 
     MythosButton
-      id: howButton
+      id: how
       anchors.top: prev.bottom
       anchors.left: parent.left
-      margin-top: 12
-      size: 100 22
+      margin-top: 16
+      size: 130 22
 
-    EventsText
-      id: how
-      margin-top: 8
-      color: #c0c0c0
-
-    // what to know before the button: why not now, how to leave, the fee
+    // why not now, over the buttons
     Label
       id: note
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.bottom: go.top
-      margin-bottom: 8
+      margin-bottom: 10
       font: verdana-11px-antialised
-      color: #909090
+      color: #f7a55f
       text-wrap: true
       text-auto-resize: true
 
@@ -370,24 +347,20 @@ MythosWindow
       id: go
       anchors.left: parent.left
       anchors.bottom: parent.bottom
-      size: 190 26
-      @onClick: modules.game_minigame.eventGo()
+      size: 220 30
 
-    // the Bomb Arena out of its hour: its rooms are open now, for free
     MythosButton
-      id: roomsLink
+      id: other
       anchors.left: go.right
       anchors.bottom: parent.bottom
-      margin-left: 6
-      size: 170 26
+      margin-left: 8
+      size: 180 30
       visible: false
-      @onClick: modules.game_minigame.freeGo()
 
-  // the Bomb Arena's rooms and its ranking, in the detail's place when
-  // their row of the list is the chosen one
-  BrevesSection
+  // the Bomb Arena's rooms and its ranking, in the list's place
+  UIWidget
     id: rooms
-    anchors.fill: detail
+    anchors.fill: list
     visible: false
 
     BrevesTab
@@ -596,8 +569,16 @@ MythosWindow
     margin-bottom: 8
 
   MythosButton
+    id: back
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    size: 86 22
+    visible: false
+    @onClick: modules.game_minigame.eventsBack()
+
+  MythosButton
     id: close
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    size: 76 26
+    size: 86 22
     @onClick: modules.game_minigame.hideEvents()
