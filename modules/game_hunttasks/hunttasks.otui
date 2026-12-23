@@ -28,6 +28,7 @@ TaskBar < UIWidget
     color: #ffffff
     phantom: true
 
+// a small icon and its number in a list's row (Facts.put)
 TrailReward < MythosRowFact
   color: #dfdfdf
 
@@ -42,223 +43,161 @@ TaskSpeciesCell < BrevesCell
     creature-size: 34
     phantom: true
 
-// The stopwatch of a timed task (Difícil, Insano), on its card: the step,
-// the time left in large figures, what happens at zero and a bar of the time
-// left. A Normal task says it has no clock. Orange in the last 5 minutes,
-// red in the last one (hunttasks.lua: renderClock).
-TaskClockBox < BrevesCell
-  size: 210 84
+// a monster large, its name and its level: the top of every task here
+TaskHero < UIWidget
+  height: 112
   phantom: true
 
-  // the difficulty: its skulls and its word (tasktier.lua)
-  TaskTierChip
-    id: chip
+  BrevesCell
+    id: portrait
     anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 7
+    anchors.left: parent.left
+    size: 112 112
+    phantom: true
+
+  UICreature
+    id: creature
+    anchors.centerIn: portrait
+    size: 104 104
+    creature-size: 104
+    phantom: true
 
   Label
-    id: time
-    anchors.top: chip.bottom
-    anchors.left: parent.left
+    id: name
+    anchors.top: parent.top
+    anchors.left: portrait.right
     anchors.right: parent.right
-    margin-top: 4
+    margin-top: 10
+    margin-left: 14
     height: 18
-    text-align: center
     font: Verdana Bold-13px
     color: #ffffff
-    phantom: true
 
   Label
-    id: note
-    anchors.top: time.bottom
-    anchors.left: parent.left
+    id: level
+    anchors.top: name.bottom
+    anchors.left: name.left
+    margin-top: 4
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  Label
+    id: kills
+    anchors.top: level.top
+    anchors.left: level.right
+    margin-left: 14
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+
+  // what it pays, an icon and a number each
+  MythosFacts
+    id: pays
+    anchors.top: level.bottom
+    anchors.left: name.left
     anchors.right: parent.right
-    margin: 4 4 0 4
-    height: 26
-    text-align: center
-    text-wrap: true
+    margin-top: 8
+
+// a task that runs: the hero, its difficulty and time, then the kills in a
+// thick bar (hunttasks.lua: renderDaily, renderTrailCurrent)
+TaskRunHero < TaskHero
+  // the difficulty (tasktier.lua) and, for a timed one, the time left
+  TaskTierChip
+    id: chip
+    anchors.top: pays.bottom
+    anchors.left: name.left
+    margin-top: 9
+
+  Label
+    id: clock
+    anchors.left: chip.right
+    anchors.verticalCenter: chip.verticalCenter
+    margin-left: 12
+    text-auto-resize: true
+    font: Verdana Bold-13px
+    color: #ffffff
+
+  // the time so far and the medal it can still reach, or what is wrong
+  Label
+    id: medal
+    anchors.top: chip.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-top: 7
+    height: 14
     font: verdana-11px-antialised
     color: #909090
-    phantom: true
 
-  UIWidget
-    id: fill
-    anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    margin: 0 1 1 1
-    height: 3
-    width: 1
-    background-color: #c0c0c0
-    phantom: true
-
-// the title sits in the section strip, above the padding
+// the free task's card. The title sits in the section strip, above the
+// padding
 TaskCard < BrevesSection
-  padding: 22 8 8 8
+  padding: 30 8 8 8
 
   Label
     id: title
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: -19
+    margin-top: -27
     height: 14
     text-align: center
-    font: verdana-11px-monochrome
+    font: verdana-11px-antialised
     color: #dfdfdf
 
-  BrevesCell
-    id: portrait
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 4
-    size: 84 84
-    phantom: true
-
-  UICreature
-    id: creature
-    anchors.centerIn: portrait
-    size: 80 80
-    creature-size: 80
-    phantom: true
-
-  TaskClockBox
-    id: clock
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin-top: 4
-    visible: false
-
-  Label
-    id: name
-    anchors.top: creature.top
-    anchors.left: creature.right
-    anchors.right: clock.left
-    margin-top: 10
-    margin-left: 10
-    height: 16
-    color: #ffffff
-
-  Label
-    id: info
-    anchors.top: name.bottom
-    anchors.left: name.left
-    anchors.right: clock.left
-    margin-top: 4
-    margin-right: 8
-    height: 28
-    text-wrap: true
-    font: verdana-11px-monochrome
-    color: #c0c0c0
-
-  // the level it asks and what it pays (hunttasks.lua: rewardFacts)
-  MythosFacts
-    id: facts
-    anchors.top: name.bottom
-    anchors.left: name.left
-    anchors.right: clock.left
-    margin-top: 6
-
-  Label
-    id: badge
-    anchors.top: facts.bottom
-    anchors.left: name.left
-    anchors.right: clock.left
-    margin-top: 6
-    height: 14
-    font: verdana-11px-antialised
-    color: #f7a55f
-
-  TaskBar
-    id: bar
-    anchors.top: portrait.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 8
-
-  Label
-    id: reward
-    anchors.top: bar.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 8
-    height: 48
-    text-wrap: true
-    color: #c0c0c0
-
-  Label
-    id: extra
-    anchors.top: reward.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 2
-    height: 30
-    text-wrap: true
-    font: verdana-11px-monochrome
-    color: #909090
-
-  // a species task: every monster that counts, side by side
+  // the task that runs
   Panel
-    id: species
-    anchors.top: bar.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 6
-    height: 36
-    visible: false
-    layout:
-      type: horizontalBox
-      spacing: 4
-
-  MythosButton
-    id: action
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    size: 150 24
-
-  // leaves the free task (hunttasks.lua: renderDaily)
-  MythosButton
-    id: drop
-    anchors.bottom: parent.bottom
-    anchors.left: action.right
-    margin-left: 6
-    size: 110 24
+    id: run
+    anchors.fill: parent
     visible: false
 
-  // a timed task: the time so far and the medal it can still reach
-  // (hunttasks.lua: renderMedal, every second with the clock)
-  Label
-    id: medal
-    anchors.bottom: action.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-bottom: 8
-    height: 16
-    font: verdana-11px-antialised
-    color: #c0c0c0
-    visible: false
+    TaskRunHero
+      id: hero
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: go.left
+      margin-right: 12
 
-  // no task today yet: the card is this button (hunttasks.lua: renderDaily)
-  MythosPrimaryButton
-    id: take
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 34
-    size: 250 46
-    font: Verdana Bold-11px
-    visible: false
+    MythosPrimaryButton
+      id: go
+      anchors.top: parent.top
+      anchors.right: parent.right
+      size: 220 36
 
-  MythosPrimaryButton
-    id: action2
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    size: 150 24
-    visible: false
+    MythosButton
+      id: change
+      anchors.top: go.bottom
+      anchors.left: go.left
+      margin-top: 8
+      size: 107 22
 
-  // the free task: the monsters to pick from, over the card's other parts
-  // (hunttasks.lua: renderPicker). Left the monsters, right the difficulty
-  // (a TaskDegreeCard each: what it asks and pays), what the pick means in
-  // plain words, what a timed task risks, and the button.
+    MythosButton
+      id: drop
+      anchors.top: change.top
+      anchors.right: go.right
+      size: 107 22
+
+    // a species task: every monster that counts, side by side
+    Panel
+      id: species
+      anchors.right: go.right
+      anchors.bottom: hero.bottom
+      size: 220 36
+      layout:
+        type: horizontalBox
+        spacing: 4
+        align-right: true
+
+    TaskBar
+      id: bar
+      anchors.top: hero.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 10
+      height: 26
+
+  // the monsters to pick from (hunttasks.lua: renderPicker): the list, and
+  // at its right the one picked, its difficulty and the button
   Panel
     id: picker
     anchors.fill: parent
@@ -269,23 +208,7 @@ TaskCard < BrevesSection
       anchors.top: parent.top
       anchors.left: parent.left
       width: 330
-      !placeholder: tr('Type to search')
       @onTextChange: modules.game_hunttasks.onPickerSearch()
-
-    // past the day's count: what the next tasks pay. It lies over the top of
-    // the list's place; renderPicker moves the list and its bar down by it
-    // (their margin-top) while it shows
-    Label
-      id: dayNote
-      anchors.top: search.bottom
-      anchors.left: search.left
-      anchors.right: search.right
-      margin-top: 3
-      height: 28
-      text-wrap: true
-      font: verdana-11px-antialised
-      color: #f7a55f
-      visible: false
 
     // (the bar ends where the search ends; the list ends at the bar)
     MythosScrollBar
@@ -294,7 +217,7 @@ TaskCard < BrevesSection
       anchors.right: search.right
       anchors.bottom: parent.bottom
       margin-top: 4
-      step: 36
+      step: 48
       pixels-scroll: true
 
     TaskList
@@ -314,107 +237,81 @@ TaskCard < BrevesSection
       text-wrap: false
       visible: false
 
-    // the right column: the monster picked and "escolha a dificuldade"
-    Label
-      id: sideTitle
+    TaskHero
+      id: hero
       anchors.top: parent.top
       anchors.left: search.right
       anchors.right: parent.right
-      margin-left: 12
-      height: 20
-      text-align: center
-      font: Verdana Bold-11px
-      color: #ffffff
+      margin-left: 14
 
-    // the steps of a free task, a TaskDegreeCard each (hunttasks.lua:
-    // renderDegrees); hidden for a server that sends none
+    // Normal, Difícil, Insano: a TaskDegreeRow each
     Panel
       id: degrees
-      anchors.top: sideTitle.bottom
-      anchors.left: sideTitle.left
+      anchors.top: hero.bottom
+      anchors.left: hero.left
       anchors.right: parent.right
-      margin-top: 2
-      height: 136
+      margin-top: 12
+      height: 140
       layout:
-        type: horizontalBox
+        type: verticalBox
         spacing: 4
 
-    // the monster's level and what every difficulty of it pays alike
-    MythosFacts
-      id: facts
-      anchors.top: degrees.bottom
-      anchors.left: sideTitle.left
-      anchors.right: parent.right
-      margin-top: 14
-
-    // what the chosen monster asks for and pays, in the chosen step
-    Label
-      id: info
-      anchors.top: facts.bottom
-      anchors.left: sideTitle.left
-      anchors.right: parent.right
-      anchors.bottom: warn.top
-      margin-top: 8
-      margin-bottom: 2
-      text-align: topCenter
-      text-wrap: true
-      font: verdana-11px-antialised
-      color: #c0c0c0
-
-    // what a timed task risks, said before it is taken
+    // what he should know before the click, in a line
     Label
       id: warn
-      anchors.left: sideTitle.left
+      anchors.top: degrees.bottom
+      anchors.left: hero.left
       anchors.right: parent.right
       anchors.bottom: start.top
-      margin-bottom: 6
-      height: 28
-      text-align: bottomCenter
+      margin-top: 4
+      margin-bottom: 4
+      text-align: center
       text-wrap: true
       font: verdana-11px-antialised
-      color: #f7a55f
+      color: #909090
 
     MythosButton
       id: cancel
       anchors.bottom: parent.bottom
-      anchors.left: sideTitle.left
-      size: 110 22
-      !text: tr('Cancel')
+      anchors.left: hero.left
+      size: 100 32
       visible: false
 
     MythosPrimaryButton
       id: start
       anchors.bottom: parent.bottom
       anchors.right: parent.right
-      size: 170 22
+      size: 220 32
 
-// a monster of the free task's picker: its picture, name, level and kills,
-// and the Hunt Points it pays
+// a monster of the free task's picker: its picture, name and level, and the
+// Hunt Points it pays
 TaskChoice < BrevesRow
-  height: 36
+  height: 48
+  change-cursor-image: true
+  cursor: pointer
 
-  UIWidget
+  BrevesCell
     id: frame
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    margin-left: 1
-    size: 34 34
-    image-source: /images/ui/item
+    margin-left: 4
+    size: 42 42
     phantom: true
 
   UICreature
     id: creature
     anchors.centerIn: frame
-    size: 32 32
-    creature-size: 32
+    size: 40 40
+    creature-size: 40
     phantom: true
 
   TrailReward
     id: points
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 4
-    width: 48
+    margin-right: 6
+    width: 50
+    color: #ffffff
     icon: /game_brevespanel/images/tasks
 
   Label
@@ -422,55 +319,31 @@ TaskChoice < BrevesRow
     anchors.top: parent.top
     anchors.left: frame.right
     anchors.right: points.left
-    margin-top: 3
-    margin-left: 6
+    margin-top: 9
+    margin-left: 10
     margin-right: 4
     height: 14
-    font: verdana-11px-antialised
+    font: Verdana Bold-11px
     color: #c0c0c0
     phantom: true
 
-  TrailReward
+  Label
     id: level
     anchors.top: name.bottom
     anchors.left: name.left
-    margin-top: 1
-    width: 58
+    margin-top: 2
+    text-auto-resize: true
+    font: verdana-11px-antialised
     color: #909090
-
-  TrailReward
-    id: kills
-    anchors.top: level.top
-    anchors.left: level.right
-    width: 70
-    color: #909090
+    phantom: true
 
 TaskChoiceEven < TaskChoice
   background-color: #ffffff0a
 
-// a step of the free task in the picker (Normal, Difícil, Insano): the chosen
-// one is pressed in and its name takes the ladder's colour, the Bosses
-// window's (a colour set from Lua is lost at the next hover)
-TaskDegree < MythosTab
-  size: 110 20
-
-TaskDegreeNormal < TaskDegree
-  $checked:
-    color: #60f860
-
-TaskDegreeHeroic < TaskDegree
-  $checked:
-    color: #f7a55f
-
-TaskDegreeMythic < TaskDegree
-  $checked:
-    color: #f75f5f
-
-// a step as a card of the free task's chooser: its name in the ladder's
-// colour, then its facts, a pair a line (hunttasks.lua: fillDegreeCard);
-// the chosen one pressed in
-TaskDegreeCard < MythosTab
-  height: 136
+// a difficulty, of the free task or of a Linked step: its skulls and name,
+// what changes in one line, what it pays (hunttasks.lua: fillDegreeRow)
+TaskDegreeRow < MythosTab
+  height: 44
   border-width: 0
   border-color: #ffffff
 
@@ -479,150 +352,50 @@ TaskDegreeCard < MythosTab
     border-color: #ffffff
 
   $disabled:
-    opacity: 0.6
-
-  // its skulls and its name in its colour (tasktier.lua)
-  TaskTierChip
-    id: chip
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 8
-
-  // suits the character's level; advice only
-  UIWidget
-    id: star
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin: 5 5 0 0
-    size: 13 13
-    image-source: /images/ui/facts/star
-    phantom: true
-    visible: false
-
-  MythosFacts
-    id: row1
-    anchors.top: chip.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 10
-
-  MythosFacts
-    id: row2
-    anchors.top: row1.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 8
-
-  MythosFacts
-    id: row3
-    anchors.top: row2.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 8
-
-  MythosFacts
-    id: row4
-    anchors.top: row3.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 8
-
-// a difficulty of the Linked page, the page's one choice: large, the picked
-// one lit, the others quiet
-TrailDegreeTab < MythosTab
-  size: 240 40
-  opacity: 0.6
-  border-width: 0
-  border-color: #ffffff
-
-  $hover:
-    opacity: 1
-
-  $checked:
-    opacity: 1
-    border-width: 2
-    border-color: #ffffff
-
-  $disabled:
-    opacity: 0.35
+    opacity: 0.5
 
   TaskTierChip
     id: chip
-    anchors.centerIn: parent
-
-  // the one the step runs at
-  UIWidget
-    id: running
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    margin-left: 10
-    size: 13 13
-    image-source: /images/ui/facts/done
-    phantom: true
-    visible: false
+    margin-left: 12
 
-  // locked: the level that opens it
-  MythosRowFact
-    id: opens
+  Label
+    id: rule
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 108
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  MythosFacts
+    id: pays
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 10
-    width: 50
-    phantom: true
-    visible: false
+    width: 150
 
-  // suits the character's level; advice only
+// a step of the Linked chain: its monster, its number under it, a star on a
+// milestone (hunttasks.lua: renderChain)
+TrailNode < UIWidget
+  size: 64 84
+  change-cursor-image: true
+  cursor: pointer
+
+  // the link to the step before it
   UIWidget
-    id: star
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 10
-    size: 13 13
-    image-source: /images/ui/facts/star
+    id: link
+    anchors.right: parent.left
+    anchors.top: parent.top
+    margin-top: 31
+    size: 10 2
+    background-color: #272727
     phantom: true
-    visible: false
-
-// one line of what a step pays: its icon, its name, how much
-TrailPay < UIWidget
-  height: 22
-
-  UIWidget
-    id: icon
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.horizontalCenter: parent.left
-    margin-left: 10
-    size: 13 13
-    phantom: true
-
-  Label
-    id: name
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 26
-    text-auto-resize: true
-    font: verdana-11px-antialised
-    color: #909090
-    phantom: true
-
-  Label
-    id: value
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 8
-    text-auto-resize: true
-    font: verdana-11px-antialised
-    color: #ffffff
-    phantom: true
-
-// The Linked step picked in the list, at its right: its monster, what it
-// asks, what it pays at the difficulty chosen, and, for the current one, the
-// kills and one button: the hunt, or the change to that difficulty
-// (hunttasks.lua: renderTrailCurrent)
-TrailCurrent < BrevesSection
-  width: 318
 
   BrevesCell
-    id: portrait
+    id: cell
     anchors.top: parent.top
     anchors.left: parent.left
     size: 64 64
@@ -630,69 +403,71 @@ TrailCurrent < BrevesSection
 
   UICreature
     id: creature
-    anchors.centerIn: portrait
-    size: 62 62
-    creature-size: 62
+    anchors.centerIn: cell
+    size: 56 56
+    creature-size: 56
+    phantom: true
+
+  UIWidget
+    id: star
+    anchors.top: cell.top
+    anchors.right: cell.right
+    margin: 3 3 0 0
+    size: 13 13
+    image-source: /images/ui/facts/star
+    phantom: true
+
+  // the one the card under the chain shows
+  UIWidget
+    id: frame
+    anchors.fill: cell
+    border-width: 2
+    border-color: #ffffff
     phantom: true
 
   Label
-    id: name
-    anchors.top: parent.top
-    anchors.left: portrait.right
-    anchors.right: parent.right
-    margin-top: 12
-    margin-left: 12
-    height: 16
-    font: Verdana Bold-11px
-    color: #ffffff
-
-  // what it asks: the level, the kills, the clock, a death that ends it
-  MythosFacts
-    id: asks
-    anchors.top: name.bottom
-    anchors.left: name.left
-    anchors.right: parent.right
-    margin-top: 6
-
-  // what it pays (TrailPay)
-  Panel
-    id: pays
-    anchors.top: portrait.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 10
-    height: 132
-    layout:
-      type: verticalBox
-
-  // the items on top: a bag, a milestone's exercise weapon
-  Panel
-    id: items
-    anchors.top: pays.bottom
+    id: number
+    anchors.top: cell.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 4
-    margin-left: 4
-    height: 22
-    layout:
-      type: horizontalBox
-      spacing: 4
+    height: 14
+    text-align: center
+    font: Verdana Bold-11px
+    color: #909090
+    phantom: true
 
-  TaskClockBox
-    id: clock
-    anchors.bottom: bar.top
+// the Linked step shown under the chain: the hero at its left, its
+// difficulties at its right, then the kills and one button
+// (hunttasks.lua: renderTrailCurrent)
+TrailCurrent < BrevesPanelBox
+  padding: 12
+
+  TaskRunHero
+    id: hero
+    anchors.top: parent.top
     anchors.left: parent.left
+    anchors.right: degrees.left
+    margin-right: 10
+
+  Panel
+    id: degrees
+    anchors.top: parent.top
     anchors.right: parent.right
-    margin-bottom: 8
-    height: 64
+    width: 328
+    height: 140
+    layout:
+      type: verticalBox
+      spacing: 4
 
   // the kills, with the relics' marks on it
   TaskBar
     id: bar
-    anchors.bottom: go.top
+    anchors.top: degrees.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-bottom: 8
+    margin-top: 12
+    height: 26
 
   UIWidget
     id: mark1
@@ -708,30 +483,50 @@ TrailCurrent < BrevesSection
     size: 13 13
     image-source: /images/ui/facts/relic
 
-  MythosPrimaryButton
-    id: go
-    anchors.bottom: parent.bottom
+  // a bag, a milestone's exercise weapon: beside what it pays
+  Panel
+    id: items
+    anchors.top: hero.top
+    anchors.left: hero.left
+    margin-top: 51
+    size: 60 22
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  // why this step has no button: done, or still ahead
+  Label
+    id: note
+    anchors.top: bar.top
     anchors.left: parent.left
     anchors.right: parent.right
     height: 26
+    text-align: center
+    font: verdana-11px-antialised
+    color: #909090
+
+  MythosPrimaryButton
+    id: go
+    anchors.top: bar.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 16
+    size: 260 32
 
   // another difficulty picked: takes it, in the hunt button's place
   MythosPrimaryButton
     id: retake
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    height: 26
+    anchors.top: bar.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 16
+    size: 260 32
     visible: false
 
-  // a relic waits for its choice: over the bar's kills
-  MythosPrimaryButton
+  // a relic waits for its choice
+  MythosButton
     id: relicPick
-    anchors.bottom: bar.top
-    anchors.left: parent.left
     anchors.right: parent.right
-    margin-bottom: 8
-    height: 22
+    anchors.verticalCenter: go.verticalCenter
+    size: 140 22
     visible: false
 
 // "What I'm doing", over the map's top left (hunttasks.lua: tracker): the
@@ -792,8 +587,6 @@ TaskTrackerBox < HudCard
 TaskTrackerNote < HudLine
   anchors.left: parent.left
 
-// one reward of a Trail step: its icon and how much (hunttasks.lua:
-// addReward); an item reward is a TrailRewardItem
 TrailRewardItem < UIItem
   size: 22 22
   virtual: true
@@ -1093,71 +886,101 @@ MythosWindow
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      height: 300
+      height: 382
 
+    // the bonus of a task a day, in a line
     Label
       id: streakTitle
       anchors.top: dailyCard.bottom
       anchors.left: parent.left
-      margin-top: 13
+      margin-top: 10
       text-auto-resize: true
       font: verdana-11px-antialised
       color: #c0c0c0
 
-    Panel
-      id: streakDots
-      anchors.verticalCenter: streakTitle.verticalCenter
-      anchors.left: streakTitle.right
-      anchors.right: parent.right
-      margin-left: 10
-      height: 22
-      layout:
-        type: horizontalBox
-        spacing: 4
-
   // ---------------------------------------------------------------- trail
+  // The Linked Tasks: how far along the whole chain, the steps around the
+  // one shown, and that one. "Ver todas" swaps it for the list with a search.
   Panel
     id: trailPanel
     anchors.fill: tasksPanel
     visible: false
 
     Label
-      id: ask
+      id: where
       anchors.top: parent.top
       anchors.left: parent.left
+      margin-top: 3
+      size: 114 16
+      font: Verdana Bold-13px
+      color: #ffffff
+
+    MythosButton
+      id: all
+      anchors.top: parent.top
       anchors.right: parent.right
-      height: 14
-      text-align: center
-      font: verdana-11px-antialised
-      color: #c0c0c0
+      size: 100 22
+
+    TaskBar
+      id: whole
+      anchors.verticalCenter: all.verticalCenter
+      anchors.left: where.right
+      anchors.right: all.left
+      margin-left: 6
+      margin-right: 14
+      height: 10
 
     Panel
-      id: degrees
-      anchors.top: ask.bottom
+      id: chain
+      anchors.top: all.bottom
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 6
-      height: 40
-      layout:
-        type: horizontalBox
-        spacing: 4
+      margin-top: 16
+      height: 84
+
+      MythosButton
+        id: before
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 12
+        size: 24 40
+        text: <
+
+      MythosButton
+        id: after
+        anchors.top: parent.top
+        anchors.right: parent.right
+        margin-top: 12
+        size: 24 40
+        text: >
+
+      Panel
+        id: nodes
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        size: 656 84
+        layout:
+          type: horizontalBox
+          spacing: 10
 
     TrailCurrent
       id: current
-      anchors.top: degrees.bottom
+      anchors.top: chain.bottom
+      anchors.left: parent.left
       anchors.right: parent.right
-      anchors.bottom: parent.bottom
       margin-top: 12
+      height: 250
 
     MythosTextEdit
       id: search
-      anchors.top: current.top
+      anchors.top: all.bottom
       anchors.left: parent.left
-      anchors.right: current.left
-      margin-right: 8
+      anchors.right: parent.right
+      margin-top: 8
       height: 20
       max-length: 30
       placeholder-color: #707070
+      visible: false
 
     TaskList
       id: list
@@ -1167,16 +990,17 @@ MythosWindow
       anchors.bottom: parent.bottom
       margin-top: 4
       vertical-scrollbar: scroll
+      visible: false
 
     MythosScrollBar
       id: scroll
       anchors.top: search.bottom
       anchors.bottom: parent.bottom
-      anchors.right: current.left
+      anchors.right: parent.right
       margin-top: 4
-      margin-right: 8
       step: 40
       pixel-scroll: true
+      visible: false
 
   // ---------------------------------------------------------------- shop
   Panel
@@ -1350,52 +1174,19 @@ MythosWindow
     font: verdana-11px-monochrome
     color: #909090
 
-  // the tasks over the map (TaskTrackerBox), on by default
-  CheckBox
-    id: trackerCheck
+  // the rest, out of the way: the best times, the tasks on the map, the
+  // suggestions (hunttasks.lua: showMore)
+  MythosButton
+    id: moreButton
     anchors.left: parent.left
-    anchors.verticalCenter: closeButton.verticalCenter
-    width: 200
-    font: verdana-11px-antialised
-    color: #c0c0c0
-    !text: tr('Mostrar as tasks no mapa')
-    @onCheckChange: modules.game_hunttasks.setTrackerOn(self:isChecked())
-
-  // the suggestion of a free task while hunting (suggest.lua), per character
-  CheckBox
-    id: suggestCheck
-    anchors.left: trackerCheck.right
-    anchors.verticalCenter: closeButton.verticalCenter
-    margin-left: 8
-    width: 200
-    font: verdana-11px-antialised
-    color: #c0c0c0
-    checked: true
-    !text: tr('Sugerir task ao ca\231ar')
-    @onCheckChange: modules.game_hunttasks.setSuggestOn(self:isChecked())
+    anchors.bottom: parent.bottom
+    size: 86 22
+    @onClick: modules.game_hunttasks.showMore()
 
   MythosButton
     id: closeButton
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    size: 60 22
+    size: 86 22
     !text: tr('Fechar')
     @onClick: modules.game_hunttasks.hide()
-
-  // the tasks' times: every monster's top 10, his own bests (records.lua)
-  MythosButton
-    id: recordsButton
-    anchors.right: closeButton.left
-    anchors.bottom: parent.bottom
-    margin-right: 6
-    size: 80 22
-    !text: tr('Recordes')
-    @onClick: modules.game_hunttasks.openRecords()
-
-StreakDot < UIWidget
-  size: 44 22
-  text-align: center
-  border-width: 1
-  border-color: #272727
-  background-color: #00000060
-  color: #707070

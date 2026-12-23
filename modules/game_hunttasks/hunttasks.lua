@@ -11,7 +11,7 @@ local TASK_OPCODE = 122
 local window
 local toolbarButton
 local sectionButtons = {} -- tasks / trail / shop rows in the Mythos panel
-local TRAIL_ROOM = 84 -- px the Linked page may grow: two more rows of its list
+local WINDOW_HEIGHT = 556 -- px, under the strip of the pages
 local SECTION_ROWS = { tasks = 'tasks', trail = 'trail', shop = 'taskshop' }
 local SECTIONS = {
     tasks = { title = 'Task livre', intro = 'Você escolhe o monstro e a dificuldade' },
@@ -215,7 +215,16 @@ local function showMessage(text, ok)
     if messageEvent then
         removeEvent(messageEvent)
     end
-    window.message:setText(text or '')
+    -- (one line: a long answer keeps its first sentence, without the asides)
+    text = text or ''
+    window.message:setText(text)
+    if window.message:getTextSize().width > window.message:getWidth() then
+        window.message:setText((text:gsub(' %b()', ''):gsub('%. .*$', '.')))
+        window.message:setTooltip(text)
+    else
+        window.message:setTooltip('')
+    end
+    window.message:setPhantom(false)
     window.message:setColor(ok and '#60f860' or '#f75f5f')
     messageEvent = scheduleEvent(function()
         messageEvent = nil
@@ -240,11 +249,10 @@ local function levelAndRooms(level, rooms)
     return text
 end
 
--- a task's facts: its level (and its teleports), and what it pays
-local function rewardFacts(level, rooms, xp, experience, points, charms, gold)
+-- what a task pays, an icon and a number each
+local function rewardFacts(xp, experience, points, charms, gold)
     local lv = xp and xp.levels and xp.levels.bronze
     return {
-        { 'level', level or 0, color = readiness(level), tip = levelAndRooms(level, rooms) },
         (lv or experience) and { 'exp', lv and TaskTier.levelsBetween(lv, xp.levels.ouro) .. (xp.cut and ' (' .. cutShare() .. '%)' or '') or '+' .. goldText(experience), tip = xp and expTooltip(xp) or tr('+%s de experiência', formatNumber(experience)) },
         { 'points', '+' .. (points or 0), tip = tr('+%d Hunt Points', points or 0) },
         (charms or 0) > 0 and { 'charms', '+' .. charms, tip = tr('+%d charm points', charms) },
@@ -269,7 +277,7 @@ end
 
 -- the free task's card: tall while it holds the chooser, short with a task;
 -- the window follows it
-local PICKER_HEIGHT = 300
+local PICKER_HEIGHT, RUN_HEIGHT = 382, 190
 local cardHeight = PICKER_HEIGHT
 local function setCardHeight(height)
     if cardHeight == height or not window then
@@ -309,22 +317,13 @@ end
 
 -- the monsters of a species task side by side under its text (its own
 -- first), each with its name on hover; nothing for a task of one monster
-local function showSpecies(card, counted)
-    local panel = card.species
-    if not panel then
-        return
-    end
+local function showSpecies(panel, counted)
     panel:destroyChildren()
-    if type(counted) ~= 'table' or #counted == 0 then
-        panel:setVisible(false)
-        return
-    end
-    for _, monster in ipairs(counted) do
+    for _, monster in ipairs(type(counted) == 'table' and counted or {}) do
         local cell = g_ui.createWidget('TaskSpeciesCell', panel)
         cell.creature:setOutfit(outfitOf(monster.outfit))
         cell:setTooltip(monster.name or '')
     end
-    panel:setVisible(true)
 end
 
 -- The free task's picker (the left card): every monster with a hunt
@@ -338,14 +337,12 @@ end
 local pickerOpen = false -- asked to change the monster of a task still open
 local pickedName -- the row chosen in the picker
 local choices -- the server's list, nil until it comes
-local forYou -- "Para você": the server's monsters killed most in the last hour
+local forYou -- the server's monsters killed most in the last hour: first in the list
 local choicesAskedAt = 0
 local choicesFor -- the free tasks done when the list came: the first of a day pays more
 local pickerDrawn -- what the rows on screen were drawn from
 local PICKER_ROWS = 100
 local CHOICES_WAIT = 4000 -- ms without the list before saying so
-
-local CARD_PARTS = { 'portrait', 'creature', 'name', 'info', 'badge', 'bar', 'reward', 'extra', 'species', 'action', 'action2', 'take', 'clock' }
 
 local function choiceList()
     return choices or (state and state.choices) or nil
@@ -375,12 +372,7 @@ local DEGREE_SEALS = { normal = 1, heroic = 2, mythic = 3 }
 local SEAL_LOOT_LEVEL = 3
 local pickedDegree -- the step chosen in the picker (its key); nil: the default
 local trailShown -- the Linked step picked in the list; nil: the current one
-local degreesDrawn -- what the step buttons on screen were drawn from
 local pointsDrawn -- the step the rows' Hunt Points were written for
--- how the picker is laid out now (a margin is set only when it changes: each
--- one set asks for the panel's layout again): with the row of steps, with
--- the day's note
-local stepsShown, noteShown
 local revealPicked = false -- the picker just opened on a monster: scroll to its row
 local stateAt = 0 -- g_clock.millis() when the last state came
 
@@ -507,7 +499,7 @@ end
 -- ---------------------------------------------------------------- the stopwatch
 
 -- A timed task (Difícil, Insano; the free task or the Linked step) shows its
--- time left where the player looks: its card (TaskClockBox), the tracker over
+-- time left where the player looks: its card (TaskRunHero), the tracker over
 -- the map, the bar's Tasks row and its door. One event a second runs while a
 -- task is timed, the window open or not. The time left is the step's seconds
 -- less the ones used when the state came and the ones that passed here
@@ -623,68 +615,53 @@ local function riskText(degree, kind)
     return tr('Se o tempo zerar, perde a task e as kills.')
 end
 
--- The stopwatch of a card: the step's name in its colour and the time left
--- in large figures, or "Sem relógio" for a Normal task.
-local function renderClock(box, kind)
-    local task = runningTask(kind)
-    if not box then
-        return
-    end
-    -- the Linked step on hold: said plainly, its frozen clock if it has one
-    if kind == 'trail' and trailPaused() then
-        local trail = state.trail
-        box:setVisible(true)
-        TaskTier.fill(box.chip, trail.degree or 'normal')
-        local frozen = trail.limit and math.max(0, trail.limit - (trail.used or 0))
-        box.time:setText(frozen and clockText(frozen) or say('Em pausa', 'On hold'))
-        box.time:setColor('#909090')
-        box.note:setText(say('até a task livre acabar', 'until the free task ends'))
-        box.note:setColor('#f7a55f')
-        box.fill:setVisible(false)
-        return
-    end
+-- A card's difficulty, its clock when timed (large, in the time's colour) and
+-- a line of small print: his time and the medal it can still reach, or what
+-- keeps the task from counting.
+local function renderClock(hero, kind)
+    local paused = kind == 'trail' and trailPaused()
+    local task = paused and state.trail or runningTask(kind)
+    hero.chip:setVisible(task ~= nil)
+    hero.clock:setText('')
+    hero.medal:setText('')
     if not task then
-        box:setVisible(false)
         return
     end
-    box:setVisible(true)
     local key = task.degree or 'normal'
-    local degree = degreeOf(key)
-    TaskTier.fill(box.chip, key)
-    local left = timeLeft(kind)
-    if not left then
-        -- no clock: the task's own time, and the next medal's limit
-        local time = runTime(kind)
-        box.time:setText(time and clockText(time) or tr('Sem limite de tempo'))
-        box.time:setColor('#c0c0c0')
-        local medal, limit, color = nextMedal(kind)
-        if time and medal then
-            box.note:setText(say('%s até %s', '%s by %s', medal, clockText(limit)))
-            box.note:setColor(color)
-        elseif time then
-            box.note:setText('Bronze')
-            box.note:setColor('#909090')
-        else
-            box.note:setText(say('Rápido: medalha melhor', 'Faster: better medal'))
-            box.note:setColor('#909090')
-        end
-        box.fill:setVisible(false)
+    TaskTier.fill(hero.chip, key)
+    -- (the Linked page's difficulties are beside it, the step's own lit)
+    hero.chip:setVisible(kind == 'daily' or task.limit ~= nil)
+    if paused then
+        -- (a timed one's clock stands still)
+        hero.clock:setText(task.limit and clockText(math.max(0, task.limit - (task.used or 0))) or '')
+        hero.clock:setColor('#909090')
+        hero.medal:setText(say('Em pausa até a task livre acabar.', 'On hold until the free task ends.'))
+        hero.medal:setColor(RISKY)
         return
     end
-    local color = clockColor(left, key)
-    box.time:setText(clockText(math.max(0, left)))
-    box.time:setColor(color)
-    if left <= 0 then
-        box.note:setText(tr('Tempo esgotado: a task foi perdida.'))
-        box.note:setColor('#f75f5f')
-    else
-        -- (one line: the Linked page's box is shorter)
-        box.note:setText(degree and degree.noDeath and say('sem morrer', 'no death') or '')
-        box.note:setColor(left <= CLOCK_WARN and color or '#909090')
+    local left = timeLeft(kind)
+    if left then
+        hero.clock:setText(clockText(math.max(0, left)))
+        hero.clock:setColor(clockColor(left, key))
+        if left <= 0 then
+            hero.medal:setText(tr('Tempo esgotado: a task foi perdida.'))
+            hero.medal:setColor(LOCKED)
+            return
+        end
     end
-    box.fill:setVisible(left > 0)
-    box.fill:setWidth(math.max(1, math.floor((box:getWidth() - 2) * math.max(0, left) / math.max(1, task.limit))))
-    box.fill:setBackgroundColor(color)
+    if not task.par or not state.results then
+        return
+    end
+    local time = runTime(kind)
+    local medal, limit, color = nextMedal(kind)
+    hero.medal:setColor(color or '#909090')
+    if not time then
+        hero.medal:setText(say('%s em até %s.', '%s within %s.', medal, clockText(limit)))
+    elseif medal then
+        hero.medal:setText(say('Tempo %s, %s até %s.', 'Time %s, %s by %s.', clockText(time), medal, clockText(limit)))
+    else
+        hero.medal:setText(say('Tempo %s, Medalha de Bronze.', 'Time %s, Bronze medal.', clockText(time)))
+    end
 end
 
 local updateTracker, updateBarClocks -- (below, with the bar)
@@ -722,38 +699,14 @@ local function warnClocks()
     end
 end
 
--- the free card's line over its buttons, for a timed task (a Normal one has
--- it in its clock box): the time so far and the medal it can still reach;
--- before the first kill, the medals' limits
-local function renderMedal(card)
-    local task = runningTask('daily')
-    local show = task ~= nil and timeLeft('daily') ~= nil and task.par ~= nil and state.results ~= nil
-        and not card.picker:isVisible()
-    card.medal:setVisible(show)
-    if not show then
-        return
-    end
-    if runTime('daily') then
-        local medal, _, color = nextMedal('daily')
-        card.medal:setText(say('Seu tempo: ', 'Your time: ') .. medalLine('daily'))
-        card.medal:setColor(color or '#c0c0c0')
-    else
-        local gold = task.par * (tonumber(state.results.gold) or 0.5)
-        local silver = task.par * (tonumber(state.results.silver) or 0.75)
-        card.medal:setText(say('Ouro %s     Prata %s     Bronze', 'Gold %s     Silver %s     Bronze', clockText(gold), clockText(silver)))
-        card.medal:setColor('#909090')
-    end
-end
-
 local function onClockTick()
     if window and window:isVisible() then
-        local card = window.tasksPanel.dailyCard
-        if not card.picker:isVisible() then
-            renderClock(card.clock, 'daily')
-            renderMedal(card)
+        local run = window.tasksPanel.dailyCard.run
+        if run:isVisible() then
+            renderClock(run.hero, 'daily')
         end
         if not trailShown then
-            renderClock(window.trailPanel.current.clock, 'trail')
+            renderClock(window.trailPanel.current.hero, 'trail')
         end
     end
     updateTracker()
@@ -837,21 +790,6 @@ local function isOpenTask(choice)
         and (daily.degree or 'normal') == (pickedDegree or 'normal')
 end
 
--- a text of some lines in a label of fixed height: in a smaller font when
--- it does not fit (a task of three monsters in the Insano step)
-local function fitLines(label, text)
-    label.fullFont = label.fullFont or label:getFont()
-    label:setFont(label.fullFont)
-    label:setText(text)
-    local height = label:getHeight()
-    for _, font in ipairs(SMALLER_FONTS) do
-        if height <= 0 or label:getTextSize().height <= height then
-            break
-        end
-        label:setFont(font)
-    end
-end
-
 -- What a difficulty's boss pays in boxes (the server's TaskBoxesConfig.boss.
 -- perDegree: one box, two, three of which one a level higher)
 local DEGREE_BOXES = {
@@ -859,9 +797,8 @@ local DEGREE_BOXES = {
     heroic = { '2 caixas', '2 boxes' },
     mythic = { '3 caixas, uma de nível maior', '3 boxes, one a level higher' },
 }
-local DEGREE_BOX_COUNT = { normal = '1', heroic = '2', mythic = '3' }
 
--- "1 a 2 níveis": the experience a difficulty pays, Bronze to Ouro, in
+-- "1 a 2 levels": the experience a difficulty pays, Bronze to Ouro, in
 -- levels of the character on a monster of `level` (tasktier.lua, as the
 -- server's 10_results.lua: its taper past level 400 included)
 local function levelsText(key, level, cut, unmarked)
@@ -889,247 +826,193 @@ local function suggestedDegree(level)
     return key
 end
 
--- One difficulty card of the chooser: its skulls and
--- name, a star when it suits the character, then facts (gamelib/facts.lua):
--- kills and clock, Hunt Points and boxes, levels, and what ends it. No clock,
--- no risk: nothing to say. The words are the tooltip's. `info`: { need,
--- seconds, points, suggested, kind ('daily'|'trail') }.
-local function fillDegreeCard(button, key, info)
-    local degree = degreeOf(key)
-    if not degree then
-        return
-    end
-    TaskTier.fill(button.chip, key)
-    button.star:setVisible(info.suggested == key)
-    local center = { center = true, phantom = true, gap = 10 }
+-- One difficulty (TaskDegreeRow), the same for the free task and a Linked
+-- step: its skulls and name, what changes in one line ("em 45 min, sem
+-- morrer" under it), and what it pays. The whole rule is its tooltip. `info`:
+-- { seconds, points, level, cut, suggested }.
+local function fillDegreeRow(row, degree, info)
+    local key = degree.key
+    TaskTier.fill(row.chip, key)
     if degree.open == false then
-        Facts.fill(button.row1, { { 'lock', 'level ' .. (degree.minLevel or 0) } }, center)
-        for i = 2, 4 do
-            Facts.fill(button['row' .. i], {}, center)
-        end
+        row.rule:setText(say('Abre no level %d', 'Opens at level %d', degree.minLevel or 0))
+        row.rule:setColor('#909090')
+        Facts.fill(row.pays, {})
         return
     end
-    local need = info.need and { 'kills', info.need }
-    -- (the clock is the risk: orange, with "morte" beside it when dying ends it)
-    local clock = info.seconds and limitText(info.seconds):gsub('^(%d+h) (%d+)min$', '%1%2') or ''
-    local time = degree.time and { 'time', clock, color = '#f7a55f' }
-    local points = { 'points', info.points and '+' .. info.points or timesText(degree.points), color = '#ffffff' }
-    local box = { 'box', DEGREE_BOX_COUNT[key] or '1' }
-    local levels = TaskTier.levelsShort(state and state.results, key, info.level, info.cut)
-    local exp = levels ~= '' and { 'exp', levels, color = '#60f860' }
-    local risk = degree.noDeath and { 'risk', say('morte', 'death'), color = '#f7a55f' }
-    local rows = { { need }, { points, box }, { exp }, { time, risk } }
-    for i, row in ipairs(rows) do
-        Facts.fill(button['row' .. i], row, center)
+    local rule = say('sem prazo', 'no deadline')
+    if degree.time then
+        rule = info.seconds and say('em %s', 'in %s', limitText(info.seconds)) or say('com prazo', 'timed')
     end
-    -- the rest (the seal, the whole rule, the boxes in full) in its tooltip
-    local full = DEGREE_BOXES[key]
-    button:setTooltip(degreeTooltip(degree) .. (full and '\n' .. say('O chefe da task paga %s.', 'The task\'s boss pays %s.', say(full[1], full[2])) or '')
+    if degree.noDeath then
+        rule = rule .. say('\nsem morrer', '\nno death')
+    end
+    row.rule:setText(rule)
+    row.rule:setColor('#c0c0c0')
+    local levels = levelsText(key, info.level, info.cut, true)
+    Facts.fill(row.pays, {
+        levels ~= '' and { 'exp', (levels:gsub(' levels$', ' lv')), color = READY },
+        { 'points', info.points and '+' .. info.points or timesText(degree.points), color = '#ffffff' },
+    }, { right = true, phantom = true })
+    local boxes = DEGREE_BOXES[key]
+    row:setTooltip(degreeTooltip(degree) .. (boxes and '\n' .. say('O chefe da task paga %s.', 'The task\'s boss pays %s.', say(boxes[1], boxes[2])) or '')
         .. (levels ~= '' and '\n' .. say('Experiência, de Bronze a Ouro: ', 'Experience, Bronze to Gold: ') .. levelsText(key, info.level, info.cut) or '')
         .. (info.suggested == key and '\n' .. say('Sugerido para o seu level.', 'Suggested for your level.') or ''))
 end
 
--- The difficulty cards of the chooser, for the monster picked (or, before
--- one is, what each one asks and multiplies).
-local function renderDegreeCards(picker, choice)
-    local suggested = choice and suggestedDegree(choice.level)
-    for _, button in ipairs(picker.degrees:getChildren()) do
-        local key = button.degreeKey
-        local degree = degreeOf(key)
-        if degree and button.chip then
-            local by = choice and type(choice.pointsBy) == 'table' and choice.pointsBy or nil
-            fillDegreeCard(button, key, {
-                need = choice and choice.need,
-                seconds = choice and degreeSeconds(choice, degree),
-                points = choice and (tonumber(by and by[key]) or choice.points or 0) or nil,
-                suggested = suggested,
-                kind = 'daily',
-                level = choice and choice.level,
-                cut = state.dailyCut,
-            })
+-- The difficulties in `panel`, a row each, `picked` lit. `infoOf(degree)`:
+-- what fillDegreeRow needs; `onPick(key)`: another one clicked.
+local function renderDegreeRows(panel, picked, infoOf, onPick)
+    local list = degreeList() or {}
+    while panel:getChildCount() > #list do
+        panel:getLastChild():destroy()
+    end
+    for index, degree in ipairs(list) do
+        local row = panel:getChildByIndex(index) or g_ui.createWidget('TaskDegreeRow', panel)
+        fillDegreeRow(row, degree, infoOf(degree))
+        row:setEnabled(degree.open ~= false)
+        row:setChecked(degree.key == picked)
+        row.onClick = function()
+            if degree.key ~= picked then
+                onPick(degree.key)
+            end
         end
     end
 end
 
-local function renderPickerInfo(picker)
-    local choice = choiceOf(pickedName)
-    renderDegreeCards(picker, choice)
-    local key = pickedDegree or 'normal'
-    local degree = degreeOf(key)
-    local changing = state and state.daily and not state.daily.done
-    local trail = state.trail
-    picker.info:setText('')
-    picker.start:setText(changing and say('Trocar', 'Change') or say('Começar', 'Start'))
-    picker.warn:setText('')
-    if state.freeBlocked then
-        -- one task at a time: a Linked step with a clock runs (the server's)
-        picker.warn:setText(say('A Linked Task %d tem relógio: termine-a primeiro.', 'Linked Task %d has a clock: finish it first.', trail and trail.index or 0))
-    end
-    if not choice then
-        picker.sideTitle:setText(say('Escolha um monstro', 'Pick a monster'))
-        picker.start:setEnabled(false)
-        Facts.fill(picker.facts, {})
-        return
-    end
-    picker.sideTitle:setText(choice.label)
-    local same = isOpenTask(choice)
-    picker.start:setEnabled(not same and not state.freeBlocked)
-    if same then
-        picker.start:setText(say('Task atual', 'Current task'))
-    end
-    -- what every difficulty of it pays alike, and the level it asks
-    local xpNow = type(choice.xpBy) == 'table' and tonumber(choice.xpBy[key]) or nil
-    Facts.fill(picker.facts, {
-        { 'level', choice.level or 0, color = readiness(choice.level), tip = tr('Level recomendado: %d', choice.level or 0) },
-        -- (where the boxes over it say the levels, one number is enough)
-        xpNow and TaskTier.levelsShort(state.results, key, choice.level, false) == '' and { 'exp', '+' .. goldText(xpNow), tip = say('Na Bronze: +%s de experiência; Prata e Ouro pagam mais.', 'At Bronze: +%s experience; Silver and Gold pay more.', formatNumber(xpNow)) },
-        (choice.gold or 0) > 0 and { 'gold', '+' .. goldText(choice.gold), tip = tr('+%s de ouro (no banco)', formatNumber(choice.gold)) },
-        (choice.charms or 0) > 0 and { 'charms', '+' .. choice.charms, tip = tr('+%d charm points', choice.charms) },
-    }, { center = true, gap = 18 })
-    if not state.freeBlocked and not changing and trail and not trail.finished then
-        picker.warn:setText(say('A Linked Task %d fica em pausa.', 'Linked Task %d is put on hold.', trail.index or 0))
-    end
+-- the top of a card: the monster large, its name, its level and what to kill
+local function fillHero(hero, name, outfit, level, rooms, need)
+    hero.creature:setOutfit(outfitOf(outfit))
+    fitText(hero.name, name or '')
+    hero.level:setText(say('Level %d', 'Level %d', level or 0))
+    hero.level:setColor(readiness(level))
+    hero.level:setPhantom(false)
+    hero.level:setTooltip(levelAndRooms(level, rooms))
+    hero.kills:setText(need and say('Mate %s', 'Kill %s', formatNumber(need)) or '')
 end
 
 -- the Hunt Points of the rows on screen, in the chosen step
 local function renderRowPoints(list)
     pointsDrawn = pickedDegree
     for _, row in ipairs(list:getChildren()) do
-        if row.choice then
-            row.points:setText('+' .. choicePoints(row.choice))
-        end
+        row.points:setText('+' .. choicePoints(row.choice))
     end
 end
 
--- The row of steps of the picker, a button each: the chosen one checked, one
--- the player's level does not reach disabled, with the level in its text (a
--- disabled widget shows no tooltip).
-local function renderDegrees(picker, daily, changing)
-    local row = picker.degrees
-    local list = degreeList()
-    if stepsShown ~= (list ~= nil) then
-        stepsShown = list ~= nil
-        row:setVisible(stepsShown)
-    end
-    if not list then
-        pickedDegree = 'normal'
+local renderPickerInfo
+renderPickerInfo = function(picker)
+    local choice = choiceOf(pickedName)
+    local daily = state.daily
+    local changing = daily and not daily.done
+    local trail = state.trail
+    picker.hero:setVisible(choice ~= nil)
+    picker.degrees:setVisible(choice ~= nil)
+    picker.start:setVisible(choice ~= nil)
+    picker.warn:setText('')
+    if not choice then
         return
     end
+    -- the difficulty: the one picked while it is open to him, else the first
     if not pickedDegree then
         pickedDegree = changing and daily.degree or 'normal'
     end
     local picked = degreeOf(pickedDegree)
-    if not picked or picked.open == false then
-        pickedDegree = list[1].key
+    if degreeList() and (not picked or picked.open == false) then
+        pickedDegree = degreeList()[1].key
     end
-    local parts = {}
-    for i, degree in ipairs(list) do
-        parts[i] = table.concat({ tostring(degree.key), tostring(TaskTier.name(degree.key)), tostring(degree.open), tostring(degree.minLevel),
-            tostring(degree.points), tostring(degree.time), tostring(degree.noDeath) }, ':')
+    fillHero(picker.hero, choice.label, choice.outfit, choice.level, nil, choice.need)
+    Facts.fill(picker.hero.pays, {
+        (choice.gold or 0) > 0 and { 'gold', '+' .. goldText(choice.gold), tip = tr('+%s de ouro (no banco)', formatNumber(choice.gold)) },
+        (choice.charms or 0) > 0 and { 'charms', '+' .. choice.charms, tip = tr('+%d charm points', choice.charms) },
+    }, { gap = 16 })
+    local suggested = suggestedDegree(choice.level)
+    renderDegreeRows(picker.degrees, pickedDegree, function(degree)
+        local by = type(choice.pointsBy) == 'table' and choice.pointsBy or nil
+        return {
+            seconds = degreeSeconds(choice, degree),
+            points = tonumber(by and by[degree.key]) or choice.points or 0,
+            level = choice.level, cut = state.dailyCut, suggested = suggested,
+        }
+    end, function(key)
+        pickedDegree = key
+        renderRowPoints(picker.list)
+        renderPickerInfo(picker)
+    end)
+
+    local same = isOpenTask(choice)
+    picker.start:setText(same and say('Task atual', 'Current task') or changing and say('Trocar', 'Change') or say('Começar', 'Start'))
+    picker.start:setEnabled(not same and not state.freeBlocked)
+    -- one line, the thing that matters most
+    local past = state.extraShare ~= nil and (state.dailyCount or 0) >= (state.dailyLimit or 3)
+    if state.freeBlocked then
+        -- one task at a time: a Linked step with a clock runs (the server's)
+        picker.warn:setText(say('A Linked Task %d tem relógio: termine-a primeiro.', 'Linked Task %d has a clock: finish it first.', trail and trail.index or 0))
+        picker.warn:setColor(RISKY)
+    elseif past then
+        picker.warn:setText(say('A partir da %dª do dia: %s.', 'From number %d of the day on: %s.', (state.dailyLimit or 3) + 1, extraShareText()))
+        picker.warn:setColor(RISKY)
+    elseif not changing and trail and not trail.finished then
+        picker.warn:setText(say('A Linked Task %d fica em pausa.', 'Linked Task %d is put on hold.', trail.index or 0))
+        picker.warn:setColor('#909090')
     end
-    local drawn = table.concat(parts, '|')
-    if degreesDrawn ~= drawn or row:getChildCount() ~= #list then
-        degreesDrawn = drawn
-        row:destroyChildren()
-        local width = row:getWidth()
-        if width <= 0 then
-            width = 354 -- not laid out yet: the chooser's right column
-        end
-        width = math.floor((width - 4 * (#list - 1)) / #list)
-        for _, degree in ipairs(list) do
-            local key = degree.key
-            local button = g_ui.createWidget('TaskDegreeCard', row)
-            button.degreeKey = key
-            button:setWidth(width)
-            if degree.open == false then
-                button:setTooltip(tr('Abre no level %d', degree.minLevel or 0) .. '\n' .. degreeTooltip(degree))
-                button:setEnabled(false)
-            else
-                button:setTooltip(degreeTooltip(degree))
-                button.onClick = function()
-                    if pickedDegree == key then
-                        return
-                    end
-                    pickedDegree = key
-                    for _, other in ipairs(row:getChildren()) do
-                        other:setChecked(other.degreeKey == key)
-                    end
-                    renderRowPoints(picker.list)
-                    renderPickerInfo(picker)
-                end
-            end
-        end
+end
+
+-- takes the monster and the difficulty picked; what he gives up or risks is
+-- asked before
+local function startPicked()
+    local choice, daily = choiceOf(pickedName), state.daily
+    -- (a double click on the row of the task he is on comes here too; none
+    -- beside a timed Linked step: the line over the button says why)
+    if not choice or isOpenTask(choice) or state.freeBlocked then
+        return
     end
-    for _, button in ipairs(row:getChildren()) do
-        button:setChecked(button.degreeKey == pickedDegree)
+    local changing = daily and not daily.done
+    local degree = pickedDegree
+    local entry = degreeOf(degree or 'normal')
+    local seconds = entry and degreeSeconds(choice, entry)
+    local lines = {}
+    if changing and (daily.kills or 0) > 0 then
+        lines[#lines + 1] = daily.key == choice.name and tr('Trocar a dificuldade apaga as %d kills desta task.', daily.kills)
+            or tr('Trocar o monstro apaga as %d kills desta task.', daily.kills)
     end
+    if seconds then
+        lines[#lines + 1] = say('%s: mate %d %s em até %s%s.', '%s: kill %d %s within %s%s.', TaskTier.name(entry.key), choice.need, choice.many or choice.label, limitText(seconds), entry.noDeath and say(', sem morrer', ', without dying') or '')
+        lines[#lines + 1] = say('O relógio corre enquanto você está online.', 'The clock runs while you are online.')
+        lines[#lines + 1] = riskText(entry)
+    end
+    if #lines == 0 then
+        chooseTask(choice.name, degree)
+        return
+    end
+    closeRerollBox()
+    local question = table.concat(lines, '\n') .. '\n\n' .. say('Continuar?', 'Go on?')
+    rerollBox = displayGeneralBox(changing and tr('Trocar task') or tr('Task %s', entry and TaskTier.name(entry.key) or ''), question, {
+        { text = say('Sim', 'Yes'), callback = function()
+            closeRerollBox()
+            chooseTask(choice.name, degree)
+        end },
+        { text = say('Não', 'No'), callback = closeRerollBox },
+    }, closeRerollBox, closeRerollBox)
+end
+
+local function pickRow(picker, row)
+    pickedName = row.choice.name
+    row.name:setColor('#ffffff')
+    renderPickerInfo(picker)
 end
 
 local function renderPicker(card, daily)
     local picker = card.picker
-    for _, id in ipairs(CARD_PARTS) do
-        card[id]:setVisible(false)
-    end
+    card.run:setVisible(false)
     picker:setVisible(true)
     local changing = daily ~= nil and not daily.done
     picker.cancel:setVisible(changing)
+    picker.cancel:setText(say('Voltar', 'Back'))
     picker.cancel.onClick = function()
         pickerOpen = false
         modules.game_hunttasks.refresh()
     end
-    picker.start.onClick = function()
-        local choice = choiceOf(pickedName)
-        -- (a double click on the row of the task he is on comes here too;
-        -- none beside a timed Linked step: the button says why)
-        if not choice or isOpenTask(choice) or state.freeBlocked then
-            return
-        end
-        local degree = pickedDegree
-        local entry = degreeOf(degree or 'normal')
-        local seconds = entry and degreeSeconds(choice, entry)
-        -- what the player gives up or risks, said before: the kills of a
-        -- task he changes (the server starts the count again), and a timed
-        -- task's clock and what its end costs
-        local lines = {}
-        if changing and (daily.kills or 0) > 0 then
-            lines[#lines + 1] = daily.key == choice.name and tr('Trocar a dificuldade apaga as %d kills desta task.', daily.kills)
-                or tr('Trocar o monstro apaga as %d kills desta task.', daily.kills)
-        end
-        if seconds then
-            lines[#lines + 1] = say('%s: mate %d %s em até %s%s.', '%s: kill %d %s within %s%s.', TaskTier.name(entry.key), choice.need, choice.many or choice.label, limitText(seconds), entry.noDeath and say(', sem morrer', ', without dying') or '')
-            lines[#lines + 1] = say('O relógio corre enquanto você está online.', 'The clock runs while you are online.')
-            lines[#lines + 1] = riskText(entry)
-        end
-        if #lines > 0 then
-            closeRerollBox()
-            local question = table.concat(lines, '\n') .. '\n\n' .. say('Continuar?', 'Go on?')
-            rerollBox = displayGeneralBox(changing and tr('Trocar task') or tr('Task %s', entry and TaskTier.name(entry.key) or ''), question, {
-                { text = say('Sim', 'Yes'), callback = function()
-                    closeRerollBox()
-                    chooseTask(choice.name, degree)
-                end },
-                { text = say('Não', 'No'), callback = closeRerollBox },
-            }, closeRerollBox, closeRerollBox)
-            return
-        end
-        chooseTask(choice.name, degree)
-    end
+    picker.start.onClick = startPicked
 
-    -- past the day's count the player goes on picking: those tasks pay a
-    -- share of the experience and of the points (the rows come with it)
-    local past = state.extraShare ~= nil and (state.dailyCount or 0) >= (state.dailyLimit or 3)
-    if past then
-        picker.dayNote:setText(say('A partir da %dª: %s', 'From number %d on: %s', (state.dailyLimit or 3) + 1, extraShareText()))
-    end
-    if noteShown ~= past then
-        noteShown = past
-        picker.dayNote:setVisible(past)
-        -- (the note lies over the top of the list's place: hunttasks.otui)
-        picker.list:setMarginTop(past and 35 or 4)
-        picker.scroll:setMarginTop(past and 35 or 4)
-    end
-
-    renderDegrees(picker, daily, changing)
     askChoices()
     local all = choiceList()
     local list = picker.list
@@ -1148,116 +1031,74 @@ local function renderPicker(card, daily)
     pickerDrawn = drawn
     pointsDrawn = pickedDegree
     list:destroyChildren()
-    -- "Para você": the monsters he killed most in the last hour (one click
-    -- picks, a double click takes), then monsters of his level
-    if query == '' and all and not changing then
-        local cells, seen = {}, {}
+    -- the monsters he killed most in the last hour come first, then the
+    -- server's order: his level's
+    local shown, first = {}, {}
+    if query == '' then
         for _, entry in ipairs(forYou or {}) do
             local choice = choiceOf(entry.name)
-            if choice and not seen[choice.name] then
-                seen[choice.name] = true
-                cells[#cells + 1] = { choice = choice, why = say('%d mortos na última hora', '%d killed in the last hour', entry.kills or 0) }
-            end
-        end
-        local player = g_game.getLocalPlayer()
-        local mine = player and player:getLevel() or 0
-        for _, choice in ipairs(all) do
-            if #cells >= 6 then
-                break
-            end
-            if not seen[choice.name] and (choice.level or 0) <= mine and (choice.level or 0) >= mine * 0.8 then
-                seen[choice.name] = true
-                cells[#cells + 1] = { choice = choice, why = say('do seu level', 'of your level') }
-            end
-        end
-        if #cells > 0 then
-            local row = g_ui.createWidget('TaskForYouRow', list)
-            row.caption:setText(say('Para você', 'For you'))
-            for _, cell in ipairs(cells) do
-                local button = g_ui.createWidget('TaskForYouCell', row.cells)
-                local choice = cell.choice
-                button.creature:setOutfit(outfitOf(choice.outfit))
-                button:setTooltip(tr('%s (level %d, %d kills): %s', choice.label, choice.level or 0, choice.need or 0, cell.why))
-                button:setChecked(choice.name == pickedName)
-                button.onClick = function()
-                    pickedName = choice.name
-                    for _, other in ipairs(row.cells:getChildren()) do
-                        other:setChecked(other == button)
-                    end
-                    renderPickerInfo(picker)
-                end
-                button.onDoubleClick = function()
-                    pickedName = choice.name
-                    picker.start.onClick()
-                    return true
-                end
+            if choice and not first[choice.name] then
+                first[choice.name] = true
+                shown[#shown + 1] = choice
             end
         end
     end
-    local shownPicked = false
-    local count, more = 0, 0
     -- the monster of the task being changed stays in the list where the
     -- server has steps: the same monster in another step is a change too
     local steps = degreeList() ~= nil
     for _, choice in ipairs(all or {}) do
         local current = changing and not steps and daily.key == choice.name
-        if not current and (query == '' or choice.label:lower():find(query, 1, true) or choice.name:lower():find(query, 1, true)) then
-          if count >= PICKER_ROWS then
-            more = more + 1
-          else
-            count = count + 1
-            local row = g_ui.createWidget(count % 2 == 0 and 'TaskChoiceEven' or 'TaskChoice', list)
-            row.choice = choice
-            row.creature:setOutfit(outfitOf(choice.outfit))
-            row.name:setText(choice.label)
-            Facts.put(row.level, 'level', choice.level or 0, readiness(choice.level))
-            Facts.put(row.kills, 'kills', choice.need or 0)
-            row.points:setText('+' .. choicePoints(choice))
-            row.onFocusChange = function(widget, focused)
-                widget.name:setColor(focused and '#ffffff' or '#c0c0c0')
-                if focused then
-                    pickedName = choice.name
-                    renderPickerInfo(picker)
-                end
-            end
-            row.onDoubleClick = function()
-                pickedName = choice.name
-                picker.start.onClick()
-                return true
-            end
-            -- the list focuses its first row as it is made, before the row
-            -- has its onFocusChange: a click on it (the only row a search
-            -- left) must still pick it
-            row.onClick = function()
-                if pickedName ~= choice.name then
-                    pickedName = choice.name
-                    row.name:setColor('#ffffff')
-                    renderPickerInfo(picker)
-                end
-            end
-            if choice.name == pickedName then
-                shownPicked = true
-                list:focusChild(row, KeyboardFocusReason)
-                if revealPicked then
-                    -- (once the rows are laid out, as scrollToCurrent)
-                    scheduleEvent(function()
-                        if not row:isDestroyed() then
-                            list:ensureChildVisible(row)
-                        end
-                    end, 50)
-                end
-            end
-          end
+        if not current and not first[choice.name] and (query == '' or choice.label:lower():find(query, 1, true) or choice.name:lower():find(query, 1, true)) then
+            shown[#shown + 1] = choice
         end
     end
-    -- (a monster the picker opened on waits for a list still on its way)
-    if not shownPicked and (all or not revealPicked) then
-        pickedName = nil
+    local pickedRow
+    for index = 1, math.min(PICKER_ROWS, #shown) do
+        local choice = shown[index]
+        local row = g_ui.createWidget(index % 2 == 0 and 'TaskChoiceEven' or 'TaskChoice', list)
+        row.choice = choice
+        row.creature:setOutfit(outfitOf(choice.outfit))
+        row.name:setText(choice.label)
+        row.level:setText(say('Level %d', 'Level %d', choice.level or 0))
+        row.level:setColor(readiness(choice.level))
+        row.points:setText('+' .. choicePoints(choice))
+        row.onFocusChange = function(widget, focused)
+            widget.name:setColor(focused and '#ffffff' or '#c0c0c0')
+            if focused then
+                pickRow(picker, widget)
+            end
+        end
+        row.onDoubleClick = function()
+            pickRow(picker, row)
+            startPicked()
+            return true
+        end
+        if choice.name == pickedName then
+            pickedRow = row
+        end
+    end
+    -- one is always picked: the task's own, else the first of the list (a
+    -- monster the picker opened on waits for a list still on its way)
+    if all or not revealPicked then
+        local row = pickedRow or list:getFirstChild()
+        pickedName = row and row.choice.name or nil
+        if row then
+            row.name:setColor('#ffffff')
+            list:focusChild(row, KeyboardFocusReason)
+        end
+        if pickedRow and revealPicked then
+            -- (once the rows are laid out, as scrollToCurrent)
+            scheduleEvent(function()
+                if not pickedRow:isDestroyed() then
+                    list:ensureChildVisible(pickedRow)
+                end
+            end, 50)
+        end
     end
     if all then
         revealPicked = false
     end
-    picker.empty:setVisible(count == 0)
+    picker.empty:setVisible(#shown == 0)
     if not all then
         -- still on its way, or a server that does not answer
         local waited = g_clock.millis() - choicesAskedAt
@@ -1266,9 +1107,6 @@ local function renderPicker(card, daily)
         picker.empty:setText(#all == 0 and tr('Nenhum monstro com teleporte agora.') or tr('Nenhum monstro com esse nome.'))
     end
     renderPickerInfo(picker)
-    if more > 0 then
-        picker.info:setText(say('Mais %d: use a busca.', '%d more: use the search.', more))
-    end
 end
 
 -- the search of the picker (hunttasks.otui)
@@ -1297,130 +1135,96 @@ local function dailyTitle()
     return say('Task livre: %d de %d feitas hoje', 'Free task: %d of %d done today', count, limit)
 end
 
+-- leaves the free task, its kills lost: asked before
+local function dropDaily()
+    local daily = state and state.daily
+    if not daily or daily.done then
+        return
+    end
+    local function go()
+        closeRerollBox()
+        send({ action = 'drop' })
+    end
+    if (daily.kills or 0) == 0 then
+        go()
+        return
+    end
+    closeRerollBox()
+    rerollBox = displayGeneralBox(say('Desistir da task', 'Give up the task'),
+        say('As %d kills de %s são perdidas. Desistir?', 'The %d kills of %s are lost. Give up?', daily.kills, daily.monster), {
+            { text = say('Sim', 'Yes'), callback = go },
+            { text = say('Não', 'No'), callback = closeRerollBox },
+        }, go, closeRerollBox)
+end
+
+local function openPicker()
+    local daily = state and state.daily
+    pickerOpen = true
+    -- (where the server has steps the picker opens on this task's monster
+    -- and step: another step of it is one click away)
+    pickedName = degreeList() and daily and daily.key or nil
+    revealPicked = pickedName ~= nil
+    pickedDegree = nil
+    pickerDrawn = nil
+    modules.game_hunttasks.refresh()
+end
+
 local function renderDaily()
     local card = window.tasksPanel.dailyCard
     local daily = state.daily
-    local count, limit = state.dailyCount or 0, state.dailyLimit or 3
+    local limit = state.dailyLimit or 3
     card.title:setText(dailyTitle())
     if state.extraShare ~= nil then
         card.title:setTooltip(tr('Você escolhe o monstro e a dificuldade. As %d primeiras tasks livres do dia pagam inteiro; as seguintes, %s.\nPaga menos que uma Linked Task.', limit, extraShareText()))
     else
         card.title:setTooltip(tr('Você escolhe o monstro, até %d tasks livres por dia. Paga menos que uma Linked Task.', limit))
     end
-    card.picker:setVisible(false)
-    card.medal:setVisible(false)
-    card.action2:setVisible(false)
-    card.drop:setVisible(false)
-    card.action:setEnabled(true)
-    card.take:setVisible(false)
-    showSpecies(card, daily and not daily.done and daily.counted)
-    Facts.fill(card.facts, {})
-    local active = daily ~= nil and not daily.done
-    card.clock:setVisible(false)
-
-    -- a server of before: the day's free tasks are done, nothing to pick
-    -- until tomorrow. (One that sends extraShare has no such refusal: the
-    -- picker stays, and says what the next tasks pay.)
-    if not active and count >= limit and state.extraShare == nil then
-        pickerOpen = false
-        setCardHeight(PICKER_HEIGHT)
-        card.portrait:setVisible(daily ~= nil)
-        card.creature:setVisible(daily ~= nil)
-        if daily then
-            card.creature:setOutfit(outfitOf(daily.outfit))
-        end
-        fitText(card.name, daily and daily.monster or '')
-        card.name:setVisible(true)
-        card.info:setVisible(true)
-        card.info:setText(tr('Você fez as %d tasks livres de hoje.', limit))
-        card.info:setColor('#c0c0c0')
-        card.badge:setVisible(true)
-        card.badge:setText('')
-        card.bar:setVisible(daily ~= nil)
-        if daily then
-            setBar(card.bar, daily.need, daily.need, '#f7a55f')
-            card.bar.value:setText(tr('Completa!'))
-        end
-        card.reward:setVisible(true)
-        card.reward:setText(tr('As Linked Tasks continuam valendo: veja a etapa ao lado.'))
-        card.extra:setVisible(true)
-        card.extra:setText('')
-        card.action:setVisible(true)
-        card.action:setText(tr('Volte amanhã'))
-        card.action:setEnabled(false)
-        card.action.onClick = nil
-        return
-    end
 
     -- nothing running, or the player asked to change: the list to pick from
-    if not active or pickerOpen then
+    if not daily or daily.done or pickerOpen then
         setCardHeight(PICKER_HEIGHT)
         renderPicker(card, daily)
         return
     end
 
-    for _, id in ipairs({ 'portrait', 'creature', 'name', 'info', 'badge', 'bar', 'reward', 'extra', 'action' }) do
-        card[id]:setVisible(true)
-    end
+    -- the task that runs: the way to its hunt first, then how far it is
+    card.picker:setVisible(false)
+    setCardHeight(RUN_HEIGHT)
+    local run = card.run
+    local hero = run.hero
+    run:setVisible(true)
     -- (the next picker opens on its default step)
     pickedDegree = nil
-    card.creature:setOutfit(outfitOf(daily.outfit))
-    fitText(card.name, daily.monster)
-    setCardHeight(type(daily.counted) == 'table' and #daily.counted > 0 and 236 or 204)
-    card.info:setText('')
-    -- the difficulty and its stopwatch on the right; its rule is the box's
-    -- tooltip (a label is phantom until told not to be)
-    renderClock(card.clock, 'daily')
-    renderMedal(card)
-    local step = degreeOf(daily.degree)
-    card.clock:setPhantom(step == nil)
-    card.clock:setTooltip(step and degreeTooltip(step) or '')
-    card.badge:setText(daily.extra and tr('Task além das do dia: %s.', extraShareText()) or '')
-    card.badge:setColor('#f7a55f')
-    setBar(card.bar, daily.kills, daily.need)
-    updateTeleportButton(card.action2, 'daily', state.teleportDaily)
-    local xp = type(daily.xp) == 'table' and daily.xp or nil
-    card.reward:setText('')
-    card.extra:setText('')
-    Facts.fill(card.facts, rewardFacts(daily.level, daily.rooms, xp, daily.experience or state.dailyExp, daily.points, daily.charms, daily.gold), { gap = 16 })
-    card.drop:setVisible(state.canDrop and true or false)
-    card.drop:setText(say('Desistir', 'Give up'))
-    card.drop:setTooltip(say('Larga esta task: as kills dela são perdidas e a Linked Task volta.', 'Drops this task: its kills are lost and the Linked Task goes on.'))
-    card.drop.onClick = function()
-        local function go()
-            closeRerollBox()
-            send({ action = 'drop' })
-        end
-        if (daily.kills or 0) == 0 then
-            go()
-            return
-        end
-        closeRerollBox()
-        rerollBox = displayGeneralBox(say('Desistir da task', 'Give up the task'),
-            say('As %d kills de %s são perdidas. Desistir?', 'The %d kills of %s are lost. Give up?', daily.kills, daily.monster), {
-                { text = say('Sim', 'Yes'), callback = go },
-                { text = say('Não', 'No'), callback = closeRerollBox },
-            }, go, closeRerollBox)
-    end
-    card.name:setTooltip(daily.variants and daily.variants ~= '' and tr('Valem: %s.', daily.variants)
+    fillHero(hero, daily.monster, daily.outfit, daily.level, daily.rooms)
+    hero.name:setPhantom(false)
+    hero.name:setTooltip(daily.variants and daily.variants ~= '' and tr('Valem: %s.', daily.variants)
         or tr('Conta para todos que ajudarem na kill e para a party.'))
-    card.action:setText(say('Trocar', 'Change'))
-    card.action:setTooltip(degreeList() and tr('Escolher outro monstro ou outra dificuldade. As kills desta task recomeçam do zero.')
+    -- past the day's full ones: said beside the level
+    hero.kills:setText(daily.extra and say('paga menos', 'pays less') or '')
+    hero.kills:setColor(RISKY)
+    hero.kills:setPhantom(not daily.extra)
+    hero.kills:setTooltip(daily.extra and tr('Task além das do dia: %s.', extraShareText()) or '')
+    local xp = type(daily.xp) == 'table' and daily.xp or nil
+    Facts.fill(hero.pays, rewardFacts(xp, daily.experience or state.dailyExp, daily.points, daily.charms, daily.gold), { gap = 16 })
+    renderClock(hero, 'daily')
+    local step = degreeOf(daily.degree)
+    hero.chip:setPhantom(step == nil)
+    hero.chip:setTooltip(step and degreeTooltip(step) or '')
+    setBar(run.bar, daily.kills, daily.need)
+    showSpecies(run.species, daily.counted)
+    updateTeleportButton(run.go, 'daily', state.teleportDaily)
+    run.drop:setVisible(state.canDrop and true or false)
+    run.drop:setText(say('Desistir', 'Give up'))
+    run.drop:setTooltip(say('Larga esta task: as kills dela são perdidas e a Linked Task volta.', 'Drops this task: its kills are lost and the Linked Task goes on.'))
+    run.drop.onClick = dropDaily
+    run.change:setText(say('Trocar', 'Change'))
+    run.change:setTooltip(degreeList() and tr('Escolher outro monstro ou outra dificuldade. As kills desta task recomeçam do zero.')
         or tr('Escolher outro monstro. As kills desta task recomeçam do zero.'))
-    card.action.onClick = function()
-        pickerOpen = true
-        -- (where the server has steps the picker opens on this task's
-        -- monster and step: another step of it is one click away)
-        pickedName = degreeList() and daily.key or nil
-        revealPicked = pickedName ~= nil
-        pickedDegree = nil
-        pickerDrawn = nil
-        modules.game_hunttasks.refresh()
-    end
+    run.change.onClick = openPicker
 end
 
--- The current Linked step, on top of the Linked Tasks page: the step as the
--- free task's card, and the row that takes it at Normal, Difícil or Insano
+-- The Linked Tasks page: how far along the chain he is, the steps around the
+-- one shown, and that step as the free task's card, with its difficulties
 -- (the server's trailDegree: the same level gates, clock and Hunt Points as
 -- the free task; the step's kills start again from zero).
 local trailPicked -- the step chosen in the row (its key); nil: the step's own
@@ -1489,64 +1293,9 @@ local function shownDegree()
     return picked and picked.open ~= false and trailPicked or current
 end
 
-local trailDegreesDrawn
-
--- the buttons on top: Normal, Difícil, Insano. One shows the step and the
--- whole list as that difficulty pays them; only the step's button takes it.
-local function renderTrailDegrees(trail, step)
-    local panel = window.trailPanel
-    local list = not trail.finished and degreeList() or nil
-    panel.ask:setText(list and say('Termine uma para abrir a próxima. Escolha a dificuldade:', 'Finish one to open the next. Choose the difficulty:') or '')
-    panel.degrees:setVisible(list ~= nil)
-    if not list then
-        return
-    end
-    local row = panel.degrees
-    local parts = {}
-    for i, degree in ipairs(list) do
-        parts[i] = table.concat({ tostring(degree.key), tostring(TaskTier.name(degree.key)), tostring(degree.open), tostring(degree.minLevel) }, ':')
-    end
-    local drawn = table.concat(parts, '|')
-    if trailDegreesDrawn ~= drawn or row:getChildCount() ~= #list then
-        trailDegreesDrawn = drawn
-        row:destroyChildren()
-        local width = math.floor(((row:getWidth() > 0 and row:getWidth() or 728) - 4 * (#list - 1)) / #list)
-        for _, degree in ipairs(list) do
-            local key = degree.key
-            local button = g_ui.createWidget('TrailDegreeTab', row)
-            button:setWidth(width)
-            button.degreeKey = key
-            TaskTier.fill(button.chip, key)
-            if degree.open == false then
-                button:setTooltip(tr('Abre no level %d', degree.minLevel or 0) .. '\n' .. degreeTooltip(degree))
-                Facts.put(button.opens, 'level', degree.minLevel or 0)
-                button.opens:setVisible(true)
-                button:setEnabled(false)
-            else
-                button.onClick = function()
-                    trailPicked = key
-                    modules.game_hunttasks.refresh()
-                end
-            end
-        end
-    end
-    local suggested = suggestedDegree(step.level)
-    local shown = shownDegree()
-    for _, button in ipairs(row:getChildren()) do
-        local key = button.degreeKey
-        local degree = degreeOf(key)
-        button:setChecked(key == shown)
-        button.star:setVisible(key == suggested)
-        button.running:setVisible(key == (trail.degree or 'normal'))
-        if degree and degree.open ~= false then
-            local full = DEGREE_BOXES[key]
-            button:setTooltip(degreeTooltip(degree)
-                .. (full and '\n' .. say('O chefe da task paga %s.', 'The task\'s boss pays %s.', say(full[1], full[2])) or '')
-                .. (key == suggested and '\n' .. say('Sugerido para o seu level.', 'Suggested for your level.') or '')
-                .. (key == (trail.degree or 'normal') and '\n' .. say('É a dificuldade da etapa agora.', 'The step runs at it now.') or ''))
-        end
-    end
-end
+local CHAIN = 9 -- the steps the chain shows
+local chainFrom -- its first one; nil: around the step shown
+local trailListOpen = false -- "Ver todas": the list in the chain's place
 
 -- the step's one button: the hunt, or, with another difficulty shown, the
 -- change to it (what that costs is asked before)
@@ -1554,8 +1303,16 @@ local function renderTrailButton()
     local card = window.trailPanel.current
     local trail = state.trail
     if trail.finished or shownStep() ~= trail.index then
+        -- another step shown: the way back to his
         card.go:setVisible(false)
-        card.retake:setVisible(false)
+        card.retake:setVisible(not trail.finished)
+        card.retake:setEnabled(true)
+        card.retake:setTooltip('')
+        card.retake:setText(say('Voltar para a etapa %d', 'Back to step %d', trail.index or 1))
+        card.retake.onClick = function()
+            trailShown, trailPicked, chainFrom = nil, nil, nil
+            modules.game_hunttasks.refresh()
+        end
         return
     end
     local shown = shownDegree()
@@ -1605,7 +1362,6 @@ local function renderTrailRelics(card, step)
     end
     local open = linked and linked.offer
     card.relicPick:setVisible(open ~= nil)
-    card.clock:setMarginBottom(open and 38 or 8)
     card.relicPick:setText(say('Escolher relíquia', 'Pick a relic'))
     card.relicPick.onClick = function()
         -- (the card is over the map, under this window)
@@ -1625,127 +1381,142 @@ local function addRewardItem(panel, itemId, tooltip)
     item:setTooltip(tooltip)
 end
 
-local function addPay(panel, icon, name, value, tip, color)
-    local line = g_ui.createWidget('TrailPay', panel)
-    local size = Facts.size(icon)
-    line.icon:setImageSource(Facts.icon(icon))
-    line.icon:setSize({ width = size, height = size })
-    line.name:setText(name)
-    line.value:setText(value)
-    if color then
-        line.value:setColor(color)
+-- the steps around the one shown, clicked to see each
+local function renderChain(trail)
+    local panel = window.trailPanel
+    local steps = trail.steps or {}
+    local done = trail.finished and #steps or trail.index - 1
+    panel.where:setText(trail.finished and say('Todas feitas!', 'All done!')
+        or say('Etapa %d de %d', 'Step %d of %d', trail.index or 1, #steps))
+    setBar(panel.whole, done, #steps, '#9b7bff')
+    panel.whole.value:setText('')
+    if trailListOpen then
+        return
     end
-    line:setTooltip(tip or '')
-    if panel:getChildCount() % 2 == 1 then
-        line:setBackgroundColor('#00000026')
+    local shown = shownStep()
+    local last = math.max(1, #steps - CHAIN + 1)
+    local from = math.max(1, math.min(last, chainFrom or shown - math.floor(CHAIN / 2)))
+    local nodes = panel.chain.nodes
+    while nodes:getChildCount() < math.min(CHAIN, #steps) do
+        g_ui.createWidget('TrailNode', nodes)
     end
-end
-
--- what a step pays at the difficulty shown, a line each
-local function renderTrailPays(card, trail, step, current)
-    local shown = shownDegree()
-    local panel = card.pays
-    panel:destroyChildren()
-    -- (the day's cut is the current step's)
-    local xp = current and type(trail.xp) == 'table' and trail.xp or nil
-    local cut = xp ~= nil and xp.cut ~= nil
-    local levels = TaskTier.levelsShort(state.results, shown, step.level, cut)
-    if levels ~= '' then
-        addPay(panel, 'exp', say('Experiência', 'Experience'), '+' .. levels .. (cut and ' (' .. cutShare() .. '%)' or ''),
-            say('De Bronze a Ouro: ', 'Bronze to Gold: ') .. TaskTier.levelsText(state.results, shown, step.level, cut))
-    else
-        -- (a server of before: its one number)
-        addPay(panel, 'exp', say('Experiência', 'Experience'), '+' .. goldText(math.floor((trail.exp or 0) * (step.boost or 1))))
+    for at, node in ipairs(nodes:getChildren()) do
+        local index = from + at - 1
+        local step = steps[index] or {}
+        local current = index == trail.index and not trail.finished
+        if node.step ~= index then
+            node.step = index
+            node.creature:setOutfit(outfitOf(step.outfit))
+        end
+        node.link:setVisible(at > 1)
+        node.link:setBackgroundColor(index <= done + 1 and '#60f860' or '#272727')
+        node.creature:setOpacity(index <= done + 1 and 1 or 0.4)
+        node.star:setVisible(step.milestone and true or false)
+        node.frame:setVisible(index == shown)
+        node.number:setText(tostring(index))
+        node.number:setColor(index <= done and '#60f860' or current and '#ffffff' or '#909090')
+        node.cell:setBackgroundColor(current and '#585858' or '#363636')
+        node:setTooltip(string.format('%d. %s', index, step.name or '')
+            .. (index <= done and say(' (feita)', ' (done)') or current and say(' (agora)', ' (now)') or '')
+            .. (step.milestone and '\n' .. say('Marco: bônus de Hunt Points', 'Milestone: bonus Hunt Points') or ''))
+        node.onClick = function()
+            -- (the chain stays where it is under the mouse)
+            chainFrom = from
+            trailShown = index ~= trail.index and index or nil
+            trailPicked = nil
+            modules.game_hunttasks.refresh()
+        end
     end
-    addPay(panel, 'points', 'Hunt Points', '+' .. trailPoints(step, shown),
-        step.milestone and tr('Etapa de marco: +%d Hunt Points de bônus.', trail.milestonePoints or 0) or nil, step.milestone and '#f7a55f' or nil)
-    if (step.charms or 0) > 0 then
-        addPay(panel, 'charms', 'Charm points', '+' .. step.charms)
+    local function page(by)
+        chainFrom = math.max(1, math.min(last, from + by))
+        renderChain(state.trail)
     end
-    if (step.gold or 0) > 0 then
-        addPay(panel, 'gold', 'Gold', '+' .. goldText(step.gold), tr('+%s de ouro (no banco)', formatNumber(step.gold)))
-    end
-    local box = DEGREE_BOXES[shown]
-    if box and degreeOf(shown) then
-        addPay(panel, 'box', say('Caixas do chefe', 'Boss boxes'), DEGREE_BOX_COUNT[shown], say('O chefe da task paga %s.', 'The task\'s boss pays %s.', say(box[1], box[2])))
-    end
-    -- the items on top: a bag, a milestone's exercise weapon
-    card.items:destroyChildren()
-    if step.bag then
-        addRewardItem(card.items, step.bag, step.bagName or '')
-    end
-    if step.exercise then
-        addRewardItem(card.items, trail.exerciseItem, tr('Recompensa de marco: exercise weapon da sua vocação (500 cargas, na Store Inbox)'))
-    end
+    panel.chain.before:setEnabled(from > 1)
+    panel.chain.before.onClick = function() page(-(CHAIN - 1)) end
+    panel.chain.after:setEnabled(from < last)
+    panel.chain.after.onClick = function() page(CHAIN - 1) end
 end
 
 local function renderTrailCurrent()
     local card = window.trailPanel.current
     local trail = state.trail
-    local steps = trail.steps or {}
+    renderChain(trail)
     local index = shownStep()
-    local step = steps[index] or {}
+    local step = (trail.steps or {})[index] or {}
     local current = index == trail.index and not trail.finished
-    card:setText(say('Etapa %d / %d', 'Step %d / %d', index, #steps))
-    card.creature:setOutfit(outfitOf(step.outfit))
-    fitText(card.name, step.name or '?')
-    card.name:setTooltip(step.variants and step.variants ~= '' and tr('Valem: %s.', step.variants) or '')
-    local degree = degreeOf(shownDegree())
-    local seconds = current and trailSeconds(trail, degree)
-    Facts.fill(card.asks, {
-        { 'level', step.level or 0, color = readiness(step.level), tip = levelAndRooms(step.level, step.rooms) },
-        { 'kills', formatNumber(step.need or 0), tip = tr('Mate %s (%s de experiência cada).', formatNumber(step.need or 0), formatNumber(step.experience or 0)) },
-        degree and degree.time and { 'time', seconds and limitText(seconds) or say('tempo', 'timed'), color = '#f7a55f', tip = riskText(degree, 'trail') },
-        degree and degree.noDeath and { 'risk', say('morte', 'death'), color = '#f7a55f', tip = riskText(degree, 'trail') },
-    }, { gap = 12 })
-    renderTrailPays(card, trail, step, current)
-    renderTrailDegrees(trail, step)
+    local hero = card.hero
+    fillHero(hero, step.name, step.outfit, step.level, step.rooms, step.need)
+    hero.name:setPhantom(false)
+    hero.name:setTooltip(step.variants and step.variants ~= '' and tr('Valem: %s.', step.variants) or '')
+    -- what every difficulty of it pays alike
+    local wide = Facts.fill(hero.pays, {
+        (step.gold or 0) > 0 and { 'gold', '+' .. goldText(step.gold), tip = tr('+%s de ouro (no banco)', formatNumber(step.gold)) },
+        (step.charms or 0) > 0 and { 'charms', '+' .. step.charms, tip = tr('+%d charm points', step.charms) },
+        step.milestone and { 'star', '', tip = tr('Etapa de marco: +%d Hunt Points de bônus.', trail.milestonePoints or 0) },
+    }, { gap = 14 })
+    card.items:setMarginLeft(126 + wide + (wide > 0 and 14 or 0))
+    card.items:destroyChildren()
+    addRewardItem(card.items, step.bag, step.bagName or '')
+    if step.exercise then
+        addRewardItem(card.items, trail.exerciseItem, tr('Recompensa de marco: exercise weapon da sua vocação (500 cargas, na Store Inbox)'))
+    end
+    -- its difficulties: a click shows one, the button under them takes it
+    local cut = current and type(trail.xp) == 'table' and trail.xp.cut ~= nil
+    local suggested = suggestedDegree(step.level)
+    renderDegreeRows(card.degrees, current and shownDegree() or nil, function(degree)
+        return {
+            seconds = current and trailSeconds(trail, degree) or nil,
+            points = trailPoints(step, degree.key),
+            level = step.level, cut = cut, suggested = suggested,
+        }
+    end, function(key)
+        -- (only the step he is on is taken in another one)
+        if current then
+            trailPicked = key
+            modules.game_hunttasks.refresh()
+        end
+    end)
     renderTrailButton()
     -- the kills, the clock and the relics are the current step's
     card.bar:setVisible(current)
+    card.note:setVisible(not current)
     if not current then
-        card.clock:setVisible(false)
         card.mark1:setVisible(false)
         card.mark2:setVisible(false)
         card.relicPick:setVisible(false)
+        for _, id in ipairs({ 'chip', 'clock', 'medal' }) do
+            hero[id]:setVisible(false)
+        end
+        local done = trail.finished or index < trail.index
+        card.note:setText(done and say('Feita!', 'Done!') or index == trail.index + 1 and say('A próxima da fila.', 'The next in line.')
+            or say('Faltam %d etapas até ela.', '%d steps to go before it.', index - trail.index))
+        card.note:setColor(done and READY or '#909090')
         return
     end
+    hero.clock:setVisible(true)
+    hero.medal:setVisible(true)
     setBar(card.bar, trail.kills, step.need, '#9b7bff')
-    renderClock(card.clock, 'trail')
-    if not trailPaused() and not timeLeft('trail') and not runTime('trail') then
-        -- (no clock and not one kill yet: nothing to show)
-        card.clock:setVisible(false)
-    end
+    renderClock(hero, 'trail')
     renderTrailRelics(card, step)
 end
 
+-- the bonus of a free task a day, days in a row
 local function renderStreak()
-    local panel = window.tasksPanel
-    local streak = state.streak or 0
-    local max = state.streakMax or 5
-    local bonus = state.streakBonus or 1
-    panel.streakTitle:setText(say('Hunt Points por dia seguido', 'Hunt Points per day in a row'))
-    panel.streakTitle:setTooltip(tr('A primeira task livre de cada dia dá +%d Hunt Point por dia seguido (até +%d).', bonus, bonus * max))
-    panel.streakDots:destroyChildren()
-    local doneToday = (state.dailyCount or 0) > 0
-    local today = math.min(max, doneToday and math.max(1, streak) or streak + 1)
-    for day = 1, max do
-        local dot = g_ui.createWidget('StreakDot', panel.streakDots)
-        dot:setText(string.format('+%d', day * bonus))
-        dot:setTooltip(tr('Dia %d seguido: +%d Hunt Points', day, day * bonus))
-        -- (a day kept: green, the kit's colour of a state; no coloured box)
-        if day <= streak then
-            dot:setBackgroundColor('#585858')
-            dot:setBorderColor('#60f86080')
-            dot:setColor('#60f860')
-        end
-        -- today's box: the one a task done today lights, or just lit
-        if day == today then
-            dot:setBorderColor('#ffffff')
-            dot:setColor(day <= streak and '#60f860' or '#ffffff')
-            dot:setTooltip(tr('Hoje: +%d Hunt Points', day * bonus))
-        end
+    local label = window.tasksPanel.streakTitle
+    local streak, max, bonus = state.streak or 0, state.streakMax or 5, state.streakBonus or 1
+    local done = (state.dailyCount or 0) > 0
+    local day = done and math.max(1, streak) or streak + 1
+    local points = math.min(max, day) * bonus
+    local pays = '+' .. points .. (points == 1 and ' Hunt Point' or ' Hunt Points')
+    if done then
+        label:setText(say('Bônus de hoje ganho: %s (%dº dia seguido)', 'Today\'s bonus earned: %s (day %d in a row)', pays, day))
+    elseif day > 1 then
+        label:setText(say('Primeira task do dia: %s (%dº dia seguido)', 'First task of the day: %s (day %d in a row)', pays, day))
+    else
+        label:setText(say('Primeira task do dia: %s', 'First task of the day: %s', pays))
     end
+    label:setPhantom(false)
+    label:setTooltip(tr('A primeira task livre de cada dia dá +%d Hunt Point por dia seguido (até +%d).', bonus, bonus * max))
 end
 
 -- ---------------------------------------------------------------- trail tab
@@ -1762,8 +1533,12 @@ renderTrailList = function()
     local trail = state.trail
     local steps = trail.steps or {}
     local done = trail.finished and #steps or trail.index - 1
+    if not trailListOpen then
+        return
+    end
     local bonusText = (trail.milestoneShare or 0) > 0 and tr('+%d%% dos pontos da etapa', trail.milestoneShare) or tr('+%d', trail.milestonePoints or 0)
-    panel.current:setTooltip(tr('Cada etapa: experiência em níveis (pelo level da etapa, a dificuldade e a medalha) e pontos que crescem com as kills; a cada %d etapas, %s de bônus. As Linked Tasks inteiras valem %s pontos.',
+    panel.where:setPhantom(false)
+    panel.where:setTooltip(tr('Cada etapa: experiência em níveis (pelo level da etapa, a dificuldade e a medalha) e pontos que crescem com as kills; a cada %d etapas, %s de bônus. As Linked Tasks inteiras valem %s pontos.',
         trail.milestoneEvery or 5, bonusText, formatNumber(trail.totalPoints or 0))
         .. ((trail.totalCharms or 0) > 0 and tr(' E %s charm points.', formatNumber(trail.totalCharms)) or ''))
 
@@ -1780,11 +1555,11 @@ renderTrailList = function()
             row.star:setTooltip(say('Marco: bônus de Hunt Points', 'Milestone: bonus Hunt Points'))
             row.name:setTooltip(step.variants and step.variants ~= '' and tr('Valem: %s.', step.variants) or '')
             row.onClick = function()
-                trailShown = i ~= trail.index and i or nil
+                trailShown = i ~= state.trail.index and i or nil
+                trailPicked, chainFrom = nil, nil
                 addEvent(function()
                     if window and state and state.trail then
-                        renderTrailCurrent()
-                        renderTrailList()
+                        showTrailList(false)
                     end
                 end)
             end
@@ -1825,6 +1600,25 @@ local function scrollToCurrent()
     local row = panel.list:getChildById('step' .. shownStep())
     if row then
         panel.list:ensureChildVisible(row)
+    end
+end
+
+-- the whole chain as a list with a search, or the chain and its step
+function showTrailList(open)
+    trailListOpen = open
+    local panel = window.trailPanel
+    for _, id in ipairs({ 'search', 'list', 'scroll' }) do
+        panel[id]:setVisible(open)
+    end
+    panel.chain:setVisible(not open)
+    panel.current:setVisible(not open)
+    panel.all:setText(open and say('Voltar', 'Back') or say('Ver todas', 'See all'))
+    if state and state.trail then
+        renderTrailCurrent()
+        renderTrailList()
+        if open then
+            scheduleEvent(scrollToCurrent, 50)
+        end
     end
 end
 
@@ -2631,9 +2425,6 @@ function handlers.state(data)
     end
     state = data
     TaskSuggest.onState(data)
-    if window then
-        window.suggestCheck:setChecked(not data.suggestOff)
-    end
     render()
     updateBadge()
     -- the stopwatch: its event while a task is timed, the tracker now
@@ -2894,16 +2685,9 @@ function selectTab(tab)
     local hubRoom = hub and hub.getHubRoom and hub.getHubRoom(window) or 0
     -- the two cards need less room than the lists of the other tabs
     -- (and the strip of the free task's relics and boss: taskboss.lua)
-    -- (the Linked Tasks page: its current step over the list, as tall)
-    -- (the Linked page's step has its three difficulty cards: 86 px more;
-    -- the free task's relic strip and boss blocks are not on it)
-    -- (the Linked page grows up to TRAIL_ROOM more where the screen has it,
-    -- so its list shows a few steps, not one and a half)
-    local height = (tab == 'shop' and 560 or tab == 'trail' and 588 or 482 + cardHeight - PICKER_HEIGHT + TaskBuild.extraHeight) + hubRoom
-    if tab == 'trail' then
-        local free = rootWidget:getHeight() - 40 - height
-        height = height + math.max(0, math.min(TRAIL_ROOM, free))
-    end
+    -- (the free task's list and the Linked page are as tall: the tabs stay
+    -- under the mouse)
+    local height = (tab == 'tasks' and WINDOW_HEIGHT + cardHeight - PICKER_HEIGHT + TaskBuild.extraHeight or WINDOW_HEIGHT) + hubRoom
     window:setHeight(height)
     if topBefore then
         window:breakAnchors()
@@ -2911,9 +2695,7 @@ function selectTab(tab)
     end
     window.trailPanel:setVisible(tab == 'trail')
     window.shopPanel:setVisible(tab == 'shop')
-    window.recordsButton:setVisible(tab ~= 'shop')
-    window.trackerCheck:setVisible(tab ~= 'shop')
-    window.suggestCheck:setVisible(tab ~= 'shop')
+    window.moreButton:setVisible(tab ~= 'shop')
     -- opened from one of the three panel rows: no tabs, the row says where.
     -- With no row for the Daily Task in the bar (2026-11-19) the tabs stay:
     -- they are the way to it
@@ -2935,9 +2717,30 @@ function selectTab(tab)
         if tab == 'shop' then
             renderShop()
         elseif tab == 'trail' then
-            scheduleEvent(scrollToCurrent, 50)
+            chainFrom = nil
+            showTrailList(false)
         end
     end
+end
+
+-- the best times, the tasks over the map, the suggestions: a menu, so the
+-- page keeps to the task
+function showMore()
+    local menu = g_ui.createWidget('PopupMenu')
+    menu:addOption(say('Recordes', 'Records'), function() openRecords() end)
+    menu:addSeparator()
+    menu:addCheckBox(say('Mostrar a task no mapa', 'Show the task on the map'), trackerOn(), function(_, on) setTrackerOn(on) end)
+    if state then
+        menu:addCheckBox(say('Sugerir task ao caçar', 'Suggest a task while hunting'), not state.suggestOff, function(_, on) setSuggestOn(on) end)
+    end
+    -- over the button, once it knows its own height
+    local button = window.moreButton
+    menu:display({ x = button:getX(), y = button:getY() - menu:getHeight() })
+    addEvent(function()
+        if not menu:isDestroyed() then
+            menu:setY(button:getY() - menu:getHeight())
+        end
+    end)
 end
 
 function show()
@@ -3045,7 +2848,7 @@ local function onGameEnd()
     TaskBuild.reset()
     TaskSuggest.reset()
     forYou = nil
-    pickedDegree, pointsDrawn, trailPicked, trailShown = nil, nil, nil, nil
+    pickedDegree, pointsDrawn, trailPicked, trailShown, chainFrom, pickedName = nil, nil, nil, nil, nil, nil
     warned = {}
     syncClock()
     destroyTracker()
@@ -3064,16 +2867,15 @@ function init()
     window:hide()
     window:setText(tr('Tasks'))
     window.footer:setText('')
-    window.trackerCheck:setChecked(trackerOn())
     TaskBuild.init(window, send)
     TaskRecords.init(send)
     window.tasksTab:setText(say('Task livre', 'Free task'))
     window.shopTab:setText(say('Hunt Points', 'Hunt Points'))
-    window.trackerCheck:setText(say('Mostrar no mapa', 'Show on the map'))
     window.closeButton:setText(say('Fechar', 'Close'))
-    window.suggestCheck:setText(say('Sugerir task', 'Suggest a task'))
-    window.suggestCheck:setTooltip(say('Sugerir task ao caçar', 'Suggest a task while hunting'))
-    window.recordsButton:setText(say('Recordes', 'Records'))
+    window.moreButton:setText(say('Mais', 'More'))
+    window.tasksPanel.dailyCard.picker.search:mergeStyle({ placeholder = say('Buscar monstro', 'Search monster') })
+    window.trailPanel.all:setText(say('Ver todas', 'See all'))
+    window.trailPanel.all.onClick = function() showTrailList(not trailListOpen) end
     TaskSuggest.init(send)
     local search = window.trailPanel.search
     search:mergeStyle({ placeholder = say('Buscar monstro', 'Search monster') })
