@@ -75,16 +75,17 @@ local function send(data)
 end
 
 local function iconImage(icon)
-    return icon == 'points' and '/game_brevespanel/images/taskshop' or '/images/game/prey/prey_select'
+    return PrizeReel.picture(0, icon) or '/images/game/prey/prey_select'
 end
 
 local function setPicture(widget, itemId, icon)
-    local hasItem = (tonumber(itemId) or 0) > 0
+    local picture = PrizeReel.picture(itemId, icon, 64)
+    local hasItem = not picture and (tonumber(itemId) or 0) > 0
     widget.item:setVisible(hasItem)
     if widget.icon then
         widget.icon:setVisible(not hasItem)
         if not hasItem then
-            widget.icon:setImageSource(iconImage(icon))
+            widget.icon:setImageSource(picture or iconImage(icon))
         end
     end
     if hasItem then
