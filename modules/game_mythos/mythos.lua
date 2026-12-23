@@ -520,10 +520,12 @@ local function fillWaitRow(row, data)
     row.sub:setText(sub)
     -- (the whole of both lines, should the font cut one)
     row:setTooltip(sub ~= '' and (title .. '\n' .. sub) or title)
-    -- (a chest's prize kept for want of room is taken on the Baús page)
-    local target = data.id == 'chestprize' and 'chests' or data.go
+    -- (a chest's prize kept for want of room is taken on the Baús page, and
+    -- the Hunt Points that pay a chest open it there, not in the shop)
+    local chest = data.id == 'chestprize' or data.id == 'points'
+    local target = chest and 'chests' or data.go
     row.go:setVisible(canGo(target))
-    row.go:setText(data.btn and say(data.btn) or say('Abrir', 'Open'))
+    row.go:setText(data.btn and data.id ~= 'points' and say(data.btn) or say('Abrir', 'Open'))
     row.go.onClick = function()
         openTarget(target)
     end
