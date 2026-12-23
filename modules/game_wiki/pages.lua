@@ -111,7 +111,7 @@ WIKI_GROUPS = {
     { section = 'tibia', title = 'NPCs e quests', pages = { 'npcs', 'quests' } },
     { section = 'tibia', title = 'Magias', pages = { 'spells' } },
     { section = 'tibia', title = 'Hunts e viagem', pages = { 'hunts', 'travel' } },
-    { section = 'mythos', title = 'Início', pages = { 'mythos', 'start' } },
+    { section = 'mythos', title = 'Início', pages = { 'mythos', 'start', 'stuck' } },
     { section = 'mythos', title = 'Monstros raros', pages = { 'tiers', 'pale', 'ashen', 'obsidian', 'deathlord', 'huntboard' } },
     { section = 'mythos', title = 'Itens raros', pages = { 'items', 'grades', 'quality', 'pools' } },
     { section = 'mythos', title = 'Bônus', pages = { 'affixes', 'stacking', 'experience' } },
@@ -186,14 +186,22 @@ WIKI_PAGES.start = {
               { 'Gastar', 'Tasks, bosses no Difícil ou Insano e a War Room dão Hunt Points. Gaste em Evoluir, Loja de Hunt Points.' },
               { 'Mudar a roupa', 'Botão direito no seu personagem, Roupa e montaria.' },
           } },
-        -- (the messages that stop a beginner: the help's search finds them here)
-        { 'h', 'Se algo não funcionar' },
-        { 'table', widths = { 110, 430 }, rows = {
+        { 'links', { 'stuck', 'hunttasks', 'huntboard', 'welcome' } },
+    },
+}
+
+-- the messages that stop a beginner, a page of its own so that the search
+-- opens on the answer
+WIKI_PAGES.stuck = {
+    menu = 'Se algo não funcionar',
+    title = 'Se algo não funcionar',
+    blocks = {
+        { 'table', widths = { 110, 430 }, head = { 'Aparece', 'O que é' }, rows = {
             { 'Não há rota', 'Não há caminho livre até onde você clicou. Clique mais perto, ou passe antes pela escada ou pelo buraco.' },
             { 'Pede level', 'A magia, o item ou a quest é para um level maior que o seu. Passe o mouse em cima para ver qual.' },
             { 'Stamina', 'É o seu fôlego para caçar: começa em 42 horas e só gasta caçando. Acima de 39 horas, a XP é x1,5. Com 14 ou menos, metade da XP e nenhum loot. Volta sozinha na cidade, nos Trainers ou fora do jogo.' },
         } },
-        { 'links', { 'hunttasks', 'huntboard', 'welcome' } },
+        { 'links', { 'start', 'experience' } },
     },
 }
 
