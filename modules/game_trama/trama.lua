@@ -1058,6 +1058,7 @@ local function renderDeeds()
         end
         widget:setImageSource('/game_trama/images/' .. (isDone and 'trophy_done' or 'trophy_todo'))
         local about = pair(deed.text)
+        connect(widget, { onHoverChange = hideCard }) -- (the board's card stayed over this tooltip)
         widget:setTooltip(pair(deed.name) .. (about ~= '' and ('\n' .. about) or '') .. '\n' .. (isDone and T('Feito: vale um nó.', 'Done: worth one knot.') or T('A fazer: vale um nó.', 'To do: worth one knot.')))
     end
     strip.caption:setText(#list > 0 and T('Feitos %d/%d', 'Deeds %d/%d', count, #list) or '')
@@ -1415,7 +1416,7 @@ function showRules()
         return
     end
     local rules = window.boardBox.rules
-    rules.intro:setText(T('O Opus deixa o seu personagem mais forte: cada level dá pontos, e aqui você os gasta.', 'The Opus makes your character stronger: levels give points, and you spend them here.'))
+    rules.intro:setText(T('O Opus deixa o seu personagem mais forte. Os levels dão pontos, e aqui você os gasta.', 'The Opus makes your character stronger: levels give points, and you spend them here.'))
     rules.one:setText(T('1. Clique nos nós. Com os seis nós em volta de uma célula, o bônus dela (o Mito) liga.', '1. Click the knots. With the six knots around a cell, its bonus (the Myth) turns on.'))
     rules.two:setText(T('2. Com seis células ligadas em volta de um Grande Mito, ele liga também.', '2. With the six cells around a Great Myth on, it turns on too.'))
     -- the legend: what a knot and a thread look like in each state (the

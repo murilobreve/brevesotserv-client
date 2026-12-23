@@ -215,7 +215,7 @@ local function render()
     end
     -- alone or in a team: picked in the square, once inside
     local TEAM_COLORS = { red = '#ff7b7b', blue = '#7ba7ff' }
-    window.about.modeTitle:setText(war and tr('Lutar (%s)', state.barred and tr('depois de morrer') or tr('troque na zona segura')) or tr('Lutar'))
+    window.about.modeTitle:setText(war and tr('Lutar (%s)', state.barred and tr('depois de morrer') or tr('troque na zona segura')) or tr('Lutar (você escolhe lá dentro)'))
     local modes = window.about.modes
     modes:destroyChildren()
     for _, mode in ipairs({ { 'solo', 'Sozinho' }, { 'team', 'Em time' } }) do
@@ -324,7 +324,8 @@ local function render()
 
     -- the gold of the rounds and the one button
     local pending = tonumber(state.pending) or 0
-    window.prize:setText(pending > 0 and tr('Prêmio a receber: %s gold', formatNumber(pending)) or '')
+    window.prize:setText(pending > 0 and tr('Prêmio a receber: %s gold', formatNumber(pending)) or state.why and latin1(state.why) or '')
+    window.prize:setColor(pending <= 0 and state.why and '#f7a55f' or '#60f860')
     window.claim:setText(tr('Receber'))
     window.claim:setVisible(pending > 0 and not war)
     window.close:setText(tr('Fechar'))

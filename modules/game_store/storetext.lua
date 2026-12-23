@@ -123,8 +123,8 @@ local NAMES = {
     ['Tournament'] = 'Torneio',
     ['Rarity'] = 'Raridade',
     ['Blessings'] = 'Blessings',
-    ['Casks'] = 'Barris de potion',
-    ['Kegs'] = 'Kegs de potion',
+    ['Casks'] = 'Barris para a casa',
+    ['Kegs'] = 'Barris de levar',
     ['Exercise Weapons'] = 'Armas de treino',
     ['Potions'] = 'Potions',
     ['Runes'] = 'Runas',
@@ -184,6 +184,8 @@ function StoreText.line(text)
     if type(text) ~= 'string' or not portuguese() then
         return text
     end
+    -- (a bullet of the description comes as "-" and two spaces)
+    text = text:gsub('%s+', ' ')
     if LINES[text] then
         return LINES[text]
     end

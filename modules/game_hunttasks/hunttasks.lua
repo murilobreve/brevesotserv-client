@@ -245,7 +245,7 @@ local function rewardFacts(level, rooms, xp, experience, points, charms, gold)
     local lv = xp and xp.levels and xp.levels.bronze
     return {
         { 'level', level or 0, color = readiness(level), tip = levelAndRooms(level, rooms) },
-        (lv or experience) and { 'exp', lv and TaskTier.levelsWord(lv) .. (xp.cut and ' (' .. cutShare() .. '%)' or '') or '+' .. goldText(experience), tip = xp and expTooltip(xp) or tr('+%s de experiência', formatNumber(experience)) },
+        (lv or experience) and { 'exp', lv and TaskTier.levelsBetween(lv, xp.levels.ouro) .. (xp.cut and ' (' .. cutShare() .. '%)' or '') or '+' .. goldText(experience), tip = xp and expTooltip(xp) or tr('+%s de experiência', formatNumber(experience)) },
         { 'points', '+' .. (points or 0), tip = tr('+%d Hunt Points', points or 0) },
         (charms or 0) > 0 and { 'charms', '+' .. charms, tip = tr('+%d charm points', charms) },
         (gold or 0) > 0 and { 'gold', '+' .. goldText(gold), tip = tr('+%s de ouro (no banco)', formatNumber(gold)) },
@@ -471,7 +471,7 @@ local function degreeTooltip(degree)
     elseif degree.noDeath then
         lines[#lines + 1] = tr('%s: termine a task sem morrer.', TaskTier.name(degree.key))
     else
-        lines[#lines + 1] = tr('%s: mate a contagem, sem tempo.', TaskTier.name(degree.key))
+        lines[#lines + 1] = say('%s: sem prazo. Quanto mais rápido, melhor a medalha.', '%s: no deadline. The faster, the better the medal.', TaskTier.name(degree.key))
     end
     if (tonumber(degree.points) or 1) ~= 1 then
         lines[#lines + 1] = tr('Paga os Hunt Points %s.', timesText(degree.points))
@@ -959,7 +959,8 @@ local function renderPickerInfo(picker)
     local xpNow = type(choice.xpBy) == 'table' and tonumber(choice.xpBy[key]) or nil
     Facts.fill(picker.facts, {
         { 'level', choice.level or 0, color = readiness(choice.level), tip = tr('Level recomendado: %d', choice.level or 0) },
-        xpNow and { 'exp', '+' .. goldText(xpNow), tip = say('Na Bronze: +%s de experiência; Prata e Ouro pagam mais.', 'At Bronze: +%s experience; Silver and Gold pay more.', formatNumber(xpNow)) },
+        -- (where the boxes over it say the levels, one number is enough)
+        xpNow and TaskTier.levelsShort(state.results, key, choice.level, false) == '' and { 'exp', '+' .. goldText(xpNow), tip = say('Na Bronze: +%s de experiência; Prata e Ouro pagam mais.', 'At Bronze: +%s experience; Silver and Gold pay more.', formatNumber(xpNow)) },
         (choice.gold or 0) > 0 and { 'gold', '+' .. goldText(choice.gold), tip = tr('+%s de ouro (no banco)', formatNumber(choice.gold)) },
         (choice.charms or 0) > 0 and { 'charms', '+' .. choice.charms, tip = tr('+%d charm points', choice.charms) },
     }, { center = true, gap = 18 })
@@ -1271,7 +1272,7 @@ local function dailyTitle()
         end
         return tr('Task livre (%d hoje): dia novo em %s', count, formatDuration(left))
     end
-    return say('Task livre  %d / %d', 'Free task  %d / %d', count, limit)
+    return say('Task livre: %d de %d feitas hoje', 'Free task: %d of %d done today', count, limit)
 end
 
 local function renderDaily()
@@ -1287,6 +1288,7 @@ local function renderDaily()
     card.picker:setVisible(false)
     card.medal:setVisible(false)
     card.action2:setVisible(false)
+    card.drop:setVisible(false)
     card.action:setEnabled(true)
     card.take:setVisible(false)
     showSpecies(card, daily and not daily.done and daily.counted)
@@ -1359,6 +1361,25 @@ local function renderDaily()
     card.reward:setText('')
     card.extra:setText('')
     Facts.fill(card.facts, rewardFacts(daily.level, daily.rooms, xp, daily.experience or state.dailyExp, daily.points, daily.charms, daily.gold), { gap = 16 })
+    card.drop:setVisible(state.canDrop and true or false)
+    card.drop:setText(say('Desistir', 'Give up'))
+    card.drop:setTooltip(say('Larga esta task: as kills dela são perdidas e a Linked Task volta.', 'Drops this task: its kills are lost and the Linked Task goes on.'))
+    card.drop.onClick = function()
+        local function go()
+            closeRerollBox()
+            send({ action = 'drop' })
+        end
+        if (daily.kills or 0) == 0 then
+            go()
+            return
+        end
+        closeRerollBox()
+        rerollBox = displayGeneralBox(say('Desistir da task', 'Give up the task'),
+            say('As %d kills de %s são perdidas. Desistir?', 'The %d kills of %s are lost. Give up?', daily.kills, daily.monster), {
+                { text = say('Sim', 'Yes'), callback = go },
+                { text = say('Não', 'No'), callback = closeRerollBox },
+            }, go, closeRerollBox)
+    end
     card.name:setTooltip(daily.variants and daily.variants ~= '' and tr('Valem: %s.', daily.variants)
         or tr('Conta para todos que ajudarem na kill e para a party.'))
     card.action:setText(say('Trocar', 'Change'))

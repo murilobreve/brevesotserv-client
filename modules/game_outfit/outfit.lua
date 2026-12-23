@@ -2395,6 +2395,16 @@ function accept()
     if buyShop('outfit', tempOutfit.type) or buyShop('mount', tempOutfit.mount) then
         return
     end
+    -- a mount or outfit he does not have: the server would refuse the whole
+    -- change without a word (the colours too)
+    for _, kind in ipairs({ 'outfit', 'mount' }) do
+        local id = kind == 'outfit' and tempOutfit.type or tempOutfit.mount
+        local entry = id and id > 0 and shopEntry(kind, id)
+        if entry and entry[SHOP_KINDS[kind].stateIndex] ~= statesOutft.available then
+            tellShop(tr('Customise Character'), tr('You do not have %s yet. Pick another one; "Only mine" shows what you have.', tostring(entry[2])))
+            return
+        end
+    end
     if g_game.getFeature(GamePlayerMounts) then
         local player = g_game.getLocalPlayer()
         local isMountedChecked = window.configure.mount.check:isChecked()

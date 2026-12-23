@@ -105,8 +105,22 @@ local function inMinutes(seconds)
     return string.format('em %dmin', minutes)
 end
 
+local function eventNow()
+    for _, event in ipairs(hub and hub.events or {}) do
+        if (event.live or event.open) and not event.truco and not event.blocked then
+            return event
+        end
+    end
+    return nil
+end
+
 ---The next opening, for the page Hoje: "Futebol às 05:00", or nil.
 function nextEvent()
+    -- (one he can enter right now comes first)
+    local now = eventNow()
+    if now then
+        return L(now.live and '%s: valendo agora' or '%s: inscrições abertas', now.name), true
+    end
     local opening = hub and hub.upcoming and hub.upcoming[1]
     if not opening or not opening.name then
         return nil
@@ -116,7 +130,7 @@ end
 
 -- the page Hoje's "Próximo evento": the window opens on that one
 function selectNext()
-    local opening = hub and hub.upcoming and hub.upcoming[1]
+    local opening = eventNow() or hub and hub.upcoming and hub.upcoming[1]
     if opening and opening.key then
         chosen = opening.key
         if window and window:isVisible() then
@@ -256,7 +270,7 @@ local function renderBadge()
             break
         elseif event.open then
             text, color = L('ABERTO'), '#f7a55f'
-        elseif event.live and not text then
+        elseif event.live and not text and not event.blocked then
             text, color = L('AO VIVO'), '#e8c77a'
         end
     end
@@ -373,6 +387,9 @@ renderDetail = function()
             -- (how to leave: only to who is in)
             note = event.joined and event.leave or ''
         end
+    end
+    if event.war and event.blocked then
+        note, noteColor = event.blocked, '#f7a55f'
     end
     detail.note:setText(note)
     detail.note:setColor(noteColor)

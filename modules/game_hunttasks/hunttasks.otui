@@ -216,6 +216,15 @@ TaskCard < BrevesSection
     anchors.left: parent.left
     size: 150 24
 
+  // leaves the free task (hunttasks.lua: renderDaily)
+  MythosButton
+    id: drop
+    anchors.bottom: parent.bottom
+    anchors.left: action.right
+    margin-left: 6
+    size: 110 24
+    visible: false
+
   // a timed task: the time so far and the medal it can still reach
   // (hunttasks.lua: renderMedal, every second with the clock)
   Label

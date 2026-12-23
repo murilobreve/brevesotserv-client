@@ -580,9 +580,12 @@ function nowLines()
             if hunts.showHot then hunts.showHot() end
         end }
     end
-    local event = events and events.nextEvent and events.nextEvent()
+    local event, isNow
+    if events and events.nextEvent then
+        event, isNow = events.nextEvent()
+    end
     if event then
-        lines[#lines + 1] = { say('Próximo evento', 'Next event'), event, function()
+        lines[#lines + 1] = { isNow and say('Evento agora', 'Event now') or say('Próximo evento', 'Next event'), event, function()
             if events.selectNext then events.selectNext() end
             openTarget('warroom')
         end }
@@ -1479,9 +1482,9 @@ renderChests = function()
     if c.fight then
         luck = { string.format('Mímico acordado: vença em %s', clock(left(c.fight.left))), LOCKED }
     elseif c.shelter then
-        luck = { string.format('Lugar seguro. %d%% de vir só gold', c.dud or 0), READY }
+        luck = { string.format('Aqui é seguro abrir. Em %d%% das vezes vem só gold, no lugar do prêmio.', c.dud or 0), READY }
     else
-        luck = { string.format('%d%% de virar monstro, %d%% de vir só gold', c.mimic or 0, c.dud or 0), RISKY }
+        luck = { string.format('%d%% de virar monstro. Em %d%% das vezes vem só gold, no lugar do prêmio.', c.mimic or 0, c.dud or 0), RISKY }
     end
     local luckLabel = p.luck
     luckLabel:setText(tr(luck[1]))

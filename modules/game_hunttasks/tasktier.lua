@@ -146,6 +146,14 @@ end
 
 -- "+2,2 níveis" / "+2.2 levels": a number of his levels (PT: singular
 -- under 2, "+1,5 nível")
+function TaskTier.levelsBetween(low, high)
+    low, high = tonumber(low) or 0, tonumber(high) or 0
+    if n(low) == n(high) or high <= low then
+        return TaskTier.levelsWord(low)
+    end
+    return string.format(english() and '+%s to %s levels' or '+%s a %s levels', n(low), n(high))
+end
+
 function TaskTier.levelsWord(v)
     v = tonumber(v) or 0
     if english() then
