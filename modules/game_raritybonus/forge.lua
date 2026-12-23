@@ -99,9 +99,9 @@ local FRAME_MS = 25
 local LOOK = {
     { ms = 1300, light = 0.75, beats = 2 },
     { ms = 1000, light = 0.65, beats = 1 },
-    { ms = 700, light = 0.45, beats = 1 },
-    { ms = 620, light = 0.35, beats = 1 },
-    { ms = 600, light = 0.28, beats = 1 },
+    { ms = 750, light = 0.55, beats = 1 },
+    { ms = 660, light = 0.45, beats = 1 },
+    { ms = 600, light = 0.32, beats = 1 },
 }
 
 local window
@@ -129,7 +129,8 @@ local result -- the Upgrade's result screen
 -- protection against breaking chosen on the Upgrade page, in percent (0: none,
 -- 100: the item cannot break), and the item it was chosen for
 local protect, protectSlot = 0, nil
-local fillingProtect = false
+local SKIP_AFTER = 500 -- ms of a spin before a click skips it
+local PROTECT = { 0, 25, 50, 75, 100 } -- percent, the steps of the Upgrade page
 local tickEvent
 local effects = {} -- what fades or counts now: { widget, from, ms, step(widget, 0..1) }
 
@@ -785,8 +786,8 @@ end
 
 -- the landing is lit in the item's grade; how strong and how long says how
 -- good the bonus is
-local function stageColor(color)
-    local holder = roll and bySlot[roll.slot]
+local function stageColor(color, slot)
+    local holder = bySlot[slot]
     return holder and grade(holder.rarity).color or color
 end
 
@@ -813,6 +814,12 @@ end
 -- Roll: the lines and the price
 -- ---------------------------------------------------------------------------
 
+-- its grade has room for two bonuses: the lines keep the lock's place and the
+-- gold stays on top whatever came out, so nothing jumps after a spin
+local function mayLock(entry)
+    return entry and not entry.unique and (tonumber(entry.maxBonuses) or 0) >= 2
+end
+
 local function lockable(entry)
     return entry and (tonumber(entry.lockCost) or 0) > 0 and #(entry.bonuses or {}) >= 2
 end
@@ -823,8 +830,8 @@ local ROWS_HEIGHT, ROW_MOST = 128, 34
 -- has not come to it)
 local function fillRow(row, entry, bonus, waiting, kept)
     row.waiting = waiting
-    row.seal:setVisible(bonus ~= nil and lockable(entry))
-    local shift = lockable(entry) and 24 or 0
+    row.seal:setVisible(bonus ~= nil and lockable(entry) and (not roll or kept == true))
+    local shift = (mayLock(entry) or lockable(entry)) and 24 or 0
     row.icon:setMarginLeft(8 + shift)
     row.icon:setVisible(bonus ~= nil)
     row.text:setMarginLeft((bonus and 36 or 12) + shift)
@@ -1013,7 +1020,7 @@ local function fillRoll(entry)
     rp.rollButton:setVisible(cost > 0)
     rp.rollButton:setEnabled(cost > 0 and not short and not poor)
     if short then
-        setPrice(rp.rollButton, tr('Missing %d Rarity XP', cost - rarityXp))
+        setPrice(rp.rollButton, tr('Missing %s Rarity XP', formatMoney(cost - rarityXp, '.')))
     else
         local again = deltaSlot == entry.slotId and next(deltas) ~= nil
         setPrice(rp.rollButton, again and tr('Roll again') or tr('Roll'), cost, lockGold)
@@ -1034,10 +1041,7 @@ end
 -- "7", "7.5": a chance with at most one decimal
 local function percentText(value)
     value = math.floor((tonumber(value) or 0) * 10 + 0.5) / 10
-    if value == math.floor(value) then
-        return string.format('%d', value)
-    end
-    return string.format('%.1f', value)
+    return number(value)
 end
 
 -- what an upgrade costs and its break chance with `pct` percent of protection
@@ -1064,6 +1068,8 @@ local function fillUp(entry)
     up.name:setVisible(not showing)
     up.top:setVisible(not has and not showing)
     up.skipArea:setVisible(asc ~= nil)
+    up.stage.aura:setImageColor(grade(showing and result.grade or offer and offer.to or entry.rarity).color)
+    up.stage.aura:setOpacity(showing and result.broken and 0.06 or AURA)
     if showing then
         local g = grade(result.grade)
         res.title:setText(result.win and tr('Now it is %s!', g.label) or (result.broken and tr('The item broke!') or tr('Nothing changed')))
@@ -1124,19 +1130,18 @@ local function fillUp(entry)
     local box = up.protectBox
     box:setVisible(fullBreak > 0)
     if fullBreak > 0 then
-        local step = math.max(1, tonumber(offer.protectStep) or 5)
-        local steps = math.max(1, math.floor(100 / step))
-        fillingProtect = true
-        box.scroll:setMaximum(steps)
-        -- while dragging the value is fractional: re-setting the rounded one
-        -- every move snapped the slider back and it never moved
-        local want = math.floor((forging and asc.protect or protect) / step + 0.5)
-        if math.floor(box.scroll:getValue() + 0.5) ~= want then
-            box.scroll:setValue(want)
+        local chosen = math.floor((forging and asc.protect or protect) + 0.5)
+        for _, pct in ipairs(PROTECT) do
+            local step = box.steps['p' .. pct]
+            if not step then
+                step = g_ui.createWidget('ForgeStep', box.steps)
+                step:setId('p' .. pct)
+                step:setText(pct .. '%')
+                step.onClick = function() forgeProtect(pct) end
+            end
+            step:setOn(pct == chosen)
+            step:setEnabled(not busy())
         end
-        fillingProtect = false
-        box.scroll:setEnabled(not busy())
-        box.title:setText(tr('Protect the item: %d%%', math.floor((forging and asc.protect or protect) + 0.5)))
         local extraGold, extraXp = needGold - (tonumber(offer.gold) or 0), needXp - (tonumber(offer.xp) or 0)
         box.extra:setText((extraGold > 0 or extraXp > 0) and tr('+%s gold, +%d Rarity XP', formatGold(extraGold), extraXp) or '')
     end
@@ -1155,18 +1160,13 @@ local function fillUp(entry)
     end
 end
 
--- the slider of the Upgrade page moved
-function forgeProtect(value)
-    if fillingProtect or busy() then
-        return
-    end
+-- a step of the protection was picked
+function forgeProtect(pct)
     local entry = bySlot[selected]
-    local offer = entry and entry.upgrade
-    if not offer then
+    if busy() or not entry or not entry.upgrade then
         return
     end
-    local step = math.max(1, tonumber(offer.protectStep) or 5)
-    protect, protectSlot = math.max(0, math.min(100, (tonumber(value) or 0) * step)), entry.slotId
+    protect, protectSlot = pct, entry.slotId
     if tab == 'up' and not result then
         fillUp(entry)
     end
@@ -1265,7 +1265,7 @@ function Forge.refresh()
         fillItems()
     end
     -- the gold where something is paid with it
-    local showGold = entry ~= nil and (tab == 'up' or (tab == 'roll' and lockable(entry)))
+    local showGold = entry ~= nil and (tab == 'up' or (tab == 'roll' and mayLock(entry)))
     window.goldIcon:setVisible(showGold)
     window.goldLabel:setVisible(showGold)
     right.empty:setVisible(empty)
@@ -1384,7 +1384,7 @@ local function landBonus(now)
     local bonus = roll.after[index]
     local look, color, place = lookOf(bonus)
     roll.phase, roll.lookUntil, roll.glideAt = 'look', now + look.ms, now
-    lightCell(cellUnderMark(), stageColor(color), look)
+    lightCell(cellUnderMark(), stageColor(color, roll.slot), look)
     if place <= 2 or roll.k == #roll.order then
         sound(place)
     else
@@ -1500,7 +1500,7 @@ function forgeRoll()
         deltas, deltaSlot = {}, nil
         fillRoll(now)
         setStatus('')
-        roll = { phase = 'wait', slot = slot, before = now.bonuses or {}, lock = lock }
+        roll = { phase = 'wait', sentAt = g_clock.millis(), slot = slot, before = now.bonuses or {}, lock = lock }
         Forge.send({ action = 'rerollItem', slot = now.bag and nil or slot, fid = now.fid, lock = lock })
         Forge.expectAnswer()
         local rp = page().rollPage
@@ -1517,11 +1517,16 @@ function forgeRoll()
         go()
         return
     end
-    Forge.confirm(tr('Roll'), tr('Roll %s?\n\nThe bonuses it has now are lost.', titleCase(entry.name)), go)
+    Forge.confirm(tr('Roll'), tr(lock and 'Roll %s?\n\nOnly the locked bonus stays.' or 'Roll %s?\n\nThe bonuses it has now are lost.', titleCase(entry.name)), go)
 end
 
 -- straight to the end, of the reel or of the needle
 function forgeSkip()
+    -- (the second click of a double click on the button is not a skip)
+    local since = roll and roll.sentAt or asc and asc.startedAt
+    if since and g_clock.millis() - since < SKIP_AFTER then
+        return
+    end
     if roll then
         if roll.phase == 'wait' then
             roll.skip = true
@@ -1545,7 +1550,7 @@ function forgeSkip()
         restCells(1)
         if last then
             local look, color = lookOf(last)
-            lightCell(cellUnderMark(), stageColor(color), look)
+            lightCell(cellUnderMark(), stageColor(color, slot), look)
         end
         local rows = page().rollPage.rows:getChildren()
         for k = from, #order do
@@ -1570,7 +1575,7 @@ local function upResult(answer)
     local res = answer.result or {}
     local win = res.code == 'rerolled' and res.upgrade
     local r = { slot = asc.slot, win = win }
-    local spent = tr('Spent: %s gold and %d Rarity XP.', formatGold(res.gold or asc.gold), tonumber(win and res.cost or res.xp or asc.xp) or 0)
+    local spent = tr('Spent: %s gold and %s Rarity XP.', formatGold(res.gold or asc.gold), formatMoney(tonumber(win and res.cost or res.xp or asc.xp) or 0, '.'))
     if win then
         r.grade = res.rarity or asc.offer.to
         -- the one bonus it did not have
@@ -1644,6 +1649,9 @@ local function finishUp()
     if window:isVisible() and tab == 'up' and result then
         if win then
             glow(page().upPage.result.hero, grade(result.grade).color, 1, 1100)
+            animate(page().upPage.stage.aura, 1100, function(w, t)
+                w:setOpacity(AURA + 0.4 * (1 - t) ^ 2)
+            end)
         end
         MythosSound.event(win and 'win' or 'plain', 0)
     end

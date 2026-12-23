@@ -96,6 +96,32 @@ ForgeHero < UIWidget
       virtual: true
       phantom: true
 
+// the stage of a page: the item stands in the light of its grade
+ForgeStage < UIWidget
+  background-color: #1b1b1b
+  border-width: 1
+  border-color: #00000077
+  clipping: true
+  phantom: true
+
+  UIWidget
+    id: aura
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.top: parent.top
+    margin-top: -84
+    size: 520 270
+    image-source: /game_raritybonus/images/forge/glow
+    image-smooth: true
+    opacity: 0.2
+    phantom: true
+
+// a step of the protection against breaking
+ForgeStep < MythosTab
+  size: 84 22
+
+  $on:
+    color: #ffffff
+
 // a cell of the reel: a bonus the item can get, its picture and its name;
 // the bar has the colour of what it is (attack, defence, life, an element)
 ForgeCell < UIWidget
@@ -276,7 +302,7 @@ ForgePrice < UIWidget
   UIWidget
     id: xpIcon
     size: 16 16
-    image-source: /images/mythos/atlas/crystal16
+    image-source: /game_brevespanel/images/rarity
     phantom: true
 
   Label
@@ -429,7 +455,7 @@ MythosWindow
     anchors.verticalCenter: tabs.verticalCenter
     margin-right: 5
     size: 16 16
-    image-source: /images/mythos/atlas/crystal16
+    image-source: /game_brevespanel/images/rarity
 
   ForgeText
     id: goldLabel
@@ -578,29 +604,12 @@ MythosWindow
         id: rollPage
         anchors.fill: parent
 
-        // the stage: the item in the light of its grade, over the reel
-        UIWidget
+        ForgeStage
           id: stage
           anchors.top: parent.top
           anchors.left: parent.left
           anchors.right: parent.right
           height: 228
-          background-color: #1b1b1b
-          border-width: 1
-          border-color: #00000077
-          clipping: true
-          phantom: true
-
-          UIWidget
-            id: aura
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            margin-top: -84
-            size: 520 270
-            image-source: /game_raritybonus/images/forge/glow
-            image-smooth: true
-            opacity: 0.2
-            phantom: true
 
         ForgeHero
           id: hero
@@ -773,11 +782,19 @@ MythosWindow
         anchors.fill: parent
         visible: false
 
+        ForgeStage
+          id: stage
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
+          height: 172
+
         HudHeadline
           id: name
           anchors.top: parent.top
           anchors.left: parent.left
           anchors.right: parent.right
+          margin-top: 14
           height: 22
           text-align: center
           text-auto-resize: false
@@ -788,7 +805,7 @@ MythosWindow
           anchors.top: name.bottom
           anchors.left: parent.left
           anchors.right: parent.right
-          margin-top: 48
+          margin-top: 14
           height: 150
           visible: false
 
@@ -809,7 +826,7 @@ MythosWindow
             id: text
             anchors.top: grade.bottom
             anchors.horizontalCenter: parent.horizontalCenter
-            margin-top: 12
+            margin-top: 40
             text-auto-resize: true
             color: #dfdfdf
 
@@ -817,7 +834,7 @@ MythosWindow
           id: pair
           anchors.top: name.bottom
           anchors.horizontalCenter: parent.horizontalCenter
-          margin-top: 22
+          margin-top: 14
           size: 232 94
 
           ForgeHero
@@ -864,7 +881,7 @@ MythosWindow
           anchors.top: pair.bottom
           anchors.left: parent.left
           anchors.right: parent.right
-          margin: 24 40 0 40
+          margin: 48 40 0 40
           height: 22
           background-color: #161616
           border-width: 1
@@ -933,7 +950,7 @@ MythosWindow
           anchors.left: odds.left
           anchors.right: odds.right
           margin-top: 26
-          height: 34
+          height: 44
 
           ForgeText
             id: title
@@ -949,16 +966,17 @@ MythosWindow
             text-auto-resize: true
             color: #dfdfdf
 
-          MythosHSlider
-            id: scroll
+          // how much: five steps, forge.lua makes them
+          UIWidget
+            id: steps
             anchors.top: title.bottom
             anchors.left: parent.left
             anchors.right: parent.right
-            margin-top: 6
-            minimum: 0
-            maximum: 20
-            step: 1
-            @onValueChange: modules.game_raritybonus.forgeProtect(self:getValue())
+            margin-top: 8
+            height: 22
+            layout:
+              type: horizontalBox
+              spacing: 4
 
         UIWidget
           id: skipArea
@@ -984,7 +1002,8 @@ MythosWindow
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            margin-top: 40
+            margin-top: 14
+            height: 22
             text-align: center
             text-auto-resize: false
 
@@ -992,7 +1011,7 @@ MythosWindow
             id: hero
             anchors.top: title.bottom
             anchors.horizontalCenter: parent.horizontalCenter
-            margin-top: 22
+            margin-top: 14
 
           Label
             id: grade
@@ -1007,7 +1026,7 @@ MythosWindow
             anchors.top: grade.bottom
             anchors.left: parent.left
             anchors.right: parent.right
-            margin: 14 20 0 20
+            margin: 40 20 0 20
             height: 48
             text-align: top
             text-wrap: true
