@@ -1989,9 +1989,8 @@ local function tick()
     end
     -- the hunt teleport countdown on the two cards
     if state and teleportReadyAt >= os.time() - 1 then
-        local cards = window.tasksPanel
         if state.daily and not state.daily.done then
-            updateTeleportButton(cards.dailyCard.action2, 'daily', state.teleportDaily)
+            updateTeleportButton(window.tasksPanel.dailyCard.run.go, 'daily', state.teleportDaily)
         end
         if state.trail and not state.trail.finished then
             renderTrailButton()
