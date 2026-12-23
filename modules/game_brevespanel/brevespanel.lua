@@ -97,8 +97,12 @@ local FEATURES = {
       since = 16,
       news = 'One opens every hour, in turn: the War Room (everyone with the same level and items), the Bomb Arena and football, each with a prize in gold. And Truco, at the tavern tables.' },
     -- EVOLVE: where what was earned is spent
-    -- (the Roulette's and the Maestria's rows left on 2026-12-23, the owner:
-    -- "tira a roleta de raridade... presen\231a e maestria")
+    -- (the Maestria's row left on 2026-12-23. The Roulette's has "My bonuses"
+    -- and the Upgrade as pages of its window)
+    { id = 'bonus', group = 'grow', label = 'Roulette', icon = 'bonus',
+      tip = 'New bonuses for your rare items.',
+      badgeTip = 'It pays the Roulette; it comes from rare monsters and chests.',
+      news = 'New bonuses for your rare items, paid with Rarity XP, and the Upgrade to a better grade.' },
     { id = 'chests', group = 'grow', label = 'Chests', icon = 'chests',
       tip = 'Your chests, what each one can give and what brings the next.' },
     { id = 'rarity', group = 'grow', label = 'Market', short = 'Market', icon = 'market',
@@ -111,14 +115,12 @@ local FEATURES = {
       badgeTip = 'Points to tie on the board.',
       since = 18,
       news = 'The Opus, your Great Work: one board for every vocation. Tie the six knots around a cell and its Myth awakens; awaken the six around a Great Myth and it awakens too. Free to change, three saved builds.' },
-    { id = 'bonus', group = 'grow', label = 'My bonuses', short = 'Bonus', icon = 'rarity',
-      tip = 'What your rare items and the Opus add up to.' },
     -- (the game's own window: nobody found it behind a right click)
     { id = 'outfit', group = 'grow', label = 'Outfit and mount', short = 'Outfit', icon = 'outfit',
       tip = 'Your clothes, their colours, the addons and the mount.' },
     { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
       badgeTip = 'The currency of the Shop; it comes from tasks, bosses and the War Room.',
-      news = 'Hunt Points buy XP potions, rarity scrolls, Mythos Coins, the Bag of Mythical and more. Bosses and the War Room pay Hunt Points too.' },
+      news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins and more. Bosses and the War Room pay Hunt Points too.' },
     -- TOOLS: settings, not places to go: icons of the right-side panel
     { id = 'healbot', group = 'tools', label = 'Heal Bot', short = 'Bot', icon = 'healbot',
       tip = 'Right click: turn it on or off.',
@@ -141,7 +143,7 @@ local DOORS = {
     { id = 'today', label = 'Today', icon = 'trail', row = 'mythos', badges = { 'mythos' } },
     { id = 'hunt', label = 'Hunt', icon = 'rates', badges = { 'trail', 'rates', 'board' } },
     { id = 'dare', label = 'Dare', icon = 'bosses', badges = { 'warroom', 'bosses', 'quests' } },
-    { id = 'grow', label = 'Evolve', icon = 'rarity', badges = { 'trama', 'rarity', 'taskshop' } },
+    { id = 'grow', label = 'Evolve', icon = 'rarity', badges = { 'trama', 'rarity', 'bonus', 'taskshop' } },
 }
 
 -- the right-side panel's icons of the tools (20x20, normal and pressed side
@@ -342,7 +344,7 @@ local MENU_HELP = {
     chests = { 'Abra seus baús e veja os prêmios', 'Open your chests and see the prizes' },
     home = { 'Do portal da hunt direto para o templo', 'From the hunt\'s portal straight to the temple' },
     outfit = { 'Mude a roupa, as cores e a montaria', 'Change your clothes, colours and mount' },
-    bonus = { 'Veja a soma dos itens raros e do Opus', 'See what rare items and the Opus add up to' },
+    bonus = { 'Troque os b\244nus de um item raro', 'New bonuses for a rare item' },
     trama = { 'Use pontos para montar sua build', 'Spend points on your build' },
     taskshop = { 'Compre ba\250s e itens com Hunt Points', 'Buy chests and items with Hunt Points' },
 }

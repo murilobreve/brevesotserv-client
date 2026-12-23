@@ -34,7 +34,7 @@ local PAGES = {
 -- (Caçar, Desafiar and Evoluir were pages here too, with other lists than the
 -- bar's menus of the same names: three players who never saw the game got
 -- lost between the two, 2026-12-23. The bar's menus have every place now,
--- "Baús" and "Meus bônus" too)
+-- "Baús" and the Roleta too)
 
 -- state colours of the kit (AGENTS.md): done, close, missing
 local READY, RISKY, LOCKED = '#60f860', '#f7a55f', '#f75f5f'
@@ -460,7 +460,7 @@ local GO = {
     end },
 }
 
-for target, tab in pairs({ totals = 'totals' }) do
+for target, tab in pairs({ roleta = 'roll', upgrade = 'up', totals = 'totals' }) do
     GO[target] = { mod = 'game_raritybonus', open = function()
         local rarity = modules.game_raritybonus
         hide()
@@ -681,16 +681,21 @@ local function refreshWaiting()
     end
 end
 
--- The balance of the heading: an icon and a number, the way to where it is
--- spent. No balance is guessed before the reply.
+-- The two balances of the heading: an icon and a number, each the way to
+-- where it is spent. No balance is guessed before the reply.
 local function fillWallet()
     local tasks = modules.game_hunttasks
     local taskState = tasks and tasks.getState and tasks.getState()
     local points = taskState and tonumber(taskState.points)
-    local button = window.heading.points
-    button:setText(points and formatNumber(points) or '-')
-    button:setTooltip(localeTr('Hunt Points: they come from tasks, bosses and the War Room, and are spent in the Shop of the Evolve door.'))
-    button:setEnabled(canGo('shop'))
+    local rarity = modules.game_raritybonus
+    local xp = rarity and rarity.Forge and rarity.Forge.xp and tonumber(rarity.Forge.xp())
+    local head = window.heading
+    for _, entry in ipairs({ { head.points, points, 'shop', localeTr('Hunt Points: they come from tasks, bosses and the War Room, and are spent in the Shop of the Evolve door.') },
+        { head.xp, xp, 'roleta', localeTr('Rarity XP: it comes from rare monsters and chests, and pays the Roulette.') } }) do
+        entry[1]:setText(entry[2] and formatNumber(entry[2]) or '-')
+        entry[1]:setTooltip(entry[4])
+        entry[1]:setEnabled(canGo(entry[3]))
+    end
 end
 
 -- what the door counts: classes 1 and 2; urgent when one expires within the hour

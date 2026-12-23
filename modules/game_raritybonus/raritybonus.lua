@@ -1,6 +1,6 @@
 -- Rarity: the extended opcode 123 (scripts/rarity/bonus_window.lua and the
 -- loot / revive senders), the Rarity XP shop and the rare monster's revival.
--- The window itself, the Forja de Raridade, is forge.lua / forge.otui.
+-- The window itself, the Roleta de Raridade, is forge.lua / forge.otui.
 
 local OPCODE = 123
 
@@ -14,7 +14,7 @@ local send = function(request) Forge.send(request) end
 local confirm = function(title, message, callback) Forge.confirm(title, message, callback) end
 
 function showXpBadge(xp)
-    if Forge.ROULETTE and modules.game_brevespanel and modules.game_brevespanel.setFeatureState then
+    if modules.game_brevespanel and modules.game_brevespanel.setFeatureState then
         -- the row sits under the Rarity title: a short name leaves room for the badge
         modules.game_brevespanel.setFeatureLabel('bonus', tr('Roulette'), '#dfdfdf')
         -- the currency by its name (2026-12-06, D4 of Phase 1: "5020 XP" read
@@ -301,9 +301,9 @@ local function onOpcode(protocol, opcode, data)
         -- journey knows whether one is worn; unknown (no journey) as before
         local journey = modules.game_journey
         local wears = journey and journey.wearsRare and journey.wearsRare()
-        if Forge.ROULETTE and data.ready and wears ~= false and not (window and window:isVisible()) and modules.game_brevespanel then
+        if data.ready and wears ~= false and not (window and window:isVisible()) and modules.game_brevespanel then
             modules.game_brevespanel.notify('bonus',
-                tr('You have %d Rarity XP! Use it to reforge your rarity items.', xp),
+                tr('You have %d Rarity XP: enough for new bonuses.', xp),
                 tr('Open'))
         end
     elseif action == 'bonuses' then
@@ -311,6 +311,9 @@ local function onOpcode(protocol, opcode, data)
         if not window then
             return
         end
+        -- the answer to a roll whose window was closed: it is given, and the
+        -- window stays closed
+        local closed = Forge.busy() and not window:isVisible() and type(data.result) == 'table'
         showXpBadge(tonumber(data.rarityXp) or Forge.xp())
         xpShop = type(data.shop) == 'table' and data.shop or xpShop
         Forge.showBank(data)
@@ -321,11 +324,11 @@ local function onOpcode(protocol, opcode, data)
             local result = data.result
             local code = type(result) == 'table' and result.code
             if code == 'bought' or code == 'coins' or code == 'points' or code == 'pack' then
-                shopWindow.status:setText(window.bottomBar.status:getText())
+                shopWindow.status:setText(window.status:getText())
                 shopWindow.status:setColor(data.ok == false and '#ff6464' or '#60f860')
             end
         end
-        if not window:isVisible() then
+        if not closed and not window:isVisible() then
             window:show()
             window:raise()
             window:focus()
@@ -442,7 +445,6 @@ end
 
 -- Entry from the Atlas. This only requests the inventory, never a roll.
 function openPage(name)
-    if not Forge.ROULETTE then name = 'totals' end
     if name ~= 'roll' and name ~= 'up' and name ~= 'totals' then return end
     local window = Forge.window()
     if not window or Forge.busy() then return end
@@ -459,7 +461,7 @@ function request(name)
     Forge.requestTab(name)
     local window = Forge.window()
     if window then
-        window.bottomBar.status:setText('')
+        window.status:setText('')
     end
     send({ action = 'open' })
 end
@@ -469,12 +471,8 @@ function hide()
     if not window then
         return
     end
-    -- the cards or the needle still moving: the answer would be lost
-    if Forge.busy() then
-        return
-    end
-    window:hide()
-    Forge.closeConfirm()
+    -- (what still moves goes to its end: the roll is given now)
+    Forge.close()
     if featureButton then
         featureButton:setOn(false)
     end
@@ -516,7 +514,7 @@ local function onGameStart()
     -- the Rarity XP balance for the Mythos bar: the server sends it at login,
     -- but not when the game starts on a character still online
     scheduleEvent(function()
-        if Forge.ROULETTE and g_game.isOnline() then
+        if g_game.isOnline() then
             send({ action = 'xp' })
         end
     end, g_game.spreadDelay and g_game.spreadDelay(4000, 10000) or 1500)
