@@ -36,7 +36,7 @@ local STEP_DEFS = {
     hunt = { key = 'hunt', icon = '/game_brevespanel/images/rates', title = 'Go hunting' },
     task = { key = 'task', icon = '/game_brevespanel/images/tasks', title = 'Do your task' },
     roulette = { key = 'roulette', icon = '/game_brevespanel/images/bonus', title = 'Spin your luck' },
-    boss = { key = 'boss', icon = '/game_brevespanel/images/bosses', title = 'Beat the boss' },
+    boss = { key = 'boss', icon = '/game_brevespanel/images/bosses', title = 'Defeat the boss' },
 }
 local OLD_ORDER = { 'hunt', 'task', 'roulette' }
 local MAX_STEPS = 3 -- the window's step widgets (journey.otui)

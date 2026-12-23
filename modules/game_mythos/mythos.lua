@@ -1064,7 +1064,7 @@ local function renderFeats()
     if seals then
         local by = seals.byLevel or {}
         local cap = caption('SELOS', tostring(seals.total or 0))
-        cap:setTooltip(tr('Cada task feita dá o selo do monstro: +1% de dano contra ele por dificuldade (Normal, Difícil, Insano), para sempre. No nível 3, +3% de loot.'))
+        cap:setTooltip(tr('Cada task feita dá o selo do monstro: +1% de dano contra ele por dificuldade (Normal, Difícil, Insano), para sempre. No level 3, +3% de loot.'))
         if (seals.total or 0) == 0 then
             note('Um selo por monstro, ao terminar a task dele.', 1)
         end
@@ -1084,7 +1084,7 @@ local function renderFeats()
             for level = 1, 3 do
                 g_ui.createWidget('MythosSmallPip', cell.pips):setOn(level <= seal.level)
             end
-            cell:setTooltip(tr(string.format('%s\nSelo nível %d: +%d%% de dano%s', seal.name, seal.level, seal.level, seal.level >= 3 and ' e +3% de loot' or '')))
+            cell:setTooltip(tr(string.format('%s\nSelo level %d: +%d%% de dano%s', seal.name, seal.level, seal.level, seal.level >= 3 and ' e +3% de loot' or '')))
         end
     end
 

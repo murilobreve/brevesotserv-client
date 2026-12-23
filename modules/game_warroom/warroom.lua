@@ -288,7 +288,7 @@ local function render()
     board.header:setText(tr('Jogador'))
     board.header.kills:setText(tr('Kills'))
     board.header.deaths:setText(tr('Mortes'))
-    board.header.gold:setText(last and tr('Gold') or '')
+    board.header.gold:setText(last and 'Gold' or '')
     board.header.gold:setWidth(last and 62 or 0)
     board.list:destroyChildren()
     for index, row in ipairs(rows) do

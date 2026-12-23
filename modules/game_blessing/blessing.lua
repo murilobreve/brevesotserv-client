@@ -72,7 +72,7 @@ end
 local function setHowTexts(ui)
     ui.howPanel:setText(tr('How to get blessed'))
     ui.howPanel.howBuyLabel:setColoredText(tr(
-        "- Type {!bless, #f7d05f} in the chat (or click the button below) to buy all missing blessings.\n- The gold comes from your backpack or bank. Up to level {150, #5fd75f} they are {free, #5fd75f} at login."))
+        "- Type {!bless, #f7d05f} in the chat (or click the button below) to buy all missing blessings.\n- The gold comes from your backpack or bank. Up to level {150, #5fd75f} they are {free, #5fd75f} when you log in."))
     ui.howPanel.howVipLabel:setColoredText(tr(
         "- {Mythos VIP, #f7d05f} pays {30%, #5fd75f} less for the blessings."))
     ui.howPanel.howLordLabel:setColoredText(tr(

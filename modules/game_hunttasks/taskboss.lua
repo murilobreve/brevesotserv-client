@@ -629,7 +629,8 @@ local function fillBlock(block, boss)
         local name = isPortuguese() and prize.name or prize.nameEn or prize.name
         if item == 0 then
             cell.count:setText('')
-            cell:setText(tr('HP'))
+            -- (Hunt Points: how many)
+            cell:setText(tostring(name or ''):match('%d+') or '')
         end
         cell:setTooltip((count > 1 and string.format('%dx %s', count, name or '') or (name or ''))
             .. (help and '\n' .. tr('O prêmio é do dono da task') or ''))

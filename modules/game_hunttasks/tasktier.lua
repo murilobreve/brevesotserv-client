@@ -121,7 +121,7 @@ local function cutMark(results, cut)
     return cut and string.format(' (%d%%)', math.floor((tonumber(results and results.cut) or 0.25) * 100 + 0.5)) or ''
 end
 
--- "1 a 2 níveis" / "1 to 2 levels" (Latin-1), or ''; " (25%)" when `cut`
+-- "1 a 2 levels" / "1 to 2 levels" (Latin-1), or ''; " (25%)" when `cut`
 -- (`unmarked`: a narrow card, where a line above says it)
 function TaskTier.levelsText(results, key, monsterLevel, cut, unmarked)
     local low, high = TaskTier.levelsRange(results, key, monsterLevel, cut)
@@ -144,8 +144,8 @@ function TaskTier.levelsShort(results, key, monsterLevel, cut)
     return string.format(english() and '%s-%s lv' or '%s a %s levels', n(low), n(high))
 end
 
--- "+2,2 níveis" / "+2.2 levels": a number of his levels (PT: singular
--- under 2, "+1,5 nível")
+-- "+2,2 levels" / "+2.2 levels": a number of his levels (PT: singular
+-- under 2, "+1,5 level")
 function TaskTier.levelsBetween(low, high)
     low, high = tonumber(low) or 0, tonumber(high) or 0
     if n(low) == n(high) or high <= low then

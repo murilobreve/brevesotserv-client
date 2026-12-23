@@ -88,7 +88,7 @@ function WIKI_BUILDERS.ratesinfo(parent)
             })
         end
         tableOf(parent, { 140, 133, 140, 133 }, { T('Skill'), T('Rate'), T('Magic level'), T('Rate') }, rows2)
-        paragraph(parent, T('A rate de skill depende do nível da skill que está subindo, e a de magic level do seu magic level.'))
+        paragraph(parent, T('A rate de skill depende do level da skill que está subindo, e a de magic level do seu magic level.'))
     else
         heading(parent, T('Rates'))
         tableOf(parent, { 200, 346 }, nil, {

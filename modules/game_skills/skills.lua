@@ -1120,7 +1120,7 @@ local function getExperienceTooltip(localPlayer)
         local minutesLeft = math.floor((hoursLeft - math.floor(hoursLeft)) * 60)
         hoursLeft = math.floor(hoursLeft)
         return tr('%s of experience per hour', comma_value(expPerHour)) .. '\n' ..
-               tr('Next level in %d hours and %d minutes', hoursLeft, minutesLeft)
+               tr('Next level in %d h and %d min', hoursLeft, minutesLeft)
     end
     
     local states = localPlayer:getStates()

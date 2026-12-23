@@ -256,7 +256,7 @@ local function rewardFacts(xp, experience, points, charms, gold)
         (lv or experience) and { 'exp', lv and TaskTier.levelsBetween(lv, xp.levels.ouro) .. (xp.cut and ' (' .. cutShare() .. '%)' or '') or '+' .. goldText(experience), tip = xp and expTooltip(xp) or tr('+%s de experiência', formatNumber(experience)) },
         { 'points', '+' .. (points or 0), tip = tr('+%d Hunt Points', points or 0) },
         (charms or 0) > 0 and { 'charms', '+' .. charms, tip = tr('+%d charm points', charms) },
-        (gold or 0) > 0 and { 'gold', '+' .. goldText(gold), tip = tr('+%s de ouro (no banco)', formatNumber(gold)) },
+        (gold or 0) > 0 and { 'gold', '+' .. goldText(gold), tip = tr('+%s de gold (no banco)', formatNumber(gold)) },
     }
 end
 
@@ -436,16 +436,16 @@ local function degreeSeconds(choice, degree)
     return math.floor(seconds / 300 + 0.5) * 300
 end
 
--- "Selo nível 2: +2% de dano contra ele." (the monster's seal of a step)
+-- "Selo level 2: +2% de dano contra ele." (the monster's seal of a step)
 local function sealText(key)
     local level = DEGREE_SEALS[key]
     if not level then
         return nil
     end
     if level >= SEAL_LOOT_LEVEL then
-        return tr('Selo nível %d: +%d%% de dano contra ele e +%d%% do loot.', level, level, level)
+        return tr('Selo level %d: +%d%% de dano contra ele e +%d%% do loot.', level, level, level)
     end
-    return tr('Selo nível %d: +%d%% de dano contra ele.', level, level)
+    return tr('Selo level %d: +%d%% de dano contra ele.', level, level)
 end
 
 -- what a task past the day's count pays: "metade" (the server's 0.5)
@@ -486,7 +486,7 @@ local function degreeTooltip(degree)
     end
     local level = DEGREE_SEALS[degree.key]
     if level then
-        lines[#lines + 1] = tr('Dá o selo nível %d do monstro: +%d%% de dano contra ele, para sempre', level, level)
+        lines[#lines + 1] = tr('Dá o selo level %d do monstro: +%d%% de dano contra ele, para sempre', level, level)
             .. (level >= SEAL_LOOT_LEVEL and tr(',\ne +%d%% do loot dele.', level) or '.')
     end
     if degree.time or degree.noDeath then
@@ -812,7 +812,7 @@ end
 local DEGREE_BOXES = {
     normal = { '1 caixa', '1 box' },
     heroic = { '2 caixas', '2 boxes' },
-    mythic = { '3 caixas, uma de nível maior', '3 boxes, one a level higher' },
+    mythic = { '3 caixas, uma de level maior', '3 boxes, one a level higher' },
 }
 
 -- "1 a 2 levels": the experience a difficulty pays, Bronze to Ouro, in
@@ -938,7 +938,7 @@ renderPickerInfo = function(picker)
     end
     fillHero(picker.hero, choice.label, choice.outfit, choice.level, nil, choice.need)
     Facts.fill(picker.hero.pays, {
-        (choice.gold or 0) > 0 and { 'gold', '+' .. goldText(choice.gold), tip = tr('+%s de ouro (no banco)', formatNumber(choice.gold)) },
+        (choice.gold or 0) > 0 and { 'gold', '+' .. goldText(choice.gold), tip = tr('+%s de gold (no banco)', formatNumber(choice.gold)) },
         (choice.charms or 0) > 0 and { 'charms', '+' .. choice.charms, tip = tr('+%d charm points', choice.charms) },
     }, { gap = 16 })
     local suggested = suggestedDegree(choice.level)
@@ -1467,7 +1467,7 @@ local function renderTrailCurrent()
     hero.name:setTooltip(step.variants and step.variants ~= '' and tr('Valem: %s.', step.variants) or '')
     -- what every difficulty of it pays alike
     local wide = Facts.fill(hero.pays, {
-        (step.gold or 0) > 0 and { 'gold', '+' .. goldText(step.gold), tip = tr('+%s de ouro (no banco)', formatNumber(step.gold)) },
+        (step.gold or 0) > 0 and { 'gold', '+' .. goldText(step.gold), tip = tr('+%s de gold (no banco)', formatNumber(step.gold)) },
         (step.charms or 0) > 0 and { 'charms', '+' .. step.charms, tip = tr('+%d charm points', step.charms) },
         step.milestone and { 'star', '', tip = tr('Etapa de marco: +%d Hunt Points de bônus.', trail.milestonePoints or 0) },
     }, { gap = 14 })
@@ -1555,7 +1555,7 @@ renderTrailList = function()
     end
     local bonusText = (trail.milestoneShare or 0) > 0 and tr('+%d%% dos pontos da etapa', trail.milestoneShare) or tr('+%d', trail.milestonePoints or 0)
     panel.where:setPhantom(false)
-    panel.where:setTooltip(tr('Cada etapa: experiência em níveis (pelo level da etapa, a dificuldade e a medalha) e pontos que crescem com as kills; a cada %d etapas, %s de bônus. As Linked Tasks inteiras valem %s pontos.',
+    panel.where:setTooltip(tr('Cada etapa: experiência em levels (pelo level da etapa, a dificuldade e a medalha) e pontos que crescem com as kills; a cada %d etapas, %s de bônus. As Linked Tasks inteiras valem %s pontos.',
         trail.milestoneEvery or 5, bonusText, formatNumber(trail.totalPoints or 0))
         .. ((trail.totalCharms or 0) > 0 and tr(' E %s charm points.', formatNumber(trail.totalCharms)) or ''))
 
@@ -2648,7 +2648,7 @@ function handlers.done(data)
     end
     local first = tr('+%s exp', goldText(data.experience))
     if (tonumber(data.gold) or 0) > 0 then
-        first = first .. tr(' · +%s ouro', goldText(data.gold))
+        first = first .. tr(' · +%s gold', goldText(data.gold))
     end
     local outfit = outfitOf(data.outfit)
     if outfit.type == 0 and outfit.auxType == 0 then
