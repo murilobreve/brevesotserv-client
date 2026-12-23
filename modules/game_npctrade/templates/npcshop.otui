@@ -268,7 +268,7 @@ MythosWindow
         font: verdana-11px-antialised
         color: #909090
         visible: false
-        !text: tr('Sell them one by one')
+        !text: tr('You have no loot to sell')
 
   BrevesSection
     id: choice

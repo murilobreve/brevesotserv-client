@@ -1170,8 +1170,11 @@ end
 function closeShop()
     local open = trader.isTradeOpen
     trader:onCloseNpcTrade()
-    if open and g_game.isOnline() then
-        g_game.closeNpcTrade()
+    if g_game.isOnline() then
+        if open then
+            g_game.closeNpcTrade()
+        end
+        trader:endTalk()
     end
 end
 

@@ -2004,7 +2004,9 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
             end
             processedText = processedText:gsub("{([^}]+)}", "%1")
             staticMessage = processedText
-            staticText:setColor(speaktype.color)
+        elseif mode == MessageModes.Say and not isPlayerSpeaking(name, level, creaturePos) then
+            -- (a NPC calling out: the braces mark its words only in the chat)
+            staticMessage = staticMessage:gsub('{([^}]+)}', '%1')
         end
 
         staticText:addMessage(name, mode, staticMessage)

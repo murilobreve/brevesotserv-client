@@ -62,7 +62,7 @@ local EXACT = {
     ['You already claimed your reward.'] = 'Você já pegou este prêmio.',
     ['No loot.'] = 'Sem loot.',
     ['One minute of stamina has been refilled.'] = 'Voltou 1 minuto de stamina.',
-    ['You are no longer refilling stamina, since you left a regeneration zone.'] = 'A stamina parou de encher. Ela volta a encher quando você descansa na cidade.',
+    ['You are no longer refilling stamina, since you left a regeneration zone.'] = 'A stamina parou de encher: ela só enche em área protegida, como o templo.',
     ['You are no longer refilling stamina, because your stamina is already full.'] = 'A sua stamina está cheia.',
     ['You are poisoned.'] = 'Você está envenenado.',
     ['You are drowning.'] = 'Você está se afogando.',
@@ -133,7 +133,7 @@ local function loot(rest)
     if rest == ' but none of the dropped items' and ruleLeft() then
         local loots = modules.game_quickloot.QuickLoot
         local least = loots.priceMin and tonumber(loots.priceMin())
-        return least and '. Ficaram os itens de menos de ' .. least .. ' gold.' or '. Os itens baratos ficaram.'
+        return least and '. No corpo ficou o que vale menos de ' .. least .. ' gold.' or '. O que vale pouco ficou no corpo.'
     end
     local gold = rest:match('^, but you only looted (%d+) of the dropped gold$')
     return rest == '' and '.' or gold and ' e ' .. gold .. ' gold (sobrou no corpo).' or LOOT_REST[rest] or '.'

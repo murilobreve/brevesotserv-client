@@ -224,7 +224,17 @@ function controllerNpcTrader:leaveNpc()
     self:onCloseNpcTrade()
     if g_game.isOnline() then
         g_game.closeNpcTrade()
+        self:endTalk()
     end
+end
+
+-- what he closed stays closed: the talk ends on the server too. It went on
+-- there, and its window came back over the map when he walked away
+local ENDING = 700
+local endedAt = -ENDING
+function controllerNpcTrader:endTalk()
+    endedAt = g_clock.millis()
+    g_game.closeNpcChannel()
 end
 
 -- the template's own words, in the player's language
@@ -292,6 +302,10 @@ function onNpcChatWindow(data)
     -- The server appends every greeting NPC to the list and builds the buttons from the
     -- LAST id (the active conversation); npcIds[1] is the oldest, e.g. a bystander that
     -- happened to be in talk range. Showing npcIds[1] paints the wrong name and outfit.
+    -- (while the talks end one by one, each still sends the window of the next)
+    if g_clock.millis() - endedAt < ENDING then
+        return
+    end
     local creature = g_map.getCreatureById(data.npcIds[#data.npcIds])
     if creature then
         controllerNpcTrader:initNpcWindow(creature, data.buttons)

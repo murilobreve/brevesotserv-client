@@ -135,8 +135,7 @@ void StaticText::compose()
                || m_mode == Otc::MessageBarkLow || m_mode == Otc::MessageBarkLoud) {
         m_color = MESSAGE_COLOR2;
     } else if (m_mode == Otc::MessageNpcFrom || m_mode == Otc::MessageNpcFromStartBlock) {
-        text += m_name;
-        text += " says:\n";
+        // (no "Name says:": his name is already over his head)
         m_color = MESSAGE_COLOR3;
     } else {
         g_logger.warning("Unknown speak type: {}", static_cast<uint8_t>(m_mode));

@@ -1021,6 +1021,39 @@ local function distanceTo(npc)
     return math.max(math.abs(mine.x - his.x), math.abs(mine.y - his.y))
 end
 
+-- only the NPC nearest to the player answers a "hi" (npc_handler.lua,
+-- isNearestGreeter): from this spot, is it this one?
+local function answersFrom(npc, pos)
+    local function rank(other)
+        local dx, dy = math.abs(other.x - pos.x), math.abs(other.y - pos.y)
+        return math.max(dx, dy) * 1000 + dx * dx + dy * dy
+    end
+    local mine = rank(npc:getPosition())
+    for _, creature in ipairs(g_map.getSpectators(pos, false) or {}) do
+        if creature:isNpc() and creature:getId() ~= npc:getId() and rank(creature:getPosition()) <= mine then
+            return false
+        end
+    end
+    return true
+end
+
+-- the NPC whose body covers this tile: he is drawn over the tiles behind him,
+-- and a click on his head said "There is no way"
+local function npcOver(pos)
+    local tile = pos and g_map.getTile(pos)
+    if not tile or tile:isWalkable() then
+        return nil
+    end
+    for _, step in ipairs({ { 1, 1 }, { 0, 1 }, { 1, 0 } }) do
+        local near = g_map.getTile({ x = pos.x + step[1], y = pos.y + step[2], z = pos.z })
+        local creature = near and near:getTopCreature()
+        if creature and creature:isNpc() then
+            return creature
+        end
+    end
+    return nil
+end
+
 -- the nearest tile to the player he can stand on and be heard by the NPC
 local function tilesNear(npc)
     local mine, his = g_game.getLocalPlayer():getPosition(), npc:getPosition()
@@ -1030,7 +1063,9 @@ local function tilesNear(npc)
             local pos = { x = his.x + dx, y = his.y + dy, z = his.z }
             local tile = g_map.getTile(pos)
             if tile and tile:isWalkable() and tile:isPathable() then
-                list[#list + 1] = { pos = pos, far = math.max(math.abs(mine.x - pos.x), math.abs(mine.y - pos.y)) }
+                local far = math.max(math.abs(mine.x - pos.x), math.abs(mine.y - pos.y))
+                -- (first the ones where no other NPC would answer for him)
+                list[#list + 1] = { pos = pos, far = far + (answersFrom(npc, pos) and 0 or 100) }
             end
         end
     end
@@ -1049,7 +1084,7 @@ function talkToNpc(npc)
     if modules.game_npctrade and modules.game_npctrade.expectShop then
         modules.game_npctrade.expectShop(npc:getName(), npc)
     end
-    if distance <= NPC_TALK_RANGE then
+    if distance <= NPC_TALK_RANGE and answersFrom(npc, g_game.getLocalPlayer():getPosition()) then
         g_game.talk('hi')
         return
     end
@@ -1065,6 +1100,9 @@ function talkToNpc(npc)
         end
     end
     if not goal then
+        if distance <= NPC_TALK_RANGE then
+            g_game.talk('hi')
+        end
         return
     end
     local tries = 0
@@ -1075,7 +1113,9 @@ function talkToNpc(npc)
             return
         end
         local left = distanceTo(npc)
-        if left and left <= NPC_TALK_RANGE then
+        local here = g_game.getLocalPlayer():getPosition()
+        local there = here.x == goal.x and here.y == goal.y
+        if left and left <= NPC_TALK_RANGE and (there or answersFrom(npc, here)) then
             g_game.talk('hi')
         elseif left and tries < 32 then
             npcWalkEvent = scheduleEvent(near, 250)
@@ -1363,7 +1403,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
         if mouseButton == MouseLeftButton and keyboardModifiers == KeyboardNoModifier and not g_mouse.isPressed(MouseRightButton) then
             -- and one on a NPC talks to it, walking there first ("There is no
             -- way" too: its tile is taken)
-            local npc = creatureThing and creatureThing:isNpc() and creatureThing or nil
+            local npc = creatureThing and creatureThing:isNpc() and creatureThing or not creatureThing and npcOver(autoWalkPos) or nil
             if npc and npc:getPosition().z == player:getPosition().z then
                 talkToNpc(npc)
                 return true

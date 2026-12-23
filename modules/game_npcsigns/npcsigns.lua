@@ -98,6 +98,26 @@ mark = function(creature, tries)
     widget:setVisible(sameFloor(creature))
 end
 
+-- what he says is drawn in the sign's place: the sign waits for it to go
+local SPEECH_TIME = 4500
+local function onTalk(name, level, mode, text, channelId, position)
+    if not position then
+        return
+    end
+    for id, widget in pairs(shown) do
+        local npc = owners[id]
+        if npc and npc:getName() == name and not widget:isDestroyed() then
+            widget:setVisible(false)
+            removeEvent(widget.speechEvent)
+            widget.speechEvent = scheduleEvent(function()
+                if not widget:isDestroyed() then
+                    widget:setVisible(sameFloor(npc))
+                end
+            end, SPEECH_TIME)
+        end
+    end
+end
+
 -- the player changed floor: the signs of the other floors hide
 local function refresh()
     for id, widget in pairs(shown) do
@@ -141,7 +161,7 @@ function init()
     g_ui.importStyle('npcsigns')
     connect(Creature, { onAppear = mark, onDisappear = unmark })
     connect(LocalPlayer, { onPositionChange = onPlayerMove })
-    connect(g_game, { onGameStart = markAll, onGameEnd = clear })
+    connect(g_game, { onGameStart = markAll, onGameEnd = clear, onTalk = onTalk })
     if g_game.isOnline() then
         markAll()
     end
@@ -150,6 +170,6 @@ end
 function terminate()
     disconnect(Creature, { onAppear = mark, onDisappear = unmark })
     disconnect(LocalPlayer, { onPositionChange = onPlayerMove })
-    disconnect(g_game, { onGameStart = markAll, onGameEnd = clear })
+    disconnect(g_game, { onGameStart = markAll, onGameEnd = clear, onTalk = onTalk })
     clear()
 end
