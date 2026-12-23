@@ -110,12 +110,14 @@ end
 -- every change of floor since the arrival, { from, to }). A step of the
 -- player's own ends it.
 local HOME_LIMIT = 90000
-local HOME_TRIES = 120 -- half seconds he may stand still: time to kill what blocks him
+local HOME_TRIES = 60 -- seconds he may stand still: time to kill what blocks him
+local HOME_STILL = 1000 -- ms in one place: the walk ended, whatever isAutoWalking says
 local STAIRS_COLOR = 210 -- the minimap's yellow: stairs, ladders and holes
 path = {}
 local homeUntil
 local homeEvent
 local homeTries = 0
+local homeAt, homeAtSince -- where he is, and since when
 
 local function near(a, b, range)
     return a.z == b.z and math.max(math.abs(a.x - b.x), math.abs(a.y - b.y)) <= range
@@ -200,8 +202,17 @@ local function homeStep()
         modules.game_hunttasks.goHome()
         return
     end
-    if not player:isWalking() and not player:isAutoWalking() then
-        homeTries = homeTries + 1
+    -- (a step the server refuses leaves isAutoWalking true with nobody
+    -- walking: he stood among trolls until the time ran out, with no word)
+    local now = g_clock.millis()
+    if player:isWalking() or not homeAt or homeAt.x ~= pos.x or homeAt.y ~= pos.y or homeAt.z ~= pos.z then
+        if homeAt then
+            homeTries = 0
+        end
+        homeAt, homeAtSince = pos, now
+    end
+    if homeTries == 0 and not player:isWalking() and not player:isAutoWalking() or now - homeAtSince >= HOME_STILL then
+        homeTries, homeAtSince = homeTries + 1, now
         if homeTries > HOME_TRIES then
             lost(tr('The way back is blocked. Kill what is around you and try again.'))
             return
@@ -248,7 +259,7 @@ function walkHome()
     if g_game.isAttacking() then
         g_game.cancelAttack()
     end
-    homeTries = 0
+    homeTries, homeAt = 0, nil
     homeUntil = g_clock.millis() + HOME_LIMIT
     homeStep()
     return true
