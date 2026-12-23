@@ -142,6 +142,41 @@ TaskRunHero < TaskHero
     font: verdana-11px-antialised
     color: #909090
 
+// the free task that runs: its difficulty and time beside the level, what it
+// pays in two lines (the buttons take the right side)
+TaskFreeHero < TaskHero
+  TaskTierChip
+    id: chip
+    anchors.verticalCenter: level.verticalCenter
+    anchors.left: kills.right
+    margin-left: 6
+
+  Label
+    id: clock
+    anchors.left: chip.right
+    anchors.verticalCenter: chip.verticalCenter
+    margin-left: 12
+    text-auto-resize: true
+    font: Verdana Bold-13px
+    color: #ffffff
+
+  MythosFacts
+    id: more
+    anchors.top: pays.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-top: 5
+
+  Label
+    id: medal
+    anchors.top: more.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+
 // the free task's card. The title sits in the section strip, above the
 // padding
 TaskCard < BrevesSection
@@ -164,7 +199,7 @@ TaskCard < BrevesSection
     anchors.fill: parent
     visible: false
 
-    TaskRunHero
+    TaskFreeHero
       id: hero
       anchors.top: parent.top
       anchors.left: parent.left

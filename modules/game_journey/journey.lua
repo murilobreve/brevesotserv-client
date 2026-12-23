@@ -19,7 +19,7 @@ local OPCODE = 136
 -- tira", and of its panel "tbm tira isso"): no window, no steps, no gold
 -- rows, whatever the server answers (PANEL).
 -- What is left is ONE card, for a character that never went hunting: the hunt
--- for its level and "Hunt now". It goes away for good with the first hunt or
+-- for its level and "Go hunt". It goes away for good with the first hunt or
 -- its x.
 local PANEL = false
 local IDLE_SECONDS = 25 -- standing still in a protection zone, before the card
@@ -468,7 +468,7 @@ local function showCard(hunt)
         card.rates:setText(locale and locale.name == 'pt' and rates:gsub('(%d)%.(%d)', '%1,%2') or rates)
         card.creature:setOutfit(outfitOf(hunt.outfit))
     end
-    card.goButton:setText(tr('Hunt now'))
+    card.goButton:setText(tr('Go hunt'))
     card.goButton.onClick = function()
         wentAt = os.time()
         if task and modules.game_hunttasks and modules.game_hunttasks.teleport then

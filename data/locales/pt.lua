@@ -682,6 +682,7 @@ locale = {
     ["Influenced monster: it has more health and hits harder, but gives more experience and dust for the Exaltation Forge."] = "Monstro influenciado: tem mais vida e bate mais forte, mas dá mais XP e dust para a Exaltation Forge.",
     ["The number, from 1 to 5, is its strength."] = "O número, de 1 a 5, é a força dele.",
     ["Fiendish monster: far stronger, it gives a lot of experience and slivers for the Exaltation Forge."] = "Monstro diabólico: bem mais forte, dá muita XP e slivers para a Exaltation Forge.",
+    ["Go"] = "Ir",
     -- the words of the first screen, the shops and the hotkeys (2026-12-23)
     ["Talk"] = "Falar",
     ["Inspect"] = "Inspecionar",

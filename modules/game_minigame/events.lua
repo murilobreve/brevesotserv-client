@@ -212,7 +212,7 @@ local function shortReason(event)
         return L('Lotado')
     end
     local why = tostring(event.blocked or '')
-    local level = event.war and why:match('(%d+)')
+    local level = (event.war or event.truco) and why:match('level (%d+)')
     if level then
         return L('Abre no level %s', level)
     elseif event.fight then
@@ -227,22 +227,25 @@ end
 
 -- The one thing a row says at its right: { day, hour } while it is closed;
 -- { open = its words, go = the button's } when he can go now; { why } when he
--- cannot. `order`: the open ones first, then by the hour, then what is
--- open at any hour.
+-- cannot. `order`: what he can enter now, then by the hour (one above his
+-- level too, by its own), then what has no hour and is shut to him.
 local function stateOf(event)
     if event.truco then
-        return { open = L('Aberto agora'), go = L('Jogar'), order = 200000 }
+        if event.blocked then
+            return { why = shortReason(event), order = 200000 }
+        end
+        return { open = L('Aberto agora'), go = L('Jogar'), order = -1 }
     elseif event.war and event.blocked then
         -- (its next hour too, in the place of the others')
         local day, hour = whenOf(event)
-        return { why = shortReason(event), day = day, hour = hour, order = 100000 }
+        return { why = shortReason(event), day = day, hour = hour, order = tonumber(event.next) or 0 }
     elseif event.war and event.live then
         return { open = L('Aberto agora'), go = L('Entrar'), order = -2 }
     elseif event.joined then
         return { open = event.open and L('Você está inscrito') or L('Você está jogando'), order = -3 }
     elseif event.open then
         if event.full or event.blocked then
-            return { why = shortReason(event), order = -1 }
+            return { why = shortReason(event), order = 0 }
         end
         return { open = L('Aberto agora'), go = L('Entrar'), order = -2 }
     end
@@ -255,7 +258,7 @@ local function roomsState()
     if mine then
         return { open = L('Você está na sala %d', tonumber(mine) or 0), order = -4 }
     end
-    return { open = L('Aberto agora'), go = L('Jogar'), order = 199999 }
+    return { open = L('Aberto agora'), go = L('Jogar'), order = -1.5 }
 end
 
 -- `size`: 36 in a row, 72 on the event's page
@@ -386,6 +389,7 @@ renderDetail = function()
     other:setTooltip('')
     if event.truco then
         go:setText(L('Jogar'))
+        go:setVisible(not event.blocked)
         go.onClick = eventGo
     elseif event.war then
         go:setText(event.live and L('Entrar') or L('Treinar agora'))
@@ -729,7 +733,6 @@ function render()
     if hub and (chosen == ROOMS and not hasRooms or chosen ~= ROOMS and not eventOf(chosen)) then
         chosen = nil
     end
-    -- the open ones, then by the hour, then what is open at any hour
     local order, keys = {}, {}
     for index, event in ipairs(events) do
         keys[#keys + 1] = event.key

@@ -256,15 +256,16 @@ local function levelAndRooms(level, rooms)
     return text
 end
 
--- what a task pays, an icon and a number each
+-- what a task pays, an icon and a number each: two lines, the running card
+-- has its buttons beside them
 local function rewardFacts(xp, experience, points, charms, gold)
     local lv = xp and xp.levels and xp.levels.bronze
     return {
         (lv or experience) and { 'exp', lv and TaskTier.levelsBetween(lv, xp.levels.ouro) .. (xp.cut and ' (' .. cutShare() .. '%)' or '') or '+' .. goldText(experience), tip = xp and expTooltip(xp) or tr('+%s de experiência', formatNumber(experience)) },
         { 'points', '+' .. (points or 0) .. ' Hunt Points', tip = say('Os Hunt Points compram na aba Hunt Points.', 'Hunt Points buy things in the Hunt Points tab.') },
+    }, {
         (gold or 0) > 0 and { 'gold', '+' .. goldText(gold) .. ' gold', tip = tr('+%s de gold (no banco)', formatNumber(gold)) },
-        -- (no room for the words beside the running card's buttons)
-        (charms or 0) > 0 and { 'charms', '+' .. charms, tip = tr('+%d charm points', charms) .. '\n' .. say('Liberam charms no Bestiário.', 'They unlock charms in the Bestiary.') },
+        (charms or 0) > 0 and { 'charms', '+' .. charms .. ' charm points', tip = tr('+%d charm points', charms) .. '\n' .. say('Liberam charms no Bestiário.', 'They unlock charms in the Bestiary.') },
     }
 end
 
@@ -1260,7 +1261,9 @@ local function renderDaily()
     hero.kills:setPhantom(not daily.extra)
     hero.kills:setTooltip(daily.extra and tr('Task além das do dia: %s.', extraShareText()) or '')
     local xp = type(daily.xp) == 'table' and daily.xp or nil
-    Facts.fill(hero.pays, rewardFacts(xp, daily.experience or state.dailyExp, daily.points, daily.charms, daily.gold), { gap = 16 })
+    local first, second = rewardFacts(xp, daily.experience or state.dailyExp, daily.points, daily.charms, daily.gold)
+    Facts.fill(hero.pays, first, { gap = 16 })
+    Facts.fill(hero.more, second, { gap = 16 })
     renderClock(hero, 'daily')
     local step = degreeOf(daily.degree)
     hero.chip:setPhantom(step == nil)
@@ -2096,14 +2099,14 @@ function updateBarTeleports()
         barTeleportEvent = nil
     end
     local left = teleportReadyAt - os.time()
-    local text = left > 0 and string.format('%d:%02d', math.floor(left / 60), left % 60) or tr('Ir caçar')
+    local text = left > 0 and string.format('%d:%02d', math.floor(left / 60), left % 60) or say('Ir', 'Go')
     local tooltip = tr('Leva você direto para a hunt deste monstro, de graça. Só fora de combate (em área protegida ou sem battle), a cada 5 segundos.')
     local daily = state and state.daily
     local dailyOn = state and state.teleportDaily and daily and daily.monster and not daily.done
     local trail = state and state.trail
     local trailOn = state and state.teleportTrail and trail and not trail.finished
     -- on a bar short of room
-    local short = left > 0 and text or tr('Hunt')
+    local short = text
     panel.setFeatureAction('tasks', dailyOn and text or nil, tooltip, function() send({ action = 'teleport', which = 'daily' }) end, left <= 0, short, 'teleport_small')
     panel.setFeatureAction('trail', trailOn and text or nil, tooltip, function() send({ action = 'teleport', which = 'trail' }) end, left <= 0, short, 'teleport_small')
     if left > 0 and (dailyOn or trailOn) then
