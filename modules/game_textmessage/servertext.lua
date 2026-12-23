@@ -51,7 +51,7 @@ local EXACT = {
     ['You just lost your daily reward streak.'] = 'A sua sequência de prêmios diários recomeçou.',
     ['Creature is not reachable.'] = 'Não dá para alcançar a criatura.',
     ['Player is not reachable.'] = 'Não dá para alcançar o jogador.',
-    ['This action is not permitted in a protection zone.'] = 'Aqui é área protegida: ninguém luta.',
+    ['This action is not permitted in a protection zone.'] = 'Aqui é área protegida: saia dela para lutar.',
     ['You may not attack this player.'] = 'Você não pode atacar este jogador.',
     ['You may not attack this creature.'] = 'Esta criatura não pode ser atacada.',
     ['You may not attack a person in a protection zone.'] = 'O alvo está em área protegida.',
@@ -187,7 +187,7 @@ local PATTERNS = {
         end
         name = name:gsub('^an? ', ''):gsub('^the ', '')
         -- (the names stay in English, the little words around them do not)
-        items = items:gsub('gold coins?%f[%A]', 'gold'):gsub('^an? ', ''):gsub(', an? ', ', ')
+        items = items:gsub('gold coins?%f[%A]', 'gold'):gsub('^an? ', ''):gsub(', an? ', ', '):gsub('{(%d+)|an? ', '{%1|')
         return 'Loot de ' .. name .. ': ' .. (items == 'nothing.' and 'nada.' or items)
     end },
     { '^You gained (%d+) experience points?%.(.*)$', function(exp, rest)
