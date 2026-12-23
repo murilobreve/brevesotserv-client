@@ -582,7 +582,7 @@ function displayMessage(mode, text)
         return
     end
     -- (a step of the walk back to town that a monster took: it tries again)
-    if text == 'Sorry, not possible.' and modules.game_huntmark and modules.game_huntmark.goingHome and modules.game_huntmark.goingHome() then
+    if (text == 'Sorry, not possible.' or text == 'There is not enough room.') and modules.game_huntmark and modules.game_huntmark.goingHome and modules.game_huntmark.goingHome() then
         return
     end
     -- (running into somebody on the football pitch is part of the match)

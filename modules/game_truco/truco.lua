@@ -505,9 +505,13 @@ local function drawScore()
     if not panel then
         return
     end
-    -- (between two games there is no score: only who sits there keeps the
-    -- box, for the stake and Levantar)
-    if not near() or (state.phase == 'lobby' and not state.me) then
+    -- (between two games there is no score, nor with the chairs empty: only
+    -- who sits there keeps the box, for the stake and Levantar)
+    local seated = false
+    for seat = 1, 4 do
+        seated = seated or (state and state.seats and state.seats[seat]) and true or false
+    end
+    if not near() or not state.me and (state.phase == 'lobby' or not seated) then
         dropScore()
         return
     end

@@ -2784,7 +2784,7 @@ function selectTab(tab)
     window.shopTab:setVisible(not split)
     window.sectionIntro:setVisible(split)
     window:setText(tr(split and SECTIONS[tab].title or tab == 'shop' and not shopInTasks and SECTIONS.shop.title or 'Tasks'))
-    window.tabHint:setText(split and '' or tab == 'tasks' and say('Você escolhe o monstro. Até 3 por dia.', 'You pick the monster. Up to 3 a day.')
+    window.tabHint:setText(split and '' or tab == 'tasks' and say('Você escolhe o monstro, todo dia.', 'You pick the monster, every day.')
         or tab == 'trail' and say('Em ordem, uma vez cada. Paga mais gold.', 'In order, once each. Pays more gold.') or '')
     if not messageEvent then
         idleMessage()
