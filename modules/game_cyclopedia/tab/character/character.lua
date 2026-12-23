@@ -780,29 +780,10 @@ function Cyclopedia.loadCharacterGeneralStats(data, skills)
     Cyclopedia.setCharacterSkillPercent("level", data.levelPercent, text)
     Cyclopedia.setCharacterSkillValue("experience", comma_value(player:getExperience()))
 
-    local expGainRate = data.baseExpGain + data.XpBoostPercent
-    local hasStoreExpBonus = data.XpBoostPercent > 0
-    local hasStaminaBonus = data.staminaMinutes / 60 >= 3
-
-    expGainRate = hasStaminaBonus and expGainRate * 1.5 or expGainRate
-
-    local staminaBonusTime = string.format("%02d:%02d", math.floor(math.min(data.staminaMinutes, 180) / 60),
-        math.min(data.staminaMinutes, 180) % 60)
-    local storeExpBonusTime = format(data.XpBoostBonusRemainingTime)
-    local expGainRateTooltip = string.format(
-        "Your current XP gain rate amounts to %d%%.\nYour XP gain rate is calculated as follows:\n- Base XP gain rate: %d%%",
-        expGainRate, data.baseExpGain)
-
-    expGainRateTooltip = hasStoreExpBonus and expGainRateTooltip ..
-                             string.format("\n- XP boost: %d%% (%s h remaining).", data.XpBoostPercent,
-            storeExpBonusTime) or expGainRateTooltip
-    expGainRateTooltip = hasStaminaBonus and expGainRateTooltip ..
-                             string.format("\n- Stamina bonus: x1.5 (%s h remaining).", staminaBonusTime) or
-                             expGainRateTooltip
-
-    UI.CharacterStats.expGainRate:setTooltip(expGainRateTooltip)
-    -- UI.CharacterStats.expGainRate:setTooltipAlign(AlignTopLeft)
-    Cyclopedia.setCharacterSkillValue("expGainRate", comma_value(expGainRate) .. "%")
+    -- the same number and words as the Skills window
+    local rates = modules.game_skills
+    UI.CharacterStats.expGainRate:setTooltip(rates.getExperienceRateTooltip())
+    Cyclopedia.setCharacterSkillValue("expGainRate", rateText(rates.getExperienceRate()))
     Cyclopedia.setCharacterSkillValue("health", comma_value(data.maxHealth))
     Cyclopedia.setCharacterSkillValue("mana", comma_value(data.mana))
     Cyclopedia.setCharacterSkillValue("soul", data.soul)

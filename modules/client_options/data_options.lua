@@ -173,7 +173,7 @@ return {
     showPrivateMessagesInConsole      = true,
     showOthersStatusMessagesInConsole = false,
     showPrivateMessagesOnScreen       = true,
-    showLootMessagesOnScreen          = true,
+    showLootMessagesOnScreen          = false,
     showHighlightedUnderline          = {
         value = false,
         action = function(value, options, controller, panels, extraWidgets)

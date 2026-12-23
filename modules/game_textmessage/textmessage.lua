@@ -19,12 +19,12 @@ MessageSettings = {
     centerRed = {
         color = TextColors.red,
         consoleTab = 'Server Log',
-        screenTarget = 'lowCenterLabel'
+        screenTarget = 'middleCenterLabel'
     },
     centerGreen = {
         color = TextColors.green,
         consoleTab = 'Server Log',
-        screenTarget = 'highCenterLabel',
+        screenTarget = 'middleCenterLabel',
         consoleOption = 'showInfoMessagesInConsole'
     },
     centerHKGreen = {
@@ -125,7 +125,7 @@ MessageSettings = {
     loot = {
         color = TextColors.white,
         consoleTab = 'Loot',
-        screenTarget = 'highCenterLabel',
+        screenTarget = 'middleCenterLabel',
         consoleOption = 'showInfoMessagesInConsole',
         colored = true
     },
@@ -207,6 +207,7 @@ function init()
     end
 
     connect(g_game, 'onGameEnd', clearMessages)
+    ProtocolGame.registerOpcode(GameServerOpcodes.GameServerTextMessage, onTextMessagePacket)
     g_ui.importStyle('positionwindow')
     messagesPanel = g_ui.loadUI('textmessage', modules.game_interface.getRootPanel())
     messagesPanel.onGeometryChange = function()
@@ -219,16 +220,18 @@ function init()
     end
 end
 
--- Where the look, loot, warning and event messages show on the game screen:
--- two sliders (0-100) in the "Screen Messages" window of the Mythos panel.
--- 50/50 is the middle of the screen. Hotkey use messages stay in the middle.
+-- Where the look, warning and event messages show on the game screen: two
+-- sliders (0-100) in the "Screen Messages" window of the Mythos panel. They
+-- start in the middle near the top, under the boss bar: over the character
+-- they covered the fight (the owner, 2026-12-23).
 local POSITION_X, POSITION_Y = 'screen_messages_x', 'screen_messages_y'
-local PANEL_HEIGHT = 60 -- three message lines
+local DEFAULT_X, DEFAULT_Y = 50, 20
+local PANEL_HEIGHT = 60 -- a message of some lines
 local positionWindow, panelRow
 
 local function savedPosition()
-    local x = g_settings.getNumber(POSITION_X, 50)
-    local y = g_settings.getNumber(POSITION_Y, 50)
+    local x = g_settings.getNumber(POSITION_X, DEFAULT_X)
+    local y = g_settings.getNumber(POSITION_Y, DEFAULT_Y)
     return math.max(0, math.min(100, x)), math.max(0, math.min(100, y))
 end
 
@@ -265,18 +268,163 @@ function applyPosition()
     end
 end
 
-local function showSample()
-    local label = messagesPanel and messagesPanel:recursiveGetChildById('highCenterLabel')
+-- A card over the top of the map (a task to take, a relic to choose) has the
+-- notices' place while it is open: they go to the foot of the map, over the
+-- line of the hotkeys. Asked when a notice or a card shows, never per frame.
+local CARDS = { TaskSuggestCard = true, TaskRelicCard = true, TaskCallBanner = true, BossTopBar = true,
+    MinigameHud = true, FootScore = true, TrucoScore = true }
+
+local function placeNotice()
+    local map = modules.game_interface.getMapPanel()
+    local panel = messagesPanel and messagesPanel:getChildById('centerTextMessagePanel')
+    if not map or not panel then
+        return
+    end
+    local x, y = savedPosition()
+    local top = math.floor(math.max(0, messagesPanel:getHeight() - PANEL_HEIGHT) * y / 100)
+    local from, left = messagesPanel:getY() + top, panel:getX()
+    for _, child in ipairs(map:getChildren()) do
+        if CARDS[child:getStyleName()] and child:isVisible() and child:getY() < from + PANEL_HEIGHT - 16
+            and child:getY() + child:getHeight() > from and child:getX() < left + panel:getWidth()
+            and child:getX() + child:getWidth() > left then
+            top = messagesPanel:recursiveGetChildById('hotkeyCenterLabel'):getY() - messagesPanel:getY() - 48
+            break
+        end
+    end
+    if panel:getMarginTop() ~= top then
+        panel:setMarginTop(top)
+    end
+end
+
+-- for the module of a card that just showed (its place is known a frame later,
+-- or when it is done sliding in)
+function makeRoom(delay)
+    scheduleEvent(placeNotice, delay or 1)
+end
+
+-- The middle of the screen shows one message at a time. A message that says
+-- the same with other numbers takes the place of the first ("+15 dust" of
+-- each kill); another one waits until the one on screen had time to be read.
+-- The answer to a look shows at once; a warning too, or right after the warning
+-- on screen. Everything is in the
+-- Server Log anyway, so of many only the last ones wait.
+local READ_TIME, MOST_WAITING = 1800, 3
+local LOOK, WARNING = 2, 1 -- what goes ahead of the others
+local noticeShown -- { key, since, rank }
+local waiting = {}
+local noticeEvent
+
+local nextNotice
+
+local function drawNotice(notice)
+    local label = messagesPanel:recursiveGetChildById('middleCenterLabel')
+    label:setColor(notice.color)
+    if notice.colored then
+        label:setColoredText(notice.text)
+    else
+        label:setText(notice.text)
+    end
+    label:setVisible(true)
+    placeNotice()
+    removeEvent(noticeEvent)
+    noticeShown = { key = notice.key, since = g_clock.millis(), rank = notice.rank }
+    noticeEvent = scheduleEvent(nextNotice, #waiting > 0 and READ_TIME or notice.time)
+end
+
+nextNotice = function()
+    noticeEvent = nil
+    local notice = table.remove(waiting, 1)
+    if notice then
+        drawNotice(notice)
+        return
+    end
+    noticeShown = nil
+    if messagesPanel then
+        messagesPanel:recursiveGetChildById('middleCenterLabel'):setVisible(false)
+    end
+end
+
+local function showNotice(text, color, colored, rank)
+    local notice = { text = text, color = color, colored = colored, time = calculateVisibleTime(text),
+        rank = rank or 0, key = text:gsub('%d[%d%.,]*', '#') }
+    if not noticeShown or noticeShown.key == notice.key or notice.rank == LOOK or notice.rank > noticeShown.rank then
+        drawNotice(notice)
+        return
+    end
+    for index, other in ipairs(waiting) do
+        if other.key == notice.key then
+            waiting[index] = notice
+            return
+        end
+    end
+    local place = #waiting + 1
+    while place > 1 and waiting[place - 1].rank < notice.rank do
+        place = place - 1
+    end
+    table.insert(waiting, place, notice)
+    if #waiting > MOST_WAITING then
+        -- (the oldest of the least important goes)
+        local out = #waiting
+        while out > 1 and waiting[out - 1].rank == waiting[out].rank do
+            out = out - 1
+        end
+        table.remove(waiting, out)
+    end
+    removeEvent(noticeEvent)
+    noticeEvent = scheduleEvent(nextNotice, math.max(1, READ_TIME - (g_clock.millis() - noticeShown.since)))
+end
+
+-- The experience of a kill: small, beside the character, and the kills of one
+-- moment as one number. The engine writes it over the head, in the way of the
+-- damage and the name, so this module reads that message itself.
+local EXPERIENCE_CODE = 26 -- MessageExp on the wire (protocolcodes.cpp); 25 is a heal
+local EXPERIENCE_MERGE, EXPERIENCE_TIME = 1000, 2500
+local gained, gainedAt, gainedPending = 0, 0, false
+
+local function drawExperience()
+    gainedPending = false
+    local label = messagesPanel and messagesPanel:getChildById('experienceLabel')
     if not label then
         return
     end
-    label:setText(tr('Messages show here.'))
-    label:setColor(TextColors.green)
+    label:setText('+' .. comma_value(gained) .. ' XP')
     label:setVisible(true)
     removeEvent(label.hideEvent)
     label.hideEvent = scheduleEvent(function()
         label:setVisible(false)
-    end, 3000)
+    end, EXPERIENCE_TIME)
+end
+
+local function gainExperience(value)
+    local now = g_clock.millis()
+    if now - gainedAt > EXPERIENCE_MERGE then
+        gained, gainedAt = 0, now
+    end
+    gained = gained + value
+    -- (a spell that kills thirty: one text, on the next frame)
+    if not gainedPending then
+        gainedPending = true
+        scheduleEvent(drawExperience, 1)
+    end
+end
+
+function onTextMessagePacket(protocol, msg)
+    if msg:peekU8() ~= EXPERIENCE_CODE or g_game.getClientVersion() < 1332 then
+        return ProtocolGame.NOT_MINE
+    end
+    msg:getU8()
+    msg:skipBytes(5) -- the position: the player's own
+    local value = msg:getU64()
+    msg:getU8() -- the colour
+    local text = msg:getString()
+    if g_app.isDrawingTexts() then
+        gainExperience(value)
+    end
+    signalcall(g_game.onTextMessage, MessageModes.Exp, text)
+end
+
+local function showSample()
+    showNotice(tr('Messages show here.'), TextColors.green, false, LOOK)
 end
 
 local function setPosition(x, y)
@@ -313,8 +461,8 @@ function togglePositionWindow()
         setPosition(horizontal:getValue(), value)
     end
     positionWindow:getChildById('centerButton').onClick = function()
-        horizontal:setValue(50)
-        vertical:setValue(50)
+        horizontal:setValue(DEFAULT_X)
+        vertical:setValue(DEFAULT_Y)
     end
     local zoom = positionWindow:getChildById('mapZoom')
     zoom:addOption(tr('Original (15 x 11 tiles)'), 'original')
@@ -358,6 +506,7 @@ function terminate()
     end
 
     disconnect(g_game, 'onGameEnd', clearMessages)
+    ProtocolGame.unregisterOpcode(GameServerOpcodes.GameServerTextMessage)
     disconnect(g_game, { onGameStart = addPanelRow })
     hidePositionWindow()
     -- the bar may have gone first (a reload of every module)
@@ -390,12 +539,16 @@ function displayMessage(mode, text)
         text = loot.explain(text)
     end
     local trade = type(text) == 'string' and (text:find('^Bought %d') or text:find('^Sold %d'))
+    local raw = text
     text = ServerText.translate(text)
-    if trade and modules.game_npctrade and modules.game_npctrade.controllerNpcTrader then
-        modules.game_npctrade.controllerNpcTrader:addTradeLine(text)
-    end
-    if mode == MessageModes.Transaction and modules.game_npctrade and modules.game_npctrade.controllerNpcTrader then
-        modules.game_npctrade.controllerNpcTrader:onSaleMessage(text)
+    -- (what a purchase or a sale did, or why not, is said in the shop's window)
+    local shop = modules.game_npctrade and modules.game_npctrade.controllerNpcTrader
+    if shop and trade then
+        shop:addTradeLine(text, raw)
+    elseif shop and mode == MessageModes.Transaction then
+        shop:onSaleMessage(text, raw)
+    elseif shop and mode == MessageModes.Failure then
+        shop:onTradeFailure(text, raw)
     end
     if g_game.getClientVersion() >= 1300 then
         MessageTypes[MessageModes.Loot] = MessageSettings.loot
@@ -440,15 +593,26 @@ function displayMessage(mode, text)
         if mode == MessageModes.Look and modules.game_itemcard and modules.game_itemcard.takeLookText() then
             return
         end
+        -- the count of the running task: its card over the map has it
+        if text:find('^%[.-Task.-%] .+: %d+/%d+$') then
+            return
+        end
         local label = messagesPanel:recursiveGetChildById(msgtype.screenTarget)
         if msgtype == MessageSettings.loot and not modules.client_options.getOption('showLootMessagesOnScreen') then
             return
         elseif (msgtype == MessageSettings.loot or msgtype == MessageSettings.valuableLoot) and text:find('{%d+|[^{}|]+|%a+}') then
             -- a rare find: its card says it (game_raritybonus), the line stays in the console
             return
-        elseif msgtype == MessageSettings.loot or msgtype == MessageSettings.valuableLoot then
-            local coloredText = ItemsDatabase.setColorLootMessage(text)
-            label:setColoredText(coloredText)
+        elseif msgtype.screenTarget == 'middleCenterLabel' then
+            local colored = hasColorMarks(text)
+            if msgtype == MessageSettings.loot then
+                text, colored = ItemsDatabase.setColorLootMessage(text), true
+            end
+            showNotice(text, msgtype.color, colored,
+                mode == MessageModes.Look and LOOK or msgtype == MessageSettings.centerRed and WARNING)
+            return
+        elseif msgtype == MessageSettings.valuableLoot then
+            label:setColoredText(ItemsDatabase.setColorLootMessage(text))
         elseif hasColorMarks(text) then
             label:setColor(msgtype.color)
             label:setColoredText(text)
@@ -526,6 +690,9 @@ function displayBroadcastMessage(text)
 end
 
 function clearMessages()
+    removeEvent(noticeEvent)
+    noticeEvent, noticeShown, waiting = nil, nil, {}
+    gained, gainedAt = 0, 0
     for _i, child in pairs(messagesPanel:recursiveGetChildren()) do
         if child:getId():match('Label') then
             child:hide()

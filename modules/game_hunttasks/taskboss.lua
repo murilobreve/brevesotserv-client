@@ -31,11 +31,12 @@ local dismissed = {} -- kind .. slot -> true: "Depois" for that offer of this ta
 local lastBuild
 
 local STRIP_GAP = 8
-local BLOCK_HEIGHT = 118
+local BLOCK_HEIGHT = 84
 local STRIP_HEIGHT = 66 + STRIP_GAP
 -- how much taller the Tasks tab is with the strip and the bosses' blocks
 -- (hunttasks.lua: selectTab reads it; renderBosses changes it)
-TaskBuild.extraHeight = STRIP_HEIGHT
+TaskBuild.extraHeight = 0
+local stripShown = false
 
 local blocks = {} -- the boss blocks under the strip
 local tracker -- the boss over the map
@@ -272,6 +273,27 @@ local function ensureStrip()
     return strip
 end
 
+-- the window as tall as the strip and the bosses' blocks ask
+function TaskBuild.fitWindow()
+    local extra = (stripShown and STRIP_HEIGHT or 0) + #bosses * (BLOCK_HEIGHT + STRIP_GAP)
+    local delta = extra - TaskBuild.extraHeight
+    if delta ~= 0 then
+        TaskBuild.extraHeight = extra
+        if window.tasksPanel:isVisible() then
+            window:setHeight(window:getHeight() + delta)
+        end
+    end
+end
+
+-- the strip shows with a task that runs; without one it takes no room
+local function showStrip(on)
+    stripShown = on
+    strip:setVisible(on)
+    strip:setHeight(on and STRIP_HEIGHT - STRIP_GAP or 0)
+    strip:setMarginTop(on and STRIP_GAP or 0)
+    TaskBuild.fitWindow()
+end
+
 local function setCell(cell, itemId, mark, tooltip)
     cell.item:setItemId(tonumber(itemId) or 0)
     cell.item:setVisible((tonumber(itemId) or 0) > 0)
@@ -287,11 +309,13 @@ function TaskBuild.render(state)
     local build = state and state.build
     lastBuild = build
     local daily = state and state.daily
-    widget:setVisible(build ~= nil)
+    local running = build ~= nil and daily and not daily.done and build.relics ~= nil
+    -- (with no free task there is nothing to say about its relics, and while
+    -- another is picked the list has the page)
+    showStrip(running and not window.tasksPanel.dailyCard.picker:isVisible() or false)
     if not build then
         return
     end
-    local running = daily and not daily.done and build.relics ~= nil
     if not running then
         for id in pairs(dismissed) do
             if id:find('^free') then
@@ -562,53 +586,41 @@ local function tooltipOf(boss)
 end
 
 local function fillBlock(block, boss)
-    local kindName = boss.kind == 'linked' and tr('Chefe da Linked Task') or boss.kind == 'help' and tr('Chefe do grupo') or tr('Chefe da task livre')
-    block.header:setText(kindName .. tr(': %s', boss.monster or ''))
+    local help = boss.kind == 'help'
     block.creature:setOutfit(outfitOf(boss.outfit))
     block.name:setText(boss.name or '')
     -- the task's difficulty beside the name: its skulls and word
     TaskTier.fill(block.chip, boss.degree)
-    block.chip:setMarginLeft(block.name:getTextSize().width + 8)
-    local title = isPortuguese() and boss.title or boss.titleEn or boss.title
-    block.title:setText(title or '')
-    -- each mechanic by its name and what to do ("Onda: fique na fresta sem
-    -- névoa"), one after the other: a roster boss has up to seven, and its
-    -- whole lines are the tooltip
-    local does, names, seen = {}, {}, {}
-    for _, mechanic in ipairs(boss.mechanics or {}) do
-        local line = pair(mechanic)
-        local name, rest = line:match('^(.-):%s*(.*)$')
-        if name and rest ~= '' then
-            line = name .. ': ' .. (rest:match('.*;%s*(.-)$') or rest)
+    block.whose:setText(boss.kind == 'linked' and say('Chefe da Linked Task', 'Boss of the Linked Task')
+        or help and say('Chefe do grupo de %s', 'Boss of %s\'s group', boss.owner or '') or say('Chefe da task livre', 'Boss of the free task'))
+    -- one line: what would lose him comes before the clock and the tries
+    local line, color = stateLine(boss), '#c0c0c0'
+    if boss.phase == 'wait' and not help then
+        line = say('Espera %s, %d de %d tentativas', 'Waits %s, %d of %d tries', clock(since(boss.left)), tonumber(boss.triesLeft) or 0, tonumber(boss.tries) or 0)
+        if boss.replacedBy then
+            line, color = say('Some quando você acabar a task de %s', 'Gone when you end the %s task', boss.replacedBy), '#f7a55f'
+        elseif boss.ton then
+            line, color = say('Tudo ou Nada: se morrer, perde o chefe', 'All or Nothing: die and he is gone'), '#f7a55f'
         end
-        does[#does + 1] = (line:gsub('%.%s*$', ''))
-        -- (the twist's "Insano - Ovos" is the ability Ovos: once; a server
-        -- of before says "Mythos - Ovos")
-        local short = name or line
-        local bare = short:gsub('^Mythos %- ', ''):gsub('^Insano %- ', ''):gsub('^Insane %- ', '')
-        if not seen[bare] then
-            seen[bare] = true
-            names[#names + 1] = short
-        end
+    elseif boss.phase == 'ready' or boss.phase == 'won' then
+        color = '#60f860'
     end
-    local note = ''
-    if boss.replacedBy and boss.phase == 'wait' then
-        note = '\n' .. tr('Ao completar a task de %s, o chefe dela toma este lugar.', boss.replacedBy)
-    elseif boss.ton then
-        note = '\n' .. tr('Tudo ou Nada: morrer antes de vencê-lo o perde.')
+    block.line:setText(line)
+    block.line:setColor(color)
+    -- what he does, the bonus and the rules of the tries: the tooltip
+    local tip = tooltipOf(boss)
+    if boss.bpct then
+        tip = tip .. '\n' .. tr('+%d%% de experiência e loot contra %s por %d min, para quem estiver na sala na vitória.', math.floor(boss.bpct * 100 + 0.5), boss.monster or '', tonumber(boss.bmin) or 0)
     end
-    block.does:setText(table.concat(does, ' \183 ') .. note)
-    -- a kit of five or six abilities and its phases runs past the block:
-    -- then only their names (the whole lines stay in the tooltip)
-    if block.does:getHeight() > 0 and block.does:getTextSize().height > block.does:getHeight() then
-        block.does:setText(table.concat(names, ' \183 ') .. note)
+    if not help then
+        tip = tip .. '\n' .. tr('O chefe espera 24 h desde o fim da task.')
+            .. '\n' .. tr('Uma luta é uma tentativa (a morte do dono, o tempo ou sair da sala a gastam). Uma queda do servidor não conta.')
     end
-    block.does:setTooltip(tooltipOf(boss))
+    block:setTooltip(tip)
     -- what it pays
-    block.side.paysLabel:setText(boss.kind == 'help' and tr('O prêmio é do dono da task') or tr('Paga ao dono da task:'))
-    block.side.pays:destroyChildren()
+    block.pays:destroyChildren()
     for _, prize in ipairs(boss.pays or {}) do
-        local cell = g_ui.createWidget('TaskBossPay', block.side.pays)
+        local cell = g_ui.createWidget('TaskBossPay', block.pays)
         local item = tonumber(prize.item) or 0
         cell.item:setItemId(item)
         cell.item:setVisible(item > 0)
@@ -619,29 +631,15 @@ local function fillBlock(block, boss)
             cell.count:setText('')
             cell:setText(tr('HP'))
         end
-        cell:setTooltip(count > 1 and string.format('%dx %s', count, name or '') or (name or ''))
-    end
-    if boss.bpct then
-        block.side.bonus:setText(tr('+%d%% xp e loot, %d min', math.floor(boss.bpct * 100 + 0.5), tonumber(boss.bmin) or 0))
-        block.side.bonus:setTooltip(tr('+%d%% de experiência e loot contra %s por %d min, para quem estiver na sala na vitória.', math.floor(boss.bpct * 100 + 0.5), boss.monster or '', tonumber(boss.bmin) or 0))
-    else
-        block.side.bonus:setText('')
-    end
-    if boss.kind == 'help' or not boss.tries then
-        block.side.tries:setText(boss.kind == 'help' and tr('Dono: %s', boss.owner or '') or tr('Vencido!'))
-        block.side.left:setText(stateLine(boss))
-    else
-        block.side.tries:setText(tr('Tentativas: %d de %d', tonumber(boss.triesLeft) or 0, tonumber(boss.tries) or 0))
-        block.side.left:setText(boss.phase == 'wait' and tr('Espera: %s', clock(since(boss.left))) or stateLine(boss))
-        block.side.tries:setTooltip(tr('Uma luta é uma tentativa (a morte do dono, o tempo ou sair da sala a gastam). Uma queda do servidor não conta.'))
-        block.side.left:setTooltip(tr('O chefe espera 24 h desde o fim da task.'))
+        cell:setTooltip((count > 1 and string.format('%dx %s', count, name or '') or (name or ''))
+            .. (help and '\n' .. tr('O prêmio é do dono da task') or ''))
     end
     local text, request = action(boss)
-    block.side.go:setText(text)
-    block.side.go:setEnabled(request ~= nil)
+    block.go:setText(text)
+    block.go:setEnabled(request ~= nil)
     local seconds = tonumber(boss.seconds) or 0
-    block.side.go:setTooltip(boss.phase == 'wait' and (boss.why or tr('Você e o grupo perto de você (quem aceitar) vão para uma sala só de vocês. Luta de %s. No fim, todos voltam para onde estavam.', clock(seconds))) or '')
-    block.side.go.onClick = function()
+    block.go:setTooltip(boss.phase == 'wait' and (boss.why or tr('Você e o grupo perto de você (quem aceitar) vão para uma sala só de vocês. Luta de %s. No fim, todos voltam para onde estavam.', clock(seconds))) or '')
+    block.go.onClick = function()
         press(boss)
     end
 end
@@ -789,14 +787,7 @@ local function renderBlocks()
         panel.streakTitle:removeAnchor(AnchorTop)
         panel.streakTitle:addAnchor(AnchorTop, above:getId(), AnchorBottom)
     end
-    local extra = STRIP_HEIGHT + #bosses * (BLOCK_HEIGHT + STRIP_GAP)
-    if extra ~= TaskBuild.extraHeight then
-        local delta = extra - TaskBuild.extraHeight
-        TaskBuild.extraHeight = extra
-        if window.tasksPanel:isVisible() then
-            window:setHeight(window:getHeight() + delta)
-        end
-    end
+    TaskBuild.fitWindow()
 end
 
 -- the clocks count down here between the server's messages

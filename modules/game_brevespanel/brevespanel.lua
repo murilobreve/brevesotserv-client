@@ -97,8 +97,12 @@ local FEATURES = {
       since = 16,
       news = 'One opens every hour, in turn: the War Room (everyone with the same level and items), the Bomb Arena and football, each with a prize in gold. And Truco, at the tavern tables.' },
     -- EVOLVE: where what was earned is spent
-    -- (the Roulette's and the Maestria's rows left on 2026-12-23, the owner:
-    -- "tira a roleta de raridade... presen\231a e maestria")
+    -- (the Maestria's row left on 2026-12-23. The Roulette's has "My bonuses"
+    -- and the Upgrade as pages of its window)
+    { id = 'bonus', group = 'grow', label = 'Roulette', icon = 'bonus',
+      tip = 'New bonuses for your rare items.',
+      badgeTip = 'It pays the Roulette; it comes from rare monsters and chests.',
+      news = 'New bonuses for your rare items, paid with Rarity XP, and the Upgrade to a better grade.' },
     { id = 'chests', group = 'grow', label = 'Chests', icon = 'chests',
       tip = 'Your chests, what each one can give and what brings the next.' },
     { id = 'rarity', group = 'grow', label = 'Market', short = 'Market', icon = 'market',
@@ -111,14 +115,12 @@ local FEATURES = {
       badgeTip = 'Points to tie on the board.',
       since = 18,
       news = 'The Opus, your Great Work: one board for every vocation. Tie the six knots around a cell and its Myth awakens; awaken the six around a Great Myth and it awakens too. Free to change, three saved builds.' },
-    { id = 'bonus', group = 'grow', label = 'My bonuses', short = 'Bonus', icon = 'rarity',
-      tip = 'What your rare items and the Opus add up to.' },
     -- (the game's own window: nobody found it behind a right click)
     { id = 'outfit', group = 'grow', label = 'Outfit and mount', short = 'Outfit', icon = 'outfit',
       tip = 'Your clothes, their colours, the addons and the mount.' },
     { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
       badgeTip = 'The currency of the Shop; it comes from tasks, bosses and the War Room.',
-      news = 'Hunt Points buy XP potions, rarity scrolls, Mythos Coins, the Bag of Mythical and more. Bosses and the War Room pay Hunt Points too.' },
+      news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins and more. Bosses and the War Room pay Hunt Points too.' },
     -- TOOLS: settings, not places to go: icons of the right-side panel
     { id = 'healbot', group = 'tools', label = 'Heal Bot', short = 'Bot', icon = 'healbot',
       tip = 'Right click: turn it on or off.',
@@ -141,7 +143,7 @@ local DOORS = {
     { id = 'today', label = 'Today', icon = 'trail', row = 'mythos', badges = { 'mythos' } },
     { id = 'hunt', label = 'Hunt', icon = 'rates', badges = { 'trail', 'rates', 'board' } },
     { id = 'dare', label = 'Dare', icon = 'bosses', badges = { 'warroom', 'bosses', 'quests' } },
-    { id = 'grow', label = 'Evolve', icon = 'rarity', badges = { 'trama', 'rarity', 'taskshop' } },
+    { id = 'grow', label = 'Evolve', icon = 'rarity', badges = { 'trama', 'rarity', 'bonus', 'taskshop' } },
 }
 
 -- the right-side panel's icons of the tools (20x20, normal and pressed side
@@ -342,7 +344,7 @@ local MENU_HELP = {
     chests = { 'Abra seus baús e veja os prêmios', 'Open your chests and see the prizes' },
     home = { 'Do portal da hunt direto para o templo', 'From the hunt\'s portal straight to the temple' },
     outfit = { 'Mude a roupa, as cores e a montaria', 'Change your clothes, colours and mount' },
-    bonus = { 'Veja a soma dos itens raros e do Opus', 'See what rare items and the Opus add up to' },
+    bonus = { 'Troque os b\244nus de um item raro', 'New bonuses for a rare item' },
     trama = { 'Use pontos para montar sua build', 'Spend points on your build' },
     taskshop = { 'Compre ba\250s e itens com Hunt Points', 'Buy chests and items with Hunt Points' },
 }
@@ -1174,8 +1176,9 @@ end
 local GAIN_STEPS, GAIN_STEP_MS = 40, 40 -- the count up takes about 1.6 seconds
 local FLOAT_STEPS, FLOAT_STEP_MS = 70, 40 -- the "+N" pill rises for about 2.8 seconds
 local FLOAT_RISE = 46 -- pixels the pill climbs
--- door id -> the "+N" pill in the air: { label, sum, at }. A gain that comes
--- while the pill is still young is added to it instead of making another
+-- door id -> the "+N" pill in the air: { label, id, sum, at }. A gain of the
+-- same row while the pill is still young is added to it; another row's gets a
+-- pill of its own, over it (Opus points and Rarity XP come in the same kill)
 local floats = {}
 local FLOAT_MERGE_MS = 600
 
@@ -1201,7 +1204,7 @@ end
 
 -- a gold pill with "+500 pts" over the door: it pops in, climbs, holds and
 -- fades; it never takes a click
-local function floatGain(button, text)
+local function floatGain(button, text, lift)
     local root = panel and panel:getParent()
     if not root then
         return
@@ -1212,7 +1215,7 @@ local function floatGain(button, text)
     label:setSize({ width = size.width + 24, height = size.height + 10 })
     local pos = button:getPosition()
     local x = math.max(0, pos.x + math.floor((button:getWidth() - label:getWidth()) / 2))
-    local y = pos.y - label:getHeight() - 8
+    local y = pos.y - label:getHeight() - 8 - (lift or 0)
     label:setPosition({ x = x, y = y })
     label:raise()
     for step = 1, FLOAT_STEPS do
@@ -1248,13 +1251,15 @@ local function animateGain(id, from, to, text)
         return
     end
     local pill = floats[doorId]
-    if pill and not pill.label:isDestroyed() and g_clock.millis() - pill.at < FLOAT_MERGE_MS then
+    local young = pill and not pill.label:isDestroyed() and g_clock.millis() - pill.at < FLOAT_MERGE_MS
+    if young and pill.id == id then
         pill.sum = pill.sum + (to - from)
         pill.label:setText('+' .. withNumber(text, pill.sum))
         sizePill(pill.label)
     else
-        local label = floatGain(door, '+' .. withNumber(text, to - from))
-        floats[doorId] = label and { label = label, sum = to - from, at = g_clock.millis() } or nil
+        local lift = young and pill.lift + pill.label:getHeight() + 4 or 0
+        local label = floatGain(door, '+' .. withNumber(text, to - from), lift)
+        floats[doorId] = label and { label = label, id = id, sum = to - from, at = g_clock.millis(), lift = lift } or nil
     end
     if gainEvents[doorId] then
         removeEvent(gainEvents[doorId])

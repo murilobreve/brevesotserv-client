@@ -9,11 +9,10 @@ PeriodTab < BrevesTab
 // one in full beside it, as the Bosses and Quests windows do
 // the experience rate over a monster (ratetags.lua)
 HuntRateTag < UILabel
-  font: verdana-9px-bold
-  background-color: #14110dcc
-  border-width: 1
-  border-color: #00000080
+  font: verdana-8px-rounded-tight
+  color: #d8cba6
   text-align: center
+  text-auto-resize: true
   phantom: true
   focusable: false
 

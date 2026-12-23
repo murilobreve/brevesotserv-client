@@ -240,7 +240,7 @@ local docked = false -- opened with Gersao's trade window
 
 -- the NPC trade window on screen (new dialog or legacy), if any
 local function tradeWindow()
-    for _, id in ipairs({ 'windowTrader', 'npcWindow' }) do
+    for _, id in ipairs({ 'npcShopWindow', 'windowTrader', 'npcWindow' }) do
         local widget = rootWidget:recursiveGetChildById(id)
         if widget and widget:isVisible() then
             return widget
@@ -288,16 +288,31 @@ local function show()
     end
 end
 
+-- how many rarity items he carries that Gersao buys (the shop's strip)
+local waiting = 0
+
+function rareCount()
+    return waiting
+end
+
+-- from the shop: the list, fresh, beside it
+function openDocked()
+    docked = true
+    send({ action = 'list' })
+end
+
 local function onOpcode(protocol, opcode, data)
     if type(data) ~= 'table' or data.action ~= 'list' or not window then
         return
     end
-    -- with the trade window: only when there is a rarity item to sell
+    -- what came with the trade window waits there, behind its "Sell rares"
+    waiting = #(data.items or {})
+    local shop = modules.game_npctrade and modules.game_npctrade.controllerNpcTrader
+    if shop and shop.onRareCount then
+        shop:onRareCount()
+    end
     if data.docked then
-        if #(data.items or {}) == 0 then
-            return
-        end
-        docked = true
+        return
     end
     closeConfirm()
     token = tonumber(data.token) or 0
@@ -311,7 +326,7 @@ local function onOpcode(protocol, opcode, data)
     end
     local wasVisible = window:isVisible()
     show()
-    if data.docked and not wasVisible then
+    if docked and not wasVisible then
         -- the trade window is created in the same tick: dock once it is laid out
         scheduleEvent(dockBesideTrade, 50)
     end
@@ -321,11 +336,12 @@ end
 -- also fires these while it turns into the trade window, so look again a
 -- moment later and only hide when no trade window is left on screen.
 local function onTradeClosed()
-    if not docked then
-        return
-    end
     scheduleEvent(function()
-        if docked and not tradeWindow() then
+        if tradeWindow() then
+            return
+        end
+        waiting = 0
+        if docked then
             hide()
         end
     end, 300)

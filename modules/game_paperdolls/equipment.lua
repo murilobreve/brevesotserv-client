@@ -309,6 +309,48 @@ function apply(creature)
     setSeal(creature, sealOf(mythic, legendary))
 end
 
+-- What the player wears as layers, for a figure drawn in a window (the outfit window): as the server last said
+-- while his outfit is the body; in any other outfit the server says nothing, and the items worn say it by name
+-- (plain: the rarity's material comes from the server).
+local WORN_SLOTS = { InventorySlotHead, InventorySlotBody, InventorySlotLeg, InventorySlotFeet, InventorySlotLeft,
+    InventorySlotRight }
+local lookOfName
+
+local function layersWorn(player)
+    if player:getOutfit().type == EquipmentDolls.BASE then
+        return player:getPaperdolls()
+    end
+    if not lookOfName then
+        lookOfName = {}
+        for look, layer in pairs(layers) do
+            lookOfName[layer.name:lower()] = look
+        end
+    end
+    local list = {}
+    for _, slot in ipairs(WORN_SLOTS) do
+        local item = player:getInventoryItem(slot)
+        local data = item and item:getMarketData()
+        local look = data and data.name and lookOfName[data.name:lower()]
+        list[#list + 1] = look and g_paperdolls.getById(look) or nil
+    end
+    return list
+end
+
+-- the figure `creature` of a window: with what the player wears when `body` (its outfit is the body), bare if not
+function EquipmentDolls.dress(creature, body)
+    for _, paperdoll in ipairs(creature:getPaperdolls()) do
+        if layers[paperdoll:getId()] then
+            creature:detachPaperdollById(paperdoll:getId())
+        end
+    end
+    local player = body and g_game.getLocalPlayer()
+    for _, paperdoll in ipairs(player and layersWorn(player) or {}) do
+        if layers[paperdoll:getId()] and paperdoll:canDrawOnUI() then
+            creature:attachPaperdoll(paperdoll:clone())
+        end
+    end
+end
+
 local function askNow()
     askEvent = nil
     local ids = {}

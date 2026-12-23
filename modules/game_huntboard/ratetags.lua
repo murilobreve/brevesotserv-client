@@ -1,15 +1,14 @@
--- The experience rate of a monster, a small dark chip under its health bar: "XP x1,8"
--- (the owner, 2026-12-23: the icon on the name was not seen, and large words
--- over it were "meio feio... mais discreto, menorzinho, embaixo da barra").
--- One soft colour, warmer only near the top rate; from SHOW_FROM up, only on
--- the player's floor. The loot and rare monsters badges stay on the name
--- (Creature::setBoostBadges).
+-- The experience rate of a monster, a few small letters under its health bar:
+-- "x3xp" (the owner, 2026-12-23: the icon on the name was not seen, large words
+-- over it were ugly, and the chip was "muito grande e chamativo, tira o preto de
+-- baixo e deixa x3xp sem o decimal e menor"). No box: the font's own outline
+-- reads on light and dark floors. One quiet colour, whole numbers only, from the
+-- rate that rounds to x2 up, only on the player's floor. The loot and rare
+-- monsters badges stay on the name (Creature::setBoostBadges).
 
 RateTags = {}
 
-local SHOW_FROM = 13 -- tenths: x1.3
-local UNDER_BAR = 6
-local COLOR, HOT_FROM, HOT_COLOR = '#e6cf8a', 25, '#f7b267'
+local UNDER_BAR = 5
 
 local shown = {} -- creature id -> widget
 local owners = {}
@@ -81,10 +80,10 @@ function RateTags.remove(creature)
     end
 end
 
--- `tenths`: 18 is x1.8. True when the monster shows a tag
+-- `tenths`: 18 is 1.8, shown as x2. True when the monster shows a tag
 function RateTags.set(creature, tenths)
-    tenths = tonumber(tenths) or 10
-    if tenths < SHOW_FROM then
+    local rate = math.floor((tonumber(tenths) or 10) / 10 + 0.5)
+    if rate < 2 then
         RateTags.remove(creature)
         return false
     end
@@ -102,10 +101,7 @@ function RateTags.set(creature, tenths)
         widget:lower()
         widget.onGeometryChange = clipToMap
     end
-    widget:setText('XP x' .. oneDecimal(tenths / 10))
-    widget:setColor(tenths >= HOT_FROM and HOT_COLOR or COLOR)
-    local text = widget:getTextSize()
-    widget:setSize({ width = text.width + 8, height = text.height + 2 })
+    widget:setText('x' .. rate .. 'xp')
     -- the map hands the point over the middle of the head
     widget:setMarginLeft(-math.floor(widget:getWidth() / 2))
     widget:setMarginTop(UNDER_BAR)

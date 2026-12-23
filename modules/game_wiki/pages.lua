@@ -53,21 +53,21 @@ WIKI_TIERS = {
         name = 'Pale', color = '#c9d6e3', shader = 'Rarity - Pale', outfit = 34, monster = 'Dragon',
         chance = '1,2%', hp = 'x1,75', attack = 'x1,1', defense = 'x1', xp = 'x3,85',
         loot = 'x3', rolls = '+1', gold = 'x10', affix = '0,45 por morte', skull = 'Branca',
-        grades = { 66.27, 28.11, 5.22, 0.375, 0.025 },
+        grades = { 66.287, 28.11, 5.22, 0.375, 0.008 },
         arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
     ashen = {
         name = 'Ashen', color = '#9aa0a8', shader = 'Rarity - Ashen', outfit = 55, monster = 'Behemoth',
         chance = '0,8%', hp = 'x2,15', attack = 'x1,15', defense = 'x1', xp = 'x4,73',
         loot = 'x6', rolls = '+1', gold = 'x30', affix = '0,72 por morte', skull = 'Vermelha',
-        grades = { 51.2, 33.8, 12.75, 1.95, 0.3 },
+        grades = { 51.4, 33.8, 12.75, 1.95, 0.1 },
         arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
     obsidian = {
         name = 'Obsidian', color = '#9b7bff', shader = 'Rarity - Obsidian', outfit = 121, monster = 'Hydra',
         chance = '0,6%', hp = 'x2,65', attack = 'x1,2', defense = 'x1', xp = 'x5,83',
         loot = 'x12', rolls = '+2', gold = 'x50', affix = '0,9 por morte', skull = 'Preta',
-        grades = { 35.25, 34.2, 24.55, 4, 2 },
+        grades = { 36.58, 34.2, 24.55, 4, 0.67 },
         arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
     deathlord = {
@@ -75,7 +75,7 @@ WIKI_TIERS = {
         effect = 20,
         chance = '0,2%', hp = 'x3,30', attack = 'x1,3', defense = 'x1', xp = 'x7,26',
         loot = 'x20', rolls = '+3', gold = 'x50', affix = '1,16 por morte', skull = 'Preta',
-        grades = { 26.7, 26.7, 26.6, 14, 6 },
+        grades = { 28, 28, 28, 14, 2 },
         arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
 }
@@ -174,11 +174,11 @@ WIKI_PAGES.start = {
           rows = {
               { 'Caçar', 'Botão Caçar, embaixo do mapa: escolha a hunt e o teleporte leva você até ela, de graça.' },
               { 'Andar', 'Clique no chão, ou use as setas do teclado. Escada e buraco: clique neles. Escada de mão: botão direito, Usar.' },
-              { 'Atacar', 'Clique no monstro. A barra F1 a F12 usa as magias que já acenderam. Com o chat desligado, Espaço ataca o próximo.' },
-              { 'Ver o bônus', '"XP x1,8" embaixo da vida do monstro: ele dá 1,8 vez a experiência. Muda a cada hora.' },
+              { 'Atacar', 'Clique no monstro. A barra F1 a F12 usa as magias que já acenderam. Tab ataca o próximo e Shift+Tab o anterior.' },
+              { 'Ver o bônus', '"x2xp" embaixo da vida do monstro: ele dá cerca de 2 vezes a experiência. Muda a cada hora.' },
               { 'Pegar o loot', 'Vai sozinho para a sua bolsa: gold, itens raros e o que vale 10 gold ou mais (500, a partir do level 50).' },
               { 'Abrir a mochila', 'Clique nela, à direita da tela, embaixo do minimapa.' },
-              { 'Vender o loot', 'Em Ventera, fale com Gersao, ao lado do templo. "Vender tudo" vende o que estiver nas suas bolsas.' },
+              { 'Vender o loot', 'Em Ventera, fale com Gersao, ao lado do templo. "Vender tudo" mostra o que vai: desmarque o que quer guardar.' },
               { 'Comprar poções', 'Gersao também vende: de vida (health potion) e de mana (mana potion). As maiores ficam com Mehkesh, a oeste do templo.' },
               { 'Voltar à cidade', 'Botão Caçar, Voltar à cidade: o personagem anda até o portal da hunt, sobe a escada se precisar, e volta para o templo.' },
               { 'Se morrer', 'Você volta ao templo da cidade e perde um pouco de experiência. Caçar leva você de novo à hunt.' },
@@ -330,8 +330,8 @@ WIKI_PAGES.bosses = {
 -- the bar in doors, "caçar tem que ser o mais importante"). The numbers are
 -- those files' own config tables: seals.lua, trophies.lua, welcome.lua,
 -- milestones.lua, points.lua and hunt_tasks/00_config.lua (daily.degrees).
--- (2026-12-23: the Maestria, the Temporada, the presence prizes, Rarity XP
--- and its Roulette left the game and these pages.) Keep them in sync when one of
+-- (2026-12-23: the Maestria, the Temporada and the presence prizes left the
+-- game and these pages.) Keep them in sync when one of
 -- them is rebalanced. (2026-12-06, Phase 1: the divisions, the hunt's Alfa,
 -- the server goal and the full server's bonus left the game on 2026-12-03
 -- and left these pages; the door is Hoje, the boss difficulties Normal /
@@ -351,7 +351,7 @@ WIKI_PAGES.seals = {
               { { 'Difícil (2 caveiras)', '#f7a55f' }, 'Dentro do tempo da task (level 100)', 'x1,5', 'nível 2' },
               { { 'Insano (3 caveiras)', '#f75f5f' }, 'Num tempo menor e sem morrer (level 200)', 'x2,5', 'nível 3' },
           } },
-        { 'p', 'Vale para a task livre e para cada Linked Task. Se o tempo acabar, ou se você morrer no Insano, a task é perdida com as kills feitas (uma Linked Task volta a zero). O relógio só anda com você online.' },
+        { 'p', 'Vale para a task livre e para cada Linked Task. Se o tempo acabar, ou se você morrer no Insano, a task é perdida com as kills feitas (uma Linked Task volta a zero). Esse relógio só para com você offline; o tempo da medalha também para na área protegida (a cidade).' },
         { 'h', 'O selo' },
         { 'p', 'Cada nível do selo é +1% de dano contra aquele monstro (e os que valem para a task dele), para sempre. No nível 3, +3% no loot dele. Uma Linked Task dá o selo de nível 1.' },
         { 'h', 'Troféus' },
@@ -376,10 +376,10 @@ WIKI_PAGES.welcome = {
         { 'lead', 'Os 7 primeiros dias que a sua conta joga 30 minutos (com um personagem level 20 ou mais) pagam um prêmio cada, um melhor que o outro. Não precisa ser seguido.' },
         { 'table', widths = { 100, 440 }, head = { 'Dia', 'Prêmio (preso ao personagem)' },
           rows = {
-              { '1', '80 Hunt Points' },
+              { '1', '20 Hunt Points e 100 Rarity XP' },
               { '2', 'Poção de XP (+50% por 1 hora)' },
               { '3', '2 exercise weapons (500 cargas)' },
-              { '4', '160 Hunt Points' },
+              { '4', '40 Hunt Points e 200 Rarity XP' },
               { '5', '5 Prey Wildcards' },
               { '6', '3 exercise weapons (500 cargas)' },
               { '7', 'Pergaminho de Raridade, 50 Hunt Points e um Baú de Madeira' },
@@ -519,14 +519,14 @@ WIKI_PAGES.obsidian = tierPage('obsidian', 'Obsidian', {
 })
 
 WIKI_PAGES.deathlord = tierPage('deathlord', 'Lord of Death', {
-    { 'p', 'O monstro mais raro do jogo: 1 em 500 mortes. Deixa um item raro sempre e, em 16% das vezes, um segundo; 20% deles saem Legendarius ou Mythicus. Fica todo preto, com o pentagrama preto embaixo dele.' },
+    { 'p', 'O monstro mais raro do jogo: 1 em 500 mortes. Deixa um item raro sempre e, em 16% das vezes, um segundo; 16% deles saem Legendarius ou Mythicus. Fica todo preto, com o pentagrama preto embaixo dele.' },
     { 'h', 'Quando ele chega' },
     { 'p', 'Todo outro monstro a até 6 sqm, no mesmo andar, morre na hora. Eles não dão loot nem XP e voltam pelo respawn normal. Bosses e summons de jogadores não morrem.' },
     { 'h', 'Se ele matar você' },
     { 'note', 'Em 70% das mortes para ele, a maldição cobra a experiência de 2 levels inteiros do seu level, além da perda normal. Os itens seguem a regra normal das bênçãos.' },
     { 'p', 'Vale quando ele dá o último golpe ou quando foi quem mais causou dano. Nos outros 30% das vezes não há perda extra.' },
     { 'h', 'O prêmio' },
-    { 'p', 'Os itens raros podem sair de qualquer grau, mas 20% deles saem Legendarius ou Mythicus, mesmo de monstro fraco. Se o monstro não tiver equipamento na lista de loot dele (um rato, por exemplo), o corpo recebe equipamentos comuns sorteados, já raros.' },
+    { 'p', 'Os itens raros podem sair de qualquer grau, mas 16% deles saem Legendarius ou Mythicus, mesmo de monstro fraco. Se o monstro não tiver equipamento na lista de loot dele (um rato, por exemplo), o corpo recebe equipamentos comuns sorteados, já raros.' },
     { 'links', { 'obsidian', 'grades' } },
 })
 
@@ -605,13 +605,14 @@ WIKI_PAGES.items = {
               { { 'Legendarius', '#e2a443' }, '15%', '25%', '30%', '30%', '' },
               { { 'Mythicus', '#e8e4ff' }, '10%', '20%', '25%', '25%', '20%' },
           } },
-        { 'p', 'Nenhum grau passa do teto que só o grau acima alcança, e nenhum bônus fica abaixo da metade do começo da faixa do grau (num Mythicus, nunca abaixo de 15% da faixa do bônus).' },
+        { 'p', 'Nenhum grau passa do teto que só o grau acima alcança, e nenhum bônus fica abaixo da metade do começo da faixa do grau (num Mythicus, nunca abaixo de 15% da faixa do bônus). Girar a Roleta sorteia tudo de novo, inclusive quantos bônus o item tem.' },
         { 'table', widths = { 140, 74, 60, 80, 86, 70 }, head = { 'Origem', 'Communis', 'Rarus', 'Praeclarus', 'Legendarius', 'Mythicus' },
           rows = {
-              gradeRow('Quest', '#c8c8c8', { 40, 32, 18, 8, 2 }),
+              gradeRow('Quest', '#c8c8c8', { 40, 32, 18, 10, 0 }),
           } },
+        { 'note', 'Mythicus só cai de monstro. O Upgrade, os pergaminhos, os baús e a Loja vão até Legendarius.' },
         { 'h', 'Qualquer monstro raro, qualquer grau' },
-        { 'p', 'Todo monstro raro pode dar todos os graus, do rat ao demon. O que muda a chance é o tier: um Pale quase nunca dá Legendarius ou Mythicus, um Obsidian dá em 6% dos itens e o Lord of Death em 20%.' },
+        { 'p', 'Todo monstro raro pode dar todos os graus, do rat ao demon. O que muda a chance é o tier: um Pale quase nunca dá Legendarius ou Mythicus, um Obsidian dá em quase 5% dos itens e o Lord of Death em 16%.' },
         { 'h', 'Bônus de quem achou' },
         { 'p', 'Quem matou o monstro tem o nome gravado no item ("Found by ..."). Enquanto essa pessoa usa o item, todos os bônus dele ficam 20% mais fortes. Para qualquer outro jogador, o item vale o valor que aparece na descrição.' },
         { 'h', 'Rolagem perfeita' },
@@ -840,8 +841,22 @@ WIKI_PAGES.affixes = {
               { 'Holy', { 'Sacer', '#ffe082' } }, { 'Death', { 'Mortifer', '#b07ad8' } },
               { 'Physical', { 'Corporalis', '#b0bec5' } },
           } },
+        { 'h', 'Rarity XP e a Roleta' },
+        { 'p', 'Na Roleta (porta Evoluir) você troca os bônus de um item raro: ele é sorteado de novo no mesmo grau, com outra quantidade, outros bônus e outros valores. Os bônus antigos se perdem e os novos podem sair melhores ou piores. O grau e o nome de quem achou continuam.' },
+        { 'p', 'A partir de 2 bônus dá para travar um deles por gold e girar só o resto. "Ver chances" mostra tudo o que pode sair, do mais comum ao mais raro.' },
+        { 'table', widths = { 160, 120 }, head = { 'Grau do item', 'Rarity XP' },
+          rows = {
+              { 'Communis', '20' }, { 'Rarus', '50' }, { 'Praeclarus', '125' },
+              { 'Legendarius', '300' }, { 'Mythicus', '700' },
+          } },
+        { 'p', 'O preço muda com o item, de 0,6x a 5x a tabela: anel ou amuleto sem level 0,6x, plate armor 1,25x, golden armor 2,3x, magic plate armor 2,75x, falcon plate 4,7x, itens soul 5x.' },
+        { 'p', 'Rarity XP vem de monstros Pale, Ashen, Obsidian e Lord of Death: a experiência do monstro dividida por 100, vezes 1, 2, 4 ou 10. Um Pale Dragon dá 7, um Obsidian Dragon dá 28. Também sai de baús, e a Loja vende 50 por 30 Hunt Points ou 500 por 270.' },
+        { 'h', 'Upgrade' },
+        { 'p', 'Na aba Upgrade o item sobe um grau por gold e Rarity XP, até Legendarius: Mythicus só cai de monstro. Se subir, mantém os bônus que tinha e ganha um novo. Também pode ficar como está, ou quebrar e sumir; proteger o item diminui essa chance, por um preço maior.' },
+        { 'h', 'Desmanchar' },
+        { 'p', 'Destrói o item raro e devolve Rarity XP: 5 (Communis), 15 (Rarus), 40 (Praeclarus), 100 (Legendarius) ou 250 (Mythicus), vezes o mesmo multiplicador do preço da Roleta.' },
         { 'h', 'Vender itens raros' },
-        { 'p', 'Nenhum NPC compra item raro na janela de troca, nem no vender tudo, então um raro nunca é vendido sem querer. Para vender, fale hi e depois raros (ou rare) ao Gersao, no templo de Ventera.' },
+        { 'p', 'Nenhum NPC compra item raro na janela de troca, nem no vender tudo, então um raro nunca é vendido sem querer. Para vender, clique no Gersao, ao lado do templo de Ventera, e use Vender raros.' },
         { 'p', 'Abre uma janela com os itens raros das suas mochilas que o Gersao compra, com os bônus de cada um e o preço: o que o Gersao paga pelo item comum, mais 300 gold, vezes o grau (Communis x1, Rarus x2, Praeclarus x3, Legendarius x4, Mythicus x5). Uma espada que ele compra por 100 sai por 400 Communis e 2.000 Mythicus. Marque um por um ou use os botões de grau (por exemplo, Communis marca todos os Communis), confira o total e clique em Vender marcados. O ouro vai para o banco.' },
         { 'p', 'Itens equipados não aparecem: tire o item do corpo antes. Se no meio da venda tiver um Legendarius, um Mythicus ou um item com rolagem perfeita, a confirmação avisa.' },
         { 'links', { 'stacking', 'pools' } },

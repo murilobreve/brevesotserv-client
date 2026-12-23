@@ -4,12 +4,14 @@ local extendedJSONCallbacks = {}
 local extendedJSONData = {}
 local maxPacketSize = 65000
 
+-- what a callback of registerOpcode returns to leave this message to the
+-- client's own reading (the engine puts the reading position back)
+ProtocolGame.NOT_MINE = 'not mine'
+
 function ProtocolGame:onOpcode(opcode, msg)
-    for i, callback in pairs(opcodeCallbacks) do
-        if i == opcode then
-            callback(self, msg)
-            return true
-        end
+    local callback = opcodeCallbacks[opcode]
+    if callback then
+        return callback(self, msg) ~= ProtocolGame.NOT_MINE
     end
     return false
 end

@@ -256,6 +256,13 @@ local function setup()
         g_settings.set('mapZoom', 'medium')
     end
 
+    -- the loot of each kill is a line of the chat, not over the fight: once,
+    -- also on installs that saved the old default; a player can turn it on
+    if not g_settings.getBoolean('breves_loot_in_chat') then
+        g_settings.set('breves_loot_in_chat', true)
+        g_settings.set('showLootMessagesOnScreen', false)
+    end
+
     -- load options
     for k, obj in pairs(options) do
         local v = obj.value

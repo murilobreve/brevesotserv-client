@@ -2070,6 +2070,10 @@ function show()
         listStale = false
         applyFilters()
     end
+    -- (opened before any page was picked: its own two tabs lay under the strip's)
+    if next(sectionButtons) ~= nil and window.ratesTab:isExplicitlyVisible() then
+        selectTab(currentTab)
+    end
     window:show()
     window:raise()
     window:focus()

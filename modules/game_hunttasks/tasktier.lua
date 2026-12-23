@@ -207,6 +207,9 @@ function TaskTier.placeCard(widget)
     widget:addAnchor(AnchorLeft, 'parent', AnchorLeft)
     widget:setMarginTop(top)
     widget:setMarginLeft(math.max(8, left))
+    if modules.game_textmessage then
+        modules.game_textmessage.makeRoom()
+    end
 end
 
 -- The corners' boxes ("what I'm doing" top left, the boss's chip top right)

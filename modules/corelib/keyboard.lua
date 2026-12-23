@@ -321,6 +321,17 @@ function g_keyboard.getModifiers()
     return g_window.getKeyboardModifiers()
 end
 
+-- the field being written in, or nil (a window's search, a name, the chat)
+function g_keyboard.getFocusedField()
+    local focused = rootWidget:getFocusedChild()
+    while focused and focused:getFocusedChild() do
+        focused = focused:getFocusedChild()
+    end
+    if focused and focused:getClassName() == 'UITextEdit' and focused:isVisible() and focused:isEnabled() then
+        return focused
+    end
+end
+
 function g_keyboard.isKeyPressed(key)
     if type(key) == 'string' then
         key = getKeyCode(key)

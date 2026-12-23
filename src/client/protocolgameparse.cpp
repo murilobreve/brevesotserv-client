@@ -1865,7 +1865,7 @@ void ProtocolGame::parsePlayerGoods(const InputMessagePtr& msg) const
             money = msg->getU32();
     }
 
-    const uint8_t itemsListSize = g_game.getClientVersion() >= 1334 ? msg->getU16() : msg->getU8();
+    const uint16_t itemsListSize = g_game.getClientVersion() >= 1334 ? msg->getU16() : msg->getU8();
     std::vector<std::tuple<ItemPtr, uint16_t>> goods;
 
     for (auto i = 0; i < itemsListSize; ++i) {

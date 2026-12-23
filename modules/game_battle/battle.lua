@@ -1488,33 +1488,41 @@ function init()
     -- Setup keybind
     Keybind.new("Windows", "Show/hide battle list", "Ctrl+B", "")
     Keybind.bind("Windows", "Show/hide battle list", {{ type = KEY_DOWN, callback = toggle }})
-    -- the next or the previous creature of the battle list: Space and
-    -- Shift+Space with the chat off (with it on, Space writes), as in Tibia,
-    -- or a key of the player's choice (Options, General Hotkeys). The default
-    -- steps aside when a spell or item of the action bar is on that key.
-    local function bindAttack(action, key, callback)
-        Keybind.new("Battle", action, { [CHAT_MODE.ON] = "", [CHAT_MODE.OFF] = key }, "")
-        Keybind.bind("Battle", action, {{ type = KEY_DOWN, callback = function()
+    -- the next or the previous creature of the battle list: Tab and Shift+Tab
+    -- in both chat modes (the owner, 2026-12-23), and Space and Shift+Space
+    -- with the chat off (with it on, Space writes), or a key of the player's
+    -- choice (Options, General Hotkeys). A default steps aside when a spell or
+    -- item of the action bar is on that key, in a game that is played with the
+    -- keyboard, and while the player writes in a window's field.
+    local function bindAttack(action, on, off, callback)
+        Keybind.new("Battle", action, { [CHAT_MODE.ON] = on[1], [CHAT_MODE.OFF] = off[1] },
+            { [CHAT_MODE.ON] = on[2], [CHAT_MODE.OFF] = off[2] })
+        Keybind.bind("Battle", action, {{ type = KEY_DOWN, callback = function(_, keyCode)
             if not g_game.isOnline() then
                 return
             end
             if modules.game_minigame and modules.game_minigame.usesSpace and modules.game_minigame.usesSpace() then
                 return
             end
+            local field = g_keyboard.getFocusedField()
+            if field and field ~= modules.game_console.consoleTextEdit then
+                return
+            end
             local bar = modules.game_actionbar
             local config = Keybind.configs.keybinds[Keybind.currentPreset]
-            if key ~= "" and not config:getNode("Battle_" .. action) and bar and bar.isHotkeyInUse
-                and bar.isHotkeyInUse(key) then
+            if not config:getNode("Battle_" .. action) and bar and bar.isHotkeyInUse
+                and bar.isHotkeyInUse(determineKeyComboDesc(keyCode, g_keyboard.getModifiers())) then
                 return
             end
             callback()
         end }})
     end
-    bindAttack("Attack Next Target", "Space", function() attackNext() end)
-    bindAttack("Attack Previous Target", "Shift+Space", function() attackNext(true) end)
+    bindAttack("Attack Next Target", { "Tab", "" }, { "Tab", "Space" }, function() attackNext() end)
+    bindAttack("Attack Previous Target", { "Shift+Tab", "" }, { "Shift+Tab", "Shift+Space" },
+        function() attackNext(true) end)
     -- the monster on screen with the least health left (monsters have no
     -- level here): the quickest kill
-    bindAttack("Attack Lowest Health Monster", "", function() attackLowestHealth() end)
+    bindAttack("Attack Lowest Health Monster", { "", "" }, { "", "" }, function() attackLowestHealth() end)
 
     -- once: a key set before in only one chat mode serves both now
     if not g_settings.getBoolean('battleKeysInBothChatModes', false) then
@@ -2129,61 +2137,39 @@ function attackLowestHealth()
 end
 
 function attackNext(previous)
-    local foundTarget = false
-    local firstElement = nil
-    local lastElement = nil
-    local prevElement = nil
-    local nextElement = nil
-
     local mainInstance = BattleListManager.instances[0]
     if not mainInstance or not mainInstance.panel or not battleWindow or not battleWindow:isVisible() then
         return attackNearby(previous)
     end
 
     -- NPCs and your own summons are in the list but cannot be attacked: a
-    -- refused attack would leave the key stuck on them
+    -- refused attack would leave the key stuck on them. Nor can players with
+    -- the secure mode on, beside monsters (a war is between players)
     local player = g_game.getLocalPlayer()
-    local function attackable(creature)
-        return creature and not creature:isNpc() and not (player and creature:getMasterId() == player:getId())
-    end
-
+    local war = modules.game_warroom
+    local onlyMonsters = g_game.isSafeFight() and not (war and war.isWarCharacter and war.isWarCharacter())
+    local monsters, everyone = {}, {}
     for _, battleButton in pairs(mainInstance.panel:getChildren()) do
-        if battleButton:isVisible() and attackable(battleButton.creature) then
-            -- select visible first child
-            if not firstElement then
-                firstElement = battleButton
-            end
-            lastElement = battleButton
-
-            if battleButton.isTarget then
-                foundTarget = true
-            elseif foundTarget and not nextElement then
-                nextElement = battleButton
-            elseif not foundTarget then
-                prevElement = battleButton
+        local creature = battleButton:isVisible() and battleButton.creature
+        if creature and not creature:isNpc() and not (player and creature:getMasterId() == player:getId()) then
+            everyone[#everyone + 1] = battleButton
+            if not creature:isPlayer() then
+                monsters[#monsters + 1] = battleButton
             end
         end
     end
-
-    if foundTarget then
-        if previous then
-            if prevElement then
-                attackIfOther(prevElement.creature)
-            else
-                attackIfOther(lastElement.creature)
-            end
-        else
-            if nextElement then
-                attackIfOther(nextElement.creature)
-            else
-                attackIfOther(firstElement.creature)
-            end
-        end
-    elseif firstElement then
-        attackIfOther(firstElement.creature)
-    else
+    local list = onlyMonsters and #monsters > 0 and monsters or everyone
+    if #list == 0 then
         return attackNearby(previous)
     end
+
+    local index = 1
+    for i, battleButton in ipairs(list) do
+        if battleButton.isTarget then
+            index = previous and (i - 2) % #list + 1 or i % #list + 1
+        end
+    end
+    attackIfOther(list[index].creature)
     return true
 end
 

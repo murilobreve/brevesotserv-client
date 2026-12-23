@@ -1,17 +1,20 @@
 -- Roleta de Raridade (forge.otui): three tabs, the rare items on the left
 -- (worn on top, the backpack's below; a hover shows an item's card, a click
 -- picks it).
---   Roll: one line per bonus slot of the item's grade (a lock keeps one
---     bonus, an empty slot shows as empty), the price against what the
---     player has and the Roll button. The roll plays in three stages, named
---     under the wheel: how many bonuses come out, then for each the wheel
---     spins for its type (one slice per bonus the item can get) and the
---     disc at the wheel's centre swings to its value.
---   Upgrade: the item, its next grade, the chance and the price; a bar fills
---     while it forges, then the result (success or failure) with an OK.
+--   Roll: the item, the reel and one line per bonus slot of its grade (a lock
+--     keeps one bonus, for gold). The reel starts on the click, before the
+--     server's answer, and never jumps: with the answer it goes on to the
+--     first bonus, slows down and stops; the bonus lights up, its number runs
+--     up on its line, and the reel goes for the next one. A click skips.
+--     Every bonus that can come, the likeliest first, is behind "Ver chances".
+--   Upgrade: the item, its next grade, the odds as a strip and the price; a
+--     needle runs over the strip and stops on the roll. It stops at
+--     Legendarius (the server's `topMade`): a Mythicus only drops.
 --   My bonuses: the totals of what is worn.
 -- The server (scripts/rarity/bonus_window.lua, extended opcode 123) rolls;
--- the window only shows. raritybonus.lua routes the opcode here.
+-- the window only shows, and says when it stopped (PrizeReel.ended): until
+-- then the item stays as it was. raritybonus.lua routes the opcode here.
+-- One timer (tick), only while something moves.
 
 Forge = {}
 
@@ -38,7 +41,7 @@ local QUALITY = {
     { 0, 'Weak', '#9a9a9a' },
 }
 
--- a picture for each bonus on its slice of the wheel (images/forge/bonus,
+-- a picture for each bonus on the reel (images/forge/bonus,
 -- cut from the client's imbuement icons): the element ones by their
 -- element, the rest by kind
 local BONUS_ICONS = {
@@ -60,81 +63,76 @@ for _, element in ipairs({ 'fire', 'ice', 'energy', 'earth', 'holy', 'death' }) 
     BONUS_ICONS[element .. '_spell_damage'] = 'flame_' .. element
 end
 
--- the slices' colours, by what the bonus is (its icon): attack and weapon
--- skills, magic, plain defence, life, mana, speed and gains, and each
--- element in its own colour. A slice at an even place takes a darker shade,
--- so two neighbours of one colour still read as two slices
-local SLICE_COLORS = {
-    attack = '#604039', magic = '#504c54', defense = '#364759', life = '#623847', mana = '#303f60', utility = '#67563c',
-    fire = '#754630', earth = '#365340', energy = '#564064', ice = '#395766', holy = '#75633d', death = '#393740',
-    phys = '#4a4f54',
+-- the reel's cells: the colour of the bar, by what the bonus is (its icon):
+-- attack and weapon skills, magic, plain defence, life, mana, speed and
+-- gains, and each element in its own colour
+local FAMILY_COLORS = {
+    attack = '#b5594a', magic = '#8a8296', defense = '#5b84a8', life = '#c0566f', mana = '#5272c4', utility = '#b8924a',
+    fire = '#d9713a', earth = '#5fa35f', energy = '#a366c4', ice = '#5fa9c9', holy = '#d6b356', death = '#7a7488',
+    phys = '#8c979f',
 }
 local ICON_FAMILY = {
     crit = 'attack', sword = 'attack', axe = 'attack', club = 'attack', fist = 'attack', bow = 'attack',
     wand = 'magic', shield = 'defense', life = 'life', mana = 'mana',
     wings = 'utility', boots = 'utility', backpack = 'utility',
 }
-local function sliceColor(iconName, index)
+local function familyColor(iconName)
     -- shield_fire, flame_ice...: the element after the underscore
-    local family = ICON_FAMILY[iconName] or iconName:match('_(%a+)$')
-    local color = SLICE_COLORS[family] or SLICE_COLORS.magic
-    if index % 2 == 1 then
-        return color
-    end
-    local r, g, b = color:match('#(%x%x)(%x%x)(%x%x)')
-    return string.format('#%02x%02x%02x', math.floor(tonumber(r, 16) * 0.74), math.floor(tonumber(g, 16) * 0.74),
-        math.floor(tonumber(b, 16) * 0.74))
+    return FAMILY_COLORS[ICON_FAMILY[iconName] or iconName:match('_(%a+)$')] or FAMILY_COLORS.magic
 end
 
--- the Roll's pace: first how many bonuses come out (COUNT_MS), then for
--- each the wheel's spin (SPIN_MS) and its value's swing on the disc at the
--- wheel's centre (SWING_MS); HOLD_MS is the stop between them
-local COUNT_MS, SPIN_MS, SWING_MS, HOLD_MS = 1600, 2400, 2000, 450
-local WHEEL = 292 -- the wheel's pictures (tools/gerar-roleta-forja.py)
--- the icons sit near the rim, upright: the sizes they come in (images/forge/
--- bonus/s16 to s40) and, for a size, how far from the centre they sit
-local ICON_SIZES = { 40, 36, 32, 28, 24, 20, 16 }
-local function iconRadiusFor(size)
-    return math.min(116, 136 - size / 2)
-end
-local iconRadius = 116
--- '  Â·  ' in Latin-1, the fonts' charset
-local DOT = '  \183  '
+-- The reel. It moves at REEL_SPEED (pixels per millisecond) from the click
+-- on, and slows down as a cube, so the speed never jumps: a stop of `ms`
+-- takes REEL_SPEED * ms / 3 pixels. The server waits these long at the most
+-- (FIRST_MS and NEXT_MS in bonus_window.lua).
+local CELL, PITCH = 96, 100
+local REEL_SPEED = 2.4
+local REEL_START = 160       -- from still to its speed
+local STOP_FIRST, STOP_NEXT = 2300, 1200
+local OFF_MIDDLE = 26        -- it stops this far from the cell's middle, at most...
+local GLIDE_MS = 240         -- ...and glides to it
+local VALUE_MS = 420         -- the number running up on its line
+local LOOP_LEAST, LOOP_MOST = 10, 18 -- cells of the strip before it repeats
+local FRAME_MS = 25
+-- how long a bonus is looked at, and how strong its light: the better the
+-- roll, the more (by the quality's place in QUALITY: Perfect first)
+local LOOK = {
+    { ms = 1300, light = 0.75, beats = 2 },
+    { ms = 1000, light = 0.65, beats = 1 },
+    { ms = 750, light = 0.55, beats = 1 },
+    { ms = 660, light = 0.45, beats = 1 },
+    { ms = 600, light = 0.32, beats = 1 },
+}
 
 local window
 local data -- the last summary from the server
 local items, bySlot = {}, {}
 local totalsByKey = {}
 local selected -- slotId of the item shown
--- The Roulette, the Upgrade and Rarity XP left the game (the owner,
--- 2026-12-23: "tira a roleta de raridade"): the window is one page, "My
--- bonuses", what the items worn add up to. The server refuses the rest.
-local ROULETTE = false
-Forge.ROULETTE = ROULETTE
-local FIRST_TAB = ROULETTE and 'roll' or 'totals'
-local tab = FIRST_TAB
+local tab = 'roll'
 local requestedTab
 function Forge.requestTab(name)
-    requestedTab = ROULETTE and (name == 'roll' or name == 'up' or name == 'totals') and name or nil
+    requestedTab = (name == 'roll' or name == 'up' or name == 'totals') and name or nil
 end
 local seals = {} -- slotId -> bonus key kept on the next roll
 local deltas = {} -- after a roll: bonus index -> change (number or 'new')
 local deltaSlot
+local showOdds = false -- the odds over the reel
 local rarityXp, gold = 0, 0
 local confirmBox
 local answerEvent
 local pendingData -- a refresh that came in while an animation runs
 
-local roll -- { phase = 'wait'|'show', slot, before, lock, pool, after, order, k, stage, t, ... }
+local roll -- { phase = 'wait'|'spin'|'look', slot, before, lock, after, order, k, ... }
 local asc -- { phase = 'forging', slot, offer, fromKey, gold, xp, breakChance, pos, answer, ... }
 local result -- the Upgrade's result screen
 -- protection against breaking chosen on the Upgrade page, in percent (0: none,
 -- 100: the item cannot break), and the item it was chosen for
 local protect, protectSlot = 0, nil
-local fillingProtect = false
-local wheelRot = 0
-local wheelSlices = 0
+local SKIP_AFTER = 500 -- ms of a spin before a click skips it
+local PROTECT = { 0, 25, 50, 75, 100 } -- percent, the steps of the Upgrade page
 local tickEvent
+local effects = {} -- what fades or counts now: { widget, from, ms, step(widget, 0..1) }
 
 -- ---------------------------------------------------------------------------
 -- small helpers, shared with raritybonus.lua
@@ -169,16 +167,6 @@ function Forge.formatGold(value)
     return tostring(value)
 end
 local formatGold = Forge.formatGold
-
--- the first of `texts` that fits on the button (its width less 12 px)
-function Forge.fitText(button, texts)
-    for i, text in ipairs(texts) do
-        button:setText(text)
-        if i == #texts or button:getTextSize().width <= button:getWidth() - 12 then
-            return
-        end
-    end
-end
 
 function Forge.titleCase(text)
     -- a Latin-1 letter is no %a (a unique's name, "Cora\231\227o" came out
@@ -398,30 +386,18 @@ local function hoverCard(widget, entry)
     end
 end
 
--- the bottom bar has room for about 50 letters: a longer message is cut
--- there and shown whole on hover
-local STATUS_MAX = 46
--- Same language as the item card; these short captions use the client's
--- Latin-1 font. Instructions are separate from the server's result line.
-local function guideText(pt, en)
-    local locales = modules.client_locales
-    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
-    return locale and locale.name ~= 'pt' and en or pt
-end
-
-local function guide(text, color)
-    window.guide:setText(text)
-    window.guide:setColor(color or '#c0c0c0')
-end
-
+-- the line at the window's foot: what happened, or what is missing
+local STATUS_MAX = 84
 local function setStatus(text, color)
     if window then
-        local status = window.bottomBar.status
         text = text or ''
-        status:setText(#text > STATUS_MAX and (text:sub(1, STATUS_MAX - 3) .. '...') or text)
-        status:setTooltip(#text > STATUS_MAX and Forge.wrapTip(text) or nil)
-        status:setColor(color or '#60f860')
+        window.status:setText(#text > STATUS_MAX and (text:sub(1, STATUS_MAX - 3) .. '...') or text)
+        window.status:setTooltip(#text > STATUS_MAX and Forge.wrapTip(text) or nil)
+        window.status:setColor(color or '#60f860')
     end
+end
+function Forge.setStatus(text, color)
+    setStatus(text, color)
 end
 
 local function sameKey(list, key)
@@ -432,6 +408,21 @@ local function sameKey(list, key)
     end
 end
 
+local function busy()
+    return roll ~= nil or (asc ~= nil and asc.phase == 'forging')
+end
+
+local function page()
+    return window.body.right
+end
+
+-- ---------------------------------------------------------------------------
+-- what moves: one timer for the reel, the needle and the lights, stopped when
+-- there is nothing left
+-- ---------------------------------------------------------------------------
+
+local rollStep, upStep -- set below
+
 local function stopTick()
     if tickEvent then
         removeEvent(tickEvent)
@@ -439,12 +430,88 @@ local function stopTick()
     end
 end
 
-local function busy()
-    return roll ~= nil or (asc ~= nil and asc.phase == 'forging')
+local function stepEffects(now)
+    for i = #effects, 1, -1 do
+        local effect = effects[i]
+        local t = math.max(0, math.min(1, (now - effect.from) / effect.ms))
+        if effect.widget:isDestroyed() then
+            table.remove(effects, i)
+        else
+            effect.step(effect.widget, t)
+            if t >= 1 then
+                table.remove(effects, i)
+            end
+        end
+    end
 end
 
-local function page()
-    return window.body.right
+local function tick()
+    if not window then
+        stopTick()
+        return
+    end
+    local now = g_clock.millis()
+    stepEffects(now)
+    if roll then
+        rollStep(now)
+    elseif asc and asc.phase == 'forging' then
+        upStep(now)
+    end
+    if #effects == 0 and not busy() then
+        stopTick()
+    end
+end
+
+local function startTick()
+    if not tickEvent then
+        tickEvent = cycleEvent(tick, FRAME_MS)
+    end
+end
+
+local function animate(widget, ms, step)
+    step(widget, 0)
+    table.insert(effects, { widget = widget, from = g_clock.millis(), ms = ms, step = step })
+    startTick()
+end
+
+-- every light and number to its end, now
+local function endEffects()
+    local list = effects
+    effects = {}
+    for _, effect in ipairs(list) do
+        if not effect.widget:isDestroyed() then
+            effect.step(effect.widget, 1)
+        end
+    end
+end
+
+-- a light in `color` that comes up fast and goes slowly, `beats` times
+local function light(widget, color, strength, ms, beats)
+    beats = beats or 1
+    if widget:getId() == 'burst' then
+        widget:setImageColor(color)
+    else
+        widget:setBackgroundColor(color)
+    end
+    animate(widget, ms, function(w, t)
+        if t >= 1 then
+            w:setOpacity(0)
+            return
+        end
+        local u = (t * beats) % 1
+        w:setOpacity(strength * (u < 0.14 and u / 0.14 or ((1 - u) / 0.86) ^ 2))
+    end)
+end
+
+local AURA = 0.2 -- the light of the stage at rest
+local AURA_MORE = 0.14 -- and what the reel adds as it stops
+local GLOW = 0.3 -- the light behind an item at rest
+local function glow(hero, color, strength, ms)
+    hero.glow:setImageColor(color)
+    animate(hero.glow, ms, function(w, t)
+        local u = t < 0.18 and t / 0.18 or ((1 - t) / 0.82) ^ 2
+        w:setOpacity(GLOW + (strength - GLOW) * u)
+    end)
 end
 
 -- ---------------------------------------------------------------------------
@@ -516,294 +583,336 @@ local function fillItems()
     left.bagNote:setText('(' .. #bag .. ')')
 end
 
+local function fillHero(hero, entry, gradeKey)
+    setItem(hero.box.item, entry, gradeKey)
+    hero.glow:setImageColor(grade(gradeKey or entry.rarity).color)
+    hero.glow:setOpacity(GLOW)
+    hoverCard(hero.box, entry)
+end
+
 local function fillHead(entry)
-    local head = page().head
+    local rp = page().rollPage
     local g = grade(entry.rarity)
-    setItem(head.itemBox.item, entry)
-    hoverCard(head.itemBox, entry)
-    head.name:setText(titleCase(entry.name))
-    -- how many bonuses it has shows as its slots, under the head
-    local info = g.label .. DOT .. tr(entry.slot or '')
-    if entry.bag then
-        info = info .. DOT .. tr('in the backpack')
-    end
-    head.info:setText(info)
-    head.info:setColor(g.color)
-    local tip = {}
-    if (tonumber(entry.level) or 0) > 0 then
-        table.insert(tip, tr('Level %d', entry.level))
-    end
-    if entry.finder then
-        table.insert(tip, tr('Found by you: +20%'))
-    end
-    head.info:setTooltip(#tip > 0 and table.concat(tip, '\n') or nil)
+    fillHero(rp.hero, entry)
+    rp.stage.aura:setImageColor(g.color)
+    rp.stage.aura:setOpacity(AURA)
+    rp.name:setText(titleCase(entry.name))
+    rp.grade:setText(entry.bag and (g.label .. ' ' .. tr('(in the backpack)')) or g.label)
+    rp.grade:setColor(g.color)
+    rp.grade:setTooltip(entry.finder and tr('Found by you: +20%') or nil)
 end
 
 -- ---------------------------------------------------------------------------
--- Roll: the wheel, its disc and the stages
+-- Roll: the reel
 -- ---------------------------------------------------------------------------
 
--- the wheel's picture and one name per slice, for this pool
--- the icons are not children of the wheel: the engine doesn't compose a
--- turned widget inside a turned parent, so each frame puts them back on
--- their slice, at the wheel's angle
-local wheelIcons = {}
-local wheelWedges = {}
-local WHEEL_X, WHEEL_Y = 2, 10 -- the wheel's place inside wheelHolder
+-- `loop`: the bonuses in the order they pass; the strip has them once and
+-- then the first ones again, so it goes round by its margin alone
+-- `offset`: how far it has gone; `slot`, `key`: what it was made for
+local reel = { loop = {}, offset = 0 }
 
-local function setWheel(rot)
-    page().rollPage.wheelBox.wheelHolder.wheel:setRotation(rot % 360)
-    for _, wedge in ipairs(wheelWedges) do
-        wedge:setRotation((wedge.angle + rot) % 360)
-    end
-    for _, icon in ipairs(wheelIcons) do
-        local a = icon.angle + rot
-        local rad = math.rad(a)
-        local size = icon:getWidth()
-        icon:setMarginLeft(math.floor(WHEEL_X + WHEEL / 2 + iconRadius * math.sin(rad) - size / 2 + 0.5))
-        icon:setMarginTop(math.floor(WHEEL_Y + WHEEL / 2 - iconRadius * math.cos(rad) - size / 2 + 0.5))
-    end
+local function bonusIcon(key, size)
+    return '/game_raritybonus/images/forge/bonus/s' .. size .. '/' .. (BONUS_ICONS[key or ''] or 'wand')
 end
 
--- the wheel's picture and one icon per slice, for this pool
-local function buildWheel(pool)
-    local holder = page().rollPage.wheelBox.wheelHolder
-    local n = math.max(2, math.min(40, #pool))
-    for _, icon in ipairs(wheelIcons) do
-        icon:destroy()
+local function fillCell(cell, entry)
+    cell.icon:setImageSource(bonusIcon(entry.key, 40))
+    cell.name:setText(bonusName(entry))
+    cell.bar:setBackgroundColor(familyColor(BONUS_ICONS[entry.key or ''] or 'wand'))
+    local span = entry.min and (number(entry.min) .. (entry.unit or '') .. ' - ' .. number(entry.max) .. (entry.unit or '')) or ''
+    cell:setTooltip(bonusName(entry) .. (span ~= '' and ('\n' .. span) or ''))
+end
+
+local function restCells(opacity)
+    for _, cell in ipairs(page().rollPage.reel.strip:getChildren()) do
+        cell:setOpacity(opacity)
+        cell:setBorderColor('#272727')
+        cell.flash:setOpacity(0)
     end
-    for _, wedge in ipairs(wheelWedges) do
-        wedge:destroy()
+    page().rollPage.reel.burst:setOpacity(0)
+end
+
+local function loopWidth()
+    return math.max(1, #reel.loop) * PITCH
+end
+
+local function placeReel()
+    page().rollPage.reel.strip:setMarginLeft(-math.floor(reel.offset % loopWidth() + 0.5))
+end
+
+local function reelWidth()
+    local width = page().rollPage.reel:getWidth()
+    return width > 0 and width or 516
+end
+
+-- the offset that puts cell `index` of the loop under the mark
+local function offsetOf(index)
+    return (index - 1) * PITCH + CELL / 2 - reelWidth() / 2
+end
+
+-- the pool in an order of its own (always the same for an item: it does not
+-- shuffle under the player's eyes), without the bonus kept
+local function buildReel(entry)
+    local lock = seals[entry.slotId]
+    local key = table.concat({ entry.slotId, entry.itemId or 0, entry.rarity or '', #(entry.pool or {}), lock or '' }, ':')
+    if reel.key == key then
+        return
     end
-    wheelIcons, wheelWedges = {}, {}
-    holder.wheel:setImageSource('/game_raritybonus/images/forge/wheel/lines_' .. n)
-    wheelSlices = #pool
-    local seg = 360 / math.max(1, #pool)
-    -- the slices under the trim: one wedge per bonus, in its family's colour
-    -- (the wheel has pictures for 2 to 40 slices)
-    if #pool == n then
-        for i, entry in ipairs(pool) do
-            local wedge = g_ui.createWidget('ForgeWedge', holder)
-            wedge:setImageSource('/game_raritybonus/images/forge/wheel/wedge_' .. n)
-            wedge:setImageColor(sliceColor(BONUS_ICONS[entry.key or ''] or 'wand', i))
-            wedge:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-            wedge:addAnchor(AnchorTop, 'parent', AnchorTop)
-            wedge:setMarginLeft(WHEEL_X)
-            wedge:setMarginTop(WHEEL_Y)
-            wedge.angle = (i - 1) * seg
-            wedge.key = entry.key
-            table.insert(wheelWedges, wedge)
+    reel.key, reel.offset = key, 0
+    local pool = {}
+    for _, bonus in ipairs(entry.pool or {}) do
+        if bonus.key ~= lock then
+            table.insert(pool, bonus)
         end
     end
-    holder.wheel:raise()
-    holder.hub:raise()
-    -- the biggest size whose icon fits between the slice's two lines where
-    -- its inner edge sits; the icons come scaled ahead with a smooth filter
-    -- (scaled or turned here they came out pixelated), so they stay upright
-    local size = ICON_SIZES[#ICON_SIZES]
-    local half = math.tan(math.rad(seg / 2))
-    for _, candidate in ipairs(ICON_SIZES) do
-        if seg >= 180 or candidate <= 2 * (iconRadiusFor(candidate) - candidate / 2) * half * 1.05 then
-            size = candidate
-            break
+    if #pool == 0 then
+        -- (a unique: its own bonuses, that never change)
+        for _, bonus in ipairs(entry.bonuses or {}) do
+            table.insert(pool, bonus)
         end
     end
-    iconRadius = iconRadiusFor(size)
-    for i, entry in ipairs(pool) do
-        -- a bonus with no picture of its own (a vocation's spell) takes the wand
-        local icon = g_ui.createWidget('ForgeWheelIcon', holder)
-        icon:setImageSource('/game_raritybonus/images/forge/bonus/s' .. size .. '/' .. (BONUS_ICONS[entry.key or ''] or 'wand'))
+    local seed = tonumber(entry.itemId) or 7
+    for i = #pool, 2, -1 do
+        seed = (seed * 1103 + 12345) % 65536
+        local j = seed % i + 1
+        pool[i], pool[j] = pool[j], pool[i]
+    end
+    local loop = {}
+    while #pool > 0 and #loop < math.max(LOOP_LEAST, math.min(LOOP_MOST, #pool)) do
+        table.insert(loop, pool[#loop % #pool + 1])
+    end
+    reel.loop = loop
+    local strip = page().rollPage.reel.strip
+    local count = #loop > 0 and (#loop + math.ceil(reelWidth() / PITCH) + 1) or 0
+    while strip:getChildCount() < count do
+        g_ui.createWidget('ForgeCell', strip)
+    end
+    strip:setWidth(math.max(1, count * PITCH))
+    for i, cell in ipairs(strip:getChildren()) do
+        cell:setVisible(i <= count)
+        if i <= count then
+            fillCell(cell, loop[(i - 1) % #loop + 1])
+        end
+    end
+    restCells(entry.unique and 0.5 or 0.8)
+    -- at rest one cell stands under the mark, never the gap between two
+    reel.offset = #loop > 0 and offsetOf(math.min(3, #loop)) or 0
+    placeReel()
+end
+
+-- the cell of the loop with this bonus: the next one the reel comes to; one
+-- not on the strip (a long pool shows only some) takes the place of a cell
+-- far from the box
+local function cellOf(bonus)
+    local width = loopWidth()
+    local best, bestAhead
+    for i, entry in ipairs(reel.loop) do
+        if entry.key == bonus.key then
+            local ahead = (offsetOf(i) - reel.offset) % width
+            if not best or ahead < bestAhead then
+                best, bestAhead = i, ahead
+            end
+        end
+    end
+    if best then
+        return best
+    end
+    local n = #reel.loop
+    local index = (math.floor((reel.offset % width + reelWidth()) / PITCH) + 2) % n + 1
+    reel.loop[index] = bonus
+    for i, cell in ipairs(page().rollPage.reel.strip:getChildren()) do
+        if cell:isVisible() and (i - 1) % n + 1 == index then
+            fillCell(cell, bonus)
+        end
+    end
+    return index
+end
+
+-- the cell under the mark, now
+local function cellUnderMark()
+    local index = math.floor((reel.offset % loopWidth() + reelWidth() / 2) / PITCH) + 1
+    return page().rollPage.reel.strip:getChildByIndex(index)
+end
+
+-- the reel sets off (at once, whatever the server is doing)
+local function reelStart(now)
+    roll.from, roll.startedAt, roll.stopAt = reel.offset, now, nil
+    restCells(1)
+end
+
+-- it knows where to stop: at its speed until the slowing down fits exactly
+local function reelStop(now, bonus, ms)
+    local path = REEL_SPEED * ms / 3
+    local index = cellOf(bonus)
+    roll.middle = offsetOf(index)
+    local full = roll.startedAt + REEL_START          -- when it has its speed
+    local at = roll.from + REEL_SPEED * REEL_START / 2 -- and where
+    local since = math.max(0, now - full)
+    local there = at + REEL_SPEED * since
+    local off = math.random(-OFF_MIDDLE, OFF_MIDDLE)
+    local target = roll.middle + off
+    -- the first time round that leaves room to slow down
+    target = target + math.ceil((there + path - target) / loopWidth()) * loopWidth()
+    roll.target, roll.middle, roll.path, roll.stopMs = target, target - off, path, ms
+    roll.stopAt = full + (target - path - at) / REEL_SPEED
+end
+
+-- where it is; true when it has stopped
+local function reelMove(now)
+    local el = now - roll.startedAt
+    local done = false
+    if el < REEL_START then
+        reel.offset = roll.from + REEL_SPEED * el * el / (2 * REEL_START)
+    elseif not roll.stopAt or now < roll.stopAt then
+        reel.offset = roll.from + REEL_SPEED * (REEL_START / 2 + el - REEL_START)
+    else
+        local t = math.min(1, (now - roll.stopAt) / roll.stopMs)
+        reel.offset = roll.target - roll.path * (1 - t) ^ 3
+        -- the stage gets lighter while it slows down
+        page().rollPage.stage.aura:setOpacity(AURA + AURA_MORE * t)
+        done = t >= 1
+    end
+    placeReel()
+    local under = math.floor((reel.offset + reelWidth() / 2) / PITCH)
+    if under ~= roll.under then
+        roll.under = under
+        if now - (roll.tickAt or 0) >= 70 then
+            roll.tickAt = now
+            MythosSound.play('tick', 0.35)
+        end
+    end
+    return done
+end
+
+-- the landing is lit in the item's grade; how strong and how long says how
+-- good the bonus is
+local function stageColor(color, slot)
+    local holder = bySlot[slot]
+    return holder and grade(holder.rarity).color or color
+end
+
+-- the bonus under the mark lights up, the others go back in the dark
+local function lightCell(cell, color, look)
+    for _, other in ipairs(page().rollPage.reel.strip:getChildren()) do
+        if other ~= cell then
+            other:setOpacity(0.3)
+        end
+    end
+    if not cell then
+        return
+    end
+    cell:setBorderColor(color)
+    light(cell.flash, color, look.light, look.ms, look.beats)
+    light(page().rollPage.reel.burst, color, look.light, look.ms, look.beats)
+    animate(cell.icon, 300, function(icon, t)
+        local size = 36 + math.floor(12 * math.sin(math.pi * t) * (1 - t * 0.5) + 0.5)
         icon:setSize({ width = size, height = size })
-        icon:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        icon:addAnchor(AnchorTop, 'parent', AnchorTop)
-        icon.angle = (i - 0.5) * seg
-        icon.key = entry.key
-        -- the slice says what it is, and its range, under the mouse
-        local span = entry.min and (number(entry.min) .. (entry.unit or '') .. ' - ' .. number(entry.max) .. (entry.unit or '')) or ''
-        icon:setTooltip(bonusName(entry) .. (span ~= '' and ('\n' .. span) or ''))
-        table.insert(wheelIcons, icon)
-    end
-    -- the disc and the pointer over the icons
-    holder.disc:raise()
-    holder.pointer:raise()
-    setWheel(wheelRot)
-end
-
--- the winning slice's icon stays lit, the others dim
-local function lightSlice(key)
-    for _, icon in ipairs(wheelIcons) do
-        icon:setOpacity((key == nil or icon.key == key) and 1 or 0.3)
-    end
-    for _, wedge in ipairs(wheelWedges) do
-        wedge:setOpacity((key == nil or wedge.key == key) and 1 or 0.35)
-    end
-end
-
--- the angle that brings `key`'s slice under the pointer, 5 turns on
-local function wheelTarget(from, pool, key)
-    local n = math.max(1, #pool)
-    local idx = 1
-    for i, entry in ipairs(pool) do
-        if entry.key == key then
-            idx = i
-        end
-    end
-    local seg = 360 / n
-    local center = (idx - 0.5) * seg
-    local base = from - (from % 360)
-    return base + 360 * 5 + (360 - center) + (math.random() - 0.5) * seg * 0.6
-end
-
--- the roll's stages under the wheel: the one running is lit
-local STEPS = { count = 1, type = 2, value = 3 }
-local function setSteps(box, stage, entry)
-    local at = STEPS[stage] or 0
-    local steps = box.steps
-    -- (only while it rolls)
-    steps:setVisible(at > 0)
-    steps.s1:setText('1  ' .. tr('How many'))
-    steps.s2:setText('2  ' .. tr('Which bonus'))
-    steps.s3:setText('3  ' .. tr('Value'))
-    steps.a1:setText('>')
-    steps.a2:setText('>')
-    for i = 1, 3 do
-        steps['s' .. i]:setColor(i == at and '#dfdfdf' or '#504c54')
-    end
-    local odds = {}
-    for i, pct in ipairs((entry and entry.counts) or {}) do
-        table.insert(odds, tr('%d: %s%%', i, number(pct)))
-    end
-    steps.s1:setTooltip(tr('How many bonuses the item gets') .. (#odds > 0 and ('\n' .. table.concat(odds, '\n')) or ''))
-    steps.s2:setTooltip(tr('The wheel picks each bonus'))
-    steps.s3:setTooltip(tr('Each value falls between the minimum and the maximum of its bonus'))
-end
-
--- the disc at the wheel's centre: the number being drawn (nil hides it)
-local function setDisc(box, big, small, color)
-    local holder = box.wheelHolder
-    holder.disc:setVisible(big ~= nil)
-    holder.hub:setVisible(big == nil)
-    if big then
-        holder.disc.big:setText(big)
-        holder.disc.big:setColor(color or '#dfdfdf')
-        holder.disc.small:setText(small or '')
-    end
+    end)
 end
 
 -- ---------------------------------------------------------------------------
 -- Roll: the lines and the price
 -- ---------------------------------------------------------------------------
 
+-- its grade has room for two bonuses: the lines keep the lock's place and the
+-- gold stays on top whatever came out, so nothing jumps after a spin
+local function mayLock(entry)
+    return entry and not entry.unique and (tonumber(entry.maxBonuses) or 0) >= 2
+end
+
 local function lockable(entry)
     return entry and (tonumber(entry.lockCost) or 0) > 0 and #(entry.bonuses or {}) >= 2
 end
 
--- a long bonus ("-16.8 no dano de cada golpe de monstro") ran under the
--- quality word: cut it to the room left, ending in an ellipsis; the whole
--- line goes first in the row's tooltip
-local function fitRow(row, width)
-    local text = row.text:getText()
-    local room = width - row.text:getMarginLeft() - 8
-    if row.quality:getText() ~= '' then
-        room = room - row.quality:getTextSize().width - 14
-    end
-    if row.delta:getText() ~= '' then
-        room = room - row.delta:getTextSize().width - 6
-    end
-    if row.text:getTextSize().width <= room then
+local ROWS_HEIGHT, ROW_MOST = 128, 34
+
+-- one line shows `bonus` (nil: a slot with nothing, `waiting` while the reel
+-- has not come to it)
+local function fillRow(row, entry, bonus, waiting, kept)
+    row.waiting = waiting
+    row.seal:setVisible(bonus ~= nil and lockable(entry) and (not roll or kept == true))
+    local shift = (mayLock(entry) or lockable(entry)) and 24 or 0
+    row.icon:setMarginLeft(8 + shift)
+    row.icon:setVisible(bonus ~= nil)
+    row.text:setMarginLeft((bonus and 36 or 12) + shift)
+    row.delta:setText('')
+    row.quality:setText('')
+    row.meter:setVisible(false)
+    row.onClick = nil
+    if not bonus then
+        row:setBackgroundColor('#00000000')
+        row.text:setFont('verdana-11px-antialised')
+        row.text:setText(waiting and '?' or tr('Empty'))
+        row.text:setColor(waiting and '#909090' or '#606060')
+        row:setTooltip('')
         return
     end
-    local cut = text
-    while #cut > 4 do
-        cut = cut:sub(1, -2):gsub('%s+$', '')
-        row.text:setText(cut .. '...')
-        if row.text:getTextSize().width <= room then
-            break
-        end
+    row.icon:setImageSource(bonusIcon(bonus.key, 24))
+    row:setBackgroundColor(kept and '#ffffff1c' or '#ffffff09')
+    row:setBorderColor(kept and '#a0a0a0' or '#272727')
+    row.text:setFont('Verdana Bold-11px')
+    row.text:setText(bonusText(bonus, true))
+    row.text:setColor('#dfdfdf')
+    row.seal:setChecked(kept)
+    local q = qualityOf(bonus)
+    local look = quality(q, bonus.perfect)
+    if roll and kept then
+        row.quality:setText(tr('kept'))
+        row.quality:setColor('#c0c0c0')
+    elseif q then
+        row.quality:setText(tr(look[2]))
+        row.quality:setColor(look[3])
+        row.meter:setVisible(true)
+        row.meter.meterFill:setImageColor(look[3])
+        row.meter.meterFill:setWidth(math.max(2, math.floor((row.meter:getWidth() - 2) * q + 0.5)))
     end
-    local tip = row:getTooltip()
-    row:setTooltip(text .. ((tip and tip ~= '') and ('\n\n' .. tip) or ''))
+    -- what the bonus does and its range, under the mouse
+    local rangeTip = ''
+    if bonus.min ~= nil and q ~= nil then
+        rangeTip = tr('From %s to %s', number(bonus.min) .. (bonus.unit or ''), number(bonus.max) .. (bonus.unit or ''))
+    end
+    local tip = describe(bonus.key)
+    if nowText(bonus) then
+        tip = bonusText(bonus) .. (tip and ('\n\n' .. tip) or '')
+    end
+    if rangeTip ~= '' then
+        tip = (tip and tip ~= '') and (tip .. '\n\n' .. rangeTip) or rangeTip
+    end
+    row:setTooltip(tip or '')
 end
 
-local function fillRows(entry)
-    local col = page().rollPage.bonusCol
-    col.rows:destroyChildren()
-    local showing = roll and roll.phase == 'show' and roll.slot == entry.slotId
-    local list = showing and roll.after or (roll and roll.slot == entry.slotId and roll.before) or entry.bonuses or {}
-    local lock = seals[entry.slotId]
-    local canLock = lockable(entry) and not busy()
-    -- one line per slot of the item's grade; while the count is drawn
-    -- every slot waits, so the lines don't give the number away
+-- the lines for `list`, one per slot of the item's grade
+local function fillRows(entry, list, waitFrom, kept)
+    local rows = page().rollPage.rows
+    rows:destroyChildren()
     local max = math.max(1, #list, tonumber(entry.maxBonuses) or 0)
-    local counting = showing and roll.stage == 'count' and roll.t < 1
-    local lockTip = lockable(entry) and tr('Keep this bonus on the next roll: %s gold', formatGold(entry.lockCost))
-        or tr('Keeping a bonus needs an item with 2 or more bonuses')
+    local height = math.min(ROW_MOST, math.floor((ROWS_HEIGHT + 2) / max) - 2)
+    local made = {}
     for i = 1, max do
+        local row = g_ui.createWidget('ForgeRow', rows)
+        row:setHeight(height)
         local bonus = list[i]
-        local row = g_ui.createWidget('ForgeRow', col.rows)
-        if not bonus and not counting then
-            -- an empty slot: a roll may fill it
-            row.seal:setVisible(false)
-            row.text:setText(tr('Empty'))
-            row.text:setColor('#504c54')
-            row:setBackgroundColor('#00000000')
-            row.delta:setText('')
-            row.quality:setText('')
-        else
-            bonus = bonus or { pad = true }
-            -- the bonus kept: the one ticked, or through a roll the one
-            -- that roll was sent with
-            local kept = lock
-            if roll and roll.slot == entry.slotId then
-                kept = roll.lock
-            end
-            local isSealed = kept ~= nil and bonus.key == kept
-            local pos, done, now, wait = nil, false, false, bonus.pad == true or counting
-            if roll and roll.slot == entry.slotId and not wait then
-                if showing then
-                    for p, idx in ipairs(roll.order) do
-                        if idx == i then
-                            pos = p
-                        end
-                    end
-                    if pos then
-                        done = pos < roll.k or (pos == roll.k and roll.stage == 'value' and roll.t >= 1)
-                        now = pos == roll.k and not done
-                        wait = pos > roll.k
-                    end
-                elseif not isSealed then
-                    -- the server rolls: every line not kept waits
-                    wait = true
-                end
-            end
-            local q = qualityOf(bonus)
-            local look = quality(q, bonus.perfect)
-            if now then
-                local typeKnown = roll.stage == 'value' or roll.t >= 1
-                row.text:setText(typeKnown and tr('%s: drawing the value...', bonusName(bonus)) or tr('Bonus %d: spinning the wheel...', i))
-                row.text:setColor('#dfdfdf')
-                row:setBackgroundColor('#ffffff26')
-                row:setBorderColor('#c0c0c0')
-            elseif wait then
-                row.text:setText(tr('Bonus %d: waiting', i))
-                row.text:setColor('#504c54')
-            else
-                row.text:setText(bonusText(bonus, true))
-                row.text:setColor(look[3])
-                if isSealed then
-                    row:setBackgroundColor('#ffffff26')
-                    row:setBorderColor('#c0c0c0')
-                elseif roll and pos == roll.k and done then
-                    row:setBackgroundColor('#ffffff18')
-                end
-            end
-            local hidden = now or wait
-            -- (a unique keeps every bonus as it is: nothing to lock)
-            row.seal:setVisible((not hidden or isSealed) and not entry.unique)
-            row.seal:setChecked(isSealed)
-            row.seal:setEnabled(canLock)
+        local isKept = bonus ~= nil and kept ~= nil and bonus.key == kept
+        local waiting = waitFrom ~= nil and i >= waitFrom and not isKept
+        fillRow(row, entry, not waiting and bonus or nil, waiting, isKept)
+        made[i] = row
+    end
+    return made
+end
+
+local function restRows(entry)
+    local lock = seals[entry.slotId]
+    local made = fillRows(entry, entry.bonuses or {}, nil, lock)
+    local mixed = false
+    for i = 1, #(entry.bonuses or {}) do
+        mixed = mixed or deltas[i] ~= 'new'
+    end
+    local lockTip = tr('Keep this bonus on the next roll: %s gold', formatGold(entry.lockCost or 0))
+    for i, row in ipairs(made) do
+        local bonus = (entry.bonuses or {})[i]
+        if bonus then
             row.seal:setTooltip(lockTip)
-            row.seal.onCheckChange = function(widget, checked)
+            row.seal.onCheckChange = function(_, checked)
                 if busy() then
                     return
                 end
@@ -815,220 +924,118 @@ local function fillRows(entry)
                 deltas, deltaSlot = {}, nil
                 Forge.refresh()
             end
-            -- where the value fell in its range, in a word; a bonus kept
-            -- through a roll says so instead
-            if isSealed and roll then
-                row.quality:setText(tr('kept'))
-                row.quality:setColor('#dfdfdf')
-            elseif hidden or q == nil then
-                row.quality:setText('')
-            else
-                row.quality:setText(tr(look[2]))
-                row.quality:setColor(look[3])
+            -- a click anywhere on the line keeps or frees the bonus
+            row.onClick = function()
+                if row.seal:isVisible() then
+                    row.seal:setChecked(not row.seal:isChecked())
+                end
             end
-            local d = (not roll and deltaSlot == entry.slotId) and deltas[i] or nil
-            if d == 'new' then
+            local d = deltaSlot == entry.slotId and deltas[i] or nil
+            -- (the word only helps beside a bonus that stayed)
+            if d == 'new' and mixed then
                 row.delta:setText(tr('new'))
-                row.delta:setColor('#c0c0c0')
-            elseif d then
+                row.delta:setColor('#909090')
+            elseif d and d ~= 'new' then
                 row.delta:setText(math.abs(d) < 0.05 and '=' or ((d > 0 and '+' or '-') .. number(math.abs(math.floor(d * 10 + 0.5) / 10))))
                 row.delta:setColor(d > 0.05 and '#60f860' or d < -0.05 and '#f75f5f' or '#909090')
-            else
-                row.delta:setText('')
             end
-            if not hidden then
-                -- what the bonus does and its range, under the mouse
-                local rangeTip = ''
-                if bonus.min ~= nil and q ~= nil then
-                    rangeTip = number(bonus.min) .. (bonus.unit or '') .. ' - ' .. number(bonus.max) .. (bonus.unit or '') .. '  (' .. tr(look[2]) .. ')'
-                end
-                local tip = describe(bonus.key)
-                local now = nowText(bonus)
-                if now then
-                    tip = bonusText(bonus) .. (tip and ('\n\n' .. tip) or '')
-                end
-                if rangeTip ~= '' then
-                    tip = (tip and tip ~= '') and (tip .. '\n\n' .. Forge.wrapTip(rangeTip)) or Forge.wrapTip(rangeTip)
-                end
-                row:setTooltip(tip)
-                -- a click anywhere on the line keeps or frees the bonus
-                row.onClick = function()
-                    if row.seal:isEnabled() then
-                        row.seal:setChecked(not row.seal:isChecked())
-                    end
-                end
-            end
-            fitRow(row, col.rows:getWidth() > 0 and col.rows:getWidth() or 300)
         end
-    end
-    col.rows:setHeight(max * 30 - 2)
-    col.slotsCount:setText((counting and '?' or #list) .. ' / ' .. max)
-end
-
-local function fillWheelBox(entry)
-    local box = page().rollPage.wheelBox
-    local pool = (roll and roll.slot == entry.slotId and roll.pool) or entry.pool or {}
-    if wheelSlices ~= #pool or box.poolSlot ~= entry.slotId or box.poolSize ~= #pool then
-        buildWheel(pool)
-        box.poolSlot, box.poolSize = entry.slotId, #pool
-    end
-    local showing = roll and roll.phase == 'show' and roll.slot == entry.slotId
-    if not roll then
-        -- the wheel shows them: each slice has its name under the mouse
-        local names = {}
-        for _, p in ipairs(pool) do
-            table.insert(names, bonusName(p))
-        end
-        box.caption:setText(guideText(#pool .. ' b\244nus', #pool .. ' bonuses'))
-        box.caption:setColor('#c0c0c0')
-        box.caption:setTooltip(Forge.wrapTip(table.concat(names, ', ')))
-        if entry.unique then
-            -- its bonuses are its own: no wheel draws them
-            box.caption:setText(guideText('B\244nus fixos', 'Fixed bonuses'))
-            box.caption:setColor(GRADES.unique.color)
-            box.caption:setTooltip(nil)
-        end
-        setDisc(box, nil)
-        setSteps(box, nil, entry)
-        lightSlice(nil)
-        return
-    end
-    box.caption:setTooltip(nil)
-    if not showing then
-        box.caption:setText(tr('Rolling...'))
-        box.caption:setColor('#dfdfdf')
-        setDisc(box, nil)
-        setSteps(box, nil, entry)
-        return
-    end
-    setSteps(box, roll.stage, entry)
-    local spinning = roll.t < 1
-    if roll.stage == 'count' then
-        local max = math.max(1, tonumber(roll.max) or #roll.after)
-        local shown = spinning and (math.floor((g_clock.millis() - roll.startedAt) / 90) % max + 1) or #roll.after
-        box.caption:setText(spinning and tr('How many bonuses?') or tr('%d of %d bonuses came out!', #roll.after, max))
-        box.caption:setColor(spinning and '#dfdfdf' or '#ffffff')
-        setDisc(box, tostring(shown), tr('of %d bonuses', max), spinning and '#dfdfdf' or '#ffffff')
-        lightSlice(nil)
-        return
-    end
-    local cur = roll.after[roll.order[roll.k]]
-    local which = tr('bonus %d of %d', roll.k, #roll.order)
-    if roll.stage == 'type' then
-        box.caption:setText(spinning and tr('Bonus %d: spinning the wheel...', roll.order[roll.k]) or tr('Type: %s!', bonusName(cur)))
-        box.caption:setColor('#dfdfdf')
-        setDisc(box, '?', which)
-        lightSlice(not spinning and cur.key or nil)
-        return
-    end
-    lightSlice(cur.key)
-    local q = qualityOf(cur) or 1
-    local frac = q
-    if spinning then
-        local t = roll.t
-        frac = math.max(0, math.min(1, q + (1 - t) ^ 2 * 0.9 * math.cos(2 * math.pi * 2.6 * t)))
-    end
-    local min, max = tonumber(cur.min), tonumber(cur.max)
-    local shown = cur.value
-    if spinning and min and max then
-        shown = math.floor((min + frac * (max - min)) * 10 + 0.5) / 10
-    end
-    local look = spinning and quality(frac) or quality(q, cur.perfect)
-    -- the number alone: the title font's "+" is so thin that the digits
-    -- looked pushed to the right of the disc's centre
-    setDisc(box, number(shown) .. (cur.unit or ''), tr(look[2]), look[3])
-    if spinning then
-        box.caption:setText(tr('%s: how much?', bonusName(cur)))
-        box.caption:setColor('#dfdfdf')
-    else
-        box.caption:setText(tr('Rolled: %s (%s)!', bonusText(cur), tr(look[2])))
-        box.caption:setColor(look[3])
     end
 end
 
-local function linkChests(button, visible)
-    local mythos = modules.game_mythos
-    button:setVisible(visible and mythos ~= nil and mythos.openTarget ~= nil)
-    if visible then
-        button:setText(guideText('Ver ba\250s', 'View chests'))
-        button.onClick = function()
-            if not busy() and mythos and mythos.openTarget then
-                modules.game_raritybonus.hide()
-                mythos.openTarget('chests')
-            end
-        end
+-- a button's word and what it costs (nil or 0: not shown), in red what the
+-- player has not got
+local function setPrice(button, word, xp, needGold)
+    local price = button.price
+    price.word:setText(word)
+    local enabled = button:isEnabled()
+    price.word:setColor(enabled and '#ffffff' or '#909090')
+    xp, needGold = tonumber(xp) or 0, tonumber(needGold) or 0
+    price.gap:setVisible(xp > 0 or needGold > 0)
+    price.xpIcon:setVisible(xp > 0)
+    price.xp:setVisible(xp > 0)
+    price.xp:setText(formatMoney(xp, '.'))
+    price.xp:setColor(rarityXp >= xp and '#dfdfdf' or '#f75f5f')
+    price.goldIcon:setVisible(needGold > 0)
+    price.gold:setVisible(needGold > 0)
+    price.gold:setText(formatGold(needGold))
+    price.gold:setColor(gold >= needGold and '#dfdfdf' or '#f75f5f')
+end
+
+local function fillOdds(entry)
+    local box = page().rollPage.odds
+    box:setVisible(showOdds and not roll)
+    page().rollPage.oddsButton:setText(showOdds and tr('Back') or tr('See the chances'))
+    if not box:isVisible() then
+        return
     end
+    local counts = {}
+    for i, pct in ipairs(entry.counts or {}) do
+        table.insert(counts, tr(i == 1 and '1 bonus %s%%' or '%d bonuses %s%%', i == 1 and number(pct) or i, number(pct)))
+    end
+    box.counts:setText(#counts > 0 and table.concat(counts, ',  ') or tr('1 bonus'))
+    local list = {}
+    for _, bonus in ipairs(entry.pool or {}) do
+        table.insert(list, bonus)
+    end
+    table.sort(list, function(a, b)
+        local ca, cb = tonumber(a.chance) or 0, tonumber(b.chance) or 0
+        if ca ~= cb then
+            return ca > cb
+        end
+        return bonusName(a) < bonusName(b)
+    end)
+    box.list:destroyChildren()
+    for i, bonus in ipairs(list) do
+        local row = g_ui.createWidget('ForgeOdd', box.list)
+        row:setBackgroundColor(i % 2 == 0 and '#ffffff08' or '#00000000')
+        row.icon:setImageSource(bonusIcon(bonus.key, 16))
+        row.name:setText(bonusName(bonus))
+        row.span:setText(bonus.min and tr('%s to %s', number(bonus.min) .. (bonus.unit or ''), number(bonus.max) .. (bonus.unit or '')) or '')
+        row.chance:setText(bonus.chance and (number(bonus.chance) .. '%') or '')
+        row:setTooltip(describe(bonus.key) or '')
+    end
+    box.listScroll:setVisible(#list * 20 > box.list:getHeight())
+end
+
+function forgeOdds()
+    if busy() then
+        return
+    end
+    showOdds = not showOdds
+    Forge.refresh()
 end
 
 local function fillRoll(entry)
-    local col = page().rollPage.bonusCol
-    fillRows(entry)
-    fillWheelBox(entry)
+    local rp = page().rollPage
+    fillHead(entry)
+    buildReel(entry)
+    restRows(entry)
+    fillOdds(entry)
     local sealed = sameKey(entry.bonuses, seals[entry.slotId])
-    local bar = col.costBar
     local cost = tonumber(entry.rerollCost) or 0
-    -- a unique has no price: it never rolls
-    bar:setVisible(not entry.unique)
     local lockGold = sealed and (tonumber(entry.lockCost) or 0) or 0
-    local short = rarityXp < cost
-    -- the wallet follows the roll's price as soon as it is paid
-    window.bottomBar.xpLabel:setText(tr('Rarity XP: %d', rarityXp))
-    bar.costXp:setText(tr('%d Rarity XP', cost))
-    bar.costXp:setColor(short and '#f75f5f' or '#c0c0c0')
-    bar.haveXp:setText('')
-    bar.haveXp:setColor(short and '#f75f5f' or '#909090')
-    local width = bar.xpBar:getWidth()
-    bar.xpBar.fill:setWidth(math.floor((width > 0 and width or 300) * math.min(1, cost > 0 and rarityXp / cost or 1)))
-    -- the gold only when a bonus is kept
-    bar.costGoldIcon:setVisible(lockGold > 0)
-    bar.costGold:setVisible(lockGold > 0)
-    bar.costGold:setText(tr('%s gold (keep)', formatGold(lockGold)))
-    bar.costGold:setColor(gold >= lockGold and '#dfdfdf' or '#f75f5f')
-    linkChests(bar.chests, short and not roll and lockGold == 0)
-    col.skipButton:setVisible(roll ~= nil and roll.phase == 'show')
-    col.rollButton:setVisible(not (roll and roll.phase == 'show'))
-    -- dismantling: the item for Rarity XP (the server's RarityConfig.dismantle)
+    local short, poor = rarityXp < cost, gold < lockGold
     local scrap = tonumber(entry.dismantleXp) or 0
-    col.dismantleButton:setVisible(scrap > 0 and not (roll and roll.phase == 'show'))
-    col.rollButton:setMarginRight(scrap > 0 and 110 or 0)
-    col.dismantleButton:setEnabled(roll == nil and not busy())
-    col.dismantleButton:setText(guideText('Destruir', 'Destroy'))
-    bar.xpBar.fill:setBackgroundColor(short and '#f7a55f' or '#60f860')
-    if roll then
-        guide(tr('Rolling...'))
-    elseif entry.unique then
-        guide(guideText('Item \250nico: n\227o pode ser alterado na Roleta.',
-            'Unique item: it cannot be changed in the Roulette.'), GRADES.unique.color)
-    elseif cost <= 0 then
-        guide(guideText('Este item n\227o pode girar.', 'This item cannot be rerolled.'))
-    elseif gold < lockGold then
-        guide(guideText('Falta gold. Desmarque o cadeado ou consiga mais gold.',
-            'Not enough gold. Unlock the bonus or get more gold.'), '#f7a55f')
-    elseif short then
-        guide(guideText('Cace monstros raros ou abra ba\250s para ganhar Rarity XP.',
-            'Hunt rare monsters or open chests for Rarity XP.'), '#f7a55f')
+    rp.skipArea:setVisible(false)
+    rp.oddsButton:setVisible(#(entry.pool or {}) > 0)
+    rp.dismantleButton:setVisible(scrap > 0)
+    rp.dismantleButton:setTooltip(tr('Destroy this item for %d Rarity XP', scrap))
+    -- (a unique has no price: it never rolls)
+    rp.rollButton:setVisible(cost > 0)
+    rp.rollButton:setEnabled(cost > 0 and not short and not poor)
+    if short then
+        setPrice(rp.rollButton, tr('Missing %s Rarity XP', formatMoney(cost - rarityXp, '.')))
     else
-        guide('')
+        local again = deltaSlot == entry.slotId and next(deltas) ~= nil
+        setPrice(rp.rollButton, again and tr('Roll again') or tr('Roll'), cost, lockGold)
     end
-    col.dismantleButton:setTooltip(tr('Destroy this item for %d Rarity XP', scrap))
-    if roll then
-        col.rollButton:setText(tr('Rolling...'))
-        col.rollButton:setEnabled(false)
+    if entry.unique then
+        setStatus(tr('A unique item keeps its bonuses.'), GRADES.unique.color)
     elseif short then
-        col.rollButton:setText(tr('Missing %d XP', cost - rarityXp))
-        col.rollButton:setEnabled(false)
-    elseif gold < lockGold then
-        col.rollButton:setText(tr('Not enough gold to keep'))
-        col.rollButton:setEnabled(false)
-    else
-        if cost <= 0 then
-            -- an item the Roleta cannot change (a unique one)
-            col.rollButton:setText(guideText('Indispon\237vel', 'Unavailable'))
-        else
-            -- (the price is the line over it)
-            col.rollButton:setText(deltaSlot == entry.slotId and next(deltas) and tr('Roll again') or tr('Roll'))
-        end
-        col.rollButton:setEnabled(cost > 0)
+        setStatus(tr('Rarity XP comes from rare monsters and chests.'), '#f7a55f')
+    elseif poor then
+        setStatus(tr('Not enough gold to keep'), '#f7a55f')
     end
 end
 
@@ -1039,10 +1046,7 @@ end
 -- "7", "7.5": a chance with at most one decimal
 local function percentText(value)
     value = math.floor((tonumber(value) or 0) * 10 + 0.5) / 10
-    if value == math.floor(value) then
-        return string.format('%d', value)
-    end
-    return string.format('%.1f', value)
+    return number(value)
 end
 
 -- what an upgrade costs and its break chance with `pct` percent of protection
@@ -1059,50 +1063,51 @@ end
 local function fillUp(entry)
     local up = page().upPage
     local res = up.result
-    res:setVisible(result ~= nil and result.slot == entry.slotId)
-    if res:isVisible() then
-        local g = grade(result.grade)
-        res.title:setText(result.win and tr('Success!') or (result.broken and tr('The item broke!') or tr('Failed')))
-        res.title:setColor(result.win and '#60f860' or '#f75f5f')
-        res.box:setOpacity(result.broken and 0.35 or 1)
-        setItem(res.box.item, entry, result.grade)
-        hoverCard(res.box, entry)
-        res.glow:setVisible(result.win)
-        res.glow:setImageColor(g.color)
-        res.grade:setText(titleCase(entry.name) .. DOT .. g.label)
-        res.grade:setColor(g.color)
-        res.text:setText(result.text)
-        res.lines:destroyChildren()
-        for _, line in ipairs(result.lines or {}) do
-            local l = g_ui.createWidget('ForgeResultLine', res.lines)
-            l:setText(line.text)
-            l:setColor(line.color)
-        end
-        return
-    end
+    local showing = result ~= nil and result.slot == entry.slotId
+    res:setVisible(showing)
     local offer = (asc and asc.slot == entry.slotId and asc.offer) or entry.upgrade
-    local has = offer ~= nil
-    for _, id in ipairs({ 'pair', 'path', 'odds', 'chance', 'breakChance', 'nothingChance', 'protectBox', 'upCostBar' }) do
+    local has = offer ~= nil and not showing
+    for _, id in ipairs({ 'pair', 'odds', 'chance', 'breakChance', 'nothingChance', 'protectBox', 'upButton' }) do
         up[id]:setVisible(has)
     end
-    up.explain:setVisible(false)
-    up.maxText:setVisible(not has)
-    if not has then
-        if entry.unique then
-            up.maxText:setText(guideText('Item \250nico: n\227o pode ser alterado na Roleta.',
-                'Unique item: it cannot be changed in the Roulette.'))
-            guide('')
-        else
-            up.maxText:setText(tr('Highest grade: %s', grade(entry.rarity).label))
-        end
+    up.name:setVisible(not showing)
+    up.top:setVisible(not has and not showing)
+    up.skipArea:setVisible(asc ~= nil)
+    up.stage.aura:setImageColor(grade(showing and result.grade or offer and offer.to or entry.rarity).color)
+    up.stage.aura:setOpacity(showing and result.broken and 0.06 or AURA)
+    if showing then
+        local g = grade(result.grade)
+        res.title:setText(result.win and tr('Now it is %s!', g.label) or (result.broken and tr('The item broke!') or tr('Nothing changed')))
+        res.title:setColor(result.win and g.color or (result.broken and '#f75f5f' or '#dfdfdf'))
+        res.hero:setOpacity(result.broken and 0.35 or 1)
+        fillHero(res.hero, entry, result.grade)
+        res.grade:setText(titleCase(entry.name))
+        res.grade:setColor('#dfdfdf')
+        res.text:setText(result.text)
+        res.text:setColor(result.color or '#c0c0c0')
         return
     end
-    local from, to = grade(entry.rarity), grade(offer.to)
-    setItem(up.pair.fromBox.item, entry)
-    hoverCard(up.pair.fromBox, entry)
-    setItem(up.pair.toBox.item, entry, offer.to)
-    up.path:setText(from.label .. '  >  ' .. to.label)
-    up.path:setColor(to.color)
+    up.name:setText(titleCase(entry.name))
+    local from = grade(entry.rarity)
+    if not has then
+        fillHero(up.top.hero, entry)
+        up.top.grade:setText(from.label)
+        up.top.grade:setColor(from.color)
+        -- (the owner, 2026-12-23: only a monster gives a Mythicus; said here,
+        -- where a Legendarius would go up, and nowhere else)
+        up.top.text:setText(entry.unique and tr('A unique item has no grade to rise to.')
+            or entry.rarity == 'mythic' and tr('This is the highest grade.')
+            or tr('Mythicus only drops from monsters.'))
+        setStatus('')
+        return
+    end
+    local to = grade(offer.to)
+    fillHero(up.pair.fromBox, entry)
+    fillHero(up.pair.toBox, entry, offer.to)
+    up.pair.fromGrade:setText(from.label)
+    up.pair.fromGrade:setColor(from.color)
+    up.pair.toGrade:setText(to.label)
+    up.pair.toGrade:setColor(to.color)
     local forging = asc ~= nil and asc.phase == 'forging' and asc.slot == entry.slotId
     if protectSlot ~= entry.slotId and not forging then
         protect, protectSlot = 0, entry.slotId
@@ -1117,91 +1122,56 @@ local function fillUp(entry)
     local chance = tonumber(offer.chance) or 0
     local fullBreak = tonumber(offer.breakChance) or 0
     -- the strip: success from the left, break from the right
-    local width = up.odds:getWidth() - 2
+    local width = math.max(1, up.odds:getWidth() - 2)
     up.odds.win:setWidth(math.max(0, math.floor(width * chance / 100 + 0.5)))
     up.odds.lose:setVisible(breaks > 0)
     up.odds.lose:setWidth(math.max(2, math.floor(width * breaks / 100 + 0.5)))
     up.odds.needle:setVisible(forging)
-    if forging then
-        up.odds.needle:setMarginLeft(1 + math.max(0, math.min(width - 3, math.floor(width * (asc.pos or 0) / 100) - 1)))
-    end
-    up.chance:setText(tr('Success: %d%%', chance))
+    up.chance:setText(tr('Goes up: %s%%', percentText(chance)))
     up.nothingChance:setText(tr('Nothing happens: %s%%', percentText(math.max(0, 100 - chance - breaks))))
-    up.breakChance:setText(tr('Breaks: %s%%', percentText(breaks)))
+    up.breakChance:setText(breaks > 0 and tr('Breaks: %s%%', percentText(breaks)) or tr('Does not break'))
     up.breakChance:setColor(breaks > 0 and '#f75f5f' or '#60f860')
     -- the protection slider (nothing to protect when the item cannot break)
     local box = up.protectBox
     box:setVisible(fullBreak > 0)
     if fullBreak > 0 then
-        local step = math.max(1, tonumber(offer.protectStep) or 5)
-        local steps = math.max(1, math.floor(100 / step))
-        fillingProtect = true
-        box.scroll:setMaximum(steps)
-        -- while dragging the value is fractional: re-setting the rounded one
-        -- every move snapped the slider back and it never moved
-        local want = math.floor((forging and asc.protect or protect) / step + 0.5)
-        if math.floor(box.scroll:getValue() + 0.5) ~= want then
-            box.scroll:setValue(want)
+        local chosen = math.floor((forging and asc.protect or protect) + 0.5)
+        for _, pct in ipairs(PROTECT) do
+            local step = box.steps['p' .. pct]
+            if not step then
+                step = g_ui.createWidget('ForgeStep', box.steps)
+                step:setId('p' .. pct)
+                step:setText(pct .. '%')
+                step.onClick = function() forgeProtect(pct) end
+            end
+            step:setOn(pct == chosen)
+            step:setEnabled(not busy())
         end
-        fillingProtect = false
-        box.scroll:setEnabled(not busy())
-        box.title:setText(tr('Chance of breaking: %s%%', percentText(breaks)))
         local extraGold, extraXp = needGold - (tonumber(offer.gold) or 0), needXp - (tonumber(offer.xp) or 0)
-        if extraGold > 0 or extraXp > 0 then
-            box.extra:setText(tr('+%s gold, +%d Rarity XP', formatGold(extraGold), extraXp))
-        else
-            box.extra:setText(tr('no protection'))
-        end
-        box.hint:setText(tr('Drag to the right: less chance of breaking, higher price.'))
+        box.extra:setText((extraGold > 0 or extraXp > 0) and tr('+%s gold, +%d Rarity XP', formatGold(extraGold), extraXp) or '')
     end
-    local bar = up.upCostBar
-    bar.upGold:setText(formatGold(needGold))
-    bar.upGold:setColor(gold >= needGold and '#dfdfdf' or '#f75f5f')
-    bar.upXp:setText(tr('%d Rarity XP', needXp))
-    bar.upXp:setColor(rarityXp >= needXp and '#c0c0c0' or '#f75f5f')
-    -- the button says what it does, or what is missing for it
+    local poor, short = gold < needGold, rarityXp < needXp
+    up.upButton:setEnabled(not busy() and not poor and not short)
     if forging then
-        bar.upButton:setText(tr('Forging...'))
-    elseif gold < needGold then
-        bar.upButton:setText(tr('Missing %s gold', formatGold(needGold - gold)))
-    elseif rarityXp < needXp then
-        bar.upButton:setText(tr('Missing %d XP', needXp - rarityXp))
-    else
-        Forge.fitText(bar.upButton, { tr('Upgrade to %s', to.label), tr('Upgrade') })
+        up.upButton:setEnabled(true)
+        setPrice(up.upButton, tr('Skip'))
+        return
     end
-    bar.upButton:setEnabled(not busy() and gold >= needGold and rarityXp >= needXp)
-    if not forging then
-        if gold < needGold or rarityXp < needXp then
-            local missing = {}
-            if gold < needGold then
-                missing[#missing + 1] = formatGold(needGold - gold) .. ' gold'
-            end
-            if rarityXp < needXp then
-                missing[#missing + 1] = (needXp - rarityXp) .. ' Rarity XP'
-            end
-            guide(guideText('Faltam ', 'Still needed: ') .. table.concat(missing, ' + '), '#f7a55f')
-        elseif breaks > 0 then
-            guide(guideText('O item pode quebrar. Ajuste a prote\231\227o antes de tentar.',
-                'The item could break. Adjust protection before trying.'), '#f7a55f')
-        else
-            guide(guideText('Sem risco de quebra. Confira a chance de sucesso.',
-                'No break risk. Check the success chance.'))
-        end
+    setPrice(up.upButton, tr('Upgrade'), needXp, needGold)
+    if short then
+        setStatus(tr('Rarity XP comes from rare monsters and chests.'), '#f7a55f')
+    elseif poor then
+        setStatus(tr('Missing %s gold', formatGold(needGold - gold)), '#f7a55f')
     end
 end
 
--- the slider of the Upgrade page moved
-function forgeProtect(value)
-    if fillingProtect or busy() then
-        return
-    end
+-- a step of the protection was picked
+function forgeProtect(pct)
     local entry = bySlot[selected]
-    local offer = entry and entry.upgrade
-    if not offer then
+    if busy() or not entry or not entry.upgrade then
         return
     end
-    local step = math.max(1, tonumber(offer.protectStep) or 5)
-    protect, protectSlot = math.max(0, math.min(100, (tonumber(value) or 0) * step)), entry.slotId
+    protect, protectSlot = pct, entry.slotId
     if tab == 'up' and not result then
         fillUp(entry)
     end
@@ -1262,16 +1232,27 @@ end
 -- the window
 -- ---------------------------------------------------------------------------
 
+-- the way to the chests, from a window with nothing to roll
+local function linkChests(button)
+    local mythos = modules.game_mythos
+    button:setVisible(mythos ~= nil and mythos.openTarget ~= nil)
+    setPrice(button, tr('See chests'))
+    button.onClick = function()
+        if not busy() and mythos and mythos.openTarget then
+            modules.game_raritybonus.hide()
+            mythos.openTarget('chests')
+        end
+    end
+end
+
 function Forge.refresh()
     if not window then
         return
     end
-    local bar = window.bottomBar
-    bar.xpLabel:setText(tr('Rarity XP: %d', rarityXp))
+    window.xpLabel:setText(tr('%s Rarity XP', formatMoney(math.floor(rarityXp), '.')))
     window.tabs.tabRoll:setOn(tab == 'roll')
     window.tabs.tabUp:setOn(tab == 'up')
     window.tabs.tabTotals:setOn(tab == 'totals')
-    fillItems()
     local right = page()
     local entry = bySlot[selected]
     -- the item that broke is no longer in the list: its result screen shows
@@ -1279,19 +1260,27 @@ function Forge.refresh()
     if result and result.broken and tab == 'up' then
         entry = result.entry
     end
-    -- An explicit upgrade visit can show the highest-grade explanation.
-    local canUpgrade = tab == 'up' or entry == nil or entry.upgrade ~= nil or (asc ~= nil and asc.slot == entry.slotId)
-    window.tabs.tabUp:setVisible(canUpgrade)
     local empty = not entry and (tab ~= 'totals' or #(data and data.totals or {}) == 0)
+    -- the totals take the whole width: they are of everything worn
+    local left = window.body.left
+    local list = tab ~= 'totals' and #items > 0
+    left:setVisible(list)
+    left:setWidth(list and 148 or 0)
+    right:setMarginLeft(list and 10 or 0)
+    if list then
+        fillItems()
+    end
+    -- the gold where something is paid with it
+    local showGold = entry ~= nil and (tab == 'up' or (tab == 'roll' and mayLock(entry)))
+    window.goldIcon:setVisible(showGold)
+    window.goldLabel:setVisible(showGold)
     right.empty:setVisible(empty)
     if empty then
-        guide('')
-        right.empty.title:setText(guideText('Voc\234 ainda n\227o tem um item raro', 'No rare items yet'))
-        right.empty.hint:setText(guideText('Encontre um em hunts ou ba\250s e deixe na mochila.',
-            'Find one in hunts or chests and keep it in your backpack.'))
-        linkChests(right.empty.chests, true)
+        setStatus('')
+        right.empty.title:setText(tr('No rare items yet'))
+        right.empty.hint:setText(tr('Here you swap the bonuses of a rare item.\nRare monsters and chests give them.'))
+        linkChests(right.empty.chests)
     end
-    right.head:setVisible(entry ~= nil and tab ~= 'totals')
     right.rollPage:setVisible(entry ~= nil and tab == 'roll')
     right.upPage:setVisible(entry ~= nil and tab == 'up')
     right.totalsPage:setVisible(tab == 'totals' and not empty)
@@ -1299,42 +1288,29 @@ function Forge.refresh()
         return
     end
     if tab == 'totals' then
-        guide(entry and guideText('Escolha um item \224 esquerda para girar seus b\244nus.',
-            'Pick an item on the left to reroll its bonuses.') or '')
         fillTotals()
-        if not ROULETTE then
-            -- as tall as its two columns of lines, the list scrolls past 14
-            local lines = math.ceil(right.totalsPage.list:getChildCount() / 2)
-            window:setHeight(130 + 22 * math.max(4, math.min(14, lines)))
-        end
-        return
-    end
-    if not entry then
-        return
-    end
-    fillHead(entry)
-    if tab == 'roll' then
+    elseif entry and tab == 'roll' then
         fillRoll(entry)
-    else
-        guide(asc and tr('Forging...') or '')
+    elseif entry then
         fillUp(entry)
     end
 end
 
 function forgeTab(name)
-    if busy() or not ROULETTE then
+    if busy() then
         return
     end
     tab = name
     result = nil
+    setStatus('')
     Forge.refresh()
 end
 
 -- ---------------------------------------------------------------------------
--- Roll: the animation
+-- Roll: how it plays
 -- ---------------------------------------------------------------------------
 
--- the server leaves the item as it was until the wheel or the needle stops,
+-- the server leaves the item as it was until the reel or the needle stops,
 -- then gives the roll (the owner, 2026-12-06: no spoiler): this says it
 -- stopped (gamelib PrizeReel.ended, the answer's `pid`)
 local function landed(d)
@@ -1344,14 +1320,43 @@ local function landed(d)
     end
 end
 
+local function lookOf(bonus)
+    local q = quality(qualityOf(bonus), bonus.perfect)
+    for i, known in ipairs(QUALITY) do
+        if known == q then
+            return LOOK[i], q[3], i
+        end
+    end
+    return LOOK[#LOOK], q[3], #QUALITY
+end
+
+-- the best bonus of what came out: 1 (Perfect) .. #QUALITY
+local function bestOf(list, lock)
+    local best = #QUALITY
+    for _, bonus in ipairs(list or {}) do
+        if bonus.key ~= lock then
+            local _, _, place = lookOf(bonus)
+            best = math.min(best, place)
+        end
+    end
+    return best
+end
+
+local function sound(place)
+    if place == 1 then
+        MythosSound.play('bell', 0.9)
+    end
+    MythosSound.event(place <= 2 and 'win' or 'plain', 0)
+end
+
+-- the end: everything the roll gave on its lines, the item with it
 local function finishRoll()
-    stopTick()
     if not roll then
         return
     end
     landed(pendingData)
-    local before, after, slot = roll.before or {}, roll.after or {}, roll.slot
-    local lock = roll.lock
+    local before, after, slot, lock = roll.before or {}, roll.after or {}, roll.slot, roll.lock
+    local place = bestOf(after, lock)
     deltas, deltaSlot = {}, slot
     for i, bonus in ipairs(after) do
         if bonus.key ~= lock then
@@ -1359,15 +1364,7 @@ local function finishRoll()
             deltas[i] = (old and old.key == bonus.key) and ((tonumber(bonus.value) or 0) - (tonumber(old.value) or 0)) or 'new'
         end
     end
-    if roll.wheelTo then
-        wheelRot = roll.wheelTo % 360
-    end
     roll = nil
-    local pending = Forge.pendingMessage
-    Forge.pendingMessage = nil
-    if pending and pending[1] then
-        setStatus(pending[1], pending[2])
-    end
     local d = pendingData
     pendingData = nil
     if d then
@@ -1375,67 +1372,80 @@ local function finishRoll()
     else
         Forge.refresh()
     end
-end
-
-local function startStage(stage)
-    roll.stage, roll.t, roll.startedAt = stage, 0, g_clock.millis()
-    if stage == 'type' then
-        local cur = roll.after[roll.order[roll.k]]
-        roll.wheelFrom = roll.wheelTo or wheelRot
-        roll.wheelTo = wheelTarget(roll.wheelFrom, roll.pool, cur.key)
+    setStatus(place == 1 and tr('Perfect roll!') or '', '#ffd75f')
+    -- the item takes it: a pulse in its grade's light
+    local entry = bySlot[slot]
+    if entry and window:isVisible() and tab == 'roll' then
+        local rp, ms = page().rollPage, place <= 2 and 1000 or 600
+        glow(rp.hero, grade(entry.rarity).color, place <= 2 and 1 or 0.7, ms)
+        animate(rp.stage.aura, ms, function(w, t)
+            w:setOpacity(AURA + (place <= 2 and 0.3 or AURA_MORE) * (1 - t) ^ 2)
+        end)
     end
 end
 
-local function rollTick()
-    tickEvent = nil
-    if not roll or not window then
+-- the reel stopped on bonus `k`: its light, and its number runs up on its line
+local function landBonus(now)
+    local index = roll.order[roll.k]
+    local bonus = roll.after[index]
+    local look, color, place = lookOf(bonus)
+    roll.phase, roll.lookUntil, roll.glideAt = 'look', now + look.ms, now
+    lightCell(cellUnderMark(), stageColor(color, roll.slot), look)
+    if place <= 2 or roll.k == #roll.order then
+        sound(place)
+    else
+        MythosSound.play('tick', 0.9)
+    end
+    local row = roll.rows[index]
+    local entry = bySlot[roll.slot]
+    if not row or not entry then
         return
     end
-    local now = g_clock.millis()
-    if roll.phase == 'wait' then
-        -- the server rolls: the wheel turns steadily
-        wheelRot = wheelRot + 9
-        setWheel(wheelRot)
-        tickEvent = scheduleEvent(rollTick, 30)
-        return
+    fillRow(row, entry, bonus, false, false)
+    light(row.flash, color, look.light * 0.7, look.ms, look.beats)
+    local value = tonumber(bonus.value) or 0
+    local from = math.min(value, tonumber(bonus.min) or 0)
+    local whole = math.floor(value) == value
+    local fill = row.meter.meterFill:getWidth()
+    local shown = {}
+    for key, v in pairs(bonus) do
+        shown[key] = v
     end
-    local len = roll.stage == 'count' and COUNT_MS or roll.stage == 'type' and SPIN_MS or SWING_MS
-    local el = now - roll.startedAt
-    local t = math.min(1, el / len)
-    if roll.stage == 'type' then
+    animate(row, VALUE_MS, function(w, t)
         local e = 1 - (1 - t) ^ 3
-        setWheel(roll.wheelFrom + (roll.wheelTo - roll.wheelFrom) * e)
-    end
-    local changed = (t >= 1) ~= (roll.t >= 1)
-    roll.t = t
-    if el >= len + HOLD_MS then
-        if roll.stage == 'count' then
-            roll.k = 1
-            startStage('type')
-        elseif roll.stage == 'type' then
-            startStage('value')
-        elseif roll.k < #roll.order then
-            roll.k = roll.k + 1
-            startStage('type')
-        else
+        local v = from + (value - from) * e
+        shown.value = t >= 1 and value or (whole and math.floor(v + 0.5) or math.floor(v * 10 + 0.5) / 10)
+        w.text:setText(bonusText(shown, true))
+        w.meter.meterFill:setWidth(math.max(1, math.floor(fill * e + 0.5)))
+        w.quality:setVisible(t >= 1)
+    end)
+end
+
+rollStep = function(now)
+    if roll.phase == 'look' then
+        -- from where it stopped to the middle of the cell
+        local t = math.min(1, (now - roll.glideAt) / GLIDE_MS)
+        reel.offset = roll.target + (roll.middle - roll.target) * (1 - (1 - t) ^ 3)
+        placeReel()
+        if now < roll.lookUntil then
+            return
+        end
+        if roll.k >= #roll.order then
             finishRoll()
             return
         end
-        changed = true
+        roll.k = roll.k + 1
+        roll.phase = 'spin'
+        reelStart(now)
+        reelStop(now, roll.after[roll.order[roll.k]], STOP_NEXT)
+        return
     end
-    local entry = bySlot[roll.slot]
-    if entry then
-        if changed then
-            fillRoll(entry)
-        else
-            fillWheelBox(entry)
-        end
+    if reelMove(now) and roll.phase == 'spin' then
+        landBonus(now)
     end
-    tickEvent = scheduleEvent(rollTick, 30)
 end
 
--- the server's answer: the new bonuses, then the wheel and the needle for
--- each bonus rolled
+-- the server's answer: the reel goes on to the first bonus
 local function showRoll(after)
     roll.after = after
     roll.order = {}
@@ -1448,24 +1458,39 @@ local function showRoll(after)
         finishRoll()
         return
     end
-    roll.phase = 'show'
-    -- first how many bonuses came out; no line is being rolled yet
-    roll.k = 0
-    roll.wheelTo = wheelRot
-    startStage('count')
+    roll.phase, roll.k = 'spin', 1
+    window.xpLabel:setText(tr('%s Rarity XP', formatMoney(math.floor(rarityXp), '.')))
     local entry = bySlot[roll.slot]
     if entry then
-        fillRoll(entry)
+        -- (the bonus kept may stand on another line now)
+        roll.rows = fillRows(entry, after, 1, roll.lock)
     end
+    reelStop(g_clock.millis(), after[roll.order[1]], STOP_FIRST)
+end
+
+-- a roll that would lose something worth a second thought is asked first
+local function worthAsking(entry, lock)
+    if entry.rarity == 'legendary' or entry.rarity == 'mythic' then
+        return true
+    end
+    for _, bonus in ipairs(entry.bonuses or {}) do
+        if bonus.key ~= lock and (qualityOf(bonus) or 0) >= QUALITY[2][1] then
+            return true
+        end
+    end
+    return false
 end
 
 function forgeRoll()
+    if roll then
+        forgeSkip()
+        return
+    end
     local entry = bySlot[selected]
     -- (a unique never rolls; the server refuses it too)
     if not entry or busy() or entry.unique then
         return
     end
-    local cost = tonumber(entry.rerollCost) or 0
     local lock = seals[selected]
     local again = deltaSlot == selected and next(deltas) ~= nil
     local slot, itemId = selected, entry.itemId
@@ -1476,72 +1501,106 @@ function forgeRoll()
             return
         end
         selected = slot
+        showOdds = false
+        endEffects()
         deltas, deltaSlot = {}, nil
-        roll = { phase = 'wait', slot = slot, before = now.bonuses or {}, lock = lock, pool = now.pool or {},
-            max = now.maxBonuses, counts = now.counts }
-        setStatus(tr('Rolling...'), '#dfdfdf')
+        fillRoll(now)
+        setStatus('')
+        roll = { phase = 'wait', sentAt = g_clock.millis(), slot = slot, before = now.bonuses or {}, lock = lock }
         Forge.send({ action = 'rerollItem', slot = now.bag and nil or slot, fid = now.fid, lock = lock })
         Forge.expectAnswer()
-        Forge.refresh()
-        stopTick()
-        rollTick()
+        local rp = page().rollPage
+        rp.odds:setVisible(false)
+        rp.skipArea:setVisible(true)
+        rp.oddsButton:setVisible(false)
+        rp.dismantleButton:setVisible(false)
+        setPrice(rp.rollButton, tr('Skip'))
+        roll.rows = fillRows(now, now.bonuses or {}, 1, lock)
+        reelStart(g_clock.millis())
+        startTick()
     end
-    if again then
+    if again or not worthAsking(entry, lock) then
         go()
         return
     end
-    local lines, kept = {}, nil
-    for _, bonus in ipairs(entry.bonuses or {}) do
-        if bonus.key == lock then
-            kept = bonusText(bonus)
-        else
-            table.insert(lines, bonusText(bonus))
-        end
-    end
-    local text
-    if kept then
-        text = tr('Roll %s for %d Rarity XP and %s gold?\n\nKept, with its value: %s\n\nRolled again:\n%s\n\nThe new ones can be better or worse, and there is no way back.', titleCase(entry.name), cost, formatGold(entry.lockCost), kept, table.concat(lines, '\n'))
-    else
-        text = tr('Roll %s for %d Rarity XP?\n\nEvery bonus it has now is rolled again:\n%s\n\nThe new ones can be better or worse, and there is no way back.', titleCase(entry.name), cost, table.concat(lines, '\n'))
-    end
-    Forge.confirm(tr('Roll'), text, go)
+    Forge.confirm(tr('Roll'), tr(lock and 'Roll %s?\n\nOnly the locked bonus stays.' or 'Roll %s?\n\nThe bonuses it has now are lost.', titleCase(entry.name)), go)
 end
 
+-- straight to the end, of the reel or of the needle
 function forgeSkip()
-    if roll and roll.phase == 'show' then
+    -- (the second click of a double click on the button is not a skip)
+    local since = roll and roll.sentAt or asc and asc.startedAt
+    if since and g_clock.millis() - since < SKIP_AFTER then
+        return
+    end
+    if roll then
+        if roll.phase == 'wait' then
+            roll.skip = true
+            return
+        end
+        -- the reel stands on the last bonus, and every line lights up
+        endEffects()
+        local slot, after, order = roll.slot, roll.after, roll.order
+        local last = after[order[#order]]
+        local from = roll.phase == 'look' and roll.k + 1 or roll.k
+        if last and (roll.phase ~= 'look' or roll.k < #order) then
+            reel.offset = offsetOf(cellOf(last))
+            placeReel()
+        end
+        local place = bestOf(after, roll.lock)
         finishRoll()
-    elseif roll then
-        roll.skip = true
+        local entry = bySlot[slot]
+        if not entry or not window:isVisible() or tab ~= 'roll' then
+            return
+        end
+        restCells(1)
+        if last then
+            local look, color = lookOf(last)
+            lightCell(cellUnderMark(), stageColor(color, slot), look)
+        end
+        local rows = page().rollPage.rows:getChildren()
+        for k = from, #order do
+            local look, color = lookOf(after[order[k]])
+            local row = rows[order[k]]
+            if row then
+                light(row.flash, color, look.light * 0.7, look.ms, 1)
+            end
+        end
+        sound(place)
+    elseif asc and asc.phase == 'forging' then
+        asc.skip = true
     end
 end
 
 -- ---------------------------------------------------------------------------
--- Upgrade: the bar and the result
+-- Upgrade: the needle and the result
 -- ---------------------------------------------------------------------------
 
 local function upResult(answer)
     local entry = bySlot[asc.slot] or asc.entry or {}
     local res = answer.result or {}
     local win = res.code == 'rerolled' and res.upgrade
-    local r = { slot = asc.slot, win = win, shader = entry.shader }
+    local r = { slot = asc.slot, win = win }
+    local spent = tr('Spent: %s gold and %s Rarity XP.', formatGold(res.gold or asc.gold), formatMoney(tonumber(win and res.cost or res.xp or asc.xp) or 0, '.'))
     if win then
         r.grade = res.rarity or asc.offer.to
-        r.text = tr('%s is now %s. It kept its bonuses and gained one:', titleCase(res.name or entry.name), grade(r.grade).label)
-        r.lines = {}
-        for _, line in ipairs(res.rolled or {}) do
-            local look = quality(tonumber(line.quality), line.perfect)
-            table.insert(r.lines, { text = line.text or '', color = look[3] })
+        -- the one bonus it did not have
+        local had = {}
+        for _, bonus in ipairs(asc.entry.bonuses or {}) do
+            had[bonus.key] = true
         end
+        for _, line in ipairs(res.rolled or {}) do
+            if not had[line.key] then
+                r.text = tr('New bonus: %s', bonusText(line, true))
+                r.color = quality(tonumber(line.quality), line.perfect)[3]
+            end
+        end
+        r.text = r.text or spent
     elseif res.code == 'upgradeBroken' then
         -- the item is gone from the list: the screen keeps what it was
-        r.broken, r.entry = true, asc.entry
-        r.grade = asc.fromKey
-        r.text = tr('%s broke in the forge and is gone. Spent: %s gold and %d Rarity XP.', titleCase(asc.entry.name or res.name), formatGold(res.gold or asc.gold), tonumber(res.xp or asc.xp) or 0)
-        r.lines = {}
+        r.broken, r.entry, r.grade, r.text = true, asc.entry, asc.fromKey, spent
     else
-        r.grade = asc.fromKey
-        r.text = tr('%s stays %s, as it was. Spent: %s gold and %d Rarity XP.', titleCase(entry.name or res.name), grade(asc.fromKey).label, formatGold(res.gold or asc.gold), tonumber(res.xp or asc.xp) or 0)
-        r.lines = {}
+        r.grade, r.text = asc.fromKey, tr('It stays %s, as it was.', grade(asc.fromKey).label) .. '\n' .. spent
     end
     return r
 end
@@ -1578,12 +1637,37 @@ local function needleTarget(res)
     return math.max(0.4, math.min(99.6, at))
 end
 
-local function upTick()
-    tickEvent = nil
-    if not asc or asc.phase ~= 'forging' or not window then
+local function placeNeedle()
+    local odds = page().upPage.odds
+    local width = math.max(1, odds:getWidth() - 2)
+    odds.needle:setMarginLeft(1 + math.max(0, math.min(width - 3, math.floor(width * (asc.pos or 0) / 100) - 1)))
+end
+
+local function finishUp()
+    local d = asc.answer
+    landed(d)
+    result = upResult(d)
+    asc = nil
+    pendingData = nil
+    setStatus('')
+    Forge.apply(d)
+    local win = result and result.win
+    if window:isVisible() and tab == 'up' and result then
+        if win then
+            glow(page().upPage.result.hero, grade(result.grade).color, 1, 1100)
+            animate(page().upPage.stage.aura, 1100, function(w, t)
+                w:setOpacity(AURA + 0.4 * (1 - t) ^ 2)
+            end)
+        end
+        MythosSound.event(win and 'win' or 'plain', 0)
+    end
+end
+
+upStep = function(now)
+    if asc.skip and asc.answer then
+        finishUp()
         return
     end
-    local now = g_clock.millis()
     if asc.settleAt then
         local t = math.min(1, (now - asc.settleAt) / NEEDLE_SETTLE)
         asc.pos = bounce(asc.from + (asc.to - asc.from) * (1 - (1 - t) ^ 3))
@@ -1610,28 +1694,17 @@ local function upTick()
             asc.settleAt, asc.from, asc.to = now, u, to or (u + 200)
         end
     end
+    placeNeedle()
     if asc.stoppedAt and now - asc.stoppedAt >= NEEDLE_HOLD then
-        local d = asc.answer
-        landed(d)
-        result = upResult(d)
-        asc = nil
-        local pending = Forge.pendingMessage
-        Forge.pendingMessage = nil
-        if pending and pending[1] then
-            setStatus(pending[1], pending[2])
-        end
-        pendingData = nil
-        Forge.apply(d)
-        return
+        finishUp()
     end
-    local entry = bySlot[asc.slot]
-    if entry and tab == 'up' then
-        fillUp(entry)
-    end
-    tickEvent = scheduleEvent(upTick, 25)
 end
 
 function forgeUpgrade()
+    if asc then
+        forgeSkip()
+        return
+    end
     local entry = bySlot[selected]
     local up = entry and entry.upgrade
     if not up or busy() then
@@ -1650,17 +1723,20 @@ function forgeUpgrade()
         result = nil
         asc = { phase = 'forging', slot = slot, offer = up, fromKey = now.rarity, entry = now, pos = 0, startedAt = g_clock.millis(),
             protect = pct, gold = needGold, xp = needXp, breakChance = breaks }
-        setStatus(tr('Forging...'), '#dfdfdf')
+        setStatus('')
         Forge.send({ action = 'upgradeItem', slot = now.bag and nil or slot, fid = now.fid, protect = pct })
         Forge.expectAnswer()
         Forge.refresh()
-        stopTick()
-        upTick()
+        placeNeedle()
+        startTick()
     end
-    local text = tr('Upgrade %s to %s?\n\nPrice: %s gold and %d Rarity XP, paid whatever happens.\nSuccess: %d%%. The item breaks: %s%%.\n\nOn success the item becomes %s, keeps its bonuses and gains one new bonus. When nothing happens it stays exactly as it is.', titleCase(entry.name), up.label or '', formatGold(needGold), needXp, tonumber(up.chance) or 0, percentText(breaks), up.label or '')
-    if breaks > 0 then
-        text = text .. '\n\n' .. tr('If it breaks, the item is destroyed and does not come back.')
+    -- (asked only where the item can be lost)
+    if breaks <= 0 then
+        go()
+        return
     end
+    local text = tr('Upgrade %s to %s?', titleCase(entry.name), up.label or '') .. '\n\n'
+        .. tr('Chance that it breaks and is gone: %s%%.', percentText(breaks))
     Forge.confirm(tr('Upgrade'), text, go)
 end
 
@@ -1681,7 +1757,7 @@ function forgeDismantle()
         Forge.send({ action = 'dismantle', slot = now.bag and nil or slot, fid = now.fid })
         Forge.expectAnswer()
     end
-    Forge.confirm(tr('Dismantle'), tr('Dismantle %s?\n\nThe item is destroyed and you get %d Rarity XP. This cannot be undone.', titleCase(entry.name), scrap), go)
+    Forge.confirm(tr('Break down'), tr('Break down %s?\n\nThe item is gone and you get %d Rarity XP.', titleCase(entry.name), scrap), go)
 end
 
 function forgeCloseResult()
@@ -1702,7 +1778,7 @@ local function messageOf(d)
     if code == 'rerolled' and res.upgrade then
         return tr('Upgrade! -%s gold, -%d Rarity XP', formatGold(res.gold), tonumber(res.cost) or 0)
     elseif code == 'rerolled' then
-        -- the rows show what came out: the line only says what it cost
+        -- the lines show what came out: this only says what it cost
         local text = tr('Rolled: -%d Rarity XP', tonumber(res.cost) or 0)
         if (tonumber(res.gold) or 0) > 0 then
             text = text .. tr(', -%s gold', formatGold(res.gold))
@@ -1711,6 +1787,8 @@ local function messageOf(d)
             text = text .. '. ' .. tr('Perfect roll!')
         end
         return text
+    elseif code == 'top' then
+        return tr('Mythicus only drops from monsters.')
     elseif code == 'dismantled' then
         return tr('%s was dismantled: +%d Rarity XP', titleCase(res.name), tonumber(res.xp) or 0)
     elseif code == 'upgradeBroken' then
@@ -1792,11 +1870,6 @@ function Forge.apply(d)
     if not bySlot[selected] then
         selected = items[1] and items[1].slotId or nil
     end
-    -- no rarity item to roll or upgrade (a new player): the window opens on
-    -- what he has, "Meus bônus" (the Trama's rows), not on an empty page
-    if selected == nil and tab ~= 'totals' and #(d.totals or {}) > 0 then
-        tab = 'totals'
-    end
     Forge.refresh()
 end
 
@@ -1813,7 +1886,6 @@ function Forge.onBonuses(d)
     gold = tonumber(d.gold) or gold
     if res and roll and roll.phase == 'wait' then
         if res.code == 'rerolled' and not res.upgrade then
-            Forge.pendingMessage = { message, color }
             pendingData = d
             -- the new bonuses as the window shows them (finder's share in)
             local after
@@ -1834,39 +1906,40 @@ function Forge.onBonuses(d)
             showRoll(after)
             return
         end
-        -- refused (no XP, too fast, gone...): the wheel stops
-        stopTick()
-        roll = nil
-        setStatus(message, color)
+        -- refused (no XP, too fast, gone...): the reel stops
+        roll, reel.key = nil, nil
         Forge.apply(d)
+        setStatus(message, color)
         return
     end
     if res and asc and asc.phase == 'forging' then
         if (res.code == 'rerolled' and res.upgrade) or res.code == 'upgradeFailed' or res.code == 'upgradeBroken' then
-            Forge.pendingMessage = { message, color }
             asc.answer = d
             pendingData = d
+            -- (the window was closed meanwhile)
+            if asc.skip then
+                finishUp()
+            end
             return
         end
-        stopTick()
         asc = nil
-        setStatus(message, color)
         Forge.apply(d)
+        setStatus(message, color)
         return
     end
     if busy() then
-        -- a refresh while the wheel or the bar moves: after them. Not over the
-        -- answer being shown: the server keeps the item as it was until the
-        -- wheel stops, so a refresh now has the old bonuses (and no pid)
+        -- a refresh while the reel or the needle moves: after them. Not over
+        -- the answer being shown: the server keeps the item as it was until
+        -- it stops, so a refresh now has the old bonuses (and no pid)
         if not (pendingData and type(pendingData.result) == 'table') then
             pendingData = d
         end
         return
     end
+    Forge.apply(d)
     if message then
         setStatus(message, color)
     end
-    Forge.apply(d)
 end
 
 -- the Rarity XP balance changed (a kill, the Store)
@@ -1896,8 +1969,7 @@ function Forge.expectAnswer()
         if not stuck then
             return
         end
-        stopTick()
-        roll, asc = nil, nil
+        roll, asc, reel.key = nil, nil, nil
         setStatus(tr('No answer from the server. Try again.'), '#f75f5f')
         Forge.send({ action = 'open' })
     end, ANSWER_TIMEOUT)
@@ -1910,13 +1982,11 @@ function Forge.showBank(d)
     local bank = tonumber(d.bank)
     local backpack = tonumber(d.backpack)
     local amount = bank and backpack and (bank + backpack) or tonumber(d.gold) or gold
-    local bar = window.bottomBar
-    bar.bankBox:setText(tr('Gold: %s', formatMoney(math.floor(amount), '.')))
+    window.goldLabel:setText(formatMoney(math.floor(amount), '.'))
     local tooltip = bank and backpack
-        and tr('Bank: %s gold\nBackpack: %s gold\nThe gold prices (seal, Upgrade) are paid from the backpack and the bank.', formatMoney(bank, '.'), formatMoney(backpack, '.'))
+        and tr('Bank: %s gold\nBackpack: %s gold', formatMoney(bank, '.'), formatMoney(backpack, '.'))
         or tr('Your gold, backpack and bank.')
-    bar.bankBox:setTooltip(tooltip)
-    bar.goldIcon:setTooltip(tooltip)
+    window.goldLabel:setTooltip(tooltip)
 end
 
 function Forge.window()
@@ -1930,22 +2000,35 @@ end
 function Forge.create()
     window = g_ui.displayUI('forge')
     window:hide()
-    if not ROULETTE then
-        window:setText(tr('My bonuses'))
-        for _, widget in ipairs({ window.tabs, window.guide, window.bottomBar, window.body.left }) do
-            widget:hide()
+end
+
+---The window closes: what still moves goes to its end, so the roll is given
+---now (one the server has not answered yet is given as it answers).
+function Forge.close()
+    if roll and roll.phase ~= 'wait' then
+        window:hide()
+        finishRoll()
+    elseif roll then
+        roll.skip = true
+    elseif asc then
+        asc.skip = true
+        if asc.answer then
+            window:hide()
+            finishUp()
+            result = nil
         end
-        window.tabs:setHeight(0)
-        window.bottomBar:setHeight(0)
-        window.body.left:setWidth(0)
-        window.body.right:setMarginLeft(0)
-        window:setSize({ width = 710, height = 380 })
     end
+    window:hide()
+    endEffects()
+    stopTick()
+    showOdds = false
+    Forge.closeConfirm()
 end
 
 function Forge.reset()
     requestedTab = nil
     stopTick()
+    effects = {}
     if xpRefresh then
         removeEvent(xpRefresh)
         xpRefresh = nil
@@ -1961,12 +2044,12 @@ function Forge.reset()
     end
     -- the next character starts clean: a seal left from this one would be
     -- charged on its item in the same slot with the same bonus
-    seals, deltas, deltaSlot, selected, tab = {}, {}, nil, nil, FIRST_TAB
+    seals, deltas, deltaSlot, selected, tab = {}, {}, nil, nil, 'roll'
+    reel.key, showOdds = nil, false
 end
 
 function Forge.destroy()
     Forge.reset()
-    wheelIcons, wheelWedges, wheelSlices = {}, {}, 0
     if window then
         window:destroy()
         window = nil
