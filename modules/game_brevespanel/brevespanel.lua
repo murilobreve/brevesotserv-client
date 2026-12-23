@@ -103,6 +103,9 @@ local FEATURES = {
       tip = 'New bonuses for your rare items.',
       badgeTip = 'It pays the Roulette; it comes from rare monsters and chests.',
       news = 'New bonuses for your rare items, paid with Rarity XP, and the Upgrade to a better grade.' },
+    -- (a page of the Roulette's window: nobody looked for it there)
+    { id = 'mybonuses', group = 'grow', label = 'My bonuses', icon = 'mybonuses',
+      tip = 'Everything your rare items give you, added up.' },
     { id = 'chests', group = 'grow', label = 'Chests', icon = 'chests',
       tip = 'Your chests, what each one can give and what brings the next.' },
     { id = 'rarity', group = 'grow', label = 'Market', short = 'Market', icon = 'market',
@@ -111,10 +114,10 @@ local FEATURES = {
     -- the board of the build (game_trama); it took the Ascens\227o's row
     -- (2026-12-07): the row comes only when the server answers opcode 140
     { id = 'trama', group = 'grow', label = 'Opus', short = 'Opus', icon = 'trama',
-      tip = 'Your build: tie knots, awaken Myths.',
-      badgeTip = 'Points to tie on the board.',
+      tip = 'Your build: spend points on bonuses.',
+      badgeTip = 'Points to spend.',
       since = 18,
-      news = 'The Opus, your Great Work: one board for every vocation. Tie the six knots around a cell and its Myth awakens; awaken the six around a Great Myth and it awakens too. Free to change, three saved builds.' },
+      news = 'The Opus: one board for every vocation. Spend points on the lines around a bonus and it turns on. Free to change, three saved builds.' },
     -- (the game's own window: nobody found it behind a right click)
     { id = 'outfit', group = 'grow', label = 'Outfit and mount', short = 'Outfit', icon = 'outfit',
       tip = 'Your clothes, their colours, the addons and the mount.' },
@@ -255,7 +258,7 @@ end
 local ATLAS_ICONS = {
     trail = 'compass', rates = 'dragon', teleport = 'portal', tasks = 'scroll',
     board = 'trophy', bosses = 'demon', quests = 'scroll', war = 'banner',
-    bonus = 'wheel', market = 'forge', trama = 'book', taskshop = 'purse', chests = 'gold', home = 'compass', outfit = 'banner',
+    bonus = 'wheel', mybonuses = 'crystal', market = 'forge', trama = 'book', taskshop = 'purse', chests = 'gold', home = 'compass', outfit = 'banner',
     rarity = 'crystal', vip = 'laurel',
 }
 
@@ -352,6 +355,7 @@ local MENU_HELP = {
     home = { 'Do portal da hunt direto para o templo', 'From the hunt\'s portal straight to the temple' },
     outfit = { 'Mude a roupa, as cores e a montaria', 'Change your clothes, colours and mount' },
     bonus = { 'Troque os b\244nus de um item raro', 'New bonuses for a rare item' },
+    mybonuses = { 'Veja quanto seus itens raros somam', 'See what your rare items add up to' },
     trama = { 'Use pontos para montar sua build', 'Spend points on your build' },
     taskshop = { 'Compre ba\250s e itens com Hunt Points', 'Buy chests and items with Hunt Points' },
 }

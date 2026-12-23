@@ -5,6 +5,7 @@
 local OPCODE = 123
 
 local featureButton
+local totalsButton -- the "My bonuses" row of the same menu
 local refreshEvent
 local xpShop -- the Rarity XP packs and the balances (buyRarityXp)
 local shopWindow
@@ -343,7 +344,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Rarity XP shop, right in the window (server: xpShop in bonus_window.lua):
 -- the Store's packs for Mythos Coins and the task shop's for Hunt Points.
--- Short of coins, a pack opens the site's coins page instead.
+-- Short of either, its packs are grey; a button under them opens the site.
 -- ---------------------------------------------------------------------------
 
 local function openCoinsSite()
@@ -385,21 +386,16 @@ fillShop = function()
         local have = balances[pack.currency] or 0
         local enough = have >= pack.price
         row.buy:setText(packPrice(pack))
+        row.buy:setEnabled(enough)
         if coins then
-            -- short of coins: the button still works, and opens the site
-            row.buy:setTooltip(enough and trNumbers('Buy %d Rarity XP for %d Mythos Coins.', pack.xp, pack.price)
-                or trNumbers('You have %d Mythos Coins, %d short. Click to get coins on the site.', have, pack.price - have))
+            -- (short of it: grey as the Hunt Points ones; "Get coins" is below)
+            row.buy:setTooltip(trNumbers('Buy %d Rarity XP for %d Mythos Coins.', pack.xp, pack.price))
             row.buy.onClick = function()
-                if not enough then
-                    confirm(tr('Mythos Coins'), trNumbers('This pack costs %d Mythos Coins and you have %d.\n\nOpen the site to get more coins?', pack.price, have), openCoinsSite)
-                    return
-                end
                 confirm(tr('Buy Rarity XP'), trNumbers('Buy %d Rarity XP for %d Mythos Coins?', pack.xp, pack.price), function()
                     send({ action = 'buyXp', pack = pack.id })
                 end)
             end
         else
-            row.buy:setEnabled(enough)
             row.buy:setTooltip(enough and trNumbers('Buy %d Rarity XP for %d Hunt Points.', pack.xp, pack.price)
                 or trNumbers('You have %d Hunt Points, %d short. The Linked Tasks and the free task give more.', have, pack.price - have))
             row.buy.onClick = function()
@@ -473,6 +469,9 @@ function hide()
     end
     -- (what still moves goes to its end: the roll is given now)
     Forge.close()
+    if shopWindow then
+        shopWindow:hide()
+    end
     if featureButton then
         featureButton:setOn(false)
     end
@@ -510,6 +509,9 @@ end
 local function onGameStart()
     if not featureButton and modules.game_brevespanel then
         featureButton = modules.game_brevespanel.addFeature('bonus', toggle)
+    end
+    if not totalsButton and modules.game_brevespanel then
+        totalsButton = modules.game_brevespanel.addFeature('mybonuses', function() openPage('totals') end)
     end
     -- the Rarity XP balance for the Mythos bar: the server sends it at login,
     -- but not when the game starts on a character still online
@@ -563,6 +565,10 @@ function terminate()
     if featureButton then
         featureButton:destroy()
         featureButton = nil
+    end
+    if totalsButton then
+        totalsButton:destroy()
+        totalsButton = nil
     end
     if shopWindow then
         shopWindow:destroy()

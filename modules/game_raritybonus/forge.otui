@@ -339,6 +339,26 @@ ForgeMain < MythosPrimaryButton
 
 // one total of My bonuses
 // a rare item of the backpack under the totals: what it would give if worn
+// a worn item in "My bonuses": the slot, its grade or place under it
+ForgeWorn < UIWidget
+  ForgeSlot
+    id: slot
+    background-color: #2b2b2b
+    border-color: #5c5c5c
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: slot.bottom
+    margin-top: 4
+    height: 14
+    text-align: center
+    font: verdana-11px-antialised
+    color: #909090
+
 ForgeBagRow < UIWidget
   height: 40
 
@@ -1102,9 +1122,29 @@ MythosWindow
           anchors.right: parent.right
           !text: tr('Only what you wear counts, plus the Opus.')
 
+        UIWidget
+          id: worn
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
+          height: 56
+          layout:
+            type: grid
+            cell-size: 83 56
+            cell-spacing: 0
+            num-columns: 8
+
+        MythosSeparator
+          id: wornSep
+          anchors.top: worn.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin-top: 6
+
         ScrollablePanel
           id: list
-          anchors.top: parent.top
+          anchors.top: wornSep.bottom
+          margin-top: 6
           anchors.left: parent.left
           anchors.right: listScroll.left
           anchors.bottom: bag.top
@@ -1119,7 +1159,8 @@ MythosWindow
 
         MythosScrollBar
           id: listScroll
-          anchors.top: parent.top
+          anchors.top: wornSep.bottom
+          margin-top: 6
           anchors.bottom: from.top
           anchors.right: parent.right
           step: 22
