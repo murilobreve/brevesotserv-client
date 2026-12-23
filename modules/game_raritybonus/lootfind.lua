@@ -651,7 +651,7 @@ local function dropCard(card)
 end
 
 local DESTINATIONS = {
-    backpack = 'In your backpack',
+    backpack = 'In your backpack: wear it for its bonuses',
     pouch = 'In your loot pouch',
     corpse = 'In the corpse, ready to loot',
     full = 'No room or capacity: it stayed in the corpse',
@@ -688,11 +688,12 @@ local function fillBonuses(panel, data)
         local label = g_ui.createWidget('LootFindText', panel)
         local value = tonumber(bonus.value) or 0
         local text = string.format('%s%s%s %s', bonus.sign or '+', math.floor(value) == value and tostring(math.floor(value)) or string.format('%.1f', value), bonus.unit or '', bonus.label or '')
+        text = bonusInLanguage(text)
         if bonus.perfect then
             text = text .. '  ' .. tr('perfect')
             label:setColor('#ffe7a6')
         end
-        label:setText(latin1(text))
+        label:setText(text:find('[\195\194]') and latin1(text) or text)
         label:addAnchor(AnchorTop, 'parent', AnchorTop)
         label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
         label:setMarginTop(math.floor((i - 1) / 2) * 17)

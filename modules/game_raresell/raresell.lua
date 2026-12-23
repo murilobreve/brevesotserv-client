@@ -188,7 +188,10 @@ local function fillItems(items)
         row.name:setColor(grade.color)
         -- the item name already carries its grade: the line below shows the
         -- bonuses, so two items of the same kind can be told apart
-        local bonuses = entry.bonuses or {}
+        local bonuses = {}
+        for i, bonus in ipairs(entry.bonuses or {}) do
+            bonuses[i] = bonusInLanguage(bonus)
+        end
         local info = table.concat(bonuses, ', ')
         if entry.perfect then
             info = tr('perfect roll') .. '  ' .. info
@@ -200,7 +203,7 @@ local function fillItems(items)
         if #bonuses > 0 then
             row:setTooltip(name .. '\n' .. table.concat(bonuses, '\n'))
         end
-        row.price:setText(gold(entry.price) .. ' gp')
+        row.price:setText(gold(entry.price) .. ' gold')
         row.pick.onCheckChange = updateTotal
         -- a click anywhere on the row ticks it
         row.onClick = function()

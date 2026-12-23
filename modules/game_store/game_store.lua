@@ -868,6 +868,13 @@ function onParseStoreGetCategories(buttons)
         return prioA < prioB
     end)
 
+    -- (no tournaments here: its one ticket had no picture, text or use)
+    for index = #categoryArray, 1, -1 do
+        if categoryArray[index].name == "Tournament" then
+            table.remove(categoryArray, index)
+        end
+    end
+
     for _, category in ipairs(categoryArray) do
         local widget = g_ui.createWidget("storeCategory", controllerShop.ui.listCategory)
         widget:setId(category.name)
@@ -1149,7 +1156,7 @@ function chooseOffert(self, focusedChild)
             priceLabel:setColor("#d33c3c")
             offerPanel:getChildById('btnBuy'):disable()
             -- why it is grey
-            offerPanel:getChildById('btnBuy'):setText(tr('%d short', offer.price - currentBalance))
+            offerPanel:getChildById('btnBuy'):setText(tr('%s short', StoreText.number(offer.price - currentBalance)))
         else
             priceLabel:setColor("white")
             offerPanel:getChildById('btnBuy'):enable()

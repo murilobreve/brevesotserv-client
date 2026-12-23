@@ -90,6 +90,8 @@ mark = function(creature, tries)
         end
         return
     end
+    -- under the panels over the map: a sign was drawn across the task's
+    widget:lower()
     waiting[id] = nil
     shown[id] = widget
     owners[id] = creature

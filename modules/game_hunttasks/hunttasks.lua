@@ -297,7 +297,8 @@ local function updateTeleportButton(button, which, available)
         button:setText(tr('Hunt em %d:%02d', math.floor(left / 60), left % 60))
         button:setEnabled(false)
     else
-        button:setText(say('Ir para a hunt', 'Go to the hunt'))
+        -- (a Linked Task on hold does not count: said on the button)
+        button:setText(which == 'trail' and trailPaused() and say('Ir para a hunt (em pausa)', 'Go to the hunt (on hold)') or say('Ir para a hunt', 'Go to the hunt'))
         button:setEnabled(true)
     end
     button:setTooltip(tr('Leva você direto para a hunt deste monstro, de graça. Só fora de combate (em área protegida ou sem battle), a cada 5 segundos.'))
@@ -534,7 +535,7 @@ local function runningTask(kind)
 end
 
 -- the Linked step on hold (1; 2: a timed one's clock frozen), or nil
-local function trailPaused()
+function trailPaused()
     local trail = state and state.trail
     return trail and not trail.finished and trail.paused or nil
 end
@@ -654,7 +655,7 @@ local function renderClock(box, kind)
     if not left then
         -- no clock: the task's own time, and the next medal's limit
         local time = runTime(kind)
-        box.time:setText(time and clockText(time) or tr('Sem limite de tempo'))
+        box.time:setText(time and clockText(time) or tr('Sem limite. Mais rápido, medalha melhor'))
         box.time:setColor('#c0c0c0')
         local medal, limit, color = nextMedal(kind)
         if time and medal then
@@ -1723,7 +1724,7 @@ local function renderStreak()
     local streak = state.streak or 0
     local max = state.streakMax or 5
     local bonus = state.streakBonus or 1
-    panel.streakTitle:setText(say('Dias seguidos', 'Days in a row'))
+    panel.streakTitle:setText(say('Hunt Points por dia seguido', 'Hunt Points per day in a row'))
     panel.streakTitle:setTooltip(tr('A primeira task livre de cada dia dá +%d Hunt Point por dia seguido (até +%d).', bonus, bonus * max))
     panel.streakDots:destroyChildren()
     local doneToday = (state.dailyCount or 0) > 0

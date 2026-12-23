@@ -185,7 +185,7 @@
             </div>
             <div class="tradeRow">
                 <label id="totalLabel" class="tradeFooterLabel" text="Total"></label>
-                <label class="tradeFooterValue tradeTotalValue" *text="self:formatGold(self.totalPrice) .. ' gp'"></label>
+                <label class="tradeFooterValue tradeTotalValue" *text="self:formatGold(self.totalPrice) .. self:currencyWord()"></label>
             </div>
             <div class="tradeRow">
                 <UIItem class="tradeCurrencyIcon" item-id="3031" item-count="1" />

@@ -1452,7 +1452,7 @@ renderChests = function()
         card.count:setText('x' .. count)
         card.count:setColor(count > 0 and READY or DIM)
         card:setOn(view.key == chosenTier)
-        card:setTooltip(tr(string.format('%s: vale em média %d Hunt Points.%s', view.name, view.value or 0, source and ('\nO próximo veio de: ' .. source) or '')))
+        card:setTooltip(tr(string.format('%s: vale em média %d Hunt Points.\nVem das tasks, dos levels e da primeira semana, ou da Loja de Hunt Points.%s', view.name, view.value or 0, source and ('\nO próximo veio de: ' .. source) or '')))
         card.onClick = function()
             if reel.rolling or reel.waiting then
                 return
@@ -1482,9 +1482,9 @@ renderChests = function()
     if c.fight then
         luck = { string.format('Mímico acordado: vença em %s', clock(left(c.fight.left))), LOCKED }
     elseif c.shelter then
-        luck = { string.format('Aqui é seguro abrir. Em %d%% das vezes o baú só tem gold; nas outras, um destes prêmios.', c.dud or 0), READY }
+        luck = { string.format('Aqui é seguro abrir. Em %d%% das vezes ele só tem gold. Nas outras, sai um destes prêmios:', c.dud or 0), READY }
     else
-        luck = { string.format('%d%% de virar monstro. Em %d%% das vezes o baú só tem gold; nas outras, um destes prêmios.', c.mimic or 0, c.dud or 0), RISKY }
+        luck = { string.format('%d%% de virar monstro. Em %d%% das vezes ele só tem gold. Nas outras, sai um destes prêmios:', c.mimic or 0, c.dud or 0), RISKY }
     end
     local luckLabel = p.luck
     luckLabel:setText(tr(luck[1]))
@@ -1522,7 +1522,9 @@ renderChests = function()
         local label = g_ui.createWidget('MythosOddsLine', p.odds)
         label:setColor(TIER_COLORS[tier.tier] or TIER_COLORS[1])
         -- a long grade goes on in a second line, cut between two prizes
-        local rows, text = 1, (tier.tier and tier.tier > 0 and tier.tier .. '. ' or '') .. tostring(tier.name) .. ' ' .. chanceText(tier.chance) .. ': '
+        -- (by its chance alone: "Comum" and "Communis" side by side read as
+        -- the same word; the colour is the grade's)
+        local rows, text = 1, chanceText(tier.chance) .. ':  '
         for i, part in ipairs(parts) do
             local piece = part .. (i < #parts and ', ' or '')
             label:setText(tr(text:match('[^\n]*$') .. piece))

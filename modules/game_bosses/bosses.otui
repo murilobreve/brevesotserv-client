@@ -927,14 +927,19 @@ MythosWindow
             margin-top: 4
             layout:
               type: grid
-              cell-size: 163 44
+              cell-size: 163 42
               cell-spacing: 4
               num-columns: 2
 
           BossDim
             id: lootWait
-            anchors.centerIn: parent
-            text-auto-resize: true
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            margin-top: 40
+            height: 48
+            text-wrap: true
+            text-align: topcenter
 
         UIWidget
           id: party

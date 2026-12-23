@@ -2393,6 +2393,14 @@ function loadDefaultSettings()
 end
 
 function accept()
+    -- a mount he only looked at, then went on to the clothes without ticking
+    -- "Montar": his own stays (it blocked the free outfit he had picked)
+    local looked = tempOutfit.mount and tempOutfit.mount > 0 and shopEntry('mount', tempOutfit.mount)
+    if looked and looked[SHOP_KINDS.mount.stateIndex] ~= statesOutft.available
+        and not window.configure.mount.check:isChecked() and not window.appearance.settings.mount.check:isChecked() then
+        local mine = g_game.getLocalPlayer():getOutfit()
+        tempOutfit.mount = mine and mine.mount or 0
+    end
     -- a Store outfit or mount can't be used before it is bought: Ok offers it
     if buyShop('outfit', tempOutfit.type) or buyShop('mount', tempOutfit.mount) then
         return

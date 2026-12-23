@@ -2427,6 +2427,12 @@ function onCreatureHealthPercentChange(creature, healthPercent, oldHealthPercent
     for _, instance in pairs(BattleListManager.instances) do
         local creatureId = creature:getId()
         local battleButton = instance.battleButtons[creatureId]
+        -- one that came in without its appear (a rare monster born beside
+        -- the player was missing from the list) comes in now
+        if not battleButton and healthPercent > 0 and instance:doCreatureFitFilters(creature) then
+            instance:addCreature(creature, instance:getSortType())
+            battleButton = instance.battleButtons[creatureId]
+        end
         if battleButton then
             local sortType = instance:getSortType()
             if battleButton.setLifeBarPercent then

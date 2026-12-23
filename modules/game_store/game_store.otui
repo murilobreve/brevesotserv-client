@@ -154,7 +154,7 @@ StoreWindow
 
   StoreButton
     id: btnCoins
-    size: 78 20
+    size: 104 20
     anchors.bottom: parent.bottom
     anchors.left: prev.right
     margin-left: 5
@@ -163,15 +163,15 @@ StoreWindow
     image-color: green
     icon: /images/ui/tibiaCoin
     icon-align: center
-    icon-offset: 24 -1
-    text-offset: -10 0
-    !text: tr('Get coins')
+    icon-offset: 40 -1
+    text-offset: -8 0
+    !text: tr('Buy coins')
     font: cipsoftFont
     @onClick: modules.game_store.getCoinsWebsite()
 
     $pressed:
-      text-offset: -10 1
-      icon-offset: 24 0
+      text-offset: -8 1
+      icon-offset: 40 0
 
   StoreButton
     id: transferPoints
@@ -179,18 +179,9 @@ StoreWindow
     !tooltip: tr('Transfer Coins')
     anchors.left: btnCoins.right
     margin-left: 5
-    icon-align: center
-    icon-source: images/iconTransfer
-    size: 64 20
-
-  StoreButton
-    anchors.top: transferPoints.top
-    !tooltip: tr('Sell a character in an auction')
-    anchors.left: transferPoints.right
-    margin-left: 5
-    icon-align: center
-    icon-source: images/icon-trade
-    size: 64 20
+    !text: tr('Transfer Coins')
+    font: cipsoftFont
+    size: 100 20
 
   HorizontalSeparator
     anchors.bottom: prev.top

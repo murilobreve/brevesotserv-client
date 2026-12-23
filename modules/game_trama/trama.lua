@@ -602,7 +602,7 @@ local function showKnotCard(knotId, pos)
     for _, cellId in ipairs(knot.cells) do
         table.insert(names, cellName(board.cells[cellId]))
     end
-    card.kind:setText((wrapText(card.kind, T('Entre ', 'Between ') .. table.concat(names, ', '), card:getWidth() - 62, 1)))
+    card.kind:setText((wrapText(card.kind, T('Ao lado de: ', 'Next to: ') .. table.concat(names, ', '), card:getWidth() - 62, 1)))
     setCardTags({})
     local parts = {}
     for _, bonus in ipairs(TramaGeom.knotBonus(board, knotId)) do
@@ -1421,7 +1421,7 @@ function showRules()
     local rules = window.boardBox.rules
     rules.intro:setText(T('O Opus deixa o seu personagem mais forte. Os levels dão pontos, e aqui você os gasta.', 'The Opus makes your character stronger: levels give points, and you spend them here.'))
     rules.one:setText(T('1. Clique nos nós. Com os seis nós em volta de uma casa, o bônus dela (o Mito) liga.', '1. Click the knots. With the six knots around a cell, its bonus (the Myth) turns on.'))
-    rules.two:setText(T('2. O Grande Mito é um bônus maior: liga quando as seis casas em volta dele estão ligadas.', '2. With the six cells around a Great Myth on, it turns on too.'))
+    rules.two:setText(T('2. O Grande Mito é maior: liga com as seis casas em volta dele.', '2. With the six cells around a Great Myth on, it turns on too.'))
     -- the legend: what a knot and a thread look like in each state (the
     -- board's own pieces, images/z2)
     rules.legend:destroyChildren()

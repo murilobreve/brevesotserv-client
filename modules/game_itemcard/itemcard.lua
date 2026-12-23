@@ -323,7 +323,7 @@ end
 -- when the looker's level lets less of it through, what he gets now
 local function bonusLine(bonus)
     if type(bonus.phrase) ~= 'string' or bonus.phrase == '' then
-        return bonus.text or ''
+        return bonusInLanguage(bonus.text or '')
     end
     local function signed(v)
         return (bonus.sign or '+') .. tostring(math.floor((tonumber(v) or 0) + 0.5))

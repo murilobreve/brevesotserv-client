@@ -818,7 +818,12 @@ local function showDetail(monster)
     local color, fit = fitOf(monster.lvl)
     -- its level, what hits harder in this roll, and the elements: weak to
     -- (green), resists (orange), immune to (dimmed); the words on hover
-    Facts.fill(detail.level, { { 'level', monster.lvl or '-', color = color, tip = fit ~= '' and fit or nil },
+    local level = monster.lvl or '-'
+    if monster.guard then
+        level = string.format('%s (%s)', level, monster.guard)
+        fit = tr('Level %d because of %s, who lives in this hunt.', monster.lvl or 0, monster.guard)
+    end
+    Facts.fill(detail.level, { { 'level', level, color = color, tip = fit ~= '' and fit or nil },
         monster.dmgMult >= 1.05 and { 'risk', multText(monster.dmgMult * 10), color = '#f7a55f', tip = commaRates(monster.hpMult > 1
             and tr('Stronger at this rate: health x%.1f, damage x%.1f', monster.hpMult, monster.dmgMult) or tr('Hits harder at this rate: damage x%.1f', monster.dmgMult)) } }, { gap = 16 })
     tile(detail.xpTile, tr('XP rate'), multText(monster.xp), xpTone(monster.xp))
@@ -916,7 +921,9 @@ local function renderCards(first, last)
             card.name:setColor('#f7a55f')
             card:setTooltip(tr('One of the best now: XP x3.5 or more, or loot x2.5 or more.'))
         end
-        if monster.hot then
+        if monster.guard then
+            card:setTooltip(tr('Level %d because of %s, who lives in this hunt.', monster.lvl or 0, monster.guard))
+        elseif monster.hot then
             card:setTooltip(tr('Hot now: the best hunt of its levels until the rates change.'))
         end
         card.kill:setText(tr('%s XP', formatShort(math.floor(monster.perKill * expGain()))))
@@ -1011,6 +1018,9 @@ local function renderPage()
         end
         if monster.lvl then
             tooltip = tooltip .. '\n' .. tr('Recommended level: %d', monster.lvl)
+            if monster.guard then
+                tooltip = tooltip .. '\n' .. tr('Level %d because of %s, who lives in this hunt.', monster.lvl, monster.guard)
+            end
         end
         if monster.dmgMult > 1 then
             if monster.hpMult > 1 then
@@ -1447,6 +1457,14 @@ end
 -- the rates (tenths) of each monster, by lower-case name: { xp, loot, rare }
 local rateByName = {}
 
+---The XP a kill of this monster gives this player now, from its base XP: the
+---number of this window, for the Quests and Bosses windows (they showed the
+---base one: 450 against 101.2k)
+function killXp(name, base)
+    local rate = rateByName[tostring(name or ''):lower()]
+    return math.floor((tonumber(base) or 0) * (rate and rate.xp / 10 or 1) * expGain())
+end
+
 -- the shader of a very strong monster (experience rate RATE_ALERT or more):
 -- game_shaders' "Hunt - Strong", a red heartbeat. A rare tier's own shader
 -- comes before it (Creature::setStrongShader).
@@ -1614,6 +1632,7 @@ function handlers.rates(data)
         monster.perKill = math.floor(monster.exp * monster.xp / 10)
         -- the Hunt Tasks' recommended level; nil with a server that does not send it
         monster.lvl = tonumber(monster.lvl)
+        monster.guard = type(monster.guard) == 'string' and monster.guard ~= '' and monster.guard or nil
         if monster.lvl and monster.lvl <= 0 then
             monster.lvl = nil
         end

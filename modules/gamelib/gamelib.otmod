@@ -26,4 +26,5 @@ Module
     dofile 'mythossound'
     dofile 'prizereel'
     dofile 'facts'
+    dofile 'bonusnames'
     dofiles 'ui'

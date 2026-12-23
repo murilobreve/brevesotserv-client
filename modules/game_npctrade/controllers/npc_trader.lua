@@ -1,6 +1,11 @@
 -- The row labels are bound to plain fields of the entry: a binding runs every
 -- 50 ms for every loaded row, so the strings are built here, not by the
 -- binding. Name and price never change; sideText is set by filterTradeList.
+-- " gold" after a price; nothing for a shop of tokens (its name is under the list)
+function controllerNpcTrader:currencyWord()
+    return self.currencyId == controllerNpcTrader.DEFAULT_CURRENCY_ID and ' gold' or ''
+end
+
 local function newTradeEntry(ptr, name, weight, price)
     local entry = {
         ptr = ptr,
@@ -10,7 +15,7 @@ local function newTradeEntry(ptr, name, weight, price)
         count = 1
     }
     entry.displayName = controllerNpcTrader:displayName(entry)
-    entry.priceText = controllerNpcTrader:formatGold(price) .. ' gp'
+    entry.priceText = controllerNpcTrader:formatGold(price) .. controllerNpcTrader:currencyWord()
     entry.sideText = ''
     return entry
 end
@@ -58,7 +63,7 @@ function controllerNpcTrader:onOpenNpcTrade(items, currencyId, currencyName)
 
     local currencyLabel = controllerNpcTrader:findWidget(".tradeCurrencyName")
     if currencyLabel then
-        currencyLabel:setText(controllerNpcTrader.currencyName)
+        currencyLabel:setText(controllerNpcTrader:currencyWord() ~= '' and tr('Your gold') or controllerNpcTrader.currencyName)
     end
     local currencyIcon = controllerNpcTrader:findWidget(".tradeCurrencyIcon")
     if currencyIcon then

@@ -34,7 +34,7 @@ local EXACT = {
     ['You are exhausted.'] = 'Calma: ainda está recarregando.',
     ['You do not have enough mana.'] = 'Falta mana.',
     ['You do not have enough soul.'] = 'Faltam pontos de alma.',
-    ['You do not have enough level.'] = 'O seu level ainda não chega.',
+    ['You do not have enough level.'] = 'Isto pede um level maior que o seu. Passe o mouse em cima para ver qual.',
     ['You do not have enough magic level.'] = 'O seu magic level ainda não chega.',
     ['You do not have the required magic level to use this rune.'] = 'O seu magic level ainda não chega para esta runa.',
     ['You do not have enough money.'] = 'Falta gold.',
@@ -112,6 +112,11 @@ local function ruleLeft()
     return quick and quick.priceRuleActive and quick.priceRuleActive() and true or false
 end
 
+-- 10350 -> "10.350", as the windows write it
+local function dotted(number)
+    return (tostring(number):reverse():gsub('(%d%d%d)', '%1.'):reverse():gsub('^%.', ''))
+end
+
 local function loot(rest)
     if rest == ' but none of the dropped items' and ruleLeft() then
         return '. Os itens baratos ficaram no corpo.'
@@ -142,6 +147,8 @@ local PATTERNS = {
         return 'Vendido: ' .. count .. (count == '1' and ' item' or ' itens') .. ' por ' .. price .. ' ' .. (currency:find('gold') and 'gold' or currency) .. '. A lista completa foi para a sua Store Inbox.'
     end },
     { '^You heal yourself for (%d+) hitpoints?%.$', function(n) return 'Você se curou: +' .. n .. ' de vida.' end },
+    { '^(.+) healed %a+self for (%d+) hitpoints?%.$', function(who, n) return who .. ' recuperou ' .. n .. ' de vida.' end },
+    { '^(.+) healed (.+) for (%d+) hitpoints?%.$', function(who, whom, n) return who .. ' curou ' .. whom .. ': +' .. n .. ' de vida.' end },
     { '^You were healed for (%d+) hitpoints?%.$', function(n) return 'Você recuperou ' .. n .. ' de vida.' end },
     { '^You were healed by (.+) for (%d+) hitpoints?%.$', function(who, n) return 'Você foi curado por ' .. who .. ': +' .. n .. ' de vida.' end },
     { '^You heal (.+) for (%d+) hitpoints?%.$', function(who, n) return 'Você curou ' .. who .. ': +' .. n .. ' de vida.' end },
@@ -166,10 +173,10 @@ local PATTERNS = {
         return 'Loot de ' .. name .. ': ' .. (items == 'nothing.' and 'nada.' or items)
     end },
     { '^You gained (%d+) experience points?%.(.*)$', function(exp, rest)
-        return 'Você ganhou ' .. exp .. ' de XP.' .. rest:gsub('VIP bonus', 'bônus VIP'):gsub('animus mastery bonus', 'bônus de animus mastery')
+        return 'Você ganhou ' .. dotted(exp) .. ' de XP.' .. rest:gsub('VIP bonus', 'bônus VIP'):gsub('animus mastery bonus', 'bônus de animus mastery')
     end },
     { '^You lost (%d+) experience points?%.$', function(exp) return 'Você perdeu ' .. exp .. ' de XP.' end },
-    { '^(.+) gained (%d+) experience points?%.', function(who, exp) return who .. ' ganhou ' .. exp .. ' de XP.' end },
+    { '^(.+) gained (%d+) experience points?%.', function(who, exp) return who .. ' ganhou ' .. dotted(exp) .. ' de XP.' end },
     { '^Using one of (%d+) (.+)%.%.%.$', function(count, name) return 'Usando: ' .. name .. ' (você tinha ' .. count .. ').' end },
     { '^Using one of (.+)%.%.%.$', function(name) return 'Usando: ' .. name .. '.' end },
     { '^Using the last (.+)%.%.%.$', function(name) return 'Usando a última: ' .. name .. '.' end },

@@ -48,13 +48,7 @@ local SHOW_BELOW_LEVEL = 50
 
 local STEPS = {} -- the steps shown, in order (stepsOf)
 
-local GRADE_COLORS = {
-    uncommon = '#63c08a', rare = '#4f8fe8', epic = '#af78ea', legendary = '#e2a443', mythic = '#e8e4ff',
-    -- a unique item as the first rare find (its shader comes in info.shader)
-    unique = '#ff6a2c',
-}
-
-local window, card, rareWindow
+local window, card
 local journey -- the server's state (see the server file)
 local taskState -- game_hunttasks' state: the daily task and the Trail
 local cardDismissed = false -- the card's x: no idle card again this login
@@ -63,7 +57,7 @@ local cardTask = false -- the card on the screen is the task's, not a hunt's
 local lastMoveAt = 0
 local portalHinted = false
 local hintShown = false -- the portal hint is on the Teleports row
-local checkEvent, raysEvent, firstStateEvent
+local checkEvent, firstStateEvent
 local wentAt -- when the card's button was pressed: the teleport that follows closes it
 local closeForGood -- the journey window's own close (below)
 
@@ -508,71 +502,6 @@ local function showCard(hunt)
     end
 end
 
--- ---------------------------------------------------------------- first rare
-
-local function hideRare()
-    if raysEvent then
-        removeEvent(raysEvent)
-        raysEvent = nil
-    end
-    if rareWindow then
-        rareWindow:destroy()
-        rareWindow = nil
-    end
-end
-
-local function showRare(data)
-    hideRare()
-    local interface = modules.game_interface
-    local root = interface and interface.getRootPanel and interface.getRootPanel()
-    local info = data.item or {}
-    if not root then
-        return
-    end
-    local color = GRADE_COLORS[info.grade] or '#e2a443'
-    rareWindow = g_ui.createWidget('JourneyRareWindow', root)
-    rareWindow:addAnchor(AnchorHorizontalCenter, 'gameMapPanel', AnchorHorizontalCenter)
-    rareWindow:addAnchor(AnchorVerticalCenter, 'gameMapPanel', AnchorVerticalCenter)
-    rareWindow.rays:setImageColor(color)
-    rareWindow.frame:setBorderColor(color)
-    local item = Item.create(tonumber(info.id) or 0, 1)
-    if info.shader and info.shader ~= '' then
-        item:setShader(info.shader)
-    end
-    rareWindow.frame.item:setItem(item)
-    local box = rareWindow.box
-    box.title:setText(tr('RARE ITEM!'))
-    -- the name already says the grade; its colour too
-    box.name:setText((info.name or ''):gsub('(%a)([%w\']*)', function(a, b) return a:upper() .. b end))
-    box.name:setColor(color)
-    -- (the Roulette it introduced left on 2026-12-23)
-    box.text:setText(tr('Its bonuses count while you wear it.'))
-    box.spinButton:setText(tr('My bonuses'))
-    box.spinButton.onClick = function()
-        hideRare()
-        if modules.game_raritybonus and modules.game_raritybonus.openPage then
-            modules.game_raritybonus.openPage('totals')
-        end
-    end
-    box.laterButton:setText(tr('Later'))
-    box.laterButton.onClick = hideRare
-    box.closeButton.onClick = hideRare
-    rareWindow:raise()
-    rareWindow:focus()
-    -- the rays breathe
-    local started = g_clock.millis()
-    local function tick()
-        raysEvent = nil
-        if not rareWindow or rareWindow:isDestroyed() then
-            return
-        end
-        local t = (g_clock.millis() - started) / 1400
-        rareWindow.rays:setOpacity(0.55 + 0.45 * (0.5 + 0.5 * math.sin(t * math.pi * 2)))
-        raysEvent = scheduleEvent(tick, 40)
-    end
-    tick()
-end
-
 -- ---------------------------------------------------------------- triggers
 
 -- the hunts teleport of a temple: its name says hunts (or Teleportes, the
@@ -619,7 +548,7 @@ end
 local function check()
     checkEvent = scheduleEvent(check, 5000)
     local player = g_game.getLocalPlayer()
-    if not player or not journey or hunted() or card or rareWindow or cardDismissed or isHidden() then
+    if not player or not journey or hunted() or card or cardDismissed or isHidden() then
         return
     end
     if os.time() - lastMoveAt < IDLE_SECONDS or os.time() - cardShownAt < CARD_COOLDOWN then
@@ -700,8 +629,9 @@ function handlers.spins(data)
     end
 end
 
-function handlers.firstRare(data)
-    showRare(data)
+-- (the first rare item had a box over the middle of the hunt as well: its
+-- card says the same, and says to wear it; 2026-12-23)
+function handlers.firstRare()
 end
 
 -- ---------------------------------------------------------------- introductions
@@ -936,7 +866,6 @@ local function onGameEnd()
         firstStateEvent = nil
     end
     hideCard()
-    hideRare()
     if window then
         window:destroy()
         window = nil

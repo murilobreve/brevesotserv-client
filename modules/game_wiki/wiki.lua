@@ -208,7 +208,7 @@ function builders.table(parent, block)
             cell:addAnchor(AnchorLeft, 'parent', AnchorLeft)
             cell:setMarginLeft(x)
             cell:setWidth(widths[i])
-            cell:setText(text)
+            cell:setText(i == 1 and bonusInLanguage(text) or text)
             if color then
                 cell:setColor(color)
             end

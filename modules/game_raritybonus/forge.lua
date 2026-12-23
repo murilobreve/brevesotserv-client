@@ -266,10 +266,9 @@ local function plus(value, unit, sign)
     return (sign or '+') .. number(value) .. (unit or '')
 end
 
--- A bonus goes by the name the item and the Wiki give it. The client's
--- dictionary has some of those words with another meaning ("Attack" is the
--- menu's "Atacar", "Armor" the market's "Armaduras"), so they are not
--- translated.
+-- A bonus goes by one name in the whole game (gamelib/bonusnames.lua; the
+-- client's dictionary has some of those words with another meaning: "Attack"
+-- is the menu's "Atacar").
 local function bonusName(bonus)
     -- (the Trama's rows come in both languages: labelPt)
     if bonus.labelPt then
@@ -278,7 +277,7 @@ local function bonusName(bonus)
             return bonus.labelPt
         end
     end
-    return bonus.label or ''
+    return bonusInLanguage(bonus.label or '')
 end
 
 -- the totals mix the items' bonuses with the Opus's: there a bonus has the

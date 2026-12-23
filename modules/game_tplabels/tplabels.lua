@@ -134,6 +134,7 @@ local function refresh()
                     addEvent(refresh)
                 end
                 tile:attachWidget(widget)
+                widget:lower() -- (under the panels over the map)
                 shown[k] = widget
                 if seen[k] then
                     widget:setOpacity(1)

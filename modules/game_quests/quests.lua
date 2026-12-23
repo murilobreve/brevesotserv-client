@@ -71,6 +71,19 @@ local function formatNumber(value)
     end
 end
 
+-- 101250 -> "101,2k", as the Hunts window writes it
+local function shortXp(value)
+    local text
+    if value >= 1000000 then
+        text = string.format('%.1fM', math.floor(value / 100000) / 10)
+    elseif value >= 100000 then
+        text = string.format('%.1fk', math.floor(value / 100) / 10)
+    else
+        return formatNumber(value)
+    end
+    return (text:gsub('%.', ','))
+end
+
 local function send(data)
     local protocol = g_game.getProtocolGame()
     if protocol then
@@ -523,8 +536,10 @@ local function renderCard()
         cell.frame.creature:setVisible(true)
         cell.frame.creature:setOutfit(outfitOf(monster.outfit))
         cell.name:setText(fitted(monster.name, 18))
-        cell.sub:setText(string.format('%dx', monster.count) .. DOT .. formatNumber(monster.experience) .. ' XP')
-        cell:setTooltip(tr('%s: %d in the cave, %s XP each', monster.name, monster.count, formatNumber(monster.experience)))
+        local board = modules.game_huntboard
+        local xp = board and board.killXp and board.killXp(monster.name, monster.experience) or monster.experience
+        cell.sub:setText(string.format('%dx', monster.count) .. DOT .. shortXp(xp) .. ' XP')
+        cell:setTooltip(tr('%s: %d in the cave, %s XP each', monster.name, monster.count, formatNumber(xp)))
     end
     local hasMonsters = #monsters > 0
     body.monstersHead:setVisible(hasMonsters)
