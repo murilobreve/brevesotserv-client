@@ -174,8 +174,9 @@ function editKeybind(keybind)
     end
 
     keyEditWindow.info:setText(tr(
-        'Click \'Ok\' to assign the keybind. Click \'Clear\' to remove the keybind from \'%s: %s\'.', keybind.category,
-        keybind.action))
+        'Click \'Ok\' to assign the keybind. Click \'Clear\' to remove the keybind from \'%s: %s\'.', tr(keybind.category),
+        tr(keybind.action)))
+    keyEditWindow.chatMode:setText(getChatMode() == CHAT_MODE.ON and tr('Mode: "Chat On"') or tr('Mode: "Chat Off"'))
     keyEditWindow.alone:setVisible(keybind.alone)
 
     connect(keyEditWindow, {
@@ -201,7 +202,7 @@ function editKeybindPrimary(button)
         action = row.action
     }
 
-    keyEditWindow:setText(tr('Edit Primary Key for \'%s\'', string.format('%s: %s', keybind.category, keybind.action)))
+    keyEditWindow:setText(tr('Edit Primary Key for \'%s\'', string.format('%s: %s', tr(keybind.category), tr(keybind.action))))
     keyEditWindow.keyCombo:setText(Keybind.getKeybindKeys(row.category, row.action, getChatMode(), preset).primary)
 
     editKeybind(keybind)
@@ -269,7 +270,7 @@ function editKeybindSecondary(button)
         action = row.action
     }
 
-    keyEditWindow:setText(tr('Edit Secondary Key for \'%s\'', string.format('%s: %s', keybind.category, keybind.action)))
+    keyEditWindow:setText(tr('Edit Secondary Key for \'%s\'', string.format('%s: %s', tr(keybind.category), tr(keybind.action))))
     keyEditWindow.keyCombo:setText(Keybind.getKeybindKeys(row.category, row.action, getChatMode(), preset).secondary)
 
     editKeybind(keybind)
@@ -397,8 +398,8 @@ function preAddHotkey(action, data)
 end
 
 function addKeybind(category, action, primary, secondary)
-    local rawText = string.format('%s: %s', category, action)
-    local text = string.format('[color=#ffffff]%s:[/color] %s', category, action)
+    local rawText = string.format('%s: %s', tr(category), tr(action))
+    local text = string.format('[color=#ffffff]%s:[/color] %s', tr(category), tr(action))
     local tooltip = nil
 
     if rawText:len() > actionNameLimit then
@@ -436,6 +437,21 @@ function addKeybind(category, action, primary, secondary)
 
     row:getChildByIndex(3).edit.onClick = editKeybindPrimary
     row:getChildByIndex(5).edit.onClick = editKeybindSecondary
+
+    -- the whole cell opens the editor: the pencil only shows on the chosen row
+    row.onMouseRelease = function(self, mousePos, mouseButton)
+        if mouseButton ~= MouseLeftButton then
+            return false
+        end
+        for index, edit in pairs({ [3] = editKeybindPrimary, [5] = editKeybindSecondary }) do
+            local cell = self:getChildByIndex(index)
+            if cell:containsPoint(mousePos) then
+                edit(cell.edit)
+                return true
+            end
+        end
+        return false
+    end
 end
 
 function clearHotkey(row)
@@ -676,12 +692,16 @@ function applyChangedOptions()
                         keybind.primary.keyCombo, getChatMode()) then
                     needKeybindsUpdate = true
                 end
+                Keybind.shareKeyWithOtherChatMode(keybind.primary.category, keybind.primary.action, preset,
+                    keybind.primary.keyCombo, getChatMode())
             end
             if keybind.secondary then
                 if Keybind.setSecondaryActionKey(keybind.secondary.category, keybind.secondary.action, preset,
                         keybind.secondary.keyCombo, getChatMode()) then
                     needKeybindsUpdate = true
                 end
+                Keybind.shareKeyWithOtherChatMode(keybind.secondary.category, keybind.secondary.action, preset,
+                    keybind.secondary.keyCombo, getChatMode())
             end
         end
     end

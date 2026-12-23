@@ -615,6 +615,39 @@ function Keybind.setPrimaryActionKey(category, action, preset, keyCombo, chatMod
   return ret
 end
 
+-- A key that does not write in the chat (F1 to F12, or one with Ctrl or Alt)
+-- set in one chat mode serves the other too, when that mode leaves room and
+-- nothing else has it there: players set a key once and lost it on turning
+-- the chat off. It never takes a key away.
+function Keybind.shareKeyWithOtherChatMode(category, action, preset, keyCombo, chatMode)
+  if not keyCombo or not (keyCombo:match("^F%d+$") or keyCombo:match("%+F%d+$")
+      or keyCombo:match("Ctrl%+") or keyCombo:match("Alt%+")) then
+    return false
+  end
+
+  local other = chatMode == CHAT_MODE.ON and CHAT_MODE.OFF or CHAT_MODE.ON
+  local function isFree(key)
+    return key == nil or tostring(key) == ""
+  end
+
+  for _, keybind in pairs(Keybind.defaultKeybinds) do
+    local keys = Keybind.getKeybindKeys(keybind.category, keybind.action, other, preset)
+    if keys.primary == keyCombo or keys.secondary == keyCombo then
+      return false
+    end
+  end
+
+  local keys = Keybind.getKeybindKeys(category, action, other, preset)
+  if isFree(keys.primary) then
+    Keybind.setPrimaryActionKey(category, action, preset, keyCombo, other)
+  elseif isFree(keys.secondary) then
+    Keybind.setSecondaryActionKey(category, action, preset, keyCombo, other)
+  else
+    return false
+  end
+  return true
+end
+
 function Keybind.setSecondaryActionKey(category, action, preset, keyCombo, chatMode)
   local index = category .. '_' .. action
   local keybind = Keybind.defaultKeybinds[index]

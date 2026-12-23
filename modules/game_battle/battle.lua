@@ -1478,28 +1478,49 @@ function init()
     -- Setup keybind
     Keybind.new("Windows", "Show/hide battle list", "Ctrl+B", "")
     Keybind.bind("Windows", "Show/hide battle list", {{ type = KEY_DOWN, callback = toggle }})
-    -- the next or the previous creature of the battle list, on a key of the
-    -- player's choice (Options, General Hotkeys); no key by default
-    Keybind.new("Battle", "Attack Next Target", "", "")
-    Keybind.bind("Battle", "Attack Next Target", {{ type = KEY_DOWN, callback = function()
-        if g_game.isOnline() then
-            attackNext()
-        end
-    end }})
-    Keybind.new("Battle", "Attack Previous Target", "", "")
-    Keybind.bind("Battle", "Attack Previous Target", {{ type = KEY_DOWN, callback = function()
-        if g_game.isOnline() then
-            attackNext(true)
-        end
-    end }})
+    -- the next or the previous creature of the battle list: Space and
+    -- Shift+Space with the chat off (with it on, Space writes), as in Tibia,
+    -- or a key of the player's choice (Options, General Hotkeys). The default
+    -- steps aside when a spell or item of the action bar is on that key.
+    local function bindAttack(action, key, callback)
+        Keybind.new("Battle", action, { [CHAT_MODE.ON] = "", [CHAT_MODE.OFF] = key }, "")
+        Keybind.bind("Battle", action, {{ type = KEY_DOWN, callback = function()
+            if not g_game.isOnline() then
+                return
+            end
+            if modules.game_minigame and modules.game_minigame.usesSpace and modules.game_minigame.usesSpace() then
+                return
+            end
+            local bar = modules.game_actionbar
+            local config = Keybind.configs.keybinds[Keybind.currentPreset]
+            if key ~= "" and not config:getNode("Battle_" .. action) and bar and bar.isHotkeyInUse
+                and bar.isHotkeyInUse(key) then
+                return
+            end
+            callback()
+        end }})
+    end
+    bindAttack("Attack Next Target", "Space", function() attackNext() end)
+    bindAttack("Attack Previous Target", "Shift+Space", function() attackNext(true) end)
     -- the monster on screen with the least health left (monsters have no
     -- level here): the quickest kill
-    Keybind.new("Battle", "Attack Lowest Health Monster", "", "")
-    Keybind.bind("Battle", "Attack Lowest Health Monster", {{ type = KEY_DOWN, callback = function()
-        if g_game.isOnline() then
-            attackLowestHealth()
+    bindAttack("Attack Lowest Health Monster", "", function() attackLowestHealth() end)
+
+    -- once: a key set before in only one chat mode serves both now
+    if not g_settings.getBoolean('battleKeysInBothChatModes', false) then
+        for _, preset in ipairs(Keybind.presets) do
+            for _, action in ipairs({ "Attack Next Target", "Attack Previous Target", "Attack Lowest Health Monster" }) do
+                if Keybind.configs.keybinds[preset]:getNode("Battle_" .. action) then
+                    for _, mode in ipairs({ CHAT_MODE.ON, CHAT_MODE.OFF }) do
+                        local keys = Keybind.getKeybindKeys("Battle", action, mode, preset)
+                        Keybind.shareKeyWithOtherChatMode("Battle", action, preset, keys.primary, mode)
+                        Keybind.shareKeyWithOtherChatMode("Battle", action, preset, keys.secondary, mode)
+                    end
+                end
+            end
         end
-    end }})
+        g_settings.set('battleKeysInBothChatModes', true)
+    end
 
     -- Setup scrollbar - use default MiniWindow behavior
     local scrollbar = battleWindow:getChildById('miniwindowScrollBar')
@@ -2008,6 +2029,15 @@ function toggleFilterPanel() -- Switching modes of filter panel (hide/show)
     end
 end
 
+-- attacking the creature already attacked would cancel the attack: with one
+-- monster left, the key for the next one stopped the fight
+local function attackIfOther(creature)
+    local current = g_game.getAttackingCreature()
+    if not current or current:getId() ~= creature:getId() then
+        g_game.attack(creature)
+    end
+end
+
 -- with the battle list closed or empty: the monsters on screen, nearest
 -- first; never players, so a key press cannot skull anyone
 local function attackNearby(previous)
@@ -2048,7 +2078,7 @@ local function attackNearby(previous)
     else
         index = index == #list and 1 or index + 1
     end
-    g_game.attack(list[index].creature)
+    attackIfOther(list[index].creature)
     return true
 end
 
@@ -2128,19 +2158,19 @@ function attackNext(previous)
     if foundTarget then
         if previous then
             if prevElement then
-                g_game.attack(prevElement.creature)
+                attackIfOther(prevElement.creature)
             else
-                g_game.attack(lastElement.creature)
+                attackIfOther(lastElement.creature)
             end
         else
             if nextElement then
-                g_game.attack(nextElement.creature)
+                attackIfOther(nextElement.creature)
             else
-                g_game.attack(firstElement.creature)
+                attackIfOther(firstElement.creature)
             end
         end
     elseif firstElement then
-        g_game.attack(firstElement.creature)
+        attackIfOther(firstElement.creature)
     else
         return attackNearby(previous)
     end

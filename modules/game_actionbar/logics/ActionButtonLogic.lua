@@ -237,6 +237,24 @@ local function updateHotkeyCache()
     end
 end
 
+--- True when a slot of the action bar with something in it answers to `combo`
+--- in the chat mode in use.
+function isHotkeyInUse(combo)
+    local currentChatMode = modules.game_console.isChatEnabled() and 'chatOn' or 'chatOff'
+    if not hotkeyCacheValid or cachedChatMode ~= currentChatMode then
+        updateHotkeyCache()
+    end
+    for action, keySequence in pairs(hotkeyCache) do
+        if keySequence == combo then
+            local button = getButtonById(action:match("^TriggerActionButton_(.+)$") or "")
+            if button and button.cache and (button.cache.actionType or 0) ~= 0 then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 --- Clears the hotkey cache
 function clearHotkeyCache()
     hotkeyCache = {}

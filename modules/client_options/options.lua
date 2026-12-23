@@ -678,7 +678,7 @@ local function createSubWidget(parent, subId, subButton)
     local subWidget = g_ui.createWidget("OptionsCategory", parent)
     subWidget:setId(subId)
     subWidget.Button.Icon:setIcon(subButton.icon)
-    subWidget.Button.Title:setText(subButton.text)
+    subWidget.Button.Title:setText(tr(subButton.text))
     subWidget:setVisible(false)
     subWidget.open = subButton.open
     subWidget.callbackFunc = subButton.callbackFunc
@@ -729,7 +729,7 @@ function configureCharacterCategories()
         local widget = g_ui.createWidget("OptionsCategory", controller.ui.optionsTabBar)
         widget:setId(id)
         widget.Button.Icon:setIcon(button.icon)
-        widget.Button.Title:setText(button.text)
+        widget.Button.Title:setText(tr(button.text))
         widget.open = button.open
 
         if button.subCategories then
@@ -917,12 +917,12 @@ function openOptionsCategory(category, subcategory)
     end
     for i = 1, controller.ui.optionsTabBar:getChildCount() do
         local widget = controller.ui.optionsTabBar:getChildByIndex(i)
-        if widget and widget.Button.Title:getText() == category then
+        if widget and widget.Button.Title:getText() == tr(category) then
             widget.Button:onClick()
             if subcategory and widget.subCategories then
                 for subId, _ in ipairs(widget.subCategories) do
                     local subWidget = widget:getChildById(subId)
-                    if subWidget and subWidget.Button.Title:getText() == subcategory then
+                    if subWidget and subWidget.Button.Title:getText() == tr(subcategory) then
                         subWidget.Button:onClick()
                         return true
                     end

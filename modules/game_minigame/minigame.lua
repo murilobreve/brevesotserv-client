@@ -131,6 +131,11 @@ local function bind(on)
     end
 end
 
+-- Space is the game's own key while one runs (a bomb, a kick)
+function usesSpace()
+    return bound == true
+end
+
 local function showClock()
     if not clockLabel then
         return
