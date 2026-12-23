@@ -428,7 +428,8 @@ local function fillRow(row, entry)
             if isLoot(entry) and not goes(entry) then
                 have = have .. ', ' .. tr('put aside')
             end
-            if not isLoot(entry) then
+            -- (with no loot at all the button is not there either)
+            if not isLoot(entry) and #lootList() > 0 then
                 have = have .. ', ' .. tr('not in Sell all')
             end
             price = withCurrency(entry.price * count)
