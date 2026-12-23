@@ -388,6 +388,10 @@ locale = {
     ["Time left on your task"] = "tempo que falta na sua task",
     ["You pick the monster and the difficulty: Normal, Hard or Insane. On the way you choose bonuses, and a boss with prizes waits at the end."] = "Você escolhe o monstro e a dificuldade: Normal, Difícil ou Insano. No caminho você escolhe bônus, e um boss com prêmios espera no fim.",
     ["- Type {!bless, #f7d05f} in the chat (or click the button below) to buy all missing blessings.\n- The gold comes from your backpack or bank. Up to level {150, #5fd75f} they are {free, #5fd75f} when you log in."] = "- Digite {!bless, #f7d05f} no chat (ou clique no botão abaixo) para comprar todas as bênçãos que faltam.\n- O gold sai da mochila ou do banco. Até o level {150, #5fd75f} elas são {grátis, #5fd75f} ao entrar no jogo.",
+    ["Your level"] = "Seu level",
+    ["Hunts for your level"] = "Hunts do seu level",
+    ["Go anyway"] = "Ir mesmo assim",
+    ["Its monsters are far too strong for your level."] = "Os monstros de lá são fortes demais para o seu level.",
     -- the words of the first screen, the shops and the hotkeys (2026-12-23)
     ["Talk"] = "Falar",
     ["Inspect"] = "Inspecionar",

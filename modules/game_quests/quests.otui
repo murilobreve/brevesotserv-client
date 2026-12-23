@@ -447,6 +447,35 @@ MythosHubWindowMedium
         image-source: /game_brevespanel/images/teleport
         phantom: true
 
+    // a quest far over his level: the hunts of his level first
+    MythosKitGoldButton28
+      id: hunts
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+      anchors.right: anyway.left
+      visible: false
+      !text: tr('Hunts for your level')
+      @onClick: modules.game_quests.openHunts()
+
+    MythosKitButton28
+      id: anyway
+      anchors.bottom: parent.bottom
+      anchors.right: parent.right
+      width: 130
+      visible: false
+      !text: tr('Go anyway')
+      !tooltip: tr('Its monsters are far too strong for your level.')
+      @onClick: modules.game_quests.goSelected()
+
+  // measures the texts of the list (quests.lua: widthOf)
+  Label
+    id: measure
+    anchors.top: parent.top
+    anchors.left: parent.left
+    visible: false
+    text-auto-resize: true
+    font: verdana-11px-antialised
+
   MythosFootLine
     id: bottomSep
 

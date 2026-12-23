@@ -2115,6 +2115,25 @@ function toggle()
     send({ action = 'addonList' })
 end
 
+-- the hunts of the player's level, whatever the list showed before (the
+-- Quests window's "Hunts for your level")
+function showMine()
+    if not window then
+        return
+    end
+    if window:isVisible() then
+        selectTab('rates')
+        window:raise()
+    else
+        currentTab = 'rates'
+        toggle()
+    end
+    if not addonHunt then
+        setLevelRange(myLevelRange())
+        applyFilters()
+    end
+end
+
 -- open the window on one section, or close it when that section is showing
 function openSection(tab)
     if not window then
