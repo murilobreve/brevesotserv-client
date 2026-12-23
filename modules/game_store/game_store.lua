@@ -271,6 +271,14 @@ end
 
 local function addDescriptionLine(container, lineText, color)
     if not lineText:match("%S") then return end
+    -- a story (in <i>) with no Portuguese of its own is left out of a
+    -- Portuguese store: what the item does is in the other lines
+    if lineText:find("<i>", 1, true) then
+        local story = lineText:match("<i>(.-)</i>") or lineText
+        if StoreText.isEnglish(story:match("^%s*(.-)%s*$")) then
+            return
+        end
+    end
     lineText = lineText:gsub("<[^>]+>", ""):gsub("&nbsp;", " "):gsub("&#8226;", "- ")
 
     local widget = g_ui.createWidget('DescriptionLine', container)
@@ -684,7 +692,7 @@ function onParseStoreCreateProducts(storeProducts)
                 row:setOpacity(0.5)
             end
             local priceLabel = offerI:getChildById('lblPrice')
-            priceLabel:setText(subOffer.price)
+            priceLabel:setText(StoreText.number(subOffer.price))
 
             if subOffer.count and subOffer.count > 0 then
                 offerI:getChildById('count'):setText(subOffer.count .. "x")
@@ -752,7 +760,7 @@ function onParseStoreCreateHome(offer)
         
         local subOfferWidget = g_ui.createWidget('stackOfferPanel', row:getChildById('StackOffers'))
 
-        subOfferWidget.lblPrice:setText(product.price)
+        subOfferWidget.lblPrice:setText(StoreText.number(product.price))
 
         local data = getProductData(product)
         if data then
@@ -1121,7 +1129,7 @@ function chooseOffert(self, focusedChild)
         local offerPanel = g_ui.createWidget('OfferPanel2', offerStackPanel)
 
         local priceLabel = offerPanel:getChildById('lblPrice')
-        priceLabel:setText(offer.price)
+        priceLabel:setText(StoreText.number(offer.price))
 
         local itemCount = (offer.count and offer.count > 0) and offer.count or 1
         if itemCount > 1 then

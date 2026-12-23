@@ -258,6 +258,8 @@ local function shown(quest)
     return true
 end
 
+local warnedKey -- the quest whose level was warned about
+
 local function showMessage(text, ok)
     if not window then
         return
@@ -539,6 +541,8 @@ local function renderCard()
     ui.bodyScroll:setValue(0)
 
     detail.go:setEnabled(canGo(quest))
+    detail.go:setText(tr('Teleport to the quest'))
+    warnedKey = nil
     detail.go:setTooltip(tr('From a protection zone or out of combat. The Voltar portals in the cave take you back to the temple.'))
 end
 
@@ -709,8 +713,6 @@ function clearSearch()
     end
 end
 
-local warnedKey -- the quest whose level was warned about
-
 function goSelected()
     local quest = findQuest(selectedKey)
     if not quest then
@@ -720,6 +722,10 @@ function goSelected()
     if quest.wall and readiness(quest) == LOCKED and warnedKey ~= quest.key then
         warnedKey = quest.key
         showMessage(tr('This quest asks for about level %d and you are %d. Click again to go anyway.', recommended(quest), state.level or 0), false)
+        -- (the tooltip was over the message)
+        g_tooltip.hide()
+        ui.detail.go:setTooltip('')
+        ui.detail.go:setText(tr('Level %d: click again to go', recommended(quest)))
         return
     end
     warnedKey = nil

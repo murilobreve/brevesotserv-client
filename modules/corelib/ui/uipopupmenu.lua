@@ -110,6 +110,15 @@ function UIPopupMenu:setGameMenu(state)
     self.isGameMenu = state
 end
 
+-- the open menu closed; true when there was one
+function UIPopupMenu.closeOpen()
+    if currentMenu then
+        currentMenu:destroy()
+        return true
+    end
+    return false
+end
+
 function UIPopupMenu:onDestroy()
     if currentMenu == self then
         currentMenu = nil

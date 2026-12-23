@@ -247,7 +247,8 @@ local READY, RISKY, LOCKED = '#60f860', '#f7a55f', '#f75f5f'
 local function recommended(boss)
     -- Heroico and Mythos ask the level they are made for
     if diffIndex() > 1 then
-        return gateOf(boss)
+        -- (never under the Normal one's: it is the same boss, stronger)
+        return math.max(gateOf(boss), tonumber(boss.suggested) or 0)
     end
     return math.max(tonumber(boss.suggested) or 0, boss.level or 0)
 end
@@ -817,9 +818,12 @@ renderDetail = function()
     d.name:setHeight(math.max(20, d.name:getTextSize().height + 2))
     local levelText = recommended(boss) > 0 and tr('level %d', recommended(boss)) or tr('level livre')
     d.quest:setText(boss.quest or '')
+    -- the picked difficulty's own wait, as in the tab under it
+    local difIndex, difLevel = diffIndex()
+    local waitText = difIndex > 1 and tr('%d dias', difLevel and difLevel.lockDays or 7) or formatWait(boss.wait or 0)
     local levelTip = (gateOf(boss) > 0 and tr('Level recomendado: %d. A alavanca abre no level %d.', recommended(boss), gateOf(boss)) or '')
     Facts.fill(d.facts, { { 'level', recommended(boss) > 0 and tr('recomendado %d', recommended(boss)) or '-', color = recommended(boss) > 0 and readiness(boss) or nil, tip = levelTip ~= '' and levelTip or levelText },
-        { 'time', formatWait(boss.wait or 0), tip = tr('Espera de %s depois de enfrentar', formatWait(boss.wait or 0)) } }, { gap = 16 })
+        { 'time', waitText, tip = tr('Espera de %s depois de enfrentar', waitText) } }, { gap = 16 })
     d.stats:destroyChildren()
     -- (the health is the picked difficulty's)
     local _, picked = diffIndex()

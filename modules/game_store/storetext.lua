@@ -4,6 +4,11 @@
 StoreText = {}
 
 local LINES = {
+    ['The most loved street dog of Brazil. Nobody knows where he came from, nobody knows how old he is, and everybody in the village swears he is theirs. He wags his tail at dragons, sleeps in front of the depot and will follow you to the end of the world for half a ham.'] = 'O vira-lata mais amado do Brasil. Ninguém sabe de onde veio nem quantos anos tem, e todo mundo da vila jura que é o dono. Abana o rabo para dragão, dorme na frente do depot e vai com você até o fim do mundo por meio presunto.',
+    ['The strongest cat of the Americas walks through the flooded plains of the Pantanal without a sound. Cowboys left the saddle and the red blanket on a fence one night. In the morning the jaguar was wearing them, and nobody dared to ask for them back.'] = 'O felino mais forte das Américas anda pelo Pantanal sem fazer barulho. Uma noite os peões deixaram a sela e a manta vermelha na cerca. De manhã a onça estava vestida com elas, e ninguém teve coragem de pedir de volta.',
+    ['They say she gallops from village to village on the nights from Thursday to Friday, with fire where her head should be. She has no eyes, yet she never misses a turn. Do not ask how she eats.'] = 'Dizem que ela galopa de vila em vila nas noites de quinta para sexta, com fogo no lugar da cabeça. Não tem olhos e nunca erra uma curva. Não pergunte como ela come.',
+    ['Raised on the bread crumbs of a city square until the square became too small. It fears nothing, it moves for nobody, and it will never, ever let go of that piece of bread.'] = 'Criado com migalhas numa praça, até a praça ficar pequena. Não tem medo de nada, não sai da frente de ninguém e nunca vai soltar aquele pedaço de pão.',
+    ['While the other caimans argued about who owns the river, this one bought a flowered shirt and a pair of sunglasses. He is never in a hurry, he is never late, and he looks better than you.'] = 'Enquanto os outros jacarés brigavam pelo rio, este comprou uma camisa florida e óculos escuros. Nunca tem pressa, nunca se atrasa e é mais estiloso que você.',
     ['only usable by purchasing character'] = 'só o personagem que comprou pode usar',
     ['can be used by all characters that have access to the house'] = 'qualquer personagem com acesso à casa pode usar',
     ['comes in a box which can only be unwrapped by purchasing character'] = 'vem numa caixa que só quem comprou pode abrir',
@@ -153,6 +158,10 @@ local NAMES = {
     ['Mythos VIP 6 months'] = 'Mythos VIP 6 meses',
     ['Mythos VIP 12 months'] = 'Mythos VIP 12 meses',
     ['Caramel Mutt'] = 'Caramelo',
+    ['Pantanal Jaguar'] = 'Onça-pintada',
+    ['Headless Mule'] = 'Mula sem Cabeça',
+    ['Giant City Pigeon'] = 'Pombo Gigante',
+    ['Cool Caiman'] = 'Jacaré Estiloso',
 }
 
 local SKILLS = {
@@ -178,6 +187,20 @@ local function portuguese()
     local locales = modules.client_locales
     local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
     return locale and locale.name == 'pt'
+end
+
+-- 1300 as "1.300" (Portuguese) or "1,300"
+function StoreText.number(value)
+    local text = tostring(value)
+    if not text:match('^%d+$') then
+        return text
+    end
+    return (text:reverse():gsub('(%d%d%d)', '%1' .. (portuguese() and '.' or ',')):reverse():gsub('^[.,]', ''))
+end
+
+-- a text the Portuguese store would show in English
+function StoreText.isEnglish(text)
+    return portuguese() and StoreText.line(text) == (text:gsub('%s+', ' '))
 end
 
 function StoreText.line(text)

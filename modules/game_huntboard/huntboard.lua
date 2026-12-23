@@ -645,13 +645,19 @@ end
 
 -- the buttons show the wait between two hunt teleports (5 s), and how
 -- many hunts a monster with more than one has
+local warnedHunt, warnedUntil -- the hunt far over his level, clicked once
 local function updateTpButtons()
+    if warnedHunt and g_clock.millis() > warnedUntil then
+        warnedHunt = nil
+    end
     local left = math.max(0, tpReadyAt - os.time())
     for _, button in ipairs(tpButtons) do
         if button.go then
             -- the simple view's one button says what it does
             if left > 0 then
                 button:setText(tr('Wait %d seconds', left))
+            elseif warnedHunt and warnedHunt == button.hunt then
+                button:setText(tr('Too strong for you: click again to go'))
             elseif button.hunts > 1 then
                 button:setText(tr('Choose the hunt (%d)', button.hunts))
             else
@@ -700,6 +706,26 @@ local function showTpMessage(text)
     end, 6000)
 end
 
+-- A hunt whose level shows in red asks for a second click, as the quests
+-- do (a level 17 landed in a level 1595 hunt with one). True: not yet.
+local function warnHunt(monster)
+    local mine = g_game.getLocalPlayer() and g_game.getLocalPlayer():getLevel() or 0
+    local lvl = tonumber(monster.lvl) or 0
+    if lvl == 0 or mine >= lvl * 0.75 or lvl - mine <= 5 or warnedHunt == monster.name then
+        warnedHunt = nil
+        return false
+    end
+    warnedHunt, warnedUntil = monster.name, g_clock.millis() + 8000
+    updateTpButtons()
+    showTpMessage(tr('%s is level %d and you are %d. Click again to go anyway.', monster.name, lvl, mine))
+    scheduleEvent(function()
+        if window then
+            updateTpButtons()
+        end
+    end, 8100)
+    return true
+end
+
 local function teleportTo(name, option)
     if tpReadyAt > os.time() then
         return
@@ -727,7 +753,7 @@ end
 
 -- a monster with more than one hunt: the player picks where to go
 local function chooseHunt(monster)
-    if tpReadyAt > os.time() then
+    if tpReadyAt > os.time() or warnHunt(monster) then
         return
     end
     local menu = g_ui.createWidget('MythosComboBoxPopupMenu')
@@ -848,11 +874,12 @@ local function showDetail(monster)
     detail.goIcon:setVisible(goName ~= nil)
     if goName then
         go.go = true
+        go.hunt = monster.name
         go.hunts = monster.tp > 0 and monster.tpHunts and #monster.tpHunts or 1
         go.onClick = function()
             if go.hunts > 1 then
                 chooseHunt(monster)
-            else
+            elseif not warnHunt(monster) then
                 teleportTo(goName)
             end
         end
@@ -1004,7 +1031,9 @@ local function renderPage()
             else
                 row.tp:setTooltip(tr('Teleport to the %s hunt (every 5 seconds)', monster.name))
                 row.tp.onClick = function()
-                    teleportTo(monster.name)
+                    if not warnHunt(monster) then
+                        teleportTo(monster.name)
+                    end
                 end
             end
             tpButtons[#tpButtons + 1] = row.tp

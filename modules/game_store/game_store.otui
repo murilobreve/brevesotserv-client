@@ -185,7 +185,7 @@ StoreWindow
 
   StoreButton
     anchors.top: transferPoints.top
-    !tooltip: tr('Setup up an auction to sell you currents characters.')
+    !tooltip: tr('Sell a character in an auction')
     anchors.left: transferPoints.right
     margin-left: 5
     icon-align: center

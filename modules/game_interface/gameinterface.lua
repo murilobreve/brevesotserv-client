@@ -200,6 +200,9 @@ function bindKeys()
     -- the window on top when the player clicked outside of it: Escape closes
     -- it as if it still had the focus
     local function closeTopWindow()
+        if UIPopupMenu.closeOpen() or UIPopupScrollMenu.closeOpen() then
+            return
+        end
         local children = rootWidget:getChildren()
         for i = #children, 1, -1 do
             local child = children[i]

@@ -15,6 +15,10 @@ function UIWindow:onKeyPress(keyCode, keyboardModifiers)
         if keyCode == KeyEnter then
             signalcall(self.onEnter, self)
         elseif keyCode == KeyEscape then
+            -- an open list (a combo box's) first: it stayed alone on the map
+            if UIPopupMenu.closeOpen() or UIPopupScrollMenu.closeOpen() then
+                return
+            end
             signalcall(self.onEscape, self)
         end
     end

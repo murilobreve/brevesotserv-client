@@ -1238,7 +1238,8 @@ local function fillTotals()
             local full = cap and (t.capped or sum >= cap)
             row.name:setText(totalName(t))
             row.name:setColor(full and '#dfdfdf' or '#c0c0c0')
-            row.total:setText(plus(sum, unit, t.sign) .. (cap and tr(' (max. %s)', number(cap) .. unit) or ''))
+            row.total:setText(plus(sum, unit, t.sign) .. (cap and tr(' (max. %s)', number(cap) .. unit) or '')
+                .. (#(t.sources or {}) == 1 and t.sources[1].name == 'O Opus' and tr(', from the Opus') or ''))
             -- a cost of the Trama (or any total under zero) reads as one
             local cost = t.cost or sum < 0
             row.total:setColor(cost and '#f7a55f' or '#dfdfdf')

@@ -104,6 +104,15 @@ function UIPopupScrollMenu:addSeparator()
     g_ui.createWidget(self:getStyleName() .. 'Separator', self.scrollArea)
 end
 
+-- the open menu closed; true when there was one
+function UIPopupScrollMenu.closeOpen()
+    if currentMenu then
+        currentMenu:destroy()
+        return true
+    end
+    return false
+end
+
 function UIPopupScrollMenu:onDestroy()
     if currentMenu == self then
         currentMenu = nil

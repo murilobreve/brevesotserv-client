@@ -116,11 +116,11 @@ local function kindName(cell)
     if cell.kind == 'grande' then
         return T('Grande Mito', 'Great Myth')
     elseif cell.jurado or cell.slot == 'J1' then
-        return T('Mito Jurado', 'Sworn Myth')
+        return T('Mito com condição', 'Sworn Myth')
     elseif cell.kind == 'mito' then
         return T('Mito', 'Myth')
     end
-    return T('Campo', 'Field')
+    return cell.inert and T('Casa vazia', 'Quiet cell') or T('Bônus pequeno', 'Small bonus')
 end
 
 local function cellName(cell)
@@ -496,7 +496,7 @@ local function cellState(cell)
     end
     local idle = awake[cell.id] and idleOf(plan, awake)[cell.id]
     if idle == 'solo' then
-        return T('Solitário: para de valer se um vizinho estiver ligado.', 'Solitary: an awake neighbour silences it.'), '#f7a55f'
+        return T('Só sem vizinhos: para de valer se um vizinho estiver ligado.', 'Solitary: an awake neighbour silences it.'), '#f7a55f'
     elseif idle == 'inert' then
         return T('Liga, mas ainda não faz nada.', 'Awakens, but does nothing yet.'), '#909090'
     end
@@ -516,9 +516,9 @@ local function cellState(cell)
             return T('Na borda: faltam vizinhos, este não liga.', 'On the rim: without six petals it never awakens.'), '#f75f5f'
         end
         if missing == 0 then
-            return T('Anel fechado: faltam %d pétalas.', 'Ring closed: %d petals to go.', total - petals), '#f7a55f'
+            return T('Faltam %d casas em volta.', 'Ring closed: %d petals to go.', total - petals), '#f7a55f'
         end
-        return T('%s; pétalas %d de %d.', '%s; petals %d of %d.', knotsLeft(missing), petals, total):gsub('^%l', string.upper), '#909090'
+        return T('%s; casas em volta: %d de %d.', '%s; petals %d of %d.', knotsLeft(missing), petals, total):gsub('^%l', string.upper), '#909090'
     end
     return (knotsLeft(missing):gsub('^%l', string.upper)) .. '.', missing <= 2 and '#f7a55f' or '#909090'
 end
@@ -539,7 +539,7 @@ local function showCellCard(cellId, pos)
     local kind = kindName(cell)
     local sector = sectorName(cell.sector)
     if cell.solitary then
-        kind = kind .. T(' solitário', ' (solitary)')
+        kind = kind .. T(', só sem vizinhos', ' (solitary)')
     end
     card.kind:setText(sector ~= '' and (kind .. ' - ' .. sector) or kind)
     setCardTags(cell.tags)
@@ -548,9 +548,12 @@ local function showCellCard(cellId, pos)
     if body == '' and cell.inert then
         body = T('Uma casa vazia: serve de caminho, sem bônus.', 'A quiet cell: it awakens by the rules, with no effect.')
     end
+    if cell.jurado then
+        body = body .. T(' Fervor sobe 1 a cada 3 s de luta cumprindo a condição, até 10.', ' Fervor rises by 1 every 3 s of combat while you keep the vow, up to 10.')
+    end
     -- (up to 4 lines: a Grande's text and its cost grew past two in the
     -- balance's round 2, and a cut cost is a cost the player cannot read)
-    local text, lines = wrapText(card.text, body, width, 4)
+    local text, lines = wrapText(card.text, body, width, cell.jurado and 6 or 4)
     card.text:setText(text)
     card.text:setHeight(lines * 14)
     local cost = pair(cell.cost)
@@ -1441,6 +1444,20 @@ function showRules()
         label:setTextAutoResize(true)
         label:setMarginRight(6)
     end
+    -- never over the first knots, which it tells the player to click: on top
+    -- for a vocation that starts at the bottom of the board
+    local first = board and startKnot() and board.knots[startKnot()]
+    if first then
+        local low, high = first.y, first.y
+        for _, knot in pairs(board.knots) do
+            low, high = math.min(low, knot.y), math.max(high, knot.y)
+        end
+        local top = first.y > (low + high) / 2
+        rules:removeAnchor(top and AnchorBottom or AnchorTop)
+        rules:addAnchor(top and AnchorTop or AnchorBottom, 'parent', top and AnchorTop or AnchorBottom)
+        rules:setMarginTop(top and 48 or 6)
+        rules:setMarginRight(top and 34 or 6) -- (clear of the zoom buttons)
+    end
     rules:show()
     rules:raise()
 end
@@ -1504,7 +1521,7 @@ local function ensureWindow()
     -- (setPlaceholder is not bound to Lua: the style attribute does it; the
     -- English client kept the otui's Portuguese words)
     window.side.search:mergeStyle({ placeholder = T('Buscar por nome', 'Search by name') })
-    window.side.filterCaption:setText(T('Acender por tag', 'Light by tag'))
+    window.side.filterCaption:setText(T('Destacar por tipo', 'Light by tag'))
     window.side.numbersCaption:setText(T('Números da build', 'Build numbers'))
     for _, id in ipairs({ 'hint', 'banner', 'offer', 'rules' }) do
         window.boardBox[id]:hide()
