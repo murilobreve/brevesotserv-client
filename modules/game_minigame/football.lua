@@ -626,6 +626,10 @@ function Football.show(new)
     if not arcsHidden and arcs and arcs.hideCircles then
         arcs.hideCircles(true)
         arcsHidden = true
+        local bar = modules.game_brevespanel
+        if bar and bar.quietMap then
+            bar.quietMap(true)
+        end
     end
     if not clockEvent then
         clockEvent = cycleEvent(clockTick, 250)
@@ -658,6 +662,10 @@ function Football.close()
     if arcsHidden then
         arcsHidden = false
         modules.game_healthcircle.hideCircles(false)
+        local bar = modules.game_brevespanel
+        if bar and bar.quietMap then
+            bar.quietMap(false)
+        end
     end
     holdSpace('football', nil)
 end

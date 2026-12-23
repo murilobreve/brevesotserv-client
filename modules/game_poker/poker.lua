@@ -137,6 +137,10 @@ local function hideArcs(hidden)
     if arcs and arcs.hideCircles then
         arcs.hideCircles(hidden)
     end
+    local panel = modules.game_brevespanel
+    if panel and panel.quietMap then
+        panel.quietMap(hidden)
+    end
 end
 
 -- the table in the upper half: his hand is under it
@@ -577,7 +581,13 @@ local function drawBar()
     bar.record:setText(state.me and '' or (state.record or L('Sente em uma cadeira para jogar')))
     local left = bar.blinds:getTextSize().width
     local right = bar.record:getTextSize().width + bar.leave:getWidth()
-    bar:setWidth(math.max(380, 2 * (math.max(left, right) + 26) + bar.pot:getTextSize().width))
+    local width = 2 * (math.max(left, right) + 26) + bar.pot:getTextSize().width
+    if width > panel:getWidth() - 430 then
+        -- (no room between what stands in the map's corners: the pot says enough)
+        bar.record:setText('')
+        width = 2 * (math.max(left, bar.leave:getWidth()) + 26) + bar.pot:getTextSize().width
+    end
+    bar:setWidth(math.max(380, width))
 end
 
 -- ------------------------------------------------------------ the hand
@@ -761,6 +771,8 @@ local function drawPrompt()
     end
     prompt:setHeight(sign == '||||' and 28 or 56)
     prompt:setWidth(math.max(220, box:getWidth() + 24, prompt.text:getTextSize().width + 24))
+    -- (a key outside the hand's own width would not be drawn)
+    hand:setWidth(math.max(340, prompt:getWidth()))
 end
 
 local function drawHand()

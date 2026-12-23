@@ -186,6 +186,10 @@ local function hideArcs(hidden)
     if arcs and arcs.hideCircles then
         arcs.hideCircles(hidden)
     end
+    local panel = modules.game_brevespanel
+    if panel and panel.quietMap then
+        panel.quietMap(hidden)
+    end
 end
 
 local function goBack()
@@ -706,6 +710,8 @@ local function drawPrompt()
     end
     prompt:setHeight(sign == '||||' and 28 or 56)
     prompt:setWidth(math.max(200, box:getWidth() + 24, prompt.text:getTextSize().width + 24))
+    -- (a key outside the hand's own width would not be drawn)
+    hand:setWidth(math.max(340, prompt:getWidth()))
 end
 
 local function drawHand()
