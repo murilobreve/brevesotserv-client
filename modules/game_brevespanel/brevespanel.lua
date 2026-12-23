@@ -1551,6 +1551,10 @@ local function bannerUp()
     if call and call.isShown and call.isShown() then
         return true
     end
+    -- the boss's room from the door on (his bar comes seconds later)
+    if tasks and tasks.TaskBuild and tasks.TaskBuild.inRoom and tasks.TaskBuild.inRoom() then
+        return true
+    end
     -- a fight's boss bar too (2026-12-07, phases 2 and 4: never a notice in
     -- a fight): a notice held behind the boss's call banner was released a
     -- second after "Enfrentar" hid it, at the start of the fight
@@ -1575,6 +1579,8 @@ local function hold(args)
     end
 end
 
+local scheduleRelease
+
 -- the next held notice, once the banner is gone and the corner is free
 local function releaseNotices()
     heldEvent = nil
@@ -1585,10 +1591,16 @@ local function releaseNotices()
         heldEvent = scheduleEvent(releaseNotices, 1000)
         return
     end
-    notify(unpack(table.remove(heldNotices, 1), 1, 5))
+    local args = table.remove(heldNotices, 1)
+    -- (what it tells of may be over by now: the boss was beaten meanwhile)
+    if args[6] and not args[6]() then
+        scheduleRelease(100)
+        return
+    end
+    notify(unpack(args, 1, 6))
 end
 
-local function scheduleRelease(ms)
+scheduleRelease = function(ms)
     if not heldEvent and #heldNotices > 0 then
         heldEvent = scheduleEvent(releaseNotices, ms or 1000)
     end
@@ -1649,14 +1661,16 @@ end
 -- the feature `id` (onOpen replaces the row's own action) and, optionally,
 -- an item's picture (`picture`, its id); it closes by itself and never takes
 -- the focus from the game. While the "TASK COMPLETA"
--- banner is up it waits, and shows when the banner has gone
-function notify(id, text, buttonText, onOpen, picture)
+-- banner is up it waits, and shows when the banner has gone. `still`: a
+-- function that says it is still true, asked before a wait ends and every
+-- second on screen
+function notify(id, text, buttonText, onOpen, picture, still)
     local root = modules.game_interface and modules.game_interface.getRootPanel()
     if not root or not g_game.isOnline() then
         return
     end
     if bannerUp() then
-        hold({ id, text, buttonText, onOpen, picture })
+        hold({ id, text, buttonText, onOpen, picture, still })
         scheduleRelease(1000)
         return
     end
@@ -1665,7 +1679,7 @@ function notify(id, text, buttonText, onOpen, picture)
     -- notice of another feature waits for the one on screen to close; the
     -- same feature's newer one still takes its place
     if notice and shownArgs and shownArgs[1] ~= id then
-        hold({ id, text, buttonText, onOpen, picture })
+        hold({ id, text, buttonText, onOpen, picture, still })
         return
     end
     if notice then
@@ -1676,7 +1690,7 @@ function notify(id, text, buttonText, onOpen, picture)
         notice:destroy()
         notice = nil
     end
-    shownArgs = { id, text, buttonText, onOpen, picture }
+    shownArgs = { id, text, buttonText, onOpen, picture, still }
     -- a HudNotice of the HUD kit (data/styles/60-hud.otui; the owner,
     -- 2026-12-07: "um pouco mais sofisticado", "pode seguir com a A"): a
     -- picture when the caller has one, the title (the text's first line when
@@ -1741,7 +1755,7 @@ function notify(id, text, buttonText, onOpen, picture)
     notice.timer:setWidth(inner)
     noticeEvent = cycleEvent(function()
         left = left - 1
-        if left <= 0 or not notice then
+        if left <= 0 or not notice or still and not still() then
             hideNotice()
             return
         end

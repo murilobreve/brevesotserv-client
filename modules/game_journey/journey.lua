@@ -696,6 +696,15 @@ local introLightEvent
 -- none): the Hunt Points' gold token, the Bosses' demon trophy
 local INTRO_PICTURES = { loja = 22721, bosses = 7393 }
 
+-- an introduction that stops being true: a task's boss already beaten
+local INTRO_STILL = {
+    taskboss = function()
+        local tasks = modules.game_hunttasks
+        local build = tasks and tasks.TaskBuild
+        return not build or not build.bossWaits or build.bossWaits()
+    end,
+}
+
 function handlers.intro(data)
     local bar = panel()
     if not bar or not bar.notify then
@@ -707,7 +716,7 @@ function handlers.intro(data)
     local button = latin1(en and data.buttonEn or data.button)
     bar.notify('intro', title .. '\n' .. text, button ~= '' and button or tr('Open'), function()
         openIntro(data)
-    end, INTRO_PICTURES[data.key])
+    end, INTRO_PICTURES[data.key], INTRO_STILL[data.key])
     -- the door that holds it: its gold light, for a while (not the rows the
     -- journey lights itself)
     local light = data.open

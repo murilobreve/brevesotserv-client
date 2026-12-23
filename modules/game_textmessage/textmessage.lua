@@ -593,6 +593,10 @@ function displayMessage(mode, text)
         if mode == MessageModes.Look and modules.game_itemcard and modules.game_itemcard.takeLookText() then
             return
         end
+        -- a task's boss pays by its own window: never "No loot" under it
+        if raw == 'No loot.' and modules.game_hunttasks and modules.game_hunttasks.TaskBuild and modules.game_hunttasks.TaskBuild.inRoom() then
+            return
+        end
         -- the count of the running task: its card over the map has it
         if text:find('^%[.-Task.-%] .+: %d+/%d+$') then
             return
