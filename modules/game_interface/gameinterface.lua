@@ -1438,8 +1438,9 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     local npcPos = creatureThing:getPosition()
                     if playerPos.z == npcPos.z then
                         local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
-                        if dist <= 3 then
-                            -- (a plain hi is answered by the nearest NPC)
+                        if dist <= 10 then
+                            -- (a plain hi is answered by the nearest NPC;
+                            -- from afar he walks there, as with the left one)
                             talkToNpc(creatureThing)
                             return true
                         end
@@ -1524,8 +1525,9 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     local npcPos = creatureThing:getPosition()
                     if playerPos.z == npcPos.z then
                         local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
-                        if dist <= 3 then
-                            -- (a plain hi is answered by the nearest NPC)
+                        if dist <= 10 then
+                            -- (a plain hi is answered by the nearest NPC;
+                            -- from afar he walks there, as with the left one)
                             talkToNpc(creatureThing)
                             return true
                         end
@@ -1614,8 +1616,9 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     local npcPos = creatureThing:getPosition()
                     if playerPos.z == npcPos.z then
                         local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
-                        if dist <= 3 then
-                            -- (a plain hi is answered by the nearest NPC)
+                        if dist <= 10 then
+                            -- (a plain hi is answered by the nearest NPC;
+                            -- from afar he walks there, as with the left one)
                             talkToNpc(creatureThing)
                             return true
                         end
