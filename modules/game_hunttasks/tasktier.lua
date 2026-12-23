@@ -132,7 +132,7 @@ function TaskTier.levelsText(results, key, monsterLevel, cut, unmarked)
     if english() then
         return string.format('%s to %s levels', n(low), n(high)) .. mark
     end
-    return string.format('%s a %s n\237veis', n(low), n(high)) .. mark
+    return string.format('%s a %s levels', n(low), n(high)) .. mark
 end
 
 -- the same, short (the Linked step list's column): "1-2 nív." / "1-2 lv"
@@ -141,7 +141,7 @@ function TaskTier.levelsShort(results, key, monsterLevel, cut)
     if not low then
         return ''
     end
-    return string.format(english() and '%s-%s lv' or '%s-%s n\237v.', n(low), n(high))
+    return string.format(english() and '%s-%s lv' or '%s a %s levels', n(low), n(high))
 end
 
 -- "+2,2 níveis" / "+2.2 levels": a number of his levels (PT: singular
@@ -151,7 +151,7 @@ function TaskTier.levelsWord(v)
     if english() then
         return '+' .. n(v) .. (v == 1 and ' level' or ' levels')
     end
-    return '+' .. n(v) .. (v < 2 and ' n\237vel' or ' n\237veis')
+    return '+' .. n(v) .. (v < 2 and ' level' or ' levels')
 end
 
 -- A new chip in `parent` for `key` (the style lives in tasktier.otui).

@@ -1453,7 +1453,7 @@ local trailDegreesDrawn
 local function renderTrailDegrees(trail, step)
     local panel = window.trailPanel
     local list = not trail.finished and degreeList() or nil
-    panel.ask:setText(list and say('Escolha a dificuldade', 'Choose the difficulty') or '')
+    panel.ask:setText(list and say('Termine uma para abrir a próxima. Escolha a dificuldade:', 'Finish one to open the next. Choose the difficulty:') or '')
     panel.degrees:setVisible(list ~= nil)
     if not list then
         return
@@ -2988,6 +2988,10 @@ function handlers.message(data)
             refresh()
         end
     end
+    -- (at the hunt already: the window would hide it)
+    if data.went and window and window:isVisible() then
+        hide()
+    end
     -- (asked from the bar or a card, with the window closed: over the map)
     if not window or not window:isVisible() then
         local messages = modules.game_textmessage
@@ -3155,7 +3159,7 @@ function selectTab(tab)
     window.trailTab:setVisible(not split)
     window.shopTab:setVisible(not split)
     window.sectionIntro:setVisible(split)
-    window:setText(tr(SECTIONS[tab].title))
+    window:setText(tr(split and SECTIONS[tab].title or tab == 'shop' and SECTIONS.shop.title or 'Tasks'))
     if not messageEvent then
         idleMessage()
     end
@@ -3302,7 +3306,7 @@ function init()
     TaskBuild.init(window, send)
     TaskRecords.init(send)
     window.tasksTab:setText(say('Task livre', 'Free task'))
-    window.shopTab:setText(say('Loja', 'Shop'))
+    window.shopTab:setText(say('Hunt Points', 'Hunt Points'))
     window.trackerCheck:setText(say('Mostrar no mapa', 'Show on the map'))
     window.closeButton:setText(say('Fechar', 'Close'))
     window.suggestCheck:setText(say('Sugerir task', 'Suggest a task'))

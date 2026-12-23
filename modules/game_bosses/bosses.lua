@@ -818,13 +818,13 @@ renderDetail = function()
     local levelText = recommended(boss) > 0 and tr('level %d', recommended(boss)) or tr('level livre')
     d.quest:setText(boss.quest or '')
     local levelTip = (gateOf(boss) > 0 and tr('Level recomendado: %d. A alavanca abre no level %d.', recommended(boss), gateOf(boss)) or '')
-    Facts.fill(d.facts, { { 'level', recommended(boss) > 0 and recommended(boss) or '-', color = recommended(boss) > 0 and readiness(boss) or nil, tip = levelTip ~= '' and levelTip or levelText },
+    Facts.fill(d.facts, { { 'level', recommended(boss) > 0 and tr('recomendado %d', recommended(boss)) or '-', color = recommended(boss) > 0 and readiness(boss) or nil, tip = levelTip ~= '' and levelTip or levelText },
         { 'time', formatWait(boss.wait or 0), tip = tr('Espera de %s depois de enfrentar', formatWait(boss.wait or 0)) } }, { gap = 16 })
     d.stats:destroyChildren()
     -- (the health is the picked difficulty's)
     local _, picked = diffIndex()
     local health = (boss.health or 0) * (picked and picked.health or 1)
-    for _, stat in ipairs({ { 'Experiência', shortNumber(boss.experience) }, { 'Vida', shortNumber(health) },
+    for _, stat in ipairs({ { 'XP base', shortNumber(boss.experience) }, { 'Vida', shortNumber(health) },
         { 'Jogadores', boss.players > 1 and boss.players .. '+' or '1-5' } }) do
         local tile = g_ui.createWidget('BossStatTile', d.stats)
         tile.key:setText(tr(stat[1]))

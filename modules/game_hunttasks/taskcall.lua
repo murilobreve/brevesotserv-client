@@ -254,7 +254,7 @@ local function renderResult(t)
     local levels = tonumber(result.levels) or 0
     if exp > 0 then
         local shown = levelsText(levels * e)
-        part.levels:setText(shown == '1' and say('+1 nível', '+1 level') or say('+%s níveis', '+%s levels', shown))
+        part.levels:setText(shown == '1' and say('+1 level', '+1 level') or say('+%s levels', '+%s levels', shown))
         part.exp:setText('+' .. numberText(exp * e) .. ' XP')
     else
         part.levels:setText('')
