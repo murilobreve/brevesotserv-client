@@ -68,6 +68,7 @@ Module
     - game_tplabels
     - game_minigame
     - game_truco
+    - game_poker
     - game_live
     - game_healbot
     - game_ascensao

@@ -21,6 +21,23 @@ const ENV = __dirname;
 const WEB = Number(process.env.WEB_PORT || 80);
 const ORIGIN = `http://127.0.0.1${WEB === 80 ? '' : ':' + WEB}`;
 
+// While --hold keeps the page open, `node snap.js out.png [n] [every ms]`
+// writes logs/snap.json and this takes the pictures.
+async function hold(page) {
+  const order = path.join(ENV, 'logs', 'snap.json');
+  const end = Date.now() + A.hold * 1000;
+  while (Date.now() < end) {
+    if (!fs.existsSync(order)) { await sleep(60); continue; }
+    const { out, n, every } = JSON.parse(fs.readFileSync(order, 'utf8'));
+    for (let i = 1; i <= n; i++) {
+      const at = Date.now();
+      await page.screenshot({ path: n > 1 ? out.replace(/\.png$/, `-${i}.png`) : out });
+      await sleep(Math.max(0, every - (Date.now() - at)));
+    }
+    fs.unlinkSync(order);
+  }
+}
+
 // ------------------------------------------------------------------ args
 function parseArgs(argv) {
   const a = { char: 'Bot 41a', account: '', password: 'bot12345', wait: 8, out: path.join(ENV, 'out', 'shot.png'),
@@ -253,7 +270,7 @@ async function upscale2x(browser, pngPath, outPath) {
       await sleep(A.wait * 1000);
       await page.screenshot({ path: A.out });
       log('login screen ->', A.out);
-      if (A.hold) { log(`holding the page open ${A.hold}s (node lua.js "<lua>" works now)`); await sleep(A.hold * 1000); }
+      if (A.hold) { log(`holding the page open ${A.hold}s (node lua.js "<lua>" works now)`); await hold(page); }
       return;
     }
 
@@ -327,7 +344,7 @@ async function upscale2x(browser, pngPath, outPath) {
       log(msg);
       if (i < A.shots) await sleep(A.every * 1000);
     }
-    if (A.hold) { log(`holding the page open ${A.hold}s (node lua.js "<lua>" works now)`); await sleep(A.hold * 1000); }
+    if (A.hold) { log(`holding the page open ${A.hold}s (node lua.js "<lua>" works now)`); await hold(page); }
     if (buddy && !A.keepBuddy) await buddy.stop();
   } catch (e) {
     log('FAILED:', e.message);

@@ -1,0 +1,316 @@
+// Football over the map (football.lua): the choice before the match, the
+// score, the radar, the bar of a shot. The boxes are the HUD kit's
+// (data/styles/60-hud.otui).
+
+FootBall < UIWidget
+  size: 48 48
+  image-smooth: false
+  phantom: true
+  focusable: false
+
+// ------------------------------------------------------------ the choice
+FootChoice < HudCard
+  anchors.bottom: parent.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  phantom: false
+
+  HudTitle
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  UILabel
+    id: clock
+    anchors.top: parent.top
+    anchors.right: parent.right
+    height: 14
+    font: Verdana Bold-11px
+    color: #ffffff
+    text-align: right
+    text-auto-resize: true
+    phantom: true
+
+  UIWidget
+    id: list
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    phantom: true
+
+  HudLine
+    id: hint
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+
+  HudQuiet
+    id: leave
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin: 0 -6 -4 0
+
+  HudButton
+    id: back
+    anchors.bottom: parent.bottom
+    anchors.right: leave.left
+    margin: 0 4 -4 0
+
+// a kit to vote for
+FootKit < UIButton
+  size: 92 74
+  image-source: /images/ui/hud/track
+  image-border: 1
+  border-width: 1
+  border-color: #00000000
+  phantom: false
+  focusable: false
+  change-cursor-image: true
+  cursor: pointer
+  $on:
+    border-color: #ffd93b
+
+  UICreature
+    id: look
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: -20
+    size: 92 92
+    phantom: true
+
+  UILabel
+    id: name
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 3
+    height: 14
+    font: verdana-11px-antialised
+    color: #dfdfdf
+    text-align: center
+    phantom: true
+
+  UILabel
+    id: votes
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin: 3 4 0 0
+    height: 14
+    font: Verdana Bold-11px
+    color: #60f860
+    text-align: right
+    text-auto-resize: true
+    phantom: true
+
+// a legend to be
+FootLegend < FootKit
+  size: 184 118
+
+  UICreature
+    id: look
+    size: 124 124
+    margin-top: -26
+    margin-left: -20
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.horizontalCenter: none
+    phantom: true
+
+  UILabel
+    id: about
+    anchors.bottom: name.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 14
+    font: Verdana-10px-antialiased
+    color: #909090
+    text-align: center
+    phantom: true
+
+FootStat < UIWidget
+  size: 88 20
+  phantom: true
+
+  HudLine
+    id: what
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  UILabel
+    id: value
+    anchors.top: parent.top
+    anchors.right: parent.right
+    height: 14
+    font: verdana-11px-antialised
+    color: #ffffff
+    text-align: right
+    text-auto-resize: true
+    phantom: true
+
+  UIWidget
+    id: track
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 4
+    background-color: #00000080
+    phantom: true
+
+  UIWidget
+    id: fill
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    height: 4
+    width: 10
+    background-color: #60f860
+    phantom: true
+
+// ------------------------------------------------------------ the match
+FootScore < HudCard
+  height: 34
+  width: 420
+  padding: 4 8
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  phantom: true
+
+  HudHeadline
+    id: goals
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.horizontalCenter: parent.horizontalCenter
+    text-align: center
+
+  HudTitle
+    id: teamA
+    anchors.right: goals.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 12
+
+  HudTitle
+    id: teamB
+    anchors.left: goals.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 12
+
+  UILabel
+    id: clock
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    height: 14
+    font: Verdana Bold-11px
+    color: #ffffff
+    text-auto-resize: true
+    phantom: true
+
+  HudQuiet
+    id: leave
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: -6
+
+FootLine < HudTitle
+  anchors.horizontalCenter: parent.horizontalCenter
+  anchors.top: parent.top
+  margin-top: 42
+  color: #ffd93b
+  background-color: #000000a0
+  padding: 1 8
+
+// his legend, his breath and the ball's key, over the bar at the bottom
+FootMe < HudCard
+  height: 40
+  width: 330
+  padding: 4 8
+  anchors.bottom: parent.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  phantom: true
+
+  HudTitle
+    id: name
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  UIWidget
+    id: breath
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 3
+    size: 72 8
+    phantom: true
+
+  HudLine
+    id: hint
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    color: #c0c0c0
+
+FootBreath < UIWidget
+  size: 20 8
+  border-width: 1
+  border-color: #000000
+  phantom: true
+
+FootRadar < UIWidget
+  anchors.right: parent.right
+  anchors.bottom: parent.bottom
+  background-color: #1f4a25c0
+  border-width: 1
+  border-color: #000000
+  phantom: true
+
+  UIWidget
+    id: half
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    width: 1
+    background-color: #ffffff60
+    phantom: true
+
+FootDot < UIWidget
+  size: 6 6
+  border-width: 1
+  border-color: #000000
+  phantom: true
+
+// the shot's power, over his head
+FootCharge < UIWidget
+  size: 76 12
+  background-color: #000000c0
+  border-width: 1
+  border-color: #000000
+  phantom: true
+
+  UIWidget
+    id: sweet
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin: 1
+    background-color: #ffd93b90
+    phantom: true
+
+  UIWidget
+    id: fill
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin: 2
+    width: 0
+    background-color: #60f860
+    phantom: true
+
+FootShout < HudHeadline
+  anchors.horizontalCenter: parent.horizontalCenter
+  anchors.top: parent.top
+  margin-top: 96
+  height: 34
+  ttf-font-size: 26
+  color: #ffd93b
+
+FootGoal < UIWidget
+  anchors.horizontalCenter: parent.horizontalCenter
+  anchors.top: parent.top
+  margin-top: 70
+  image-source: /game_minigame/images/gol
+  image-smooth: true
+  phantom: true

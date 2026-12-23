@@ -36,7 +36,7 @@ local ROOMS = 'rooms'
 local roomsShown = 'rooms' -- the page of the rooms' panel: 'rooms' or 'rank'
 -- each row's picture (32 px items of the game): the war's sword, the Bomb
 -- Arena's barrel, its rooms' bonus rune, the ball, the tavern's mug
-local PICTURES = { war = 3264, bomb = 60151, [ROOMS] = 3192, ball = 2990, truco = 2880 }
+local PICTURES = { war = 3264, bomb = 60151, [ROOMS] = 3192, ball = 2990, truco = 2880, poker = 60432 }
 local roomRows -- the five rows of the rooms' list, made once
 local tickEvent
 local ticks = 0
@@ -182,7 +182,7 @@ local function headOf(event)
     local players = tonumber(event.players) or 0
     if event.truco then
         local games = tonumber(event.games) or 0
-        local sub = players > 0 and L('%d na taverna', players) or L('Taverna vazia: sente e chame alguém')
+        local sub = players > 0 and L(event.poker and '%d à mesa' or '%d na taverna', players) or L('Sente e jogue: tem sempre alguém na taverna')
         if games > 0 then
             sub = (games == 1 and L('1 partida agora') or L('%d partidas agora', games)) .. L(' · ') .. sub
         end
@@ -292,7 +292,9 @@ renderDetail = function()
     detail.about:setColor('#c0c0c0')
     local players = tonumber(event.players) or 0
     local count
-    if event.truco then
+    if event.poker then
+        count = L('%d à mesa agora (até 9 em cada uma)', players)
+    elseif event.truco then
         count = L('%d na taverna (%d sentados às mesas)', players, tonumber(event.seated) or 0)
     elseif event.war then
         count = players == 1 and L('1 na arena agora') or L('%d na arena agora', players)
@@ -350,14 +352,20 @@ renderDetail = function()
     -- are open now, for free (a new player paid 20k to open an event
     -- nobody came to, or gave up)
     local link = detail.roomsLink
-    link:setVisible(event.key == 'bomb' and hub.rooms ~= nil and not event.open and not event.joined)
-    link:setText(L('Jogar numa sala'))
-    link:setTooltip(L('As Salas de Bombas abrem a qualquer hora, sem custo: entre e chame alguém.'))
+    link:setVisible((event.key == 'bomb' and hub.rooms ~= nil and not event.open and not event.joined) or event.free ~= nil)
+    if event.key == 'ball' then
+        -- (a match for nothing, with bots: the server's M.openFree)
+        link:setText(L('Jogar agora, grátis'))
+        link:setTooltip(L('Uma pelada sem custo e sem prêmio: os bots completam os times.'))
+    else
+        link:setText(L('Jogar numa sala'))
+        link:setTooltip(L('As Salas de Bombas abrem a qualquer hora, sem custo: entre e chame alguém.'))
+    end
     local go = detail.go
     go:setVisible(true)
     go:setTooltip('')
     if event.truco then
-        go:setText(L('Abrir o Truco'))
+        go:setText(L('Sentar e jogar'))
         go:setEnabled(true)
     elseif event.war then
         go:setText(L('Abrir a War Room'))
@@ -773,6 +781,17 @@ local function closeLeaveBox()
 end
 
 -- the one button of the chosen event
+-- the button beside it: football for nothing, else the Bomb Arena's rooms
+function freeGo()
+    local event = eventOf(chosen)
+    if event and event.key == 'ball' then
+        expect('ball')
+        send('free', 'ball')
+    else
+        roomsPage('rooms', true)
+    end
+end
+
 function eventGo()
     local event = eventOf(chosen)
     if not event then
@@ -794,8 +813,10 @@ function eventGo()
     end
     if event.truco then
         hideEvents()
-        if modules.game_truco then
-            modules.game_truco.show()
+        -- (the poker is a row like the Truco's: always open, in the tavern)
+        local cards = event.poker and modules.game_poker or modules.game_truco
+        if cards then
+            cards.show()
         end
     elseif event.war then
         hideEvents()
