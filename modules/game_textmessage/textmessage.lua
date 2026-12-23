@@ -581,6 +581,10 @@ function displayMessage(mode, text)
     if not g_game.isOnline() then
         return
     end
+    -- (a step of the walk back to town that a monster took: it tries again)
+    if (text == 'Sorry, not possible.' or text == 'There is not enough room.') and modules.game_huntmark and modules.game_huntmark.goingHome and modules.game_huntmark.goingHome() then
+        return
+    end
     -- (running into somebody on the football pitch is part of the match)
     if mode == MessageModes.Failure and modules.game_minigame and modules.game_minigame.Football
         and modules.game_minigame.Football.active() then

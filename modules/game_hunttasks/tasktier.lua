@@ -216,7 +216,7 @@ end
 -- and the boxes at the top centre (the boss bar, a minigame's HUD): a corner
 -- box that would meet a centre one drops under it (at 1024x700 they met).
 -- Called when a corner box draws and when a centre one shows or goes.
-local CENTRE = { BossTopBar = true, MinigameHud = true }
+local CENTRE = { BossTopBar = true, MinigameHud = true, TrucoScore = true }
 local corners = {} -- widget -> true for the top right's
 function TaskTier.corner(widget, fromRight)
     if not widget or widget:isDestroyed() then

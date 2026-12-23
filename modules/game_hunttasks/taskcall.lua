@@ -475,13 +475,12 @@ function TaskCall.show(message)
     local result, boss = message.result, message.boss
     local kind = (boss and boss.kind) or (result and result.kind)
     if message.won then
-        widget.header:setText(say('CHEFE DERROTADO', 'BOSS DEFEATED'))
+        widget.header:setText(say('BOSS DERROTADO', 'BOSS DEFEATED'))
     else
         widget.header:setText(kind == 'linked' and say('LINKED TASK COMPLETA', 'LINKED TASK COMPLETE') or say('TASK COMPLETA', 'TASK COMPLETE'))
     end
     local degree = (result and result.degree) or (boss and boss.degree) or 'normal'
-    -- (the task's name in the plural when the server sends it: "Brimstone Bugs")
-    local monster = (result and (result.many or result.monster)) or (boss and (boss.many or boss.monster)) or ''
+    local monster = (result and result.monster) or (boss and boss.monster) or ''
     widget.taskLine.monster:setText(monster)
     local chipWidth = TaskTier.fill(widget.taskLine.chip, degree)
     widget.taskLine:setWidth(widget.taskLine.monster:getTextSize().width + 6 + chipWidth)

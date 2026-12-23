@@ -856,6 +856,17 @@ MythosWindow
     !text: tr('Loja')
     @onClick: modules.game_hunttasks.selectTab('shop')
 
+  // which of the two to take, in a few words
+  Label
+    id: tabHint
+    anchors.left: shopTab.right
+    anchors.verticalCenter: shopTab.verticalCenter
+    margin-left: 12
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
   // the section name when the window opens from a panel row
   Label
     id: sectionIntro

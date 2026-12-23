@@ -116,6 +116,20 @@ local function eventNow()
     return nil
 end
 
+-- the next opening he can enter at his level (the War Room opens at 50)
+local function nextOpening()
+    for _, opening in ipairs(hub and hub.upcoming or {}) do
+        local shut = false
+        for _, event in ipairs(hub.events or {}) do
+            shut = shut or event.key == opening.key and event.war and event.blocked ~= nil
+        end
+        if not shut then
+            return opening
+        end
+    end
+    return nil
+end
+
 ---The next opening, for the page Hoje: "Futebol às 05:00", or nil.
 function nextEvent()
     -- (one he can enter right now comes first)
@@ -123,7 +137,7 @@ function nextEvent()
     if now then
         return L(now.live and '%s: valendo agora' or '%s: inscrições abertas', now.name), true
     end
-    local opening = hub and hub.upcoming and hub.upcoming[1]
+    local opening = nextOpening()
     if not opening or not opening.name then
         return nil
     end
@@ -132,7 +146,7 @@ end
 
 -- the page Hoje's "Próximo evento": the window opens on that one
 function selectNext()
-    local opening = eventNow() or hub and hub.upcoming and hub.upcoming[1]
+    local opening = eventNow() or nextOpening()
     if opening and opening.key then
         chosen = opening.key
         if window and window:isVisible() then
@@ -219,7 +233,9 @@ local function stateOf(event)
     if event.truco then
         return { open = L('Aberto agora'), go = L('Jogar'), order = 200000 }
     elseif event.war and event.blocked then
-        return { why = shortReason(event), order = 100000 }
+        -- (its next hour too, in the place of the others')
+        local day, hour = whenOf(event)
+        return { why = shortReason(event), day = day, hour = hour, order = 100000 }
     elseif event.war and event.live then
         return { open = L('Aberto agora'), go = L('Entrar'), order = -2 }
     elseif event.joined then
@@ -314,6 +330,9 @@ renderDetail = function()
         line, color = s.open, '#60f860'
     else
         line, color = L(event.war and 'Vale prêmio %s às %s' or 'Abre %s às %s', s.day, s.hour), '#ffffff'
+    end
+    if s.why and s.hour then
+        line = L('%s. Vale prêmio %s às %s', s.why, s.day, s.hour)
     end
     detail.when:setText(line)
     detail.when:setColor(color)
@@ -678,8 +697,8 @@ local function fillRow(row, key)
     row.go:setText(s.go or '')
     row.state:setText(s.open or s.why or '')
     row.state:setColor(s.open and '#60f860' or '#f7a55f')
-    -- (beside the button; alone, at the row's end)
-    row.state:setMarginRight(s.go and 108 or 14)
+    -- (beside the button or the hour; alone, at the row's end)
+    row.state:setMarginRight(s.go and 108 or s.hour and 130 or 14)
     row:setTooltip(s.why and event and event.blocked or '')
 end
 
