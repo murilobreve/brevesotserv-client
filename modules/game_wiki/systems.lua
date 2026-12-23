@@ -311,7 +311,6 @@ local VIP_BONUS = {
     { 'loot', 'Loot', '+%d%%' },
     { 'skill', 'Skills', '+%d%% de treino' },
     { 'huntPoints', 'Hunt Points', '+%d%%' },
-    { 'rarityXp', 'Rarity XP', '+%d%% dos monstros raros' },
     { 'rareMonster', 'Monstros raros', '+%d%% de chance (relativa)' },
     { 'blessDiscount', 'Blessings', '%d%% mais baratas' },
 }

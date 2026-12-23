@@ -1410,21 +1410,10 @@ MythosWindow
 
     MythosButton
       id: points
-      anchors.right: xp.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 6
-      size: 92 22
-      icon: /game_brevespanel/images/tasks
-      icon-align: left
-      icon-offset: 6 0
-      text-offset: 10 0
-
-    MythosButton
-      id: xp
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       size: 92 22
-      icon: /game_brevespanel/images/rarity
+      icon: /game_brevespanel/images/tasks
       icon-align: left
       icon-offset: 6 0
       text-offset: 10 0

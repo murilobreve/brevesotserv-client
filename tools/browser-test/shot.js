@@ -7,7 +7,7 @@
 //                [--eval "<lua>"]... [--eval-file f.lua]... [--before-login-eval "<lua>"]
 //                [--overlay DIR]... [--no-repo] [--lang pt|en|es|de|pl]
 //                [--login-screen] [--keep-popups] [--size 1280x800] [--no-crop] [--crop-size 360x260]
-//                [--buddy "Bot 42a"] [--keep-buddy] [--hold SECONDS] [--no-up] [--timeout 300] [--verbose]
+//                [--buddy "Bot 42a"] [--keep-buddy] [--hold SECONDS] [--cdp PORT] [--no-up] [--timeout 300] [--verbose]
 //
 // Exit code 0 = screenshots written; non-zero = a step failed (the message says which).
 'use strict';
@@ -25,7 +25,7 @@ const ORIGIN = `http://127.0.0.1${WEB === 80 ? '' : ':' + WEB}`;
 function parseArgs(argv) {
   const a = { char: 'Bot 41a', account: '', password: 'bot12345', wait: 8, out: path.join(ENV, 'out', 'shot.png'),
     shots: 1, every: 5, evals: [], preEvals: [], overlay: [], repo: true, lang: 'pt', loginScreen: false,
-    size: '1280x800', crop: true, cropSize: '360x260', buddy: '', keepBuddy: false, up: true, timeout: 300, verbose: false, hold: 0, keepPopups: false };
+    size: '1280x800', crop: true, cropSize: '360x260', buddy: '', keepBuddy: false, up: true, timeout: 300, verbose: false, hold: 0, cdp: 0, keepPopups: false };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i], v = () => argv[++i];
     switch (k) {
@@ -52,6 +52,7 @@ function parseArgs(argv) {
       case '--timeout': a.timeout = Number(v()); break;
       case '--keep-popups': a.keepPopups = true; break;
       case '--hold': a.hold = Number(v()); break;
+      case '--cdp': a.cdp = Number(v()); break; // a DevTools port for play.js
       case '--verbose': case '-v': a.verbose = true; break;
       case '--help': case '-h':
         console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 13).join('\n').replace(/^\/\/ ?/gm, ''));
@@ -156,7 +157,7 @@ async function upscale2x(browser, pngPath, outPath) {
   }
 
   const browser = await chromium.launch({
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+    args: [...(A.cdp ? [`--remote-debugging-port=${A.cdp}`] : []), '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
       '--ignore-certificate-errors',
       // nothing but this machine: every other host name resolves to nothing,
       // and anything else (an IP literal, a WebSocket) goes to a dead proxy

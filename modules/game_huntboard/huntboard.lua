@@ -539,7 +539,7 @@ end
 -- reverses it) and the panel's sort list holds the same keys.
 -- key -> { a monster's value, biggest first by default, tie-break (biggest first) }
 local SORT_SPECS = {
-    combined = { function(m) return m.xp + m.loot end, true, function(m) return m.perKill end },
+    combined = { function(m) return m.xp + m.loot + (m.hot and 100 or 0) end, true, function(m) return m.perKill end },
     xp = { function(m) return m.xp end, true, function(m) return m.perKill end },
     loot = { function(m) return m.loot end, true, function(m) return m.goldPerKill or 0 end },
     rare = { function(m) return m.rare end, true, function(m) return m.xp end },
@@ -884,6 +884,8 @@ local function renderCards(first, last)
             card.level:setText(text)
             card.level:setColor('#c0c0c0')
         end
+        card.hot:setText(tr('Hot now'))
+        card.hot:setVisible(monster.hot and not drops)
         Facts.put(card.xp, 'exp', multText(monster.xp), xpTone(monster.xp))
         Facts.put(card.loot, 'loot', multText(monster.loot))
         card.onClick = function()
@@ -1395,7 +1397,8 @@ local rateByName = {}
 -- comes before it (Creature::setStrongShader).
 local STRONG_SHADER = 'Hunt - Strong'
 
--- What a monster shows of its rates: icons above its name
+-- What a monster shows of its rates: the experience in words (ratetags.lua)
+-- and, for loot and rare monsters, icons above its name
 -- (Creature::setBoostBadges), from 2x, no number: the colour says how near
 -- the rate is to the highest (green, yellow, orange, red at the top):
 --   experience  the letters XP and, from RATE_ALERT, the strong shader:
@@ -1416,9 +1419,13 @@ local function labelCreature(creature)
     if not entry then
         creature:setBoostBadges(0, 0, 0)
         creature:setStrongShader('')
+        RateTags.remove(creature)
         return
     end
-    creature:setBoostBadges(entry.loot, entry.rare, entry.xp)
+    -- the experience in small words under the health bar, in place of the
+    -- badge's letters
+    RateTags.set(creature, entry.xp)
+    creature:setBoostBadges(entry.loot, entry.rare, 10)
     creature:setStrongShader(math.floor(entry.xp / 10 + 0.5) >= RATE_ALERT and STRONG_SHADER or '')
 end
 
@@ -1468,14 +1475,22 @@ local function pointNewRates()
     if (tour and tour.isRunning and tour.isRunning()) or (journey and journey.isShowingCard and journey.isShowingCard()) then
         return
     end
-    local best
+    -- the one "em alta" nearest to his level (else the best rate of all)
+    local player = g_game.getLocalPlayer()
+    local level = player and player:getLevel() or 1
+    local best, bestGap
     for _, monster in ipairs(rates.monsters) do
-        if monster.tp > 0 and (not best or monster.xp + monster.loot > best.xp + best.loot) then
+        if monster.hot then
+            local gap = math.abs((monster.lvl or 0) - level)
+            if not bestGap or gap < bestGap then
+                best, bestGap = monster, gap
+            end
+        elseif not bestGap and monster.tp > 0 and (not best or monster.xp + monster.loot > best.xp + best.loot) then
             best = monster
         end
     end
     -- (one line, the HUD kit's chip: the best hunt's rates, 2026-12-07)
-    panel.point('rates', tr('New rates'),
+    panel.point('rates', best and best.hot and tr('Hot now') or tr('New rates'),
         best and string.format('%s  XP x%.1f  Loot x%.1f', best.name, best.xp / 10, best.loot / 10) or tr('Teleports to the hunts here'),
         markRatesSeen)
 end
@@ -1521,6 +1536,8 @@ function handlers.rates(data)
         monster.loot = tonumber(monster.loot) or 10
         -- rare monsters rate (1x-4x); 1x with a server that does not send it
         monster.rare = tonumber(monster.rare) or 10
+        -- the server's pick of this roll for a range of level
+        monster.hot = tonumber(monster.hot) == 1
         monster.elements, monster.taken = parseElements(monster.elements)
         monster.perKill = math.floor(monster.exp * monster.xp / 10)
         -- the Hunt Tasks' recommended level; nil with a server that does not send it
@@ -2045,7 +2062,8 @@ local function setupCombo(combo, options)
 end
 
 local function onGameStart()
-    connect(Creature, { onAppear = labelCreature })
+    connect(Creature, { onAppear = labelCreature, onDisappear = RateTags.remove })
+    connect(LocalPlayer, { onPositionChange = RateTags.onPlayerMove })
     if ratesEvent then
         removeEvent(ratesEvent)
     end
@@ -2076,7 +2094,9 @@ local function onGameStart()
 end
 
 local function onGameEnd()
-    disconnect(Creature, { onAppear = labelCreature })
+    disconnect(Creature, { onAppear = labelCreature, onDisappear = RateTags.remove })
+    disconnect(LocalPlayer, { onPositionChange = RateTags.onPlayerMove })
+    RateTags.clear()
     if ratesEvent then
         removeEvent(ratesEvent)
         ratesEvent = nil
@@ -2132,7 +2152,9 @@ end
 function terminate()
     advancedTerminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
-    disconnect(Creature, { onAppear = labelCreature })
+    disconnect(Creature, { onAppear = labelCreature, onDisappear = RateTags.remove })
+    disconnect(LocalPlayer, { onPositionChange = RateTags.onPlayerMove })
+    RateTags.clear()
     ProtocolGame.unregisterExtendedJSONOpcode(HUNT_OPCODE)
     hideToast()
     if tickEvent then

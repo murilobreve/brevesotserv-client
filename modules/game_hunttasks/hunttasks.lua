@@ -1794,8 +1794,6 @@ local OFFER_INFO = {
     -- the level and the cap are the server's HuntTaskConfig.coinsOffer
     coins = { name = '25 Mythos Coins', count = '25x', lines = { 'Coins para gastar na Store.', 'A partir do level 100.', 'Até 250 coins por semana por conta.' } },
     pouch = { name = 'Loot Pouch', lines = { 'Vai para a Store Inbox.' } },
-    rarityxp50 = { name = '50 Rarity XP', count = '50x', lines = { 'Para roletar os itens raros que você usa, na Roleta de Raridade: o item inteiro é sorteado de novo.', 'Também se ganha matando monstros Pale, Ashen, Obsidian e Lord of Death.' } },
-    rarityxp = { name = '500 Rarity XP', count = '500x', lines = { 'Para roletar os itens raros que você usa, na Roleta de Raridade: o item inteiro é sorteado de novo.', 'Também se ganha matando monstros Pale, Ashen, Obsidian e Lord of Death.' } },
     wildcards = { name = '5 Prey Wildcards', count = '5x', lines = { 'Para rerrolar e travar as suas presas na janela de Prey.' } },
     blessings = { name = 'Blessings', lines = { 'Todas as 7 blessings regulares que você ainda não tem (não inclui a Twist of Fate).', 'Fora de luta.' } },
     templo = { name = 'Temple Teleport', lines = { 'Leva você de volta ao templo na hora.', 'Fora de luta.' } },

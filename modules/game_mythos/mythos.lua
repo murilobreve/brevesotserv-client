@@ -15,7 +15,7 @@
 
 local OPCODE = 147
 
-local window, panelButton, maestriaButton, setOn
+local window, panelButton, setOn
 local state, receivedAt
 local page = 'today'
 local tickEvent, messageEvent
@@ -28,14 +28,15 @@ local ART = '/images/mythos/atlas/'
 local PAGES = {
     { id = 'today', art = 'compass', text = { 'Hoje', 'Today' } },
     { id = 'hunt', art = 'dragon', text = { 'Caçar', 'Hunt' } },
-    { id = 'challenge', art = 'demon', text = { 'Desafios', 'Challenges' } },
-    { id = 'arsenal', art = 'forge', text = { 'Arsenal', 'Equipment' } },
+    { id = 'challenge', art = 'demon', text = { 'Desafiar', 'Dare' } },
+    { id = 'grow', art = 'forge', text = { 'Evoluir', 'Evolve' } },
     { id = 'chests', art = 'gold', text = { 'Baús', 'Chests' } },
-    { id = 'character', art = 'book', text = { 'Personagem', 'Character' } },
     { id = 'wiki', art = 'scroll', text = { 'Wiki', 'Wiki' } },
 }
-local INNER = { season = { 'Temporada', 'Season' }, feats = { 'Conquistas', 'Achievements' },
-    maestria = { 'Maestria', 'Mastery' } }
+local INNER = { feats = { 'Conquistas', 'Achievements' } }
+-- (the pages carry the names of the bar's doors since 2026-12-23. The
+-- Roulette, the Upgrade, the Maestria and the Temporada left the game that
+-- day, the owner: "dá pra tirar... simplifique um pouco a interface")
 
 -- Presentation only. Every destination reuses the feature's own controller.
 -- A place is its picture, its name and what it says right now (stateOf); the
@@ -54,17 +55,11 @@ local DIRECTORY = {
         { 'quests', 'scroll', 'Quests', 'Quests', 'As quests do mapa e o que elas dão.', 'The quests of the map and what they give.' },
         { 'warroom', 'banner', 'Eventos', 'Events', 'Um evento por hora.', 'One event an hour.' },
     },
-    arsenal = {
-        { 'totals', 'crystal', 'Meus bônus', 'My bonuses', 'A soma dos bônus do seu set.', 'What your set\'s bonuses add up to.' },
-        { 'roleta', 'wheel', 'Roleta', 'Roulette', 'Troca os bônus de um item raro.', 'Rerolls a rare item\'s bonuses.' },
-        { 'upgrade', 'forge', 'Upgrade', 'Upgrade', 'Sobe a raridade de um item.', 'Raises an item\'s rarity.' },
-        { 'market', 'purse', 'Mercado', 'Market', 'Compra e venda de itens raros.', 'Rare items bought and sold.' },
-        { 'shop', 'gold', 'Loja', 'Shop', 'Baús e itens por Hunt Points.', 'Chests and items for Hunt Points.' },
-    },
-    character = {
+    grow = {
         { 'trama', 'book', 'Opus', 'Opus', 'O tabuleiro da sua build.', 'The board of your build.' },
-        { 'maestria', 'laurel', 'Maestria', 'Mastery', 'Bônus permanentes por gold.', 'Permanent bonuses for gold.' },
-        { 'season', 'banner', 'Temporada', 'Season', 'Prêmios do mês por nível.', 'The month\'s prizes by level.' },
+        { 'shop', 'gold', 'Loja', 'Shop', 'Baús e itens por Hunt Points.', 'Chests and items for Hunt Points.' },
+        { 'market', 'purse', 'Mercado', 'Market', 'Compra e venda de itens raros.', 'Rare items bought and sold.' },
+        { 'totals', 'crystal', 'Meus bônus', 'My bonuses', 'A soma dos bônus dos seus itens raros.', 'What your rare items\' bonuses add up to.' },
         { 'feats', 'trophy', 'Conquistas', 'Achievements', 'Troféus, selos e recordes.', 'Trophies, seals and records.' },
     },
 }
@@ -476,9 +471,7 @@ local GO = {
     tasks = { mod = 'game_hunttasks', open = tasksSection('tasks') },
     shop = { mod = 'game_hunttasks', open = tasksSection('shop') },
     chests = { open = mythosPage('chests') },
-    season = { open = mythosPage('season') },
     today = { open = mythosPage('today') },
-    maestria = { open = mythosPage('maestria') },
     feats = { open = mythosPage('feats') },
     bosses = { mod = 'game_bosses', open = function() hide() modules.game_bosses.show() end },
     ascensao = { mod = 'game_ascensao', open = function() hide() modules.game_ascensao.show() end },
@@ -495,7 +488,7 @@ local GO = {
     end },
 }
 
-for target, tab in pairs({ roleta = 'roll', upgrade = 'up', totals = 'totals' }) do
+for target, tab in pairs({ totals = 'totals' }) do
     GO[target] = { mod = 'game_raritybonus', open = function()
         local rarity = modules.game_raritybonus
         hide()
@@ -688,21 +681,16 @@ local function refreshWaiting()
     end
 end
 
--- The two balances of the heading: an icon and a number, each the way to
--- where it is spent. No balance is guessed before the reply.
+-- The balance of the heading: an icon and a number, the way to where it is
+-- spent. No balance is guessed before the reply.
 local function fillWallet()
     local tasks = modules.game_hunttasks
     local taskState = tasks and tasks.getState and tasks.getState()
     local points = taskState and tonumber(taskState.points)
-    local rarity = modules.game_raritybonus
-    local xp = rarity and rarity.Forge and rarity.Forge.xp and tonumber(rarity.Forge.xp())
-    local head = window.heading
-    for _, entry in ipairs({ { head.points, points, 'shop', localeTr('Hunt Points: they come from tasks, bosses and the War Room, and are spent in the Shop of the Evolve door.') },
-        { head.xp, xp, 'roleta', localeTr('Rarity XP: it comes from chests and from breaking down rare items, and pays the Rarity Roulette.') } }) do
-        entry[1]:setText(entry[2] and formatNumber(entry[2]) or '-')
-        entry[1]:setTooltip(entry[4])
-        entry[1]:setEnabled(canGo(entry[3]))
-    end
+    local button = window.heading.points
+    button:setText(points and formatNumber(points) or '-')
+    button:setTooltip(localeTr('Hunt Points: they come from tasks, bosses and the War Room, and are spent in the Shop of the Evolve door.'))
+    button:setEnabled(canGo('shop'))
 end
 
 -- what the door counts: classes 1 and 2; urgent when one expires within the hour
@@ -1089,175 +1077,6 @@ local function renderFeats()
             local week = record.weekSeconds and string.format('   semana: %s (%s)', clock(record.weekSeconds), record.weekName or '?') or ''
             line(string.format('%s (%s)', (record.boss:gsub('(%a)([%w\']*)', function(first, rest) return first:upper() .. rest end)), DIFF_NAMES[record.difficulty] or record.difficulty), clock(record.seconds) .. week, record.weekSeconds and record.seconds <= record.weekSeconds and READY or nil)
         end
-    end
-end
-
-local TRACK_PICTURE = {
-    fortuna = { item = 3043 },
-    sabedoria = { item = 9173 },
-    faro = { image = ICONS .. 'rarity' },
-    forja = { image = ICONS .. 'bonus' },
-}
-
-local function renderMaestria()
-    local m = state.maestria
-    if not m then
-        return
-    end
-    local cap = caption('', '')
-    Facts.fill(cap.facts, { { 'gold', shortNumber(m.gold), tip = tr('Seu gold: ' .. formatNumber(m.gold or 0) .. '\nInvestido: ' .. formatNumber(m.spent or 0)) } }, { right = true })
-    cap:setTooltip(tr('Quatro trilhas de dez graus. Cada grau é um bônus pequeno para sempre, pago com gold.\nNenhum deles é dano: o que dá força é caçar.'))
-    local row
-    for index, track in ipairs(m.tracks or {}) do
-        if (index - 1) % 2 == 0 then
-            row = cardRow(150)
-        end
-        local card = g_ui.createWidget('MythosTrackCard', row)
-        setPicture(card.cell, TRACK_PICTURE[track.key])
-        card.name:setText(tr(track.name))
-        card.rank:setText(string.format('%d / %d', track.rank, track.max))
-        pips(card.pips, track.rank, track.max)
-        card.bonus:setText(track.rank > 0 and tr(track.bonus) or '')
-        card.bonus:setColor(track.rank > 0 and READY or DIM)
-        local nextRank = track.next
-        if not nextRank then
-            card.gain:setText('')
-            Facts.fill(card.needs, { { 'done', say('Completa', 'Complete'), color = READY } })
-            card.buy:setVisible(false)
-        else
-            -- what the next rank gives, so a track with no rank says what it is
-            card.gain:setText((track.rank > 0 and '> ' or '') .. tr(nextRank.bonus))
-            local hasLevel = (m.level or 0) >= nextRank.level
-            local hasDeed = nextRank.deedHave >= nextRank.deedNeed
-            local hasGold = (m.gold or 0) >= nextRank.price
-            -- what it asks: ticked when he has it, red when it is missing
-            Facts.fill(card.needs, {
-                { hasLevel and 'done' or 'lock', tr(string.format('level %d', nextRank.level)), color = hasLevel and DIM or LOCKED },
-                { hasDeed and 'done' or 'lock', tr(string.format('%s / %s %s', formatNumber(math.min(nextRank.deedHave, nextRank.deedNeed)), formatNumber(nextRank.deedNeed), nextRank.deedShort or nextRank.deedText or '')), color = hasDeed and DIM or LOCKED },
-            }, { phantom = true })
-            card.buy:setText(tr(shortNumber(nextRank.price) .. ' gold'))
-            card.buy:setEnabled(hasLevel and hasDeed and hasGold)
-            card.buy.onClick = function() send({ action = 'maestria', track = track.key }) end
-            -- a greyed button says what it waits for (the card's lines in
-            -- red say it too, the button alone did not)
-            local missing = {}
-            if not hasLevel then
-                missing[#missing + 1] = string.format('level %d (você tem %d)', nextRank.level, m.level or 0)
-            end
-            if not hasDeed then
-                missing[#missing + 1] = string.format('%s %s', formatNumber(nextRank.deedNeed - nextRank.deedHave), nextRank.deedText or nextRank.deedShort or '')
-            end
-            if not hasGold then
-                missing[#missing + 1] = string.format('%s gold', formatNumber(nextRank.price - (m.gold or 0)))
-            end
-            if #missing > 0 then
-                card.buy:setTooltip(tr('Falta:\n  ' .. table.concat(missing, '\n  ')))
-            else
-                card.buy:setTooltip(tr(string.format('Compra o grau %d de %s por %s gold, para sempre.', track.rank + 1, track.name, formatNumber(nextRank.price))))
-            end
-            card:setTooltip(tr(string.format('%s, grau %d: %s\nPede level %d e %s de %s.\nPreço: %s gold.', track.name, track.rank + 1, nextRank.bonus, nextRank.level, formatNumber(nextRank.deedNeed), nextRank.deedText, formatNumber(nextRank.price))))
-        end
-    end
-end
-
-local function renderSeason()
-    local s = state.season
-    if not s then
-        return
-    end
-    local month = MONTHS[(tonumber(s.month) or 0) % 100] or ''
-    local cap = caption(upper(month), duration(left(s.ends)))
-    -- (the contract only while the server has it: off since 2026-12-07)
-    cap:setTooltip(tr('Tudo dá XP de temporada, e caçar dá mais: kills do seu level, Hunt Points ganhos,\n' .. (state.contract and 'contrato do dia, ' or '') .. 'bosses, War Room e horas online.'))
-    local level = s.level or 0
-    local row = cardRow(52)
-    local card = g_ui.createWidget('MythosSummaryCard', row)
-    card.big:setText(tr(string.format('Nível %d', level)))
-    if level >= (s.levels or 30) then
-        card.text:setText(tr('temporada completa'))
-        setMeter(card.meter, 250, 1, 1, '')
-    else
-        local into = (s.xp or 0) - level * (s.perLevel or 1)
-        card.text:setText(tr(string.format('%s / %s XP', formatNumber(into), formatNumber(s.perLevel))))
-        setMeter(card.meter, 250, into, s.perLevel, '')
-    end
-    -- behind the pace of the month: the season XP is multiplied
-    if s.catchUp then
-        local catch = caption(string.format('XP x%d', s.catchUp), string.format('até o nível %d', s.pace or 0))
-        catch.name:setColor(READY)
-        catch:setTooltip(tr(string.format('Quem está atrás do ritmo do mês ganha %d vezes a XP de temporada até alcançá-lo.\nDá para completar a temporada mesmo começando no meio do mês.', s.catchUp)))
-    end
-    -- what waits to be taken, what was taken, and what the VIP's line holds
-    local list = s.list or {}
-    local freeTaken, vipTaken, waiting, vipReached = 0, 0, 0, 0
-    for _, entry in ipairs(list) do
-        local reached = entry.level <= level
-        freeTaken = freeTaken + (entry.freeTaken and 1 or 0)
-        vipTaken = vipTaken + (entry.vipTaken and 1 or 0)
-        if reached and not entry.freeTaken then
-            waiting = waiting + 1
-        end
-        if reached and not entry.vipTaken then
-            vipReached = vipReached + 1
-            if s.isVip then
-                waiting = waiting + 1
-            end
-        end
-    end
-    if waiting > 0 then
-        card.button:setVisible(true)
-        card.button:setText(tr(string.format('Pegar %d', waiting)))
-        card.button.onClick = function() send({ action = 'season_claim' }) end
-    end
-    local vipText
-    if s.isVip then
-        vipText = string.format('VIP  %d / %d', vipTaken, #list)
-    elseif vipReached > 0 then
-        vipText = string.format('VIP: +%d agora', vipReached)
-    else
-        vipText = 'VIP: +1 por nível'
-    end
-    local legend = caption(string.format('PRÊMIOS  %d / %d', freeTaken, #list), vipText)
-    legend.value:setColor(s.isVip and TEXT or '#e8c77a')
-    legend:setTooltip(tr('Marcado: prêmio já pego.\nBorda verde: nível alcançado, pronto para pegar.\nCadeado: prêmio da linha VIP, só para quem tem Mythos VIP.'))
-
-    local function prize(parent, entry, view, text, taken, reached, locked)
-        local cell = g_ui.createWidget('MythosSeasonPrize', parent)
-        local picture = setPicture(cell, view)
-        local status
-        if locked then
-            -- (seen well enough to want it: it is what the VIP gives more)
-            cell.lock:setVisible(true)
-            picture:setOpacity(0.65)
-            status = 'só com Mythos VIP'
-        elseif taken then
-            cell.tick:setVisible(true)
-            picture:setOpacity(0.45)
-            status = 'já pego'
-        elseif reached then
-            cell:setOn(true)
-            status = 'pronto para pegar'
-        else
-            picture:setOpacity(0.8)
-            status = string.format('no nível %d', entry.level)
-        end
-        cell:setTooltip(tr(string.format('%s\n%s', text or '', status)))
-    end
-
-    local block
-    for index, entry in ipairs(list) do
-        if (index - 1) % 10 == 0 then
-            block = g_ui.createWidget('MythosSeasonBlock', cardRow(94))
-            block.vipName:setColor(s.isVip and '#e8c77a' or DIM)
-            block.vipIcon:setOpacity(s.isVip and 1 or 0.5)
-        end
-        local reached = entry.level <= level
-        prize(block.free, entry, entry.freeView, entry.free, entry.freeTaken, reached, false)
-        local step = g_ui.createWidget('MythosSeasonStep', block.steps)
-        step.number:setText(tostring(entry.level))
-        step.rail:setOn(reached)
-        step.number:setColor(reached and READY or (entry.level == level + 1 and BRIGHT or DIM))
-        prize(block.vip, entry, entry.vipView, entry.vip, entry.vipTaken, reached, not s.isVip)
     end
 end
 
@@ -1769,10 +1588,6 @@ local function stateOf(target)
     elseif target == 'warroom' then
         local b = badge(target)
         return b and { { 'time', b.text, color = b.color } } or nil
-    elseif target == 'roleta' or target == 'upgrade' then
-        local rarity = modules.game_raritybonus
-        local xp = rarity and rarity.Forge and rarity.Forge.xp and tonumber(rarity.Forge.xp())
-        return target == 'roleta' and xp and { { 'rarity', formatNumber(xp) } } or nil
     elseif target == 'shop' then
         return ts and tonumber(ts.points) and { { 'points', formatNumber(ts.points) } } or nil
     elseif target == 'market' then
@@ -1781,14 +1596,6 @@ local function stateOf(target)
     elseif target == 'trama' then
         local b = badge(target)
         return b and { { 'level', b.text, color = READY } } or nil
-    elseif target == 'maestria' and state and state.maestria then
-        local have, all = 0, 0
-        for _, track in ipairs(state.maestria.tracks or {}) do
-            have, all = have + (track.rank or 0), all + (track.max or 0)
-        end
-        return { { 'level', string.format('%d / %d', have, all), off = have == 0 } }
-    elseif target == 'season' and state and state.season then
-        return { { 'level', string.format('%d / %d', state.season.level or 0, state.season.levels or 30), off = (state.season.level or 0) == 0 } }
     elseif target == 'feats' and state then
         local have, all = 0, 0
         for _, trophy in ipairs(state.trophies or {}) do
@@ -1826,7 +1633,7 @@ local function renderDirectory()
     end
 end
 
-local RENDER = { today = renderToday, chests = function() renderChests() end, feats = renderFeats, maestria = renderMaestria, season = renderSeason }
+local RENDER = { today = renderToday, chests = function() renderChests() end, feats = renderFeats }
 
 for id in pairs(DIRECTORY) do RENDER[id] = renderDirectory end
 
@@ -1835,7 +1642,7 @@ local function layoutNavigation()
     local width = narrow and 44 or 144
     if window:getWidth() ~= 672 + width then window:setWidth(672 + width) end
     window.pages:setWidth(width)
-    local section = INNER[page] and 'character' or page
+    local section = INNER[page] and 'grow' or page
     local heading = INNER[page]
     for _, entry in ipairs(PAGES) do
         local tab = window.pages:getChildById('page_' .. entry.id)
@@ -1851,7 +1658,7 @@ local function layoutNavigation()
     end
     window.heading.name:setText(say(heading or 'Mythos'))
     window.heading.back:setVisible(INNER[page] ~= nil)
-    window.heading.back:setText('< ' .. say('Personagem', 'Character'))
+    window.heading.back:setText('< ' .. say('Evoluir', 'Evolve'))
 end
 
 render = function()
@@ -2078,12 +1885,8 @@ function handlers.toast(data)
     if panel and panel.notify then
         panel.notify('mythos', tr(text), tr('Abrir'), function()
             show()
-            if data.kind == 'maestria' then
-                openPage('maestria')
-            elseif data.kind == 'chest' or data.kind == 'mimic' or data.kind == 'level' or data.kind == 'presence' or data.kind == 'welcome' then
+            if data.kind == 'chest' or data.kind == 'mimic' or data.kind == 'level' or data.kind == 'presence' or data.kind == 'welcome' then
                 openPage('chests')
-            elseif data.kind == 'season' then
-                openPage('season')
             elseif data.kind == 'seal' or data.kind == 'trophy' then
                 openPage('feats')
             else
@@ -2259,10 +2062,7 @@ end
 
 setOn = function(on)
     if panelButton then
-        panelButton:setOn(on and page ~= 'maestria')
-    end
-    if maestriaButton then
-        maestriaButton:setOn(on and page == 'maestria')
+        panelButton:setOn(on)
     end
 end
 
@@ -2317,23 +2117,11 @@ function returnToAtlas(section)
     end
 end
 
-function toggleMaestria()
-    if window and window:isVisible() and page == 'maestria' then
-        hide()
-    else
-        page = 'maestria'
-        show()
-    end
-end
-
 local function onGameStart()
     state, trackerData = nil, nil
     if modules.game_brevespanel then
         if not panelButton then
             panelButton = modules.game_brevespanel.addFeature('mythos', toggle)
-        end
-        if not maestriaButton then
-            maestriaButton = modules.game_brevespanel.addFeature('maestria', toggleMaestria)
         end
     end
     -- the contract's lines and the row's badge, without the window: a
@@ -2362,9 +2150,8 @@ function init()
     window = g_ui.displayUI('mythos')
     window:hide()
     window:setText('Mythos')
-    window.heading.back.onClick = function() openPage('character') end
+    window.heading.back.onClick = function() openPage('grow') end
     window.heading.points.onClick = function() openTarget('shop') end
-    window.heading.xp.onClick = function() openTarget('roleta') end
     for _, entry in ipairs(PAGES) do
         local tab = g_ui.createWidget('MythosPage', window.pages)
         tab:setId('page_' .. entry.id)
@@ -2404,10 +2191,7 @@ function terminate()
     if panelButton then
         panelButton:destroy()
     end
-    if maestriaButton then
-        maestriaButton:destroy()
-    end
-    panelButton, maestriaButton = nil, nil
+    panelButton = nil
     if window then
         window:destroy()
         window = nil

@@ -15,10 +15,13 @@
 -- starts the tour, brings it back (reopen).
 
 local OPCODE = 136
--- the recommended hunt card over the map is off (the owner, 2026-11-19: no
--- such notices over the game): the journey window and the bar still lead to
--- the hunts
-local HUNT_CARD = false
+-- The journey left the game (the owner, 2026-12-23: "a primeira hora tambem
+-- tira", and of its panel "tbm tira isso"): no window, no steps, no gold
+-- rows, whatever the server answers (PANEL).
+-- What is left is ONE card, for a character that never went hunting: the hunt
+-- for its level and "Hunt now". It goes away for good with the first hunt or
+-- its x.
+local PANEL = false
 local IDLE_SECONDS = 25 -- standing still in a protection zone, before the card
 local CARD_COOLDOWN = 10 * 60 -- seconds between two idle cards
 local PORTAL_RANGE = 2 -- sqm from the hunts teleport of a temple
@@ -60,6 +63,7 @@ local lastMoveAt = 0
 local portalHinted = false
 local hintShown = false -- the portal hint is on the Teleports row
 local checkEvent, raysEvent, firstStateEvent
+local wentAt -- when the card's button was pressed: the teleport that follows closes it
 local closeForGood -- the journey window's own close (below)
 
 local function send(data)
@@ -124,7 +128,7 @@ local function updateBar()
         return
     end
     -- a closed journey asks for nothing
-    local hidden = isHidden()
+    local hidden = not PANEL or isHidden()
     local steps = journey.steps or {}
     bar.setFeatureHighlight('rates', not hidden and not steps.hunt)
     bar.setFeatureHighlight('tasks', not hidden and not steps.task)
@@ -157,12 +161,12 @@ local function taskOf()
     end
     local daily = state.daily
     if daily and daily.monster and not daily.done and state.teleportDaily then
-        return { which = 'daily', name = daily.monster, kills = daily.kills or 0, need = daily.need or 0 }
+        return { which = 'daily', name = daily.monster, outfit = daily.outfit, kills = daily.kills or 0, need = daily.need or 0 }
     end
     local trail = state.trail
     local step = trail and not trail.finished and trail.steps and trail.steps[trail.index]
     if step then
-        return { which = state.teleportTrail and 'trail' or nil, name = step.name, kills = trail.kills or 0, need = step.need or 0 }
+        return { which = state.teleportTrail and 'trail' or nil, name = step.name, outfit = step.outfit, kills = trail.kills or 0, need = step.need or 0 }
     end
     return nil
 end
@@ -381,7 +385,7 @@ local function ensureWindow()
 end
 
 local function showWindow()
-    if isHidden() or not ensureWindow() then
+    if not PANEL or isHidden() or not ensureWindow() then
         return
     end
     window:open(true)
@@ -419,9 +423,6 @@ end
 
 local function showCard(hunt)
     hideCard()
-    if not HUNT_CARD then
-        return
-    end
     local interface = modules.game_interface
     local root = interface and interface.getRootPanel and interface.getRootPanel()
     if not hunt or not root or not g_game.isOnline() then
@@ -434,40 +435,55 @@ local function showCard(hunt)
     card = g_ui.createWidget('JourneyHuntCard', root)
     card:addAnchor(AnchorLeft, 'gameMapPanel', AnchorLeft)
     card:addAnchor(AnchorBottom, 'gameMapPanel', AnchorBottom)
+    -- over the bar, which it would cover
+    local bar = panel() and panel().roomOverMap and panel().roomOverMap() or 0
     card:setMarginLeft(8)
-    card:setMarginBottom(8)
-    card.title:setText(tr('RECOMMENDED HUNT'))
-    card.level:setText(tr('level %d', tonumber(hunt.level) or 0))
-    card.frame.creature:setOutfit(outfitOf(hunt.outfit))
-    card.name:setText(hunt.town ~= '' and string.format('%s  -  %s', hunt.name, hunt.town) or hunt.name)
-    card.rates:setText(tr('XP x%.1f    Loot x%.1f', tonumber(hunt.xp) or 1, tonumber(hunt.loot) or 1))
-    card.task:setText(hunt.task == 'daily' and tr('Your daily task!') or (hunt.task == 'trail' and tr('Your Trail monster!')) or '')
-    card.goButton:setText(tr('TELEPORT'))
+    card:setMarginBottom(bar + 8)
+    -- the task running is the first hunt: the task card on screen and this one
+    -- never point at two monsters. Without a task, the hunt for the level
+    local task = taskOf()
+    if task and not task.which then
+        task = nil
+    end
+    if task then
+        local o = task.outfit or {}
+        card.title:setText(tr('Your first task: %s', task.name))
+        card.rates:setText(tr('Kill %d. The teleport is free.', task.need))
+        card.creature:setOutfit({ type = o[1] or 0, head = o[2] or 0, body = o[3] or 0, legs = o[4] or 0, feet = o[5] or 0, addons = o[6] or 0 })
+    else
+        card.title:setText(tr('%s, for your level', hunt.name))
+        card.rates:setText(tr('XP x%.1f    Loot x%.1f', tonumber(hunt.xp) or 1, tonumber(hunt.loot) or 1))
+        card.creature:setOutfit(outfitOf(hunt.outfit))
+    end
+    card.goButton:setText(tr('Hunt now'))
     card.goButton.onClick = function()
+        wentAt = os.time()
+        if task and modules.game_hunttasks and modules.game_hunttasks.teleport then
+            modules.game_hunttasks.teleport(task.which)
+            return
+        end
         local board = modules.game_huntboard
         if board and board.teleportToHunt then
             local wait = board.teleportToHunt(hunt.name)
             if wait > 0 then
                 modules.game_textmessage.displayFailureMessage(tr('The hunt teleport is back in %d seconds.', wait))
-                return
             end
         end
-        hideCard()
     end
-    card.allButton:setText(tr('see all'))
+    card.allButton:setText(tr('Other hunts'))
     card.allButton.onClick = function()
-        hideCard()
         if panel() then
             panel().open('rates')
         end
     end
     card.closeButton.onClick = function()
         cardDismissed = true
+        closeForGood()
         hideCard()
     end
     card:raise()
     cardShownAt = os.time()
-    -- the card says it better than the NEW RATES callout
+    -- the card says it better than the board's callout
     if panel() and panel().hidePoint then
         panel().hidePoint('rates')
     end
@@ -510,14 +526,13 @@ local function showRare(data)
     -- the name already says the grade; its colour too
     box.name:setText((info.name or ''):gsub('(%a)([%w\']*)', function(a, b) return a:upper() .. b end))
     box.name:setColor(color)
-    -- (2026-12-06, C4 of Phase 1: the first rare item is where the Roulette
-    -- is introduced, with one button that opens it)
-    box.text:setText(tr('You have a rare item: the Rarity Roulette can improve it.'))
-    box.spinButton:setText(tr('OPEN'))
+    -- (the Roulette it introduced left on 2026-12-23)
+    box.text:setText(tr('Its bonuses count while you wear it.'))
+    box.spinButton:setText(tr('My bonuses'))
     box.spinButton.onClick = function()
         hideRare()
-        if modules.game_raritybonus and modules.game_raritybonus.request then
-            modules.game_raritybonus.request()
+        if modules.game_raritybonus and modules.game_raritybonus.openPage then
+            modules.game_raritybonus.openPage('totals')
         end
     end
     box.laterButton:setText(tr('Later'))
@@ -555,9 +570,14 @@ local function nearHuntsPortal(pos)
     return false
 end
 
-local function onPositionChange(creature, newPos)
+local function onPositionChange(creature, newPos, oldPos)
     if not creature:isLocalPlayer() then
         return
+    end
+    if card and wentAt and os.time() - wentAt < 10 and newPos and oldPos
+        and math.max(math.abs(newPos.x - oldPos.x), math.abs(newPos.y - oldPos.y)) > 10 then
+        closeForGood()
+        hideCard()
     end
     lastMoveAt = os.time()
     -- the card already says it
@@ -578,7 +598,7 @@ end
 local function check()
     checkEvent = scheduleEvent(check, 5000)
     local player = g_game.getLocalPlayer()
-    if not HUNT_CARD or not player or not journey or allDone() or card or rareWindow or cardDismissed or isHidden() then
+    if not player or not journey or (journey.steps or {}).hunt or card or rareWindow or cardDismissed or isHidden() then
         return
     end
     if os.time() - lastMoveAt < IDLE_SECONDS or os.time() - cardShownAt < CARD_COOLDOWN then
@@ -610,18 +630,16 @@ function handlers.state(data)
     if window and window:isVisible() then
         fillWindow()
     end
-    -- the card once a login, for the player who has not gone hunting yet or
-    -- has not seen it today
-    if first and data.hunt and not isHidden() then
-        local today = os.date('%Y-%m-%d')
-        local key = 'journey_card_' .. (g_game.getCharacterName() or '')
-        if not (data.steps or {}).hunt or g_settings.getString(key) ~= today then
-            g_settings.set(key, today)
-            firstStateEvent = scheduleEvent(function()
-                firstStateEvent = nil
-                showCard(data.hunt)
-            end, 2500)
-        end
+    -- the card of the first hunt: until it is done, or its x
+    if (data.steps or {}).hunt then
+        hideCard()
+    elseif first and data.hunt and not isHidden() then
+        firstStateEvent = scheduleEvent(function()
+            firstStateEvent = nil
+            if journey and not (journey.steps or {}).hunt then
+                showCard(journey.hunt)
+            end
+        end, 1200)
     end
 end
 
@@ -769,8 +787,8 @@ local DEMO_INTROS = {
         textEn = 'It waits on the Chests page. Open it in a protection zone: outside, a Mimic may come.',
         button = 'Abrir', buttonEn = 'Open', open = 'mythos', page = 'chests' },
     loja = { key = 'loja', title = 'Loja de Hunt Points', titleEn = 'Hunt Points Shop',
-        text = 'Seus Hunt Points já compram algo: baús, poções de XP, Rarity XP e mais.',
-        textEn = 'Your Hunt Points can buy something now: chests, XP potions, Rarity XP and more.',
+        text = 'Seus Hunt Points já compram algo: baús, poções de XP e mais.',
+        textEn = 'Your Hunt Points can buy something now: chests, XP potions and more.',
         button = 'Ver loja', buttonEn = 'See shop', open = 'taskshop', page = 'shop' },
     bosses = { key = 'bosses', title = 'O primeiro boss abriu', titleEn = 'Your first boss is open',
         text = 'A janela Bosses leva você e o seu time até a sala da alavanca de cada boss.',

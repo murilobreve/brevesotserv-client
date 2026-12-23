@@ -196,93 +196,44 @@ JourneyWindow < MiniWindow
       visible: false
 
 // the best hunt for the player's level now, over the bottom left of the map
-JourneyHuntCard < UIWidget
-  size: 350 130
-  background-color: #363636f2
-  border-width: 2
-  border-color: #f7a55f
-  padding: 8
-  focusable: false
+JourneyHuntCard < HudCard
+  size: 268 84
 
-  Label
-    id: title
+  UICreature
+    id: creature
     anchors.top: parent.top
     anchors.left: parent.left
-    text-auto-resize: true
-    font: Verdana Bold-11px
-    color: #dfdfdf
+    size: 44 44
+    phantom: true
+
+  HudTitle
+    id: title
+    anchors.top: parent.top
+    anchors.left: creature.right
+    margin-left: 8
+    margin-top: 6
+
+  HudLine
+    id: rates
+    anchors.top: title.bottom
+    anchors.left: title.left
+    margin-top: 2
 
   JourneyCloseButton
     id: closeButton
     anchors.top: parent.top
     anchors.right: parent.right
 
-  Label
-    id: level
-    anchors.right: closeButton.left
-    anchors.verticalCenter: title.verticalCenter
-    margin-right: 8
-    text-auto-resize: true
-    font: verdana-11px-rounded
-    color: #c0c0c0
-
-  UIWidget
-    id: frame
-    anchors.top: title.bottom
-    anchors.left: parent.left
-    margin-top: 7
-    size: 64 64
-    background-color: #363636
-    border-width: 2
-    border-color: #747474
-    phantom: true
-
-    UICreature
-      id: creature
-      anchors.centerIn: parent
-      size: 60 60
-      phantom: true
-
-  Label
-    id: name
-    anchors.top: frame.top
-    anchors.left: frame.right
-    anchors.right: parent.right
-    margin-left: 12
-    margin-top: 2
-    height: 17
-    font: Verdana Bold-13px
-    color: #dfdfdf
-
-  Label
-    id: rates
-    anchors.top: name.bottom
-    anchors.left: name.left
-    anchors.right: parent.right
-    margin-top: 5
-    font: Verdana Bold-11px
-    color: #c0c0c0
-
-  Label
-    id: task
-    anchors.top: rates.bottom
-    anchors.left: name.left
-    anchors.right: parent.right
-    margin-top: 5
-    font: verdana-11px-rounded
-    color: #60f860
-
-  JourneyGoldButton
+  HudButton
     id: goButton
-    anchors.left: parent.left
+    anchors.right: parent.right
     anchors.bottom: parent.bottom
-    width: 190
 
-  JourneyLinkButton
+  HudQuiet
     id: allButton
-    anchors.left: goButton.right
+    anchors.right: goButton.left
     anchors.verticalCenter: goButton.verticalCenter
-    margin-left: 12
+    margin-right: 4
 
 // the first rarity item of the character: rays in the grade's colour behind
 // the item, and the way to the Roulette

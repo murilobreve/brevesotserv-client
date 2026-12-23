@@ -44,17 +44,17 @@ local FEATURES = {
     { id = 'mythos', group = 'today', label = 'Today', short = 'Today', icon = 'trail', primary = true,
       -- (2026-12-07, Phase 2: the list of what waits; the contract is off,
       -- the owner: "o contrato só complica")
-      tip = 'What expires and what waits for you, your chests, the season and your achievements.',
+      tip = 'What expires and what waits for you, your chests and your achievements.',
       -- what the door's badge counts (C5 of 2026-12-06: each badge says
       -- what its number is): the contract, or the chests waiting
       badgeTip = 'Goals of the contract of the day done, of 3; or the chests waiting to be opened.',
       -- (2026-12-07: rewritten for the list of what waits, so new again)
       since = 19,
-      news = 'The first door of the bar: what of yours expires or waits for you, the most urgent first, each with a button that takes you there. And your chests, the season and your achievements.' },
+      news = 'The first door of the bar: what of yours expires or waits for you, the most urgent first, each with a button that takes you there. And your chests and your achievements.' },
     -- HUNT
     { id = 'rates', group = 'hunt', label = 'Hunts', icon = 'teleport', primary = true,
       tip = 'Every hunt, with a free TP.',
-      news = 'Every hunt in one list: the XP and loot rate of each monster, which change every 2 hours, and a TP to its hunt every 5 seconds.' },
+      news = 'Every hunt in one list: the XP and loot rate of each monster, which change every hour, and a TP to its hunt every 5 seconds.' },
     -- (ids of the names they had: the daily task and the Hunter's Trail. The
     -- row shows the free task while one runs, else the Linked Tasks' step)
     { id = 'trail', group = 'hunt', label = 'Tasks', icon = 'tasks',
@@ -94,10 +94,8 @@ local FEATURES = {
       since = 16,
       news = 'One opens every hour, in turn: the War Room (everyone with the same level and items), the Bomb Arena and football, each with a prize in gold. And Truco, at the tavern tables.' },
     -- EVOLVE: where what was earned is spent
-    { id = 'bonus', group = 'grow', label = 'Roulette', icon = 'bonus',
-      tip = 'New bonuses for your rare items.',
-      badgeTip = 'The currency of the Rarity Roulette; it comes from chests and breaking down rare items.',
-      news = 'New bonuses for your rare items, paid with Rarity XP, and the Upgrade to a better grade.' },
+    -- (the Roulette's and the Maestria's rows left on 2026-12-23, the owner:
+    -- "tira a roleta de raridade... presen\231a e maestria")
     { id = 'rarity', group = 'grow', label = 'Rarity Market', short = 'Market', icon = 'market',
       badgeTip = 'Rare items put on sale since you last looked.',
       news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
@@ -110,10 +108,7 @@ local FEATURES = {
       news = 'The Opus, your Great Work: one board for every vocation. Tie the six knots around a cell and its Myth awakens; awaken the six around a Great Myth and it awakens too. Free to change, three saved builds.' },
     { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
       badgeTip = 'The currency of the Shop; it comes from tasks, bosses and the War Room.',
-      news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins, the Bag of Mythical and more. Bosses and the War Room pay Hunt Points too.' },
-    { id = 'maestria', group = 'grow', label = 'Maestria', short = 'Maestria', icon = 'rarity',
-      tip = 'Permanent bonuses bought with gold.',
-      news = 'Maestria: four tracks of ten ranks bought with gold. Each rank is +1%% for good: loot, experience, rare monsters and a cheaper Roulette.' },
+      news = 'Hunt Points buy XP potions, rarity scrolls, Mythos Coins, the Bag of Mythical and more. Bosses and the War Room pay Hunt Points too.' },
     -- TOOLS: settings, not places to go: icons of the right-side panel
     { id = 'healbot', group = 'tools', label = 'Heal Bot', short = 'Bot', icon = 'healbot',
       tip = 'Right click: turn it on or off.',
@@ -136,7 +131,7 @@ local DOORS = {
     { id = 'today', label = 'Today', icon = 'trail', row = 'mythos', badges = { 'mythos' } },
     { id = 'hunt', label = 'Hunt', icon = 'rates', badges = { 'trail', 'rates', 'board' } },
     { id = 'dare', label = 'Dare', icon = 'bosses', badges = { 'warroom', 'bosses', 'quests' } },
-    { id = 'grow', label = 'Evolve', icon = 'rarity', badges = { 'trama', 'rarity', 'bonus', 'taskshop', 'maestria' } },
+    { id = 'grow', label = 'Evolve', icon = 'rarity', badges = { 'trama', 'rarity', 'taskshop' } },
 }
 
 -- the right-side panel's icons of the tools (20x20, normal and pressed side
@@ -333,11 +328,9 @@ local MENU_HELP = {
     bosses = { 'Confira o level e quem j\225 pode entrar', 'Check levels and available fights' },
     quests = { 'Veja onde ir e o que ganhar', 'Find objectives and rewards' },
     warroom = { 'Confira o hor\225rio e entre no evento', 'Check the time and join an event' },
-    bonus = { 'Troque b\244nus com Rarity XP', 'Reroll bonuses with Rarity XP' },
     rarity = { 'Compre ou venda itens raros por gold', 'Trade rare items for gold' },
     trama = { 'Use pontos para montar sua build', 'Spend points on your build' },
     taskshop = { 'Compre ba\250s e itens com Hunt Points', 'Buy chests and items with Hunt Points' },
-    maestria = { 'Use gold para ganhar b\244nus permanentes', 'Spend gold on permanent bonuses' },
 }
 
 local function styleButton(id)
@@ -1601,6 +1594,11 @@ local function dropHeldNotices()
     end
 end
 
+-- the room the doors' bar takes at the map's bottom (0 when hidden)
+function roomOverMap()
+    return (panel and panel:isVisible()) and panel:getHeight() or 0
+end
+
 -- the map's bottom right, just over the bar (the HUD kit, 2026-12-07: the
 -- owner's "pode seguir com a A"; it was under the boss's chip, top right,
 -- and stacked with it). Called when the bar's height changes too.
@@ -1608,7 +1606,7 @@ function placeNotice()
     if not notice or notice:isDestroyed() then
         return
     end
-    local room = (panel and panel:isVisible()) and panel:getHeight() or 0
+    local room = roomOverMap()
     -- (over a rare find's cards, game_raritybonus, which take that corner)
     local loot = modules.game_raritybonus
     room = room + (loot and loot.cardsHeight and loot.cardsHeight() or 0)

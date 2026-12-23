@@ -49,6 +49,8 @@ The bridge port is fixed at 7180 because the client always connects to `wss://<p
 | `env.sh`, `setup.sh`, `test-accounts.sql` | Settings, first-run setup, and the two test characters. |
 | `shot.js` | The driver: log in, run Lua, take screenshots, log out. |
 | `lua.js` | Runs Lua in a page that is open right now. |
+| `play.js` | Plays by mouse and keyboard in a held page (`--cdp PORT`): click, key, type, shot. |
+| `sess.sh` | A held page of its own for one character (own web and CDP ports), so several can play at once. |
 | `buddy.sh` | Puts a second character next to yours, as a protocol bot. |
 | `up.sh` / `down.sh` | Start or reuse everything, and stop what this environment started. |
 | `examples/` | `game_qa_banner`, a tiny new module, and `make-demo.sh`, which builds the demo overlay from the current checkout. |
@@ -83,6 +85,7 @@ node shot.js [options]      # runs ./up.sh itself unless --no-up
 | `--keep-popups` | | Keep the first-login popups. Otherwise the news window, the "A barra Mythos" tour, the corner notice and the callouts over the Mythos bar (such as NOVAS RATES) are closed. Use it if your feature is one of them. |
 | `--no-crop`, `--crop-size 360x260`, `--size 1280x800` | | Crop and viewport size. |
 | `--hold S` | | Keep the page open S seconds after the screenshots, so `node lua.js` can poke it. |
+| `--cdp PORT` | | Open Chromium's debugging port on 127.0.0.1 so `play.js` can drive the held page. |
 | `--verbose` | | Print every client console line. They are also in `logs/client-console.log`. |
 | `--timeout S` | 300 | Global deadline. |
 

@@ -7,6 +7,13 @@ PeriodTab < BrevesTab
 
 // ---- the simple view (the default): a short list of hunts and the chosen
 // one in full beside it, as the Bosses and Quests windows do
+// the experience rate over a monster (ratetags.lua)
+HuntRateTag < UILabel
+  font: verdana-8px-rounded
+  text-align: center
+  phantom: true
+  focusable: false
+
 HuntCard < UIWidget
   height: 46
   background-color: alpha
@@ -75,6 +82,17 @@ HuntCard < UIWidget
     anchors.top: name.bottom
     margin-top: 2
     margin-right: 6
+
+  // the server's pick of the hour for a range of level
+  Label
+    id: hot
+    anchors.left: name.left
+    anchors.verticalCenter: level.verticalCenter
+    margin-left: 48
+    text-auto-resize: true
+    color: #f7a55f
+    phantom: true
+    visible: false
 
 // a number of the chosen hunt with its name over it
 HuntTile < UIWidget

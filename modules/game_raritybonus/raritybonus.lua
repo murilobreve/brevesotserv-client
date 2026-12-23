@@ -14,7 +14,7 @@ local send = function(request) Forge.send(request) end
 local confirm = function(title, message, callback) Forge.confirm(title, message, callback) end
 
 function showXpBadge(xp)
-    if modules.game_brevespanel and modules.game_brevespanel.setFeatureState then
+    if Forge.ROULETTE and modules.game_brevespanel and modules.game_brevespanel.setFeatureState then
         -- the row sits under the Rarity title: a short name leaves room for the badge
         modules.game_brevespanel.setFeatureLabel('bonus', tr('Roulette'), '#dfdfdf')
         -- the currency by its name (2026-12-06, D4 of Phase 1: "5020 XP" read
@@ -301,7 +301,7 @@ local function onOpcode(protocol, opcode, data)
         -- journey knows whether one is worn; unknown (no journey) as before
         local journey = modules.game_journey
         local wears = journey and journey.wearsRare and journey.wearsRare()
-        if data.ready and wears ~= false and not (window and window:isVisible()) and modules.game_brevespanel then
+        if Forge.ROULETTE and data.ready and wears ~= false and not (window and window:isVisible()) and modules.game_brevespanel then
             modules.game_brevespanel.notify('bonus',
                 tr('You have %d Rarity XP! Use it to reforge your rarity items.', xp),
                 tr('Open'))
@@ -442,6 +442,7 @@ end
 
 -- Entry from the Atlas. This only requests the inventory, never a roll.
 function openPage(name)
+    if not Forge.ROULETTE then name = 'totals' end
     if name ~= 'roll' and name ~= 'up' and name ~= 'totals' then return end
     local window = Forge.window()
     if not window or Forge.busy() then return end
@@ -509,13 +510,13 @@ local function onInventoryChange(player, slot, item, oldItem)
 end
 
 local function onGameStart()
-    if not featureButton and modules.game_brevespanel then
+    if Forge.ROULETTE and not featureButton and modules.game_brevespanel then
         featureButton = modules.game_brevespanel.addFeature('bonus', toggle)
     end
     -- the Rarity XP balance for the Mythos bar: the server sends it at login,
     -- but not when the game starts on a character still online
     scheduleEvent(function()
-        if g_game.isOnline() then
+        if Forge.ROULETTE and g_game.isOnline() then
             send({ action = 'xp' })
         end
     end, g_game.spreadDelay and g_game.spreadDelay(4000, 10000) or 1500)

@@ -106,10 +106,16 @@ local data -- the last summary from the server
 local items, bySlot = {}, {}
 local totalsByKey = {}
 local selected -- slotId of the item shown
-local tab = 'roll'
+-- The Roulette, the Upgrade and Rarity XP left the game (the owner,
+-- 2026-12-23: "tira a roleta de raridade"): the window is one page, "My
+-- bonuses", what the items worn add up to. The server refuses the rest.
+local ROULETTE = false
+Forge.ROULETTE = ROULETTE
+local FIRST_TAB = ROULETTE and 'roll' or 'totals'
+local tab = FIRST_TAB
 local requestedTab
 function Forge.requestTab(name)
-    requestedTab = (name == 'roll' or name == 'up' or name == 'totals') and name or nil
+    requestedTab = ROULETTE and (name == 'roll' or name == 'up' or name == 'totals') and name or nil
 end
 local seals = {} -- slotId -> bonus key kept on the next roll
 local deltas = {} -- after a roll: bonus index -> change (number or 'new')
@@ -1284,6 +1290,11 @@ function Forge.refresh()
         guide(entry and guideText('Escolha um item \224 esquerda para girar seus b\244nus.',
             'Pick an item on the left to reroll its bonuses.') or '')
         fillTotals()
+        if not ROULETTE then
+            -- as tall as its two columns of lines, the list scrolls past 14
+            local lines = math.ceil(right.totalsPage.list:getChildCount() / 2)
+            window:setHeight(110 + 22 * math.max(4, math.min(14, lines)))
+        end
         return
     end
     if not entry then
@@ -1299,7 +1310,7 @@ function Forge.refresh()
 end
 
 function forgeTab(name)
-    if busy() then
+    if busy() or not ROULETTE then
         return
     end
     tab = name
@@ -1907,6 +1918,17 @@ end
 function Forge.create()
     window = g_ui.displayUI('forge')
     window:hide()
+    if not ROULETTE then
+        window:setText(tr('My bonuses'))
+        for _, widget in ipairs({ window.tabs, window.guide, window.bottomBar, window.body.left }) do
+            widget:hide()
+        end
+        window.tabs:setHeight(0)
+        window.bottomBar:setHeight(0)
+        window.body.left:setWidth(0)
+        window.body.right:setMarginLeft(0)
+        window:setSize({ width = 710, height = 380 })
+    end
 end
 
 function Forge.reset()
@@ -1927,7 +1949,7 @@ function Forge.reset()
     end
     -- the next character starts clean: a seal left from this one would be
     -- charged on its item in the same slot with the same bonus
-    seals, deltas, deltaSlot, selected, tab = {}, {}, nil, nil, 'roll'
+    seals, deltas, deltaSlot, selected, tab = {}, {}, nil, nil, FIRST_TAB
 end
 
 function Forge.destroy()
