@@ -174,8 +174,8 @@ WIKI_PAGES.start = {
           rows = {
               { 'Caçar', 'Botão Caçar, embaixo do mapa: escolha a hunt e o teleporte leva você até ela, de graça.' },
               { 'Andar', 'Clique no chão, ou use as setas do teclado. Escada e buraco: clique neles. Escada de mão: botão direito, Usar.' },
-              { 'Atacar', 'Clique no monstro. A barra F1 a F12 usa as magias que já acenderam. Com o chat desligado, Espaço ataca o próximo.' },
-              { 'Ver o bônus', '"XP x1,8" embaixo da vida do monstro: ele dá 1,8 vez a experiência. Muda a cada hora.' },
+              { 'Atacar', 'Clique no monstro. A barra F1 a F12 usa as magias que já acenderam. Tab ataca o próximo e Shift+Tab o anterior.' },
+              { 'Ver o bônus', '"x2xp" embaixo da vida do monstro: ele dá cerca de 2 vezes a experiência. Muda a cada hora.' },
               { 'Pegar o loot', 'Vai sozinho para a sua bolsa: gold, itens raros e o que vale 10 gold ou mais (500, a partir do level 50).' },
               { 'Abrir a mochila', 'Clique nela, à direita da tela, embaixo do minimapa.' },
               { 'Vender o loot', 'Em Ventera, fale com Gersao, ao lado do templo. "Vender tudo" vende o que estiver nas suas bolsas.' },

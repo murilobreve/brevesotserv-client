@@ -23,6 +23,17 @@ function oneDecimal(value)
     return (string.format('%.1f', tonumber(value) or 0):gsub('%.', decimal))
 end
 
+-- a rate as players read it: 225 -> "225x", 1.5 -> "1,5x" (the decimal only
+-- where it says something: under 10)
+function rateText(value)
+    value = tonumber(value) or 0
+    local tenths = math.floor(value * 10 + 0.5)
+    if tenths < 100 and tenths % 10 ~= 0 then
+        return oneDecimal(tenths / 10) .. 'x'
+    end
+    return comma_value(math.floor(value + 0.5)) .. 'x'
+end
+
 function comma_value(n)
     if not n then return "" end
     local left, num, right = string.match(tostring(n), '^([^%d]*%d)(%d*)(.-)$')

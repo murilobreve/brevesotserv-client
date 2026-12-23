@@ -136,7 +136,76 @@ local function rebuildPresetIndex()
   end
 end
 
+-- Tab went from the chat's channels to the next monster (the owner,
+-- 2026-12-23). Whoever saved the old keys with others ("Reset", or a change
+-- in one chat mode) moves too, once; a key of the player's own stays, and one
+-- he gave to something else is never taken from it.
+local TAB_MOVES = {
+  { "Chat Channel", "Next Channel", "Alt+Right", "Tab" },
+  { "Chat Channel", "Previous Channel", "Alt+Left", "Shift+Tab" },
+  { "Battle", "Attack Next Target", "Tab" },
+  { "Battle", "Attack Previous Target", "Shift+Tab" }
+}
+
+local function keyTaken(key, category, action, chatMode, preset)
+  for _, keybind in pairs(Keybind.defaultKeybinds) do
+    if keybind.category ~= category or keybind.action ~= action then
+      local keys = Keybind.getKeybindKeys(keybind.category, keybind.action, chatMode, preset)
+      if keys.primary == key or keys.secondary == key then
+        return true
+      end
+    end
+  end
+  for _, hotkey in ipairs(Keybind.hotkeys[chatMode][preset] or {}) do
+    if hotkey.primary == key or hotkey.secondary == key then
+      return true
+    end
+  end
+  return false
+end
+
+local function moveTabKeys()
+  if g_settings.getBoolean("tabAttacksNextTarget", false) then
+    return
+  end
+  for _, preset in ipairs(Keybind.presets) do
+    for _, move in ipairs(TAB_MOVES) do
+      local category, action, key, old = unpack(move)
+      local index = category .. "_" .. action
+      if Keybind.defaultKeybinds[index] then
+        -- (read before the first change, which saves both chat modes)
+        local saved = Keybind.configs.keybinds[preset]:getNode(index) ~= nil
+        for chatMode = CHAT_MODE.ON, CHAT_MODE.OFF do
+          local keys = Keybind.getKeybindKeys(category, action, chatMode, preset)
+          local primary, secondary = tostring(keys.primary or ""), tostring(keys.secondary or "")
+          local taken = keyTaken(key, category, action, chatMode, preset)
+          if taken then
+            -- the key is on something of the player's: this one goes without
+            if primary == key or (old and primary == old) then
+              Keybind.setPrimaryActionKey(category, action, preset, "", chatMode)
+            elseif secondary == key then
+              Keybind.setSecondaryActionKey(category, action, preset, "", chatMode)
+            end
+          elseif saved and primary ~= key and secondary ~= key then
+            if old then
+              if primary == old then
+                Keybind.setPrimaryActionKey(category, action, preset, key, chatMode)
+              end
+            elseif primary == "" then
+              Keybind.setPrimaryActionKey(category, action, preset, key, chatMode)
+            elseif secondary == "" then
+              Keybind.setSecondaryActionKey(category, action, preset, key, chatMode)
+            end
+          end
+        end
+      end
+    end
+  end
+  g_settings.set("tabAttacksNextTarget", true)
+end
+
 function Keybind.online()
+  moveTabKeys()
   local chatHotkeys = Keybind.hotkeys[Keybind.chatMode] or {}
   for _, hotkey in ipairs(chatHotkeys[Keybind.currentPreset] or {}) do
     Keybind.bindHotkey(hotkey.hotkeyId, Keybind.chatMode)

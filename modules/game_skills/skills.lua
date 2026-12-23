@@ -6,7 +6,7 @@ skillsSettings = nil
 local ExpRating = {}
 local totalExperienceRate = 1
 
----The XP Gain Rate of the Skills window as a factor (225 is 22500%).
+---The XP Gain Rate of the Skills window as a factor (225 is shown as 225x).
 function getExperienceRate()
     return totalExperienceRate
 end
@@ -1327,6 +1327,30 @@ function onBaseSkillChange(localPlayer, id, baseLevel)
     setSkillBase('skillId' .. id, localPlayer:getSkillLevel(id), baseLevel)
 end
 
+-- what makes the rate up, in one line: "150x do seu level, +50% do XP Boost
+-- (faltam 00:45), vezes 1,5 da stamina" (the owner, 2026-12-23: nobody
+-- understood "22500%")
+function getExperienceRateTooltip()
+    local base = ExpRating[ExperienceRate.BASE] or 100
+    local parts = { tr('%s from your level', rateText(base / 100)) }
+    local function bonus(value, text, ...)
+        value = value or 0
+        if value > 0 and base > 0 then
+            parts[#parts + 1] = tr(text, math.floor(value * 100 / base + 0.5), ...)
+        end
+    end
+    local player = g_game.getLocalPlayer()
+    bonus(ExpRating[ExperienceRate.VOUCHER], '+%d%% from the voucher')
+    bonus(ExpRating[ExperienceRate.XP_BOOST], '+%d%% from the XP Boost (%s h left)',
+        formatTimeBySeconds(player and player:getStoreExpBoostTime() or 0))
+    bonus(ExpRating[ExperienceRate.LOW_LEVEL], '+%d%% for a low level')
+    local stamina = (ExpRating[ExperienceRate.STAMINA_MULTIPLIER] or 100) / 100
+    if stamina ~= 1 then
+        parts[#parts + 1] = tr('times %s from the stamina', (rateText(stamina):gsub('x$', '')))
+    end
+    return table.concat(parts, ', ')
+end
+
 updateExperienceRate = function(localPlayer)
     if not localPlayer then
         return
@@ -1354,28 +1378,8 @@ updateExperienceRate = function(localPlayer)
         return
     end
 
-    widget:setText(math.floor(expRateTotal) .. "%")
-
-    local tooltip = tr("You gain %d%% of a monster's base XP.", math.floor(expRateTotal))
-    tooltip = tooltip .. "\n" .. tr("- Rate of your level: %d%%", baseRate)
-
-    if (ExpRating[ExperienceRate.VOUCHER] or 0) > 0 then
-        tooltip = tooltip .. string.format("\n- Voucher: %d%%", ExpRating[ExperienceRate.VOUCHER])
-    end
-
-    if (ExpRating[ExperienceRate.XP_BOOST] or 0) > 0 then
-        tooltip = tooltip .. "\n" .. tr("- XP Boost: %d%% (%s h left)", ExpRating[ExperienceRate.XP_BOOST],
-            formatTimeBySeconds(localPlayer:getStoreExpBoostTime()))
-    end
-
-    if (ExpRating[ExperienceRate.LOW_LEVEL] or 0) > 0 then
-        tooltip = tooltip .. "\n" .. tr("- Low level bonus: %d%%", ExpRating[ExperienceRate.LOW_LEVEL])
-    end
-
-    tooltip = tooltip .. "\n" .. tr("- Stamina: x%.1f (%s h left)", staminaMultiplier / 100,
-        formatTimeByMinutes(localPlayer:getStamina() - 2340))
-
-    xpgainrate:setTooltip(tooltip)
+    widget:setText(rateText(totalExperienceRate))
+    xpgainrate:setTooltip(getExperienceRateTooltip())
 
     local colors = {
         [0] = "#ff4a4a",
