@@ -691,7 +691,7 @@ local function renderDifficulty(panel, boss)
         left = math.max(0, (boss.dwait and boss.dwait[index - 1] or 0) - (os.time() - receivedAt))
         price = math.floor((boss.power or 0) * (level.goldPerLevel or 0))
     end
-    tile('Level', gate > 0 and gate .. '+' or tr('livre'), mine < gate and '#f75f5f' or nil, tr('O level para entrar'))
+    tile('Level mínimo', gate > 0 and tostring(gate) or tr('livre'), mine < gate and '#f75f5f' or nil)
     tile('Entrada', price > 0 and tr('%s gold', shortNumber(price)) or tr('grátis'), nil,
         price > 0 and tr('%s gold por jogador', formatNumber(price)) or nil)
     if left > 0 then
@@ -699,26 +699,23 @@ local function renderDifficulty(panel, boss)
     else
         tile('Espera', index > 1 and tr('%d dias', level.lockDays or 7) or formatWait(boss.wait or 0), nil, tr('O tempo entre uma luta e a outra'))
     end
-    local team = tr('+%d%% vida', math.floor((info.teamHealth or 0) * 100 + 0.5))
-    local teamTip = tr('O boss ganha essa vida por jogador a mais.\nDifícil e Insano: todos do time escolhem a mesma dificuldade.')
     if index == 1 then
         -- (2026-12-06, D3: "Roleta" is only the item roulette)
         tile('Boss raro', tr('pode vir'), nil, tr('A alavanca sorteia: Pale, Ashen, Obsidian ou Lord of Death, com loot melhor.'))
-        tile('Por jogador', team, nil, teamTip)
         return
     end
-    tile('Vida', multiplier(level.health or 1), nil, tr('A vida do boss, contra o Normal'))
-    tile('Dano', multiplier(level.damage or 1), nil, tr('O dano do boss, contra o Normal'))
     -- about what a mark of the difficulty's tier spells takes at this boss,
     -- the weakest and the strongest spell (by the boss's level)
     local hit = boss.dhit and boss.dhit[index - 1]
     local known = type(hit) == 'table' and (hit[2] or 0) > 0
-    tile('Magias', known and tr('%s a %s', shortNumber(hit[1]), shortNumber(hit[2])) or tr('do tier'), nil, tr('Dano por marca das magias do boss'))
+    tile('Dano a mais', tr('+%d%%', math.floor(((level.damage or 1) - 1) * 100 + 0.5)), nil, tr('Contra o mesmo boss no Normal.')
+        .. (known and tr('\nCada magia especial dele tira de %s a %s de vida.', shortNumber(hit[1]), shortNumber(hit[2])) or ''))
     local items = level.items or 0
-    tile('Item raro', items > 100 and tr('1 + %d%%', items - 100) or items == 100 and '1' or items .. '%', '#e2a443',
+    tile('Item raro', items > 100 and tr('1 ou 2') or items == 100 and tr('1 garantido') or tr('%d%% de chance', items), '#e2a443',
         items > 100 and tr('1 item raro na bag do boss, e %d%% de chance de outro', items - 100) or items == 100 and tr('1 item raro na bag do boss') or tr('%d%% de 1 item raro na bag do boss', items))
-    tile('Tempo', multiplier(level.time or 1), nil, tr('O tempo que a sala dá para a luta, contra o Normal'))
-    tile('Por jogador', team, nil, teamTip)
+    if (level.points or 0) > 0 then
+        tile('Hunt Points', '+' .. level.points, nil, info.pointsPerDay and tr('Nas %d primeiras vitórias do dia, somando todos os bosses.', info.pointsPerDay) or nil)
+    end
 end
 
 -- The bar over the list: the three difficulties, always in sight (the owner,
@@ -820,17 +817,25 @@ renderDetail = function()
     local difIndex, difLevel = diffIndex()
     local waitText = difIndex > 1 and tr('%d dias', difLevel and difLevel.lockDays or 7) or formatWait(boss.wait or 0)
     local levelTip = (gateOf(boss) > 0 and tr('Level recomendado: %d. A alavanca abre no level %d.', recommended(boss), gateOf(boss)) or '')
-    Facts.fill(d.facts, { { 'level', recommended(boss) > 0 and tr(difIndex > 1 and 'level %d no Normal' or 'recomendado %d', recommended(boss)) or '-', color = recommended(boss) > 0 and readiness(boss) or nil, tip = levelTip ~= '' and levelTip or levelText },
+        .. (difIndex > 1 and tr('\nNesta dificuldade o boss é bem mais forte: vá com mais level ou com um time.') or '')
+    Facts.fill(d.facts, { { 'level', recommended(boss) > 0 and tr(difIndex > 1 and 'recomendado %d ou mais' or 'recomendado %d', recommended(boss)) or '-', color = recommended(boss) > 0 and readiness(boss) or nil, tip = levelTip ~= '' and levelTip or levelText },
         { 'time', waitText, tip = tr('Espera de %s depois de enfrentar', waitText) } }, { gap = 16 })
     d.stats:destroyChildren()
-    -- (the health is the picked difficulty's)
+    -- (the health is the picked difficulty's; the experience is the same in
+    -- the three)
     local _, picked = diffIndex()
+    local more = state.difficulty and state.difficulty.teamHealth or 0
     local health = (boss.health or 0) * (picked and picked.health or 1)
-    for _, stat in ipairs({ { 'XP para você', shortNumber(modules.game_huntboard and modules.game_huntboard.killXp and modules.game_huntboard.killXp(boss.name, boss.experience) or boss.experience) }, { 'Vida', shortNumber(health) },
-        { 'Jogadores', boss.players > 1 and boss.players .. '+' or '1-5' } }) do
+    for _, stat in ipairs({ { 'XP para você', shortNumber(modules.game_huntboard and modules.game_huntboard.killXp and modules.game_huntboard.killXp(boss.name, boss.experience) or boss.experience), difIndex > 1 and tr('A XP é a mesma do Normal. O que muda é o loot, o item raro e os Hunt Points.') },
+        { 'Vida', shortNumber(health), difIndex > 1 and tr('%s a do Normal. O tempo para vencer também é maior: %s.', multiplier(picked.health or 1), multiplier(picked.time or 1)) },
+        { 'Jogadores', boss.players > 1 and boss.players .. '+' or '1-5', more > 0 and tr('Cada jogador a mais dá +%d%% de vida ao boss.', math.floor(more * 100 + 0.5))
+            .. (difIndex > 1 and tr('\nTodos do time escolhem a mesma dificuldade.') or '') } }) do
         local tile = g_ui.createWidget('BossStatTile', d.stats)
         tile.key:setText(tr(stat[1]))
         tile.value:setText(stat[2])
+        if stat[3] then
+            tile:setTooltip(stat[3])
+        end
     end
     d.subtabs:destroyChildren()
     -- (a server from before the fights' texts sends no `guides`: no tab then,

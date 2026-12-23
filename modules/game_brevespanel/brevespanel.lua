@@ -122,7 +122,7 @@ local FEATURES = {
     { id = 'outfit', group = 'grow', label = 'Outfit and mount', short = 'Outfit', icon = 'outfit',
       tip = 'Your clothes, their colours, the addons and the mount.' },
     { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
-      badgeTip = 'The currency of the Shop; it comes from tasks, bosses and the War Room.',
+      badgeTip = 'The currency of the Shop; it comes from tasks, bosses on Hard or Insane and the War Room.',
       news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins and more. Bosses and the War Room pay Hunt Points too.' },
     -- TOOLS: settings, not places to go: icons of the right-side panel
     { id = 'healbot', group = 'tools', label = 'Heal Bot', short = 'Bot', icon = 'healbot',
