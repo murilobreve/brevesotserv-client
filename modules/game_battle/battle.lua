@@ -330,11 +330,11 @@ function BattleListManager:createWindowForInstance(instance)
     newWindow.onMousePress = function(widget, mousePos, button)
         if button == MouseRightButton then
             local menu = g_ui.createWidget('PopupMenu')
-            menu:addOption('Edit Name', function() instance:openEditNameDialog() end)
-            menu:addOption('Create New Battle List', function() BattleListManager:createNewInstance() end)
+            menu:addOption(tr('Edit Name'), function() instance:openEditNameDialog() end)
+            menu:addOption(tr('Create New Battle List'), function() BattleListManager:createNewInstance() end)
             if instance.id ~= 0 then
-                menu:addOption('Clear Configurations', function() instance:clearAllConfigurations() end)
-                menu:addOption('Close Battle List', function() instance:destroy(false) end)
+                menu:addOption(tr('Clear Configurations'), function() instance:clearAllConfigurations() end)
+                menu:addOption(tr('Close Battle List'), function() instance:destroy(false) end)
             end
             menu:display(mousePos)
             return true
@@ -1667,7 +1667,7 @@ function init()
     battleWindow.onMousePress = function(widget, mousePos, button)
         if button == MouseRightButton then
             local menu = g_ui.createWidget('PopupMenu')
-            menu:addOption('Edit Name', function() mainInstance:onMenuAction('editBattleListName') end)
+            menu:addOption(tr('Edit Name'), function() mainInstance:onMenuAction('editBattleListName') end)
             menu:display(mousePos)
             return true
         end
