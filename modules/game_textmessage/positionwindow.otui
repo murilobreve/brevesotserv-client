@@ -14,7 +14,7 @@ ScreenMessagesWindow < MythosWindow
 
   Label
     id: help
-    !text: tr('Where the look, loot and warning messages show. Hotkey messages stay in the middle.')
+    !text: tr('Where the look, warning and event messages show.')
     anchors.top: prev.bottom
     margin-top: 4
     anchors.left: parent.left
@@ -103,7 +103,7 @@ ScreenMessagesWindow < MythosWindow
 
   MythosButton
     id: centerButton
-    !text: tr('Middle')
+    !text: tr('Default')
     width: 64
     anchors.right: prev.left
     anchors.bottom: parent.bottom

@@ -274,21 +274,23 @@ function consoleController:onInit()
 
     -- tibia like hotkeys
     local gameRootPanel = modules.game_interface.getRootPanel()
-    Keybind.new("Chat Channel", "Next Channel", "Tab", "")
+    -- (Tab is the next monster's: game_battle; the browser keeps Ctrl+Tab
+    -- and Ctrl+PageDown for its own tabs)
+    Keybind.new("Chat Channel", "Next Channel", "Alt+Right", "")
     Keybind.bind("Chat Channel", "Next Channel", {
         {
           type = KEY_PRESS,
           callback = function() consoleTabBar:selectNextTab() end,
         }
-      }, consolePanel)
+      }, gameRootPanel)
 
-    Keybind.new("Chat Channel", "Previous Channel", "Shift+Tab", "")
+    Keybind.new("Chat Channel", "Previous Channel", "Alt+Left", "")
     Keybind.bind("Chat Channel", "Previous Channel", {
         {
           type = KEY_PRESS,
           callback = function() consoleTabBar:selectPrevTab() end,
         }
-    }, consolePanel)
+    }, gameRootPanel)
     Keybind.new("Chat", "Send current chat line", { [CHAT_MODE.ON] = "Enter", [CHAT_MODE.OFF] = "" }, "")
     Keybind.bind("Chat", "Send current chat line", {
         {

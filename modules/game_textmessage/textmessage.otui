@@ -10,33 +10,29 @@ Panel
   anchors.fill: gameMapPanel
   focusable: false
 
+  // looks, warnings and events: one at a time (textmessage.lua, notice),
+  // near the top of the map, clear of the character
   Panel
     id: centerTextMessagePanel
     layout:
       type: verticalBox
       fit-children: true
-    width: 303
+    width: 380
     anchors.centerIn: parent
 
-    TextMessageLabel
-      id: highCenterLabel
     TextMessageLabel
       id: middleCenterLabel
-    TextMessageLabel
-      id: lowCenterLabel
 
-  // spell and hotkey messages stay in the middle wherever the others go
-  Panel
-    id: fixedCenterPanel
-    layout:
-      type: verticalBox
-      fit-children: true
-    width: 303
-    anchors.centerIn: parent
-    margin-top: 60
-
-    TextMessageLabel
-      id: hotkeyCenterLabel
+  // the experience of the last kills, to the right of the character
+  TextMessageLabel
+    id: experienceLabel
+    font: verdana-9px-rounded
+    color: #d8d8d8
+    text-wrap: false
+    text-align: left
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.left: parent.horizontalCenter
+    margin-left: 168
 
   TextMessageLabel
     id: privateLabel
@@ -51,4 +47,11 @@ Panel
     anchors.bottom: parent.bottom
     anchors.horizontalCenter: parent.horizontalCenter
     margin-bottom: 7
+    width: 300
+
+  // what a hotkey used ("Usando: health potion"), over the status line
+  TextMessageLabel
+    id: hotkeyCenterLabel
+    anchors.bottom: statusLabel.top
+    anchors.horizontalCenter: parent.horizontalCenter
     width: 300
