@@ -65,6 +65,7 @@ locale = {
     ["Potions: Gersao sells them, beside Ventera's temple."] = "Poções: o Gersao vende, ao lado do templo de Ventera.",
     ["Loot & Potions"] = "Compra loot, vende poções",
     ["Help"] = "Ajuda",
+    ["No reward chest in the list: people come here for the loot and the experience of its monsters."] = "Sem baú de prêmio na lista: aqui se vem pelo loot e pela XP dos monstros.",
     -- the words of the first screen, the shops and the hotkeys (2026-12-23)
     ["Talk"] = "Falar",
     ["Inspect"] = "Inspecionar",

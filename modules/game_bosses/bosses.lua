@@ -887,7 +887,7 @@ renderDetail = function()
     l.lootWait:setText(tr('Carregando o loot...'))
     l.lootWait:setVisible(loot == nil)
     if loot and #loot == 0 then
-        l.lootWait:setText(tr('Sem loot na lista'))
+        l.lootWait:setText(tr('Este boss não dropa itens: ele dá XP, e Hunt Points no Difícil e no Insano.'))
         l.lootWait:setVisible(true)
     end
     l.strongTitle:setVisible(loot ~= nil and #loot > 0 and subtab == 'loot')

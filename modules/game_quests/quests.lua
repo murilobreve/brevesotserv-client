@@ -535,7 +535,9 @@ local function renderCard()
     -- a quest of the teleport room with no reward to show
     local nothing = quest.wall and not hasPicks
     body.nothing:setVisible(nothing)
-    body.nothing:setText(nothing and tr('The reward of this quest is not listed here yet.') or '')
+    body.nothing:setText(nothing and (hasMonsters and not quest.name:lower():find('mount')
+        and tr('No reward chest in the list: people come here for the loot and the experience of its monsters.')
+        or tr('The reward of this quest is not listed here yet.')) or '')
 
     -- back to the top; the bar scrolls only when there is more than fits
     ui.bodyScroll:setValue(0)

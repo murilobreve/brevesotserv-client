@@ -183,7 +183,7 @@ WIKI_PAGES.start = {
               { 'Voltar à cidade', 'Botão Caçar, Voltar à cidade: o personagem anda até o portal da hunt, sobe a escada se precisar, e volta para o templo.' },
               { 'Se morrer', 'Você volta ao templo da cidade e perde um pouco de experiência. Caçar leva você de novo à hunt.' },
               { 'Fugir', 'O portal por onde você chegou é área protegida: lá ninguém ataca você.' },
-              { 'Gastar', 'Tasks, bosses e War Room dão Hunt Points. Gaste em Evoluir, Loja de Hunt Points.' },
+              { 'Gastar', 'Tasks, bosses no Difícil ou Insano e a War Room dão Hunt Points. Gaste em Evoluir, Loja de Hunt Points.' },
               { 'Mudar a roupa', 'Botão direito no seu personagem, Roupa e montaria.' },
           } },
         { 'links', { 'hunttasks', 'huntboard', 'welcome' } },
