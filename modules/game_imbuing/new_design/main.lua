@@ -3,16 +3,7 @@ local function commaValue(amount)
     return "0"
   end
 
-  local formatted = tostring(amount)
-  while true do
-    local nextValue, changes = string.gsub(formatted, "^(-?%d+)(%d%d%d)", '%1,%2')
-    formatted = nextValue
-    if changes == 0 then
-      break
-    end
-  end
-
-  return formatted
+  return comma_value(amount)
 end
 
 local function capitalize(str)

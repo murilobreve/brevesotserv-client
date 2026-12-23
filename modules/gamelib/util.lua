@@ -74,16 +74,28 @@ function short_text(text, chars_limit)
     return string.sub(text, 1, chars_limit - 3) .. "..."
 end
 
-function formatMoney(amount, separator)
-  local patternSeparator = string.format("%%1%s%%2", separator)
-  local formatted = amount
-  while true do
-    formatted, k = string.gsub(formatted, "^(-?%d+)(%d%d%d)", patternSeparator)
-    if (k==0) then
-      break
+-- (the separator is the language's; the callers' own is an older habit)
+function formatMoney(amount)
+    return comma_value(amount)
+end
+
+-- tr() with every number of its text as the language writes it: "%d coins"
+-- and 2200 -> "2.200 coins"
+function trNumbers(text, ...)
+    local args = { ... }
+    for i = 1, select('#', ...) do
+        args[i] = type(args[i]) == 'number' and comma_value(args[i]) or tostring(args[i])
     end
-  end
-  return formatted
+    -- (without arguments tr gives the translated template back)
+    return string.format((tr(text):gsub('%%d', '%%s')), unpack(args))
+end
+
+-- 46 -> "46 oz", 2.7 -> "2,7 oz", 0.35 -> "0,35 oz"
+function weightText(oz)
+    local _, decimal = localeSeparators()
+    local text = string.format('%.2f', tonumber(oz) or 0):gsub('0+$', ''):gsub('%.$', '')
+    local whole, rest = text:match('^(%d+)%.?(%d*)$')
+    return comma_value(whole or text) .. (rest and rest ~= '' and decimal .. rest or '') .. ' oz'
 end
 
 function setStringColor(str, color)
@@ -115,13 +127,7 @@ function convertLongGold(amount, shortValue, normalized)
       amount = math.floor(amount / 1000)
     end
   
-    local formatted = amount
-    while true do
-      formatted, k = string.gsub(formatted, "^(-?%d+)(%d%d%d)", '%1,%2')
-      if (k==0) then
-        break
-      end
-    end
+    local formatted = comma_value(amount)
   
     if fomarType == 1 then
       formatted = formatted .. " kk"

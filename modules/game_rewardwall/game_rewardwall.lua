@@ -848,7 +848,7 @@ function onTextChangeChangeNumber(getPanel)
     local text = string.format("You have selected [color=%s]%d[/color] of %d reward items", color, alreadyUsed,
         getPanel.itemsToSelect)
     windowsPickWindow:getChildById('rewardLabel'):parseColoredText(text)
-    getPanel:getChildById('weight'):setText(string.format("%.2f oz", actualUsed[itemId] * getPanel.totalWeight))
+    getPanel:getChildById('weight'):setText(weightText(actualUsed[itemId] * getPanel.totalWeight))
     local totalWeight = 0
     for i, widget in pairs(getPanel:getParent():getChildren()) do
         local weightLabel = widget:getChildById('weight')

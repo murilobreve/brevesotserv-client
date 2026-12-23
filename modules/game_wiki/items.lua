@@ -68,11 +68,6 @@ local function titleCase(text)
     return WIKI_TEXT.titleCase(text)
 end
 
--- 2.7 -> "2,70"
-local function weight(oz)
-    return (string.format('%.2f', tonumber(oz) or 0):gsub('%.', ','))
-end
-
 local function vocationNames(letters)
     local names = {}
     for letter in tostring(letters or ''):gmatch('%a') do
@@ -305,7 +300,7 @@ local function statRows(d)
     if (tonumber(d.slots) or 0) > 0 then
         table.insert(rows, { T('Slots de imbuement'), tostring(d.slots) })
     end
-    table.insert(rows, { T('Peso'), T('%s oz', weight(d.weight)) .. (d.stackable and T(' (empilha)') or '') })
+    table.insert(rows, { T('Peso'), weightText(d.weight) .. (d.stackable and T(' (empilha)') or '') })
     for _, line in ipairs(d.lines or {}) do
         table.insert(rows, { T('Descrição'), L(line) })
     end
@@ -457,7 +452,7 @@ function WIKI_BUILDERS.itemhead(parent, block)
         table.insert(left, line((STATS[stat.label] or stat.label) .. ':', L(HANDS[stat.value] or stat.value)))
     end
     if #left == 0 then
-        table.insert(left, line('Peso:', T('%s oz', weight(d.weight))))
+        table.insert(left, line('Peso:', weightText(d.weight)))
     end
     head.left:setColoredText(table.concat(left, '\n'))
 
