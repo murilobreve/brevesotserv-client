@@ -42,7 +42,7 @@ local function monsters()
         end
     end
     for _, step in ipairs(state and state.trail and state.trail.steps or {}) do
-        add(step.name, step.name)
+        add(step.record or step.name, step.record or step.name)
     end
     for _, choice in ipairs(tasks and tasks.getChoices and tasks.getChoices() or {}) do
         add(choice.name, choice.label)
