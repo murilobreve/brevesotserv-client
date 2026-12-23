@@ -462,6 +462,16 @@ function request(name)
     send({ action = 'open' })
 end
 
+-- the menu's "Roulette" row: always its own page, not the last one seen
+function openRoulette()
+    local window = Forge.window()
+    if window and window:isVisible() and window.tabs.tabRoll:isOn() then
+        hide()
+    else
+        openPage('roll')
+    end
+end
+
 function hide()
     local window = Forge.window()
     if not window then
@@ -508,7 +518,7 @@ end
 
 local function onGameStart()
     if not featureButton and modules.game_brevespanel then
-        featureButton = modules.game_brevespanel.addFeature('bonus', toggle)
+        featureButton = modules.game_brevespanel.addFeature('bonus', openRoulette)
     end
     if not totalsButton and modules.game_brevespanel then
         totalsButton = modules.game_brevespanel.addFeature('mybonuses', function() openPage('totals') end)
