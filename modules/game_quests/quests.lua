@@ -271,6 +271,21 @@ local function shown(quest)
     return true
 end
 
+-- the foot of the window when no message is there: a player far below every
+-- quest reads from which level they start
+local function footNote()
+    local lowest
+    for _, quest in ipairs(state and state.quests or {}) do
+        local need = recommended(quest)
+        if need > 0 and (not lowest or need < lowest) then
+            lowest = need
+        end
+    end
+    local far = lowest and (state.level or 0) < lowest * 0.75
+    ui.message:setText(far and tr('Quests start at level %d.', lowest) or '')
+    ui.message:setColor(RISKY)
+end
+
 local function showMessage(text, ok)
     if not window then
         return
@@ -283,7 +298,7 @@ local function showMessage(text, ok)
     messageEvent = scheduleEvent(function()
         messageEvent = nil
         if window then
-            ui.message:setText('')
+            footNote()
         end
     end, 8000)
 end
@@ -747,7 +762,7 @@ function refreshList()
     local list = ui.list
     list:destroyChildren()
     rows = {}
-    local first, firstKey, keep
+    local first, firstKey, given, givenKey, keep
     local count = 0
     for _, quest in ipairs(ordered()) do
         if shown(quest) then
@@ -756,14 +771,22 @@ function refreshList()
             if not first then
                 first, firstKey = row, quest.key
             end
+            -- (it opens on the first one that shows what it gives)
+            if not given and #rewardsFor(quest) > 0 then
+                given, givenKey = row, quest.key
+            end
             if quest.key == selectedKey then
                 keep = row
             end
         end
     end
     updateStatuses()
+    if not messageEvent then
+        footNote()
+    end
     ui.empty:setVisible(first == nil)
     ui.empty:setText(tr('No quest found.'))
+    first, firstKey = given or first, givenKey or firstKey
     local focus = keep or first
     if focus then
         list:focusChild(focus, KeyboardFocusReason)
