@@ -300,7 +300,7 @@ local function updateChoice()
     local have = selling() and (quantity[entry] or 0) or player and player:getInventoryCount(entry.id) or 0
     panel.have:setText(tr('you have %s', gold(have)))
     panel.weight:setVisible(not selling())
-    panel.weight:setText(tr('weighs %s oz', oneDecimal(entry.weight * math.max(1, amount))))
+    panel.weight:setText(tr('weighs %s', weightText(entry.weight * math.max(1, amount))))
 
     for _, id in ipairs({ 'less', 'more', 'amount' }) do
         panel[id]:setEnabled(most > 0 and not orders)
@@ -427,6 +427,9 @@ local function fillRow(row, entry)
             have = tr('you have %s', gold(count))
             if isLoot(entry) and not goes(entry) then
                 have = have .. ', ' .. tr('put aside')
+            end
+            if not isLoot(entry) then
+                have = have .. ', ' .. tr('not in Sell all')
             end
             price = withCurrency(entry.price * count)
             each = count > 1 and tr('%s each', gold(entry.price)) or ''
@@ -556,6 +559,7 @@ end
 local function updateSellAll()
     local button = window.goods.tools.sellAll
     button:setVisible(selling())
+    window.goods.tools.why:setVisible(false)
     if not selling() then
         return
     end
@@ -566,6 +570,11 @@ local function updateSellAll()
     end
     local list = lootList()
     local _, worth = sumOf(list, goes)
+    -- (tools, bags and what this NPC sells never go in it: a grey button
+    -- would not say so, and a disabled one takes no tooltip)
+    local why = window.goods.tools.why
+    why:setVisible(#list == 0 and #current > 0)
+    button:setVisible(#list > 0 or #current == 0)
     button:setEnabled(#list > 0 and not orders)
     button:setText(worth > 0 and tr('Sell all: %s', withCurrency(worth)) or tr('Sell all'))
 end
