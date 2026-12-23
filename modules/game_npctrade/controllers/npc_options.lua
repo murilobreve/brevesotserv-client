@@ -15,12 +15,12 @@ function controllerNpcTrader:onOptionsClick()
         -- no "Ignore Capacity": the server never sells more than the player carries
         self.ignoreCapacity = false
         if self.currencyId == controllerNpcTrader.DEFAULT_CURRENCY_ID then
-            menu:addCheckBox("Buy with Backpack", self.buyWithBackpack, function(widget, checked)
+            menu:addCheckBox(tr("Buy with Backpack"), self.buyWithBackpack, function(widget, checked)
                 self:toggleBuyWithBackpack()
             end)
         end
     else
-        menu:addCheckBox("Sell Equipped", not self.ignoreEquipped, function(widget, checked)
+        menu:addCheckBox(tr("Sell Equipped"), not self.ignoreEquipped, function(widget, checked)
             self:toggleIgnoreEquipped()
         end)
     end

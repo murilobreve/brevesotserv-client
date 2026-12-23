@@ -73,7 +73,10 @@ function controllerNpcTrader:onOpenNpcTrade(items, currencyId, currencyName)
     if isNewSession then
         -- Initial State
         local initialMode = controllerNpcTrader.BUY
-        if #controllerNpcTrader.buyItems > 0 then
+        if #controllerNpcTrader.sellItems > #controllerNpcTrader.buyItems then
+            -- a loot buyer (Gersao): the player came to sell
+            initialMode = controllerNpcTrader.SELL
+        elseif #controllerNpcTrader.buyItems > 0 then
             initialMode = controllerNpcTrader.BUY
         elseif #controllerNpcTrader.sellItems > 0 then
             initialMode = controllerNpcTrader.SELL
@@ -118,7 +121,7 @@ function controllerNpcTrader:setTradeMode(mode)
     end
     local toggleButton = self:findWidget("#toggleButton")
     if toggleButton then
-        toggleButton:setText(mode == controllerNpcTrader.BUY and "Buy" or "Sell")
+        toggleButton:setText(mode == controllerNpcTrader.BUY and tr("Buy") or tr("Sell"))
     end
 
     self.shouldFocusFirst = true

@@ -671,80 +671,60 @@ function setupButtonTooltip(button, isEmpty)
     end
 
     local cache = getButtonCache(button)
+    local key = tr('Key: %s', cache.hotkey or tr('no key'))
     if isEmpty then
-        local tooltip = "Action Button " .. button:getId()
-        local hotkeyDesc = cache.hotkey ~= nil and cache.hotkey or "None"
-        tooltip = tooltip .. "\n\nAction:  " .. "None"
-        tooltip = tooltip .. "\nHotkeys:  " .. hotkeyDesc
         if button.item then
-            button.item:setTooltip(tooltip)
+            button.item:setTooltip(tr('Empty slot: right-click to choose a spell, an item or a text') .. '\n' .. key)
         end
         return true
     end
 
-    local actionDesc = ""
+    -- a fact a line: what it does, then its cost, then its key
+    local lines = {}
     local spellData = cache.spellData
-    local function spellStatsTooltip(data)
-        if not data then
-            return ""
+    local function addSpellStats(data)
+        if data then
+            lines[#lines + 1] = tr('Mana: %s', data.mana or 0)
+            lines[#lines + 1] = tr('Waits %ss', (data.exhaustion or 0) / 1000)
         end
-        local cooldown = ((data.exhaustion or 0) / 1000)
-        local mana = data.mana or 0
-        return " Cooldown:  " .. cooldown .. "s\n" .. "         Mana:  " .. mana
     end
 
     if cache.actionType == UseTypes["chatText"] then
         if not cache.isSpell then
-            actionDesc = 'Say: "' .. lineBreaks(cache.param, 44, 36) .. '"\n'
-            actionDesc = actionDesc .. "Auto sent:  " .. (cache.sendAutomatic and "Yes" or "No")
+            lines[1] = tr('Say: %s', '"' .. lineBreaks(cache.param, 44, 36) .. '"')
         else
-            actionDesc = "Cast " .. Spells.getSpellNameByWords(spellData.words) .. "\n"
-            actionDesc = actionDesc .. "   Formula:  " .. cache.param .. "\n"
-            actionDesc = actionDesc .. spellStatsTooltip(spellData)
+            lines[1] = tr('Spell: %s', Spells.getSpellNameByWords(spellData.words))
+            lines[2] = tr('Words: %s', cache.param)
+            addSpellStats(spellData)
         end
     elseif cache.actionType == UseTypes["specialAction"] then
         local specialAction = getActionBarSpecialAction(cache.specialAction)
-        actionDesc = specialAction and specialAction.text or "Unknown action"
+        lines[1] = specialAction and tr(specialAction.text) or tr('Unknown action')
     elseif cache.actionType == UseTypes["passiveAbility"] then
-        actionDesc = "Gift of Life"
+        lines[1] = 'Gift of Life'
     else
-        actionDesc = UseTypesTip[cache.actionType]
-        if actionDesc == nil then
-            actionDesc = "Use %s"
-        end
-
+        local use = UseTypesTip[cache.actionType] or 'Use %s'
         if cache.actionType == UseTypes["Equip"] and button.item then
             local itemName = getItemNameById(button.item:getItem():getId()) ..
                                  ((cache.upgradeTier and cache.upgradeTier > 0) and " (Tier " .. cache.upgradeTier ..
                                      ")" or "")
-            actionDesc = tr(actionDesc, (button.item:isChecked() and "Unequip" or "Equip"), itemName)
+            lines[1] = tr(button.item:isChecked() and 'Unequip' or 'Equip') .. ' ' .. itemName
         elseif button.item and button.item:getItem() then
-            actionDesc = tr(actionDesc, getItemNameById(button.item:getItem():getId()))
+            lines[1] = tr(use, getItemNameById(button.item:getItem():getId()))
+        else
+            lines[1] = tr(use, '')
         end
-
-        local itemCount = player:getInventoryCount(button.cache.itemId, button.cache.upgradeTier)
-        actionDesc = actionDesc .. "\n    Amount:  " .. itemCount
-        if cache.isRuneSpell and spellData then
-            actionDesc = actionDesc .. "\n" .. spellStatsTooltip(spellData)
+        lines[#lines + 1] = tr('You have %s', player:getInventoryCount(button.cache.itemId, button.cache.upgradeTier))
+        if cache.isRuneSpell then
+            addSpellStats(spellData)
         end
     end
 
-    local hotkeyDesc = cache.hotkey ~= nil and cache.hotkey or "None"
-    local tooltip = "Action Button " .. button:getId()
-
-    if cache.actionType == UseTypes["passiveAbility"] then
-        tooltip = tooltip .. "\n\n Passive Ability:  " .. actionDesc
-        tooltip = tooltip .. "\n            Hotkeys:  " .. hotkeyDesc
-    else
-        tooltip = tooltip .. "\n\n       Action:  " .. actionDesc
-        tooltip = tooltip .. "\n   Hotkeys:  " .. hotkeyDesc
-    end
-
+    lines[#lines + 1] = key
     if button.item then
-        button.item:setTooltip(tooltip)
+        button.item:setTooltip(table.concat(lines, '\n'))
     end
 end
-
 
 -- /*=============================================
 -- =       Animation Cooldown    =

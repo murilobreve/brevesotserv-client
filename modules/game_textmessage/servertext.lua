@@ -59,6 +59,9 @@ local EXACT = {
     ['A player with this name is not online.'] = 'Esse jogador não está online.',
     ['You already claimed your reward.'] = 'Você já pegou este prêmio.',
     ['No loot.'] = 'Sem loot.',
+    ['One minute of stamina has been refilled.'] = 'Voltou 1 minuto de stamina.',
+    ['You are no longer refilling stamina, since you left a regeneration zone.'] = 'A sua stamina parou de encher: você saiu da área de descanso.',
+    ['You are no longer refilling stamina, because your stamina is already full.'] = 'A sua stamina está cheia.',
     ['You are dead.'] = 'Você morreu.',
     ['Target lost.'] = 'Alvo perdido.',
     ['Attack: target lost.'] = 'Alvo perdido.',
@@ -122,6 +125,28 @@ local PATTERNS = {
     { '^You advanced to magic level (%d+)%.$', function(level) return 'Magic level ' .. level .. '!' end },
     { '^You advanced to (.+) level (%d+)%.$', function(name, level) return skill(name) .. ' subiu para ' .. level .. '.' end },
     { '^(.+) also advanced to level (%d+)%.$', function(names, level) return 'Também subiu para ' .. level .. ': ' .. skills(names) .. '.' end },
+    { '^Loot of (.+)$', function(rest)
+        -- (the {id|name|...} marks of the items stay as they came)
+        local name, items = rest:match('^(.-): (.*)$')
+        if not name then
+            return 'Loot de ' .. rest
+        end
+        name = name:gsub('^an? ', ''):gsub('^the ', '')
+        return 'Loot de ' .. name .. ': ' .. (items == 'nothing.' and 'nada.' or items)
+    end },
+    { '^You gained (%d+) experience points?%.(.*)$', function(exp, rest)
+        return 'Você ganhou ' .. exp .. ' de XP.' .. rest:gsub('VIP bonus', 'bônus VIP'):gsub('animus mastery bonus', 'bônus de animus mastery')
+    end },
+    { '^You lost (%d+) experience points?%.$', function(exp) return 'Você perdeu ' .. exp .. ' de XP.' end },
+    { '^(.+) gained (%d+) experience points?%.', function(who, exp) return who .. ' ganhou ' .. exp .. ' de XP.' end },
+    { '^Using one of (%d+) (.+)%.%.%.$', function(count, name) return 'Usando: ' .. name .. ' (você tinha ' .. count .. ').' end },
+    { '^Using one of (.+)%.%.%.$', function(name) return 'Usando: ' .. name .. '.' end },
+    { '^Using the last (.+)%.%.%.$', function(name) return 'Usando a última: ' .. name .. '.' end },
+    { '^In protection zone%. Recharging (%d+) stamina every (%d+) minutes%.$', function(gain, every)
+        return 'Área de descanso: +' .. gain .. ' min de stamina a cada ' .. every .. ' minutos.'
+    end },
+    { '^(%d+) minutes? of stamina has been refilled%.$', function(count) return 'Voltaram ' .. count .. ' min de stamina.' end },
+    { '^(%d+) of stamina has been refilled%.$', function(count) return 'Voltaram ' .. count .. ' min de stamina.' end },
     { '^No loot from (%d+) corpses%.$', function(corpses) return 'Nada em ' .. corpses .. ' corpos.' end },
     { '^You looted nothing from (%d+) corpses%.$', function(corpses) return 'Nada pego em ' .. corpses .. ' corpos.' end },
     { '^You looted (.+) from (%d+) corpses(.*)%.$', function(what, corpses, rest)

@@ -338,7 +338,7 @@ local function warningsOf(boss)
         lines[#lines + 1] = tr('Você já enfrentou esse boss nesta dificuldade: libera para você em %s.', longWait(lock))
     end
     if not canFight(boss) then
-        lines[#lines + 1] = tr('A alavanca pede level %d de todo o time.', gateOf(boss))
+        lines[#lines + 1] = tr('Todo o time precisa ter level %d para entrar.', gateOf(boss))
     end
     return lines
 end
@@ -690,7 +690,7 @@ local function renderDifficulty(panel, boss)
         left = math.max(0, (boss.dwait and boss.dwait[index - 1] or 0) - (os.time() - receivedAt))
         price = math.floor((boss.power or 0) * (level.goldPerLevel or 0))
     end
-    tile('Level', gate > 0 and gate .. '+' or tr('livre'), mine < gate and '#f75f5f' or nil, tr('O level que a alavanca pede'))
+    tile('Level', gate > 0 and gate .. '+' or tr('livre'), mine < gate and '#f75f5f' or nil, tr('O level para entrar'))
     tile('Entrada', price > 0 and tr('%s gold', shortNumber(price)) or tr('grátis'), nil,
         price > 0 and tr('%s gold por jogador', formatNumber(price)) or nil)
     if left > 0 then

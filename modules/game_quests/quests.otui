@@ -415,6 +415,7 @@ MythosWindow
       // a quest of the teleport room whose reward the scripts do not tell
       BrevesNote
         id: nothing
+        margin-top: 10
         height: 30
         text-auto-resize: false
 

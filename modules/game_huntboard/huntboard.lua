@@ -443,6 +443,13 @@ local function readRange(minEdit, maxEdit)
     return low or nil, high or nil
 end
 
+-- the player's own experience gain now, which every "XP per kill" counts:
+-- the simple view, the table, its filter and the details say one number
+local function expGain()
+    local skills = modules.game_skills
+    return skills and skills.getExperienceRate and skills.getExperienceRate() or 1
+end
+
 local function inRange(value, low, high)
     value = value or 0
     return (not low or value >= low) and (not high or value <= high)
@@ -496,7 +503,7 @@ local function matchesFilter(monster, filters)
             return false
         end
     end
-    if not inRange(monster.perKill, filters.xpMin, filters.xpMax)
+    if not inRange(monster.perKill * expGain(), filters.xpMin, filters.xpMax)
         or not inRange(monster.goldPerKill, filters.goldMin, filters.goldMax) then
         return false
     end
@@ -588,7 +595,7 @@ local SORT_HEADS = {
     { 'sortName', 'name', 'Monster', 'Name of the monster.' },
     { 'sortLevel', 'level', 'Lvl', 'The level the Hunt Tasks recommend for the monster.' },
     { 'sortHp', 'hp', 'HP', 'Its health while this rate lasts.' },
-    { 'sortXpKill', 'perKill', 'XP/kill', 'Experience per kill at this rate, before your own bonuses.' },
+    { 'sortXpKill', 'perKill', 'XP/kill', 'Experience per kill for you now.' },
     { 'sortGoldKill', 'gold', 'Gold/kill', 'Gold per kill at this loot rate, at the prices Gersao pays.' },
     { 'sortXpRate', 'xp', 'XP rate', 'The experience rate of this roll.' },
     { 'sortLootRate', 'loot', 'Loot rate', 'The loot rate of this roll.' },
@@ -772,15 +779,14 @@ local function showDetail(monster)
     -- its level, what hits harder in this roll, and the elements: weak to
     -- (green), resists (orange), immune to (dimmed); the words on hover
     Facts.fill(detail.level, { { 'level', monster.lvl or '-', color = color, tip = fit ~= '' and fit or nil },
-        monster.dmgMult > 1 and { 'risk', multText(monster.dmgMult * 10), color = '#f7a55f', tip = monster.hpMult > 1
+        monster.dmgMult >= 1.05 and { 'risk', multText(monster.dmgMult * 10), color = '#f7a55f', tip = monster.hpMult > 1
             and tr('Stronger at this rate: health x%.1f, damage x%.1f', monster.hpMult, monster.dmgMult) or tr('Hits harder at this rate: damage x%.1f', monster.dmgMult) } }, { gap = 16 })
     tile(detail.xpTile, tr('XP rate'), multText(monster.xp), xpTone(monster.xp))
     tile(detail.lootTile, tr('Loot rate'), multText(monster.loot), lootTone(monster.loot))
     tile(detail.rareTile, tr('Rare monsters'), multText(monster.rare), rareTone(monster.rare))
     -- what the player gets: the board's number times his own rate of now (a
     -- level 8 read 57 and got 12,937)
-    local skills = modules.game_skills
-    local gain = skills and skills.getExperienceRate and skills.getExperienceRate() or 1
+    local gain = expGain()
     tile(detail.killTile, tr('XP per kill'), formatShort(math.floor(monster.perKill * gain)))
     detail.killTile:setTooltip(tr('For you, now: your XP Gain Rate is counted.'))
     tile(detail.goldTile, tr('Gold per kill'), monster.goldPerKill and formatNumber(monster.goldPerKill) or '-', '#f7a55f')
@@ -851,12 +857,6 @@ local function showDetail(monster)
         tpButtons = kept
         updateTpButtons()
     end
-end
-
--- the player's own experience gain now, which every "XP per kill" counts
-local function expGain()
-    local skills = modules.game_skills
-    return skills and skills.getExperienceRate and skills.getExperienceRate() or 1
 end
 
 local function renderCards(first, last)
@@ -951,14 +951,14 @@ local function renderPage()
         row.level:setColor(lvl == 0 and '#c0c0c0' or mine >= lvl and '#60f860' or mine >= lvl * 0.75 and '#f7a55f' or '#f75f5f')
         row.health:setText(formatShort(monster.hpNow))
         row.health:setColor(monster.hpMult > 1 and '#f7a55f' or '#c0c0c0')
-        row.perKill:setText(formatShort(monster.perKill))
+        row.perKill:setText(formatShort(math.floor(monster.perKill * expGain())))
         row.perKill:setColor(xpTone(monster.xp))
         row.goldKill:setText(monster.goldPerKill and formatShort(monster.goldPerKill) or '-')
         setBar(row.xpBar, monster.xp)
         setBar(row.lootBar, monster.loot, rates.lootMax, lootTone)
         setBar(row.rareBar, monster.rare, rates.rareMax, rareTone)
-        local tooltip = tr('%s\nExperience: %s x %.1f = %s per kill (before your own bonuses)\nLoot: %.1fx the normal drop chances', monster.name,
-            formatNumber(monster.exp), monster.xp / 10, formatNumber(monster.perKill), monster.loot / 10)
+        local tooltip = tr('%s\n%s XP per kill for you now (XP rate x%.1f)\nLoot: %.1fx the normal drop chances', monster.name,
+            formatNumber(math.floor(monster.perKill * expGain())), monster.xp / 10, monster.loot / 10)
         if monster.goldPerKill then
             tooltip = tooltip .. '\n' .. tr('Gold: %s x %.1f = %s per kill (average, at the prices Gersao pays)',
                 formatNumber(monster.gold), monster.loot / 10, formatNumber(monster.goldPerKill))
@@ -1137,7 +1137,7 @@ local function setupFilterPanel()
     for _, id in ipairs(RANGE_BOXES) do
         section[id]:setTooltip(hint)
     end
-    section.xpLabel:setTooltip(tr('Experience per kill at this rate, before your own bonuses: the XP/kill column.'))
+    section.xpLabel:setTooltip(tr('Experience per kill for you now: the XP/kill column.'))
     section.goldLabel:setTooltip(tr('Gold per kill at this loot rate, at the prices Gersao pays: the Gold/kill column.'))
     section.levelLabel:setTooltip(tr('The level the Hunt Tasks recommend for the monster.'))
     section.rateBox:setTooltip(tr('Jackpot: XP 3.5x+ or loot 2.5x+.'))

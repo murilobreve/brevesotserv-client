@@ -1950,6 +1950,11 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
         return
     end
 
+    if isNpcMode then
+        -- (drawn in the player's language; the {words} stay the server's)
+        message = modules.game_textmessage.ServerText.npc(message)
+    end
+
     speaktype = SpeakTypes[mode]
 
     if not speaktype then
@@ -2047,7 +2052,7 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
 end
 
 function onOpenChannel(channelId, channelName)
-    local tab = addChannel(channelName, channelId)
+    local tab = addChannel(tr(channelName), channelId)
     if channelId == OWNER_CHANNEL_ID and tab then
         tab.ownerPrivateChannel = true
         ownPrivateName = channelName

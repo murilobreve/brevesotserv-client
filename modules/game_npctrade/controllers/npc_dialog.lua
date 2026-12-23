@@ -65,7 +65,7 @@ end
 local function buildTalkingToEntry(npcName, timestamp)
     local prefix = timestamp and (timestamp .. " ") or ""
     return {
-        text = prefix .. "talking to " .. npcName,
+        text = prefix .. tr("Talking to %s", npcName),
         color = NPC_DIALOG_HEADER_COLOR
     }
 end
@@ -149,6 +149,7 @@ function controllerNpcTrader:initNpcWindow(creature, buttons)
     if not self.ui or not self.ui:isVisible() then
         self:loadHtml('templates/game_npctrader.html')
     end
+    self:translateWindow()
     self:setupWindowDragBehavior()
     local creatureOutfit = self:findWidget("#creatureOutfit")
     if creatureOutfit then
@@ -159,6 +160,71 @@ function controllerNpcTrader:initNpcWindow(creature, buttons)
         end
     end
     self:cloneConsoleMessages()
+end
+
+-- the template's own words, in the player's language
+function controllerNpcTrader:translateWindow()
+    for id, text in pairs({ tabBuy = 'Buy', tabSell = 'Sell', amountLabel = 'Amount', totalLabel = 'Total',
+        toggleButton = 'Buy', sellLootButton = 'Sell all' }) do
+        local widget = self:findWidget('#' .. id)
+        if widget then
+            widget:setText(tr(text))
+        end
+    end
+    local all = self:findWidget('#sellLootButton')
+    if all then
+        all:setTooltip(tr('Sells everything in your bags that this NPC buys. Equipped items, rarity items, tools and the supplies this NPC sells are kept.'))
+    end
+    for class, text in pairs({ inputConsole = 'Type here to chat', tradeSearchInput = 'Search' }) do
+        local input = self:findWidget('.' .. class)
+        if input then
+            -- (setPlaceholder is not bound to Lua: the style attribute does it)
+            input:mergeStyle({ placeholder = tr(text) })
+        end
+    end
+end
+
+-- what a button of the NPC says, in words (the click still sends the server's)
+local BUTTON_TIPS = { yes = 'Yes', no = 'No', bye = 'End the conversation', trade = 'See what it buys and sells',
+    ['deposit all'] = 'Deposit all your gold', withdraw = 'Withdraw gold', balance = 'See your balance', sail = 'Travel' }
+
+function controllerNpcTrader:buttonTip(text)
+    local tip = BUTTON_TIPS[tostring(text or ''):lower()]
+    return tip and tr(tip) or text
+end
+
+-- a NPC the player clicked opens its shop at once: the greeting asked for one
+-- more click on a small icon (gameinterface.lua, talkToNpc, says which NPC)
+local TRADE_ICONS = {
+    [KeywordButtonIcon.KEYWORDBUTTONICON_GENERALTRADE] = true,
+    [KeywordButtonIcon.KEYWORDBUTTONICON_POTIONTRADE] = true,
+    [KeywordButtonIcon.KEYWORDBUTTONICON_EQUIPMENTTRADE] = true,
+}
+local clicked -- { name, at }
+
+function expectShop(name)
+    clicked = { name = name, at = g_clock.millis() }
+end
+
+local function openShop(creature, buttons)
+    local expected = clicked
+    if not expected or creature:getName() ~= expected.name or g_clock.millis() - expected.at > 12000 then
+        return
+    end
+    clicked = nil
+    local word
+    for _, button in ipairs(buttons or {}) do
+        if TRADE_ICONS[button.id] then
+            if word then
+                return -- several shops: the player picks one
+            end
+            word = button.text
+        end
+    end
+    local tab = word and modules.game_console.consoleTabBar:getTab('NPCs')
+    if tab then
+        modules.game_console.sendMessage(word, tab)
+    end
 end
 
 function onNpcChatWindow(data)
@@ -175,6 +241,7 @@ function onNpcChatWindow(data)
     local creature = g_map.getCreatureById(data.npcIds[#data.npcIds])
     if creature then
         controllerNpcTrader:initNpcWindow(creature, data.buttons)
+        openShop(creature, data.buttons)
     end
 end
 
@@ -208,7 +275,7 @@ function onNpcTalk(name, level, mode, text, channelId, creaturePos)
             end
             local fullText = text
             if mode == MessageModes.NpcFrom or mode == MessageModes.NpcFromStartBlock then
-                fullText = name .. " says: " .. text
+                fullText = name .. ": " .. modules.game_textmessage.ServerText.npc(text)
             elseif mode == MessageModes.NpcTo then
                 fullText = name .. ": " .. text
             end

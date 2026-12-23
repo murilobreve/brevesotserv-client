@@ -132,7 +132,7 @@
 
 
         <div id="panelBotons" placement="bottom-left" class="panelBotons">
-            <button *for="local buttonData in self.buttons" class="npc-button" *tooltip="buttonData.text"
+            <button *for="local buttonData in self.buttons" class="npc-button" *tooltip="self:buttonTip(buttonData.text)"
                 *icon-clip="self:getIconClip(buttonData.id)" onclick="self:onConsoleTextClicked(buttonData.text)">
 
             </button>
@@ -180,11 +180,11 @@
                 onchange="self:onAmountScrollBarChange(event.value)" disabled />
 
             <div class="tradeRow">
-                <label class="tradeFooterLabel" text="Amount"></label>
+                <label id="amountLabel" class="tradeFooterLabel" text="Amount"></label>
                 <input id="amountInput" class="tradeFooterAmountInput colorWhite bgDark borderGrey" *text="self.amount" onchange="self:onAmountInputChange(event)" />
             </div>
             <div class="tradeRow">
-                <label class="tradeFooterLabel" text="Total"></label>
+                <label id="totalLabel" class="tradeFooterLabel" text="Total"></label>
                 <label class="tradeFooterValue tradeTotalValue" *text="self:formatGold(self.totalPrice) .. ' gp'"></label>
             </div>
             <div class="tradeRow">

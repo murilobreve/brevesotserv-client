@@ -643,7 +643,7 @@ local function renderClock(box, kind)
         box.time:setColor('#c0c0c0')
         local medal, limit, color = nextMedal(kind)
         if time and medal then
-            box.note:setText(say('%s até %s', '%s by %s', medal, clockText(limit)))
+            box.note:setText(say('medalha de %s até %s', '%s medal by %s', medal, clockText(limit)))
             box.note:setColor(color)
         elseif time then
             box.note:setText('Bronze')
@@ -1736,10 +1736,6 @@ renderTrailList = function()
             row.star:setMarginLeft(row.name:getTextSize().width + 8)
             row.star:setTooltip(say('Marco: bônus de Hunt Points', 'Milestone: bonus Hunt Points'))
             row.name:setTooltip(step.variants and step.variants ~= '' and tr('Valem: %s.', step.variants) or '')
-            Facts.fill(row.facts, {
-                { 'level', step.level or 0, color = readiness(step.level) },
-                { 'kills', formatNumber(step.need or 0) },
-            }, { gap = 14, phantom = true })
             row.onClick = function()
                 trailShown = i ~= trail.index and i or nil
                 addEvent(function()
@@ -1757,6 +1753,15 @@ renderTrailList = function()
         local row = panel.list:getChildById('step' .. i)
         if row then
             row:setVisible(trailMatches(steps[i]))
+            -- (the level's colour follows the player's own level)
+            local tone = readiness(steps[i].level)
+            if row.tone ~= tone then
+                row.tone = tone
+                Facts.fill(row.facts, {
+                    { 'level', steps[i].level or 0, color = tone },
+                    { 'kills', formatNumber(steps[i].need or 0) },
+                }, { gap = 14, phantom = true })
+            end
             row.mark:setVisible(i ~= trail.index or trail.finished)
             row.mark:setImageSource(Facts.icon(i <= done and 'done' or 'lock'))
             row.mark:setOpacity(i <= done and 1 or 0.45)

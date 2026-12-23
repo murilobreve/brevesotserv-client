@@ -206,7 +206,10 @@ optionsController = Controller:new()
 optionsController:setUI('mainoptionspanel', modules.game_interface.getMainRightPanel())
 
 function optionsController:onInit()
-    createButton_large('Store shop', tr('Store shop'), '/images/options/store_large', toggleStore,
+    -- (the word is drawn in the picture: one for each language)
+    local locale = modules.client_locales and modules.client_locales.getCurrentLocale()
+    local picture = locale and locale.name == 'pt' and '/images/options/store_large_pt' or '/images/options/store_large'
+    createButton_large('Store shop', tr('Store shop'), picture, toggleStore,
     false, 8)
 
     if not optionPanel then

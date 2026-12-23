@@ -1517,7 +1517,7 @@ renderChests = function()
     p.odds:setHeight(8 + 14 * math.max(1, #(chosen and chosen.tiers or {})))
     p.odds:setVisible(showOdds)
     local toggle = p.openRow.oddsToggle
-    toggle:setText(tr(showOdds and 'Fechar' or 'Ver prêmios'))
+    toggle:setText(tr(showOdds and 'Ocultar prêmios' or 'Ver prêmios'))
     toggle:setTooltip(tr(string.format('O que pode sair de um %s e a chance de cada prêmio.', chosen and chosen.name or 'baú')))
     toggle.onClick = function()
         showOdds = not showOdds
@@ -1525,7 +1525,7 @@ renderChests = function()
             render()
         else
             p.odds:setVisible(showOdds)
-            toggle:setText(tr(showOdds and 'Fechar' or 'Ver prêmios'))
+            toggle:setText(tr(showOdds and 'Ocultar prêmios' or 'Ver prêmios'))
         end
     end
 

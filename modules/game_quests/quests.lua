@@ -384,6 +384,12 @@ local function renderFacts(facts, quest)
     end
     if quest.wall then
         local _, others = wallNames(quest)
+        if recommended(quest) > 0 then
+            fact(tr('Recommended level'), tostring(recommended(quest)), readiness(quest))
+        end
+        if #(quest.rewards or {}) > 0 then
+            fact(tr('What to do'), tr('Reach the chest at the end'))
+        end
         if #others > 0 then
             fact(tr('Also'), fitted(table.concat(others, ', '), 30), nil, table.concat(others, '\n'))
         end
@@ -513,13 +519,13 @@ local function renderCard()
     local hasMonsters = #monsters > 0
     body.monstersHead:setVisible(hasMonsters)
     body.monsters:setVisible(hasMonsters)
-    setHead(body.monstersHead, tr('Monsters'), #monsters > 4 and tr('the %d strongest of %d', 4, #monsters) or '')
+    setHead(body.monstersHead, quest.wall and tr('Monsters near the arrival') or tr('Monsters'), #monsters > 4 and tr('the %d strongest of %d', 4, #monsters) or '')
     fitGrid(body.monsters)
 
     -- a quest of the teleport room with no reward to show
     local nothing = quest.wall and not hasPicks
     body.nothing:setVisible(nothing)
-    body.nothing:setText(nothing and tr('The reward of this quest is not listed.') or '')
+    body.nothing:setText(nothing and tr('The reward of this quest is not listed here yet.') or '')
 
     -- back to the top; the bar scrolls only when there is more than fits
     ui.bodyScroll:setValue(0)
@@ -585,6 +591,10 @@ local function addRow(list, quest, even)
                 names[#names + 1] = titleCase(item.name)
             end
             info = table.concat(names, ', ')
+        end
+        if recommended(quest) > 0 then
+            info = tr('Level %d', recommended(quest)) .. (info ~= '' and DOT .. info or '')
+            row.info:setColor(readiness(quest))
         end
         row.info:setText(fitted(info, 46))
         if info == '' then

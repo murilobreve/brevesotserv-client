@@ -359,7 +359,8 @@ renderDetail = function()
         if event.open and not event.joined and event.blocked then
             note, noteColor = event.blocked, '#f7a55f'
         else
-            note = event.leave or ''
+            -- (how to leave: only to who is in)
+            note = event.joined and event.leave or ''
         end
     end
     detail.note:setText(note)
