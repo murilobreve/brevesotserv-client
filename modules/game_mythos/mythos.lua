@@ -311,17 +311,19 @@ local function renderWelcomeLine(w)
     local taken = w.taken or 0
     local nextDay = days[taken + 1]
     local status, color
+    -- (before its level nothing has begun: no "1 / 7" beside "level 20")
+    local early = taken < total and not w.today and (w.level or 0) < (w.minLevel or 0)
     if taken >= total then
         status, color = 'semana completa!', READY
     elseif w.today then
         status, color = 'amanhã: ' .. (nextDay and nextDay.text or ''), TEXT
-    elseif (w.level or 0) < (w.minLevel or 0) then
-        status, color = string.format('começa no level %d: %s', w.minLevel, nextDay and nextDay.text or ''), DIM
+    elseif early then
+        status, color = string.format('%d prêmios, a partir do level %d', total - taken, w.minLevel), DIM
     else
         status, color = '30 min hoje: ' .. (nextDay and nextDay.text or ''), RISKY
     end
     local row = g_ui.createWidget('MythosLinkRow', holder())
-    row.name:setText(tr(string.format('Primeira semana  %d / %d', math.min(total, taken + (w.today and 0 or 1)), total)))
+    row.name:setText(early and tr('Primeira semana') or tr(string.format('Primeira semana  %d / %d', math.min(total, taken + (w.today and 0 or 1)), total)))
     row.value:setText(tr(status))
     row.value:setColor(color)
     row:setTooltip(tr(string.format('Cada dia que você joga 30 minutos (level %d ou mais) paga um prêmio, um dia por vez.\nNão precisa ser seguido. Uma vez por personagem.\nClique para ver os sete dias.', w.minLevel or 20)))
@@ -1064,7 +1066,7 @@ local function renderFeats()
     if seals then
         local by = seals.byLevel or {}
         local cap = caption('SELOS', tostring(seals.total or 0))
-        cap:setTooltip(tr('Cada task feita dá o selo do monstro: +1% de dano contra ele por dificuldade (Normal, Difícil, Insano), para sempre. No nível 3, +3% de loot.'))
+        cap:setTooltip(tr('Cada task feita dá o selo do monstro: +1% de dano contra ele por dificuldade (Normal, Difícil, Insano), para sempre. No level 3, +3% de loot.'))
         if (seals.total or 0) == 0 then
             note('Um selo por monstro, ao terminar a task dele.', 1)
         end
@@ -1084,7 +1086,7 @@ local function renderFeats()
             for level = 1, 3 do
                 g_ui.createWidget('MythosSmallPip', cell.pips):setOn(level <= seal.level)
             end
-            cell:setTooltip(tr(string.format('%s\nSelo nível %d: +%d%% de dano%s', seal.name, seal.level, seal.level, seal.level >= 3 and ' e +3% de loot' or '')))
+            cell:setTooltip(tr(string.format('%s\nSelo level %d: +%d%% de dano%s', seal.name, seal.level, seal.level, seal.level >= 3 and ' e +3% de loot' or '')))
         end
     end
 
@@ -2000,11 +2002,11 @@ local DEMO_ROWS = {
       sub = { 'Uma task livre hoje mantém o bônus de +5 Hunt Points', 'One free task today keeps the bonus of +5 Hunt Points' },
       btn = { 'Caçar', 'Hunt' } },
     { id = 'taskboss:free', class = 1, left = 8040, icon = { pic = 'bosses' }, go = 'taskboss',
-      title = { 'Chefe da task: Grand Master Oberon', 'Task boss: Grand Master Oberon' },
+      title = { 'Boss da task: Grand Master Oberon', 'Task boss: Grand Master Oberon' },
       sub = { 'Restam 3 de 3 tentativas · Frost Dragon Hatchling no Difícil', '3 of 3 tries left · Frost Dragon Hatchling on Hard' },
       btn = { 'Enfrentar', 'Fight' } },
     { id = 'taskboss:linked', class = 1, left = 30000, icon = { pic = 'bosses' }, go = 'taskboss',
-      title = { 'Chefe da task: Morgaroth', 'Task boss: Morgaroth' },
+      title = { 'Boss da task: Morgaroth', 'Task boss: Morgaroth' },
       sub = { 'Restam 2 de 3 tentativas · Undead Dragon no Insano', '2 of 3 tries left · Undead Dragon on Insane' },
       btn = { 'Enfrentar', 'Fight' } },
     { id = 'season', class = 1, left = 191000, icon = { item = 3043 }, go = 'season',

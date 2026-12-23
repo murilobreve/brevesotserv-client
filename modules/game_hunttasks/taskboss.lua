@@ -8,7 +8,7 @@
 --     "Depois" leaves the pick in the strip's "Escolher relíquia" button
 --   - the bosses that wait (round 2, the server's 09_boss_arena.lua): a
 --     block under the strip for each (name and title, what it does, what it
---     pays, tries and the 24 h, "Enfrentar chefe"), and the tracker over the
+--     pays, tries and the 24 h, "Enfrentar boss"), and the tracker over the
 --     map with the same button, shown while a boss waits or a fight is on
 -- The server sends `state.build` with the state, `relicOffer` when an offer
 -- is made, `taskBoss` when a boss waits, is won or lost, and `bossStatus`
@@ -323,46 +323,42 @@ function TaskBuild.render(state)
             end
         end
     end
-    widget.title:setText(isPortuguese() and tr('Relíquias e chefe') or 'Relics and boss')
-    widget.title:setTooltip(tr('Em 1/3 e 2/3 das kills da task livre: três relíquias sorteadas, escolha uma (ou pule). Cada uma dá e cobra, e vale até o fim da task.\nCom a task completa, o chefe dela espera 24 h: clique em Enfrentar chefe quando quiser, vá com seu grupo para uma sala só de vocês e volte para onde estava.\nQuem ignora tudo isso não perde nada.'))
+    widget.title:setText(say('No caminho da task', 'On the way'))
+    widget.title:setTooltip('')
 
-    -- the relics held, or the places still to come
+    -- the relics: each in its place, with its name and what it gives, or what
+    -- it is and when it comes
     local held = {}
     for _, relic in ipairs(build.relics or {}) do
         held[relic.slot] = relic
     end
-    local names = {}
+    local need = tonumber(daily and daily.need) or 0
+    local offered = running and not build.forfeit and build.offer and tonumber(build.offer.slot)
     for slot = 1, 2 do
-        local cell = widget['relic' .. slot]
+        local cell, label = widget['relic' .. slot], widget['text' .. slot]
         local relic = held[slot]
+        local first, second = say('Relíquia (bônus)', 'Relic (a bonus)'), ''
+        local color = '#909090'
         if relic and relic.key then
             setCell(cell, relic.icon, nil, relicTooltip(relic))
-            names[#names + 1] = textOf(relic, 'name')
-        elseif relic and relic.skipped == 'lost' then
-            setCell(cell, 0, 'x', tr('Perdida (Tudo ou Nada)'))
+            local number, words = sideOf(relic, 'gain')
+            first, second, color = textOf(relic, 'name'), number .. ' ' .. words, '#60f860'
         elseif relic and relic.skipped then
-            setCell(cell, 0, '-', tr('Pulada'))
+            local lost = relic.skipped == 'lost'
+            second = lost and say('perdida', 'lost') or say('pulada', 'skipped')
+            setCell(cell, 0, '-', lost and say('Tudo ou Nada: você morreu.', 'All or Nothing: you died.') or '')
         else
-            setCell(cell, 0, slot == 1 and '1/3' or '2/3', tr('A relíquia de %s das kills', slot == 1 and '1/3' or '2/3'))
+            local at = math.ceil(need * slot / 3)
+            local now = offered == slot
+            second = now and say('escolha agora', 'pick it now') or build.forfeit and '' or say('com %d kills', 'at %d kills', at)
+            color = now and '#60f860' or '#909090'
+            setCell(cell, 0, now and '!' or '?', say('Com %d kills você escolhe 1 de 3 bônus.\nEle vale até o fim da task.', 'At %d kills you pick 1 of 3 bonuses.\nIt lasts until the task ends.', at))
         end
+        label.first:setText(first)
+        label.second:setText(second)
+        label.second:setColor(color)
+        label:setTooltip(cell:getTooltip())
     end
-    local lines = {}
-    if not running then
-        lines[1] = ''
-    else
-        lines[1] = table.concat(names, ', ')
-        if build.forfeit then
-            lines[#lines + 1] = tr('Tudo ou Nada: você morreu; esta task fica sem chefe.')
-        elseif build.offer then
-            -- (the button at the right says it)
-        elseif build.nextAt then
-            lines[#lines + 1] = isPortuguese() and tr('Próxima: %d kills', build.nextAt) or string.format('Next: %d kills', build.nextAt)
-        end
-    end
-    if lines[1] == '' then
-        table.remove(lines, 1)
-    end
-    widget.relicText:setText(table.concat(lines, '\n'))
 
     -- the boss: awake, waiting, or what this task's will be
     local boss = build.boss
@@ -377,11 +373,11 @@ function TaskBuild.render(state)
         local chestName = isPortuguese() and boss.chestName or boss.chestNameEn or boss.chestName
         chestTip = tr('Prêmio: %s', chestName or '')
         if boss.phase == 'awake' then
-            bossLines[1] = tr('Chefe: %s, acordado (%s)', boss.name or '', clock(boss.left))
+            bossLines[1] = tr('Boss: %s, acordado (%s)', boss.name or '', clock(boss.left))
         elseif boss.phase == 'waking' then
-            bossLines[1] = tr('Chefe: %s, acordando!', boss.name or '')
+            bossLines[1] = tr('Boss: %s, acordando!', boss.name or '')
         else
-            bossLines[1] = tr('Chefe: %s, esperando', boss.name or '')
+            bossLines[1] = tr('Boss: %s, esperando', boss.name or '')
         end
         bossLines[2] = boss.where and tr('Fora de %s, na próxima kill.', boss.where) or tr('Prêmio: %s', chestName or '')
     elseif running and build.preview then
@@ -399,25 +395,32 @@ function TaskBuild.render(state)
         if #names > 0 then
             chestName = table.concat(names, ', ')
         end
-        chestTip = tr('Caixas que o chefe desta task paga, com as relíquias de agora: %s.', chestName or '')
-        bossLines[1] = build.forfeit and tr('Sem chefe nesta task') or (preview.name or '')
-        bossLines[2] = not build.forfeit and (chestName or '') or nil
+        chestTip = say('Acabou a task, o boss espera você por 24 h.\nVença e ganhe a caixa: ela dá um item sorteado.', 'With the task done, the boss waits for you for 24 h.\nBeat it for the box: it gives an item at random.')
+        if build.forfeit then
+            bossLines[1] = say('Sem boss nesta task', 'No boss on this task')
+            chestTip = say('Tudo ou Nada: você morreu.', 'All or Nothing: you died.')
+        else
+            bossLines[1] = say('Boss no fim: %s', 'Boss at the end: %s', preview.name or '')
+            local many = #names > 1
+            bossLines[2] = not isPortuguese() and 'Pays: ' .. chestName or many and tr('Paga caixas: ') .. chestName or tr('Paga: Caixa de ') .. (chestName:gsub('^Caixa de ', ''):gsub('^Caixa ', ''))
+        end
     elseif type(build.bosses) == 'table' and #build.bosses > 0 then
         bossLines[1] = ''
     else
         -- (one line: the timed bonus may take the second)
-        bossLines[1] = isPortuguese() and tr('Chefe no fim') or 'Boss at the end'
-        chestTip = tr('Chefe: no fim da task, numa sala só sua.')
+        bossLines[1] = isPortuguese() and tr('Boss no fim') or 'Boss at the end'
+        chestTip = tr('Boss: no fim da task, numa sala só sua.')
     end
     if build.bonus then
         local bonus = tr('Bônus: +%d%% vs %s (%s)', math.floor((tonumber(build.bonus.pct) or 0) * 100 + 0.5), build.bonus.monster or '', clock(build.bonus.left))
         if #bossLines < 2 then
             bossLines[#bossLines + 1] = bonus
         else
-            widget.bossText:setTooltip(bonus)
+            chestTip = bonus .. '\n' .. chestTip
         end
     end
     setCell(widget.chest, chestItem, chestItem > 0 and '' or '?', chestTip)
+    widget.bossText:setTooltip(chestTip)
     widget.bossText:setText(table.concat(bossLines, '\n'))
 
     if type(build.bosses) == 'table' then
@@ -533,7 +536,7 @@ local function action(boss)
         end
         return say('Sair da sala', 'Leave the room'), 'confirm'
     end
-    return say('Enfrentar chefe', 'Face the boss'), { action = 'bossGo', kind = boss.kind }
+    return say('Enfrentar boss', 'Face the boss'), { action = 'bossGo', kind = boss.kind }
 end
 
 local function press(boss)
@@ -591,8 +594,8 @@ local function fillBlock(block, boss)
     block.name:setText(boss.name or '')
     -- the task's difficulty beside the name: its skulls and word
     TaskTier.fill(block.chip, boss.degree)
-    block.whose:setText(boss.kind == 'linked' and say('Chefe da Linked Task', 'Boss of the Linked Task')
-        or help and say('Chefe do grupo de %s', 'Boss of %s\'s group', boss.owner or '') or say('Chefe da task livre', 'Boss of the free task'))
+    block.whose:setText(boss.kind == 'linked' and say('Boss da Linked Task', 'Boss of the Linked Task')
+        or help and say('Boss do grupo de %s', 'Boss of %s\'s group', boss.owner or '') or say('Boss da task livre', 'Boss of the free task'))
     -- one line: what would lose him comes before the clock and the tries
     local line, color = stateLine(boss), '#c0c0c0'
     if boss.phase == 'wait' and not help then
@@ -600,7 +603,7 @@ local function fillBlock(block, boss)
         if boss.replacedBy then
             line, color = say('Some quando você acabar a task de %s', 'Gone when you end the %s task', boss.replacedBy), '#f7a55f'
         elseif boss.ton then
-            line, color = say('Tudo ou Nada: se morrer, perde o chefe', 'All or Nothing: die and he is gone'), '#f7a55f'
+            line, color = say('Tudo ou Nada: se morrer, perde o boss', 'All or Nothing: die and he is gone'), '#f7a55f'
         end
     elseif boss.phase == 'ready' or boss.phase == 'won' then
         color = '#60f860'
@@ -613,7 +616,7 @@ local function fillBlock(block, boss)
         tip = tip .. '\n' .. tr('+%d%% de experiência e loot contra %s por %d min, para quem estiver na sala na vitória.', math.floor(boss.bpct * 100 + 0.5), boss.monster or '', tonumber(boss.bmin) or 0)
     end
     if not help then
-        tip = tip .. '\n' .. tr('O chefe espera 24 h desde o fim da task.')
+        tip = tip .. '\n' .. tr('O boss espera 24 h desde o fim da task.')
             .. '\n' .. tr('Uma luta é uma tentativa (a morte do dono, o tempo ou sair da sala a gastam). Uma queda do servidor não conta.')
     end
     block:setTooltip(tip)
@@ -629,7 +632,8 @@ local function fillBlock(block, boss)
         local name = isPortuguese() and prize.name or prize.nameEn or prize.name
         if item == 0 then
             cell.count:setText('')
-            cell:setText(tr('HP'))
+            -- (Hunt Points: how many)
+            cell:setText(tostring(name or ''):match('%d+') or '')
         end
         cell:setTooltip((count > 1 and string.format('%dx %s', count, name or '') or (name or ''))
             .. (help and '\n' .. tr('O prêmio é do dono da task') or ''))
@@ -872,17 +876,17 @@ function TaskBuild.handlers.taskBoss(data)
     if data.phase == 'ready' and banner then
         if data.name then
             -- (two lines at most: a third went up under the title)
-            banner(tr('Chefe da task esperando!'), data.name .. tr(' espera 24 h: clique em Enfrentar chefe.'))
+            banner(tr('Boss da task esperando!'), data.name .. tr(' espera 24 h: clique em Enfrentar boss.'))
         else
-            banner(tr('Sala de chefe livre!'), tr('Clique em Entrar em até %d s.', tonumber(data.secs) or 60))
+            banner(tr('Sala de boss livre!'), tr('Clique em Entrar em até %d s.', tonumber(data.secs) or 60))
         end
     elseif data.phase == 'won' and TaskCall.showWon(data) then
         -- the big banner with the boss and its skulls (taskcall.lua)
         return
     elseif data.phase == 'won' and banner then
-        banner(tr('Chefe da task derrotado!'), tr('O prêmio é seu, e o bônus contra o monstro.'))
+        banner(tr('Boss da task derrotado!'), tr('O prêmio é seu, e o bônus contra o monstro.'))
     elseif data.phase == 'lost' and banner and data.text then
-        banner(tr('Chefe da task'), data.text)
+        banner(tr('Boss da task'), data.text)
     end
     -- (the state follows from the server)
 end

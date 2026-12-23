@@ -593,7 +593,11 @@ function displayMessage(mode, text)
     end
     local trade = type(text) == 'string' and (text:find('^Bought %d') or text:find('^Sold %d'))
     local raw = text
-    text = type(raw) == 'string' and (raw:find('^You looted') or raw:find('^You only looted')) and lootLine(raw) or ServerText.translate(text)
+    -- (the action bar knows the level the server's refusal does not say)
+    local bar = text == 'You do not have enough level.' and modules.game_actionbar
+    local need = bar and bar.levelMissing and bar.levelMissing()
+    local loot = type(raw) == 'string' and (raw:find('^You looted') or raw:find('^You only looted'))
+    text = need and tr('This asks for level %d.', need) or loot and lootLine(raw) or ServerText.translate(text)
     -- (what a purchase or a sale did, or why not, is said in the shop's window)
     local shop = modules.game_npctrade and modules.game_npctrade.controllerNpcTrader
     if shop and trade then

@@ -169,7 +169,7 @@ local function setWound(stacks, pct, seconds)
         return
     end
     bar.wound:setText(say('Ferida x%d \183 +%d%%', 'Wound x%d \183 +%d%%', stacks, tonumber(pct) or 0))
-    bar.wound:setTooltip(say('Cada marca que te acerta abre mais a ferida: o chefe te causa mais dano e sua cura rende menos. Some se nada te acertar por %d s.',
+    bar.wound:setTooltip(say('Cada marca que te acerta abre mais a ferida: o boss te causa mais dano e sua cura rende menos. Some se nada te acertar por %d s.',
         'Each mark that hits you opens the wound further: the boss deals you more damage and your healing does less. It closes when nothing hits you for %d s.', tonumber(seconds) or 15))
     bar.wound:show()
     layoutRight()

@@ -363,6 +363,15 @@ end
 -- /*=============================================
 -- =            button behavior             =
 -- =============================================*/
+-- the level of the last spell or rune pressed that asks for more than his,
+-- and when: the server's refusal names no level (levelMissing)
+local missingLevel, missingAt = nil, 0
+
+--- The level the action just pressed asks for, when his is under it, or nil
+function levelMissing()
+    return missingLevel and g_clock.millis() - missingAt < 2000 and missingLevel or nil
+end
+
 --- Executes the action assigned to a button
 function onExecuteAction(button, isPress)
     local cache = getButtonCache(button)
@@ -388,6 +397,9 @@ function onExecuteAction(button, isPress)
     if action == 0 then
         return true
     end
+
+    local asks = cache.spellData and tonumber(cache.spellData.level) or 0
+    missingLevel, missingAt = player:getLevel() < asks and asks or nil, g_clock.millis()
 
     if action == UseTypes["Equip"] and button.item then
         local tier = 0
@@ -704,6 +716,9 @@ function setupButtonTooltip(button, isEmpty)
     local spellData = cache.spellData
     local function addSpellStats(data)
         if data then
+            if (tonumber(data.level) or 0) > 1 then
+                lines[#lines + 1] = tr('Level: %s', data.level)
+            end
             if (data.mana or 0) > 0 then
                 lines[#lines + 1] = tr('Mana: %s', data.mana)
             end

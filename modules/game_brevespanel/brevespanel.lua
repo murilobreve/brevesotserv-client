@@ -59,13 +59,13 @@ local FEATURES = {
     -- row shows the free task while one runs, else the Linked Tasks' step)
     { id = 'trail', group = 'hunt', label = 'Tasks', icon = 'tasks',
       tip = 'The free task and the Linked Tasks, with a free teleport to the monster.',
-      badgeTip = 'Your task: its kills, or the time it has left.',
+      badgeTip = 'Kills of your task', clockTip = 'Time left on your task',
       news = 'Linked Tasks: the hunt monsters in order, from the weakest to the strongest, with a bonus every 5 steps.' },
     { id = 'tasks', group = 'hunt', label = 'Free Task', short = 'Task', icon = 'tasks', inside = 'trail',
       tip = 'Go hunt: free teleport to the monster.',
-      badgeTip = 'Your task: its kills, or the time it has left.',
+      badgeTip = 'Kills of your task', clockTip = 'Time left on your task',
       since = 16,
-      news = 'A monster you pick, in three difficulties: Normal, Hard and Insane. Relics at 1/3 and 2/3 of the kills, the task boss at the end and your time in the Records.' },
+      news = 'You pick the monster and the difficulty: Normal, Hard or Insane. On the way you choose bonuses, and a boss with prizes waits at the end.' },
     -- (`optional`: the server can switch it off, game_huntboard's setBoardOn;
     -- with no row the news window leaves it out)
     -- the task ranking (game_taskranking; the owner, 2026-12-06: "um
@@ -267,6 +267,13 @@ local function iconPath(name)
 end
 
 -- "Roulette: Roulette" read as a mistake: the label only when it says more
+-- "0/50: kills of your task"; a badge that is a clock says what time it is
+local function badgeWords(feature, text)
+    text = tostring(text)
+    local tip = feature.clockTip and text:find('%d:%d') and feature.clockTip or feature.badgeTip
+    return text .. ': ' .. tr(tip)
+end
+
 local function rowTooltip(id)
     local feature = featureOf(id)
     local src = sourceOf(id)
@@ -286,7 +293,7 @@ local function rowTooltip(id)
     if state and state.tip and not tools[id] then
         tooltip = tooltip .. '\n' .. state.tip
     elseif state and state.text and feature.badgeTip and not tools[id] then
-        tooltip = tooltip .. '\n' .. state.text .. ': ' .. tr(feature.badgeTip)
+        tooltip = tooltip .. '\n' .. badgeWords(feature, state.text)
     end
     if onWarCharacter() and not WAR_ROWS[id] then
         tooltip = tooltip .. '\n' .. tr('In the War Room only its own window works. Go back to your character to use this one.')
@@ -596,7 +603,7 @@ local function doorTooltip(info, badge, source)
     -- the door's badge first: what its number counts (2026-12-06)
     local feature = badge and source and featureOf(source)
     if feature and feature.badgeTip then
-        lines[#lines + 1] = badge .. ': ' .. tr(feature.badgeTip)
+        lines[#lines + 1] = badgeWords(feature, badge)
     end
     for _, row in ipairs(menuRows(info.id)) do
         local id = row:getId()

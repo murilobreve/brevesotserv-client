@@ -38,7 +38,7 @@ local SORTS = {
     { key = 'loot', label = 'Highest loot rate' },
     { key = 'perKill', label = 'Most XP per kill' },
     { key = 'gold', label = 'Most gold per kill' },
-    { key = 'xpPerHp', label = 'Most XP per health' },
+    { key = 'xpPerHp', label = 'Most XP for its health' },
     { key = 'level', label = 'Lowest recommended level' },
     { key = 'exp', label = 'Base experience' },
     { key = 'hp', label = 'Most health' },
@@ -608,7 +608,7 @@ end
 local SORT_HEADS = {
     { 'sortName', 'name', 'Monster', 'Name of the monster.' },
     { 'sortLevel', 'level', 'Lvl', 'The level the Hunt Tasks recommend for the monster.' },
-    { 'sortHp', 'hp', 'HP', 'Its health while this rate lasts.' },
+    { 'sortHp', 'hp', 'Health', 'Its health while this rate lasts.' },
     { 'sortXpKill', 'perKill', 'XP/kill', 'Experience per kill for you now.' },
     { 'sortGoldKill', 'gold', 'Gold/kill', 'Gold per kill at this loot rate, at the prices Gersao pays.' },
     { 'sortXpRate', 'xp', 'XP rate', 'The experience rate of this roll.' },
@@ -2113,6 +2113,25 @@ function toggle()
     send({ action = 'open', period = currentPeriod })
     -- the addons the character can still take, for the list of the top bar
     send({ action = 'addonList' })
+end
+
+-- the hunts of the player's level, whatever the list showed before (the
+-- Quests window's "Hunts for your level")
+function showMine()
+    if not window then
+        return
+    end
+    if window:isVisible() then
+        selectTab('rates')
+        window:raise()
+    else
+        currentTab = 'rates'
+        toggle()
+    end
+    if not addonHunt then
+        setLevelRange(myLevelRange())
+        applyFilters()
+    end
 end
 
 -- open the window on one section, or close it when that section is showing

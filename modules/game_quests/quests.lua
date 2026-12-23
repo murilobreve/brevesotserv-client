@@ -271,8 +271,6 @@ local function shown(quest)
     return true
 end
 
-local warnedKey -- the quest whose level was warned about
-
 local function showMessage(text, ok)
     if not window then
         return
@@ -306,23 +304,59 @@ local function fitted(text, most)
     return text
 end
 
+-- how wide a text is drawn (a hidden label of the window measures it)
+local function widthOf(text)
+    ui.measure:setText(text)
+    return ui.measure:getTextSize().width
+end
+
+-- as many whole names as fit in `room` pixels, then how many are left out:
+-- "Ornate mace, Crystal crossbow +1" (never a name cut in the middle)
+local function namesThatFit(names, room)
+    for count = #names, 1, -1 do
+        local text = table.concat(names, ', ', 1, count)
+        if count < #names then
+            text = text .. ' +' .. (#names - count)
+        end
+        if widthOf(text) <= room then
+            return text
+        end
+    end
+    return ''
+end
+
 local function setHead(head, title, extra, color)
     head.title:setText(title or '')
     head.extra:setText(extra or '')
     head.extra:setColor(color or '#909090')
 end
 
--- as tall as its cells: two a line, 36 px each and 4 between
+-- as tall as its cells: two a line, 36 px each and 4 between. A name too
+-- long for its line goes on in a second one, and its grid's cells grow
+local CELL_W, CELL_TEXT = 159, 117
 local function fitGrid(grid)
+    local cellHeight = 36
+    for _, cell in ipairs(grid:getChildren()) do
+        if widthOf(cell.name:getText()) > CELL_TEXT then
+            cell.name:setTextWrap(true)
+            cell.name:setHeight(28)
+            cell.name:setMarginTop(cell.sub:getText() ~= '' and 1 or 4)
+            cell.sub:setMarginTop(0)
+            if cell.sub:getText() ~= '' then
+                cellHeight = 46
+            end
+        end
+    end
+    grid:getLayout():setCellSize({ width = CELL_W, height = cellHeight })
     local lines = math.max(1, math.ceil(grid:getChildCount() / 2))
-    grid:setHeight(lines * 40 - 4)
+    grid:setHeight(lines * (cellHeight + 4) - 4)
 end
 
 -- a cell of a grid of the chosen quest: an item, its name and one fact
 local function addItemCell(grid, id, name, sub, color, tip)
     local cell = g_ui.createWidget('QuestCell', grid)
     cell.frame.item:setItemId(id)
-    cell.name:setText(fitted(name, 18))
+    cell.name:setText(name)
     cell.sub:setText(sub or '')
     cell.sub:setColor(color or '#909090')
     -- what the item is, under the mouse (game_wiki: WikiItems.hover)
@@ -407,7 +441,7 @@ local function renderFacts(facts, quest)
         if recommended(quest) > 0 then
             fact(tr('Recommended level'), tostring(recommended(quest)), readiness(quest))
             if readiness(quest) == LOCKED then
-                fact(tr('For you'), tr('Too early'), LOCKED)
+                fact(tr('Your level'), tostring(state and state.level or 0), LOCKED)
             end
         end
         if #(quest.rewards or {}) > 0 then
@@ -535,10 +569,10 @@ local function renderCard()
         cell.frame.item:setVisible(false)
         cell.frame.creature:setVisible(true)
         cell.frame.creature:setOutfit(outfitOf(monster.outfit))
-        cell.name:setText(fitted(monster.name, 18))
+        cell.name:setText(monster.name)
         local board = modules.game_huntboard
         local xp = board and board.killXp and board.killXp(monster.name, monster.experience) or monster.experience
-        cell.sub:setText(string.format('%dx', monster.count) .. DOT .. shortXp(xp) .. ' XP')
+        cell.sub:setText(string.format('%dx  %s XP', monster.count, shortXp(xp)))
         cell:setTooltip(tr('%s: %d in the cave, %s XP each', monster.name, monster.count, formatNumber(xp)))
     end
     local hasMonsters = #monsters > 0
@@ -557,9 +591,16 @@ local function renderCard()
     -- back to the top; the bar scrolls only when there is more than fits
     ui.bodyScroll:setValue(0)
 
+    -- a quest far over his level: the way to go is a hunt of his level, and
+    -- the quest's own button says what it is
+    local early = not quest.done and readiness(quest) == LOCKED
+    local anyway = early and canGo(quest)
+    detail.go:setVisible(not early)
+    detail.hunts:setVisible(early)
+    detail.anyway:setVisible(anyway)
+    detail.anyway:setWidth(anyway and 130 or 0)
+    detail.hunts:setMarginRight(anyway and 6 or 0)
     detail.go:setEnabled(canGo(quest))
-    detail.go:setText(tr('Teleport to the quest'))
-    warnedKey = nil
     detail.go:setTooltip(tr('From a protection zone or out of combat. The Voltar portals in the cave take you back to the temple.'))
 end
 
@@ -601,7 +642,8 @@ local function updateStatuses()
     end
 end
 
--- one row of the list
+-- one row of the list (what a line of it holds, in pixels)
+local INFO_W = 300
 local function addRow(list, quest, even)
     local row = g_ui.createWidget(even and 'QuestRowEven' or 'QuestRow', list)
     if quest.wall then
@@ -611,21 +653,26 @@ local function addRow(list, quest, even)
         row.frame.item:setVisible(true)
         local title, others = wallNames(quest)
         row.name:setText(title)
-        -- under the name: the other quests of the sign, its note, or what
-        -- the quest gives
-        local info = #others > 0 and ('+ ' .. table.concat(others, ', ')) or noteOf(quest)
-        if info == '' then
+        -- under the name: its level in the colour of what it is for him,
+        -- then the other quests of the sign, its note, or what it gives
+        local level = recommended(quest) > 0 and tr('Level %d', recommended(quest)) or ''
+        local room = INFO_W - (level ~= '' and widthOf(level .. '  ') or 0)
+        local info = #others == 0 and noteOf(quest) or ''
+        if #others > 0 then
+            info = '+ ' .. namesThatFit(others, room - 12)
+        elseif info == '' then
             local names = {}
             for _, item in ipairs(quest.rewards or {}) do
                 names[#names + 1] = titleCase(item.name)
             end
-            info = table.concat(names, ', ')
+            info = namesThatFit(names, room)
         end
-        if recommended(quest) > 0 then
-            info = tr('Level %d', recommended(quest)) .. (info ~= '' and DOT .. info or '')
-            row.info:setColor(readiness(quest))
+        if level ~= '' then
+            row.info:setColoredText(string.format('{%s, %s}{  %s, #909090}', level, readiness(quest), info))
+        else
+            row.info:setText(info)
         end
-        row.info:setText(fitted(info, 46))
+        info = level .. info
         if info == '' then
             row.name:setMarginTop(12)
         end
@@ -652,7 +699,10 @@ local function addRow(list, quest, even)
     end
     row.onDoubleClick = function()
         selectQuest(quest.key)
-        goSelected()
+        -- (one far over his level goes by its button only)
+        if readiness(quest) ~= LOCKED then
+            goSelected()
+        end
         return true
     end
     rows[quest.key] = row
@@ -724,6 +774,15 @@ function refreshList()
     end
 end
 
+-- "Hunts for your level": the Hunts window on them
+function openHunts()
+    local board = modules.game_huntboard
+    if board and board.showMine then
+        hide()
+        board.showMine()
+    end
+end
+
 function clearSearch()
     if ui.search then
         ui.search:setText('')
@@ -735,17 +794,6 @@ function goSelected()
     if not quest then
         return
     end
-    -- far over his level: said once, and the second click goes
-    if quest.wall and readiness(quest) == LOCKED and warnedKey ~= quest.key then
-        warnedKey = quest.key
-        showMessage(tr('This quest asks for about level %d and you are %d. Click again to go anyway.', recommended(quest), state.level or 0), false)
-        -- (the tooltip was over the message)
-        g_tooltip.hide()
-        ui.detail.go:setTooltip('')
-        ui.detail.go:setText(tr('Level %d: click again to go', recommended(quest)))
-        return
-    end
-    warnedKey = nil
     send({ action = 'go', key = quest.key })
 end
 
@@ -1071,7 +1119,7 @@ function init()
     window:hide()
     window:setText(tr('Quests'))
     for _, id in ipairs({ 'search', 'summary', 'message', 'group', 'showDone', 'list', 'listScroll', 'empty', 'detail',
-        'bodyScroll' }) do
+        'bodyScroll', 'measure' }) do
         ui[id] = window:recursiveGetChildById(id)
     end
     for _, group in ipairs(GROUPS) do

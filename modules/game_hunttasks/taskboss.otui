@@ -20,7 +20,34 @@ TaskRelicCell < BrevesCell
     color: #707070
     phantom: true
 
-// under the free task's card: the relics held, the next pick and the boss
+// two lines beside a relic's place: its name, and what it gives or when it comes
+TaskRelicText < UIWidget
+  size: 134 36
+
+  Label
+    id: first
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 3
+    height: 14
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  Label
+    id: second
+    anchors.top: first.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 2
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+// under the free task's card, in the order they come: the first relic, the
+// second one and the boss
 TaskBuildStrip < BrevesSection
   height: 66
   padding: 22 8 6 8
@@ -41,28 +68,28 @@ TaskBuildStrip < BrevesSection
     anchors.top: parent.top
     anchors.left: parent.left
 
+  TaskRelicText
+    id: text1
+    anchors.top: parent.top
+    anchors.left: relic1.right
+    margin-left: 8
+
   TaskRelicCell
     id: relic2
     anchors.top: parent.top
-    anchors.left: prev.right
-    margin-left: 4
+    anchors.left: text1.right
+    margin-left: 8
 
-  Label
-    id: relicText
+  TaskRelicText
+    id: text2
     anchors.top: parent.top
     anchors.left: relic2.right
-    anchors.bottom: relic2.bottom
     margin-left: 8
-    width: 220
-    text-wrap: true
-    text-align: left
-    font: verdana-11px-monochrome
-    color: #c0c0c0
 
   TaskRelicCell
     id: chest
     anchors.top: parent.top
-    anchors.left: relicText.right
+    anchors.left: text2.right
     margin-left: 8
 
   Label
@@ -75,8 +102,9 @@ TaskBuildStrip < BrevesSection
     margin-right: 6
     text-wrap: true
     text-align: left
-    font: verdana-11px-monochrome
+    font: verdana-11px-antialised
     color: #c0c0c0
+    phantom: false
 
   MythosPrimaryButton
     id: pick

@@ -111,7 +111,7 @@ WIKI_GROUPS = {
     { section = 'tibia', title = 'NPCs e quests', pages = { 'npcs', 'quests' } },
     { section = 'tibia', title = 'Magias', pages = { 'spells' } },
     { section = 'tibia', title = 'Hunts e viagem', pages = { 'hunts', 'travel' } },
-    { section = 'mythos', title = 'Início', pages = { 'mythos', 'start' } },
+    { section = 'mythos', title = 'Início', pages = { 'mythos', 'start', 'stuck' } },
     { section = 'mythos', title = 'Monstros raros', pages = { 'tiers', 'pale', 'ashen', 'obsidian', 'deathlord', 'huntboard' } },
     { section = 'mythos', title = 'Itens raros', pages = { 'items', 'grades', 'quality', 'pools' } },
     { section = 'mythos', title = 'Bônus', pages = { 'affixes', 'stacking', 'experience' } },
@@ -134,7 +134,7 @@ WIKI_PAGES.home = {
             { page = 'equipment', title = 'Equipamentos', text = 'Capacetes, armaduras, calças, botas, escudos, anéis e amuletos.', item = 3381 },
             { page = 'supplies', title = 'Poções, runas e comida', text = 'Quem vende, por quanto e a magia de cada runa.', item = 239 },
             { page = 'loot', title = 'Loot', text = 'Os itens que os monstros dropam e quanto os NPCs pagam.', item = 3043 },
-            { page = 'imbuements', title = 'Imbuements', text = 'Os três níveis de cada um, efeitos e materiais.', item = 3061 },
+            { page = 'imbuements', title = 'Imbuements', text = 'As três versões de cada um, efeitos e materiais.', item = 3061 },
             { page = 'npcs', title = 'NPCs', text = 'Onde ficam e o que compram e vendem.', outfit = 128, colors = { 78, 69, 58, 76 } },
             { page = 'quests', title = 'Quests', text = 'As linhas de quests com NPCs e o que dão.', item = 2854 },
             { page = 'spells', title = 'Magias', text = 'Por vocação, com o cooldown real e como aprender.', item = 3155 },
@@ -179,14 +179,29 @@ WIKI_PAGES.start = {
               { 'Pegar o loot', 'Vai sozinho para a sua bolsa: gold, itens raros e o que vale 10 gold ou mais (500, a partir do level 50).' },
               { 'Abrir a mochila', 'Clique nela, à direita da tela, embaixo do minimapa.' },
               { 'Vender o loot', 'Em Ventera, fale com Gersao, ao lado do templo. "Vender tudo" mostra o que vai: desmarque o que quer guardar.' },
-              { 'Comprar poções', 'Gersao também vende: de vida (health potion) e de mana (mana potion). As maiores ficam com Mehkesh, a oeste do templo.' },
+              { 'Comprar poções', 'Gersao vende de vida (health) e de mana (mana potion), normais e strong. Great, ultimate e supreme: Mehkesh, a oeste do templo.' },
               { 'Voltar à cidade', 'Botão Caçar, Voltar à cidade: o personagem anda até o portal da hunt, sobe a escada se precisar, e volta para o templo.' },
               { 'Se morrer', 'Você volta ao templo da cidade e perde um pouco de experiência. Caçar leva você de novo à hunt.' },
               { 'Fugir', 'O portal por onde você chegou é área protegida: lá ninguém ataca você.' },
               { 'Gastar', 'Tasks, bosses no Difícil ou Insano e a War Room dão Hunt Points. Gaste em Evoluir, Loja de Hunt Points.' },
               { 'Mudar a roupa', 'Botão direito no seu personagem, Roupa e montaria.' },
           } },
-        { 'links', { 'hunttasks', 'huntboard', 'welcome' } },
+        { 'links', { 'stuck', 'hunttasks', 'huntboard', 'welcome' } },
+    },
+}
+
+-- the messages that stop a beginner, a page of its own so that the search
+-- opens on the answer
+WIKI_PAGES.stuck = {
+    menu = 'Se algo não funcionar',
+    title = 'Se algo não funcionar',
+    blocks = {
+        { 'table', widths = { 110, 430 }, head = { 'Aparece', 'O que é' }, rows = {
+            { 'Não há rota', 'Não há caminho livre até onde você clicou. Clique mais perto, ou passe antes pela escada ou pelo buraco.' },
+            { 'Pede level', 'A magia, o item ou a quest é para um level maior que o seu. Passe o mouse em cima para ver qual.' },
+            { 'Stamina', 'É o seu fôlego para caçar: começa em 42 horas e só gasta caçando. Acima de 39 horas, a XP é x1,5. Com 14 ou menos, metade da XP e nenhum loot. Volta sozinha na cidade, nos Trainers ou fora do jogo.' },
+        } },
+        { 'links', { 'start', 'experience' } },
     },
 }
 
@@ -216,7 +231,7 @@ WIKI_PAGES.imbuements = {
     menu = 'Imbuements',
     title = 'Imbuements',
     blocks = {
-        { 'lead', 'Imbuements dão bônus temporários a armas e equipamentos com slots de imbuement. Cada um tem três níveis (Basic, Intricate e Powerful), e cada nível pede materiais que os monstros dropam.' },
+        { 'lead', 'Imbuements dão bônus temporários a armas e equipamentos com slots de imbuement. Cada um tem três versões (Basic, Intricate e Powerful), e cada uma pede materiais que os monstros dropam.' },
         { 'p', 'A Morvena, em Ventera, vende todos os materiais e imbuement scrolls prontos, se você estiver com pressa. A página de cada material mostra quais monstros o dropam.' },
         { 'imbuementlist' },
     },
@@ -305,12 +320,12 @@ WIKI_PAGES.bosses = {
         { 'p', 'De uma área protegida, ou fora de combate, escolha o boss e vá para a sala dele. O time fica nos pisos marcados e alguém puxa a alavanca: todos entram na arena e o boss aparece. Quando ele morre, abre um portal de volta para o templo onde vocês entraram.' },
         { 'table', widths = { 150, 370 }, head = { 'Regra', 'Como é' },
           rows = {
-              { 'Nível', 'Cada boss tem um nível calculado pela vida e pelo dano que ele tem de verdade no servidor: é o nível recomendado que a janela mostra. A alavanca abre para o time todo na metade desse nível, para quem quer tentar antes com um time maior' },
+              { 'Level', 'Cada boss tem um level calculado pela vida e pelo dano que ele tem de verdade no servidor: é o level recomendado que a janela mostra. A alavanca abre para o time todo na metade desse level, para quem quer tentar antes com um time maior' },
               { 'Espera', '4 horas entre duas lutas contra o mesmo boss das arenas novas; nos outros, a espera do mapa oficial. A janela mostra a de cada boss' },
               { 'Tempo', '20 minutos para matar o boss; depois a arena esvazia' },
               { 'Time', 'De 1 a 5 jogadores, nos pisos marcados' },
           } },
-        { 'p', 'A janela lista os bosses pela experiência que dão, do maior para o menor, e mostra o que impede a luta antes de você ir: o nível, a sua espera, a de alguém da sua party ou um time que já está lutando.' },
+        { 'p', 'A janela lista os bosses pela experiência que dão, do maior para o menor, e mostra o que impede a luta antes de você ir: o level, a sua espera, a de alguém da sua party ou um time que já está lutando.' },
         { 'h', 'Loot nas reward bags' },
         { 'p', 'O loot dos bosses vai para reward bags de quem lutou, conforme o dano e a cura de cada um. Elas ficam no baú de recompensas (Reward Chest) dos templos. No baú, o botão Pegar tudo leva os itens de todas as bags para os seus containers de loot, como o quick loot, até 200 por vez.' },
         { 'h', 'Bosses raros' },
@@ -322,7 +337,7 @@ WIKI_PAGES.bosses = {
               { 'Obsidian', '5%', '+120%', '+35%', '2 rolagens extras, gold x4, 1 item raro e 10% de outro' },
               { 'Lord of Death', '1%', '+170%', '+50%', '3 rolagens extras, gold x5, 1 item raro, e 20% de chance de um 2º e de um 3º' },
           } },
-        { 'p', 'A chance vale por luta, e um VIP no time aumenta todas. As rolagens extras multiplicam a chance de cada item do loot do boss (até 50% por rolagem; itens abaixo de 0,3% não sobem). O item raro é uma peça do loot da bag que vira rara, ou uma peça comum quando a bag não tem equipamento. As magias do tier batem conforme o nível do boss. O boss raro não renasce, não mata os monstros em volta, e morrer para ele não traz a maldição do Lord of Death.' },
+        { 'p', 'A chance vale por luta, e um VIP no time aumenta todas. As rolagens extras multiplicam a chance de cada item do loot do boss (até 50% por rolagem; itens abaixo de 0,3% não sobem). O item raro é uma peça do loot da bag que vira rara, ou uma peça comum quando a bag não tem equipamento. As magias do tier batem conforme o level do boss. O boss raro não renasce, não mata os monstros em volta, e morrer para ele não traz a maldição do Lord of Death.' },
     },
 }
 
@@ -347,13 +362,13 @@ WIKI_PAGES.seals = {
         { 'h', 'As três dificuldades da task' },
         { 'table', widths = { 90, 240, 100, 110 }, head = { 'Dificuldade', 'Regra', 'Hunt Points', 'Selo' },
           rows = {
-              { { 'Normal (1 caveira)', '#60f860' }, 'Matar a quantidade, sem relógio', 'x1', 'nível 1' },
-              { { 'Difícil (2 caveiras)', '#f7a55f' }, 'Dentro do tempo da task (level 100)', 'x1,5', 'nível 2' },
-              { { 'Insano (3 caveiras)', '#f75f5f' }, 'Num tempo menor e sem morrer (level 200)', 'x2,5', 'nível 3' },
+              { { 'Normal (1 caveira)', '#60f860' }, 'Matar a quantidade, sem relógio', 'x1', 'level 1' },
+              { { 'Difícil (2 caveiras)', '#f7a55f' }, 'Dentro do tempo da task (level 100)', 'x1,5', 'level 2' },
+              { { 'Insano (3 caveiras)', '#f75f5f' }, 'Num tempo menor e sem morrer (level 200)', 'x2,5', 'level 3' },
           } },
         { 'p', 'Vale para a task livre e para cada Linked Task. Se o tempo acabar, ou se você morrer no Insano, a task é perdida com as kills feitas (uma Linked Task volta a zero). Esse relógio só para com você offline; o tempo da medalha também para na cidade e em área protegida.' },
         { 'h', 'O selo' },
-        { 'p', 'Cada nível do selo é +1% de dano contra aquele monstro (e os que valem para a task dele), para sempre. No nível 3, +3% no loot dele. Uma Linked Task dá o selo de nível 1.' },
+        { 'p', 'Cada level do selo é +1% de dano contra aquele monstro (e os que valem para a task dele), para sempre. No level 3, +3% no loot dele. Uma Linked Task dá o selo de level 1.' },
         { 'h', 'Troféus' },
         { 'table', widths = { 130, 250, 160 }, head = { 'Troféu', 'Como se ganha', 'Completo' },
           rows = {
@@ -400,15 +415,15 @@ WIKI_PAGES.bless = {
         { 'p', 'Digite !bless no chat, em qualquer lugar, fora de combate. Aparece uma janela com o preço; ao confirmar, você recebe de uma vez todas as bênçãos que faltam. O gold sai da mochila ou do banco. Não precisa visitar NPC nem fazer quest.' },
         { 'table', widths = { 170, 370 }, head = { 'Regra', 'Como é' },
           rows = {
-              { 'Até o nível 150', { 'Grátis: você recebe todas as bênçãos ao entrar no jogo', '#63c08a' } },
-              { 'Acima do nível 150', 'Paga com gold pelo !bless, depois de cada morte' },
+              { 'Até o level 150', { 'Grátis: você recebe todas as bênçãos ao entrar no jogo', '#63c08a' } },
+              { 'Acima do level 150', 'Paga com gold pelo !bless, depois de cada morte' },
               { 'Mythos VIP', { '30% de desconto no preço', '#f7a55f' } },
               { 'Onde ver', 'Clique no ícone de bênçãos do inventário (ao lado do colar): dourado ou verde = protegido, cinza = falta bênção' },
               { 'Depois de morrer', 'As bênçãos são gastas na morte. Digite !bless de novo antes de voltar a caçar' },
           } },
         { 'h', 'Quanto custa' },
-        { 'p', 'O preço sobe com o nível. Valores para comprar todas as 8 bênçãos de uma vez:' },
-        { 'table', widths = { 120, 210, 210 }, head = { 'Nível', 'Preço', 'Com Mythos VIP (-30%)' },
+        { 'p', 'O preço sobe com o level. Valores para comprar todas as 8 bênçãos de uma vez:' },
+        { 'table', widths = { 120, 210, 210 }, head = { 'Level', 'Preço', 'Com Mythos VIP (-30%)' },
           rows = {
               { '200', '234.000 gold', { '163.800 gold', '#f7a55f' } },
               { '300', '305.500 gold', { '213.850 gold', '#f7a55f' } },
@@ -462,7 +477,7 @@ WIKI_PAGES.tiers = {
         { 'tierstrip' },
         { 'h', 'As quatro camadas' },
         { 'table', widths = { 110, 64, 58, 58, 52, 52, 58 },
-          head = { 'Tier', 'Chance', 'Vida', 'Ataque', 'XP', 'Loot', 'Ouro' },
+          head = { 'Tier', 'Chance', 'Vida', 'Ataque', 'XP', 'Loot', 'Gold' },
           rows = {
               { { 'Pale', '#c9d6e3' }, '1,2%', 'x1,75', 'x1,1', 'x3,85', 'x3', 'x10' },
               { { 'Ashen', '#9aa0a8' }, '0,8%', 'x2,15', 'x1,15', 'x4,73', 'x6', 'x30' },
@@ -473,7 +488,7 @@ WIKI_PAGES.tiers = {
         { 'p', 'Um monstro raro tem bem mais vida, mas o golpe e as magias normais dele batem quase como os do monstro comum (a coluna Ataque). Armadura e defesa são as do monstro normal, então o seu dano entra inteiro.' },
         { 'note', 'O perigo são as magias do tier: cada uma aparece marcada no chão antes de cair e bate muito forte. Saia da marca.' },
         { 'p', 'A chance é por morte de monstro. O sorteio começa pela camada mais alta, então um mesmo monstro nunca vira duas coisas ao mesmo tempo. Loot multiplica a chance de cada item da lista do próprio monstro nas rolagens extras, até no máximo 50% por rolagem, para o corpo não vir sempre com os mesmos itens; itens muito raros (abaixo de 0,3% de chance) não são multiplicados.' },
-        { 'p', 'Ouro multiplica o ouro que o monstro dá normalmente: um Dragon Lord Obsidian deixa uns 4.600 de ouro em vez de uns 90. Ele vem em crystal e platinum coins.' },
+        { 'p', 'Gold multiplica o gold que o monstro dá normalmente: um Dragon Lord Obsidian deixa uns 4.600 gold em vez de uns 90. Ele vem em crystal e platinum coins.' },
         { 'p', 'O monstro que volta com tier não pertence a nenhum spawn: se ficar 5 minutos sem nenhum jogador a até 10 sqm, ele some.' },
         { 'h', 'Regras' },
         { 'p', 'A chance é a mesma para qualquer monstro comum. Um monstro raro que morre não volta de novo: matar um Pale não deixa um Ashen ou outro Pale mais provável. Bosses, summons e monstros de treino nunca voltam; os bosses da janela Bosses podem surgir já raros quando o time entra na arena (veja Bosses).' },
@@ -793,7 +808,7 @@ WIKI_PAGES.affixes = {
         { 'p', 'O item que você mesmo achou vale mais: enquanto você usa, todos os bônus dele ficam 20% mais fortes.' },
         { 'h', 'Magia' },
         affixTable({
-            { 'Magic Level', 'Níveis a mais de magic level (+5 Magic Level). Todos os itens juntos dão no máximo 4 mais 20% do seu level. Num item antigo pode vir em %: porcentagem do seu ML base, ML 100 com +5% vira 105.', '' },
+            { 'Magic Level', 'Levels a mais de magic level (+5 Magic Level). Todos os itens juntos dão no máximo 4 mais 20% do seu level. Num item antigo pode vir em %: porcentagem do seu ML base, ML 100 com +5% vira 105.', '' },
             { 'Max Mana', 'Mana máxima a mais.', '52%' },
             { 'Cooldown Reduction', 'Cooldowns das magias mais curtos, e a espera entre duas magias de ataque ou de cura encurta metade disso (20% deixa os 2 s em 1,8 s). Vem de wands, rods, spellbooks, capacetes, armaduras e calças.', '20%' },
             { 'Ally Healing', 'Cura a mais em outro jogador (exura sio, mass healing). Não vale em você.', '40%' },
@@ -898,7 +913,7 @@ WIKI_PAGES.experience = {
               { 'Boosted creature', 'x2', 'multiplica, vale para a versão rara' },
               { 'Prey de XP', 'o valor do slot', 'multiplica' },
               { 'XP Boost e level baixo', 'o valor de cada', 'somam entre si' },
-              { 'Stamina', 'a da sua stamina', 'multiplica' },
+              { 'Stamina', 'x1,5 acima de 39 horas', 'multiplica (x0,5 com 14 ou menos)' },
               { 'Rate do servidor', 'a do seu level', 'multiplica' },
               { 'Hunts', 'a rate do monstro', 'multiplica' },
           } },
@@ -933,7 +948,7 @@ WIKI_PAGES.autoloot = {
         { 'table', widths = { 40, 480 }, head = { '', 'O servidor tenta nesta ordem' },
           rows = {
               { '1', 'A loot pouch, se você tiver uma' },
-              { '2', 'A bag que você escolheu para a categoria do item na janela Auto Loot (armas, poções, ouro...). Uma categoria com bag própria ganha da loot pouch' },
+              { '2', 'A bag que você escolheu para a categoria do item na janela Auto Loot (armas, poções, gold...). Uma categoria com bag própria ganha da loot pouch' },
               { '3', 'A bag padrão (Unassigned Loot)' },
               { '4', 'A backpack principal, se "Usar a backpack principal se faltar bag" estiver marcado' },
           } },
@@ -955,10 +970,10 @@ WIKI_PAGES.autoloot = {
 -- ---------------------------------------------------------------- hunts and travel
 
 WIKI_PAGES.hunts = {
-    menu = 'Hunts por nível',
-    title = 'Hunts por nível',
+    menu = 'Hunts por level',
+    title = 'Hunts por level',
     blocks = {
-        { 'lead', 'Todas as hunts que o teleporte da janela Hunts alcança, do nível mais baixo ao mais alto. O nível é o recomendado pelas Tasks para o monstro, já contando o ritmo do servidor: aqui o XP sobe bem mais rápido que skill e magic level, então um monstro pede mais nível do que no Tibia normal (um Dragon pede 165, um Demon 440); "Perto de" é a cidade mais perto da hunt.' },
+        { 'lead', 'Todas as hunts que o teleporte da janela Hunts alcança, do level mais baixo ao mais alto. O level é o recomendado pelas Tasks para o monstro, já contando o ritmo do servidor: aqui o XP sobe bem mais rápido que skill e magic level, então um monstro pede mais level do que no Tibia normal (um Dragon pede 165, um Demon 440); "Perto de" é a cidade mais perto da hunt.' },
         { 'p', '"Perto do meu level" mostra só as hunts de 55% a 110% do seu level. Clique num monstro para ver a página dele.' },
         { 'huntlist' },
         { 'links', { 'travel', 'huntboard' } },

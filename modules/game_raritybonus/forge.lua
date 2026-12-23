@@ -287,8 +287,8 @@ local function nowText(bonus)
         return nil
     end
     local full = tonumber(bonus.fullLevel)
-    return full and tr('(%s at your level, all of it from level %d)', plus(now, bonus.unit, bonus.sign), full)
-        or tr('(%s at your level)', plus(now, bonus.unit, bonus.sign))
+    return full and tr('(%s at your level, the full value from level %d)', plus(now, bonus.unit, bonus.sign), full)
+        or tr('(%s for your level)', plus(now, bonus.unit, bonus.sign))
 end
 
 -- a flat bonus reads as a sentence the server names ("+120 damage on every
@@ -1035,7 +1035,7 @@ local function fillRoll(entry)
     elseif short then
         setStatus(tr('Rarity XP comes from rare monsters and chests.'), '#f7a55f')
     elseif poor then
-        setStatus(tr('Not enough gold to keep'), '#f7a55f')
+        setStatus(tr('Not enough gold to keep it'), '#f7a55f')
     end
 end
 

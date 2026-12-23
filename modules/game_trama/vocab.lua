@@ -42,7 +42,7 @@ V.stats = {
     dmg_vs_marked = { 'Dano em alvos marcados', 'Damage to marked targets', '%', A },
     dmg_vs_low_health = { 'Dano em alvos abaixo de 30% de vida', 'Damage to targets under 30% health', '%', A },
     dmg_vs_full_health = { 'Dano em alvos com a vida cheia', 'Damage to targets at full health', '%', A },
-    dmg_vs_boss = { 'Dano em chefes', 'Damage to bosses', '%', A },
+    dmg_vs_boss = { 'Dano em bosses', 'Damage to bosses', '%', A },
     healing_done = { 'Cura das suas magias', 'Healing done', '%', S },
     damage_taken = { 'Menos dano recebido de monstros', 'Less damage taken from monsters', '%', D },
     mana_per_kill = { 'Mana por morte (% da máxima)', 'Mana per kill (% of max)', '%', S },
@@ -69,8 +69,8 @@ V.when = {
     vs_slowed = { 'em alvo lento', 'on a slowed target' },
     vs_low_health = { 'em alvo abaixo de 30% de vida', 'on a target under 30% health' },
     vs_full_health = { 'em alvo com a vida cheia', 'on a target at full health' },
-    vs_boss = { 'em chefe', 'on a boss' },
-    vs_not_boss = { 'em monstro que não é chefe', 'on a monster that is no boss' },
+    vs_boss = { 'em boss', 'on a boss' },
+    vs_not_boss = { 'em monstro que não é boss', 'on a monster that is no boss' },
 }
 
 -- the tags' names (the icons are board.lua's), by the ASCII key

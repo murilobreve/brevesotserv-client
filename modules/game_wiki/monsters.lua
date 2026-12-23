@@ -938,7 +938,7 @@ local function fillHunts(box)
     end
     local head = g_ui.createWidget('WikiHuntHead', box.table)
     head.c1:setText(T('Monstro'))
-    head.c2:setText(T('Nível'))
+    head.c2:setText(T('Level'))
     head.c3:setText(T('Perto de'))
     local player = g_game.getLocalPlayer()
     local level = player and player:getLevel() or 0

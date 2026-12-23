@@ -104,7 +104,7 @@ MythosWindow
   FilterButton
     id: buttonFilterLevel
     !text: tr('Level')
-    !tooltip: tr('Hide spells for higher exp. levels')
+    !tooltip: tr('Hide spells for higher levels')
 
   FilterButton
     id: buttonFilterVocation

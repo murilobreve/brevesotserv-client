@@ -254,9 +254,9 @@ local function rewardFacts(xp, experience, points, charms, gold)
     local lv = xp and xp.levels and xp.levels.bronze
     return {
         (lv or experience) and { 'exp', lv and TaskTier.levelsBetween(lv, xp.levels.ouro) .. (xp.cut and ' (' .. cutShare() .. '%)' or '') or '+' .. goldText(experience), tip = xp and expTooltip(xp) or tr('+%s de experiência', formatNumber(experience)) },
-        { 'points', '+' .. (points or 0), tip = tr('+%d Hunt Points', points or 0) },
+        { 'points', '+' .. (points or 0) .. ' Hunt Points', tip = say('Os Hunt Points compram na aba Hunt Points.', 'Hunt Points buy things in the Hunt Points tab.') },
+        (gold or 0) > 0 and { 'gold', '+' .. goldText(gold) .. ' gold', tip = tr('+%s de gold (no banco)', formatNumber(gold)) },
         (charms or 0) > 0 and { 'charms', '+' .. charms, tip = tr('+%d charm points', charms) },
-        (gold or 0) > 0 and { 'gold', '+' .. goldText(gold), tip = tr('+%s de ouro (no banco)', formatNumber(gold)) },
     }
 end
 
@@ -436,16 +436,16 @@ local function degreeSeconds(choice, degree)
     return math.floor(seconds / 300 + 0.5) * 300
 end
 
--- "Selo nível 2: +2% de dano contra ele." (the monster's seal of a step)
+-- "Selo level 2: +2% de dano contra ele." (the monster's seal of a step)
 local function sealText(key)
     local level = DEGREE_SEALS[key]
     if not level then
         return nil
     end
     if level >= SEAL_LOOT_LEVEL then
-        return tr('Selo nível %d: +%d%% de dano contra ele e +%d%% do loot.', level, level, level)
+        return tr('Selo level %d: +%d%% de dano contra ele e +%d%% do loot.', level, level, level)
     end
-    return tr('Selo nível %d: +%d%% de dano contra ele.', level, level)
+    return tr('Selo level %d: +%d%% de dano contra ele.', level, level)
 end
 
 -- what a task past the day's count pays: "metade" (the server's 0.5)
@@ -486,7 +486,7 @@ local function degreeTooltip(degree)
     end
     local level = DEGREE_SEALS[degree.key]
     if level then
-        lines[#lines + 1] = tr('Dá o selo nível %d do monstro: +%d%% de dano contra ele, para sempre', level, level)
+        lines[#lines + 1] = tr('Dá o selo level %d do monstro: +%d%% de dano contra ele, para sempre', level, level)
             .. (level >= SEAL_LOOT_LEVEL and tr(',\ne +%d%% do loot dele.', level) or '.')
     end
     if degree.time or degree.noDeath then
@@ -702,10 +702,10 @@ local function warnClocks()
                 if notifications and notifications.showTaskBanner then
                     local name, outfit, kills, need
                     if kind == 'daily' then
-                        name, outfit, kills, need = task.monster, task.outfit, task.kills, task.need
+                        name, outfit, kills, need = task.many or task.monster, task.outfit, task.kills, task.need
                     else
                         local step = (task.steps or {})[task.index] or {}
-                        name, outfit, kills, need = step.name, step.outfit, task.kills, step.need
+                        name, outfit, kills, need = step.many or step.name, step.outfit, task.kills, step.need
                     end
                     local title = band == CLOCK_LAST and tr('Último minuto!') or tr('Faltam %d minutos!', math.ceil(left / 60))
                     local what = kind == 'daily' and tr('Task livre') or tr('Linked Task %d', task.index or 0)
@@ -812,7 +812,7 @@ end
 local DEGREE_BOXES = {
     normal = { '1 caixa', '1 box' },
     heroic = { '2 caixas', '2 boxes' },
-    mythic = { '3 caixas, uma de nível maior', '3 boxes, one a level higher' },
+    mythic = { '3 caixas, uma de level maior', '3 boxes, one a level higher' },
 }
 
 -- "1 a 2 levels": the experience a difficulty pays, Bronze to Ouro, in
@@ -854,9 +854,10 @@ local function fillDegreeRow(row, degree, info)
         row.rule:setText(say('Abre no level %d', 'Opens at level %d', degree.minLevel or 0))
         row.rule:setColor('#909090')
         Facts.fill(row.pays, {})
+        Facts.fill(row.points, {})
         return
     end
-    local rule = say('sem prazo', 'no deadline')
+    local rule = ''
     if degree.time then
         rule = info.seconds and say('em %s', 'in %s', limitText(info.seconds)) or say('com prazo', 'timed')
     end
@@ -866,12 +867,16 @@ local function fillDegreeRow(row, degree, info)
     row.rule:setText(rule)
     row.rule:setColor('#c0c0c0')
     local levels = levelsText(key, info.level, info.cut, true)
+    -- (two lines at the right, each with its word: the icons alone said
+    -- nothing to who had never seen them)
     Facts.fill(row.pays, {
-        levels ~= '' and { 'exp', (levels:gsub(' levels$', ' lv')), color = READY },
-        { 'points', info.points and '+' .. info.points or timesText(degree.points), color = '#ffffff' },
+        levels ~= '' and { 'exp', levels, color = READY },
+    }, { right = true, phantom = true })
+    Facts.fill(row.points, {
+        { 'points', (info.points and '+' .. info.points or timesText(degree.points)) .. ' Hunt Points', color = '#ffffff' },
     }, { right = true, phantom = true })
     local boxes = DEGREE_BOXES[key]
-    row:setTooltip(degreeTooltip(degree) .. (boxes and '\n' .. say('O chefe da task paga %s.', 'The task\'s boss pays %s.', say(boxes[1], boxes[2])) or '')
+    row:setTooltip(degreeTooltip(degree) .. (boxes and '\n' .. say('O boss da task paga %s.', 'The task\'s boss pays %s.', say(boxes[1], boxes[2])) or '')
         .. (levels ~= '' and '\n' .. say('Experiência, de Bronze a Ouro: ', 'Experience, Bronze to Gold: ') .. levelsText(key, info.level, info.cut) or '')
         .. (info.suggested == key and '\n' .. say('Sugerido para o seu level.', 'Suggested for your level.') or ''))
 end
@@ -936,11 +941,14 @@ renderPickerInfo = function(picker)
     if degreeList() and (not picked or picked.open == false) then
         pickedDegree = degreeList()[1].key
     end
-    fillHero(picker.hero, choice.label, choice.outfit, choice.level, nil, choice.need)
+    fillHero(picker.hero, choice.many or choice.label, choice.outfit, choice.level, nil, choice.need)
     Facts.fill(picker.hero.pays, {
-        (choice.gold or 0) > 0 and { 'gold', '+' .. goldText(choice.gold), tip = tr('+%s de ouro (no banco)', formatNumber(choice.gold)) },
-        (choice.charms or 0) > 0 and { 'charms', '+' .. choice.charms, tip = tr('+%d charm points', choice.charms) },
+        (choice.gold or 0) > 0 and { 'gold', '+' .. goldText(choice.gold) .. ' gold', tip = tr('+%s de gold (no banco)', formatNumber(choice.gold)) },
+        (choice.charms or 0) > 0 and { 'charms', '+' .. choice.charms .. ' charm points', tip = tr('+%d charm points', choice.charms) },
     }, { gap = 16 })
+    -- which monsters count, for a task of several
+    local variants = choice.variants or ''
+    picker.hero.counts:setText(variants ~= '' and say('Valem: %s', 'These count: %s', variants) or '')
     local suggested = suggestedDegree(choice.level)
     renderDegreeRows(picker.degrees, pickedDegree, function(degree)
         local by = type(choice.pointsBy) == 'table' and choice.pointsBy or nil
@@ -1065,7 +1073,7 @@ local function renderPicker(card, daily)
     local steps = degreeList() ~= nil
     for _, choice in ipairs(all or {}) do
         local current = changing and not steps and daily.key == choice.name
-        if not current and not first[choice.name] and (query == '' or choice.label:lower():find(query, 1, true) or choice.name:lower():find(query, 1, true)) then
+        if not current and not first[choice.name] and (query == '' or ((choice.many or choice.label) .. ' ' .. (choice.variants or '')):lower():find(query, 1, true) or choice.name:lower():find(query, 1, true)) then
             shown[#shown + 1] = choice
         end
     end
@@ -1075,7 +1083,7 @@ local function renderPicker(card, daily)
         local row = g_ui.createWidget(index % 2 == 0 and 'TaskChoiceEven' or 'TaskChoice', list)
         row.choice = choice
         row.creature:setOutfit(outfitOf(choice.outfit))
-        row.name:setText(choice.label)
+        row.name:setText(choice.many or choice.label)
         row.level:setText(say('Level %d', 'Level %d', choice.level or 0))
         row.level:setColor(readiness(choice.level))
         row.points:setText('+' .. choicePoints(choice))
@@ -1212,7 +1220,7 @@ local function renderDaily()
     run:setVisible(true)
     -- (the next picker opens on its default step)
     pickedDegree = nil
-    fillHero(hero, daily.monster, daily.outfit, daily.level, daily.rooms)
+    fillHero(hero, daily.many or daily.monster, daily.outfit, daily.level, daily.rooms)
     hero.name:setPhantom(false)
     hero.name:setTooltip(daily.variants and daily.variants ~= '' and tr('Valem: %s.', daily.variants)
         or tr('Conta para todos que ajudarem na kill e para a party.'))
@@ -1372,7 +1380,7 @@ local function renderTrailRelics(card, step)
         elseif relic then
             text = tr('Pulada')
         else
-            text = say('Relíquia aos %d kills', 'Relic at %d kills', math.ceil(need * slot / 3))
+            text = say('Com %d kills você escolhe 1 de 3 bônus', 'At %d kills you pick 1 of 3 bonuses', math.ceil(need * slot / 3))
         end
         mark:setTooltip(text)
         mark:setVisible(need > 0)
@@ -1462,12 +1470,12 @@ local function renderTrailCurrent()
     local step = (trail.steps or {})[index] or {}
     local current = index == trail.index and not trail.finished
     local hero = card.hero
-    fillHero(hero, step.name, step.outfit, step.level, step.rooms, step.need)
+    fillHero(hero, step.many or step.name, step.outfit, step.level, step.rooms, step.need)
     hero.name:setPhantom(false)
     hero.name:setTooltip(step.variants and step.variants ~= '' and tr('Valem: %s.', step.variants) or '')
     -- what every difficulty of it pays alike
     local wide = Facts.fill(hero.pays, {
-        (step.gold or 0) > 0 and { 'gold', '+' .. goldText(step.gold), tip = tr('+%s de ouro (no banco)', formatNumber(step.gold)) },
+        (step.gold or 0) > 0 and { 'gold', '+' .. goldText(step.gold) .. ' gold', tip = tr('+%s de gold (no banco)', formatNumber(step.gold)) },
         (step.charms or 0) > 0 and { 'charms', '+' .. step.charms, tip = tr('+%d charm points', step.charms) },
         step.milestone and { 'star', '', tip = tr('Etapa de marco: +%d Hunt Points de bônus.', trail.milestonePoints or 0) },
     }, { gap = 14 })
@@ -1555,7 +1563,7 @@ renderTrailList = function()
     end
     local bonusText = (trail.milestoneShare or 0) > 0 and tr('+%d%% dos pontos da etapa', trail.milestoneShare) or tr('+%d', trail.milestonePoints or 0)
     panel.where:setPhantom(false)
-    panel.where:setTooltip(tr('Cada etapa: experiência em níveis (pelo level da etapa, a dificuldade e a medalha) e pontos que crescem com as kills; a cada %d etapas, %s de bônus. As Linked Tasks inteiras valem %s pontos.',
+    panel.where:setTooltip(tr('Cada etapa: experiência em levels (pelo level da etapa, a dificuldade e a medalha) e pontos que crescem com as kills; a cada %d etapas, %s de bônus. As Linked Tasks inteiras valem %s pontos.',
         trail.milestoneEvery or 5, bonusText, formatNumber(trail.totalPoints or 0))
         .. ((trail.totalCharms or 0) > 0 and tr(' E %s charm points.', formatNumber(trail.totalCharms)) or ''))
 
@@ -2178,13 +2186,13 @@ local function updateBadge()
     local daily = state and state.daily
     local dailyText, dailyShort
     if daily and daily.monster and not daily.done and (daily.need or 0) > 0 then
-        dailyText, dailyShort = rowText(daily.monster, daily.kills, daily.need)
+        dailyText, dailyShort = rowText(daily.many or daily.monster, daily.kills, daily.need)
     end
     local trail = state and state.trail
     local step = trail and not trail.finished and trail.steps and trail.steps[trail.index]
     local trailText, trailShort
     if step then
-        trailText, trailShort = rowText(step.name, trail.kills, step.need)
+        trailText, trailShort = rowText(step.many or step.name, trail.kills, step.need)
     end
     local dailyTier = dailyText and (daily.degree or 'normal') or nil
     local trailTier = trailText and (trail.degree or 'normal') or nil
@@ -2293,7 +2301,7 @@ updateTracker = function()
     if trackerOn() and held then
         -- (one task at a time: the step waits for the free task, greyed)
         local step = (held.steps or {})[held.index] or {}
-        notes[#notes + 1] = { tr('Linked %d: %s %d/%d', held.index or 0, shortName(step.name, 14), held.kills or 0, step.need or 0) .. say(' (em pausa)', ' (on hold)'), '#808080' }
+        notes[#notes + 1] = { tr('Linked %d: %s %d/%d', held.index or 0, shortName(step.many or step.name, 14), held.kills or 0, step.need or 0) .. say(' (em pausa)', ' (on hold)'), '#808080' }
     end
     for _, key in ipairs({ 'mythos' }) do
         if trackerLines[key] then
@@ -2325,12 +2333,12 @@ updateTracker = function()
     local bottom = 0
     widest = 0
     if task then
-        local name, kills, need = free and free.monster, task.kills or 0, 0
+        local name, kills, need = free and (free.many or free.monster), task.kills or 0, 0
         if free then
             need = free.need or 0
         else
             local step = (linked.steps or {})[linked.index] or {}
-            name, need = step.name, step.need or 0
+            name, need = step.many or step.name, step.need or 0
         end
         tracker.count:setColoredText(string.format('{%d, #dfdfdf}{ / %d, #a0a0a0}', kills, need))
         -- (a name too long for the widest card loses letters, never clips)
@@ -2648,7 +2656,7 @@ function handlers.done(data)
     end
     local first = tr('+%s exp', goldText(data.experience))
     if (tonumber(data.gold) or 0) > 0 then
-        first = first .. tr(' · +%s ouro', goldText(data.gold))
+        first = first .. tr(' · +%s gold', goldText(data.gold))
     end
     local outfit = outfitOf(data.outfit)
     if outfit.type == 0 and outfit.auxType == 0 then

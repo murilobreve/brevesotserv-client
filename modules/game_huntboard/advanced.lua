@@ -625,7 +625,7 @@ function advancedShowResult(total, counts, final, list)
         local parts = {
             string.format('#%d  %s', i, m.name),
             tr('Lvl') .. ' ' .. showValue('level', valueOf('level', m)),
-            tr('HP') .. ' ' .. showValue('hp', valueOf('hp', m)),
+            tr('Health') .. ' ' .. showValue('hp', valueOf('hp', m)),
             tr('XP/kill') .. ' ' .. showValue('perKill', valueOf('perKill', m)),
             tr('Gold/kill') .. ' ' .. showValue('gold', valueOf('gold', m)),
             tr('XP rate') .. ' ' .. showValue('xp', valueOf('xp', m)),

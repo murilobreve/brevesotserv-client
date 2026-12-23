@@ -822,9 +822,9 @@ function WIKI_BUILDERS.imbuementlist(parent)
             table.insert(rows, { { L(base.name), WARM }, T('%s gold', num(base.price)), T('%d%%', base.percent or 0),
                 T('+%s gold', num(base.protection)), hours(base.duration) })
         end
-        g_ui.createWidget('WikiHeading', parent):setText(T('Níveis'))
+        g_ui.createWidget('WikiHeading', parent):setText(T('Levels'))
         WIKI_BUILDERS.table(parent, { 'table', widths = { 110, 100, 90, 120, 126 },
-            head = { T('Nível'), T('Taxa'), T('Chance'), T('Proteção'), T('Duração') }, rows = rows })
+            head = { T('Level'), T('Taxa'), T('Chance'), T('Proteção'), T('Duração') }, rows = rows })
         g_ui.createWidget('WikiText', parent):setText(T('A taxa é cobrada no santuário de imbuement (imbuing shrine). Sem proteção o imbuement pode falhar (a chance acima); pagando a proteção ele sempre funciona. O tempo dos imbuements de combate só corre com o item equipado, em luta e fora de área protegida; os de velocidade, capacidade e paralisia correm sempre que o item está equipado.'))
     end
     for _, entry in ipairs(imbuements) do

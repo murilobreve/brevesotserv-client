@@ -7,7 +7,7 @@
 -- the window or logging out loses nothing.
 --   "view": the same window without opening (what a box may give), asked by
 --   modules.game_taskboxes.show(key), e.g. from the Tasks window's line
---   "este chefe paga: Rod II, Joias II".
+--   "este boss paga: Rod II, Joias II".
 -- UTF-8 here and from the server: latin1() at the boundary.
 
 local OPCODE = 156
