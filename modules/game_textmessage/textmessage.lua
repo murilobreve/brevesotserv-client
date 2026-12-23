@@ -533,7 +533,7 @@ local LOOT_NAMES = 3
 local COINS = { [3031] = true, [3035] = true, [3043] = true }
 local taken, takenAt = {}, 0
 
-local function onLootStats(item, name)
+function onLootStats(item, name)
     if not item or COINS[item:getId()] or type(name) ~= 'string' or name == '' then
         return
     end
