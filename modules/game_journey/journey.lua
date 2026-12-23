@@ -112,6 +112,21 @@ local function allDone()
     return true
 end
 
+-- the character has hunted already. A server with the journey off says every
+-- step is done (for older clients): there the tasks tell, a kill or a later
+-- step
+function hunted()
+    if not journey then
+        return false
+    end
+    if not journey.off then
+        return (journey.steps or {}).hunt and true or false
+    end
+    local trail, daily = taskState and taskState.trail, taskState and taskState.daily
+    return trail ~= nil and ((trail.kills or 0) > 0 or (trail.index or 1) > 1)
+        or daily ~= nil and (daily.kills or 0) > 0 or false
+end
+
 -- done before this login, or a character past a newcomer's levels: no panel
 local finishedAtLogin = false
 function outgrown()
@@ -581,7 +596,7 @@ local function onPositionChange(creature, newPos, oldPos)
     end
     lastMoveAt = os.time()
     -- the card already says it
-    if portalHinted or card or isHidden() or not journey or (journey.steps or {}).hunt or not newPos then
+    if portalHinted or card or isHidden() or not journey or hunted() or not newPos then
         return
     end
     if nearHuntsPortal(newPos) and panel() and panel().point then
@@ -598,7 +613,7 @@ end
 local function check()
     checkEvent = scheduleEvent(check, 5000)
     local player = g_game.getLocalPlayer()
-    if not player or not journey or (journey.steps or {}).hunt or card or rareWindow or cardDismissed or isHidden() then
+    if not player or not journey or hunted() or card or rareWindow or cardDismissed or isHidden() then
         return
     end
     if os.time() - lastMoveAt < IDLE_SECONDS or os.time() - cardShownAt < CARD_COOLDOWN then
@@ -619,10 +634,10 @@ function handlers.state(data)
     journey = data
     STEPS = stepsOf(data)
     if first then
-        finishedAtLogin = allDone()
+        finishedAtLogin = not data.off and allDone()
     end
     updateBar()
-    if hintShown and (data.steps or {}).hunt and panel() and panel().hidePoint then
+    if hintShown and hunted() and panel() and panel().hidePoint then
         hintShown = false
         panel().hidePoint('rates')
     end
@@ -631,12 +646,12 @@ function handlers.state(data)
         fillWindow()
     end
     -- the card of the first hunt: until it is done, or its x
-    if (data.steps or {}).hunt then
+    if hunted() then
         hideCard()
     elseif first and data.hunt and not isHidden() then
         firstStateEvent = scheduleEvent(function()
             firstStateEvent = nil
-            if journey and not (journey.steps or {}).hunt then
+            if journey and not hunted() then
                 showCard(journey.hunt)
             end
         end, 1200)
@@ -866,7 +881,7 @@ end
 
 -- called by the tour when it ends: the card it held back
 function onTourEnd()
-    if journey and journey.hunt and not card and not (journey.steps or {}).hunt then
+    if journey and journey.hunt and not card and not hunted() then
         showCard(journey.hunt)
     end
 end

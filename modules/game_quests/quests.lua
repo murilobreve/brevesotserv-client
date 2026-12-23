@@ -463,11 +463,11 @@ local function renderCard()
             addItemCell(body.prize, 3043, tr('Gold in the bank'), '+' .. formatNumber(quest.prize.gold), nil,
                 tr('+ %s gold in the bank', formatNumber(quest.prize.gold)))
         end
-        if (quest.prize.rarityXp or 0) > 0 then
-            local cell = addItemCell(body.prize, 0, 'Rarity XP', '+' .. formatNumber(quest.prize.rarityXp), nil,
-                tr('+ %d Rarity XP', quest.prize.rarityXp))
+        if (quest.prize.points or 0) > 0 then
+            local cell = addItemCell(body.prize, 0, 'Hunt Points', '+' .. formatNumber(quest.prize.points), nil,
+                '+ ' .. formatNumber(quest.prize.points) .. ' Hunt Points')
             cell.frame.item:setVisible(false)
-            cell.frame.icon:setImageSource('/game_bosses/images/star_on')
+            cell.frame.icon:setImageSource('/game_brevespanel/images/taskshop')
             cell.frame.icon:setVisible(true)
         end
     end

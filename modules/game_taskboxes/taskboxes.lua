@@ -75,7 +75,7 @@ local function send(data)
 end
 
 local function iconImage(icon)
-    return '/images/game/prey/prey_select'
+    return icon == 'points' and '/game_brevespanel/images/taskshop' or '/images/game/prey/prey_select'
 end
 
 local function setPicture(widget, itemId, icon)

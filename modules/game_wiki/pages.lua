@@ -337,7 +337,7 @@ WIKI_PAGES.seals = {
           } },
         { 'p', 'O bônus vale com qualquer outfit vestido. Os outfits da Store são só visuais.' },
         { 'h', 'Marcos de level' },
-        { 'p', 'A cada 50 levels: Hunt Points (80% do level) e gold (level x 1.000). A cada 100, uma exercise weapon da sua vocação. Quem já tinha passado de marcos quando eles chegaram recebe o último que alcançou.' },
+        { 'p', 'A cada 50 levels: um baú e Hunt Points (que juntos valem 80% do level em Hunt Points) e gold (level x 1.000). A cada 100, uma exercise weapon da sua vocação. Quem já tinha passado de marcos quando eles chegaram recebe o último que alcançou.' },
         { 'h', 'Recordes de boss' },
         { 'p', 'Cada vitória num boss de alavanca mostra o seu tempo, o seu recorde e o recorde da semana no servidor, por dificuldade.' },
         { 'links', { 'hunttasks', 'bosses', 'huntboard' } },
