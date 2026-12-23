@@ -196,6 +196,30 @@ function g_tooltip.terminate()
     g_tooltip = nil
 end
 
+-- a long line ran off the screen: lines break at a space past WRAP letters
+local WRAP = 72
+local function wrapLines(text)
+    local out = {}
+    for line in (text .. '\n'):gmatch('(.-)\n') do
+        while #line > WRAP + 8 do
+            local at
+            for i = WRAP, 20, -1 do
+                if line:sub(i, i) == ' ' then
+                    at = i
+                    break
+                end
+            end
+            if not at then
+                break
+            end
+            out[#out + 1] = line:sub(1, at - 1)
+            line = line:sub(at + 1)
+        end
+        out[#out + 1] = line
+    end
+    return table.concat(out, '\n')
+end
+
 function g_tooltip.display(text)
     if not text then
         return
@@ -214,7 +238,7 @@ function g_tooltip.display(text)
         return
     end
 
-    toolTipLabel:setText(text)
+    toolTipLabel:setText(wrapLines(text))
     toolTipLabel:resizeToText()
     toolTipLabel:resize(toolTipLabel:getWidth() + 4, toolTipLabel:getHeight() + 4)
     toolTipLabel:show()

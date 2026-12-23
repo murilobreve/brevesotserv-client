@@ -103,6 +103,16 @@ local sortBeforeAddon -- { key, desc }: the order the list goes back to
 
 -- ---------------------------------------------------------------- helpers
 
+-- "x3.0" -> "x3,0" in Portuguese, like the chip under the health bars
+local function commaRates(text)
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    if locale and locale.name == 'pt' then
+        text = text:gsub('x(%d+)%.(%d)', 'x%1,%2'):gsub('(%d+)%.(%d)x', '%1,%2x')
+    end
+    return text
+end
+
 local function formatNumber(value)
     return comma_value(math.floor(tonumber(value) or 0))
 end
@@ -779,8 +789,8 @@ local function showDetail(monster)
     -- its level, what hits harder in this roll, and the elements: weak to
     -- (green), resists (orange), immune to (dimmed); the words on hover
     Facts.fill(detail.level, { { 'level', monster.lvl or '-', color = color, tip = fit ~= '' and fit or nil },
-        monster.dmgMult >= 1.05 and { 'risk', multText(monster.dmgMult * 10), color = '#f7a55f', tip = monster.hpMult > 1
-            and tr('Stronger at this rate: health x%.1f, damage x%.1f', monster.hpMult, monster.dmgMult) or tr('Hits harder at this rate: damage x%.1f', monster.dmgMult) } }, { gap = 16 })
+        monster.dmgMult >= 1.05 and { 'risk', multText(monster.dmgMult * 10), color = '#f7a55f', tip = commaRates(monster.hpMult > 1
+            and tr('Stronger at this rate: health x%.1f, damage x%.1f', monster.hpMult, monster.dmgMult) or tr('Hits harder at this rate: damage x%.1f', monster.dmgMult)) } }, { gap = 16 })
     tile(detail.xpTile, tr('XP rate'), multText(monster.xp), xpTone(monster.xp))
     tile(detail.lootTile, tr('Loot rate'), multText(monster.loot), lootTone(monster.loot))
     tile(detail.rareTile, tr('Rare monsters'), multText(monster.rare), rareTone(monster.rare))
@@ -981,7 +991,7 @@ local function renderPage()
         if monster.elements then
             tooltip = tooltip .. '\n' .. elementLines(monster.elements)
         end
-        row:setTooltip(tooltip)
+        row:setTooltip((commaRates(tooltip)))
         row.tp:setVisible(monster.tp > 0)
         row.tpIcon:setVisible(monster.tp > 0)
         if monster.tp > 0 then
@@ -1503,7 +1513,7 @@ local function pointNewRates()
     end
     -- (one line, the HUD kit's chip: the best hunt's rates, 2026-12-07)
     panel.point('rates', best and best.hot and tr('Hot now') or tr('New rates'),
-        best and string.format('%s  XP x%.1f  Loot x%.1f', best.name, best.xp / 10, best.loot / 10) or tr('Teleports to the hunts here'),
+        best and commaRates(string.format('%s  XP x%.1f  Loot x%.1f', best.name, best.xp / 10, best.loot / 10)) or tr('Teleports to the hunts here'),
         markRatesSeen)
 end
 

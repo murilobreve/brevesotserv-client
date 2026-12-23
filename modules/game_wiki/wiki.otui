@@ -1608,7 +1608,7 @@ MythosWindow
     color: #909090
     text-wrap: true
     text-auto-resize: true
-    !text: tr('Nada encontrado. Tente "dodge", "lord" ou "xp".')
+    !text: tr('Nada encontrado. Tente "vender", "task" ou "xp".')
     visible: false
 
   Label

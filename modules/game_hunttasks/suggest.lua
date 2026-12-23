@@ -109,7 +109,7 @@ local function renderInfo()
         seconds = math.floor(math.max(tonumber(offer.paceMin) or 0, choice.secs * degree.time) / 300 + 0.5) * 300
     end
     local clock = seconds and say('%d min no relógio', '%d min on the clock', math.floor(seconds / 60)) or say('sem limite de tempo', 'no time limit')
-    card.info:setText(string.format('%d kills, %s \183 +%d pts \183 %s', tonumber(choice.need) or 0, clock, tonumber(by[picked]) or tonumber(choice.points) or 0, levelsOf(offer, picked)))
+    card.info:setText(string.format('%d kills, %s \183 +%d Hunt Points \183 %s', tonumber(choice.need) or 0, clock, tonumber(by[picked]) or tonumber(choice.points) or 0, levelsOf(offer, picked)))
     card.take:setText(say('Pegar task', 'Take the task'))
     for _, button in ipairs(card.tiers:getChildren()) do
         button:setChecked(button.tierKey == picked)

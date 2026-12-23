@@ -148,6 +148,19 @@ function controllerNpcTrader:initNpcWindow(creature, buttons)
     else
         self.creatureName = 'NPC'
         self.outfit = "/game_npctrade/assets/images/icon-npcdialog-multiplenpcs"
+        -- (he typed "hi": the NPC beside him)
+        local me = g_game.getLocalPlayer()
+        local here = me and me:getPosition()
+        local best
+        for _, other in ipairs(here and g_map.getSpectators(here, false) or {}) do
+            local at = other:isNpc() and other:getPosition()
+            local far = at and math.max(math.abs(at.x - here.x), math.abs(at.y - here.y))
+            if far and far <= 4 and (not best or far < best) then
+                best = far
+                self.creatureName = other:getName()
+                self.outfit = other:getOutfit()
+            end
+        end
     end
     self.buttons = buttons or self.buttons or self.buttonsDefault
     self:updateChatButton()

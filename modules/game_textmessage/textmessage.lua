@@ -385,6 +385,9 @@ function displayMessage(mode, text)
         text = loot.explain(text)
     end
     text = ServerText.translate(text)
+    if mode == MessageModes.Transaction and modules.game_npctrade and modules.game_npctrade.controllerNpcTrader then
+        modules.game_npctrade.controllerNpcTrader:onSaleMessage(text)
+    end
     if g_game.getClientVersion() >= 1300 then
         MessageTypes[MessageModes.Loot] = MessageSettings.loot
         MessageTypes[MessageModes.ValuableLoot] = MessageSettings.valuableLoot

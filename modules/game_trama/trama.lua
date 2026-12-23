@@ -1557,7 +1557,7 @@ local function updateRow()
         end
         local left = pointsTotal() - TramaGeom.cost(shownKnotsFor(state.active), startKnot())
         if left > 0 then
-            modules.game_brevespanel.setFeatureState('trama', tostring(left), '#f3dcae')
+            modules.game_brevespanel.setFeatureState('trama', left == 1 and tr('1 point') or tr('%d points', left), '#f3dcae')
         else
             modules.game_brevespanel.setFeatureState('trama', nil)
         end

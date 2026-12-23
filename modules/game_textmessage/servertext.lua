@@ -44,7 +44,9 @@ local EXACT = {
     ['You need to equip a weapon to use this spell.'] = 'Equipe uma arma para usar esta magia.',
     ['You need a magic item to cast this spell.'] = 'Esta magia precisa de um item mágico.',
     ['You can only use this rune on creatures.'] = 'Esta runa só funciona em criaturas.',
-    ['You can only use it on creatures.'] = 'Isso só funciona em criaturas.',
+    ['You can only use it on creatures.'] = 'Escolha um alvo primeiro: clique num monstro.',
+    ['You have nothing in your bags that this NPC buys.'] = 'Nada para vender. Ferramentas, itens raros e o que você está usando ficam com você.',
+    ['You just lost your daily reward streak.'] = 'A sua sequência de prêmios diários recomeçou.',
     ['Creature is not reachable.'] = 'Não dá para alcançar a criatura.',
     ['Player is not reachable.'] = 'Não dá para alcançar o jogador.',
     ['This action is not permitted in a protection zone.'] = 'Aqui é área protegida: ninguém luta.',
@@ -134,6 +136,11 @@ local PATTERNS = {
     { "^Today's boosted boss: (.+)%.$", function(who) return 'Boss do dia: ' .. who .. '.' end },
     { "^Today's boosted creature: (.+)%.$", function(who) return 'Monstro do dia: ' .. who .. '.' end },
     { '^Welcome to Mythos%. Right%-click your character to change the outfit%.$', function() return 'Bem-vindo ao Mythos. Clique com o botão direito no seu personagem para trocar a roupa.' end },
+    { "^You have adventurer's blessings for being level lower than (%d+)!$", function(level) return 'Até o level ' .. level .. ' você tem todas as blessings de graça.' end },
+    { '^Your last visit in Mythos: (.+)%.$', function(when) return 'Sua última visita: ' .. when .. '.' end },
+    { '^You sold (%d+) items? from your bags for (%d+) (.+)%. A letter with the full list has been sent to your store inbox%.$', function(count, price, currency)
+        return 'Vendido: ' .. count .. (count == '1' and ' item' or ' itens') .. ' por ' .. price .. ' ' .. (currency:find('gold') and 'gold' or currency) .. '. A lista completa foi para a sua Store Inbox.'
+    end },
     { '^You heal yourself for (%d+) hitpoints?%.$', function(n) return 'Você se curou: +' .. n .. ' de vida.' end },
     { '^You were healed for (%d+) hitpoints?%.$', function(n) return 'Você recuperou ' .. n .. ' de vida.' end },
     { '^You were healed by (.+) for (%d+) hitpoints?%.$', function(who, n) return 'Você foi curado por ' .. who .. ': +' .. n .. ' de vida.' end },

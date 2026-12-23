@@ -641,6 +641,7 @@ function controllerNpcTrader:filterTradeList(searchText)
         item.sideText = self:sideText(item, quantity and quantity[item])
     end
 
+    self:updateEmptyNote(searchText, #filteredItems)
     self.currentList = filteredItems
     self.tradeItems = {}
     self.loadedItems = 0
@@ -691,8 +692,68 @@ local LOOT_POUCH_ID = 23721
 function controllerNpcTrader:sellLoot()
     local pouch = Item.create(LOOT_POUCH_ID)
     if pouch then
+        self.saleAskedAt = g_clock.millis()
         g_game.sellItem(pouch, 1, self.ignoreEquipped)
     end
+end
+
+-- the server's answer to "Sell all" on a box over the shop: in the log alone
+-- it looked like the button did nothing (game_textmessage: displayMessage)
+function controllerNpcTrader:onSaleMessage(text)
+    if not self.saleAskedAt or g_clock.millis() - self.saleAskedAt > 5000 then
+        return
+    end
+    self.saleAskedAt = nil
+    if self.isTradeOpen then
+        displayInfoBox(tr('Sell all'), text)
+    end
+end
+
+-- the words a player looks a potion up by
+local POTION_WORDS = { 'vida', 'health', 'mana', 'cura', 'heal' }
+
+-- what an empty list says under the search
+function controllerNpcTrader:updateEmptyNote(searchText, count)
+    local list = self:findWidget('#tradeListScroll')
+    if not list then
+        return
+    end
+    local note = self.emptyNote
+    if note and note:isDestroyed() then
+        note = nil
+    end
+    if count > 0 or searchText == '' then
+        if note then
+            note:setVisible(false)
+        end
+        return
+    end
+    if not note then
+        note = g_ui.createWidget('Label', list:getParent())
+        note:setPhantom(true)
+        note:setTextWrap(true)
+        note:setTextAlign(AlignTopCenter)
+        note:setColor('#c8c8c8')
+        note:breakAnchors()
+        note:addAnchor(AnchorTop, list:getId(), AnchorTop)
+        note:addAnchor(AnchorLeft, list:getId(), AnchorLeft)
+        note:addAnchor(AnchorRight, list:getId(), AnchorRight)
+        note:setMarginTop(20)
+        note:setMarginLeft(12)
+        note:setMarginRight(20)
+        note:setHeight(90)
+        self.emptyNote = note
+    end
+    local hint = tr('The Wiki shows who sells each item.')
+    local lower = searchText:lower()
+    for _, word in ipairs(POTION_WORDS) do
+        if lower:find(word, 1, true) or lower:sub(1, 2) == 'po' then
+            hint = tr("Potions: talk to Mehkesh, west of Ventera's temple.")
+            break
+        end
+    end
+    note:setText(tr('Nothing found here.') .. '\n\n' .. hint)
+    note:setVisible(true)
 end
 
 function controllerNpcTrader:confirmSellLoot()
