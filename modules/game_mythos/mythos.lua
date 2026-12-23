@@ -311,17 +311,19 @@ local function renderWelcomeLine(w)
     local taken = w.taken or 0
     local nextDay = days[taken + 1]
     local status, color
+    -- (before its level nothing has begun: no "1 / 7" beside "level 20")
+    local early = taken < total and not w.today and (w.level or 0) < (w.minLevel or 0)
     if taken >= total then
         status, color = 'semana completa!', READY
     elseif w.today then
         status, color = 'amanhã: ' .. (nextDay and nextDay.text or ''), TEXT
-    elseif (w.level or 0) < (w.minLevel or 0) then
-        status, color = string.format('começa no level %d: %s', w.minLevel, nextDay and nextDay.text or ''), DIM
+    elseif early then
+        status, color = string.format('%d prêmios, a partir do level %d', total - taken, w.minLevel), DIM
     else
         status, color = '30 min hoje: ' .. (nextDay and nextDay.text or ''), RISKY
     end
     local row = g_ui.createWidget('MythosLinkRow', holder())
-    row.name:setText(tr(string.format('Primeira semana  %d / %d', math.min(total, taken + (w.today and 0 or 1)), total)))
+    row.name:setText(early and tr('Primeira semana') or tr(string.format('Primeira semana  %d / %d', math.min(total, taken + (w.today and 0 or 1)), total)))
     row.value:setText(tr(status))
     row.value:setColor(color)
     row:setTooltip(tr(string.format('Cada dia que você joga 30 minutos (level %d ou mais) paga um prêmio, um dia por vez.\nNão precisa ser seguido. Uma vez por personagem.\nClique para ver os sete dias.', w.minLevel or 20)))
