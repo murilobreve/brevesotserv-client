@@ -1,0 +1,9 @@
+Module
+  name: game_poker
+  description: Poker - Texas Hold'em played on the map at its tables, with the arrows and Space
+  author: Mythos
+  website: https://mythosot.com.br
+  sandboxed: true
+  scripts: [ poker ]
+  @onLoad: init()
+  @onUnload: terminate()

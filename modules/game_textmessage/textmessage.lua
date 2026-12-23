@@ -379,6 +379,11 @@ function displayMessage(mode, text)
     if not g_game.isOnline() then
         return
     end
+    -- (running into somebody on the football pitch is part of the match)
+    if mode == MessageModes.Failure and modules.game_minigame and modules.game_minigame.Football
+        and modules.game_minigame.Football.active() then
+        return
+    end
     if g_game.getClientVersion() >= 1300 then
         MessageTypes[MessageModes.Loot] = MessageSettings.loot
         MessageTypes[MessageModes.ValuableLoot] = MessageSettings.valuableLoot
