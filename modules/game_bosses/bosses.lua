@@ -885,6 +885,8 @@ renderDetail = function()
     local loot = bossLoot(boss)
     local l = d.loot
     l.strong:destroyChildren()
+    l.sure:destroyChildren()
+    l.sureTitle:setVisible(false)
     d.diff.best:destroyChildren()
     l.strongTitle:setText(tr('Mais raros e mais fortes'))
     l.lootWait:setText(tr('Carregando o loot...'))
@@ -901,17 +903,31 @@ renderDetail = function()
         end
     else
         local pool = {}
-        -- a loot that always comes whole (The Dreadorian): how many of each,
-        -- the gold too, in place of a row of "100%"
-        local always = #loot > 0
+        -- a loot that always comes, but for a few pieces of equipment (The
+        -- Dreadorian): how many of each, the gold too, in place of a row of
+        -- "100%", with the pieces and their chance over them
+        local whole, pieces, always = 0, 0, true
         for _, item in ipairs(loot) do
-            always = always and (item.chance or 0) >= 100
+            if (item.chance or 0) >= 100 then
+                whole = whole + 1
+            else
+                pieces = pieces + 1
+                always = always and item.kind ~= nil
+            end
         end
-        if always then
+        always = always and whole > pieces
+        local function sure(item)
+            return always and (item.chance or 0) >= 100
+        end
+        if always and pieces == 0 then
             l.strongTitle:setText(tr('Sempre cai'))
+        elseif always then
+            l.sureTitle:setText(tr('Sempre cai'))
+            l.sureTitle:setMarginTop(math.ceil(pieces / 2) * 38 + 9)
         end
+        l.sureTitle:setVisible(always and pieces > 0)
         local function amount(item)
-            if not always then
+            if not sure(item) then
                 return percent(item.chance)
             end
             local least, most = item.min or 1, item.max or 1
@@ -924,6 +940,7 @@ renderDetail = function()
         end
         -- equipment first, then single pieces, then the rest; rarest first in each
         local function group(item)
+            if sure(item) then return 3 end
             if item.kind then return 0 end
             if (item.max or 1) <= 1 then return 1 end
             return 2
@@ -931,12 +948,12 @@ renderDetail = function()
         table.sort(pool, function(a, b)
             local ga, gb = group(a), group(b)
             if ga ~= gb then return ga < gb end
-            if always then return (a.max or 1) > (b.max or 1) or (a.max or 1) == (b.max or 1) and a.id < b.id end
+            if sure(a) then return (a.max or 1) > (b.max or 1) or (a.max or 1) == (b.max or 1) and a.id < b.id end
             return (a.chance or 0) < (b.chance or 0)
         end)
         for i = 1, math.min(10, #pool) do
             local item = pool[i]
-            local card = g_ui.createWidget('BossStrongItem', l.strong)
+            local card = g_ui.createWidget('BossStrongItem', pieces > 0 and sure(item) and l.sure or l.strong)
             card.frame.item:setItemId(item.id)
             local color = rareColor(item.chance)
             card.frame:setBorderColor(color .. '99')

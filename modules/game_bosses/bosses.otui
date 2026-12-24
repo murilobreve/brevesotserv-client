@@ -767,6 +767,28 @@ MythosHubWindowMedium
               cell-spacing: 3
               num-columns: 2
 
+          // what comes with every win, under the pieces that only may come
+          // (bosses.lua sets how far down)
+          BossDim
+            id: sureTitle
+            anchors.top: strongTitle.bottom
+            anchors.left: parent.left
+            text-auto-resize: true
+            visible: false
+
+          UIWidget
+            id: sure
+            anchors.top: sureTitle.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            margin-top: 4
+            layout:
+              type: grid
+              cell-size: 163 35
+              cell-spacing: 3
+              num-columns: 2
+
           BossDim
             id: lootWait
             anchors.top: parent.top
