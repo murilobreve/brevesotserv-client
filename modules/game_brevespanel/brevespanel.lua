@@ -44,13 +44,13 @@ local FEATURES = {
     { id = 'mythos', group = 'today', label = 'Today', short = 'Today', icon = 'trail', primary = true,
       -- (2026-12-07, Phase 2: the list of what waits; the contract is off,
       -- the owner: "o contrato só complica")
-      tip = 'What expires and what waits for you, your chests and your achievements.',
+      tip = 'What expires and what waits for you, your chests, the season and your achievements.',
       -- what the door's badge counts (C5 of 2026-12-06: each badge says
       -- what its number is): the contract, or the chests waiting
       badgeTip = 'Goals of the contract of the day done, of 3; or the chests waiting to be opened.',
       -- (2026-12-07: rewritten for the list of what waits, so new again)
       since = 19,
-      news = 'The first door of the bar: what of yours expires or waits for you, the most urgent first, each with a button that takes you there. And your chests and your achievements.' },
+      news = 'The first door of the bar: what of yours expires or waits for you, the most urgent first, each with a button that takes you there. And your chests, the season and your achievements.' },
     -- HUNT
     { id = 'rates', group = 'hunt', label = 'Hunts', icon = 'teleport', primary = true,
       tip = 'Every hunt, with a free TP.',
@@ -97,8 +97,8 @@ local FEATURES = {
       since = 16,
       news = 'One opens every hour, in turn: the War Room (everyone with the same level and items), the Bomb Arena and football, each with a prize in gold. And Truco, at the tavern tables.' },
     -- EVOLVE: where what was earned is spent
-    -- (the Maestria's row left on 2026-12-23. The Roulette's has "My bonuses"
-    -- and the Upgrade as pages of its window)
+    -- (the Roulette's row has "My bonuses" and the Upgrade as pages of its
+    -- window)
     { id = 'bonus', group = 'grow', label = 'Roulette', icon = 'bonus',
       tip = 'New bonuses for your rare items.',
       badgeTip = 'It pays the Roulette; it comes from rare monsters and chests.',
@@ -118,6 +118,11 @@ local FEATURES = {
       badgeTip = 'Points to spend.',
       since = 18,
       news = 'The Opus: one board for every vocation. Spend points on the lines around a bonus and it turns on. Free to change, three saved builds.' },
+    -- (a page of the Mythos window. Out on 2026-12-23, back the next day: the
+    -- owner, "Volta ela")
+    { id = 'maestria', group = 'grow', label = 'Maestria', short = 'Maestria', icon = 'maestria',
+      tip = 'Permanent bonuses bought with gold.',
+      news = 'Maestria: four tracks of ten ranks bought with gold. Each rank is a small bonus for good: loot, experience, rare monsters or a cheaper Roulette.' },
     -- (the game's own window: nobody found it behind a right click)
     { id = 'outfit', group = 'grow', label = 'Outfit and mount', short = 'Outfit', icon = 'outfit',
       tip = 'Your clothes, their colours, the addons and the mount.' },
@@ -146,7 +151,7 @@ local DOORS = {
     { id = 'today', label = 'Today', icon = 'trail', row = 'mythos', badges = { 'mythos' } },
     { id = 'hunt', label = 'Hunt', icon = 'rates', badges = { 'trail', 'rates', 'board' } },
     { id = 'dare', label = 'Dare', icon = 'bosses', badges = { 'warroom', 'bosses', 'quests' } },
-    { id = 'grow', label = 'Evolve', icon = 'rarity', badges = { 'trama', 'rarity', 'bonus', 'taskshop' } },
+    { id = 'grow', label = 'Evolve', icon = 'rarity', badges = { 'trama', 'rarity', 'bonus', 'taskshop', 'maestria' } },
 }
 
 -- the right-side panel's icons of the tools (20x20, normal and pressed side
@@ -259,7 +264,7 @@ local ATLAS_ICONS = {
     trail = 'compass', rates = 'dragon', teleport = 'portal', tasks = 'scroll',
     board = 'trophy', bosses = 'demon', quests = 'scroll', war = 'banner',
     bonus = 'wheel', mybonuses = 'crystal', market = 'forge', trama = 'book', taskshop = 'purse', chests = 'gold', home = 'compass', outfit = 'banner',
-    rarity = 'crystal', vip = 'laurel',
+    rarity = 'crystal', vip = 'laurel', maestria = 'laurel',
 }
 
 local function iconPath(name)
@@ -357,6 +362,7 @@ local MENU_HELP = {
     bonus = { 'Troque os b\244nus de um item raro', 'New bonuses for a rare item' },
     mybonuses = { 'Veja quanto seus itens raros somam', 'See what your rare items add up to' },
     trama = { 'Use pontos para montar sua build', 'Spend points on your build' },
+    maestria = { 'Use gold para ganhar b\244nus permanentes', 'Spend gold on permanent bonuses' },
     taskshop = { 'Compre ba\250s e itens com Hunt Points', 'Buy chests and items with Hunt Points' },
 }
 
