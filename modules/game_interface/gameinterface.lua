@@ -1072,7 +1072,7 @@ end
 
 function talkToNpc(npc)
     if isTrucoPlayer(npc) then
-        modules.game_textmessage.displayGameMessage(tr('To play truco: Mythos Menu, Eventos, Truco.'))
+        modules.game_textmessage.displayGameMessage(tr('To play truco: Mythos Menu, Events, Truco.'))
         return
     end
     removeEvent(npcWalkEvent)
@@ -2342,7 +2342,7 @@ function applyExtendedViewLayout(extendedView)
         modules.client_topmenu.extendedView(extendedView)
         modules.game_mainpanel.toggleExtendedViewButtons(extendedView)
         if modules.game_brevespanel then
-            modules.game_brevespanel.extendedView(extendedView)
+            modules.game_brevespanel.placeButton()
         end
     end)
 end

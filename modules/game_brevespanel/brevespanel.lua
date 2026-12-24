@@ -60,7 +60,7 @@ local FEATURES = {
       news = 'The quests of the teleport room, each with what it gives and a teleport to its start, and the harder versions of the Pits of Inferno and the Inquisition (Infernal and Abissal).' },
     -- (the id is still the War Room's, which this entry first was. It opens
     -- game_minigame's Eventos window.)
-    { id = 'warroom', label = 'Eventos', icon = 'events',
+    { id = 'warroom', label = 'Events', icon = 'events',
       tip = 'One event opens every hour: the War Room, the Bomb Arena and football.',
       since = 16,
       news = 'One opens every hour, in turn: the War Room (everyone with the same level and items), the Bomb Arena and football, each with a prize in gold. And Truco, at the tavern tables.' },
@@ -586,7 +586,7 @@ local HUBS = {
 }
 -- a page shown by another's tab (the free task is a tab of the Tasks window)
 local HUB_ALIAS = { tasks = 'trail' }
-local HUB_LABEL = { rates = 'Hunts', trail = 'Tasks', ranking = 'Ranking', board = 'Ranking de caça', bosses = 'Bosses', quests = 'Quests', warroom = 'Eventos' }
+local HUB_LABEL = { rates = 'Hunts', trail = 'Tasks', ranking = 'Ranking', board = 'Ranking de caça', bosses = 'Bosses', quests = 'Quests', warroom = 'Events' }
 local HUB_TIP = {
     rates = 'Every hunt, with a free TP.',
     trail = 'The free task and the Linked Tasks, with a free teleport to the monster.',
@@ -916,8 +916,8 @@ end
 
 -- ---------------------------------------------------------------- the button
 
--- its strip stands over the Store's, whatever moved there meanwhile
--- (game_mainpanel calls it when the panel's blocks are put back in order)
+-- its strip stands over the Store's, also after the other views of the game
+-- screen (Ctrl+.) moved the panel's blocks (gameinterface.lua calls it)
 function placeButton()
     local main = modules.game_interface and modules.game_interface.getMainRightPanel()
     if not main then
@@ -925,10 +925,6 @@ function placeButton()
     end
     if not holder then
         holder = g_ui.createWidget('MythosMenuPanel', main)
-    end
-    if holder:getParent() ~= main then
-        holder:breakAnchors()
-        holder:setParent(main)
     end
     local store = main:getChildById('mainoptionspanel')
     if store then
@@ -941,23 +937,6 @@ function placeButton()
         modules.game_mainpanel.reloadMainPanelSizes()
     end
     styleButton()
-end
-
--- the view where the map takes the whole window (Ctrl+.) hides the right
--- panel's blocks: the button goes to the map's top right
-function extendedView(on)
-    if not on then
-        placeButton()
-        return
-    end
-    local root = modules.game_interface and modules.game_interface.getRootPanel()
-    if holder and root then
-        holder:setParent(root)
-        holder:addAnchor(AnchorTop, 'parent', AnchorTop)
-        holder:addAnchor(AnchorRight, 'parent', AnchorRight)
-        holder:setMarginTop(34)
-        holder:raise()
-    end
 end
 
 -- "Clique aqui" beside the button, with its point to it, until the menu is
@@ -1400,9 +1379,15 @@ placeCallout = function()
         callout:hide()
         return
     end
+    -- (over the action bars, which lie on the map in the wide view)
+    local bottom = map:getY() + map:getHeight()
+    local bars = modules.game_interface.getBottomActionPanel()
+    if bars and bars:isVisible() then
+        bottom = math.min(bottom, bars:getY())
+    end
     callout:show()
     callout:raise()
-    callout:setPosition({ x = map:getX() + 8, y = map:getY() + map:getHeight() - callout:getHeight() - 8 })
+    callout:setPosition({ x = map:getX() + 8, y = bottom - callout:getHeight() - 8 })
 end
 
 -- true while a card table or a match has the map (game_truco, game_poker,
