@@ -221,6 +221,12 @@ local function waitOf(id)
     return text:match('^%d+$') or text:match('^(%d+) ') or ''
 end
 
+-- (a touch leaves the tooltip of what is under the finger on the screen: none
+-- in the menu of a phone)
+local function setTip(widget, text)
+    widget:setTooltip(g_platform.isMobile() and '' or text)
+end
+
 local iconRoom -- the spaces that leave an action's icon its room
 
 -- a big row: its name, the live line under it (the task's monster and
@@ -243,7 +249,7 @@ local function styleRow(id, entry)
             entry.actionIcon:setImageSource(ART .. action.icon)
         end
         entry.action:setText(text)
-        entry.action:setTooltip(action.tooltip or '')
+        setTip(entry.action, action.tooltip or '')
         entry.action:setEnabled(action.enabled ~= false)
     end
     local source = sourceOf(id)
@@ -295,7 +301,7 @@ local function styleEntry(id)
     end
     -- on a war character what would open empty is dimmed; a click says why
     entry:setOpacity(usable(id) and 1 or 0.45)
-    entry:setTooltip(entryTooltip(id))
+    setTip(entry, entryTooltip(id))
     if featureOf(id).main then
         styleRow(id, entry)
     else
