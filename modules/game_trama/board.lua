@@ -892,6 +892,12 @@ local function onMouseMove(widget, mousePos, moved)
             return true
         end
     end
+    -- (the move comes here with another window over the board too: its cards
+    -- showed over that window)
+    if not press and not widget:isHovered() then
+        setHovered(nil, nil)
+        return false
+    end
     local kind, id = B.hitTest(localPos(mousePos))
     setHovered(kind, id, mousePos)
     return false
