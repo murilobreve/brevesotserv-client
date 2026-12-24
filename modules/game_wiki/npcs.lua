@@ -180,7 +180,7 @@ local function npcBlocks(d)
     end
     table.insert(blocks, { 'h', #rows == 1 and T('Onde fica') or T('Onde fica (%d lugares)', #rows) })
     table.insert(blocks, { 'table', widths = { 150, 200, 196 }, head = { T('Cidade'), T('Posição'), '' }, rows = rows })
-    table.insert(blocks, { 'p', T('A cidade é a do templo mais perto do NPC. Para ir até outra cidade, entre no teleport Teleportes do templo de Ventera: as salas de teleport levam às cidades.') })
+    table.insert(blocks, { 'p', T('A cidade é a do templo mais perto do NPC. Para ir até outra cidade, entre em Teleportes, no templo de Ventera, e em Thais no portal Cidades e eventos.') })
 
     local currency = (tonumber(d.currency) or 0) ~= 0 and L(d.currencyName ~= '' and d.currencyName or 'tokens') or 'gold'
     if #(d.sells or {}) > 0 then

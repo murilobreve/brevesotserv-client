@@ -9,7 +9,7 @@
 local SOURCE = 'shaders/fragment/rift.frag'
 -- as in tools/custom-assets/build_props.py: BLACKHOLE + 64; the first step in
 -- WORMHOLE, 4 tiles after its beginning, and how far from there the last is
-local HOLE = { x = 5500, y = 1040, z = 7, west = 70, east = 70, high = 70 }
+local HOLE = { x = 5500, y = 1040, z = 7, west = 70, east = 70, high = 70, radius = 2 }
 local WORMHOLE = { x = 5412, y = 1180, z = 7, west = 32, east = 208, high = 14, define = '#define WORMHOLE 176.0\n', name = ' - Wormhole' }
 -- where one falls out of either, beside the temple's small hole
 local TEMPLE = { x = 611, y = 1039, z = 7, define = '#define TEMPLE\n', name = ' - Temple' }
@@ -146,13 +146,32 @@ local function onEnd()
     look()
 end
 
+-- The way by the mouse goes round every teleport, so a click on the middle of
+-- the great hole found no way: it walks to the edge that is nearest instead
+-- (any part of the hole takes one back to the temple).
+local engineWalk
+local function walk(player, destination, ...)
+    local from, r = player:getPosition(), HOLE.radius
+    if destination and from and destination.z == HOLE.z and from.z == HOLE.z and math.abs(destination.x - HOLE.x) <= r and math.abs(destination.y - HOLE.y) <= r then
+        destination = {
+            x = math.max(HOLE.x - r, math.min(HOLE.x + r, from.x)),
+            y = math.max(HOLE.y - r, math.min(HOLE.y + r, from.y)),
+            z = HOLE.z
+        }
+    end
+    return engineWalk(player, destination, ...)
+end
+
 function initRift()
+    engineWalk = LocalPlayer.autoWalk
+    LocalPlayer.autoWalk = walk
     connect(LocalPlayer, { onPositionChange = onMove })
     connect(g_game, { onGameStart = onStart, onGameEnd = onEnd })
     onStart()
 end
 
 function terminateRift()
+    LocalPlayer.autoWalk = engineWalk
     disconnect(LocalPlayer, { onPositionChange = onMove })
     disconnect(g_game, { onGameStart = onStart, onGameEnd = onEnd })
     if event then

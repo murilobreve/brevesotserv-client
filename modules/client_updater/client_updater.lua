@@ -39,6 +39,10 @@ local CHECK_RETRY_WAIT = { 60, 5 * 60 }
 -- the server keeps which build each player runs, so the staff see who is
 -- behind (data-otservbr-global/scripts/custom/client_version.lua)
 local REPORT_OPCODE = 139
+-- which items of the map this client can draw, told with the build: the map
+-- stops being drawn at the first one a client does not know. Raise it with
+-- ClientVersion.MAP (there) when the map gets items of our own.
+local MAP = 1
 
 local box
 local downloads = {}
@@ -1014,6 +1018,7 @@ local function reportVersion()
       commit = tostring(commit):sub(1, 12),
       status = status,
       remote = remoteVersion,
+      map = MAP,
     })
   end, 3000)
 end
