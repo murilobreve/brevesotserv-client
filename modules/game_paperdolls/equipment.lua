@@ -24,7 +24,9 @@
     (game_shaders). A player's entry with no "r" entry after it has none. The
     clients before this read only ^(%d+):([%d,]*)$ and skip the "r" entries.
     It says it to everyone who sees a player whenever what he wears
-    changes; the client asks about the players it starts to see:
+    changes; the client asks about the players it starts to see, and about
+    the npcs in the body: they may stand for a player (the podiums of the
+    hunts' square):
         ?<creature id>,<creature id>,...
 
     And, for the same layers, what each looks like by its bonuses:
@@ -222,16 +224,18 @@ end
 
 -- the shader a layer is drawn with ('' for none), and whether it is there already
 local function shaderOf(look, grade, element, themes)
-    if grade == UNIQUE_GRADE then
-        -- a unique item: its own shader, the quieter one made for a figure
-        return UniqueItems and UniqueItems.shader(element, true) or '', true
-    end
     local shaders = modules.game_shaders
     if not shaders or not shaders.rarityDollShader then
         return '', true
     end
-    local theme, second = themeOf(element, themes)
-    local name, ready = shaders.rarityDollShader(grade, theme, second, shades[look])
+    local name, ready
+    if grade == UNIQUE_GRADE then
+        -- a unique item: its own shader, the quieter one made for a figure
+        name, ready = shaders.uniqueDollShader(element)
+    else
+        local theme, second = themeOf(element, themes)
+        name, ready = shaders.rarityDollShader(grade, theme, second, shades[look])
+    end
     if not name then
         return '', true
     end
@@ -240,9 +244,16 @@ end
 
 local apply
 local waiting, waitEvent = {}, nil -- creature id -> true: a material of his was still being made
+local madeBefore = 0 -- game_shaders' count at the last look
 
 local function applyWaiting()
     waitEvent = nil
+    local made = modules.game_shaders and modules.game_shaders.dollShadersMade() or 0
+    if made == madeBefore then
+        waitEvent = scheduleEvent(applyWaiting, WAIT_DELAY)
+        return
+    end
+    madeBefore = made
     local ids = waiting
     waiting = {}
     for id in pairs(ids) do
@@ -253,8 +264,13 @@ local function applyWaiting()
     end
 end
 
-local function isPlayer(creature)
-    return creature and creature.isPlayer and creature:isPlayer()
+-- a player, or an npc in the body: it stands for a player (`was`: the outfit it had, an npc may leave the body)
+local function wears(creature, was)
+    if not creature or not creature.isPlayer then
+        return false
+    end
+    return creature:isPlayer() or creature:isNpc()
+        and (creature:getOutfit().type == EquipmentDolls.BASE or was ~= nil and was.type == EquipmentDolls.BASE)
 end
 
 -- the creature's layers made what the server said, while its outfit is the body (only the layers it has and the
@@ -378,7 +394,7 @@ end
 
 -- a player seen (again): his layers as last known at once, and the server asked what he wears now
 local function onSeen(creature)
-    if not isPlayer(creature) then
+    if not wears(creature) then
         return
     end
     apply(creature)
@@ -388,7 +404,7 @@ local function onSeen(creature)
 end
 
 local function onOutfitChange(creature, outfit, oldOutfit)
-    if not isPlayer(creature) then
+    if not wears(creature, oldOutfit) then
         return
     end
     apply(creature)

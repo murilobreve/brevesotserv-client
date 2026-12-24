@@ -492,12 +492,11 @@ function G.missing(board, cellId, set)
     return need
 end
 
--- the cheapest connected way to tie what a cell needs (G.missing), as the
--- list of knots to add in order. Greedy: from all that is tied, the nearest
--- needed knot by a shortest path through untied knots, again and again (the
--- ring's own knots then follow one by one). nil when nothing can reach it.
-function G.pathTo(board, set, cellId, start)
-    local need = G.missing(board, cellId, set)
+-- the cheapest connected way to tie the knots of `need`, as the list of
+-- knots to add in order. Greedy: from all that is tied, the nearest needed
+-- knot by a shortest path through untied knots, again and again (a ring's own
+-- knots then follow one by one). nil when nothing can reach them.
+local function reach(board, set, need, start)
     local have = G.copy(set)
     if not next(have) then
         if start == nil then
@@ -550,6 +549,104 @@ function G.pathTo(board, set, cellId, start)
         end
     end
     return added
+end
+
+-- the way to a cell (all it needs, G.missing), and to a single knot
+function G.pathTo(board, set, cellId, start)
+    return reach(board, set, G.missing(board, cellId, set), start)
+end
+
+function G.wayTo(board, set, knotId, start)
+    return reach(board, set, set[knotId] and {} or { [knotId] = true }, start)
+end
+
+-- a bonus turned off: the set without the points only it was using, or nil
+-- when others use every point of its ring. The other bonuses stay on, all
+-- still joined to the first knot (but a Grande Mito that loses a petal). A
+-- Grande Mito goes with its petals, but one that another Grande Mito needs.
+function G.turnOff(board, set, cellId, start)
+    local awake = G.awake(board, set)
+    local cell = board.cells[cellId]
+    if not cell or not awake[cellId] then
+        return nil
+    end
+    local function neededByAnother(petalId)
+        for _, other in ipairs(board.cells[petalId].nbr) do
+            if other ~= cellId and awake[other] and board.cells[other].kind == 'grande' then
+                return true
+            end
+        end
+        return false
+    end
+    local off = { [cellId] = true }
+    if cell.kind == 'grande' then
+        for _, petalId in ipairs(cell.nbr) do
+            if board.cells[petalId].kind ~= 'grande' and not neededByAnother(petalId) then
+                off[petalId] = true
+            end
+        end
+    end
+    -- what must stay: the first knot and the ring of every other bonus on
+    local held = {}
+    if start ~= nil then
+        held[start] = true
+    end
+    for id in pairs(awake) do
+        if not off[id] then
+            for _, knotId in ipairs(board.cells[id].knots) do
+                held[knotId] = true
+            end
+        end
+    end
+    local free, listed = {}, {}
+    for id in pairs(off) do
+        for _, knotId in ipairs(board.cells[id].knots) do
+            if not held[knotId] and not listed[knotId] then
+                listed[knotId] = true
+                table.insert(free, knotId)
+            end
+        end
+    end
+    -- one point out, then all that can follow it, outward: a point goes when
+    -- the rest stays in one piece without it
+    local total = G.count(set)
+    local function from(first)
+        local rest, size = G.copy(set), total
+        local gone, head = {}, 1
+        local function take(id)
+            if not rest[id] or held[id] then
+                return
+            end
+            rest[id] = nil
+            if G.count(G.connected(board, rest, start)) == size - 1 then
+                size = size - 1
+                table.insert(gone, id)
+            else
+                rest[id] = true
+            end
+        end
+        take(first)
+        while gone[head] do
+            for _, id in ipairs(board.knots[gone[head]].nbr) do
+                take(id)
+            end
+            head = head + 1
+        end
+        return rest, size
+    end
+    -- (a ring opens on either side of what hangs from it: the side that gives
+    -- the most points back)
+    local best, least = nil, total
+    for _, id in ipairs(free) do
+        local rest, size = from(id)
+        if size < least then
+            best, least = rest, size
+        end
+    end
+    if not best or G.awake(board, best)[cellId] then
+        return nil
+    end
+    return best
 end
 
 -- what a knot gives: a third of the tema of each cell it touches, summed by

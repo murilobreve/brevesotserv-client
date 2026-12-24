@@ -338,40 +338,12 @@ MythosWindowLarge
         @onClick: modules.game_trama.usePreview()
 
     TramaStrip
-      id: offer
-      anchors.bottom: parent.bottom
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-bottom: 10
-      width: 400
-      Label
-        id: text
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.right: take.left
-        font: verdana-11px-antialised
-        color: #ffffff
-        phantom: true
-      MythosButton
-        id: cancel
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        size: 70 20
-        @onClick: modules.game_trama.dropOffer()
-      MythosPrimaryButton
-        id: take
-        anchors.right: cancel.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-right: 4
-        size: 80 20
-        @onClick: modules.game_trama.takeOffer()
-
-    TramaStrip
       id: rules
       anchors.bottom: parent.bottom
       anchors.left: parent.left
       anchors.right: parent.right
       margin: 6
-      height: 92
+      height: 66
       Label
         id: intro
         anchors.top: parent.top
@@ -399,17 +371,6 @@ MythosWindowLarge
         font: verdana-11px-antialised
         color: #c0c0c0
         phantom: true
-      UIWidget
-        id: legend
-        anchors.top: two.bottom
-        anchors.left: parent.left
-        anchors.right: ok.left
-        margin-top: 6
-        height: 19
-        phantom: true
-        layout:
-          type: horizontalBox
-          spacing: 4
       MythosButton
         id: ok
         anchors.right: parent.right
@@ -576,7 +537,7 @@ MythosWindowLarge
     anchors.right: closeButton.left
     anchors.bottom: parent.bottom
     margin-right: 8
-    @onClick: modules.game_trama.apply()
+    @onClick: modules.game_trama.useBuild()
 
   MythosButton
     id: undoButton

@@ -101,17 +101,10 @@ TrucoScore < HudCard
     margin-left: 6
     color: #e8c77a
 
-  HudQuiet
-    id: leave
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: -6
-
   HudTitle
     id: worth
-    anchors.right: leave.left
+    anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 4
     color: #e8c77a
 
 TrucoRound < UIWidget
@@ -206,6 +199,12 @@ TrucoKey < UIButton
     phantom: true
   $hover:
     opacity: 0.8
+
+// giving the match up, right of the keys: one place the whole match
+TrucoQuit < HudButton
+  size: 84 24
+  padding: 0 4
+  text-auto-resize: false
 
 // the signs to the partner, a column beside the hand
 TrucoSigns < HudCard

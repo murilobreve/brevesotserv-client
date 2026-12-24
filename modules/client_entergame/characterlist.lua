@@ -504,6 +504,17 @@ local function tryLogin(charInfo, tries, again)
         return
     end
 
+    -- not before the first picture can be drawn, with everything in it
+    -- (game_shaders' shadersReady): a slow card in a browser takes a while
+    local shaders = modules.game_shaders
+    if shaders and shaders.shadersReady and not shaders.shadersReady() then
+        removeEvent(loginEvent)
+        loginEvent = scheduleEvent(function()
+            tryLogin(charInfo, tries, again)
+        end, 50)
+        return
+    end
+
     CharacterList.hide()
 
     -- the browser client cannot open the game port itself: it goes through

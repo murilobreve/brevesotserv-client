@@ -531,7 +531,7 @@ local function drawSpeech()
             -- (one line whenever it fits between the map's corners: two would
             -- come down over who sits beside him)
             local panel = mapPanel()
-            local room = state.me and panel and panel:getWidth() - 2 * (alive(bar) and bar:getWidth() or 0) - 50 or 300
+            local room = state.me and panel and panel:getWidth() - 50 or 300
             local width = math.min(math.max(200, math.min(room, 440)), size.width + 18)
             widget:setTextWrap(true)
             widget:setWidth(width)
@@ -542,6 +542,48 @@ local function drawSpeech()
         -- (at the very top of what he sees, over the names)
         local top = lower - ROWS / 2 + (4 + entry.widget:getHeight() / 2) / tileSize()
         centre(entry.widget, BODY[1], math.min(DEALER[2] - 1.5, top))
+    end
+end
+
+-- (worth nothing, a table is free, or the house's people play for who watches)
+local function house()
+    for _, entry in pairs(state.seats or {}) do
+        if entry and entry.bot then
+            return true
+        end
+    end
+    return false
+end
+
+-- what it costs to play here, over the dealer's head (the owner, 2026-12-24);
+-- at a free table, the least it may cost: who sits first chooses
+local function blindsText()
+    if (state.stake or 0) > 0 then
+        return L('Blinds %s/%s', chips(state.small), chips(state.big))
+    elseif state.from and not house() then
+        return L('Blinds a partir de %s/%s', chips(state.from[1]), chips(state.from[2]))
+    end
+    return nil
+end
+
+-- who comes by on the near side has the dealer at the map's edge, his head
+-- under the table's line: the line says the blinds then
+local function dealerSeen()
+    if state.me then
+        return true
+    end
+    local player, panel = g_game.getLocalPlayer(), mapPanel()
+    local pos = player and player:getPosition()
+    return pos ~= nil and panel ~= nil and pos.y - (state.at.y + DEALER[2]) <= panel:getVisibleDimension().height / 2 - 2
+end
+
+local function drawBlinds()
+    local text = dealerSeen() and blindsText()
+    if text then
+        -- (a line above his name, which is drawn 0.84 of a tile over his own)
+        put('blinds', 'PokerBlinds', BODY[1], DEALER[2] - 0.84 - 16 / tileSize(), function(widget)
+            widget:setText(text)
+        end)
     end
 end
 
@@ -556,7 +598,7 @@ local function pop(word, seat)
         return
     end
     local big = BIG_CRIES[word]
-    local width, stay = big and 2.7 or 1.8, big and 1900 or 950
+    local width, stay = big and 1.9 or 1.35, big and 1700 or 950
     widget:setImageSource(IMAGES .. 'cries/' .. word)
     pops[widget] = true
     local start = g_clock.millis()
@@ -570,11 +612,9 @@ local function pop(word, seat)
         local at = g_clock.millis() - start
         local scale = 1
         if at < 130 then
-            scale = 0.3 + 0.95 * at / 130
+            scale = 0.5 + 0.6 * at / 130
         elseif at < 230 then
-            scale = 1.25 - 0.25 * (at - 130) / 100
-        elseif big and at < 800 then
-            scale = 1 + 0.03 * math.sin(at / 25) -- it shakes
+            scale = 1.1 - 0.1 * (at - 130) / 100
         end
         local full = tileSize() * width * scale
         widget:setSize({ width = math.floor(full), height = math.floor(full * 0.28) })
@@ -614,8 +654,8 @@ local function askLeave()
             leaveBox = nil
         end
     end
-    leaveBox = displayGeneralBox(L('Poker'), L('Você está na mão: levantar agora é correr, e o que já apostou fica no pote. Levantar mesmo assim?'), {
-        { text = L('Levantar'), callback = function()
+    leaveBox = displayGeneralBox(L('Poker'), L('Sair no meio da mão é correr: o que já apostou fica no pote.'), {
+        { text = L('Sair da mesa'), callback = function()
             close()
             send({ a = 'stand' })
         end },
@@ -629,7 +669,8 @@ local function drawBar()
     if not panel then
         return
     end
-    if not near() then
+    -- (seated, the pot is on the table and what it costs over the dealer)
+    if state.me or not near() then
         if alive(bar) then
             bar:destroy()
         end
@@ -638,41 +679,16 @@ local function drawBar()
     end
     if not alive(bar) then
         bar = g_ui.createWidget('PokerBar', panel)
-        bar.leave:setText(L('Levantar'))
-        bar.leave.onClick = function()
-            local me = state and mine()
-            if me and me.k and not me.f and state.phase == 'play' then
-                askLeave()
-            else
-                send({ a = 'stand' })
-            end
-        end
     end
-    bar.blinds:setText((state.stake or 0) > 0 and L('Blinds %s/%s', chips(state.small), chips(state.big)) or L('O pessoal da casa joga'))
+    bar.about:setText(not dealerSeen() and blindsText() or house() and L('O pessoal da casa joga') or (state.stake or 0) == 0 and L('Mesa livre') or '')
     bar.pot:setText((state.phase ~= 'idle' and (state.pot or 0) > 0) and L('Pote %s', chips(state.pot)) or L("Poker"))
-    bar.leave:setVisible(state.me ~= nil)
-    if state.me then
-        -- seated: the pot is on the table and what the dealer says is over
-        -- him, so this is only a small line in the corner
-        bar.pot:setText('')
-        bar.record:setText('')
-        bar:breakAnchors()
-        bar:addAnchor(AnchorTop, 'parent', AnchorTop)
-        bar:addAnchor(AnchorRight, 'parent', AnchorRight)
-        bar:setWidth(bar.blinds:getTextSize().width + bar.leave:getWidth() + 22)
-        return
-    end
-    bar:breakAnchors()
-    bar:addAnchor(AnchorTop, 'parent', AnchorTop)
-    bar:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-    bar.record:setText(state.me and '' or (state.record or L('Sente para jogar, vale gold')))
-    local left = bar.blinds:getTextSize().width
-    local right = bar.record:getTextSize().width + bar.leave:getWidth()
+    bar.record:setText(state.record or L('Sente para jogar, vale gold'))
+    local left, right = bar.about:getTextSize().width, bar.record:getTextSize().width
     local width = 2 * (math.max(left, right) + 26) + bar.pot:getTextSize().width
     if width > panel:getWidth() - 430 then
         -- (no room between what stands in the map's corners: the pot says enough)
         bar.record:setText('')
-        width = 2 * (math.max(left, bar.leave:getWidth()) + 26) + bar.pot:getTextSize().width
+        width = 2 * (left + 26) + bar.pot:getTextSize().width
     end
     bar:setWidth(math.min(panel:getWidth() - 8, math.max(380, width)))
 end
@@ -729,12 +745,13 @@ function measure()
     local size = { card = card, small = room < 800, high = math.floor(card * 1.4) }
     size.cards = card * 2 + 5
     size.stack = size.small and 0 or 92
-    size.box = math.min(560, room - size.cards - size.stack - 8)
+    size.leave = size.small and 40 or 92
+    size.box = math.min(560, room - size.cards - size.stack - 8 - size.leave - 6)
     size.key = size.small and 22 or 36
     -- (a narrow window: the raise in a row of its own)
     size.rows = size.small and 2 or 1
     size.boxHigh = 44 + size.rows * (size.key + 3) - 3
-    size.width = size.stack + size.cards + 8 + size.box
+    size.width = size.stack + size.cards + 8 + size.box + 6 + size.leave
     return size
 end
 
@@ -940,6 +957,14 @@ local function drawHand()
         hand.prompt.space.cap:setImageBorder(3)
         hand.prompt.space.cap:setText(L('Espaço'))
         hand.prompt.space.cap:setWidth(48)
+        hand.leave.onClick = function()
+            local me = state and mine()
+            if me and me.k and not me.f and state.phase == 'play' then
+                askLeave()
+            else
+                send({ a = 'stand' })
+            end
+        end
         hand.prompt.less.onClick = function()
             choose(-1)
         end
@@ -963,6 +988,10 @@ local function drawHand()
     end
     drawStack(size)
     drawPrompt()
+    -- (without chips "levantar" is one of the keys)
+    hand.leave:setVisible(state.bought ~= nil and not state.out)
+    hand.leave:setText(size.small and L('Sair') or L('Sair da mesa'))
+    hand.leave:setWidth(size.leave)
     hand:raise()
     hand:setMarginBottom(6)
 
@@ -1025,6 +1054,7 @@ function render()
     for seat = 1, #SPOTS do
         drawSeat(seat)
     end
+    drawBlinds()
     drawSpeech()
     for name in pairs(pieces) do
         if not marked[name] then

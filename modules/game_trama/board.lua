@@ -149,7 +149,6 @@ local knotW = {} -- knot id -> its stud
 local edgeW = {} -- edge -> its thread
 local emblems = {}
 local hoverCell, hoverKnot -- the outlines under the mouse
-local targetCell -- the outline of the cell a way is offered to
 local zoom = 2
 local offsetX, offsetY = 0, 0
 local view = {}
@@ -258,7 +257,7 @@ local function destroyAll()
         end
     end
     layers, cellW, ringW, glowW, knotW, edgeW, emblems = {}, {}, {}, {}, {}, {}, {}
-    hoverCell, hoverKnot, targetCell = nil, nil, nil
+    hoverCell, hoverKnot = nil, nil
 end
 
 local function tileKind(cell)
@@ -401,9 +400,6 @@ function B.setBoard(newBoard)
     end
     hoverCell = newWidget(layers.marks)
     hoverCell:hide()
-    targetCell = newWidget(layers.marks)
-    targetCell:setImageColor('#fff6de')
-    targetCell:hide()
     for _, knot in ipairs(board.knotList) do
         knotW[knot.id] = newWidget(layers.knots)
     end
@@ -524,9 +520,7 @@ function B.layout()
     end
     setBox(hoverKnot, 0, 0, 2 * k + 1, 2 * k + 1)
     hoverKnot:setImageSource(art('knot_hover'))
-    for _, w in ipairs({ hoverCell, targetCell }) do
-        w:setImageSource(art('ring'))
-    end
+    hoverCell:setImageSource(art('ring'))
     B.paint(view)
 end
 
@@ -627,16 +621,18 @@ B.nameOf = function(cell)
     return tostring(cell.id)
 end
 
--- the view: { tied, plan, path, awakeNow, awakePlan, idle, start, voc,
+local way = {} -- what the mouse lights (B.showWay): { widget, image }, the picture under it
+
+-- the view: { tied, plan, awakeNow, awakePlan, idle, start, voc,
 -- filter = { [cellId] = true } or nil, near = { [cellId] = true } (out of
--- the fog), target = cellId }
+-- the fog) }
 function B.paint(newView)
     view = newView or view
     if not board or not canvas or not view.plan then
         return
     end
+    B.hideWay()
     local plan, tied = view.plan, view.tied or {}
-    local path = view.path or {}
     local awakeNow, awakePlan = view.awakeNow or {}, view.awakePlan or {}
     local idle = view.idle or {}
     local tieable = G.tieable(board, plan, view.start)
@@ -734,20 +730,13 @@ function B.paint(newView)
     end
 
     -- the threads: tied at both ends a bright gold thread; one end tied a
-    -- faint one; planned (or on the way offered) pale and dashed; the rest
-    -- the iron of the net
+    -- faint one; planned pale and dashed; the rest the iron of the net
     for edge, widget in pairs(edgeW) do
         local a, b = edge.a, edge.b
-        local inA, inB = plan[a] or path[a], plan[b] or path[b]
+        local inA, inB = plan[a], plan[b]
         local state
         if inA and inB then
-            if path[a] or path[b] then
-                state = 'path'
-            elseif tied[a] and tied[b] then
-                state = 'tied'
-            else
-                state = 'plan'
-            end
+            state = tied[a] and tied[b] and 'tied' or 'plan'
         elseif inA or inB then
             state = 'half'
         else
@@ -765,8 +754,6 @@ function B.paint(newView)
         local state
         if id == view.start and plan[id] then
             state = 'start'
-        elseif path[id] then
-            state = 'plan'
         elseif plan[id] and not tied[id] then
             state = 'plan'
         elseif tied[id] and not plan[id] then
@@ -784,16 +771,42 @@ function B.paint(newView)
         widget:setOpacity(1)
     end
 
-    -- the cell a way is offered to: its ring in pale light
-    local target = view.target and board.cells[view.target]
-    if target then
-        local x, y, w, hh = cellBox(target)
-        setBox(targetCell, x, y, w, hh)
-        targetCell:show()
-    else
-        targetCell:hide()
-    end
     B.markHover()
+end
+
+-- The way a click would turn on, lit while the mouse rests on a bonus or a
+-- point (`ids`: its points), dim when he is short of points for it. Only
+-- these points and threads are touched: a hover is no repaint of the board.
+function B.showWay(ids, enough)
+    B.hideWay()
+    if not board or not ids or #ids == 0 then
+        return
+    end
+    local plan, set = view.plan or {}, G.toSet(ids)
+    local function light(widget, image)
+        table.insert(way, { widget = widget, image = image.under })
+        setImage(widget, image.lit)
+        widget:setOpacity(enough and 1 or 0.45)
+    end
+    for _, id in ipairs(ids) do
+        light(knotW[id], { under = 'knot_' .. knotW[id].state, lit = 'knot_plan' })
+    end
+    for edge, widget in pairs(edgeW) do
+        local a, b = edge.a, edge.b
+        if (set[a] and (set[b] or plan[b])) or (set[b] and plan[a]) then
+            light(widget, { under = 'edge_' .. widget.dir .. '_' .. widget.state, lit = 'edge_' .. widget.dir .. '_path' })
+        end
+    end
+end
+
+function B.hideWay()
+    for _, each in ipairs(way) do
+        if not each.widget:isDestroyed() then
+            setImage(each.widget, each.image)
+            each.widget:setOpacity(1)
+        end
+    end
+    way = {}
 end
 
 -- ---------------------------------------------------------------- hover
