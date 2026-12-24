@@ -1192,10 +1192,6 @@ function onContainerOpen(container, previousContainer)
     end
 
     if not previousContainer then
-        local rows = math.ceil(container:getItemsCount() / math.max(layout:getNumColumns(), 1))
-        if rows < 2 or not modules.game_interface.makeRoomFor(containerWindow, 2 * step + chromeHeight) then
-            modules.game_interface.makeRoomFor(containerWindow, step + chromeHeight)
-        end
         local panel = modules.game_interface.findContentPanelAvailable(containerWindow, cellSize.height)
         panel:addChild(containerWindow)
     end
