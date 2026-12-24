@@ -14650,5 +14650,13 @@
     "firstspriteid": 1416322,
     "lastspriteid": 1416384,
     "area": 32
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-props-00506e9d06f81832.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1416385,
+    "lastspriteid": 1416388,
+    "area": 64
   }
 ]

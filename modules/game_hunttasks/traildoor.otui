@@ -1,0 +1,30 @@
+// The difficulty of a Linked Task, picked at its own teleport (traildoor.lua):
+// a small card over the map while the player stands before it. Never modal.
+TrailDoorCard < HudCard
+  size: 360 94
+  padding: 0
+  phantom: true
+
+  HudTitle
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin: 8 0 0 8
+
+  Panel
+    id: tiers
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    margin: 6 0 0 8
+    size: 344 26
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  HudText
+    id: info
+    anchors.top: tiers.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 6 8 0 8
+    height: 28

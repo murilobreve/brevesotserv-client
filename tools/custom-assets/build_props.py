@@ -6,7 +6,8 @@ Usage (needs pillow, protobuf; appearances_pb2.py in <pb2 dir>, made by
   python3 build_props.py <pb2 dir> ../../data/things/custom ../../data/things/1525 <server>/data/items/appearances.dat
 
 A prop is a new item that behaves as an official one (`ref`: its flags,
-height, the way it blocks) with a picture of ours, 32x32: art/props/<file>.pix,
+height, the way it blocks) with a picture of ours, 32x32 (64x64: `file` alone,
+a .png of that size, its foot at the lower right): art/props/<file>.pix,
 a sprite of tools/spriter/pixel.py (the agent's pixel editor: a palette and a
 grid of letters, edited a step at a time and previewed in a room of the
 game; the owner, 2026-11-30, after drawings scaled down and repainted:
@@ -30,6 +31,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'spriter'))
 from pack_outfits import sheet_bytes  # noqa: E402
 
 PREFIX = 'sprites-props-'
+AREA_64 = 64
 
 # `drop`: flags of the official item the prop must not have (a shop that
 # buys it, a furniture kit it packs into); `set`: flags it gets on top
@@ -110,6 +112,13 @@ PROPS = [
 ] + [
     {'id': 60460 + s * 4 + side, 'name': 'club chair', 'ref': ref, 'file': 'poker-%s-chair-%s' % (name, where), 'set': {'unmove': True}}
     for s, name in enumerate(POKER_SETS) for side, (where, ref) in enumerate((('north', 2360), ('east', 2361), ('south', 2358), ('west', 2359)))
+] + [
+    # the Christmas village of the hunts (the server's tools/mapper/hub.py): the winners' pedestals, gold, silver and bronze with their
+    # number (`height`: how high the champion stands), and the ring of chain that is the portal of the Linked Tasks. Drawn in the game's
+    # angle by formula, then painted by an image model beside official sprites (the owner, 2026-12-24)
+    {'id': 60470 + n, 'name': 'winner\'s pedestal', 'ref': 477, 'file': 'podium-%d' % (n + 1), 'height': height} for n, height in enumerate((22, 18, 15))
+] + [
+    {'id': 60473, 'name': 'chain portal', 'ref': 25049, 'file': 'linked-portal'}
 ] + pitch_props()
 
 
@@ -159,6 +168,8 @@ def make_prop(A, prop, ref, sprite_ids):
         o.flags.ClearField(flag)
     for flag, value in prop.get('set', {}).items():
         setattr(o.flags, flag, value)
+    if 'height' in prop:
+        o.flags.height.elevation = prop['height']
     if 'light' in prop:
         o.flags.light.brightness, o.flags.light.color = prop['light']
     if sprite_ids is None:  # the official item's own look
@@ -208,10 +219,13 @@ def main():
 
     first = max(e['lastspriteid'] for e in catalog if e['type'] == 'sprite') + 1
     pictures, client_props, server_props, seen = [], [], [], {}
+    large = [prop for prop in PROPS if 'pattern' not in prop and prop.get('look') != 'ref' and picture_of(prop).size == (64, 64)]
     for prop in PROPS:
         if prop.get('look') == 'ref':
             client_props.append(make_prop(A, prop, official[prop['ref']], None))
             server_props.append(make_prop(A, prop, server_refs[prop['ref']], None))
+            continue
+        if prop in large:
             continue
         ids_of = []
         for picture in tiles_of(prop) if 'pattern' in prop else [picture_of(prop)]:
@@ -234,6 +248,19 @@ def main():
         catalog.append({'type': 'sprite', 'file': name, 'spritetype': 0, 'firstspriteid': first + start,
                         'lastspriteid': first + start + len(part) - 1, 'area': 32})
         sheets += 1
+    if large:  # the 64x64 ones, a sheet of their own after the others (6 x 6)
+        first += len(pictures)
+        for start in range(0, len(large), 36):
+            part = [picture_of(prop) for prop in large[start:start + 36]]
+            data = sheet_bytes(part, 64)
+            name = PREFIX + hashlib.sha256(data).hexdigest()[:16] + '.bmp.lzma'
+            open(os.path.join(pack_dir, name), 'wb').write(data)
+            catalog.append({'type': 'sprite', 'file': name, 'spritetype': 3, 'firstspriteid': first + start,
+                            'lastspriteid': first + start + len(part) - 1, 'area': AREA_64})
+            sheets += 1
+        for number, prop in enumerate(large):
+            client_props.append(make_prop(A, prop, official[prop['ref']], [first + number]))
+            server_props.append(make_prop(A, prop, server_refs[prop['ref']], [first + number]))
     pack.object.extend(client_props)
     open(os.path.join(pack_dir, dat_name), 'wb').write(pack.SerializeToString())
     json.dump(catalog, open(catalog_path, 'w'), indent=2)

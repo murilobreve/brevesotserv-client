@@ -15,3 +15,44 @@ TeleportPlate < TeleportLabel
   border-width: 1
   border-color: #a8803c
   padding: 3 7 3 7
+
+
+// a hunt's portal: its name (beside it), its monster, its level
+TeleportHunt < UIWidget
+  width: 160
+  height: 60
+  phantom: true
+  focusable: false
+  opacity: 0
+
+  UILabel
+    id: name
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 14
+    font: verdana-11px-rounded
+    color: #fe6500
+    text-align: center
+    phantom: true
+    focusable: false
+
+  UICreature
+    id: creature
+    anchors.top: prev.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    size: 38 38
+    phantom: true
+    focusable: false
+
+  UILabel
+    id: level
+    anchors.top: prev.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 14
+    font: verdana-11px-rounded
+    color: #f0e6d0
+    text-align: center
+    phantom: true
+    focusable: false

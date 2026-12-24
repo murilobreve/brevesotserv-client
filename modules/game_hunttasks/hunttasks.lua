@@ -1335,6 +1335,50 @@ local function takeTrailDegree(key)
         }, go, closeRerollBox)
 end
 
+-- the current step's difficulties at its own teleport (traildoor.lua), or nil
+-- when there is nothing to pick: all done, or a kill already made
+function trailOffer()
+    local trail = state and state.trail
+    local step = trail and not trail.finished and (trail.steps or {})[trail.index]
+    if not step or (trail.kills or 0) > 0 then
+        return nil
+    end
+    local offer = { title = string.format('Linked Task %d: %s', trail.index, step.name or '?'), tiers = {} }
+    if trail.paused then
+        offer.text = say('Em pausa: as kills contam quando a task livre terminar.', 'On hold: kills count once the free task ends.')
+        return offer
+    end
+    local current = degreeOf(trail.degree) and trail.degree or 'normal'
+    for _, key in ipairs(TaskTier.KEYS) do
+        local degree = degreeOf(key)
+        if degree then
+            offer.tiers[#offer.tiers + 1] = {
+                key = key,
+                current = key == current,
+                open = degree.open ~= false,
+                tip = degree.open == false and say('Abre no level %d', 'Opens at level %d', degree.minLevel or 0) or nil,
+            }
+        end
+    end
+    local degree = degreeOf(current)
+    local seconds = trailSeconds(trail, degree)
+    local need = step.need or 0
+    local asks = say('%d kills, no seu tempo.', '%d kills, take your time.', need)
+    if seconds and degree.noDeath then
+        asks = say('%d kills em até %s, sem morrer. Falhou, volta a zero.', '%d kills within %s, no dying. Fail and it restarts.', need, limitText(seconds))
+    elseif seconds then
+        asks = say('%d kills em até %s. Passou do tempo, volta a zero.', '%d kills within %s. Out of time, it restarts.', need, limitText(seconds))
+    end
+    local levels = TaskTier.levelsText(state.results, current, step.level, type(trail.xp) == 'table' and trail.xp.cut ~= nil)
+    offer.text = asks .. '\n' .. string.format('+%d Hunt Points', trailPoints(step, current)) .. (levels ~= '' and say(' e ', ' and ') .. levels or '')
+    return offer
+end
+
+-- game_tplabels: the player stands before the portal of his Linked step, or not
+function atOwnStep(near)
+    TrailDoor.near(near)
+end
+
 -- the step the page shows: the one picked in the list, else the current one
 local function shownStep()
     local trail = state.trail
@@ -2289,7 +2333,7 @@ local trackerLines = {} -- key -> { text, color } from other modules
 -- that breaks at its words (2026-12-07: a real "Medalha de Bronze ao
 -- terminar" was clipped at 200 px). `widest`: this update's longest line.
 -- (Measured on an update, as the old tracker did; nothing per frame.)
-local CARD_MAX, widest = 240, 0
+local CARD_MAX, widest = 254, 0
 local function fitLine(label, text)
     label:setText(text)
     widest = math.max(widest, label:getTextSize().width)
@@ -2482,6 +2526,7 @@ function handlers.state(data)
     end
     state = data
     TaskSuggest.onState(data)
+    TrailDoor.refresh()
     render()
     updateBadge()
     -- the stopwatch: its event while a task is timed, the tracker now
@@ -2938,6 +2983,7 @@ local function onGameEnd()
     choices, choicesFor, pickerDrawn, choicesAskedAt = nil, nil, nil, 0
     TaskBuild.reset()
     TaskSuggest.reset()
+    TrailDoor.reset()
     forYou = nil
     pickedDegree, pointsDrawn, trailPicked, trailShown, chainFrom, pickedName = nil, nil, nil, nil, nil, nil
     warned = {}
@@ -2968,6 +3014,7 @@ function init()
     window.trailPanel.all:setText(say('Ver todas', 'See all'))
     window.trailPanel.all.onClick = function() showTrailList(not trailListOpen) end
     TaskSuggest.init(send)
+    TrailDoor.init(trailOffer, function(key) send({ action = 'trailDegree', degree = key }) end)
     local search = window.trailPanel.search
     search:mergeStyle({ placeholder = say('Buscar monstro', 'Search monster') })
     search.onTextChange = function(_, text)
@@ -3007,6 +3054,7 @@ function terminate()
     TaskBuild.terminate()
     TaskRecords.terminate()
     TaskSuggest.terminate()
+    TrailDoor.terminate()
     endChestAsk()
     if toolbarButton then
         toolbarButton:destroy()

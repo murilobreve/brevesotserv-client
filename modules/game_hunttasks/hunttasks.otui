@@ -591,7 +591,7 @@ TrailCurrent < BrevesPanelBox
 // of the HUD kit (data/styles/60-hud.otui; the owner, 2026-12-07, "pode
 // seguir com a A"); it took the place of the task's and the contract's boxes
 TaskTrackerBox < HudCard
-  // (its width follows its longest line, 200 to 240: hunttasks.lua)
+  // (its width follows its longest line, 200 to 254: hunttasks.lua)
   width: 200
   height: 74
 

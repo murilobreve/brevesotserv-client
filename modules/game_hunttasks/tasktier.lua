@@ -175,17 +175,18 @@ end
 -- them. Called when it shows and when a tracker changes (placeCards).
 local placed = {}
 local TOP_LEFT = { TaskTrackerBox = true }
-function TaskTier.placeCard(widget)
+function TaskTier.placeCard(widget, at)
     if not widget or widget:isDestroyed() then
         return
     end
-    placed[widget] = true
+    placed[widget] = at or placed[widget] or 98
     local map = widget:getParent()
     if not map then
         return
     end
     -- (under the level up's banner, which hid the card's title)
-    local top = 98
+    -- (`at`: a card of its own height on the map, traildoor.lua's)
+    local top = placed[widget]
     local left = math.floor((map:getWidth() - widget:getWidth()) / 2)
     local right, bottom = 0, 0
     for _, child in ipairs(map:getChildren()) do
