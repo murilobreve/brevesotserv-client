@@ -48,7 +48,7 @@ local ECLIPSE_MS = 700
 local DARK_WARN, DARK_PEAK = 0.28, 0.45 -- how dark the map gets for the eclipse
 -- the other tiers: how strong their tint gets while the spell comes, and
 -- the flash when it lands
-local TINT_WARN, TINT_PEAK, TINT_OUT_MS = 0.3, 0.42, 700
+local TINT_WARN, TINT_PEAK, TINT_OUT_MS, TINT_LATE_MS = 0.3, 0.42, 700, 1500
 -- the second part
 local ONDA_MS = 300
 local THROW_MS, BLAST_MS, COAL_MS, COAL_FAST_MS, COAL_HURRY_MS = 500, 500, 800, 400, 900
@@ -250,8 +250,17 @@ end
 
 -- the map takes the tier's colour while the spell comes, flashes when it
 -- lands and clears
+-- (with no landing it clears by itself: the monster died first, or he left by
+-- a teleport and the server does not tell him how it ended)
+local function warn(to, ms, color)
+    fadeDarkness(to, ms, nil, color)
+    table.insert(darkEvents, scheduleEvent(function()
+        fadeDarkness(0, TINT_OUT_MS, stopDarkness, color)
+    end, ms + TINT_LATE_MS))
+end
+
 local function tint(set, ms)
-    fadeDarkness(TINT_WARN, ms, nil, set.tint)
+    warn(TINT_WARN, ms, set.tint)
 end
 
 local function tintLanded(set)
@@ -467,7 +476,7 @@ function handlers.seal(set, data)
             end
         end)
     end
-    fadeDarkness(DARK_WARN, ms)
+    warn(DARK_WARN, ms)
 end
 
 function handlers.eclipse(set, data)
