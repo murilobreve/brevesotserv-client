@@ -55,7 +55,7 @@ WIKI_NPC_INFO = {
     ['Rei Tiberius'] = { role = 'Trox Quest: 10ª e última missão.', quest = 'trox' },
     ['Richard'] = { role = 'Backpacks de todos os tipos e equipamento de viagem. Compra cordas, pás e varas de pesca.' },
     ['Riona'] = { role = 'Conserta firewalker boots.' },
-    ['Rokyn'] = { role = 'Banco: depositar, sacar, transferir e trocar moedas. Clique nele.' },
+    ['Rokyn'] = { role = 'Banco: depositar, sacar, transferir e trocar moedas. Clique nele e diga bank.' },
     ['Romella'] = { role = 'Armas de corpo a corpo e armas de exercício. Compra armas.' },
     ['Roy'] = { role = 'Itens que ajudam a juntar addons e bilhetes de loteria. Compra itens de addon e troca um mythical flask por um golden fir cone.' },
     ['Saphira'] = { role = 'Leva você de volta ao templo (diga temple).' },
