@@ -2139,8 +2139,8 @@ function updateBarTeleports()
     local trailOn = state and state.teleportTrail and trail and not trail.finished
     -- on a bar short of room
     local short = text
-    panel.setFeatureAction('tasks', dailyOn and text or nil, tooltip, function() send({ action = 'teleport', which = 'daily' }) end, left <= 0, short, 'teleport_small')
-    panel.setFeatureAction('trail', trailOn and text or nil, tooltip, function() send({ action = 'teleport', which = 'trail' }) end, left <= 0, short, 'teleport_small')
+    panel.setFeatureAction('tasks', dailyOn and text or nil, tooltip, function() send({ action = 'teleport', which = 'daily' }) end, left <= 0, short, 'portal11')
+    panel.setFeatureAction('trail', trailOn and text or nil, tooltip, function() send({ action = 'teleport', which = 'trail' }) end, left <= 0, short, 'portal11')
     if left > 0 and (dailyOn or trailOn) then
         barTeleportEvent = scheduleEvent(updateBarTeleports, 1000)
     end

@@ -236,7 +236,7 @@ local function styleRow(id, entry)
                 iconRoom = space > 0 and string.rep(' ', math.ceil(14 / space)) or ''
             end
             text = iconRoom .. text
-            entry.actionIcon:setImageSource('/game_brevespanel/images/' .. action.icon)
+            entry.actionIcon:setImageSource(ART .. action.icon)
         end
         entry.action:setText(text)
         entry.action:setTooltip(action.tooltip or '')
@@ -816,8 +816,8 @@ end
 
 -- a small button on the right of a row (nil text removes it), e.g. the Tasks
 -- row's hunt teleport; `enabled` false greys it, for a cooldown
--- icon: an image of this folder drawn before the text ('teleport_small':
--- the action takes the player somewhere)
+-- icon: a picture of the atlas, 11 px, drawn before the text ('portal11': the
+-- action takes the player somewhere)
 function setFeatureAction(id, text, tooltip, callback, enabled, short, icon)
     local old = actions[id]
     if not (text and callback) then

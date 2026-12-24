@@ -1557,7 +1557,7 @@ MythosWindowMedium
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       size: 92 22
-      icon: /game_brevespanel/images/rarity
+      icon: /images/mythos/currency/rarity_xp16
       icon-align: left
       icon-offset: 6 0
       text-offset: 10 0
@@ -1568,7 +1568,7 @@ MythosWindowMedium
       anchors.verticalCenter: parent.verticalCenter
       margin-right: 6
       size: 92 22
-      icon: /game_brevespanel/images/tasks
+      icon: /images/mythos/currency/hunt_points16
       icon-align: left
       icon-offset: 6 0
       text-offset: 10 0

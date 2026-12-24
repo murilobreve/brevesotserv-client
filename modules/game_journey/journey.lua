@@ -32,10 +32,10 @@ local PORTAL_RANGE = 2 -- sqm from the hunts teleport of a temple
 -- puts "boss" (face the task's boss, the very next thing after the first
 -- task) in its place. A key this client does not know is left out.
 local STEP_DEFS = {
-    hunt = { key = 'hunt', icon = '/game_brevespanel/images/rates', title = 'Go hunting' },
-    task = { key = 'task', icon = '/game_brevespanel/images/tasks', title = 'Do your task' },
-    roulette = { key = 'roulette', icon = '/game_brevespanel/images/bonus', title = 'Spin your luck' },
-    boss = { key = 'boss', icon = '/game_brevespanel/images/bosses', title = 'Defeat the boss' },
+    hunt = { key = 'hunt', icon = '/images/mythos/atlas/hunts16', title = 'Go hunting' },
+    task = { key = 'task', icon = '/images/mythos/atlas/tasks16', title = 'Do your task' },
+    roulette = { key = 'roulette', icon = '/images/mythos/atlas/roulette16', title = 'Spin your luck' },
+    boss = { key = 'boss', icon = '/images/mythos/atlas/bosses16', title = 'Defeat the boss' },
 }
 local OLD_ORDER = { 'hunt', 'task', 'roulette' }
 local MAX_STEPS = 3 -- the window's step widgets (journey.otui)

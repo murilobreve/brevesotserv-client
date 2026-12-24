@@ -554,7 +554,7 @@ local function renderCard()
             local cell = addItemCell(body.prize, 0, 'Hunt Points', '+' .. formatNumber(quest.prize.points), nil,
                 '+ ' .. formatNumber(quest.prize.points) .. ' Hunt Points')
             cell.frame.item:setVisible(false)
-            cell.frame.icon:setImageSource('/game_brevespanel/images/taskshop')
+            cell.frame.icon:setImageSource('/images/mythos/currency/hunt_points32')
             cell.frame.icon:setVisible(true)
         end
     end
@@ -1110,7 +1110,7 @@ local function onGameStart()
     end
     if not panelButton and not toolbarButton and modules.game_mainpanel then
         toolbarButton = modules.game_mainpanel.addToggleButton('questsButton', tr('Quests'),
-            '/game_brevespanel/images/quests', toggle, false, 24)
+            '/images/mythos/atlas/quests16', toggle, false, 24)
     end
     -- ask once, quietly, so the bar row can show how many are left to do;
     -- each client at its own moment (g_game.spreadDelay): a login rush

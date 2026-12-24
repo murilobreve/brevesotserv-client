@@ -335,9 +335,6 @@ data/things/1525/sprites-fb9e3f35b600052bbbc1ada5f9bd0a6d195c83df8604d661efc490e
 data/things/1525/sprites-fd9315c62d1e035af8dbcde4a15edbadd8080e3d95f8249e2967e4aff4b8d156.bmp.lzma
 data/things/1525/sprites-fde5f0b533cea48015acd47b30caad68d098d723978613310ab0b3f41ed997b9.bmp.lzma
 data/things/1525/sprites-fe5c9d83924f067908679cbf885a812400f6ed00a52507613b7d262052d0ef6f.bmp.lzma
-modules/game_brevespanel/images/caret_up.png
-modules/game_brevespanel/images/panel_fullscreen.png
-modules/game_brevespanel/images/panel_messages.png
 modules/game_healbot/images/button.png
 modules/game_npcsigns/images/loot_bag.png
 modules/game_questlog/images/icon-pin.png

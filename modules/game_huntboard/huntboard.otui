@@ -234,14 +234,14 @@ RateRow < BrevesRow
     // its text to the right of the portal (tpIcon)
     text-offset: 8 0
 
-  // a teleport: the portal of the Teleports row of the bar
+  // a teleport
   UIWidget
     id: tpIcon
     anchors.left: tp.left
     anchors.verticalCenter: tp.verticalCenter
     margin-left: 5
     size: 11 11
-    image-source: /game_brevespanel/images/teleport_small
+    image-source: /images/mythos/atlas/portal11
     phantom: true
 
   // a column per number, each one off the row's right edge only (anchors
@@ -834,7 +834,7 @@ MythosHubWindowLarge
           anchors.verticalCenter: go.verticalCenter
           margin-left: 14
           size: 16 16
-          image-source: /game_brevespanel/images/teleport
+          image-source: /images/mythos/atlas/portal16
           phantom: true
 
       Label
