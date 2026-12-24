@@ -304,14 +304,13 @@ MythosDayChest < UIWidget
   image-source: /images/ui/panel_flat
   image-border: 1
 
-  UIItem
+  UIWidget
     id: chest
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 6
     margin-left: 6
-    size: 34 34
-    virtual: true
+    size: 32 32
     phantom: true
 
   Label
@@ -1130,7 +1129,7 @@ MythosPrizeCell < UIWidget
     phantom: true
 
 // a chest drawn large, alive (mythos.lua, chestLife): over the picture, what
-// its stone adds as it breathes and the glint that runs over its metal (two
+// the light in its seam adds as it breathes and the glint that runs over it (two
 // frames of its sheet at a time, one fading into the next)
 MythosChestArt < UIWidget
   size: 184 170
@@ -1332,20 +1331,13 @@ MythosAheadRow < UIWidget
   image-source: /images/ui/panel_flat
   image-border: 1
 
-  UIItem
+  UIWidget
     id: chest
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 6
     size: 32 32
-    virtual: true
     phantom: true
-
-  UIWidget
-    id: icon
-    anchors.fill: chest
-    phantom: true
-    visible: false
 
   Label
     id: title
@@ -1889,13 +1881,13 @@ MythosWindowMedium
       height: 36
       phantom: true
 
-      UIItem
-        id: item
+      UIWidget
+        id: icon
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         margin-left: 4
         size: 32 32
-        virtual: true
+        image-source: /images/mythos/atlas/simple32
         phantom: true
 
       Label
@@ -1932,15 +1924,6 @@ MythosWindowMedium
         anchors.top: parent.top
         anchors.left: parent.left
         size: 56 56
-        phantom: true
-
-      UIItem
-        id: item
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin: 12 0 0 12
-        size: 32 32
-        virtual: true
         phantom: true
 
       Label
@@ -2060,15 +2043,6 @@ MythosWindowMedium
           image-clip: 416 0 208 236
           phantom: true
           visible: false
-
-      UIItem
-        id: item
-        anchors.bottom: art.bottom
-        anchors.horizontalCenter: parent.horizontalCenter
-        margin-bottom: 28
-        size: 64 64
-        virtual: true
-        phantom: true
 
       Label
         id: name

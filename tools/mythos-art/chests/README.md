@@ -1,36 +1,41 @@
 # The chests of the Baús page
 
-The wood, silver and gold chests of the Mythos window (`game_mythos`), modelled
-and rendered in Blender (Cycles, on the processor, no window) with the camera
-and the light of `../kit.py`, like the icons. The PNGs in the client come from
-here: change the model or a number and draw them again, do not retouch them.
+The wood, silver, gold and simple chests of the Mythos window (`game_mythos`):
+hard cases with the shield of Mythos (the owner, 2026-12-24: "nesse estilo do
+CS, sem ser muito medieval"). The PNGs in the client come from here: change a
+picture or a number and draw them again, do not retouch them.
 
-Python 3.13, once: `pip install bpy==5.3.1 pillow OpenEXR imagequant pyoxipng`.
-Then, in this folder:
+`source/` has three pictures of each case, painted by an image model: shut, open
+(the two lie exactly over one another) and a plainer one for the small icons.
+The simple case is the silver one in olive. The lid that goes up between the
+two is the painted one, turned round its hinge in perspective: the first frame
+of the opening is the shut picture and the last one the open picture.
 
-    python render.py gold closed open glint mini    # the passes: 10 to 20 minutes a chest
-    python sheets.py gold                           # the pictures, straight into the client
+Python 3.13, once: `pip install pillow numpy opencv-python-headless imagequant pyoxipng`.
+Then, in this folder (about ten seconds a chest):
 
-`render.py` keeps the passes it finds in `passes/`; `AGAIN=1` draws them anew.
-`sheets.py` takes seconds: light, glint and colours can be tuned there without
-rendering. It writes into `data/images/mythos`:
+    python sheets.py gold              # all its pictures, straight into the client
+    python sheets.py gold open         # only the opening (still, glint, open, icons)
+
+It writes into `data/images/mythos`:
 
 | Picture | What it is |
 | --- | --- |
-| `chests/gold.png` | the closed chest of the card, 184x170 |
-| `chests/gold_glow.png` | what the stone and the slit add as they breathe |
+| `chests/gold.png` | the shut case of the card, 184x170 |
+| `chests/gold_glow.png` | the light in the seam at its brightest (silver and gold) |
 | `chests/gold_glint.png` | the glint, 15 frames, 8 a row |
 | `chests/gold_open.png` | the lid going up, 14 frames of 208x236, 7 a row |
-| `chests/gold_full.png` | the open chest at rest |
+| `chests/gold_full.png` | the open case at rest |
 | `chests/gold_light.png` | three moments of its light |
-| `atlas/gold16.png` to `gold128.png` | the icons; up to 40 px from a simpler model |
+| `atlas/gold16.png` to `gold128.png` | the icons; up to 40 px from the plainer picture |
 
-The sizes and the number of frames are also in `mythos.lua` (`GLINT`, `LID`).
+The simple case has no card, so no still picture, glow or glint. The sizes and
+the number of frames are also in `mythos.lua` (`GLINT`, `LID`). The site's
+simulator has the three cards in one picture (`atlas/chests.webp` of its theme).
 
 | File | Job |
 | --- | --- |
-| `model.py` | the three chests: shapes, materials, lamps |
-| `scene.py` | the canvas, and the lights switched on one by one |
-| `render.py` | every pass, in linear light |
-| `paint.py`, `light.py` | from passes to pictures; the light in the air over an open chest |
+| `shape.py` | where the seam, the hinge, the padlock and the mouth are, and the camera that turns the lid |
+| `case.py` | a case taken apart and put together at any angle of the lid |
+| `paint.py`, `light.py` | from linear light to pictures; the light in the air over an open case |
 | `sheets.py` | the client's pictures |

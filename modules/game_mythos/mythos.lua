@@ -225,7 +225,7 @@ end
 -- core of the rares, a demon trophy for a boss, the Hunt Points' gold token
 local GOAL_ITEM = { task = 19132, hardtask = 19132, kills = 3114, rare = 37110, boss = 7393, hardboss = 7393, grow = 22721 }
 local GOAL_ROW = { task = 'trail', hardtask = 'trail', kills = 'rates', rare = 'rates', boss = 'bosses', hardboss = 'bosses', grow = 'bonus' }
-local CHEST_ITEM = 2478
+local CHEST_ITEM = 2469 -- a chest of no tier yet (drawn as the simple one)
 
 -- a meter of a card of fixed size: `width` is the meter's own
 local function setMeter(meter, width, have, need, text, color)
@@ -416,12 +416,8 @@ local PICTURES = {
     rarity = { icon = 'rarity' }, taskshop = { icon = 'taskshop' }, rates = { icon = 'rates' },
 }
 
--- the same for what the server names by an item: the chests, a task
-local ITEM_PICTURES = {
-    [2469] = { image = ART .. 'wood32' }, [2472] = { image = ART .. 'wood32' },
-    [7160] = { image = ART .. 'silver32' }, [24875] = { image = ART .. 'gold32' },
-    [19132] = PICTURES.tasks,
-}
+-- the same for a task, which the server names by an item
+local ITEM_PICTURES = { [19132] = PICTURES.tasks }
 
 local function fillPicture(cell, icon)
     icon = type(icon) == 'table' and icon or {}
@@ -1018,7 +1014,7 @@ local function renderToday()
         -- the day's chest at the end of the row
         local chest = g_ui.createWidget('MythosDayChest', row)
         local reward = c.chest or {}
-        chest.chest:setItemId(reward.item or CHEST_ITEM)
+        chest.chest:setImageSource(PrizeReel.picture(reward.item) or PrizeReel.picture(CHEST_ITEM))
         chest.title:setText(tr('BAÚ DO DIA'))
         pips(chest.streak, c.streak or 0, c.streakMax or 5, 'MythosSmallPip')
         local lines = { 'Feche os três objetivos e o baú é seu.' }
@@ -1068,8 +1064,7 @@ local function renderToday()
                 slot.pick.onClick = function() send({ action = 'vault', pick = index }) end
             else
                 local open = step and (c.weekCount or 0) >= step.contracts
-                slot.cell.item:setItemId(CHEST_ITEM)
-                slot.cell.item:setOpacity(open and 1 or 0.3)
+                setPicture(slot.cell, { item = CHEST_ITEM }):setOpacity(open and 1 or 0.3)
                 slot.text:setText(tr(string.format('Opção %d', index)))
                 slot.text:setColor(open and TEXT or DIM)
                 if picking then
@@ -1379,11 +1374,13 @@ end
 -- while it slides (`reel.busy`).
 --
 -- The chests are alive (the owner, 2026-12-24: the old ones "não tem muita
--- vida"): a glint runs over the metal now and then, the stone breathes, the
--- gold's slit too; the one being opened lifts its lid and the light comes out,
--- then the strip runs. All slow and soft, by one timer that is there only
--- while the page shows a chest (chestLife). The sheets are drawn by
--- tools/mythos-art/chests into data/images/mythos/chests.
+-- vida"; "nesse estilo do CS, sem ser muito medieval": hard cases with the
+-- shield of Mythos): a glint runs over them now and then, light breathes in the
+-- seam of the silver and the gold one; the one being opened drops its padlock,
+-- lifts its lid and the light comes out, then the strip runs. All slow and
+-- soft, by one timer that is there only while the page shows a chest
+-- (chestLife). The sheets are drawn by tools/mythos-art/chests into
+-- data/images/mythos/chests.
 
 -- the server's keys: of the earned chests, of the same chest in the shop
 local CHESTS = { { 'wood', 'madeira' }, { 'silver', 'prata' }, { 'gold', 'ouro' } }
@@ -1395,7 +1392,7 @@ local CHEST_ART = '/images/mythos/chests/'
 local GLINT = { width = 184, height = 170, row = 8, count = 15, ms = 72, every = 7000 }
 local LID = { width = 208, height = 236, row = 7, count = 14, ms = 48 }
 local SHUT_MS, SHUT_REST_MS = 20, 130 -- "Abrir outro": the lid falls, a moment shut
-local BREATH_MS, LIGHT_MS = 4200, 5400 -- the stone's breath, the open chest's light
+local BREATH_MS, LIGHT_MS = 4200, 5400 -- the seam's breath, the open chest's light
 -- the timer's step: the cards, the lid going up, the open chest
 local CARDS_MS, LID_MS, REST_MS = 30, 16, 60
 -- asking: the server was asked (the list the strip runs over meanwhile);
@@ -1602,15 +1599,10 @@ chestLife = function()
 end
 
 -- The lid of `key` goes up (an open one of before falls shut first), then
--- `done`. The Baú Simples is an item of the game: it has no lid to lift.
+-- `done`.
 local function openLid(key, done)
     local stage = window.chestsPage.stage
     stage.reel:setVisible(false)
-    if key == 'simple' then
-        reel.lid = nil
-        done()
-        return
-    end
     local again = reel.lid ~= nil and reel.lid.open and reel.lid.key == key
     reel.lid = { key = key, from = g_clock.millis(), shutting = again, open = false, done = done }
     stage.art:setImageSource(CHEST_ART .. key .. '_open')
@@ -1622,25 +1614,6 @@ local function openLid(key, done)
         stage.art['light' .. index]:setVisible(false)
     end
     startLife(LID_MS)
-end
-
-local function chestArt(widget, item, key, size)
-    local drawn = key ~= 'simple'
-    widget:setVisible(drawn)
-    if item then
-        item:setVisible(not drawn)
-    end
-    if drawn then
-        widget:setImageSource(ART .. key .. size)
-    end
-end
-
--- a tier's chest in a row: the picture of its card; the Baú Simples is an item
-local function rowChest(item, icon, view, size)
-    chestArt(icon, item, view.key, size)
-    if view.key == 'simple' then
-        item:setItemId(view.item)
-    end
 end
 
 local function endAsk()
@@ -1837,7 +1810,7 @@ local function renderChestCards(p)
     for _, entry in ipairs(CHESTS) do
         held = held + chestOf(entry[1]).have
     end
-    foot.item:setVisible(false)
+    foot.icon:setVisible(false)
     foot.go:setVisible(false)
     foot.text:setText('')
     if pending then
@@ -1851,8 +1824,7 @@ local function renderChestCards(p)
         foot.text:setText(say('O baú era um Mímico! Vença em %s.', 'The chest was a Mimic! Beat it in %s.'):format(clock(left(c.fight.left))))
         foot.text:setColor(LOCKED)
     elseif simple.have > 0 then
-        foot.item:setVisible(true)
-        foot.item:setItemId(simple.view and simple.view.item or CHEST_ITEM)
+        foot.icon:setVisible(true)
         foot.text:setText(simple.name .. (simple.have > 1 and ' x' .. simple.have or ''))
         foot.text:setColor(BRIGHT)
         foot.go:setText(say('Abrir', 'Open'))
@@ -1862,7 +1834,7 @@ local function renderChestCards(p)
         foot.text:setText(say('Fora da PZ, %d%% dos baús viram monstro.', 'Outside a PZ, %d%% of chests turn into a monster.'):format(c.mimic or 0))
         foot.text:setColor(RISKY)
     end
-    foot.text:setMarginLeft(foot.item:isVisible() and 44 or 4)
+    foot.text:setMarginLeft(foot.icon:isVisible() and 44 or 4)
     foot.free:setText(say('Baús grátis', 'Free chests'))
     foot.free:setVisible(#(c.ahead or {}) > 0)
     foot.free.onClick = function() showChestView('free') end
@@ -1870,10 +1842,7 @@ end
 
 local function renderChestOdds(p)
     local chest, box = chestOf(oddsOf), p.odds
-    chestArt(box.art, box.item, chest.key, 56)
-    if chest.view then
-        box.item:setItemId(chest.view.item)
-    end
+    box.art:setImageSource(ART .. chest.key .. '56')
     box.name:setText(chest.name)
     -- (only the earned ones have it; the shop's never do)
     local c = state.chests
@@ -1891,14 +1860,9 @@ end
 
 local function renderChestStage(p)
     local stage, chest, result = p.stage, chestOf(reel.key or 'wood'), reel.result
-    stage.art:setVisible(chest.key ~= 'simple')
-    stage.item:setVisible(chest.key == 'simple')
     if reel.lid then
         -- (the window closed and opened again meanwhile)
         startLife(reel.lid.open and REST_MS or LID_MS)
-    end
-    if chest.view then
-        stage.item:setItemId(chest.view.item)
     end
     stage.name:setText(result and '' or chest.name)
     local label, grade = '', ''
@@ -1939,12 +1903,8 @@ end
 local function aheadRow(parent, line, tiers)
     local row = g_ui.createWidget('MythosAheadRow', parent)
     local tierView = line.tier and tiers[line.tier]
-    if tierView then
-        rowChest(row.chest, row.icon, tierView, 32)
-    else
-        row.chest:setItemId(CHEST_ITEM)
-        row.chest:setOpacity(0.35)
-    end
+    row.chest:setImageSource(ART .. (tierView and tierView.key or 'simple') .. '32')
+    row.chest:setOpacity(tierView and 1 or 0.35)
     row.title:setText(tr(line.title or ''))
     row.text:setText(tr(line.text or ''))
     row.text:setColor(line.done and READY or TEXT)
@@ -1970,7 +1930,9 @@ local function aheadRow(parent, line, tiers)
         local stepTier = step.tier and tiers[step.tier]
         if stepTier then
             box.icon:setSize({ width = 16, height = 16 })
-            rowChest(box.item, box.icon, stepTier, 16)
+            box.icon:setImageSource(ART .. stepTier.key .. '16')
+            box.icon:setVisible(true)
+            box.item:setVisible(false)
         elseif step.item or step.icon then
             setPicture(box, step)
         elseif step.kind then
