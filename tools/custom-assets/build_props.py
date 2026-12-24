@@ -38,6 +38,8 @@ AREA_64 = 64
 # `pattern`, `at`, `pick`, `frames`: one item over a whole picture (tiles_of).
 # `look: 'ref'`: no picture of ours, the official item's own sprites (an
 # official thing that behaves otherwise)
+BLACKHOLE = (5436, 976)  # the map position of the first tile of draw_blackhole.py's picture
+WORMHOLE = (5408, 1172, 5592)  # and of the wormhole's inside, and where its east end begins
 TRUCO_SETS = ('school', 'yellow', 'red', 'checked')
 POKER_SETS = ('green', 'red')
 
@@ -81,6 +83,35 @@ def pitch_props():
     return props
 
 
+def blackhole_props():
+    """the black hole in the middle of Thais, the hub of the hunts (draw_blackhole.py draws it; the server's tools/mapper/blackhole.py
+    lays it): 60500-60515 the picture over the city, 32 x 32 tiles an item, 60516 the void where nobody walks, 60517 nothing, but nobody
+    walks there, 60518 the light round the hole, 60519-60523 the
+    portals, small holes of the same kind (green, violet and red the hunts', from weak to strong; blue the temple and the
+    other places, gold the great quests and the bosses), 60524 the hole itself made small, the way between the temple and
+    the hub, and 60525 what lies under the great one: nothing to see, who steps there falls to the temple.
+    60473 is the wormhole of the Linked Tasks, small, and 60526-60528 the inside of the great one and its two ends, grounds."""
+    x, y = BLACKHOLE
+    over = {'ref': 4531, 'name': 'the void', 'set': {'clip': True, 'unmove': True, 'ignore_look': True}}
+    veil = [{'id': 60500 + c * 4 + r, **over, 'file': 'blackhole/veil-%d%d' % (c, r), 'pattern': (32, 32), 'at': (x + 32 * c, y + 32 * r)}
+            for c in range(4) for r in range(4) if os.path.exists(os.path.join(ART, 'props', 'blackhole', 'veil-%d%d.png' % (c, r)))]
+    return veil + [
+        {'id': 60516, 'name': 'the void', 'ref': 4526, 'file': 'blackhole/void', 'pattern': (8, 8), 'at': (x, y), 'drop': ['automap'], 'set': {'unmove': True, 'unpass': True}},
+        {'id': 60517, 'name': 'the void', 'ref': 2222, 'file': 'blackhole/nothing', 'set': {'unmove': True, 'unpass': True, 'ignore_look': True}},
+        {'id': 60518, **over, 'name': 'black hole', 'file': 'blackhole/hole', 'pattern': (8, 8), 'at': (x + 60, y + 60), 'frames': 16, 'phase': 110, 'light': (6, 213)},
+    ] + [
+        {'id': 60519 + n, 'name': 'rift', 'ref': 22761, 'file': 'blackhole/portal-' + name, 'pattern': (1, 1), 'at': (0, 0), 'frames': 24, 'phase': 80, 'light': (3, light)}
+        for n, (name, light) in enumerate((('green', 60), ('violet', 142), ('red', 180), ('blue', 125), ('gold', 210)))
+    ] + [
+        {'id': 60524, 'name': 'black hole', 'ref': 22761, 'file': 'blackhole/portal-small', 'pattern': (1, 1), 'at': (0, 0), 'frames': 24, 'phase': 80, 'light': (4, 213)},
+        {'id': 60525, 'name': 'black hole', 'ref': 22761, 'file': 'blackhole/nothing'},
+        {'id': 60473, 'name': 'wormhole', 'ref': 22761, 'file': 'blackhole/portal-worm', 'pattern': (1, 1), 'at': (0, 0), 'frames': 16, 'phase': 90, 'light': (4, 125)},
+    ] + [
+        {'id': 60526 + n, 'name': 'the wormhole', 'ref': 4526, 'file': 'blackhole/tube' + part, 'pattern': (16, 16), 'at': (WORMHOLE[2 if part == '-east' else 0], WORMHOLE[1]), 'drop': ['automap'], 'set': {'unmove': True}}
+        for n, part in enumerate(('', '-west', '-east'))
+    ]
+
+
 PROPS = [
     # (the Truco tavern's yellow bar table, 60150, was tried here and taken
     # back on 2026-11-30: the owner, "ta muito ruim esquece")
@@ -117,9 +148,7 @@ PROPS = [
     # number (`height`: how high the champion stands), and the ring of chain that is the portal of the Linked Tasks. Drawn in the game's
     # angle by formula, then painted by an image model beside official sprites (the owner, 2026-12-24)
     {'id': 60470 + n, 'name': 'winner\'s pedestal', 'ref': 477, 'file': 'podium-%d' % (n + 1), 'height': height} for n, height in enumerate((22, 18, 15))
-] + [
-    {'id': 60473, 'name': 'chain portal', 'ref': 25049, 'file': 'linked-portal'}
-] + pitch_props()
+] + pitch_props() + blackhole_props()
 
 
 def picture_of(prop):
@@ -185,7 +214,7 @@ def make_prop(A, prop, ref, sprite_ids):
         info.animation.synchronized = True
         info.animation.loop_type = A.ANIMATION_LOOP_TYPE_INFINITE
         for _ in range(prop['frames']):
-            info.animation.sprite_phase.add(duration_min=420, duration_max=420)
+            info.animation.sprite_phase.add(duration_min=prop.get('phase', 420), duration_max=prop.get('phase', 420))
     return o
 
 

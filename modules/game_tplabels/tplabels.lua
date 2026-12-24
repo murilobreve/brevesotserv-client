@@ -76,9 +76,9 @@ local function fillHunt(widget, label, me)
     end
     widget.drawn = drawn
     -- a big monster fills its tile and a bit more, a small one half of it
-    -- (the ring of chain of the Linked Tasks stays clean: only words, over and
-    -- under its 1.6 tiles)
-    local size = math.floor(tileWidth() * (label.mine and 1.6 or 1.2))
+    -- (the wormhole of the Linked Tasks stays clean: only words, over and
+    -- under it)
+    local size = math.floor(tileWidth() * 1.2)
     widget.creature:setSize({ width = size, height = size })
     widget.creature:setCreatureSize(size)
     widget.creature:setVisible(source ~= nil and not label.mine)
@@ -122,11 +122,6 @@ local function place(widget)
         -- the monster stands on the portal, its level at the foot of the tile
         widget:setMarginLeft(math.floor((tw - widget:getWidth()) / 2))
         widget:setMarginTop(math.floor(tw + 6 - widget:getHeight()))
-        if widget.mine then
-            -- in the ring of chain, that stands up and to the left of its tile
-            widget:setMarginLeft(widget:getMarginLeft() - math.floor(tw * 0.47))
-            widget:setMarginTop(math.floor(tw * 0.78) + widget.level:getHeight() - widget:getHeight())
-        end
         return
     end
     widget:setMarginLeft(math.floor((tw - widget:getWidth()) / 2))

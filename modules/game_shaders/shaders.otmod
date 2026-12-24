@@ -3,7 +3,7 @@ Module
   description: Manage map (on game screen) shaders
   author:
   website:
-  scripts: [ shaders.lua ]
+  scripts: [ shaders.lua, rift.lua ]
   sandboxed: true
-  @onLoad: ShaderController:init()
-  @onUnload: ShaderController:terminate()
+  @onLoad: ShaderController:init() initRift()
+  @onUnload: terminateRift() ShaderController:terminate()
