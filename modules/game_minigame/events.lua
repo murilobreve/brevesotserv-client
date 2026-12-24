@@ -185,7 +185,7 @@ local ABOUT = {
     bomb = 'Solte barris, quebre as caixas e fuja da explosão. O último de pé vence.',
     ball = 'Futebol com bola no pé, carrinho e chute. Se faltar gente, os bots completam os times.',
     truco = 'Truco paulista, sozinho ou em dupla. Sempre tem alguém na taverna para jogar.',
-    poker = 'Texas Hold\'em, até 9 na mesa. De graça ou valendo gold.',
+    poker = 'Texas Hold\'em, até 9 na mesa. Sempre valendo gold, só entre jogadores.',
 }
 
 local WEEKDAYS = { 'domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado' }
