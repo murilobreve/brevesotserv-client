@@ -28,6 +28,7 @@ local ROWS = 9 -- rows of the map shown while he sits (odd)
 local NEAR = 5 -- tiles from the table's middle within which a passer-by gets its line
 local GO, WAIT, HURRY, NOTE, GOLD, DIM = '#60f860', '#c0c0c0', '#f75f5f', '#f7a55f', '#ffd93b', '#909090'
 local HOLD_MS = 260 -- a key held down is one press
+local ASK_MS = 1000 -- coming in costs gold: no key answers sooner than this
 local DEALER = { 0, -2 }
 -- Where things lie, in tiles from the table's middle, for each seat (clockwise
 -- from the dealer's left): the chair, the backs of his cards and the button on
@@ -61,6 +62,7 @@ local leaveBox
 local note, noteAt = nil, 0
 local speech, speechAt = nil, 0
 local lastKey = {}
+local askedAt = 0 -- when he was asked with how much he comes in
 local step, stepOf = 1, nil -- the chosen raise, and the turn it belongs to
 local seenBoard = 0 -- cards of the board already turned
 local paid = {} -- seat -> what he had put in this street when last drawn
@@ -646,7 +648,7 @@ local function drawBar()
             end
         end
     end
-    bar.blinds:setText((state.stake or 0) > 0 and L('Gold, blinds %s/%s', chips(state.small), chips(state.big)) or L('Blinds %s/%s', chips(state.small), chips(state.big)))
+    bar.blinds:setText((state.stake or 0) > 0 and L('Blinds %s/%s', chips(state.small), chips(state.big)) or L('O pessoal da casa joga'))
     bar.pot:setText((state.phase ~= 'idle' and (state.pot or 0) > 0) and L('Pote %s', chips(state.pot)) or L("Poker"))
     bar.leave:setVisible(state.me ~= nil)
     if state.me then
@@ -663,7 +665,7 @@ local function drawBar()
     bar:breakAnchors()
     bar:addAnchor(AnchorTop, 'parent', AnchorTop)
     bar:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-    bar.record:setText(state.me and '' or (state.record or L('Sente em uma cadeira para jogar')))
+    bar.record:setText(state.me and '' or (state.record or L('Sente para jogar, vale gold')))
     local left = bar.blinds:getTextSize().width
     local right = bar.record:getTextSize().width + bar.leave:getWidth()
     local width = 2 * (math.max(left, right) + 26) + bar.pot:getTextSize().width
@@ -724,10 +726,10 @@ function measure()
     local panel = mapPanel()
     local room, tall = panel:getWidth() - 12, panel:getHeight()
     local card = math.floor(math.max(44, math.min(96, tall * 0.155)))
-    local size = { card = card, small = room < 700, high = math.floor(card * 1.4) }
+    local size = { card = card, small = room < 800, high = math.floor(card * 1.4) }
     size.cards = card * 2 + 5
     size.stack = size.small and 0 or 92
-    size.box = math.min(480, room - size.cards - size.stack - 8)
+    size.box = math.min(560, room - size.cards - size.stack - 8)
     size.key = size.small and 22 or 36
     -- (a narrow window: the raise in a row of its own)
     size.rows = size.small and 2 or 1
@@ -761,18 +763,22 @@ end
 -- action }; then the box's line, its colour, and the quieter line under it.
 local function choices()
     local keys, me = {}, mine() or {}
-    local gold = (state.stake or 0) > 0
     local has = (state.hint and state.hint ~= '') and L('Você tem: ') .. state.hint or ''
     local function stand()
         send({ a = 'stand' })
     end
     if not state.bought then
+        -- with how much he comes in: 50 or 100 big blinds
         keys.down = { L('LEVANTAR'), L('sai da mesa'), stand }
-        if gold then
-            keys.up = { L('ENTRAR'), L('%s gold em fichas', chips(state.buy)), function() send({ a = 'buy' }) end }
-            return keys, L('Mesa valendo gold'), GOLD, L('Cada ficha é 1 gold seu; ao levantar, volta para o banco')
+        for index, name in ipairs({ 'up', 'space' }) do
+            local amount = state.entries and state.entries[index]
+            if amount then
+                keys[name] = { L('ENTRAR %s', chips(amount)), L('%d big blinds', math.floor(amount / math.max(1, state.big or 1))), function()
+                    send({ a = 'buy', v = index })
+                end }
+            end
         end
-        return keys, L('Você entra na próxima mão'), WAIT, L('As fichas desta mesa são de graça')
+        return keys, L('Com quanto você entra?'), GOLD, L('Você tem %s gold. Ao levantar, volta para o banco', chips(state.have))
     end
     if state.out then
         keys.up = { L('VOLTAR'), L('joga a próxima mão'), function() send({ a = 'buy' }) end }
@@ -789,7 +795,7 @@ local function choices()
         return keys, (state.hand and not state.folded_) and L('Não foi desta vez') or L('A próxima mão já vem...'), WAIT, has
     end
     if state.phase == 'idle' then
-        return keys, L('Esperando mais gente na mesa...'), WAIT, ''
+        return keys, L('Esperando mais gente na mesa...'), WAIT, L('Com dois jogadores a mão já começa')
     end
     if not state.hand then
         return keys, L('Você entra na próxima mão'), WAIT, ''
@@ -813,7 +819,7 @@ local function choices()
             step = math.max(1, math.min(step, #list))
             local chosen = list[step]
             local all = chosen.to >= can.raise[2]
-            keys.space = { all and L('ALL-IN %s', chips(chosen.to)) or L(can.bet and 'APOSTAR %s' or 'AUMENTAR: %s', chips(chosen.to)),
+            keys.space = { all and L('ALL-IN %s', chips(chosen.to)) or L(can.bet and 'APOSTAR %s' or 'AUMENTAR %s', chips(chosen.to)),
                 all and L('todas as suas fichas') or chosen.name, function() act('raise', chosen.to) end }
             if #list > 1 then
                 keys.side = { step > 1, step < #list }
@@ -839,6 +845,11 @@ end
 local function press(name)
     local keys = state and state.me and choices()
     if keys and keys[name] then
+        -- (who walks up to the chair pressing up again and again, or bets and
+        -- loses it all with a finger on the key, buys nothing by it)
+        if not state.bought and name ~= 'down' and g_clock.millis() - askedAt < ASK_MS then
+            return
+        end
         keys[name][3]()
     end
 end
@@ -864,10 +875,15 @@ local function drawPrompt()
     if not myTurn() then
         part = math.min(180, math.floor((inner - gap) / 2)) -- (nothing to raise: room for more words)
     end
+    local wide = 220
+    if keys.space and keys.up and not myTurn() then
+        part = math.floor((inner - 2 * gap) / 3)
+        wide = part
+    end
     local places = {
         down = { 0, part, 0 },
         up = { part + gap, part, 0 },
-        space = myTurn() and { 2 * (part + gap), inner - arrows - 3 * gap - 2 * part, 0 } or { 0, 220, 0 },
+        space = myTurn() and { 2 * (part + gap), inner - arrows - 3 * gap - 2 * part, 0 } or { keys.up and 2 * (part + gap) or 0, wide, 0 },
         less = { inner - arrows, 26, 0 },
         more = { inner - 26, 26, 0 },
     }
@@ -952,11 +968,10 @@ local function drawHand()
     local below = modules.game_brevespanel
     hand:setMarginBottom(6 + (below and below.barRoom and below.barRoom() or 0))
 
-    -- what the table is worth (who sits alone chooses) and the regulars: a row
-    -- over the box, out of the way while he has a hand to play
-    local free = not (state.phase == 'play' and state.hand and not state.folded_)
-    if free and (state.stakes or state.bots) then
-        local sign = (state.stakes and 's' or '') .. tostring(state.stake) .. tostring(state.bots)
+    -- what the table is worth, for who sits alone and has not come in yet: a
+    -- row over the box
+    if state.stakes then
+        local sign = tostring(state.stake)
         if alive(options) and options.sign ~= sign then
             options:destroy()
             options = nil
@@ -975,18 +990,10 @@ local function drawHand()
                 end
                 width = width + widget:getWidth() + 4
             end
-            if state.stakes then
-                add('PokerOptionsTitle', L('Entrada:'))
-                for _, stake in ipairs(state.stakes) do
-                    add('PokerOption', stake == 0 and L('grátis') or chips(stake), stake == state.stake, function()
-                        send({ a = 'stake', v = stake })
-                    end)
-                end
-            end
-            if state.bots then
-                add('PokerOptionsTitle', L('Pessoal da casa:'))
-                add('PokerOption', state.bots == 1 and L('jogando') or L('fora'), state.bots == 1, function()
-                    send({ a = 'bots' })
+            add('PokerOptionsTitle', L('Mesa de:'))
+            for _, stake in ipairs(state.stakes) do
+                add('PokerOption', chips(stake), stake == state.stake, function()
+                    send({ a = 'stake', v = stake })
                 end)
             end
             options:setWidth(width + 4)
@@ -1131,6 +1138,9 @@ local function onOpcode(protocol, opcode, data)
             for _, dir in ipairs({ North, East, South, West }) do
                 lastKey[dir] = now
             end
+        end
+        if data.me and not data.bought and (not state or not state.me or state.bought) then
+            askedAt = g_clock.millis()
         end
         state, stateAt = data, g_clock.millis()
         if first then
