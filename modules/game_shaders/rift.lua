@@ -15,9 +15,10 @@ local WORMHOLE = { x = 5412, y = 1180, z = 7, west = 32, east = 208, high = 14, 
 local TEMPLE = { x = 611, y = 1039, z = 7, define = '#define TEMPLE\n', name = ' - Temple' }
 local OPENING = 0.65 -- seconds
 local CHECK = 300 -- ms between two looks at the size of the view, only in the hub
+local MAKING = 5000 -- ms: a shader not made by then is one this card cannot make
 
 local source, event, ending
-local asked = {} -- [name] = true, made or being made
+local asked = {} -- [name] = when, made or being made
 local current
 
 -- the place of the two where `pos` is
@@ -47,19 +48,19 @@ local function shaderFor(map, place)
         end
     end
     if not source then
-        return nil
+        return nil, true
     end
     -- the frame has three tiles more than what is seen (MapView::updateGeometry)
     local size = map:getVisibleDimension()
     local mode = tonumber(modules.client_options and modules.client_options.getOption('antialiasingMode')) or 1
     local name = string.format('Map - Rift %dx%d-%d%s', size.width + 3, size.height + 3, mode, place.name or '')
     if not asked[name] then
-        asked[name] = true
+        asked[name] = g_clock.millis()
         g_shaders.createFragmentShaderFromCode(name, string.format('#define DIM vec2(%d.0, %d.0)\n#define HOLE vec2(%d.0, %d.0)\n#define SIDE %d.0\n%s%s',
             size.width + 3, size.height + 3, place.x, place.y, mode == 2 and 64 or 32, mode == 1 and '#define CRISP\n' or '', place.define or '') .. source, false)
         g_shaders.setupMapShader(name)
     end
-    return g_shaders.getShader(name) and name or nil
+    return g_shaders.getShader(name) and name or nil, g_clock.millis() - asked[name] > MAKING
 end
 
 local function clear(map)
@@ -87,13 +88,13 @@ local function look(opening)
         clear(map)
         return
     end
-    local name = shaderFor(map, place)
+    local name, failed = shaderFor(map, place)
     if name and name ~= current then
         clear(map)
         map:setShader(name, opening and OPENING or 0, 0)
         current = name
     end
-    event = scheduleEvent(function() look(opening and not name) end, name and CHECK or 30)
+    event = scheduleEvent(function() look(opening and not name) end, (name or failed) and CHECK or 30)
 end
 
 local function fallOut(map)

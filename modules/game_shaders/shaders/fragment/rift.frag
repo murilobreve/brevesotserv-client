@@ -178,8 +178,10 @@ vec3 tunnel(vec2 p)
         glass += tint * line(front, 0.005) * 0.10 * side;
         glass += tint * run * (0.05 + 0.20 * side * side);
         // the shine of the glass, above
-        glass += vec3(0.80, 0.86, 1.0) * exp(-pow((s + 0.80) / 0.045, 2.0)) * 0.13;
-        glass += vec3(0.80, 0.86, 1.0) * exp(-pow((s - 0.90) / 0.030, 2.0)) * 0.06;
+        // (no pow: of a number below zero it is anything, by the card)
+        float lower = (s + 0.80) / 0.045, upper = (s - 0.90) / 0.030;
+        glass += vec3(0.80, 0.86, 1.0) * exp(-lower * lower) * 0.13;
+        glass += vec3(0.80, 0.86, 1.0) * exp(-upper * upper) * 0.06;
         c = glass;
     }
     // the rim of the tube and the lips of the mouths
