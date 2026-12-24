@@ -8,8 +8,8 @@
 --     up on its line, and the reel goes for the next one. A click skips.
 --     Every bonus that can come, the likeliest first, is behind "Ver chances".
 --   Upgrade: the item, its next grade, the odds as a strip and the price; a
---     needle runs over the strip and stops on the roll. How far it goes is
---     the server's word: an item with no offer is at the top (`topMade`).
+--     needle runs over the strip and stops on the roll. It stops at
+--     Legendarius (the server's `topMade`): no upgrade makes a Mythicus.
 --   My bonuses: the totals of what is worn.
 -- The server (scripts/rarity/bonus_window.lua, extended opcode 123) rolls;
 -- the window only shows, and says when it stopped (PrizeReel.ended): until
@@ -1093,11 +1093,10 @@ local function fillUp(entry)
         fillHero(up.top.hero, entry)
         up.top.grade:setText(from.label)
         up.top.grade:setColor(from.color)
-        -- (a Legendarius with no offer: a server where the upgrade gives no
-        -- Mythicus, RarityConfig.madeBy)
+        -- (a Legendarius: no upgrade makes a Mythicus, RarityConfig.madeBy)
         up.top.text:setText(entry.unique and tr('A unique item has no grade to rise to.')
             or entry.rarity == 'mythic' and tr('This is the highest grade.')
-            or tr('Mythicus only comes from monsters and the Golden Chest.'))
+            or tr('Mythicus only comes from monsters, quests and the Golden Chest.'))
         setStatus('')
         return
     end
@@ -1863,7 +1862,7 @@ local function messageOf(d)
         end
         return text
     elseif code == 'top' then
-        return tr('Mythicus only comes from monsters and the Golden Chest.')
+        return tr('Mythicus only comes from monsters, quests and the Golden Chest.')
     elseif code == 'dismantled' then
         return trNumbers('%s was dismantled: +%d Rarity XP', titleCase(res.name), tonumber(res.xp) or 0)
     elseif code == 'upgradeBroken' then

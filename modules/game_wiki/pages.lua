@@ -627,7 +627,7 @@ WIKI_PAGES.items = {
           rows = {
               gradeRow('Quest', '#c8c8c8', { 38, 32, 18, 8, 4 }),
           } },
-        { 'note', 'Mythicus vem de monstro raro, de quest, do Baú de Ouro (2,5%) e do Upgrade (5%). Os pergaminhos, os outros baús e a Loja vão até Legendarius.' },
+        { 'note', 'Mythicus só vem de monstro raro, de quest ou do Baú de Ouro (2,5%). O Upgrade, os pergaminhos, os outros baús e a Loja vão até Legendarius.' },
         { 'h', 'Qualquer monstro raro, qualquer grau' },
         { 'p', 'Todo monstro raro pode dar todos os graus, do rat ao demon. O que muda a chance é o tier: um Pale quase nunca dá Legendarius ou Mythicus, um Obsidian dá em quase 5% dos itens e o Lord of Death em 16%.' },
         { 'h', 'Bônus de quem achou' },
@@ -881,7 +881,7 @@ WIKI_PAGES.affixes = {
         { 'p', 'O preço muda com o item, de 0,6x a 5x a tabela: anel ou amuleto sem level 0,6x, plate armor 1,25x, golden armor 2,3x, magic plate armor 2,75x, falcon plate 4,7x, itens soul 5x.' },
         { 'p', 'Rarity XP vem de monstros Pale, Ashen, Obsidian e Lord of Death: a experiência do monstro dividida por 100, vezes 1, 2, 4 ou 10. Um Pale Dragon dá 7, um Obsidian Dragon dá 28. Também sai de baús, e a Loja vende 50 por 30 Hunt Points ou 500 por 270.' },
         { 'h', 'Upgrade' },
-        { 'p', 'Na aba Upgrade o item sobe um grau por gold e Rarity XP. De Legendarius para Mythicus a chance é de 5%. Se subir, mantém os bônus que tinha e ganha um novo. Também pode ficar como está, ou quebrar e sumir; proteger o item diminui essa chance, por um preço maior.' },
+        { 'p', 'Na aba Upgrade o item sobe um grau por gold e Rarity XP, até Legendarius. Se subir, mantém os bônus que tinha e ganha um novo. Também pode ficar como está, ou quebrar e sumir; proteger o item diminui essa chance, por um preço maior.' },
         { 'h', 'Desmanchar' },
         { 'p', 'Destrói o item raro e devolve Rarity XP: 5 (Communis), 15 (Rarus), 40 (Praeclarus), 100 (Legendarius) ou 250 (Mythicus), vezes o mesmo multiplicador do preço da Roleta.' },
         { 'h', 'Vender itens raros' },
