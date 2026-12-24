@@ -249,10 +249,12 @@ function controllerNpcTrader:translateWindow()
 end
 
 -- what a button of the NPC says, in words (the click still sends the server's)
-local BUTTON_TIPS = { yes = 'Yes', no = 'No', bye = 'End the conversation', trade = 'See what it buys and sells',
-    ['deposit all'] = 'Deposit all your gold', withdraw = 'Withdraw gold', balance = 'See your balance', sail = 'Travel' }
+local BUTTON_TIPS = { yes = 'Yes', no = 'No', bye = 'End the conversation', trade = 'See what it buys and sells', sail = 'Travel' }
 
 function controllerNpcTrader:buttonTip(text)
+    if modules.game_textmessage.ServerText.asItComes(self.creatureName) then
+        return text
+    end
     local tip = BUTTON_TIPS[tostring(text or ''):lower()]
     return tip and tr(tip) or text
 end
@@ -360,9 +362,9 @@ function onNpcTalk(name, level, mode, text, channelId, creaturePos)
             end
             local fullText = text
             if mode == MessageModes.NpcFrom or mode == MessageModes.NpcFromStartBlock then
-                fullText = name .. ": " .. modules.game_textmessage.ServerText.npc(text)
+                fullText = name .. ": " .. modules.game_textmessage.ServerText.npc(text, name)
             elseif mode == MessageModes.NpcTo then
-                fullText = name .. ": " .. modules.game_textmessage.ServerText.toNpc(text)
+                fullText = name .. ": " .. modules.game_textmessage.ServerText.toNpc(text, controllerNpcTrader.creatureName)
             end
             local entry = {
                 text = fullText,

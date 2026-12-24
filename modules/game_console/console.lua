@@ -1865,7 +1865,8 @@ function sendMessage(message, tab)
         g_game.talkPrivate(speaktype.speakType, name, message)
         if not dontAdd then
             if tab.npcChat then
-                message = modules.game_textmessage.ServerText.toNpc(message)
+                local talk = modules.game_npctrade and modules.game_npctrade.controllerNpcTrader
+                message = modules.game_textmessage.ServerText.toNpc(message, talk and talk.creatureName)
             end
             message = applyMessagePrefixies(g_game.getCharacterName(), player:getLevel(), message)
             addPrivateText(message, speaktype, tabname, isPrivateCommand, g_game.getCharacterName())
@@ -1957,9 +1958,9 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
 
     if isNpcMode then
         -- (drawn in the player's language; the {words} stay the server's)
-        message = modules.game_textmessage.ServerText.npc(message)
+        message = modules.game_textmessage.ServerText.npc(message, name)
     elseif mode == MessageModes.Say and name ~= g_game.getCharacterName() and not isPlayerSpeaking(name, level, creaturePos) then
-        message = modules.game_textmessage.ServerText.npc(message)
+        message = modules.game_textmessage.ServerText.npc(message, name)
     end
 
     speaktype = SpeakTypes[mode]

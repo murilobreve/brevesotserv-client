@@ -13,7 +13,6 @@ local SPEECH = {
     ['Greetings |P|. Can you help me? If you help me, I will reward you with beautiful addons! Say {addons} or {help} if you do not know what to do.'] = 'Saudações, |P|. Pode me ajudar? Em troca eu dou addons lindos! Diga {addons}, ou {help} se não souber o que fazer.',
     ['Hello |P|. You are probably here for the third {mission} of the Trox Quest.'] = 'Olá, |P|. Você deve ter vindo pela terceira {mission} da Trox Quest.',
     ['Howdy |P|. I\'m a farmer and cook, maybe I can interest you in a {trade} with food? You can also ask me for general {hints} about the game.'] = 'Opa, |P|. Sou fazendeiro e cozinheiro. Quer comida? Diga {trade}. Também dou {hints} (dicas) sobre o jogo.',
-    ['Hello, my friend |P|! Welcome to the {bank}! What can we do for you?'] = 'Olá, |P|! Bem-vindo ao {bank} (banco)! O que vai ser?',
     ['Welcome to the magic emporium, child. Ask me for a trade if you need {runes}, {wands}, or spellbooks.'] = 'Bem-vindo ao empório mágico. Diga trade se precisar de {runes} (runas), {wands} (varinhas) ou livros de magia.',
     ['Hello |P|. I buy swords, clubs, axes, helmets, boots, legs, shields and armors. I can also sell you a {mount}.'] = 'Olá, |P|. Compro espadas, clavas, machados, capacetes, botas, calças, escudos e armaduras. Também vendo uma {mount} (montaria).',
     ['I am still on the good side of the force, but you know I will turn evil, so evil that I will kill Lord Voldemort to be the most evil one on the server. Anyway, you are probably here for a {task}...'] = 'Ainda estou do lado bom da força, mas um dia viro o mais malvado do servidor. Enfim, você deve ter vindo por uma {task}...',
@@ -59,7 +58,6 @@ local SPEECH = {
     ['Vampire teeth, demon horns, wyrm scales... every material, for a price.'] = 'Dentes de vampiro, chifres de demon, escamas de wyrm... tudo tem seu preço.',
     ['Imbuement scrolls ready to use: no shrine, no chance to fail. Say {trade}.'] = 'Pergaminhos de imbuement prontos: sem altar, sem chance de falhar. Diga {trade}.',
     ['May your gear shine.'] = 'Que o seu equipamento brilhe.',
-    ['Yeah, bye.'] = 'Falou.',
     ['Everything an adventurer needs!'] = 'Tudo que um aventureiro precisa!',
     ['A rope is the adventurer\'s best friend!'] = 'A corda é a melhor amiga do aventureiro!',
     ['Fresh meat! Durable provisions! Ropes and shovels!'] = 'Carne fresca! Mantimentos! Cordas e pás!',
@@ -113,70 +111,23 @@ local SPEECH = {
     ['Then not.'] = 'Então não.',
     ['Sorry, I\'m not offering anything.'] = 'Não estou vendendo nada.',
     ['|P|, I am already talking to you.'] = '|P|, já estou falando com você.',
-    -- the bank (Rokyn)
-    ['We can change money for you. You can also access your bank account: {balance}, {deposit}, {withdraw} and {transfer} gold to another character.'] = 'Aqui você pode ver o {saldo}, {depositar}, {sacar}, {transferir} gold para outro personagem ou {trocar} moedas.',
-    ['Who would you like to transfer the gold to?'] = 'Para quem você quer transferir?',
-    ['Fill in a receiver that is not yourself.'] = 'Escolha outro personagem, não você.',
-    ['This player does not exist.'] = 'Esse personagem não existe.',
-    ['Please tell me the amount of gold you would like to transfer.'] = 'Quanto gold você quer transferir?',
-    ['There is not enough gold on your account.'] = 'Você não tem tudo isso no banco.',
-    ['This transfer could not be made.'] = 'Não deu para fazer essa transferência.',
-    ['Alright, is there something else I can do for you?'] = 'Certo. Mais alguma coisa?',
-    ['You don\'t have any gold with you.'] = 'Você não está carregando gold.',
-    ['You are joking, aren\'t you??'] = 'Zero? Está brincando comigo?',
-    ['You do not have enough gold.'] = 'Você não tem tudo isso com você.',
-    ['Please tell me how much gold it is you would like to deposit.'] = 'Quanto gold você quer depositar?',
-    ['I am inconsolable, but it seems you have lost your gold. I hope you get it back.'] = 'Parece que você já não tem esse gold.',
-    ['As you wish. Is there something else I can do for you?'] = 'Como quiser. Mais alguma coisa?',
-    ['Sure, you want nothing you get nothing!'] = 'Zero? Então está feito!',
-    ['You don\'t have any money on your bank account.'] = 'Você não tem gold no banco.',
-    ['Please tell me how much gold you would like to withdraw.'] = 'Quanto gold você quer sacar?',
-    ['You don\'t have room in your backpack for these coins. Make some space and come back.'] = 'As moedas não cabem na sua mochila. Abra espaço e volte.',
-    ['The customer is king! Come back anytime you want to if you wish to withdraw your money.'] = 'Tudo bem. Quando quiser sacar, é só voltar.',
-    ['How many platinum coins would you like to get?'] = 'Quantas platinum coins você quer?',
-    ['Hmm, can I help you with something else?'] = 'Mais alguma coisa?',
-    ['Well, can I help you with something else?'] = 'Mais alguma coisa?',
     ['Here you are.'] = 'Aqui está.',
-    ['Sorry, you do not have enough gold coins.'] = 'Você não tem gold coins suficientes.',
-    ['Sorry, you do not have enough platinum coins.'] = 'Você não tem platinum coins suficientes.',
-    ['Sorry, you do not have enough crystal coins.'] = 'Você não tem crystal coins suficientes.',
-    ['Would you like to change your platinum coins into gold or crystal?'] = 'Quer trocar platinum por {gold} ou por {crystal}?',
-    ['How many platinum coins would you like to change into gold?'] = 'Quantas platinum coins você quer trocar por gold?',
-    ['How many crystal coins would you like to get?'] = 'Quantas crystal coins você quer?',
-    ['How many crystal coins would you like to change into platinum?'] = 'Quantas crystal coins você quer trocar por platinum?',
-    ['There are three different coin types in Tibia: 100 gold coins equal 1 platinum coin, 100 platinum coins equal 1 crystal coin. So if you\'d like to change 100 gold into 1 platinum, simply say \'{change gold}\' and then \'1 platinum\'.'] = '100 gold valem 1 platinum, e 100 platinum valem 1 crystal. O que você quer trocar: {trocar gold}, {trocar platinum} ou {trocar crystal}?',
 }
 
--- the same with numbers and names in it: the sentence's pattern, and what is
--- drawn (%1, %2 as string.gsub's; a number gets its dots)
-local COUNTED = {
-    { '^Your account balance is (%-?%d+) gold%.$', 'Você tem %1 gold no banco.' },
-    { '^Would you really like to deposit (%d+) gold%?$', 'Depositar %1 gold?' },
-    { '^Alright, we have added the amount of (%d+) gold to your balance%. You can withdraw your money anytime you want to%.$', 'Pronto, guardei %1 gold. É só voltar quando quiser sacar.' },
-    { '^Are you sure you wish to withdraw (%d+) gold from your bank account%?$', 'Sacar %1 gold?' },
-    { '^Here you are, (%d+) gold%. Please let me know if there is something else I can do for you%.$', 'Aqui estão %1 gold. Mais alguma coisa?' },
-    { '^Your backpack only had room for (%d+) gold, the rest stays in your account%.$', 'Só couberam %1 gold na mochila. O resto continua no banco.' },
-    { '^Who would you like to transfer (%d+) gold to%?$', 'Para quem você quer transferir %1 gold?' },
-    { '^So you would like to transfer (%d+) gold to (.+)%?$', 'Transferir %1 gold para %2?' },
-    { '^Very well%. You have transferred (%d+) gold to (.+)%.$', 'Pronto. %2 recebeu %1 gold.' },
-    { '^So you would like me to change (%d+) of your (%a+) coins into (%d+) (%a+) coins', 'Trocar %1 %2 por %3 %4?' },
-}
-
-local function dots(value)
-    if not value:find('^%-?%d+$') then
-        return value
-    end
-    local sign, digits = value:match('^(%-?)(%d+)$')
-    return sign .. digits:reverse():gsub('(%d%d%d)', '%1.'):reverse():gsub('^%.', '')
+-- the banker's talk is drawn as it comes, his lines and the player's: the
+-- words he answers to are the English ones
+local AS_IT_COMES = { Rokyn = true }
+function ServerText.asItComes(npc)
+    return AS_IT_COMES[npc or ''] or false
 end
 
 -- what the player's own click or word says to an NPC, as he reads it (the
 -- server gets the English word)
-local SAID = { hi = 'Oi', yes = 'Sim', no = 'Não', bye = 'Tchau', trade = 'Comprar e vender', comprar = 'Comprar e vender', ['deposit all'] = 'Guardar tudo', withdraw = 'Sacar', balance = 'Saldo', sail = 'Viajar', bank = 'Banco' }
-function ServerText.toNpc(text)
+local SAID = { hi = 'Oi', yes = 'Sim', no = 'Não', bye = 'Tchau', trade = 'Comprar e vender', comprar = 'Comprar e vender', sail = 'Viajar' }
+function ServerText.toNpc(text, npc)
     local locales = modules.client_locales
     local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
-    if type(text) ~= 'string' or not locale or locale.name ~= 'pt' then
+    if type(text) ~= 'string' or not locale or locale.name ~= 'pt' or ServerText.asItComes(npc) then
         return text
     end
     return SAID[text:lower()] or text
@@ -184,11 +135,14 @@ end
 
 -- the words he may say in Portuguese, which the server knows too
 local function ownWords(text)
-    return (text:gsub('{trade}', '{comprar}'):gsub('([Dd])iga trade%f[%A]', '%1iga {comprar}'):gsub('{bank} %(banco%)', '{banco}'))
+    return (text:gsub('{trade}', '{comprar}'):gsub('([Dd])iga trade%f[%A]', '%1iga {comprar}'))
 end
 
 local speech
-function ServerText.npc(text)
+function ServerText.npc(text, npc)
+    if ServerText.asItComes(npc) then
+        return text
+    end
     local shown = speech(text)
     return shown ~= text and ownWords(shown) or shown
 end
@@ -211,12 +165,6 @@ speech = function(text)
     parts = text:match('^Of course, just browse through my wares%. You can also look at (.+)%.$')
     if parts then
         return 'Dê uma olhada. Tenho também ' .. parts:gsub(' or ', ', ') .. '.'
-    end
-    for _, entry in ipairs(COUNTED) do
-        local found = { text:match(entry[1]) }
-        if found[1] then
-            return (entry[2]:gsub('%%(%d)', function(index) return dots(found[tonumber(index)] or '') end))
-        end
     end
     local name = g_game.getCharacterName()
     if not name or name == '' then
