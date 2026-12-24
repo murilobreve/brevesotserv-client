@@ -360,7 +360,7 @@ TaskChoice < BrevesRow
     margin-right: 6
     width: 50
     color: #ffffff
-    icon: /game_brevespanel/images/tasks
+    icon: /images/mythos/currency/hunt_points16
 
   Label
     id: name
@@ -763,7 +763,7 @@ ShopPrice < ShopPanelDark
   text-offset: -6 0
   font: verdana-11px-antialised
   color: #dfdfdf
-  icon: /game_brevespanel/images/tasks
+  icon: /images/mythos/currency/hunt_points16
   icon-align: right
   icon-offset: -4 0
 
@@ -927,7 +927,7 @@ MythosWindow
     anchors.verticalCenter: points.verticalCenter
     margin-right: 5
     size: 16 16
-    image-source: /game_brevespanel/images/tasks
+    image-source: /images/mythos/currency/hunt_points16
     !tooltip: tr('Hunt Points come from tasks, bosses on Hard or Insane and the War Room.')
 
   MythosSeparator

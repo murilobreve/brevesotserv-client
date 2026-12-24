@@ -1,4 +1,4 @@
--- Mythos VIP row at the top of the Mythos panel: the days left in gold for a
+-- Mythos VIP pill at the foot of the Menu Mythos: the days left in gold for a
 -- VIP, "Become VIP" for everyone else. A click opens the Store on the Mythos
 -- VIP category. The server sends the status when asked and whenever it changes
 -- (extended opcode 127, JSON; data-otservbr-global/scripts/vip/vip.lua); the
@@ -66,8 +66,6 @@ end
 function terminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
-    if row then
-        row:destroy()
-        row = nil
-    end
+    -- (the menu's own piece, game_brevespanel: not this module's to destroy)
+    row = nil
 end

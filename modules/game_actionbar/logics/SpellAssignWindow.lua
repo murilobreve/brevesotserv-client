@@ -40,7 +40,7 @@ local TABS = {
     { id = 'attack', title = 'Attack', clip = '0 0 20 20' },
     { id = 'healing', title = 'Healing', clip = '20 0 20 20' },
     { id = 'support', title = 'Support', clip = '40 0 20 20' },
-    { id = 'ascensao', title = 'Opus', image = '/game_brevespanel/images/ascensao' },
+    { id = 'ascensao', title = 'Opus', image = '/images/mythos/atlas/opus16' },
 }
 
 local GROUP_CLIP = { attack = '0 0 20 20', healing = '20 0 20 20', support = '40 0 20 20' }
@@ -242,7 +242,7 @@ local function showDetails(row)
     local kind = kindOf(info)
     local groupKind = info.g == 1 and 'attack' or (info.g == 2 and 'healing' or 'support')
     if kind == 'ascensao' then
-        details.groupIcon:setImageSource('/game_brevespanel/images/ascensao')
+        details.groupIcon:setImageSource('/images/mythos/atlas/opus16')
         details.groupIcon:setImageClip('0 0 16 16')
         details.groupIcon:setSize({ width = 16, height = 16 })
     else

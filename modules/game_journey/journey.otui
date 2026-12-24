@@ -127,7 +127,7 @@ JourneyWindow < MiniWindow
     margin-top: 2
     margin-left: 4
     size: 12 12
-    image-source: /game_brevespanel/images/trail
+    image-source: /images/mythos/atlas/tasks16
     image-smooth: false
 
   Label

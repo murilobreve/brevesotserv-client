@@ -713,32 +713,6 @@ def pixels(rows, palette):
     return img
 
 
-def bar_icon():
-    """the Mythos bar's row (game_brevespanel/images/trama.png, 16x16, pixel
-    art as its neighbours): a cell of the weave, its knots tied, awake"""
-    rows = [
-        '................',
-        '.......oo.......',
-        '.....o.OO.o.....',
-        '...o..t..t..o...',
-        '..OO.t....t.OO..',
-        '..O.t.gggg.t.O..',
-        '..t..gGGGGg..t..',
-        '..t.gGGWWGGg.t..',
-        '..t.gGGWWGGg.t..',
-        '..t..gGGGGg..t..',
-        '..O.t.gggg.t.O..',
-        '..OO.t....t.OO..',
-        '...o..t..t..o...',
-        '.....o.OO.o.....',
-        '.......oo.......',
-        '................',
-    ]
-    pal = {'o': (120, 96, 52, 255), 'O': (255, 236, 180, 255), 't': (200, 176, 120, 255),
-           'g': (176, 132, 60, 200), 'G': (236, 196, 90, 255), 'W': (255, 250, 228, 255)}
-    pixels(rows, pal).save(os.path.join(CLIENT, 'modules', 'game_brevespanel', 'images', 'trama.png'))
-
-
 def fervor_icon():
     """a Mito Jurado's Fervor in the state icons' sheet (game_ascensao/images/
     estados.png, 9x9 each, in status.lua's ORDER): a gold flame that grows
@@ -887,7 +861,6 @@ def omen_icons():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    bar_icon()
     fervor_icon()
     glow()
     name_shade()

@@ -18,10 +18,10 @@ Facts = {}
 local UI = '/images/ui/facts/'
 Facts.ICONS = {
     exp = '/images/icons/icon_experience',
-    points = '/game_brevespanel/images/tasks',
+    points = '/images/mythos/currency/hunt_points16',
     charms = '/game_cyclopedia/images/icon_charms',
     gold = '/images/game/cyclopedia/icons/icon-goldcoin',
-    rarity = '/game_brevespanel/images/rarity',
+    rarity = '/images/mythos/currency/rarity_xp16',
 }
 for _, name in ipairs({ 'kills', 'time', 'box', 'level', 'risk', 'lock', 'done', 'relic', 'boss', 'online', 'party', 'health', 'loot', 'star' }) do
     Facts.ICONS[name] = UI .. name

@@ -6,7 +6,7 @@
 -- is online and goes away at logout (a temporary flag, not saved).
 
 local OPCODE = 143
-local ICON = '/game_brevespanel/images/teleport_small'
+local ICON = '/images/mythos/atlas/portal11'
 
 local mark -- { pos, name } of the mark on the minimap now
 local path -- (below) the changes of floor since then

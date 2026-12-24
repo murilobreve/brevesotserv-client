@@ -26,14 +26,14 @@ local pending, pendingAt
 
 local ART = '/images/mythos/atlas/'
 local PAGES = {
-    { id = 'today', art = 'compass', text = { 'Hoje', 'Today' } },
+    { id = 'today', art = 'today', text = { 'Hoje', 'Today' } },
     { id = 'chests', art = 'gold', text = { 'Baús', 'Chests' } },
     -- (`section`: what of the state the page draws. The server sends none
     -- while the system is off there: then the page has no tab)
-    { id = 'season', art = 'banner', section = 'season', text = { 'Temporada', 'Season' } },
-    { id = 'maestria', art = 'laurel', section = 'maestria', text = { 'Maestria', 'Maestria' } },
-    { id = 'feats', art = 'trophy', text = { 'Conquistas', 'Achievements' } },
-    { id = 'wiki', art = 'scroll', text = { 'Wiki', 'Wiki' } },
+    { id = 'season', art = 'season', section = 'season', text = { 'Temporada', 'Season' } },
+    { id = 'maestria', art = 'maestria', section = 'maestria', text = { 'Maestria', 'Maestria' } },
+    { id = 'feats', art = 'feats', text = { 'Conquistas', 'Achievements' } },
+    { id = 'wiki', art = 'wiki', text = { 'Wiki', 'Wiki' } },
 }
 -- (Caçar, Desafiar and Evoluir were pages here too, with other lists than the
 -- menus of the same names: three players who never saw the game got lost
@@ -219,8 +219,7 @@ end
 
 -- ------------------------------------------------------------------ Hoje
 
-local ICONS = '/game_brevespanel/images/'
--- a goal's picture and where a click on its card goes (a row of the bar)
+-- a goal's picture and where a click on its card goes (an entry of the menu)
 -- a goal's picture is an item at its own size (the bar's 16 px icons doubled
 -- looked pixelated): a task's parchment, a skull for the kills, the exalted
 -- core of the rares, a demon trophy for a boss, the Hunt Points' gold token
@@ -276,7 +275,7 @@ end
 -- 2026-12-03, of the Temporada: "os ícones pixelados são feios").
 local ICON_ART = {
     rarity = { image = PrizeReel.picture(0, 'rarity') }, -- the bar's gem
-    taskshop = { image = PrizeReel.picture(0, 'points') }, -- the bar's compass
+    taskshop = { image = PrizeReel.picture(0, 'points') }, -- the token
     rates = { image = '/images/game/prey/prey_select' }, -- Prey Wildcards
 }
 
@@ -407,13 +406,21 @@ local function leftText(seconds)
     return duration(seconds), seconds < HOUR and LOCKED or (seconds < SOON and RISKY or DIM)
 end
 
--- the pictures a row may name (`icon.pic`; the server sends the bar's image
--- names "bosses" and "ascensao"): an item at its own size or the page's art,
--- never the bar's 16 px icon doubled (pixelated: the owner, 2026-12-03)
+-- the pictures a row may name (`icon.pic`; the server sends "bosses" and
+-- "ascensao", which is the Opus): the menu's own icon drawn at this size,
+-- never the 16 px one doubled (pixelated: the owner, 2026-12-03)
 local PICTURES = {
-    bosses = { item = 7393 }, -- the demon trophy of the contract's boss goal
-    ascensao = { item = 19132 }, -- the scroll the Pergaminho de Ascensão is given as
+    bosses = { image = ART .. 'bosses32' },
+    ascensao = { image = ART .. 'opus32' },
+    tasks = { image = ART .. 'tasks32' },
     rarity = { icon = 'rarity' }, taskshop = { icon = 'taskshop' }, rates = { icon = 'rates' },
+}
+
+-- the same for what the server names by an item: the chests, a task
+local ITEM_PICTURES = {
+    [2469] = { image = ART .. 'wood32' }, [2472] = { image = ART .. 'wood32' },
+    [7160] = { image = ART .. 'silver32' }, [24875] = { image = ART .. 'gold32' },
+    [19132] = PICTURES.tasks,
 }
 
 local function fillPicture(cell, icon)
@@ -421,7 +428,7 @@ local function fillPicture(cell, icon)
     local item = tonumber(icon.item)
     local pic = icon.pic and PICTURES[tostring(icon.pic):lower()]
     if item and item > 0 then
-        setPicture(cell, { item = item })
+        setPicture(cell, ITEM_PICTURES[item] or { item = item })
     elseif pic then
         setPicture(cell, pic)
     else
@@ -520,8 +527,9 @@ local function refreshLeft(row, data)
 end
 
 local function fillWaitRow(row, data)
-    local symbols = { chests = 'gold', shop = 'purse', roleta = 'wheel', season = 'banner',
-        tasks = 'scroll', taskboss = 'demon', bosses = 'demon', maestria = 'laurel' }
+    -- the art of what the row opens, as in the Menu Mythos
+    local symbols = { chests = 'gold', shop = 'points', roleta = 'roulette', season = 'season',
+        tasks = 'tasks', taskboss = 'bosses', bosses = 'bosses', maestria = 'maestria' }
     if symbols[data.go] then
         setPicture(row.cell, { image = ART .. symbols[data.go] .. '32' })
     else
@@ -667,7 +675,7 @@ local function updateWaiting()
             -- first login without a deadline. Opening the list never starts a task.
             local first = g_ui.createWidget('MythosWaitRow', block.list)
             fillWaitRow(first, {
-                icon = { pic = 'rates' },
+                icon = { pic = 'tasks' },
                 title = { 'Escolha uma task', 'Choose a task' },
                 sub = { 'Ela paga Hunt Points.', 'It pays Hunt Points.' },
                 go = 'tasks', btn = { 'Ver', 'View' },
@@ -1176,7 +1184,7 @@ local TRACK_PICTURE = {
     fortuna = { item = 3043 },
     sabedoria = { item = 9173 },
     faro = { item = 37110 },
-    forja = { image = ART .. 'wheel32' },
+    forja = { image = ART .. 'roulette32' },
 }
 
 -- one thing the next rank asks: ticked when he has it, locked and red if not

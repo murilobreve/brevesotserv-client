@@ -302,7 +302,7 @@ ForgePrice < UIWidget
   UIWidget
     id: xpIcon
     size: 16 16
-    image-source: /game_brevespanel/images/rarity
+    image-source: /images/mythos/currency/rarity_xp16
     phantom: true
 
   Label
@@ -504,7 +504,7 @@ MythosWindow
     anchors.verticalCenter: tabs.verticalCenter
     margin-right: 5
     size: 16 16
-    image-source: /game_brevespanel/images/rarity
+    image-source: /images/mythos/currency/rarity_xp16
 
   ForgeText
     id: goldLabel
@@ -638,7 +638,7 @@ MythosWindow
           anchors.horizontalCenter: parent.horizontalCenter
           margin-top: 48
           size: 40 40
-          image-source: /images/mythos/atlas/crystal40
+          image-source: /images/mythos/atlas/bonuses40
           phantom: true
 
         HudHeadline

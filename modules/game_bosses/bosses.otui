@@ -944,14 +944,14 @@ MythosHubWindowMedium
           margin-left: 8
           @onClick: modules.game_bosses.goSelected()
 
-        // a teleport: the portal of the Teleports row of the bar
+        // a teleport
         UIWidget
           id: goIcon
           anchors.left: go.left
           anchors.verticalCenter: go.verticalCenter
           margin-left: 12
           size: 16 16
-          image-source: /game_brevespanel/images/teleport
+          image-source: /images/mythos/atlas/portal16
           phantom: true
 
   // over the list, on top of the pages: the one filter (the owner, 2026-11-27:

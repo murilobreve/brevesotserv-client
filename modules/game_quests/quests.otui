@@ -161,11 +161,11 @@ QuestCell < UIWidget
       phantom: true
       visible: false
 
-    // what is not an item (Rarity XP)
+    // what is not an item (Hunt Points)
     UIWidget
       id: icon
       anchors.centerIn: parent
-      size: 18 18
+      size: 32 32
       phantom: true
       visible: false
 
@@ -437,14 +437,14 @@ MythosHubWindowMedium
       !text: tr('Teleport to the quest')
       @onClick: modules.game_quests.goSelected()
 
-      // the portal of the bar's Teleports, as in Hunts and Bosses
+      // the sign of a teleport, as in Hunts and Bosses
       UIWidget
         id: icon
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         margin-left: 12
         size: 16 16
-        image-source: /game_brevespanel/images/teleport
+        image-source: /images/mythos/atlas/portal16
         phantom: true
 
     // a quest far over his level: the hunts of his level first

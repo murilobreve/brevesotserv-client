@@ -1347,7 +1347,7 @@ local function onGameStart()
     end
     if not panelButton and not toolbarButton and modules.game_mainpanel then
         toolbarButton = modules.game_mainpanel.addToggleButton('bossesButton', tr('Bosses'),
-            '/game_brevespanel/images/bosses', toggle, false, 23)
+            '/images/mythos/atlas/bosses16', toggle, false, 23)
     end
     loadFavorites()
     -- ask once, quietly, so the bar row can show how many are ready; each
