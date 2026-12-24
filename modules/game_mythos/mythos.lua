@@ -1176,7 +1176,7 @@ local TRACK_PICTURE = {
     fortuna = { item = 3043 },
     sabedoria = { item = 9173 },
     faro = { item = 37110 },
-    forja = { image = ART .. 'wheel32' },
+    forja = { image = ART .. 'roulette32' },
 }
 
 -- one thing the next rank asks: ticked when he has it, locked and red if not
