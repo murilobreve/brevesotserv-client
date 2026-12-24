@@ -44,13 +44,32 @@ local function unmark(creature)
     end
 end
 
--- only on the player's floor: the NPC of the floor above is under a roof,
--- his sign would hang over nothing
-local function sameFloor(creature)
+-- only over an NPC one sees: on the player's floor (the one above is under a
+-- roof) and inside the view, which is smaller than what the server sends. The
+-- sign of one just out of it hung alone on the map's edge (the owner: "q q
+-- isso?"). It pokes above his tile, so the top row is left out
+local function inSight(creature)
     local player = g_game.getLocalPlayer()
     local mine = player and player:getPosition()
     local his = creature and creature:getPosition()
-    return mine ~= nil and his ~= nil and mine.z == his.z
+    if not mine or not his or mine.z ~= his.z then
+        return false
+    end
+    local panel = modules.game_interface and modules.game_interface.getMapPanel()
+    local seen = panel and panel:getVisibleDimension()
+    if not seen or seen.width <= 0 then
+        return true
+    end
+    local x, y = math.floor((seen.width - 1) / 2), math.floor((seen.height - 1) / 2)
+    return math.abs(his.x - mine.x) <= x and his.y - mine.y <= y and mine.y - his.y < y
+end
+
+-- somebody walked: an NPC with a sign, out of the view or into it?
+local function look(creature)
+    local widget = shown[creature:getId()]
+    if widget and not widget:isDestroyed() and not widget.speechEvent then
+        widget:setVisible(inSight(creature))
+    end
 end
 
 local mark
@@ -97,7 +116,7 @@ mark = function(creature, tries)
     waiting[id] = nil
     shown[id] = widget
     owners[id] = creature
-    widget:setVisible(sameFloor(creature))
+    widget:setVisible(inSight(creature))
 end
 
 -- what he says is drawn in the sign's place: the sign waits for it to go
@@ -112,26 +131,16 @@ local function onTalk(name, level, mode, text, channelId, position)
             widget:setVisible(false)
             removeEvent(widget.speechEvent)
             widget.speechEvent = scheduleEvent(function()
-                if not widget:isDestroyed() then
-                    widget:setVisible(sameFloor(npc))
-                end
+                widget.speechEvent = nil
+                look(npc)
             end, SPEECH_TIME)
         end
     end
 end
 
--- the player changed floor: the signs of the other floors hide
-local function refresh()
-    for id, widget in pairs(shown) do
-        if not widget:isDestroyed() then
-            widget:setVisible(sameFloor(owners[id]))
-        end
-    end
-end
-
-local function onPlayerMove(player, newPos, oldPos)
-    if not oldPos or not newPos or oldPos.z ~= newPos.z then
-        refresh()
+local function onPlayerMove()
+    for _, npc in pairs(owners) do
+        look(npc)
     end
 end
 
@@ -161,7 +170,7 @@ end
 
 function init()
     g_ui.importStyle('npcsigns')
-    connect(Creature, { onAppear = mark, onDisappear = unmark })
+    connect(Creature, { onAppear = mark, onDisappear = unmark, onPositionChange = look })
     connect(LocalPlayer, { onPositionChange = onPlayerMove })
     connect(g_game, { onGameStart = markAll, onGameEnd = clear, onTalk = onTalk })
     if g_game.isOnline() then
@@ -170,7 +179,7 @@ function init()
 end
 
 function terminate()
-    disconnect(Creature, { onAppear = mark, onDisappear = unmark })
+    disconnect(Creature, { onAppear = mark, onDisappear = unmark, onPositionChange = look })
     disconnect(LocalPlayer, { onPositionChange = onPlayerMove })
     disconnect(g_game, { onGameStart = markAll, onGameEnd = clear, onTalk = onTalk })
     clear()

@@ -7,6 +7,7 @@
 -- open in a circle for a moment (the owner: "bem suave, nao irritante"); from one
 -- portal of the hub to another, or out to a hunt, nothing.
 local SOURCE = 'shaders/fragment/rift.frag'
+local BEYOND = 'images/temple' -- what is seen deep in the great hole: the temple, 8 x 8 tiles from 601,1032
 -- as in tools/custom-assets/build_props.py: BLACKHOLE + 64; the first step in
 -- WORMHOLE, 4 tiles after its beginning, and how far from there the last is
 local HOLE = { x = 5500, y = 1040, z = 7, west = 70, east = 70, high = 70, radius = 2 }
@@ -59,6 +60,9 @@ local function shaderFor(map, place)
         g_shaders.createFragmentShaderFromCode(name, string.format('#define DIM vec2(%d.0, %d.0)\n#define HOLE vec2(%d.0, %d.0)\n#define SIDE %d.0\n%s%s',
             size.width + 3, size.height + 3, place.x, place.y, mode == 2 and 64 or 32, mode == 1 and '#define CRISP\n' or '', place.define or '') .. source, false)
         g_shaders.setupMapShader(name)
+        if place == HOLE then
+            g_shaders.addMultiTexture(name, resolvepath(BEYOND))
+        end
     end
     return g_shaders.getShader(name) and name or nil, g_clock.millis() - asked[name] > MAKING
 end

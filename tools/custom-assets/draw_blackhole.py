@@ -7,7 +7,8 @@ One picture of 128 x 128 tiles over the whole city: the void round it, the thick
 cubes that come loose, and in the middle the paving that stretches into the hole. Where it is transparent the map shows. It
 goes on the map as one item per 32 x 32 tiles whose pattern shows each tile its own piece
 (art/props/blackhole/veil-<column><row>.png, build_props.py). The light round the hole, 8 x 8 tiles in 16 frames, is
-hole.png, and portal-<colour>.png the small ones, the portals. All of it clean: a circle, a thin ring, nothing else (the owner,
+hole.png (the temple deep in it, where it leads, is modules/game_shaders/images/temple.png, bent as rift.frag bends it), and
+portal-<colour>.png the small ones, the portals. All of it clean: a circle, a thin ring, nothing else (the owner,
 2026-12-24: "mais sutil, mais elegante, mais limpo"). tube.png is the inside of the wormhole of the Linked Tasks, 16 x 16
 tiles that repeat along it, tube-west.png and tube-east.png its two ends. What moves in the city and in the wormhole beside
 these is the client's shader (game_shaders, rift.frag).
@@ -54,6 +55,18 @@ def noise(size, seed):
     a, b = u - i, v - j
     a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
     return (g[j, i] * (1 - a) + g[j, i + 1] * a) * (1 - b) + (g[j + 1, i] * (1 - a) + g[j + 1, i + 1] * a) * b
+
+
+def beyond(x, y):
+    """what is seen deep in the hole, as in rift.frag: its colour, and how much of it, at x, y tiles from the middle"""
+    temple = np.asarray(Image.open(os.path.join(HERE, '..', '..', 'modules', 'game_shaders', 'images', 'temple.png')).convert('RGB')).astype(np.float32)
+    r = np.hypot(x, y)
+    u, v = [np.clip((c * (2.75 + .95 * r * r) / 8 + .5) * len(temple) - .5, 0, len(temple) - 1.01) for c in (x, y)]
+    i, j = u.astype(int), v.astype(int)
+    a, b = (u - i)[..., None], (v - j)[..., None]
+    seen = (temple[j, i] * (1 - a) + temple[j, i + 1] * a) * (1 - b) + (temple[j + 1, i] * (1 - a) + temple[j + 1, i + 1] * a) * b
+    t = np.clip((r - .52) / (1 - .52), 0, 1)
+    return seen * .94, (1 - t * t * (3 - 2 * t))[..., None]
 
 
 def nothing():
@@ -260,6 +273,7 @@ def main():
     px, py = np.meshgrid(np.arange(PIECE * T), np.arange(PIECE * T))
     dither = BAYER[py % 4, px % 4]
     frames = []
+    temple, much = beyond(hx, hy)
     for f in range(FRAMES):
         turn = 2 * np.pi * f / FRAMES
         side = np.cos(ha - turn) * .5 + .5  # brighter on the side that comes towards one
@@ -270,6 +284,7 @@ def main():
             ring_ = np.clip(1 - np.abs(hr - middle) / wide, 0, 1) ** .6 * bright * (.72 + .28 * side)
             im = im * (1 - ring_[..., None]) + np.array([246, 232, 255], np.float32) * ring_[..., None]
         im[hr < CORE] = (2, 1, 4)
+        im = im * (1 - much) + temple * much
         frame = still.copy()
         change = hr < DISC + .4
         frame[change, :3] = np.clip(im, 0, 255)[change].astype(np.uint8)

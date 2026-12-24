@@ -1,116 +1,70 @@
-"""The light that comes out of an open chest, and the open chest's pictures."""
-import json
+"""The light that stands in the air over an open case, and what the shut one lets out."""
 from paint import *
 
-D = PASSES + '/'
-CW, CH = 208, 236
-EDGE = {'wood': ((1.0, .46, .13), (1.0, .72, .35)), 'silver': ((.13, .42, 1.0), (.66, .87, 1.0)), 'gold': ((1.0, .47, .04), (1.0, .77, .27))}
-BODY, CORE, MIST = 1.15, 1.4, .34
-WALL = {'wood': .80, 'silver': .92, 'gold': .92}
-GAIN = {'wood': .62, 'silver': .85, 'gold': 1.0}
-GEO = json.load(open(D + 'geo.json')) if os.path.exists(D + 'geo.json') else {}
+# the tier's colour, and the hot one near the source
+EDGE = {'simple': ((.62, .60, .52), (1.0, .98, .90)), 'wood': ((1.0, .46, .13), (1.0, .72, .35)), 'silver': ((.13, .42, 1.0), (.66, .87, 1.0)), 'gold': ((1.0, .47, .04), (1.0, .77, .27))}
+GAIN = {'simple': .40, 'wood': .55, 'silver': .80, 'gold': 1.0}
 
 
-def step(a, b, x):
-    t = np.clip((x - a) / (b - a), 0, 1)
-    return t * t * (3 - 2 * t)
+def poly(points, w, h, ss):
+    m = np.zeros((h * ss, w * ss), np.uint8)
+    cv2.fillPoly(m, [np.round(np.float32(points) * ss * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
+    return m.astype(np.float32) / 255
 
 
-def poly(points, ss):
-    im = Image.new('L', (CW * ss, CH * ss))
-    ImageDraw.Draw(im).polygon([(x * ss, y * ss) for x, y in points], fill=255)
-    return np.asarray(im).astype(np.float32) / 255
-
-
-def beam(tier, power=1.0, phase=0.0, reach=1.0, ss=2):
-    """Light standing in the air over the opening: linear, premultiplied, (CH*ss, CW*ss, 3)."""
-    g = GEO[tier]
-    o = np.array(g['opening'])
+def beam(tier, mouth, w, h, power=1.0, phase=0.0, reach=1.0, ss=2):
+    """mouth: the opening's corners (front left, front right, back right, back left) in the game's pixels.
+    Linear light, (h * ss, w * ss, 3)."""
+    o = np.asarray(mouth, float)
     cx, cy = o.mean(0)
-    y, x = np.mgrid[0:CH * ss, 0:CW * ss].astype(np.float32) / ss
-    # the near edges of the opening: no light under them
-    (x0, y0), (x1, y1) = o[0], o[1]
-    (x3, y3) = o[3]
-    front = y0 + (y1 - y0) * (x - x0) / (x1 - x0)
-    side = y0 + (y3 - y0) * (x - x0) / (x3 - x0)
-    cut = np.where(x < x0, side, front)
+    y, x = np.mgrid[0:h * ss, 0:w * ss].astype(np.float32) / ss
+    # the near edges of the opening, front and right: no light under them
+    (x0, y0), (x1, y1), (x2, y2) = o[:3]
+    cut = np.where(x < x1, y0 + (y1 - y0) * (x - x0) / (x1 - x0), y1 + (y2 - y1) * (x - x1) / (x2 - x1))
     above = step(.8, -2.0, y - cut)
-    h = cy + 10 - y
-    hp = np.maximum(h, 0)
-    half = 50 + .34 * hp
-    u = (x - (cx + .05 * h)) / half
-    # shafts: they start from a point far under the chest, so they lean outwards
-    a = np.arctan2(x - cx, h + 74)
+    up = cy + 10 - y
+    high = np.maximum(up, 0)
+    u = (x - (cx - .04 * up)) / (50 + .34 * high)
+    # shafts: they start from a point far under the case, so they lean outwards
+    a = np.arctan2(x - cx, up + 74)
     n = .50 * np.sin(a * 17 + 1.1 + phase) + .32 * np.sin(a * 31 - .7 - phase * 1.6) + .22 * np.sin(a * 53 + 2.1 + phase * .7)
-    shaft = np.clip(1 + .85 * n * step(2, 46, h), .05, 2)
-    fade = np.exp(-hp / (40 * reach)) * step(150, 60, h) * step(-14, 8, h)
-    body = (1 - step(.30, 1.10, np.abs(u))) * fade
-    # the source itself, low in the chest, behind the near edge
-    sx, sy = cx - 2, cy + 7
-    q = ((x - sx) / 40) ** 2 + ((y - sy + (x - sx) * .13) / 9.5) ** 2
-    core = np.exp(-q) 
-    mist = blur(poly(g['opening'], ss), 9.0 * ss)
+    shaft = np.clip(1 + .80 * n * step(2, 46, up), .05, 2)
+    body = (1 - step(.30, 1.10, np.abs(u))) * np.exp(-high / (40 * reach)) * step(150, 60, up) * step(-14, 8, up) * shaft
+    mist = blur(poly(o, w, h, ss), 8.0 * ss)
     edge, hot = (np.array(c, np.float32) for c in EDGE[tier])
-    k = GAIN[tier] * power
-    warm = np.clip(hp / 55, 0, 1)[..., None]            # white-warm at the source, the tier's colour higher up
+    warm = np.clip(high / 55, 0, 1)[..., None]
     tint = (edge * .35 + hot * .65) * (1 - warm) + (edge * .85 + hot * .15) * warm
-    out = (body * shaft * BODY * k)[..., None] * tint + (core * CORE * k)[..., None] * (hot * .92 + .08) + (mist * MIST * k)[..., None] * (edge * .7 + hot * .3)
-    return out * above[..., None]
+    k = GAIN[tier] * power
+    return (((body * .62 * k)[..., None] * tint + (mist * .20 * k)[..., None] * (edge * .7 + hot * .3)) * above[..., None]).astype(np.float32)
 
 
-_walls = {}
-
-
-def walls(tier, ss):
-    """The walls stand next to the lamp: a little of its light keeps their slope, the core burns before them."""
-    if (tier, ss) not in _walls:
-        _walls[tier, ss] = 1 - WALL[tier] * np.clip(blur(poly(GEO[tier]['opening'], ss), .8 * ss) * 1.3, 0, 1)
-    return _walls[tier, ss]
-
-
-def bloom(light, ss, amount=1.0):
+def bloom(light, ss, amount=1.0, least=.42):
     """What a camera adds around very bright things."""
-    hot = np.maximum(light - .55, 0)
-    small = resize(hot, light.shape[1] // ss, light.shape[0] // ss)
-    b = blur(small, 1.6) * .30 + blur(small, 5) * .26 + blur(small, 13) * .22
-    return resize(np.clip(b, 0, None) * amount, light.shape[1], light.shape[0])
+    small = cv2.resize(np.maximum(light - least, 0), None, fx=1 / ss, fy=1 / ss, interpolation=cv2.INTER_AREA)
+    b = blur(small, 1.6) * .22 + blur(small, 5) * .24 + blur(small, 13) * .24
+    return b * amount
 
 
-def sparks(tier, t, ss, seed=4, count=13):
-    """Dust in the light: a few points that rise and fade. t runs from 0 (closed) to 1 (open) and on."""
+def sparks(tier, mouth, w, h, t, ss=2, seed=4, count=13):
+    """Dust in the light: a few points that rise and fade; t runs from 0 (shut) to 1 (open) and on."""
     r = np.random.default_rng(seed)
-    g = np.array(GEO[tier]['opening']).mean(0)
-    out = np.zeros((CH * ss, CW * ss, 3), np.float32)
-    y, x = np.mgrid[0:CH * ss, 0:CW * ss].astype(np.float32) / ss
+    cx, cy = np.asarray(mouth, float).mean(0)
+    out = np.zeros((h * ss, w * ss, 3), np.float32)
+    y, x = np.mgrid[0:h * ss, 0:w * ss].astype(np.float32) / ss
     hot = np.array(EDGE[tier][1], np.float32) * .6 + .4
-    for i in range(count):
+    for _ in range(count):
         px, born, speed, size, high = r.uniform(-46, 46), r.uniform(.25, .75), r.uniform(.7, 1.2), r.uniform(.42, .78), r.uniform(26, 78)
         a = (t - born) * speed / .8
-        if a <= 0 or a >= 1:
+        if not 0 < a < 1:
             continue
-        k = math_sin(a) * r.uniform(.6, 1.0)
-        X, Y = g[0] + px * (1 + .25 * a), g[1] - 6 - high * (1 - (1 - a) ** 2)
-        d = (x - X) ** 2 + (y - Y) ** 2
-        out += (np.exp(-d / (2 * size ** 2)) * 1.5 * k + np.exp(-d / (2 * (size * 3.2) ** 2)) * .22 * k)[..., None] * hot
+        k = np.sin(np.pi * a) ** .8 * r.uniform(.6, 1.0)
+        d = (x - cx - px * (1 + .25 * a)) ** 2 + (y - cy + 6 + high * (1 - (1 - a) ** 2)) ** 2
+        out += (np.exp(-d / (2 * size ** 2)) * 1.5 * k + np.exp(-d / (2 * (size * 3.2) ** 2)) * .22 * k).astype(np.float32)[..., None] * hot
     return out
 
 
-def math_sin(a):
-    return float(np.sin(np.pi * a) ** .8)
-
-
-def up(a, ss):
-    return resize(a, CW * ss, CH * ss)
-
-
-def open_picture(tier, base, inner, power=1.0, phase=0.0, spark=None, air=1.0, gem=None, gem_k=0.0, ss=3, floor=None, sharp=.35, reach=1.0, spark_k=1.0):
-    """base, inner: passes (premultiplied linear). power: the light inside. air: how much of it stands in the air."""
-    inner = inner[..., :3] * walls(tier, ss)[..., None]
-    light = base[..., :3] + inner * power
-    if gem is not None:
-        light = light + gem * gem_k
-    al = np.clip(base[..., 3], 0, 1)
-    halo = up(beam(tier, air, phase, reach), ss) + bloom(inner * power, ss, .9)
-    if spark is not None:
-        halo = halo + up(sparks(tier, spark, 2), ss) * spark_k
-    return finish(light, al, CW, CH, sharp, halo=np.clip(halo, 0, None), floor=floor)
+def shadow(foot, w, h, ss):
+    """What the case leaves on the floor: its foot's outline, blurred twice."""
+    p = np.asarray(foot, float)
+    a, b = poly(p + (2.5, 2.0), w, h, ss), poly(p + (.5, .8), w, h, ss)
+    return np.clip(np.maximum(blur(a, 5.0 * ss) * .72, blur(b, 1.5 * ss) * .95), 0, 1) * .62

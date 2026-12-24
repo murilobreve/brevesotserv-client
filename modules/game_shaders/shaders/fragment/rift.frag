@@ -23,6 +23,7 @@
 //    from blue by violet to red as the steps get harder, with light that runs
 //    towards the next ones. HOLE is its first step
 uniform sampler2D u_Tex0;
+uniform sampler2D u_Tex1; // the temple, 8 x 8 tiles (images/temple.png), only where the great hole is
 uniform float u_Time;
 uniform float u_Opacity;
 uniform vec2 u_MapCenterCoord; // the player, in the frame
@@ -310,6 +311,14 @@ void main()
         float faint = (1.0 - smoothstep(0.008, 0.028, abs(r - 1.490))) * 0.42 * (0.72 + 0.28 * lean);
         own_ = mix(own_, vec3(0.965, 0.91, 1.0), max(ring, faint));
         own_ = mix(vec3(0.006, 0.004, 0.012), own_, smoothstep(1.300, 1.322, r));
+        // deep in it the temple, where it leads: small, bent as by a lens, lost
+        // in the black well before the ring; it gives way a little to who walks
+        // round it, as what is behind a window
+        if (r < 1.0) {
+            vec2 there = p * (2.75 + 0.95 * r * r) * (1.0 + 0.015 * sin(u_Time * 0.55)) - clamp(me, -9.0, 9.0) * 0.05;
+            there += out_ * 0.05 * sin(r * 11.0 - u_Time * 1.7);
+            own_ = mix(own_, texture2D(u_Tex1, there / 8.0 + 0.5).rgb * 0.94, 1.0 - smoothstep(0.52, 1.0, r));
+        }
         c = mix(own_, c, smoothstep(1.72, 2.0, r));
     }
 

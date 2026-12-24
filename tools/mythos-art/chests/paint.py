@@ -1,37 +1,20 @@
-"""From the passes (linear light) to the pictures of the game."""
-import sys, os
+"""Pictures as linear light with premultiplied alpha (h, w, 4), and back."""
+import io
+import os
+import cv2
+import imagequant
 import numpy as np
-import OpenEXR
-from PIL import Image, ImageFilter, ImageDraw
-
-PASSES = os.environ.get('CHEST_PASSES') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'passes')
+import oxipng
+from PIL import Image
 
 
 def blur(a, r):
-    """Gaussian blur of a float array (h, w[, c])."""
-    if r <= 0:
-        return a
-    n = int(np.ceil(r * 3))
-    k = np.exp(-.5 * (np.arange(-n, n + 1) / r) ** 2)
-    k /= k.sum()
-    out = a
-    for axis in (0, 1):
-        pad = [(0, 0)] * a.ndim
-        pad[axis] = (n, n)
-        q = np.pad(out, pad)
-        out = np.apply_along_axis(lambda v: np.convolve(v, k, 'valid'), axis, q) if a.ndim == 2 else np.stack([np.apply_along_axis(lambda v: np.convolve(v, k, 'valid'), axis, q[..., c]) for c in range(a.shape[-1])], -1)
-    return out.astype(np.float32)
+    return cv2.GaussianBlur(a, (0, 0), r) if r > 0 else a
 
 
-def soft(x, a=.62, top=1.0):
-    """Leaves the tones alone up to `a`, then bends towards white: no burnt patches."""
-    return np.where(x < a, x, a + (top - a) * (1 - np.exp(-(np.maximum(x, a) - a) / (top - a) * .85)))
-
-
-def tone(rgb, keep=.55):
-    """The soft bend, keeping part of the hue: gold burns to a warm yellow, not to lemon."""
-    m = np.maximum(rgb.max(-1, keepdims=True), 1e-5)
-    return (rgb * (soft(m) / m)) * keep + soft(rgb) * (1 - keep)
+def step(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
 
 
 def srgb(x):
@@ -43,71 +26,58 @@ def linear(x):
     return np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4)
 
 
-def grade(rgb, sat=1.10, contrast=1.08, lift=.0):
-    """In display values: a little more colour and contrast."""
-    g = (rgb * np.array([.30, .59, .11], np.float32)).sum(-1, keepdims=True)
-    rgb = np.clip(g + (rgb - g) * sat, 0, 1)
-    return np.clip((rgb - .46) * contrast + .46 + lift, 0, 1)
+def read(path):
+    a = np.asarray(Image.open(path).convert('RGBA')).astype(np.float32) / 255
+    return np.concatenate([linear(a[..., :3]) * a[..., 3:], a[..., 3:]], -1).astype(np.float32)
 
 
-def resize(pre, w, h):
-    """Premultiplied linear picture to w x h."""
-    ch = [Image.fromarray(np.ascontiguousarray(pre[..., c])).resize((w, h), Image.LANCZOS) for c in range(pre.shape[-1])]
-    return np.stack([np.asarray(c) for c in ch], -1)
+def shrink(a, w, h):
+    return cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA)
 
 
-def crisp(rgb, al, amount, r=.6):
-    """Sharpens display values, only inside the object."""
-    if not amount:
-        return rgb
-    w = blur(al, r) + 1e-4
-    low = np.stack([blur(rgb[..., c] * al, r) / w for c in range(3)], -1)
-    return np.clip(rgb + (rgb - low) * amount, 0, 1)
+def over(top, under):
+    return top + under * (1 - top[..., 3:])
 
 
-def shadow(size, ss, corners, wide=5.5, tight=1.6, dark=.62, drop=1.5):
-    """What the chest leaves on the floor: its foot's outline, blurred twice."""
-    w, h = size
-    im = Image.new('L', (w * ss, h * ss))
-    ImageDraw.Draw(im).polygon([(x * ss, (y + drop) * ss) for x, y in corners], fill=255)
-    a = np.asarray(im).astype(np.float32) / 255
-    s = np.maximum(blur(a, wide * ss) * .72, blur(a, tight * ss) * .95)
-    return np.clip(s, 0, 1) * dark
+def tone(rgb, a=.72):
+    """Bends what is too bright towards white and keeps its hue: no burnt patches."""
+    m = np.maximum(rgb.max(-1, keepdims=True), 1e-5)
+    s = np.where(m < a, m, a + (1 - a) * (1 - np.exp(-(np.maximum(m, a) - a) / (1 - a))))
+    c = rgb * (s / m)
+    return c + (1 - c) * .35 * step(1.0, 3.0, m)
 
 
-def finish(light, al, w, h, sharp=.35, halo=None, sat=1.10, contrast=1.08, floor=None):
-    """light: premultiplied linear colour (h, w, 3) of everything added up; al its alpha.
-    halo: extra light around (premultiplied linear), floor: the shadow's alpha. Gives an RGBA picture."""
-    rgb = light / np.maximum(al, 1e-4)[..., None]
-    rgb = srgb(tone(rgb))
-    rgb = grade(rgb, sat, contrast)
-    pre = np.concatenate([linear(rgb) * al[..., None], al[..., None]], -1).astype(np.float32)
-    o = resize(pre, w, h)
-    a = np.clip(o[..., 3], 0, 1)
-    c = np.clip(srgb(np.clip(o[..., :3] / np.maximum(a, 1e-3)[..., None], 0, 1)), 0, 1)
-    c = crisp(c, a, sharp)
-    lin = linear(c) * a[..., None]
-    if floor is not None:
-        f = np.clip(resize(floor[..., None], w, h)[..., 0], 0, 1)
-        a = a + f * (1 - a)
-    if halo is not None:
-        lin, a = glow_over(lin, a, np.clip(resize(halo, w, h), 0, None))
-    out = np.concatenate([srgb(lin / np.maximum(a, 1e-4)[..., None]), a[..., None]], -1)
-    return Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype(np.uint8))
-
-
-def glow_over(lin, a, halo):
+def light_over(pre, halo):
     """Adds light where there may be nothing under it: it brings its own alpha."""
-    k = 1 - np.exp(-halo.max(-1) * 1.0)
-    c = halo / np.maximum(halo.max(-1, keepdims=True), 1e-4)
-    lin = lin + (1 - lin) * (c * k[..., None])
-    return lin, a + (1 - a) * k
+    m = halo.max(-1, keepdims=True)
+    k = 1 - np.exp(-m)
+    c, a = pre[..., :3], pre[..., 3:]
+    return np.concatenate([c + (1 - c) * (halo / np.maximum(m, 1e-4)) * k, a + (1 - a) * k], -1)
 
 
-def load(name):
-    """A pass by its name, (h, w, 4) premultiplied linear."""
-    with OpenEXR.File(f'{PASSES}/{name}.exr') as f:
-        ch = f.channels()
-        if 'RGBA' in ch:
-            return np.array(ch['RGBA'].pixels, np.float32)
-        return np.stack([np.array(ch[c].pixels, np.float32) for c in 'RGBA'], -1)
+def shown(pre, sharp=0, sat=1, contrast=1):
+    """To an RGBA picture; `sharp` works inside the object only."""
+    a = np.clip(pre[..., 3:], 0, 1)
+    c = srgb(np.clip(pre[..., :3] / np.maximum(a, 1e-3), 0, 1)).astype(np.float32)
+    if sharp:
+        w = blur(a[..., 0], .7)[..., None] + 1e-4
+        c = np.clip(c + (c - blur(c * a, .7) / w) * sharp * step(.35, .95, a), 0, 1)
+    if sat != 1 or contrast != 1:
+        g = (c * np.float32([.30, .59, .11])).sum(-1, keepdims=True)
+        c = np.clip((np.clip(g + (c - g) * sat, 0, 1) - .46) * contrast + .46, 0, 1)
+    return Image.fromarray((np.concatenate([c, a], -1) * 255 + .5).astype(np.uint8))
+
+
+def save(path, im, colors=256, dither=.75):
+    """A PNG as small as it gets; with `colors`, of its own palette."""
+    a = np.asarray(im.convert('RGBA')).copy()
+    a[a[..., 3] < 2] = 0
+    im = Image.fromarray(a)
+    if colors:
+        im = imagequant.quantize_pil_image(im, dithering_level=dither, max_colors=colors, min_quality=0, max_quality=96)
+    b = io.BytesIO()
+    im.save(b, 'PNG')
+    data = oxipng.optimize_from_memory(b.getvalue(), level=5, strip=oxipng.StripChunks.all())
+    open(path, 'wb').write(data)
+    print(os.path.basename(path), im.size, len(data), flush=True)
+    return len(data)

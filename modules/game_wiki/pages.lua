@@ -157,7 +157,7 @@ WIKI_PAGES.mythos = {
             { page = 'maestria', title = 'Maestria', text = 'Bônus para sempre, comprados com gold.', item = 9058 },
             { page = 'seals', title = 'Selos e troféus', text = 'O que a caça deixa no personagem: dano contra o monstro e outfits.', outfit = 289 },
             { page = 'season', title = 'Temporada', text = 'A escada do mês: um prêmio por level.', item = 34109 },
-            { page = 'presence', title = 'Presença e Fôlego', text = 'Prêmios por estar online e XP guardado.', item = 2469 },
+            { page = 'presence', title = 'Presença e Fôlego', text = 'Prêmios por estar online e XP guardado.', item = 2906 },
             { page = 'welcome', title = 'Primeira semana', text = 'Sete prêmios nos seus sete primeiros dias.', outfit = 34 },
             { page = 'bosses', title = 'Bosses', text = 'Mais de 100 bosses pela janela Bosses, que podem surgir raros.', outfit = 12 },
             { page = 'ascensao', title = 'Opus', text = 'O tabuleiro de talentos, os caminhos de cada vocação e seus skillshots.', item = 3155 },
