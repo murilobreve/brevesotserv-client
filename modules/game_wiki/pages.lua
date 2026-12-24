@@ -116,7 +116,7 @@ WIKI_GROUPS = {
     { section = 'mythos', title = 'Itens raros', pages = { 'items', 'grades', 'quality', 'pools' } },
     { section = 'mythos', title = 'Bônus', pages = { 'mybonuses', 'affixes', 'stacking', 'experience' } },
     { section = 'mythos', title = 'Sistemas Mythos', pages = { 'rates', 'hunttasks', 'bosses', 'ascensao', 'bless', 'vip' } },
-    { section = 'mythos', title = 'Progresso', pages = { 'seals', 'welcome' } },
+    { section = 'mythos', title = 'Progresso', pages = { 'maestria', 'seals', 'season', 'presence', 'welcome' } },
     { section = 'mythos', title = 'Loot', pages = { 'autoloot' } },
 }
 
@@ -154,7 +154,10 @@ WIKI_PAGES.mythos = {
             { page = 'affixes', title = 'Bônus', text = 'Cada bônus, quanto rola e como eles somam.', item = 3296, shader = 'Rarity - Mythic' },
             { page = 'huntboard', title = 'Hunts', text = 'Rates de XP e loot de cada monstro, sorteadas a cada hora.', outfit = 121 },
             { page = 'hunttasks', title = 'Tasks', text = 'As Linked Tasks, a task livre e os Hunt Points.', item = 3043 },
+            { page = 'maestria', title = 'Maestria', text = 'Bônus para sempre, comprados com gold.', item = 9058 },
             { page = 'seals', title = 'Selos e troféus', text = 'O que a caça deixa no personagem: dano contra o monstro e outfits.', outfit = 289 },
+            { page = 'season', title = 'Temporada', text = 'A escada do mês: um prêmio por level.', item = 34109 },
+            { page = 'presence', title = 'Presença e Fôlego', text = 'Prêmios por estar online e XP guardado.', item = 2469 },
             { page = 'welcome', title = 'Primeira semana', text = 'Sete prêmios nos seus sete primeiros dias.', outfit = 34 },
             { page = 'bosses', title = 'Bosses', text = 'Mais de 100 bosses pela janela Bosses, que podem surgir raros.', outfit = 12 },
             { page = 'ascensao', title = 'Opus', text = 'O tabuleiro de talentos, os caminhos de cada vocação e seus skillshots.', item = 3155 },
@@ -201,7 +204,7 @@ WIKI_PAGES.stuck = {
         { 'table', widths = { 110, 430 }, head = { 'Aparece', 'O que é' }, rows = {
             { 'Não há rota', 'Não há caminho livre até onde você clicou. Clique mais perto, ou passe antes pela escada ou pelo buraco.' },
             { 'Pede level', 'A magia, o item ou a quest é para um level maior que o seu. Passe o mouse em cima para ver qual.' },
-            { 'Stamina', 'É o seu fôlego para caçar: começa em 42 horas e só gasta caçando. Acima de 39 horas, a XP é x1,5. Com 14 ou menos, metade da XP e nenhum loot. Volta sozinha em área protegida, como o templo, nos Trainers ou fora do jogo.' },
+            { 'Stamina', 'É a sua energia para caçar: começa em 42 horas e só gasta caçando. Acima de 39 horas, a XP é x1,5. Com 14 ou menos, metade da XP e nenhum loot. Volta sozinha em área protegida, como o templo, nos Trainers ou fora do jogo.' },
         } },
         { 'links', { 'start', 'experience' } },
     },
@@ -345,17 +348,45 @@ WIKI_PAGES.bosses = {
 
 -- The progress systems of the server's scripts/mythos (the owner, 2026-11-29:
 -- the bar in doors, "caçar tem que ser o mais importante"). The numbers are
--- those files' own config tables: seals.lua, trophies.lua, welcome.lua,
--- milestones.lua, points.lua and hunt_tasks/00_config.lua (daily.degrees).
--- (2026-12-23: the Maestria, the Temporada and the presence prizes left the
--- game and these pages.) Keep them in sync when one of
--- them is rebalanced. (2026-12-06, Phase 1: the divisions, the hunt's Alfa,
+-- those files' own config tables: maestria.lua, seals.lua, trophies.lua,
+-- season.lua, presence.lua, welcome.lua, milestones.lua, points.lua and
+-- hunt_tasks/00_config.lua (daily.degrees). (The Maestria, the Temporada and
+-- the presence prizes were out for a day, 2026-12-23.) Keep them in sync when
+-- one of them is rebalanced. (2026-12-06, Phase 1: the divisions, the hunt's Alfa,
 -- the server goal and the full server's bonus left the game on 2026-12-03
 -- and left these pages; the door is Hoje, the boss difficulties Normal /
 -- Difícil / Insano, the item roulette the Roleta de Raridade. 2026-12-07:
 -- the contract of the day and the weekly vault are off, the owner: "o
 -- contrato só complica ... pode tirar também, por enquanto"; their page left
 -- and its Hunt Points table went to the Hunt Tasks page.)
+WIKI_PAGES.maestria = {
+    menu = 'Maestria',
+    title = 'Maestria',
+    blocks = {
+        { 'lead', 'A Maestria é para onde vai o gold de quem já tem equipamento: quatro trilhas de dez graus, cada grau um bônus pequeno para sempre. Nenhuma delas dá dano: o que dá força é caçar.' },
+        { 'p', 'Fica em Evoluir, na barra. O gold sai da mochila ou do banco.' },
+        { 'table', widths = { 80, 226, 234 }, head = { 'Trilha', 'Cada grau', 'O feito que ela pede' },
+          rows = {
+              { 'Fortuna', '+1% de loot', 'Etapas das Linked Tasks' },
+              { 'Sabedoria', '+1% de experiência', 'Tasks no Difícil ou no Insano' },
+              { 'Faro', '+2% de chance de monstro raro', 'Monstros raros mortos' },
+              { 'Roleta', '-2% no gold da Roleta de Raridade', 'Bosses vencidos no Difícil ou no Insano' },
+          } },
+        { 'h', 'Preço e level' },
+        { 'p', 'O grau custa 1 milhão de gold vezes o grau ao quadrado e pede level 100 vezes o grau.' },
+        { 'table', widths = { 80, 150, 150, 160 }, head = { 'Grau', 'Level', 'Preço', 'Total da trilha' },
+          rows = {
+              { '1', '100', '1 mi', '1 mi' },
+              { '3', '300', '9 mi', '14 mi' },
+              { '5', '500', '25 mi', '55 mi' },
+              { '8', '800', '64 mi', '204 mi' },
+              { '10', '1000', '100 mi', '385 mi' },
+          } },
+        { 'note', 'Os bônus multiplicam com o resto. Fortuna 5, Mythos VIP e uma hunt com loot em 1,3x: 1,05 x 1,10 x 1,30 = 1,50x de loot.' },
+        { 'links', { 'hunttasks', 'seals', 'vip' } },
+    },
+}
+
 WIKI_PAGES.seals = {
     menu = 'Selos e troféus',
     title = 'Selos de monstro, troféus e marcos de level',
@@ -382,7 +413,51 @@ WIKI_PAGES.seals = {
         { 'p', 'A cada 50 levels: um baú e Hunt Points (que juntos valem 80% do level em Hunt Points) e gold (level x 1.000). A cada 100, uma exercise weapon da sua vocação. Quem já tinha passado de marcos quando eles chegaram recebe o último que alcançou.' },
         { 'h', 'Recordes de boss' },
         { 'p', 'Cada vitória num boss de alavanca mostra o seu tempo, o seu recorde e o recorde da semana no servidor, por dificuldade.' },
-        { 'links', { 'hunttasks', 'bosses', 'huntboard' } },
+        { 'links', { 'hunttasks', 'bosses', 'maestria' } },
+    },
+}
+
+WIKI_PAGES.season = {
+    menu = 'Temporada',
+    title = 'Temporada do mês',
+    blocks = {
+        { 'lead', 'Uma escada de 30 levels por mês em que todo mundo que joga ganha.' },
+        { 'p', 'Tudo dá XP de temporada, e caçar dá mais. Cada 2.000 XP é um level, com um prêmio para pegar em Hoje, na página Temporada. A segunda linha de prêmios é do Mythos VIP.' },
+        { 'p', 'Começou tarde ou ficou uns dias fora? Quem está atrás do ritmo do mês (a temporada inteira em 21 dias) ganha XP de temporada em dobro até alcançá-lo.' },
+        { 'note', 'Pegue os prêmios até o último dia do mês: na virada a escada recomeça do zero.' },
+        { 'table', widths = { 330, 210 }, head = { 'O que você faz', 'XP de temporada' },
+          rows = {
+              { 'Matar um monstro do seu level', '1' },
+              { 'Matar um monstro raro', '5' },
+              { 'Cada Hunt Point ganho', '5' },
+              { 'Vencer um boss (Normal, Difícil, Insano)', '50, 100, 200' },
+              { 'Pódio da War Room', '100' },
+              { 'Cada hora online', '10' },
+          } },
+        { 'p', 'Prêmios da linha livre: Rarity XP, Hunt Points, gold, poções de XP e exercise weapons; no level 10 um Pergaminho de Ascensão, no 20 um Pergaminho de Raridade e no 30 uma Bag You Desire. Os itens vêm presos ao personagem.' },
+        { 'links', { 'presence', 'huntboard', 'vip' } },
+    },
+}
+
+WIKI_PAGES.presence = {
+    menu = 'Presença e Fôlego',
+    title = 'Presença e Fôlego',
+    blocks = {
+        { 'lead', 'Estar online vale prêmio, mesmo treinando.' },
+        { 'h', 'Presença' },
+        { 'table', widths = { 200, 340 }, head = { 'Online no dia', 'Prêmio' },
+          rows = {
+              { '1 hora', 'Baú Simples e 30 Rarity XP' },
+              { '3 horas', 'Baú de Madeira, 1 exercise weapon e 40 Rarity XP' },
+              { '6 horas', 'Baú de Madeira e 5 Hunt Points' },
+              { '10 horas', 'Baú de Madeira e 2 exercise weapons' },
+          } },
+        { 'p', 'Quanto falta hoje está na página Baús, no botão Baús grátis. Os prêmios vêm presos ao personagem: são para usar, não para vender. Quem treina com exercise weapon não é desconectado por inatividade. Contam até 4 personagens por conexão.' },
+        { 'h', 'Fôlego' },
+        { 'p', 'Cada hora online sem caçar guarda 10 minutos de +25% de experiência para a próxima caça, até 2 horas guardadas. O Fôlego só é gasto enquanto você está matando monstros. Quanto você tem aparece em Hoje, embaixo do seu level.' },
+        { 'h', 'De volta depois de um tempo' },
+        { 'p', 'Ficou 10 dias ou mais sem jogar? Ao voltar com um personagem level 30 ou mais, você ganha 3 horas de Fôlego e uma poção de XP. Uma vez a cada 30 dias por conta.' },
+        { 'links', { 'welcome', 'season', 'seals' } },
     },
 }
 
@@ -390,7 +465,7 @@ WIKI_PAGES.welcome = {
     menu = 'Primeira semana',
     title = 'Primeira semana',
     blocks = {
-        { 'lead', 'Os 7 primeiros dias que a sua conta joga 30 minutos (com um personagem level 20 ou mais) pagam um prêmio cada, um melhor que o outro. Não precisa ser seguido.' },
+        { 'lead', 'Os 7 primeiros dias em que o personagem joga 30 minutos, a partir do level 20, pagam um prêmio cada, um melhor que o outro. Não precisa ser seguido.' },
         { 'table', widths = { 100, 440 }, head = { 'Dia', 'Prêmio (preso ao personagem)' },
           rows = {
               { '1', '20 Hunt Points e 100 Rarity XP' },
