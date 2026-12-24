@@ -406,13 +406,21 @@ local function leftText(seconds)
     return duration(seconds), seconds < HOUR and LOCKED or (seconds < SOON and RISKY or DIM)
 end
 
--- the pictures a row may name (`icon.pic`; the server sends the bar's image
--- names "bosses" and "ascensao"): an item at its own size or the page's art,
--- never the bar's 16 px icon doubled (pixelated: the owner, 2026-12-03)
+-- the pictures a row may name (`icon.pic`; the server sends "bosses" and
+-- "ascensao", which is the Opus): the menu's own icon drawn at this size,
+-- never the 16 px one doubled (pixelated: the owner, 2026-12-03)
 local PICTURES = {
-    bosses = { item = 7393 }, -- the demon trophy of the contract's boss goal
-    ascensao = { item = 19132 }, -- the scroll the Pergaminho de Ascensão is given as
+    bosses = { image = ART .. 'bosses32' },
+    ascensao = { image = ART .. 'opus32' },
+    tasks = { image = ART .. 'tasks32' },
     rarity = { icon = 'rarity' }, taskshop = { icon = 'taskshop' }, rates = { icon = 'rates' },
+}
+
+-- the same for what the server names by an item: the chests, a task
+local ITEM_PICTURES = {
+    [2469] = { image = ART .. 'wood32' }, [2472] = { image = ART .. 'wood32' },
+    [7160] = { image = ART .. 'silver32' }, [24875] = { image = ART .. 'gold32' },
+    [19132] = PICTURES.tasks,
 }
 
 local function fillPicture(cell, icon)
@@ -420,7 +428,7 @@ local function fillPicture(cell, icon)
     local item = tonumber(icon.item)
     local pic = icon.pic and PICTURES[tostring(icon.pic):lower()]
     if item and item > 0 then
-        setPicture(cell, { item = item })
+        setPicture(cell, ITEM_PICTURES[item] or { item = item })
     elseif pic then
         setPicture(cell, pic)
     else
@@ -667,7 +675,7 @@ local function updateWaiting()
             -- first login without a deadline. Opening the list never starts a task.
             local first = g_ui.createWidget('MythosWaitRow', block.list)
             fillWaitRow(first, {
-                icon = { pic = 'rates' },
+                icon = { pic = 'tasks' },
                 title = { 'Escolha uma task', 'Choose a task' },
                 sub = { 'Ela paga Hunt Points.', 'It pays Hunt Points.' },
                 go = 'tasks', btn = { 'Ver', 'View' },
