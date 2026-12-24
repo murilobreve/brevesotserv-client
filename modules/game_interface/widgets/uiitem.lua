@@ -200,12 +200,6 @@ function UIItem:onMouseRelease(mousePosition, mouseButton)
         g_game.look(item)
         self.cancelNextRelease = true
         return true
-    elseif mouseButton == MouseLeftButton and g_keyboard.getModifiers() == KeyboardNoModifier and item:isContainer()
-        and (item:getPosition() or {}).x == 65535 and item:getPosition().y == InventorySlotBack then
-        -- one click opens (or closes) the bag he wears: a new player clicked
-        -- it and nothing happened
-        g_game.open(item)
-        return true
     elseif modules.game_interface.processMouseAction(mousePosition, mouseButton, nil, item, item, nil, nil) then
         return true
     end

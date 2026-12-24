@@ -177,7 +177,7 @@ WIKI_PAGES.start = {
               { 'Atacar', 'Clique no monstro. A barra F1 a F12 usa as magias que já acenderam. Tab ataca o próximo e Shift+Tab o anterior.' },
               { 'Ver o bônus', '"x2xp" embaixo da vida do monstro: ele dá cerca de 2 vezes a experiência. Muda a cada hora.' },
               { 'Pegar o loot', 'Vai sozinho para a sua bolsa: gold, itens raros e o que vale 10 gold ou mais (500, a partir do level 50).' },
-              { 'Abrir a mochila', 'Clique nela, à direita da tela, embaixo do minimapa.' },
+              { 'Abrir a mochila', 'Botão direito nela, à direita da tela, embaixo do minimapa.' },
               { 'Vender o loot', 'Em Ventera, fale com Gersao, ao lado do templo. "Vender tudo" mostra o que vai: desmarque o que quer guardar.' },
               { 'Comprar poções', 'Gersao vende de vida (health) e de mana (mana potion), normais e strong. Great, ultimate e supreme: Mehkesh, a oeste do templo.' },
               { 'Falar com NPC', 'Clique nele: o personagem anda até lá e a conversa abre.' },
