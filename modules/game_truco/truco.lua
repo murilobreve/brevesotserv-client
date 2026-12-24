@@ -807,9 +807,7 @@ local function drawHand()
     end
     drawPrompt()
     hand:raise() -- (a notice that comes later lies under it)
-    -- over the bar at the map's bottom
-    local bar = modules.game_brevespanel
-    hand:setMarginBottom(6 + (bar and bar.barRoom and bar.barRoom() or 0))
+    hand:setMarginBottom(6)
 
     -- the signs, with a partner at the table
     local partner = state.me and state.phase == 'play' and state.seats and state.seats[(state.me + 1) % 4 + 1]

@@ -235,7 +235,7 @@ local function spellBlocks(row)
     end
     if row.src == 'ascensao' then
         table.insert(blocks, { 'h', T('Opus') })
-        table.insert(blocks, { 'p', T('Esta magia vem do Opus: ligue o bônus grande do caminho %s (os seis pontos dele e os seis bônus em volta). !opus ou a barra Mythos abre o tabuleiro.', L(row.path)) })
+        table.insert(blocks, { 'p', T('Esta magia vem do Opus: ligue o bônus grande do caminho %s (os seis pontos dele e os seis bônus em volta). !opus ou o Menu Mythos abre o tabuleiro.', L(row.path)) })
     elseif row.src == 'wheel' then
         table.insert(blocks, { 'p', T('Esta magia vem da Roda do Destino (Wheel of Destiny), a partir do level %d.', row.lv) })
     end

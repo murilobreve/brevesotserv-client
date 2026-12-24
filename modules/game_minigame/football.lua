@@ -75,11 +75,6 @@ local function tileSize()
     return modules.game_interface and modules.game_interface.getMapTileSize() or 32
 end
 
-local function barRoom()
-    local bar = modules.game_brevespanel
-    return bar and bar.barRoom and bar.barRoom() or 0
-end
-
 -- ------------------------------------------------------------ the ball
 
 local function dropBall()
@@ -366,7 +361,7 @@ local function drawChoice()
         cursorPhase = foot.phase
         cursor = foot.phase == 'kit' and (foot.kit or foot.last or 1) or (foot.lastPick or 1)
     end
-    box:setMarginBottom(barRoom() + 8)
+    box:setMarginBottom(8)
     box.back:setVisible(foot.phase ~= 'kit')
     local list = box.list
     -- (drawn again only when what it shows changes: votes come in)
@@ -458,7 +453,7 @@ local function drawRadar(text)
     radar:setSize({ width = foot.w * cell, height = foot.h * cell })
     -- (over the box of his breath where both do not fit side by side)
     local narrow = mapPanel():getWidth() < 340 + 2 * (foot.w * cell + 16)
-    radar:setMarginBottom(barRoom() + (narrow and 56 or 8))
+    radar:setMarginBottom(narrow and 56 or 8)
     local count = 0
     local function dot(x, y, color, size)
         count = count + 1
@@ -545,7 +540,7 @@ local function drawMatch()
     if alive(boxes.radar) then
         boxes.radar:setVisible(not foot.pens)
     end
-    me:setMarginBottom(barRoom() + 8)
+    me:setMarginBottom(8)
     me.name:setText((foot.name or '') .. (foot.fire and L('  (chuteira de fogo!)') or ''))
     for index = 1, 3 do
         me.breath:getChildById('pip' .. index):setBackgroundColor(index <= (foot.stamina or 0) and '#60f860' or '#303030')

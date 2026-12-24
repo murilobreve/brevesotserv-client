@@ -168,14 +168,15 @@ WIKI_PAGES.mythos = {
     },
 }
 
--- what the bar's "?" opens
+-- how to play, for who has just arrived
 WIKI_PAGES.start = {
     menu = 'Como jogar',
     title = 'Como jogar',
     blocks = {
         { 'table', widths = { 110, 430 }, head = { 'Quero', 'Como' },
           rows = {
-              { 'Caçar', 'Botão Caçar, embaixo do mapa: escolha a hunt e o teleporte leva você até ela, de graça.' },
+              { 'Caçar', 'Menu Mythos, Hunts e TPs: escolha a hunt e o teleporte leva você até ela, de graça.' },
+              { 'Ligar o bot', 'Menu Mythos, nas chaves do Bot e do Auto cast.' },
               { 'Andar', 'Clique no chão, ou use as setas do teclado. Escada e buraco: clique neles. Escada de mão: botão direito, Usar.' },
               { 'Atacar', 'Clique no monstro. A barra F1 a F12 usa as magias que já acenderam. Tab ataca o próximo e Shift+Tab o anterior.' },
               { 'Ver o bônus', '"x2xp" embaixo da vida do monstro: ele dá cerca de 2 vezes a experiência. Muda a cada hora.' },
@@ -185,10 +186,10 @@ WIKI_PAGES.start = {
               { 'Comprar poções', 'Gersao vende de vida (health) e de mana (mana potion), normais e strong. Great, ultimate e supreme: Mehkesh, a oeste do templo.' },
               { 'Falar com NPC', 'Clique nele: o personagem anda até lá e a conversa abre.' },
               { 'Guardar gold', 'Fale com Rokyn, o banqueiro, no templo, ao norte, perto da mesa de truco. Diga deposit all para guardar tudo.' },
-              { 'Voltar à cidade', 'Botão Caçar, Voltar à cidade: o personagem anda até o portal da hunt, sobe a escada se precisar, e volta para o templo.' },
-              { 'Se morrer', 'Você volta ao templo da cidade e perde um pouco de experiência. Caçar leva você de novo à hunt.' },
+              { 'Voltar à cidade', 'Menu Mythos, Voltar à cidade: o personagem anda até o portal da hunt, sobe a escada se precisar, e volta para o templo.' },
+              { 'Se morrer', 'Você volta ao templo da cidade e perde um pouco de experiência. Hunts e TPs leva você de novo à hunt.' },
               { 'Fugir', 'O portal por onde você chegou é área protegida: lá ninguém ataca você.' },
-              { 'Gastar', 'Tasks, bosses no Difícil ou Insano e a War Room dão Hunt Points. Gaste em Evoluir, Loja de Hunt Points.' },
+              { 'Gastar', 'Tasks, bosses no Difícil ou Insano e a War Room dão Hunt Points. Gaste em Hunt Points, no Menu Mythos.' },
               { 'Mudar a roupa', 'Botão direito no seu personagem, Roupa e montaria.' },
           } },
         { 'links', { 'stuck', 'hunttasks', 'huntboard', 'welcome' } },
@@ -320,7 +321,7 @@ WIKI_PAGES.bosses = {
     menu = 'Bosses',
     title = 'Bosses',
     blocks = {
-        { 'lead', 'A janela Bosses (barra Mythos) leva você e o seu time até a sala da alavanca de mais de 100 bosses: os das quests do mapa oficial, os das raids e os old school, como Demodras, Orshabaal, Morgaroth e Ferumbras.' },
+        { 'lead', 'A janela Bosses (Menu Mythos) leva você e o seu time até a sala da alavanca de mais de 100 bosses: os das quests do mapa oficial, os das raids e os old school, como Demodras, Orshabaal, Morgaroth e Ferumbras.' },
         { 'h', 'Como funciona' },
         { 'p', 'De uma área protegida, ou fora de combate, escolha o boss e vá para a sala dele. O time fica nos pisos marcados e alguém puxa a alavanca: todos entram na arena e o boss aparece. Quando ele morre, abre um portal de volta para o templo onde vocês entraram.' },
         { 'table', widths = { 150, 370 }, head = { 'Regra', 'Como é' },
@@ -347,7 +348,7 @@ WIKI_PAGES.bosses = {
 }
 
 -- The progress systems of the server's scripts/mythos (the owner, 2026-11-29:
--- the bar in doors, "caçar tem que ser o mais importante"). The numbers are
+-- "caçar tem que ser o mais importante"). The numbers are
 -- those files' own config tables: maestria.lua, seals.lua, trophies.lua,
 -- season.lua, presence.lua, welcome.lua, milestones.lua, points.lua and
 -- hunt_tasks/00_config.lua (daily.degrees). (The Maestria, the Temporada and
@@ -364,7 +365,7 @@ WIKI_PAGES.maestria = {
     title = 'Maestria',
     blocks = {
         { 'lead', 'A Maestria é para onde vai o gold de quem já tem equipamento: quatro trilhas de dez graus, cada grau um bônus pequeno para sempre. Nenhuma delas dá dano: o que dá força é caçar.' },
-        { 'p', 'Fica em Evoluir, na barra. O gold sai da mochila ou do banco.' },
+        { 'p', 'Fica no Menu Mythos, nos três pontinhos. O gold sai da mochila ou do banco.' },
         { 'table', widths = { 80, 226, 234 }, head = { 'Trilha', 'Cada grau', 'O feito que ela pede' },
           rows = {
               { 'Fortuna', '+1% de loot', 'Etapas das Linked Tasks' },
@@ -643,7 +644,7 @@ WIKI_PAGES.huntboard = {
         { 'p', 'O loot tem o seu próprio sorteio, separado da XP: de 1x a 3x, com média perto de 1,2x. Um monstro pode estar com XP alta e loot em 1x, ou o contrário. Acima de 1x o monstro rola o loot mais vezes; itens únicos nunca saem duas vezes.' },
         { 'h', 'Força' },
         { 'p', 'Com XP acima de 1x o monstro também bate mais forte: dano x (1 + (rate - 1) x 0,125). A 2x ele bate 1,125 vez mais forte; a 3x, 1,25 vez. A vida dele não muda. Um monstro raro (Pale, Ashen, Obsidian, Lord of Death) bate mais forte na mesma medida e ainda ganha vida: 1,5 vez a 2x e 2 vezes a 3x, além da força do próprio tier.' },
-        { 'p', 'A janela Hunts (botão Caçar) mostra a rate de cada monstro agora. A rotação muda a cada hora.' },
+        { 'p', 'A janela Hunts (Menu Mythos) mostra a rate de cada monstro agora. A rotação muda a cada hora.' },
         { 'p', 'Os três bônus do sorteio aparecem em cima do nome de cada monstro, a partir de 2x, cada um com um ícone e o valor arredondado ao lado (2x, 3x, 4x). Em 1x não aparece nada.' },
         { 'p', 'A estrela é a rate de XP: clara em 2x e laranja em 3x. As moedas douradas são o loot e os cristais azuis são a chance de monstros raros: quanto maior o bônus, mais moedas ou cristais. No valor mais alto (XP 3x, loot 3x, raros 4x) o ícone brilha de tempos em tempos.' },
         -- (the ranking of the hour, day and month and its prizes were here:
@@ -863,7 +864,7 @@ WIKI_PAGES.mybonuses = {
     title = 'Meus bônus',
     blocks = {
         { 'lead', 'Tudo o que os itens raros que você veste e o Opus dão, somado numa página só.' },
-        { 'p', 'Abra a porta Evoluir da barra e clique em Meus bônus. Também é uma aba da Roleta.' },
+        { 'p', 'Fica no Menu Mythos, nos três pontinhos. Também é uma aba da Roleta.' },
         { 'p', 'No alto ficam os itens que você veste, com o grau dos raros. Embaixo, o total de cada bônus: passe o mouse para ver quanto vem de cada item.' },
         { 'p', 'Um item raro na mochila não conta. Ele aparece no fim da página, com o que daria.' },
         { 'links', { 'stacking', 'affixes' } },
@@ -946,7 +947,7 @@ WIKI_PAGES.affixes = {
               { 'Physical', { 'Corporalis', '#b0bec5' } },
           } },
         { 'h', 'Rarity XP e a Roleta' },
-        { 'p', 'Na Roleta (porta Evoluir) você troca os bônus de um item raro: ele é sorteado de novo no mesmo grau, com outra quantidade, outros bônus e outros valores. Os bônus antigos se perdem e os novos podem sair melhores ou piores. O grau e o nome de quem achou continuam.' },
+        { 'p', 'Na Roleta (Menu Mythos) você troca os bônus de um item raro: ele é sorteado de novo no mesmo grau, com outra quantidade, outros bônus e outros valores. Os bônus antigos se perdem e os novos podem sair melhores ou piores. O grau e o nome de quem achou continuam.' },
         { 'p', 'A partir de 2 bônus dá para travar um deles por gold e girar só o resto. "Ver chances" mostra tudo o que pode sair, do mais comum ao mais raro.' },
         { 'table', widths = { 160, 120 }, head = { 'Grau do item', 'Rarity XP' },
           rows = {
@@ -1047,7 +1048,7 @@ WIKI_PAGES.autoloot = {
         { 'p', 'Clique com o botão direito no corpo e escolha "Pegar loot do corpo". O servidor anda até o corpo e pega de novo tudo que está com Pegar marcado. Use depois de liberar espaço ou peso, ou quando o corpo estava longe ou atrás de alguma coisa.' },
         { 'p', '"Pegar loot do corpo" segue a mesma lista, então um item desmarcado continua no corpo. Para levar um item desmarcado, escolha "Abrir" e arraste o item para a sua bag.' },
         { 'h', 'Escolher o que pegar' },
-        { 'p', 'Abra o painel Mythos e clique em Auto Loot. Com a busca vazia aparecem os seus drops recentes, cada um com a caixa Pegar. Para um item que ainda não caiu, digite o nome na busca.' },
+        { 'p', 'Abra o Menu Mythos, Bot, e a página Loot. Com a busca vazia aparecem os seus drops recentes, cada um com a caixa Pegar. Para um item que ainda não caiu, digite o nome na busca.' },
         { 'p', 'Pegar marcado: o auto loot leva o item. Desmarcado: o item fica no corpo. A lista vale para o personagem e fica salva entre logins.' },
         { 'h', 'Pegar pelo preço do Gersao' },
         { 'p', 'Já vem ligado: até o level 49, pega as moedas e todo item que o Gersao compra por 10 gold ou mais; a partir do level 50, só os de 500 ou mais. Para mudar, digite outro valor em "Pegar se o Gersao paga >=", ou desmarque para escolher item por item. Cada item da lista mostra quanto o Gersao paga.' },
@@ -1083,7 +1084,7 @@ WIKI_PAGES.travel = {
         } },
         { 'p', 'O Gersao, no templo de Ventera, compra o loot pelo melhor preço. A promoção da vocação se compra com o comando !promotion.' },
         { 'h', 'Hunts TP' },
-        { 'p', 'Na janela Hunts, o teleporte leva direto até a hunt de qualquer monstro que tem teleport de hunt, sem passar pelos portais. É de graça, tem 5 segundos de espera entre um teleport e outro e só funciona fora de luta. Para voltar ao templo, use o botão Caçar, Voltar à cidade. A janela de Tasks usa o mesmo teleport para a task livre e para as Linked Tasks.' },
+        { 'p', 'Na janela Hunts, o teleporte leva direto até a hunt de qualquer monstro que tem teleport de hunt, sem passar pelos portais. É de graça, tem 5 segundos de espera entre um teleport e outro e só funciona fora de luta. Para voltar ao templo, use Voltar à cidade, no Menu Mythos. A janela de Tasks usa o mesmo teleport para a task livre e para as Linked Tasks.' },
         { 'h', 'Cidades' },
         { 'p', 'Em Thais, o portal "Cidades e eventos" leva ao prédio de teleports. A sala das cidades, um andar abaixo, tem teleports para Melrose, Cidade Real, Carlin, Basco, Namrah, Paw Port, Storvik, Torvena, Astier e Pinegarden, além do Castle. Nas cidades, o teleport "Voltar" leva de volta para Ventera.' },
         { 'links', { 'hunts', 'npcs' } },

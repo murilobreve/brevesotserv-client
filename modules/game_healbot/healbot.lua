@@ -980,8 +980,18 @@ end
 
 local function showCasterPower()
     if window and cfg then
-        showPower(window.content.casterPage.head.on, cfg.caster.on, cfg.caster.on and tr('Caster on') or tr('Caster off'))
+        showPower(window.content.casterPage.head.on, cfg.caster.on, cfg.caster.on and tr('Auto cast on') or tr('Auto cast off'))
     end
+end
+
+local updateButton -- the bot's icon and its rows in the Menu Mythos (below)
+
+-- the auto cast on or off: its page's button, its key, its row in the menu
+local function setCaster(on)
+    cfg.caster.on = on
+    save()
+    showCasterPower()
+    updateButton()
 end
 
 -- a percentage typed in a box: the mana a rule needs left, the health its
@@ -1128,9 +1138,7 @@ fillCaster = function()
     showCasterPower()
     head.on:setTooltip(tr('The caster attacks with the spells and runes below, once nobody needs healing. A key for it: Options, Hotkeys, Heal Bot.'))
     head.on.onClick = function()
-        caster.on = not caster.on
-        save()
-        showCasterPower()
+        setCaster(not caster.on)
     end
     bindCheck(head.noPlayers, caster, 'noPlayers')
     bindCheck(head.runesFirst, caster, 'runesFirst')
@@ -1312,7 +1320,7 @@ end
 -- module
 -- ---------------------------------------------------------------------------
 
-local function updateButton()
+updateButton = function()
     if toolbarButton then
         toolbarButton:setOn(HealEngine.isRunning())
         if HealEngine.blockedReason() then
@@ -1322,8 +1330,10 @@ local function updateButton()
         end
     end
     if modules.game_brevespanel then
-        modules.game_brevespanel.setFeatureState('healbot', HealEngine.isRunning() and 'ON' or 'OFF',
-            HealEngine.isRunning() and '#60f860' or '#909090')
+        -- (the auto cast works only while the bot runs)
+        local casting = HealEngine.isRunning() and cfg ~= nil and cfg.caster.on
+        modules.game_brevespanel.setFeatureState('healbot', HealEngine.isRunning() and 'ON' or 'OFF')
+        modules.game_brevespanel.setFeatureState('autocast', casting and 'ON' or 'OFF')
     end
 end
 
@@ -1391,13 +1401,8 @@ function toggleCaster()
     if HealEngine.blockedReason() then
         return say(tr(WAR_TEXT))
     end
-    cfg.caster.on = not cfg.caster.on
-    save()
-    if window and window:isVisible() then
-        showCasterPower()
-        refreshNav()
-    end
-    say(cfg.caster.on and tr('Caster on') or tr('Caster off'))
+    setCaster(not cfg.caster.on)
+    say(cfg.caster.on and tr('Auto cast on') or tr('Auto cast off'))
 end
 
 local function presetInUse(preset)
@@ -1434,7 +1439,27 @@ function nextPreset()
     if window and window:isVisible() then
         fillCaster()
     end
-    say(tr('Caster preset: %s', caster.presets[caster.current].name))
+    say(tr('Auto cast preset: %s', caster.presets[caster.current].name))
+end
+
+-- the switch of the auto cast in the Menu Mythos. It casts only while the bot
+-- runs, so on turns both on; with no spell or rune chosen yet his page opens
+-- for him to choose
+local function switchCaster()
+    if not cfg or not g_game.isOnline() then
+        return
+    end
+    if HealEngine.blockedReason() then
+        return say(tr(WAR_TEXT))
+    end
+    if HealEngine.isRunning() and cfg.caster.on then
+        return setCaster(false)
+    end
+    setCaster(true)
+    setRunning(true)
+    if not presetInUse(casterPreset()) then
+        modules.game_brevespanel.open('autocast')
+    end
 end
 
 local keysOn = false
@@ -1567,6 +1592,11 @@ local function onGameStart()
             modules.game_brevespanel.setFeatureToggle('healbot', function()
                 setRunning(not HealEngine.isRunning())
             end)
+            modules.game_brevespanel.addFeature('autocast', function()
+                show()
+                selectPage('caster')
+            end)
+            modules.game_brevespanel.setFeatureToggle('autocast', switchCaster)
         end
     end
     if not toolbarButton and modules.game_mainpanel then

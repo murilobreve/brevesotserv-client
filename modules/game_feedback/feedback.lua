@@ -239,7 +239,7 @@ local function createTab()
     tab.face:setText(tr('Feedback'))
     tab:addAnchor(AnchorRight, 'gameMapPanel', AnchorRight)
     tab:addAnchor(AnchorVerticalCenter, 'gameMapPanel', AnchorVerticalCenter)
-    -- a little above the middle: the Mythos bar lies over the bottom
+    -- a little above the middle: the Menu Mythos opens below it
     tab:setMarginTop(-60)
     tab:setTooltip(tr('Report a bug or send an idea to the staff'))
     tab.onClick = toggle

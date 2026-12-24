@@ -614,7 +614,7 @@ CasterPage < UIWidget
     anchors.left: parent.left
     anchors.right: parent.right
     height: 146
-    !text: tr('Caster')
+    !text: tr('Auto cast')
 
     HealBotPower
       id: on
@@ -783,7 +783,7 @@ MythosWindowMedium
       !tooltip: tr('Magic shield, haste, cures, training, food and anti idle')
     HealBotCategory
       id: caster
-      !text: tr('Caster')
+      !text: tr('Auto cast')
       !tooltip: tr('Attack spells and runes, cast by themselves')
     HealBotCategory
       id: loot

@@ -341,6 +341,8 @@ function toggleExtendedViewButtons(extended)
         if mainRightPanel:hasChild(optionsController.ui) then
             mainRightPanel:moveChildToIndex(optionsController.ui, 4)
         end
+        -- (the Menu Mythos stands right over it: game_brevespanel's
+        -- extendedView, which runs after this)
     end
     refreshOptionsSizes()
 end

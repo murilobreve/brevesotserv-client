@@ -967,7 +967,7 @@ function eventsGameStart()
     if not panelButton and modules.game_brevespanel then
         panelButton = modules.game_brevespanel.addFeature('warroom', toggleEvents)
     end
-    -- the pages of Desafiar (Bosses, Quests, Eventos) under the title bar
+    -- the tabs Bosses, Quests and Eventos under the title bar
     if window and modules.game_brevespanel and modules.game_brevespanel.attachHub then
         modules.game_brevespanel.attachHub(window, 'warroom', hideEvents)
     end

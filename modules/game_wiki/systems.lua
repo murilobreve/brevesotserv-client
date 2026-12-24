@@ -194,8 +194,8 @@ end
 -- the page's first lines, in the client's language
 function WIKI_BUILDERS.opuslead(parent)
     g_ui.createWidget('WikiLead', parent):setText(english()
-        and L('The Opus is the talent board of every vocation, with 127 cells. Your level gives you points; with the six points around a bonus placed, it turns on. Each vocation starts in its own corner, but may walk the whole board. Open it with !opus or from the Mythos bar. The Opus replaced the Ascensão.')
-        or L('O Opus é o tabuleiro de talentos de todas as vocações. O level dá pontos; com os seis pontos em volta de um bônus ligados, ele passa a valer. Cada vocação começa no seu canto, mas pode andar pelo tabuleiro todo. Abra com !opus ou pela barra Mythos. O Opus substituiu a Ascensão.'))
+        and L('The Opus is the talent board of every vocation, with 127 cells. Your level gives you points; with the six points around a bonus placed, it turns on. Each vocation starts in its own corner, but may walk the whole board. Open it with !opus or from the Mythos Menu. The Opus replaced the Ascensão.')
+        or L('O Opus é o tabuleiro de talentos de todas as vocações. O level dá pontos; com os seis pontos em volta de um bônus ligados, ele passa a valer. Cada vocação começa no seu canto, mas pode andar pelo tabuleiro todo. Abra com !opus ou pelo Menu Mythos. O Opus substituiu a Ascensão.'))
 end
 
 function WIKI_BUILDERS.ascensaoinfo(parent)
@@ -223,7 +223,7 @@ function WIKI_BUILDERS.ascensaoinfo(parent)
         { { en and 'Extra points' or T('Pontos extras'), WARM }, (en and '+1 point each, once: ' or T('+1 ponto cada, uma vez: ')) .. table.concat(deeds, ', ') .. '.' },
         { { en and 'Respec' or T('Refazer'), WARM }, en and 'Free, at any time out of combat and outside boss rooms and events. Three saved builds, 10 s between two swaps.' or T('Grátis, a qualquer hora fora de combate, de salas de boss e de eventos. Três builds salvas, 10 s entre duas trocas.') },
         { { en and 'Codes' or T('Códigos'), WARM }, en and 'Every build has a code: Copy code and Paste code in the window; !opus <code> in chat shows it to whoever is near.' or T('Toda build tem um código: Copiar código e Colar código na janela; !opus <código> no chat mostra a build para quem está perto.') },
-        { { en and 'Open' or T('Abrir'), WARM }, en and '!opus, or the Opus on the Mythos bar.' or T('!opus, ou o Opus na barra Mythos.') },
+        { { en and 'Open' or T('Abrir'), WARM }, en and '!opus, or Opus in the Mythos Menu.' or T('!opus, ou Opus no Menu Mythos.') },
     })
     heading(parent, en and 'The bonuses' or T('Os bônus'))
     local tabs = g_ui.createWidget('WikiLinks', parent)

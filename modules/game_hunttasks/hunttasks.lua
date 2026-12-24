@@ -628,13 +628,6 @@ local function clockColor(left, key)
     return DEGREE_COLORS[key] or '#ffffff'
 end
 
--- (the bar: whole minutes and seconds, "65:10", so the number never rises
--- and the door's count up does not play)
-local function barClockText(left)
-    left = math.max(0, math.floor(left))
-    return string.format('%d:%02d', math.floor(left / 60), left % 60)
-end
-
 -- what a timed task risks, in one line: a free task is lost with its kills,
 -- a Linked step goes back to zero kills
 local function riskText(degree, kind)
@@ -701,7 +694,7 @@ local function renderClock(hero, kind)
     end
 end
 
-local updateTracker, updateBarClocks -- (below, with the bar)
+local updateTracker -- (below)
 
 -- the banner at 5 minutes and at 1 (once each for a task)
 local function warnClocks()
@@ -747,7 +740,6 @@ local function onClockTick()
         end
     end
     updateTracker()
-    updateBarClocks()
     warnClocks()
     -- at zero the server ends the task: its state, should it not come
     local daily, trail = timeLeft('daily'), timeLeft('trail')
@@ -2125,7 +2117,7 @@ local function rowText(name, kills, need)
     return shortName(name) .. count, shortName(name, 8) .. count
 end
 
--- "Teleport" on the daily task and Trail rows of the Mythos bar: the same
+-- "Ir" on the Tasks row of the Menu Mythos: the same
 -- hunt teleport as "Ir para a hunt", with its cooldown counting down
 local barTeleportEvent
 
@@ -2190,7 +2182,7 @@ function openRecords()
         monster = daily and daily.key
     end
     askChoices()
-    -- the records are a view of the Caçar door's Ranking page now (Phase 3)
+    -- the records are a view of the Ranking page now (Phase 3)
     local ranking = modules.game_taskranking
     if ranking and ranking.show then
         hide()
@@ -2201,52 +2193,6 @@ end
 
 function teleport(which)
     send({ action = 'teleport', which = which })
-end
-
--- when the task teleport is ready again (the tour sees it used)
-function getTeleportReadyAt()
-    return teleportReadyAt
-end
-
--- The skulls of the task a bar row shows (brevespanel's setFeatureDecor):
--- left of its "Hydra 120/400", skulls only (the colour says the rest)
-local rowTier = {} -- bar row id -> the difficulty's key, or nil
-local decorSet = {}
-
-local function rowDecor(id)
-    return function(button, right)
-        local key = rowTier[id]
-        local chip = button.tierChip
-        if not key then
-            if chip and not chip:isDestroyed() then
-                chip:hide()
-            end
-            return 0
-        end
-        if not chip or chip:isDestroyed() then
-            chip = g_ui.createWidget('TaskTierChip', button)
-            chip:addAnchor(AnchorRight, 'parent', AnchorRight)
-            chip:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
-            button.tierChip = chip
-        end
-        local width = TaskTier.fill(chip, key, true)
-        chip:setMarginRight(right)
-        chip:setTooltip(TaskTier.name(key))
-        chip:show()
-        return width
-    end
-end
-
-local function setRowTier(panel, id, key)
-    if not panel.setFeatureDecor then
-        return
-    end
-    if decorSet[id] and rowTier[id] == key then
-        return
-    end
-    rowTier[id] = key
-    decorSet[id] = true
-    panel.setFeatureDecor(id, rowDecor(id))
 end
 
 local function updateBadge()
@@ -2269,52 +2215,19 @@ local function updateBadge()
     if step then
         trailText, trailShort = rowText(step.name, trail.kills, step.need)
     end
-    local dailyTier = dailyText and (daily.degree or 'normal') or nil
-    local trailTier = trailText and (trail.degree or 'normal') or nil
     local trailColor = trailPaused() and '#909090' or '#b7a2ff'
     if not split then
         -- one row for everything: the daily task, else the trail step
         if dailyText then
             panel.setFeatureLabel('tasks', dailyText, '#e0c060', dailyShort)
-            setRowTier(panel, 'tasks', dailyTier)
         else
             panel.setFeatureLabel('tasks', trailText, '#7fb2ff', trailShort)
-            setRowTier(panel, 'tasks', trailTier)
         end
         return
     end
     panel.setFeatureLabel('tasks', dailyText, '#e0c060', dailyShort)
     panel.setFeatureLabel('trail', trailText, trailColor, trailShort)
-    setRowTier(panel, 'tasks', dailyTier)
-    setRowTier(panel, 'trail', trailTier)
-    -- "feita", or a timed task's clock (the door shows it)
-    updateBarClocks()
-    panel.setFeatureState('taskshop', state and (formatNumber(state.points or 0) .. ' Hunt Points') or nil, '#e2a443')
     updateBarTeleports()
-end
-
--- The row's badge: a timed task's time left ("65:10", whole minutes so the
--- number never rises), in the step's colour, orange and red near the end; a
--- free task done says "feita". The door shows the free task's, else the
--- Linked step's.
-updateBarClocks = function()
-    local panel = modules.game_brevespanel
-    if not panel or not panel.setFeatureState or not next(sectionButtons) then
-        return
-    end
-    local daily = state and state.daily
-    local left = timeLeft('daily')
-    if left then
-        panel.setFeatureState('tasks', barClockText(left), clockColor(left, daily.degree))
-    else
-        panel.setFeatureState('tasks', (daily and daily.done) and tr('feita') or nil, '#7fd35a')
-    end
-    local trailLeft = timeLeft('trail')
-    if trailPaused() then
-        panel.setFeatureState('trail', say('pausa', 'hold'), '#909090')
-        return
-    end
-    panel.setFeatureState('trail', trailLeft and barClockText(trailLeft) or nil, trailLeft and clockColor(trailLeft, state.trail.degree) or nil)
 end
 
 -- ---------------------------------------------------------------- the tracker
@@ -2795,9 +2708,9 @@ function selectTab(tab)
     window.trailTab:setChecked(tab == 'trail')
     window.shopTab:setChecked(tab == 'shop')
     window.tasksPanel:setVisible(tab == 'tasks')
-    -- the pages of Caçar (Hunts, Tasks, Ranking) under the title bar
+    -- the tabs Hunts, Tasks and Ranking under the title bar
     -- (game_brevespanel: attachHub); the shop is one of the Tasks' tabs, and
-    -- looks the same from Caçar and from Evoluir
+    -- looks the same from both
     if hub and hub.attachHub and hub.setHubCurrent then
         hub.attachHub(window, tab, hide)
         hub.setHubCurrent(window, tab == 'shop' and 'tasks' or tab)
