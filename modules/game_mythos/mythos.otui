@@ -662,10 +662,38 @@ MythosDayBox < UIWidget
 // ---------------------------------------------------------------- the other pages' cards
 // (rows of cards inside the list: 576 wide, the list's width without its bar)
 
-// a track of the Maestria: its picture, its rank as pips, what it gives,
-// what the next rank asks and the button that buys it
+// a line of a track's card: a word and what it says
+MythosTrackLine < UIWidget
+  height: 16
+  phantom: true
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: 48
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+  Label
+    id: value
+    anchors.left: name.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    height: 14
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-wrap: false
+    phantom: true
+
+// a track of the Maestria: its picture, its rank as pips, what it gives now
+// and with the next rank, what that rank asks (level, deed, gold: a line
+// each, ticked or locked) and the button that buys it
 MythosTrackCard < UIWidget
-  size: 300 150
+  size: 284 156
+  margin-bottom: 8
   image-source: /images/ui/panel_flat
   image-border: 1
 
@@ -721,51 +749,48 @@ MythosTrackCard < UIWidget
       type: horizontalBox
       spacing: 4
 
-  Label
-    id: bonus
+  MythosTrackLine
+    id: now
     anchors.top: cell.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 9
+    margin-top: 8
     margin-left: 10
-    margin-right: 10
-    height: 13
-    font: verdana-11px-antialised
-    color: #c0c0c0
-    text-wrap: false
+    margin-right: 8
 
   // ("next" and "prev" are the layout's own words for a sibling: not an id)
-  Label
+  MythosTrackLine
     id: gain
-    anchors.top: bonus.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 5
-    margin-left: 10
-    margin-right: 10
-    height: 13
-    font: verdana-11px-antialised
-    color: #c0c0c0
-    text-wrap: false
+    anchors.top: now.bottom
+    anchors.left: now.left
+    anchors.right: now.right
 
   MythosFacts
-    id: needs
+    id: level
     anchors.top: gain.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 5
-    margin-left: 10
-    margin-right: 10
+    anchors.left: now.left
+    anchors.right: now.right
+    margin-top: 6
 
-  MythosButton
+  MythosFacts
+    id: deed
+    anchors.top: level.bottom
+    anchors.left: now.left
+    anchors.right: now.right
+
+  MythosFacts
+    id: gold
+    anchors.top: deed.bottom
+    anchors.left: now.left
+    anchors.right: buy.left
+
+  MythosPrimaryButton
     id: buy
-    anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin-left: 10
     margin-right: 10
     margin-bottom: 8
-    height: 22
+    size: 86 22
 
 // a trophy: the outfit as the character would wear it, its three pieces
 MythosTrophyCard < UIWidget
@@ -885,7 +910,7 @@ MythosSealCell < UIWidget
 // between them. A prize taken is ticked, one waiting has a green edge, the
 // VIP's line is locked for who is not one.
 MythosSeasonPrize < UIWidget
-  size: 54 34
+  size: 51 34
   image-source: /images/ui/panel_flat
   image-border: 1
   border-width: 0
@@ -929,7 +954,7 @@ MythosSeasonPrize < UIWidget
 
 // a level of the pass, between its two prizes: lit when reached
 MythosSeasonStep < UIWidget
-  size: 54 16
+  size: 51 16
   phantom: true
 
   UIWidget
@@ -966,7 +991,8 @@ MythosSeasonLine < UIWidget
     spacing: 2
 
 MythosSeasonBlock < UIWidget
-  size: 608 94
+  size: 576 94
+  margin-bottom: 6
   image-source: /images/ui/panel_flat
   image-border: 1
 
@@ -976,27 +1002,16 @@ MythosSeasonBlock < UIWidget
     anchors.left: parent.left
     margin-top: 15
     margin-left: 8
-    width: 38
+    width: 36
     font: verdana-11px-antialised
     color: #c0c0c0
     text: Livre
 
-  UIWidget
-    id: vipIcon
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    margin-bottom: 14
-    margin-left: 6
-    size: 14 14
-    image-source: /game_brevespanel/images/vip
-    image-smooth: false
-    phantom: true
-
   Label
     id: vipName
-    anchors.left: vipIcon.right
-    anchors.verticalCenter: vipIcon.verticalCenter
-    margin-left: 3
+    anchors.bottom: parent.bottom
+    anchors.left: freeName.left
+    margin-bottom: 14
     text-auto-resize: true
     font: verdana-11px-antialised
     color: #e8c77a
@@ -1008,7 +1023,7 @@ MythosSeasonBlock < UIWidget
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 5
-    margin-left: 46
+    margin-left: 44
     margin-right: 4
 
   MythosSeasonLine
@@ -1024,9 +1039,11 @@ MythosSeasonBlock < UIWidget
     anchors.left: free.left
     anchors.right: free.right
 
-// the season's level, how far the next is, the button that takes the prizes
+// the season's level, how far the next is, what multiplies it for who is
+// behind, the button that takes the prizes
 MythosSummaryCard < UIWidget
-  size: 608 52
+  size: 576 52
+  margin-bottom: 8
   image-source: /images/ui/panel_flat
   image-border: 1
 
@@ -1057,12 +1074,21 @@ MythosSummaryCard < UIWidget
     margin-bottom: 9
     width: 250
 
-  MythosButton
+  Label
+    id: extra
+    anchors.right: meter.right
+    anchors.top: text.top
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #60f860
+    phantom: false
+
+  MythosPrimaryButton
     id: button
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 10
-    size: 150 22
+    size: 132 28
     visible: false
 
 // ---------------------------------------------------------------- Baús
@@ -1628,6 +1654,20 @@ MythosWindowMedium
         color: #ffffff
         font: verdana-11px-antialised
         phantom: true
+
+      // the XP stored while resting (updateFolego): hidden with none
+      Label
+        id: folego
+        anchors.left: playerName.left
+        anchors.top: level.bottom
+        margin-top: 3
+        text-auto-resize: true
+        color: #60f860
+        font: verdana-11px-antialised
+        phantom: false
+        change-cursor-image: true
+        cursor: pointer
+        visible: false
 
       MythosPrimaryButton
         id: hunt
