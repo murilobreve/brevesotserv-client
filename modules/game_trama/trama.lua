@@ -1634,8 +1634,6 @@ local function updateRow()
     if not modules.game_brevespanel then
         return
     end
-    -- the row is there once the server has answered with a board that has
-    -- content (an older server, no opcode 140: no row)
     if hasContent() and state then
         if not panelButton then
             panelButton = modules.game_brevespanel.addFeature('trama', toggle)
@@ -1936,6 +1934,11 @@ end
 function init()
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    -- (its place in the menu is there from the start: coming with the
+    -- server's answer, seconds after the login, it moved the others)
+    if modules.game_brevespanel then
+        panelButton = modules.game_brevespanel.addFeature('trama', toggle)
+    end
     if g_game.isOnline() then
         onGameStart()
     end

@@ -82,8 +82,7 @@ local FEATURES = {
       news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
 
     -- the character
-    -- (the board of the build, game_trama: its entry comes only when the
-    -- server answers opcode 140)
+    -- (the board of the build, game_trama)
     { id = 'trama', label = 'Opus', icon = 'opus',
       tip = 'Your build: spend points on bonuses.',
       since = 18,

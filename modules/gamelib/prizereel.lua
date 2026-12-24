@@ -101,7 +101,8 @@ function PrizeReel.create(options)
 end
 
 function PrizeReel:fillCell(cell, itemId, icon, tier)
-    local picture = PrizeReel.picture(itemId, icon)
+    -- (a large cell with the large picture, never the small one stretched)
+    local picture = PrizeReel.picture(itemId, icon, self.cell >= 64 and 64 or nil)
     local hasItem = not picture and (tonumber(itemId) or 0) > 0
     cell.item:setVisible(hasItem)
     cell.icon:setVisible(not hasItem)

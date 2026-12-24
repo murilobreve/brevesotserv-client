@@ -1129,64 +1129,123 @@ MythosPrizeCell < UIWidget
     height: 2
     phantom: true
 
-// a chest of the page: its picture, the best it may give, its price, the
-// button
+// a chest drawn large, alive (mythos.lua, chestLife): over the picture, what
+// its stone adds as it breathes and the glint that runs over its metal (two
+// frames of its sheet at a time, one fading into the next)
+MythosChestArt < UIWidget
+  size: 184 170
+  phantom: true
+
+  UIWidget
+    id: glow
+    anchors.fill: parent
+    phantom: true
+    visible: false
+
+  UIWidget
+    id: glint
+    anchors.fill: parent
+    phantom: true
+    visible: false
+
+  UIWidget
+    id: nextGlint
+    anchors.fill: parent
+    phantom: true
+    visible: false
+
+// a chest of the page: its picture, its name, its price, the button, the
+// best it may give
 MythosChestCard < UIWidget
-  size: 192 300
+  size: 192 350
   image-source: /images/ui/panel_flat
   image-border: 1
   focusable: false
 
-  UIWidget
+  MythosChestArt
     id: art
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 6
-    size: 128 128
-    phantom: true
+    margin-top: 8
 
   Label
     id: name
     anchors.top: art.bottom
     anchors.left: parent.left
     anchors.right: parent.right
+    margin-top: 2
     height: 16
     text-align: center
     font: Verdana Bold-13px
     color: #ffffff
 
+  // (one clear pixel of the opening's sheets, so that they are loaded by the
+  // time of the click: the browser build decodes a large picture on the side)
   UIWidget
-    id: best
+    id: lid
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 1 1
+    image-clip: 0 0 1 1
+    phantom: true
+
+  UIWidget
+    id: full
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 1 1
+    image-clip: 0 0 1 1
+    phantom: true
+
+  UIWidget
+    id: light
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 1 1
+    image-clip: 0 0 1 1
+    phantom: true
+
+  // (the coin and the number are centred together: mythos.lua)
+  Label
+    id: price
     anchors.top: name.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 12
+    margin-top: 10
+    height: 16
+    text-auto-resize: true
+    font: Verdana Bold-13px
+    color: #ffffff
+
+  UIWidget
+    id: coin
+    anchors.right: price.left
+    anchors.verticalCenter: price.verticalCenter
+    margin-right: 5
+    size: 16 16
+    image-source: /images/mythos/currency/hunt_points16
+    phantom: true
+
+  MythosPrimaryButton
+    id: open
+    anchors.top: price.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 10
+    size: 176 30
+
+  UIWidget
+    id: best
+    anchors.top: open.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 16
     size: 186 34
     phantom: true
     layout:
       type: horizontalBox
       spacing: 4
 
-  Label
-    id: price
-    anchors.top: best.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 12
-    height: 14
-    text-align: center
-    font: Verdana Bold-11px
-    color: #ffffff
-
-  MythosPrimaryButton
-    id: open
-    anchors.top: price.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 8
-    size: 176 30
-
   UIButton
     id: odds
-    anchors.top: open.bottom
+    anchors.top: best.bottom
     anchors.horizontalCenter: parent.horizontalCenter
     margin-top: 10
     height: 14
@@ -1281,6 +1340,12 @@ MythosAheadRow < UIWidget
     size: 32 32
     virtual: true
     phantom: true
+
+  UIWidget
+    id: icon
+    anchors.fill: chest
+    phantom: true
+    visible: false
 
   Label
     id: title
@@ -1808,7 +1873,7 @@ MythosWindowMedium
       id: cards
       anchors.top: parent.top
       anchors.horizontalCenter: parent.horizontalCenter
-      size: 592 300
+      size: 592 350
       phantom: true
       layout:
         type: horizontalBox
@@ -1959,18 +2024,48 @@ MythosWindowMedium
       phantom: true
       visible: false
 
+      // the chest; once open, a finer picture of it and three moments of
+      // the light it gives, which fade into each other (mythos.lua, chestLife)
       UIWidget
         id: art
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
-        size: 128 128
+        margin-top: -12
+        size: 208 236
         phantom: true
+
+        UIWidget
+          id: full
+          anchors.fill: parent
+          phantom: true
+          visible: false
+
+        UIWidget
+          id: light1
+          anchors.fill: parent
+          image-clip: 0 0 208 236
+          phantom: true
+          visible: false
+
+        UIWidget
+          id: light2
+          anchors.fill: parent
+          image-clip: 208 0 208 236
+          phantom: true
+          visible: false
+
+        UIWidget
+          id: light3
+          anchors.fill: parent
+          image-clip: 416 0 208 236
+          phantom: true
+          visible: false
 
       UIItem
         id: item
-        anchors.top: parent.top
+        anchors.bottom: art.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        margin-top: 32
+        margin-bottom: 28
         size: 64 64
         virtual: true
         phantom: true
