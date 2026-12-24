@@ -72,7 +72,7 @@ RareSellGradeButton < MythosButton
 MythosWindow
   id: rareSellWindow
   !text: tr('Sell rarity items to Gersao')
-  size: 600 520
+  size: 660 500
   @onEscape: modules.game_raresell.hide()
 
   BrevesNote
@@ -89,7 +89,8 @@ MythosWindow
     anchors.left: parent.left
     margin-top: 8
     height: 20
-    text-auto-resize: true
+    text-horizontal-auto-resize: true
+    text-align: left
     !text: tr('Select:')
 
   Panel
@@ -109,7 +110,7 @@ MythosWindow
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: status.top
-    margin-top: 6
+    margin-top: 8
     margin-bottom: 6
     !text: tr('Rarity items in your bags')
 
@@ -145,7 +146,7 @@ MythosWindow
     anchors.right: parent.right
     anchors.bottom: bottomSep.top
     margin-bottom: 6
-    height: 28
+    height: 1
     text-wrap: true
     color: #60f860
 

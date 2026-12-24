@@ -1,9 +1,10 @@
 -- Rare Sell: the rarity items in the player's bags that Gersao buys, to tick
 -- and sell. No NPC buys rarity items in the trade window, so they are never
--- sold by accident; asking Gersao for "trade" opens this list next to the
--- trade window (when there is something to sell), "rare" opens it alone. The list and
--- the sale are on the server (scripts/rarity/sell_window.lua, extended
--- opcode 125), which checks every item again before selling it.
+-- sold by accident. Gersao's shop says how many there are and its "Sell
+-- rares" opens this window over it, in the same place; closed, the shop is
+-- there again. Saying "rare" to him opens it too. The list and the sale are
+-- on the server (scripts/rarity/sell_window.lua, extended opcode 125), which
+-- checks every item again before selling it.
 
 local OPCODE = 125
 local FRAME_SIZE = 34
@@ -112,6 +113,10 @@ end
 local function fillGradeButtons(items)
     local panel = window.gradeButtons
     panel:destroyChildren()
+    window.selectLabel:setVisible(#items > 0)
+    if #items == 0 then
+        return
+    end
     local present = {}
     for _, entry in ipairs(items) do
         present[entry.rarity] = true
@@ -121,7 +126,8 @@ local function fillGradeButtons(items)
     for _, grade in ipairs(GRADES) do
         if present[grade.key] then
             local button = gradeButton(panel, grade.label)
-            button:setColor(grade.color)
+            -- (setColor was lost when the mouse passed over it)
+            button:mergeStyle({ color = grade.color })
             button.onClick = function() selectGrade(grade.key) end
         end
     end
@@ -236,56 +242,35 @@ local function resultText(result)
     return nil
 end
 
-local docked = false -- opened with Gersao's trade window
+local WIDTH, HEIGHT = 660, 500 -- the shop's
+local overShop = false -- it stands over Gersao's shop and goes with it
 
--- the NPC trade window on screen (new dialog or legacy), if any
-local function tradeWindow()
-    for _, id in ipairs({ 'npcShopWindow', 'windowTrader', 'npcWindow' }) do
-        local widget = rootWidget:recursiveGetChildById(id)
-        if widget and widget:isVisible() then
-            return widget
-        end
-    end
-    return nil
+local function shopWindow()
+    local shop = rootWidget:getChildById('npcShopWindow')
+    return shop and shop:isVisible() and shop or nil
 end
 
--- side by side with the trade window, the pair centred on screen; on a small
--- screen the trade window goes to the left edge and this list takes the rest
--- of the width (never narrower than MIN_DOCK_WIDTH)
-local DOCK_GAP = 6
-local MIN_DOCK_WIDTH = 380
-local FULL_WIDTH = 600
-
-local function dockBesideTrade()
-    local trade = tradeWindow()
-    if not trade then
-        return
-    end
-    local screenW, screenH = rootWidget:getWidth(), rootWidget:getHeight()
-    local rect = trade:getRect()
-    local width = FULL_WIDTH
-    local tradeX
-    if rect.width + DOCK_GAP + FULL_WIDTH <= screenW then
-        tradeX = math.floor((screenW - rect.width - DOCK_GAP - FULL_WIDTH) / 2)
-    else
-        tradeX = 0
-        width = math.max(MIN_DOCK_WIDTH, screenW - rect.width - DOCK_GAP)
-    end
-    local y = math.max(0, math.min(rect.y, screenH - window:getHeight()))
-    trade:breakAnchors()
-    trade:setPosition({ x = tradeX, y = rect.y })
+-- exactly over the shop, so that there is one window to look at; with no
+-- shop, in the middle of the screen
+local function place()
+    overShop = shopWindow() ~= nil
     window:breakAnchors()
-    window:setWidth(width)
-    window:setPosition({ x = math.min(tradeX + rect.width + DOCK_GAP, screenW - width), y = y })
-    window:raise()
+    if overShop then
+        window:fill('npcShopWindow')
+    else
+        window:setSize({ width = WIDTH, height = math.min(HEIGHT, rootWidget:getHeight() - 16) })
+        window:centerIn('parent')
+    end
+    window.closeButton:setText(overShop and tr('Back') or tr('Close'))
 end
 
 local function show()
     if not window:isVisible() then
+        place()
         window:show()
-        window:raise()
-        window:focus()
     end
+    window:raise()
+    window:focus()
 end
 
 -- how many rarity items he carries that Gersao buys (the shop's strip)
@@ -295,53 +280,58 @@ function rareCount()
     return waiting
 end
 
--- from the shop: the list, fresh, beside it
-function openDocked()
-    docked = true
+-- from the shop: the list, fresh
+function askList()
     send({ action = 'list' })
+end
+
+-- what the sale did; with nothing to say the list has the room (a label of
+-- height 0 takes a line's height by itself)
+local function setStatus(data)
+    local text = resultText(data.result) or data.message or ''
+    window.status:setText(text)
+    window.status:setColor(data.ok == false and '#ff6464' or '#60f860')
+    window.status:setHeight(text ~= '' and 28 or 1)
 end
 
 local function onOpcode(protocol, opcode, data)
     if type(data) ~= 'table' or data.action ~= 'list' or not window then
         return
     end
-    -- what came with the trade window waits there, behind its "Sell rares"
+    -- too far from him nothing was listed nor sold: what is on the window
+    -- stays, ticks and all, for when he is back
+    if type(data.result) == 'table' and data.result.code == 'far' and window:isVisible() then
+        closeConfirm()
+        setStatus(data)
+        return
+    end
     waiting = #(data.items or {})
     local shop = modules.game_npctrade and modules.game_npctrade.controllerNpcTrader
     if shop and shop.onRareCount then
         shop:onRareCount()
     end
+    -- it came with the trade he asked for: the shop is what he sees, and
+    -- this waits behind its "Sell rares"
     if data.docked then
+        hide()
         return
     end
     closeConfirm()
     token = tonumber(data.token) or 0
     fillItems(data.items or {})
-    local message = resultText(data.result) or data.message
-    if message then
-        window.status:setText(message)
-        window.status:setColor(data.ok == false and '#ff6464' or '#60f860')
-    else
-        window.status:setText('')
-    end
-    local wasVisible = window:isVisible()
+    setStatus(data)
     show()
-    if docked and not wasVisible then
-        -- the trade window is created in the same tick: dock once it is laid out
-        scheduleEvent(dockBesideTrade, 50)
-    end
 end
 
--- the trade window closed: the list opened with it goes too. The NPC dialog
--- also fires these while it turns into the trade window, so look again a
--- moment later and only hide when no trade window is left on screen.
+-- the shop closed: what stood over it goes too. The talk also fires these
+-- while it turns into the shop, so look again a moment later.
 local function onTradeClosed()
     scheduleEvent(function()
-        if tradeWindow() then
+        if shopWindow() then
             return
         end
         waiting = 0
-        if docked then
+        if overShop then
             hide()
         end
     end, 300)
@@ -397,13 +387,16 @@ function sellSelected()
 end
 
 function hide()
-    docked = false
-    if window then
-        window:setWidth(FULL_WIDTH)
-    end
     closeConfirm()
-    if window then
-        window:hide()
+    if not window or not window:isVisible() then
+        return
+    end
+    window:hide()
+    local shop = overShop and shopWindow()
+    overShop = false
+    if shop then
+        shop:raise()
+        shop:focus()
     end
 end
 
