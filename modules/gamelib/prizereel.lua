@@ -65,9 +65,9 @@ function PrizeReel.ended(pid)
 end
 
 -- Rarity XP and Hunt Points are no items: the server names them by one
--- (exalted core, gold token) or by an icon. They have one picture each, the
--- bar's purple gem and compass at 32 and 64 px (tools/hud-art/currency.py),
--- in every window. nil: draw the item.
+-- (exalted core, gold token) or by an icon. They have one picture each, a
+-- purple gem and a green token with a gold star (tools/mythos-art/icons), in
+-- every window. nil: draw the item.
 local CURRENCY = { [37110] = 'rarity_xp', [22721] = 'hunt_points', rarity = 'rarity_xp', points = 'hunt_points', taskshop = 'hunt_points' }
 function PrizeReel.picture(itemId, icon, size)
     itemId = tonumber(itemId) or 0

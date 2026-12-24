@@ -275,7 +275,7 @@ end
 -- 2026-12-03, of the Temporada: "os ícones pixelados são feios").
 local ICON_ART = {
     rarity = { image = PrizeReel.picture(0, 'rarity') }, -- the bar's gem
-    taskshop = { image = PrizeReel.picture(0, 'points') }, -- the bar's compass
+    taskshop = { image = PrizeReel.picture(0, 'points') }, -- the token
     rates = { image = '/images/game/prey/prey_select' }, -- Prey Wildcards
 }
 
