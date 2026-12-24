@@ -178,6 +178,12 @@ end
 
 function UIScrollArea:onChildFocusChange(focusedChild, oldFocused, reason)
     if focusedChild and (reason == MouseFocusReason or reason == KeyboardFocusReason) then
+        -- (a child taller than the area is under the mouse already: taken to its
+        -- end as the button goes down, the button came up over another line of it
+        -- and the click was lost: the Wiki's search results)
+        if reason == MouseFocusReason and self.verticalScrollBar and focusedChild:getHeight() > self:getPaddingRect().height then
+            return
+        end
         self:ensureChildVisible(focusedChild)
     end
 end
