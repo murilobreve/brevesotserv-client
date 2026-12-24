@@ -625,7 +625,7 @@ WIKI_PAGES.items = {
         { 'p', 'Nenhum grau passa do teto que só o grau acima alcança, e nenhum bônus fica abaixo da metade do começo da faixa do grau (num Mythicus, nunca abaixo de 15% da faixa do bônus). Girar a Roleta sorteia tudo de novo, inclusive quantos bônus o item tem.' },
         { 'table', widths = { 140, 74, 60, 80, 86, 70 }, head = { 'Origem', 'Communis', 'Rarus', 'Praeclarus', 'Legendarius', 'Mythicus' },
           rows = {
-              gradeRow('Quest', '#c8c8c8', { 41.33, 32, 18, 8, 0.67 }),
+              gradeRow('Quest', '#c8c8c8', { 38, 32, 18, 8, 4 }),
           } },
         { 'note', 'Mythicus vem de monstro raro, de quest, do Baú de Ouro (2,5%) e do Upgrade (5%). Os pergaminhos, os outros baús e a Loja vão até Legendarius.' },
         { 'h', 'Qualquer monstro raro, qualquer grau' },
