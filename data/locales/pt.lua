@@ -2841,6 +2841,7 @@ locale = {
     ["To unlock this prey slot first you must buy it on store."] = "Para usar este espaço de presa, compre-o na Loja.",
     -- the Menu Mythos (game_brevespanel, 2026-12-24)
     ["Mythos Menu"] = "Menu Mythos",
+    ["More options"] = "Mais opções",
     ["Click here"] = "Clique aqui",
     ["Auto cast"] = "Auto cast",
     ["Auto cast on"] = "Auto cast ligado",

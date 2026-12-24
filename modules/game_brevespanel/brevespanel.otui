@@ -241,14 +241,22 @@ MythosMenuCell < UIButton
     margin-top: 4
     margin-left: -6
 
+// "Mais opcoes": a row like the ones over it, the dots for its icon, which
+// shows the rest under it. Its number is how many of them have something
+// waiting: as many as the red marks he sees when it opens
 MythosMenuDots < UIButton
-  height: 24
+  height: 44
+  margin-top: 2
   change-cursor-image: true
   cursor: pointer
   focusable: false
-  background-color: #c9ae800e
+  background-color: #c9ae8000
   @onClick: modules.game_brevespanel.toggleMore()
+  $on:
+    background-color: #c9ae800e
   $hover:
+    background-color: #c9ae801c
+  $pressed:
     background-color: #c9ae802c
 
   MythosMenuGlow
@@ -257,14 +265,38 @@ MythosMenuDots < UIButton
   UIWidget
     id: dots
     size: 26 6
-    anchors.centerIn: parent
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 13
     image-source: /images/mythos/dots
     phantom: true
 
-  MythosMenuDot
+  Label
+    id: title
+    anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    anchors.left: dots.right
-    margin-left: 8
+    margin-left: 54
+    margin-top: 1
+    text-auto-resize: true
+    ttf-font: cinzel-bold
+    ttf-font-size: 14
+    color: #f1d399
+    phantom: true
+    !text: tr('More options')
+
+  Label
+    id: badge
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 10
+    size: 18 18
+    image-source: /images/mythos/dot_count
+    text-align: center
+    text-offset: -1 0
+    font: Verdana Bold-11px
+    color: #ffffff
+    phantom: true
+    visible: false
 
 // days left of the VIP, or how to be one
 MythosMenuVip < UIButton
