@@ -153,7 +153,8 @@ local function homeStep()
     end
     if homeTries == 0 and not player:isWalking() and not player:isAutoWalking() or now - homeAtSince >= HOME_STILL then
         homeTries, homeAtSince = homeTries + 1, now
-        if homeTries > HOME_TRIES then
+        -- (twice as long while the server has not answered the last walk)
+        if homeTries > (player:isAutoWalking() and 2 * HOME_TRIES or HOME_TRIES) then
             stopHome()
             player:stopAutoWalk()
             return
