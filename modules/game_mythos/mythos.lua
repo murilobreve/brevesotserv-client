@@ -1370,13 +1370,32 @@ end
 -- 2026-12-06: no spoiler). The slide decides nothing: a click on it, another
 -- page or the window closing only end it sooner. Nothing here is rebuilt
 -- while it slides (`reel.busy`).
+--
+-- The chests are alive (the owner, 2026-12-24: the old ones "não tem muita
+-- vida"): a glint runs over the metal now and then, the stone breathes, the
+-- gold's slit too; the one being opened lifts its lid and the light comes out,
+-- then the strip runs. All slow and soft, by one timer that is there only
+-- while the page shows a chest (chestLife). The sheets are drawn by
+-- tools/mythos-art/chests into data/images/mythos/chests.
 
 -- the server's keys: of the earned chests, of the same chest in the shop
 local CHESTS = { { 'wood', 'madeira' }, { 'silver', 'prata' }, { 'gold', 'ouro' } }
 local CHEST_BEST = 5 -- the pictures under each chest
 local CHEST_WAIT_MS = 6000
--- asking: the server was asked; result: the prize the stage shows
-local reel = { asking = false, prizes = {} }
+local CHEST_ART = '/images/mythos/chests/'
+-- the glint's sheet and the opening's: size of a frame, frames a row and in
+-- all, how long one shows; `every`: from one glint to the next
+local GLINT = { width = 184, height = 170, row = 8, count = 15, ms = 72, every = 7000 }
+local LID = { width = 208, height = 236, row = 7, count = 14, ms = 48 }
+local SHUT_MS, SHUT_REST_MS = 20, 130 -- "Abrir outro": the lid falls, a moment shut
+local BREATH_MS, LIGHT_MS = 4200, 5400 -- the stone's breath, the open chest's light
+-- the timer's step: the cards, the lid going up, the open chest
+local CARDS_MS, LID_MS, REST_MS = 30, 16, 60
+-- asking: the server was asked (the list the strip runs over meanwhile);
+-- result: the prize the stage shows; lid: the one going up, { key, from,
+-- shutting, open, done }; held: an answer that came before it was up; ahead:
+-- sheets to load before a click needs them, { widget, picture }
+local reel = { asking = false, prizes = {}, ahead = {} }
 local chestView, oddsOf = 'cards', nil
 local renderChests
 
@@ -1460,6 +1479,144 @@ local function chestOf(key)
     return chest
 end
 
+local function showFrame(widget, sheet, index)
+    widget:setImageClip({ x = index % sheet.row * sheet.width, y = math.floor(index / sheet.row) * sheet.height,
+        width = sheet.width, height = sheet.height })
+end
+
+-- the glint over a card's chest at frame `at`: that one fades as the next
+-- comes up (from nothing at the start, to nothing at the end)
+local function showGlint(art, at)
+    local index = math.floor(at)
+    for widget, frame in pairs({ [art.glint] = index, [art.nextGlint] = index + 1 }) do
+        local on = frame >= 0 and frame < GLINT.count
+        widget:setVisible(on)
+        if on then
+            showFrame(widget, GLINT, frame)
+            widget:setOpacity(1 - math.abs(at - frame))
+        end
+    end
+end
+
+local function stopLife()
+    if reel.life then
+        removeEvent(reel.life)
+        reel.life = nil
+    end
+end
+
+local chestLife
+
+-- the timer, at one step every `ms`
+local function startLife(ms)
+    if reel.life and reel.lifeMs == ms then
+        return
+    end
+    stopLife()
+    reel.lifeFrom, reel.breathAt, reel.lifeMs = g_clock.millis(), 0, ms
+    -- (wood, silver, gold: one glint after the other)
+    for index, card in ipairs(window.chestsPage.cards:getChildren()) do
+        card.glintAt = reel.lifeFrom + 500 + index * 420
+    end
+    reel.life = cycleEvent(function() chestLife() end, ms)
+end
+
+-- the lid is up: the strip runs (runReel)
+local function lidUp(stage, now)
+    reel.lid.shutting, reel.lid.open, reel.lid.from = false, true, now
+    showFrame(stage.art, LID, LID.count - 1)
+    stage.art.full:setVisible(true)
+    startLife(REST_MS)
+    reel.lid.done()
+end
+
+-- the stage's chest at `now`: the lid by the clock (a slow machine drops
+-- frames, it does not take longer), then the light that stays
+local function liftLid(stage, now)
+    local lid = reel.lid
+    if not lid then
+        return
+    end
+    local passed = now - lid.from
+    if lid.shutting then
+        showFrame(stage.art, LID, math.max(0, LID.count - 1 - math.floor(passed / SHUT_MS)))
+        if passed >= LID.count * SHUT_MS + SHUT_REST_MS then
+            lid.shutting, lid.from = false, now
+        end
+    elseif not lid.open then
+        local index = math.floor(passed / LID.ms)
+        if index >= LID.count - 1 then
+            lidUp(stage, now)
+        else
+            showFrame(stage.art, LID, index)
+        end
+    else
+        for index = 1, 3 do
+            local wave = math.cos(2 * math.pi * (passed / LIGHT_MS - (index - 1) / 3))
+            local light = stage.art['light' .. index]
+            light:setVisible(wave > 0)
+            light:setOpacity(math.max(0, wave) * math.min(1, passed / 900))
+        end
+    end
+end
+
+-- one step of what moves on the page; it ends by itself when nothing shows
+chestLife = function()
+    if not window or not window:isVisible() or page ~= 'chests' or not state or not state.chests
+        or (chestView ~= 'cards' and not (chestView == 'stage' and reel.lid)) then
+        stopLife()
+        return
+    end
+    local now = g_clock.millis()
+    if chestView == 'stage' then
+        liftLid(window.chestsPage.stage, now)
+        return
+    end
+    -- (one sheet a step, so that no step is long)
+    local sheet = table.remove(reel.ahead, 1)
+    if sheet then
+        sheet[1]:setImageSource(sheet[2])
+    end
+    -- (the breath is slow: ten steps a second are plenty)
+    local breathe = now - reel.breathAt >= 100
+    if breathe then
+        reel.breathAt = now
+    end
+    for index, card in ipairs(window.chestsPage.cards:getChildren()) do
+        local at = (now - card.glintAt) / GLINT.ms
+        showGlint(card.art, at)
+        if at >= GLINT.count then
+            card.glintAt = card.glintAt + GLINT.every
+        end
+        if breathe then
+            card.art.glow:setOpacity(0.5 - 0.5 * math.cos(2 * math.pi * ((now - reel.lifeFrom) / BREATH_MS + index * 0.3)))
+        end
+    end
+end
+
+-- The lid of `key` goes up (an open one of before falls shut first), then
+-- `done`. The Baú Simples is an item of the game: it has no lid to lift.
+local function openLid(key, done)
+    local stage = window.chestsPage.stage
+    stage.reel:setVisible(false)
+    if key == 'simple' then
+        reel.lid = nil
+        done()
+        return
+    end
+    local again = reel.lid ~= nil and reel.lid.open and reel.lid.key == key
+    reel.lid = { key = key, from = g_clock.millis(), shutting = again, open = false, done = done }
+    stage.art:setImageSource(CHEST_ART .. key .. '_open')
+    showFrame(stage.art, LID, again and LID.count - 1 or 0)
+    stage.art.full:setImageSource(CHEST_ART .. key .. '_full')
+    stage.art.full:setVisible(false)
+    for index = 1, 3 do
+        stage.art['light' .. index]:setImageSource(CHEST_ART .. key .. '_light')
+        stage.art['light' .. index]:setVisible(false)
+    end
+    startLife(LID_MS)
+end
+
 local function chestArt(widget, item, key, size)
     local drawn = key ~= 'simple'
     widget:setVisible(drawn)
@@ -1468,6 +1625,14 @@ local function chestArt(widget, item, key, size)
     end
     if drawn then
         widget:setImageSource(ART .. key .. size)
+    end
+end
+
+-- a tier's chest in a row: the picture of its card; the Baú Simples is an item
+local function rowChest(item, icon, view, size)
+    chestArt(icon, item, view.key, size)
+    if view.key == 'simple' then
+        item:setItemId(view.item)
     end
 end
 
@@ -1480,7 +1645,7 @@ local function endAsk()
 end
 
 local function chestBusy()
-    return reel.asking or (reel.strip ~= nil and reel.strip:isRolling())
+    return reel.asking or reel.held ~= nil or (reel.strip ~= nil and reel.strip:isRolling())
 end
 
 local function showChestView(name)
@@ -1493,14 +1658,32 @@ end
 -- no prize came: the cards again, with what the server said
 local function chestRefused()
     endAsk()
+    reel.lid, reel.held = nil, nil
     if reel.strip then
         reel.strip:stop()
     end
     showChestView('cards')
 end
 
--- the strip stops on the prize, now
+-- the chest stands open: the strip runs, on to the prize if it is known
+local function runReel()
+    local box, data = window.chestsPage.stage.reel, reel.held
+    reel.held = nil
+    box:setVisible(true)
+    g_effects.fadeIn(box, 220)
+    renderChests()
+    if data then
+        reel.strip:start(data)
+    elseif reel.asking then
+        reel.strip:spin(reel.asking)
+    end
+end
+
+-- the strip stops on the prize, now (the lid too, if it is still going up)
 local function finishReel()
+    if reel.held then
+        lidUp(window.chestsPage.stage, g_clock.millis())
+    end
     if reel.strip then
         reel.strip:finish()
     end
@@ -1529,6 +1712,11 @@ local function onChestResult(data)
     end
     reel.result = nil
     chestView = 'stage'
+    if reel.lid and not reel.lid.open then
+        -- (runReel, once the lid is up)
+        reel.held = data
+        return
+    end
     renderChests()
     reel.strip:start(data)
 end
@@ -1544,25 +1732,6 @@ local function onChestBought(data, text)
     end
 end
 
--- the chest shakes for a moment as it opens
-local function shakeChest(art)
-    local moves = { -4, 4, -4, 4, -3, 3, -2, 2, 0 }
-    local at = 0
-    if reel.shake then
-        removeEvent(reel.shake)
-    end
-    reel.shake = cycleEvent(function()
-        at = at + 1
-        if window then
-            art:setMarginLeft(moves[at] or 0)
-        end
-        if at >= #moves then
-            removeEvent(reel.shake)
-            reel.shake = nil
-        end
-    end, 45)
-end
-
 local function openChest(chest)
     if chestBusy() then
         return
@@ -1572,20 +1741,21 @@ local function openChest(chest)
     if not owned and not (chest.offer and tasks and tasks.buyChest and tasks.buyChest(chest.offer.key, onChestBought)) then
         return
     end
-    reel.asking, reel.result, reel.key = true, nil, chest.key
+    -- (what the strip runs over until the server answers)
+    local list = {}
+    for _, prize in ipairs(chest.prizes) do
+        list[#list + 1] = { i = prize.item, c = prize.icon, t = prize.tier }
+    end
+    reel.asking, reel.result, reel.key = list, nil, chest.key
     window.message:setText('')
     if owned then
         -- `safe`: the page said here is safe; the server refuses if it is not
         -- any more (the player walked out of the protection zone since)
         send({ action = 'chest_open', tier = chest.key, safe = state.chests.shelter and 1 or nil })
     end
-    showChestView('stage')
-    local list = {}
-    for _, prize in ipairs(chest.prizes) do
-        list[#list + 1] = { i = prize.item, c = prize.icon, t = prize.tier }
-    end
-    reel.strip:spin(list)
-    shakeChest(window.chestsPage.stage.art)
+    chestView = 'stage'
+    openLid(chest.key, runReel)
+    renderChests()
     reel.waitEvent = scheduleEvent(function()
         reel.waitEvent = nil
         if reel.asking then
@@ -1611,9 +1781,10 @@ end
 
 local function renderChestCards(p)
     local c = state.chests
+    reel.lid = nil
+    startLife(CARDS_MS)
     for index, entry in ipairs(CHESTS) do
         local card, chest = p.cards:getChildByIndex(index), chestOf(entry[1])
-        chestArt(card.art, nil, chest.key, 128)
         card.name:setText(chest.name)
         local best = card.best:getChildren()
         for at, cell in ipairs(best) do
@@ -1624,16 +1795,25 @@ local function renderChestCards(p)
                 cell:setTooltip(prizeName(prize) .. '  ' .. chanceText(prize.chance))
             end
         end
-        if chest.have > 0 then
+        local free = chest.have > 0
+        if free then
             card.price:setText(chest.have == 1 and say('Você tem 1', 'You have 1') or say('Você tem %d', 'You have %d'):format(chest.have))
-            card.price:setColor(READY)
         else
-            card.price:setText(chest.offer and formatNumber(chest.offer.price) .. ' Hunt Points' or '')
-            card.price:setColor(BRIGHT)
+            card.price:setText(chest.offer and formatNumber(chest.offer.price) or '')
         end
+        card.price:setColor(free and READY or BRIGHT)
+        card.price:setMarginLeft(free and 0 or 11)
+        card.coin:setVisible(not free and chest.offer ~= nil)
         local text, enabled = chestButton(chest)
         card.open:setText(text)
         card.open:setEnabled(enabled)
+        if enabled and not card.loaded then
+            card.loaded = true
+            -- (before the glints: the click may come at once)
+            for _, sheet in ipairs({ { card.light, '_light' }, { card.full, '_full' }, { card.lid, '_open' } }) do
+                table.insert(reel.ahead, 1, { sheet[1], CHEST_ART .. chest.key .. sheet[2] })
+            end
+        end
         card.open.onClick = function() openChest(chestOf(chest.key)) end
         card.odds:setText(say('Ver chances', 'See the odds'))
         card.odds.onClick = function()
@@ -1704,7 +1884,12 @@ end
 
 local function renderChestStage(p)
     local stage, chest, result = p.stage, chestOf(reel.key or 'wood'), reel.result
-    chestArt(stage.art, stage.item, chest.key, 128)
+    stage.art:setVisible(chest.key ~= 'simple')
+    stage.item:setVisible(chest.key == 'simple')
+    if reel.lid then
+        -- (the window closed and opened again meanwhile)
+        startLife(reel.lid.open and REST_MS or LID_MS)
+    end
     if chest.view then
         stage.item:setItemId(chest.view.item)
     end
@@ -1721,7 +1906,7 @@ local function renderChestStage(p)
     local color = result and (result.prize.dud and RISKY or PrizeReel.tierColor(result.prize.tier)) or TEXT
     stage.prize:setText(label)
     stage.prize:setColor(color)
-    stage.grade:setText(result and grade or say('Clique para pular', 'Click to skip'))
+    stage.grade:setText(result and grade or stage.reel:isVisible() and say('Clique para pular', 'Click to skip') or '')
     stage.grade:setColor(result and color or DIM)
     -- (the Baú Simples is never sold: with none left there is no other)
     stage.again:setVisible(result ~= nil and (chest.have > 0 or chest.offer ~= nil))
@@ -1748,7 +1933,7 @@ local function aheadRow(parent, line, tiers)
     local row = g_ui.createWidget('MythosAheadRow', parent)
     local tierView = line.tier and tiers[line.tier]
     if tierView then
-        row.chest:setItemId(tierView.item)
+        rowChest(row.chest, row.icon, tierView, 32)
     else
         row.chest:setItemId(CHEST_ITEM)
         row.chest:setOpacity(0.35)
@@ -1777,7 +1962,8 @@ local function aheadRow(parent, line, tiers)
         local box = g_ui.createWidget('MythosAheadStep', row.steps)
         local stepTier = step.tier and tiers[step.tier]
         if stepTier then
-            box.item:setItemId(stepTier.item)
+            box.icon:setSize({ width = 16, height = 16 })
+            rowChest(box.item, box.icon, stepTier, 16)
         elseif step.item or step.icon then
             setPicture(box, step)
         elseif step.kind then
@@ -1793,6 +1979,9 @@ local function aheadRow(parent, line, tiers)
             box:setOn(true)
             box.label:setColor(READY)
             box.item:setOpacity(0.5)
+            if stepTier then
+                box.icon:setOpacity(0.5)
+            end
         elseif step.now then
             box.label:setColor(step.now == 'hoje' and RISKY or BRIGHT)
         end
@@ -1847,8 +2036,23 @@ end
 -- the page's parts that are made once
 local function makeChests()
     local p = window.chestsPage
-    for _ = 1, #CHESTS do
-        local card = g_ui.createWidget('MythosChestCard', p.cards)
+    for _, entry in ipairs(CHESTS) do
+        local card, picture = g_ui.createWidget('MythosChestCard', p.cards), CHEST_ART .. entry[1]
+        card.art:setImageSource(picture)
+        table.insert(reel.ahead, { card.art.glint, picture .. '_glint' })
+        table.insert(reel.ahead, { card.art.nextGlint, picture .. '_glint' })
+        -- (wood has no stone)
+        if entry[1] ~= 'wood' then
+            card.art.glow:setImageSource(picture .. '_glow')
+            card.art.glow:setVisible(true)
+        end
+        -- the mouse on a chest wakes its glint (not twice in a row)
+        card.onHoverChange = function(_, hovered)
+            local wait = (card.glintAt or 0) - g_clock.millis()
+            if hovered and wait > 0 and wait < GLINT.every - 3000 then
+                card.glintAt = g_clock.millis()
+            end
+        end
         for _ = 1, CHEST_BEST do
             g_ui.createWidget('MythosPrizeCell', card.best)
         end
@@ -2418,7 +2622,7 @@ end
 local function onGameEnd()
     hide()
     endAsk()
-    reel.result, reel.prizes, chestView = nil, {}, 'cards'
+    reel.result, reel.lid, reel.prizes, chestView = nil, nil, {}, 'cards'
     hideTracker()
     state, trackerData = nil, nil
     if warnEvent then
@@ -2476,10 +2680,7 @@ function terminate()
     end
     panelButton = nil
     endAsk()
-    if reel.shake then
-        removeEvent(reel.shake)
-        reel.shake = nil
-    end
+    stopLife()
     if reel.strip then
         reel.strip:destroy()
         reel.strip = nil
