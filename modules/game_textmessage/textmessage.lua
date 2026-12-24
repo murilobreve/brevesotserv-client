@@ -581,10 +581,6 @@ function displayMessage(mode, text)
     if not g_game.isOnline() then
         return
     end
-    -- (a step of the walk back to town that a monster took: it tries again)
-    if (text == 'Sorry, not possible.' or text == 'There is not enough room.') and modules.game_huntmark and modules.game_huntmark.goingHome and modules.game_huntmark.goingHome() then
-        return
-    end
     -- (the bot ate until full: not news to him)
     local bot = modules.game_healbot
     if text == 'You are full.' and bot and bot.HealEngine and bot.HealEngine.fullIsMine() then
@@ -777,10 +773,5 @@ function clearMessages()
 end
 
 function LocalPlayer:onAutoWalkFail(player)
-    -- (on the way back to town the walk says it itself, once: huntmark.lua)
-    local mark = modules.game_huntmark
-    if mark and mark.goingHome and mark.goingHome() then
-        return
-    end
     modules.game_textmessage.displayFailureMessage(tr('There is no way.'))
 end
