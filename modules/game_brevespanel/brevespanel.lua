@@ -374,6 +374,7 @@ function closeMenu()
     end
     menu:ungrabMouse()
     menu:hide()
+    g_tooltip.hide()
     moreOpen = false
     g_keyboard.unbindKeyDown('Escape', closeMenu)
     styleButton()

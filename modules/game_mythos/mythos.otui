@@ -1689,7 +1689,7 @@ MythosWindowMedium
         anchors.bottom: hunt.bottom
         margin-right: 16
         size: 120 28
-        icon: /images/mythos/atlas/trophy16
+        icon: /images/mythos/atlas/ranking16
         icon-align: left
         icon-offset: 8 0
         text-offset: 9 0
@@ -1737,7 +1737,7 @@ MythosWindowMedium
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         margin-left: 6
-        image-source: /images/mythos/atlas/scroll32
+        image-source: /images/mythos/atlas/tasks32
         size: 32 32
         phantom: true
 

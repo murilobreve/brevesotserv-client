@@ -26,14 +26,14 @@ local pending, pendingAt
 
 local ART = '/images/mythos/atlas/'
 local PAGES = {
-    { id = 'today', art = 'compass', text = { 'Hoje', 'Today' } },
+    { id = 'today', art = 'today', text = { 'Hoje', 'Today' } },
     { id = 'chests', art = 'gold', text = { 'Baús', 'Chests' } },
     -- (`section`: what of the state the page draws. The server sends none
     -- while the system is off there: then the page has no tab)
-    { id = 'season', art = 'banner', section = 'season', text = { 'Temporada', 'Season' } },
-    { id = 'maestria', art = 'laurel', section = 'maestria', text = { 'Maestria', 'Maestria' } },
-    { id = 'feats', art = 'trophy', text = { 'Conquistas', 'Achievements' } },
-    { id = 'wiki', art = 'scroll', text = { 'Wiki', 'Wiki' } },
+    { id = 'season', art = 'season', section = 'season', text = { 'Temporada', 'Season' } },
+    { id = 'maestria', art = 'maestria', section = 'maestria', text = { 'Maestria', 'Maestria' } },
+    { id = 'feats', art = 'feats', text = { 'Conquistas', 'Achievements' } },
+    { id = 'wiki', art = 'wiki', text = { 'Wiki', 'Wiki' } },
 }
 -- (Caçar, Desafiar and Evoluir were pages here too, with other lists than the
 -- menus of the same names: three players who never saw the game got lost
@@ -219,8 +219,7 @@ end
 
 -- ------------------------------------------------------------------ Hoje
 
-local ICONS = '/game_brevespanel/images/'
--- a goal's picture and where a click on its card goes (a row of the bar)
+-- a goal's picture and where a click on its card goes (an entry of the menu)
 -- a goal's picture is an item at its own size (the bar's 16 px icons doubled
 -- looked pixelated): a task's parchment, a skull for the kills, the exalted
 -- core of the rares, a demon trophy for a boss, the Hunt Points' gold token
@@ -520,8 +519,9 @@ local function refreshLeft(row, data)
 end
 
 local function fillWaitRow(row, data)
-    local symbols = { chests = 'gold', shop = 'purse', roleta = 'wheel', season = 'banner',
-        tasks = 'scroll', taskboss = 'demon', bosses = 'demon', maestria = 'laurel' }
+    -- the art of what the row opens, as in the Menu Mythos
+    local symbols = { chests = 'gold', shop = 'points', roleta = 'roulette', season = 'season',
+        tasks = 'tasks', taskboss = 'bosses', bosses = 'bosses', maestria = 'maestria' }
     if symbols[data.go] then
         setPicture(row.cell, { image = ART .. symbols[data.go] .. '32' })
     else

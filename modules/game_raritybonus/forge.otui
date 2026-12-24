@@ -638,7 +638,7 @@ MythosWindow
           anchors.horizontalCenter: parent.horizontalCenter
           margin-top: 48
           size: 40 40
-          image-source: /images/mythos/atlas/crystal40
+          image-source: /images/mythos/atlas/bonuses40
           phantom: true
 
         HudHeadline
