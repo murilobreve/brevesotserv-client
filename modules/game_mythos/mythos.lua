@@ -346,7 +346,7 @@ end
 -- scroll, as tall as what the page holds. CHROME: the title bar, the pages'
 -- tabs, the message line, the margins and the footer; the parts are stacked
 -- 4 px apart (the panel's layout)
-local BASE_HEIGHT, CHROME, PART_GAP = 580, 124, 4
+local BASE_HEIGHT, CHROME, PART_GAP = 580, 132, 4
 local CONTRACT_HEIGHT, WELCOME_HEIGHT = 192, 22 -- contract, welcome
 
 -- ------------------------------------------------------------------ O que te espera
@@ -890,13 +890,14 @@ local function receivePending(value)
     elseif type(value) ~= 'table' then
         value = nil
     end
-    local had = pending ~= nil
+    local had, rows = pending ~= nil, #waitList()
     pending, pendingAt = value, os.time()
     updateWaiting()
     planWarning()
     if window and window:isVisible() and page == 'today' and state then
-        if had ~= (pending ~= nil) then
-            -- the list and the wallet come or go: the page again
+        if had ~= (pending ~= nil) or rows ~= #waitList() then
+            -- the list and the wallet come or go, or the list has another
+            -- size and the hunts under it other room: the page again
             render()
         else
             updateTask()
