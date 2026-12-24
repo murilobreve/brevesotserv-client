@@ -197,22 +197,6 @@ function bindKeys()
         gameMapPanel:zoomOut()
     end, gameRootPanel)
 
-    -- the window on top when the player clicked outside of it: Escape closes
-    -- it as if it still had the focus
-    local function closeTopWindow()
-        if UIPopupMenu.closeOpen() or UIPopupScrollMenu.closeOpen() then
-            return
-        end
-        local children = rootWidget:getChildren()
-        for i = #children, 1, -1 do
-            local child = children[i]
-            if child:isVisible() and child.onEscape and child:getStyleName():find('MythosWindow$') then
-                signalcall(child.onEscape, child)
-                return
-            end
-        end
-    end
-
     Keybind.new("Movement", "Stop All Actions", "Escape", "", true)
     Keybind.bind("Movement", "Stop All Actions", {
         {
@@ -221,7 +205,6 @@ function bindKeys()
                 if lastStopAction + 50 > g_clock.millis() then return end
                 lastStopAction = g_clock.millis()
                 g_game.cancelAttackAndFollow()
-                closeTopWindow()
             end,
         }
     }, gameRootPanel)
@@ -1961,53 +1944,6 @@ function findContentPanelAvailable(child, minContentHeight)
     end
 
     return gameSelectedPanel
-end
-
--- A bag that does not fit in the main column went to the empty one on the far
--- left, and nobody saw it open: the resizable windows of the column get
--- shorter first, the tallest before the others.
-function makeRoomFor(child, minContentHeight)
-    local panel = gameSelectedPanel
-    if not panel or not panel:isVisible() or panel.ignoreFillAll or panel:fits(child, minContentHeight, 0) >= 0 then
-        return true
-    end
-    for _, v in pairs(panelsList) do
-        if v.panel ~= panel and v.panel:isVisible() then
-            for _, other in ipairs(v.panel:getChildren()) do
-                if other:isVisible() then
-                    return true -- he uses the other columns: he looks there too
-                end
-            end
-        end
-    end
-    local contents = child:getChildById('contentsPanel')
-    local need = minContentHeight + contents:getMarginTop() + contents:getMarginBottom() + contents:getPaddingTop() + contents:getPaddingBottom()
-    need = need - (panel:getHeight() - panel:getPaddingTop() - panel:getPaddingBottom())
-    local give, all = {}, 0
-    for _, other in ipairs(panel:getChildren()) do
-        if other:isVisible() then
-            need = need + other:getHeight()
-            if other.isResizeable and other:isResizeable() and not other:isOn() then
-                local spare = other:getHeight() - other:getMinimumHeight()
-                if spare > 0 then
-                    table.insert(give, { other, spare })
-                    all = all + spare
-                end
-            end
-        end
-    end
-    if all < need then
-        return false
-    end
-    table.sort(give, function(a, b) return a[2] > b[2] end)
-    for _, entry in ipairs(give) do
-        local take = math.min(entry[2], need)
-        if take > 0 then
-            entry[1]:setHeight(entry[1]:getHeight() - take)
-            need = need - take
-        end
-    end
-    return true
 end
 
 function nextViewMode()
