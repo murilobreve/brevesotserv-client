@@ -1,11 +1,12 @@
 -- The hunts' hub (Thais round the black hole, and the wormhole of the Linked
 -- Tasks; the server's tools/mapper/blackhole.py): while the player stands there
--- the map is drawn through shaders/fragment/rift.frag, the city that comes apart
--- and the light that runs through the tunnel. The shader finds its place by itself from the frame's first tile; how many tiles the
--- frame has it cannot know, so there is one to each size of the view.
+-- the map is drawn through shaders/fragment/rift.frag, the city a little out of
+-- the world and the light that goes through the tunnel. The shader finds its
+-- place by itself from the frame's first tile; how many tiles the frame has it
+-- cannot know, so there is one to each size of the view.
 -- Who comes in, or falls through the hole back to the temple, sees the picture
--- open in a circle for a moment (the owner: "bem suave, nao irritante"); from one
--- portal of the hub to another, or out to a hunt, nothing.
+-- settle for a moment (the owner: "bem suave, nao irritante"); from one portal of
+-- the hub to another, or out to a hunt, nothing.
 local SOURCE = 'shaders/fragment/rift.frag'
 local BEYOND = 'images/temple' -- what is seen deep in the great hole: the temple, 8 x 8 tiles from 601,1032
 -- as in tools/custom-assets/build_props.py: BLACKHOLE + 64; the first step in
@@ -14,9 +15,12 @@ local HOLE = { x = 5500, y = 1040, z = 7, west = 70, east = 70, high = 70, radiu
 local WORMHOLE = { x = 5412, y = 1180, z = 7, west = 32, east = 208, high = 14, define = '#define WORMHOLE 176.0\n', name = ' - Wormhole' }
 -- where one falls out of either, beside the temple's small hole
 local TEMPLE = { x = 611, y = 1039, z = 7, define = '#define TEMPLE\n', name = ' - Temple' }
-local OPENING = 0.65 -- seconds
+local OPENING = 0.5 -- seconds
 local CHECK = 300 -- ms between two looks at the size of the view, only in the hub
 local MAKING = 5000 -- ms: a shader not made by then is one this card cannot make
+-- the wormhole's floor (build_props.py): three large pictures, loaded in the
+-- temple, or the first who goes in sees the place flat blue for a moment
+local FLOOR = { 60526, 60527, 60528 }
 
 local source, event, ending
 local asked = {} -- [name] = when, made or being made
@@ -67,6 +71,32 @@ local function shaderFor(map, place)
     return g_shaders.getShader(name) and name or nil, g_clock.millis() - asked[name] > MAKING
 end
 
+-- (a picture is loaded as it is drawn: each in a single pixel, for a while)
+local floorAsked
+local function loadFloor(map)
+    if floorAsked then
+        return
+    end
+    floorAsked = true
+    for index, id in ipairs(FLOOR) do
+        local dot = g_ui.createWidget('UIItem', map)
+        dot:setVirtual(true)
+        dot:setPhantom(true)
+        dot:setFocusable(false)
+        dot:setSize({ width = 1, height = 1 })
+        dot:addAnchor(AnchorTop, 'parent', AnchorTop)
+        dot:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        dot:setMarginLeft(index)
+        dot:setItemId(id)
+        dot:setOpacity(0.05)
+        scheduleEvent(function()
+            if not dot:isDestroyed() then
+                dot:destroy()
+            end
+        end, 20000)
+    end
+end
+
 local function clear(map)
     if ending then
         removeEvent(ending)
@@ -98,7 +128,8 @@ local function look(opening)
         map:setShader(name, opening and OPENING or 0, 0)
         current = name
     end
-    event = scheduleEvent(function() look(opening and not name) end, (name or failed) and CHECK or 30)
+    -- (a shader that comes late comes without the way through: he is there already)
+    event = scheduleEvent(function() look() end, (name or failed) and CHECK or 30)
 end
 
 local function fallOut(map)
@@ -136,6 +167,7 @@ local function onMove(player, pos, old)
         shaderFor(map, HOLE)
         shaderFor(map, WORMHOLE)
         shaderFor(map, TEMPLE)
+        loadFloor(map)
     end
 end
 

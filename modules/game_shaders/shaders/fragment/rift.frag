@@ -1,16 +1,18 @@
-// The hunts' hub, Thais round the black hole (rift.lua): the city as a
-// simulation that is coming apart. The hole is a picture on the map, its light
-// and its ring are drawn again here, in the screen's own pixels and not the
-// map's (32 to a tile). What it does to the rest:
-//  - a cold, faded light, as in a world behind the world; what is bright and
-//    full of colour (the portals) keeps its own
-//  - every nine seconds a ripple runs from the edge into the hole, bends what
-//    it passes and leaves broken lines behind it for a moment
-//  - here and there the houses wear thin and show the lines they are made of
+// The hunts' hub, Thais round the black hole (rift.lua): a city a little out of
+// the world. The hole is a picture on the map, its light and its ring are drawn
+// again here, in the screen's own pixels and not the map's (32 to a tile). What
+// it does to the rest is barely there: the ground stands still and nothing
+// blinks (the owner, 2026-12-24, who played it: "ta muito forte o efeito do
+// buraco negro quando da o tp", "tem q suavizar la dentro tbm"):
+//  - a light a little colder; what is bright and full of colour (the portals)
+//    keeps its own
+//  - here and there the houses wear thin and let the lines they are made of
+//    through, that come and go in seconds
 //  - ash that drifts through the air
-// And for a moment, on both sides, the way through the hole: the picture opens
-// in a circle round the player, drawn a little into its edge (u_Opacity goes
-// from 0 to 1 meanwhile, UIMap:setShader's fade).
+// And for a moment, on both sides, the way through the hole: the picture leans
+// to the player and its far parts are a little darker, and both let go
+// (u_Opacity goes from 0 to 1 meanwhile, UIMap:setShader's fade). It is never
+// black, or the screen flashes at every teleport.
 // rift.lua writes in front: DIM, the tiles of the frame, HOLE, the tile of the
 // hole's middle (both vec2), and SIDE, the map's pixels to a tile; CRISP where
 // the map is drawn smooth (sharper here than the plain way); and one of these
@@ -30,24 +32,33 @@ uniform vec2 u_MapCenterCoord; // the player, in the frame
 uniform vec2 u_MapGlobalCoord;
 varying vec2 v_TexCoord;
 
-const float EVERY = 9.0;   // seconds from a ripple to the next
-const float FROM = 54.0;   // tiles from the hole where it begins
-
 vec2 hole;                 // the hole's middle in the frame, in tiles
 
-// the way through: where p is seen from, and in `shade` how much light gets
-// here (x) and the thin ring on the edge (y)
-vec2 through(vec2 p, out vec2 shade)
+// where the player is
+vec2 centre() { return vec2(u_MapCenterCoord.x, 1.0 - u_MapCenterCoord.y) * DIM - hole; }
+
+// Is he in the place yet? For a picture or two after a teleport the map is still
+// the one he comes from: it stays as it was, or it would be the city in the dark.
+bool here()
 {
-    vec2 me = vec2(u_MapCenterCoord.x, 1.0 - u_MapCenterCoord.y) * DIM - hole;
+    vec2 me = abs(centre());
+#if defined(TEMPLE)
+    return me.x < 8.0 && me.y < 8.0;
+#elif defined(WORMHOLE)
+    return me.x < WORMHOLE + 40.0 && me.y < 20.0;
+#else
+    return me.x < 80.0 && me.y < 80.0;
+#endif
+}
+
+// the way through: where p is seen from, and in `shade` how much light gets here
+vec2 through(vec2 p, out float shade)
+{
+    vec2 me = centre();
     vec2 q = p - me;
-    float t = u_Opacity, s = length(q);
-    float mouth = 19.0 * t * t * (0.35 + 0.65 * t);
-    float in_ = mouth - s, late = 1.0 - smoothstep(0.55, 1.0, t);
-    shade = vec2(smoothstep(0.0, 0.9, in_), exp(-in_ * in_ * 160.0) * late);
-    float drawn = exp(-max(in_, 0.0) * 0.55) * late;
-    float a = drawn * 0.5;
-    return me + mat2(cos(a), sin(a), -sin(a), cos(a)) * q * (1.0 - 0.45 * drawn);
+    float left = (1.0 - u_Opacity) * (1.0 - u_Opacity), s = length(q);
+    shade = 1.0 - 0.30 * left * smoothstep(1.5, 9.0, s);
+    return me + q * (1.0 - 0.06 * left * exp(-s * s * 0.03));
 }
 
 float hash(vec2 p)
@@ -139,11 +150,11 @@ vec3 space(vec2 p, vec3 tint)
     return c + vec3(0.86, 0.88, 1.0) * (stars(far, 1.5, 3.0) * 0.55 + stars(p + vec2(u_Time * 0.28, 0.0), 2.6, 17.0) * 0.95);
 }
 
-// the light that runs along the tube, one wave after another: 0..1 at u
+// the light that goes along the tube, one long wave after another: 0..0.3 at u
 float wave(float u)
 {
-    float w = fract((u - u_Time * 5.0) / 15.0);
-    return pow(w, 6.0) * (1.0 - smoothstep(0.86, 1.0, w));
+    float w = fract((u - u_Time * 2.0) / 24.0);
+    return 0.5 * w * w * w * w * (1.0 - smoothstep(0.66, 1.0, w));
 }
 
 vec3 tunnel(vec2 p)
@@ -222,9 +233,9 @@ vec3 tunnel(vec2 p)
         c = way;
     }
     float rail = abs(over);
-    float dash = 0.5 + 0.5 * sin((p.x - u_Time * 1.6) * 3.14159); // it runs forward too
-    c = mix(c, bright * (0.62 + 0.38 * dash + 0.5 * wave(p.x)), line(rail, 0.018));
-    c += tint * exp(-rail * 7.0) * (0.20 + 0.12 * dash + 0.4 * wave(p.x));
+    float dash = 0.5 + 0.5 * sin((p.x - u_Time * 0.8) * 1.5708); // it goes forward too
+    c = mix(c, bright * (0.74 + 0.14 * dash + 0.5 * wave(p.x)), line(rail, 0.018));
+    c += tint * exp(-rail * 7.0) * (0.24 + 0.04 * dash + 0.4 * wave(p.x));
     return c;
 }
 #endif
@@ -235,7 +246,11 @@ void main()
     vec2 first = vec2(u_MapGlobalCoord.x, -u_MapGlobalCoord.y) * DIM.y;
     hole = HOLE - 0.5 - first;
     vec2 p = vec2(v_TexCoord.x, 1.0 - v_TexCoord.y) * DIM - hole;
-    vec2 shade = vec2(1.0, 0.0);
+    if (!here()) {
+        gl_FragColor = vec4(town(p), 1.0);
+        return;
+    }
+    float shade = 1.0;
     if (u_Opacity < 1.0)
         p = through(p, shade);
 #if defined(TEMPLE)
@@ -258,23 +273,7 @@ void main()
     vec2 out_ = p / max(r, 0.001);
     float far = smoothstep(4.5, 7.0, r); // the hole's own place stays clean
 
-    // the ripple
-    float front = FROM * (1.0 - fract(u_Time / EVERY));
-    float d = r - front;
-    float ripple = exp(-d * d * 5.0);
-    vec2 q = p + out_ * ripple * 0.17 * far;
-
-    // behind it lines that jump, and far fewer at any other time
-    float beat = floor(u_Time * 12.0);
-    float behind = step(0.0, d) * exp(-d * 0.55);
-    float torn = step(hash(vec2(floor(p.x / 3.0) + beat * 0.37, floor(p.y * 4.0) - beat)), (0.002 + 0.14 * behind) * far);
-    q.x += torn * (hash(vec2(floor(p.y * 4.0), beat)) - 0.5) * 0.7;
-    vec3 c = sharp(q);
-    float split = (0.05 * ripple + 0.09 * torn) * far;
-    if (split > 0.004) {
-        c.r = town(q + vec2(split, 0.0)).r;
-        c.b = town(q - vec2(split, 0.0)).b;
-    }
+    vec3 c = sharp(p);
 
     // what keeps its colour
     float top = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b));
@@ -282,22 +281,21 @@ void main()
 
     // the cold light
     float l = light(c);
-    vec3 cold = mix(vec3(l), c, 0.50) * vec3(0.80, 0.86, 1.04);
-    cold = mix(cold, cold * cold * 1.25, 0.35);
+    vec3 cold = mix(vec3(l), c, 0.74) * vec3(0.91, 0.94, 1.02);
     c = mix(cold, c, max(own, 1.0 - far));
 
     // where the walls wear thin
     vec2 block = floor(p * 4.0) / 4.0;
-    float thin = noise(block * 0.42 + vec2(u_Time * 0.05, -u_Time * 0.035)) + (hash(block + floor(u_Time * 3.0)) - 0.5) * 0.08;
-    thin = step(0.90 - 0.10 * behind, thin) * smoothstep(8.0, 9.0, r) * (1.0 - own);
+    float thin = noise(block * 0.42 + vec2(u_Time * 0.05, -u_Time * 0.035));
+    thin = 0.50 * smoothstep(0.87, 0.95, thin) * smoothstep(8.0, 9.0, r) * (1.0 - own);
     // never where the player stands and looks
-    vec2 me = vec2(u_MapCenterCoord.x, 1.0 - u_MapCenterCoord.y) * DIM - hole;
-    thin *= step(2.5, length(block - me));
+    vec2 me = centre();
+    thin *= smoothstep(2.5, 4.0, length(block - me));
     if (thin > 0.0) {
-        float edge = abs(l - light(town(q + vec2(0.07, 0.0)))) + abs(l - light(town(q + vec2(0.0, 0.07))));
+        float edge = abs(l - light(town(p + vec2(0.07, 0.0)))) + abs(l - light(town(p + vec2(0.0, 0.07))));
         vec2 grid = abs(fract(p + 0.5) - 0.5);
         float line = 1.0 - smoothstep(0.02, 0.045, min(grid.x, grid.y));
-        c = vec3(0.030, 0.022, 0.060) + c * 0.16 + vec3(0.62, 0.55, 1.0) * (edge * 1.1 + line * 0.16);
+        c = mix(c, vec3(0.030, 0.022, 0.060) + c * 0.16 + vec3(0.62, 0.55, 1.0) * (edge * 1.1 + line * 0.16), thin);
     }
 
     // the hole itself: a black circle, a thin ring of light and a fainter one,
@@ -322,10 +320,9 @@ void main()
         c = mix(own_, c, smoothstep(1.72, 2.0, r));
     }
 
-    // the ripple's own faint light, and the ash
-    c += vec3(0.30, 0.24, 0.52) * ripple * 0.30 * far;
-    c += vec3(0.80, 0.84, 1.0) * (ash(p, 1.7, 0.0) * 0.55 + ash(p * 1.35, 2.3, 21.0) * 0.35) * smoothstep(1.6, 4.0, r);
+    // the ash
+    c += vec3(0.80, 0.84, 1.0) * (ash(p, 1.7, 0.0) * 0.30 + ash(p * 1.35, 2.3, 21.0) * 0.18) * smoothstep(1.6, 4.0, r);
 
 #endif
-    gl_FragColor = vec4(c * shade.x + vec3(0.90, 0.82, 1.0) * shade.y, 1.0);
+    gl_FragColor = vec4(c * shade, 1.0);
 }
