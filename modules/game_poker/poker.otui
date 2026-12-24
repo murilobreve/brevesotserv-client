@@ -136,6 +136,14 @@ PokerSpeech < UILabel
   phantom: true
   focusable: false
 
+// what the table costs, over the dealer's head
+PokerBlinds < UILabel
+  font: verdana-11px-rounded
+  color: #ffd93b
+  text-auto-resize: true
+  phantom: true
+  focusable: false
+
 // ------------------------------------------------------------- the table's line
 PokerBar < HudCard
   size: 460 28
@@ -152,22 +160,15 @@ PokerBar < HudCard
     text-align: center
 
   HudTitle
-    id: blinds
+    id: about
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
     color: #e8c77a
 
-  HudQuiet
-    id: leave
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: -6
-
   HudLine
     id: record
-    anchors.right: leave.left
+    anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 4
     color: #c0c0c0
 
 // ------------------------------------------------------------- the hand
@@ -286,11 +287,21 @@ PokerHand < UIWidget
     image-smooth: true
     phantom: true
 
+  // getting up, right of the box: one place, whatever goes on
+  HudButton
+    id: leave
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: 24
+    padding: 0 6
+    text-auto-resize: false
+
   // what is asked of him, what he has, and a button for each thing he may do
   HudCard
     id: prompt
-    anchors.right: parent.right
+    anchors.right: leave.left
     anchors.bottom: parent.bottom
+    margin-right: 6
     padding: 7 8
     border-color: #60f860
 

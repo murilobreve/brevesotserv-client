@@ -45,7 +45,7 @@ local EXIT_FLAG = 15 -- the minimap's red arrow down: the hall's door
 local HOLD_MS = 260 -- a key held down is one press
 
 local state, stateAt = nil, 0
-local hud, hand, signs, stakes -- the boxes over the map
+local hud, hand, quit, signs, stakes -- the boxes over the map
 local onTable = {} -- name -> the widget attached to a tile
 local picked = 1 -- the card chosen in the hand
 local covered = false -- it will be played face down
@@ -318,11 +318,9 @@ local function pop(picture, dx, dy, width, stay)
         local at = g_clock.millis() - start
         local scale = 1
         if at < 130 then
-            scale = 0.3 + 0.95 * at / 130
+            scale = 0.5 + 0.6 * at / 130
         elseif at < 230 then
-            scale = 1.25 - 0.25 * (at - 130) / 100
-        elseif at < 700 then
-            scale = 1 + 0.03 * math.sin(at / 25) -- it shakes
+            scale = 1.1 - 0.1 * (at - 130) / 100
         end
         local full = tileSize() * width * scale
         widget:setSize({ width = math.floor(full), height = math.floor(full * 0.33) })
@@ -461,14 +459,24 @@ local function askLeave()
             leaveBox = nil
         end
     end
-    local text = state.pot and state.pot > 0 and L('Levantar agora entrega a partida e o gold da mesa. Levantar mesmo assim?')
-        or L('Levantar agora entrega a partida ao outro lado. Levantar mesmo assim?')
+    -- (against bots there is nothing to lose, nobody is left waiting)
+    local people = 0
+    for seat = 1, 4 do
+        local entry = state.seats and state.seats[seat]
+        people = people + ((entry and not entry.bot) and 1 or 0)
+    end
+    if people < 2 and (state.pot or 0) == 0 then
+        send({ a = 'stand' })
+        return
+    end
+    local text = state.pot and state.pot > 0 and L('Desistir? O outro lado leva a partida e o gold da mesa.')
+        or L('Desistir? O outro lado leva a partida.')
     leaveBox = displayGeneralBox(L('Truco'), text, {
-        { text = L('Levantar'), callback = function()
+        { text = L('Desistir'), callback = function()
             close()
             send({ a = 'stand' })
         end },
-        { text = L('Ficar'), callback = close },
+        { text = L('Continuar'), callback = close },
         anchor = AnchorHorizontalCenter,
     }, nil, close)
 end
@@ -506,7 +514,7 @@ local function drawScore()
         return
     end
     -- (between two games there is no score, nor with the chairs empty: only
-    -- who sits there keeps the box, for the stake and Levantar)
+    -- who sits there keeps the box, for the stake)
     local seated = false
     for seat = 1, 4 do
         seated = seated or (state and state.seats and state.seats[seat]) and true or false
@@ -555,7 +563,7 @@ local function drawScore()
     hud.manilha:setText((state.phase == 'play' and state.manilha) and L('Manilha: %s', RANK_NAMES[state.manilha]) or '')
     -- the points in the middle, so both sides are as wide as the wider one
     local left = 54 + hud.manilha:getTextSize().width + 10 + hud.us:getTextSize().width
-    local right = hud.them:getTextSize().width + 14 + hud.worth:getTextSize().width + hud.leave:getWidth()
+    local right = hud.them:getTextSize().width + 14 + hud.worth:getTextSize().width
     local width = 2 * (math.max(left, right) + 24) + hud.points:getTextSize().width
     if width > panel:getWidth() - 8 then
         hud.manilha:setText('')
@@ -572,16 +580,6 @@ local function drawScore()
         local dot = hud.rounds:getChildById('round' .. index)
         dot:setVisible(state.phase == 'play')
         dot:setBackgroundColor(winner == nil and '#1c1c1c' or (winner == 0 and TIED or (winner == mine and OURS or THEIRS)))
-    end
-    local quit = hud.leave
-    quit:setVisible(state.me ~= nil)
-    quit:setText(L('Levantar'))
-    quit.onClick = function()
-        if state and state.phase == 'play' then
-            askLeave()
-        else
-            send({ a = 'stand' })
-        end
     end
 end
 
@@ -620,7 +618,7 @@ local function choices()
             return keys, state.stake > 0 and L('A mesa vale %s gold por jogador', shortGold(state.stake)) or L('Jogar?'), NOTE
         end
         if state.stake == 0 and count < 4 then
-            keys.space = { count == 1 and L('chamar o pessoal da taverna') or L('completar a mesa (2 x 2)'), function() send({ a = 'bots' }) end }
+            keys.space = { count == 1 and L('chamar um bot') or L('completar com bots (2 x 2)'), function() send({ a = 'bots' }) end }
         end
         if state.startIn then
             keys.up = { L('já!'), function() send({ a = 'go' }) end }
@@ -748,12 +746,16 @@ local function handScale()
     return math.max(0.55, math.min(1, mapPanel():getHeight() / 540))
 end
 
--- a column of buttons right of the keys, or over them in a narrow window
-local function beside(column)
+-- a column of buttons right of the keys, or over them in a narrow window. It
+-- stays where the widest keys of the match put it: a button does not move away
+-- from the mouse when the turn passes
+local reach = 216 -- (his turn: four keys)
+local function beside(column, above)
     local free = mapPanel():getWidth() / 2 - column:getWidth() / 2 - 4
-    local wanted = math.max(230, hand.prompt:getWidth() / 2 + column:getWidth() / 2 + 8)
+    reach = math.max(reach, hand.prompt:getWidth() / 2)
+    local wanted = reach + column:getWidth() / 2 + 8
     column:setMarginLeft(math.floor(math.min(free, wanted)))
-    column:setMarginBottom(hand:getMarginBottom() + (wanted > free and hand:getHeight() + 4 or 0))
+    column:setMarginBottom(hand:getMarginBottom() + (wanted > free and hand:getHeight() + 4 or 0) + (above or 0))
 end
 
 local function drawHand()
@@ -809,6 +811,23 @@ local function drawHand()
     hand:raise() -- (a notice that comes later lies under it)
     hand:setMarginBottom(6)
 
+    -- giving up, while there is a match (before and after it "levantar" is one
+    -- of the keys). Not in the box: it grows on his turn, and a key would be
+    -- under the mouse that was going to the button
+    if state.phase == 'play' then
+        if not alive(quit) then
+            quit = g_ui.createWidget('TrucoQuit', panel)
+            quit:setText(L('Desistir'))
+            quit:addAnchor(AnchorBottom, 'parent', AnchorBottom)
+            quit:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
+            quit.onClick = askLeave
+        end
+        beside(quit)
+    elseif alive(quit) then
+        quit:destroy()
+        quit = nil
+    end
+
     -- the signs, with a partner at the table
     local partner = state.me and state.phase == 'play' and state.seats and state.seats[(state.me + 1) % 4 + 1]
     if partner and not partner.bot then
@@ -824,7 +843,7 @@ local function drawHand()
                 end
             end
         end
-        beside(signs)
+        beside(signs, quit:getHeight() + 4)
     elseif alive(signs) then
         signs:destroy()
         signs = nil
@@ -862,6 +881,11 @@ local function clearHand()
         hand:destroy()
     end
     hand = nil
+    reach = 216 -- (his turn: four keys)
+    if alive(quit) then
+        quit:destroy()
+    end
+    quit = nil
     if alive(signs) then
         signs:destroy()
     end
@@ -1028,9 +1052,11 @@ local function onOpcode(protocol, opcode, data)
             picked, covered = 1, false
         end
         lastHand = data.phase == 'play' and data.vira or nil
-        if data.phase == 'over' and not (before and before.phase == 'over') and data.at then
+        -- (shouted at whoever saw the match end: not at who gave it up, whom the
+        -- table let go of first, nor at who walks by a match already over)
+        if data.phase == 'over' and before and before.phase ~= 'over' and data.at then
             local won = data.me == nil or data.winner == teamOf(data.me)
-            pop(won and 'vitoria' or 'derrota', 0, 0, 3.6, 2200)
+            pop(won and 'vitoria' or 'derrota', 0, 0, 2.5, 2000)
         end
         if data.me then
             comeCloser()
@@ -1051,7 +1077,7 @@ local function onOpcode(protocol, opcode, data)
     elseif data.cry then
         if state and STEP[data.s] then
             local big = data.cry ~= 'desce' and data.cry ~= 'corro' and data.cry ~= 'joga'
-            pop(data.cry, STEP[data.s][1] * 2, STEP[data.s][2] * 2, big and 2.9 or 1.9, big and 1300 or 900)
+            pop(data.cry, STEP[data.s][1] * 2, STEP[data.s][2] * 2, big and 2 or 1.4, big and 1200 or 900)
         end
     elseif data.sign then
         local word = L(SIGNS[data.n] or '')

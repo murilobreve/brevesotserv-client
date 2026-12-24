@@ -149,6 +149,85 @@ for _, id in ipairs(gpath) do gset[id] = true end
 check(G.awake(board, gset)[grande.id], 'the path to a Grande Mito awakens it')
 check(G.count(G.connected(board, gset, start)) == G.count(gset), 'one piece')
 
+-- one click: a point's way, a bonus on, the same click off. Two thousand
+-- random boards: the way is made of points beside tied ones and turns the
+-- bonus on; turned off, it is off, every other bonus is still on (a Grande
+-- Mito may lose a petal), all in one piece, and no point is left hanging
+do
+    math.randomseed(20261224)
+    local cells = board.cellList
+    local voices = {}
+    for voc in pairs(board.starts) do voices[#voices + 1] = voc end
+    table.sort(voices)
+    local turned, refused, back, kept = 0, 0, 0, 0
+    for round = 1, 2000 do
+        local first = board.starts[voices[math.random(#voices)]]
+        local set = { [first] = true }
+        local cost = 0
+        for _ = 1, math.random(0, 5) do
+            local cell = cells[math.random(#cells)]
+            if cell.kind ~= 'grande' or #cell.nbr == 6 then
+                local way = G.pathTo(board, set, cell.id, first)
+                for _, id in ipairs(way) do set[id] = true end
+                cost = cost + #way
+            end
+        end
+        check(G.cost(set, first) == cost, 'each point of a way is a new one')
+        for _ = 1, math.random(0, 6) do -- single points too
+            local near = G.toList(G.tieable(board, set, first))
+            set[near[math.random(#near)]] = true
+        end
+        local knots = board.knotList
+        local far = knots[math.random(#knots)].id
+        local step = G.wayTo(board, set, far, first)
+        check((#step == 0) == (set[far] == true) and (set[far] or step[#step] == far), 'the way to a point ends on it')
+        local before = G.awake(board, set)
+        local cell = cells[math.random(#cells)]
+        if (cell.kind ~= 'grande' or #cell.nbr == 6) and not before[cell.id] then
+            local on = G.copy(set)
+            for _, id in ipairs(G.pathTo(board, set, cell.id, first)) do
+                check(G.tieable(board, on, first)[id], 'each step beside a tied point')
+                on[id] = true
+            end
+            local awakeOn = G.awake(board, on)
+            check(awakeOn[cell.id], 'one click turns it on')
+            local off = G.turnOff(board, on, cell.id, first)
+            if off then
+                turned = turned + 1
+                local now = G.awake(board, off)
+                check(not now[cell.id], 'the same click turns it off')
+                check(G.count(G.connected(board, off, first)) == G.count(off) and off[first], 'one piece, with the first point')
+                local lost = {}
+                for id in pairs(awakeOn) do
+                    if not now[id] then lost[#lost + 1] = id end
+                end
+                for _, id in ipairs(lost) do
+                    local other = board.cells[id]
+                    local petal, great = false, other.kind == 'grande'
+                    for _, n in ipairs(other.nbr) do
+                        petal = petal or n == cell.id
+                    end
+                    check(id == cell.id or great or (cell.kind == 'grande' and petal), 'another bonus went: ' .. id)
+                end
+                for id in pairs(off) do check(on[id], 'nothing new') end
+                -- (a way that also closed another ring leaves that bonus on)
+                local more = false
+                for id in pairs(now) do more = more or not before[id] end
+                if G.count(off) <= G.count(set) then
+                    back = back + 1
+                elseif not more then
+                    -- (a way that joined two loose branches: part of a loop now)
+                    kept = kept + 1
+                end
+            else
+                refused = refused + 1
+            end
+        end
+    end
+    check(turned > 1000 and refused < 50 and kept < turned * 0.03, string.format('%d turned off, %d refused, %d kept points', turned, refused, kept))
+    print(string.format('one click: %d turned on and off, %d gave every point back, %d had closed another bonus on the way, %d joined a loop', turned, back, turned - back - kept, kept))
+end
+
 -- a knot's bonus: a third of each cell's tema
 local k = board.knots[ring[2]]
 local bonus = G.knotBonus(board, ring[2])

@@ -1988,9 +1988,7 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
 
     if (mode == MessageModes.Say or mode == MessageModes.Whisper or mode == MessageModes.Yell or mode == MessageModes.Spell or
         mode == MessageModes.MonsterSay or mode == MessageModes.MonsterYell or mode == MessageModes.NpcFrom or mode ==
-        MessageModes.BarkLow or mode == MessageModes.BarkLoud or mode == MessageModes.NpcFromStartBlock) and creaturePos
-        -- your own spell words would sit over your character the whole fight
-        and not (mode == MessageModes.Spell and name == g_game.getCharacterName()) then
+        MessageModes.BarkLow or mode == MessageModes.BarkLoud or mode == MessageModes.NpcFromStartBlock) and creaturePos then
         local staticText = StaticText.create()
         local staticMessage = message
         if isNpcMode then

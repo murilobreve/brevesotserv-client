@@ -221,7 +221,7 @@ function WIKI_BUILDERS.ascensaoinfo(parent)
     tableOf(parent, { 128, 380 }, nil, {
         { { en and 'By level' or T('Pelo level'), WARM }, table.concat(marks, ', ') .. (en and ' (in between, a point every few levels)' or T(' (entre eles, um ponto a cada poucos levels)')) },
         { { en and 'Extra points' or T('Pontos extras'), WARM }, (en and '+1 point each, once: ' or T('+1 ponto cada, uma vez: ')) .. table.concat(deeds, ', ') .. '.' },
-        { { en and 'Respec' or T('Refazer'), WARM }, en and 'Free, at any time out of combat and outside boss rooms and events. Three saved builds, 10 s between two swaps.' or T('Grátis, a qualquer hora fora de combate, de salas de boss e de eventos. Três builds salvas, 10 s entre duas trocas.') },
+        { { en and 'Respec' or T('Refazer'), WARM }, en and 'Free, even in combat, outside boss rooms and events. Three saved builds.' or T('Grátis, até em combate, fora de salas de boss e de eventos. Três builds salvas.') },
         { { en and 'Codes' or T('Códigos'), WARM }, en and 'Every build has a code: Copy code and Paste code in the window; !opus <code> in chat shows it to whoever is near.' or T('Toda build tem um código: Copiar código e Colar código na janela; !opus <código> no chat mostra a build para quem está perto.') },
         { { en and 'Open' or T('Abrir'), WARM }, en and '!opus, or Opus in the Mythos Menu.' or T('!opus, ou Opus no Menu Mythos.') },
     })

@@ -253,29 +253,79 @@ end
 -- kind of layer it is (a row of game_paperdolls' equipment_shades.lua: main
 -- colour classes as bits, low, high and gain in hundredths, skin). There are
 -- thousands of combinations and a player sees a few: each is made the first
--- time it is asked for, one every DOLL_PACE ms, so that a crowd coming into
--- view does not stop the game.
-local DOLL_PACE = 15
-local DOLL_WAIT = 5000 -- ms after which one that did not come out is given up
-local dollQueue, dollEvent = {}, nil
-local dollMade = {} -- name -> when it was asked of the engine; true once it is there; false given up
+-- time it is asked for, a handful at a time, so that a crowd coming into view
+-- does not stop the game. How long one takes is the card's: a few ms, or a
+-- tenth of a second and more in a browser. Whoever waits is never forgotten
+-- (until 2026-12-24 one not out in 5 s was given up for good: with a slow
+-- card, a third of a crowd's pieces).
+local DOLL_LOOK = 15 -- ms between two looks at whether the handful is out
+local DOLL_QUICK = 60 -- ms: out sooner than this, the next handful is twice as big
+local DOLL_SLOW = 100 -- ms: later than this, half as big, after a rest as long as it took
+local DOLL_REST = 200 -- ms, that rest at most
+local DOLL_HAND = 8 -- in one handful, at most
+local DOLL_DONE = 'Figure shader' -- an empty one: "<name> done" is another name for it, given after the engine tried <name>
+local dollQueue, dollEvent, dollNow = {}, nil, nil
+local dollHand = 1
+local dollMade = {} -- name -> 0 while it waits, true once it is there, false when the card could not make it
+local dollCount = 0 -- handfuls that came out
 
 local function hundredths(n)
     return string.format('%d.%02d', math.floor(n / 100), n % 100)
 end
 
-local function makeDollShader()
+local function makeDollShaders()
     dollEvent = nil
-    local wanted = table.remove(dollQueue, 1)
-    if not wanted then
+    if dollNow then
+        if not g_shaders.getShader(dollNow.done) then
+            dollEvent = scheduleEvent(makeDollShaders, DOLL_LOOK)
+            return
+        end
+        for _, name in ipairs(dollNow.names) do
+            dollMade[name] = g_shaders.getShader(name) ~= nil
+        end
+        dollCount = dollCount + 1
+        local took = g_clock.millis() - dollNow.at
+        dollNow = nil
+        if took > DOLL_SLOW then
+            dollHand = math.max(1, math.floor(dollHand / 2))
+            dollEvent = #dollQueue > 0 and scheduleEvent(makeDollShaders, math.min(took, DOLL_REST)) or nil
+            return
+        elseif took < DOLL_QUICK then
+            dollHand = math.min(dollHand * 2, DOLL_HAND)
+        end
+    end
+    if #dollQueue == 0 then
         return
     end
-    g_shaders.createFragmentShaderFromCode(wanted.name, wanted.defines .. raritySource, false)
-    g_shaders.setupOutfitShader(wanted.name)
-    dollMade[wanted.name] = g_clock.millis()
-    if #dollQueue > 0 then
-        dollEvent = scheduleEvent(makeDollShader, DOLL_PACE)
+    local names = {}
+    for i = 1, math.min(dollHand, #dollQueue) do
+        local wanted = table.remove(dollQueue, 1)
+        g_shaders.createFragmentShaderFromCode(wanted.name, wanted.code, false)
+        g_shaders.setupOutfitShader(wanted.name)
+        names[i] = wanted.name
     end
+    dollNow = { names = names, done = names[#names] .. ' done', at = g_clock.millis() }
+    g_shaders.aliasShader(dollNow.done, DOLL_DONE)
+    dollEvent = scheduleEvent(makeDollShaders, DOLL_LOOK)
+end
+
+-- name, whether it is there; nil: the card could not make it. `code` is
+-- asked for once
+local function askDollShader(name, code)
+    local made = dollMade[name]
+    if made == false then
+        return nil
+    elseif made == nil then
+        dollMade[name] = 0
+        dollQueue[#dollQueue + 1] = { name = name, code = code() }
+        dollEvent = dollEvent or scheduleEvent(makeDollShaders, 1)
+    end
+    return name, made == true
+end
+
+-- moves when figure shaders came out: who waits for one looks again then
+function dollShadersMade()
+    return dollCount
 end
 
 -- The name of that shader and whether it is ready; not ready: ask again in a
@@ -288,12 +338,7 @@ function rarityDollShader(grade, theme, second, shade)
     theme = grade >= 4 and theme or 0
     second = grade == 5 and second or 0
     local name = string.format('Rarity Doll - %d%d%d - %s', grade, theme, second, table.concat(shade, ' ', 1, 5))
-    local made = dollMade[name]
-    if made == true then
-        return name, true
-    elseif made == false then
-        return nil
-    elseif made == nil then
+    return askDollShader(name, function()
         local defines = { '#define GRADE ' .. grade, '#define THEME ' .. theme, '#define SECOND ' .. second }
         for class = 0, 5 do
             defines[#defines + 1] = '#define MAIN' .. class .. ' ' .. math.floor(shade[1] / 2 ^ class) % 2
@@ -302,28 +347,16 @@ function rarityDollShader(grade, theme, second, shade)
         defines[#defines + 1] = '#define HIGH ' .. hundredths(shade[3])
         defines[#defines + 1] = '#define GAIN ' .. hundredths(shade[4])
         defines[#defines + 1] = '#define SKIN ' .. shade[5] .. '\n'
-        dollMade[name] = 0
-        dollQueue[#dollQueue + 1] = { name = name, defines = table.concat(defines, '\n') }
-        dollEvent = dollEvent or scheduleEvent(makeDollShader, DOLL_PACE)
-        return name, false
-    end
-    -- asked of the engine, which makes it on its own thread
-    if made > 0 then
-        if g_shaders.getShader(name) then
-            dollMade[name] = true
-            return name, true
-        elseif g_clock.millis() - made > DOLL_WAIT then
-            dollMade[name] = false
-            return nil
-        end
-    end
-    return name, false
+        return table.concat(defines, '\n') .. raritySource
+    end)
 end
 
 -- Unique items (gamelib/uniqueitems.lua): one source, a shader per item,
 -- "Unique - <key>" and "Unique - <key> - Doll" (the piece worn on a paper
--- doll figure). The style and the four colours of each go in as #defines.
+-- doll figure, made when one is first seen). The style and the four colours
+-- of each go in as #defines.
 local UNIQUE_ITEM_SOURCE = 'shaders/fragment/unique_item.frag'
+local uniqueDolls = {} -- key -> the source of its figure's shader
 
 local function glslColour(colour)
     -- (never tostring: a locale with a decimal comma would break the shader)
@@ -352,9 +385,30 @@ local function registerUniqueItemShaders()
         local name = UniqueItems.shader(look.key)
         g_shaders.createFragmentShaderFromCode(name, defines .. source, false)
         g_shaders.setupOutfitShader(name)
-        g_shaders.createFragmentShaderFromCode(name .. ' - Doll', '#define DOLL 1\n' .. defines .. source, false)
-        g_shaders.setupOutfitShader(name .. ' - Doll')
+        uniqueDolls[look.key] = '#define DOLL 1\n' .. defines .. source
     end
+end
+
+-- as rarityDollShader, for a unique item
+function uniqueDollShader(key)
+    local code = uniqueDolls[key]
+    if not code then
+        return nil
+    end
+    return askDollShader(UniqueItems.shader(key, true), function()
+        return code
+    end)
+end
+
+-- The engine makes the shaders on its drawing thread, one after the other: in
+-- a browser with a slow card that is many seconds, with nothing drawn and the
+-- game going on. A thing takes its shader when it arrives, by name: the rare
+-- items already on the floor stayed plain for whoever came in before theirs
+-- was made (2026-12-24). The character list waits for this one, the last.
+local ALL_MADE = 'All shaders made'
+
+function shadersReady()
+    return g_shaders.getShader(ALL_MADE) ~= nil
 end
 
 ShaderController = Controller:new()
@@ -377,6 +431,8 @@ function ShaderController:onInit()
     for _, opts in pairs(TEXT_SHADERS) do
         registerShader(opts, 'setupTextShader')
     end
+    g_shaders.createShader(DOLL_DONE)
+    g_shaders.createShader(ALL_MADE)
 
     Keybind.new('Windows', 'show/hide Shader Windows', HOTKEY, '')
     Keybind.bind('Windows', 'show/hide Shader Windows', {

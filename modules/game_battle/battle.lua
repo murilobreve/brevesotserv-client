@@ -12,6 +12,25 @@ local onBattleButtonHoverChange, onBattleButtonMouseRelease
 BattleListInstance = nil
 BattleButtonPool = nil
 
+-- When a boss throws the character, or jumps itself, the server sends the
+-- creatures again and they come without their square, while the fight goes on:
+-- whoever is attacked (or followed) gets it back at once, whether the list
+-- shows him, hides him or is closed
+local SQUARE_EVERY = 200 -- ms, for what tells nobody (a single tile sent again)
+local squareEvent
+
+local function keepSquare()
+    local colors = UICreatureButton.getCreatureButtonColors()
+    local creature, color = g_game.getAttackingCreature(), colors.onTargeted
+    if not creature then
+        creature, color = g_game.getFollowingCreature(), colors.onFollowed
+    end
+    if creature and not creature:isStaticSquareVisible() then
+        creature:showStaticSquare(color.notHovered)
+        lastCreatureSelected = creature
+    end
+end
+
 -- Utility functions
 function tableCopy(t)
     if type(t) ~= "table" then return t end
@@ -1592,9 +1611,12 @@ function init()
     connect(g_game, {
         onAttackingCreatureChange = onAttack,
         onFollowingCreatureChange = onFollow,
+        onTeleport = keepSquare,
         onGameEnd = onGameEnd,
         onGameStart = onGameStart
     })
+    connect(Creature, { onAppear = keepSquare })
+    squareEvent = cycleEvent(keepSquare, SQUARE_EVERY)
 
     -- Setup context menu
     local contextMenuButton = battleWindow:recursiveGetChildById('contextMenuButton')
@@ -2758,9 +2780,13 @@ function terminate() -- Terminating the Module (unload)
     disconnect(g_game, {
         onAttackingCreatureChange = onAttack,
         onFollowingCreatureChange = onFollow,
+        onTeleport = keepSquare,
         onGameEnd = onGameEnd,
         onGameStart = onGameStart
     })
+    disconnect(Creature, { onAppear = keepSquare })
+    removeEvent(squareEvent)
+    squareEvent = nil
     disconnecting()
     
     -- Reset connection state
