@@ -2,14 +2,18 @@
 -- arrival (extended opcode 143, JSON { x, y, z, name }: hunt_tasks/
 -- 05_teleport.lua, HuntTaskTeleport.markArrival) and the minimap shows the
 -- teleport icon there, so the way back to the Voltar is easy to find. One
--- mark at a time: the next teleport moves it. It stays while the character
--- is online and goes away at logout (a temporary flag, not saved).
+-- mark at a time: the next teleport moves it. It is put away while the
+-- character is out of that hunt, and forgotten at logout (a temporary flag,
+-- not saved).
 
 local OPCODE = 143
 local ICON = '/images/mythos/atlas/portal11'
 
-local mark -- { pos, name } of the mark on the minimap now
+local mark -- { pos, name, away } of the mark now (`away`: put away)
 local path -- (below) the changes of floor since then
+local leftAt -- (below) where a teleport took him from, until he is back
+local lastPos
+local homeUntil -- (below) set while he walks back
 
 local function minimap()
     local module = modules.game_minimap
@@ -19,16 +23,25 @@ local function minimap()
     return ok and widget or nil
 end
 
-local function clear()
+-- (a flag of the player's own on that tile stays)
+local function show(on)
     local widget = minimap()
-    if mark and widget then
-        local flag = widget:getFlag(mark.pos)
-        if flag then
-            flag:destroy()
-        end
+    local flag = widget and widget:getFlag(mark.pos)
+    if on and widget then
+        widget:addFlag(mark.pos, ICON, tr('Way back'), true)
+    elseif flag and flag.icon == ICON then
+        flag:destroy()
+    end
+    mark.away = not on
+end
+
+local function clear()
+    if mark then
+        show(false)
     end
     mark = nil
     path = {}
+    leftAt, lastPos = nil, nil
 end
 
 local function onArrival(protocol, opcode, data)
@@ -36,14 +49,15 @@ local function onArrival(protocol, opcode, data)
         return
     end
     clear()
-    local widget = minimap()
-    if not widget then
+    if homeUntil then -- he chose another hunt on the way home: there he stays
+        stopHome()
+        g_game.getLocalPlayer():stopAutoWalk()
+    end
+    if not minimap() then
         return
     end
-    local pos = { x = tonumber(data.x), y = tonumber(data.y), z = tonumber(data.z) }
-    local name = tostring(data.name or '')
-    widget:addFlag(pos, ICON, tr('Way back'), true)
-    mark = { pos = pos, name = name }
+    mark = { pos = { x = tonumber(data.x), y = tonumber(data.y), z = tonumber(data.z) }, name = tostring(data.name or '') }
+    show(true)
 end
 
 -- "Voltar à cidade" out in the hunt: the character walks to the way back and
@@ -55,7 +69,6 @@ local HOME_TRIES = 3 -- seconds he may stand still: then the walk ends there
 local HOME_STILL = 1000 -- ms in one place: the walk ended, whatever isAutoWalking says
 local STAIRS_COLOR = 210 -- the minimap's yellow: stairs, ladders and holes
 path = {}
-local homeUntil
 local homeEvent
 local homeTries = 0
 local homeAt, homeAtSince -- where he is, and since when
@@ -72,12 +85,44 @@ function stopHome()
     end
 end
 
+-- a teleport, not a step nor a stair
+local function isJump(a, b)
+    return math.abs(a.x - b.x) > 2 or math.abs(a.y - b.y) > 2
+end
+
+-- Out of the hunt (its way back, "Voltar à cidade", a temple scroll) a
+-- teleport ends at another protected place: the mark is put away there, so the
+-- walk never looks for the portal of an older hunt. Taken back to where he was
+-- (an event is over) he has it again. A hunt's own teleports leave it alone.
+local ARRIVAL_ROOM = 10 -- sqm: the protected tiles round an arrival end before
+
 local function onPosition(player, newPos, oldPos)
-    if not mark or not newPos or not oldPos or newPos.z == oldPos.z then
+    if not mark or not newPos or not oldPos then
         return
     end
-    if math.abs(newPos.x - oldPos.x) > 2 or math.abs(newPos.y - oldPos.y) > 2 then
-        return -- a teleport, not a stair
+    -- (a teleport that comes while the next step is already being shown gives
+    -- no event: hence lastPos)
+    local from = lastPos or oldPos
+    lastPos = newPos
+    if isJump(newPos, from) then
+        if leftAt and near(newPos, leftAt, 3) then
+            leftAt = nil
+            show(true)
+        else
+            leftAt = leftAt or from
+        end
+    end
+    if isJump(newPos, oldPos) then
+        return
+    end
+    if leftAt and player:hasState(PlayerStates.Pz) then
+        if near(newPos, mark.pos, ARRIVAL_ROOM) then
+            leftAt = nil
+        end
+        show(not leftAt)
+    end
+    if mark.away or newPos.z == oldPos.z then
+        return
     end
     homeTries = 0
     local last = path[#path]
@@ -136,7 +181,9 @@ local function homeStep()
         return
     end
     local pos = player:getPosition()
-    if near(pos, mark.pos, 2) and player:hasState(PlayerStates.Pz) then
+    -- (or past it: the last step may fall into the way back itself, and from
+    -- the other side the server takes him home as well)
+    if (leftAt or isJump(pos, lastPos or pos) or near(pos, mark.pos, 2)) and player:hasState(PlayerStates.Pz) then
         stopHome()
         player:stopAutoWalk()
         modules.game_hunttasks.goHome()
@@ -180,7 +227,7 @@ end
 -- true when he is on his way
 function walkHome()
     local player = g_game.getLocalPlayer()
-    if not mark or not player then
+    if not mark or mark.away or not player then
         return false
     end
     local step = path[#path]
@@ -198,16 +245,21 @@ function walkHome()
     return true
 end
 
+local function onGameEnd()
+    stopHome()
+    clear()
+end
+
 function init()
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onArrival)
-    connect(g_game, { onGameEnd = clear })
+    connect(g_game, { onGameEnd = onGameEnd })
     connect(LocalPlayer, { onPositionChange = onPosition })
 end
 
 function terminate()
     stopHome()
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
-    disconnect(g_game, { onGameEnd = clear })
+    disconnect(g_game, { onGameEnd = onGameEnd })
     disconnect(LocalPlayer, { onPositionChange = onPosition })
     clear()
 end
