@@ -154,7 +154,11 @@ local refreshHubs
 local placeCallout, closeCallout -- the chip over the map (point)
 
 local MENU_PADDING, ROW_HEIGHT, ROW_GAP = 8, 44, 2 -- (brevespanel.otui)
-local DOTS_HEIGHT, CELL_HEIGHT, COLUMNS, VIP_HEIGHT = 24, 60, 4, 34
+local DOTS_HEIGHT, CELL_WIDTH, CELL_HEIGHT, COLUMNS, VIP_HEIGHT = 24, 70, 60, 4, 34
+-- a phone on its side (610x274 there): the rows and the grid side by side,
+-- and the button over the right column, whose foot is out of the screen
+local SIDE_ROWS, SIDE_GAP, SHORT_COLUMN = 216, 8, 390
+local side = false -- the menu is laid out side by side
 
 -- what works on a war character (addFeature); the bot and its loot do not:
 -- everyone plays there without it
@@ -247,7 +251,7 @@ local function styleRow(id, entry)
     entry.note:setVisible(note ~= nil)
     if note then
         entry.note:setText(note)
-        local room = entry:getWidth() - 54 - (action and entry.action:getWidth() + 14 or 8)
+        local room = (side and SIDE_ROWS or entry:getWidth()) - 54 - (action and entry.action:getWidth() + 14 or 8)
         if entry.note:getTextSize().width > room and shortLabels[source] then
             entry.note:setText(shortLabels[source])
         end
@@ -343,15 +347,74 @@ local function styleButton()
     button.dot:setVisible(new and not menuShows())
     button:setOn(menuShows())
     if menu then
-        menu.dots.dot:setVisible(waits and not moreOpen)
+        menu.dots.dot:setVisible(waits and not moreOpen and not side)
+    end
+end
+
+local function anchor(widget, list)
+    widget:breakAnchors()
+    for _, one in ipairs(list) do
+        widget:addAnchor(one[1], one[2], one[3])
+    end
+end
+
+-- the sizes and places of the menu's parts: one under the other, or side by
+-- side where the window is too short for that (a phone)
+local arranged -- what the parts were last sized for
+local function arrangeMenu()
+    local root = menu:getParent()
+    local key = table.concat({ root:getWidth(), root:getHeight(), menu.main:getChildCount(), menu.more:getChildCount(), tostring(buttons.vip ~= nil), tostring(moreOpen) }, ' ')
+    if key == arranged then
+        return
+    end
+    arranged = key
+    local on = root:getHeight() < menuHeight(true) + 8
+    local lines = math.ceil(menu.more:getChildCount() / COLUMNS)
+    local row, cell, wide = ROW_HEIGHT, CELL_HEIGHT, CELL_WIDTH
+    if on then
+        cell = math.min(CELL_HEIGHT, math.floor((root:getHeight() - 4 - MENU_PADDING * 2) / lines))
+        wide = math.min(CELL_WIDTH, math.floor((root:getWidth() - 24 - MENU_PADDING * 2 - SIDE_ROWS - SIDE_GAP) / COLUMNS))
+        local vip = buttons.vip and VIP_HEIGHT or 0
+        row = math.min(ROW_HEIGHT, math.floor((lines * cell - vip + ROW_GAP) / menu.main:getChildCount()) - ROW_GAP)
+    end
+    for _, entry in ipairs(menu.main:getChildren()) do
+        entry:setHeight(row)
+    end
+    menu.more:getLayout():setCellSize({ width = wide, height = cell })
+    for _, entry in ipairs(menu.more:getChildren()) do
+        entry.icon:setMarginTop(math.max(1, cell - 54))
+        entry.title:setMarginTop(cell < CELL_HEIGHT and 2 or 4)
+    end
+    if on ~= side then
+        side = on
+        menu.dots:setVisible(not on)
+        if on then
+            anchor(menu.main, { { AnchorTop, 'parent', AnchorTop }, { AnchorLeft, 'parent', AnchorLeft } })
+            anchor(menu.more, { { AnchorTop, 'parent', AnchorTop }, { AnchorLeft, 'main', AnchorRight }, { AnchorRight, 'parent', AnchorRight } })
+            anchor(menu.vip, { { AnchorBottom, 'parent', AnchorBottom }, { AnchorLeft, 'main', AnchorLeft }, { AnchorRight, 'main', AnchorRight } })
+        else
+            anchor(menu.main, { { AnchorTop, 'parent', AnchorTop }, { AnchorLeft, 'parent', AnchorLeft }, { AnchorRight, 'parent', AnchorRight } })
+            anchor(menu.more, { { AnchorTop, 'dots', AnchorBottom }, { AnchorLeft, 'parent', AnchorLeft }, { AnchorRight, 'parent', AnchorRight } })
+            anchor(menu.vip, { { AnchorBottom, 'parent', AnchorBottom }, { AnchorLeft, 'parent', AnchorLeft }, { AnchorRight, 'parent', AnchorRight } })
+        end
+        menu.more:setMarginLeft(on and SIDE_GAP or 0)
+        menu.vip:setMarginLeft(on and 10 or 40)
+        menu.vip:setMarginRight(on and 10 or 40)
+    end
+    if on then
+        menu.main:setWidth(SIDE_ROWS)
+        menu:setSize({ width = MENU_PADDING * 2 + SIDE_ROWS + SIDE_GAP + COLUMNS * wide, height = MENU_PADDING * 2 + lines * cell })
+    else
+        menu:setSize({ width = MENU_PADDING * 2 + COLUMNS * wide, height = menuHeight(moreOpen) })
     end
 end
 
 local function layoutMenu()
-    menu.more:setVisible(moreOpen)
-    menu.vip:setVisible(moreOpen and buttons.vip ~= nil)
+    arrangeMenu()
+    local more = moreOpen or side
+    menu.more:setVisible(more)
+    menu.vip:setVisible(more and buttons.vip ~= nil)
     menu.dots:setOn(moreOpen)
-    menu:setHeight(menuHeight(moreOpen))
     for id in pairs(entries) do
         styleEntry(id)
     end
@@ -362,8 +425,9 @@ end
 -- for the grid to fit, so that opening the dots moves nothing
 local function placeMenu()
     local root = menu:getParent()
-    local y = math.min(holder.button:getY() - MENU_PADDING, root:getHeight() - menuHeight(true) - 4)
-    menu:setPosition({ x = math.max(4, holder:getX() - menu:getWidth() - 3), y = math.max(4, y) })
+    local height = side and menu:getHeight() or menuHeight(true)
+    local y = math.min(holder.button:getY() - MENU_PADDING, root:getHeight() - height - (side and 2 or 4))
+    menu:setPosition({ x = math.max(side and 2 or 4, holder:getX() - menu:getWidth() - 3), y = math.max(side and 2 or 4, y) })
 end
 
 local hideHint -- the hint beside the button ("Clique aqui")
@@ -927,17 +991,37 @@ function placeButton()
     if not holder then
         holder = g_ui.createWidget('MythosMenuPanel', main)
     end
+    -- (a phone: on top of the column, which goes on below the screen)
     local store = main:getChildById('mainoptionspanel')
-    if store then
+    local top = rootWidget:getHeight() < SHORT_COLUMN
+    if top then
+        main:moveChildToIndex(holder, 1)
+    elseif store then
         local at, mine = main:getChildIndex(store), main:getChildIndex(holder)
         if mine ~= at - 1 then
             main:moveChildToIndex(holder, mine < at and at - 1 or at)
         end
     end
+    holder.top = top
+    holder.panelHeight = top and 34 or 40
+    holder.button:setMarginTop(top and 3 or 6)
     if modules.game_mainpanel and modules.game_mainpanel.reloadMainPanelSizes then
         modules.game_mainpanel.reloadMainPanelSizes()
     end
     styleButton()
+end
+
+-- the window grew or shrank: the button's place and the menu's shape follow
+local function onResize()
+    if not holder or not menu then
+        return
+    end
+    if menuShows() then
+        closeMenu()
+    end
+    if (rootWidget:getHeight() < SHORT_COLUMN) ~= (holder.top == true) then
+        placeButton()
+    end
 end
 
 -- "Clique aqui" beside the button, with its point to it, until the menu is
@@ -981,7 +1065,7 @@ end
 
 local function showHint()
     local root = modules.game_interface and modules.game_interface.getRootPanel()
-    if hint or not root or not holder or g_settings.getBoolean(HINT_KEY) then
+    if hint or not root or not holder or not g_game.isOnline() or g_settings.getBoolean(HINT_KEY) then
         return
     end
     hint = g_ui.createWidget('MythosMenuHint', root)
@@ -1508,6 +1592,7 @@ function init()
     makeMenu()
     placeButton()
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd, onOpenOutfitWindow = onOutfitWindow })
+    connect(rootWidget, { onGeometryChange = onResize })
     if g_game.isOnline() then
         onGameStart()
     end
@@ -1515,6 +1600,7 @@ end
 
 function terminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd, onOpenOutfitWindow = onOutfitWindow })
+    disconnect(rootWidget, { onGeometryChange = onResize })
     onGameEnd()
     if refreshEvent then
         removeEvent(refreshEvent)
