@@ -365,7 +365,7 @@ WIKI_PAGES.maestria = {
     title = 'Maestria',
     blocks = {
         { 'lead', 'A Maestria é para onde vai o gold de quem já tem equipamento: quatro trilhas de dez graus, cada grau um bônus pequeno para sempre. Nenhuma delas dá dano: o que dá força é caçar.' },
-        { 'p', 'Fica no Menu Mythos, nos três pontinhos. O gold sai da mochila ou do banco.' },
+        { 'p', 'Fica no Menu Mythos, em Mais opções. O gold sai da mochila ou do banco.' },
         { 'table', widths = { 80, 226, 234 }, head = { 'Trilha', 'Cada grau', 'O feito que ela pede' },
           rows = {
               { 'Fortuna', '+1% de loot', 'Etapas das Linked Tasks' },
@@ -864,7 +864,7 @@ WIKI_PAGES.mybonuses = {
     title = 'Meus bônus',
     blocks = {
         { 'lead', 'Tudo o que os itens raros que você veste e o Opus dão, somado numa página só.' },
-        { 'p', 'Fica no Menu Mythos, nos três pontinhos. Também é uma aba da Roleta.' },
+        { 'p', 'Fica no Menu Mythos, em Mais opções. Também é uma aba da Roleta.' },
         { 'p', 'No alto ficam os itens que você veste, com o grau dos raros. Embaixo, o total de cada bônus: passe o mouse para ver quanto vem de cada item.' },
         { 'p', 'Um item raro na mochila não conta. Ele aparece no fim da página, com o que daria.' },
         { 'links', { 'stacking', 'affixes' } },

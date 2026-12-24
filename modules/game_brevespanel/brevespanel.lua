@@ -153,7 +153,7 @@ local refreshHubs
 local placeCallout, closeCallout -- the chip over the map (point)
 
 local MENU_PADDING, ROW_HEIGHT, ROW_GAP = 8, 44, 2 -- (brevespanel.otui)
-local DOTS_HEIGHT, CELL_WIDTH, CELL_HEIGHT, COLUMNS, VIP_HEIGHT = 24, 70, 60, 4, 34
+local DOTS_HEIGHT, CELL_WIDTH, CELL_HEIGHT, COLUMNS, VIP_HEIGHT = 46, 70, 60, 4, 34
 -- a phone on its side (610x274 there): the rows and the grid side by side,
 -- and the button over the right column, whose foot is out of the screen
 local SIDE_ROWS, SIDE_GAP, SHORT_COLUMN = 216, 8, 390
@@ -332,18 +332,19 @@ local function menuShows()
     return menu ~= nil and menu:isVisible()
 end
 
--- a red dot tells that something new waits inside: on the gold button until
--- the menu is opened, on the three dots until they are
+-- a red dot on the gold button tells that something new waits inside, until
+-- the menu is opened; there the row of the three dots says how many of the
+-- features behind it have something waiting, until it is opened
 local seen = {} -- feature id -> what waited there when the menu was last open
 local function styleButton()
     if not holder then
         return
     end
-    local waits, new = false, false
+    local waits, new = 0, false
     for id in pairs(entries) do
         local wait = waitOf(id)
         if wait then
-            waits = true
+            waits = waits + (featureOf(id).main and 0 or 1)
             local had = seen[id]
             new = new or not had or (tonumber(wait) or 0) > (tonumber(had) or 0)
         end
@@ -352,7 +353,8 @@ local function styleButton()
     button.dot:setVisible(new and not menuShows())
     button:setOn(menuShows())
     if menu then
-        menu.dots.dot:setVisible(waits and not moreOpen and not side)
+        menu.dots.badge:setText(tostring(waits))
+        menu.dots.badge:setVisible(waits > 0 and not moreOpen and not side)
     end
 end
 
