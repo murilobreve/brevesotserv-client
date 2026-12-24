@@ -7,7 +7,7 @@
 local OPCODE = 126
 local RANGE_X, RANGE_Y = 9, 7
 
-local labels = {}   -- { pos = {x,y,z}, text }
+local labels = {}   -- { pos = {x,y,z}, text, level = the hunt's or nil, plate = bool }
 local shown = {}    -- key -> widget
 local refreshEvent
 local seen = {}     -- keys already faded in once, so a re-attach does not blink
@@ -39,9 +39,14 @@ local function tileWidth()
 end
 
 local function makeWidget(label)
-    local widget = g_ui.createWidget('TeleportLabel')
+    local widget = g_ui.createWidget(label.plate and 'TeleportPlate' or 'TeleportLabel')
     widget:setId('tplabel_' .. key(label.pos))
-    widget:setText(label.text)
+    if label.level then
+        -- the level under the name, paler: "Dragons" / "level 60"
+        widget:setColoredText(string.format('{%s, #fe6500}{\nlevel %d, #f0e6d0}', label.text:gsub('[{}]', ''), label.level))
+    else
+        widget:setText(label.text)
+    end
     widget:resizeToText()
     return widget
 end
@@ -170,7 +175,7 @@ local function onLabels(protocol, opcode, buffer)
     labels = {}
     for _, item in ipairs(data) do
         if item.x and item.t then
-            labels[#labels + 1] = { pos = { x = item.x, y = item.y, z = item.z }, text = item.t }
+            labels[#labels + 1] = { pos = { x = item.x, y = item.y, z = item.z }, text = item.t, level = tonumber(item.l), plate = item.b ~= nil }
         end
     end
     protocol:sendExtendedOpcode(OPCODE, 'ok')

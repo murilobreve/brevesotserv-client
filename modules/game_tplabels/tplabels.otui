@@ -2,6 +2,16 @@ TeleportLabel < UILabel
   font: verdana-11px-rounded
   color: #fe6500
   text-auto-resize: true
+  text-align: center
   phantom: true
   focusable: false
   opacity: 0
+
+// the plate of a whole block of hunts ("Level 60 a 155"), read from afar
+TeleportPlate < TeleportLabel
+  font: Verdana Bold-13px
+  color: #f3dfae
+  background-color: #17120cd9
+  border-width: 1
+  border-color: #a8803c
+  padding: 3 7 3 7
