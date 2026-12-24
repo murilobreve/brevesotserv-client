@@ -316,6 +316,19 @@ end
 local teleportReadyAt = 0
 
 local function updateTeleportButton(button, which, available)
+    -- the task that waits: one click and it is the one that counts
+    if state and state.canSwitch and taskPaused(which) then
+        local blocked = which == 'daily' and state.freeBlocked
+        button:setVisible(true)
+        button:setEnabled(not blocked)
+        button:setText(which == 'trail' and say('Usar a Linked Task', 'Use the Linked Task') or say('Usar esta task', 'Use this task'))
+        button:setTooltip(blocked and say('A Linked Task com relógio não pode esperar.', 'A Linked Task with a clock cannot wait.')
+            or say('A outra fica guardada, com as kills.', 'The other one waits, with its kills.'))
+        button.onClick = function()
+            switchTask(which)
+        end
+        return
+    end
     button:setVisible(available and true or false)
     if not available then
         return
@@ -325,7 +338,8 @@ local function updateTeleportButton(button, which, available)
         button:setText(tr('Hunt em %d:%02d', math.floor(left / 60), left % 60))
         button:setEnabled(false)
     else
-        button:setText(say('Ir para a hunt', 'Go to the hunt'))
+        -- (a Linked Task on hold does not count: said on the button)
+        button:setText(which == 'trail' and trailPaused() and say('Ir para a hunt (em pausa)', 'Go to the hunt (on hold)') or say('Ir para a hunt', 'Go to the hunt'))
         button:setEnabled(true)
     end
     button:setTooltip(tr('Leva você direto para a hunt deste monstro, de graça. Só fora de combate (em área protegida ou sem battle), a cada 5 segundos.'))
@@ -537,10 +551,27 @@ local function runningTask(kind)
     end
     if kind == 'daily' then
         local daily = state.daily
-        return daily and not daily.done and daily or nil
+        return daily and not daily.done and not daily.paused and daily or nil
     end
     local trail = state.trail
-    return trail and not trail.finished and trail or nil
+    -- (on hold while the free task runs: one task at a time, the server's
+    -- trail.paused; its clock and time stand still)
+    return trail and not trail.finished and not trail.paused and trail or nil
+end
+
+-- the Linked step on hold (1; 2: a timed one's clock frozen), or nil
+function trailPaused()
+    local trail = state and state.trail
+    return trail and not trail.finished and trail.paused or nil
+end
+
+-- whether a task waits for the other one (the server's switchTask)
+function taskPaused(kind)
+    if kind == 'trail' then
+        return trailPaused()
+    end
+    local daily = state and state.daily
+    return daily and not daily.done and daily.paused or nil
 end
 
 -- the seconds left of a timed task; nil for one with no clock
@@ -635,9 +666,11 @@ local function riskText(degree, kind)
 end
 
 -- A card's difficulty, its clock when timed (large, in the time's colour) and
--- a line of small print: his time and the medal it can still reach.
+-- a line of small print: his time and the medal it can still reach, or what
+-- keeps the task from counting.
 local function renderClock(hero, kind)
-    local task = runningTask(kind)
+    local paused = taskPaused(kind)
+    local task = paused and (kind == 'trail' and state.trail or state.daily) or runningTask(kind)
     hero.chip:setVisible(task ~= nil)
     hero.clock:setText('')
     hero.medal:setText('')
@@ -648,6 +681,15 @@ local function renderClock(hero, kind)
     TaskTier.fill(hero.chip, key)
     -- (the Linked page's difficulties are beside it, the step's own lit)
     hero.chip:setVisible(kind == 'daily' or task.limit ~= nil)
+    if paused then
+        -- (a timed one's clock stands still)
+        hero.clock:setText(task.limit and clockText(math.max(0, task.limit - (task.used or 0))) or '')
+        hero.clock:setColor('#909090')
+        hero.medal:setText(state.canSwitch and say('Em espera, com as kills guardadas.', 'Waiting, its kills kept.')
+            or say('Em pausa até a task livre acabar.', 'On hold until the free task ends.'))
+        hero.medal:setColor(RISKY)
+        return
+    end
     local left = timeLeft(kind)
     if left then
         hero.clock:setText(clockText(math.max(0, left)))
@@ -967,12 +1009,19 @@ renderPickerInfo = function(picker)
 
     local same = isOpenTask(choice)
     picker.start:setText(same and say('Task atual', 'Current task') or changing and say('Trocar', 'Change') or say('Começar', 'Start'))
-    picker.start:setEnabled(not same)
+    picker.start:setEnabled(not same and not state.freeBlocked)
     -- one line, the thing that matters most
     local past = state.extraShare ~= nil and (state.dailyCount or 0) >= (state.dailyLimit or 3)
-    if past then
+    if state.freeBlocked then
+        -- one task at a time: a Linked step with a clock runs (the server's)
+        picker.warn:setText(say('A Linked Task %d tem relógio: termine-a primeiro.', 'Linked Task %d has a clock: finish it first.', trail and trail.index or 0))
+        picker.warn:setColor(RISKY)
+    elseif past then
         picker.warn:setText(say('A partir da %dª do dia: %s.', 'From number %d of the day on: %s.', (state.dailyLimit or 3) + 1, extraShareText()))
         picker.warn:setColor(RISKY)
+    elseif not changing and trail and not trail.finished then
+        picker.warn:setText(say('A Linked Task %d fica em pausa.', 'Linked Task %d is put on hold.', trail.index or 0))
+        picker.warn:setColor('#909090')
     end
 end
 
@@ -980,8 +1029,9 @@ end
 -- asked before
 local function startPicked()
     local choice, daily = choiceOf(pickedName), state.daily
-    -- (a double click on the row of the task he is on comes here too)
-    if not choice or isOpenTask(choice) then
+    -- (a double click on the row of the task he is on comes here too; none
+    -- beside a timed Linked step: the line over the button says why)
+    if not choice or isOpenTask(choice) or state.freeBlocked then
         return
     end
     local changing = daily and not daily.done
@@ -1177,6 +1227,29 @@ local function dropDaily()
         }, go, closeRerollBox)
 end
 
+-- from one task to the other: the one left waits with its kills. A free task
+-- with a clock cannot wait: it is given up, asked before
+function switchTask(to)
+    local daily = state and state.daily
+    local function go()
+        closeRerollBox()
+        send(to == 'trail' and daily and daily.limit and { action = 'drop' } or { action = 'switch', to = to })
+        if window and window:isVisible() then
+            selectTab(to == 'trail' and 'trail' or 'tasks')
+        end
+    end
+    if to ~= 'trail' or not daily or not daily.limit then
+        go()
+        return
+    end
+    closeRerollBox()
+    rerollBox = displayGeneralBox(say('Usar a Linked Task', 'Use the Linked Task'),
+        say('Task com relógio não espera: as %d kills de %s são perdidas. Continuar?', 'A task with a clock cannot wait: the %d kills of %s are lost. Go on?', daily.kills or 0, daily.monster), {
+            { text = say('Sim', 'Yes'), callback = go },
+            { text = say('Não', 'No'), callback = closeRerollBox },
+        }, go, closeRerollBox)
+end
+
 local function openPicker()
     local daily = state and state.daily
     pickerOpen = true
@@ -1239,6 +1312,16 @@ local function renderDaily()
     run.drop:setText(say('Desistir', 'Give up'))
     run.drop:setTooltip(say('Larga esta task: as kills dela são perdidas e a Linked Task volta.', 'Drops this task: its kills are lost and the Linked Task goes on.'))
     run.drop.onClick = dropDaily
+    -- (with a Linked step to go to, the way there takes this button's place)
+    local trail = state.trail
+    if state.canSwitch and not daily.paused and trail and not trail.finished then
+        run.drop:setText(say('Usar a Linked', 'Use the Linked'))
+        run.drop:setTooltip(daily.limit and say('Troca para a Linked Task. Esta tem relógio: as kills dela são perdidas.', 'Changes to the Linked Task. This one has a clock: its kills are lost.')
+            or say('Troca para a Linked Task. Esta fica guardada, com as kills.', 'Changes to the Linked Task. This one waits, with its kills.'))
+        run.drop.onClick = function()
+            switchTask('trail')
+        end
+    end
     run.change:setText(say('Trocar', 'Change'))
     run.change:setTooltip(degreeList() and tr('Escolher outro monstro ou outra dificuldade. As kills desta task recomeçam do zero.')
         or tr('Escolher outro monstro. As kills desta task recomeçam do zero.'))
@@ -1309,6 +1392,10 @@ function trailOffer()
         return nil
     end
     local offer = { title = string.format('Linked Task %d: %s', trail.index, step.name or '?'), tiers = {} }
+    if trail.paused then
+        offer.text = say('Em pausa: as kills contam quando a task livre terminar.', 'On hold: kills count once the free task ends.')
+        return offer
+    end
     local current = degreeOf(trail.degree) and trail.degree or 'normal'
     for _, key in ipairs(TaskTier.KEYS) do
         local degree = degreeOf(key)
@@ -1382,8 +1469,12 @@ local function renderTrailButton()
     updateTeleportButton(card.go, 'trail', state.teleportTrail and not other)
     card.retake:setVisible(other)
     if other then
+        -- (one task at a time: only a Normal step, without a clock, can wait)
+        local wait = trailPaused() and degreeOf(shown).time
         card.retake:setText(say('Trocar para %s', 'Change to %s', TaskTier.name(shown)))
-        card.retake:setTooltip((trail.kills or 0) > 0 and say('%d kills voltam a zero.', '%d kills go back to zero.', trail.kills) or '')
+        card.retake:setEnabled(not wait)
+        card.retake:setTooltip(wait and say('Termine a task livre primeiro.', 'Finish the free task first.')
+            or (trail.kills or 0) > 0 and say('%d kills voltam a zero.', '%d kills go back to zero.', trail.kills) or '')
         card.retake.onClick = function()
             takeTrailDegree(shown)
         end
@@ -2180,7 +2271,7 @@ local function updateBadge()
     if step then
         trailText, trailShort = rowText(step.name, trail.kills, step.need)
     end
-    local trailColor = '#b7a2ff'
+    local trailColor = trailPaused() and '#909090' or '#b7a2ff'
     if not split then
         -- one row for everything: the daily task, else the trail step
         if dailyText then
@@ -2190,7 +2281,7 @@ local function updateBadge()
         end
         return
     end
-    panel.setFeatureLabel('tasks', dailyText, '#e0c060', dailyShort)
+    panel.setFeatureLabel('tasks', dailyText, taskPaused('daily') and '#909090' or '#e0c060', dailyShort)
     panel.setFeatureLabel('trail', trailText, trailColor, trailShort)
     updateBarTeleports()
 end
@@ -2200,8 +2291,8 @@ end
 -- "What I'm doing", over the map's top left (TaskTrackerBox; the task
 -- boss's chip has the top right): the task that runs (its monster and count,
 -- its meter, its difficulty with a timed one's clock, orange then red near
--- the end, the next medal) and a line per other thing: the Linked step beside
--- a free task, the Mythos contract (game_mythos: setTrackerLine). One card since
+-- the end, the next medal) and a line per other thing: the Linked step on
+-- hold, the Mythos contract (game_mythos: setTrackerLine). One card since
 -- 2026-12-07 (the HUD kit, the owner: "pode seguir com a A"): the task's box
 -- and the contract's box were two. A click opens the task's page. Switched in
 -- the window (`hunttask_tracker`); the contract's line by its own switch.
@@ -2247,14 +2338,18 @@ end
 
 updateTracker = function()
     local free, linked = runningTask('daily'), runningTask('trail')
+    local held = trailPaused() and state.trail
     local kind = free and 'daily' or 'trail'
     local task = trackerOn() and (free or linked) or nil
     local notes = {}
-    if trackerOn() and free and linked then
-        -- (the two count side by side: the step's count and clock)
-        local step = (linked.steps or {})[linked.index] or {}
-        local left = timeLeft('trail')
-        notes[#notes + 1] = { tr('Linked %d: %s %d/%d', linked.index or 0, shortName(step.name, 14), linked.kills or 0, step.need or 0) .. (left and '   ' .. clockText(math.max(0, left)) or ''), left and clockColor(left, linked.degree) or '#b7a2ff' }
+    if trackerOn() and held then
+        -- (one task at a time: the step waits for the free task, greyed)
+        local step = (held.steps or {})[held.index] or {}
+        notes[#notes + 1] = { tr('Linked %d: %s %d/%d', held.index or 0, shortName(step.name, 14), held.kills or 0, step.need or 0) .. say(' (em espera)', ' (waiting)'), '#808080' }
+    end
+    if trackerOn() and taskPaused('daily') then
+        local daily = state.daily
+        notes[#notes + 1] = { say('Livre: %s %d/%d (em espera)', 'Free: %s %d/%d (waiting)', shortName(daily.monster, 14), daily.kills or 0, daily.need or 0), '#808080' }
     end
     for _, key in ipairs({ 'mythos' }) do
         if trackerLines[key] then
@@ -2279,7 +2374,7 @@ updateTracker = function()
             return true
         end
     end
-    tracker.kind = task and kind or 'tasks'
+    tracker.kind = task and kind or (held and 'trail') or 'tasks'
     for _, id in ipairs({ 'title', 'count', 'meter', 'chip', 'which', 'clock', 'medal' }) do
         tracker[id]:setVisible(task ~= nil)
     end
@@ -2301,7 +2396,8 @@ updateTracker = function()
                 break
             end
         end
-        -- which task it is, quiet beside the difficulty (the
+        -- which task it is, quiet beside the difficulty: a free task holds
+        -- the Linked step, and the player must see where a kill counts (the
         -- coloured "Linked N:" prefix went with the kit, 2026-12-07)
         local pays = not free and TaskTier.levelsShort(state and state.results, linked.degree or 'normal', ((linked.steps or {})[linked.index] or {}).level, false) or ''
         tracker.which:setText(free and say('Task livre', 'Free task')
