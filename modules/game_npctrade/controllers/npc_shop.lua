@@ -484,6 +484,13 @@ local function onScroll(scroll, value)
     end
 end
 
+-- the rare items he carries that Gersao buys (no other NPC does): they are
+-- never in the list
+local function rareCount()
+    local rares = trader.creatureName == 'Gersao' and modules.game_raresell
+    return rares and rares.rareCount and rares.rareCount() or 0
+end
+
 local function emptyText()
     if search ~= '' and selling() then
         return tr('Nothing found here.')
@@ -504,6 +511,9 @@ local function emptyText()
     end
     if not trader.playerItems then
         return tr('Loading...')
+    end
+    if rareCount() > 0 then
+        return tr('You only have rare items to sell.\nClick Sell rares.')
     end
     local text = tr('You carry nothing that %s buys.', trader.creatureName)
     local loots = modules.game_quickloot and modules.game_quickloot.QuickLoot
@@ -574,21 +584,21 @@ local function updateSellAll()
     -- (tools, bags and what this NPC sells never go in it: a grey button
     -- would not say so, and a disabled one takes no tooltip)
     local why = window.goods.tools.why
-    why:setVisible(#list == 0 and #current > 0)
+    why:setVisible(#list == 0 and #current > 0 and rareCount() == 0)
     button:setVisible(#list > 0 or #current == 0)
     button:setEnabled(#list > 0 and not orders)
     button:setText(worth > 0 and tr('Sell all: %s', withCurrency(worth)) or tr('Sell all'))
 end
 
--- the rare items he carries that Gersao buys (game_raresell's window)
+-- the way to game_raresell's window, on both pages: with rare items and no
+-- other loot the shop opens on Buy
 local function updateRares()
     local strip = window.goods.rares
-    -- (no other NPC buys them)
-    local count = selling() and trader.creatureName == 'Gersao' and modules.game_raresell and modules.game_raresell.rareCount and modules.game_raresell.rareCount() or 0
+    local count = rareCount()
     strip:setVisible(count > 0)
     strip:setHeight(count > 0 and 28 or 0)
     if count > 0 then
-        strip.text:setText(count == 1 and tr('1 rare item is not in this list') or tr('%d rare items are not in this list', count))
+        strip.text:setText(count == 1 and tr('1 rare item to sell') or tr('%d rare items to sell', count))
     end
 end
 
@@ -994,8 +1004,10 @@ function sellTicked()
     end
     saveMemory()
     -- (loot that came into the bags while the window was open was not on it)
-    if #lootList() ~= sellWindow.list:getChildCount() then
-        everything = false
+    for _, entry in ipairs(lootList()) do
+        if not sellWindow.ticks[entry] then
+            everything = false
+        end
     end
     for _, entry in ipairs(trader.sellItems) do
         if hidesOne(entry) then
@@ -1192,8 +1204,12 @@ function clearSearch()
 end
 
 function openRares()
-    if modules.game_raresell and modules.game_raresell.openDocked then
-        modules.game_raresell.openDocked()
+    -- (it stands over the shop: nothing of the shop stays open under it)
+    closeBox()
+    closeSellAll()
+    setStatus('')
+    if modules.game_raresell and modules.game_raresell.askList then
+        modules.game_raresell.askList()
     end
 end
 
@@ -1201,5 +1217,8 @@ end
 function trader:onRareCount()
     if alive(window) then
         updateRares()
+        if #current == 0 then
+            window.goods.empty:setText(emptyText())
+        end
     end
 end
