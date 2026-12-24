@@ -359,12 +359,29 @@ local function showWay()
     end
 end
 
+-- the bonuses out of the fog that his points turn on with one click
+local function canTurnOn(near, awake)
+    local can, left = {}, pointsLeft()
+    if preview or left <= 0 then
+        return can
+    end
+    for id in pairs(near) do
+        local cell = board.cells[id]
+        if not awake[id] and #cell.knots - TramaGeom.ringCount(board, cell, plan) <= left then
+            local way = wayOf('cell', id)
+            can[id] = way and #way <= left or nil
+        end
+    end
+    return can
+end
+
 local function paintBoard(animate)
     if not board or not plan then
         return
     end
     local tied = shownKnots()
     local awakePlan = TramaGeom.awake(board, plan)
+    local near = nearCells(plan)
     local view = {
         plan = plan,
         tied = tied,
@@ -373,7 +390,8 @@ local function paintBoard(animate)
         idle = idleOf(plan, awakePlan),
         start = startKnot(),
         voc = myVocation(),
-        near = nearCells(plan),
+        near = near,
+        can = canTurnOn(near, awakePlan),
         filter = searchMatches(),
     }
     TramaBoard.paint(view)

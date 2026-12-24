@@ -625,7 +625,8 @@ local way = {} -- what the mouse lights (B.showWay): { widget, image }, the pict
 
 -- the view: { tied, plan, awakeNow, awakePlan, idle, start, voc,
 -- filter = { [cellId] = true } or nil, near = { [cellId] = true } (out of
--- the fog) }
+-- the fog), can = { [cellId] = true } (a click turns it on: he has the
+-- points) }
 function B.paint(newView)
     view = newView or view
     if not board or not canvas or not view.plan then
@@ -635,7 +636,7 @@ function B.paint(newView)
     local plan, tied = view.plan, view.tied or {}
     local awakeNow, awakePlan = view.awakeNow or {}, view.awakePlan or {}
     local idle = view.idle or {}
-    local tieable = G.tieable(board, plan, view.start)
+    local can = view.can or {}
     local near = view.near
     local filter = view.filter
     local nearZoom = zoom == B.NEAR
@@ -669,7 +670,10 @@ function B.paint(newView)
             glow:hide()
         else
             widget.lit:hide()
-            ring:hide()
+            -- what his points turn on now: its colour round it and its icon
+            -- bright; the rest stays back
+            ring:setVisible(can[cell.id] and not other or false)
+            ring:setOpacity(0.28)
             glow:hide()
         end
         widget.glowing = isAwake and not other and not quiet
@@ -687,7 +691,7 @@ function B.paint(newView)
         widget.icon:setVisible(showIcon and true or false)
         local named = nearZoom and isAwake and cell.kind ~= 'campo'
         if showIcon then
-            widget.icon:setOpacity((isAwake or wasAwake) and 1 or 0.55)
+            widget.icon:setOpacity((isAwake or wasAwake or can[cell.id]) and 1 or 0.3)
             local size = named and math.floor(icon * 0.8) or icon
             widget.icon:setMarginTop(named and -math.floor(h * 0.2) or 0)
             widget.icon:setSize({ width = size, height = size })
@@ -747,8 +751,9 @@ function B.paint(newView)
         widget:setOpacity(1)
     end
 
-    -- the knots: free, reachable now, planned, tied (and the first, and one
-    -- the plan unties)
+    -- the knots: free, planned, tied (and the first, and one the plan
+    -- unties). (The ones beside a tied point had a circle: it called the
+    -- click to a dot of 12 px instead of to the bonus, 2026-12-24)
     for _, knot in ipairs(board.knotList) do
         local id = knot.id
         local state
@@ -760,8 +765,6 @@ function B.paint(newView)
             state = 'drop'
         elseif plan[id] then
             state = 'tied'
-        elseif tieable[id] then
-            state = 'reach'
         else
             state = 'free'
         end
