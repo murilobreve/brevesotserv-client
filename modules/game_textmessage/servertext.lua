@@ -162,6 +162,9 @@ local PATTERNS = {
     { '^You sold (%d+) items? from your bags for (%d+) (.+)%. A letter with the full list has been sent to your store inbox%.$', function(count, price, currency)
         return 'Vendido: ' .. count .. (count == '1' and ' item' or ' itens') .. ' por ' .. price .. ' ' .. (currency:find('gold') and 'gold' or currency) .. '. A lista completa foi para a sua Store inbox.'
     end },
+    { '^You sold (%d+) rarity items? %((.+)%) to Gersao for ([%d,%.]+) gold%. The gold went to your bank%.$', function(count, grades, price)
+        return 'Você vendeu ' .. count .. (count == '1' and ' item raro (' or ' itens raros (') .. grades .. ') por ' .. price:gsub(',', '.') .. ' gold. O gold foi para o banco.'
+    end },
     { '^You heal yourself for (%d+) hitpoints?%.$', function(n) return 'Você se curou: +' .. n .. ' de vida.' end },
     { '^(.+) healed %a+self for (%d+) hitpoints?%.$', function(who, n) return who .. ' recuperou ' .. n .. ' de vida.' end },
     { '^(.+) healed (.+) for (%d+) hitpoints?%.$', function(who, whom, n) return who .. ' curou ' .. whom .. ': +' .. n .. ' de vida.' end },

@@ -62,6 +62,19 @@ end
 
 local watchEvent
 
+-- (the hover state of a widget of a HTML window lasts an instant, uiwidget.cpp
+-- updateState: what is under the mouse says it for those)
+local function isUnderMouse(widget)
+    if not widget:isOnHtml() then
+        return widget:isHovered()
+    end
+    local at = rootWidget:recursiveGetChildByPos(g_window.getMousePosition(), false)
+    while at and at ~= widget do
+        at = at:getParent()
+    end
+    return at ~= nil
+end
+
 -- a widget that goes away under a still mouse (the x of a card) gets no hover
 -- change, and its tooltip stayed on the screen
 local function watchHovered()
@@ -70,7 +83,7 @@ local function watchHovered()
     if not widget then
         return
     end
-    if widget:isDestroyed() or not widget:isVisible() or not widget:isHovered() then
+    if widget:isDestroyed() or not widget:isVisible() or not isUnderMouse(widget) then
         currentHoveredWidget = nil
         g_tooltip.hide()
         g_tooltip.hideSpecial()
