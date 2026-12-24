@@ -1,4 +1,4 @@
--- The Ranking page of the Caçar door: "where you got to" (Phase 3 of the
+-- The Ranking page: "where you got to" (Phase 3 of the
 -- interface work). The owner, 2026-12-06: "eu queria um leaderboard das
 -- tasks, onde você chegou"; the Hunt Board's coin ranking went ("esse pode
 -- tirar"), the task rankings stay ("mas os das tasks mantém"); the proposal

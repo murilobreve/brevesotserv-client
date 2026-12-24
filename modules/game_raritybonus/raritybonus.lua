@@ -287,7 +287,7 @@ local function onOpcode(protocol, opcode, data)
         -- a rare monster or boss rises: the bell for a Lord of Death
         MythosSound.later(data.tier == 'deathlord' and 'deathlord' or 'rare', math.floor(700 / revivePace(data)))
     elseif action == 'xp' then
-        -- the balance, after every change: shown on the Mythos bar; past a
+        -- the balance, after every change; past a
         -- multiple of 50 a notice offers the window without opening it
         local xp = tonumber(data.xp) or 0
         showXpBadge(xp)
@@ -523,7 +523,7 @@ local function onGameStart()
     if not totalsButton and modules.game_brevespanel then
         totalsButton = modules.game_brevespanel.addFeature('mybonuses', function() openPage('totals') end)
     end
-    -- the Rarity XP balance for the Mythos bar: the server sends it at login,
+    -- the Rarity XP balance: the server sends it at login,
     -- but not when the game starts on a character still online
     scheduleEvent(function()
         if g_game.isOnline() then

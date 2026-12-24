@@ -1591,9 +1591,9 @@ local function pointNewRates()
     if g_settings.getNumber(SEEN_KEY) == rates.slot then
         return
     end
-    -- the tour and the Hunter's Journey card already point at the hunts
-    local tour, journey = modules.game_tutorial, modules.game_journey
-    if (tour and tour.isRunning and tour.isRunning()) or (journey and journey.isShowingCard and journey.isShowingCard()) then
+    -- the Hunter's Journey card already points at the hunts
+    local journey = modules.game_journey
+    if journey and journey.isShowingCard and journey.isShowingCard() then
         return
     end
     -- the page Hoje's one, so both say the same (else the best rate of all)
@@ -2222,7 +2222,7 @@ function toggleBoard()
     openSection('board')
 end
 
--- The server's leaderboard switch: off, the Ranking row of the Mythos bar (and
+-- The server's leaderboard switch: off, the board's entry (and
 -- with it the hub's Ranking tab and its news row) and the window's own tab
 -- go, and a window on the Ranking shows the Hunts; on, they come back.
 function setBoardOn(on)

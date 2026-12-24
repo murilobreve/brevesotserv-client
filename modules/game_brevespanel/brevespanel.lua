@@ -1,25 +1,24 @@
--- Mythos bar: the server's own systems in a bar under the game screen, just
--- above the spell bar. It cannot be closed; it lies over the bottom of the
--- map, so it covers as little as it can.
+-- Menu Mythos: every system of the server behind one gold button of the right
+-- panel, just over the Store (the owner, 2026-12-24: "um lugar bem claro,
+-- menu mitos ... clica aqui ... tudo unificado no mesmo lugar"). It took the
+-- place of the bar of doors that lay under the game screen.
 --
--- The bar holds the doors of the game's loop (the owner, 2026-12-03: "muita,
--- muita, muita informação" on the old bar): Mythos, Caçar, Desafiar and
--- Evoluir, and the VIP box after them. Mythos opens its window; each of the
--- other three opens a small menu over the bar with its windows (icon, name,
--- the row's badge and quick action), and a click on one opens it. The tools
--- (Heal Bot, Interface, Wiki, Fullscreen) are icons of the right-side panel
--- (game_mainpanel), where the client's own tools are.
+-- The button opens one menu beside it. First what matters most, in big rows:
+-- the bot and its auto cast with their switches, the hunts and their TPs, the
+-- task with its count and its way there, the way back to town. Then three
+-- dots, which show the rest as a grid of icons, four to a line. Names only,
+-- no sentence that explains (the owner: "quantidade de texto, quase zero").
 --
--- The feature modules register their row with addFeature() and get back the
--- button, which they use like the old toolbar button (setOn, setTooltip).
--- Badges (setFeatureState), names (setFeatureLabel), quick actions
--- (setFeatureAction), pills (setFeatureFlag) and highlights reach the row in
--- its menu and the door it is behind. point() puts a row's chip over the
--- map's bottom left (the new rates).
+-- The feature modules register with addFeature() and get back a button, which
+-- they use like a toolbar button (setOn, setTooltip). What they have to say
+-- reaches the entry in the menu: states (setFeatureState), names
+-- (setFeatureLabel), a quick action (setFeatureAction), a switch
+-- (setFeatureToggle), a pill (setFeatureFlag), a light (setFeatureHighlight).
+-- point() puts a feature's chip over the map's bottom left (the new rates).
 --
--- Not every feature has a row of its own (inside): the Auto Loot opens from
--- the Heal Bot's Loot page, and the free task is shown by the Tasks row,
--- whose window has it as a tab. Their modules still call addFeature and
+-- Not every feature has an entry of its own (inside): the Auto Loot opens from
+-- the bot's Loot page, and the free task is shown by the Tasks row, whose
+-- window has it as a tab. Their modules still call addFeature and
 -- setFeatureState as before.
 
 -- The news window (Novidades). The owner, 2026-12-06 (Phase 1, "silenciar e
@@ -27,185 +26,138 @@
 -- window alone); a returning player gets it only when a row is newer than
 -- what he saw, at most NEWS_ROWS rows, newest first. A row is new while its
 -- `since` (the NEWS_VERSION that added or rewrote it) is above the version
--- the player saw; rows with no `since` are old. The "?" of the bar opens it
--- any time, with "See all" for every row.
+-- the player saw; rows with no `since` are old.
 local NEWS_VERSION = 19
 local NEWS_ROWS = 3
 
--- rows are shown in this order in their menu, whatever order the modules
--- load in
+-- In the order of the menu, whatever order the modules load in: the big rows
+-- (`main`), then the grid behind the three dots, line by line. `icon` is a
+-- picture of data/images/mythos/atlas
 local FEATURES = {
-    { id = 'vip', group = 'vip', label = 'Mythos VIP', icon = 'vip',
-      news = 'Mythos VIP: +10%% experience, loot and training, the Fusca, Uno and Gol mounts and more. The row shows your days left and opens the Store.' },
-    -- MYTHOS: the day's contract (game_mythos), a door with no menu
-    -- (named Today since 2026-12-06, D1 of Phase 1: the door reads HOJE and
-    -- opens the page called Hoje; "Mythos" stays the server's, the VIP's and
-    -- the coins' name)
-    { id = 'mythos', group = 'today', label = 'Today', short = 'Today', icon = 'trail', primary = true,
-      -- (2026-12-07, Phase 2: the list of what waits; the contract is off,
-      -- the owner: "o contrato só complica")
-      tip = 'What expires and what waits for you, your chests, the season and your achievements.',
-      -- what the door's badge counts (C5 of 2026-12-06: each badge says
-      -- what its number is): the contract, or the chests waiting
-      badgeTip = 'Goals of the contract of the day done, of 3; or the chests waiting to be opened.',
-      -- (2026-12-07: rewritten for the list of what waits, so new again)
-      since = 19,
-      news = 'The first door of the bar: what of yours expires or waits for you, the most urgent first, each with a button that takes you there. And your chests, the season and your achievements.' },
-    -- HUNT
-    { id = 'rates', group = 'hunt', label = 'Hunts', icon = 'teleport', primary = true,
-      tip = 'Every hunt, with a free TP.',
+    { id = 'healbot', main = true, label = 'Bot', icon = 'bot',
+      news = 'Heals you with spells and potions, heals your friends and keeps your buffs up. You choose the rules.' },
+    -- the bot's Caster page: spells and runes on the monster by themselves
+    -- (the owner: "onde está o auto cast, o bot, isso é importantíssimo")
+    { id = 'autocast', main = true, label = 'Auto cast', icon = 'autocast' },
+    { id = 'rates', main = true, label = 'Hunts and TPs', icon = 'hunts',
       news = 'Every hunt in one list: the XP and loot rate of each monster, which change every hour, and a TP to its hunt every 5 seconds.' },
     -- (ids of the names they had: the daily task and the Hunter's Trail. The
     -- row shows the free task while one runs, else the Linked Tasks' step)
-    { id = 'trail', group = 'hunt', label = 'Tasks', icon = 'tasks',
-      tip = 'The free task and the Linked Tasks, with a free teleport to the monster.',
-      badgeTip = 'Kills of your task', clockTip = 'Time left on your task',
+    { id = 'trail', main = true, label = 'Tasks', icon = 'tasks',
       news = 'Linked Tasks: the hunt monsters in order, from the weakest to the strongest, with a bonus every 5 steps.' },
-    { id = 'tasks', group = 'hunt', label = 'Free Task', short = 'Task', icon = 'tasks', inside = 'trail',
-      tip = 'Go hunt: free teleport to the monster.',
-      badgeTip = 'Kills of your task', clockTip = 'Time left on your task',
+    { id = 'tasks', label = 'Free Task', icon = 'tasks', inside = 'trail',
       since = 16,
       news = 'You pick the monster and the difficulty: Normal, Hard or Insane. On the way you choose bonuses, and a boss with prizes waits at the end.' },
-    -- (`optional`: the server can switch it off, game_huntboard's setBoardOn;
-    -- with no row the news window leaves it out)
-    -- the task ranking (game_taskranking; the owner, 2026-12-06: "um
-    -- leaderboard das tasks, onde você chegou"): the Hunt door's third page
-    -- since the Hunt Board's coin race was paused
-    { id = 'ranking', group = 'hunt', label = 'Ranking', icon = 'board',
+    -- (from the hunt's portal straight to the temple: game_hunttasks)
+    { id = 'home', main = true, label = 'Back to town', icon = 'home' },
+
+    -- the challenges
+    { id = 'bosses', label = 'Bosses', icon = 'bosses',
+      tip = 'The bosses and their lever rooms.',
+      news = 'The bosses of the official quests, each in its own lever room: pick one, go there with your team and pull the lever. A win tells your time, your record and the record of the week.' },
+    { id = 'quests', label = 'Quests', icon = 'quests',
+      tip = 'The quests of the map and their harder versions.',
+      news = 'The quests of the teleport room, each with what it gives and a teleport to its start, and the harder versions of the Pits of Inferno and the Inquisition (Infernal and Abissal).' },
+    -- (the id is still the War Room's, which this entry first was. It opens
+    -- game_minigame's Eventos window.)
+    { id = 'warroom', label = 'Events', icon = 'events',
+      tip = 'One event opens every hour: the War Room, the Bomb Arena and football.',
+      since = 16,
+      news = 'One opens every hour, in turn: the War Room (everyone with the same level and items), the Bomb Arena and football, each with a prize in gold. And Truco, at the tavern tables.' },
+    { id = 'ranking', label = 'Ranking', icon = 'ranking',
       tip = 'The week\'s task championship, every task\'s records and your own.',
       since = 19,
       news = 'Ranking: the week\'s championship of the tasks. Each task scores its medal (Gold 3, Silver 2, Bronze 1) and each server record you hold +2. Also the records of every monster and your own.' },
-    -- (from the hunt's portal straight to the temple: game_hunttasks)
-    { id = 'home', group = 'hunt', label = 'Back to town', short = 'Town', icon = 'home',
-      tip = 'From a protected area to the temple, free.' },
-    -- (no news row since 2026-12-06: its coin race is paused on the server)
-    { id = 'board', group = 'hunt', label = 'Leaderboard', short = 'Ranking de caça', icon = 'board', optional = true },
-    -- CHALLENGE
-    { id = 'bosses', group = 'dare', label = 'Bosses', icon = 'bosses',
-      tip = 'The bosses and their lever rooms.',
-      badgeTip = 'Bosses you can fight now.',
-      news = 'The bosses of the official quests, each in its own lever room: pick one, go there with your team and pull the lever. A win tells your time, your record and the record of the week.' },
-    { id = 'quests', group = 'dare', label = 'Quests', icon = 'quests',
-      tip = 'The quests of the map and their harder versions.',
-      badgeTip = 'Quests you can do now.',
-      news = 'The quests of the teleport room, each with what it gives and a teleport to its start, and the harder versions of the Pits of Inferno and the Inquisition (Infernal and Abissal).' },
-    -- (the id is still the War Room's, which this row first was. It opens
-    -- game_minigame's Eventos window.)
-    { id = 'warroom', group = 'dare', label = 'Eventos', short = 'Eventos', icon = 'war',
-      tip = 'One event opens every hour: the War Room, the Bomb Arena and football.',
-      badgeTip = 'An event is open now.',
-      since = 16,
-      news = 'One opens every hour, in turn: the War Room (everyone with the same level and items), the Bomb Arena and football, each with a prize in gold. And Truco, at the tavern tables.' },
-    -- EVOLVE: where what was earned is spent
-    -- (the Roulette's row has "My bonuses" and the Upgrade as pages of its
-    -- window)
-    { id = 'bonus', group = 'grow', label = 'Roulette', icon = 'bonus',
+
+    -- the rare items
+    { id = 'bonus', label = 'Roulette', icon = 'roulette',
       tip = 'New bonuses for your rare items.',
-      badgeTip = 'It pays the Roulette; it comes from rare monsters and chests.',
       news = 'New bonuses for your rare items, paid with Rarity XP, and the Upgrade to a better grade.' },
-    -- (a page of the Roulette's window: nobody looked for it there)
-    { id = 'mybonuses', group = 'grow', label = 'My bonuses', icon = 'mybonuses',
+    { id = 'mybonuses', label = 'My bonuses', icon = 'bonuses',
       tip = 'Everything your rare items give you, added up.' },
-    { id = 'chests', group = 'grow', label = 'Chests', icon = 'chests',
+    { id = 'chests', label = 'Chests', icon = 'gold',
       tip = 'Your chests, what each one can give and what brings the next.' },
-    { id = 'rarity', group = 'grow', label = 'Market', short = 'Market', icon = 'market',
-      badgeTip = 'Rare items put on sale since you last looked.',
+    { id = 'rarity', label = 'Market', icon = 'market',
+      tip = 'Buy and sell rare items for gold.',
       news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
-    -- the board of the build (game_trama); it took the Ascens\227o's row
-    -- (2026-12-07): the row comes only when the server answers opcode 140
-    { id = 'trama', group = 'grow', label = 'Opus', short = 'Opus', icon = 'trama',
+
+    -- the character
+    -- (the board of the build, game_trama: its entry comes only when the
+    -- server answers opcode 140)
+    { id = 'trama', label = 'Opus', icon = 'opus',
       tip = 'Your build: spend points on bonuses.',
-      badgeTip = 'Points to spend.',
       since = 18,
       news = 'The Opus: one board for every vocation. Spend points on the lines around a bonus and it turns on. Free to change, three saved builds.' },
     -- (a page of the Mythos window. Out on 2026-12-23, back the next day: the
     -- owner, "Volta ela")
-    { id = 'maestria', group = 'grow', label = 'Maestria', short = 'Maestria', icon = 'maestria',
+    { id = 'maestria', label = 'Maestria', icon = 'maestria',
       tip = 'Permanent bonuses bought with gold.',
       news = 'Maestria: four tracks of ten ranks bought with gold. Each rank is a small bonus for good: loot, experience, rare monsters or a cheaper Roulette.' },
-    -- (the game's own window: nobody found it behind a right click)
-    { id = 'outfit', group = 'grow', label = 'Outfit and mount', short = 'Outfit', icon = 'outfit',
-      tip = 'Your clothes, their colours, the addons and the mount.' },
-    { id = 'taskshop', group = 'grow', label = 'Shop', icon = 'taskshop',
-      badgeTip = 'The currency of the Shop; it comes from tasks, bosses on Hard or Insane and the War Room.',
+    { id = 'taskshop', label = 'Hunt Points', icon = 'points',
+      tip = 'Chests and items for Hunt Points.',
       news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins and more. Bosses and the War Room pay Hunt Points too.' },
-    -- TOOLS: settings, not places to go: icons of the right-side panel
-    { id = 'healbot', group = 'tools', label = 'Heal Bot', short = 'Bot', icon = 'healbot',
-      tip = 'Right click: turn it on or off.',
-      news = 'Heals you with spells and potions, heals your friends and keeps your buffs up. You choose the rules.' },
-    { id = 'loot', group = 'tools', label = 'Auto Loot', short = 'Loot', icon = 'loot', inside = 'healbot',
-      news = 'Choose what the auto loot picks up without opening a corpse: your recent drops and a search by name, each with a Take box.' },
-    { id = 'messages', group = 'tools', label = 'Interface', icon = 'messages',
-      news = 'Interface settings, such as where the look, loot and warning messages show on the game screen.' },
-    { id = 'wiki', group = 'tools', label = 'Wiki', icon = 'wiki',
+    -- (the game's own window: nobody found it behind a right click)
+    { id = 'outfit', label = 'Outfit', icon = 'outfit',
+      tip = 'Your clothes, their colours, the addons and the mount.' },
+
+    -- the rest
+    { id = 'mythos', label = 'Today', icon = 'today',
+      tip = 'What expires and what waits for you, your chests, the season and your achievements.',
+      since = 19,
+      news = 'What of yours expires or waits for you, the most urgent first, each with a button that takes you there. And your chests, the season and your achievements.' },
+    { id = 'wiki', label = 'Wiki', icon = 'wiki',
+      tip = 'How everything in Mythos works.',
       news = 'Rare monsters, rarity items and every bonus explained, with the real numbers from the server.' },
+    { id = 'messages', label = 'Interface', icon = 'interface',
+      tip = 'Where the messages show on the game screen.',
+      news = 'Interface settings, such as where the look, loot and warning messages show on the game screen.' },
     -- only when the game runs in a browser
-    { id = 'fullscreen', group = 'tools', label = 'Fullscreen', short = 'Tela', icon = 'fullscreen', browserOnly = true,
+    { id = 'fullscreen', label = 'Fullscreen', icon = 'screen', browserOnly = true,
+      tip = 'In full screen the game keys reach the game.',
       news = 'Plays in full screen (also F11 or Ctrl+Shift+F). In full screen the browser leaves the game keys alone: Ctrl+N, Ctrl+W, Esc and the others reach the game.' },
+    -- (`optional`: the server can switch it off, game_huntboard's setBoardOn;
+    -- with no entry the news window leaves it out. Its coin race is paused)
+    { id = 'board', label = 'Leaderboard', icon = 'ranking', optional = true },
+
+    -- the gold pill under the grid
+    { id = 'vip', label = 'Mythos VIP', icon = 'vip',
+      news = 'Mythos VIP: +10%% experience, loot and training, the Fusca, Uno and Gol mounts and more. The row shows your days left and opens the Store.' },
+    { id = 'loot', label = 'Auto Loot', icon = 'bot', inside = 'healbot',
+      news = 'Choose what the auto loot picks up without opening a corpse: your recent drops and a search by name, each with a Take box.' },
 }
 
--- the doors, left to right. `row`: the door opens that row's window itself;
--- else it opens the menu of its group. `badges`: the rows whose badge the
--- door shows, the first that has one (what needs the player first)
-local DOORS = {
-    { id = 'today', label = 'Today', icon = 'trail', row = 'mythos', badges = { 'mythos' } },
-    { id = 'hunt', label = 'Hunt', icon = 'rates', badges = { 'trail', 'rates', 'board' } },
-    { id = 'dare', label = 'Dare', icon = 'bosses', badges = { 'warroom', 'bosses', 'quests' } },
-    { id = 'grow', label = 'Evolve', icon = 'rarity', badges = { 'trama', 'rarity', 'bonus', 'taskshop', 'maestria' } },
-}
+local ART = '/images/mythos/atlas/'
 
--- the right-side panel's icons of the tools (20x20, normal and pressed side
--- by side) and their place among the panel's buttons
-local TOOL_ICON = {
-    healbot = '/game_healbot/images/button',
-    messages = '/game_brevespanel/images/panel_messages',
-    wiki = '/game_wiki/images/button',
-    fullscreen = '/game_brevespanel/images/panel_fullscreen',
-}
-local TOOL_INDEX = { healbot = 25, messages = 26, wiki = 27, fullscreen = 28 }
-
--- a menu row that opens another of its group's windows than its own: the
--- Tasks row opens the free task's page (its window has the Linked Tasks as
--- a tab); open('trail') from elsewhere still opens the Linked Tasks
+-- an entry that opens another window than its own: the Tasks row opens the
+-- free task's page (its window has the Linked Tasks as a tab); open('trail')
+-- from elsewhere still opens the Linked Tasks
 local ENTRY_OPENS = { trail = 'tasks' }
 
-local panel, newsWindow
-local buttons = {} -- row id -> its button: a menu row, a hidden one (inside) or a right panel icon (tools)
+local holder -- the gold button's strip in the right panel
+local menu -- what it opens, a child of the root widget
+local moreOpen = false -- the grid behind the three dots shows
+local entries = {} -- feature id -> its row or its cell in the menu
+local buttons = {} -- feature id -> what its module holds: the entry, but for the bot (its icon in the right panel)
 local callbacks = {}
 local states = {}
-local toggles = {}
-local labels = {} -- per-row text that replaces the feature name
-local labelColors = {} -- row id -> the color of its text (labels)
-local actions = {} -- row id -> { text, tooltip, enabled, callback }: a small button on the row
-local flags = {} -- row id -> { text, color, short }: a pill on the row's door
-local highlights = {} -- row id -> true: the door's gold light breathes
-local shortLabels = {} -- row id -> its label in short (setFeatureLabel)
-local tools = {} -- row id -> true: its button is in the right panel
-local doors = {} -- door id -> its button in the bar
-local menus = {} -- door id -> its menu (a child of the root widget)
-local openMenu -- the door id whose menu shows
-local vipHolder -- the VIP button's box in the bar
-local stash -- holds, out of sight, the buttons of the features with no row (inside, mythos)
-local hubs = {} -- window -> { current, group, tabs, strip, shown }: the pages of a door (attachHub)
+local toggles = {} -- feature id -> what its switch does
+local labels = {} -- feature id -> what its module wrote ("Hydra 120/400")
+local labelColors = {}
+local shortLabels = {} -- the same in short
+local actions = {} -- feature id -> { text, tooltip, enabled, callback }: a small button on the row
+local flags = {} -- feature id -> { text, short }: a pill of its module (the Roulette's spins)
+local highlights = {} -- feature id -> true: its light breathes
+local stash -- holds, out of sight, the buttons of the features with no entry (inside)
+local newsWindow
+local hubs = {} -- window -> { current, group, tabs, strip, shown }: the pages of a group (attachHub)
 local refreshHubs
-local refreshDoorsSoon
-local placeCallout, closeCallout -- the callout over a door (point)
+local placeCallout, closeCallout -- the chip over the map (point)
 
-local DOOR_SPACING = 6 -- between the doors (otui)
-local VIP_MIN_WIDTH = 64 -- the gold VIP button with a short text
-local VIP_ICON_ONLY = 52 -- the gold VIP button with its crown alone
-local MENU_PADDING = 6 -- the menu's frame and the room inside it (otui)
-local ENTRY_HEIGHT = 38 -- a row of a menu (otui)
-local ENTRY_SPACING = 1
-local MENU_MIN_WIDTH = 168
--- short of room, the doors give up their names in this order (the name in
--- the tooltip; icon and badge stay), the contract's first (AGENTS.md)
-local COLLAPSE_ORDER = { 'today', 'grow', 'dare', 'hunt' }
-local named = {} -- door id -> false when it shows no name (resize)
-local vipHidden = false -- the VIP button left out: the last step (resize)
+local MENU_PADDING, ROW_HEIGHT, ROW_GAP = 8, 44, 2 -- (brevespanel.otui)
+local DOTS_HEIGHT, CELL_HEIGHT, COLUMNS, VIP_HEIGHT = 24, 60, 4, 34
 
--- the rows that work on a war character (addFeature); the Heal Bot and its
--- loot are not among them: everyone plays there without the bot
+-- what works on a war character (addFeature); the bot and its loot do not:
+-- everyone plays there without it
 local WAR_ROWS = { warroom = true, trama = true, messages = true, fullscreen = true }
 
 local function featureOf(id)
@@ -216,24 +168,10 @@ local function featureOf(id)
     end
 end
 
-local function doorInfo(id)
-    for _, door in ipairs(DOORS) do
-        if door.id == id then
-            return door
-        end
-    end
-end
-
--- the row that stands for a feature: its own, or the one it opens from
+-- the entry that stands for a feature: its own, or the one it opens from
 local function rowOf(id)
     local feature = featureOf(id)
     return feature and feature.inside or id
-end
-
--- the door a feature is behind (nil: a tool or the VIP)
-local function doorOf(id)
-    local feature = featureOf(rowOf(id))
-    return feature and doorInfo(feature.group) and feature.group or nil
 end
 
 local function onWarCharacter()
@@ -241,8 +179,12 @@ local function onWarCharacter()
     return war and war.isWarCharacter and war.isWarCharacter() or false
 end
 
--- the row whose name, badge and action a menu row shows: the Tasks row shows
--- the free task while one runs (its label or teleport), else the Linked Tasks
+local function usable(id)
+    return WAR_ROWS[id] == true or not onWarCharacter()
+end
+
+-- whose name and action a row shows: the Tasks row shows the free task while
+-- one runs (its label or teleport), else the Linked Tasks
 local function sourceOf(id)
     if id == 'trail' and (labels.tasks or actions.tasks) then
         return 'tasks'
@@ -250,205 +192,114 @@ local function sourceOf(id)
     return id
 end
 
--- the text color of a row: its label's (setFeatureLabel), else the plain one
-local function labelColor(id)
-    if labels[id] and labelColors[id] then
-        return labelColors[id]
-    end
-    local feature = featureOf(id)
-    return id == 'vip' and '#fff4d8' or (feature and feature.primary and '#ffe7b0') or '#e6e0f2'
-end
-
--- Names in server messages are still the protocol's original icon names.
-local ATLAS_ICONS = {
-    trail = 'compass', rates = 'dragon', teleport = 'portal', tasks = 'scroll',
-    board = 'trophy', bosses = 'demon', quests = 'scroll', war = 'banner',
-    bonus = 'wheel', mybonuses = 'crystal', market = 'forge', trama = 'book', taskshop = 'purse', chests = 'gold', home = 'compass', outfit = 'banner',
-    rarity = 'crystal', vip = 'laurel', maestria = 'laurel',
-}
-
 local function iconPath(name)
-    if ATLAS_ICONS[name] then
-        return '/images/mythos/atlas/' .. ATLAS_ICONS[name] .. '16'
-    end
-    return '/game_brevespanel/images/' .. name
+    return ART .. name .. '16'
 end
 
--- "Roulette: Roulette" read as a mistake: the label only when it says more
--- "0/50: kills of your task"; a badge that is a clock says what time it is
-local function badgeWords(feature, text)
-    text = tostring(text)
-    local tip = feature.clockTip and text:find('%d:%d') and feature.clockTip or feature.badgeTip
-    return text .. ': ' .. tr(tip)
+-- ---------------------------------------------------------------- the entries
+
+-- What waits for the player behind an entry of the grid: a number, '' (a dot
+-- alone) or nil. Only what asks for him: never how many Hunt Points he has or
+-- how many quests there are
+local WAITS = { mythos = true, trama = true, rarity = true, warroom = true }
+local function waitOf(id)
+    if not entries[id] or not usable(id) then
+        return nil
+    end
+    if flags[id] then
+        return flags[id].short or flags[id].text
+    end
+    local text = WAITS[id] and states[id] and states[id].text
+    -- (the contract of the day's "1/3" waits for nobody)
+    if not text or text == 'OK' or text:find('/', 1, true) then
+        return nil
+    end
+    return text:match('^%d+$') or text:match('^(%d+) ') or ''
 end
 
-local function rowTooltip(id)
-    local feature = featureOf(id)
-    local src = sourceOf(id)
-    local name = tr(feature.label)
-    local tooltip = (labels[src] and labels[src] ~= name) and (name .. ': ' .. labels[src]) or name
-    local state = states[src]
-    if state and state.text and tools[id] then
-        tooltip = tooltip .. ' (' .. state.text .. ')'
-    end
-    if feature.tip then
-        tooltip = tooltip .. '\n' .. tr(feature.tip)
-    end
-    -- what its badge's number is (2026-12-06: a bare "0/3" or "22" said
-    -- nothing to a new player)
-    -- a module's own words for what its badge counts now replace the fixed
-    -- badgeTip (the Hoje door: the things that wait, 2026-12-07, Phase 2)
-    if state and state.tip and not tools[id] then
-        tooltip = tooltip .. '\n' .. state.tip
-    elseif state and state.text and feature.badgeTip and not tools[id] then
-        tooltip = tooltip .. '\n' .. badgeWords(feature, state.text)
-    end
-    if onWarCharacter() and not WAR_ROWS[id] then
-        tooltip = tooltip .. '\n' .. tr('In the War Room only its own window works. Go back to your character to use this one.')
-    end
-    return tooltip
-end
-
-local function refreshBadge(id)
-    local button = buttons[id]
-    if not button then
-        return
-    end
-    button:setTooltip(rowTooltip(id))
-    if tools[id] or not button.badge then
-        return
-    end
-    local badge = button.badge
-    local src = sourceOf(id)
-    local state = states[src]
-    if state then
-        badge:setText(state.text)
-        badge:setColor(state.color)
-        badge:setBackgroundColor('#00000080')
-        badge:setPhantom(toggles[src] == nil)
-        badge:setBorderWidth(toggles[src] and 1 or 0)
-        badge:setTooltip(toggles[src] and tr('Click to turn it on or off') or '')
-        badge.onClick = function()
-            if toggles[src] then
-                toggles[src]()
-            end
-            return true
-        end
-        badge:show()
-    else
-        badge:hide()
-    end
-end
-
--- a menu row: its name, then what its module wrote over it (the task's
--- monster and kills) in its colour, its badge and its quick action on the
--- right; returns how wide it wants to be
 local iconRoom -- the spaces that leave an action's icon its room
-local decors = {} -- feature id -> fn(button, right): setFeatureDecor
--- The second line names the action; the right edge stays available for
--- live badges, timers and actions. These strings go straight to the bitmap font.
-local MENU_HELP = {
-    rates = { 'Compare XP e loot e vá direto', 'Compare XP and loot, then teleport' },
-    trail = { 'Ganhe levels, gold e Hunt Points', 'Earn levels, gold and Hunt Points' },
-    ranking = { 'Veja os recordes de cada task', 'See records for each task' },
-    board = { 'Veja a classifica\231\227o das hunts', 'View the hunt leaderboard' },
-    bosses = { 'Confira o level e quem j\225 pode entrar', 'Check levels and available fights' },
-    quests = { 'Veja onde ir e o que ganhar', 'Find objectives and rewards' },
-    warroom = { 'Confira o hor\225rio e entre no evento', 'Check the time and join an event' },
-    rarity = { 'Compre ou venda itens raros por gold', 'Trade rare items for gold' },
-    chests = { 'Abra seus baús e veja os prêmios', 'Open your chests and see the prizes' },
-    home = { 'Do portal da hunt direto para o templo', 'From the hunt\'s portal straight to the temple' },
-    outfit = { 'Mude a roupa, as cores e a montaria', 'Change your clothes, colours and mount' },
-    bonus = { 'Troque os b\244nus de um item raro', 'New bonuses for a rare item' },
-    mybonuses = { 'Veja quanto seus itens raros somam', 'See what your rare items add up to' },
-    trama = { 'Use pontos para montar sua build', 'Spend points on your build' },
-    maestria = { 'Use gold para ganhar b\244nus permanentes', 'Spend gold on permanent bonuses' },
-    taskshop = { 'Compre ba\250s e itens com Hunt Points', 'Buy chests and items with Hunt Points' },
-}
 
-local function styleButton(id)
-    local button = buttons[id]
-    local feature = featureOf(id)
-    if not button or not feature then
-        return 0
-    end
-    if tools[id] then
-        refreshBadge(id)
-        return 0
-    end
-    local src = sourceOf(id)
-    local name = tr(feature.label)
-    if id == 'vip' then
-        button:setText(labels.vip or name)
-        refreshBadge(id)
-        return 0
-    end
-    button:setText(name)
-    refreshBadge(id)
-    local right = 3
-    local action = actions[src]
-    button.action:setVisible(action ~= nil)
-    button.actionIcon:setVisible(action ~= nil and action.icon ~= nil)
+-- a big row: its name, the live line under it (the task's monster and
+-- count), and on the right its switch or its quick action
+local function styleRow(id, entry)
+    local switch, action = toggles[id], actions[sourceOf(id)]
+    entry.switch:setVisible(switch ~= nil)
+    entry.switch:setOn(states[id] ~= nil and states[id].text == 'ON')
+    entry.action:setVisible(action ~= nil)
+    entry.actionIcon:setVisible(action ~= nil and action.icon ~= nil)
     if action then
         local text = action.text
         if action.icon then
             if not iconRoom then
-                button.action:setText('    ')
-                local space = button.action:getTextSize().width / 4
-                iconRoom = space > 0 and string.rep(' ', math.ceil(13 / space)) or ''
+                entry.action:setText('    ')
+                local space = entry.action:getTextSize().width / 4
+                iconRoom = space > 0 and string.rep(' ', math.ceil(14 / space)) or ''
             end
             text = iconRoom .. text
-            button.actionIcon:setImageSource(iconPath(action.icon))
+            entry.actionIcon:setImageSource('/game_brevespanel/images/' .. action.icon)
         end
-        button.action:setText(text)
-        button.action:setTooltip(action.tooltip or '')
-        button.action:setEnabled(action.enabled ~= false)
-        button.action.onClick = function()
-            closeMenu()
-            action.callback()
-            return true
+        entry.action:setText(text)
+        entry.action:setTooltip(action.tooltip or '')
+        entry.action:setEnabled(action.enabled ~= false)
+    end
+    local source = sourceOf(id)
+    local note = labels[source]
+    entry.note:setVisible(note ~= nil)
+    if note then
+        entry.note:setText(note)
+        local room = entry:getWidth() - 54 - (action and entry.action:getWidth() + 14 or 8)
+        if entry.note:getTextSize().width > room and shortLabels[source] then
+            entry.note:setText(shortLabels[source])
         end
-        right = right + button.action:getWidth() + 6
+        entry.note:setColor(labelColors[source] or '#d8d2c4')
     end
-    button.badge:setMarginRight(right)
-    if button.badge:isVisible() then
-        right = right + button.badge:getWidth() + 4
-    end
-    local note = button.note
-    local text = labels[src]
-    if text and text ~= name and note then
-        note:setText(text)
-        note:setColor(labelColor(src))
-        note:setMarginRight(right + 2)
-        note:show()
-        right = right + note:getWidth() + 10
-    elseif note then
-        note:hide()
-    end
-    -- a module's own small widget left of the note (the Tasks rows' skulls:
-    -- setFeatureDecor)
-    local decor = decors[src]
-    if decor then
-        local ok, width = pcall(decor, button, right)
-        if ok and tonumber(width) and width > 0 then
-            right = right + width + 6
-        end
-    end
-    local width = button:getTextSize().width
-    local help = MENU_HELP[id]
-    if help and button.purpose then
-        local locales = modules.client_locales
-        local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
-        local hint = help[locale and locale.name ~= 'pt' and 2 or 1]
-        if button.purpose:getText() ~= hint then
-            button.purpose:setText(hint)
-        end
-        width = math.max(width, button.purpose:getTextSize().width)
-    end
-    return 36 + width + 8 + right
+    -- (alone, the name sits in the middle of the row)
+    entry.title:setMarginTop(note and -8 or 1)
 end
 
-local function sortRows(parent)
+local function styleCell(id, entry)
+    local wait = waitOf(id)
+    entry.badge:setVisible(wait ~= nil and wait ~= '')
+    entry.dot:setVisible(wait == '')
+    if wait and wait ~= '' then
+        entry.badge:setText(wait)
+    end
+end
+
+local function entryTooltip(id)
+    local feature = featureOf(id)
+    local lines = {}
+    if feature.tip then
+        lines[1] = tr(feature.tip)
+    end
+    -- (a module's own words for what its number counts: the page Hoje's list
+    -- of what waits)
+    local state = states[id]
+    if state and state.tip and waitOf(id) then
+        lines[#lines + 1] = state.tip
+    end
+    if not usable(id) then
+        lines[#lines + 1] = tr('In the War Room only its own window works. Go back to your character to use this one.')
+    end
+    return table.concat(lines, '\n')
+end
+
+local function styleEntry(id)
+    local entry = entries[id]
+    if not entry then
+        return
+    end
+    -- on a war character what would open empty is dimmed; a click says why
+    entry:setOpacity(usable(id) and 1 or 0.45)
+    entry:setTooltip(entryTooltip(id))
+    if featureOf(id).main then
+        styleRow(id, entry)
+    else
+        styleCell(id, entry)
+    end
+end
+
+local function sortEntries(parent)
     local children = parent:getChildren()
     table.sort(children, function(a, b)
         return select(2, featureOf(a:getId())) < select(2, featureOf(b:getId()))
@@ -456,420 +307,180 @@ local function sortRows(parent)
     parent:reorderChildren(children)
 end
 
--- ---------------------------------------------------------------- menus
+-- ---------------------------------------------------------------- the menu
 
--- the rows of a door that are in its menu now
-local function menuRows(doorId)
-    local menu = menus[doorId]
-    return menu and menu.list:getChildren() or {}
+-- the menu's height with the grid shown or not
+local function menuHeight(more)
+    local rows, cells = menu.main:getChildCount(), menu.more:getChildCount()
+    local height = MENU_PADDING * 2 + rows * (ROW_HEIGHT + ROW_GAP) - ROW_GAP + DOTS_HEIGHT
+    if more then
+        height = height + math.ceil(cells / COLUMNS) * CELL_HEIGHT + (buttons.vip and VIP_HEIGHT or 0)
+    end
+    return height
 end
 
-local function sizeMenu(doorId)
-    local menu = menus[doorId]
-    if not menu then
-        return
-    end
-    local rows = menu.list:getChildren()
-    local width = MENU_MIN_WIDTH
-    for _, row in ipairs(rows) do
-        width = math.max(width, styleButton(row:getId()))
-    end
-    local war = onWarCharacter()
-    for _, row in ipairs(rows) do
-        -- on a war character the rows that would open empty are dimmed; a
-        -- click says why (addFeature)
-        row:setOpacity((war and not WAR_ROWS[row:getId()]) and 0.45 or 1)
-    end
-    menu:setWidth(width + MENU_PADDING * 2)
-    menu:setHeight(#rows * ENTRY_HEIGHT + math.max(0, #rows - 1) * ENTRY_SPACING + MENU_PADDING * 2)
+local function menuShows()
+    return menu ~= nil and menu:isVisible()
 end
 
--- over the door, its left edge on the door's, inside the screen
-local function placeMenu(doorId)
-    local menu, door = menus[doorId], doors[doorId]
-    if not menu or not door then
+-- a red dot tells that something new waits inside: on the gold button until
+-- the menu is opened, on the three dots until they are
+local seen = {} -- feature id -> what waited there when the menu was last open
+local function styleButton()
+    if not holder then
         return
     end
+    local waits, new = false, false
+    for id in pairs(entries) do
+        local wait = waitOf(id)
+        if wait then
+            waits = true
+            local had = seen[id]
+            new = new or not had or (tonumber(wait) or 0) > (tonumber(had) or 0)
+        end
+    end
+    local button = holder.button
+    button.dot:setVisible(new and not menuShows())
+    button:setOn(menuShows())
+    if menu then
+        menu.dots.dot:setVisible(waits and not moreOpen)
+    end
+end
+
+local function layoutMenu()
+    menu.more:setVisible(moreOpen)
+    menu.vip:setVisible(moreOpen and buttons.vip ~= nil)
+    menu.dots:setOn(moreOpen)
+    menu:setHeight(menuHeight(moreOpen))
+    for id in pairs(entries) do
+        styleEntry(id)
+    end
+    styleButton()
+end
+
+-- beside the right panel, its first row by the button; as high as it must be
+-- for the grid to fit, so that opening the dots moves nothing
+local function placeMenu()
     local root = menu:getParent()
-    local x = door:getX()
-    x = math.max(root:getX() + 4, math.min(x, root:getX() + root:getWidth() - menu:getWidth() - 4))
-    local top = panel and panel.strip:getY() or door:getY()
-    menu:setPosition({ x = x, y = math.max(4, top - menu:getHeight() - 2) })
+    local y = math.min(holder.button:getY() - MENU_PADDING, root:getHeight() - menuHeight(true) - 4)
+    menu:setPosition({ x = math.max(4, holder:getX() - menu:getWidth() - 3), y = math.max(4, y) })
 end
+
+local hideHint -- the hint beside the button ("Clique aqui")
 
 function closeMenu()
-    if not openMenu then
+    if not menuShows() then
         return
     end
-    local menu, door = menus[openMenu], doors[openMenu]
-    openMenu = nil
-    if menu then
-        menu:ungrabMouse()
-        menu:hide()
-    end
+    menu:ungrabMouse()
+    menu:hide()
+    moreOpen = false
     g_keyboard.unbindKeyDown('Escape', closeMenu)
-    if door then
-        refreshDoorsSoon()
-    end
+    styleButton()
     placeCallout()
 end
 
-local function showMenu(doorId)
-    closeMenu()
-    local menu = menus[doorId]
-    if not menu or #menuRows(doorId) == 0 then
+local function showMenu()
+    if not menu or not holder or not g_game.isOnline() then
         return
     end
-    openMenu = doorId
-    sizeMenu(doorId)
+    hideHint(true)
+    g_tooltip.hide()
+    for id in pairs(entries) do
+        seen[id] = waitOf(id)
+    end
     menu:show()
     menu:raise()
-    placeMenu(doorId)
+    layoutMenu()
+    placeMenu()
     -- a click anywhere else closes it (onMousePress)
     menu:grabMouse()
     g_keyboard.bindKeyDown('Escape', closeMenu)
-    refreshDoorsSoon()
     placeCallout()
 end
 
-function toggleMenu(doorId)
-    if openMenu == doorId then
+function toggleMenu()
+    if menuShows() then
         closeMenu()
     else
-        showMenu(doorId)
+        showMenu()
     end
 end
 
--- the menu of a door, once, hidden until its door is clicked
-local function makeMenu(doorId)
-    local root = rootWidget
-    local menu = g_ui.createWidget('BrevesMenu', root)
-    menu:setId('brevesMenu_' .. doorId)
+function toggleMore()
+    moreOpen = not moreOpen
+    layoutMenu()
+end
+
+-- changes come many at once (an area spell kills five monsters of the task):
+-- one refresh on the next frame, and of the hidden menu only its dot
+local refreshEvent
+local function refreshSoon()
+    if not refreshEvent then
+        refreshEvent = scheduleEvent(function()
+            refreshEvent = nil
+            if menuShows() then
+                layoutMenu()
+            else
+                styleButton()
+            end
+        end, 1)
+    end
+end
+
+local function makeMenu()
+    menu = g_ui.createWidget('MythosMenu', rootWidget)
     menu:hide()
-    -- the mouse is the menu's while it shows: a press outside it closes it,
-    -- and one on another door opens that door's menu
-    menu.onMousePress = function(widget, mousePos, mouseButton)
+    -- the mouse is the menu's while it shows: a press outside it closes it
+    menu.onMousePress = function(widget, mousePos)
         if widget:containsPoint(mousePos) then
             return false
         end
         closeMenu()
-        for id, door in pairs(doors) do
-            if id ~= doorId and door:isVisible() and door:containsPoint(mousePos) then
-                local info = doorInfo(id)
-                if info and not info.row then
-                    showMenu(id)
-                end
-                break
-            end
-        end
         return true
     end
-    menus[doorId] = menu
-    return menu
 end
 
--- ---------------------------------------------------------------- doors
-
--- what a row says on its door: its badge, or the count its name ends with
--- (the task row's "Lost Thrower 12/65")
-local function summaryOf(id)
-    local src = sourceOf(id)
-    local state = states[src]
-    if state and state.text then
-        return state.text, state.color
+local function makeEntry(feature)
+    local id = feature.id
+    local parent = feature.main and menu.main or menu.more
+    local entry = g_ui.createWidget(feature.main and 'MythosMenuRow' or 'MythosMenuCell', parent)
+    entry:setId(id)
+    entry.icon:setImageSource(ART .. feature.icon .. '32')
+    entry.title:setText(tr(feature.label))
+    entry.onClick = function()
+        local target = ENTRY_OPENS[id]
+        open((target and callbacks[target]) and target or id)
     end
-    if labels[src] then
-        local count = labels[src]:match('(%d+/%d+)%s*$')
-        if count then
-            return count, labelColor(src)
-        end
-    end
-end
-
--- the text a door's badge shows now and the row it comes from
-local function doorBadge(info)
-    -- on a war character only the rows that work there speak on the door
-    local war = onWarCharacter()
-    for _, id in ipairs(info.badges) do
-        if buttons[id] and (not war or WAR_ROWS[id]) then
-            local text, color = summaryOf(id)
-            if text then
-                return text, color, id
-            end
-        end
-    end
-end
-
-local function doorHasRows(info)
-    if info.row then
-        return buttons[info.row] ~= nil
-    end
-    return #menuRows(info.id) > 0
-end
-
-local function doorTooltip(info, badge, source)
-    if info.row then
-        return buttons[info.row] and rowTooltip(info.row) or tr(info.label)
-    end
-    local lines = { tr(info.label) }
-    -- what is inside, in a line, then what the door's number counts
-    local inside = {}
-    for _, row in ipairs(menuRows(info.id)) do
-        inside[#inside + 1] = tr(featureOf(row:getId()).label)
-    end
-    lines[2] = table.concat(inside, ', ')
-    local feature = badge and source and featureOf(source)
-    if feature and feature.badgeTip then
-        lines[#lines + 1] = badgeWords(feature, badge)
-    end
-    return table.concat(lines, '\n')
-end
-
-local gainEvents = {} -- door id -> the running count up of its badge
-
--- the door's name, badge, pill and light, from its rows
-local function styleDoor(info)
-    local door = doors[info.id]
-    if not door then
-        return 0
-    end
-    local shown = doorHasRows(info)
-    door:setVisible(shown)
-    if not shown then
-        return 0
-    end
-    local title = named[info.id] == false and '' or tr(info.label)
-    door.title:setText(title)
-    door.title:setVisible(title ~= '')
-    door.title:setMarginLeft(title ~= '' and 6 or 0)
-    local text, color, source = doorBadge(info)
-    door.source = source
-    if not gainEvents[info.id] then
-        door.badge:setVisible(text ~= nil)
-        if text then
-            door.badge:setText(text)
-            door.badge:setColor(color or '#dfdfdf')
-        end
-    end
-    door.caret:setVisible(info.row == nil)
-    -- (with no caret the badge takes its place, clear of the art's end)
-    door.badge:setMarginRight(info.row == nil and 5 or -8)
-    -- a pill of one of its rows (the Roulette's spins), after the name
-    local flag
-    for _, feature in ipairs(FEATURES) do
-        if (feature.group == info.id) and flags[feature.id] and buttons[feature.id] and (not onWarCharacter() or WAR_ROWS[feature.id]) then
-            flag = flags[feature.id]
-            break
-        end
-    end
-    door.flag:setVisible(flag ~= nil)
-    if flag then
-        door.flag:setBackgroundColor(flag.color)
-        door.flag:setText(title ~= '' and flag.text or (flag.short or flag.text))
-    end
-    -- (its open menu says the same, and the tooltip lay over the action bar)
-    if openMenu == info.id then
-        door:removeTooltip()
-        g_tooltip.hide()
-    else
-        door:setTooltip(doorTooltip(info, text, source))
-    end
-    -- pressed while its menu shows or one of its windows is open
-    local on = openMenu == info.id
-    if info.row then
-        on = buttons[info.row] and buttons[info.row]:isOn()
-    else
-        for _, row in ipairs(menuRows(info.id)) do
-            on = on or row:isOn()
-        end
-    end
-    door:setOn(on and true or false)
-    door.title:setColor((on or door:isHovered()) and '#ffffff' or '#f1d399')
-    local war = onWarCharacter()
-    local usable = not war
-    if war then
-        for _, row in ipairs(info.row and { buttons[info.row] } or menuRows(info.id)) do
-            usable = usable or WAR_ROWS[row:getId()]
-        end
-    end
-    door:setOpacity(usable and 1 or 0.55)
-    -- its width: the art's ends, the icon, the name, the pill, the badge, the caret
-    local width = 18 + 16 + 18
-    if title ~= '' then
-        width = width + 6 + door.title:getWidth()
-    end
-    if door.flag:isVisible() then
-        width = width + 6 + door.flag:getWidth()
-    end
-    if door.badge:isVisible() then
-        width = width + 6 + door.badge:getWidth()
-    end
-    if door.caret:isVisible() then
-        width = width + 5 + door.caret:getWidth()
-    end
-    door:setWidth(width)
-    return width
-end
-
--- ---------------------------------------------------------------- layout
-
--- The bar keeps to one line. Short of room, step by step until everything
--- fits, the VIP button first trying its full text, its days ("16d") and its
--- crown alone at each step: the doors' names one at a time (COLLAPSE_ORDER),
--- down to icon and badge, and last the VIP button. Only a map too narrow even
--- for that gives it a second line.
-local lines = 1
-local barHeight
-local collapsed = false
-local function resize()
-    if not panel then
-        return
-    end
-    -- the fold and tutorial buttons on the left: the doors stay centred clear of them
-    local room = panel:getWidth() - 2 * 40
-    local vip = buttons.vip
-    local function vipWidth(text)
-        vip:setText(text)
-        vip:setWidth(text == '' and VIP_ICON_ONLY or math.max(VIP_MIN_WIDTH, vip:getTextSize().width + 58))
-        vipHolder:setWidth(vip:getWidth())
-        return vip:getWidth()
-    end
-    local blocks, width
-    local function measure()
-        blocks, width = {}, 0
-        for _, info in ipairs(DOORS) do
-            local w = styleDoor(info)
-            if doors[info.id] and doors[info.id]:isVisible() then
-                blocks[#blocks + 1] = doors[info.id]
-                width = width + w + (width > 0 and DOOR_SPACING or 0)
-            end
-        end
-    end
-    local function fits()
-        measure()
-        if room <= 0 then
-            if vip then
-                vipWidth(vip:getText())
+    if feature.main then
+        entry.switch.onClick = function()
+            if toggles[id] then
+                toggles[id]()
             end
             return true
         end
-        if not vip or vipHidden then
-            return width <= room
-        end
-        local full = labels.vip or tr(featureOf('vip').label)
-        local days = full:match('(%d+)')
-        local texts = { full }
-        if days then
-            texts[#texts + 1] = days .. 'd'
-        end
-        texts[#texts + 1] = ''
-        for _, text in ipairs(texts) do
-            if width + DOOR_SPACING + vipWidth(text) <= room then
-                return true
+        entry.action.onClick = function()
+            local action = actions[sourceOf(id)]
+            closeMenu()
+            if action then
+                action.callback()
             end
-        end
-        return false
-    end
-    local function layout()
-        named, vipHidden = {}, false
-        if fits() then
             return true
         end
-        for _, id in ipairs(COLLAPSE_ORDER) do
-            named[id] = false
-            if fits() then
-                return true
-            end
-        end
-        -- (it is in the Store too)
-        vipHidden = vip ~= nil
-        return fits()
     end
-    if not layout() then
-        vipHidden = false
-        measure()
-        if vip then
-            vipWidth('')
-        end
-    end
-    if vipHolder then
-        vipHolder:setVisible(vip ~= nil and not vipHidden)
-    end
-    if vip and not vipHidden then
-        blocks[#blocks + 1] = vipHolder
-    end
-    local strips = { panel.strip, panel.strip2 }
-    local wanted = { {}, {} }
-    local used, line = 0, 1
-    for _, block in ipairs(blocks) do
-        local w = block:getWidth() + (used > 0 and DOOR_SPACING or 0)
-        if line == 1 and used > 0 and room > 0 and used + w > room then
-            line, used = 2, 0
-            w = block:getWidth()
-        end
-        table.insert(wanted[line], block)
-        used = used + w
-    end
-    for index, strip in ipairs(strips) do
-        for _, block in ipairs(wanted[index]) do
-            if block:getParent() ~= strip then
-                block:getParent():removeChild(block)
-                strip:addChild(block)
-            end
-        end
-        -- the hidden doors stay on the first line, out of the way
-        if index == 1 then
-            for _, door in pairs(doors) do
-                if not door:isVisible() and door:getParent() ~= strip then
-                    door:getParent():removeChild(door)
-                    strip:addChild(door)
-                end
-            end
-        end
-        local order = {}
-        for _, block in ipairs(wanted[index]) do
-            order[#order + 1] = block
-        end
-        for _, child in ipairs(strip:getChildren()) do
-            if not table.contains(order, child) then
-                order[#order + 1] = child
-            end
-        end
-        strip:reorderChildren(order)
-    end
-    lines = #wanted[2] > 0 and 2 or 1
-    panel.strip2:setVisible(lines == 2 and not collapsed)
-    if not collapsed then
-        panel:setHeight(barHeight())
-    end
-    if openMenu then
-        sizeMenu(openMenu)
-        placeMenu(openMenu)
-    end
-    placeCallout()
+    entries[id] = entry
+    sortEntries(parent)
+    return entry
 end
 
--- the rows' changes lay the bar out once, on the next frame: an area spell
--- that kills a few monsters changes the task row several times at once
-local resizeEvent
-local function resizeSoon()
-    if not resizeEvent then
-        resizeEvent = scheduleEvent(function()
-            resizeEvent = nil
-            resize()
-        end, 1)
-    end
-end
-refreshDoorsSoon = resizeSoon
-
--- The directory uses the same registration, optional features and
--- War Room restrictions as the toolbar. It never executes a quick action.
+-- The directory uses the same registration, optional features and War Room
+-- restrictions as the menu. It never executes a quick action.
 function atlasAvailable(id)
-    return callbacks[id] ~= nil and (not onWarCharacter() or WAR_ROWS[id] == true)
+    return callbacks[id] ~= nil and usable(id)
 end
 
 function open(id)
-    -- the row's callout has been read
+    -- the feature's chip has been read
     closeCallout(id)
     closeMenu()
     if callbacks[id] then
@@ -878,23 +489,24 @@ function open(id)
 end
 
 -- id: one of FEATURES; callback opens or closes the feature's window.
--- Returns the row button; setOn / setTooltip work on it like on a toolbar button.
+-- Returns the feature's button; setOn / setTooltip work on it like on a
+-- toolbar button.
 function addFeature(id, callback)
     local feature = featureOf(id)
-    if not feature or not panel then
+    if not feature or not menu then
         return nil
     end
     -- On the account's war character (modules/game_warroom) the server
     -- answers the War Room's window alone: the other Mythos windows would
-    -- open empty, so their rows say why instead. The interface settings and
-    -- the fullscreen are the client's own and stay. The heal bot is the
+    -- open empty, so their entries say why instead. The interface settings
+    -- and the fullscreen are the client's own and stay. The bot is the
     -- client's too, but off there (the owner, 2026-11-30: everyone plays
     -- without the bot; game_healbot's setWarLock), and its row says so.
     callbacks[id] = function(...)
-        if not WAR_ROWS[id] and onWarCharacter() then
+        if not usable(id) then
             if modules.game_textmessage then
                 local text = tr('In the War Room only its own window works. Go back to your character to use this one.')
-                if id == 'healbot' or id == 'loot' then
+                if id == 'healbot' or id == 'autocast' or id == 'loot' then
                     text = tr('Na War Room todos jogam sem bot: o Heal Bot volta no seu personagem.')
                 end
                 modules.game_textmessage.displayStatusMessage(text)
@@ -905,103 +517,67 @@ function addFeature(id, callback)
     end
     local button = buttons[id]
     if not button then
-        if feature.group == 'vip' then
-            -- last in the bar, after the doors
-            vipHolder = vipHolder or g_ui.createWidget('BrevesVipHolder', panel.strip)
-            local line = vipHolder:getParent()
-            line:moveChildToIndex(vipHolder, line:getChildCount())
-            button = g_ui.createWidget('BrevesVipButton', vipHolder)
-            -- the crown clear of the pointed end
-            button.icon:setMarginLeft(18)
+        if id == 'vip' then
+            button = menu.vip
             button.onClick = function() open(id) end
-        elseif feature.group == 'tools' and not feature.inside then
-            -- an icon of the right-side panel, beside the client's own tools
-            local main = modules.game_mainpanel
-            if not main or not main.addToggleButton then
-                callbacks[id] = nil
-                return nil
-            end
-            button = main.addToggleButton('breves_' .. id, tr(feature.label), TOOL_ICON[id] or iconPath(feature.icon),
-                function() open(id) end, false, TOOL_INDEX[id])
-            tools[id] = true
-            if id == 'healbot' then
-                -- a right click turns the bot on or off, as the old row's badge did
-                button.onMouseRelease = function(widget, mousePos, mouseButton)
-                    if not widget:containsPoint(mousePos) or mouseButton == MouseMidButton then
-                        return false
-                    end
-                    if mouseButton == MouseRightButton and toggles.healbot then
-                        toggles.healbot()
-                    else
-                        open(id)
-                    end
-                    return true
-                end
-            end
-        elseif feature.inside or feature.group == 'today' then
-            -- no row in a menu: the button its module works on stays out of
-            -- sight (the Mythos door opens the contract's row itself)
+        elseif feature.inside then
+            -- no entry: the button its module works on stays out of sight
             if not stash then
-                stash = g_ui.createWidget('UIWidget', panel)
+                stash = g_ui.createWidget('UIWidget', menu)
                 stash:setSize({ width = 0, height = 0 })
                 stash:setPhantom(true)
                 stash:hide()
             end
-            button = g_ui.createWidget('BrevesMenuEntry', stash)
+            button = g_ui.createWidget('UIButton', stash)
         else
-            button = g_ui.createWidget('BrevesMenuEntry', menus[feature.group].list)
-            button.onClick = function()
-                local target = ENTRY_OPENS[id]
-                open((target and callbacks[target]) and target or id)
-            end
+            button = makeEntry(feature)
         end
-        button:setId(id)
-        if not tools[id] then
-            button:setText(tr(feature.label))
-            if MENU_HELP[id] and ATLAS_ICONS[feature.icon] then
-                button.icon:setSize({ width = 24, height = 24 })
-                button.icon:setImageSource('/images/mythos/atlas/' .. ATLAS_ICONS[feature.icon] .. '24')
-            else
-                button.icon:setImageSource(iconPath(feature.icon))
-            end
-            -- the end of a hover puts the style's color back
-            connect(button, { onStyleApply = function(widget)
-                if not widget:isOn() and not widget:isHovered() then
-                    widget:setColor(labelColor(id))
+        if id == 'healbot' then
+            -- its row is in the menu, and its small icon stays in the right
+            -- panel: whether the bot is on must be seen at a glance. A right
+            -- click on it turns the bot on or off
+            local main = modules.game_mainpanel
+            button = main and main.addToggleButton and main.addToggleButton('breves_healbot', tr(feature.label),
+                '/game_healbot/images/button', function() open(id) end, false, 25) or button
+            button.onMouseRelease = function(widget, mousePos, mouseButton)
+                if not widget:containsPoint(mousePos) or mouseButton == MouseMidButton then
+                    return false
                 end
-                -- its window opened or closed: the door shows it pressed
-                resizeSoon()
-            end })
-            button:setColor(labelColor(id))
+                if mouseButton == MouseRightButton and toggles.healbot then
+                    toggles.healbot()
+                else
+                    open(id)
+                end
+                return true
+            end
         end
         buttons[id] = button
         -- the feature module destroys its button on unload
         button.onDestroy = function()
             if buttons[id] == button then
-                buttons[id] = nil
-                callbacks[id] = nil
-                tools[id] = nil
-                scheduleEvent(resize, 1)
+                local entry = entries[id]
+                buttons[id], callbacks[id], entries[id] = nil, nil, nil
+                -- (the bot's row, when its icon went)
+                if entry and entry ~= button and not entry:isDestroyed() then
+                    entry:destroy()
+                end
+                scheduleEvent(refreshSoon, 1)
                 scheduleEvent(refreshHubs, 1)
             end
         end
-        if feature.group ~= 'vip' and not feature.inside and menus[feature.group] then
-            sortRows(menus[feature.group].list)
-        end
     end
-    styleButton(id)
-    resize()
+    refreshSoon()
     refreshHubs()
     return button
 end
 
 -- ---------------------------------------------------------------- hub
 
--- The windows behind a door carry the door's pages under their title bar, as
+-- The windows that belong together carry each other's pages under their title bar, as
 -- Tibia's Cyclopedia does (the pressed page says which window this is, and the
--- title bar names it): a Caçar window shows Hunts | Tasks | Ranking, a
--- Desafiar window Bosses | Quests | Eventos, with how many bosses are ready,
--- how many quests are open and whether an event is open (their rows' states).
+-- title bar names it): the hunts' windows show Hunts | Tasks | Ranking, the
+-- challenges' Bosses | Quests | Eventos, with how many bosses are ready,
+-- how many quests are open and whether an event is open (their states).
 local HUBS = {
     -- (the board, the Hunt Board's paused leaderboard, shows only when its
     -- server turns it on again)
@@ -1010,7 +586,7 @@ local HUBS = {
 }
 -- a page shown by another's tab (the free task is a tab of the Tasks window)
 local HUB_ALIAS = { tasks = 'trail' }
-local HUB_LABEL = { rates = 'Hunts', trail = 'Tasks', ranking = 'Ranking', board = 'Ranking de caça', bosses = 'Bosses', quests = 'Quests', warroom = 'Eventos' }
+local HUB_LABEL = { rates = 'Hunts', trail = 'Tasks', ranking = 'Ranking', board = 'Ranking de caça', bosses = 'Bosses', quests = 'Quests', warroom = 'Events' }
 local HUB_TIP = {
     rates = 'Every hunt, with a free TP.',
     trail = 'The free task and the Linked Tasks, with a free teleport to the monster.',
@@ -1051,7 +627,7 @@ local function setHubShown(window, hub, shown)
     hub.strip:setVisible(shown)
 end
 
--- a page of the door opened from another one's tab: its window takes the
+-- a page opened from another one's tab: its window takes the
 -- place of the one that closed, so the tabs stay under the mouse
 local function keepPlace(place)
     addEvent(function()
@@ -1074,7 +650,7 @@ local function keepPlace(place)
     end)
 end
 
--- the tabs of the window's door, made again when it changes
+-- the tabs of the window's group, made again when it changes
 local function buildTabs(window, hub, group)
     if hub.group == group then
         return
@@ -1151,7 +727,7 @@ refreshHubs = function()
     end
 end
 
--- window: a window behind a door; current: its feature id; hideWindow closes it
+-- window: a window of a group; current: its feature id; hideWindow closes it
 function attachHub(window, current, hideWindow)
     if not window or hubs[window] then
         return
@@ -1174,8 +750,8 @@ function attachHub(window, current, hideWindow)
     refreshHubs()
 end
 
--- which page a window is showing now. A page that is not behind a door with
--- pages (the Tasks window's shop, of Evoluir) takes the strip off: the window
+-- which page a window is showing now. A page that is in no group (the Tasks
+-- window's shop) takes the strip off: the window
 -- is on its own then, and its module names it.
 function setHubCurrent(window, current)
     local hub = hubs[window]
@@ -1197,211 +773,44 @@ function getHubRoom(window)
     return (hub and hub.shown) and HUB_ROOM or 0
 end
 
--- ---------------------------------------------------------------- gains
+-- ---------------------------------------------------------------- what the modules say
 
-local GAIN_STEPS, GAIN_STEP_MS = 40, 40 -- the count up takes about 1.6 seconds
-local FLOAT_STEPS, FLOAT_STEP_MS = 70, 40 -- the "+N" pill rises for about 2.8 seconds
-local FLOAT_RISE = 46 -- pixels the pill climbs
--- door id -> the "+N" pill in the air: { label, id, sum, at }. A gain of the
--- same row while the pill is still young is added to it; another row's gets a
--- pill of its own, over it (Opus points and Rarity XP come in the same kill)
-local floats = {}
-local FLOAT_MERGE_MS = 600
-
--- the first number in a badge ("2.990 pts", "65 XP"), whatever thousands mark it uses
-local function numberIn(text)
-    local digits = text and text:match('%d[%d.,]*')
-    if not digits then
-        return nil
-    end
-    return tonumber((digits:gsub('[.,]', ''))), digits
-end
-
--- `template` with its number swapped for `value`, written with the same thousands mark
-local function withNumber(template, value)
-    local _, digits = numberIn(template)
-    local mark = digits and digits:match('[.,]')
-    local text = tostring(math.floor(value))
-    if mark then
-        text = text:reverse():gsub('(%d%d%d)', '%1' .. mark):reverse():gsub('^%' .. mark, '')
-    end
-    return (template:gsub('%d[%d.,]*', text, 1))
-end
-
--- a gold pill with "+500 pts" over the door: it pops in, climbs, holds and
--- fades; it never takes a click
-local function floatGain(button, text, lift)
-    local root = panel and panel:getParent()
-    if not root then
-        return
-    end
-    local label = g_ui.createWidget('BrevesGainLabel', root)
-    label:setText(text)
-    local size = label:getTextSize()
-    label:setSize({ width = size.width + 24, height = size.height + 10 })
-    local pos = button:getPosition()
-    local x = math.max(0, pos.x + math.floor((button:getWidth() - label:getWidth()) / 2))
-    local y = pos.y - label:getHeight() - 8 - (lift or 0)
-    label:setPosition({ x = x, y = y })
-    label:raise()
-    for step = 1, FLOAT_STEPS do
-        scheduleEvent(function()
-            if label:isDestroyed() then
-                return
-            end
-            if step == FLOAT_STEPS then
-                label:destroy()
-                return
-            end
-            local t = step / FLOAT_STEPS
-            local rise = math.floor(FLOAT_RISE * (1 - (1 - t) ^ 3))
-            local pop = step <= 4 and (4 - step) * 2 or 0
-            label:setPosition({ x = x, y = y - rise - pop })
-            label:setOpacity(t < 0.6 and 1 or math.max(0, 1 - (t - 0.6) / 0.4))
-        end, step * FLOAT_STEP_MS)
-    end
-    return label
-end
-
-local function sizePill(label)
-    local size = label:getTextSize()
-    label:setSize({ width = size.width + 24, height = size.height + 10 })
-end
-
--- the number of row `id` went up: a "+N" rises from its door, the door
--- pulses gold, and its badge counts up when it shows that row's number
-local function animateGain(id, from, to, text)
-    local doorId = doorOf(id)
-    local door = doorId and doors[doorId]
-    if not door or not door:isVisible() or collapsed then
-        return
-    end
-    local pill = floats[doorId]
-    local young = pill and not pill.label:isDestroyed() and g_clock.millis() - pill.at < FLOAT_MERGE_MS
-    if young and pill.id == id then
-        pill.sum = pill.sum + (to - from)
-        pill.label:setText('+' .. withNumber(text, pill.sum))
-        sizePill(pill.label)
-    else
-        local lift = young and pill.lift + pill.label:getHeight() + 4 or 0
-        local label = floatGain(door, '+' .. withNumber(text, to - from), lift)
-        floats[doorId] = label and { label = label, id = id, sum = to - from, at = g_clock.millis(), lift = lift } or nil
-    end
-    if gainEvents[doorId] then
-        removeEvent(gainEvents[doorId])
-        gainEvents[doorId] = nil
-    end
-    local counting = door.source == id and door.badge:isVisible()
-    local badge = door.badge
-    door.glow:show()
-    local step = 0
-    local blinks = 6 -- after the count: three gold flashes
-    local function finish()
-        badge:setBackgroundColor('#00000080')
-        door.glow:hide()
-        gainEvents[doorId] = nil
-        resizeSoon()
-    end
-    local function tick()
-        step = step + 1
-        if doors[doorId] ~= door or not states[id] or states[id].text ~= text then
-            finish()
-            return
-        end
-        if step <= GAIN_STEPS then
-            local t = 1 - (1 - step / GAIN_STEPS) ^ 3
-            if counting then
-                badge:setText(step == GAIN_STEPS and text or withNumber(text, from + (to - from) * t))
-                badge:setBackgroundColor('#f1d39955')
-            end
-            door.glow:setOpacity(0.12 + 0.22 * (0.5 + 0.5 * math.cos(step / GAIN_STEPS * math.pi * 4)))
-        else
-            local blink = step - GAIN_STEPS
-            local on = blink % 2 == 1
-            if counting then
-                badge:setBackgroundColor(on and '#f1d399aa' or '#f1d39933')
-            end
-            door.glow:setOpacity(on and 0.35 or 0.08)
-            if blink >= blinks then
-                finish()
-                return
-            end
-            gainEvents[doorId] = scheduleEvent(tick, 140)
-            return
-        end
-        gainEvents[doorId] = scheduleEvent(tick, GAIN_STEP_MS)
-    end
-    gainEvents[doorId] = scheduleEvent(tick, 1)
-end
-
--- a short state on the right of a row, e.g. ON / OFF; when the number in it
--- goes up (Hunt Points, Rarity XP) its door's badge counts up to the new value.
--- `tip` (optional, already in the player's language): what the number counts
--- now, in place of the row's badgeTip
+-- a short state of a feature: ON / OFF for a switch, the points to spend, how
+-- many things wait. `tip` (optional, already in the player's language): what
+-- the number counts
 function setFeatureState(id, text, color, tip)
     color = color or '#dfdfdf'
     local old = states[id]
     if (old and old.text) == text and (not text or (old.color == color and old.tip == tip)) then
         return
     end
-    local before = numberIn(old and old.text)
     states[id] = text and { text = text, color = color, tip = tip } or nil
-    local row = rowOf(id)
-    styleButton(id)
-    if row ~= id then
-        styleButton(row)
-    end
-    resizeSoon()
-    -- (the hub's tabs show only these rows' counts: a Rarity XP gain, once a
-    -- rare kill, walked every hub window for nothing)
+    refreshSoon()
+    -- (the hub's tabs show only these features' counts: a Rarity XP gain, once
+    -- a rare kill, walked every hub window for nothing)
     if HUB_LABEL[id] then
         refreshHubs()
     end
-    local after = numberIn(text)
-    if before and after and after > before then
-        animateGain(id, before, after, text)
-    end
 end
 
--- what a row's badge says now, { text, color, tip }, or nil
+-- what a feature says now, { text, color, tip }, or nil
 function getFeatureState(id)
     return states[id]
 end
 
--- replaces the name shown on a row (nil puts the feature name back), e.g.
--- the Tasks row shows the current monster and kills; `short` is kept for
--- the modules that send it
+-- the live line of a row, e.g. the Tasks row's monster and kills (nil: none);
+-- `short` is used when the row has no room for the whole
 function setFeatureLabel(id, text, color, short)
-    local same = labels[id] == text and labelColors[id] == color and shortLabels[id] == short
+    if labels[id] == text and labelColors[id] == color and shortLabels[id] == short then
+        return
+    end
     labels[id] = text
     labelColors[id] = color
     shortLabels[id] = text and short or nil
-    if same then
-        return
+    if id == 'vip' and menu then
+        menu.vip.title:setText(text or tr('Mythos VIP'))
     end
-    if buttons[id] and not tools[id] then
-        buttons[id]:setColor(labelColor(id))
-    end
-    styleButton(id)
-    local row = rowOf(id)
-    if row ~= id then
-        styleButton(row)
-    end
-    resizeSoon()
-end
-
--- a module's own widget on a row, placed by `fn(button, right)` left of the
--- row's note (`right`: the room the note, badge and action take from the
--- row's right edge); it returns the width it took, 0 for none. The Tasks
--- rows' skulls (game_hunttasks). Called again whenever the row is restyled.
-function setFeatureDecor(id, fn)
-    decors[id] = fn
-    styleButton(id)
-    local row = rowOf(id)
-    if row ~= id then
-        styleButton(row)
-    end
-    resizeSoon()
+    refreshSoon()
 end
 
 -- a small button on the right of a row (nil text removes it), e.g. the Tasks
@@ -1415,69 +824,70 @@ function setFeatureAction(id, text, tooltip, callback, enabled, short, icon)
             return
         end
         actions[id] = nil
-    elseif old and old.text == text and old.short == (short or text) and old.tooltip == tooltip and old.enabled == enabled and old.icon == icon then
+    elseif old and old.text == text and old.tooltip == tooltip and old.enabled == enabled and old.icon == icon then
         -- the same button: its click runs the newest callback
         old.callback = callback
         return
     else
-        actions[id] = { text = text, short = short or text, tooltip = tooltip, callback = callback, enabled = enabled, icon = icon }
+        actions[id] = { text = text, tooltip = tooltip, callback = callback, enabled = enabled, icon = icon }
     end
-    -- (the teleport's countdown ticks every second: only a menu that shows
-    -- is redrawn, the others when they open)
-    if openMenu then
-        sizeMenu(openMenu)
-        placeMenu(openMenu)
+    -- (the teleport's countdown ticks every second: a menu that is closed is
+    -- drawn when it opens)
+    if menuShows() then
+        refreshSoon()
     end
 end
 
--- makes the state badge of a row a switch: a click runs `callback` (the Heal
--- Bot's icon in the right panel: a right click)
+-- a switch on a row: a click runs `callback`; it is on while the feature's
+-- state is ON (the bot, its auto cast)
 function setFeatureToggle(id, callback)
     toggles[id] = callback
-    refreshBadge(id)
+    refreshSoon()
 end
 
--- a small pill for a row (nil removes it), e.g. the spins the Roulette has:
--- it shows on the row's door, after its name; `short` is its text where the
--- door shows no name
+-- a small pill for an entry (nil removes it), e.g. the spins the Roulette has;
+-- `short` is its text in a few characters
 function setFeatureFlag(id, text, color, short)
-    flags[id] = text and { text = text, color = color or '#d8483e', short = short } or nil
-    if panel then
-        resizeSoon()
-    end
+    flags[id] = text and { text = text, short = short } or nil
+    refreshSoon()
 end
 
--- a row that wants a click (the Hunter's Journey's next step): the gold light
--- of its door, and of the row in the menu, breathes until it is turned off
+-- a feature that wants a click (an introduction's): its light breathes on the
+-- gold button, and on its entry while the menu is open, until it is turned off
 local HIGHLIGHT_MS = 50
 local highlightEvent, highlightStart
 
 local function highlightTick()
     highlightEvent = nil
-    if not next(highlights) then
-        return
+    local lit = {}
+    for id in pairs(highlights) do
+        local row = rowOf(id)
+        if not menuShows() then
+            lit.button = holder and holder.button
+        elseif entries[row] and (moreOpen or featureOf(row).main) then
+            lit[row] = entries[row]
+        else
+            lit.dots = menu.dots
+        end
     end
     local t = (g_clock.millis() - highlightStart) / 1600
     local opacity = 0.06 + 0.24 * (0.5 + 0.5 * math.sin(t * math.pi * 2))
-    local lit = {}
-    for id in pairs(highlights) do
-        local button = buttons[rowOf(id)]
-        local doorId = doorOf(id)
-        if doorId and button then
-            lit[doorId] = true
-        end
-        if button and button.glow then
-            button.glow:show()
-            button.glow:setOpacity(opacity)
-        end
+    local function light(key, widget)
+        widget.glow:setVisible(lit[key] ~= nil)
+        widget.glow:setOpacity(opacity)
     end
-    for doorId, door in pairs(doors) do
-        if lit[doorId] and not gainEvents[doorId] then
-            door.glow:show()
-            door.glow:setOpacity(opacity)
-        end
+    if holder then
+        light('button', holder.button)
     end
-    highlightEvent = scheduleEvent(highlightTick, HIGHLIGHT_MS)
+    if menu then
+        light('dots', menu.dots)
+    end
+    for id, entry in pairs(entries) do
+        light(id, entry)
+    end
+    if next(highlights) then
+        highlightEvent = scheduleEvent(highlightTick, HIGHLIGHT_MS)
+    end
 end
 
 function setFeatureHighlight(id, on)
@@ -1486,79 +896,96 @@ function setFeatureHighlight(id, on)
         return
     end
     highlights[id] = on
-    if not on then
-        local button = buttons[rowOf(id)]
-        local still = {}
-        for other in pairs(highlights) do
-            still[rowOf(other)] = true
-            if doorOf(other) then
-                still[doorOf(other)] = true
-            end
-        end
-        if button and button.glow and not still[rowOf(id)] then
-            button.glow:hide()
-        end
-        local doorId = doorOf(id)
-        if doorId and doors[doorId] and not still[doorId] and not gainEvents[doorId] then
-            doors[doorId].glow:hide()
-        end
-    end
-    if on and not highlightEvent then
+    -- (turned off: one more tick puts its light out)
+    if not highlightEvent then
         highlightStart = highlightStart or g_clock.millis()
         highlightTick()
     end
 end
 
--- true when the feature has no row of its own
+-- true when the feature has no entry of its own
 function isInside(id)
     local feature = featureOf(id)
     return feature ~= nil and feature.inside ~= nil
 end
 
--- the button that stands for a feature on the screen (the tour points at
--- it): its door in the bar, or its icon in the right panel; nil if none
-function getFeatureButton(id)
-    local row = rowOf(id)
-    if tools[row] then
-        return buttons[row]
-    end
-    local doorId = doorOf(row)
-    if doorId and doors[doorId] and buttons[row] then
-        return doors[doorId]
-    end
-    return buttons[row]
-end
-
--- the row of a feature in its door's menu (nil: none)
+-- the entry of a feature (nil: none)
 function getMenuRow(id)
-    local row = rowOf(id)
-    local feature = featureOf(row)
-    if feature and menus[feature.group] and buttons[row] and buttons[row]:getParent() == menus[feature.group].list then
-        return buttons[row]
-    end
+    return entries[rowOf(id)]
 end
 
--- opens the menu of the door a feature is behind (what leads to a door
--- rather than to one of its windows)
-function showDoor(id)
-    local doorId = doorOf(id)
-    local info = doorId and doorInfo(doorId)
-    if not info then
+-- ---------------------------------------------------------------- the button
+
+-- its strip stands over the Store's, also after the other views of the game
+-- screen (Ctrl+.) moved the panel's blocks (gameinterface.lua calls it)
+function placeButton()
+    local main = modules.game_interface and modules.game_interface.getMainRightPanel()
+    if not main then
         return
     end
-    if collapsed then
-        setCollapsed(false)
+    if not holder then
+        holder = g_ui.createWidget('MythosMenuPanel', main)
     end
-    if info.row then
-        open(info.row)
-    else
-        showMenu(doorId)
+    local store = main:getChildById('mainoptionspanel')
+    if store then
+        local at, mine = main:getChildIndex(store), main:getChildIndex(holder)
+        if mine ~= at - 1 then
+            main:moveChildToIndex(holder, mine < at and at - 1 or at)
+        end
+    end
+    if modules.game_mainpanel and modules.game_mainpanel.reloadMainPanelSizes then
+        modules.game_mainpanel.reloadMainPanelSizes()
+    end
+    styleButton()
+end
+
+-- "Clique aqui" beside the button, with its point to it, until the menu is
+-- opened for the first time
+local HINT_KEY = 'mythos_menu_opened'
+local HINT_MS = 40
+local hint, hintEvent
+local quiet = false -- a game is played over the map: nothing of ours on it
+
+hideHint = function(done)
+    if hintEvent then
+        removeEvent(hintEvent)
+        hintEvent = nil
+    end
+    if hint then
+        hint:destroy()
+        hint = nil
+    end
+    if done and not g_settings.getBoolean(HINT_KEY) then
+        g_settings.set(HINT_KEY, true)
+        -- written now: a client that crashes never saves its settings on exit
+        g_settings.save()
     end
 end
 
--- the bar itself (the tour points at it), or nil
-function getPanel()
-    return panel
+local function moveHint()
+    hintEvent = nil
+    if not hint or not holder then
+        return
+    end
+    hint:setVisible(not quiet and holder:isVisible())
+    -- a small nudge towards the button, about once in a second and a half
+    local push = math.floor(4 * (0.5 + 0.5 * math.sin(g_clock.millis() / 1500 * math.pi * 2)) + 0.5)
+    local button = holder.button
+    hint:setPosition({
+        x = holder:getX() - hint:getWidth() - 7 + push,
+        y = button:getY() + math.floor((button:getHeight() - hint:getHeight()) / 2),
+    })
+    hintEvent = scheduleEvent(moveHint, HINT_MS)
+end
+
+local function showHint()
+    local root = modules.game_interface and modules.game_interface.getRootPanel()
+    if hint or not root or not holder or g_settings.getBoolean(HINT_KEY) then
+        return
+    end
+    hint = g_ui.createWidget('MythosMenuHint', root)
+    hint:setWidth(hint:getTextSize().width + 32)
+    moveHint()
 end
 
 -- ---------------------------------------------------------------- notices
@@ -1653,23 +1080,15 @@ local function dropHeldNotices()
     end
 end
 
--- how much of the map's bottom the bar covers (the Truco hand stands on it)
-function barRoom()
-    return (panel and panel:isVisible()) and panel:getHeight() or 0
-end
-
--- the map's bottom right, just over the bar (the HUD kit, 2026-12-07: the
--- owner's "pode seguir com a A"; it was under the boss's chip, top right,
--- and stacked with it). Called when the bar's height changes too.
+-- the map's bottom right (the HUD kit, 2026-12-07: the owner's "pode seguir
+-- com a A"; it was under the boss's chip, top right, and stacked with it)
 function placeNotice()
     if not notice or notice:isDestroyed() then
         return
     end
-    local room = barRoom()
     -- (over a rare find's cards, game_raritybonus, which take that corner)
     local loot = modules.game_raritybonus
-    room = room + (loot and loot.cardsHeight and loot.cardsHeight() or 0)
-    notice:setMarginBottom(room + 8)
+    notice:setMarginBottom((loot and loot.cardsHeight and loot.cardsHeight() or 0) + 8)
 end
 
 -- the banner came: the notice on screen waits with the others (it would
@@ -1684,7 +1103,7 @@ function holdNotices()
 end
 
 -- a small notice in the corner of the game screen with a button that opens
--- the feature `id` (onOpen replaces the row's own action) and, optionally,
+-- the feature `id` (onOpen replaces the entry's own action) and, optionally,
 -- an item's picture (`picture`, its id); it closes by itself and never takes
 -- the focus from the game. While the "TASK COMPLETA"
 -- banner is up it waits, and shows when the banner has gone. `still`: a
@@ -1903,7 +1322,7 @@ function fillNews(after)
     list:destroyChildren()
     for _, feature in ipairs(newsAll and newsRows() or newestRows(after)) do
         local row = g_ui.createWidget('BrevesNewsRow', list)
-        row.icon:setImageSource(iconPath(feature.icon))
+        row.icon:setImageSource(ART .. feature.icon .. '32')
         row.name:setText(tr(feature.label))
         row.newsText = tr(feature.news)
         row.text:setText(row.newsText)
@@ -1919,7 +1338,7 @@ function fillNews(after)
 end
 
 -- `after`: the version the player saw (the rows newer than it); nil: the
--- newest rows (the "?" of the bar)
+-- newest rows
 function showNews(after)
     hideNews()
     -- its buttons open game windows: never on the login screen
@@ -1939,87 +1358,36 @@ function showNews(after)
     newsWindow:focus()
 end
 
--- the bar's "?": the wiki's page for who has just arrived (three players who
--- never saw the game expected help there, 2026-12-23, and found patch notes;
--- the news still open by themselves when there are new rows)
-function toggleNews()
-    if newsWindow then
-        hideNews()
-    elseif modules.game_wiki and modules.game_wiki.show then
-        modules.game_wiki.show('start')
-    else
-        showNews()
-    end
-end
-
 -- the server opens the outfit window at a character's first login
 -- (lastlogin 0): that login gets no news window
 local function onOutfitWindow()
     firstLogin = true
 end
 
-local BAR_HEIGHT, LINE_HEIGHT, FOLDED_HEIGHT = 30, 26, 22
+-- ---------------------------------------------------------------- the chip
 
--- open: one line of doors, or two when the map is narrow
-barHeight = function()
-    return BAR_HEIGHT + (lines == 2 and LINE_HEIGHT or 0)
-end
-
--- folds the bar to one line or opens it
-function setCollapsed(fold)
-    collapsed = fold
-    if not panel then
-        return
-    end
-    closeMenu()
-    panel:setHeight(fold and FOLDED_HEIGHT or barHeight())
-    panel.strip:setVisible(not fold)
-    panel.strip2:setVisible(not fold and lines == 2)
-    panel.tutorialButton:setVisible(not fold)
-    panel.collapsedLabel:setVisible(fold)
-    panel.collapseButton:setOn(fold)
-    panel.collapseButton:setTooltip(fold and tr('Show the Mythos bar') or tr('Hide the Mythos bar'))
-    placeCallout()
-end
-
-function toggleCollapsed()
-    setCollapsed(not collapsed)
-end
-
--- the bar is always there; the tour calls this to have it open
-function togglePanel()
-    if panel then
-        panel:show()
-        setCollapsed(false)
-    end
-end
-
--- ---------------------------------------------------------------- callouts
-
--- a row's chip (the new rates) over the map's bottom left: it stays until
--- the player closes it (x) or opens the row (a click on it or on the row);
--- folded, or under an open menu, the bar hides it
-local callout, calloutId, calloutClose, calloutButton
-local quiet = false -- a game is played over the map: nothing of ours on it
+-- a feature's chip (the new rates) over the map's bottom left: it stays until
+-- the player closes it (x) or opens the feature (a click on it or in the menu)
+local callout, calloutId, calloutClose
 
 placeCallout = function()
     if not callout then
         return
     end
-    local doorId = doorOf(calloutId)
-    local door = doorId and doors[doorId]
-    -- (a menu that shows covers it: it comes back when the menu closes)
-    if quiet or collapsed or openMenu or not door or not door:isVisible() or not panel:isVisible() then
+    local map = modules.game_interface and modules.game_interface.getMapPanel()
+    if quiet or not map or not entries[calloutId] then
         callout:hide()
         return
     end
+    -- (over the action bars, which lie on the map in the wide view)
+    local bottom = map:getY() + map:getHeight()
+    local bars = modules.game_interface.getBottomActionPanel()
+    if bars and bars:isVisible() then
+        bottom = math.min(bottom, bars:getY())
+    end
     callout:show()
     callout:raise()
-    -- the map's bottom left, 8 px over the bar (the HUD kit's rates chip)
-    local map = modules.game_interface and modules.game_interface.getMapPanel()
-    if map then
-        callout:setPosition({ x = map:getX() + 8, y = panel:getY() - callout:getHeight() - 8 })
-    end
+    callout:setPosition({ x = map:getX() + 8, y = bottom - callout:getHeight() - 8 })
 end
 
 -- true while a card table or a match has the map (game_truco, game_poker,
@@ -2029,17 +1397,18 @@ function quietMap(on)
     placeCallout()
 end
 
--- closes the callout of row `id` (any row when nil) and runs its onClose
+-- closes the chip of feature `id` (any when nil) and runs its onClose
 closeCallout = function(id)
     if not callout or (id and rowOf(id) ~= calloutId) then
         return
     end
     local onClose = calloutClose
-    if calloutButton then
-        disconnect(calloutButton, { onGeometryChange = placeCallout })
+    local map = modules.game_interface and modules.game_interface.getMapPanel()
+    if map then
+        disconnect(map, { onGeometryChange = placeCallout })
     end
     callout:destroy()
-    callout, calloutId, calloutClose, calloutButton = nil, nil, nil, nil
+    callout, calloutId, calloutClose = nil, nil, nil
     if onClose then
         onClose()
     end
@@ -2051,24 +1420,24 @@ local function dropCallout()
     closeCallout()
 end
 
--- the chip of row `id` over the map's bottom left (the HUD kit, 2026-12-07):
--- a quiet label and its value; a click opens the row, its x closes it;
--- onClose runs once it is closed or the row is opened
+-- the chip of feature `id` (the HUD kit, 2026-12-07): a quiet label and its
+-- value; a click opens the feature, its x closes it; onClose runs once it is
+-- closed or the feature is opened
 function point(id, label, value, onClose)
     -- a character's first login shows the outfit window alone (the owner,
-    -- 2026-12-06): no callout either; it comes at the next login, unseen
+    -- 2026-12-06): no chip either; it comes at the next login, unseen
     if firstLogin then
         return
     end
     id = rowOf(id)
-    local doorId = doorOf(id)
-    local door = doorId and doors[doorId]
-    if not panel or not buttons[id] or not door then
+    local root = modules.game_interface and modules.game_interface.getRootPanel()
+    local map = modules.game_interface and modules.game_interface.getMapPanel()
+    if not root or not map or not entries[id] then
         return
     end
     dropCallout()
-    callout = g_ui.createWidget('BrevesCallout', panel:getParent())
-    calloutId, calloutClose, calloutButton = id, onClose, door
+    callout = g_ui.createWidget('BrevesCallout', root)
+    calloutId, calloutClose = id, onClose
     callout.label:setText(label)
     callout.value:setText(value or '')
     callout:setWidth(callout:getPaddingLeft() + callout.label:getTextSize().width + 6 + callout.value:getTextSize().width + 8 + callout.closeButton:getWidth() + callout:getPaddingRight())
@@ -2080,10 +1449,8 @@ function point(id, label, value, onClose)
         closeCallout(id)
         return true
     end
-    connect(door, { onGeometryChange = placeCallout })
+    connect(map, { onGeometryChange = placeCallout })
     placeCallout()
-    -- once the bar has laid itself out
-    scheduleEvent(placeCallout, 50)
 end
 
 function hidePoint(id)
@@ -2092,74 +1459,7 @@ function hidePoint(id)
     end
 end
 
--- the bar lies over the bottom of the map (the owner, 2026-11-19: no black
--- band at its sides, the game shows behind it): the map keeps its whole
--- height, and the status line of the game ("You see...", "Sorry, not
--- possible.") rises above the bar
-local MAP_MARGIN = 1 -- gameMapPanel's own margin-bottom (gameinterface.otui)
-local STATUS_MARGIN = 7 -- statusLabel's own margin-bottom (textmessage.otui)
-local function fitMap()
-    local map = modules.game_interface and modules.game_interface.getMapPanel()
-    if map then
-        map:setMarginBottom(MAP_MARGIN)
-    end
-    local height = (panel and panel:isVisible()) and panel:getHeight() or 0
-    local messages = modules.game_textmessage and modules.game_textmessage.messagesPanel
-    local status = messages and not messages:isDestroyed() and messages:recursiveGetChildById('statusLabel')
-    if status then
-        status:setMarginBottom(STATUS_MARGIN + height)
-    end    -- the corner notice and the rates chip stand just over it
-    placeNotice()
-    placeCallout()
-end
-
--- the bar sits over the bottom of the map, just above the spell bars
-local function placeBar()
-    local root = modules.game_interface and modules.game_interface.getRootPanel()
-    if panel or not root then
-        return panel ~= nil
-    end
-    panel = g_ui.createWidget('BrevesBar', root)
-    panel:addAnchor(AnchorLeft, 'gameMapPanel', AnchorLeft)
-    panel:addAnchor(AnchorRight, 'gameMapPanel', AnchorRight)
-    panel:addAnchor(AnchorBottom, 'gameMapPanel', AnchorBottom)
-    for _, info in ipairs(DOORS) do
-        local door = g_ui.createWidget('BrevesDoor', panel.strip)
-        door:setId('door_' .. info.id)
-        door.icon:setImageSource(iconPath(info.icon))
-        door.title:setText(tr(info.label))
-        door:hide()
-        door.onClick = function()
-            if info.row then
-                open(info.row)
-            else
-                toggleMenu(info.id)
-            end
-        end
-        -- (connect: an assignment takes the place of the tooltip's handler)
-        connect(door, { onHoverChange = function(widget, hovered)
-            widget.title:setColor((hovered or widget:isOn()) and '#ffffff' or '#f1d399')
-        end })
-        doors[info.id] = door
-        if not info.row then
-            makeMenu(info.id)
-        end
-    end
-    -- names or icons follow the width of the map; the map follows the
-    -- bar's height (open or folded)
-    panel.onGeometryChange = function(widget, oldRect, newRect)
-        if oldRect.width ~= newRect.width then
-            closeMenu()
-            resize()
-        end
-        if oldRect.height ~= newRect.height then
-            fitMap()
-        end
-    end
-    panel.onVisibilityChange = fitMap
-    fitMap()
-    return true
-end
+-- ---------------------------------------------------------------- the module
 
 -- the browser's full screen: the game keys stop being the browser's
 local function toggleFullscreen()
@@ -2167,27 +1467,25 @@ local function toggleFullscreen()
 end
 
 local function onGameStart()
-    placeBar()
+    placeButton()
     if g_platform.isBrowser() then
         addFeature('fullscreen', toggleFullscreen)
     end
-    -- open on every login, whatever it was when the player left
-    setCollapsed(false)
-    resize()
-    fitMap()
-    local seen = g_settings.getNumber('breves_news_version')
-    if seen < NEWS_VERSION then
+    -- (once the panel laid itself out)
+    scheduleEvent(showHint, 1500)
+    local seenNews = g_settings.getNumber('breves_news_version')
+    if seenNews < NEWS_VERSION then
         g_settings.set('breves_news_version', NEWS_VERSION)
         -- written now: a client that crashes never saves its settings on exit
         g_settings.save()
-        -- after the feature modules added their rows; kept, so a logout
+        -- after the feature modules added their entries; kept, so a logout
         -- before it fires cancels it (hideNews). Not for a new character
         -- (the outfit window came) nor a client that never saw any news
-        -- (seen 0: a new player), and only with a row newer than `seen`
+        -- (seenNews 0: a new player), and only with a row newer than that
         newsEvent = scheduleEvent(function()
             newsEvent = nil
-            if seen > 0 and not firstLogin and #newestRows(seen) > 0 then
-                showNews(seen)
+            if seenNews > 0 and not firstLogin and #newestRows(seenNews) > 0 then
+                showNews(seenNews)
             end
         end, 2500)
     end
@@ -2195,6 +1493,8 @@ end
 
 local function onGameEnd()
     closeMenu()
+    hideHint()
+    seen = {}
     firstLogin = false
     hideNews()
     hideNotice()
@@ -2204,7 +1504,8 @@ end
 
 function init()
     g_ui.importStyle('brevespanel')
-    placeBar()
+    makeMenu()
+    placeButton()
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd, onOpenOutfitWindow = onOutfitWindow })
     if g_game.isOnline() then
         onGameStart()
@@ -2213,47 +1514,26 @@ end
 
 function terminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd, onOpenOutfitWindow = onOutfitWindow })
-    closeMenu()
-    if resizeEvent then
-        removeEvent(resizeEvent)
-        resizeEvent = nil
+    onGameEnd()
+    if refreshEvent then
+        removeEvent(refreshEvent)
+        refreshEvent = nil
     end
-    hideNews()
-    hideNotice()
-    dropHeldNotices()
-    dropCallout()
-    -- the tools' icons are the right panel's: they go with this module
-    for id in pairs(tools) do
-        local button = buttons[id]
-        if button and not button:isDestroyed() then
-            button:destroy()
-        end
-    end
-    for _, menu in pairs(menus) do
-        menu:destroy()
-    end
-    menus = {}
-    if panel then
-        panel:destroy()
-        panel = nil
-    end
-    -- the map whole again
-    fitMap()
-    for _, event in pairs(gainEvents) do
-        removeEvent(event)
-    end
-    gainEvents = {}
     if highlightEvent then
         removeEvent(highlightEvent)
         highlightEvent = nil
     end
-    highlights = {}
-    flags = {}
-    buttons = {}
-    callbacks = {}
-    actions = {}
-    tools = {}
-    doors = {}
-    vipHolder = nil
+    -- the bot's icon is the right panel's: it goes with this module
+    local bot = buttons.healbot
+    if bot and not bot:isDestroyed() then
+        bot:destroy()
+    end
+    menu:destroy()
+    menu = nil
+    if holder then
+        holder:destroy()
+        holder = nil
+    end
+    entries, buttons, callbacks, actions, flags, highlights = {}, {}, {}, {}, {}, {}
     stash = nil
 end

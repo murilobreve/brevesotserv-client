@@ -1,117 +1,353 @@
-// The Mythos bar keeps its own look (the owner, 2026-11-27: "so deixe a barra
-// antiga"): its gold-trimmed doors, the menus over them and their dark rows,
-// not the Tibia kit of our windows. The strip of pages below (BrevesHubStrip)
-// is of the windows.
+// The Menu Mythos (brevespanel.lua): its gold button in the right panel, over
+// the Store, and the menu it opens beside the panel. The strip of pages below
+// (BrevesHubStrip) is of the windows.
 
-// one row of a server feature: a row of a door's menu (BrevesMenuEntry), and
-// the base of the VIP button
-BrevesFeatureButton < UIButton
-  height: 20
-  font: verdana-11px-rounded
-  color: #d2d0cc
-  text-align: left
-  text-offset: 23 0
+// the light that breathes over what an introduction points at
+MythosMenuGlow < UIWidget
+  id: glow
+  background-color: #f1d399
+  phantom: true
+  visible: false
+
+// something new waits inside
+MythosMenuDot < UIWidget
+  id: dot
+  size: 10 10
+  image-source: /images/mythos/dot
+  phantom: true
+  visible: false
+
+// ---------------------------------------------------------------- the button
+
+MythosMenuButton < UIButton
+  size: 160 32
+  image-source: /images/mythos/kit_gold_32
   change-cursor-image: true
   cursor: pointer
-  $hover !on:
-    background-color: #c9ae8016
-    color: #eee0c5
+  focusable: false
+  @onClick: modules.game_brevespanel.toggleMenu()
+  $hover:
+    image-source: /images/mythos/kit_gold_32_hover
   $pressed:
-    background-color: #c9ae8026
+    image-source: /images/mythos/kit_gold_32_pressed
   $on:
-    background-color: #c9ae8022
-    color: #decaac
+    image-source: /images/mythos/kit_gold_32_pressed
 
-  // the gold light that pulses over the row when its number goes up
-  UIWidget
-    id: glow
+  MythosMenuGlow
     anchors.fill: parent
-    background-color: #c9ae80
+    margin: 6 22 6 22
+
+  Label
+    id: title
+    anchors.centerIn: parent
+    margin-top: 1
+    text-auto-resize: true
+    ttf-font: cinzel-bold
+    ttf-font-size: 13
+    color: #ffeec4
     phantom: true
-    visible: false
+    !text: tr('Mythos Menu')
+
+  MythosMenuDot
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 1
+    margin-right: 17
+
+// its strip in the right panel; game_mainpanel gives it `panelHeight`
+MythosMenuPanel < PhantomMiniWindow
+  id: mythosMenuPanel
+  width: 176
+  height: 40
+  &panelHeight: 40
+  draggable: false
+
+  MythosMenuButton
+    id: button
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.top: parent.top
+    margin-top: 6
+
+// "Clique aqui", its point to the button, until the menu is opened once
+MythosMenuHint < UIWidget
+  height: 28
+  image-source: /images/mythos/menu_hint
+  image-border-left: 6
+  image-border-right: 16
+  font: Verdana Bold-11px
+  color: #ffeec4
+  text-align: center
+  text-offset: -4 0
+  phantom: true
+  focusable: false
+  !text: tr('Click here')
+
+// ------------------------------------------------------------------ the menu
+
+// a big row: icon, name, the live line under it (the task's monster and
+// count), and on the right a switch or a quick action
+MythosMenuRow < UIButton
+  height: 44
+  change-cursor-image: true
+  cursor: pointer
+  focusable: false
+  background-color: #c9ae8000
+  $hover:
+    background-color: #c9ae801c
+  $pressed:
+    background-color: #c9ae802c
+
+  MythosMenuGlow
+    anchors.fill: parent
 
   UIWidget
     id: icon
-    size: 16 16
+    size: 32 32
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    margin-left: 4
+    margin-left: 10
     phantom: true
 
-  // a state such as ON / OFF
   Label
-    id: badge
+    id: title
+    anchors.left: icon.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 12
+    text-auto-resize: true
+    ttf-font: cinzel-bold
+    ttf-font-size: 14
+    color: #f1d399
+    phantom: true
+
+  Label
+    id: note
+    anchors.left: title.left
+    anchors.top: title.bottom
+    margin-top: 1
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    phantom: true
+    visible: false
+
+  UIButton
+    id: switch
+    size: 36 18
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 3
-    height: 14
-    text-auto-resize: true
-    text-align: center
-    padding: 1 4 0 4
-    font: verdana-9px-bold
-    border-color: #685640
-    phantom: true
+    margin-right: 10
+    image-source: /images/mythos/switch_off
+    change-cursor-image: true
+    cursor: pointer
+    focusable: false
     visible: false
-    $hover:
-      border-color: #c9ae80
+    $hover !on:
+      image-source: /images/mythos/switch_off_hover
+    $on !hover:
+      image-source: /images/mythos/switch_on
+    $on hover:
+      image-source: /images/mythos/switch_on_hover
 
-  // a pill over the row's top right corner (setFeatureFlag): the best hunt
-  // rate over Teleports, the spins the Roulette has
-  Label
-    id: flag
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin-top: -10
-    margin-right: -6
-    height: 12
-    text-auto-resize: true
-    text-align: center
-    padding: 0 4 0 4
-    font: verdana-9px-bold
-    color: #ffffff
-    border-width: 1
-    border-color: #ffffffcc
-    phantom: true
-    visible: false
-
-  // a quick action on the row, e.g. the hunt teleport of the Trail row
+  // the hunt teleport of the Tasks row
   UIButton
     id: action
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 3
-    height: 15
+    margin-right: 10
+    height: 22
     text-auto-resize: true
-    padding: 1 5 0 5
-    font: verdana-9px-bold
-    color: #decaac
+    padding: 4 9 0 9
+    font: Verdana Bold-11px
+    color: #ffeec4
     background-color: #c9ae8026
     border-width: 1
-    border-color: #938063
+    border-color: #a8875a
+    change-cursor-image: true
     cursor: pointer
+    focusable: false
     visible: false
     $hover !disabled:
       background-color: #c9ae8050
       color: #ffffff
-      border-color: #c9ae80
+      border-color: #e7be68
     $disabled:
       color: #8d8270
-      background-color: #00000060
+      background-color: #00000040
       border-color: #4a3d28
 
-  // what the quick action does, drawn over its left end (setFeatureAction):
-  // the portal of a teleport. The action's text leaves it the room
   UIWidget
     id: actionIcon
     size: 11 11
     anchors.left: action.left
     anchors.verticalCenter: action.verticalCenter
-    margin-left: 3
+    margin-left: 8
     phantom: true
     visible: false
 
-// The pages of a door (Hunts, Tasks, Ranking; Bosses, Quests, Eventos) under
-// the title bar of each of its windows: the strip of pages of Tibia's
+// the rest: an icon over its name
+MythosMenuCell < UIButton
+  size: 70 60
+  change-cursor-image: true
+  cursor: pointer
+  focusable: false
+  background-color: #c9ae8000
+  $hover:
+    background-color: #c9ae801c
+  $pressed:
+    background-color: #c9ae802c
+
+  MythosMenuGlow
+    anchors.fill: parent
+
+  UIWidget
+    id: icon
+    size: 32 32
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 6
+    phantom: true
+
+  Label
+    id: title
+    anchors.top: icon.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 4
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #d8d2c4
+    phantom: true
+
+  // how many things wait there
+  Label
+    id: badge
+    anchors.top: parent.top
+    anchors.left: icon.right
+    margin-top: 3
+    margin-left: -7
+    height: 13
+    text-auto-resize: true
+    text-align: center
+    padding: 1 4 0 4
+    font: verdana-9px-bold
+    color: #ffffff
+    background-color: #c23d2b
+    border-width: 1
+    border-color: #1a0c0a
+    phantom: true
+    visible: false
+
+  MythosMenuDot
+    anchors.top: parent.top
+    anchors.left: icon.right
+    margin-top: 4
+    margin-left: -6
+
+MythosMenuDots < UIButton
+  height: 24
+  change-cursor-image: true
+  cursor: pointer
+  focusable: false
+  background-color: #c9ae800e
+  @onClick: modules.game_brevespanel.toggleMore()
+  $hover:
+    background-color: #c9ae802c
+
+  MythosMenuGlow
+    anchors.fill: parent
+
+  UIWidget
+    id: dots
+    size: 26 6
+    anchors.centerIn: parent
+    image-source: /images/mythos/dots
+    phantom: true
+
+  MythosMenuDot
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.left: dots.right
+    margin-left: 8
+
+// days left of the VIP, or how to be one
+MythosMenuVip < UIButton
+  height: 28
+  image-source: /images/mythos/kit_gold_28
+  image-border-left: 22
+  image-border-right: 22
+  change-cursor-image: true
+  cursor: pointer
+  focusable: false
+  $hover:
+    image-source: /images/mythos/kit_gold_28_hover
+  $pressed:
+    image-source: /images/mythos/kit_gold_28_pressed
+
+  UIWidget
+    id: icon
+    size: 16 16
+    anchors.right: title.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 7
+    image-source: /images/mythos/atlas/vip16
+    phantom: true
+
+  Label
+    id: title
+    anchors.centerIn: parent
+    margin-left: 11
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #ffeec4
+    phantom: true
+
+MythosMenu < UIWidget
+  id: mythosMenu
+  width: 296
+  image-source: /images/mythos/menu_frame
+  image-border: 12
+  padding: 8
+  focusable: false
+
+  UIWidget
+    id: main
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    phantom: true
+    layout:
+      type: verticalBox
+      spacing: 2
+      fit-children: true
+
+  MythosMenuDots
+    id: dots
+    anchors.top: main.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+
+  UIWidget
+    id: more
+    anchors.top: dots.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    phantom: true
+    visible: false
+    layout:
+      type: grid
+      cell-size: 70 60
+      num-columns: 4
+      fit-children: true
+
+  MythosMenuVip
+    id: vip
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 40
+    margin-right: 40
+    margin-bottom: 2
+    visible: false
+
+// The windows that belong together (Hunts, Tasks, Ranking; Bosses, Quests,
+// Eventos) carry each other's pages under their title bar: the strip of Tibia's
 // Cyclopedia. A page is a button with its icon and name and, for bosses,
 // quests and events, how many wait or whether one is open; the page that
 // shows stays pressed (brevespanel.lua: attachHub).
@@ -162,273 +398,6 @@ BrevesHubTab < Button
     color: #60f860
     phantom: true
     visible: false
-
-// the "+N" that rises from a badge when its number goes up
-// sized from its text in brevespanel.lua (auto resize misreads the TTF font)
-BrevesGainLabel < Label
-  text-align: center
-  ttf-font: cinzel-bold
-  ttf-font-size: 18
-  color: #eee0c5
-  background-color: #101113e6
-  border-width: 1
-  border-color: #c9ae80
-  phantom: true
-  focusable: false
-
-// the VIP button: the site's gold button, at the right end of the bar
-BrevesVipButton < BrevesFeatureButton
-  height: 24
-  anchors.left: parent.left
-  anchors.verticalCenter: parent.verticalCenter
-  font: Verdana Bold-11px
-  color: #e8dfd1
-  text-align: center
-  text-offset: 8 1
-  // the site's gold button scaled evenly to 24px (see MythosKitGoldButton28)
-  image-source: /images/mythos/kit_gold_24
-  image-border-left: 18
-  image-border-right: 18
-  $hover !on:
-    image-source: /images/mythos/kit_gold_24_hover
-    background-color: #00000000
-    color: #ffffff
-  $pressed:
-    image-source: /images/mythos/kit_gold_24_pressed
-    background-color: #00000000
-  $on:
-    image-source: /images/mythos/kit_gold_24_pressed
-    background-color: #00000000
-    color: #ffffff
-
-// holds the VIP button at its own 24px height: the bar's line layout would
-// stretch it to the sections' height and repeat the gold art
-BrevesVipHolder < UIWidget
-  phantom: true
-
-// a row of a door's menu: icon, name, what its module wrote over it (the
-// task's monster and kills), its badge and its quick action; the menu's width
-// follows its widest row (brevespanel.lua: sizeMenu)
-BrevesMenuEntry < BrevesFeatureButton
-  height: 38
-  focusable: false
-  text-offset: 36 -7
-
-  Label
-    id: purpose
-    anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    margin-left: 36
-    margin-bottom: 4
-    text-auto-resize: true
-    font: verdana-11px-antialised
-    color: #b5adc4
-    phantom: true
-
-  Label
-    id: note
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    text-auto-resize: true
-    font: verdana-11px-rounded
-    phantom: true
-    visible: false
-
-// the menu of a door, over the bar: the bar's own dark glass in a gold-trimmed
-// frame. It holds the mouse while it shows: a click off it closes it
-BrevesMenu < UIWidget
-  image-source: /images/mythos/sector
-  image-border: 4
-  background-color: #101113e0
-  padding: 6
-  focusable: false
-
-  UIWidget
-    id: list
-    anchors.fill: parent
-    phantom: true
-    layout:
-      type: verticalBox
-      spacing: 1
-
-// a door of the bar (Mythos, Hunt, Challenge, Evolve): the site's dark gold
-// button with the door's icon and name, the badge of what needs the player
-// first and, for the doors with a menu, a caret that says one opens
-BrevesDoor < UIButton
-  height: 22
-  image-source: /images/mythos/sector_header
-  image-border-left: 20
-  image-border-right: 20
-  image-color: #e8e8e8
-  change-cursor-image: true
-  cursor: pointer
-  focusable: false
-  $hover:
-    image-color: #ffffff
-  $on:
-    image-color: #ffffff
-
-  // the gold light over the door: a gain, a row that wants a click
-  UIWidget
-    id: glow
-    anchors.fill: parent
-    margin: 3 12 3 12
-    background-color: #c9ae80
-    phantom: true
-    visible: false
-
-  UIWidget
-    id: icon
-    size: 16 16
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 18
-    phantom: true
-
-  Label
-    id: title
-    anchors.left: icon.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 6
-    margin-top: 1
-    text-auto-resize: true
-    color: #c9ae80
-    ttf-font: cinzel-bold
-    ttf-font-size: 12
-    phantom: true
-
-  // the pill of one of its rows (setFeatureFlag): the Roulette's spins
-  Label
-    id: flag
-    anchors.left: title.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 6
-    height: 12
-    text-auto-resize: true
-    text-align: center
-    padding: 0 4 0 4
-    font: verdana-9px-bold
-    color: #ffffff
-    border-width: 1
-    border-color: #ffffffcc
-    phantom: true
-    visible: false
-
-  UIWidget
-    id: caret
-    size: 8 8
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 18
-    image-source: /game_brevespanel/images/caret_up
-    image-color: #c9a96a
-    phantom: true
-
-  // what needs the player first among its rows (brevespanel.lua: DOORS)
-  Label
-    id: badge
-    anchors.right: caret.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 5
-    height: 14
-    text-auto-resize: true
-    text-align: center
-    padding: 1 4 0 4
-    font: verdana-9px-bold
-    background-color: #00000080
-    phantom: true
-    visible: false
-
-// the Mythos bar: over the bottom of the game screen, just above the spell
-// bar, across the width of the map. Its background lets the game show
-// through, and a click off its buttons reaches the map.
-BrevesBar < UIWidget
-  id: brevespanel
-  height: 30
-  background-color: #00000000
-  focusable: false
-  phantom: true
-
-  UIWidget
-    id: strip
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 4
-    height: 24
-    phantom: true
-    layout:
-      type: horizontalBox
-      spacing: 6
-      fit-children: true
-
-  // the doors that do not fit on the first line (a very narrow map)
-  UIWidget
-    id: strip2
-    anchors.top: strip.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 2
-    height: 24
-    phantom: true
-    visible: false
-    layout:
-      type: horizontalBox
-      spacing: 6
-      fit-children: true
-
-  // folds the bar to a thin line (open again on every login)
-  UIButton
-    id: collapseButton
-    anchors.left: parent.left
-    anchors.top: parent.top
-    margin-top: 4
-    margin-left: 4
-    size: 14 14
-    icon-source: /images/mythos/fold_open
-    icon-size: 8 8
-    icon-align: center
-    cursor: pointer
-    !tooltip: tr('Hide the Mythos bar')
-    @onClick: modules.game_brevespanel.toggleCollapsed()
-    $hover:
-      background-color: #c9ae8022
-    $on:
-      icon-source: /images/mythos/fold_closed
-
-  // the folded bar: one line, a click anywhere opens it again
-  UIButton
-    id: collapsedLabel
-    anchors.left: collapseButton.right
-    anchors.right: parent.right
-    anchors.verticalCenter: collapseButton.verticalCenter
-    margin-left: 4
-    height: 14
-    text-align: left
-    font: verdana-11px-rounded
-    color: #c9a96a
-    cursor: pointer
-    visible: false
-    !text: tr('Mythos: Hunt, Challenge, Evolve and VIP. Click to open.')
-    @onClick: modules.game_brevespanel.toggleCollapsed()
-    $hover:
-      color: #eee0c5
-
-  // what is new in Mythos (the news window); beside the fold button
-  UIButton
-    id: tutorialButton
-    anchors.left: collapseButton.right
-    anchors.top: parent.top
-    margin-top: 4
-    margin-left: 4
-    height: 14
-    text-auto-resize: true
-    !text: tr('Help')
-    font: verdana-11px-rounded
-    color: #c9a96a
-    cursor: pointer
-    !tooltip: tr('What is new in Mythos')
-    @onClick: modules.game_brevespanel.toggleNews()
-    $hover:
-      color: #eee0c5
 
 // ---------------------------------------------------------------- news window
 
@@ -487,7 +456,7 @@ BrevesNewsWindow < MythosWindow
     text-auto-resize: true
     font: verdana-11px-monochrome
     color: #dfdfdf
-    !text: tr('Everything is in the Mythos bar, under the game screen.')
+    !text: tr('Everything is in the Mythos Menu, on the right.')
 
   MythosSeparator
     id: topSep
@@ -524,7 +493,7 @@ BrevesNewsWindow < MythosWindow
   MythosFootLine
     id: bottomSep
 
-  // every row, from the bar's "?" (the tour's button stood here until 2026-12-07)
+  // every row
   MythosButton
     id: allButton
     anchors.left: parent.left
@@ -541,9 +510,8 @@ BrevesNewsWindow < MythosWindow
 // ---------------------------------------------------------------- callout
 
 // The new rates (point, brevespanel.lua: game_huntboard's rates): a chip
-// of the HUD kit at the map's bottom left, over the bar (the owner,
-// 2026-12-07, "pode seguir com a A"; it was a gold-rimmed callout over the
-// Cacar door): the label, the fact, a quiet x. A click opens the row.
+// of the HUD kit at the map's bottom left (the owner, 2026-12-07, "pode
+// seguir com a A"): the label, the fact, a quiet x. A click opens the hunts.
 BrevesCallout < UIButton
   height: 24
   padding: 0 4 0 8

@@ -11,8 +11,7 @@
 --   * a celebration when the first rarity item drops;
 --   * a hint when the player walks up to the hunts teleport of a temple.
 -- Each of them closes with its x. Closing the window turns the journey off
--- for the character (no glow, card or hint); the "?" of the bar, which
--- starts the tour, brings it back (reopen).
+-- for the character (no glow, card or hint).
 
 local OPCODE = 136
 -- The journey left the game (the owner, 2026-12-23: "a primeira hora tambem
@@ -438,17 +437,11 @@ local function showCard(hunt)
     if not hunt or not root or not g_game.isOnline() then
         return
     end
-    -- the tour comes first
-    if modules.game_tutorial and modules.game_tutorial.isRunning and modules.game_tutorial.isRunning() then
-        return
-    end
     card = g_ui.createWidget('JourneyHuntCard', root)
     card:addAnchor(AnchorLeft, 'gameMapPanel', AnchorLeft)
     card:addAnchor(AnchorBottom, 'gameMapPanel', AnchorBottom)
-    -- over the bar, which it would cover
-    local bar = panel() and panel().barRoom and panel().barRoom() or 0
     card:setMarginLeft(8)
-    card:setMarginBottom(bar + 8)
+    card:setMarginBottom(8)
     -- the task running is the first hunt: the task card on screen and this one
     -- never point at two monsters. Without a task, the hunt for the level
     local task = taskOf()
@@ -817,27 +810,6 @@ end
 -- the hunt card is on screen (game_huntboard holds its NEW RATES callout)
 function isShowingCard()
     return card ~= nil
-end
-
--- the tour points at the journey window
-function getWindow()
-    return window
-end
-
--- the "?" of the bar: the journey again, for a player who closed it
-function reopen()
-    g_settings.set(hiddenKey(), false)
-    if journey then
-        showWindow()
-        updateBar()
-    end
-end
-
--- called by the tour when it ends: the card it held back
-function onTourEnd()
-    if journey and journey.hunt and not card and not hunted() then
-        showCard(journey.hunt)
-    end
 end
 
 local function onGameStart()

@@ -129,12 +129,10 @@ function mysql(sql) {
     e.DB_NAME || 'canary', '-N', '-B', '-e', sql], { encoding: 'utf8' }).trim();
 }
 // hides what a first login shows over the map (news window, the corner
-// notice, the callouts over the Mythos bar); --keep-popups skips it
+// notice, the chip at its bottom left); --keep-popups skips it
 const CALM_LUA = `
   local bp = modules.game_brevespanel
   if bp then pcall(bp.hideNews) pcall(bp.hideNotice) end
-  local tu = modules.game_tutorial
-  if tu and tu.isRunning and tu.isRunning() then pcall(tu.stop) end
   local n = 0
   local function walk(w) for _, c in ipairs(w:getChildren()) do
     local s = c:getStyleName()
@@ -268,7 +266,7 @@ async function upscale2x(browser, pngPath, outPath) {
       log('language set:', A.lang);
     }
     // first-login popups come from the fresh browser profile: off unless --keep-popups
-    if (!A.keepPopups) await lua(`g_settings.set('breves_news_version', 1000000) g_settings.set('mythos_tutorial_done', true) return true`);
+    if (!A.keepPopups) await lua(`g_settings.set('breves_news_version', 1000000) g_settings.set('mythos_menu_opened', true) return true`);
     for (const code of A.preEvals) log('before-login eval ->', JSON.stringify(await lua(code, 30)));
     if (A.firstFiles) await sleep(3000);
     const startFiles = A.firstFiles ? await page.evaluate(() => window.mythosTrace.slice()) : [];

@@ -12,7 +12,7 @@
 local OPCODE = 128
 
 -- 'both': on a look and on hover; 'look': on a look only; 'off': the old
--- green text (Interface window in the Mythos bar)
+-- green text (Interface, in the Menu Mythos)
 local MODE_SETTING = 'itemcard_mode'
 
 local HOVER_DELAY = 220 -- ms the mouse rests on an item before its card shows

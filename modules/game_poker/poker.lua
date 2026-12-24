@@ -964,9 +964,7 @@ local function drawHand()
     drawStack(size)
     drawPrompt()
     hand:raise()
-    -- over the bar at the map's bottom
-    local below = modules.game_brevespanel
-    hand:setMarginBottom(6 + (below and below.barRoom and below.barRoom() or 0))
+    hand:setMarginBottom(6)
 
     -- what the table is worth, for who sits alone and has not come in yet: a
     -- row over the box

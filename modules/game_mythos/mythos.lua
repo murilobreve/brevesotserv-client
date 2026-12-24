@@ -36,9 +36,8 @@ local PAGES = {
     { id = 'wiki', art = 'scroll', text = { 'Wiki', 'Wiki' } },
 }
 -- (Caçar, Desafiar and Evoluir were pages here too, with other lists than the
--- bar's menus of the same names: three players who never saw the game got
--- lost between the two, 2026-12-23. The bar's menus have every place now,
--- "Baús", the Maestria and the Roleta too)
+-- menus of the same names: three players who never saw the game got lost
+-- between the two, 2026-12-23. The Menu Mythos has every place now)
 
 -- state colours of the kit (AGENTS.md): done, close, missing
 local READY, RISKY, LOCKED = '#60f860', '#f7a55f', '#f75f5f'
@@ -709,7 +708,7 @@ local function fillWallet()
     local rarity = modules.game_raritybonus
     local xp = rarity and rarity.Forge and rarity.Forge.xp and tonumber(rarity.Forge.xp())
     local head = window.heading
-    for _, entry in ipairs({ { head.points, points, 'shop', localeTr('Hunt Points: they come from tasks, bosses on Hard or Insane and the War Room, and are spent in the Shop of the Evolve door.') },
+    for _, entry in ipairs({ { head.points, points, 'shop', localeTr('Hunt Points come from tasks, bosses on Hard or Insane and the War Room.') },
         { head.xp, xp, 'roleta', localeTr('Rarity XP: it comes from rare monsters and chests, and pays the Roulette.') } }) do
         entry[1]:setText(entry[2] and formatNumber(entry[2]) or '-')
         entry[1]:setTooltip(entry[4])

@@ -920,7 +920,7 @@ MythosWindow
     height: 16
     color: #dfdfdf
     phantom: false
-    !tooltip: tr('Hunt Points: they come from tasks, bosses on Hard or Insane and the War Room, and are spent in the Shop of the Evolve door.')
+    !tooltip: tr('Hunt Points come from tasks, bosses on Hard or Insane and the War Room.')
 
   UIWidget
     anchors.right: points.left
@@ -928,7 +928,7 @@ MythosWindow
     margin-right: 5
     size: 16 16
     image-source: /game_brevespanel/images/tasks
-    !tooltip: tr('Hunt Points: they come from tasks, bosses on Hard or Insane and the War Room, and are spent in the Shop of the Evolve door.')
+    !tooltip: tr('Hunt Points come from tasks, bosses on Hard or Insane and the War Room.')
 
   MythosSeparator
     id: topSep
