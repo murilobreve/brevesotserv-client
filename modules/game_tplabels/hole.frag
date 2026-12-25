@@ -33,8 +33,10 @@ void main()
     }
     if (solid < 0.05)
         discard;
-    // (the dark ones a little lighter: all round them is black)
-    body = pow(body / solid, vec3(0.82));
+    // (the dark ones lighter, the darker the more: all round them is black)
+    body /= solid;
+    float dark = 1.0 - smoothstep(0.10, 0.36, dot(body, vec3(0.3, 0.59, 0.11)));
+    body = pow(body, vec3(0.82 - 0.24 * dark));
     float light = dot(body, vec3(0.3, 0.59, 0.11));
     body = mix(body, light * vec3(0.76, 0.92, 1.24), 0.18) * 1.04;
     gl_FragColor = vec4(body, solid / 9.0 * (1.0 - smoothstep(RADIUS - 3.0, RADIUS, far)));

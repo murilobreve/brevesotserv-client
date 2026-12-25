@@ -158,6 +158,7 @@ vec3 great(vec2 p, vec3 behind)
     // its shadow, the light that went round it more than once, and deep in it the temple
     float shadow = smoothstep(2.57, 2.62, b), lean = 1.0 - 0.32 * u.x;
     float ring = exp(-pow((b - 2.655) / 0.040, 2.0)) * 0.80 + exp(-max(b - 2.62, 0.0) * 9.0) * 0.26 * step(2.62, b);
+    ring *= mix(0.16, 1.0, smoothstep(-0.30, 0.10, up)); // (under the disc hardly: there it looked like a line left over)
     vec2 in_ = q - vec2(0.0, -0.45);
     vec3 home = look(vec2(0.0), in_ * (1.35 + 0.16 * dot(in_, in_)) / 6.6) * (1.0 - smoothstep(0.55, 1.75, length(in_))) * 0.62;
     vec3 col = behind * shadow + home * (1.0 - shadow) + vec3(1.0, 0.80, 0.52) * ring * lean * shadow;
@@ -211,7 +212,7 @@ vec3 hall(vec2 p, vec3 deep)
         float k = length(h / vec2(8.4, 6.38)), o = (fract((k - 1.0) * 5.0 + 0.5) - 0.5) / 5.0 * 7.34;
         c = glass + WARM * (line(o, 0.002) * 0.13 + exp(-abs(o) * 12.0) * 0.012) * (0.35 + 0.65 * near) * smoothstep(0.0, 0.5, -d);
     }
-    c = mix(c, mix(WARM, PALE, near), line(d, 0.010) * (0.26 + 0.70 * near));
+    c = mix(c, mix(WARM, PALE, near), line(d, 0.010) * (0.26 + 0.70 * near) * (1.0 - (1.0 - smoothstep(-2.0, -0.7, p.y)) * (1.0 - smoothstep(1.0, 1.6, abs(p.x)))));
     return c + WARM * exp(-abs(d) * 7.0) * 0.14 * near * step(d, 0.0);
 }
 

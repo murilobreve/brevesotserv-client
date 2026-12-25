@@ -197,8 +197,8 @@ vec3 tube(vec3 c, vec3 behind, float side, float R, float w, float last, float p
         float every = step(abs(mod(u + RIB * 2.0, RIB * 4.0) - RIB * 2.0), RIB * 0.5);
         float lit = 0.24 + 0.55 * q + 1.25 * run, near = clamp(R / 1.3, 0.35, 1.0);
         vec3 glass = behind * 0.55 + tint * (0.030 + 0.085 * s * s + 0.26 * s * s * s * s + run * (0.05 + 0.20 * s * s));
-        glass += tint * (line(seam, 0.004) * 0.50 + exp(-abs(seam) * 13.0) * 0.12) * lit * near;
-        glass += tint * (line(ring, 0.004 + 0.010 * every) * (0.55 + 0.40 * every) + exp(-abs(ring) * 9.0) * 0.14) * lit * near;
+        glass += tint * (line(seam, 0.004) * 0.40 + exp(-abs(seam) * 13.0) * 0.09) * lit * near;
+        glass += tint * (line(ring, 0.004 + 0.010 * every) * (0.45 + 0.36 * every) + exp(-abs(ring) * 9.0) * 0.11) * lit * near;
         glass += tint * line(back, 0.003) * 0.12 * q * near;
         float up = (s + 0.72) / 0.07, low = (s - 0.86) / 0.05;
         glass += vec3(0.80, 0.86, 1.0) * (exp(-up * up) * 0.10 + exp(-low * low) * 0.05);
@@ -312,16 +312,18 @@ vec3 floor_(vec2 p, vec3 c, vec3 deep)
         vec3 glass = deep * 0.42 + vec3(0.040, 0.038, 0.082) + tint * 0.020;
         glass += vec3(0.80, 0.86, 1.0) * 0.022 * smoothstep(0.55, 1.0, sin(p.x * 0.42 + p.y * 0.66 + 0.8 - u_Time * 0.12));
         float out_ = smoothstep(0.1, 1.0, s);
-        glass += tint * (line(ring, 0.004) * 0.30 + exp(-abs(ring) * 11.0) * 0.055) * (0.62 + 0.38 * out_);
-        glass += tint * (line(rib, 0.004) * 0.26 + exp(-abs(rib) * 11.0) * 0.050) * (0.58 + 0.42 * out_);
+        glass += tint * (line(ring, 0.004) * 0.22 + exp(-abs(ring) * 11.0) * 0.040) * (0.62 + 0.38 * out_);
+        glass += tint * (line(rib, 0.004) * 0.19 + exp(-abs(rib) * 11.0) * 0.036) * (0.58 + 0.42 * out_);
         float fall = smoothstep(2.0, 4.6, r);
         vec3 dark = vec3(6.0, 4.0, 11.0) / 255.0;
         glass = mix(dark, glass, fall) + vec3(20.0, 8.0, 44.0) / 255.0 * (1.0 - fall) * fall * 2.2;
         c = glass;
     }
     vec3 bright = mix(tint, vec3(1.0), 0.45);
-    c = mix(c, bright, line(edge, 0.016) * 0.9);
-    c = mix(c, bright, line(edge + 0.22, 0.005) * 0.34);
+    // (not through the words under the gates at its two sides)
+    float clear = 1.0 - 0.92 * (1.0 - smoothstep(0.78, 0.98, abs(abs(p.x) - 8.5))) * (1.0 - smoothstep(0.16, 0.30, min(abs(p.y - 0.72), abs(p.y - 3.72))));
+    c = mix(c, bright, line(edge, 0.016) * 0.9 * clear);
+    c = mix(c, bright, line(edge + 0.22, 0.005) * 0.34 * clear);
     c += tint * exp(-abs(edge) * 6.5) * 0.18 * step(edge, 0.0);
     return c;
 }

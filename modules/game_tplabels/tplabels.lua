@@ -12,7 +12,8 @@
 -- The events' room (game_shaders/horizon.lua) has portals drawn there too
 -- ("event"): here is the name under each, and the hour of the one that opens next.
 -- The Linked Tasks' portals have their number: the steps done are faint, the
--- player's own is in gold, and so is the portal that leads to it.
+-- player's own is in gold, and so is the portal that leads to it. In the hub the
+-- same gold says which way and which hunts are for the player's own level.
 -- The client answers "ok" so the server stops the floating text.
 
 local OPCODE = 126
@@ -71,6 +72,29 @@ local function ownStep()
     return trail and tonumber(trail.index) or nil
 end
 
+-- the level the hunts of the player's own strength have: the highest one he has reached
+local function ownLevel()
+    local player = g_game.getLocalPlayer()
+    local level, best = player and player:getLevel() or 0, 0
+    for _, label in ipairs(labels) do
+        if label.kind == 'hunt' and not label.step and label.level and label.level <= level then
+            best = math.max(best, label.level)
+        end
+    end
+    return best
+end
+
+-- whether a way of the universe ("190 a 230", "540 ou mais") is that of a level;
+-- between two of them it is the easier one
+local function leadsTo(label, best)
+    local low, high = label.text:match('(%d+) a (%d+)')
+    if low then
+        return best >= tonumber(low) and best <= tonumber(high)
+    end
+    low = label.text:match('^%D*(%d+) ou mais')
+    return low ~= nil and best >= tonumber(low)
+end
+
 local function alive(widget)
     -- the map drops attached widgets when it re-reads a tile from the server
     return widget and not widget:isDestroyed() and widget:getParent() ~= nil
@@ -95,6 +119,13 @@ local OUT = 200        -- ms a monster takes to come out of its hole, or to go b
 local STAY = 2600      -- ms a monster stays in a gate, at least
 local CHANGE = 380     -- ms it takes to go, and the next one to come
 local FLOAT = 3600     -- ms a prize takes to go up and down once
+local BREATH = 4200    -- ms the light round the player's own way takes to come and go
+local OWN = '#ffd75e'  -- what is the player's own
+-- the quests' names, short enough to stand under a hole
+local SHORT = {
+    ['Helmet of the Ancients'] = 'Ancients', ['Master Annihilation'] = 'Master Anni', ['Dragon Scale Legs'] = 'Dragon Legs',
+    ['Ferumbras Ascending'] = 'Ferumbras'
+}
 local ASIDE, UP = 0.2, 0.34 -- tiles a monster that is out keeps away from the player: not over him and his name
 
 local beat             -- the one timer of all that moves
@@ -237,6 +268,10 @@ local function pulse()
                     waiting = widget
                 end
             end
+            if widget.own then
+                slow = true
+                widget.glow:setOpacity(0.55 + 0.35 * math.sin(now % BREATH / BREATH * 2 * math.pi))
+            end
             if widget.floats then
                 slow = true
                 local lift = math.floor(math.sin((now % FLOAT / FLOAT + widget.phase) * 2 * math.pi) * 2 * widget.tile / 32 + 0.5)
@@ -267,18 +302,12 @@ local function pulse()
     end
 end
 
--- the words of the wormhole and of the portal that leads to the player's own
--- Linked step: "Linked Tasks" over it, the step under it
-local function fillOwn(widget, label, own)
-    local step
-    for _, other in ipairs(labels) do
-        if other.step and other.step == own then
-            step = other
-        end
-    end
+-- the words over the wormhole to the player's own Linked step, and over its
+-- portal: "Linked Tasks" and nothing more
+local function fillOwn(widget, label)
     widget.name:setText(label.text)
-    widget.level:setText(step and step.text or '')
-    widget:setHeight(widget.name:getHeight() + math.floor(tileWidth() * 1.2) + widget.level:getHeight())
+    widget.level:setText('')
+    widget:setHeight(widget.name:getHeight() + math.floor(tileWidth() * 1.2))
 end
 
 -- an event's name, and under it that it is open, or its hour if it is the next
@@ -358,13 +387,14 @@ local function makeHole(label)
     return widget
 end
 
-local function fillHole(widget, label, me, own)
+local function fillHole(widget, label, me, own, best)
     local dx, dy = math.abs(label.pos.x - me.x), math.abs(label.pos.y - me.y)
     local near = not BIG[label.kind] and dx <= 1 and dy <= 2
     if label.kind == 'quest' then
         near = dx <= 3 and dy <= 1
     end
     local current = label.step ~= nil and label.step == own
+    local fit = best > 0 and (label.kind == 'way' and leadsTo(label, best) or label.kind == 'hunt' and not label.step and label.level == best)
     local tile = tileWidth()
     if widget.goal ~= (near and 1 or 0) then
         widget.goal = near and 1 or 0
@@ -382,7 +412,7 @@ local function fillHole(widget, label, me, own)
     -- other: there each has them as he comes near)
     local read = not widget.hole.drawn or tile >= 25 or math.max(dx, dy) <= 2
     local ready = getShader(shaderName(widget.hole, true)) ~= nil
-    local drawn = table.concat({ near and 1 or 0, own or 0, tile, ready and 1 or 0, read and 1 or 0 }, '|')
+    local drawn = table.concat({ near and 1 or 0, own or 0, tile, ready and 1 or 0, read and 1 or 0, fit and 1 or 0 }, '|')
     if widget.drawn == drawn then
         return
     end
@@ -403,6 +433,9 @@ local function fillHole(widget, label, me, own)
     if monster then
         dress(widget, monster)
     end
+    widget.own = fit and label.kind == 'way'
+    widget.glow:setVisible(widget.own)
+    widget.glow:setSize(square(widget.hole.disc * 2 * tile * 1.6))
     widget.prize:setSize(square((BIG[label.kind] and 1.05 or 0.76) * tile))
     -- the words: the level or the step far away, all of it beside the hole
     local foot = ''
@@ -411,13 +444,17 @@ local function fillHole(widget, label, me, own)
     elseif label.level and (near or current) then
         foot = 'level ' .. label.level
     elseif label.step then
-        foot = tostring(label.step)
+        foot = label.step .. '.'
     elseif label.level then
-        foot = tostring(label.level)
+        -- (of several with the same monsters, which one: "265 IV")
+        local which = label.twin and label.text:match(' ([IVX]+)$')
+        foot = label.level .. (which and ' ' .. which or '')
+    elseif label.kind == 'quest' or label.kind == 'boss' then
+        foot = near and '' or SHORT[label.text] or label.text
     end
     -- (larger on a large screen: they are read from all over it, on snow and sand too)
     if tile >= 44 then
-        widget.level:setTTFFont('verdana-bold', math.floor(tile * (widget.hole.drawn and 0.215 or 0.185) + 0.5), 1, '#000000')
+        widget.level:setTTFFont('verdana-bold', math.floor(tile * (widget.hole.drawn and 0.23 or label.level and 0.205 or 0.185) + 0.5), 1, '#000000')
     else
         widget.level:setFont('verdana-11px-rounded')
     end
@@ -428,6 +465,8 @@ local function fillHole(widget, label, me, own)
     if label.step then
         widget.name:setColor(current and '#ffd75e' or '#f4ead6')
         widget.level:setColor(current and '#ffd75e' or '#ffffff')
+    elseif label.kind == 'hunt' or label.kind == 'way' then
+        widget.level:setColor(fit and OWN or '#ffffff')
     end
     -- (over the monster, out of its hole; the player's own step has it always)
     widget.rise = widget.hole.ring * tile
@@ -437,6 +476,54 @@ local function fillHole(widget, label, me, own)
     widget.rise = math.floor(widget.rise + 2)
     widget.name:setMarginBottom(widget.rise + math.floor(widget.name:getHeight() / 2))
     pose(widget)
+end
+
+-- The pictures of the monsters are read from the disk (in the browser, from the
+-- net) the first time each is drawn, and until then its hole is empty: all are
+-- drawn once, one after the other, as a dot nobody sees, those of the gates first.
+local warming, warmer
+local function warm()
+    if warming then
+        removeEvent(warming)
+        warming = nil
+    end
+    local queue, known = {}, {}
+    local function add(outfit)
+        local id = outfit and outfit.type or 0
+        if id > 0 and not known[id] then
+            known[id] = true
+            queue[#queue + 1] = outfit
+        end
+    end
+    for _, label in ipairs(labels) do
+        for _, outfit in ipairs(label.crowd) do
+            add(outfit)
+        end
+    end
+    for _, label in ipairs(labels) do
+        add(label.outfit)
+    end
+    local at = 0
+    local function step()
+        warming = nil
+        at = at + 1
+        local map = modules.game_interface and modules.game_interface.getMapPanel()
+        if not queue[at] or not map then
+            if warmer and not warmer:isDestroyed() then
+                warmer:destroy()
+            end
+            warmer = nil
+            return
+        end
+        if not warmer or warmer:isDestroyed() then
+            warmer = g_ui.createWidget('TeleportWarm', map)
+        end
+        warmer:setOutfit(queue[at])
+        warming = scheduleEvent(step, 90)
+    end
+    if #queue > 0 then
+        warming = scheduleEvent(step, 1500)
+    end
 end
 
 local function crossed(a, b)
@@ -588,7 +675,7 @@ local function separate(wanted)
             for _, entry in ipairs(row) do
                 local width = entry.widget:getWidth()
                 local left = entry.x * tw + (tw - width) / 2
-                if lastRight and left < lastRight + 2 then
+                if lastRight and left < lastRight + 10 then
                     entry.widget.atY = entry.widget.atY - entry.widget:getHeight()
                 else
                     lastRight = left + width
@@ -627,6 +714,7 @@ local function refresh()
     local wanted, footed = {}, {}
     local walking, waits = player:isWalking(), false
     local own, before = ownStep(), false
+    local best = ownLevel()
     for _, label in ipairs(labels) do
         local p = label.pos
         if label.step and label.step == own and p.z == me.z and math.abs(p.x - me.x) <= 1 and math.abs(p.y - me.y) <= 2 then
@@ -674,14 +762,14 @@ local function refresh()
         end
         if widget then
             if label.mine and not label.kind then
-                fillOwn(widget, label, own)
+                fillOwn(widget, label)
             elseif widget.hour then
                 fillEvent(widget, label)
             elseif label.title then
                 fillTitle(widget)
             elseif widget.hole then
                 widget.footed = footed[k]
-                fillHole(widget, label, me, own)
+                fillHole(widget, label, me, own, best)
             end
             place(widget)
         end
@@ -758,8 +846,21 @@ local function onLabels(protocol, opcode, buffer)
             }
         end
     end
+    -- (hunts of the same level with the same monster: `twin`)
+    local first = {}
+    for _, label in ipairs(labels) do
+        if label.kind == 'hunt' and not label.step and label.level then
+            local same = label.outfit.type .. ':' .. label.level
+            if first[same] then
+                label.twin, first[same].twin = true, true
+            else
+                first[same] = label
+            end
+        end
+    end
     protocol:sendExtendedOpcode(OPCODE, 'ok')
     scheduleRefresh()
+    warm()
 end
 
 local function onPositionChange(creature, pos, old)
@@ -804,6 +905,14 @@ local function onGameEnd()
     clear()
     labels = {}
     seen = {}
+    if warming then
+        removeEvent(warming)
+        warming = nil
+    end
+    if warmer and not warmer:isDestroyed() then
+        warmer:destroy()
+    end
+    warmer = nil
 end
 
 function init()

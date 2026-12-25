@@ -89,6 +89,15 @@ TeleportHole < UIWidget
   opacity: 0
 
   UIWidget
+    id: glow
+    anchors.centerIn: parent
+    image-source: /game_tplabels/images/glow
+    image-smooth: true
+    phantom: true
+    focusable: false
+    visible: false
+
+  UIWidget
     id: depth
     anchors.centerIn: parent
     image-source: /game_tplabels/images/depth
@@ -147,3 +156,12 @@ TeleportHole < UIWidget
     phantom: true
     focusable: false
     opacity: 0
+
+// draws each monster once before it is needed (warm, in tplabels.lua)
+TeleportWarm < UICreature
+  anchors.top: parent.top
+  anchors.left: parent.left
+  size: 2 2
+  opacity: 0.02
+  phantom: true
+  focusable: false

@@ -174,7 +174,7 @@ vec3 tunnel(vec2 p)
     }
 
     // the way through it: glass plates, a rail of light on each side
-    vec2 out_ = vec2(max(-7.5 - p.x, p.x - WORMHOLE - 7.5), abs(p.y) - 2.5);
+    vec2 out_ = vec2(max(-7.5 - p.x, p.x - WORMHOLE - 7.5), abs(p.y) - 3.0); // (half a tile more: the numbers under the portals are on it)
     float over = max(out_.x, out_.y);
     if (over < 0.0) {
         vec2 plate = abs(fract(p) - 0.5); // 0 on a seam
@@ -186,7 +186,7 @@ vec3 tunnel(vec2 p)
         way += vec3(0.80, 0.86, 1.0) * 0.030 * smoothstep(0.55, 1.0, sin(p.x * 0.55 + p.y * 0.9 - u_Time * 0.35)); // a slow shine over all
         way *= 1.0 - 0.45 * line(seam, 0.010);
         way += tint * 0.10 * line(seam - 0.030, 0.004);
-        way += tint * run * (0.035 + 0.10 * smoothstep(1.2, 2.5, abs(p.y)));
+        way += tint * run * (0.035 + 0.10 * smoothstep(1.4, 3.0, abs(p.y)));
         // the light of the portals on it
         float stop = floor(p.x / 2.0 + 0.5), odd = mod(stop, 2.0);
         for (int i = -1; i <= 1; i++) {
