@@ -988,6 +988,8 @@ end
 
 -- ---------------------------------------------------------------- the button
 
+local TALL_COLUMN = 900
+
 -- its strip stands over the Store's, also after the other views of the game
 -- screen (Ctrl+.) moved the panel's blocks (gameinterface.lua calls it)
 function placeButton()
@@ -1010,8 +1012,16 @@ function placeButton()
         end
     end
     holder.top = top
-    holder.panelHeight = top and 34 or 40
+    -- "Achou um bug?" only where the column has room to spare: on a lower
+    -- window its 32 px folded the Battle list (game_feedback: a tab there)
+    local report = rootWidget:getHeight() >= TALL_COLUMN
+    holder.reports = report
+    holder.panelHeight = top and 34 or report and 72 or 40
     holder.button:setMarginTop(top and 3 or 6)
+    holder.report:setVisible(report)
+    if modules.game_feedback then
+        modules.game_feedback.placeEntry()
+    end
     if modules.game_mainpanel and modules.game_mainpanel.reloadMainPanelSizes then
         modules.game_mainpanel.reloadMainPanelSizes()
     end
@@ -1026,7 +1036,8 @@ local function onResize()
     if menuShows() then
         closeMenu()
     end
-    if (rootWidget:getHeight() < SHORT_COLUMN) ~= (holder.top == true) then
+    local height = rootWidget:getHeight()
+    if (height < SHORT_COLUMN) ~= (holder.top == true) or (height >= TALL_COLUMN) ~= (holder.reports == true) then
         placeButton()
     end
 end
@@ -1480,6 +1491,15 @@ placeCallout = function()
     callout:show()
     callout:raise()
     callout:setPosition({ x = map:getX() + 8, y = bottom - callout:getHeight() - 8 })
+end
+
+-- the "Achou um bug?" button (nil on a lower window: game_feedback shows its tab)
+function getReportButton()
+    return holder and holder.reports and holder.report or nil
+end
+
+function isMapQuiet()
+    return quiet
 end
 
 -- true while a card table or a match has the map (game_truco, game_poker,
