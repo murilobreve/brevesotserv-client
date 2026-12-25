@@ -1,33 +1,23 @@
 // The hunts' hub, Thais round the black hole (rift.lua): a city a little out of
 // the world. The hole is a picture on the map, its light and its ring are drawn
-// again here, in the screen's own pixels and not the map's (32 to a tile). What
-// it does to the rest is barely there: the ground stands still and nothing
-// blinks (the owner, 2026-12-24, who played it: "ta muito forte o efeito do
-// buraco negro quando da o tp", "tem q suavizar la dentro tbm"):
-//  - a light a little colder; what is bright and full of colour (the portals)
-//    keeps its own
-//  - here and there the houses wear thin and let the lines they are made of
-//    through, that come and go in seconds
-//  - ash that drifts through the air
-// And for a moment, on both sides, the way through the hole: the picture leans
-// to the player and its far parts are a little darker, and both let go
-// (u_Opacity goes from 0 to 1 meanwhile, UIMap:setShader's fade). It is never
-// black, or the screen flashes at every teleport.
+// again here, in the screen's own pixels and not the map's (32 to a tile). To the
+// rest it does almost nothing, on purpose: the ground stands still, nothing
+// blinks and nothing flies in the air (the owner, 2026-12-24 and 25: "ta muito
+// forte o efeito", "tem que ser limpo e nao tem que pesar a vista"). Only a light
+// a little colder; what is bright and full of colour (the portals) keeps its own.
+// Who goes through the hole is drawn over the map by rift.lua, not here.
 // rift.lua writes in front: DIM, the tiles of the frame, HOLE, the tile of the
 // hole's middle (both vec2), and SIDE, the map's pixels to a tile; CRISP where
-// the map is drawn smooth (sharper here than the plain way); and one of these
-// for the other places:
-//  - TEMPLE, the other side, where there is nothing but the way through
-//  - WORMHOLE (a float: its length), the straight way of the Linked Tasks. On
-//    the map it is a flat drawing in six colours (tools/custom-assets/
-//    draw_blackhole.py, tube); wherever one of them shows, the tunnel is drawn
-//    here in the screen's pixels: a tube of glass and light in space, that goes
-//    from blue by violet to red as the steps get harder, with light that runs
-//    towards the next ones. HOLE is its first step
+// the map is drawn smooth (sharper here than the plain way); and for the other
+// place WORMHOLE (a float: its length), the straight way of the Linked Tasks. On
+// the map it is a flat drawing in six colours (tools/custom-assets/
+// draw_blackhole.py, tube); wherever one of them shows, the tunnel is drawn here
+// in the screen's pixels: a tube of glass and light in space, that goes from blue
+// by violet to red as the steps get harder, with light that runs towards the next
+// ones. HOLE is its first step.
 uniform sampler2D u_Tex0;
 uniform sampler2D u_Tex1; // the temple, 8 x 8 tiles (images/temple.png), only where the great hole is
 uniform float u_Time;
-uniform float u_Opacity;
 uniform vec2 u_MapCenterCoord; // the player, in the frame
 uniform vec2 u_MapGlobalCoord;
 varying vec2 v_TexCoord;
@@ -42,37 +32,11 @@ vec2 centre() { return vec2(u_MapCenterCoord.x, 1.0 - u_MapCenterCoord.y) * DIM 
 bool here()
 {
     vec2 me = abs(centre());
-#if defined(TEMPLE)
-    return me.x < 8.0 && me.y < 8.0;
-#elif defined(WORMHOLE)
+#ifdef WORMHOLE
     return me.x < WORMHOLE + 40.0 && me.y < 20.0;
 #else
     return me.x < 80.0 && me.y < 80.0;
 #endif
-}
-
-// the way through: where p is seen from, and in `shade` how much light gets here
-vec2 through(vec2 p, out float shade)
-{
-    vec2 me = centre();
-    vec2 q = p - me;
-    float left = (1.0 - u_Opacity) * (1.0 - u_Opacity), s = length(q);
-    shade = 1.0 - 0.30 * left * smoothstep(1.5, 9.0, s);
-    return me + q * (1.0 - 0.06 * left * exp(-s * s * 0.03));
-}
-
-float hash(vec2 p)
-{
-    vec3 q = fract(vec3(p.xyx) * 0.1031);
-    q += dot(q, q.yzx + 33.33);
-    return fract((q.x + q.y) * q.z);
-}
-
-float noise(vec2 p)
-{
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
 vec3 pick(vec2 at)
@@ -103,18 +67,22 @@ vec3 sharp(vec2 p)
 
 float light(vec3 c) { return dot(c, vec3(0.30, 0.59, 0.11)); }
 
-float ash(vec2 p, float size, float seed)
-{
-    p += vec2(u_Time * 0.22 + 0.35 * sin(u_Time * 0.31 + p.y * 0.4), -u_Time * 0.30) + seed;
-    vec2 cell = floor(p / size);
-    vec2 in_ = p - (cell + 0.2 + 0.6 * vec2(hash(cell + seed), hash(cell - seed))) * size;
-    float grain = 0.022 + 0.022 * hash(cell + 3.7);
-    float alive = step(0.45, hash(cell + 9.1)) * (0.55 + 0.45 * sin(u_Time * (0.6 + hash(cell)) + seed + cell.x));
-    return alive * (1.0 - smoothstep(grain * 0.7, grain * 1.4, length(in_)));
-}
-
 #ifdef WORMHOLE
 const float THIN = 0.017; // a screen's pixel, in tiles
+
+float hash(vec2 p)
+{
+    vec3 q = fract(vec3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
+float noise(vec2 p)
+{
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 
 float line(float d, float wide) { return 1.0 - smoothstep(wide, wide + THIN, abs(d)); }
 
@@ -238,6 +206,20 @@ vec3 tunnel(vec2 p)
     c += tint * exp(-rail * 7.0) * (0.24 + 0.04 * dash + 0.4 * wave(p.x));
     return c;
 }
+#else
+// Is c, from the map's picture at r tiles from the middle, somebody who stands
+// before the hole (he would be cut by it), and not the hole's own picture? Of
+// that every colour is known (draw_blackhole.py): black inside, then violet that
+// fades outwards, and nothing off that line.
+float before(vec3 c, float r)
+{
+    vec3 d = c - vec3(0.0235, 0.0157, 0.0431);
+    if (r < 1.3)
+        return smoothstep(0.03, 0.09, max(d.r, max(d.g, d.b)));
+    float violet = dot(d, vec3(0.4888, 0.2525, 0.8350)), most = pow(max(2.65 - r, 0.0) / 1.35, 2.1);
+    float off = length(d - violet * vec3(0.4888, 0.2525, 0.8350));
+    return smoothstep(0.02, 0.07, max(off, max(0.30 * most - violet, violet - 1.06 * most)));
+}
 #endif
 
 void main()
@@ -250,12 +232,7 @@ void main()
         gl_FragColor = vec4(town(p), 1.0);
         return;
     }
-    float shade = 1.0;
-    if (u_Opacity < 1.0)
-        p = through(p, shade);
-#if defined(TEMPLE)
-    vec3 c = town(p);
-#elif defined(WORMHOLE)
+#ifdef WORMHOLE
     // how much of this pixel is the drawing's, and what stands before it
     vec2 at = (p + hole) * SIDE - 0.5, first_ = floor(at), f = at - first_;
     vec4 thing = vec4(0.0);
@@ -284,23 +261,11 @@ void main()
     vec3 cold = mix(vec3(l), c, 0.74) * vec3(0.91, 0.94, 1.02);
     c = mix(cold, c, max(own, 1.0 - far));
 
-    // where the walls wear thin
-    vec2 block = floor(p * 4.0) / 4.0;
-    float thin = noise(block * 0.42 + vec2(u_Time * 0.05, -u_Time * 0.035));
-    thin = 0.50 * smoothstep(0.87, 0.95, thin) * smoothstep(8.0, 9.0, r) * (1.0 - own);
-    // never where the player stands and looks
-    vec2 me = centre();
-    thin *= smoothstep(2.5, 4.0, length(block - me));
-    if (thin > 0.0) {
-        float edge = abs(l - light(town(p + vec2(0.07, 0.0)))) + abs(l - light(town(p + vec2(0.0, 0.07))));
-        vec2 grid = abs(fract(p + 0.5) - 0.5);
-        float line = 1.0 - smoothstep(0.02, 0.045, min(grid.x, grid.y));
-        c = mix(c, vec3(0.030, 0.022, 0.060) + c * 0.16 + vec3(0.62, 0.55, 1.0) * (edge * 1.1 + line * 0.16), thin);
-    }
-
     // the hole itself: a black circle, a thin ring of light and a fainter one,
     // a breath of violet that turns round it
     if (r < 2.0) {
+        // (over the ring white is the hole's too: there, what is on both sides of it)
+        float body = r > 1.26 && r < 1.56 ? min(before(town(out_ * 1.21), 1.21), before(town(out_ * 1.61), 1.61)) : before(c, r);
         float around = atan(p.y, p.x), spin = u_Time * 0.9;
         float lean = 0.5 + 0.5 * cos(around - spin), arm = 0.5 + 0.5 * cos(2.0 * (around + 1.7 * log(max(r, 0.5)) - spin));
         float halo = pow(clamp((2.65 - r) / 1.35, 0.0, 1.0), 2.1) * (0.55 + 0.45 * arm) * (0.7 + 0.3 * lean);
@@ -313,16 +278,13 @@ void main()
         // in the black well before the ring; it gives way a little to who walks
         // round it, as what is behind a window
         if (r < 1.0) {
-            vec2 there = p * (2.75 + 0.95 * r * r) * (1.0 + 0.015 * sin(u_Time * 0.55)) - clamp(me, -9.0, 9.0) * 0.05;
+            vec2 there = p * (2.75 + 0.95 * r * r) * (1.0 + 0.015 * sin(u_Time * 0.55)) - clamp(centre(), -9.0, 9.0) * 0.05;
             there += out_ * 0.05 * sin(r * 11.0 - u_Time * 1.7);
             own_ = mix(own_, texture2D(u_Tex1, there / 8.0 + 0.5).rgb * 0.94, 1.0 - smoothstep(0.52, 1.0, r));
+            body = 0.0; // nobody reaches this far: all colours are the temple's
         }
-        c = mix(own_, c, smoothstep(1.72, 2.0, r));
+        c = mix(own_, c, max(body, smoothstep(1.72, 2.0, r)));
     }
-
-    // the ash
-    c += vec3(0.80, 0.84, 1.0) * (ash(p, 1.7, 0.0) * 0.30 + ash(p * 1.35, 2.3, 21.0) * 0.18) * smoothstep(1.6, 4.0, r);
-
 #endif
-    gl_FragColor = vec4(c * shade, 1.0);
+    gl_FragColor = vec4(c, 1.0);
 }

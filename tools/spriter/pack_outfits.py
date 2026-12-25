@@ -28,13 +28,19 @@ from PIL import Image
 PREFIX = "sprites-dolls-"
 
 
-def sheet_bytes(frames, size=64):
-    """a 384 x 384 sheet in the client's format: a 32 bit BMP, bottom up, in CIP's LZMA container"""
+def sheet_bytes(frames, size=64, soft=False):
+    """a 384 x 384 sheet in the client's format: a 32 bit BMP, bottom up, in CIP's LZMA container
+    (soft: pixels that are partly transparent stay so, the client draws them; else they are laid on the key colour)"""
     sheet = Image.new("RGBA", (384, 384), (255, 0, 255, 255))
     columns = 384 // size
     for i, frame in enumerate(frames):
-        cell = Image.new("RGBA", (size, size), (255, 0, 255, 255))
-        cell.paste(frame, (0, 0), frame)
+        if soft:
+            cell = np.array(frame.convert("RGBA"))
+            cell[cell[:, :, 3] == 0] = (255, 0, 255, 255)
+            cell = Image.fromarray(cell)
+        else:
+            cell = Image.new("RGBA", (size, size), (255, 0, 255, 255))
+            cell.paste(frame, (0, 0), frame)
         sheet.paste(cell, ((i % columns) * size, (i // columns) * size))
     pixels = np.array(sheet)
     key = (pixels[:, :, 0] == 255) & (pixels[:, :, 1] == 0) & (pixels[:, :, 2] == 255)

@@ -2,17 +2,22 @@
 -- when the client asks for it (extended opcode 126, JSON). Each one in sight on the
 -- player's floor gets its name fixed over the tile, in the same orange as
 -- the old floating text, instead of text that blinks every few seconds.
--- A hunt with a monster (the Christmas village) shows it small over the
--- teleport, its level under it, and its name while the player is beside it.
--- The Linked Tasks' portals have their number too: the steps done are faint,
--- the player's own is in gold, and so is the portal that leads to it.
+-- The portals of the hunts' hub (the city of Thais round a black hole) are
+-- holes one looks into, windows to where they lead: a hunt's or a boss's
+-- monster is seen deep inside its own, and comes out while the player is beside
+-- it; in the big hole of a gate, the way to more portals, the monsters of its
+-- hunts pass by one at a time; a quest's prize floats in its golden hole.
+-- The Linked Tasks' portals have their number: the steps done are faint, the
+-- player's own is in gold, and so is the portal that leads to it.
 -- The client answers "ok" so the server stops the floating text.
 
 local OPCODE = 126
 local RANGE_X, RANGE_Y = 9, 7
 
 local labels = {}   -- { pos = {x,y,z}, text, level = the hunt's or nil, plate = bool,
-                    -- outfit = its monster's or nil, step = of the Linked Tasks, mine = bool }
+                    -- outfit = its monster's or nil, step = of the Linked Tasks, mine = bool,
+                    -- kind = 'hunt', 'boss', 'quest', 'gate' or nil (no hole: only words),
+                    -- item = the prize's id, crowd = the outfits of a gate's monsters }
 local shown = {}    -- key -> widget
 local refreshEvent
 local seen = {}     -- keys already faded in once, so a re-attach does not blink
@@ -51,57 +56,388 @@ local function ownStep()
     return trail and tonumber(trail.index) or nil
 end
 
--- the monster, level and name of a hunt's portal
-local function fillHunt(widget, label, me)
-    local own, source = ownStep(), label
-    if label.mine then
-        source = nil
-        for _, other in ipairs(labels) do
-            if other.step and other.step == own then
-                source = other
+local function alive(widget)
+    -- the map drops attached widgets when it re-reads a tile from the server
+    return widget and not widget:isDestroyed() and widget:getParent() ~= nil
+end
+
+-- The holes of a hunt, of a quest or a boss, and of a gate, in tiles: the
+-- radius of the black disc, where the light round it ends, and the middle, from
+-- the upper left corner of the label's tile
+local HOLE = { name = 'Hole', disc = 12.8 / 32, ring = 15 / 32, middle = 0.5 }
+local GOLD = { name = 'Hole', disc = 11.7 / 32, ring = 15.5 / 32, middle = 0.5 }
+local GATE = { name = 'Gate', disc = 22.8 / 32, ring = 29.5 / 32, middle = 0 }
+-- the numbers of their shaders (hole.frag): how small a small and a big monster
+-- are drawn (hundredths), as sharp as the size of the window needs
+local ZOOMS = { Hole = { small = 140, big = 220, radius = 24 }, Gate = { small = 90, big = 140, radius = 32 } }
+local SMALL_BODY = 22 -- the radius of a monster in its picture, in pixels: more is a big one
+
+local OUT = 200        -- ms a monster takes to come out of its hole, or to go back
+local STAY = 2600      -- ms a monster stays in a gate, at least
+local CHANGE = 380     -- ms it takes to go, and the next one to come
+local FLOAT = 3600     -- ms a prize takes to go up and down once
+local ASIDE, UP = 0.2, 0.34 -- tiles a monster that is out keeps away from the player: not over him and his name
+
+local beat             -- the one timer of all that moves
+local hurry = false    -- a monster is to come out, or to go back: do not wait for the slow beat
+local changing         -- the gate whose monster is going: one at a time
+local nextChange = 0
+
+local function shaderName(hole, small)
+    return 'Teleport ' .. hole.name .. (small and ' small' or ' big')
+end
+
+local function getShader(name)
+    return g_shaders and g_shaders.getShader and g_shaders.getShader(name)
+end
+
+-- four shaders for all the monsters (the engine has room for 255 in all)
+local function makeShaders()
+    if getShader(shaderName(HOLE, true)) or not (g_shaders and g_shaders.createFragmentShaderFromCode) then
+        return
+    end
+    local path = '/game_tplabels/hole.frag'
+    local code = g_resources.fileExists(path) and g_resources.readFileContents(path)
+    if not code then
+        return
+    end
+    for _, hole in ipairs({ HOLE, GATE }) do
+        for _, small in ipairs({ true, false }) do
+            local zooms = ZOOMS[hole.name]
+            local zoom = small and zooms.small or zooms.big
+            local numbers = string.format('#define RADIUS %d.0\n#define ZOOM %d.%02d\n', zooms.radius, math.floor(zoom / 100), zoom % 100)
+            g_shaders.createFragmentShaderFromCode(shaderName(hole, small), numbers .. code, true)
+            g_shaders.setupOutfitShader(shaderName(hole, small))
+        end
+    end
+end
+
+-- Where a monster stands in its picture and its radius (bodies.lua); one that
+-- was not measured is taken as centred, small or big by the shape of the picture
+local function bodyOf(outfit)
+    local body = MONSTER_BODIES and MONSTER_BODIES[outfit.type]
+    if body then
+        return body
+    end
+    local thing = outfit.type > 0 and g_things.getThingType(outfit.type, ThingCategoryCreature)
+    local small = not thing or thing:getWidth() * thing:getHeight() < 2 or thing:getDisplacementX() >= 8
+    return { 0, 0, small and 18 or 33 }
+end
+
+local function square(size)
+    size = math.floor(size + 0.5)
+    return { width = size, height = size }
+end
+
+-- a monster's picture with its body `lift` pixels over the middle of the hole
+-- and `side` to its right: scale, how many pixels of the screen one of its own
+-- takes; size, of the widget
+local function put(creature, body, scale, size, lift, side)
+    size = math.floor(size + 0.5)
+    creature:setSize({ width = size, height = size })
+    creature:setMarginLeft(math.floor(0.5 - body[1] * scale + side))
+    creature:setMarginTop(math.floor(0.5 - body[2] * scale - lift))
+end
+
+-- The monster in its window, the bigger ones a little bigger. The shader draws
+-- it smooth; without it (not made yet, or a monster that is an item) the engine
+-- draws it small, and that is all
+local function dress(widget, outfit)
+    local hole, inside, body = widget.hole, widget.inside, bodyOf(outfit)
+    local zooms, small = ZOOMS[hole.name], body[3] <= SMALL_BODY
+    local name = shaderName(hole, small)
+    if widget.outfit ~= outfit then
+        widget.outfit = outfit
+        inside:setOutfit(outfit)
+        if not widget.crowd then
+            widget.out:setOutfit(outfit)
+        end
+    end
+    local grown = math.max(0, math.min(1, (body[3] - 14) / 20))
+    local scale = hole.disc * widget.tile * (0.72 + 0.18 * grown) * (widget.boss and 1.05 or 1) / body[3]
+    local smooth = outfit.type > 0 and getShader(name) ~= nil
+    inside:setShader(smooth and name or '')
+    put(inside, body, scale, 64 * scale * (smooth and (small and zooms.small or zooms.big) / 100 or 1), 0, 0)
+    -- and out of it: as big as in the game, a little less for the big ones
+    widget.scale = scale
+    widget.full = math.min((0.48 + 0.12 * grown) * widget.tile / body[3], 1.15 * widget.tile / 32) * (widget.boss and 1.15 or 1)
+    widget.lift = math.max(0, body[3] * widget.full * 0.8 - 0.28 * widget.tile)
+end
+
+-- how far the monster is out of its hole (widget.open, 0 to 1): small and deep
+-- in it, or as big as in the game and a little over it, with its name
+local function pose(widget)
+    local open = widget.open
+    local ease = open * open * (3 - 2 * open)
+    if widget.outfit then
+        local light = widget.faint and 0.45 or 1
+        widget.inside:setOpacity(light * (1 - ease))
+        widget.out:setVisible(open > 0)
+        if open > 0 then
+            local scale = widget.scale + (widget.full - widget.scale) * ease
+            put(widget.out, bodyOf(widget.outfit), scale, 64 * scale, (widget.lift + widget.up) * ease, widget.side * ease)
+            widget.out:setOpacity(math.min(1, open * 2) * light)
+        end
+    end
+    widget.name:setOpacity(widget.named and 1 or ease)
+end
+
+-- the next monster of a gate
+local function nextOf(widget)
+    widget.turn = widget.turn % #widget.crowd + 1
+    dress(widget, widget.crowd[widget.turn])
+end
+
+-- One timer for all that moves on the screen: quick while a monster comes out
+-- or changes, slow for the prizes, none when nothing moves. The gates change
+-- one after the other, the one that waited the longest first.
+local function pulse()
+    beat, hurry = nil, false
+    local now = g_clock.millis()
+    local quick, slow = false, false
+    local waiting
+    if changing and (not alive(changing) or not changing.crowd) then
+        changing = nil
+    end
+    for _, widget in pairs(shown) do
+        if widget.hole and alive(widget) then
+            if widget.open ~= widget.goal then
+                local step = (now - widget.moved) / OUT
+                widget.moved = now
+                if widget.open < widget.goal then
+                    widget.open = math.min(widget.goal, widget.open + step)
+                else
+                    widget.open = math.max(widget.goal, widget.open - step)
+                end
+                pose(widget)
+                quick = quick or widget.open ~= widget.goal
+            end
+            if widget.crowd and #widget.crowd > 1 then
+                slow = true
+                if now - widget.since >= STAY and (not waiting or widget.since < waiting.since) then
+                    waiting = widget
+                end
+            end
+            if widget.floats then
+                slow = true
+                local lift = math.floor(math.sin((now % FLOAT / FLOAT + widget.phase) * 2 * math.pi) * 2 * widget.tile / 32 + 0.5)
+                if lift ~= widget.floated then
+                    widget.floated = lift
+                    widget.prize:setMarginBottom(lift)
+                end
             end
         end
     end
-    local near = math.abs(label.pos.x - me.x) <= 1 and math.abs(label.pos.y - me.y) <= 2
-    local current = label.mine or label.step and label.step == own
-    local name = label.text
-    if label.step and not near and not current then
-        name = tostring(label.step)
-    elseif not label.step and not near and not label.mine then
-        name = ''
+    if not changing and waiting and now >= nextChange then
+        changing = waiting
+        changing.since, changing.went = now, false
     end
-    local drawn = table.concat({ name, own or 0, tileWidth() }, '|')
+    if changing then
+        local part = (now - changing.since) / CHANGE
+        if part >= 1 and not changing.went then
+            changing.went = true
+            nextOf(changing)
+        end
+        changing.inside:setOpacity(part < 1 and 1 - part or math.min(1, part - 1))
+        if part >= 2 then
+            changing, nextChange = nil, now + 300
+        end
+    end
+    if quick or slow or changing then
+        beat = scheduleEvent(pulse, quick and 20 or changing and 45 or 100)
+    end
+end
+
+-- the words of the wormhole and of the portal that leads to the player's own
+-- Linked step: "Linked Tasks" over it, the step under it
+local function fillOwn(widget, label, own)
+    local step
+    for _, other in ipairs(labels) do
+        if other.step and other.step == own then
+            step = other
+        end
+    end
+    widget.name:setText(label.text)
+    widget.level:setText(step and step.text or '')
+    widget:setHeight(widget.name:getHeight() + math.floor(tileWidth() * 1.2) + widget.level:getHeight())
+end
+
+local function makeHole(label)
+    local widget = g_ui.createWidget('TeleportHole')
+    widget:setId('tplabel_' .. key(label.pos))
+    widget.hole = label.kind == 'gate' and GATE or label.kind == 'hunt' and HOLE or GOLD
+    widget.phase = (label.pos.x * 7 + label.pos.y * 13) % 16 / 16 -- (no two next to each other move together)
+    widget.boss = label.kind == 'boss'
+    widget.open, widget.goal, widget.moved, widget.side, widget.up = 0, 0, 0, 0, 0
+    if label.kind == 'gate' then
+        widget.crowd = #label.crowd > 0 and label.crowd or label.outfit and { label.outfit } or nil
+        widget.turn = widget.crowd and (label.pos.x + label.pos.y) % #widget.crowd + 1
+        widget.since = g_clock.millis()
+    end
+    if label.kind == 'quest' then
+        widget.depth:setImageSource('/game_tplabels/images/depth-gold')
+        widget.name:setColor('#ffe2a0')
+    elseif label.kind == 'boss' then
+        widget.depth:setImageSource('/game_tplabels/images/depth-gold')
+    end
+    if label.item and not label.outfit and not widget.crowd then
+        widget.prize:setItemId(label.item)
+        widget.prize:setVisible(true)
+        widget.rim:setVisible(false)
+        widget.floats = label.kind == 'quest'
+    end
+    return widget
+end
+
+local function fillHole(widget, label, me, own)
+    local dx, dy = math.abs(label.pos.x - me.x), math.abs(label.pos.y - me.y)
+    local near = label.kind ~= 'gate' and dx <= 1 and dy <= 2
+    if label.kind == 'quest' then
+        near = dx <= 3 and dy <= 1
+    end
+    local current = label.step ~= nil and label.step == own
+    local tile = tileWidth()
+    if widget.goal ~= (near and 1 or 0) then
+        widget.goal = near and 1 or 0
+        widget.moved = g_clock.millis()
+        hurry = true
+    end
+    if near then
+        local side = (label.pos.x > me.x and ASIDE or label.pos.x < me.x and -ASIDE or 0) * tile
+        local up = label.pos.y < me.y and UP * tile or 0
+        if side ~= widget.side or up ~= widget.up then
+            widget.side, widget.up, widget.drawn = side, up, nil
+        end
+    end
+    local ready = getShader(shaderName(widget.hole, true)) ~= nil
+    local drawn = table.concat({ near and 1 or 0, own or 0, tile, ready and 1 or 0 }, '|')
     if widget.drawn == drawn then
         return
     end
     widget.drawn = drawn
-    -- a big monster fills its tile and a bit more, a small one half of it
-    -- (the wormhole of the Linked Tasks stays clean: only words, over and
-    -- under it)
-    local size = math.floor(tileWidth() * 1.2)
-    widget.creature:setSize({ width = size, height = size })
-    widget.creature:setCreatureSize(size)
-    widget.creature:setVisible(source ~= nil and not label.mine)
-    if source and not label.mine then
-        widget.creature:setOutfit(source.outfit)
+    widget.tile = tile
+    widget.named = current
+    widget.faint = label.step and own and label.step < own
+    widget:setSize({ width = math.floor(tile * 5), height = math.floor(tile * 5) })
+    widget.depth:setSize(square(widget.hole.disc * 2 * tile))
+    widget.rim:setSize(square(widget.hole.disc * 2 * tile))
+    local monster = widget.crowd and widget.crowd[widget.turn] or label.outfit
+    if monster then
+        dress(widget, monster)
     end
-    if label.mine then
-        widget.level:setText(source and source.text or '')
-    else
-        widget.level:setText(source and source.level and 'level ' .. source.level or '')
+    widget.prize:setSize(square((label.kind == 'gate' and 1.05 or 0.76) * tile))
+    -- the words: the level or the step far away, all of it beside the hole
+    local foot = ''
+    if label.kind == 'gate' then
+        foot = label.text:gsub('^[Ll]evel ', '')
+    elseif label.level and (near or current) then
+        foot = 'level ' .. label.level
+    elseif label.step then
+        foot = tostring(label.step)
+    elseif label.level then
+        foot = tostring(label.level)
     end
-    widget.name:setText(name)
-    widget.name:setColor(current and '#ffd75e' or '#fe6500')
-    widget.creature:setOpacity(label.step and own and label.step < own and 0.45 or 1)
-    widget:setHeight(widget.name:getHeight() + size + widget.level:getHeight())
+    widget.level:setText(foot)
+    widget.level:setMarginTop(math.floor(widget.hole.ring * tile + 1))
+    widget.level:setOpacity(near and 1 or widget.faint and 0.45 or 0.85)
+    widget.name:setText(label.kind ~= 'gate' and label.text or '')
+    if label.step then
+        widget.name:setColor(current and '#ffd75e' or '#f4ead6')
+        widget.level:setColor(current and '#ffd75e' or '#dfe5ee')
+    end
+    -- (over the monster, out of its hole; the player's own step has it always)
+    widget.rise = widget.hole.ring * tile
+    if widget.outfit and (near or not current) then
+        widget.rise = math.max(widget.rise, widget.lift + widget.up + bodyOf(widget.outfit)[3] * widget.full * 0.85)
+    end
+    widget.rise = math.floor(widget.rise + 2)
+    widget.name:setMarginBottom(widget.rise + math.floor(widget.name:getHeight() / 2))
+    pose(widget)
+end
+
+local function crossed(a, b)
+    return a.left < b.right and b.left < a.right and a.top < b.bottom and b.top < a.bottom
+end
+
+-- where a text is, in pixels of the map
+local function textBox(text, x, top)
+    local half = text:getWidth() / 2
+    return { left = x - half - 2, right = x + half + 2, top = top + 1, bottom = top + text:getHeight() - 1 }
+end
+
+-- No two texts over each other: of the names shown, the farther ones go up a
+-- line, and none is over the player's own; a level that a name covers is left
+-- out, and a plate goes down past the level of the hole over it
+local function tidy(wanted, me)
+    local tw = tileWidth()
+    -- (the player's name and bars, over his head)
+    local x, y = (me.x + 0.5) * tw, (me.y - 0.4) * tw
+    local texts = { { left = x - 32, right = x + 32, top = y - 8, bottom = y + 13 } }
+    local names, levels, plates = {}, {}, {}
+    for k, label in pairs(wanted) do
+        local widget = shown[k]
+        if widget and alive(widget) then
+            if widget.hole then
+                widget.midX, widget.midY = (label.pos.x + widget.hole.middle) * tw, (label.pos.y + widget.hole.middle) * tw
+                widget.far = (math.abs(label.pos.x - me.x) + math.abs(label.pos.y - me.y)) * 1000 + label.pos.x % 1000
+                levels[#levels + 1] = widget
+                if (widget.goal == 1 or widget.named) and widget.name:getText() ~= '' then
+                    names[#names + 1] = widget
+                end
+            elseif label.plate then
+                plates[#plates + 1] = { widget = widget, x = (label.pos.x + 0.5) * tw, top = label.pos.y * tw + widget:getMarginTop() }
+            end
+        end
+    end
+    table.sort(names, function(a, b) return a.far < b.far end)
+    for _, widget in ipairs(names) do
+        local high = widget.name:getHeight()
+        local up = 0
+        for _ = 1, 4 do
+            local box = textBox(widget.name, widget.midX, widget.midY - widget.rise - up - high)
+            local under
+            for _, other in ipairs(texts) do
+                if crossed(box, other) then
+                    under = math.min(under or other.top, other.top)
+                end
+            end
+            if not under then
+                texts[#texts + 1] = box
+                break
+            end
+            up = math.ceil(widget.midY - widget.rise - under)
+        end
+        widget.name:setMarginBottom(math.floor(widget.rise + up + high / 2))
+    end
+    local boxes = {}
+    for i, widget in ipairs(levels) do
+        local box = textBox(widget.level, widget.midX, widget.midY + widget.hole.ring * tw + 1)
+        local free = true
+        for n = 2, #texts do
+            free = free and not crossed(box, texts[n])
+        end
+        widget.level:setVisible(free or widget.goal == 1)
+        boxes[i] = box
+    end
+    for _, plate in ipairs(plates) do
+        local box = textBox(plate.widget, plate.x, plate.top)
+        for _, level in ipairs(boxes) do
+            if crossed(box, level) then
+                plate.widget:setMarginTop(plate.widget:getMarginTop() + math.ceil(level.bottom - box.top + 3))
+                break
+            end
+        end
+    end
 end
 
 local function makeWidget(label)
-    if label.outfit or label.mine then
-        local widget = g_ui.createWidget('TeleportHunt')
+    if label.mine then
+        local widget = g_ui.createWidget('TeleportOwn')
         widget:setId('tplabel_' .. key(label.pos))
-        widget.mine = label.mine
         return widget
+    end
+    if label.kind then
+        return makeHole(label)
     end
     local widget = g_ui.createWidget(label.plate and 'TeleportPlate' or 'TeleportLabel')
     widget:setId('tplabel_' .. key(label.pos))
@@ -118,8 +454,15 @@ end
 local function place(widget)
     -- centred over the tile, where the old floating text used to appear
     local tw = tileWidth()
-    if widget.creature then
-        -- the monster stands on the portal, its level at the foot of the tile
+    if widget.hole then
+        -- round the middle of the hole: a gate's is a corner of its tile
+        local middle = widget.hole.middle * tw
+        widget:setMarginLeft(math.floor(middle - widget:getWidth() / 2 + 0.5))
+        widget:setMarginTop(math.floor(middle - widget:getHeight() / 2 + 0.5))
+        return
+    end
+    if widget.level then
+        -- the words of the way to one's own step, over and under the portal
         widget:setMarginLeft(math.floor((tw - widget:getWidth()) / 2))
         widget:setMarginTop(math.floor(tw + 6 - widget:getHeight()))
         return
@@ -137,7 +480,7 @@ local function separate(wanted)
     local rows = {}
     for k, label in pairs(wanted) do
         local widget = shown[k]
-        if widget and not widget:isDestroyed() and not widget.creature then
+        if widget and not widget:isDestroyed() and not widget.level then
             local row = label.pos.y .. ':' .. label.pos.z
             rows[row] = rows[row] or {}
             table.insert(rows[row], { x = label.pos.x, widget = widget })
@@ -160,12 +503,12 @@ local function separate(wanted)
     end
 end
 
-local function alive(widget)
-    -- the map drops attached widgets when it re-reads a tile from the server
-    return widget and not widget:isDestroyed() and widget:getParent() ~= nil
-end
-
 local function clear()
+    if beat then
+        removeEvent(beat)
+        beat = nil
+    end
+    changing = nil
     for k, widget in pairs(shown) do
         if not widget:isDestroyed() then
             widget:destroy()
@@ -191,7 +534,9 @@ local function refresh()
         if label.step and label.step == own and p.z == me.z and math.abs(p.x - me.x) <= 1 and math.abs(p.y - me.y) <= 2 then
             before = true
         end
-        if p.z == me.z and math.abs(p.x - me.x) <= rx and p.y - me.y >= -ry and p.y - me.y <= ry + 1 then
+        -- (a hole is seen as soon as its tile is, a gate from half of it on)
+        local more = label.kind and 1 or 0
+        if p.z == me.z and math.abs(p.x - me.x) <= rx + more and p.y - me.y >= -ry - more and p.y - me.y <= ry + 1 + more then
             wanted[key(p)] = label
         end
     end
@@ -224,13 +569,22 @@ local function refresh()
             end
         end
         if widget then
-            if widget.creature then
-                fillHunt(widget, label, me)
+            if label.mine then
+                fillOwn(widget, label, own)
+            elseif widget.hole then
+                fillHole(widget, label, me, own)
             end
             place(widget)
         end
     end
     separate(wanted)
+    tidy(wanted, me)
+    if hurry or not beat then
+        if beat then
+            removeEvent(beat)
+        end
+        pulse()
+    end
     -- the difficulties of his Linked step, at its portal (traildoor.lua)
     local tasks = modules.game_hunttasks
     if tasks and tasks.atOwnStep then
@@ -248,6 +602,15 @@ local function scheduleRefresh()
     end, 50)
 end
 
+local function outfitOf(o)
+    if type(o) ~= 'table' or not o[1] then
+        return nil
+    end
+    return { type = o[1], head = o[2], body = o[3], legs = o[4], feet = o[5], addons = o[6], auxType = o[7], mount = 0 }
+end
+
+local KINDS = { g = 'gate', q = 'quest', b = 'boss' }
+
 local function onLabels(protocol, opcode, buffer)
     local ok, data = pcall(function() return json.decode(buffer) end)
     if not ok or type(data) ~= 'table' then
@@ -257,15 +620,22 @@ local function onLabels(protocol, opcode, buffer)
     labels = {}
     for _, item in ipairs(data) do
         if item.x and item.t then
-            local o = type(item.o) == 'table' and item.o or nil
+            local outfit = outfitOf(item.o)
+            local crowd = {}
+            for _, o in ipairs(type(item.c) == 'table' and item.c or {}) do
+                crowd[#crowd + 1] = outfitOf(o)
+            end
             labels[#labels + 1] = {
                 pos = { x = item.x, y = item.y, z = item.z },
                 text = item.t,
                 level = tonumber(item.l),
                 plate = item.b ~= nil,
-                outfit = o and { type = o[1], head = o[2], body = o[3], legs = o[4], feet = o[5], addons = o[6], auxType = o[7], mount = 0 } or nil,
+                outfit = outfit,
                 step = tonumber(item.s),
                 mine = item.m ~= nil,
+                kind = KINDS[item.k] or outfit and 'hunt' or nil,
+                item = tonumber(item.i),
+                crowd = crowd,
             }
         end
     end
@@ -317,6 +687,7 @@ end
 
 function init()
     g_ui.importStyle('tplabels')
+    makeShaders()
     ProtocolGame.registerExtendedOpcode(OPCODE, onLabels)
     connect(LocalPlayer, { onPositionChange = onPositionChange })
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
