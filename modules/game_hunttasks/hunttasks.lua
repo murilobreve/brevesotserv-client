@@ -2454,15 +2454,6 @@ function setTrackerLine(key, text, color)
     updateTracker()
 end
 
--- the window's check box of the suggestion (11_suggest.lua: per character)
-function setSuggestOn(on)
-    -- (the box is set from the state; before one came it is not his click)
-    if not state or (not state.suggestOff) == on then
-        return
-    end
-    send({ action = 'suggestOff', off = not on })
-end
-
 -- the task's tracker placed again under the Mythos contract's box: that box
 -- may come after the task's (game_mythos calls this when it draws its own)
 function refreshTracker()
@@ -2815,16 +2806,13 @@ function selectTab(tab)
     end
 end
 
--- the best times, the tasks over the map, the suggestions: a menu, so the
+-- the best times, the tasks over the map: a menu, so the
 -- page keeps to the task
 function showMore()
     local menu = g_ui.createWidget('PopupMenu')
     menu:addOption(say('Recordes', 'Records'), function() openRecords() end)
     menu:addSeparator()
     menu:addCheckBox(say('Mostrar a task no mapa', 'Show the task on the map'), trackerOn(), function(_, on) setTrackerOn(on) end)
-    if state then
-        menu:addCheckBox(say('Sugerir task ao caçar', 'Suggest a task while hunting'), not state.suggestOff, function(_, on) setSuggestOn(on) end)
-    end
     -- over the button, once it knows its own height
     local button = window.moreButton
     menu:display({ x = button:getX(), y = button:getY() - menu:getHeight() })
