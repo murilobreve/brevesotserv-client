@@ -128,6 +128,31 @@ MythosMenuMore < MythosMenuTile
     phantom: true
     visible: false
 
+// "Achou um bug?", under it: the window of game_feedback
+MythosReportButton < UIButton
+  size: 158 28
+  image-source: /images/mythos/kit_dark_28
+  change-cursor-image: true
+  cursor: pointer
+  focusable: false
+  !tooltip: tr('Report a bug or send an idea to the staff')
+  @onClick: modules.game_feedback.toggle()
+  $hover:
+    image-source: /images/mythos/kit_dark_28_hover
+  $pressed:
+    image-source: /images/mythos/kit_dark_28_pressed
+  $on:
+    image-source: /images/mythos/kit_dark_28_pressed
+
+  Label
+    id: title
+    anchors.centerIn: parent
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #ffeec4
+    phantom: true
+    !text: tr('Found a bug?')
+
 // the button's strip in the right panel; game_mainpanel gives it
 // `panelHeight` (brevespanel.lua: placeButton)
 MythosMenuPanel < PhantomMiniWindow
@@ -171,6 +196,28 @@ MythosMenuPanel < PhantomMiniWindow
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.top: parent.top
     margin-top: 4
+
+  // (under the tiles)
+  MythosReportButton
+    id: report
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: parent.bottom
+    margin-bottom: 1
+    visible: false
+
+// a hint, its point to the button at its right (game_feedback)
+MythosMenuHint < UIWidget
+  height: 28
+  image-source: /images/mythos/menu_hint
+  image-border-left: 6
+  image-border-right: 16
+  font: Verdana Bold-11px
+  color: #ffeec4
+  text-align: center
+  text-offset: -4 0
+  phantom: true
+  focusable: false
+  !text: tr('Click here')
 
 // ------------------------------------------------------------------ the menu
 

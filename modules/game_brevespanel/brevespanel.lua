@@ -1074,6 +1074,14 @@ local function tilePicture()
     return height < SHORT_WINDOW and SHORT_TILE_ICON or TILE_ICON
 end
 
+-- "Achou um bug?" has its button under the tiles only where the column has room
+-- to spare: on a lower window its 32 px folded the Battle list (game_feedback: a tab there)
+local TALL_COLUMN, REPORT_ROOM = 1000, 32
+
+local function hasReport()
+    return rootWidget:getHeight() >= TALL_COLUMN
+end
+
 -- its strip stands over the Store's, also after the other views of the game
 -- screen (Ctrl+.) moved the panel's blocks (gameinterface.lua calls it)
 function placeButton()
@@ -1116,6 +1124,14 @@ function placeButton()
         end
         holder.panelHeight = above + 33 + 2 * height + 2 + 4
     end
+    local report = hasReport()
+    holder.reports = report
+    holder.report:setVisible(report)
+    holder.block:setMarginBottom(report and REPORT_ROOM or 0)
+    holder.panelHeight = holder.panelHeight + (report and REPORT_ROOM or 0)
+    if modules.game_feedback and modules.game_feedback.placeEntry then
+        modules.game_feedback.placeEntry()
+    end
     if modules.game_mainpanel and modules.game_mainpanel.reloadMainPanelSizes then
         modules.game_mainpanel.reloadMainPanelSizes()
     end
@@ -1130,7 +1146,7 @@ local function onResize()
     if menuShows() then
         closeMenu()
     end
-    if tilePicture() ~= holder.picture or (rootWidget:getHeight() < SHORT_COLUMN) ~= holder.top then
+    if tilePicture() ~= holder.picture or (rootWidget:getHeight() < SHORT_COLUMN) ~= holder.top or hasReport() ~= holder.reports then
         placeButton()
     end
 end
@@ -1537,6 +1553,15 @@ placeCallout = function()
     callout:show()
     callout:raise()
     callout:setPosition({ x = map:getX() + 8, y = bottom - callout:getHeight() - 8 })
+end
+
+-- the "Achou um bug?" button (nil on a lower window: game_feedback shows its tab)
+function getReportButton()
+    return holder and holder.reports and holder.report or nil
+end
+
+function isMapQuiet()
+    return quiet
 end
 
 -- true while a card table or a match has the map (game_truco, game_poker,

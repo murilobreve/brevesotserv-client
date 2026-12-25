@@ -286,6 +286,33 @@ local function setupHotkeyButton(button)
     end
 end
 
+--- Each slot takes its key of the chat mode in use: called when the chat is
+--- turned on or off. Left alone, the slots kept the keys of the mode before and
+--- changed one by one as something else drew them again
+function refreshHotkeys()
+    local changed = {}
+    updateHotkeyCache()
+    for _, actionbar in pairs(activeActionBars) do
+        for _, button in pairs(actionbar.tabBar:getChildren()) do
+            if button.cache and button.item and
+                button.cache.hotkey ~= hotkeyCache["TriggerActionButton_" .. button:getId()] then
+                changed[#changed + 1] = button
+            end
+        end
+    end
+    for _, button in ipairs(changed) do
+        unbindHotkey(button.cache.hotkey)
+        button.cache.hotkey = nil
+    end
+    for _, button in ipairs(changed) do
+        setupHotkeyButton(button)
+        local hotkey = button.cache.hotkey
+        button.item.text:setTextOffset(hotkey and "0 8" or "0 0")
+        button.hotkeyLabel:setText(hotkey and translateDisplayHotkey(hotkey) or '')
+        setupButtonTooltip(button, buttonIsEmpty(button))
+    end
+end
+
 local function executeSpecialAction(specialActionId)
     if not specialActionId then
         return

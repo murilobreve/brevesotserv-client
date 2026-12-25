@@ -910,7 +910,11 @@ local function dressDoll(uiCreature, lookType)
     local dolls = modules.game_paperdolls and modules.game_paperdolls.EquipmentDolls
     local creature = uiCreature:getCreature()
     if dolls and dolls.dress and creature then
-        dolls.dress(creature, lookType == DOLL)
+        local asPlain = nil -- as he is seen now
+        if window and dolls.isPlain and dolls.isPlain() ~= nil then
+            asPlain = window.configure.plain.check:isChecked()
+        end
+        dolls.dress(creature, lookType == DOLL, asPlain)
     end
 end
 
@@ -1009,6 +1013,12 @@ function create(player, outfitList, creatureMount, mountList, familiarList, wing
     window.configure.addon2.check.onCheckChange = onAddonChange
 
     configureAddons(currentOutfit.addons)
+    window.configure.plain.check.onCheckChange = redressDolls
+    updatePlainRow(true)
+    local dolls = modules.game_paperdolls and modules.game_paperdolls.EquipmentDolls
+    if dolls and dolls.askPlain then
+        dolls.askPlain()
+    end
 
     movementCheck = window.preview.panel.movement
     showFloorCheck = window.preview.options.showFloor.check
@@ -1211,6 +1221,30 @@ function destroy()
         lastSelectWings = "None"
         lastSelectEffects = 0
         lastSelectShader = "Outfit - Default"
+    end
+end
+
+-- the figures in the doll's body, in the colours the box says
+function redressDolls()
+    updatePreview()
+    local button = shownKind() == 'outfit' and window.selectionList:getChildById(tostring(DOLL))
+    if button and button.outfit then
+        dressDoll(button.outfit, DOLL)
+    end
+end
+
+-- "Original colours" is of the doll in the player's equipment only, and of a server that knows it; `told`: the
+-- server has just said which one is his
+function updatePlainRow(told)
+    if not window then
+        return
+    end
+    local dolls = modules.game_paperdolls and modules.game_paperdolls.EquipmentDolls
+    local plain = dolls and dolls.isPlain and dolls.isPlain()
+    local row = window.configure.plain
+    row:setVisible(plain ~= nil and tempOutfit.type == DOLL)
+    if told and plain ~= nil and row.check:isChecked() ~= plain then
+        row.check:setChecked(plain)
     end
 end
 
@@ -2363,6 +2397,7 @@ function updatePreview()
     previewCreature:getCreature():setDirection(direction)
 
     dressDoll(previewCreature, previewOutfit.type)
+    updatePlainRow()
 end
 
 function rotate(value)
@@ -2570,6 +2605,13 @@ function accept()
                 -- Default to false if the familiar check doesn't exist
                 settings.presets[settings.currentPreset].familiar = false
             end
+        end
+    end
+    local plainRow = window.configure.plain
+    if plainRow:isVisible() then
+        local dolls = modules.game_paperdolls.EquipmentDolls
+        if dolls.isPlain() ~= plainRow.check:isChecked() then
+            dolls.setPlain(plainRow.check:isChecked())
         end
     end
     g_game.changeOutfit(tempOutfit)

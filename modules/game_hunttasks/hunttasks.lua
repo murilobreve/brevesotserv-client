@@ -853,8 +853,8 @@ local DEGREE_BOXES = {
 -- "1 a 2 levels": the experience a difficulty pays, Bronze to Ouro, in
 -- levels of the character on a monster of `level` (tasktier.lua, as the
 -- server's 10_results.lua: its taper past level 400 included)
-local function levelsText(key, level, cut, unmarked)
-    return TaskTier.levelsText(state and state.results, key, level, cut, unmarked)
+local function levelsText(key, level, cut, unmarked, pay)
+    return TaskTier.levelsText(state and state.results, key, level, cut, unmarked, pay)
 end
 
 -- the difficulty a character of his level is advised to take against a
@@ -881,7 +881,7 @@ end
 -- One difficulty (TaskDegreeRow), the same for the free task and a Linked
 -- step: its skulls and name, what changes in one line ("em 45 min, sem
 -- morrer" under it), and what it pays. The whole rule is its tooltip. `info`:
--- { seconds, points, level, cut, suggested }.
+-- { seconds, points, level, cut, pay, suggested }.
 local function fillDegreeRow(row, degree, info)
     local key = degree.key
     TaskTier.fill(row.chip, key)
@@ -901,7 +901,7 @@ local function fillDegreeRow(row, degree, info)
     end
     row.rule:setText(rule)
     row.rule:setColor('#c0c0c0')
-    local levels = levelsText(key, info.level, info.cut, true)
+    local levels = levelsText(key, info.level, info.cut, true, info.pay)
     -- (two lines at the right, each with its word: the icons alone said
     -- nothing to who had never seen them)
     Facts.fill(row.pays, {
@@ -912,7 +912,7 @@ local function fillDegreeRow(row, degree, info)
     }, { right = true, phantom = true })
     local boxes = DEGREE_BOXES[key]
     row:setTooltip(degreeTooltip(degree) .. (boxes and '\n' .. say('O boss da task paga %s.', 'The task\'s boss pays %s.', say(boxes[1], boxes[2])) or '')
-        .. (levels ~= '' and '\n' .. say('Experiência, de Bronze a Ouro: ', 'Experience, Bronze to Gold: ') .. levelsText(key, info.level, info.cut) or '')
+        .. (levels ~= '' and '\n' .. say('Experiência, de Bronze a Ouro: ', 'Experience, Bronze to Gold: ') .. levelsText(key, info.level, info.cut, false, info.pay) or '')
         .. (info.suggested == key and '\n' .. say('Sugerido para o seu level.', 'Suggested for your level.') or ''))
 end
 
@@ -1417,7 +1417,7 @@ function trailOffer()
     elseif seconds then
         asks = say('%d kills em até %s. Passou do tempo, volta a zero.', '%d kills within %s. Out of time, it restarts.', need, limitText(seconds))
     end
-    local levels = TaskTier.levelsText(state.results, current, step.level, type(trail.xp) == 'table' and trail.xp.cut ~= nil)
+    local levels = TaskTier.levelsText(state.results, current, step.level, type(trail.xp) == 'table' and trail.xp.cut ~= nil, false, step.pay)
     offer.text = asks .. '\n' .. string.format('+%d Hunt Points', trailPoints(step, current)) .. (levels ~= '' and say(' e ', ' and ') .. levels or '')
     return offer
 end
@@ -1616,7 +1616,7 @@ local function renderTrailCurrent()
         return {
             seconds = current and trailSeconds(trail, degree) or nil,
             points = trailPoints(step, degree.key),
-            level = step.level, cut = cut, suggested = suggested,
+            level = step.level, cut = cut, pay = step.pay, suggested = suggested,
         }
     end, function(key)
         -- (only the step he is on is taken in another one)
@@ -1778,9 +1778,9 @@ end
 -- text of this window ("%" written "%%")
 local OFFER_INFO = {
     pocao = { name = 'Poção de XP', lines = { '+50%% de experiência por 1 hora.', 'O mesmo do XP Boost da Loja, mas começa quando você beber.', 'Vai para a Store inbox.' } },
-    arma = { name = 'Arma do Aprendiz', lines = { 'Uma arma aleatória de level baixo, até 28 de ataque.', 'Já vem Communis ou Rarus.', 'Escolha o tipo da arma na lista acima.' } },
+    arma = { name = 'Arma do Aprendiz', lines = { 'Uma arma aleatória para o level 45.', 'Já vem Communis ou Rarus.', 'Escolha o tipo da arma na lista acima.' } },
     equipamento = { name = 'Equipamento do Aprendiz', lines = { 'Capacete, armadura, calça, bota ou escudo aleatório de level baixo.', 'Já vem Communis ou Rarus.' } },
-    armalendaria = { name = 'Arma do Aprendiz Legendarius', lines = { 'Uma arma aleatória de level baixo, até 28 de ataque.', 'Já vem Legendarius, o segundo grau mais alto.', 'Escolha o tipo da arma na lista acima.' } },
+    armalendaria = { name = 'Arma do Aprendiz Legendarius', lines = { 'Uma arma aleatória, que pede no máximo level 80.', 'Já vem Legendarius, o segundo grau mais alto.', 'Escolha o tipo da arma na lista acima.' } },
     equiplendario = { name = 'Equipamento do Aprendiz Legendarius', lines = { 'Capacete, armadura, calça, bota ou escudo aleatório de level baixo.', 'Já vem Legendarius, o segundo grau mais alto.' } },
     exercise500 = { name = 'Arma de treino', count = '500x', lines = { '500 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store inbox.' } },
     exercise = { name = 'Arma de treino Lasting', count = '14.400x', lines = { '14.400 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store inbox.' } },
@@ -2399,7 +2399,8 @@ updateTracker = function()
         -- which task it is, quiet beside the difficulty: a free task holds
         -- the Linked step, and the player must see where a kill counts (the
         -- coloured "Linked N:" prefix went with the kit, 2026-12-07)
-        local pays = not free and TaskTier.levelsShort(state and state.results, linked.degree or 'normal', ((linked.steps or {})[linked.index] or {}).level, false) or ''
+        local at = (linked.steps or {})[linked.index] or {}
+        local pays = not free and TaskTier.levelsShort(state and state.results, linked.degree or 'normal', at.level, false, at.pay) or ''
         tracker.which:setText(free and say('Task livre', 'Free task')
             or pays ~= '' and say('Paga +%s', 'Pays +%s', pays)
             or say('Etapa %d de %d', 'Step %d of %d', linked.index or 0, #(linked.steps or {})))
@@ -2452,15 +2453,6 @@ end
 function setTrackerLine(key, text, color)
     trackerLines[key] = text and { text, color } or nil
     updateTracker()
-end
-
--- the window's check box of the suggestion (11_suggest.lua: per character)
-function setSuggestOn(on)
-    -- (the box is set from the state; before one came it is not his click)
-    if not state or (not state.suggestOff) == on then
-        return
-    end
-    send({ action = 'suggestOff', off = not on })
 end
 
 -- the task's tracker placed again under the Mythos contract's box: that box
@@ -2815,16 +2807,13 @@ function selectTab(tab)
     end
 end
 
--- the best times, the tasks over the map, the suggestions: a menu, so the
+-- the best times, the tasks over the map: a menu, so the
 -- page keeps to the task
 function showMore()
     local menu = g_ui.createWidget('PopupMenu')
     menu:addOption(say('Recordes', 'Records'), function() openRecords() end)
     menu:addSeparator()
     menu:addCheckBox(say('Mostrar a task no mapa', 'Show the task on the map'), trackerOn(), function(_, on) setTrackerOn(on) end)
-    if state then
-        menu:addCheckBox(say('Sugerir task ao caçar', 'Suggest a task while hunting'), not state.suggestOff, function(_, on) setSuggestOn(on) end)
-    end
     -- over the button, once it knows its own height
     local button = window.moreButton
     menu:display({ x = button:getX(), y = button:getY() - menu:getHeight() })
