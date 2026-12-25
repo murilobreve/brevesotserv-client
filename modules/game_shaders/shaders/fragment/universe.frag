@@ -8,8 +8,9 @@
 // the tubes go slowly, and the great hole is the one of rift.frag, as he approved it.
 // rift.lua writes in front: DIM, the tiles of the frame, AFTER, those it has once
 // one is out of here, HOLE, the tile of the hole's middle (all vec2), SIDE, the
-// map's pixels to a tile, and CRISP where the map is drawn smooth; universe.lua: ORBIT, the oval the pieces hang on, and the
-// lists GATES, WAYS and PIECES, a call to each (one that a `#define` makes of it).
+// map's pixels to a tile, and CRISP where the map is drawn smooth; universe.lua: ORBIT, the oval the pieces hang on,
+// WATER, the fountain's middle and half its size, and the lists GATES, WAYS and
+// PIECES, a call to each (one that a `#define` makes of it).
 // All in tiles from the hole's middle.
 uniform sampler2D u_Tex0;
 uniform sampler2D u_Tex1; // the temple, 8 x 8 tiles (images/temple.png)
@@ -75,11 +76,26 @@ float noise(vec2 p)
 }
 float line(float d, float wide) { return 1.0 - smoothstep(wide, wide + THIN, abs(d)); }
 
-// is it the flat colour, where the map has nothing?
-float key(vec3 c)
+// the blue of the sea: the engine lays it under all of this floor, and it shows
+// wherever a picture is still to come
+bool sea(vec3 c)
+{
+    vec3 a = abs(c * 255.0 - vec3(39.0, 76.0, 165.0));
+    return max(a.r, max(a.g, a.b)) < 0.6;
+}
+
+// Has the map nothing at this pixel (in tiles of the frame)? There it has its flat
+// colour, or the sea's (on the first visit to a piece all its ground was blue for a
+// moment). The water of the fountain has pixels of the same blue, but never the
+// one that is asked for here.
+float key(vec3 c, vec2 pixel)
 {
     vec3 a = abs(c * 255.0 - vec3(12.0, 8.0, 26.0));
-    return step(max(a.r, max(a.g, a.b)), 1.6);
+    vec2 dry = abs(pixel - hole - WATER.xy) - WATER.zw;
+    bool none = sea(c);
+    if (none && max(dry.x, dry.y) < 0.0)
+        none = sea(pick((floor(pixel) + vec2(3.5, 23.5) / 32.0) / frame));
+    return none ? 1.0 : step(max(a.r, max(a.g, a.b)), 1.6);
 }
 
 float stars(vec2 p, float size, float seed)
@@ -358,9 +374,10 @@ void main()
     vec4 thing = vec4(0.0);
     for (int i = 0; i < 4; i++) {
         vec2 corner = vec2(mod(float(i), 2.0), floor(float(i) / 2.0));
-        vec3 one = pick((from + corner + 0.5) / (frame * SIDE));
+        vec2 pixel = (from + corner + 0.5) / SIDE;
+        vec3 one = pick(pixel / frame);
         vec2 w = mix(1.0 - f, f, corner);
-        thing += vec4(one, 1.0) * w.x * w.y * (1.0 - key(one));
+        thing += vec4(one, 1.0) * w.x * w.y * (1.0 - key(one, pixel));
     }
     nearest(p);
     vec3 c = vec3(0.0), its = bestTint;
