@@ -21,6 +21,7 @@ local labels = {}   -- { pos = {x,y,z}, text, level = the hunt's or nil, plate =
 local shown = {}    -- key -> widget
 local refreshEvent
 local seen = {}     -- keys already faded in once, so a re-attach does not blink
+local lastStep = { x = 0, y = 0 } -- of the player: the view slides after it
 
 local function key(p)
     return p.x .. ':' .. p.y .. ':' .. p.z
@@ -46,6 +47,22 @@ local function tileWidth()
         return 32
     end
     return math.min(panel:getWidth() / dim.width, panel:getHeight() / dim.height)
+end
+
+-- Whether the whole of a hole is in the view, and its words under it: at the
+-- edge of the map nothing would cut them, and they would stand over the frame.
+-- During a step the view is still sliding: what comes in waits for its end.
+local function inView(label, hole, me, walking)
+    local panel = modules.game_interface and modules.game_interface.getMapPanel()
+    local dim = panel and panel:getVisibleDimension()
+    if not dim or dim.width <= 0 then
+        dim = { width = 2 * RANGE_X + 1, height = 2 * RANGE_Y + 1 }
+    end
+    local x, y = label.pos.x + hole.middle - 0.5 - me.x, label.pos.y + hole.middle - 0.5 - me.y
+    local right, low = math.abs(x) + hole.ring, math.abs(y) + hole.ring
+    local whole = right <= dim.width / 2 and low <= dim.height / 2
+    local late = walking and (x * lastStep.x > 0 and right + 1 > dim.width / 2 or y * lastStep.y > 0 and low + 1 > dim.height / 2)
+    return whole and not late, whole and late, y <= 0 or low + 15 / tileWidth() <= dim.height / 2
 end
 
 -- the Linked Task the player is at (past the last one when all are done)
@@ -416,7 +433,7 @@ local function tidy(wanted, me)
         for n = 2, #texts do
             free = free and not crossed(box, texts[n])
         end
-        widget.level:setVisible(free or widget.goal == 1)
+        widget.level:setVisible(widget.footed and (free or widget.goal == 1))
         boxes[i] = box
     end
     for _, plate in ipairs(plates) do
@@ -517,6 +534,8 @@ local function clear()
     end
 end
 
+local scheduleRefresh
+
 local function refresh()
     local player = g_game.getLocalPlayer()
     if not player or #labels == 0 then
@@ -527,17 +546,24 @@ local function refresh()
         return
     end
     local rx, ry = viewRange()
-    local wanted = {}
+    local wanted, footed = {}, {}
+    local walking, waits = player:isWalking(), false
     local own, before = ownStep(), false
     for _, label in ipairs(labels) do
         local p = label.pos
         if label.step and label.step == own and p.z == me.z and math.abs(p.x - me.x) <= 1 and math.abs(p.y - me.y) <= 2 then
             before = true
         end
-        -- (a hole is seen as soon as its tile is, a gate from half of it on)
-        local more = label.kind and 1 or 0
-        if p.z == me.z and math.abs(p.x - me.x) <= rx + more and p.y - me.y >= -ry - more and p.y - me.y <= ry + 1 + more then
-            wanted[key(p)] = label
+        if p.z == me.z and math.abs(p.x - me.x) <= rx + 1 and math.abs(p.y - me.y) <= ry + 2 then
+            if label.kind then
+                local whole, late, foot = inView(label, label.kind == 'gate' and GATE or HOLE, me, walking)
+                waits = waits or late
+                if whole then
+                    wanted[key(p)], footed[key(p)] = label, foot
+                end
+            elseif math.abs(p.x - me.x) <= rx and p.y - me.y >= -ry and p.y - me.y <= ry + 1 then
+                wanted[key(p)] = label
+            end
         end
     end
     for k, widget in pairs(shown) do
@@ -572,6 +598,7 @@ local function refresh()
             if label.mine then
                 fillOwn(widget, label, own)
             elseif widget.hole then
+                widget.footed = footed[k]
                 fillHole(widget, label, me, own)
             end
             place(widget)
@@ -590,16 +617,19 @@ local function refresh()
     if tasks and tasks.atOwnStep then
         tasks.atOwnStep(before)
     end
+    if waits then
+        scheduleRefresh(player:getStepTicksLeft() + 20)
+    end
 end
 
-local function scheduleRefresh()
+function scheduleRefresh(wait)
     if refreshEvent then
         removeEvent(refreshEvent)
     end
     refreshEvent = scheduleEvent(function()
         refreshEvent = nil
         refresh()
-    end, 50)
+    end, wait or 50)
 end
 
 local function outfitOf(o)
@@ -643,8 +673,10 @@ local function onLabels(protocol, opcode, buffer)
     scheduleRefresh()
 end
 
-local function onPositionChange(creature)
+local function onPositionChange(creature, pos, old)
     if creature:isLocalPlayer() then
+        local x, y = pos and old and pos.x - old.x or 0, pos and old and pos.y - old.y or 0
+        lastStep = math.max(math.abs(x), math.abs(y)) <= 1 and { x = x, y = y } or { x = 0, y = 0 }
         scheduleRefresh()
     end
 end
