@@ -159,8 +159,9 @@ local PATTERNS = {
     { '^Welcome to Mythos%. Right%-click your character to change the outfit%.$', function() return 'Bem-vindo ao Mythos. Clique com o botão direito no seu personagem para trocar a roupa.' end },
     { "^You have adventurer's blessings for being level lower than (%d+)!$", function(level) return 'Até o level ' .. level .. ' você tem todas as blessings de graça.' end },
     { '^Your last visit in Mythos: (.+)%.$', function(when) return 'Sua última visita: ' .. when .. '.' end },
-    { '^You sold (%d+) items? from your bags for (%d+) (.+)%. A letter with the full list has been sent to your store inbox%.$', function(count, price, currency)
-        return 'Vendido: ' .. count .. (count == '1' and ' item' or ' itens') .. ' por ' .. price .. ' ' .. (currency:find('gold') and 'gold' or currency) .. '. A lista completa foi para a sua Store inbox.'
+    -- (the sentence about a letter with the list went out on 2026-12-25; an older server still ends with it)
+    { '^You sold (%d+) items? from your bags for (%d+) (.-)%.', function(count, price, currency)
+        return 'Vendido: ' .. count .. (count == '1' and ' item' or ' itens') .. ' por ' .. price .. ' ' .. (currency:find('gold') and 'gold' or currency) .. '.'
     end },
     { '^You sold (%d+) rarity items? %((.+)%) to Gersao for ([%d,%.]+) gold%. The gold went to your bank%.$', function(count, grades, price)
         return 'Você vendeu ' .. count .. (count == '1' and ' item raro (' or ' itens raros (') .. grades .. ') por ' .. price:gsub(',', '.') .. ' gold. O gold foi para o banco.'
