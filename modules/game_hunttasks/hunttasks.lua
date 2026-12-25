@@ -1780,7 +1780,7 @@ local OFFER_INFO = {
     pocao = { name = 'Poção de XP', lines = { '+50%% de experiência por 1 hora.', 'O mesmo do XP Boost da Loja, mas começa quando você beber.', 'Vai para a Store inbox.' } },
     arma = { name = 'Arma do Aprendiz', lines = { 'Uma arma aleatória para o level 45.', 'Já vem Communis ou Rarus.', 'Escolha o tipo da arma na lista acima.' } },
     equipamento = { name = 'Equipamento do Aprendiz', lines = { 'Capacete, armadura, calça, bota ou escudo aleatório de level baixo.', 'Já vem Communis ou Rarus.' } },
-    armalendaria = { name = 'Arma do Aprendiz Legendarius', lines = { 'Uma arma aleatória, para usar até o level 80.', 'Já vem Legendarius, o segundo grau mais alto.', 'Escolha o tipo da arma na lista acima.' } },
+    armalendaria = { name = 'Arma do Aprendiz Legendarius', lines = { 'Uma arma aleatória, que pede no máximo level 80.', 'Já vem Legendarius, o segundo grau mais alto.', 'Escolha o tipo da arma na lista acima.' } },
     equiplendario = { name = 'Equipamento do Aprendiz Legendarius', lines = { 'Capacete, armadura, calça, bota ou escudo aleatório de level baixo.', 'Já vem Legendarius, o segundo grau mais alto.' } },
     exercise500 = { name = 'Arma de treino', count = '500x', lines = { '500 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store inbox.' } },
     exercise = { name = 'Arma de treino Lasting', count = '14.400x', lines = { '14.400 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store inbox.' } },
