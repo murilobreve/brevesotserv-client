@@ -476,8 +476,14 @@ end
 -- attacked, a wild one on screen that can be reached and seen: the nearest
 -- (caster.pick 'near'), the one with the least health ('weak': it dies
 -- first) or the one with the most ('strong'); never in a protection zone,
--- never with a stranger on screen if the caster waits for them
+-- never with a stranger on screen if the caster waits for them.
+-- A monster it took itself is let go when it has been out of reach for
+-- LOST_AFTER and another one is within reach (a player: "fica focando no
+-- monstro que ja saiu do alcance"); one the player chose is never changed
 local AUTO_ATTACK_EVERY = 400
+local LOST_AFTER = 1200
+local RANGED_REACH = 4 -- the client does not know the weapon's range
+local MELEE = { [4] = true, [9] = true } -- knight and monk (HealData.vocation)
 
 -- a monster can be walked up to: a path to one of the tiles around it (the
 -- path finder never takes the monster's own tile as a goal)
@@ -499,6 +505,7 @@ local function reachable(here, there)
     return false
 end
 local autoAttackAt = 0
+local autoTarget, lostSince -- the id it took, and since when that is out of reach
 
 local function autoAttack(player, cfg, t)
     local caster = cfg.caster
@@ -506,7 +513,12 @@ local function autoAttack(player, cfg, t)
         return
     end
     autoAttackAt = t + AUTO_ATTACK_EVERY
-    if isWildMonster(g_game.getAttackingCreature()) or hasState(player, PlayerStates.Pz) then
+    local current = g_game.getAttackingCreature()
+    if not isWildMonster(current) then
+        current = nil
+    end
+    if (current and current:getId() ~= autoTarget) or hasState(player, PlayerStates.Pz) then
+        lostSince = nil
         return
     end
     if caster.noPlayers and strangerInSight(player) then
@@ -516,10 +528,25 @@ local function autoAttack(player, cfg, t)
     if not here then
         return
     end
+    local reach = MELEE[HealData.vocation(player)] and 1 or RANGED_REACH
+    local function withinReach(there)
+        return there and there.z == here.z and distance(here, there) <= reach and g_map.isSightClear(here, there)
+    end
+    if current then
+        if withinReach(current:getPosition()) then
+            lostSince = nil
+            return
+        end
+        lostSince = lostSince or t
+        if t - lostSince < LOST_AFTER then
+            return
+        end
+    end
     local found = {}
     for _, creature in ipairs(g_map.getSpectators(here, false) or {}) do
         local there = isWildMonster(creature) and creature:getPosition()
-        if there and there.z == here.z then
+        -- in the place of one that got away, only one that can be hit now
+        if there and there.z == here.z and (not current or (creature:getId() ~= autoTarget and withinReach(there))) then
             found[#found + 1] = {
                 creature = creature,
                 pos = there,
@@ -547,6 +574,7 @@ local function autoAttack(player, cfg, t)
     -- for until one is found
     for _, entry in ipairs(found) do
         if g_map.isSightClear(here, entry.pos) and (entry.distance <= 1 or reachable(here, entry.pos)) then
+            autoTarget, lostSince = entry.id, nil
             g_game.attack(entry.creature)
             return
         end

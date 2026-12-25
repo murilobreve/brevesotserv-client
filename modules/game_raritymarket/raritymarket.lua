@@ -187,6 +187,8 @@ local function timeText(seconds)
     seconds = math.max(0, math.floor(seconds or 0))
     if seconds <= 0 then
         return tr('Ended')
+    elseif seconds >= 86400 then
+        return string.format('%dd %02dh', math.floor(seconds / 86400), math.floor(seconds % 86400 / 3600))
     elseif seconds >= 3600 then
         return string.format('%dh %02dm', math.floor(seconds / 3600), math.floor(seconds % 3600 / 60))
     end
@@ -885,7 +887,7 @@ function handlers.open(data)
     local hoursBox = detailsWidget('hoursBox')
     hoursBox:clearOptions()
     for _, hours in ipairs(auctionHours) do
-        hoursBox:addOption(tr('%d hours', hours), hours)
+        hoursBox:addOption(hours > 24 and hours % 24 == 0 and tr('%d days', hours / 24) or tr('%d hours', hours), hours)
     end
     hoursBox:setCurrentIndex(math.min(3, #auctionHours), true)
     setBank(data.bank)
