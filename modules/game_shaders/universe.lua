@@ -11,6 +11,8 @@ UniverseMap = { x = 5500, y = 1360, z = 7 }
 local ORBIT = { 62, 42 }
 -- how far south of where one lands on a piece the middle of its well is
 local WELL = 2
+-- the fountain of the first piece: its middle and half its width and height
+local WATER = { -62, -8, 2.5, 2.5 }
 
 -- Clockwise from who arrives: the Linked Tasks (their wormhole ends in no
 -- piece: another place, WORMHOLE in rift.lua), the twelve groups of levels, the
@@ -87,6 +89,6 @@ function UniverseMap.define()
             pieces[#pieces + 1] = string.format('P(%d.0, %d.0, %s)', way.piece[1], way.piece[2], light)
         end
     end
-    return string.format('#define ORBIT vec2(%d.0, %d.0)\n#define GATES %s\n#define WAYS %s\n#define PIECES %s\n',
-        ORBIT[1], ORBIT[2], table.concat(gates, ' '), table.concat(ways, ' '), table.concat(pieces, ' '))
+    return string.format('#define ORBIT vec2(%d.0, %d.0)\n#define WATER vec4(%.1f, %.1f, %.1f, %.1f)\n#define GATES %s\n#define WAYS %s\n#define PIECES %s\n',
+        ORBIT[1], ORBIT[2], WATER[1], WATER[2], WATER[3], WATER[4], table.concat(gates, ' '), table.concat(ways, ' '), table.concat(pieces, ' '))
 end
