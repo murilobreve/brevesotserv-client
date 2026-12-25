@@ -174,6 +174,20 @@ def gate(light):
     return np.vstack(out)
 
 
+def door(light):
+    """2 x 2 tiles: a hunt's hole made large, with a second line round it, thin: to the other rooms"""
+    x, y, r, a = disc(2 * T)
+    light, out = np.array(light, np.float32), []
+    for f in range(TURNS):
+        lean = .5 + .5 * np.cos(a - 2 * np.pi * f / TURNS)
+        line = np.exp(-((r - 23.6) / .85) ** 2) * (.76 + .24 * lean) + np.exp(-((r - 27.2) / .5) ** 2) * (.30 + .16 * lean)
+        glow = np.exp(-np.abs(r - 23.6) / 1.8) * (.22 + .16 * lean)
+        col = np.array([3, 2, 6], np.float32) + light * np.clip(line + glow, 0, 1)[..., None]
+        alpha = np.where(r < 23.8, 1, np.maximum(np.clip(line + glow * .8, 0, 1), .62 * (1 - step(24, 30.5, r))))
+        out.append(small(np.clip(col, 0, 255), alpha))
+    return np.vstack(out)
+
+
 def eclipse(light, deep):
     """a great quest's (gold) and a boss's (red): the corona of an eclipse; `deep`, the rim that keeps it seen on pale ground"""
     x, y, r, a = disc(T)
@@ -248,7 +262,7 @@ def portals():
     for name in HUNT:
         save(name, ringed(LIGHT[name], 1))
     for name in GATE:
-        save('gate-' + name, gate(LIGHT[name]))
+        save('gate-' + name, door(LIGHT[name]) if name == 'blue' else gate(LIGHT[name]))
     save('gold', eclipse(LIGHT['gold'], (214, 146, 38)))
     save('boss', eclipse((255, 92, 78), (178, 34, 30)))
     x, y, r, a = disc(T)

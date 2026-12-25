@@ -133,6 +133,9 @@ local hurry = false    -- a monster is to come out, or to go back: do not wait f
 local changing         -- the gate whose monster is going: one at a time
 local nextChange = 0
 
+-- Hunts of the same level with the same monster are told apart by a number, in the order one reads them
+local ROMAN = { 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII' }
+
 local function shaderName(hole, small)
     return 'Teleport ' .. hole.name .. (small and ' small' or ' big')
 end
@@ -219,7 +222,7 @@ end
 local function pose(widget)
     local open = widget.open
     local ease = open * open * (3 - 2 * open)
-    if widget.outfit then
+    if widget.outfit and not widget.crowd then
         local light = widget.faint and 0.45 or 1
         widget.inside:setOpacity(light * (1 - ease))
         widget.out:setVisible(open > 0)
@@ -232,10 +235,22 @@ local function pose(widget)
     widget.name:setOpacity(widget.named and 1 or ease)
 end
 
+-- the one that comes next in a gate is drawn already, as a dot nobody sees:
+-- its picture has to be there when it is its turn
+local function fetch(widget)
+    if #widget.crowd > 1 then
+        widget.out:setOutfit(widget.crowd[widget.turn % #widget.crowd + 1])
+        widget.out:setSize({ width = 2, height = 2 })
+        widget.out:setOpacity(0.02)
+        widget.out:setVisible(true)
+    end
+end
+
 -- the next monster of a gate
 local function nextOf(widget)
     widget.turn = widget.turn % #widget.crowd + 1
     dress(widget, widget.crowd[widget.turn])
+    fetch(widget)
 end
 
 -- One timer for all that moves on the screen: quick while a monster comes out
@@ -432,7 +447,13 @@ local function fillHole(widget, label, me, own, best)
     end
     if monster then
         dress(widget, monster)
+        if widget.crowd then
+            fetch(widget)
+        end
     end
+    -- (gold round what is of his own level: a ring that stays, and in a wormhole a light that breathes)
+    widget.mark:setVisible(fit)
+    widget.mark:setSize(square(widget.hole.ring * 2 * tile * 1.02 / 0.80))
     widget.own = fit and label.kind == 'way'
     widget.glow:setVisible(widget.own)
     widget.glow:setSize(square(widget.hole.disc * 2 * tile * 1.6))
@@ -447,10 +468,9 @@ local function fillHole(widget, label, me, own, best)
         foot = label.step .. '.'
     elseif label.level then
         -- (of several with the same monsters, which one: "265 IV")
-        local which = label.twin and label.text:match(' ([IVX]+)$')
-        foot = label.level .. (which and ' ' .. which or '')
+        foot = label.level .. (label.which > 1 and ' ' .. (ROMAN[label.which] or label.which) or '')
     elseif label.kind == 'quest' or label.kind == 'boss' then
-        foot = near and '' or SHORT[label.text] or label.text
+        foot = SHORT[label.text] or label.text
     end
     -- (larger on a large screen: they are read from all over it, on snow and sand too)
     if tile >= 44 then
@@ -461,7 +481,8 @@ local function fillHole(widget, label, me, own, best)
     widget.level:setText(foot)
     widget.level:setMarginTop(math.floor((widget.hole.foot or widget.hole.ring) * tile + 1))
     widget.level:setOpacity(widget.faint and not near and 0.45 or 1)
-    widget.name:setText(not BIG[label.kind] and label.text or '')
+    -- (a quest and a boss have their name under the hole, always)
+    widget.name:setText((label.kind == 'hunt' or label.step) and label.text or '')
     if label.step then
         widget.name:setColor(current and '#ffd75e' or '#f4ead6')
         widget.level:setColor(current and '#ffd75e' or '#ffffff')
@@ -816,6 +837,24 @@ end
 
 local KINDS = { g = 'gate', w = 'way', q = 'quest', b = 'boss', e = 'event' }
 
+-- (`which`)
+local function number()
+    local groups = {}
+    for _, label in ipairs(labels) do
+        if label.kind == 'hunt' and not label.step and label.level then
+            local same = label.outfit.type .. ':' .. (label.outfit.auxType or 0) .. ':' .. label.level
+            groups[same] = groups[same] or {}
+            table.insert(groups[same], label)
+        end
+    end
+    for _, group in pairs(groups) do
+        table.sort(group, function(a, b) return a.pos.y < b.pos.y or a.pos.y == b.pos.y and a.pos.x < b.pos.x end)
+        for which, label in ipairs(group) do
+            label.which = which
+        end
+    end
+end
+
 local function onLabels(protocol, opcode, buffer)
     local ok, data = pcall(function() return json.decode(buffer) end)
     if not ok or type(data) ~= 'table' then
@@ -846,18 +885,7 @@ local function onLabels(protocol, opcode, buffer)
             }
         end
     end
-    -- (hunts of the same level with the same monster: `twin`)
-    local first = {}
-    for _, label in ipairs(labels) do
-        if label.kind == 'hunt' and not label.step and label.level then
-            local same = label.outfit.type .. ':' .. label.level
-            if first[same] then
-                label.twin, first[same].twin = true, true
-            else
-                first[same] = label
-            end
-        end
-    end
+    number()
     protocol:sendExtendedOpcode(OPCODE, 'ok')
     scheduleRefresh()
     warm()

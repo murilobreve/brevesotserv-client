@@ -31,8 +31,20 @@ void main()
             }
         }
     }
-    if (solid < 0.05)
-        discard;
+    // a thin pale edge round it, by which a dark one stands off the black
+    float edge = 0.0;
+    for (int i = 0; i < 8; i++) {
+        float turn = float(i) * 0.7854;
+        vec2 spot = at + vec2(cos(turn), sin(turn)) * texel * ZOOM * 1.15;
+        if (spot.x > 0.0 && spot.y > 0.0 && spot.x < 1.0 && spot.y < 1.0)
+            edge = max(edge, texture2D(u_Tex0, spot).a);
+    }
+    if (solid < 0.05) {
+        if (edge < 0.05)
+            discard;
+        gl_FragColor = vec4(0.62, 0.68, 0.82, min(edge, 1.0) * 0.42 * (1.0 - smoothstep(RADIUS - 3.0, RADIUS, far)));
+        return;
+    }
     // (the dark ones lighter, the darker the more: all round them is black)
     body /= solid;
     float dark = 1.0 - smoothstep(0.10, 0.36, dot(body, vec3(0.3, 0.59, 0.11)));

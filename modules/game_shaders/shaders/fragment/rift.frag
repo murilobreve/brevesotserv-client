@@ -95,6 +95,12 @@ float key(vec3 c) // is it one of the six colours of the drawing?
     return step(near, 1.6);
 }
 
+// the floor's violet with a little of a portal's edge over it
+float stained(vec3 c)
+{
+    return step(abs(c.g - 0.82 * c.r), 0.07 * c.r) * step(abs(c.b - 1.70 * c.r), 0.32 * c.r);
+}
+
 vec3 tintOf(float x)
 {
     float way = clamp(x / WORMHOLE, 0.0, 1.0);
@@ -174,7 +180,7 @@ vec3 tunnel(vec2 p)
     }
 
     // the way through it: glass plates, a rail of light on each side
-    vec2 out_ = vec2(max(-7.5 - p.x, p.x - WORMHOLE - 7.5), abs(p.y) - 3.0); // (half a tile more: the numbers under the portals are on it)
+    vec2 out_ = vec2(max(-7.5 - p.x, p.x - WORMHOLE - 7.5), max(p.y - 3.0, -p.y - 3.45)); // (more than the portals need: their names and numbers are on it)
     float over = max(out_.x, out_.y);
     if (over < 0.0) {
         vec2 plate = abs(fract(p) - 0.5); // 0 on a seam
@@ -236,11 +242,14 @@ void main()
     // how much of this pixel is the drawing's, and what stands before it
     vec2 at = (p + hole) * SIDE - 0.5, first_ = floor(at), f = at - first_;
     vec4 thing = vec4(0.0);
+    float near = floor(p.x / 2.0 + 0.5);
+    float rim = length(p - vec2(near * 2.0, mod(near, 2.0) < 0.5 ? -2.0 : 2.0));
+    rim = step(0.36, rim) * step(rim, 0.80);
     for (int i = 0; i < 4; i++) {
         vec2 corner = vec2(mod(float(i), 2.0), floor(float(i) / 2.0));
         vec3 one = pick((first_ + corner + 0.5) / (DIM * SIDE));
         vec2 w = mix(1.0 - f, f, corner);
-        thing += vec4(one, 1.0) * w.x * w.y * (1.0 - key(one));
+        thing += vec4(one, 1.0) * w.x * w.y * (1.0 - max(key(one), rim * stained(one)));
     }
     vec3 c = tunnel(p);
     if (abs(p.y) < 4.6 && p.x > -8.5 && p.x < WORMHOLE + 8.5)

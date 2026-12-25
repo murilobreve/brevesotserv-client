@@ -98,6 +98,15 @@ TeleportHole < UIWidget
     visible: false
 
   UIWidget
+    id: mark
+    anchors.centerIn: parent
+    image-source: /game_tplabels/images/own
+    image-smooth: true
+    phantom: true
+    focusable: false
+    visible: false
+
+  UIWidget
     id: depth
     anchors.centerIn: parent
     image-source: /game_tplabels/images/depth
