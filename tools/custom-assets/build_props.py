@@ -36,6 +36,7 @@ AREA_64 = 64
 # `drop`: flags of the official item the prop must not have (a shop that
 # buys it, a furniture kit it packs into); `set`: flags it gets on top
 # `pattern`, `at`, `pick`, `frames`: one item over a whole picture (tiles_of).
+# `large`: a 64x64 one that moves, its `frames` one under the other
 # `look: 'ref'`: no picture of ours, the official item's own sprites (an
 # official thing that behaves otherwise)
 BLACKHOLE = (5436, 976)  # the map position of the first tile of draw_blackhole.py's picture
@@ -86,10 +87,11 @@ def pitch_props():
 def blackhole_props():
     """the black hole in the middle of Thais, the hub of the hunts (draw_blackhole.py draws it; the server's tools/mapper/blackhole.py
     lays it): 60500-60515 the picture over the city, 32 x 32 tiles an item, 60516 the void where nobody walks, 60517 nothing, but nobody
-    walks there, 60518 the light round the hole, 60519-60523 the
-    portals, small holes of the same kind (green, violet and red the hunts', from weak to strong; blue the temple and the
-    other places, gold the great quests and the bosses), 60524 the hole itself made small, the way between the temple and
-    the hub, and 60525 what lies under the great one: nothing to see, who steps there falls to the temple.
+    walks there, 60518 the light round the hole. The portals, each kind a shape of its own: 60519-60521 a hunt's (green, violet
+    and red, from weak to strong), 60522 a boss's and 60523 a great quest's (an eclipse, red and gold), 60530-60533 the gates to
+    more portals, 2 x 2 tiles (the three of the hunts, blue the other places; the picture is on the lower right tile, 60529,
+    nothing to see, on the other three), 60524 the great hole made small, the way between the temple and the hub, and 60525 what
+    lies under the great one: nothing to see, who steps there falls to the temple.
     60473 is the wormhole of the Linked Tasks, small, and 60526-60528 the inside of the great one and its two ends, grounds."""
     x, y = BLACKHOLE
     over = {'ref': 4531, 'name': 'the void', 'set': {'clip': True, 'unmove': True, 'ignore_look': True}}
@@ -100,10 +102,14 @@ def blackhole_props():
         {'id': 60517, 'name': 'the void', 'ref': 2222, 'file': 'blackhole/nothing', 'set': {'unmove': True, 'unpass': True, 'ignore_look': True}},
         {'id': 60518, **over, 'name': 'black hole', 'file': 'blackhole/hole', 'pattern': (8, 8), 'at': (x + 60, y + 60), 'frames': 16, 'phase': 110, 'light': (6, 213)},
     ] + [
-        {'id': 60519 + n, 'name': 'rift', 'ref': 22761, 'file': 'blackhole/portal-' + name, 'pattern': (1, 1), 'at': (0, 0), 'frames': 24, 'phase': 80, 'light': (3, light)}
-        for n, (name, light) in enumerate((('green', 60), ('violet', 142), ('red', 180), ('blue', 125), ('gold', 210)))
+        {'id': 60519 + n, 'name': 'rift', 'ref': 22761, 'file': 'blackhole/portal-' + name, 'pattern': (1, 1), 'at': (0, 0), 'frames': 24, 'phase': 120, 'light': (3, light)}
+        for n, (name, light) in enumerate((('green', 60), ('violet', 142), ('red', 180), ('boss', 180), ('gold', 210)))
     ] + [
-        {'id': 60524, 'name': 'black hole', 'ref': 22761, 'file': 'blackhole/portal-small', 'pattern': (1, 1), 'at': (0, 0), 'frames': 24, 'phase': 80, 'light': (4, 213)},
+        {'id': 60530 + n, 'name': 'rift', 'ref': 22761, 'file': 'blackhole/portal-gate-' + name, 'large': True, 'frames': 24, 'phase': 160, 'light': (4, light)}
+        for n, (name, light) in enumerate((('green', 60), ('violet', 142), ('red', 180), ('blue', 125)))
+    ] + [
+        {'id': 60529, 'name': 'rift', 'ref': 22761, 'file': 'blackhole/nothing'},
+        {'id': 60524, 'name': 'black hole', 'ref': 22761, 'file': 'blackhole/portal-small', 'pattern': (1, 1), 'at': (0, 0), 'frames': 24, 'phase': 120, 'light': (4, 213)},
         {'id': 60525, 'name': 'black hole', 'ref': 22761, 'file': 'blackhole/nothing'},
         {'id': 60473, 'name': 'wormhole', 'ref': 22761, 'file': 'blackhole/portal-worm', 'pattern': (1, 1), 'at': (0, 0), 'frames': 16, 'phase': 90, 'light': (4, 125)},
     ] + [
@@ -248,7 +254,7 @@ def main():
 
     first = max(e['lastspriteid'] for e in catalog if e['type'] == 'sprite') + 1
     pictures, client_props, server_props, seen = [], [], [], {}
-    large = [prop for prop in PROPS if 'pattern' not in prop and prop.get('look') != 'ref' and picture_of(prop).size == (64, 64)]
+    large = [prop for prop in PROPS if prop.get('large') or 'pattern' not in prop and prop.get('look') != 'ref' and picture_of(prop).size == (64, 64)]
     for prop in PROPS:
         if prop.get('look') == 'ref':
             client_props.append(make_prop(A, prop, official[prop['ref']], None))
@@ -271,7 +277,7 @@ def main():
     sheets = 0
     for start in range(0, len(pictures), 144):  # (a sheet holds 12 x 12)
         part = pictures[start:start + 144]
-        data = sheet_bytes(part, 32)
+        data = sheet_bytes(part, 32, soft=True)
         name = PREFIX + hashlib.sha256(data).hexdigest()[:16] + '.bmp.lzma'
         open(os.path.join(pack_dir, name), 'wb').write(data)
         catalog.append({'type': 'sprite', 'file': name, 'spritetype': 0, 'firstspriteid': first + start,
@@ -279,17 +285,21 @@ def main():
         sheets += 1
     if large:  # the 64x64 ones, a sheet of their own after the others (6 x 6)
         first += len(pictures)
-        for start in range(0, len(large), 36):
-            part = [picture_of(prop) for prop in large[start:start + 36]]
-            data = sheet_bytes(part, 64)
+        moving = []
+        for prop in large:
+            picture = picture_of(prop)
+            numbers = [first + len(moving) + n for n in range(prop.get('frames', 1))]
+            moving += [picture.crop((0, n * 64, 64, n * 64 + 64)) for n in range(len(numbers))]
+            client_props.append(make_prop(A, prop, official[prop['ref']], numbers))
+            server_props.append(make_prop(A, prop, server_refs[prop['ref']], numbers))
+        for start in range(0, len(moving), 36):
+            part = moving[start:start + 36]
+            data = sheet_bytes(part, 64, soft=True)
             name = PREFIX + hashlib.sha256(data).hexdigest()[:16] + '.bmp.lzma'
             open(os.path.join(pack_dir, name), 'wb').write(data)
             catalog.append({'type': 'sprite', 'file': name, 'spritetype': 3, 'firstspriteid': first + start,
                             'lastspriteid': first + start + len(part) - 1, 'area': AREA_64})
             sheets += 1
-        for number, prop in enumerate(large):
-            client_props.append(make_prop(A, prop, official[prop['ref']], [first + number]))
-            server_props.append(make_prop(A, prop, server_refs[prop['ref']], [first + number]))
     pack.object.extend(client_props)
     open(os.path.join(pack_dir, dat_name), 'wb').write(pack.SerializeToString())
     json.dump(catalog, open(catalog_path, 'w'), indent=2)

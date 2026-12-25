@@ -7,9 +7,13 @@ One picture of 128 x 128 tiles over the whole city: the void round it, the thick
 cubes that come loose, and in the middle the paving that stretches into the hole. Where it is transparent the map shows. It
 goes on the map as one item per 32 x 32 tiles whose pattern shows each tile its own piece
 (art/props/blackhole/veil-<column><row>.png, build_props.py). The light round the hole, 8 x 8 tiles in 16 frames, is
-hole.png (the temple deep in it, where it leads, is modules/game_shaders/images/temple.png, bent as rift.frag bends it), and
-portal-<colour>.png the small ones, the portals. All of it clean: a circle, a thin ring, nothing else (the owner,
-2026-12-24: "mais sutil, mais elegante, mais limpo"). tube.png is the inside of the wormhole of the Linked Tasks, 16 x 16
+hole.png (the temple deep in it, where it leads, is modules/game_shaders/images/temple.png, bent as rift.frag bends it).
+All of it clean: a circle, a thin ring, nothing else (the owner, 2026-12-24: "mais sutil, mais elegante, mais limpo").
+The portals, 24 frames each, are told apart by their shape alone (the owner, 2026-12-25): portal-<colour>.png a hunt's, a
+small hole with a thin ring; portal-gate-<colour>.png the one that leads to more portals, 2 x 2 tiles with eight small holes
+in orbit; portal-gold.png a quest's and portal-boss.png a boss's, an eclipse with its corona (gate and eclipse after
+src/gate.png and src/eclipse.png, generated); portal-small.png the great hole made small, to the temple. What is seen in
+them, a monster or a prize, the client draws (modules/game_tplabels). tube.png is the inside of the wormhole of the Linked Tasks, 16 x 16
 tiles that repeat along it, tube-west.png and tube-east.png its two ends. What moves in the city and in the wormhole beside
 these is the client's shader (game_shaders, rift.frag).
 """
@@ -84,41 +88,127 @@ def nothing():
     return col
 
 
-def portal(light, glow, frames=24):
-    """The hole itself in one tile, alive: the black circle, the thin ring with a light that runs round it, two arms of light
-    that turn into it, and crumbs that fall in."""
-    j, i = np.mgrid[0:T, 0:T]
-    x, y = i - 15.5, j - 15.5
-    r, a, out = np.hypot(x, y), np.arctan2(y, x), []
-    light, glow = np.array(light, np.float32), np.array(glow, np.float32)
-    for f in range(frames):
-        turn = 2 * np.pi * f / frames
-        behind = ((turn - a) % (2 * np.pi)) / (2 * np.pi)  # 0 at the light that runs, 1 all the way round behind it
-        comet = np.exp(-behind * 5)
-        arm = np.clip(np.cos(2 * (a + 2.3 * np.log(np.maximum(r, 3) / 8.6)) - 2 * turn) * .5 + .5, 0, 1) ** 1.6
-        halo = np.clip((15.2 - r) / 6.4, 0, 1) ** 1.2 * (.34 + .78 * arm) * (.92 + .16 * np.sin(turn))
-        col = np.array([6, 4, 11], np.float32) + halo[..., None] * glow
-        line = np.clip(1.35 - np.abs(r - 8.6), 0, 1) * (.62 + .38 * comet)
-        col = col * (1 - line[..., None]) + (light + (255 - light) * comet[..., None] * .7) * line[..., None]
-        for n in range(3):  # each falls in once a loop, a third of a turn round
-            way = (f / frames + n / 3) % 1
-            q, b = 14 - 5.6 * way ** 1.4, 2.1 * n + 2.6 * way
-            u, v = int(round(15.5 + q * np.cos(b))), int(round(15.5 + q * np.sin(b)))
-            col[v, u] = light * (.95 - .35 * way)
-        col[r < 7.6] = (2, 1, 4)
-        frame = np.zeros((T, T, 4), np.uint8)
-        frame[..., :3] = np.clip(col, 0, 255)
-        frame[..., 3] = np.where(r < 14.6, 255, 0)
-        out.append(frame)
+# --- the portals (the owner, 2026-12-25: "mais clean", "diferenciar um que e quest, um que e um TP que leva para outros TPs"):
+# each kind has a shape of its own, and all are a perfect black disc with a hairline of light, as the great hole. What each
+# leads to is seen inside (game_tplabels). The gate and the eclipse are pictures of an image model (src/), the rest is formula.
+SS = 16  # drawn so many times larger, then brought down: soft edges, partly transparent (build_props.py keeps that)
+TURNS = 24  # frames of a loop
+HUNT, GATE = ('green', 'violet', 'red'), ('green', 'violet', 'red', 'blue')
+LIGHT = {'green': (150, 236, 150), 'violet': (192, 150, 255), 'red': (255, 122, 112), 'blue': (128, 200, 255), 'gold': (255, 206, 96), 'white': (246, 232, 255)}
+
+
+def disc(size):
+    """x, y, r in the picture's own pixels from its middle, and the angle, SS times finer"""
+    j, i = np.mgrid[0:size * SS, 0:size * SS].astype(np.float32)
+    x, y = (i + .5) / SS - size / 2, (j + .5) / SS - size / 2
+    return x, y, np.hypot(x, y), np.arctan2(y, x)
+
+
+def small(colour, alpha):
+    """to the picture's own pixels; the colour weighs by how solid it is, or the edge would go dark"""
+    size = alpha.shape[0] // SS
+    a = alpha.reshape(size, SS, size, SS).mean((1, 3))
+    c = (colour * alpha[..., None]).reshape(size, SS, size, SS, 3).mean((1, 3)) / np.maximum(a, 1e-3)[..., None]
+    out = np.zeros((size, size, 4), np.uint8)
+    out[..., :3], out[..., 3] = np.clip(c, 0, 255), np.clip(a * 255 + .5, 0, 255)
+    out[out[..., 3] < 6] = 0
+    return out
+
+
+def step(a, b, v):
+    t = np.clip((v - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def ringed(light, halo, wide=.62, inside=None):
+    """a hunt's: black, a hairline of light, and the ground a little darker round it"""
+    x, y, r, a = disc(T)
+    light, out = np.array(light, np.float32), []
+    for f in range(TURNS):
+        turn = 2 * np.pi * f / TURNS
+        lean = .5 + .5 * np.cos(a - turn)
+        line = np.exp(-((r - 13.2) / wide) ** 2) * (.70 + .30 * lean)
+        glow = np.exp(-np.abs(r - 13.2) / 1.3) * (.20 + .16 * lean) * halo
+        col = np.zeros(r.shape + (3,), np.float32) + np.array([3, 2, 6], np.float32)
+        if inside is not None:
+            col += inside
+        col += light * np.clip(line + glow, 0, 1)[..., None]
+        alpha = np.where(r < 13.4, 1, np.maximum(np.clip(line + glow * .8, 0, 1), .62 * (1 - step(13.4, 15.9, r))))
+        out.append(small(np.clip(col, 0, 255), alpha))
+    return np.vstack(out)
+
+
+def tinted(name, light):
+    """an image model's picture in one light: how bright each of its pixels is, and how solid"""
+    im = np.asarray(Image.open(os.path.join(OUT, 'src', name + '.png')).convert('RGBA')).astype(np.float32)
+    bright = np.clip(im[..., :3].max(2) / 255, 0, 1)
+    light = np.array(light, np.float32)
+    col = light * np.clip(bright * 1.25, 0, 1)[..., None] + (255 - light) * (np.clip(bright - .72, 0, 1) / .28)[..., None] * .55
+    return col, im[..., 3] / 255
+
+
+def look_at(picture, u, v):
+    """a picture at u, v from -1 to 1"""
+    n = picture.shape[0]
+    i, j = np.clip((u * .5 + .5) * n - .5, 0, n - 1.01), np.clip((v * .5 + .5) * n - .5, 0, n - 1.01)
+    p, q = i.astype(int), j.astype(int)
+    a, b = i - p, j - q
+    if picture.ndim == 3:
+        a, b = a[..., None], b[..., None]
+    return (picture[q, p] * (1 - a) + picture[q, p + 1] * a) * (1 - b) + (picture[q + 1, p] * (1 - a) + picture[q + 1, p + 1] * a) * b
+
+
+def gate(light):
+    """2 x 2 tiles: a large hole, and eight small ones that go slowly round it. It leads to more of them"""
+    x, y, r, a = disc(2 * T)
+    col, alpha = tinted('gate', light)
+    out, half = [], T * 1.135  # the orbit reaches the picture's edge: the black is 22.8 pixels wide from the middle
+    for f in range(TURNS):
+        turn = np.pi / 4 * f / TURNS  # to the next one's place: the loop has no seam
+        c, s = np.cos(turn), np.sin(turn)
+        orbit = step(24.8, 25.4, r)  # only what is on the orbit turns
+        u, v = np.where(orbit > .5, x * c + y * s, x) / half, np.where(orbit > .5, y * c - x * s, y) / half
+        a_ = look_at(alpha, u, v)
+        out.append(small(look_at(col, u, v), np.where(r < 23, 1, np.maximum(a_, .45)) * (1 - step(30.6, 32, r))))
+    return np.vstack(out)
+
+
+def eclipse(light, deep):
+    """a great quest's (gold) and a boss's (red): the corona of an eclipse; `deep`, the rim that keeps it seen on pale ground"""
+    x, y, r, a = disc(T)
+    col, alpha = tinted('eclipse', light)
+    out = []
+    # the picture's corona, .80 to .95 of its half, over 11.6 to 16 of ours
+    far = np.where(r < 11.6, r / 11.6 * .80, .80 + (r - 11.6) / 4.4 * .15)
+    u, v = far * np.cos(a), far * np.sin(a)
+    c0, a0 = look_at(col, u, v), look_at(alpha, u, v)
+    for f in range(TURNS):
+        turn = 2 * np.pi * f / TURNS
+        lean = .5 + .5 * np.cos(a - turn)
+        much = np.where(r > 11.8, .74 + .26 * lean, 1)
+        line = np.exp(-((r - 12.1) / .55) ** 2) * (.75 + .25 * lean)
+        c = np.clip(c0 * much[..., None] + np.array(light, np.float32) * line[..., None] * .9, 0, 255)
+        solid = np.where(r < 12.2, 1, np.maximum(a0 * much, .45 * (1 - step(12.4, 15.9, r)))) * (1 - step(15.2, 16, r))
+        rim = np.where(r < 12.3, 0, 1 - step(13.1, 14.1, r))
+        c, solid = c * (1 - rim[..., None]) + np.array(deep, np.float32) * rim[..., None], np.maximum(solid, rim * (.85 + .15 * lean))
+        out.append(small(c, solid))
     return np.vstack(out)
 
 
 def portals():
-    """its own violet for the temple; green, violet and red the hunts, from weak to strong; blue the other places; gold the great
-    quests and the bosses"""
-    for name, light, glow in (('small', (246, 232, 255), (134, 74, 224)), ('green', (150, 255, 122), (44, 156, 40)), ('violet', (206, 140, 255), (128, 40, 214)),
-                              ('red', (255, 122, 106), (196, 34, 36)), ('blue', (140, 208, 255), (34, 98, 206)), ('gold', (255, 222, 122), (188, 122, 18))):
-        Image.fromarray(portal(light, glow)).save(os.path.join(OUT, 'portal-%s.png' % name), optimize=True)
+    """hunts, from weak to strong green, violet, red; gates to more portals, in the same three and blue; gold the great
+    quests, red with a corona the bosses; and the great hole itself made small, with the temple deep in it, where it leads"""
+    def save(name, picture):
+        Image.fromarray(picture).save(os.path.join(OUT, 'portal-%s.png' % name), optimize=True)
+    for name in HUNT:
+        save(name, ringed(LIGHT[name], 1))
+    for name in GATE:
+        save('gate-' + name, gate(LIGHT[name]))
+    save('gold', eclipse(LIGHT['gold'], (214, 146, 38)))
+    save('boss', eclipse((255, 92, 78), (178, 34, 30)))
+    x, y, r, a = disc(T)
+    temple, much = beyond(x / 9.4, y / 9.4)  # with some black before the ring, as in the great one
+    save('small', ringed(LIGHT['white'], 1.5, .7, temple * much * .85))
 
 
 # the wormhole's drawing: its glass, a line on it, its rim, a plate of the way, the seam of the plates, the rail. The client's

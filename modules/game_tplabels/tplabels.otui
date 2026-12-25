@@ -9,16 +9,13 @@ TeleportLabel < UILabel
 
 // the plate of a whole block of hunts ("Level 60 a 155"), read from afar
 TeleportPlate < TeleportLabel
-  font: Verdana Bold-13px
-  color: #f3dfae
-  background-color: #17120cd9
-  border-width: 1
-  border-color: #a8803c
-  padding: 3 7 3 7
+  font: Verdana Bold-11px
+  color: #e9edf4
+  background-color: #0b0e14b8
+  padding: 3 8 3 8
 
-
-// a hunt's portal: its name (beside it), its monster, its level
-TeleportHunt < UIWidget
+// the way to the player's own Linked Task: only words, over and under it
+TeleportOwn < UIWidget
   width: 160
   height: 60
   phantom: true
@@ -32,22 +29,14 @@ TeleportHunt < UIWidget
     anchors.right: parent.right
     height: 14
     font: verdana-11px-rounded
-    color: #fe6500
+    color: #ffd75e
     text-align: center
-    phantom: true
-    focusable: false
-
-  UICreature
-    id: creature
-    anchors.top: prev.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    size: 38 38
     phantom: true
     focusable: false
 
   UILabel
     id: level
-    anchors.top: prev.bottom
+    anchors.bottom: parent.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     height: 14
@@ -56,3 +45,72 @@ TeleportHunt < UIWidget
     text-align: center
     phantom: true
     focusable: false
+
+// a hole of the hunts' hub, all of it round its middle: a little light far
+// down, what is seen in there, the dark towards the rim, the monster when it
+// comes out, and the words
+TeleportHole < UIWidget
+  size: 160 160
+  phantom: true
+  focusable: false
+  opacity: 0
+
+  UIWidget
+    id: depth
+    anchors.centerIn: parent
+    image-source: /game_tplabels/images/depth
+    image-smooth: true
+    phantom: true
+    focusable: false
+
+  UICreature
+    id: inside
+    anchors.centerIn: parent
+    phantom: true
+    focusable: false
+
+  UIWidget
+    id: rim
+    anchors.centerIn: parent
+    image-source: /game_tplabels/images/rim
+    image-smooth: true
+    phantom: true
+    focusable: false
+
+  UIItem
+    id: prize
+    anchors.centerIn: parent
+    virtual: true
+    always-show-count: false
+    phantom: true
+    focusable: false
+    visible: false
+
+  UICreature
+    id: out
+    anchors.centerIn: parent
+    phantom: true
+    focusable: false
+    visible: false
+
+  UILabel
+    id: level
+    anchors.top: parent.verticalCenter
+    anchors.horizontalCenter: parent.horizontalCenter
+    font: verdana-11px-rounded
+    color: #dfe5ee
+    text-auto-resize: true
+    text-align: center
+    phantom: true
+    focusable: false
+
+  UILabel
+    id: name
+    anchors.centerIn: parent
+    font: verdana-11px-rounded
+    color: #f4ead6
+    text-auto-resize: true
+    text-align: center
+    phantom: true
+    focusable: false
+    opacity: 0
