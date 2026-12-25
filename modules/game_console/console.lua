@@ -145,8 +145,9 @@ consoleContentPanel = nil
 local extendedViewButtonToggleChat = nil
 local extendedViewButtonShowAlphaChat = nil
 local gameBottomPanel = nil
--- Tibia-like: when returnDisablesChat is enabled, pressing Enter in walk (WASD) mode opens a
--- temporary chat (marked with '*') that returns to WASD after a single message is sent.
+-- pressing Enter in walk (WASD) mode opens a temporary chat (marked with '*') that returns to
+-- WASD after a single message or an empty Enter. The option returnDisablesChat ("Enter to disable
+-- chat") is only for a chat turned on by its button: an empty Enter turns that one off too.
 local walkAfterSend = false
 consoleTabBar = nil
 consoleTextEdit = nil
@@ -463,11 +464,10 @@ function switchChatOnCall()
         local message = consoleTextEdit:getText()
         if message == '' then
             if not isChatEnabled() then
-                -- opening chat from walk mode: make it temporary ('*') when returnDisablesChat is on,
-                -- so a single Enter later sends the message and returns to WASD (Tibia-like)
-                if modules.client_options.getOption('returnDisablesChat') then
-                    walkAfterSend = true
-                end
+                -- opening chat from walk mode is temporary ('*'): a single Enter later sends the
+                -- message and returns to WASD. Always, not only with returnDisablesChat (off by
+                -- default): without it a player who walks with WASD stayed locked in the chat
+                walkAfterSend = true
                 toggleChat()
             elseif walkAfterSend or modules.client_options.getOption('returnDisablesChat') then
                 -- empty Enter: cancel temporary chat / disable chat -> back to WASD
