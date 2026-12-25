@@ -3,11 +3,18 @@
 -- menu mitos ... clica aqui ... tudo unificado no mesmo lugar"). It took the
 -- place of the bar of doors that lay under the game screen.
 --
+-- Under the button, in the panel itself, six tiles (FEATURES' `tile`): what
+-- matters most is in sight and one click away, a point tells whether the bot
+-- and its auto cast are on, and the three dots open the menu (the owner,
+-- 2026-12-25: "eu preciso que fique mais claro que tem o bot ... E o cara que é
+-- novo, ele precisa entrar").
+--
 -- The button opens one menu beside it. First what matters most, in big rows:
 -- the bot and its auto cast with their switches, the hunts and their TPs, the
--- task with its count and its way there, the way back to town. Then three
--- dots, which show the rest as a grid of icons, four to a line. Names only,
--- no sentence that explains (the owner: "quantidade de texto, quase zero").
+-- task with its count and its way there, the way back to town. Then, under
+-- the three dots, the rest as a grid of icons, four to a line, always open.
+-- Names only, no sentence that explains (the owner: "quantidade de texto,
+-- quase zero").
 --
 -- The feature modules register with addFeature() and get back a button, which
 -- they use like a toolbar button (setOn, setTooltip). What they have to say
@@ -31,19 +38,20 @@ local NEWS_VERSION = 19
 local NEWS_ROWS = 3
 
 -- In the order of the menu, whatever order the modules load in: the big rows
--- (`main`), then the grid behind the three dots, line by line. `icon` is a
--- picture of data/images/mythos/atlas
+-- (`main`), then the grid under the three dots, line by line. `icon` is a
+-- picture of data/images/mythos/atlas. `tile`: it has one in the panel, whose
+-- name is `short` or its label
 local FEATURES = {
-    { id = 'healbot', main = true, label = 'Bot', icon = 'bot',
+    { id = 'healbot', main = true, tile = true, label = 'Bot', icon = 'bot',
       news = 'Heals you with spells and potions, heals your friends and keeps your buffs up. You choose the rules.' },
     -- the bot's Caster page: spells and runes on the monster by themselves
     -- (the owner: "onde está o auto cast, o bot, isso é importantíssimo")
-    { id = 'autocast', main = true, label = 'Auto cast', icon = 'autocast' },
-    { id = 'rates', main = true, label = 'Hunts and TPs', icon = 'hunts',
+    { id = 'autocast', main = true, tile = true, label = 'Auto cast', icon = 'autocast' },
+    { id = 'rates', main = true, tile = true, short = 'Hunts', label = 'Hunts and TPs', icon = 'hunts',
       news = 'Every hunt in one list: the XP and loot rate of each monster, which change every hour, and a TP to its hunt every 5 seconds.' },
     -- (ids of the names they had: the daily task and the Hunter's Trail. The
     -- row shows the free task while one runs, else the Linked Tasks' step)
-    { id = 'trail', main = true, label = 'Tasks', icon = 'tasks',
+    { id = 'trail', main = true, tile = true, label = 'Tasks', icon = 'tasks',
       news = 'Linked Tasks: the hunt monsters in order, from the weakest to the strongest, with a bonus every 5 steps.' },
     { id = 'tasks', label = 'Free Task', icon = 'tasks', inside = 'trail',
       since = 16,
@@ -77,7 +85,7 @@ local FEATURES = {
       tip = 'Everything your rare items give you, added up.' },
     { id = 'chests', label = 'Chests', icon = 'gold',
       tip = 'Your chests, what each one can give and what brings the next.' },
-    { id = 'rarity', label = 'Market', icon = 'market',
+    { id = 'rarity', tile = true, label = 'Market', icon = 'market',
       tip = 'Buy and sell rare items for gold.',
       news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
 
@@ -134,8 +142,8 @@ local ENTRY_OPENS = { trail = 'tasks' }
 
 local holder -- the gold button's strip in the right panel
 local menu -- what it opens, a child of the root widget
-local moreOpen = false -- the grid behind the three dots shows
 local entries = {} -- feature id -> its row or its cell in the menu
+local tiles = {} -- feature id -> its tile under the button; `more`: the three dots
 local buttons = {} -- feature id -> what its module holds: the entry, but for the bot (its icon in the right panel)
 local callbacks = {}
 local states = {}
@@ -153,11 +161,14 @@ local refreshHubs
 local placeCallout, closeCallout -- the chip over the map (point)
 
 local MENU_PADDING, ROW_HEIGHT, ROW_GAP = 8, 44, 2 -- (brevespanel.otui)
-local DOTS_HEIGHT, CELL_WIDTH, CELL_HEIGHT, COLUMNS, VIP_HEIGHT = 46, 70, 60, 4, 34
+local DOTS_HEIGHT, CELL_WIDTH, CELL_HEIGHT, COLUMNS, VIP_HEIGHT = 32, 70, 60, 4, 34
 -- a phone on its side (610x274 there): the rows and the grid side by side,
 -- and the button over the right column, whose foot is out of the screen
 local SIDE_ROWS, SIDE_GAP, SHORT_COLUMN = 216, 8, 390
 local side = false -- the menu is laid out side by side
+-- the tiles' pictures: the smaller ones where the window is short, and no tiles
+-- under TILES_FROM, where the battle list below would lose its room
+local TILE_ICON, SHORT_TILE_ICON, SHORT_WINDOW, TILES_FROM = 32, 24, 700, 560
 
 -- what works on a war character (addFeature); the bot and its loot do not:
 -- everyone plays there without it
@@ -318,23 +329,36 @@ end
 
 -- ---------------------------------------------------------------- the menu
 
--- the menu's height with the grid shown or not
-local function menuHeight(more)
-    local rows, cells = menu.main:getChildCount(), menu.more:getChildCount()
-    local height = MENU_PADDING * 2 + rows * (ROW_HEIGHT + ROW_GAP) - ROW_GAP + DOTS_HEIGHT
-    if more then
-        height = height + math.ceil(cells / COLUMNS) * CELL_HEIGHT + (buttons.vip and VIP_HEIGHT or 0)
-    end
-    return height
+-- the menu's height with one part under the other
+local function menuHeight()
+    local rows, lines = menu.main:getChildCount(), math.ceil(menu.more:getChildCount() / COLUMNS)
+    return MENU_PADDING * 2 + rows * (ROW_HEIGHT + ROW_GAP) - ROW_GAP + DOTS_HEIGHT + lines * CELL_HEIGHT + (buttons.vip and VIP_HEIGHT or 0)
 end
 
 local function menuShows()
     return menu ~= nil and menu:isVisible()
 end
 
--- a red dot on the gold button tells that something new waits inside, until
--- the menu is opened; there the row of the three dots says how many of the
--- features behind it have something waiting, until it is opened
+-- the tiles: which of them show, the points of the bot and its auto cast, and
+-- on the three dots how many of the menu's things have something waiting
+local function styleTiles(waits)
+    for id, tile in pairs(tiles) do
+        if id == 'more' then
+            tile:setOn(menuShows())
+            tile.badge:setText(tostring(waits))
+            tile.badge:setVisible(waits > 0)
+        else
+            tile:setVisible(callbacks[id] ~= nil)
+            tile:setOpacity(usable(id) and 1 or 0.45)
+            tile.state:setVisible(toggles[id] ~= nil and usable(id))
+            tile.state:setOn(states[id] ~= nil and states[id].text == 'ON')
+            setTip(tile, toggles[id] and usable(id) and tr('Right click turns it on or off.') or entryTooltip(id))
+        end
+    end
+end
+
+-- where there is no room for the tiles (a phone), a red dot on the gold button
+-- tells that something new waits inside, until the menu is opened
 local seen = {} -- feature id -> what waited there when the menu was last open
 local function styleButton()
     if not holder then
@@ -350,12 +374,9 @@ local function styleButton()
         end
     end
     local button = holder.button
-    button.dot:setVisible(new and not menuShows())
+    button.dot:setVisible(new and not holder.picture and not menuShows())
     button:setOn(menuShows())
-    if menu then
-        menu.dots.badge:setText(tostring(waits))
-        menu.dots.badge:setVisible(waits > 0 and not moreOpen and not side)
-    end
+    styleTiles(waits)
 end
 
 local function anchor(widget, list)
@@ -370,12 +391,12 @@ end
 local arranged -- what the parts were last sized for
 local function arrangeMenu()
     local root = menu:getParent()
-    local key = table.concat({ root:getWidth(), root:getHeight(), menu.main:getChildCount(), menu.more:getChildCount(), tostring(buttons.vip ~= nil), tostring(moreOpen) }, ' ')
+    local key = table.concat({ root:getWidth(), root:getHeight(), menu.main:getChildCount(), menu.more:getChildCount(), tostring(buttons.vip ~= nil) }, ' ')
     if key == arranged then
         return
     end
     arranged = key
-    local on = root:getHeight() < menuHeight(true) + 8
+    local on = root:getHeight() < menuHeight() + 8
     local lines = math.ceil(menu.more:getChildCount() / COLUMNS)
     local row, cell, wide = ROW_HEIGHT, CELL_HEIGHT, CELL_WIDTH
     if on then
@@ -412,32 +433,28 @@ local function arrangeMenu()
         menu.main:setWidth(SIDE_ROWS)
         menu:setSize({ width = MENU_PADDING * 2 + SIDE_ROWS + SIDE_GAP + COLUMNS * wide, height = MENU_PADDING * 2 + lines * cell })
     else
-        menu:setSize({ width = MENU_PADDING * 2 + COLUMNS * wide, height = menuHeight(moreOpen) })
+        menu:setSize({ width = MENU_PADDING * 2 + COLUMNS * wide, height = menuHeight() })
     end
 end
 
 local function layoutMenu()
     arrangeMenu()
-    local more = moreOpen or side
-    menu.more:setVisible(more)
-    menu.vip:setVisible(more and buttons.vip ~= nil)
-    menu.dots:setOn(moreOpen)
+    menu.vip:setVisible(buttons.vip ~= nil)
     for id in pairs(entries) do
         styleEntry(id)
     end
     styleButton()
 end
 
--- beside the right panel, its first row by the button; as high as it must be
--- for the grid to fit, so that opening the dots moves nothing
+-- beside the right panel, its first row by the button, or as high as it must be
+-- to fit
 local function placeMenu()
     local root = menu:getParent()
-    local height = side and menu:getHeight() or menuHeight(true)
-    local y = math.min(holder.button:getY() - MENU_PADDING, root:getHeight() - height - (side and 2 or 4))
+    local y = math.min(holder.button:getY() - MENU_PADDING, root:getHeight() - menu:getHeight() - (side and 2 or 4))
     menu:setPosition({ x = math.max(side and 2 or 4, holder:getX() - menu:getWidth() - 3), y = math.max(side and 2 or 4, y) })
 end
 
-local hideHint -- the hint beside the button ("Clique aqui")
+local used -- the menu was used: the new player's light goes out
 
 function closeMenu()
     if not menuShows() then
@@ -446,7 +463,6 @@ function closeMenu()
     menu:ungrabMouse()
     menu:hide()
     g_tooltip.hide()
-    moreOpen = false
     g_keyboard.unbindKeyDown('Escape', closeMenu)
     styleButton()
     placeCallout()
@@ -456,7 +472,7 @@ local function showMenu()
     if not menu or not holder or not g_game.isOnline() then
         return
     end
-    hideHint(true)
+    used()
     g_tooltip.hide()
     for id in pairs(entries) do
         seen[id] = waitOf(id)
@@ -479,11 +495,6 @@ function toggleMenu()
     end
 end
 
-function toggleMore()
-    moreOpen = not moreOpen
-    layoutMenu()
-end
-
 -- changes come many at once (an area spell kills five monsters of the task):
 -- one refresh on the next frame, and of the hidden menu only its dot
 local refreshEvent
@@ -500,15 +511,27 @@ local function refreshSoon()
     end
 end
 
+-- what an entry of the menu opens, and its tile
+local function openEntry(id)
+    local target = ENTRY_OPENS[id]
+    open((target and callbacks[target]) and target or id)
+end
+
 local function makeMenu()
     menu = g_ui.createWidget('MythosMenu', rootWidget)
     menu:hide()
-    -- the mouse is the menu's while it shows: a press outside it closes it
-    menu.onMousePress = function(widget, mousePos)
+    -- the mouse is the menu's while it shows: a press outside it closes it (and
+    -- on a tile opens that one)
+    menu.onMousePress = function(widget, mousePos, mouseButton)
         if widget:containsPoint(mousePos) then
             return false
         end
         closeMenu()
+        for id, tile in pairs(tiles) do
+            if id ~= 'more' and mouseButton == MouseLeftButton and tile:isVisible() and tile:containsPoint(mousePos) then
+                openEntry(id)
+            end
+        end
         return true
     end
 end
@@ -520,10 +543,7 @@ local function makeEntry(feature)
     entry:setId(id)
     entry.icon:setImageSource(ART .. feature.icon .. '32')
     entry.title:setText(tr(feature.label))
-    entry.onClick = function()
-        local target = ENTRY_OPENS[id]
-        open((target and callbacks[target]) and target or id)
-    end
+    entry.onClick = function() openEntry(id) end
     if feature.main then
         entry.switch.onClick = function()
             if toggles[id] then
@@ -543,6 +563,35 @@ local function makeEntry(feature)
     entries[id] = entry
     sortEntries(parent)
     return entry
+end
+
+local function makeTiles()
+    local parent = holder.block.tiles
+    for _, feature in ipairs(FEATURES) do
+        if feature.tile then
+            local id = feature.id
+            local tile = g_ui.createWidget('MythosMenuTile', parent)
+            tile:setId(id)
+            tile.title:setText(tr(feature.short or feature.label))
+            tile.onClick = function()
+                used()
+                openEntry(id)
+            end
+            -- a right click turns the bot or its auto cast on or off
+            tile.onMouseRelease = function(widget, mousePos, mouseButton)
+                if mouseButton == MouseRightButton and toggles[id] and usable(id) and widget:containsPoint(mousePos) then
+                    used()
+                    toggles[id]()
+                    return true
+                end
+                return widget:isPressed()
+            end
+            tiles[id] = tile
+        end
+    end
+    tiles.more = g_ui.createWidget('MythosMenuMore', parent)
+    tiles.more:setId('more')
+    tiles.more.title:setText(tr('More'))
 end
 
 -- The directory uses the same registration, optional features and War Room
@@ -605,9 +654,10 @@ function addFeature(id, callback)
             button = makeEntry(feature)
         end
         if id == 'healbot' then
-            -- its row is in the menu, and its small icon stays in the right
-            -- panel: whether the bot is on must be seen at a glance. A right
-            -- click on it turns the bot on or off
+            -- (its small icon of the right panel: out of sight, as its tile
+            -- says it all, but for a player who arranged his icons with it;
+            -- game_mainpanel's QUIET_BUTTONS). A right click on it turns the
+            -- bot on or off
             local main = modules.game_mainpanel
             button = main and main.addToggleButton and main.addToggleButton('breves_healbot', tr(feature.label),
                 '/game_healbot/images/button', function() open(id) end, false, 25) or button
@@ -924,42 +974,71 @@ function setFeatureFlag(id, text, color, short)
     refreshSoon()
 end
 
--- a feature that wants a click (an introduction's): its light breathes on the
--- gold button, and on its entry while the menu is open, until it is turned off
-local HIGHLIGHT_MS = 50
+-- The lights. A feature that wants a click (an introduction's): it breathes on
+-- its tile, or on the gold button when it has none, and on its entry while the
+-- menu is open, until it is turned off. And a new player's, slow and soft on
+-- the block of the tiles, until he used the menu once (`used`)
+local HIGHLIGHT_MS, HIGHLIGHT_BREATH, NEW_BREATH = 50, 1600, 4200
+local USED_KEY = 'mythos_menu_opened'
 local highlightEvent, highlightStart
+local newcomer = false
 
 local function highlightTick()
     highlightEvent = nil
     local lit = {}
     for id in pairs(highlights) do
         local row = rowOf(id)
-        if not menuShows() then
-            lit.button = holder and holder.button
-        elseif entries[row] and (moreOpen or featureOf(row).main) then
-            lit[row] = entries[row]
-        else
-            lit.dots = menu.dots
+        if menuShows() then
+            lit[entries[row] or row] = true
+        elseif holder and holder.picture and tiles[row] then
+            lit[tiles[row]] = true
+        elseif holder then
+            lit[holder.button] = true
         end
     end
-    local t = (g_clock.millis() - highlightStart) / 1600
-    local opacity = 0.06 + 0.24 * (0.5 + 0.5 * math.sin(t * math.pi * 2))
-    local function light(key, widget)
-        widget.glow:setVisible(lit[key] ~= nil)
+    local time = g_clock.millis() - highlightStart
+    local opacity = 0.06 + 0.24 * (0.5 + 0.5 * math.sin(time / HIGHLIGHT_BREATH * math.pi * 2))
+    local slow = 0.5 - 0.5 * math.cos(time / NEW_BREATH * math.pi * 2)
+    local function light(widget)
+        widget.glow:setVisible(lit[widget] ~= nil)
         widget.glow:setOpacity(opacity)
     end
     if holder then
-        light('button', holder.button)
+        light(holder.button)
+        holder.block.light:setVisible(newcomer)
+        holder.block.light:setOpacity(0.08 + 0.72 * slow)
+        -- (no tiles: the button alone)
+        if newcomer and not holder.picture and not lit[holder.button] then
+            holder.button.glow:setVisible(true)
+            holder.button.glow:setOpacity(0.22 * slow)
+        end
     end
-    if menu then
-        light('dots', menu.dots)
+    for _, tile in pairs(tiles) do
+        light(tile)
     end
-    for id, entry in pairs(entries) do
-        light(id, entry)
+    for _, entry in pairs(entries) do
+        light(entry)
     end
-    if next(highlights) then
+    if newcomer or next(highlights) then
         highlightEvent = scheduleEvent(highlightTick, HIGHLIGHT_MS)
     end
+end
+
+local function startLights()
+    if not highlightEvent then
+        highlightStart = highlightStart or g_clock.millis()
+        highlightTick()
+    end
+end
+
+used = function()
+    if g_settings.getBoolean(USED_KEY) then
+        return
+    end
+    g_settings.set(USED_KEY, true)
+    -- written now: a client that crashes never saves its settings on exit
+    g_settings.save()
+    newcomer = false
 end
 
 function setFeatureHighlight(id, on)
@@ -969,10 +1048,7 @@ function setFeatureHighlight(id, on)
     end
     highlights[id] = on
     -- (turned off: one more tick puts its light out)
-    if not highlightEvent then
-        highlightStart = highlightStart or g_clock.millis()
-        highlightTick()
-    end
+    startLights()
 end
 
 -- true when the feature has no entry of its own
@@ -988,6 +1064,15 @@ end
 
 -- ---------------------------------------------------------------- the button
 
+-- the size of the tiles' pictures in this window (nil: no room for the tiles)
+local function tilePicture()
+    local height = rootWidget:getHeight()
+    if height < TILES_FROM then
+        return nil
+    end
+    return height < SHORT_WINDOW and SHORT_TILE_ICON or TILE_ICON
+end
+
 -- its strip stands over the Store's, also after the other views of the game
 -- screen (Ctrl+.) moved the panel's blocks (gameinterface.lua calls it)
 function placeButton()
@@ -997,10 +1082,12 @@ function placeButton()
     end
     if not holder then
         holder = g_ui.createWidget('MythosMenuPanel', main)
+        makeTiles()
     end
     -- (a phone: on top of the column, which goes on below the screen)
     local store = main:getChildById('mainoptionspanel')
     local top = rootWidget:getHeight() < SHORT_COLUMN
+    local picture = tilePicture()
     if top then
         main:moveChildToIndex(holder, 1)
     elseif store then
@@ -1009,9 +1096,25 @@ function placeButton()
             main:moveChildToIndex(holder, mine < at and at - 1 or at)
         end
     end
-    holder.top = top
-    holder.panelHeight = top and 34 or 40
-    holder.button:setMarginTop(top and 3 or 6)
+    holder.top, holder.picture = top, picture
+    holder.block:setVisible(picture ~= nil)
+    if not picture then
+        holder.button:setMarginTop(top and 3 or 6)
+        holder.panelHeight = top and 34 or 40
+    else
+        -- (a tile: its picture and its name)
+        local height, above = picture + 15, picture == TILE_ICON and 4 or 2
+        holder.button:setMarginTop(above)
+        holder.block:setMarginTop(above + 14)
+        holder.block.tiles:getLayout():setCellSize({ width = 53, height = height })
+        for id, tile in pairs(tiles) do
+            tile.icon:setSize({ width = picture, height = picture })
+            if id ~= 'more' then
+                tile.icon:setImageSource(ART .. featureOf(id).icon .. picture)
+            end
+        end
+        holder.panelHeight = above + 33 + 2 * height + 2 + 4
+    end
     if modules.game_mainpanel and modules.game_mainpanel.reloadMainPanelSizes then
         modules.game_mainpanel.reloadMainPanelSizes()
     end
@@ -1026,59 +1129,12 @@ local function onResize()
     if menuShows() then
         closeMenu()
     end
-    if (rootWidget:getHeight() < SHORT_COLUMN) ~= (holder.top == true) then
+    if tilePicture() ~= holder.picture or (rootWidget:getHeight() < SHORT_COLUMN) ~= holder.top then
         placeButton()
     end
 end
 
--- "Clique aqui" beside the button, with its point to it, until the menu is
--- opened for the first time
-local HINT_KEY = 'mythos_menu_opened'
-local HINT_MS = 40
-local hint, hintEvent
 local quiet = false -- a game is played over the map: nothing of ours on it
-
-hideHint = function(done)
-    if hintEvent then
-        removeEvent(hintEvent)
-        hintEvent = nil
-    end
-    if hint then
-        hint:destroy()
-        hint = nil
-    end
-    if done and not g_settings.getBoolean(HINT_KEY) then
-        g_settings.set(HINT_KEY, true)
-        -- written now: a client that crashes never saves its settings on exit
-        g_settings.save()
-    end
-end
-
-local function moveHint()
-    hintEvent = nil
-    if not hint or not holder then
-        return
-    end
-    hint:setVisible(not quiet and holder:isVisible())
-    -- a small nudge towards the button, about once in a second and a half
-    local push = math.floor(4 * (0.5 + 0.5 * math.sin(g_clock.millis() / 1500 * math.pi * 2)) + 0.5)
-    local button = holder.button
-    hint:setPosition({
-        x = holder:getX() - hint:getWidth() - 7 + push,
-        y = button:getY() + math.floor((button:getHeight() - hint:getHeight()) / 2),
-    })
-    hintEvent = scheduleEvent(moveHint, HINT_MS)
-end
-
-local function showHint()
-    local root = modules.game_interface and modules.game_interface.getRootPanel()
-    if hint or not root or not holder or not g_game.isOnline() or g_settings.getBoolean(HINT_KEY) then
-        return
-    end
-    hint = g_ui.createWidget('MythosMenuHint', root)
-    hint:setWidth(hint:getTextSize().width + 32)
-    moveHint()
-end
 
 -- ---------------------------------------------------------------- notices
 
@@ -1563,8 +1619,10 @@ local function onGameStart()
     if g_platform.isBrowser() then
         addFeature('fullscreen', toggleFullscreen)
     end
-    -- (once the panel laid itself out)
-    scheduleEvent(showHint, 1500)
+    newcomer = not g_settings.getBoolean(USED_KEY)
+    if newcomer then
+        startLights()
+    end
     local seenNews = g_settings.getNumber('breves_news_version')
     if seenNews < NEWS_VERSION then
         g_settings.set('breves_news_version', NEWS_VERSION)
@@ -1585,7 +1643,7 @@ end
 
 local function onGameEnd()
     closeMenu()
-    hideHint()
+    newcomer = false
     seen = {}
     firstLogin = false
     hideNews()
@@ -1628,6 +1686,6 @@ function terminate()
         holder:destroy()
         holder = nil
     end
-    entries, buttons, callbacks, actions, flags, highlights = {}, {}, {}, {}, {}, {}
+    entries, tiles, buttons, callbacks, actions, flags, highlights = {}, {}, {}, {}, {}, {}, {}
     stash = nil
 end
