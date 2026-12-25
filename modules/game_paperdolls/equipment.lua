@@ -35,6 +35,12 @@
     the theme of the item's best bonus and of the next one. A server that
     does not send it: the theme goes by the element (ELEMENT_THEMES).
 
+    The player himself may choose the items' own colours, without the
+    rarity's (the outfit window's "Original colours"): the server then sends
+    the others no "r" nor "m" entry of his, and to him one more:
+        p<creature id>:<1 or 0>
+    "p?" asks for it (a server that knows it answers), "p1" and "p0" choose.
+
     This client draws the layer in the material of that grade and theme
     (game_shaders' rarityDollShader, for the kind of layer it is:
     equipment_shades.lua). A material is made the first time it is worn: the
@@ -68,6 +74,7 @@ local shades = {} -- outfit id -> its row in SHADES: what the material's shader 
 local worn = {} -- creature id -> { [layer] = true }, as the server last said
 local shaded = {} -- creature id -> { [layer] = { grade, element } of its "r" entry }, as the server last said
 local themed = {} -- creature id -> { [layer] = { theme, second } of its "m" entry }, as the server last said
+local plain = {} -- the player's id -> true: he chose the items' own colours; false: he did not; nil: not told
 local missing = {} -- layers this client's things do not have (an older pack): looked for once, not on every change
 local toAsk = {}
 local askEvent = nil
@@ -278,7 +285,7 @@ end
 function apply(creature)
     local id = creature:getId()
     local wanted = worn[id] or {}
-    local shaders, themes = shaded[id] or {}, themed[id] or {}
+    local shaders, themes = not plain[id] and shaded[id] or {}, themed[id] or {}
     local body = creature:getOutfit().type == EquipmentDolls.BASE
     for _, paperdoll in ipairs(creature:getPaperdolls()) do
         local look = paperdoll:getId()
@@ -352,19 +359,63 @@ local function layersWorn(player)
     return list
 end
 
--- the figure `creature` of a window: with what the player wears when `body` (its outfit is the body), bare if not
-function EquipmentDolls.dress(creature, body)
+-- a figure's layer in the colours asked for, whatever the player's own show now; false: its material is being made
+local function shadeLayer(paperdoll, id, asPlain)
+    local look = paperdoll:getId()
+    local shade = not asPlain and shaded[id] and shaded[id][look]
+    if not shade then
+        paperdoll:setShader('')
+        return true
+    end
+    local name, ready = shaderOf(look, shade[1], shade[2], themed[id] and themed[id][look])
+    paperdoll:setShader(name)
+    return ready
+end
+
+-- the figure `creature` of a window: with what the player wears when `body` (its outfit is the body), bare if not;
+-- `asPlain`: in the items' own colours or the rarity's (nil: as he is seen now)
+function EquipmentDolls.dress(creature, body, asPlain, tries)
+    creature.dollDressed = (creature.dollDressed or 0) + 1
     for _, paperdoll in ipairs(creature:getPaperdolls()) do
         if layers[paperdoll:getId()] then
             creature:detachPaperdollById(paperdoll:getId())
         end
     end
     local player = body and g_game.getLocalPlayer()
+    local made = true
     for _, paperdoll in ipairs(player and layersWorn(player) or {}) do
         if layers[paperdoll:getId()] and paperdoll:canDrawOnUI() then
-            creature:attachPaperdoll(paperdoll:clone())
+            local copy = paperdoll:clone()
+            if asPlain ~= nil then
+                made = shadeLayer(copy, player:getId(), asPlain) and made
+            end
+            creature:attachPaperdoll(copy)
         end
     end
+    tries = tries or 0
+    if not made and tries < 30 then
+        -- dressed again once the materials are there, unless it was dressed otherwise meanwhile
+        local mine = creature.dollDressed
+        scheduleEvent(function()
+            if creature.dollDressed == mine then
+                EquipmentDolls.dress(creature, body, asPlain, tries + 1)
+            end
+        end, 100)
+    end
+end
+
+-- whether the player chose the items' own colours; nil while the server has not said (one that does not know it never does)
+function EquipmentDolls.isPlain()
+    local player = g_game.getLocalPlayer()
+    return player and plain[player:getId()]
+end
+
+function EquipmentDolls.askPlain()
+    controller:sendExtendedOpcode(EquipmentDolls.OPCODE, 'p?')
+end
+
+function EquipmentDolls.setPlain(on)
+    controller:sendExtendedOpcode(EquipmentDolls.OPCODE, on and 'p1' or 'p0')
 end
 
 local function askNow()
@@ -455,6 +506,16 @@ local function onOpcode(protocol, opcode, buffer)
                     end
                     themed[id] = set
                     told[id] = true
+                else
+                    id, list = entry:match('^p(%d+):([01])$')
+                    id = tonumber(id)
+                    if id then
+                        plain[id] = list == '1'
+                        told[id] = true
+                        if modules.game_outfit and modules.game_outfit.updatePlainRow then
+                            modules.game_outfit.updatePlainRow(true)
+                        end
+                    end
                 end
             end
         end
@@ -472,7 +533,7 @@ controller:registerEvents(Creature, { onAppear = onSeen, onOutfitChange = onOutf
 controller:registerEvents(LocalPlayer, { onAppear = onSeen, onOutfitChange = onOutfitChange })
 
 local function forget()
-    worn, shaded, themed, toAsk, missing, waiting = {}, {}, {}, {}, {}, {}
+    worn, shaded, themed, toAsk, missing, waiting, plain = {}, {}, {}, {}, {}, {}, {}
     if waitEvent then
         removeEvent(waitEvent)
         waitEvent = nil
