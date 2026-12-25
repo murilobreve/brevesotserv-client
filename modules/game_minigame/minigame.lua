@@ -514,6 +514,13 @@ local function onOpcode(protocol, opcode, buffer)
         onHub(data)
         return
     end
+    if ok and type(data) == 'table' and data.go == 'war' then
+        -- through its portal in the events' room (game_shaders/horizon.lua)
+        if modules.game_warroom then
+            modules.game_warroom.show()
+        end
+        return
+    end
     if ok and type(data) == 'table' and data.invite then
         -- called to a room of the Bomb Arena (events.lua)
         onInvite(data.invite)

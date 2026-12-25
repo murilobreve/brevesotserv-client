@@ -9,6 +9,8 @@
 -- hunts pass by one at a time; a quest's prize floats in its golden hole.
 -- The hub in its other form, the universe, has wormholes for gates ("way"):
 -- game_shaders draws them, here is only what is seen in there and the words.
+-- The events' room (game_shaders/horizon.lua) has portals drawn there too
+-- ("event"): here is the name under each, and the hour of the one that opens next.
 -- The Linked Tasks' portals have their number: the steps done are faint, the
 -- player's own is in gold, and so is the portal that leads to it.
 -- The client answers "ok" so the server stops the floating text.
@@ -16,9 +18,10 @@
 local OPCODE = 126
 local RANGE_X, RANGE_Y = 9, 7
 
-local labels = {}   -- { pos = {x,y,z}, text, level = the hunt's or nil, plate = bool,
+local labels = {}   -- { pos = {x,y,z}, text, level = the hunt's or nil, plate = bool, title = bool,
                     -- outfit = its monster's or nil, step = of the Linked Tasks, mine = bool,
-                    -- kind = 'hunt', 'boss', 'quest', 'gate', 'way' or nil (no hole: only words),
+                    -- kind = 'hunt', 'boss', 'quest', 'gate', 'way', 'event' or nil (no hole: only words),
+                    -- event = which one, as the Eventos window calls it,
                     -- item = the prize's id, crowd = the outfits of a gate's monsters }
 local shown = {}    -- key -> widget
 local refreshEvent
@@ -82,6 +85,7 @@ local GATE = { name = 'Gate', disc = 22.8 / 32, ring = 29.5 / 32, middle = 0 }
 -- (`foot`: where the words begin, under its lip)
 local WAY = { name = 'Gate', disc = 25 / 32, ring = 29.5 / 32, foot = 34 / 32, middle = 0, drawn = true }
 local BIG = { gate = GATE, way = WAY }
+local EVENT = { ring = 46 / 32, foot = 48 / 32, middle = 0.5 }
 -- the numbers of their shaders (hole.frag): how small a small and a big monster
 -- are drawn (hundredths), as sharp as the size of the window needs
 local ZOOMS = { Hole = { small = 140, big = 220, radius = 24 }, Gate = { small = 90, big = 140, radius = 32 } }
@@ -277,6 +281,52 @@ local function fillOwn(widget, label, own)
     widget:setHeight(widget.name:getHeight() + math.floor(tileWidth() * 1.2) + widget.level:getHeight())
 end
 
+-- an event's name, and under it that it is open, or its hour if it is the next
+local function fillEvent(widget, label)
+    local when, soonest = '', nil
+    for _, event in ipairs(modules.game_minigame and modules.game_minigame.openings and modules.game_minigame.openings() or {}) do
+        if event.open and event.key == label.event then
+            when = 'Aberto agora'
+        elseif not soonest or event.wait < soonest.wait then
+            soonest = event
+        end
+    end
+    if when == '' and soonest and soonest.key == label.event then
+        when = soonest.hour
+    end
+    local tile = tileWidth()
+    local drawn = when .. '|' .. tile
+    if widget.drawn == drawn then
+        return
+    end
+    widget.drawn = drawn
+    for index, text in ipairs({ widget.title, widget.hour }) do
+        if tile >= 44 then
+            text:setTTFFont('verdana-bold', math.floor(tile * (index == 1 and 0.215 or 0.185) + 0.5), 1, '#000000')
+        else
+            text:setFont('verdana-11px-rounded')
+        end
+    end
+    widget.title:setText(label.text)
+    widget.hour:setText(when)
+    widget:setSize({ width = math.max(widget.title:getWidth(), widget.hour:getWidth()), height = widget.title:getHeight() + widget.hour:getHeight() + 2 })
+end
+
+-- a title in the events' room, over the champions
+local function fillTitle(widget)
+    local tile = tileWidth()
+    if widget.tile == tile then
+        return
+    end
+    widget.tile = tile
+    if tile >= 44 then
+        widget:setTTFFont('verdana-bold', math.floor(tile * 0.215 + 0.5), 1, '#000000')
+    else
+        widget:setFont('verdana-11px-rounded')
+    end
+    widget:resizeToText()
+end
+
 local function makeHole(label)
     local widget = g_ui.createWidget('TeleportHole')
     widget:setId('tplabel_' .. key(label.pos))
@@ -470,10 +520,15 @@ local function makeWidget(label)
         widget:setId('tplabel_' .. key(label.pos))
         return widget
     end
+    if label.kind == 'event' then
+        local widget = g_ui.createWidget('TeleportEvent')
+        widget:setId('tplabel_' .. key(label.pos))
+        return widget
+    end
     if label.kind then
         return makeHole(label)
     end
-    local widget = g_ui.createWidget(label.plate and 'TeleportPlate' or 'TeleportLabel')
+    local widget = g_ui.createWidget(label.title and 'TeleportTitle' or label.plate and 'TeleportPlate' or 'TeleportLabel')
     widget:setId('tplabel_' .. key(label.pos))
     if label.level then
         -- the level under the name, paler: "Dragons" / "level 60"
@@ -494,6 +549,11 @@ local function place(widget)
         local middle = widget.hole.middle * tw
         widget.atX = math.floor(middle - widget:getWidth() / 2 + 0.5)
         widget.atY = math.floor(middle - widget:getHeight() / 2 + 0.5)
+        return
+    end
+    if widget.hour then -- (an event's: under its portal)
+        widget.atX = math.floor(EVENT.middle * tw - widget:getWidth() / 2 + 0.5)
+        widget.atY = math.floor((EVENT.middle + EVENT.foot) * tw + 0.5)
         return
     end
     if widget.level then
@@ -574,9 +634,9 @@ local function refresh()
         end
         if p.z == me.z and math.abs(p.x - me.x) <= rx + 1 and math.abs(p.y - me.y) <= ry + 2 then
             if label.kind then
-                local whole, late, foot = inView(label, BIG[label.kind] or HOLE, me, walking)
+                local whole, late, foot = inView(label, BIG[label.kind] or label.kind == 'event' and EVENT or HOLE, me, walking)
                 waits = waits or late
-                if whole then
+                if whole and (foot or label.kind ~= 'event') then
                     wanted[key(p)], footed[key(p)] = label, foot
                 end
             elseif math.abs(p.x - me.x) <= rx and p.y - me.y >= -ry and p.y - me.y <= ry + 1 then
@@ -615,6 +675,10 @@ local function refresh()
         if widget then
             if label.mine and not label.kind then
                 fillOwn(widget, label, own)
+            elseif widget.hour then
+                fillEvent(widget, label)
+            elseif label.title then
+                fillTitle(widget)
             elseif widget.hole then
                 widget.footed = footed[k]
                 fillHole(widget, label, me, own)
@@ -662,7 +726,7 @@ local function outfitOf(o)
     return { type = o[1], head = o[2], body = o[3], legs = o[4], feet = o[5], addons = o[6], auxType = o[7], mount = 0 }
 end
 
-local KINDS = { g = 'gate', w = 'way', q = 'quest', b = 'boss' }
+local KINDS = { g = 'gate', w = 'way', q = 'quest', b = 'boss', e = 'event' }
 
 local function onLabels(protocol, opcode, buffer)
     local ok, data = pcall(function() return json.decode(buffer) end)
@@ -683,10 +747,12 @@ local function onLabels(protocol, opcode, buffer)
                 text = item.t,
                 level = tonumber(item.l),
                 plate = item.b ~= nil,
+                title = item.b == 2,
                 outfit = outfit,
                 step = tonumber(item.s),
                 mine = item.m ~= nil,
                 kind = KINDS[item.k] or outfit and 'hunt' or nil,
+                event = item.e,
                 item = tonumber(item.i),
                 crowd = crowd,
             }

@@ -184,7 +184,7 @@ local ABOUT = {
     war = 'Todos começam iguais e ninguém perde nada. Aberta para treino o dia todo; na hora marcada, vale prêmio.',
     bomb = 'Solte barris, quebre as caixas e fuja da explosão. O último de pé vence.',
     ball = 'Futebol com bola no pé, carrinho e chute. Se faltar gente, os bots completam os times.',
-    truco = 'Truco paulista, sozinho ou em dupla. Sempre tem alguém na taverna para jogar.',
+    truco = 'Truco paulista, 1 contra 1 ou em duplas. Só entre jogadores.',
     poker = 'Texas Hold\'em, até 9 na mesa. Sempre valendo gold, só entre jogadores.',
 }
 
@@ -204,6 +204,29 @@ local function whenOf(event)
         word = day.yday == tomorrow.yday and 'amanhã' or WEEKDAYS[day.wday]
     end
     return L(word), string.format('%02d:%02d', day.hour, day.min)
+end
+
+-- The events of the hours for their room (game_shaders/horizon.lua draws the
+-- clock round the next one's portal, game_tplabels writes its hour under it):
+-- { { key, wait = seconds until it opens, hour = "21:00", open } }; nil until
+-- the server's first answer.
+function openings()
+    if not hub then
+        return nil
+    end
+    local list = {}
+    for _, event in ipairs(hub.events or {}) do
+        if tonumber(event.next) and not event.truco then -- (truco and poker have no hour)
+            list[#list + 1] = event
+        end
+    end
+    for index, event in ipairs(list) do
+        local _, hour = whenOf(event)
+        -- (an answer from before the hour: it has come round again)
+        local wait = (tonumber(event.next) - (os.time() - receivedAt)) % (3600 * #list)
+        list[index] = { key = event.key, wait = wait, hour = hour, open = event.open ~= nil or event.war ~= nil and event.live ~= nil }
+    end
+    return list
 end
 
 -- the server's reason for a closed door, in the few words a row has room for
@@ -850,17 +873,20 @@ end
 -- one opens; closed, the window asks only once a minute)
 local function notifyOpened()
     local panel = modules.game_brevespanel
-    local visible = window and window:isVisible()
+    local player = g_game.getLocalPlayer()
+    -- (in the events' room the portal says it: game_tplabels, "Aberto agora")
+    local room, pos = modules.game_shaders and modules.game_shaders.HorizonMap, player and player:getPosition()
+    local there = room and pos and pos.z == room.z and math.abs(pos.x - room.x) < 30 and math.abs(pos.y - room.y) < 30
+    local told = there or window and window:isVisible()
     local open = {}
     for _, event in ipairs(hub and hub.events or {}) do
         if event.open and not event.war and not event.truco then
             open[event.key] = true
             -- (not in a room or at the tavern: he could not join from there)
             -- (nor in the first minutes of a new character: it hid the hunt)
-            local player = g_game.getLocalPlayer()
             local rookie = player and player:getLevel() < 20 and os.time() - onlineAt < 900
             local can = not rookie and not event.joined and not event.full and (not event.blocked or event.fight)
-            if not wasOpen[event.key] and can and not visible and not onWarCharacter() and panel and panel.notify then
+            if not wasOpen[event.key] and can and not told and not onWarCharacter() and panel and panel.notify then
                 local text = event.opener and L('%s abriu %s! Começa em %s.', event.opener, event.name or '', clock(left(event.left)))
                     or L('%s abriu! Começa em %s.', event.name or '', clock(left(event.left)))
                 panel.notify('warroom', text, L('Participar'), function()

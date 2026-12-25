@@ -14973,34 +14973,34 @@
   },
   {
     "type": "sprite",
-    "file": "sprites-props-713c3c7fc848771b.bmp.lzma",
+    "file": "sprites-props-7154c1005ca13426.bmp.lzma",
     "spritetype": 0,
     "firstspriteid": 1422226,
-    "lastspriteid": 1422307,
+    "lastspriteid": 1422331,
     "area": 32
   },
   {
     "type": "sprite",
     "file": "sprites-props-2fd117ecd8c09d9c.bmp.lzma",
     "spritetype": 3,
-    "firstspriteid": 1422308,
-    "lastspriteid": 1422343,
+    "firstspriteid": 1422332,
+    "lastspriteid": 1422367,
     "area": 64
   },
   {
     "type": "sprite",
     "file": "sprites-props-98001cc15c693611.bmp.lzma",
     "spritetype": 3,
-    "firstspriteid": 1422344,
-    "lastspriteid": 1422379,
+    "firstspriteid": 1422368,
+    "lastspriteid": 1422403,
     "area": 64
   },
   {
     "type": "sprite",
     "file": "sprites-props-856cf9d627d28b9c.bmp.lzma",
     "spritetype": 3,
-    "firstspriteid": 1422380,
-    "lastspriteid": 1422406,
+    "firstspriteid": 1422404,
+    "lastspriteid": 1422430,
     "area": 64
   }
 ]

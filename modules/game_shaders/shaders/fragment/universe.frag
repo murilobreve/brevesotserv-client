@@ -1,17 +1,19 @@
 // The hub of the hunts as a universe (rift.lua, universe.lua): a black hole, the
 // floor of glass round it and the wormholes that leave its rim, each to a piece
-// of the world that hangs far out in space. The map has only what is solid, the
-// ground of the pieces and who walks there, over one flat colour; wherever that
-// shows, all this is drawn, in the screen's own pixels and not the map's (32 to a
-// tile). Nothing blinks or shakes (the owner, 2026-12-24 and 25: "bem suave",
-// "tem que ser limpo e nao tem que pesar a vista"): the stars and the light in
-// the tubes go slowly, and the great hole is the one of rift.frag, as he approved it.
+// of the world that hangs far out in space, where it comes up over the broken edge
+// and opens in the ground. The map has only what is solid, the ground of the
+// pieces and who walks there, over one flat colour; wherever that shows, all this
+// is drawn, in the screen's own pixels and not the map's (32 to a tile). Nothing
+// blinks or shakes (the owner, 2026-12-24 and 25: "bem suave", "tem que ser limpo e
+// nao tem que pesar a vista"): the stars and the light in the tubes go slowly, and
+// the great hole is the one of rift.frag, as approved.
 // rift.lua writes in front: DIM, the tiles of the frame, AFTER, those it has once
 // one is out of here, HOLE, the tile of the hole's middle (all vec2), SIDE, the
 // map's pixels to a tile, and CRISP where the map is drawn smooth; universe.lua:
-// ORBIT, the oval the pieces hang on, WATER, the fountain's middle and half its
-// size, TEMPLE, where the temple's hole is, and the lists GATES, WAYS and PIECES,
-// a call to each (one that a `#define` makes of it).
+// WATER, the fountain's middle and half its size, TEMPLE, where the temple's hole
+// is, TURN, how far south of where one lands the last bend of a wormhole ends and
+// the middle of its well is, and how much of the tube opens to that, and the lists
+// GATES, WAYS and PIECES, a call to each (one that a `#define` makes of it).
 // All in tiles from the hole's middle.
 uniform sampler2D u_Tex0;
 uniform sampler2D u_Tex1; // the temple, 8 x 8 tiles (images/temple.png)
@@ -141,74 +143,60 @@ vec2 rim(float a)
     }
     return vec2(r, -r * dot(n, v) / dot(n, u));
 }
-float orbit(float a) { return ORBIT.x * ORBIT.y / length(vec2(ORBIT.y * sin(a), ORBIT.x * cos(a))); }
-float bend(float t) { return 1.0 - (1.0 - t) * (1.0 - t); }
-vec2 onWay(vec3 from, float t)
-{
-    float a = from.x + from.y * bend(t);
-    return vec2(-sin(a), cos(a)) * mix(from.z, orbit(a), t);
-}
 float angle(vec2 p) { return atan(0.0007 - p.x, p.y); }
 
-// half as wide as the way is at t (0 its gate, 1 its piece)
-float wide(float t) { float a = max(1.0 - t / 0.42, 0.0), b = max((t - 0.62) / 0.38, 0.0); return 0.58 + 0.44 * a * a + 0.90 * b * b; }
-// how many of its own widths from the gate
-float along(float t, float length_)
-{
-    float a = max(1.0 - t / 0.42, 0.0), b = max((t - 0.62) / 0.38, 0.0);
-    return length_ * (1.72 * t - 0.74 * 0.14 * (1.0 - a * a * a) - 1.05 * 0.1267 * b * b * b);
-}
-
-struct Way { vec3 from; float len, off; vec3 tint; }; // the angle it starts at, how far it turns, where it starts
+// ---- the wormholes. t is how far along one is, 0 its gate and 1 where its last bend begins.
+// from: the angle of its gate and how far it turns (1 is all round), from how far of
+// the hole to how far; look: first, slim, long and all of universe.lua's curveOf; off:
+// how far this is from it, round the hole
+struct Way { vec4 from, look; float fade, off; vec3 tint; };
 Way way;
-vec3 glow;
-void W(vec3 from, float len, vec3 tint, vec4 at)
+vec3 glow, space_; // the light of all of them; what is behind the one that is here
+float bend(float t, float first) { return t * (first * (1.0 - t) * (1.0 - t) + t * (3.0 - 2.0 * t)); }
+float bending(float t, float first) { return (1.0 - t) * (first + (6.0 - 3.0 * first) * t); }
+// half as wide as it is at t
+float wide(float t, float slim) { float a = max(1.0 - t / slim, 0.0), b = max((t - 0.62) / 0.38, 0.0); return 0.58 + 0.44 * a * a + 0.22 * b * b; }
+// how many of its own widths from the gate
+float along(float t, vec4 look, float out_)
 {
-    float off = at.x - from.x - from.y * at.y;
-    off = abs(mod(off + PI, 2.0 * PI) - PI);
-    glow += tint * exp(-max(off * at.z - at.w, 0.0) * 2.6);
-    if (off < way.off) way = Way(from, len, off, tint);
+    float a = max(1.0 - t / look.y, 0.0), b = max((t - 0.62) / 0.38, 0.0);
+    return look.z * (1.72 * t - 0.2467 * look.y * (1.0 - a * a * a) - 0.0595 * b * b * b) + (out_ - look.z) * 0.41667 * t * t * t;
 }
 
-vec3 ways(vec2 p, vec3 c)
+// the one of the Linked Tasks, that comes to no piece, is lost from `fade` on
+float lost(float t, float fade) { t = clamp((t - fade) * 10.0, 0.0, 1.0); return 1.0 - t * t * (3.0 - 2.0 * t); }
+
+void W(vec4 from, vec4 look, float fade, vec3 tint, vec2 at)
 {
-    float r = length(p), a = angle(p), r0 = mix(6.2, 8.8, abs(sin(a))), t = (r - r0) / (orbit(a) - r0);
-    if (t < -0.10 || t > 1.04) return c;
-    way = Way(vec3(0.0), 0.0, 9.0, vec3(0.0)); glow = vec3(0.0);
-    float at = clamp(t, 0.0, 1.0);
-    vec4 look = vec4(a, bend(at), r * 0.94, wide(at));
-#define W(a, b, c, d, x, y, z) W(vec3(a, b, c), d, vec3(x, y, z), look);
-    WAYS
-#undef W
-    // the nearest place of its middle
-    vec2 m, d, e;
-    for (int i = 0; i < 3; i++) {
-        m = onWay(way.from, at);
-        d = (onWay(way.from, at + 0.004) - m) / 0.004;
-        e = p - m;
-        at = clamp(at + dot(e, d) / dot(d, d), 0.0, 1.0);
+    float t = (at.x - from.z) / (from.w - from.z);
+    if (t > -0.06 && t < 1.01) {
+        float here = clamp(t, 0.0, 1.0), off = abs(fract(at.y - from.x - from.y * bend(here, look.x)) - 0.5) * at.x * 2.0 * PI;
+        if (off < 3.4) {
+            glow += tint * exp(-max(off * 0.94 - wide(here, look.y), 0.0) * 2.6) * smoothstep(-0.06, 0.03, t) * (1.0 - smoothstep(-0.3, 0.3, at.x - from.w)) * lost(t, fade);
+            if (off < way.off) way = Way(from, look, fade, off, tint);
+        }
     }
-    m = onWay(way.from, at); e = p - m;
-    float speed = length(d); d /= speed;
-    float side = e.x * d.y - e.y * d.x, over = dot(e, d), R = wide(at), s = side / R;
-    float edge = abs(side) - R;
-    c += glow * 0.15 * smoothstep(-0.06, 0.03, t) * (1.0 - smoothstep(0.90, 1.0, t));
-    vec3 tint = way.tint, bright = mix(tint, vec3(1.0), 0.45);
-    float w = along(at, way.len) + over / R, last = along(1.0, way.len);
-    // it begins under its gate
-    float begun = smoothstep(-0.3, 0.6, over + at * speed) * (1.0 - smoothstep(0.92, 1.0, at)); // and is lost at its end (under its piece)
-    float run = fract(w / last * 1.5 + way.from.x * 1.7 - u_Time * 0.10);
+}
+
+// The tube over c, with what is `behind` its glass: how far this is from its middle
+// line and to which side, half its width here, how many widths from its gate it is,
+// of how many, and how much its rings are round (seen from above they bend to where
+// the tube goes down)
+vec3 tube(vec3 c, vec3 behind, float side, float R, float w, float last, float phase, float round_, vec3 tint, float begun)
+{
+    float s = side / R, edge = abs(side) - R;
+    float run = fract(w / last * 1.5 + phase * 10.7 - u_Time * 0.10);
     run = 0.5 * run * run * run * run * (1.0 - smoothstep(0.80, 1.0, run));
     if (edge < 0.0) {
-        float z = sqrt(max(0.0, 1.0 - s * s)), slope = sqrt(1.0 + 0.09 * s * s / max(1.0 - s * s, 0.02)), q = abs(s);
+        float z = sqrt(max(0.0, 1.0 - s * s)), slope = sqrt(1.0 + round_ * round_ * s * s / max(1.0 - s * s, 0.02)), q = abs(s);
         float turn_ = degrees(asin(clamp(s, -1.0, 1.0)));
         float seam = (mod(turn_ + 15.0, 30.0) - 15.0) * 0.01745 * R * max(z, 0.10);
         const float RIB = 0.55;
-        float u = w - 0.30 * z, v = w + 0.30 * z;
+        float u = w - round_ * z, v = w + round_ * z;
         float ring = (mod(u + RIB * 0.5, RIB) - RIB * 0.5) * R / slope, back = (mod(v + RIB * 0.5, RIB) - RIB * 0.5) * R / slope;
         float every = step(abs(mod(u + RIB * 2.0, RIB * 4.0) - RIB * 2.0), RIB * 0.5);
         float lit = 0.24 + 0.55 * q + 1.25 * run, near = clamp(R / 1.3, 0.35, 1.0);
-        vec3 glass = c * 0.55 + tint * (0.030 + 0.085 * s * s + 0.26 * s * s * s * s + run * (0.05 + 0.20 * s * s));
+        vec3 glass = behind * 0.55 + tint * (0.030 + 0.085 * s * s + 0.26 * s * s * s * s + run * (0.05 + 0.20 * s * s));
         glass += tint * (line(seam, 0.004) * 0.50 + exp(-abs(seam) * 13.0) * 0.12) * lit * near;
         glass += tint * (line(ring, 0.004 + 0.010 * every) * (0.55 + 0.40 * every) + exp(-abs(ring) * 9.0) * 0.14) * lit * near;
         glass += tint * line(back, 0.003) * 0.12 * q * near;
@@ -216,23 +204,91 @@ vec3 ways(vec2 p, vec3 c)
         glass += vec3(0.80, 0.86, 1.0) * (exp(-up * up) * 0.10 + exp(-low * low) * 0.05);
         c = mix(c, glass, begun);
     }
-    c = mix(c, bright * (0.80 + 0.5 * run), line(edge, 0.012) * begun);
-    return c;
+    return mix(c, mix(tint, vec3(1.0), 0.45) * (0.80 + 0.5 * run), line(edge, 0.012) * begun);
 }
 
-// where the first three of the level (left) and of the tasks (right) stand: a
-// ring of light, golden, silver or bronze, under the feet of each
-vec3 champions(vec2 p, vec3 c)
+vec3 ways(vec2 p, vec3 c)
 {
-    // (the game draws who stands on a tile a little up and to the left of it)
-    vec2 q = vec2(abs(p.x + 0.16) - 4.0, p.y + 0.06);
-    float first = length(q - vec2(0.0, -1.0)), second = length(q - vec2(1.0, 1.0)), third = length(q - vec2(0.0, 3.0));
-    float d = min(first, min(second, third));
-    if (d > 1.3) return c;
-    vec3 tint = d == first ? vec3(1.0, 0.80, 0.36) : d == second ? vec3(0.80, 0.86, 1.0) : vec3(0.95, 0.55, 0.32);
-    c += tint * (0.15 * exp(-max(d - 0.50, 0.0) * 5.0) + 0.10 * smoothstep(0.0, 0.50, d) * step(d, 0.50));
-    c = mix(c, mix(tint, vec3(1.0), 0.25), line(d - 0.50, 0.012));
-    return mix(c, tint, line(d - 0.58, 0.003) * 0.40);
+    vec2 at_ = vec2(length(p), angle(p) / (2.0 * PI) + 0.5);
+    way = Way(vec4(0.0), vec4(0.0), 1.0, 9.0, vec3(0.0)); glow = vec3(0.0);
+#define W(a, b, c, d, e, f, g, h, i, x, y, z) W(vec4(a, b, c, d), vec4(e, f, g, h), i, vec3(x, y, z), at_);
+    WAYS
+#undef W
+    c += glow * 0.15;
+    space_ = c;
+    float out_ = way.from.w - way.from.z, at = clamp((at_.x - way.from.z) / out_, 0.0, 1.0), turn = way.from.y * 2.0 * PI;
+    float slant = at_.x * turn * bending(at, way.look.x) / out_;
+    if (way.off > (wide(at, way.look.y) + 0.4) * sqrt(1.0 + slant * slant)) return c;
+    // the nearest place of its middle
+    vec2 d, e;
+    for (int i = 0; i < 3; i++) {
+        float a = way.from.x * 2.0 * PI + turn * bend(at, way.look.x), r = way.from.z + at * out_;
+        vec2 u = vec2(-sin(a), cos(a));
+        d = u * out_ + vec2(-u.y, u.x) * r * turn * bending(at, way.look.x);
+        e = p - u * r;
+        if (i < 2) at = clamp(at + dot(e, d) / dot(d, d), 0.0, 1.0);
+    }
+    float speed = length(d); d /= speed;
+    float side = e.x * d.y - e.y * d.x, over = dot(e, d), R = wide(at, way.look.y);
+    if (abs(side) > R + 0.05 || (at >= 1.0 && over > 0.12)) return c;
+    // (it begins under its gate)
+    float begun = smoothstep(-0.3, 0.6, over + at * speed) * lost(at, way.fade);
+    // (its own light goes on behind it to its last bend, where that one's begins)
+    vec3 behind = c + way.tint * 0.15 * smoothstep(-0.3, 0.3, at_.x - way.from.w);
+    return tube(c, behind, side, R, along(at, way.look, out_) + over / R, way.look.w, way.from.x, 0.30 - 0.60 * smoothstep(0.40, 1.0, at), way.tint, begun);
+}
+
+// the piece whose ground this may be, and the last bend of its wormhole: its radius
+// (less than 0 to the left), how far it turns, how many widths from the gate it
+// begins, of how many
+vec2 best; vec3 bestTint;
+vec4 last_; float phase_;
+vec2 far_; // how far it is (from a little to where its wormhole bends), and the next one: each by itself
+float mine; // how much of a piece's light is here: none any more where the next one's begins
+void P(vec2 p, vec2 at, vec4 bend_, float phase, vec3 tint)
+{
+    vec2 v = p - at - vec2(0.5 * sign(bend_.x), 2.0);
+    float far = dot(v, v);
+    if (far < far_.x) { far_ = vec2(far, far_.x); best = at; bestTint = tint; last_ = bend_; phase_ = phase; }
+    else far_.y = min(far_.y, far);
+}
+void nearest(vec2 p)
+{
+    far_ = vec2(1.0e5);
+#define P(x, y, a, b, c, d, e, r, g, b_) P(p, vec2(x, y), vec4(a, b, c, d), e, vec3(r, g, b_));
+    PIECES
+#undef P
+    mine = smoothstep(0.0, 2.4, sqrt(far_.y) - sqrt(far_.x));
+}
+
+// that bend, and the tube up to the well, d from where one lands: every one ends as
+// if it turned to the right (to the left it is the mirror of it)
+vec3 bend_(vec2 d, vec3 c, float ground)
+{
+    float to = sign(last_.x), big = abs(last_.x), whole = big * last_.y + TURN.x - TURN.y, side, s, lit = 1.0;
+    vec2 q = vec2(d.x * to, d.y), v = q - vec2(big, TURN.x);
+    if (v.x < 0.0 && v.y < 0.0) { // straight, at last
+        if (q.y < TURN.y || abs(q.x) > 2.5) return c;
+        side = -q.x; s = whole - q.y + TURN.y; lit = smoothstep(TURN.y, TURN.y + 1.0, q.y);
+    } else {
+        side = length(v) - big;
+        if (abs(side) > 3.4) return c;
+        s = big * (last_.y - mod(atan(v.y, -v.x), 2.0 * PI)); lit = smoothstep(-0.3, 0.3, s);
+        if (s < -0.3) return c;
+    }
+    float open = clamp((s - whole) / TURN.z + 1.0, 0.0, 1.0), R = 0.80 + 0.23 * open * open, edge = abs(side) - R;
+    if (edge > 2.6) return c;
+    // (what lies on the ground takes a little of the light round it)
+    vec3 shade = vec3(1.0 - ground * (edge < 0.0 ? 0.55 : 0.40 * exp(-edge * 5.0)));
+    vec3 light = bestTint * mine * exp(-max(edge, 0.0) * 2.6) * 0.15 * (1.0 - ground * 0.5) * lit;
+    vec3 under = c * shade + light;
+    if (s < 0.2) {
+        // over the end of what came here, and as that: one tube
+        if (edge < 0.03) under = c;
+        light += space_;
+    } else light = under;
+    if (edge > 0.05 || s < 0.0) return under;
+    return tube(under, light, side * to, R, last_.z + 1.25 * s - 0.2419 * open * open * open, last_.w, phase_, -0.30, bestTint, smoothstep(0.0, 0.10, s));
 }
 
 // the glass floor: rings that are the hole's near it and the rim's far from it, ribs drawn into it
@@ -292,7 +348,6 @@ vec3 mouth(vec2 d, float R, vec3 tint, vec3 c)
     return c;
 }
 
-vec2 best; vec3 bestTint;
 void G(vec2 p, vec2 g, vec3 tint) { if (dot(p - g, p - g) < dot(p - best, p - best)) { best = g; bestTint = tint; } }
 
 vec3 theHole(vec2 p, vec3 c)
@@ -317,9 +372,10 @@ vec3 theHole(vec2 p, vec3 c)
 }
 
 // the well in a piece: the end of its wormhole seen from above, and deep in it the hole it comes from
+const float WELL = 1.03;
 vec3 well(vec2 d, vec3 tint)
 {
-    const float R = 1.03;
+    const float R = WELL;
     float r = length(d), a = atan(d.y, d.x), x = r / R;
     vec3 bright = mix(tint, vec3(1.0), 0.36), c = vec3(0.010, 0.008, 0.022);
     float deep = -log(max(x, 0.02)) * 2.2, up = smoothstep(0.16, 1.0, x);
@@ -334,6 +390,8 @@ vec3 well(vec2 d, vec3 tint)
     return mix(c, vec3(0.010, 0.008, 0.022), smoothstep(R + 0.03, R + 0.06, r)) + tint * exp(-abs(r - R) * 8.0) * 0.16;
 }
 
+bool front; // is this where the tube lies on the ground? Then it is drawn after that (main)
+
 vec3 universe(vec2 p)
 {
     vec3 deep = space(p, player), c = deep;
@@ -345,23 +403,15 @@ vec3 universe(vec2 p)
         GATES
 #undef G
         if (dot(p - best, p - best) < 6.0) c = mouth(p - best, 0.93, bestTint, c);
-        c = theHole(p, champions(p, c));
+        c = theHole(p, c);
     } else {
         vec2 d = p - best, out_ = max(abs(d + vec2(0.0, 0.5)) - vec2(5.6, 2.8), 0.0);
-        c += bestTint * 0.085 * exp(-max(length(out_) - 2.6, 0.0) * 0.55);
-        d.y -= 2.0;
+        c += bestTint * mine * 0.085 * exp(-max(length(out_) - 2.6, 0.0) * 0.55);
+        if (!front) c = bend_(d, c, 0.0);
+        d.y -= TURN.y;
         if (dot(d, d) < 1.9) c = well(d, bestTint);
     }
     return c;
-}
-
-// the piece whose ground this may be
-void nearest(vec2 p)
-{
-    best = vec2(99.0); bestTint = vec3(0.0);
-#define P(x, y, r, g, b) G(p, vec2(x, y), vec3(r, g, b));
-    PIECES
-#undef P
 }
 
 void main()
@@ -381,6 +431,7 @@ void main()
             vec2 p = (vec2(v_TexCoord.x, 1.0 - v_TexCoord.y) * frame - hole - player) * (DIM.x - 3.0) / (AFTER.x - 3.0) + vec2(0.0, 2.0);
             player = vec2(0.0, 2.0);
             nearest(p);
+            front = false;
             gl_FragColor = vec4(temple ? universe(p) : space(p, player), 1.0);
             return;
         }
@@ -402,9 +453,11 @@ void main()
         thing += vec4(one, 1.0) * w.x * w.y * (1.0 - key(one, pixel));
     }
     if (thing.a > 0.0 && blank(thing.rgb)) thing = vec4(0.0);
-    nearest(p);
+    if (dot(p, p) < 200.0) { best = vec2(99.0); bestTint = vec3(0.0); } else nearest(p);
     vec3 c = vec3(0.0), its = bestTint;
-    vec2 well_ = p - best - vec2(0.0, 2.0);
+    vec2 landed = p - best, well_ = landed - vec2(0.0, TURN.y);
+    front = abs(landed.x) < 1.9 && landed.y > TURN.y && landed.y < 6.5;
+    float solid = smoothstep(0.30, 0.70, thing.a);
     if (thing.a < 0.999)
         c = universe(p);
     if (thing.a > 0.0) {
@@ -412,7 +465,13 @@ void main()
         // the well's light on the ground round it: less on what is bright by itself
         float lit = dot(ground, vec3(0.30, 0.59, 0.11));
         ground += (0.10 + ground) * its * 0.60 * (1.0 - 0.85 * smoothstep(0.25, 0.85, lit)) * exp(-max(length(well_) - 1.1, 0.0) * 2.2);
-        c = mix(c, ground, smoothstep(0.30, 0.70, thing.a));
+        c = mix(c, ground, solid);
+    }
+    if (front) {
+        // the tube comes up over the edge, and the well's lip lies on it
+        float lip = length(well_) - WELL;
+        c = mix(c, bend_(landed, c, solid), smoothstep(0.0, THIN, lip));
+        if (lip > 0.0) c = mix(c + its * exp(-lip * 8.0) * 0.16, mix(its, vec3(1.0), 0.36), line(lip, 0.020));
     }
     gl_FragColor = vec4(c, 1.0);
 }
