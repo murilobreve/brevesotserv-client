@@ -951,15 +951,29 @@ local function findRewardChest()
             end
         end
     end
-    return best
+    return best, bestDistance
 end
 
 -- "Pegar tudo": the reward chest's Collect (Canary's parseRewardChestCollect,
 -- client opcode 0xFF): every item of every reward bag goes to the loot
--- containers, as the quick loot, up to the server's rewardChestMaxCollectItems
-function collectRewards()
+-- containers, as the quick loot, up to the server's rewardChestMaxCollectItems.
+-- The bag in a boss's corpse is far from any chest: with none beside the
+-- player its window names itself, and the server gives what is in that bag
+function collectRewards(container)
     local protocol = g_game.getProtocolGame()
-    local chest = findRewardChest()
+    local chest, distance = findRewardChest()
+    local item = container and container:getContainerItem()
+    if protocol and item and item:getId() == REWARD_BAG_ID and (not chest or distance > 1) then
+        local msg = OutputMessage.create()
+        msg:addU8(0xFF)
+        msg:addU16(0xFFFF)
+        msg:addU16(0x40 + container:getId())
+        msg:addU8(0)
+        msg:addU16(REWARD_BAG_ID)
+        msg:addU8(0)
+        protocol:send(msg)
+        return
+    end
     if not protocol or not chest then
         modules.game_textmessage.displayFailureMessage(tr('Stand by the reward chest to collect your rewards.'))
         return
@@ -1144,7 +1158,7 @@ function onContainerOpen(container, previousContainer)
     local collectButton = containerWindow:recursiveGetChildById('collectButton')
     if collectButton then
         collectButton:setVisible(reward)
-        collectButton.onClick = collectRewards
+        collectButton.onClick = function() collectRewards(container) end
     end
     containerWindow:recursiveGetChildById('pageLabel'):setVisible(not reward)
 
