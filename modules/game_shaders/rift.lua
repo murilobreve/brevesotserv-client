@@ -374,10 +374,11 @@ local function onMove(player, pos, old)
         if not event or not old or placeOf(old) ~= place then
             look()
         end
-    elseif event then -- out of them
-        removeEvent(event)
-        event = nil
-        clear(map)
+    elseif event then
+        -- Out of them. The picture on the screen is still the old place's: without
+        -- its shader it would blink. The next look() takes it off, and until then
+        -- it changes nothing: it draws only its own place.
+        return
     elseif near(pos, TEMPLE, 12) then -- made before they are needed
         shaderFor(map, HOLE)
         shaderFor(map, WORMHOLE)
