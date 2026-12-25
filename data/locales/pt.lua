@@ -2843,7 +2843,6 @@ locale = {
     ["Mythos Menu"] = "Menu Mythos",
     ["More options"] = "Mais opções",
     ["More"] = "Mais",
-    ["Right click turns it on or off."] = "Clique direito liga ou desliga.",
     ["Click here"] = "Clique aqui",
     ["Auto cast"] = "Auto cast",
     ["Auto cast on"] = "Auto cast ligado",

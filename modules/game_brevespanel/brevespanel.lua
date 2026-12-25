@@ -352,7 +352,7 @@ local function styleTiles(waits)
             tile:setOpacity(usable(id) and 1 or 0.45)
             tile.state:setVisible(toggles[id] ~= nil and usable(id))
             tile.state:setOn(states[id] ~= nil and states[id].text == 'ON')
-            setTip(tile, toggles[id] and usable(id) and tr('Right click turns it on or off.') or entryTooltip(id))
+            setTip(tile, usable(id) and '' or entryTooltip(id)) -- (else it would lie over the names)
         end
     end
 end
@@ -513,6 +513,7 @@ end
 
 -- what an entry of the menu opens, and its tile
 local function openEntry(id)
+    g_tooltip.hide() -- (a tile's would stay half behind the window it opens)
     local target = ENTRY_OPENS[id]
     open((target and callbacks[target]) and target or id)
 end
