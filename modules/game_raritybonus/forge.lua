@@ -1821,6 +1821,11 @@ function forgeDismantle()
     if not entry or scrap <= 0 or busy() then
         return
     end
+    -- the item in use is not broken by a wrong click (the server refuses too)
+    if not entry.bag then
+        setStatus(tr('Take the item off before breaking it down.'), '#f75f5f')
+        return
+    end
     local slot, itemId = entry.slotId, entry.itemId
     local function go()
         local now = bySlot[slot]

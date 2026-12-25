@@ -807,23 +807,58 @@ function ApiJson.removeMultiAction(barId, buttonId, slotIndex)
     end
 end
 
-function ApiJson.removeHotkey(buttonId)
-    buttonId = tonumber(buttonId)
+-- a set keeps two lists of keys, one for each chat mode. A key that also
+-- answers while the player types (F1 to F12, with Ctrl or Alt) is the same in
+-- both: given in one only, it went back to the vocation's own on turning the
+-- chat on or off. A letter or a number belongs to Chat Off, where the player may
+-- want it on a slot that is on an F key with the chat on
+local function answersWhileTyping(keyCombo)
+    return keyCombo:find('Ctrl+', 1, true) ~= nil or keyCombo:find('Alt+', 1, true) ~= nil or
+        keyCombo:find('Cmd+', 1, true) ~= nil or keyCombo:find('Option+', 1, true) ~= nil or
+        keyCombo:find('F%d+') ~= nil
+end
+
+local function entriesForKey(keyCombo)
+    local chatOn = modules.game_console.isChatEnabled()
+    if chatOn or answersWhileTyping(keyCombo) then
+        return { getCurrentHotkeyEntries('chatOn') or {}, getCurrentHotkeyEntries('chatOff') or {} }
+    end
+    return { getCurrentHotkeyEntries('chatOff') or {} }
+end
+
+-- without `newKey` the slot is left with no key
+function ApiJson.removeHotkey(buttonId, newKey)
     if not buttonId then
         return
     end
 
-    local chatMode = modules.game_console.isChatEnabled() and 'chatOn' or 'chatOff'
-    local entries = getCurrentHotkeyEntries(chatMode)
+    -- (the id is text: as a number, slot "1.10" was slot 1.1)
+    local action = "TriggerActionButton_" .. buttonId
+    local chatOn = modules.game_console.isChatEnabled()
+    local entries = getCurrentHotkeyEntries(chatOn and 'chatOn' or 'chatOff')
     if not entries then
         return
     end
 
-    for index, data in ipairs(entries) do
-        if data["actionsetting"] and data["actionsetting"]["action"] and data["actionsetting"]["action"] ==
-            "TriggerActionButton_" .. buttonId then
+    local removed = {}
+    for index = #entries, 1, -1 do
+        local data = entries[index]
+        if data["actionsetting"] and data["actionsetting"]["action"] == action then
+            removed[data["keysequence"] or ''] = true
             table.remove(entries, index)
-            break
+        end
+    end
+
+    -- the F key stays with the chat on when the slot takes a letter for Chat Off
+    if newKey and not answersWhileTyping(newKey) then
+        return
+    end
+    local others = getCurrentHotkeyEntries(chatOn and 'chatOff' or 'chatOn') or {}
+    for index = #others, 1, -1 do
+        local data = others[index]
+        local key = data["keysequence"] or ''
+        if data["actionsetting"] and data["actionsetting"]["action"] == action and removed[key] and answersWhileTyping(key) then
+            table.remove(others, index)
         end
     end
 end
@@ -833,54 +868,88 @@ function ApiJson.clearHotkey(hotkey)
         return
     end
 
-    local chatMode = modules.game_console.isChatEnabled() and 'chatOn' or 'chatOff'
-    local entries = getCurrentHotkeyEntries(chatMode)
-    if not entries then
-        return
-    end
-
-    for index = #entries, 1, -1 do
-        local data = entries[index]
-        if isCustomAction(data) then
-            if data.keysequence == hotkey then
-                data.keysequence = ""
+    for _, entries in ipairs(entriesForKey(hotkey)) do
+        for index = #entries, 1, -1 do
+            local data = entries[index]
+            if isCustomAction(data) then
+                if data.keysequence == hotkey then
+                    data.keysequence = ""
+                end
+                if data.secondarySequence == hotkey then
+                    data.secondarySequence = ""
+                end
+            elseif data.keysequence == hotkey then
+                table.remove(entries, index)
             end
-            if data.secondarySequence == hotkey then
-                data.secondarySequence = ""
-            end
-        elseif data.keysequence == hotkey then
-            table.remove(entries, index)
         end
     end
 end
 
-function ApiJson.updateActionBarHotkey(actionName, hotkey)
-    if not actionName then
-        return
-    end
-
-    local chatMode = modules.game_console.isChatEnabled() and 'chatOn' or 'chatOff'
-    local entries = getCurrentHotkeyEntries(chatMode)
-    if not entries then
-        return
-    end
-
-    local found = false
-    for _, data in pairs(entries) do
+local function giveKey(entries, actionName, hotkey)
+    for _, data in ipairs(entries) do
         if data["actionsetting"] and data["actionsetting"]["action"] == actionName then
             data["keysequence"] = hotkey
-            found = true
-            break
+            return
         end
     end
+    entries[#entries + 1] = {
+        ["actionsetting"] = {
+            ["action"] = actionName
+        },
+        ["keysequence"] = hotkey
+    }
+end
 
-    if not found then
-        entries[#entries + 1] = {
-            ["actionsetting"] = {
-                ["action"] = actionName
-            },
-            ["keysequence"] = hotkey
-        }
+function ApiJson.updateActionBarHotkey(actionName, hotkey)
+    if not actionName or not hotkey then
+        return
+    end
+
+    for _, entries in ipairs(entriesForKey(hotkey)) do
+        giveKey(entries, actionName, hotkey)
+    end
+end
+
+-- the keys as the vocation's template left them: F1 to F12 on slots 1 to 12
+local function hasTemplateKeys(entries)
+    local count = 0
+    for _, data in ipairs(entries) do
+        local action = data.actionsetting and data.actionsetting.action or ''
+        local slot = action:match('^TriggerActionButton_(.+)$')
+        if slot and (data.keysequence or '') ~= '' then
+            if slot:match('^1%.(%d+)$') ~= data.keysequence:match('^F(%d+)$') then
+                return false
+            end
+            count = count + 1
+        end
+    end
+    return count == 12
+end
+
+-- once for each set: keys the player gave in one chat mode, before a key went
+-- to both, go to the other mode too when that one is as the template left it
+local function shareKeysOnce(set)
+    if set.keysShared then
+        return
+    end
+    set.keysShared = true
+    local on, off = set.chatOn or {}, set.chatOff or {}
+    local onStock, offStock = hasTemplateKeys(on), hasTemplateKeys(off)
+    if onStock == offStock then
+        return
+    end
+    local mine, stock = onStock and off or on, onStock and on or off
+    for _, data in ipairs(mine) do
+        local action = data.actionsetting and data.actionsetting.action or ''
+        local key = data.keysequence or ''
+        if action:match('^TriggerActionButton_') and key ~= '' and answersWhileTyping(key) then
+            for index = #stock, 1, -1 do
+                if stock[index].keysequence == key and not isCustomAction(stock[index]) then
+                    table.remove(stock, index)
+                end
+            end
+            giveKey(stock, action, key)
+        end
     end
 end
 
@@ -971,6 +1040,7 @@ function ApiJson.setCurrentHotkeySetName(name)
     end
 
     options.actionBarMappingsIndex = nil
+    shareKeysOnce(options.currentHotkeySet)
     return true
 end
 

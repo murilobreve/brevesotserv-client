@@ -95,8 +95,9 @@ end
 -- experience of a level at L, L = min(his level, the monster's + margin),
 -- in his own levels. `results`: the state's (levels, taper, margin, cut);
 -- `cut`: past the day's full tasks, results.cut of it (the server's
--- R.preview; its exact numbers come in the state's `xp`, xpBy, lvBy).
-function TaskTier.levelsRange(results, key, monsterLevel, cut)
+-- R.preview; its exact numbers come in the state's `xp`, xpBy, lvBy); `pay`:
+-- the share a shorter Linked step pays (the step's own `pay`), nil for all.
+function TaskTier.levelsRange(results, key, monsterLevel, cut, pay)
     local row = type(results) == 'table' and type(results.levels) == 'table' and results.levels[key]
     if type(row) ~= 'table' then
         return nil
@@ -104,7 +105,7 @@ function TaskTier.levelsRange(results, key, monsterLevel, cut)
     local player = g_game.getLocalPlayer()
     local mine = math.max(1, player and player:getLevel() or 1)
     local at = math.max(1, math.min(mine, math.floor((tonumber(monsterLevel) or mine) + (tonumber(results.margin) or 50))))
-    local factor = along(results.taper, at) * gap(at) / gap(mine) * (cut and (tonumber(results.cut) or 0.25) or 1)
+    local factor = along(results.taper, at) * gap(at) / gap(mine) * (cut and (tonumber(results.cut) or 0.25) or 1) * (tonumber(pay) or 1)
     return (tonumber(row.bronze) or 0) * factor, (tonumber(row.ouro) or 0) * factor
 end
 
@@ -123,8 +124,8 @@ end
 
 -- "1 a 2 levels" / "1 to 2 levels" (Latin-1), or ''; " (25%)" when `cut`
 -- (`unmarked`: a narrow card, where a line above says it)
-function TaskTier.levelsText(results, key, monsterLevel, cut, unmarked)
-    local low, high = TaskTier.levelsRange(results, key, monsterLevel, cut)
+function TaskTier.levelsText(results, key, monsterLevel, cut, unmarked, pay)
+    local low, high = TaskTier.levelsRange(results, key, monsterLevel, cut, pay)
     if not low then
         return ''
     end
@@ -136,8 +137,8 @@ function TaskTier.levelsText(results, key, monsterLevel, cut, unmarked)
 end
 
 -- the same, short (the Linked step list's column): "1-2 nív." / "1-2 lv"
-function TaskTier.levelsShort(results, key, monsterLevel, cut)
-    local low, high = TaskTier.levelsRange(results, key, monsterLevel, cut)
+function TaskTier.levelsShort(results, key, monsterLevel, cut, pay)
+    local low, high = TaskTier.levelsRange(results, key, monsterLevel, cut, pay)
     if not low then
         return ''
     end
