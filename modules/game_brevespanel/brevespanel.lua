@@ -56,8 +56,9 @@ local FEATURES = {
     { id = 'tasks', label = 'Free Task', icon = 'tasks', inside = 'trail',
       since = 16,
       news = 'You pick the monster and the difficulty: Normal, Hard or Insane. On the way you choose bonuses, and a boss with prizes waits at the end.' },
-    -- (from the hunt's portal straight to the temple: game_hunttasks)
-    { id = 'home', main = true, label = 'Back to town', icon = 'home' },
+    { id = 'rarity', main = true, tile = true, short = 'Market', label = 'Market of rarities', icon = 'market',
+      tip = 'Buy and sell rare items for gold.',
+      news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
 
     -- the challenges
     { id = 'bosses', label = 'Bosses', icon = 'bosses',
@@ -85,9 +86,9 @@ local FEATURES = {
       tip = 'Everything your rare items give you, added up.' },
     { id = 'chests', label = 'Chests', icon = 'gold',
       tip = 'Your chests, what each one can give and what brings the next.' },
-    { id = 'rarity', tile = true, label = 'Market', icon = 'market',
-      tip = 'Buy and sell rare items for gold.',
-      news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
+    -- (from the hunt's portal straight to the temple: game_hunttasks)
+    { id = 'home', short = 'To town', label = 'Back to town', icon = 'home',
+      tip = 'From the hunt back to the temple.' },
 
     -- the character
     -- (the board of the build, game_trama)
@@ -543,7 +544,7 @@ local function makeEntry(feature)
     local entry = g_ui.createWidget(feature.main and 'MythosMenuRow' or 'MythosMenuCell', parent)
     entry:setId(id)
     entry.icon:setImageSource(ART .. feature.icon .. '32')
-    entry.title:setText(tr(feature.label))
+    entry.title:setText(tr(not feature.main and feature.short or feature.label))
     entry.onClick = function() openEntry(id) end
     if feature.main then
         entry.switch.onClick = function()
