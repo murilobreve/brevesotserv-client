@@ -1,6 +1,6 @@
 // The Menu Mythos (brevespanel.lua): its gold button in the right panel, over
-// the Store, and the menu it opens beside the panel. The strip of pages below
-// (BrevesHubStrip) is of the windows.
+// the Store, with six tiles under it, and the menu it opens beside the panel.
+// The strip of pages below (BrevesHubStrip) is of the windows.
 
 // the light that breathes over what an introduction points at
 MythosMenuGlow < UIWidget
@@ -54,7 +54,82 @@ MythosMenuButton < UIButton
     margin-top: 1
     margin-right: 17
 
-// its strip in the right panel; game_mainpanel gives it `panelHeight`
+// ----------------------------------------------------------------- the tiles
+
+// one click to what matters most: its picture over its name. The point tells
+// whether it is on (the bot, its auto cast)
+MythosMenuTile < UIButton
+  change-cursor-image: true
+  cursor: pointer
+  focusable: false
+  background-color: #c9ae8000
+  $hover:
+    background-color: #c9ae8020
+  $pressed:
+    background-color: #c9ae8030
+
+  MythosMenuGlow
+    anchors.fill: parent
+
+  UIWidget
+    id: icon
+    size: 32 32
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 1
+    phantom: true
+
+  Label
+    id: title
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    text-auto-resize: true
+    font: verdana-11px-monochrome
+    color: #e6dfcf
+    phantom: true
+
+  UIWidget
+    id: state
+    size: 10 10
+    anchors.top: icon.top
+    anchors.left: icon.right
+    margin-left: -1
+    image-source: /images/mythos/dot_off
+    phantom: true
+    visible: false
+    $on:
+      image-source: /images/mythos/dot_on
+
+// the three dots: the whole menu. The number is how many of its things have
+// something waiting
+MythosMenuMore < MythosMenuTile
+  @onClick: modules.game_brevespanel.toggleMenu()
+
+  // (a little to the left and low, whole beside the number)
+  UIWidget
+    id: dots
+    size: 26 6
+    anchors.centerIn: icon
+    margin-left: -3
+    margin-top: 4
+    image-source: /images/mythos/dots
+    phantom: true
+
+  Label
+    id: badge
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-right: 2
+    size: 16 16
+    image-source: /images/mythos/dot_count
+    text-align: center
+    font: verdana-9px-bold
+    color: #ffffff
+    phantom: true
+    visible: false
+
+// the button's strip in the right panel; game_mainpanel gives it
+// `panelHeight` (brevespanel.lua: placeButton)
 MythosMenuPanel < PhantomMiniWindow
   id: mythosMenuPanel
   width: 176
@@ -62,25 +137,40 @@ MythosMenuPanel < PhantomMiniWindow
   &panelHeight: 40
   draggable: false
 
+  // the block of the tiles: its upper line runs behind the button
+  UIWidget
+    id: block
+    anchors.fill: parent
+    margin: 18 3 0 3
+    image-source: /images/mythos/menu_frame
+    image-border: 12
+    phantom: true
+
+    // a new player's: it breathes until he used the menu once
+    UIWidget
+      id: light
+      anchors.fill: parent
+      image-source: /images/mythos/menu_light
+      image-border: 20
+      phantom: true
+      visible: false
+
+    UIWidget
+      id: tiles
+      anchors.fill: parent
+      margin: 19 4 4 4
+      phantom: true
+      layout:
+        type: grid
+        cell-size: 53 47
+        cell-spacing: 2
+        num-columns: 3
+
   MythosMenuButton
     id: button
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.top: parent.top
-    margin-top: 6
-
-// "Clique aqui", its point to the button, until the menu is opened once
-MythosMenuHint < UIWidget
-  height: 28
-  image-source: /images/mythos/menu_hint
-  image-border-left: 6
-  image-border-right: 16
-  font: Verdana Bold-11px
-  color: #ffeec4
-  text-align: center
-  text-offset: -4 0
-  phantom: true
-  focusable: false
-  !text: tr('Click here')
+    margin-top: 4
 
 // ------------------------------------------------------------------ the menu
 
@@ -241,26 +331,10 @@ MythosMenuCell < UIButton
     margin-top: 4
     margin-left: -6
 
-// "Mais opcoes": a row like the ones over it, the dots for its icon, which
-// shows the rest under it. Its number is how many of them have something
-// waiting: as many as the red marks he sees when it opens
-MythosMenuDots < UIButton
-  height: 44
-  margin-top: 2
-  change-cursor-image: true
-  cursor: pointer
-  focusable: false
-  background-color: #c9ae8000
-  @onClick: modules.game_brevespanel.toggleMore()
-  $on:
-    background-color: #c9ae800e
-  $hover:
-    background-color: #c9ae801c
-  $pressed:
-    background-color: #c9ae802c
-
-  MythosMenuGlow
-    anchors.fill: parent
+// "Mais opcoes": the title of the grid under it, the dots for its icon
+MythosMenuDots < UIWidget
+  height: 32
+  phantom: true
 
   UIWidget
     id: dots
@@ -284,19 +358,16 @@ MythosMenuDots < UIButton
     phantom: true
     !text: tr('More options')
 
-  Label
-    id: badge
+  UIWidget
+    anchors.left: title.right
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
+    margin-left: 10
     margin-right: 10
-    size: 18 18
-    image-source: /images/mythos/dot_count
-    text-align: center
-    text-offset: -1 0
-    font: Verdana Bold-11px
-    color: #ffffff
+    margin-top: 1
+    height: 1
+    background-color: #a8875a80
     phantom: true
-    visible: false
 
 // days left of the VIP, or how to be one
 MythosMenuVip < UIButton
@@ -361,7 +432,6 @@ MythosMenu < UIWidget
     anchors.left: parent.left
     anchors.right: parent.right
     phantom: true
-    visible: false
     layout:
       type: grid
       cell-size: 70 60

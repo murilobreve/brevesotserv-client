@@ -23,7 +23,7 @@ local PANEL_CONSTANTS = {
         STORE = 1
     },
     MULTI_STORE_HEIGHT = 20,
-    HEIGHT_EXTRA_ONPANEL = -5,
+    HEIGHT_EXTRA_ONPANEL = -17,
     HEIGHT_EXTRA_SHRINK = 5
 }
 
@@ -45,6 +45,30 @@ local BUTTON_LEVEL = {
     trackerButton = 30, taskboardTrackerButton = 30, ProficiencyButton = 30, rewardWall = 30,
     imbuementTrackerButton = 50, wheelButton = 50, bossSlot = 50, bosstiary = 50, bosstiarytrackerButton = 50,
 }
+
+-- Buttons out of the panel until the player puts them there himself (Options,
+-- Interface, Control Buttons: "Available buttons"): each has another way, and
+-- the panel stays calm under the Menu Mythos (the owner, 2026-12-25: "deixar
+-- clean, mais claro"). One who arranged his buttons keeps his arrangement.
+local QUIET_BUTTONS = {
+    breves_healbot = true, -- the Bot tile and row of the Menu Mythos
+    controButtons = true, -- Options, Interface, Control Buttons
+    hotkeysWindowButton = true, -- Ctrl+K; Options, Hotkeys
+    spelllistButton = true, -- Alt+L
+    vipListButton = true, -- Ctrl+P; the list is open from the first login
+    QuestLogTracker = true, -- the Quest Log's own button
+    bossSlot = true, bosstiary = true, -- pages of the Cyclopedia
+    trackerButton = true, -- the button of its Bestiary page
+}
+
+local function arranged()
+    local config = g_settings.getNode('control_buttons')
+    return config ~= nil and config.buttons ~= nil and next(config.buttons) ~= nil
+end
+
+local function quietButton(id)
+    return QUIET_BUTTONS[id] == true and not arranged()
+end
 
 local function hiddenButton(id)
     if id == nil then
@@ -69,7 +93,7 @@ local function calculatePanelHeight(panel, max_icons_per_row)
         end
     end
     local rows = math.ceil(icon_count / max_icons_per_row)
-    local height = (rows * PANEL_CONSTANTS.ICON_HEIGHT) + (rows * 3)
+    local height = (rows * PANEL_CONSTANTS.ICON_HEIGHT) + (rows * 4)
     return height, icon_count
 end
 
@@ -185,7 +209,7 @@ local function createButton(id, description, image, callback, special, front, in
     button:setSize('20 20')
     button:setImageSource(image)
     button:setImageClip('0 0 20 20')
-    if hiddenButton(id) then
+    if hiddenButton(id) or quietButton(id) then
         button:setVisible(false)
     end
     button.onMouseRelease = function(widget, mousePos, mouseButton)
@@ -258,7 +282,7 @@ function optionsController:onGameStart()
             if optionsPanel then
                 for _, button in ipairs(optionsPanel:getChildren()) do
                     local id = button:getId()
-                    if hiddenButton(id) then
+                    if hiddenButton(id) or quietButton(id) then
                         button:setVisible(false)
                     elseif id and buttonConfigs[id] then
                         button:setVisible(buttonConfigs[id].visible)
@@ -503,7 +527,7 @@ function moveToAvailable()
 end
 
 function moveToDisplayed()
-    local availableList = optionPanel.panelAvailableButtons.displayedAvailableButtonsList
+    local availableList = optionPanel.optionControlButtonsScrollArea.panelAvailableButtons.displayedAvailableButtonsList
     local selectedItem = availableList:getFocusedChild()
 
     if not selectedItem then
@@ -614,12 +638,15 @@ function reset()
             if hiddenButton(id) then
                 button:setVisible(false)
             elseif id then
-                button:setVisible(true)
+                local shown = not quietButton(id)
+                button:setVisible(shown)
                 buttonConfigs[id] = {
-                    visible = true,
+                    visible = shown,
                     tooltip = button:getTooltip() or id
                 }
-                table.insert(buttonOrder, id)
+                if shown then
+                    table.insert(buttonOrder, id)
+                end
             end
         end
     end
