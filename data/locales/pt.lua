@@ -2014,6 +2014,7 @@ locale = {
     ["The best bid wins at the end; the market keeps %d%%. With no bid the item comes back to you."] = "O maior lance vence no fim; o mercado fica com %d%%. Sem lances o item volta para você.",
     ["Cancel the auction of %s and get the item back?"] = "Cancelar o leilão de %s e pegar o item de volta?",
     ["%d hours"] = "%d horas",
+    ["%d days"] = "%d dias",
     ["Your bid of %s gold on '%s' is the highest now."] = "Seu lance de %s gold em '%s' é o maior agora.",
     ["The bid must be at least %s gold."] = "O lance precisa ser de pelo menos %s gold.",
     ["'%s' is up for auction for %d hours, starting at %s gold."] = "'%s' está em leilão por %d horas, começando em %s gold.",
