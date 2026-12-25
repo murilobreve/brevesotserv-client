@@ -12,10 +12,11 @@ All of it clean: a circle, a thin ring, nothing else (the owner, 2026-12-24: "ma
 The portals, 24 frames each, are told apart by their shape alone (the owner, 2026-12-25): portal-<colour>.png a hunt's, a
 small hole with a thin ring; portal-gate-<colour>.png the one that leads to more portals, 2 x 2 tiles with eight small holes
 in orbit; portal-gold.png a quest's and portal-boss.png a boss's, an eclipse with its corona (gate and eclipse after
-src/gate.png and src/eclipse.png, generated); portal-small.png the great hole made small, to the temple. What is seen in
-them, a monster or a prize, the client draws (modules/game_tplabels). tube.png is the inside of the wormhole of the Linked Tasks, 16 x 16
-tiles that repeat along it, tube-west.png and tube-east.png its two ends. What moves in the city and in the wormhole beside
-these is the client's shader (game_shaders, rift.frag).
+src/gate.png and src/eclipse.png, generated); portal-small.png the great hole made small, to the temple, and
+portal-horizon.png a golden one, with its disc of light, to the events' room. What is seen in them, a monster or a prize, the
+client draws (modules/game_tplabels). tube.png is the inside of the wormhole of the Linked Tasks, 16 x 16 tiles that repeat
+along it, tube-west.png and tube-east.png its two ends. What moves in the city and in the wormhole beside these is the
+client's shader (game_shaders, rift.frag); glow.png and wave.png there are the light one comes out of a wormhole with.
 """
 import os
 import sys
@@ -195,6 +196,50 @@ def eclipse(light, deep):
     return np.vstack(out)
 
 
+def horizon():
+    """The way to the events' room (the server's tools/mapper/horizon.py): the golden hole of that room made small. Its disc of light is
+    seen nearly from its edge: the far side of it stands bent over the black, a thin line of it under it, and the near side
+    passes in front. The disc turns."""
+    x, y, r, a = disc(T)
+    y = y + .4
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    inner, out = 8.9, []
+    top = step(-.55, .75, -y / np.maximum(r, 1e-3))  # 1 over it, 0 under it
+    wide = 1.25 + 3.1 * top
+    # the near side: half an oval, thin, that ends in points left and right
+    reach = 15.6
+    along = np.clip(1 - (x / reach) ** 2, 0, 1)
+    band = (y - 1.2 - 2.5 * np.sqrt(along)) / (.35 + 1.05 * along)
+    lean = 1 - .16 * x / 16  # brighter where it comes to us
+    for f in range(TURNS):
+        turn = 2 * np.pi * f / TURNS / 4  # (four times the same round it: a quarter of a turn is a whole loop)
+        grain = .88 + .12 * np.cos(4 * (a - turn) + .5 * r)
+        away = (r - inner) / wide
+        ring = step(-.10, .10, away) * np.exp(-np.maximum(away, 0) ** 1.5 * 1.5) * (.62 + .38 * top)
+        front = np.exp(-band ** 2) * step(0, .30, along) * (.90 + .10 * np.cos(4 * (np.arcsin(np.clip(x / reach, -1, 1)) - turn)))
+        light = np.maximum(ring * grain, front) * lean
+        hot = np.clip(light, 0, 1)[..., None]
+        col = np.array((214, 112, 30), np.float32) * (1 - hot) + np.array((255, 214, 138), np.float32) * hot + np.array((0, 24, 70), np.float32) * hot ** 4
+        black = np.where(r < inner, 1, .50 * (1 - step(inner, inner + 5, r)))
+        alpha = np.maximum(np.clip(light * 1.35, 0, 1), black)
+        shown = np.where(light[..., None] > .02, col * np.clip(light * 1.5, 0, 1)[..., None], 0) + np.array((4, 3, 5), np.float32)
+        out.append(small(np.clip(shown, 0, 255), alpha))
+    return np.vstack(out)
+
+
+def lights():
+    """The light that comes out of a wormhole with who comes out of it (modules/game_shaders/rift.lua, which gives it the wormhole's
+    colour): how it shines in the mouth, and the ring of it that goes out over the ground."""
+    j, i = np.mgrid[0:256, 0:256]
+    r = np.hypot(i - 127.5, j - 127.5) / 127.5
+    glow = np.clip(1 - r, 0, 1) ** 1.7
+    wave = np.exp(-((r - .88) / .035) ** 2) + .30 * np.clip(r / .88, 0, 1) ** 5 * (r < .88)
+    for name, light in (('glow', glow), ('wave', wave * (1 - step(.95, 1, r)))):
+        picture = np.full((256, 256, 4), 255, np.uint8)
+        picture[..., 3] = np.clip(light * 255 + .5, 0, 255)
+        Image.fromarray(picture).save(os.path.join(HERE, '..', '..', 'modules', 'game_shaders', 'images', name + '.png'), optimize=True)
+
+
 def portals():
     """hunts, from weak to strong green, violet, red; gates to more portals, in the same three and blue; gold the great
     quests, red with a corona the bosses; and the great hole itself made small, with the temple deep in it, where it leads"""
@@ -209,6 +254,7 @@ def portals():
     x, y, r, a = disc(T)
     temple, much = beyond(x / 9.4, y / 9.4)  # with some black before the ring, as in the great one
     save('small', ringed(LIGHT['white'], 1.5, .7, temple * much * .85))
+    save('horizon', horizon())
 
 
 # the wormhole's drawing: its glass, a line on it, its rim, a plate of the way, the seam of the plates, the rail. The client's
@@ -395,6 +441,7 @@ def main():
             os.remove(os.path.join(OUT, name))
     Image.fromarray(np.clip(plain, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'void.png'), optimize=True)
     portals()
+    lights()
     wormhole()
     Image.new('RGBA', (T, T)).save(os.path.join(OUT, 'nothing.png'))
     size = 32 * T

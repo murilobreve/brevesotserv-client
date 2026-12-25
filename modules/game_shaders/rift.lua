@@ -12,29 +12,44 @@
 -- The hub has a second form, a universe (universe.lua, shaders/fragment/
 -- universe.frag): there the view is as wide as it goes, and one falls through
 -- its wormholes too. The server says which of the two the temple's hole leads to.
-local BEYOND = 'images/temple' -- what is seen deep in the great hole: the temple, 8 x 8 tiles from 601,1032
--- where the temple's small hole and the wormhole's way in stand
-local TEMPLE = { x = 611, y = 1040, z = 7 }
+-- Who comes out of a wormhole is thrown out of it with its light, a little later
+-- than the light itself (the owner, 2026-12-25: "a pessoa ter nocao que ela veio
+-- pelo buraco de minhoca").
+-- The temple's golden hole leads to the events' room (horizon.lua, shaders/
+-- fragment/horizon.frag), whose portals are holes of the same kind.
+-- the temple, and in it the small hole and the golden one
+local COURT = { x = 605, y = 1038, z = 7 }
+local TEMPLE, GOLDEN = { x = 611, y = 1040, z = 7 }, { x = 599, y = 1040, z = 7 }
 -- as in tools/custom-assets/build_props.py: BLACKHOLE + 64; the first step in
 -- WORMHOLE, 4 tiles after its beginning, and how far from there the last is
 local SOURCE = 'shaders/fragment/rift.frag'
-local HOLE = { x = 5500, y = 1040, z = 7, west = 70, east = 70, high = 70, source = SOURCE, beyond = true }
+-- (`beyond`: what is seen deep in the great hole: the temple, 8 x 8 tiles from 601,1032)
+local HOLE = { x = 5500, y = 1040, z = 7, west = 70, east = 70, high = 70, source = SOURCE, beyond = 'images/temple' }
 local WORMHOLE = { x = 5412, y = 1180, z = 7, west = 32, east = 208, high = 14, source = SOURCE, define = '#define WORMHOLE 176.0\n', name = ' - Wormhole' }
-local UNIVERSE = { x = UniverseMap.x, y = UniverseMap.y, z = UniverseMap.z, west = 92, east = 92, high = 64, source = 'shaders/fragment/universe.frag', beyond = true, whole = true, define = UniverseMap.define(TEMPLE), name = ' - Universe' }
+local UNIVERSE = { x = UniverseMap.x, y = UniverseMap.y, z = UniverseMap.z, west = 92, east = 92, high = 64, source = 'shaders/fragment/universe.frag', beyond = 'images/temple', whole = true, define = UniverseMap.define(TEMPLE), name = ' - Universe' }
+local HORIZON = { x = HorizonMap.x, y = HorizonMap.y, z = HorizonMap.z, west = 40, east = 40, high = 30, source = 'shaders/fragment/horizon.frag', beyond = 'images/events', whole = true, define = HorizonMap.define, name = ' - Horizon' }
+local PLACES = { HOLE, WORMHOLE, UNIVERSE, HORIZON }
 -- the ends of the ways (the server's hunt_hub.lua): the middle of each, how many
 -- tiles of it there are from there to each side, and where one stands once he
 -- is out. The tiles that take one have one of these items.
+-- (`into` and `from`: where the middle is for who falls and for who comes out,
+-- of one that stands far behind; `light`: a wormhole's, which comes out with him)
 local HOLES = UniverseMap.mouths()
+for _, hole in ipairs(HorizonMap.mouths()) do
+    HOLES[#HOLES + 1] = hole
+end
 for _, hole in ipairs({
     { x = TEMPLE.x, y = TEMPLE.y, z = 7, reach = 0, out = { x = 611, y = 1039, z = 7 } },
+    { x = GOLDEN.x, y = GOLDEN.y, z = 7, reach = 0, out = { x = 599, y = 1039, z = 7 } },
     { x = HOLE.x, y = HOLE.y, z = 7, reach = 1, out = { x = HOLE.x, y = HOLE.y + 2, z = 7 } },
     { x = UNIVERSE.x, y = UNIVERSE.y, z = 7, reach = 1, out = { x = UNIVERSE.x, y = UNIVERSE.y + 2, z = 7 } }
 }) do
     HOLES[#HOLES + 1] = hole
 end
-local TAKES = { [60524] = true, [60525] = true, [60534] = true }
+local TAKES = { [60524] = true, [60525] = true, [60534] = true, [60550] = true }
 local FALL = 430 -- ms: the server holds him in the hole for 400, and its answer has a way to come
 local RISE = 650 -- ms
+local EMERGE = 950 -- ms, out of a wormhole: its light first, then he
 local LOST = 1600 -- ms: nobody stays unseen for longer, whatever the server does
 local CHECK = 300 -- ms between two looks at the size of the view, only in the hub
 local MAKING = 5000 -- ms: a shader not made by then is one this card cannot make
@@ -52,9 +67,9 @@ local myStep -- the player's last one: { x, y }
 local arrived = 0 -- when he last came to a place not on foot
 local watching = false
 
--- the place of the three where `pos` is
+-- the place where `pos` is
 local function placeOf(pos)
-    for _, place in ipairs({ HOLE, WORMHOLE, UNIVERSE }) do
+    for _, place in ipairs(PLACES) do
         if pos and pos.z == place.z and pos.x >= place.x - place.west and pos.x <= place.x + place.east and math.abs(pos.y - place.y) <= place.high then
             return place
         end
@@ -91,16 +106,38 @@ local function shaderFor(map, place)
     if place.whole then
         name = string.format('%s %dx%d', name, after.width, after.height)
     end
+    local define, kind = place.define or '', ''
+    if type(define) == 'function' then
+        define, kind = define()
+        name = name .. kind
+    end
     if not asked[name] then
         asked[name] = g_clock.millis()
         g_shaders.createFragmentShaderFromCode(name, string.format('#define DIM vec2(%d.0, %d.0)\n#define AFTER vec2(%d.0, %d.0)\n#define HOLE vec2(%d.0, %d.0)\n#define SIDE %d.0\n%s%s',
-            size.width + 3, size.height + 3, after.width + 3, after.height + 3, place.x, place.y, mode == 2 and 64 or 32, mode == 1 and '#define CRISP\n' or '', place.define or '') .. source, false)
+            size.width + 3, size.height + 3, after.width + 3, after.height + 3, place.x, place.y, mode == 2 and 64 or 32, mode == 1 and '#define CRISP\n' or '', define) .. source, false)
         g_shaders.setupMapShader(name)
         if place.beyond then
-            g_shaders.addMultiTexture(name, resolvepath(BEYOND))
+            g_shaders.addMultiTexture(name, resolvepath(place.beyond))
         end
     end
     return g_shaders.getShader(name) and name or nil, g_clock.millis() - asked[name] > MAKING
+end
+
+-- in the temple, before they are needed: one after the other, or the game would
+-- stand still for all of them together
+local making
+local function makeAhead(index)
+    making = nil
+    local map, player = mapPanel(), g_game.getLocalPlayer()
+    local place = PLACES[index]
+    if not place or not map or not player or not near(player:getPosition(), COURT, 18) then
+        return
+    end
+    local name, failed = shaderFor(map, place)
+    if not name and not failed then
+        index = index - 1 -- (not made yet: it is asked again)
+    end
+    making = scheduleEvent(function() makeAhead(index + 1) end, 120)
 end
 
 -- (a picture is loaded as it is drawn: each in a single pixel, for a while)
@@ -168,12 +205,21 @@ end
 
 -- ------------------------------------------------- through the hole
 
+local function dropLights(crossing)
+    for _, light in ipairs(crossing and crossing.lights or {}) do
+        if not light:isDestroyed() then
+            light:destroy()
+        end
+    end
+end
+
 -- Who goes through is hidden meanwhile and a figure of him moves over the map:
 -- the way he is drawn there cannot be made smaller, turned and lost in the dark.
 local function finishCrossing(id)
     local done = crossings[id]
     crossings[id] = nil
     done.creature:setDrawable(true)
+    dropLights(done)
     -- (the map may be a picture behind: a moment with both, not with none)
     scheduleEvent(function()
         if not done.figure:isDestroyed() then
@@ -204,6 +250,24 @@ local function makeFigure(creature, map)
     return figure
 end
 
+-- a light over the map, under the figures: `picture` in the colour of the wormhole
+-- ("#rrggbb"), `white` of the way to white: on a pale ground only that reads as light
+local function makeLight(picture, colour, white, map)
+    colour = colour:gsub('%x%x', function(part)
+        part = tonumber(part, 16)
+        return string.format('%02x', math.floor(part + (255 - part) * white + 0.5))
+    end)
+    local light = g_ui.createWidget('UIWidget', map)
+    light:setPhantom(true)
+    light:setFocusable(false)
+    light:setImageSource(resolvepath(picture))
+    light:setImageSmooth(true)
+    light:setImageColor(colour)
+    light:setOpacity(0)
+    map:lowerChild(light)
+    return light
+end
+
 local function smooth(from, to, value)
     local t = math.max(0, math.min(1, (value - from) / (to - from)))
     return t * t * (3 - 2 * t)
@@ -223,6 +287,28 @@ local function stepOf(pos, old)
     return old and near(old, pos, 1) and { x = pos.x - old.x, y = pos.y - old.y } or nil
 end
 
+-- The light of a wormhole as somebody comes out of it: it rises in its mouth, the
+-- middle of it nearly white, and from there a ring goes out over the ground. x, y:
+-- where the mouth is, from the middle of the view.
+local function drawLights(crossing, t, map, x, y)
+    local rect, tile = map:getRect(), modules.game_interface.getMapTileSize()
+    local function put(light, radius, seen)
+        local side = math.max(2, math.floor(2 * radius * tile + 0.5))
+        light:setRect({ x = math.floor(rect.x + rect.width / 2 + x * tile - side / 2 + 0.5), y = math.floor(rect.y + rect.height / 2 + y * tile - side / 2 + 0.5), width = side, height = side })
+        light:setOpacity(seen)
+    end
+    for _, light in ipairs(crossing.lights) do
+        if light:isDestroyed() then
+            return
+        end
+    end
+    local glow, core, wave = unpack(crossing.lights)
+    put(glow, 1.6 + 1.1 * smooth(0, 0.35, t), 0.90 * smooth(0, 0.16, t) * (1 - smooth(0.30, 0.95, t)))
+    put(core, 1.0 + 0.3 * smooth(0, 0.30, t), 0.90 * smooth(0, 0.14, t) * (1 - smooth(0.18, 0.70, t)))
+    local gone = math.max(0, math.min(1, (t - 0.10) / 0.72))
+    put(wave, 0.8 + 2.6 * (1 - (1 - gone) ^ 2.2), 0.90 * smooth(0, 0.10, gone) * (1 - gone) ^ 1.15)
+end
+
 -- A figure is drawn in a square of 2 x 2 tiles, he stands in the lower right one;
 -- it is made smaller and turned round this point of the square, his chest.
 local CHEST = 44 / 64
@@ -233,7 +319,7 @@ local function drawCrossing(crossing, now)
     -- (a slow picture, as the first one of a new place, takes nothing of it away)
     crossing.passed = crossing.passed + math.min(40, now - crossing.last)
     crossing.last = now
-    local t = math.min(1, crossing.passed / (crossing.rising and RISE or FALL))
+    local t = math.min(1, crossing.passed / (not crossing.rising and FALL or crossing.lights and EMERGE or RISE))
     if not map or figure:isDestroyed() or now - crossing.begun > LOST or crossing.rising and t == 1 then
         return false
     end
@@ -246,8 +332,14 @@ local function drawCrossing(crossing, now)
 
     -- how far he is from where he stands (0) to the middle of the hole (1), his
     -- size, how much he is turned and how much of him is seen
-    local far, size, turn, seen
+    local far, size, turn, seen, hop = nil, nil, nil, nil, 0
+    local middle = crossing.rising and hole.from or not crossing.rising and hole.into or hole
     if crossing.rising then
+        if crossing.lights then
+            drawLights(crossing, t, map, middle.x - hereX, middle.y - hereY)
+            t = math.max(0, math.min(1, (t - 0.20) / 0.72))
+            hop = 0.38 * math.sin(math.pi * t) -- (thrown out: he comes down on his feet)
+        end
         far = (1 - t) ^ 3
         size = 1 - 0.88 * far
         turn = -50 * far
@@ -262,8 +354,8 @@ local function drawCrossing(crossing, now)
     local kind = g_things.getThingType(creature:getOutfit().type, ThingCategoryCreature)
     local offX, offY = kind and kind:getDisplacementX() or 0, kind and kind:getDisplacementY() or 0
     local chest = CHEST * 64 - 32 - 16
-    x = (x + (chest - offX) / 32) * (1 - far) + hole.x * far - hereX
-    y = (y + (chest - offY) / 32) * (1 - far) + hole.y * far - hereY
+    x = (x + (chest - offX) / 32) * (1 - far) + middle.x * far - hereX
+    y = (y + (chest - offY) / 32) * (1 - far) + middle.y * far - hereY - hop
 
     local tile = modules.game_interface.getMapTileSize()
     local rect, side = map:getRect(), 2 * tile * size
@@ -299,15 +391,24 @@ local function startCrossing(creature, hole, rising, step)
         return
     end
     local figure = crossings[id] and crossings[id].figure
+    dropLights(crossings[id]) -- (he goes in again before he is quite out)
     if not figure or figure:isDestroyed() then
         figure = makeFigure(creature, map)
     end
+    local lights
+    if rising and hole.light then
+        -- (each goes under all that is there: the ring over the glow)
+        lights = {}
+        lights[3] = makeLight('images/wave', hole.light, 0.6, map)
+        lights[2] = makeLight('images/glow', hole.light, 0.85, map)
+        lights[1] = makeLight('images/glow', hole.light, 0.3, map)
+    end
     local now = g_clock.millis()
-    crossings[id] = { creature = creature, hole = hole, rising = rising, step = step, begun = now, last = now, passed = 0, figure = figure }
+    crossings[id] = { creature = creature, hole = hole, rising = rising, step = step, begun = now, last = now, passed = 0, figure = figure, lights = lights }
     creature:setDrawable(false)
     if creature:isLocalPlayer() then
         -- a key still held would only be refused, or walk him right back in
-        creature:lockWalk(rising and RISE * 0.6 or FALL + 200)
+        creature:lockWalk(not rising and FALL + 200 or lights and EMERGE * 0.66 or RISE * 0.6)
     end
     if not drawing then
         drawCrossings()
@@ -347,9 +448,14 @@ local function cross(player, pos, old)
         if not mine or mine.rising or mine.hole ~= hole then
             startCrossing(player, hole, false)
         end
-    elseif old and not myStep and holeBefore(pos) then
-        startCrossing(player, holeBefore(pos), true)
-    elseif mine and not mine.rising then
+        return
+    end
+    -- (a portal of the events lets one who may not go in out again right there)
+    local back = mine and not mine.rising and mine.hole.out and near(pos, mine.hole.out, 0) and mine.hole
+    local before = back or old and not myStep and holeBefore(pos)
+    if before then
+        startCrossing(player, before, true)
+    elseif mine and (not mine.rising or old and not myStep) then
         finishCrossing(player:getId()) -- taken somewhere else, or not let in
     end
 end
@@ -394,7 +500,7 @@ local function onMove(player, pos, old)
         return
     end
     local place = placeOf(pos)
-    watchOthers(near(pos, TEMPLE, 12) or place ~= nil and place ~= WORMHOLE)
+    watchOthers(near(pos, COURT, 18) or place ~= nil and place ~= WORMHOLE)
     cross(player, pos, old)
     if not place or not place.whole then
         modules.game_interface.showWhole(false) -- (at once: it would jump under who is already there)
@@ -408,10 +514,10 @@ local function onMove(player, pos, old)
         -- its shader it would blink. The next look() takes it off, and until then
         -- it changes nothing: it draws only its own place.
         return
-    elseif near(pos, TEMPLE, 12) then -- made before they are needed
-        shaderFor(map, HOLE)
-        shaderFor(map, UNIVERSE)
-        shaderFor(map, WORMHOLE)
+    elseif near(pos, COURT, 18) then
+        if not making then
+            makeAhead(1)
+        end
         loadFloor(map)
     end
 end
@@ -432,12 +538,17 @@ end
 
 -- The way by the mouse goes round every teleport, so a click on the middle of
 -- the great hole found no way, nor one on the far side of a wormhole: it walks
--- to the edge that is nearest instead (any part of them takes one).
+-- to the edge that is nearest instead (any part of them takes one). On the black
+-- hole of the events' room (`wide`), which stands over the void: to its way in.
 local engineWalk
 local function walk(player, destination, ...)
     local from = player:getPosition()
     for _, hole in ipairs(destination and from and placeOf(destination) and HOLES or {}) do
-        local r = hole.reach
+        local r, wide = hole.reach, hole.wide
+        if wide and destination.z == hole.z and destination.x >= wide[1].x and destination.x <= wide[2].x and destination.y >= wide[1].y and destination.y <= wide[2].y then
+            destination = { x = hole.x, y = hole.y, z = hole.z }
+            break
+        end
         if from.z == hole.z and near(destination, hole, r) then
             destination = {
                 x = math.max(hole.x - r, math.min(hole.x + r, from.x)),
@@ -464,10 +575,12 @@ function terminateRift()
     watchOthers(false)
     disconnect(LocalPlayer, { onPositionChange = onMove, onCancelWalk = onCancelWalk })
     disconnect(g_game, { onGameStart = onStart, onGameEnd = onEnd })
-    if event then
-        removeEvent(event)
-        event = nil
+    for _, one in ipairs({ event or false, making or false }) do
+        if one then
+            removeEvent(one)
+        end
     end
+    event, making = nil, nil
     local map = mapPanel()
     if map then
         clear(map)

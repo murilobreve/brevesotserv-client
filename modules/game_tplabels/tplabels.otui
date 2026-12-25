@@ -14,6 +14,10 @@ TeleportPlate < TeleportLabel
   background-color: #0b0e14b8
   padding: 3 8 3 8
 
+// over the champions of the events' room
+TeleportTitle < TeleportLabel
+  color: #ffe2b0
+
 // the way to the player's own Linked Task: only words, over and under it
 TeleportOwn < UIWidget
   width: 160
@@ -42,6 +46,35 @@ TeleportOwn < UIWidget
     height: 14
     font: verdana-11px-rounded
     color: #f0e6d0
+    text-align: center
+    phantom: true
+    focusable: false
+
+// under a portal of the events' room: its name, and the hour of the next one
+TeleportEvent < UIWidget
+  phantom: true
+  focusable: false
+  opacity: 0
+
+  UILabel
+    id: title
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    font: verdana-11px-rounded
+    color: #ffffff
+    text-auto-resize: true
+    text-align: center
+    phantom: true
+    focusable: false
+
+  UILabel
+    id: hour
+    anchors.top: title.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 2
+    font: verdana-11px-rounded
+    color: #ffd9a0
+    text-auto-resize: true
     text-align: center
     phantom: true
     focusable: false

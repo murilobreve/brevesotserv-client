@@ -138,6 +138,11 @@ def universe_props():
     ]
 
 
+def horizon_props():
+    """the way from the temple to the events' room (the server's tools/mapper/horizon.py): a small black hole with its disc of light"""
+    return [{'id': 60550, 'name': 'black hole', 'ref': 22761, 'file': 'blackhole/portal-horizon', 'pattern': (1, 1), 'at': (0, 0), 'frames': 24, 'phase': 120, 'light': (4, 210)}]
+
+
 PROPS = [
     # (the Truco tavern's yellow bar table, 60150, was tried here and taken
     # back on 2026-11-30: the owner, "ta muito ruim esquece")
@@ -174,7 +179,7 @@ PROPS = [
     # number (`height`: how high the champion stands), and the ring of chain that is the portal of the Linked Tasks. Drawn in the game's
     # angle by formula, then painted by an image model beside official sprites (the owner, 2026-12-24)
     {'id': 60470 + n, 'name': 'winner\'s pedestal', 'ref': 477, 'file': 'podium-%d' % (n + 1), 'height': height} for n, height in enumerate((22, 18, 15))
-] + pitch_props() + blackhole_props() + universe_props()
+] + pitch_props() + blackhole_props() + universe_props() + horizon_props()
 
 
 def picture_of(prop):
