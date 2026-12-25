@@ -282,7 +282,7 @@ function assignHotkey(button)
         end
 
         if lastHotkey ~= "" and lastHotkey ~= hotkey then
-            ApiJson.removeHotkey(button:getId())
+            ApiJson.removeHotkey(button:getId(), hotkey)
             unbindHotkey(lastHotkey)
         end
 

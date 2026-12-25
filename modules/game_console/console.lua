@@ -450,6 +450,9 @@ function switchChat(enabled)
         consoleToggleChat:setTooltip(tr('Enable chat mode'))
         Keybind.setChatMode(CHAT_MODE.OFF)
     end
+    if g_game.isOnline() and modules.game_actionbar and modules.game_actionbar.refreshHotkeys then
+        modules.game_actionbar.refreshHotkeys()
+    end
     applyChatSize()
 end
 
