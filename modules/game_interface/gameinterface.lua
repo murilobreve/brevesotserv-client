@@ -2030,26 +2030,66 @@ function moveOnMap(widget, left, top)
     end
 end
 
-function setMapZoom(value)
-    local zoom = MAP_ZOOMS[value] or MAP_ZOOMS.medium
+-- A place that is meant to be seen whole (the hunts' universe, game_shaders/
+-- rift.lua): while the player is there the view is the widest of the three,
+-- whatever he chose, and then it is his own again.
+local wholeView -- { zoom = as near as he had it, usual = the tiles he saw then }
+
+local function applyMapZoom(value)
+    local zoom = wholeView and MAP_ZOOMS.wide or MAP_ZOOMS[value] or MAP_ZOOMS.medium
     MAP_VISIBLE_WIDTH = zoom.width
     MAP_VISIBLE_HEIGHT = zoom.height
     if not gameMapPanel then
         return
+    end
+    -- (first the limit: the engine keeps the zoom under it)
+    if limitedZoom and not g_game.isGM() then
+        gameMapPanel:setMaxZoomOut(MAP_VISIBLE_HEIGHT)
     end
     gameMapPanel:setZoom(MAP_VISIBLE_HEIGHT)
     gameMapPanel:setVisibleDimension({
         width = MAP_VISIBLE_WIDTH,
         height = MAP_VISIBLE_HEIGHT
     })
-    if limitedZoom and not g_game.isGM() then
-        gameMapPanel:setMaxZoomOut(MAP_VISIBLE_HEIGHT)
-    end
+end
+
+function setMapZoom(value)
+    applyMapZoom(value)
     -- a new row count changes the size "don't stretch/shrink" keeps
-    if g_game.isOnline() then
+    if gameMapPanel and g_game.isOnline() then
         updateStretchShrink()
     end
     applyMapFocus()
+end
+
+function showWhole(whole)
+    if not gameMapPanel or whole == (wholeView ~= nil) then
+        return
+    end
+    local zoom = wholeView and wholeView.zoom
+    wholeView = whole and { zoom = gameMapPanel:getZoom(), usual = gameMapPanel:getVisibleDimension() } or nil
+    applyMapZoom(modules.client_options.getOption('mapZoom'))
+    if zoom and zoom < MAP_VISIBLE_HEIGHT then
+        gameMapPanel:setZoom(zoom)
+    end
+    applyMapFocus()
+end
+
+---The tiles he sees where the view is his own.
+function getUsualDimension()
+    return wholeView and wholeView.usual or gameMapPanel:getVisibleDimension()
+end
+
+---How many tiles the whole view has in this window (UIMap::updateFillView).
+function getWholeDimension()
+    local wide = MAP_ZOOMS.wide
+    if currentViewMode == 0 or gameMapPanel:getHeight() <= 0 then
+        return wide
+    end
+    local width, height = gameMapPanel:getWidth(), gameMapPanel:getHeight()
+    local columns = math.ceil(width / math.min(width / wide.width, height / wide.height) - 0.01)
+    columns = columns % 2 == 0 and columns + 1 or columns
+    return { width = math.max(wide.width, math.min(27, columns)), height = wide.height }
 end
 
 function setupViewMode(mode)

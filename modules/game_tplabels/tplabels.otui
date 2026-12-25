@@ -98,7 +98,7 @@ TeleportHole < UIWidget
     anchors.top: parent.verticalCenter
     anchors.horizontalCenter: parent.horizontalCenter
     font: verdana-11px-rounded
-    color: #dfe5ee
+    color: #ffffff
     text-auto-resize: true
     text-align: center
     phantom: true

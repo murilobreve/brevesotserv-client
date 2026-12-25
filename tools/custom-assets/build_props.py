@@ -41,6 +41,8 @@ AREA_64 = 64
 # official thing that behaves otherwise)
 BLACKHOLE = (5436, 976)  # the map position of the first tile of draw_blackhole.py's picture
 WORMHOLE = (5408, 1172, 5592)  # and of the wormhole's inside, and where its east end begins
+UNIVERSE = (5500, 1360)  # the middle of the hub of the hunts as a universe, and from there its thirteen pieces
+PIECES = ((-62, -5), (-50, -25), (-30, -37), (-7, -42), (17, -40), (39, -33), (57, -17), (62, 5), (50, 25), (30, 37), (7, 42), (-17, 40), (-39, 33))
 TRUCO_SETS = ('school', 'yellow', 'red', 'checked')
 POKER_SETS = ('green', 'red')
 
@@ -118,6 +120,24 @@ def blackhole_props():
     ]
 
 
+def universe_props():
+    """the other hub of the hunts (the server's tools/mapper/universe.py lays it): 60534 a wormhole's end, nothing to see on it (the
+    client's shader draws it, modules/game_shaders), 60535 the floor of glass and 60549 the space where nobody walks, both of the one
+    flat colour that the shader takes for its own, and 60536-60548 what the tiles of the map cannot show of the thirteen pieces of
+    the world: their broken edges, the rock under them, loose stones (the server's tools/mapper/pieces.py draws them)."""
+    x, y = UNIVERSE
+    over = {'ref': 4531, 'name': 'the void', 'set': {'clip': True, 'unmove': True, 'ignore_look': True}}
+    ground = {'ref': 4526, 'file': 'universe/space', 'drop': ['automap']}
+    return [
+        {'id': 60534, 'name': 'wormhole', 'ref': 22761, 'file': 'blackhole/nothing'},
+        {'id': 60535, 'name': 'glass over the void', **ground, 'set': {'unmove': True}},
+        {'id': 60549, 'name': 'the void', **ground, 'set': {'unmove': True, 'unpass': True}},
+    ] + [
+        {'id': 60536 + n, **over, 'file': 'universe/piece-%02d' % (n + 1), 'pattern': (32, 32), 'at': (x + a - 16, y + b - 16)} for n, (a, b) in enumerate(PIECES)
+        if os.path.exists(os.path.join(ART, 'props', 'universe', 'piece-%02d.png' % (n + 1)))
+    ]
+
+
 PROPS = [
     # (the Truco tavern's yellow bar table, 60150, was tried here and taken
     # back on 2026-11-30: the owner, "ta muito ruim esquece")
@@ -154,7 +174,7 @@ PROPS = [
     # number (`height`: how high the champion stands), and the ring of chain that is the portal of the Linked Tasks. Drawn in the game's
     # angle by formula, then painted by an image model beside official sprites (the owner, 2026-12-24)
     {'id': 60470 + n, 'name': 'winner\'s pedestal', 'ref': 477, 'file': 'podium-%d' % (n + 1), 'height': height} for n, height in enumerate((22, 18, 15))
-] + pitch_props() + blackhole_props()
+] + pitch_props() + blackhole_props() + universe_props()
 
 
 def picture_of(prop):
