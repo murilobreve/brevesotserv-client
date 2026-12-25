@@ -75,6 +75,11 @@ function bonusInLanguage(text)
     end
     local value, label = text:match('^([%+%-]?[%d%.,]+%%?%s+)(.+)$')
     local known = PT[(label or text):lower()]
+    -- a spell's own damage: "Exori Gran Ico Damage"
+    local spell = not known and (label or text):match('^(Ex%l+.-) Damage$')
+    if spell then
+        return (value or '') .. 'Dano de ' .. spell
+    end
     if not known then
         return text
     end

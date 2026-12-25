@@ -4,20 +4,18 @@
 -- is enforced on the server, this window only displays and asks.
 
 local MARKET_OPCODE = 120
-local FRAME_SIZE = 34
 
 -- one entry per rarity grade the server writes into rar_rarity
 local RARITIES = {
-    none      = { label = 'Common',    color = '#c8c8c8', frame = 0 },
-    uncommon  = { label = 'Communis',  color = '#63c08a', frame = 1 },
-    rare      = { label = 'Rarus',     color = '#4f8fe8', frame = 2 },
-    epic      = { label = 'Praeclarus',color = '#a679e6', frame = 3 },
-    legendary = { label = 'Legendarius',color = '#e2a443', frame = 4 },
-    mythic    = { label = 'Mythicus',  color = '#e8e4ff', frame = 5 },
-    -- a unique item (the server's scripts/rarity/unique.lua): frames.png has
-    -- its frame seventh; its icon carries its own shader (entry.shader,
-    -- "Unique - <key>", drawn by applyFrame as any other)
-    unique    = { label = 'Unicus',    color = '#ff6a2c', frame = 6 },
+    none      = { label = 'Common',    color = '#c8c8c8' },
+    uncommon  = { label = 'Communis',  color = '#63c08a' },
+    rare      = { label = 'Rarus',     color = '#4f8fe8' },
+    epic      = { label = 'Praeclarus',color = '#a679e6' },
+    legendary = { label = 'Legendarius',color = '#e2a443' },
+    mythic    = { label = 'Mythicus',  color = '#e8e4ff' },
+    -- a unique item (the server's scripts/rarity/unique.lua): its icon carries
+    -- its own shader (entry.shader, "Unique - <key>")
+    unique    = { label = 'Unicus',    color = '#ff6a2c' },
 }
 
 local ELEMENT_COLORS = {
@@ -39,11 +37,6 @@ local CATEGORIES = {
     { key = 'other', label = 'Other' },
 }
 
--- what a category is called on one item (the card's "type" line)
-local CATEGORY_NAMES = {
-    weapon = 'Weapon', shield = 'Shield', armor = 'Body armor', jewelry = 'Ring or amulet', other = 'Other item',
-}
-
 -- the grade quick filter over the list: a chip each
 local GRADE_CHIPS = {
     { key = nil, label = 'All grades', width = 72 },
@@ -51,19 +44,12 @@ local GRADE_CHIPS = {
     -- { key = 'unique' }: off with the unique items (the server's RarityUniques.enabled)
 }
 
+-- the last one shows the auctions alone, the closest to the end first
 local SORTS = {
     { key = 'newest', label = 'Newest first' },
     { key = 'price_asc', label = 'Lowest price' },
     { key = 'price_desc', label = 'Highest price' },
-    { key = 'ending', label = 'Ending soon' },
-    { key = 'oldest', label = 'Oldest first' },
-}
-
--- fixed prices, auctions or both (custom_market.lua: request.kind)
-local KINDS = {
-    { key = nil, label = 'Price and auction' },
-    { key = 'fixed', label = 'Fixed price' },
-    { key = 'auction', label = 'Auctions' },
+    { key = 'ending', label = 'Auctions', kind = 'auction' },
 }
 
 -- where a sellable item is (custom_market.lua findSellableCandidates)
@@ -91,19 +77,22 @@ local function formatNumber(value)
     return comma_value(math.floor(tonumber(value) or 0))
 end
 
--- 8000 -> "8k", 21500 -> "21,5k", 1200000 -> "1,2kk" (as the Tasks window)
+-- 8000 -> "8k", 21500 -> "21,5k", 1250000 -> "1,25kk"
 local function goldShort(value)
-    value = tonumber(value) or 0
-    local function short(v, unit)
-        local text = (math.floor(v * 10 + 0.5) % 10 == 0) and string.format('%d', math.floor(v + 0.5)) or oneDecimal(math.floor(v * 10) / 10)
-        return text .. unit
-    end
+    value = math.floor(tonumber(value) or 0)
+    local unit, size, digits = '', 1, 0
     if value >= 1000000 then
-        return short(value / 1000000, 'kk')
+        unit, size, digits = 'kk', 1000000, 2
     elseif value >= 1000 then
-        return short(value / 1000, 'k')
+        unit, size, digits = 'k', 1000, 1
+    else
+        return formatNumber(value)
     end
-    return formatNumber(value)
+    -- cut, not rounded: a price never reads as more than it is
+    local steps = 10 ^ digits
+    local text = string.format('%.' .. digits .. 'f', math.floor(value * steps / size) / steps):gsub('%.?0+$', '')
+    local _, decimal = localeSeparators()
+    return text:gsub('%.', decimal) .. unit
 end
 
 local function rarityOf(key)
@@ -125,28 +114,22 @@ local function setStatus(text, ok)
     window.status:setColor(ok == false and '#f75f5f' or '#60f860')
 end
 
-local function applyFrame(frame, entry, size)
-    local rarity = rarityOf(entry.rarity)
-    frame:setImageClip(string.format('%d 0 %d %d', rarity.frame * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE))
-    local itemWidget = frame.item
+-- the item's picture on the light of its grade (a card, or the details' stage)
+local function showPicture(widget, entry, light)
+    local color = rarityOf(entry.rarity).color
     local item = Item.create(entry.itemId, 1)
     if entry.shader and entry.shader ~= '' then
         item:setShader(entry.shader)
     end
-    itemWidget:setItem(item)
-    if size then
-        itemWidget:setSize({ width = size, height = size })
-    end
-    if ItemsDatabase and ItemsDatabase.setFrameGems then
-        local tags = {}
-        for _, tag in ipairs(entry.tags or {}) do
-            if #tags < 2 and ItemsDatabase.elementColors[tag] then
-                table.insert(tags, tag)
-            end
-        end
-        ItemsDatabase.setFrameGems(frame, tags)
-    end
+    widget.item:setItem(item)
+    widget.glow:setImageColor(color)
+    widget.glow:setOpacity(light)
+    widget.bar:setBackgroundColor(color)
 end
+
+-- the showcase is quiet: only the best grades shine in it (the others have the
+-- line of their colour); the details' stage lights any of them
+local SHINES = { legendary = 0.7, mythic = 1, unique = 1 }
 
 -- the grade and essence words the server adds to a rare item's name
 local SUFFIXES = {
@@ -228,28 +211,25 @@ local function readGold(text)
     return math.floor(value * (unit == 'k' and 1000 or 1000000) + 0.5)
 end
 
--- a "[color=..]Legendarius[/color]  Sacer  Mortifer" line
-local function gradeText(entry, withType)
+-- "Legendarius  Sacer  Mortifer", each word in its colour
+local function gradeText(entry)
     local rarity = rarityOf(entry.rarity)
     local parts = { string.format('[color=%s]%s[/color]', rarity.color, rarity.label) }
     for _, tag in ipairs(entry.tags or {}) do
         table.insert(parts, string.format('[color=%s]%s[/color]', ELEMENT_COLORS[tag] or '#c0c0c0', tag))
     end
-    if withType and entry.category and CATEGORY_NAMES[entry.category] then
-        table.insert(parts, string.format('[color=#909090]%s[/color]', tr(CATEGORY_NAMES[entry.category])))
-    end
-    return table.concat(parts, '[color=#707070]  -  [/color]')
+    return table.concat(parts, '   ')
 end
 
-local function affixSummary(entry)
-    if entry.lines and #entry.lines > 0 then
-        local lines = {}
-        for i, line in ipairs(entry.lines) do
-            lines[i] = bonusInLanguage(line)
+-- "Attack 48   Defense 20"
+local function numbersText(entry)
+    local parts = {}
+    for _, fact in ipairs({ { 'Attack:', entry.attack }, { 'Defense:', entry.defense }, { 'Armor:', entry.armor }, { 'Tier:', entry.tier } }) do
+        if (fact[2] or 0) > 0 then
+            table.insert(parts, tr(fact[1]):gsub(':$', '') .. ' ' .. fact[2])
         end
-        return table.concat(lines, ', ')
     end
-    return tr('No bonus attributes')
+    return table.concat(parts, '    ')
 end
 
 -- ---------------------------------------------------------------- details
@@ -268,21 +248,24 @@ local function addFact(parent, caption, value, color, gold)
     return row
 end
 
+local function detailsWidget(id)
+    return window.details.content:recursiveGetChildById(id)
+end
+
 local function clearDetails(message, ok)
     selected = nil
     if not window then
         return
     end
-    window.details:setText(tr('Details'))
+    window.details.preview = nil
+    window.details.message = message
+    window.details.messageUntil = message and g_clock.millis() + 2500 or 0
+    detailsWidget('actionBox'):setVisible(true)
     window.details.content:setVisible(false)
     window.details.placeholder:setVisible(true)
     window.details.placeholder:setText(message or tr('Select an item to see its details.') .. '\n' .. (currentTab == 'browse' and tr('You pay with the gold in your bank.')
         or tr('The sale goes to your bank, minus the %d%% fee.', marketFee)))
     window.details.placeholder:setColor(message and (ok == false and '#f75f5f' or '#60f860') or '#909090')
-end
-
-local function detailsWidget(id)
-    return window.details.content:recursiveGetChildById(id)
 end
 
 -- the numbers of an auction under the card: time, current bid, who leads
@@ -292,60 +275,24 @@ local function auctionFacts(box, entry, own)
     timeRow:setId('timeFact')
     if entry.bids then
         local leader = entry.myBid and tr('you') or (own and tr('someone bid') or tr('another player'))
-        addFact(box, tr('Current bid:'), formatNumber(entry.bid or entry.price), entry.myBid and '#60f860' or '#dfdfdf', true)
         addFact(box, tr('Leading:'), leader, entry.myBid and '#60f860' or nil)
-    else
-        addFact(box, tr('Starting bid:'), formatNumber(entry.startBid or entry.price), '#dfdfdf', true)
-        addFact(box, tr('Bids:'), tr('none yet'))
     end
 end
 
-local function showDetails(kind, entry)
-    selected = { kind = kind, data = entry }
-    local details = window.details
-    local content = details.content
-    details.placeholder:setVisible(false)
+-- everything about the item itself
+local function showItem(entry)
+    local content = window.details.content
+    window.details.placeholder:setVisible(false)
     content:setVisible(true)
-
-    local rarity = rarityOf(entry.rarity)
-    applyFrame(content.bigFrame, entry, 64)
-
+    showPicture(content.stage, entry, 1)
     content.name:setText(itemName(entry.name))
-    content.name:setColor(rarity.color)
-    content.rarity:setText(rarity.label)
-    content.rarity:setColor(rarity.color)
-    if entry.tags and #entry.tags > 0 then
-        local parts = {}
-        for _, tag in ipairs(entry.tags) do
-            table.insert(parts, string.format('[color=%s]%s[/color]', ELEMENT_COLORS[tag] or '#c0c0c0', tag))
-        end
-        content.tags:parseColoredText(string.format('[color=#909090]%s[/color] %s', tr('Essence:'), table.concat(parts, '  ')))
-    else
-        content.tags:setText(tr('No essence'))
-        content.tags:setColor('#707070')
-    end
-    content.kindLabel:setText(entry.category and CATEGORY_NAMES[entry.category] and tr(CATEGORY_NAMES[entry.category]) or '')
+    content.name:setColor(rarityOf(entry.rarity).color)
+    content.rarity:parseColoredText(gradeText(entry))
+    content.facts:setText(numbersText(entry))
+    content.sale:setVisible(entry.price ~= nil)
+    content.sale:setHeight(entry.price and 22 or 0)
+    content.sale.price:setText(formatNumber(entry.price))
 
-    -- the item's own numbers
-    content.facts:destroyChildren()
-    if (entry.attack or 0) > 0 then
-        addFact(content.facts, tr('Attack:'), tostring(entry.attack))
-    end
-    if (entry.defense or 0) > 0 then
-        addFact(content.facts, tr('Defense:'), tostring(entry.defense))
-    end
-    if (entry.armor or 0) > 0 then
-        addFact(content.facts, tr('Armor:'), tostring(entry.armor))
-    end
-    if (entry.tier or 0) > 0 then
-        addFact(content.facts, tr('Tier:'), tostring(entry.tier))
-    end
-    if (entry.weight or 0) > 0 then
-        addFact(content.facts, tr('Weight:'), weightText(entry.weight / 100))
-    end
-
-    local count = #(entry.lines or {})
-    content.linesTitle:setText(count == 1 and tr('1 bonus') or tr('%d bonuses', count))
     content.lines:destroyChildren()
     for index, line in ipairs(entry.lines or {}) do
         local label = g_ui.createWidget('AffixLine', content.lines)
@@ -356,21 +303,66 @@ local function showDetails(kind, entry)
             label:setColor(color)
         end
     end
-    if count == 0 then
+    if #(entry.lines or {}) == 0 then
         local label = g_ui.createWidget('AffixLine', content.lines)
         label:setText(tr('No bonus attributes'))
         label:setColor('#909090')
     end
+    content.found:setText(entry.foundBy and entry.foundBy ~= '' and tr('Found by %s', entry.foundBy) or '')
+end
 
-    if entry.foundBy and entry.foundBy ~= '' then
-        local text = tr('Found by %s', entry.foundBy)
-        if entry.foundDate and entry.foundDate ~= '' then
-            text = text .. ' ' .. tr('on %s', entry.foundDate)
-        end
-        content.found:setText(text)
-    else
-        content.found:setText('')
+-- the item under the mouse, over the chosen one: only its card, so what was
+-- typed for the chosen one stays
+local previewEvent
+
+local function endPreview()
+    if previewEvent then
+        removeEvent(previewEvent)
+        previewEvent = nil
     end
+    if not window or not window.details.preview then
+        return
+    end
+    window.details.preview = nil
+    detailsWidget('actionBox'):setVisible(true)
+    if selected then
+        showItem(selected.data)
+    else
+        window.details.content:setVisible(false)
+        window.details.placeholder:setVisible(true)
+    end
+end
+
+local function preview(entry, hovered)
+    if previewEvent then
+        removeEvent(previewEvent)
+        previewEvent = nil
+    end
+    if hovered and g_clock.millis() < (window.details.messageUntil or 0) then
+        -- "you bought it" is read before the next item takes its place
+        return
+    end
+    if not hovered then
+        -- the gap between two cards does not bring the chosen one back
+        previewEvent = scheduleEvent(function()
+            previewEvent = nil
+            endPreview()
+        end, 40)
+    elseif selected and selected.data == entry then
+        endPreview()
+    else
+        window.details.preview = entry
+        detailsWidget('actionBox'):setVisible(false)
+        showItem(entry)
+    end
+end
+
+local function showDetails(kind, entry)
+    endPreview()
+    selected = { kind = kind, data = entry }
+    local details = window.details
+    details.message = nil
+    showItem(entry)
 
     -- what can be done with it
     local isSell = kind == 'sell'
@@ -412,20 +404,13 @@ local function showDetails(kind, entry)
     button:setTooltip('')
 
     if kind == 'offer' then
-        details:setText(isAuction and tr('Auction') or tr('For sale'))
         addFact(box, tr('Seller:'), entry.own and tr('you') or (entry.seller or ''), entry.own and '#60f860' or nil)
         if isAuction then
             auctionFacts(box, entry, entry.own)
-            if withBuyNow then
-                addFact(box, tr('Buy now:'), formatNumber(entry.buyNow), nil, true)
-            end
         else
-            addFact(box, tr('Price:'), formatNumber(entry.price), '#ffffff', true)
             if not entry.own then
                 local rest = bank - (entry.price or 0)
-                if rest >= 0 then
-                    addFact(box, tr('Bank after buying:'), formatNumber(rest), nil, true)
-                else
+                if rest < 0 then
                     addFact(box, tr('Missing:'), formatNumber(-rest), '#f75f5f', true)
                 end
             end
@@ -449,11 +434,6 @@ local function showDetails(kind, entry)
             end
         end
     elseif kind == 'sell' then
-        details:setText(tr('Sell'))
-        local where = entry.location and entry.location ~= '' and tr(LOCATIONS[entry.location] or entry.location) or nil
-        if where then
-            addFact(box, tr('Where it is:'), where)
-        end
         detailsWidget('modeFixed'):setChecked(not auctionSell)
         detailsWidget('modeAuction'):setChecked(auctionSell)
         priceRow.caption:setText(auctionSell and tr('Starting bid:') or tr('Your price:'))
@@ -463,20 +443,16 @@ local function showDetails(kind, entry)
         buyNowEdit:setText('')
         priceEdit:focus()
     elseif kind == 'own' then
-        details:setText(tr('Your offer'))
         if isAuction then
             auctionFacts(box, entry, true)
             button:setText(entry.bids and tr('It has bids: cannot cancel') or tr('Cancel auction'))
             button:setEnabled(not entry.bids)
         else
-            addFact(box, tr('Price:'), formatNumber(entry.price), '#ffffff', true)
             addFact(box, tr('You get when it sells:'), formatNumber(afterFee(entry.price or 0)), '#60f860', true)
             button:setText(tr('Cancel offer'))
         end
         button:setTooltip(tr('The item comes back to you'))
     else
-        details:setText(tr('Sold'))
-        addFact(box, tr('Sold for:'), formatNumber(entry.price), '#ffffff', true)
         addFact(box, tr('You got:'), formatNumber(afterFee(entry.price or 0)), '#60f860', true)
         button:setVisible(false)
     end
@@ -486,62 +462,54 @@ end
 
 -- ---------------------------------------------------------------- lists
 
--- the right column of a row: price, then who and what kind of sale
-local function fillRowSale(row, entry, kind)
-    row.price:setText(formatNumber(entry.price))
-    row.price:setColor((kind == 'offer' and not entry.own and not entry.auction and (entry.price or 0) > bank) and '#f75f5f' or '#dfdfdf')
-    row.gold:setVisible(true)
-    row.auctionEntry = nil
-    row.sale:setColor('#909090')
-    row.seller:setColor('#909090')
-    if kind == 'sold' then
-        row.seller:setText(tr('sold'))
-        row.sale:setText(tr('you got %s', goldShort(afterFee(entry.price or 0))))
+local function showTimeLeft(card)
+    local left = secondsLeft(card.auctionEntry)
+    -- its largest unit: "1d", "17h", "42m"
+    card.time:setText(left <= 0 and tr('Ended') or left >= 86400 and math.floor(left / 86400) .. 'd'
+        or left >= 3600 and math.floor(left / 3600) .. 'h' or math.ceil(left / 60) .. 'm')
+    card.time:setVisible(true)
+    card.time:setColor(left > 0 and left < 3600 and '#f7a55f' or '#909090')
+end
+
+-- under the name: the price, or where the item to sell is; in the corner, the
+-- time of an auction or whose the offer is
+local function fillCardSale(card, entry, kind)
+    local price = card.sale.price
+    if kind == 'sell' then
+        card.sale.gold:setVisible(false)
+        price:setFont('verdana-11px-antialised')
+        price:setText(entry.location and entry.location ~= '' and tr(LOCATIONS[entry.location] or entry.location) or '')
+        price:setColor('#909090')
         return
     end
-    if kind == 'own' then
-        row.seller:setText(entry.auction and tr('your auction') or tr('your offer'))
-    elseif entry.own then
-        row.seller:setText(tr('your offer'))
-        row.seller:setColor('#60f860')
-    elseif entry.myBid then
-        row.seller:setText(tr('your bid leads'))
-        row.seller:setColor('#60f860')
-    else
-        row.seller:setText(entry.seller or '')
-    end
-    if entry.auction then
-        row.auctionEntry = entry
-        local left = secondsLeft(entry)
-        row.sale:setText(tr('auction %s', timeText(left)))
-        row.sale:setColor(left > 0 and left < 3600 and '#f7a55f' or '#909090')
-    else
-        row.sale:setText('')
+    price:setText(goldShort(entry.price))
+    if entry.auction and kind ~= 'sold' then
+        card.auctionEntry = entry
+        showTimeLeft(card)
+    elseif kind == 'offer' and entry.own then
+        card.time:setText(tr('yours'))
+        card.time:setVisible(true)
     end
 end
 
+-- the showcase's grid (raritymarket.otui: MarketList)
+local CARDS_PER_LINE, CARD_LINE, CARD_GAP = 5, 112, 8
+
 local function fillList(list, entries, kind, emptyLabel, emptyText)
+    endPreview()
     list:destroyChildren()
     -- the selection may be a row of another kind in this list (a bid in My Offers)
     local previousId = selected and (selected.kind == kind or selected.kind == 'offer') and (selected.data.id or selected.data.token)
     local reselect
-    for index, entry in ipairs(entries or {}) do
+    for _, entry in ipairs(entries or {}) do
         local kind = entry._kind or kind
         entry.receivedAt = entry.receivedAt or g_clock.millis()
-        local row = g_ui.createWidget(index % 2 == 0 and 'MarketRowEven' or 'MarketRow', list)
-        local rarity = rarityOf(entry.rarity)
-        applyFrame(row.frame, entry)
-        row.name:setText(shorten(itemName(entry.name), 34))
-        row.name:setColor(rarity.color)
-        row.grade:parseColoredText(gradeText(entry, true))
-        row.info:setText(shorten(affixSummary(entry), 52))
-        if kind == 'sell' then
-            row.price:setText('')
-            row.gold:setVisible(false)
-            row.seller:setText(entry.location and entry.location ~= '' and tr(LOCATIONS[entry.location] or entry.location) or '')
-            row.sale:setText('')
-        else
-            fillRowSale(row, entry, kind)
+        local row = g_ui.createWidget('MarketCard', list)
+        showPicture(row, entry, SHINES[entry.rarity] or 0)
+        row.name:setText(shorten(itemName(entry.name), 19))
+        fillCardSale(row, entry, kind)
+        row.onHoverChange = function(_, hovered)
+            preview(entry, hovered)
         end
         row.onFocusChange = function(widget, focused)
             if focused then
@@ -559,11 +527,21 @@ local function fillList(list, entries, kind, emptyLabel, emptyText)
             reselect = row
         end
     end
+    -- no scroll bar beside a list that fits (its lines of five cards)
+    local bar = list:getParent():getChildById(list:getId():gsub('List$', 'Scroll'))
+    if bar then
+        bar:setVisible(#(entries or {}) > math.floor((list:getHeight() + CARD_GAP) / CARD_LINE) * CARDS_PER_LINE)
+    end
     if emptyLabel then
         emptyLabel:setVisible(#(entries or {}) == 0)
         if emptyText then
             emptyLabel:setText(emptyText)
         end
+    end
+    -- the shop window opens on its first item; after a purchase the panel says
+    -- what happened instead
+    if not reselect and kind == 'offer' and not window.details.message then
+        reselect = list:getFirstChild()
     end
     if reselect then
         list:focusChild(reselect, MouseFocusReason)
@@ -586,6 +564,14 @@ end
 
 -- ---------------------------------------------------------------- requests
 
+local function sortKind(key)
+    for _, option in ipairs(SORTS) do
+        if option.key == key then
+            return option.kind
+        end
+    end
+end
+
 local function currentFilters()
     local panel = window.browsePanel
     return {
@@ -594,14 +580,14 @@ local function currentFilters()
         search = panel.searchEdit:getText(),
         category = panel.categoryBox:getCurrentOption().data,
         rarity = gradeFilter,
-        kind = panel.kindBox:getCurrentOption().data,
+        kind = sortKind(panel.sortBox:getCurrentOption().data),
         sort = panel.sortBox:getCurrentOption().data,
     }
 end
 
 local function filtered()
     local panel = window.browsePanel
-    return panel.searchEdit:getText() ~= '' or panel.categoryBox:getCurrentIndex() > 1 or panel.kindBox:getCurrentIndex() > 1 or gradeFilter ~= nil
+    return panel.searchEdit:getText() ~= '' or panel.categoryBox:getCurrentIndex() > 1 or gradeFilter ~= nil
 end
 
 local function requestBrowse(resetPage)
@@ -650,7 +636,6 @@ function clearFilters()
         searchEvent = nil
     end
     panel.categoryBox:setCurrentIndex(1, true)
-    panel.kindBox:setCurrentIndex(1, true)
     gradeFilter = nil
     refreshGradeChips()
     requestBrowse(true)
@@ -729,8 +714,8 @@ function onPriceChanged()
         local open = secondsLeft(entry) > 0
         if price and price >= minBid and price > bank then
             addFact(breakdown, tr('Missing:'), formatNumber(price - bank), '#f75f5f', true)
-        else
-            addFact(breakdown, tr('Least bid:'), formatNumber(minBid), (price and price < minBid) and '#f75f5f' or nil, true)
+        elseif not price or price < minBid then
+            addFact(breakdown, tr('Least bid:'), formatNumber(minBid), '#f75f5f', true)
         end
         local ok = price ~= nil and price >= minBid and price <= bank and open
         button:setEnabled(ok)
@@ -1158,11 +1143,8 @@ local function tickAuctions()
     end
     for _, list in ipairs({ window.browsePanel.offersList, window.myPanel.activeList }) do
         for _, row in ipairs(list:getChildren()) do
-            local entry = row.auctionEntry
-            if entry then
-                local left = secondsLeft(entry)
-                row.sale:setText(tr('auction %s', timeText(left)))
-                row.sale:setColor(left > 0 and left < 3600 and '#f7a55f' or '#909090')
+            if row.auctionEntry then
+                showTimeLeft(row)
             end
         end
     end
@@ -1187,9 +1169,7 @@ function init()
 
     setupCombo(window.browsePanel.categoryBox, CATEGORIES)
     setupCombo(window.browsePanel.sortBox, SORTS)
-    setupCombo(window.browsePanel.kindBox, KINDS)
     window.browsePanel.categoryBox:setTooltip(tr('Item type'))
-    window.browsePanel.kindBox:setTooltip(tr('Fixed price, auction or both'))
     window.browsePanel.sortBox:setTooltip(tr('Order of the list'))
     setupGradeChips()
     detailsWidget('buyNowEdit').onEnter = onAction
