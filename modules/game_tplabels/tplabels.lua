@@ -39,16 +39,9 @@ local function viewRange()
     return math.floor((dim.width - 1) / 2), math.floor((dim.height - 1) / 2) - 1
 end
 
+-- (not the map's size by the tiles in view: on a wide screen those at the edges are cut)
 local function tileWidth()
-    local panel = modules.game_interface and modules.game_interface.getMapPanel()
-    if not panel then
-        return 32
-    end
-    local dim = panel:getVisibleDimension()
-    if not dim or dim.width <= 0 then
-        return 32
-    end
-    return math.min(panel:getWidth() / dim.width, panel:getHeight() / dim.height)
+    return modules.game_interface and modules.game_interface.getMapTileSize() or 32
 end
 
 -- Whether the whole of a hole is in the view, and its words under it: at the
@@ -335,8 +328,11 @@ local function fillHole(widget, label, me, own)
             widget.side, widget.up, widget.drawn = side, up, nil
         end
     end
+    -- (on a phone the wormholes are so close that their words would lie over each
+    -- other: there each has them as he comes near)
+    local read = not widget.hole.drawn or tile >= 25 or math.max(dx, dy) <= 2
     local ready = getShader(shaderName(widget.hole, true)) ~= nil
-    local drawn = table.concat({ near and 1 or 0, own or 0, tile, ready and 1 or 0 }, '|')
+    local drawn = table.concat({ near and 1 or 0, own or 0, tile, ready and 1 or 0, read and 1 or 0 }, '|')
     if widget.drawn == drawn then
         return
     end
@@ -361,7 +357,7 @@ local function fillHole(widget, label, me, own)
     -- the words: the level or the step far away, all of it beside the hole
     local foot = ''
     if BIG[label.kind] then
-        foot = label.text:gsub('^[Ll]evel ', '')
+        foot = read and label.text:gsub('^[Ll]evel ', '') or ''
     elseif label.level and (near or current) then
         foot = 'level ' .. label.level
     elseif label.step then
@@ -423,7 +419,7 @@ local function tidy(wanted, me)
                     names[#names + 1] = widget
                 end
             elseif label.plate then
-                plates[#plates + 1] = { widget = widget, x = (label.pos.x + 0.5) * tw, top = label.pos.y * tw + widget:getMarginTop() }
+                plates[#plates + 1] = { widget = widget, x = (label.pos.x + 0.5) * tw, top = label.pos.y * tw + widget.atY }
             end
         end
     end
@@ -461,7 +457,7 @@ local function tidy(wanted, me)
         local box = textBox(plate.widget, plate.x, plate.top)
         for _, level in ipairs(boxes) do
             if crossed(box, level) then
-                plate.widget:setMarginTop(plate.widget:getMarginTop() + math.ceil(level.bottom - box.top + 3))
+                plate.widget.atY = plate.widget.atY + math.ceil(level.bottom - box.top + 3)
                 break
             end
         end
@@ -489,24 +485,25 @@ local function makeWidget(label)
     return widget
 end
 
+-- where a widget goes: its corner from its tile's (put there at the end of refresh)
 local function place(widget)
     -- centred over the tile, where the old floating text used to appear
     local tw = tileWidth()
     if widget.hole then
         -- round the middle of the hole: a gate's is a corner of its tile
         local middle = widget.hole.middle * tw
-        widget:setMarginLeft(math.floor(middle - widget:getWidth() / 2 + 0.5))
-        widget:setMarginTop(math.floor(middle - widget:getHeight() / 2 + 0.5))
+        widget.atX = math.floor(middle - widget:getWidth() / 2 + 0.5)
+        widget.atY = math.floor(middle - widget:getHeight() / 2 + 0.5)
         return
     end
     if widget.level then
         -- the words of the way to one's own step, over and under the portal
-        widget:setMarginLeft(math.floor((tw - widget:getWidth()) / 2))
-        widget:setMarginTop(math.floor(tw + 6 - widget:getHeight()))
+        widget.atX = math.floor((tw - widget:getWidth()) / 2)
+        widget.atY = math.floor(tw + 6 - widget:getHeight())
         return
     end
-    widget:setMarginLeft(math.floor((tw - widget:getWidth()) / 2))
-    widget:setMarginTop(-math.floor(widget:getHeight() * 0.5))
+    widget.atX = math.floor((tw - widget:getWidth()) / 2)
+    widget.atY = -math.floor(widget:getHeight() * 0.5)
 end
 
 -- Labels of one row that would overlap (the temple's "Teleportes" and
@@ -532,7 +529,7 @@ local function separate(wanted)
                 local width = entry.widget:getWidth()
                 local left = entry.x * tw + (tw - width) / 2
                 if lastRight and left < lastRight + 2 then
-                    entry.widget:setMarginTop(entry.widget:getMarginTop() - entry.widget:getHeight())
+                    entry.widget.atY = entry.widget.atY - entry.widget:getHeight()
                 else
                     lastRight = left + width
                 end
@@ -627,6 +624,11 @@ local function refresh()
     end
     separate(wanted)
     tidy(wanted, me)
+    for k in pairs(wanted) do
+        if alive(shown[k]) then
+            modules.game_interface.moveOnMap(shown[k], shown[k].atX, shown[k].atY)
+        end
+    end
     if hurry or not beat then
         if beat then
             removeEvent(beat)
