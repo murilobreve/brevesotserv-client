@@ -54,6 +54,31 @@ MythosMenuButton < UIButton
     margin-top: 1
     margin-right: 17
 
+// "Achou um bug?", under it: the window of game_feedback
+MythosReportButton < UIButton
+  size: 158 28
+  image-source: /images/mythos/kit_dark_28
+  change-cursor-image: true
+  cursor: pointer
+  focusable: false
+  !tooltip: tr('Report a bug or send an idea to the staff')
+  @onClick: modules.game_feedback.toggle()
+  $hover:
+    image-source: /images/mythos/kit_dark_28_hover
+  $pressed:
+    image-source: /images/mythos/kit_dark_28_pressed
+  $on:
+    image-source: /images/mythos/kit_dark_28_pressed
+
+  Label
+    id: title
+    anchors.centerIn: parent
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #ffeec4
+    phantom: true
+    !text: tr('Found a bug?')
+
 // its strip in the right panel; game_mainpanel gives it `panelHeight`
 MythosMenuPanel < PhantomMiniWindow
   id: mythosMenuPanel
@@ -67,6 +92,12 @@ MythosMenuPanel < PhantomMiniWindow
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.top: parent.top
     margin-top: 6
+
+  MythosReportButton
+    id: report
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.top: button.bottom
+    margin-top: 4
 
 // "Clique aqui", its point to the button, until the menu is opened once
 MythosMenuHint < UIWidget

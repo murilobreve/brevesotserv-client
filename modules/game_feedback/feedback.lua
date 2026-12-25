@@ -1,5 +1,6 @@
--- Feedback and bug reports: a tab on the right edge of the game screen opens
--- a window where the player picks Bug, Idea, Feedback or Report (a player)
+-- Feedback and bug reports: "Achou um bug?", under the Menu Mythos button
+-- (game_brevespanel; on a window under 900 px high a tab on the right edge of the map), opens a
+-- window where the player picks Bug, Idea, Feedback or Report (a player)
 -- and writes it. The server saves it with the character and the position,
 -- and the staff read it on the website's monitoring page
 -- (scripts/feedback/feedback.lua).
@@ -27,6 +28,11 @@ local HINTS = {
 }
 -- the line over the buttons while nothing else is said there
 local NOTE = 'Sent along: character, position, client version.'
+
+-- until the official world opens, a bug the staff confirm pays coins (the
+-- site's data/launch.php, `opens` and `bug`): 2027-01-02 13:00 in Brasilia
+local OPENS = 1798905600
+local BUG_NOTE = 'A confirmed bug is worth 100 Mythos Coins, paid after the opening.'
 
 local tab, window, closeEvent, waitEvent
 local kind = 'bug'
@@ -64,7 +70,11 @@ end
 local function setStatus(text, color)
     if window then
         if not text or text == '' then
-            text, color = tr(NOTE), '#707070'
+            if kind == 'bug' and os.time() < OPENS then
+                text, color = tr(BUG_NOTE), '#f1d399'
+            else
+                text, color = tr(NOTE), '#707070'
+            end
         end
         window.status:setText(text)
         window.status:setColor(color or DIM)
@@ -92,6 +102,83 @@ local function selectKind(id)
         window.target:setVisible(report)
         window.message:removeAnchor(AnchorTop)
         window.message:addAnchor(AnchorTop, report and 'target' or 'bug', AnchorBottom)
+        if not waiting then
+            setStatus('')
+        end
+    end
+end
+
+local function panel()
+    return modules.game_brevespanel
+end
+
+-- the button (or the tab) looks pressed while the window is open
+local function setEntryOn(on)
+    local button = panel() and panel().getReportButton()
+    if button then
+        button:setOn(on)
+    end
+    if tab then
+        tab:setOn(on)
+    end
+end
+
+-- the one of the two that shows
+local function entry()
+    return panel() and panel().getReportButton() or tab
+end
+
+-- A few words beside the button for who never opened the window: after
+-- HINT_WAIT of play, HINT_SHOWN long, once a day and HINT_DAYS at most (the
+-- owner, 2026-12-25: "mais chamativo, mas sem deixar enchendo o saco").
+local HINT_WAIT, HINT_SHOWN, HINT_DAYS = 5 * 60 * 1000, 15 * 1000, 3
+local OPENED_KEY, HINT_DAY_KEY, HINT_COUNT_KEY = 'feedback_opened', 'feedback_hint_day', 'feedback_hint_count'
+local hint, hintEvent
+
+local function hideHint()
+    removeEvent(hintEvent)
+    hintEvent = nil
+    if hint then
+        hint:destroy()
+        hint = nil
+    end
+end
+
+local function showHint()
+    hideHint()
+    if g_settings.getBoolean(OPENED_KEY) or not g_game.isOnline() then
+        return
+    end
+    local button = entry()
+    local count = g_settings.getNumber(HINT_COUNT_KEY)
+    local today = os.date('%Y%m%d')
+    if not button or count >= HINT_DAYS or g_settings.getString(HINT_DAY_KEY) == today then
+        return
+    end
+    -- a match or a card table has the map: later
+    if panel().isMapQuiet() or not button:isVisible() then
+        hintEvent = scheduleEvent(showHint, 60 * 1000)
+        return
+    end
+    g_settings.set(HINT_DAY_KEY, today)
+    g_settings.set(HINT_COUNT_KEY, count + 1)
+    -- written now: a client that crashes never saves its settings on exit
+    g_settings.save()
+    hint = g_ui.createWidget('MythosMenuHint', modules.game_interface.getRootPanel())
+    hint:setText(os.time() < OPENS and tr('Worth 100 Mythos Coins') or tr('Tell us'))
+    hint:setWidth(hint:getTextSize().width + 32)
+    hint:setPosition({
+        x = button:getX() - hint:getWidth() - 7,
+        y = button:getY() + math.floor((button:getHeight() - hint:getHeight()) / 2),
+    })
+    hintEvent = scheduleEvent(hideHint, HINT_SHOWN)
+end
+
+local function rememberOpened()
+    hideHint()
+    if not g_settings.getBoolean(OPENED_KEY) then
+        g_settings.set(OPENED_KEY, true)
+        g_settings.save()
     end
 end
 
@@ -105,9 +192,7 @@ function hide()
         window:destroy()
         window = nil
     end
-    if tab then
-        tab:setOn(false)
-    end
+    setEntryOn(false)
 end
 
 function show()
@@ -132,9 +217,8 @@ function show()
     window:raise()
     window:focus()
     window.message:focus()
-    if tab then
-        tab:setOn(true)
-    end
+    setEntryOn(true)
+    rememberOpened()
 end
 
 function toggle()
@@ -236,16 +320,29 @@ local function createTab()
     end
     local root = modules.game_interface.getRootPanel()
     tab = g_ui.createWidget('FeedbackTab', root)
-    tab.face:setText(tr('Feedback'))
+    tab.face:setText(tr('Found a bug?'))
     tab:addAnchor(AnchorRight, 'gameMapPanel', AnchorRight)
     tab:addAnchor(AnchorVerticalCenter, 'gameMapPanel', AnchorVerticalCenter)
     -- a little above the middle: the Menu Mythos opens below it
     tab:setMarginTop(-60)
     tab:setTooltip(tr('Report a bug or send an idea to the staff'))
     tab.onClick = toggle
+    placeEntry()
+end
+
+-- the tab only where the right panel has no button (game_brevespanel calls it)
+function placeEntry()
+    if tab then
+        tab:setVisible(not (panel() and panel().getReportButton()))
+    end
+    hideHint()
+    if g_game.isOnline() then
+        hintEvent = scheduleEvent(showHint, HINT_WAIT)
+    end
 end
 
 local function onGameEnd()
+    hideHint()
     hide()
 end
 
@@ -259,6 +356,7 @@ end
 function terminate()
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     disconnect(g_game, { onGameEnd = onGameEnd })
+    hideHint()
     hide()
     if tab then
         tab:destroy()

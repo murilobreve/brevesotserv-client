@@ -1,8 +1,8 @@
-// the Feedback tab on the right edge of the game screen: the face is drawn
+// a lower window's way in, a tab on the right edge of the game screen: the face is drawn
 // sideways (rotated), the holder takes the clicks in the same place
 FeedbackTab < UIWidget
-  size: 24 104
-  opacity: 0.78
+  size: 26 128
+  opacity: 0.92
   focusable: false
   change-cursor-image: true
   cursor: pointer
@@ -15,13 +15,13 @@ FeedbackTab < UIWidget
 
   UIWidget
     id: face
-    size: 104 24
+    size: 128 26
     anchors.centerIn: parent
     rotation: -90
     image-source: /images/ui/window_headless
     image-border: 5
     font: Verdana Bold-11px
-    color: #dfdfdf
+    color: #ffeec4
     text-align: center
     text-offset: 0 1
     phantom: true
@@ -32,7 +32,7 @@ FeedbackTab < UIWidget
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.top: parent.top
     margin-top: -6
-    image-source: /images/mythos/gem_amethyst
+    image-source: /images/mythos/gem_gold
     phantom: true
 
 FeedbackKind < BrevesTab
