@@ -9,6 +9,19 @@ function UIMiniWindowContainer.create()
     return container
 end
 
+-- a window open in the column, with all that UIMiniWindow:minimize touches
+local function canFold(child)
+    if not child:isVisible() or child:isOn() or not child.minimize or not child.minimizedHeight or child:getHeight() <= child.minimizedHeight then
+        return false
+    end
+    for _, id in ipairs({ 'contentsPanel', 'miniwindowScrollBar', 'bottomResizeBorder', 'minimizeButton' }) do
+        if not child:getChildById(id) then
+            return false
+        end
+    end
+    return child:getChildById('minimizeButton'):isExplicitlyVisible()
+end
+
 -- TODO: connect to window onResize event
 -- TODO: try to resize another widget?
 -- TODO: try to find another panel?
@@ -17,7 +30,8 @@ function UIMiniWindowContainer:fitAll(noRemoveChild)
         return
     end
 
-    if self.ignoreFillAll then
+    -- folding a window changes its height, and that asks for this again
+    if self.ignoreFillAll or self.fitting then
         return
     end
 
@@ -54,6 +68,24 @@ function UIMiniWindowContainer:fitAll(noRemoveChild)
         end)
     end
 
+    -- the other windows fold to their title bars instead of disappearing (one
+    -- click opens them again): Skills, Battle... first, then the open bags
+    for _, saved in ipairs({ true, false }) do
+        for i = #children, 1, -1 do
+            if sumHeight <= selfHeight then
+                break
+            end
+
+            local child = children[i]
+            if child ~= noRemoveChild and (child.save and true or false) == saved and canFold(child) then
+                sumHeight = sumHeight - child:getHeight() + child.minimizedHeight
+                self.fitting = true
+                pcall(child.minimize, child, true)
+                self.fitting = nil
+            end
+        end
+    end
+
     -- try to remove no-save widget
     for i = #children, 1, -1 do
         if sumHeight <= selfHeight then
@@ -61,7 +93,9 @@ function UIMiniWindowContainer:fitAll(noRemoveChild)
         end
 
         local child = children[i]
-        if child ~= noRemoveChild and not child.save then
+        -- (a hidden one takes no room: counted here, the column looked as if it
+        -- fit and the last windows stayed below the screen)
+        if child ~= noRemoveChild and not child.save and child:isVisible() then
             local childHeight = child:getHeight()
             sumHeight = sumHeight - childHeight
             table.insert(removeChildren, child)

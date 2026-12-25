@@ -809,6 +809,7 @@ locale = {
     ["Rolled: -%d Rarity XP"] = "Roletado: -%d Rarity XP",
     [", -%s gold"] = ", -%s gold",
     ["Upgrade! -%s gold, -%d Rarity XP"] = "Subiu! -%s gold, -%d Rarity XP",
+    ["Take the item off before breaking it down."] = "Tire o item do corpo antes de desmanchar.",
     ["That item is no longer equipped or in your backpack."] = "Esse item não está mais equipado nem na sua mochila.",
     ["Gold: %s"] = "Ouro: %s",
     ["Bank: %s gold\nBackpack: %s gold\nThe gold prices (seal, Upgrade) are paid from the backpack and the bank."] = "Banco: %s gold\nMochila: %s gold\nOs preços em gold (selo, Upgrade) são pagos da mochila e do banco.",
