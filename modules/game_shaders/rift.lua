@@ -13,14 +13,14 @@
 -- universe.frag): there the view is as wide as it goes, and one falls through
 -- its wormholes too. The server says which of the two the temple's hole leads to.
 local BEYOND = 'images/temple' -- what is seen deep in the great hole: the temple, 8 x 8 tiles from 601,1032
+-- where the temple's small hole and the wormhole's way in stand
+local TEMPLE = { x = 611, y = 1040, z = 7 }
 -- as in tools/custom-assets/build_props.py: BLACKHOLE + 64; the first step in
 -- WORMHOLE, 4 tiles after its beginning, and how far from there the last is
 local SOURCE = 'shaders/fragment/rift.frag'
 local HOLE = { x = 5500, y = 1040, z = 7, west = 70, east = 70, high = 70, source = SOURCE, beyond = true }
 local WORMHOLE = { x = 5412, y = 1180, z = 7, west = 32, east = 208, high = 14, source = SOURCE, define = '#define WORMHOLE 176.0\n', name = ' - Wormhole' }
-local UNIVERSE = { x = UniverseMap.x, y = UniverseMap.y, z = UniverseMap.z, west = 92, east = 92, high = 64, source = 'shaders/fragment/universe.frag', beyond = true, whole = true, define = UniverseMap.define(), name = ' - Universe' }
--- where the temple's small hole and the wormhole's way in stand
-local TEMPLE = { x = 611, y = 1040, z = 7 }
+local UNIVERSE = { x = UniverseMap.x, y = UniverseMap.y, z = UniverseMap.z, west = 92, east = 92, high = 64, source = 'shaders/fragment/universe.frag', beyond = true, whole = true, define = UniverseMap.define(TEMPLE), name = ' - Universe' }
 -- the ends of the ways (the server's hunt_hub.lua): the middle of each, how many
 -- tiles of it there are from there to each side, and where one stands once he
 -- is out. The tiles that take one have one of these items.
