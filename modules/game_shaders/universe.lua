@@ -76,8 +76,8 @@ local function lengthOf(from, turn, start)
     return sum
 end
 
--- the same places for the shader, as it reads them
-function UniverseMap.define()
+-- the same places for the shader, as it reads them, and where one comes from
+function UniverseMap.define(temple)
     local gates, ways, pieces = {}, {}, {}
     for index, way in ipairs(WAYS) do
         local light = string.format('%.3f, %.3f, %.3f', way.light[1], way.light[2], way.light[3])
@@ -89,6 +89,7 @@ function UniverseMap.define()
             pieces[#pieces + 1] = string.format('P(%d.0, %d.0, %s)', way.piece[1], way.piece[2], light)
         end
     end
-    return string.format('#define ORBIT vec2(%d.0, %d.0)\n#define WATER vec4(%.1f, %.1f, %.1f, %.1f)\n#define GATES %s\n#define WAYS %s\n#define PIECES %s\n',
-        ORBIT[1], ORBIT[2], WATER[1], WATER[2], WATER[3], WATER[4], table.concat(gates, ' '), table.concat(ways, ' '), table.concat(pieces, ' '))
+    return string.format('#define ORBIT vec2(%d.0, %d.0)\n#define WATER vec4(%.1f, %.1f, %.1f, %.1f)\n#define TEMPLE vec2(%d.0, %d.0)\n#define GATES %s\n#define WAYS %s\n#define PIECES %s\n',
+        ORBIT[1], ORBIT[2], WATER[1], WATER[2], WATER[3], WATER[4], temple.x - UniverseMap.x, temple.y - UniverseMap.y,
+        table.concat(gates, ' '), table.concat(ways, ' '), table.concat(pieces, ' '))
 end

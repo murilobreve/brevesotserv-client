@@ -8,9 +8,10 @@
 // the tubes go slowly, and the great hole is the one of rift.frag, as he approved it.
 // rift.lua writes in front: DIM, the tiles of the frame, AFTER, those it has once
 // one is out of here, HOLE, the tile of the hole's middle (all vec2), SIDE, the
-// map's pixels to a tile, and CRISP where the map is drawn smooth; universe.lua: ORBIT, the oval the pieces hang on,
-// WATER, the fountain's middle and half its size, and the lists GATES, WAYS and
-// PIECES, a call to each (one that a `#define` makes of it).
+// map's pixels to a tile, and CRISP where the map is drawn smooth; universe.lua:
+// ORBIT, the oval the pieces hang on, WATER, the fountain's middle and half its
+// size, TEMPLE, where the temple's hole is, and the lists GATES, WAYS and PIECES,
+// a call to each (one that a `#define` makes of it).
 // All in tiles from the hole's middle.
 uniform sampler2D u_Tex0;
 uniform sampler2D u_Tex1; // the temple, 8 x 8 tiles (images/temple.png)
@@ -96,6 +97,16 @@ float key(vec3 c, vec2 pixel)
     if (none && max(dry.x, dry.y) < 0.0)
         none = sea(pick((floor(pixel) + vec2(3.5, 23.5) / 32.0) / frame));
     return none ? 1.0 : step(max(a.r, max(a.g, a.b)), 1.6);
+}
+
+// Is there no picture at all? On the way in and out the view gets another size (it
+// is as wide as it goes only here), and until the map is drawn again the engine
+// shows a black one.
+bool blank(vec3 c)
+{
+    if (c.r + c.g + c.b > 0.004) return false;
+    c = pick(vec2(0.50)) + pick(vec2(0.49, 0.52)) + pick(vec2(0.52, 0.49)) + pick(vec2(0.47)) + pick(vec2(0.53));
+    return c.r + c.g + c.b < 0.004;
 }
 
 float stars(vec2 p, float size, float seed)
@@ -362,6 +373,17 @@ void main()
     if (away()) place(AFTER);
     if (away()) {
         vec4 raw = texture2D(u_Tex0, v_TexCoord);
+        if (blank(raw.rgb)) {
+            // from the temple he comes out under the great hole, and this is what he
+            // sees there; from a hunt, the space his piece hangs in
+            place(DIM);
+            bool temple = distance(player, TEMPLE) < 8.0;
+            vec2 p = (vec2(v_TexCoord.x, 1.0 - v_TexCoord.y) * frame - hole - player) * (DIM.x - 3.0) / (AFTER.x - 3.0) + vec2(0.0, 2.0);
+            player = vec2(0.0, 2.0);
+            nearest(p);
+            gl_FragColor = vec4(temple ? universe(p) : space(p, player), 1.0);
+            return;
+        }
         // (the Linked Tasks' tunnel has its floor drawn in violet: here in the blue of its light)
         if (abs(player.y + 180.0) < 14.0 && abs(player.x) < 100.0 && raw.b > raw.r && raw.r > raw.g * 1.04)
             raw.rgb = raw.b > 0.3 ? raw.b * vec3(0.30, 0.78, 1.15) : raw.rgb * vec3(0.55, 0.70, 0.70);
@@ -379,6 +401,7 @@ void main()
         vec2 w = mix(1.0 - f, f, corner);
         thing += vec4(one, 1.0) * w.x * w.y * (1.0 - key(one, pixel));
     }
+    if (thing.a > 0.0 && blank(thing.rgb)) thing = vec4(0.0);
     nearest(p);
     vec3 c = vec3(0.0), its = bestTint;
     vec2 well_ = p - best - vec2(0.0, 2.0);
