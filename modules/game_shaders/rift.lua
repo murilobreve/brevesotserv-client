@@ -9,41 +9,52 @@
 -- the middle of the other (the owner, 2026-12-25: "tem que deixar meio claro que
 -- voce ta entrando e saindo do buraco negro"). Only he moves: nothing darkens,
 -- blinks or shakes ("bem suave, nao irritante"). To the other portals, nothing.
-local SOURCE = 'shaders/fragment/rift.frag'
+-- The hub has a second form, a universe (universe.lua, shaders/fragment/
+-- universe.frag): there the view is as wide as it goes, and one falls through
+-- its wormholes too. The server says which of the two the temple's hole leads to.
 local BEYOND = 'images/temple' -- what is seen deep in the great hole: the temple, 8 x 8 tiles from 601,1032
 -- as in tools/custom-assets/build_props.py: BLACKHOLE + 64; the first step in
 -- WORMHOLE, 4 tiles after its beginning, and how far from there the last is
-local HOLE = { x = 5500, y = 1040, z = 7, west = 70, east = 70, high = 70, radius = 1 }
-local WORMHOLE = { x = 5412, y = 1180, z = 7, west = 32, east = 208, high = 14, define = '#define WORMHOLE 176.0\n', name = ' - Wormhole' }
+local SOURCE = 'shaders/fragment/rift.frag'
+local HOLE = { x = 5500, y = 1040, z = 7, west = 70, east = 70, high = 70, source = SOURCE, beyond = true }
+local WORMHOLE = { x = 5412, y = 1180, z = 7, west = 32, east = 208, high = 14, source = SOURCE, define = '#define WORMHOLE 176.0\n', name = ' - Wormhole' }
+local UNIVERSE = { x = UniverseMap.x, y = UniverseMap.y, z = UniverseMap.z, west = 92, east = 92, high = 64, source = 'shaders/fragment/universe.frag', beyond = true, whole = true, define = UniverseMap.define(), name = ' - Universe' }
 -- where the temple's small hole and the wormhole's way in stand
 local TEMPLE = { x = 611, y = 1040, z = 7 }
--- the two ends of the way (the server's hunt_hub.lua): the tiles that take one,
--- by their item, and where one stands once he is out
-local HOLES = {
-    [60524] = { x = TEMPLE.x, y = TEMPLE.y, z = 7, out = { x = 611, y = 1039, z = 7 } },
-    [60525] = { x = HOLE.x, y = HOLE.y, z = 7, out = { x = 5500, y = 1042, z = 7 } }
-}
+-- the ends of the ways (the server's hunt_hub.lua): the middle of each, how many
+-- tiles of it there are from there to each side, and where one stands once he
+-- is out. The tiles that take one have one of these items.
+local HOLES = UniverseMap.mouths()
+for _, hole in ipairs({
+    { x = TEMPLE.x, y = TEMPLE.y, z = 7, reach = 0, out = { x = 611, y = 1039, z = 7 } },
+    { x = HOLE.x, y = HOLE.y, z = 7, reach = 1, out = { x = HOLE.x, y = HOLE.y + 2, z = 7 } },
+    { x = UNIVERSE.x, y = UNIVERSE.y, z = 7, reach = 1, out = { x = UNIVERSE.x, y = UNIVERSE.y + 2, z = 7 } }
+}) do
+    HOLES[#HOLES + 1] = hole
+end
+local TAKES = { [60524] = true, [60525] = true, [60534] = true }
 local FALL = 430 -- ms: the server holds him in the hole for 400, and its answer has a way to come
 local RISE = 650 -- ms
 local LOST = 1600 -- ms: nobody stays unseen for longer, whatever the server does
 local CHECK = 300 -- ms between two looks at the size of the view, only in the hub
 local MAKING = 5000 -- ms: a shader not made by then is one this card cannot make
+local PICTURES = 2.5 -- so many of them, and a new place is on the screen
 -- the wormhole's floor (build_props.py): three large pictures, loaded in the
 -- temple, or the first who goes in sees the place flat blue for a moment
 local FLOOR = { 60526, 60527, 60528 }
 
-local source, event
+local sources, event = {}, nil
 local asked = {} -- [name] = when, made or being made
-local current
+local current = {} -- the map's shader now: { name, place }
 local crossings = {} -- creature id -> who is going through a hole
 local drawing -- their event
 local myStep -- the player's last one: { x, y }
 local arrived = 0 -- when he last came to a place not on foot
 local watching = false
 
--- the place of the two where `pos` is
+-- the place of the three where `pos` is
 local function placeOf(pos)
-    for _, place in ipairs({ HOLE, WORMHOLE }) do
+    for _, place in ipairs({ HOLE, WORMHOLE, UNIVERSE }) do
         if pos and pos.z == place.z and pos.x >= place.x - place.west and pos.x <= place.x + place.east and math.abs(pos.y - place.y) <= place.high then
             return place
         end
@@ -60,26 +71,32 @@ end
 
 -- the shader for the view as it is now; nil: not made yet
 local function shaderFor(map, place)
+    local source = sources[place.source]
     if source == nil then
-        local path = resolvepath(SOURCE)
+        local path = resolvepath(place.source)
         source = path and g_resources.fileExists(path) and g_resources.readFileContents(path) or false
+        sources[place.source] = source
         if not source then
-            g_logger.error('Rift shader: ' .. SOURCE .. ' not found')
+            g_logger.error('Rift shader: ' .. place.source .. ' not found')
         end
     end
     if not source then
         return nil, true
     end
     -- the frame has three tiles more than what is seen (MapView::updateGeometry)
-    local size = map:getVisibleDimension()
+    local size = place.whole and place ~= current.place and modules.game_interface.getWholeDimension() or map:getVisibleDimension()
+    local after = place.whole and modules.game_interface.getUsualDimension() or size
     local mode = tonumber(modules.client_options and modules.client_options.getOption('antialiasingMode')) or 1
     local name = string.format('Map - Rift %dx%d-%d%s', size.width + 3, size.height + 3, mode, place.name or '')
+    if place.whole then
+        name = string.format('%s %dx%d', name, after.width, after.height)
+    end
     if not asked[name] then
         asked[name] = g_clock.millis()
-        g_shaders.createFragmentShaderFromCode(name, string.format('#define DIM vec2(%d.0, %d.0)\n#define HOLE vec2(%d.0, %d.0)\n#define SIDE %d.0\n%s%s',
-            size.width + 3, size.height + 3, place.x, place.y, mode == 2 and 64 or 32, mode == 1 and '#define CRISP\n' or '', place.define or '') .. source, false)
+        g_shaders.createFragmentShaderFromCode(name, string.format('#define DIM vec2(%d.0, %d.0)\n#define AFTER vec2(%d.0, %d.0)\n#define HOLE vec2(%d.0, %d.0)\n#define SIDE %d.0\n%s%s',
+            size.width + 3, size.height + 3, after.width + 3, after.height + 3, place.x, place.y, mode == 2 and 64 or 32, mode == 1 and '#define CRISP\n' or '', place.define or '') .. source, false)
         g_shaders.setupMapShader(name)
-        if place == HOLE then
+        if place.beyond then
             g_shaders.addMultiTexture(name, resolvepath(BEYOND))
         end
     end
@@ -113,13 +130,13 @@ local function loadFloor(map)
 end
 
 local function clear(map)
-    if current then
+    if current.name then
         map:setShader('Map - Default')
-        current = nil
     end
+    current = {}
 end
 
-local function look()
+local function look(moved)
     if event then
         removeEvent(event)
         event = nil
@@ -129,15 +146,22 @@ local function look()
         return
     end
     local place = g_game.isOnline() and player and placeOf(player:getPosition())
+    modules.game_interface.showWhole(place and place.whole or false)
     if not place then
         clear(map)
         return
     end
+    if moved and current.name and current.place ~= place then
+        -- (from one of them to another: the picture is still the old place's, see onMove)
+        event = scheduleEvent(function() look() end, math.max(40, math.min(CHECK, PICTURES * 1000 / math.max(1, g_app.getFps()))))
+        return
+    end
+    current.place = place
     local name, failed = shaderFor(map, place)
-    if name and name ~= current then
+    if name and name ~= current.name then
         clear(map)
         map:setShader(name, 0, 0)
-        current = name
+        current = { name = name, place = place }
     end
     event = scheduleEvent(function() look() end, (name or failed) and CHECK or 30)
 end
@@ -292,20 +316,22 @@ end
 
 -- the hole that takes who stands there
 local function holeAt(pos)
-    if not near(pos, TEMPLE, 0) and not near(pos, HOLE, HOLE.radius) then
-        return
-    end
-    local tile = g_map.getTile(pos)
-    for _, item in ipairs(tile and tile:getItems() or {}) do
-        if HOLES[item:getId()] then
-            return HOLES[item:getId()]
+    for _, hole in ipairs(HOLES) do
+        if near(pos, hole, hole.reach) then
+            local tile = g_map.getTile(pos)
+            for _, item in ipairs(tile and tile:getItems() or {}) do
+                if TAKES[item:getId()] then
+                    return hole
+                end
+            end
+            return
         end
     end
 end
 
 local function holeBefore(pos) -- the one that lets him out there
-    for _, hole in pairs(HOLES) do
-        if near(pos, hole.out, 0) then
+    for _, hole in ipairs(HOLES) do
+        if hole.out and near(pos, hole.out, 0) then
             return hole
         end
     end
@@ -367,12 +393,15 @@ local function onMove(player, pos, old)
     if not map then
         return
     end
-    watchOthers(near(pos, TEMPLE, 12) or near(pos, HOLE, 12))
-    cross(player, pos, old)
     local place = placeOf(pos)
+    watchOthers(near(pos, TEMPLE, 12) or place ~= nil and place ~= WORMHOLE)
+    cross(player, pos, old)
+    if not place or not place.whole then
+        modules.game_interface.showWhole(false) -- (at once: it would jump under who is already there)
+    end
     if place then
         if not event or not old or placeOf(old) ~= place then
-            look()
+            look(true)
         end
     elseif event then
         -- Out of them. The picture on the screen is still the old place's: without
@@ -381,6 +410,7 @@ local function onMove(player, pos, old)
         return
     elseif near(pos, TEMPLE, 12) then -- made before they are needed
         shaderFor(map, HOLE)
+        shaderFor(map, UNIVERSE)
         shaderFor(map, WORMHOLE)
         loadFloor(map)
     end
@@ -389,7 +419,7 @@ end
 local function onStart()
     local player = g_game.getLocalPlayer()
     if player then
-        current = nil -- the module has just taken every shader off the map
+        current = {} -- the module has just taken every shader off the map
         onMove(player, player:getPosition())
     end
 end
@@ -401,17 +431,21 @@ local function onEnd()
 end
 
 -- The way by the mouse goes round every teleport, so a click on the middle of
--- the great hole found no way: it walks to the edge that is nearest instead
--- (any part of the hole takes one back to the temple).
+-- the great hole found no way, nor one on the far side of a wormhole: it walks
+-- to the edge that is nearest instead (any part of them takes one).
 local engineWalk
 local function walk(player, destination, ...)
-    local from, r = player:getPosition(), HOLE.radius
-    if destination and from and destination.z == HOLE.z and from.z == HOLE.z and math.abs(destination.x - HOLE.x) <= r and math.abs(destination.y - HOLE.y) <= r then
-        destination = {
-            x = math.max(HOLE.x - r, math.min(HOLE.x + r, from.x)),
-            y = math.max(HOLE.y - r, math.min(HOLE.y + r, from.y)),
-            z = HOLE.z
-        }
+    local from = player:getPosition()
+    for _, hole in ipairs(destination and from and placeOf(destination) and HOLES or {}) do
+        local r = hole.reach
+        if from.z == hole.z and near(destination, hole, r) then
+            destination = {
+                x = math.max(hole.x - r, math.min(hole.x + r, from.x)),
+                y = math.max(hole.y - r, math.min(hole.y + r, from.y)),
+                z = hole.z
+            }
+            break
+        end
     end
     return engineWalk(player, destination, ...)
 end
@@ -437,6 +471,7 @@ function terminateRift()
     local map = mapPanel()
     if map then
         clear(map)
+        modules.game_interface.showWhole(false)
     end
     asked = {} -- the module takes the engine's shaders away with it
 end
