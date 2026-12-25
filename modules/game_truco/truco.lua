@@ -13,8 +13,9 @@
 --   left, right   choose a card
 --   up            plays it; yes to what was asked; another match
 --   down          no: runs, gets up; on his turn turns the card face down
---   Space         TRUCO! (and seis, nove, doze); with no match, calls the
---                 tavern's regulars to the empty chairs
+--   Space         TRUCO! (and seis, nove, doze); with no match, where the server
+--                 lets them play (`bots`), calls the tavern's regulars to the
+--                 empty chairs
 -- Who only stands in the room sees the table and the score.
 --
 -- The server is scripts/truco/truco.lua (opcode OPCODE, JSON; the messages
@@ -617,7 +618,7 @@ local function choices()
             keys.up = { L('aceitar'), function() send({ a = 'go' }) end }
             return keys, state.stake > 0 and L('A mesa vale %s gold por jogador', shortGold(state.stake)) or L('Jogar?'), NOTE
         end
-        if state.stake == 0 and count < 4 then
+        if state.bots and state.stake == 0 and count < 4 then
             keys.space = { count == 1 and L('chamar um bot') or L('completar com bots (2 x 2)'), function() send({ a = 'bots' }) end }
         end
         if state.startIn then

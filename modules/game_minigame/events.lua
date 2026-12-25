@@ -184,7 +184,7 @@ local ABOUT = {
     war = 'Todos começam iguais e ninguém perde nada. Aberta para treino o dia todo; na hora marcada, vale prêmio.',
     bomb = 'Solte barris, quebre as caixas e fuja da explosão. O último de pé vence.',
     ball = 'Futebol com bola no pé, carrinho e chute. Se faltar gente, os bots completam os times.',
-    truco = 'Truco paulista, sozinho ou em dupla. Sempre tem alguém na taverna para jogar.',
+    truco = 'Truco paulista, 1 contra 1 ou em duplas. Só entre jogadores.',
     poker = 'Texas Hold\'em, até 9 na mesa. Sempre valendo gold, só entre jogadores.',
 }
 
