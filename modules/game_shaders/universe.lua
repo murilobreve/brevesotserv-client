@@ -10,7 +10,7 @@
 UniverseMap = { x = 5500, y = 1360, z = 7 }
 
 -- the pieces hang on this oval round the hole
-local ORBIT = { 62, 42 }
+local ORBIT = { 70, 47.5 }
 -- how far south of where one lands on a piece the middle of its well is
 local WELL = 2
 -- a wormhole's last part is a bend that turns it to the north: its radius (more
@@ -20,7 +20,12 @@ local WELL = 2
 local BEND, BEHIND, TURNED, HORN = 5, 3.4, 3.5, 2.6
 local SLIM, OPEN = 0.80, 1.03
 -- the fountain of the first piece: its middle and half its width and height
-local WATER = { -62, -8, 2.5, 2.5 }
+local WATER = { -70, -9, 2.5, 2.5 }
+
+-- the orbits of the hunts "em alta" round the great hole (the server's hunt_orbit.lua
+-- has their tiles: -3 0, 4 1, -4 3, 5 3): how far each is from the hole's edge to the
+-- floor's rim, and how fast its light goes round, the nearer the faster
+local ORBITS = { { 0.2219, 0.90 }, { 0.3552, 0.50 }, { 0.4793, 0.32 }, { 0.5691, 0.22 } }
 
 -- Clockwise from who arrives: the Linked Tasks (their wormhole ends in no
 -- piece: another place, WORMHOLE in rift.lua), the twelve groups of levels, the
@@ -29,20 +34,20 @@ local WATER = { -62, -8, 2.5, 2.5 }
 -- where its last bend turns, 1 right or -1 left (so that no two of them meet
 -- between the pieces).
 local WAYS = {
-    { gate = { -1.5, 6.5 }, piece = { -57, 17 }, light = { 0.25, 0.62, 1 } },
-    { gate = { -4.5, 6.5 }, out = { -4, 5 }, piece = { -62, -5 }, side = 1, light = { 0.30, 0.86, 0.46 } },
-    { gate = { -7.5, 5.5 }, out = { -6, 5 }, piece = { -50, -25 }, side = 1, light = { 0.25, 0.83, 0.54 } },
-    { gate = { -8.5, 2.5 }, out = { -7, 2 }, piece = { -30, -37 }, side = 1, light = { 0.20, 0.80, 0.62 } },
-    { gate = { -8.5, -0.5 }, out = { -7, 0 }, piece = { -7, -42 }, side = 1, light = { 0.50, 0.42, 1 } },
-    { gate = { -6.5, -2.5 }, out = { -5, -2 }, piece = { 17, -40 }, side = -1, light = { 0.562, 0.415, 0.995 } },
-    { gate = { -3.5, -3.5 }, out = { -3, -2 }, piece = { 39, -33 }, side = -1, light = { 0.678, 0.405, 0.985 } },
-    { gate = { 3.5, -3.5 }, out = { 3, -2 }, piece = { 57, -17 }, side = -1, light = { 0.74, 0.40, 0.98 } },
-    { gate = { 6.5, -2.5 }, out = { 5, -2 }, piece = { 62, 5 }, side = -1, light = { 1, 0.43, 0.68 } },
-    { gate = { 8.5, -0.5 }, out = { 7, 0 }, piece = { 50, 25 }, side = -1, light = { 1, 0.37, 0.52 } },
-    { gate = { 8.5, 2.5 }, out = { 7, 2 }, piece = { 30, 37 }, side = 1, light = { 1, 0.30, 0.36 } },
-    { gate = { 7.5, 5.5 }, out = { 6, 5 }, piece = { 7, 42 }, side = 1, light = { 1, 0.23, 0.22 } },
-    { gate = { 4.5, 6.5 }, out = { 4, 5 }, piece = { -17, 40 }, side = 1, light = { 0.96, 0.13, 0.09 } },
-    { gate = { 1.5, 6.5 }, out = { 1, 5 }, piece = { -39, 33 }, side = 1, light = { 1, 0.76, 0.36 } },
+    { gate = { -1.5, 6.5 }, piece = { -64, 19 }, light = { 0.25, 0.62, 1 } },
+    { gate = { -4.5, 6.5 }, out = { -4, 5 }, piece = { -70, -6 }, side = 1, light = { 0.30, 0.86, 0.46 } },
+    { gate = { -7.5, 5.5 }, out = { -6, 5 }, piece = { -56, -28 }, side = 1, light = { 0.25, 0.83, 0.54 } },
+    { gate = { -8.5, 2.5 }, out = { -7, 2 }, piece = { -34, -42 }, side = 1, light = { 0.20, 0.80, 0.62 } },
+    { gate = { -8.5, -0.5 }, out = { -7, 0 }, piece = { -8, -47 }, side = 1, light = { 0.50, 0.42, 1 } },
+    { gate = { -6.5, -2.5 }, out = { -5, -2 }, piece = { 19, -45 }, side = -1, light = { 0.562, 0.415, 0.995 } },
+    { gate = { -3.5, -3.5 }, out = { -3, -2 }, piece = { 44, -37 }, side = -1, light = { 0.678, 0.405, 0.985 } },
+    { gate = { 3.5, -3.5 }, out = { 3, -2 }, piece = { 64, -19 }, side = -1, light = { 0.74, 0.40, 0.98 } },
+    { gate = { 6.5, -2.5 }, out = { 5, -2 }, piece = { 70, 6 }, side = -1, light = { 1, 0.43, 0.68 } },
+    { gate = { 8.5, -0.5 }, out = { 7, 0 }, piece = { 56, 28 }, side = -1, light = { 1, 0.37, 0.52 } },
+    { gate = { 8.5, 2.5 }, out = { 7, 2 }, piece = { 34, 42 }, side = 1, light = { 1, 0.30, 0.36 } },
+    { gate = { 7.5, 5.5 }, out = { 6, 5 }, piece = { 8, 47 }, side = 1, light = { 1, 0.23, 0.22 } },
+    { gate = { 4.5, 6.5 }, out = { 4, 5 }, piece = { -19, 45 }, side = 1, light = { 0.96, 0.13, 0.09 } },
+    { gate = { 1.5, 6.5 }, out = { 1, 5 }, piece = { -44, 37 }, side = 1, light = { 1, 0.76, 0.36 } },
 }
 
 -- the ends of the wormholes for rift.lua: the middle of each, how many tiles
@@ -130,7 +135,10 @@ end
 
 -- the same places for the shader, as it reads them, and where one comes from
 function UniverseMap.define(temple)
-    local gates, ways, pieces = {}, {}, {}
+    local gates, ways, pieces, orbits = {}, {}, {}, {}
+    for index, one in ipairs(ORBITS) do
+        orbits[index] = string.format('O(%.4f, %.2f, %.2f)', one[1], one[2], index * 0.29)
+    end
     for index, way in ipairs(WAYS) do
         local light, curve = string.format('%.3f, %.3f, %.3f', way.light[1], way.light[2], way.light[3]), curveOf(way)
         gates[index] = string.format('G(%.1f, %.1f, %s)', way.gate[1], way.gate[2], light)
@@ -141,7 +149,7 @@ function UniverseMap.define(temple)
                 curve.toBend, curve.all, curve.from / (2 * math.pi), light)
         end
     end
-    return string.format('#define WATER vec4(%.1f, %.1f, %.1f, %.1f)\n#define TEMPLE vec2(%d.0, %d.0)\n#define TURN vec3(%.1f, %.1f, %.1f)\n#define GATES %s\n#define WAYS %s\n#define PIECES %s\n',
+    return string.format('#define WATER vec4(%.1f, %.1f, %.1f, %.1f)\n#define TEMPLE vec2(%d.0, %d.0)\n#define TURN vec3(%.1f, %.1f, %.1f)\n#define GATES %s\n#define WAYS %s\n#define PIECES %s\n#define ORBITS %s\n',
         WATER[1], WATER[2], WATER[3], WATER[4], temple.x - UniverseMap.x, temple.y - UniverseMap.y, TURNED, WELL, HORN,
-        table.concat(gates, ' '), table.concat(ways, ' '), table.concat(pieces, ' '))
+        table.concat(gates, ' '), table.concat(ways, ' '), table.concat(pieces, ' '), table.concat(orbits, ' '))
 end

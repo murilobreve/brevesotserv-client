@@ -11,7 +11,7 @@
 // one is out of here, HOLE, the tile of the hole's middle (all vec2), SIDE, the
 // map's pixels to a tile, and CRISP where the map is drawn smooth; universe.lua:
 // WATER, the fountain's middle and half its size, TEMPLE, where the temple's hole
-// is, TURN, how far south of where one lands the last bend of a wormhole ends and
+// is, ORBITS, those of the hunts round the hole, TURN, how far south of where one lands the last bend of a wormhole ends and
 // the middle of its well is, and how much of the tube opens to that, and the lists
 // GATES, WAYS and PIECES, a call to each (one that a `#define` makes of it).
 // All in tiles from the hole's middle.
@@ -291,6 +291,15 @@ vec3 bend_(vec2 d, vec3 c, float ground)
     return tube(under, light, side * to, R, last_.z + 1.25 * s - 0.2419 * open * open * open, last_.w, phase_, -0.30, bestTint, smoothstep(0.0, 0.10, s));
 }
 
+// an orbit on the glass: at `to` between the hole and the rim, its light going round at `speed`
+vec3 orbit(float s, float g, float a, float to, float speed, float phase)
+{
+    float off = abs(s - to) / g;
+    if (off > 0.6) return vec3(0.0);
+    float x = fract((a - u_Time * speed) / (2.0 * PI) + phase), tail = x * x * x; tail *= tail * (1.0 - smoothstep(0.965, 1.0, x));
+    return vec3(0.80, 0.74, 1.0) * (line(off, 0.006) * (0.20 + 0.62 * tail) + exp(-off * 9.0) * (0.03 + 0.16 * tail));
+}
+
 // the glass floor: rings that are the hole's near it and the rim's far from it, ribs drawn into it
 vec3 floor_(vec2 p, vec3 c, vec3 deep)
 {
@@ -314,6 +323,9 @@ vec3 floor_(vec2 p, vec3 c, vec3 deep)
         float out_ = smoothstep(0.1, 1.0, s);
         glass += tint * (line(ring, 0.004) * 0.22 + exp(-abs(ring) * 11.0) * 0.040) * (0.62 + 0.38 * out_);
         glass += tint * (line(rib, 0.004) * 0.19 + exp(-abs(rib) * 11.0) * 0.036) * (0.58 + 0.42 * out_);
+#define O(to, speed, phase) glass += orbit(s, g, a, to, speed, phase);
+        ORBITS
+#undef O
         float fall = smoothstep(2.0, 4.6, r);
         vec3 dark = vec3(6.0, 4.0, 11.0) / 255.0;
         glass = mix(dark, glass, fall) + vec3(20.0, 8.0, 44.0) / 255.0 * (1.0 - fall) * fall * 2.2;
@@ -407,7 +419,7 @@ vec3 universe(vec2 p)
         if (dot(p - best, p - best) < 6.0) c = mouth(p - best, 0.93, bestTint, c);
         c = theHole(p, c);
     } else {
-        vec2 d = p - best, out_ = max(abs(d + vec2(0.0, 0.5)) - vec2(5.6, 2.8), 0.0);
+        vec2 d = p - best, out_ = max(abs(d + vec2(0.0, 0.5)) - vec2(7.0, 2.8), 0.0);
         c += bestTint * mine * 0.085 * exp(-max(length(out_) - 2.6, 0.0) * 0.55);
         if (!front) c = bend_(d, c, 0.0);
         d.y -= TURN.y;

@@ -42,7 +42,7 @@ AREA_64 = 64
 BLACKHOLE = (5436, 976)  # the map position of the first tile of draw_blackhole.py's picture
 WORMHOLE = (5408, 1172, 5592)  # and of the wormhole's inside, and where its east end begins
 UNIVERSE = (5500, 1360)  # the middle of the hub of the hunts as a universe, and from there its thirteen pieces
-PIECES = ((-62, -5), (-50, -25), (-30, -37), (-7, -42), (17, -40), (39, -33), (57, -17), (62, 5), (50, 25), (30, 37), (7, 42), (-17, 40), (-39, 33))
+PIECES = ((-70, -6), (-56, -28), (-34, -42), (-8, -47), (19, -45), (44, -37), (64, -19), (70, 6), (56, 28), (34, 42), (8, 47), (-19, 45), (-44, 37))
 TRUCO_SETS = ('school', 'yellow', 'red', 'checked')
 POKER_SETS = ('green', 'red')
 
