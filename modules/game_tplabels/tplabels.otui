@@ -156,6 +156,17 @@ TeleportHole < UIWidget
     focusable: false
 
   UILabel
+    id: heat
+    anchors.left: parent.horizontalCenter
+    anchors.bottom: parent.verticalCenter
+    font: verdana-11px-rounded
+    color: #ffe2a0
+    text-auto-resize: true
+    phantom: true
+    focusable: false
+    visible: false
+
+  UILabel
     id: name
     anchors.centerIn: parent
     font: verdana-11px-rounded

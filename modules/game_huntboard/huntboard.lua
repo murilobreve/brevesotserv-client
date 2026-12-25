@@ -1714,6 +1714,19 @@ function handlers.rates(data)
     end
 end
 
+-- the hunts round the great black hole, his own (the server's hunt_orbit.lua)
+function handlers.orbit(data)
+    if modules.game_tplabels and modules.game_tplabels.setOrbit then
+        modules.game_tplabels.setOrbit(data.spots)
+    end
+end
+
+-- the experience rate of a monster in this roll, in tenths; nil: not known yet
+function rateOf(name)
+    local entry = rateByName[tostring(name or ''):lower()]
+    return entry and entry.xp or nil
+end
+
 function handlers.board(data)
     timeOffset = (data.now or os.time()) - os.time()
     setBoardOn(not data.off)

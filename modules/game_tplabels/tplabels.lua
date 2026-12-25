@@ -14,6 +14,10 @@
 -- The Linked Tasks' portals have their number: the steps done are faint, the
 -- player's own is in gold, and so is the portal that leads to it. In the hub the
 -- same gold says which way and which hunts are for the player's own level.
+-- Round the universe's great hole are the hunts "em alta" for the player ("orbit";
+-- the server's hunt_orbit.lua, through game_huntboard), the nearer the higher the rate:
+-- at a new roll the hole draws them in and others come. On the pieces a hunt whose
+-- monster gives twice the experience or more says so at its hole, as over the monster.
 -- The client answers "ok" so the server stops the floating text.
 
 local OPCODE = 126
@@ -22,12 +26,17 @@ local RANGE_X, RANGE_Y = 9, 7
 local labels = {}   -- { pos = {x,y,z}, text, level = the hunt's or nil, plate = bool, title = bool,
                     -- outfit = its monster's or nil, step = of the Linked Tasks, mine = bool,
                     -- kind = 'hunt', 'boss', 'quest', 'gate', 'way', 'event' or nil (no hole: only words),
+                    -- monster = its name, rate = of an 'orbit', in tenths,
                     -- event = which one, as the Eventos window calls it,
                     -- item = the prize's id, crowd = the outfits of a gate's monsters }
+local orbit = {}    -- the labels round the great hole: the player's own, they come by themselves
 local shown = {}    -- key -> widget
 local refreshEvent
 local seen = {}     -- keys already faded in once, so a re-attach does not blink
 local lastStep = { x = 0, y = 0 } -- of the player: the view slides after it
+
+-- the middle of the great hole (UniverseMap of game_shaders)
+local UniverseMiddle = { x = 5500, y = 1360 }
 
 local function key(p)
     return p.x .. ':' .. p.y .. ':' .. p.z
@@ -109,6 +118,8 @@ local GATE = { name = 'Gate', disc = 22.8 / 32, ring = 29.5 / 32, middle = 0 }
 -- (`foot`: where the words begin, under its lip)
 local WAY = { name = 'Gate', disc = 25 / 32, ring = 29.5 / 32, foot = 34 / 32, middle = 0, drawn = true }
 local BIG = { gate = GATE, way = WAY }
+-- (round the great hole, on nothing but glass: a little bigger)
+local ORB = { name = 'Hole', disc = 17.5 / 32, ring = 20 / 32, middle = 0.5 }
 local EVENT = { ring = 46 / 32, foot = 48 / 32, middle = 0.5 }
 -- the numbers of their shaders (hole.frag): how small a small and a big monster
 -- are drawn (hundredths), as sharp as the size of the window needs
@@ -126,6 +137,8 @@ local SHORT = {
     ['Helmet of the Ancients'] = 'Ancients', ['Master Annihilation'] = 'Master Anni', ['Dragon Scale Legs'] = 'Dragon Legs',
     ['Ferumbras Ascending'] = 'Ferumbras'
 }
+local HEAT = 20        -- a rate, in tenths, from which a hunt's hole says it
+local PULL, COME = 1100, 700 -- ms the great hole takes to draw a monster in, and the next one to appear
 local ASIDE, UP = 0.2, 0.34 -- tiles a monster that is out keeps away from the player: not over him and his name
 
 local beat             -- the one timer of all that moves
@@ -246,6 +259,17 @@ local function fetch(widget)
     end
 end
 
+-- a monster on its way from its portal to the great hole: slow at first, then faster
+-- and smaller, till it is gone
+local function pull(widget, part)
+    local ease = part * part * part
+    local zooms, body = ZOOMS[widget.hole.name], bodyOf(widget.outfit)
+    local scale = widget.scale * (1 - 0.85 * ease)
+    local smooth = getShader(shaderName(widget.hole, body[3] <= SMALL_BODY)) ~= nil
+    put(widget.inside, body, scale, 64 * scale * (smooth and (body[3] <= SMALL_BODY and zooms.small or zooms.big) / 100 or 1), -widget.toHole.y * widget.tile * ease, widget.toHole.x * widget.tile * ease)
+    widget.inside:setOpacity(1 - ease * ease * ease)
+end
+
 -- the next monster of a gate
 local function nextOf(widget)
     widget.turn = widget.turn % #widget.crowd + 1
@@ -276,6 +300,15 @@ local function pulse()
                 end
                 pose(widget)
                 quick = quick or widget.open ~= widget.goal
+            end
+            if widget.pulled then
+                quick = true
+                pull(widget, math.min(1, (now - widget.pulled) / PULL))
+            elseif widget.came then
+                local part = math.min(1, (now - widget.came) / COME)
+                quick = quick or part < 1
+                widget.inside:setOpacity(part * (1 - widget.open))
+                widget.came = part < 1 and widget.came or nil
             end
             if widget.crowd and #widget.crowd > 1 then
                 slow = true
@@ -356,6 +389,12 @@ local function fillEvent(widget, label)
     widget:setSize({ width = math.max(widget.title:getWidth(), widget.hour:getWidth()), height = widget.title:getHeight() + widget.hour:getHeight() + 2 })
 end
 
+-- the experience rate of a monster now, in tenths (game_huntboard)
+local function rateOf(name)
+    local board = modules.game_huntboard
+    return board and board.rateOf and board.rateOf(name) or 10
+end
+
 -- a title in the events' room, over the champions
 local function fillTitle(widget)
     local tile = tileWidth()
@@ -374,7 +413,7 @@ end
 local function makeHole(label)
     local widget = g_ui.createWidget('TeleportHole')
     widget:setId('tplabel_' .. key(label.pos))
-    widget.hole = BIG[label.kind] or label.kind == 'hunt' and HOLE or GOLD
+    widget.hole = BIG[label.kind] or label.kind == 'hunt' and HOLE or label.kind == 'orbit' and ORB or GOLD
     widget.phase = (label.pos.x * 7 + label.pos.y * 13) % 16 / 16 -- (no two next to each other move together)
     widget.boss = label.kind == 'boss'
     widget.open, widget.goal, widget.moved, widget.side, widget.up = 0, 0, 0, 0, 0
@@ -388,6 +427,10 @@ local function makeHole(label)
         widget.name:setColor('#ffe2a0')
     elseif label.kind == 'boss' then
         widget.depth:setImageSource('/game_tplabels/images/depth-gold')
+    end
+    if label.kind == 'orbit' then
+        widget.mark:setImageSource('/game_tplabels/images/orbit')
+        widget.toHole = label.toHole
     end
     if widget.hole.drawn then
         widget.depth:setVisible(false)
@@ -408,6 +451,10 @@ local function fillHole(widget, label, me, own, best)
     if label.kind == 'quest' then
         near = dx <= 3 and dy <= 1
     end
+    if widget.pulled then
+        return
+    end
+    local heat = label.kind == 'hunt' and label.monster and rateOf(label.monster) or 0
     local current = label.step ~= nil and label.step == own
     local fit = best > 0 and (label.kind == 'way' and leadsTo(label, best) or label.kind == 'hunt' and not label.step and label.level == best)
     local tile = tileWidth()
@@ -427,7 +474,7 @@ local function fillHole(widget, label, me, own, best)
     -- other: there each has them as he comes near)
     local read = not widget.hole.drawn or tile >= 25 or math.max(dx, dy) <= 2
     local ready = getShader(shaderName(widget.hole, true)) ~= nil
-    local drawn = table.concat({ near and 1 or 0, own or 0, tile, ready and 1 or 0, read and 1 or 0, fit and 1 or 0 }, '|')
+    local drawn = table.concat({ near and 1 or 0, own or 0, tile, ready and 1 or 0, read and 1 or 0, fit and 1 or 0, heat, label.kind == 'orbit' and label.text .. label.rate or '' }, '|')
     if widget.drawn == drawn then
         return
     end
@@ -452,7 +499,7 @@ local function fillHole(widget, label, me, own, best)
         end
     end
     -- (gold round what is of his own level: a ring that stays, and in a wormhole a light that breathes)
-    widget.mark:setVisible(fit)
+    widget.mark:setVisible(fit or label.kind == 'orbit')
     widget.mark:setSize(square(widget.hole.ring * 2 * tile * 1.02 / 0.80))
     widget.own = fit and label.kind == 'way'
     widget.glow:setVisible(widget.own)
@@ -462,6 +509,8 @@ local function fillHole(widget, label, me, own, best)
     local foot = ''
     if BIG[label.kind] then
         foot = read and label.text:gsub('^[Ll]evel ', '') or ''
+    elseif label.kind == 'orbit' then
+        foot = string.format('x%.1f xp', label.rate / 10):gsub('%.', ',')
     elseif label.level and (near or current) then
         foot = 'level ' .. label.level
     elseif label.step then
@@ -482,12 +531,26 @@ local function fillHole(widget, label, me, own, best)
     widget.level:setMarginTop(math.floor((widget.hole.foot or widget.hole.ring) * tile + 1))
     widget.level:setOpacity(widget.faint and not near and 0.45 or 1)
     -- (a quest and a boss have their name under the hole, always)
-    widget.name:setText((label.kind == 'hunt' or label.step) and label.text or '')
+    widget.name:setText((label.kind == 'hunt' or label.kind == 'orbit' or label.step) and label.text or '')
     if label.step then
         widget.name:setColor(current and '#ffd75e' or '#f4ead6')
         widget.level:setColor(current and '#ffd75e' or '#ffffff')
     elseif label.kind == 'hunt' or label.kind == 'way' then
         widget.level:setColor(fit and OWN or '#ffffff')
+    elseif label.kind == 'orbit' then
+        widget.level:setColor(OWN)
+    end
+    -- (x3, on the ring's shoulder: out of the way of the monster's name)
+    widget.heat:setVisible(heat >= HEAT and not near)
+    if heat >= HEAT then
+        if tile >= 44 then
+            widget.heat:setTTFFont('verdana-bold', math.floor(tile * 0.215 + 0.5), 1, '#000000')
+        else
+            widget.heat:setFont('verdana-11px-rounded')
+        end
+        widget.heat:setText('x' .. math.floor(heat / 10 + 0.5))
+        widget.heat:setMarginLeft(math.floor(0.34 * tile))
+        widget.heat:setMarginBottom(math.floor(0.24 * tile))
     end
     -- (over the monster, out of its hole; the player's own step has it always)
     widget.rise = widget.hole.ring * tile
@@ -743,7 +806,7 @@ local function refresh()
         end
         if p.z == me.z and math.abs(p.x - me.x) <= rx + 1 and math.abs(p.y - me.y) <= ry + 2 then
             if label.kind then
-                local whole, late, foot = inView(label, BIG[label.kind] or label.kind == 'event' and EVENT or HOLE, me, walking)
+                local whole, late, foot = inView(label, BIG[label.kind] or label.kind == 'event' and EVENT or label.kind == 'orbit' and ORB or HOLE, me, walking)
                 waits = waits or late
                 if whole and (foot or label.kind ~= 'event') then
                     wanted[key(p)], footed[key(p)] = label, foot
@@ -835,6 +898,79 @@ local function outfitOf(o)
     return { type = o[1], head = o[2], body = o[3], legs = o[4], feet = o[5], addons = o[6], auxType = o[7], mount = 0 }
 end
 
+-- the labels with those of the orbit, that may come before or after the rest
+local function withOrbit()
+    for index = #labels, 1, -1 do
+        if labels[index].kind == 'orbit' then
+            table.remove(labels, index)
+        end
+    end
+    for _, label in ipairs(orbit) do
+        labels[#labels + 1] = label
+    end
+end
+
+-- the hunts round the great hole: { x, y, z, name, level, xp = in tenths, outfit }
+-- each, inwards first; a new roll's take the place of the old ones as the hole draws those in
+local changeEvent
+function setOrbit(spots)
+    if changeEvent then
+        removeEvent(changeEvent)
+        changeEvent = nil
+    end
+    local before, now, drawn = {}, g_clock.millis(), {}
+    for _, label in ipairs(orbit) do
+        before[key(label.pos)] = label.text
+    end
+    orbit = {}
+    for _, spot in ipairs(type(spots) == 'table' and spots or {}) do
+        orbit[#orbit + 1] = {
+            pos = { x = spot.x, y = spot.y, z = spot.z },
+            text = tostring(spot.name),
+            level = tonumber(spot.level),
+            rate = tonumber(spot.xp) or 10,
+            outfit = outfitOf(spot.outfit),
+            kind = 'orbit',
+            toHole = { x = UniverseMiddle.x - spot.x, y = UniverseMiddle.y - spot.y },
+            crowd = {},
+        }
+    end
+    for _, label in ipairs(orbit) do
+        local k = key(label.pos)
+        if before[k] == label.text then
+            before[k] = nil
+        end
+    end
+    for k in pairs(before) do
+        local widget = shown[k]
+        if widget and alive(widget) and widget.outfit then
+            widget.pulled, widget.goal, widget.open = now, 0, 0
+            widget.out:setVisible(false)
+            widget.name:setOpacity(0)
+            widget.level:setText('')
+            drawn[#drawn + 1] = widget
+        end
+    end
+    local function change()
+        changeEvent = nil
+        for _, widget in ipairs(drawn) do
+            if not widget:isDestroyed() then
+                widget.pulled, widget.drawn, widget.came = nil, nil, g_clock.millis()
+            end
+        end
+        withOrbit()
+        hurry = true
+        scheduleRefresh()
+    end
+    if #drawn > 0 then
+        hurry = true
+        scheduleRefresh()
+        changeEvent = scheduleEvent(change, PULL + 150)
+    else
+        change()
+    end
+end
+
 local KINDS = { g = 'gate', w = 'way', q = 'quest', b = 'boss', e = 'event' }
 
 -- (`which`)
@@ -880,12 +1016,14 @@ local function onLabels(protocol, opcode, buffer)
                 mine = item.m ~= nil,
                 kind = KINDS[item.k] or outfit and 'hunt' or nil,
                 event = item.e,
+                monster = item.n,
                 item = tonumber(item.i),
                 crowd = crowd,
             }
         end
     end
     number()
+    withOrbit()
     protocol:sendExtendedOpcode(OPCODE, 'ok')
     scheduleRefresh()
     warm()
@@ -931,8 +1069,12 @@ local function onGameEnd()
         tick = nil
     end
     clear()
-    labels = {}
+    labels, orbit = {}, {}
     seen = {}
+    if changeEvent then
+        removeEvent(changeEvent)
+        changeEvent = nil
+    end
     if warming then
         removeEvent(warming)
         warming = nil
