@@ -1647,7 +1647,7 @@ function processMessageMenu(mousePos, mouseButton, creatureName, text, label, ta
         menu:setGameMenu(true)
         if creatureName and #creatureName > 0 then
             if creatureName ~= g_game.getCharacterName() then
-                menu:addOption(tr('Message to ' .. creatureName), function()
+                menu:addOption(tr('Message to %s', creatureName), function()
                     g_game.openPrivateChannel(creatureName)
                 end)
                 if not g_game.getLocalPlayer():hasVip(creatureName) then
@@ -2827,7 +2827,7 @@ function onReadOnlyMouseClick()
     else
         for _, tab in pairs(consoleTabBar.tabs) do
             local tabName = tab:getText()
-            contextMenu:addOption(tr("Show " .. tabName), function()
+            contextMenu:addOption(tr("Show %s", tabName), function()
                 activateReadOnlyMode(tabName)
             end)
         end
