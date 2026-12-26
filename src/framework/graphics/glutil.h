@@ -38,6 +38,7 @@
 #include <GL/glew.h>
 #endif
 
+#ifdef __EMSCRIPTEN__
 #include "softgl.h"
 
 // The light mode (softgl.h) draws in OpenGL's place: with it on, every call of the
@@ -110,50 +111,6 @@ namespace SoftOrCard
 #undef SOFT_OR_CARD
 }
 
-#ifdef __glew_h__
-// (these are pointers of GLEW's, and names of its macros)
-#define GL_POINTER(name) GLEW_GET_FUN(__glew##name)
-#undef glActiveTexture
-#undef glAttachShader
-#undef glBindAttribLocation
-#undef glBindFramebuffer
-#undef glBlendEquation
-#undef glBlendFuncSeparate
-#undef glCheckFramebufferStatus
-#undef glCompileShader
-#undef glCreateProgram
-#undef glCreateShader
-#undef glDeleteFramebuffers
-#undef glDeleteProgram
-#undef glDeleteShader
-#undef glDetachShader
-#undef glDisableVertexAttribArray
-#undef glEnableVertexAttribArray
-#undef glFramebufferTexture2D
-#undef glGenFramebuffers
-#undef glGenerateMipmap
-#undef glGetAttribLocation
-#undef glGetProgramInfoLog
-#undef glGetProgramiv
-#undef glGetShaderInfoLog
-#undef glGetShaderiv
-#undef glGetUniformLocation
-#undef glLinkProgram
-#undef glShaderSource
-#undef glUniform1f
-#undef glUniform1i
-#undef glUniform2f
-#undef glUniform3f
-#undef glUniform4f
-#undef glUniformMatrix2fv
-#undef glUniformMatrix3fv
-#undef glUseProgram
-#undef glVertexAttrib1f
-#undef glVertexAttrib2f
-#undef glVertexAttrib3f
-#undef glVertexAttribPointer
-#endif
-
 #define glActiveTexture SoftOrCard::activeTexture
 #define glAttachShader SoftOrCard::attachShader
 #define glBindAttribLocation SoftOrCard::bindAttribLocation
@@ -211,3 +168,7 @@ namespace SoftOrCard
 #define glVertexAttrib3f SoftOrCard::vertexAttrib3f
 #define glVertexAttribPointer SoftOrCard::vertexAttribPointer
 #define glViewport SoftOrCard::viewport
+#else
+// (the light mode, softgl.h, is only in the browser)
+namespace SoftGL { constexpr bool on = false; }
+#endif

@@ -300,8 +300,10 @@ void DrawPoolManager::removeTextureFromAtlas(uint32_t id, bool smooth) {
 
 std::string DrawPoolManager::getAtlasStats() const
 {
+#ifdef __EMSCRIPTEN__
     if (SoftGL::on)
         return fmt::format("light mode, {} MB of pictures", SoftGL::memory() >> 20);
+#endif
 
     std::stringstream ss;
     const auto* mapAtlas = get(DrawPoolType::MAP)->getAtlas();

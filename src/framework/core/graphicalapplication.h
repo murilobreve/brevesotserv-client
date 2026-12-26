@@ -143,11 +143,17 @@ protected:
 
 private:
     bool canDrawMap() const;
+    bool m_onInputEvent{ false };
+#ifdef __EMSCRIPTEN__
     // light mode (graphics/softgl.h): is it time for one more picture; and it is done
     bool beginSoftPicture();
     void endSoftPicture();
-    bool m_onInputEvent{ false };
-#ifdef __EMSCRIPTEN__
+    // when the last picture began (microseconds; not a timer, which reads a clock that
+    // is not there yet when g_app is made), and how many milliseconds one takes
+    ticks_t m_softPictureBegan{ 0 };
+    float m_softPictureCost{ 0.f };
+    bool m_softFullRate{ false };
+
     // the interface was rendered for the first time
     std::atomic<bool> m_interfaceReady{ false };
 #endif
@@ -165,12 +171,6 @@ private:
     AdaptativeFrameCounter m_graphicFrameCounter;
 
     ApplicationDrawEventsPtr m_drawEvents;
-
-    // light mode: when the last picture began (microseconds; not a timer, which reads a
-    // clock that is not there yet when g_app is made), and how many milliseconds one takes
-    ticks_t m_softPictureBegan{ 0 };
-    float m_softPictureCost{ 0.f };
-    bool m_softFullRate{ false };
 };
 
 extern GraphicalApplication g_app;

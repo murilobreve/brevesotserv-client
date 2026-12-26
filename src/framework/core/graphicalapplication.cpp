@@ -61,6 +61,7 @@ GraphicalApplication g_app;
 // the map's drawing): fewer in light mode, which has the processor for everything
 static uint16_t mapThreadFps() { return SoftGL::on ? 200 : 500; }
 
+#ifdef __EMSCRIPTEN__
 // The light mode (graphics/softgl.h) draws with the processor, and on the computers
 // it is for that is two cores for everything: the game, the network, the browser.
 // So its pictures come at a steady pace, 30 a second, or fewer when they take so
@@ -85,6 +86,7 @@ void GraphicalApplication::endSoftPicture()
 {
     m_softPictureCost += ((stdext::micros() - m_softPictureBegan) / 1000.f - m_softPictureCost) * 0.1f;
 }
+#endif
 
 void GraphicalApplication::init(std::vector<std::string>& args, ApplicationContext* context)
 {
@@ -381,11 +383,6 @@ void GraphicalApplication::run()
             continue;
         }
 
-        if (SoftGL::on && !beginSoftPicture()) {
-            stdext::millisleep(1);
-            continue;
-        }
-
         {
             AutoStat s(STATS_RENDER, "DrawPool");
             g_drawPool.draw();
@@ -396,9 +393,6 @@ void GraphicalApplication::run()
             AutoStat s(STATS_RENDER, "SwapBuffers");
             g_window.swapBuffers();
         }
-
-        if (SoftGL::on)
-            endSoftPicture();
 
         if (m_graphicFrameCounter.update()) {
             g_dispatcher.addEvent([this, fps = FPS()] {

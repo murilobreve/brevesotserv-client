@@ -566,7 +566,6 @@ if (TOGGLE_FRAMEWORK_GRAPHICS)
           framework/graphics/particletype.cpp
           framework/graphics/shader.cpp
           framework/graphics/shaderprogram.cpp
-          framework/graphics/softgl.cpp
           framework/graphics/texture.cpp
           framework/graphics/texturemanager.cpp
           framework/graphics/shadermanager.cpp
@@ -608,6 +607,7 @@ if (WASM)
   set(SOURCE_FILES ${SOURCE_FILES}
           framework/graphics/contextloss.cpp
           framework/graphics/latepicture.cpp
+          framework/graphics/softgl.cpp
           framework/platform/browserpackage.cpp
           framework/platform/browserplatform.cpp
           framework/platform/browserwindow.cpp
