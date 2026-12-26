@@ -22,10 +22,44 @@ local function canFold(child)
     return child:getChildById('minimizeButton'):isExplicitlyVisible()
 end
 
+local function isBag(child)
+    return child:getStyleName() == 'ContainerWindow'
+end
+
+-- the windows in the order they fold when room is short: the bags last, and of
+-- the others first the one the player asked for the longest ago
+local function foldOrder(children)
+    local order = {}
+    for index, child in ipairs(children) do
+        order[index] = { window = child, bag = isBag(child), openedAt = child.openedAt or 0, index = index }
+    end
+    table.sort(order, function(a, b)
+        if a.bag ~= b.bag then
+            return b.bag
+        elseif a.openedAt ~= b.openedAt then
+            return a.openedAt < b.openedAt
+        end
+        return a.index > b.index
+    end)
+    return order
+end
+
+-- the height a folded window needs at least to open again
+local function heightToOpen(child)
+    local height = child:getSettings('height') or child.maximizedHeight or child:getMinimumHeight()
+    if child:getChildById('bottomResizeBorder'):isEnabled() then
+        return math.min(height, child:getMinimumHeight())
+    end
+    return height
+end
+
 -- TODO: connect to window onResize event
 -- TODO: try to resize another widget?
 -- TODO: try to find another panel?
-function UIMiniWindowContainer:fitAll(noRemoveChild)
+-- opened: the player just opened noRemoveChild. Only that may close others when
+-- not even the title bars fit; for a page that shrank, or a window that changed
+-- its height, they fold, and what is below the screen is back when it grows.
+function UIMiniWindowContainer:fitAll(noRemoveChild, opened)
     if not self:isVisible() then
         return
     end
@@ -35,11 +69,14 @@ function UIMiniWindowContainer:fitAll(noRemoveChild)
         return
     end
 
+    -- for no window in particular the backpack stays open
     if not noRemoveChild then
-        local children = self:getChildren()
-        if #children > 0 then
-            noRemoveChild = children[#children]
-        else
+        for _, child in ipairs(self:getChildren()) do
+            if child:isVisible() and not (noRemoveChild and isBag(noRemoveChild)) then
+                noRemoveChild = child
+            end
+        end
+        if not noRemoveChild then
             return
         end
     end
@@ -57,69 +94,112 @@ function UIMiniWindowContainer:fitAll(noRemoveChild)
         return
     end
 
-    local removeChildren = {}
-
     -- try to resize noRemoveChild
     local maximumHeight = selfHeight - (sumHeight - noRemoveChild:getHeight())
     if noRemoveChild:isResizeable() and noRemoveChild:getMinimumHeight() <= maximumHeight then
         sumHeight = sumHeight - noRemoveChild:getHeight() + maximumHeight
         addEvent(function()
-            noRemoveChild:setHeight(maximumHeight)
+            if not noRemoveChild:isDestroyed() then
+                noRemoveChild:setHeight(maximumHeight)
+            end
         end)
     end
 
     -- the other windows fold to their title bars instead of disappearing (one
     -- click opens them again): Skills, Battle... first, then the open bags
-    for _, saved in ipairs({ true, false }) do
-        for i = #children, 1, -1 do
-            if sumHeight <= selfHeight then
-                break
-            end
-
-            local child = children[i]
-            if child ~= noRemoveChild and (child.save and true or false) == saved and canFold(child) then
-                sumHeight = sumHeight - child:getHeight() + child.minimizedHeight
-                self.fitting = true
-                pcall(child.minimize, child, true)
-                self.fitting = nil
-            end
-        end
-    end
-
-    -- try to remove no-save widget
-    for i = #children, 1, -1 do
+    for _, entry in ipairs(foldOrder(children)) do
         if sumHeight <= selfHeight then
             break
         end
 
-        local child = children[i]
+        local child = entry.window
+        if child ~= noRemoveChild and canFold(child) then
+            sumHeight = sumHeight - child:getHeight() + child.minimizedHeight
+            self.fitting = true
+            pcall(child.minimize, child, true)
+            self.fitting = nil
+            child.foldedToFit = true
+        end
+    end
+
+    if not opened then
+        return
+    end
+
+    -- Not even the title bars fit. Skills, Battle... leave first: it is not the
+    -- player who closes them, and settle brings them back when there is room (a
+    -- bag has to be opened again).
+    local leaving = {}
+    for _, entry in ipairs(foldOrder(children)) do
+        if sumHeight <= selfHeight then
+            break
+        end
+
         -- (a hidden one takes no room: counted here, the column looked as if it
         -- fit and the last windows stayed below the screen)
-        if child ~= noRemoveChild and not child.save and child:isVisible() then
-            local childHeight = child:getHeight()
-            sumHeight = sumHeight - childHeight
-            table.insert(removeChildren, child)
-        end
-    end
-
-    -- try to remove save widget
-    for i = #children, 1, -1 do
-        if sumHeight <= selfHeight then
-            break
-        end
-
-        local child = children[i]
+        local child = entry.window
         if child ~= noRemoveChild and child:isVisible() then
-            local childHeight = child:getHeight()
-            sumHeight = sumHeight - childHeight
-            table.insert(removeChildren, child)
+            sumHeight = sumHeight - child:getHeight()
+            table.insert(leaving, entry)
         end
     end
 
-    -- close widgets
-    for i = 1, #removeChildren do
-        removeChildren[i]:close()
+    for _, entry in ipairs(leaving) do
+        entry.window:close(not entry.bag)
+        entry.window.closedToFit = not entry.bag
     end
+end
+
+-- After any change in the column (a window closed, folded, filled; the
+-- browser's window made taller or shorter): what no longer fits folds, and
+-- what had folded for lack of room opens again if there is some now, the last
+-- to fold first. Without this they all stayed title bars from the login on.
+local function settle(self)
+    if self.ignoreFillAll or not g_game.isOnline() or not self:isVisible() then
+        return
+    end
+
+    local children = self:getChildren()
+    local room = self:getHeight() - (self:getPaddingTop() + self:getPaddingBottom())
+    for _, child in ipairs(children) do
+        if child:isVisible() then
+            room = room - child:getHeight()
+        end
+    end
+    if room < 0 then
+        self:fitAll()
+        return
+    end
+
+    local order = foldOrder(children)
+    for i = #order, 1, -1 do
+        local child = order[i].window
+        if child.closedToFit and child:getHeight() <= room then
+            child:open(true)
+            return
+        end
+    end
+    for i = #order, 1, -1 do
+        local child = order[i].window
+        if child.foldedToFit and child:isVisible() and heightToOpen(child) <= room + child:getHeight() then
+            -- (it takes what there is, up to its own height: fitAll)
+            child:maximize(true)
+            return
+        end
+    end
+end
+
+function UIMiniWindowContainer:onLayoutUpdate()
+    if self.settling then
+        return
+    end
+    self.settling = true
+    scheduleEvent(function()
+        self.settling = nil
+        if not self:isDestroyed() then
+            settle(self)
+        end
+    end, 1)
 end
 
 function UIMiniWindowContainer:fits(child, minContentHeight, maxContentHeight)
@@ -177,7 +257,7 @@ function UIMiniWindowContainer:onDrop(widget, mousePos)
                 widget:getParent():getId() == "gameRightExtraPanel") then
             widget:getParent():setWidth(190)
         end
-        self:fitAll(widget)
+        self:fitAll(widget, true)
         return true
     end
 end

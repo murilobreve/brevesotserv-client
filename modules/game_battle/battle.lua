@@ -79,7 +79,7 @@ function BattleListManager:saveInstancesState()
                 end
                 -- Check if window is minimized (visible but collapsed)
                 if instance.window:isVisible() then
-                    isMinimized = instance.window:isOn()
+                    isMinimized = instance.window:isOn() and not instance.window.foldedToFit
                 end
             end
             instancesData[id] = {
@@ -2746,7 +2746,8 @@ end
 
 
 function toggle() -- Close/Open the battle window or Pressing Ctrl + B
-    if battleButton:isOn() then
+    -- (folded for lack of room it is a title bar: the button shows it)
+    if battleButton:isOn() and not battleWindow.foldedToFit then
         battleWindow:close()
     else
         -- Ensure events are connected when opening the main battle window
