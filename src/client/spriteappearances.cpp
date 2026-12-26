@@ -84,8 +84,8 @@ void SpriteAppearances::init()
 
 #ifdef __EMSCRIPTEN__
     // the page asks for less memory where the browser gives less (browser/
-    // shell.html): the sheets take the same share of it
-    static constexpr size_t WHOLE_HEAP_MB = 2000;
+    // shell.html): the sheets take the same share of it, below this size
+    static constexpr size_t WHOLE_HEAP_MB = 1500;
     setMaxLoadedSheets(MAX_LOADED_SHEETS * std::min<size_t>(emscripten_get_heap_size() >> 20, WHOLE_HEAP_MB) / WHOLE_HEAP_MB);
 #else
     setMaxLoadedSheets(MAX_LOADED_SHEETS);
@@ -108,9 +108,10 @@ void SpriteAppearances::init()
             return;
         lastLogged = used;
         // what else lives in that memory: tiles, creatures, the atlases and
-        // the scripts, so a report shows which one grew
-        g_logger.info("[memory] {} MB of {} MB in use, {} sprite sheets decoded, {} tiles, {} creatures | {}",
-                      used >> 20, heap >> 20, m_loadedSheets.load(), g_map.getTiles().size(), g_map.getCreatures().size(), g_drawPool.getAtlasStats());
+        // the scripts, so a report shows which one grew (and how far it all
+        // got between two lines)
+        g_logger.info("[memory] {} MB of {} MB in use, {} at most, {} sprite sheets decoded, {} tiles, {} creatures | {}",
+                      used >> 20, heap >> 20, static_cast<size_t>(info.usmblks) >> 20, m_loadedSheets.load(), g_map.getTiles().size(), g_map.getCreatures().size(), g_drawPool.getAtlasStats());
         g_lua.runBuffer("g_logger.info(string.format('[memory] scripts %.0f MB', collectgarbage('count') / 1024))", "memory");
     }, 10000);
 #endif
