@@ -43,8 +43,9 @@
 // the page opens the game again (ms)
 static constexpr int PATIENCE = 10 * 1000;
 
-// a card taken away this many times in this time (ms) will be again
-static constexpr int TOO_MANY = 4;
+// a card taken away this many times in this time (ms) will be again: there the
+// page opens the game again too
+static constexpr int TOO_MANY = 7;
 static constexpr int TOO_MANY_TIME = 3 * 60 * 1000;
 
 // how long a phone keeps the game's pictures in the background (ms): less than

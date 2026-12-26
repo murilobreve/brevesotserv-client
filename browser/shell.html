@@ -1193,7 +1193,11 @@
       // until the game has made everything again on another one (the game
       // calls these two, src/framework/graphics/contextloss.cpp).
       window.mythosPictureAway = function (away) {
-        document.getElementById("picture").hidden = !away;
+        var box = document.getElementById("picture");
+        var slow = document.getElementById("slow");
+        box.hidden = !away;
+        // below the other notice when both are up
+        box.style.top = slow.hidden ? "" : slow.getBoundingClientRect().bottom + 8 + "px";
       };
       // No other came, or none lasts: only loading the game again brings the
       // picture back. The page does it by itself, once the browser gives a
