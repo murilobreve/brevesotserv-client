@@ -362,7 +362,7 @@ function BattleListManager:createWindowForInstance(instance)
         return false
     end
     
-    newWindow:setContentMinimumHeight(80)
+    instance:updateMinimumHeight()
 
     restrictResize()
     
@@ -880,6 +880,7 @@ function BattleListInstance:hideFilterPanel()
         self.toggleFilterButton:setOn(false)
     end
     self:setHidingFilters(true)
+    self:updateMinimumHeight()
     local HorizontalSeparator = self.window:recursiveGetChildById('HorizontalSeparator')
     if HorizontalSeparator then HorizontalSeparator:setVisible(false) end
     self.filterPanel:setVisible(false)
@@ -921,6 +922,7 @@ function BattleListInstance:showFilterPanel()
     end
     self.filterPanel:setHeight(self.filterPanel.originalHeight)
     self:setHidingFilters(false)
+    self:updateMinimumHeight()
     local HorizontalSeparator = self.window:recursiveGetChildById('HorizontalSeparator')
     if HorizontalSeparator then HorizontalSeparator:setVisible(true) end
     self.filterPanel:setVisible(true)
@@ -950,6 +952,13 @@ function BattleListInstance:showFilterPanel()
         end
         restrictResize()
     end
+end
+
+-- The column has to know the height that onResize keeps (restrictResize): told
+-- less, it made the window smaller, onResize made it taller again, and so on in
+-- every frame.
+function BattleListInstance:updateMinimumHeight()
+    self.window:getChildById('bottomResizeBorder'):setMinimum(self:isHidingFilters() and 80 or 140)
 end
 
 function BattleListInstance:setHidingFilters(state)
@@ -1649,7 +1658,7 @@ function init()
         end
     end
     
-    battleWindow:setContentMinimumHeight(80)
+    mainInstance:updateMinimumHeight()
     
     -- Define resize restriction function
     local function restrictResize()
