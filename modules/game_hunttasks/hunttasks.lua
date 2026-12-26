@@ -1045,7 +1045,7 @@ local function startPicked()
     end
     if seconds then
         lines[#lines + 1] = say('%s: mate %d %s em até %s%s.', '%s: kill %d %s within %s%s.', TaskTier.name(entry.key), choice.need, choice.many or choice.label, limitText(seconds), entry.noDeath and say(', sem morrer', ', without dying') or '')
-        lines[#lines + 1] = say('O relógio corre enquanto você está online.', 'The clock runs while you are online.')
+        lines[#lines + 1] = say('O relógio corre enquanto você está online. Cada saída do jogo conta no máximo 1 minuto, e as 2 primeiras são livres.', 'The clock runs while you are online. Each time you leave the game counts for 1 minute at most, and the first 2 are free.')
         lines[#lines + 1] = riskText(entry)
     end
     if #lines == 0 then
@@ -1368,7 +1368,7 @@ local function takeTrailDegree(key)
     end
     if seconds then
         lines[#lines + 1] = say('%s: mate %d %s em até %s%s.', '%s: kill %d %s within %s%s.', TaskTier.name(degree.key), step.need or 0, step.many or step.name or '?', limitText(seconds), degree.noDeath and say(', sem morrer', ', without dying') or '')
-        lines[#lines + 1] = say('O relógio corre enquanto você está online.', 'The clock runs while you are online.')
+        lines[#lines + 1] = say('O relógio corre enquanto você está online. Cada saída do jogo conta no máximo 1 minuto, e as 2 primeiras são livres.', 'The clock runs while you are online. Each time you leave the game counts for 1 minute at most, and the first 2 are free.')
         lines[#lines + 1] = riskText(degree, 'trail')
     end
     local function go()
