@@ -60,6 +60,7 @@ Module
     - game_raresell
     - game_itemcard
     - game_feedback
+    - game_updatenotes
     - game_partyminimap
     - game_voice
     - game_skillshot
