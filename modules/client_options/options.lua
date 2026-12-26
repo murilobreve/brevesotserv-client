@@ -200,7 +200,7 @@ local function setupComboBox()
         lightModeCombobox:setCurrentOptionByData(lightMode, true)
         lightModeCombobox.onOptionChange = function(comboBox, option, data)
             g_window.setLightModeChoice(data)
-            displayInfoBox(tr('Light mode'), tr('It will be so the next time you open the game.'))
+            displayInfoBox(tr('Light mode'), tr('This takes effect the next time you open the game.'))
         end
     else
         local panel = lightModeCombobox:getParent()
