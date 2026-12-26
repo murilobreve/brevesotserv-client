@@ -125,6 +125,14 @@ local function onSpellCooldown(spellId, delay)
     spellUntil[spellId] = over(delay)
     confirmed[spellId] = true
     unlearned[spellId] = nil
+    -- (it was taken: a refusal that comes later is another cast's. Counted as
+    -- this one's, it took the spell's cooldown off here, and the caster asked
+    -- for the same spell over and over, none of the others)
+    for _, entry in ipairs(castLog) do
+        if entry.spell.id == spellId then
+            entry.answered = true
+        end
+    end
 end
 
 -- the server answers in the order the casts were sent: the oldest one still
@@ -456,6 +464,7 @@ end
 -- take it. Heals, potions and support never wait for it.
 local KEY_LONGEST = 2500 -- ms: a longer cooldown is the spell's own, not the caster's doing
 local KEY_EXPIRES = 3000
+local KEY_OWN = 200 -- ms the spell's own cooldown may end after the turn's and still wait here
 local KEY_HOLD = 500 -- ms the caster leaves for the server to answer the key
 
 -- sent now, and in the cast log as the bot's own are: it leaves the ping
@@ -950,6 +959,11 @@ function HealEngine.ownKey(words, runeId, send)
         return false
     end
     local t = now()
+    -- its own cooldown is what it waits for: held down, such a key was kept
+    -- here again and again and the caster never attacked
+    if spell and (spellUntil[spell.id] or 0) - t > math.max(0, (groupUntil[ATTACK_GROUP] or 0) - t) + KEY_OWN then
+        return false
+    end
     local wait = keyWait(spell or nil, t)
     if wait > KEY_LONGEST then
         return false

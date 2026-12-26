@@ -223,6 +223,7 @@ end
 
 local warmUpEvent
 local WARM_UP_EVERY = 50 -- ms from one picture to the next: they are hundreds
+local artWarm = false -- (each of the two lists once: asked again after its end, it begins again)
 local warmed = false -- they stay in the graphics card: once each time the game is opened
 
 local function warmUp()
@@ -235,10 +236,24 @@ local function warmUp()
     local function warmNext()
         warmUpEvent = nil
         local player = g_game.isOnline() and g_game.getLocalPlayer()
-        if player and not warmed and (warmUpArt() or warmUpLayers()) then
+        if not player or warmed then
+            return
+        end
+        -- (in the hubs of the hunts and of the events it waits: their shaders tell
+        -- the floor by its exact colour, and the faintest picture over it showed)
+        local position = player:getPosition()
+        local shaders = modules.game_shaders
+        if not position or shaders and shaders.inHub and shaders.inHub(position) then
+            warmUpEvent = scheduleEvent(warmNext, 1000)
+            return
+        end
+        if not artWarm then
+            artWarm = not warmUpArt(position)
+        else
+            warmed = not warmUpLayers(position)
+        end
+        if not warmed then
             warmUpEvent = scheduleEvent(warmNext, WARM_UP_EVERY)
-        elseif player then
-            warmed = true
         end
     end
     warmUpEvent = scheduleEvent(warmNext, 2000)

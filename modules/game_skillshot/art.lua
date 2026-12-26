@@ -14,7 +14,7 @@
 local sets = {}
 
 function newArtSet(base, path, label)
-    local set = { entries = {}, count = 0, path = path }
+    local set = { entries = {}, count = 0 }
     table.insert(sets, set)
 
     function set.add(name, size, offsetX, offsetY, duration, ground)
@@ -116,45 +116,19 @@ function newArtSet(base, path, label)
     return set
 end
 
--- An image drawn once, in a single pixel over the map: the first draw of a texture
+-- Every image drawn once, unseen, on `position`: the first draw of a texture
 -- sends it to the graphics card, which on a slow machine (a browser with no
 -- graphics acceleration) freezes the game for a second or two. Better at
--- login than in the middle of the first cast.
--- (Not on the map itself, however faint: the hubs' shaders tell their floor by its
--- exact colour, and 2026-12-26 the spells' outlines showed there round the player.)
-local dots = 0
-function warmUpPicture(file, duration)
-    local map = modules.game_interface and modules.game_interface.getMapPanel()
-    if not map then
-        return
-    end
-    dots = dots % 20 + 1
-    local dot = g_ui.createWidget('UIWidget', map)
-    dot:setPhantom(true)
-    dot:setFocusable(false)
-    dot:setSize({ width = 1, height = 1 })
-    dot:addAnchor(AnchorTop, 'parent', AnchorTop)
-    dot:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-    dot:setMarginLeft(dots)
-    dot:setImageSmooth(true)
-    dot:setImageSource(file)
-    dot:setOpacity(0.05)
-    scheduleEvent(function()
-        if not dot:isDestroyed() then
-            dot:destroy()
-        end
-    end, duration)
-end
-
--- One of them each time it is called, and false after the last: all at once
--- stopped the game for a third of a second on a fast machine, just after entering.
+-- login than in the middle of the first cast. One of them each time it is
+-- called, and false after the last: all at once stopped the game for a third of
+-- a second on a fast machine, just after entering.
 local toWarm
-function warmUpArt()
+function warmUpArt(position)
     if not toWarm then
         toWarm = {}
         for _, set in ipairs(sets) do
             for name, entry in pairs(set.entries) do
-                toWarm[#toWarm + 1] = { set.path .. name, entry.duration or 1000 }
+                toWarm[#toWarm + 1] = { set, name, entry }
             end
         end
     end
@@ -163,7 +137,10 @@ function warmUpArt()
         toWarm = nil
         return false
     end
-    warmUpPicture(one[1], one[2])
+    local placed = one[1].place(one[2], position, one[3].duration or 1000)
+    if placed then
+        placed.effect:setOpacity(0.01)
+    end
     return true
 end
 

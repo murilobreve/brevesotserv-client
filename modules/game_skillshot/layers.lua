@@ -145,7 +145,7 @@ end
 local layerSets = {}
 
 function newLayerSet(base, path, label)
-    local set = { entries = {}, count = 0, path = path }
+    local set = { entries = {}, count = 0 }
     table.insert(layerSets, set)
     local curves, lights, tremors, particles = {}, {}, {}, {}
 
@@ -537,23 +537,30 @@ function newLayerSet(base, path, label)
     return set
 end
 
--- see warmUpArt
+-- see warmUpArt: the first draw of a texture is what costs, so one at a time,
+-- and false after the last
 local toWarm
-function warmUpLayers()
+function warmUpLayers(position)
     if not toWarm then
         toWarm = {}
         for _, set in ipairs(layerSets) do
-            for name in pairs(set.entries) do
-                toWarm[#toWarm + 1] = set.path .. name
+            for _, entry in pairs(set.entries) do
+                toWarm[#toWarm + 1] = entry.id
             end
         end
     end
-    local file = table.remove(toWarm)
-    if not file then
+    local id = table.remove(toWarm)
+    if not id then
         toWarm = nil
         return false
     end
-    warmUpPicture(file, 1000)
+    local tile = g_map.getTile(position)
+    local effect = tile and g_attachedEffects.getById(id)
+    if effect then
+        effect:setCurve(LAYER_OPACITY, { 0, 0.01, 0 })
+        effect:setDuration(1000)
+        tile:attachEffect(effect)
+    end
     return true
 end
 

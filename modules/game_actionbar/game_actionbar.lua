@@ -388,7 +388,12 @@ function ActionBarController:onTerminate()
 end
 
 --- Handles game start event
+local readAgain = false
 function ActionBarController:onGameStart()
+    if not readAgain then
+        readAgain = true
+        ApiJson.readAgain()
+    end
     onCreateActionBars()
     SpellAssign.onGameStart()
     

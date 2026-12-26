@@ -77,6 +77,11 @@ local function placeOf(pos)
     end
 end
 
+-- is this in one of them? (game_skillshot)
+function inHub(pos)
+    return placeOf(pos) ~= nil
+end
+
 local function near(pos, spot, reach)
     return pos and pos.z == spot.z and math.abs(pos.x - spot.x) <= reach and math.abs(pos.y - spot.y) <= reach
 end
@@ -107,6 +112,7 @@ local function shaderFor(map, place)
     if place.whole then
         name = string.format('%s %dx%d', name, after.width, after.height)
     end
+    local frame = name -- the place and the sizes: with another drawing of the same it is right too
     local define, kind = place.define or '', ''
     if type(define) == 'function' then
         define, kind = define()
@@ -122,7 +128,7 @@ local function shaderFor(map, place)
             g_shaders.addMultiTexture(name, resolvepath(place.beyond))
         end
     end
-    return g_shaders.getShader(name) and name or nil, g_clock.millis() - asked[name] > MAKING
+    return g_shaders.getShader(name) and name or nil, g_clock.millis() - asked[name] > MAKING, frame
 end
 
 -- in the temple, before they are needed: one after the other, or the game would
@@ -196,16 +202,16 @@ local function look(moved)
         return
     end
     current.place = place
-    local name, failed = shaderFor(map, place)
+    local name, failed, frame = shaderFor(map, place)
     -- (or another module took it off: the place would stay flat blue)
     if name and (name ~= current.name or not map:getShader()) then
         clear(map)
         map:setShader(name, 0, 0)
-        current = { name = name, place = place }
-    elseif not name and (current.name ~= WAIT or not map:getShader()) and g_shaders.getShader(WAIT) then
+        current = { name = name, place = place, frame = frame }
+    elseif not name and (current.frame ~= frame or not map:getShader()) and g_shaders.getShader(WAIT) then
         clear(map)
         map:setShader(WAIT, 0, 0)
-        current = { name = WAIT, place = place }
+        current = { name = WAIT, place = place, frame = frame }
     end
     event = scheduleEvent(function() look() end, (name or failed) and CHECK or 30)
 end

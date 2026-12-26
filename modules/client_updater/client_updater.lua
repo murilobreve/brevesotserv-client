@@ -1034,11 +1034,17 @@ local function onUnknownItem()
   toldOutdated = true
   scheduleEvent(function()
     local browser = g_platform.isBrowser and g_platform.isBrowser()
-    displayInfoBox(txt('Mythos atualizado', 'Mythos was updated'), browser and
+    local box = displayInfoBox(txt('Mythos atualizado', 'Mythos was updated'), browser and
       txt('O Mythos foi atualizado e esta página ainda é a de antes: algumas coisas não aparecem.\n\nRecarregue a página (F5) quando puder.',
         'Mythos was updated and this page is still the one from before: some things do not show.\n\nReload the page (F5) when you can.') or
       txt('O Mythos foi atualizado e o seu jogo ainda é o de antes: algumas coisas não aparecem.\n\nFeche e abra de novo quando puder: ele se atualiza sozinho.',
         'Mythos was updated and your game is still the one from before: some things do not show.\n\nClose it and open it again when you can: it updates by itself.'))
+    -- (he may be in the middle of a fight: the keys stay the game's)
+    local root = g_game.isOnline() and modules.game_interface and modules.game_interface.getRootPanel()
+    if box and root then
+        box:setFocusable(false)
+        root:focus()
+    end
   end, 4000)
 end
 

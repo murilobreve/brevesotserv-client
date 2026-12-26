@@ -2863,6 +2863,7 @@ locale = {
     ["More"] = "Mais",
     ["Click here"] = "Clique aqui",
     ["Auto cast"] = "Auto cast",
+    ["The attack spells of your auto cast were lost in an update: open the Heal Bot, Auto cast page, and choose them again."] = "As magias do seu auto cast se perderam em uma atualização: abra o Heal Bot, página Auto cast, e escolha de novo.",
     ["Auto cast on"] = "Auto cast ligado",
     ["Auto cast off"] = "Auto cast desligado",
     ["Auto cast preset: %s"] = "Preset do Auto cast: %s",
