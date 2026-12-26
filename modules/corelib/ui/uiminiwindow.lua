@@ -138,6 +138,12 @@ function UIMiniWindow:setup()
     end
 end
 
+local function restoreColumn(parent)
+    if parent and parent:getClassName() == 'UIMiniWindowContainer' then
+        parent:restore()
+    end
+end
+
 function UIMiniWindow:setupOnStart()
     local char = g_game.getCharacterName()
     if not char or #char == 0 then
@@ -162,8 +168,14 @@ function UIMiniWindow:setupOnStart()
         end
     end
 
+    restoreColumn(oldParent)
+
     local selfSettings = settings[char][self:getId()]
-    self.openedAt = selfSettings and tonumber(selfSettings.openedAt) or 0
+    -- (saved before there was a time: Battle first, then what the player had
+    -- opened or unfolded, then what he never touched)
+    self.openedAt = selfSettings and tonumber(selfSettings.openedAt)
+        or self:getId() == 'battleWindow' and 2
+        or selfSettings and (selfSettings.closed == false or selfSettings.minimized == false) and 1 or 0
     -- folded in the game before this one, and not by the player
     if self.minimized and not (selfSettings and selfSettings.minimized) then
         self:maximize(true)
@@ -173,6 +185,7 @@ function UIMiniWindow:setupOnStart()
             local parent = rootWidget:recursiveGetChildById(selfSettings.parentId)
             if parent and parent:isVisible() then
                 if parent:getClassName() == 'UIMiniWindowContainer' and selfSettings.index and parent:isOn() then
+                    parent:restore()
                     self.miniIndex = selfSettings.index
                     parent:scheduleInsert(self, selfSettings.index)
                     newParentSet = true
@@ -229,7 +242,7 @@ function UIMiniWindow:setupOnStart()
         end
     end
 
-    self:fitOnParent()
+    restoreColumn(self:getParent())
     if self:getId() == "botWindow" then
         local parent = self:getParent()
         local parentId = parent:getId()

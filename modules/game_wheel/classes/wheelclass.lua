@@ -380,7 +380,7 @@ function WheelOfDestiny.onMouseRelease(self, mousePosition, mouseButton)
     countByModifier = 1
   elseif g_keyboard.getModifiers() == KeyboardShiftModifier then
     countByModifier = 50
-  elseif g_keyboard.getModifiers() == KeyboardCtrlModifier then
+  elseif g_keyboard.isPrimaryModifierOnly(g_keyboard.getModifiers()) then
     countByModifier = 100
   end
 
