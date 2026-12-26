@@ -107,7 +107,7 @@ function M.blocks(scheme, textPt, costPt, english, convert)
             local out = { bad = bad }
             local when = block[1]
             if when then
-                out.when = { icon = when[1], text = say(when[1 + which] or when[2]), wait = when[4] and say(when[4][which]) or nil }
+                out.when = { icon = when[1], text = say(when[1 + which] or when[2]), wait = when[4] and say(when[4][which]) or nil, kin = when.kin }
             end
             for i = 2, table.maxn(block) do
                 local line = block[i]

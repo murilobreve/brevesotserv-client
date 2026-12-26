@@ -434,7 +434,7 @@ local function paintBoard(animate)
         local small = delay / 180
         delay = math.min(1100, math.max(delay, walked * 70))
         for _, id in ipairs(big) do
-            TramaBoard.awaken(id, delay, small > 0 and T('+%d bônus', '+%d bonuses', small) or nil)
+            TramaBoard.awaken(id, delay, small > 0 and small == 1 and T('+1 bônus ligado', '+1 bonus on') or T('+%d bônus ligados', '+%d bonuses on', small) or nil)
             delay, small = delay + 420, 0
         end
     end
@@ -544,7 +544,7 @@ local function clickState(kind, id)
                 rest = false
             end
             local back = rest and TramaGeom.count(plan) - TramaGeom.count(rest) or 0
-            note = rest == nil and T('Não desliga, outros dependem', 'Stays on, others depend on it') or back == 1 and T('Clique e volta 1 ponto', 'Click to get 1 point back') or back > 1 and T('Clique e voltam %d pontos', 'Click to get %d points back', back) or T('Clique para desligar', 'Click to turn it off')
+            note = rest == nil and T('Não desliga, outros dependem', 'Stays on, others depend on it') or back == 1 and T('Clique desliga, +1 ponto', 'Click turns off, +1 point') or back > 1 and T('Clique desliga, +%d pontos', 'Click turns off, +%d points', back) or T('Clique para desligar', 'Click to turn it off')
         end
         return { icon = 'on', text = T('Ligado', 'On'), colour = '#7ce07c', note = note }
     end
@@ -565,7 +565,9 @@ local function clickState(kind, id)
             road = road - 1
         end
     end
-    local sub = road > 0 and T('(%d de caminho)', '(%d to get there)', road) or nil
+    -- (a big one's neighbours are in its price)
+    local big = kind == 'cell' and board.cells[id].kind == 'grande'
+    local sub = big and T('(com eles)', '(with them)') or road > 0 and T('(%d de caminho)', '(%d to get there)', road) or nil
     if #way > left then
         return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('faltam %d', 'missing %d', #way - left), noteColour = '#ffb27c' }
     end
@@ -706,9 +708,28 @@ local function cellSpec(cell)
     end
     -- (one that counts its neighbours, with none on: said where he pays)
     if cell.kin then
-        local n = 0
+        local n, most = 0, 0
         for side, each in pairs(numbers.near) do
+            most = most + (side > 0 and each.counts and 1 or 0)
             n = n + (side > 0 and each.counts and each.on and 1 or 0)
+        end
+        -- (what they give together, in the place of the large number: with
+        -- none on, what all of them would)
+        for _, block in ipairs(blocks) do
+            if block.when and block.when.kin then
+                local each = {}
+                for _, gift in ipairs(block) do
+                    if gift.value ~= '' then
+                        table.insert(each, gift.value)
+                        gift.lit, gift.value = gift.value, TramaScheme.times(gift.value, n > 0 and n or most)
+                    end
+                end
+                block.when.text = each[2] and T('Por vizinho, %s e %s', 'Per neighbour, %s and %s', each[1], each[2]) or T('%s, %s cada', '%s, %s each', block.when.text, each[1])
+                block.when.wait, block.when.waitColour = T('%d de %d', '%d of %d', n, most), n > 0 and '#7ce07c' or '#ffb27c'
+                if n == 0 and block[1] then
+                    block[1].text = block[1].text .. T(', com os %d', ', with all %d', most)
+                end
+            end
         end
         if n == 0 and not spec.banner and not spec.never then
             spec.banner = { T('Agora não faz nada: ligue um vizinho', 'Does nothing now: turn on a neighbour'), '#ff9a5a', numbers.kin }
@@ -740,7 +761,7 @@ local function cellSpec(cell)
 end
 
 local STAT_ICON = {
-    critical_chance = 'crit', critical_damage = 'crit', life_leech = 'life', health_per_kill = 'life', mana_leech = 'mana', mana_per_kill = 'mana',
+    critical_chance = 'risco', critical_damage = 'crit', life_leech = 'life', health_per_kill = 'life', mana_leech = 'mana', mana_per_kill = 'mana',
     max_mana = 'mana', dodge = 'dodge', physical_resist = 'resist', damage_taken = 'armor', max_health = 'life', mending = 'cura', healing_done = 'cura',
     ally_heal = 'allyheal', spell_damage = 'energia', damage = 'dmg', dmg_strike = 'mira', dmg_area = 'area', dmg_ue = 'area', dmg_wave = 'area', dmg_rune = 'rune',
     dmg_basic = 'basic', dmg_vs_slowed = 'slow', dmg_vs_marked = 'marca', dmg_vs_low_health = 'foelow', dmg_vs_full_health = 'foefull', dmg_vs_boss = 'boss',
@@ -822,12 +843,11 @@ end
 
 -- ---------------------------------------------------------------- plan
 
--- the board's three looks, small, in the bottom row's free place
+-- how the board works, small, in the bottom row's free place
 local LOOKS = {
     { 'knot', '1 ponto, 1 canto', '1 point, 1 corner' },
-    { 'on', '6 cantos ligam', '6 corners: on' },
-    { 'big', '6 vizinhos ligam', '6 neighbours: on' },
-    { 'can', 'pode ligar', 'can turn on' },
+    { 'on', '6 cantos ligam o bônus', '6 corners turn it on' },
+    { 'big', '6 vizinhos ligam o grande', '6 neighbours, a great one' },
 }
 local function renderLegend()
     local legend = window.legend
@@ -853,7 +873,7 @@ local function renderLegend()
             hex:setImageSource('/game_trama/images/scene_big')
         else
             hex:setImageSource('/game_trama/images/scene_hex_lit')
-            hex:setImageColor(look[1] == 'on' and '#ffd45a' or '#e8e4dc')
+            hex:setImageColor('#ffd45a')
         end
         local label = g_ui.createWidget('UILabel', legend)
         label:setPhantom(true)

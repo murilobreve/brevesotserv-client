@@ -322,13 +322,14 @@ function P:unbadge(a)
     a.badges = {}
 end
 
+-- (under the life, which is why it came)
 function P:bubble(a, on)
     if a.bubble then
         a.bubble:destroy()
         a.bubble = nil
     end
     if on ~= false then
-        a.bubble = picture(self.top, IMG .. 'scene_bubble', px(a.x) - 11 * Z, py(a.y) - 13 * Z, TILE + 18 * Z)
+        a.bubble = picture(self.effects, IMG .. 'scene_bubble', px(a.x) - 11 * Z, py(a.y) - 13 * Z, TILE + 18 * Z)
     end
 end
 
@@ -739,8 +740,8 @@ end
 
 local SMALL = 'verdana-11px-antialised'
 
--- how many count of the ones that can, and what they give together
-function P:count(n, each, pt, en)
+-- how many are on of the ones that count
+function P:count(n, each)
     if self.sum then
         self.sum:destroy()
     end
@@ -749,12 +750,10 @@ function P:count(n, each, pt, en)
         most = most + (side > 0 and info.counts and 1 or 0)
     end
     self.sum = new('UIWidget', self.board or self.top, 0, 0, S.WIDTH, S.HEIGHT)
-    local y = self:told(self.beside.y - (pt and 9 or 0), TramaScheme.times(each, n), nil, n > 0 and S.GOLD or '#ff9a5a') + 1
-    if pt then
-        y = self:told(y, S.say(pt, en), SMALL, '#ffffff') + 3
-    end
-    y = self:told(y, S.say('%d de %d ligados', '%d of %d on'):format(n, most), SMALL, n > 0 and '#e0dcd6' or '#ff9a5a') + 1
-    if n < most then
+    local y = self:told(self.beside.y, S.say('%d de %d', '%d of %d'):format(n, most), nil, n == 0 and '#ffb27c' or n == most and '#7ce07c' or '#ffffff') + 1
+    y = self:told(y, S.say('ligados', 'are on'), SMALL, '#e0dcd6') + 1
+    -- (what they give is the card's own large number)
+    if n > 0 and n < most then
         self:told(y, S.say('com todos, ', 'with all, ') .. TramaScheme.times(each, most), SMALL, '#cbc6be')
     end
 end

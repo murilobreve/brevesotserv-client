@@ -10,6 +10,7 @@ local K = TramaCardView
 local W, PAD = 300, 10
 local IN = W - 2 * PAD -- the stage's width too
 local BODY, BOLD, BIG = 'verdana-11px-antialised', 'Verdana Bold-11px', 'Verdana Bold-13px'
+local QUIET = '#bdb7ad'
 local TEXT, SOFT, HEAD, TERM, BAD, GOLD = '#e0dcd6', '#d4cfc7', '#f6f2ea', '#a6d4ff', '#ff9f62', '#ffd45a'
 
 local SPELL = '#f0b400' -- the words of a spell, as the game shows them
@@ -101,8 +102,7 @@ local function lightRow(what, icon)
     end
     for _, each in ipairs(rows) do
         if not each.box:isDestroyed() then
-            each.box:setBackgroundColor(each == found and '#ffd45a24' or each.base)
-            each.box:setBorderColor(each == found and '#ffd45a70' or '#00000000')
+            each.box:setBackgroundColor(each == found and '#ffd45a2e' or each.base)
         end
     end
 end
@@ -296,7 +296,17 @@ local function showWords()
             y = y + spare
             image(words, TramaScene.icon(entry.icon), PAD, y + 1, 32)
             local spell = entry.spell
-            word(words, PAD + 42, y, spell and spell.name or spec.say(entry.name), BOLD, spell and '#d8c0ff' or TERM)
+            word(words, PAD + 42, y, spell and spec.spellWord or spec.say(entry.name), BOLD, spell and '#d8c0ff' or TERM)
+            -- (what the spell costs, at the right: its mana and its wait)
+            local right = w - PAD - 4
+            for _, each in ipairs(spell and { { 'clock', spell.cool }, { 'mana', spell.mana } } or {}) do
+                if each[2] then
+                    local wide = widthOf(each[2], BODY)
+                    word(words, right - wide, y, each[2], BODY, '#e0dcd6')
+                    image(words, TramaScene.icon(each[1]), right - wide - 18, y - 1, 15)
+                    right = right - wide - 27
+                end
+            end
             local height = rich(words, PAD + 42, y + 16, w - 2 * PAD - 42, spell and spell.text or spec.say(entry.text), TEXT)
             y = y + math.max(34, 16 + height) + spare
         end
@@ -371,15 +381,22 @@ end
 local function header(spec)
     local x, y = PAD, PAD
     local face = spec.face
+    -- (the same column and the same height for the three sizes of picture, but
+    -- where the room is short)
+    local whole = spec.small and face and not face.plate
+    local wide, high = whole and 69 or face and face.w or 0, whole and 61 or face and face.h or 0
+    if whole and math.max(widthOf(spec.name, BIG), widthOf(spec.kind, BODY)) > IN - 79 then
+        wide = face.w
+    end
     if face and face.plate then
         image(card, '/game_trama/images/scene_plate', x + 1, y + 1, 53, 47):setImageColor(face.plate)
     end
     if face then
-        image(card, face.source, x + (face.plate and 12 or 0), y + (face.plate and 9 or 0), face.w, face.h, face.clip)
+        image(card, face.source, x + (face.plate and 12 or math.floor((wide - face.w) / 2)), y + (face.plate and 9 or math.floor((high - face.h) / 2)), face.w, face.h, face.clip)
     end
     -- (the words beside the picture's middle)
-    local foot = y + (face and not face.plate and face.h + 6 or 0)
-    x = x + (face and not face.plate and face.w + 10 or 66)
+    local foot = y + (face and not face.plate and high + 6 or 0)
+    x = x + (face and not face.plate and wide + 10 or 66)
     y = y + math.max(0, math.floor((foot - y - 56) / 2))
     -- (white: a vocation's colour is on its frame, and orange on the card is a cost)
     local w, name = number(card, x, y - 3, spec.name, '#ffffff', 15)
@@ -405,22 +422,29 @@ local BIGGEST = 21 -- the one large number of a card
 
 -- the strip of what makes something happen, how often at its right; returns
 -- where it ends
-local function strip(y, when, bad)
-    local box = row(when.icon, PAD, y, IN, 20, bad and '#8a2a1a38' or '#ffffff0e')
+-- (`quiet`: not the first thing the card says)
+local function strip(y, when, bad, quiet)
+    local box = row(when.icon, PAD, y, IN, 20, bad and '#8a2a1a38' or not quiet and '#ffffff0e' or nil)
     image(box, TramaScene.icon(when.icon), 4, 2, 16)
     local right = IN - 6
     if when.wait then
         local label = put(g_ui.createWidget('UILabel', box), 0, 3, 1, 14)
         label:setFont(BODY)
         label:setColor(when.waitColour or HEAD)
-        label:setText(when.wait)
+        -- (a wait is told as a spell's: the clock, and how long)
+        local long = when.wait:match('^1?x? ?a cada (%d.+)') or when.wait:match('^1?x? ?every (%d.+)')
+        label:setText(long or when.wait)
         local w = label:getTextSize().width
         label:setWidth(w + 1)
         label:setMarginLeft(right - w)
         right = right - w - 8
+        if long then
+            image(box, TramaScene.icon('clock'), right - 9, 3, 15)
+            right = right - 17
+        end
     end
     local text = CAST[when.text:match('^%a+') or ''] and not when.text:find('%u') and #when.text < 18 and shown.spec.onCast .. ' ' .. when.text or when.text
-    local h = rich(box, 26, 3, right - 26, text, HEAD)
+    local h = rich(box, 26, 3, right - 26, text, quiet and QUIET or HEAD)
     box:setHeight(h + 6)
     return y + h + 6
 end
@@ -428,7 +452,7 @@ end
 -- one line of what it gives: its picture, its number, a few words
 -- (`col`: how wide the numbers over and under it are)
 local function line(x, y, width, info, bad, col)
-    local box = row(info.value ~= '' and info.value or info.icon, x - 4, y - 2, width + 4, 20, nil, info.icon)
+    local box = row(info.lit or info.value ~= '' and info.value or info.icon, x - 4, y - 2, width + 4, 20, nil, info.icon)
     image(card, TramaScene.icon(info.icon), x, y, 16)
     local at = x + 22
     if info.value ~= '' then
@@ -454,11 +478,12 @@ local function lead(y, blocks, always, idle)
         elseif i == 1 then
             y = strip(y, { icon = 'always', text = always }) + 3
         end
+        local column = 0
         local function large(x, top, each, whole)
             local start = x
-            local box = row(each.value ~= '' and each.value or each.icon, whole and PAD or x - 5, top, 10, 28, nil, each.icon)
+            local box = row(each.lit or each.value ~= '' and each.value or each.icon, whole and PAD or x - 5, top, 10, 28, nil, each.icon)
             if each.value ~= '' then
-                x = x + number(card, x, top + 1, each.value, idle and '#9a958c' or each.bad and BAD or GOLD, BIGGEST) + 7
+                x = x + math.max(column, (number(card, x, top + 1, each.value, idle and '#9a958c' or each.bad and BAD or GOLD, BIGGEST))) + 7
             else
                 image(card, TramaScene.icon(each.icon), x, top + 10, 16)
                 x = x + 22
@@ -473,11 +498,15 @@ local function lead(y, blocks, always, idle)
                 return each.value ~= '' and widthOf(each.value) * BIGGEST / 13 + 9 + widthOf(each.text, BODY) or IN
             end
             local two = info[2] and wide(info[1]) + 18 + wide(info[2]) <= IN - 8
+            local vow = not two and info[2] and info[2].icon ~= info[1].icon and #info == 2 and info.when and info.when.icon == 'fervor'
+            if vow then
+                column = math.floor(math.max(widthOf(info[1].value), widthOf(info[2].value)) * BIGGEST / 13 + 1)
+            end
             local x, h = large(PAD + 5, y, info[1], not two)
             if two then
                 large(x + 18, y, info[2])
                 from = 3
-            elseif info[2] and info[2].icon ~= info[1].icon and #info == 2 and info.when and info.when.icon == 'fervor' then
+            elseif vow then
                 -- (a vow gives two things alike: both large)
                 y = y + h - 2
                 x, h = large(PAD + 5, y, info[2], true)
@@ -506,35 +535,19 @@ local function banner(y, text, colour, icon)
     return y + h + 12
 end
 
+-- the spell it teaches, in one line: the rest of it (what it does whole, its
+-- mana and its wait) is in the words Alt brings
 local function teach(y, spell, spec)
-    local box = row(spell.words, PAD, y, IN, 20, '#b88cff1c')
-    local from = 27
+    local box = row(spell.words, PAD, y, IN, 24, '#b88cff26')
     if spell.source then
-        image(box, spell.source, 5, 5, 32, 32, spell.clip)
-        from = 45
+        image(box, spell.source, 3, 2, 20, 20, spell.clip)
     else
-        image(box, TramaScene.icon('spell'), 5, 3, 16)
+        image(box, TramaScene.icon('spell'), 5, 4, 16)
     end
-    word(box, from, 4, spell.words, BODY, SPELL)
-    -- (what it costs, at the right: the mana and the wait as their pictures)
-    local x = IN - 7
-    for _, each in ipairs({ { 'clock', spell.cool }, { 'mana', spell.mana } }) do
-        if each[2] then
-            local label = put(g_ui.createWidget('UILabel', box), 0, 4, 1, 14)
-            label:setFont(BODY)
-            label:setColor('#cdc9c2')
-            label:setText(each[2])
-            local w = label:getTextSize().width
-            label:setWidth(w + 1)
-            label:setMarginLeft(x - w)
-            image(box, TramaScene.icon(each[1]), x - w - 17, 3, 15)
-            x = x - w - 25
-        end
-    end
-    local h = rich(box, from, 20, IN - from - 5, spec.spellWord .. ': ' .. spell.short, TEXT, nil, spec.spellWord .. ':')
-    local high = math.max(spell.source and 42 or 0, 20 + h + 4)
-    box:setHeight(high)
-    return y + high + 5
+    local x = 29 + word(box, 29, 5, spell.words, BODY, SPELL) + 9
+    local h = rich(box, x, 5, IN - x - 3, spell.short, TEXT)
+    box:setHeight(math.max(24, h + 10))
+    return y + math.max(24, h + 10) + 5
 end
 
 -- what makes it happen and what it gives in one row, where both fit
@@ -545,9 +558,9 @@ local function oneRow(y, info)
     if info.when.wait or gift.icon == info.when.icon or wide + gives + 18 > IN then
         return
     end
-    local box = row(gift.value ~= '' and gift.value or gift.icon, PAD, y, IN, 21, '#ffffff0e', gift.icon)
+    local box = row(gift.lit or gift.value ~= '' and gift.value or gift.icon, PAD, y, IN, 21, nil, gift.icon)
     image(box, TramaScene.icon(info.when.icon), 4, 2, 16)
-    rich(box, 26, 4, IN - 26, info.when.text, HEAD)
+    rich(box, 26, 4, IN - 26, info.when.text, QUIET)
     local x = IN - gives - 6
     image(box, TramaScene.icon(gift.icon), x, 2, 16)
     x = x + 20
@@ -566,7 +579,7 @@ local function block(y, info)
         end
     end
     if info.when then
-        y = strip(y, info.when, info.bad) + 4
+        y = strip(y, info.when, info.bad, not info.bad) + (info.bad and 4 or 1)
     end
     -- (two short ones share a row)
     local function wide(each)
@@ -610,8 +623,7 @@ local function omens(y, list, say)
     shown.values.omen = function(n)
         for i, box in ipairs(cells) do
             if not box:isDestroyed() then
-                box:setBorderColor(i == n and '#ffd45a' or '#00000000')
-                box:setBackgroundColor(i == n and '#ffd45a22' or '#ffffff0c')
+                box:setBackgroundColor(i == n and '#ffd45a3a' or '#ffffff0c')
             end
         end
     end
@@ -678,8 +690,9 @@ local function foot(y, spec)
         image(card, TramaScene.icon(state.icon), x, y, 16)
         x = x + 21
     end
-    x = x + word(card, x, y, state.text, BIG, state.colour) + 6
-    if state.sub then
+    x = x + number(card, x, y, state.text, state.colour, 13) + 6
+    -- (the way there is said where there is room for it)
+    if state.sub and x + widthOf(state.sub, BODY) + 10 + widthOf(state.note or '', BODY) <= PAD + IN then
         word(card, x, y + 2, state.sub, BODY, SOFT)
     end
     if state.note and state.note ~= '' then
@@ -761,7 +774,6 @@ function K.show(spec, at)
         parts = parts + 1
         y = y + (spec.gap or 0)
     end
-    gap()
     if spec.banner then
         y = banner(y, spec.banner[1], spec.banner[2], spec.banner[3])
     end
@@ -846,7 +858,7 @@ function K.show(spec, at)
         -- (what would be left under it is a strip of nothing: the picture takes it)
         local left = low + room - spec.stage
         if at.dock and left > 0 and left < 100 then
-            spec.gap = math.min(12, math.floor(left * 0.7 / parts))
+            spec.gap = math.min(6, math.floor(left * 0.7 / parts))
             spec.stage = spec.stage + math.min(28, left - spec.gap * parts)
         end
         TramaScene.setHeight(low)
@@ -854,7 +866,10 @@ function K.show(spec, at)
             return K.show(spec, at)
         end
     end
-    y = foot(y + 3, spec)
+    -- (near the panel's end its foot stands on it, and the price of a tall card is
+    -- always on the same line)
+    local spare = at.dock and at.dock.height - (y + footHeight() + PAD) or 0
+    y = foot(y + 3 + (spare > 0 and spare < 100 and spare - 1 or 0), spec)
     -- (a low window: the words before the picture)
     if spec.play and y + PAD - 3 > rootWidget:getHeight() - 8 then
         spec.play = nil

@@ -695,6 +695,9 @@ local raised
 local function lower()
     if raised and not raised.icon:isDestroyed() then
         raised.icon:setOpacity(raised.was)
+        if raised.widget.face then
+            raised.icon:setImageSource(raised.widget.face)
+        end
         setCellOpacity(raised.widget, raised.whole)
     end
     raised = nil
@@ -955,14 +958,27 @@ function B.showWay(ids, left, gains)
     for n, id in ipairs(inOrder(ids, set, plan)) do
         local widget = knotW[id]
         light(widget, { under = 'knot_' .. widget.state, lit = 'knot_plan' })
-        if size > 0 then
-            local label = newWidget(layers.knots, nil, 'UILabel')
+        widget:setImageColor(n > left and '#ffa060' or '#ffffff')
+        -- (two numbers say it all: how far his points go, and the whole way)
+        if size > 0 and (n == #ids or n == left) then
+            local tag = newWidget(layers.knots, nil)
+            local label = g_ui.createWidget('UILabel', tag)
+            label:setPhantom(true)
             label:setText(tostring(n))
-            label:setTTFFont('verdana-bold', size, 1, '#000000')
-            label:setColor(n > left and '#ff9a5a' or '#ffffff')
+            label:setTTFFont('verdana-bold', size, 0, '#000000')
+            label:setColor(n > left and '#ffb27c' or '#ffffff')
             local text = label:getTextSize()
-            setBox(label, widget:getMarginLeft() + math.floor((widget:getWidth() - text.width) / 2 + 0.5), widget:getMarginTop() + math.floor((widget:getHeight() - text.height) / 2 + 0.5), text.width + 1, text.height)
-            table.insert(way, { label = label })
+            local w, h = text.width + 9, text.height + 3
+            setBox(tag, widget:getMarginLeft() + math.floor((widget:getWidth() - w) / 2 + 0.5), widget:getMarginTop() + math.floor((widget:getHeight() - h) / 2 + 0.5), w, h)
+            tag:setBackgroundColor('#14100d')
+            tag:setBorderWidth(1)
+            tag:setBorderColor(n > left and '#ffb27c' or '#ffffff')
+            label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            label:addAnchor(AnchorTop, 'parent', AnchorTop)
+            label:setMarginLeft(5)
+            label:setMarginTop(1)
+            label:setSize({ width = text.width + 1, height = text.height })
+            table.insert(way, { label = tag })
         end
     end
     for edge, widget in pairs(edgeW) do
@@ -987,6 +1003,7 @@ function B.hideWay()
             end
         elseif not each.widget:isDestroyed() then
             setImage(each.widget, each.image)
+            each.widget:setImageColor('#ffffff')
             each.widget:setOpacity(view.filter and 0.2 or 1)
         end
     end
@@ -1021,6 +1038,10 @@ function B.markHover()
         local widget = cellW[id]
         raised = { widget = widget, icon = widget.icon, was = widget.icon:getOpacity(), whole = widget.opacity or 1 }
         widget.icon:setOpacity(1)
+        -- (a big one in its gold, as it will be)
+        if board.cells[id].kind == 'grande' then
+            widget.icon:setImageSource((B.faceOf(board.cells[id], zoom)))
+        end
         setCellOpacity(widget, 1)
     elseif hovered.kind == 'knot' and knotW[hovered.id] then
         local widget = knotW[hovered.id]
@@ -1302,7 +1323,7 @@ local function land(cellId, delay, more)
         sparks[i] = { piece = make(IMG .. 'spark', i % 3 == 0 and pale or colour), x = math.cos(a) * far, y = math.sin(a) * far * 0.8 - 0.5, size = math.random(8, 16), life = 0.45 + math.random() * 0.55 }
     end
     -- (a dark place for its words, over whatever is lit under them)
-    local shade = make(IMG .. 'glow', '#000000')
+    local shade = make(IMG .. 'scene_band')
     local name = make(nil, nil, 'UILabel')
     name:setTTFFont('verdana-bold', 26, 2, '#140c06')
     name:setColor('#ffe9a8')
@@ -1310,7 +1331,7 @@ local function land(cellId, delay, more)
     local text = name:getTextSize()
     name:setSize({ width = text.width + 4, height = text.height })
     local gain = make(nil, nil, 'UILabel')
-    gain:setFont('verdana-11px-rounded')
+    gain:setTTFFont('verdana-bold', 13, 1, '#000000')
     gain:setColor('#ffffff')
     gain:setText(B.gainOf and B.gainOf(cell) or '')
     gain:setSize(gain:getTextSize())
@@ -1319,7 +1340,7 @@ local function land(cellId, delay, more)
     with:setColor('#ffd45a')
     with:setText(more or '')
     with:setSize(with:getTextSize())
-    local under = more and 30 or 15
+    local under = more and 34 or 18
     local struck = false
     local function finish()
         for _, piece in ipairs(made) do
@@ -1380,9 +1401,9 @@ local function land(cellId, delay, more)
             blow:setVisible(q < 1)
             blow:setOpacity((1 - q) ^ 1.5)
             place(blow, cx, cy, math.floor(r * (4 + 5 * ease(q))), math.floor(r * (4 + 5 * ease(q))))
-            q = math.min(1, t / 1250)
+            q = math.min(1, t / 900)
             rays:setVisible(q < 1)
-            rays:setOpacity(math.min(1, 1.5 * (1 - q)))
+            rays:setOpacity(math.min(1, 1.3 * (1 - q)))
             rays:setRotation(q * 34)
             local size = math.floor(r * (4.5 + 5.5 * ease(q)))
             place(rays, cx, cy, size, size)
@@ -1391,7 +1412,7 @@ local function land(cellId, delay, more)
                 ring:setVisible(u > 0 and u < 1)
                 if u > 0 and u < 1 then
                     local s = 1 + 2.6 * ease(u)
-                    ring:setOpacity((1 - u) * 0.95)
+                    ring:setOpacity((1 - u) * (i == 1 and 0.55 or 0.9))
                     place(ring, cx, cy, math.floor(2.36 * r * s), math.floor(2.1 * r * s))
                 end
             end
@@ -1420,12 +1441,12 @@ local function land(cellId, delay, more)
             setBox(gain, math.floor(x), top + text.height + 1, wide, gain:getHeight())
             local broad = math.max(wide, text.width)
             shade:show()
-            shade:setOpacity(0.9 * name:getOpacity())
-            setBox(shade, math.floor(cx - broad / 2 - 60), top - 34, broad + 120, text.height + under + 68)
+            shade:setOpacity(name:getOpacity())
+            setBox(shade, math.floor(cx - broad / 2 - 34), top - 13, broad + 68, text.height + under + 26)
             if more then
                 with:show()
                 with:setOpacity(gain:getOpacity())
-                setBox(with, math.floor(cx - with:getWidth() / 2), top + text.height + 16, with:getWidth(), with:getHeight())
+                setBox(with, math.floor(cx - with:getWidth() / 2), top + text.height + 19, with:getWidth(), with:getHeight())
             end
         end,
         done = finish,
