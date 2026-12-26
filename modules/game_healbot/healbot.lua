@@ -1215,7 +1215,7 @@ fillCaster = function()
     bindCheck(head.runesFirst, caster, 'runesFirst')
     bindCheck(head.autoAttack, caster, 'autoAttack')
     bindCheck(head.keysFirst, caster, 'keysFirst')
-    head.keysFirst:setTooltip(tr('Press the key of an attack spell or rune: the auto cast waits and yours goes out as soon as it can.'))
+    head.keysFirst:setTooltip(tr('Press the key of an attack spell or rune that is ready: the auto cast waits and yours takes the next turn.'))
     head.autoAttack:setTooltip(tr('With no monster being attacked, attack one on screen that can be reached'))
     head.pick.onOptionChange = nil
     head.pick:clearOptions()
