@@ -176,12 +176,27 @@ local function attachShaders()
     end
 end
 
+-- The light mode (the client drawing without the video card) runs no shader. For
+-- those that say something (a monster's tier, an item's grade) it recolours the
+-- picture instead, by the numbers of softcolors.lua: what it reads as the shader.
+-- nil: not in the light mode, or no colours for it.
+local LIGHT = g_window.isLightMode and g_window.isLightMode()
+local function lightCode(name)
+    local colours = LIGHT and SOFT_COLORS[name]
+    return colours and '// softColors: ' .. colours .. '\nuniform sampler2D u_Tex0;\nvarying vec2 v_TexCoord;\nvoid main() { gl_FragColor = texture2D(u_Tex0, v_TexCoord); }\n'
+end
+
 local registerShader = function(opts, method)
     local fragmentShaderPath = resolvepath(opts.frag)
 
     if fragmentShaderPath ~= nil then
         --  local shader = g_shaders.createShader()
-        g_shaders.createFragmentShader(opts.name, opts.frag, opts.useFramebuffer or false)
+        local light = lightCode(opts.name)
+        if light then
+            g_shaders.createFragmentShaderFromCode(opts.name, light, false)
+        else
+            g_shaders.createFragmentShader(opts.name, opts.frag, opts.useFramebuffer or false)
+        end
 
         if opts.tex1 then
             g_shaders.addMultiTexture(opts.name, opts.tex1)
@@ -233,7 +248,7 @@ local function registerRarityItemShaders()
         end
         made[variant] = name
         local defines = string.format('#define ICON 1\n#define GRADE %d\n#define THEME %d\n#define SECOND 0\n', grade, theme)
-        g_shaders.createFragmentShaderFromCode(name, defines .. source, false)
+        g_shaders.createFragmentShaderFromCode(name, lightCode(string.format('Grade %d %d', grade, grade >= 4 and theme or 0)) or defines .. source, false)
         g_shaders.setupOutfitShader(name)
     end
     for grade, gradeName in ipairs(RARITY_GRADES) do
@@ -343,6 +358,10 @@ function rarityDollShader(grade, theme, second, shade)
     second = grade == 5 and second or 0
     local name = string.format('Rarity Doll - %d%d%d - %s', grade, theme, second, table.concat(shade, ' ', 1, 5))
     return askDollShader(name, function()
+        local light = lightCode(string.format('Grade %d %d', grade, theme))
+        if light then
+            return light
+        end
         local defines = { '#define GRADE ' .. grade, '#define THEME ' .. theme, '#define SECOND ' .. second }
         for class = 0, 5 do
             defines[#defines + 1] = '#define MAIN' .. class .. ' ' .. math.floor(shade[1] / 2 ^ class) % 2
@@ -387,9 +406,10 @@ local function registerUniqueItemShaders()
             '#define TONE_HIGH ' .. glslColour(look.high) .. '\n' ..
             '#define ACCENT ' .. glslColour(look.accent) .. '\n'
         local name = UniqueItems.shader(look.key)
-        g_shaders.createFragmentShaderFromCode(name, defines .. source, false)
+        local light = lightCode(name)
+        g_shaders.createFragmentShaderFromCode(name, light or defines .. source, false)
         g_shaders.setupOutfitShader(name)
-        uniqueDolls[look.key] = '#define DOLL 1\n' .. defines .. source
+        uniqueDolls[look.key] = light or '#define DOLL 1\n' .. defines .. source
     end
 end
 

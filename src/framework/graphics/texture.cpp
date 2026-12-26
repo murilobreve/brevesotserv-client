@@ -134,7 +134,7 @@ void Texture::buildHardwareMipmaps()
         return;
 
 #ifndef OPENGL_ES
-    if (!glGenerateMipmap)
+    if (!SoftGL::on && !GL_POINTER(GenerateMipmap))
         return;
 #endif
 

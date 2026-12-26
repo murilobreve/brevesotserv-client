@@ -252,7 +252,8 @@ void DrawPool::setShaderProgram(const PainterShaderProgramPtr& shaderProgram, co
     }
 
     if (shaderProgram) {
-        if (!g_painter->isReplaceColorShader(shaderProgram.get()))
+        // (in light mode, softgl.h, nothing of a shader moves)
+        if (!SoftGL::on && !g_painter->isReplaceColorShader(shaderProgram.get()))
             m_shaderRefreshDelay = FPS20;
 
         getCurrentState().shaderProgram = shaderProgram.get();

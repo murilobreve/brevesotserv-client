@@ -34,9 +34,13 @@ struct WindowProcProxy;
 class WIN32Window : public PlatformWindow
 {
     void internalCreateWindow();
+    void internalDestroyWindow();
     void internalCreateGLContext();
     void internalDestroyGLContext();
     void internalRestoreGLContext() const;
+    // light mode (graphics/softgl.h): instead of a video card that is not there
+    void switchToLightMode(const std::string& reason);
+    static bool isDrawnByProcessor();
 
     void* getExtensionProcAddress(const char* ext);
     bool isExtensionSupported(const char* ext);
@@ -78,6 +82,9 @@ public:
     Size getDisplaySize() override;
     std::string getClipboardText() override;
     std::string getPlatformType() override;
+
+    int getLightModeChoice() override;
+    void setLightModeChoice(int choice) override;
 
 protected:
     int internalLoadMouseCursor(const ImagePtr& image, const Point& hotSpot) override;

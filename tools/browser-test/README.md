@@ -88,6 +88,9 @@ node shot.js [options]      # runs ./up.sh itself unless --no-up
 | `--cdp PORT` | | Open Chromium's debugging port on 127.0.0.1 so `play.js` can drive the held page. |
 | `--hold S` | | Keep the page open S seconds after the screenshots, so `node lua.js` can poke it and `node snap.js out.png [n] [every ms]` can photograph it. |
 | `--first-files` | | Rewrites `browser/first-files.txt` (what the package brings first) from the files this run read. See "The package". |
+| `--light-mode off\|auto\|on` | `off` | The light mode (`src/framework/graphics/softgl.h`): the client draws with the processor, without WebGL. `auto` is what a player gets: this browser has no video card, so it is on. |
+| `--cores 0,1`, `--no-card` | | A weak computer: the browser runs on these cores only, and puts the page together without a video card. Start it with `CHROMIUM_WEBGL_RENDERER=swiftshader` for the WebGL players without a card get. |
+| `--browser-flag --x` (repeatable) | | One more flag for Chromium, e.g. `--disable-3d-apis` (no WebGL at all). |
 | `--verbose` | | Print every client console line. They are also in `logs/client-console.log`. |
 | `--timeout S` | 300 | Global deadline. |
 

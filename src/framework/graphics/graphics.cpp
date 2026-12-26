@@ -52,31 +52,33 @@ void Graphics::init()
     g_logger.info("OpenGL {}", glString(GL_VERSION));
 
 #ifndef OPENGL_ES
-    // init GL extensions
-    const GLenum err = glewInit();
-    if (err != GLEW_OK)
-        g_logger.fatal("Unable to init GLEW: {}", glString(err));
+    if (!SoftGL::on) {
+        // init GL extensions
+        const GLenum err = glewInit();
+        if (err != GLEW_OK)
+            g_logger.fatal("Unable to init GLEW: {}", glString(err));
 
-    // without OpenGL 2.0 (Remote Desktop, a virtual machine, Windows' basic
-    // display driver) the shader functions are null and the first shader would
-    // crash the client: say so instead (the message box is latin1, no accents)
-    if (!GLEW_VERSION_2_0 || !glCreateProgram || !glCreateShader)
-        g_logger.fatal(fmt::format(
-            "Seu driver de video nao tem OpenGL 2.0, que o client precisa.\n"
-            "Placa: {} / OpenGL: {}\n\n"
-            "Atualize o driver da placa de video (NVIDIA, AMD ou Intel) ou use o client DirectX.\n\n"
-            "Your video driver has no OpenGL 2.0, which the client needs.\n"
-            "Update the video card driver or use the DirectX client.",
-            m_renderer.empty() ? "?" : m_renderer, m_version.empty() ? "?" : m_version));
+        // without OpenGL 2.0 (Remote Desktop, a virtual machine, Windows' basic
+        // display driver) the shader functions are null and the first shader would
+        // crash the client: say so instead (the message box is latin1, no accents)
+        if (!GLEW_VERSION_2_0 || !GL_POINTER(CreateProgram) || !GL_POINTER(CreateShader))
+            g_logger.fatal(fmt::format(
+                "Seu driver de video nao tem OpenGL 2.0, que o client precisa.\n"
+                "Placa: {} / OpenGL: {}\n\n"
+                "Atualize o driver da placa de video (NVIDIA, AMD ou Intel) ou use o client DirectX.\n\n"
+                "Your video driver has no OpenGL 2.0, which the client needs.\n"
+                "Update the video card driver or use the DirectX client.",
+                m_renderer.empty() ? "?" : m_renderer, m_version.empty() ? "?" : m_version));
 
-    // overwrite framebuffer API if needed
-    if (GLEW_EXT_framebuffer_object && !GLEW_ARB_framebuffer_object) {
-        glGenFramebuffers = glGenFramebuffersEXT;
-        glDeleteFramebuffers = glDeleteFramebuffersEXT;
-        glBindFramebuffer = glBindFramebufferEXT;
-        glFramebufferTexture2D = glFramebufferTexture2DEXT;
-        glCheckFramebufferStatus = glCheckFramebufferStatusEXT;
-        glGenerateMipmap = glGenerateMipmapEXT;
+        // overwrite framebuffer API if needed
+        if (GLEW_EXT_framebuffer_object && !GLEW_ARB_framebuffer_object) {
+            GL_POINTER(GenFramebuffers) = glGenFramebuffersEXT;
+            GL_POINTER(DeleteFramebuffers) = glDeleteFramebuffersEXT;
+            GL_POINTER(BindFramebuffer) = glBindFramebufferEXT;
+            GL_POINTER(FramebufferTexture2D) = glFramebufferTexture2DEXT;
+            GL_POINTER(CheckFramebufferStatus) = glCheckFramebufferStatusEXT;
+            GL_POINTER(GenerateMipmap) = glGenerateMipmapEXT;
+        }
     }
 #endif
 

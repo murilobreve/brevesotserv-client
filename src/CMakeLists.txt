@@ -566,6 +566,7 @@ if (TOGGLE_FRAMEWORK_GRAPHICS)
           framework/graphics/particletype.cpp
           framework/graphics/shader.cpp
           framework/graphics/shaderprogram.cpp
+          framework/graphics/softgl.cpp
           framework/graphics/texture.cpp
           framework/graphics/texturemanager.cpp
           framework/graphics/shadermanager.cpp
@@ -629,6 +630,8 @@ set_source_files_properties(${_RNNOISE_SOURCES} PROPERTIES
         COMPILE_DEFINITIONS "_USE_MATH_DEFINES;common=mythos_rnnoise_common;compute_rnn=mythos_rnnoise_compute_rnn"
         SKIP_PRECOMPILE_HEADERS ON
         SKIP_UNITY_BUILD_INCLUSION ON)
+# its short names are its own, not of whoever shares a unity batch with it
+set_source_files_properties(framework/graphics/softgl.cpp PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 
 if (TOGGLE_FRAMEWORK_VOICE)
   if (WASM)
