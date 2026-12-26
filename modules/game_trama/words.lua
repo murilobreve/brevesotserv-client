@@ -5,6 +5,8 @@
 -- `icon` is images/pic_* or tag_*, shown at its own 32 px. UTF-8.
 
 TramaWords = {
+    { icon = 'voto', name = { 'Voto', 'Vow' }, match = { 'voto', 'vow' },
+        text = { 'Bônus com uma regra. Cumpra e o Fervor enche; quebre e ele zera.', 'A bonus with a rule. Keep it and Fervor fills; break it and it is back to 0.' } },
     { icon = 'fervor', name = { 'Fervor', 'Fervor' }, match = { 'fervor' },
         text = { 'Carga que vai de 0 a 10. Enche enquanto você luta e esvazia quando você para.', 'A charge from 0 to 10. It fills while you fight and empties when you stop.' } },
     { icon = 'marca', name = { 'Marcado', 'Marked' }, match = { 'marcado', 'marcados', 'marked' },

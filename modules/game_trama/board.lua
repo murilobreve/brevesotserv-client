@@ -327,7 +327,7 @@ local function makeGhosts()
         taken[cell.lx .. ',' .. cell.ly] = true
         table.insert(rim, cell)
     end
-    for _, light in ipairs({ 0.2, 0.08 }) do
+    for _, light in ipairs({ 0.11, 0.05 }) do
         local out = {}
         for _, each in ipairs(rim) do
             for _, step in ipairs(AROUND) do
@@ -695,7 +695,7 @@ function B.paint(newView)
             -- what his points turn on now: its colour round it and its icon
             -- bright; the rest stays back
             ring:setVisible(can[cell.id] and not other or false)
-            ring:setOpacity(0.28)
+            ring:setOpacity(0.85)
             glow:hide()
         end
         widget.glowing = isAwake and not other and not quiet
@@ -715,7 +715,7 @@ function B.paint(newView)
         -- (no name on the board: the card says it, and it pushed the picture
         -- off the hexagon's middle; the owner, 2026-12-26)
         if showIcon then
-            widget.icon:setOpacity((isAwake or wasAwake) and 1 or can[cell.id] and 0.75 or 0.3)
+            widget.icon:setOpacity((isAwake or wasAwake) and 1 or can[cell.id] and 0.95 or 0.36)
         end
         local opacity = 1
         if fog then
@@ -731,7 +731,7 @@ function B.paint(newView)
         -- most show another
         local tagged = view.filterIcon and filter and filter[cell.id] and not other and view.filterIcon ~= B.iconOf(cell)
         if tagged and not widget.tag then
-            widget.tag = newWidget(widget, IMG .. 'scene_disc')
+            widget.tag = newWidget(layers.top, IMG .. 'scene_disc')
             widget.tag:breakAnchors()
             widget.tag:addAnchor(AnchorTop, 'parent', AnchorTop)
             widget.tag:addAnchor(AnchorLeft, 'parent', AnchorLeft)
@@ -742,15 +742,20 @@ function B.paint(newView)
             if tagged then
                 local side = math.max(14, math.floor(R() * 0.46))
                 widget.tag.icon:setImageSource(view.filterIcon)
-                setBox(widget.tag, math.floor(R() * 1.42 - side / 2), math.floor(R() * 0.3 - side / 2), side, side)
+                local x, y = cellBox(cell)
+                setBox(widget.tag, math.floor(x + R() * 1.42 - side / 2), math.floor(y + R() * 0.3 - side / 2), side, side)
                 setBox(widget.tag.icon, math.floor(side * 0.15), math.floor(side * 0.15), math.floor(side * 0.72), math.floor(side * 0.72))
             end
         end
         -- (what is on lends it no light; the ones still off are what he looks
         -- for: a white ring round them)
-        ring:setImageColor(widget.color)
+        -- (a click turns it on: white, as the legend under the board says)
+        ring:setImageColor(isAwake and widget.color or '#f0ece4')
         if filter then
             glow:hide()
+            if isAwake then
+                ring:setImageColor('#ffd98a')
+            end
             if not filter[cell.id] then
                 ring:setOpacity(0)
             elseif not isAwake and not other then

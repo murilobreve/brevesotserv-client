@@ -626,7 +626,8 @@ local function cellSpec(cell)
         state = clickState('cell', cell.id),
     }
     local sector = sectorName(cell.sector)
-    spec.kind = sector ~= '' and T('%s, %s', '%s, %s', kindName(cell), sector) or kindName(cell)
+    -- (a border's two names in English are as wide as the card)
+    spec.kind = sector ~= '' and T('%s, %s', '%s, %s', kindName(cell), (sector:gsub(' and ', ', '))) or kindName(cell)
     local awake = TramaGeom.awake(board, plan)
     local lonely = cell.solitary and awake[cell.id] and TramaGeom.petals(board, cell, awake) > 0
     if cell.voc and myVocation() and cell.voc ~= myVocation() then
@@ -670,6 +671,7 @@ local function cellSpec(cell)
     end
     -- (a vow says so under its name: its type would say it again)
     if cell.jurado or cell.slot == 'J1' then
+        spec.vow = true
         for i = #spec.tags, 1, -1 do
             if spec.tags[i].name == tagName('jurado') or spec.tags[i].name == T('Voto', 'Vow') then
                 table.remove(spec.tags, i)
@@ -683,7 +685,7 @@ local function cellSpec(cell)
         local spell = scheme.teach
         spec.teach = { name = say(spell[4]), words = spell[1], text = T(spell[2], spell[3]), short = say(spell.short),
             source = select(1, TramaBoard.spellPicture(spell[1])), clip = select(2, TramaBoard.spellPicture(spell[1])),
-            price = spell.cool and T('%d de mana, a cada %d s', '%d mana, every %d s', spell.mana, spell.cool) or T('%d de mana', '%d mana', spell.mana) }
+            mana = tostring(spell.mana), cool = spell.cool and spell.cool .. ' s' or nil }
     end
     return spec
 end
@@ -716,6 +718,23 @@ local function knotSpec(knot)
 end
 
 -- beside the bonus and the ones round it, which it never covers
+-- what a card leaves of the side panel under it: the list of types where it
+-- ends above them, the bare stone where it would cut the rest (`foot`: where
+-- it ends; nil: no card)
+local function veil(foot)
+    local side = window and window.side
+    if not side then
+        return
+    end
+    for _, id in ipairs({ 'summary', 'numbersCaption', 'numbersSep', 'groups', 'groupsScroll' }) do
+        side[id]:setVisible(foot == nil)
+    end
+    local types = foot == nil or foot < side.filterCaption:getY() - 4
+    for _, id in ipairs({ 'filterCaption', 'tagRow1', 'tagRow2', 'search' }) do
+        side[id]:setVisible(types)
+    end
+end
+
 local function onHover(kind, id)
     if not board or not plan then
         return
@@ -742,7 +761,7 @@ local function onHover(kind, id)
         at.spot = TramaBoard.rectOf(kind, id)
     end
     local side = window.side:getRect()
-    at.dock = { x = side.x, y = side.y, width = side.width, height = side.height }
+    at.dock = { x = side.x, y = side.y, width = side.width, height = side.height, veil = veil }
     TramaCardView.show(kind == 'cell' and cellSpec(what) or knotSpec(what), at)
 end
 
@@ -1317,7 +1336,7 @@ local function nameFilter()
                 end
             end
         end
-        text = T('%s: %d ligados de %d', '%s: %d on of %d', tagName(tag), on, all)
+        text = T('%s: %d ligados, %d por ligar', '%s: %d on, %d to turn on', tagName(tag), on, all - on)
     end
     window.side.filterCaption:setText(text)
     window.side.filterCaption:setColor(tag and '#ffffff' or '#cdc9c2')
@@ -1605,6 +1624,7 @@ refresh = function(animate)
         end
     end
     window.side:setText(#sizes > 0 and T('Sua build: %s', 'Your build: %s', table.concat(sizes, ', ')) or T('Sua build', 'Your build'))
+    window.side:setColor('#e0dcd6')
     paintBoard(animate)
 end
 
@@ -1871,7 +1891,7 @@ local function ensureWindow()
     window = g_ui.displayUI('trama')
     window:hide()
     window:setText('Opus')
-    window.renameButton:setText(T('Renomear', 'Rename'))
+    window.renameButton:setTooltip(T('Renomear', 'Rename'))
     window.copyButton:setText(T('Copiar código', 'Copy code'))
     window.copyButton:setTooltip(T('O código da build salva nesta aba, para colar no chat ou dar a alguém.', 'The code of the build saved in this tab, to paste in chat or give away.'))
     window.pasteButton:setText(T('Colar código', 'Paste code'))
@@ -2289,10 +2309,12 @@ function debugState()
 end
 
 -- the card of a bonus ("sector/slot") without the mouse (tools/trama)
-function debugCard(key)
+function debugCard(key, docked)
     for _, cell in ipairs(board and board.cellList or {}) do
         if tostring(cell.sector) .. '/' .. tostring(cell.slot) == key then
-            TramaCardView.show(cellSpec(cell), { x = 400, y = 380, width = 40, height = 40 })
+            local side = window.side:getRect()
+            TramaCardView.show(cellSpec(cell), { x = 400, y = 380, width = 40, height = 40,
+                dock = docked and { x = side.x, y = side.y, width = side.width, height = side.height, veil = veil } or nil })
             return TramaCardView.widget()
         end
     end

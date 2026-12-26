@@ -39,7 +39,7 @@ local MARKED = { 'marca', 'Alvo [marcado] por você', 'Target you [marked]' }
 local SLOWED = { 'slow', 'Alvo [lento]', '[Slowed] target' }
 local BUBBLE = { 'bubble', 'Com magic shield', 'Under magic shield' }
 local FULLHARM = { 'harmonia', 'Com a [harmonia] cheia', 'At full [harmony]' }
-local ALONE = { 'alone', 'Tudo isto, só sem bônus ligado ao lado', 'All only with no bonus on beside it' }
+local ALONE = { 'alone', 'Só funciona sem vizinho ligado', 'Works only with no neighbour on' }
 local function still(n)
     return { 'still', 'Parado há ' .. n .. ' s', 'Standing still for ' .. n .. ' s' }
 end
@@ -574,9 +574,9 @@ C['knight/C7'] = {
     { nil, boss('$1') },
 }
 C['knight/G2'] = {
-    teach = { 'exani gran ico', 'Salta até 5 sqm: fere e atordoa por 1 s quem está a 2 sqm.', 'Leaps up to 5 sqm: hits and stuns for 1 s everything within 2 sqm.', { 'Salto do Titã', 'Salto do Titã' },
+    teach = { 'exani gran ico', 'Salta até 5 sqm e atordoa por 1 s quem está a 2 sqm. Fere quase o dobro do exori gran.', 'Leaps up to 5 sqm and stuns for 1 s everything within 2 sqm. Hits almost twice as hard as exori gran.', { 'Salto do Titã', 'Salto do Titã' },
         short = { 'Salta 5 sqm, fere e atordoa 1 s em volta.', 'Leap 5 sqm, hit and stun 1 s all around.' }, mana = 200, cool = 16 },
-    facts = { { 'ascensao/03_knight.lua', 'wildAround(player:getPosition(), 2) >= 8' }, { 'trama/motor/01_keys.lua', 'exori gran não gasta mana e alcança 1 sqm a mais' }, { 'skillshot/knight.lua', 'leap:mana(200)' }, { 'skillshot/knight.lua', 'leap:cooldown(16 * 1000)' }, { 'skillshot/knight.lua', 'LEAP_RANGE = 5\n' }, { 'skillshot/knight.lua', 'LEAP_RADIUS = 2\n' }, { 'skillshot/knight.lua', 'LEAP_STUN_MS = 1000\n' } },
+    facts = { { 'ascensao/03_knight.lua', 'wildAround(player:getPosition(), 2) >= 8' }, { 'trama/motor/01_keys.lua', 'exori gran não gasta mana e alcança 1 sqm a mais' }, { 'skillshot/knight.lua', 'leap:mana(200)' }, { 'skillshot/knight.lua', 'leap:cooldown(16 * 1000)' }, { 'skillshot/knight.lua', 'LEAP_RANGE = 5\n' }, { 'skillshot/knight.lua', 'LEAP_RADIUS = 2\n' }, { 'skillshot/knight.lua', 'LEAP_STUN_MS = 1000\n' }, { 'skillshot/knight.lua', 'LEAP_POWER = 1.9 -- of Fierce Berserk' } },
     play = function(s, v)
         local me = s:me(1, 1)
         local list = { s:foe(3, 1), s:foe(5, 1), s:foe(4, 2), s:foe(4, 0), s:foe(5, 0), s:foe(3, 2) }
@@ -706,6 +706,7 @@ C['knight/G3'] = {
         s:drain(me, 0.85)
         s:wait(1300)
         s:chip()
+        s:light('')
         s:die(ally)
         s:die(foe)
         s:wait(400)
@@ -720,8 +721,7 @@ C['knight/G3'] = {
     end,
     { when(falls('$1'), '1x a cada $4 min', '1x every $4 min'), shield('$2', '$3') },
     { { 'party', 'Party a $6 sqm de você', 'Party within $6 sqm of you' },
-        dmg('$7', 'de dano da party', 'party damage'),
-        { 'armor', '$8', 'de dano que ela recebe', 'damage it takes' } },
+        dmg('$7', 'de dano, $8 de dano recebido', 'damage, $8 damage taken') },
     cost = { { nil, dmg('#1', 'de dano em monstros', 'damage to monsters') }, { nil, { 'hurt', '$5', 'do dano na party cai em você', 'of the party\'s damage hits you' } } },
 }
 C['knight/C6'] = {
@@ -1278,8 +1278,8 @@ C['paladin/M3'] = {
         s:drain(c, 0.45)
         s:wait(1200)
     end,
-    { neighbours('sagrado', 'sagrado', 'holy'), { 'sagrado', '$4', 'do golpe em explosão ($3 sqm)', 'of the hit as a burst ($3 sqm)' } },
     { { 'area', 'Cada monstro atingido em área', 'Each monster hit by an area spell' }, { 'risco', '$1', 'de chance de explodir após $2 s', 'chance to burst after $2 s' } },
+    { neighbours('sagrado', 'sagrado', 'holy'), { 'sagrado', '$4', 'do golpe na explosão ($3 sqm)', 'of the hit in the burst ($3 sqm)' } },
 }
 C['paladin/G3'] = {
     teach = { 'exori con vis', 'Uma lança que salta para mais 3 monstros, 15% mais forte a cada salto.', 'A spear that leaps to 3 more monsters, 15% harder each time.', { 'Lança Ricochete', 'Lança Ricochete' },
@@ -2001,19 +2001,19 @@ C['fortuna/G3'] = {
     -- the six, in a small table (the numbers are the server's faces, in its
     -- order; schemes_test.lua compares them)
     omens = {
+        { 'omen1', '-10%', 'dano', 'damage', 'Corvo', 'Crow' },
         { 'omen2', '+6%', 'dano, [alvo único]', '[single-target]', 'Lobo', 'Wolf' },
         { 'omen3', '+6%', 'dano em área', 'area damage', 'Matilha', 'Pack' },
         { 'omen4', '-3%', 'dano recebido', 'damage taken', 'Casco', 'Shell' },
-        { 'omen5', '+10%', 'cura, e +3% vida', 'healing, +3% life', 'Fonte', 'Spring' },
-        { 'omen6', '+4%', 'dano, -2% levado', 'dealt, -2% taken', 'Sol', 'Sun' },
-        { 'omen1', '-10%', 'dano', 'damage', 'Corvo', 'Crow' },
+        { 'omen5', '+10%', 'cura, 3% na hora', 'healing, 3% now', 'Fonte', 'Spring' },
+        { 'omen6', '+4%', '-2% recebido', '-2% taken', 'Sol', 'Sun', tail = { 'dano', 'dealt' } },
     },
     play = function(s, v)
         local me, foe = s:me(3, 1), s:foe(4, 1)
         s:swing(me, foe, 'hit')
         s:wait(300)
         s:dice(me, 2)
-        s:omen(1)
+        s:omen(2)
         s:wait(700)
         s:over(me, 'omen2')
         s:fx(me, 'green')
@@ -2023,7 +2023,7 @@ C['fortuna/G3'] = {
         s:over(me, nil)
         s:omen(nil)
         s:dice(me, 5)
-        s:omen(4)
+        s:omen(5)
         s:wait(700)
         s:over(me, 'omen5')
         s:fx(me, 'blue')

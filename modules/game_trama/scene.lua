@@ -13,10 +13,10 @@ TramaScene = TramaScene or {}
 local S = TramaScene
 
 -- a square of the stage in px. The camera stands as near as the play lets it
--- (S.frame): 42 with six squares side by side, two or three times the game's
--- own size with two, so a creature is read at a glance
+-- (S.frame): 42 with six squares side by side, twice the game's own
+-- size with two, so a creature is read at a glance
 -- (a whole number of times where there is room: the pixels stay square)
-local FAR, SHARP = 42, { 96, 64, 48 }
+local FAR, SHARP = 42, { 64, 48 }
 local TILE = FAR
 local K = TILE / 32 -- what the game draws at 32 is drawn this much larger
 local Z = 1 -- and what the stage draws itself, this much
@@ -405,6 +405,18 @@ function P:num(at, text, colour, icon)
             self.nums[spot].sign:setVisible(false)
         end
     end
+    -- (nor over a neighbour's, nor while an earlier moment's still fades)
+    label.since = g_clock.millis()
+    label.at = { x - (sign and mark + 3 or 0), y, x + size.width, y + size.height }
+    for _, other in pairs(self.nums) do
+        if not other:isDestroyed() and other.at and (label.since - other.since > 600
+            or other.at[1] < label.at[3] and other.at[3] > label.at[1] and other.at[2] < label.at[4] - 4 and other.at[4] - 4 > label.at[2]) then
+            other:setVisible(false)
+            if other.sign and not other.sign:isDestroyed() then
+                other.sign:setVisible(false)
+            end
+        end
+    end
     self.nums[spot] = label
     label.sign = sign
     if self.said and not self.said:isDestroyed() then
@@ -527,7 +539,8 @@ end
 
 -- a row of studs that fills: Fervor, harmony, the third blow
 function P:pips(max, colour)
-    local row = new('UIWidget', self.top, 3, 4, max * 10 + 4, 14)
+    -- (along the foot: the numbers go over the heads)
+    local row = new('UIWidget', self.top, 4, S.HEIGHT - 18, max * 10 + 4, 14)
     row:setBackgroundColor('#000000b0')
     row.list = {}
     for i = 1, max do
@@ -603,13 +616,13 @@ end
 -- ring on a tall stage, at its right on a low one (self.beside).
 function P:hexes(near)
     local tall = S.HEIGHT >= 236
-    local k = tall and math.min(1.7, (S.HEIGHT - 84) / 125) or math.min(1.25, (S.HEIGHT - 12) / 125)
+    local k = tall and math.min(1.7, (S.HEIGHT - 84) / 125) or math.min(1.2, (S.HEIGHT - 12) / 125)
     local wide, high = 118 * k, 125 * k
     local group = new('UIWidget', self.top, 0, 0, S.WIDTH, S.HEIGHT)
     group:setBackgroundColor('#14110fd0')
     self.board = group
     local cx, cy = 10 + wide / 2, S.HEIGHT / 2
-    self.beside = { x = wide + 24, y = cy - 26 }
+    self.beside = { x = wide + 22, y = cy - 28 }
     if tall then
         cx = S.WIDTH / 2
         cy = (S.HEIGHT - high - 66) / 2 + high / 2
@@ -790,7 +803,7 @@ end
 -- the squares a play uses: it is run once with nothing drawn. `near` is who
 -- plays, `wide` takes in what is painted or bursts on the floor
 local function extent(play, values)
-    local near, wide, used = {}, {}, {}
+    local near, wide, used, ring = {}, {}, {}, false
     local function see(into, x, y)
         if type(x) == 'number' and type(y) == 'number' then
             into.x0, into.x1 = math.min(into.x0 or x, x), math.max(into.x1 or x, x)
@@ -831,6 +844,7 @@ local function extent(play, values)
     double.boom = double.paint
     function double:hexes(list)
         local out = {}
+        ring = true
         for side in pairs(list or {}) do
             out[side] = side > 0 and mute or nil
         end
@@ -844,11 +858,21 @@ local function extent(play, values)
     if wide.x0 and near.x0 then
         wide = { x0 = math.min(wide.x0, near.x0), x1 = math.max(wide.x1, near.x1), y0 = math.min(wide.y0, near.y0), y1 = math.max(wide.y1, near.y1) }
     end
-    return near, wide, used
+    return near, wide, used, ring
+end
+
+-- how tall a stage the play asks for: its rows at the size its columns allow,
+-- the heads and the numbers over the first one
+function S.need(play, values)
+    S.HEIGHT = 1000
+    local seen, near, ring = S.frame(play, values)
+    local head = near.y0 and 0.57 * TILE + 26 - (near.y0 - seen.y0) * TILE or 0
+    local rows = (seen.y1 - seen.y0 + 1) * TILE + math.max(18, head) + 14
+    return math.floor(math.max(ring and 176 or 0, near.y0 and rows or 0, LOW))
 end
 
 function S.frame(play, values)
-    local near, wide, used = extent(play, values)
+    local near, wide, used, ring = extent(play, values)
     local seen = near.x0 and near or { x0 = 1, x1 = 6, y0 = 0, y1 = 2 }
     CUT = {}
     for x = seen.x0 + 1, seen.x1 do
@@ -880,7 +904,11 @@ function S.frame(play, values)
     NUDGE_X, NUDGE_Y = 18 * Z, 14 * Z
     LEFT = math.floor(S.WIDTH / 2 - (seen.x0 + seen.x1 - #CUT + 0.92) / 2 * TILE)
     local free = S.HEIGHT - (seen.y1 - seen.y0 + 1) * TILE
-    TOP = math.floor(math.max(14, free * 0.56) - seen.y0 * TILE)
+    -- (the heads and the numbers need the room over the first row, not under
+    -- the last)
+    local head = near.y0 and 0.57 * TILE + 26 - (near.y0 - seen.y0) * TILE or 0
+    TOP = math.floor(math.max(math.min(free, math.max(14, head)), free * 0.5) - seen.y0 * TILE)
+    return seen, near, ring
 end
 
 function S.floor(widget)

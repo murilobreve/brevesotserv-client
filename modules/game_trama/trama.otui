@@ -236,13 +236,19 @@ MythosWindowLarge
     anchors.left: prev.right
     margin-left: 2
 
-  MythosButton
+  TramaSmallButton
     id: renameButton
     anchors.top: parent.top
     anchors.left: build3.right
     margin-left: 6
-    size: 74 22
     @onClick: modules.game_trama.askRename()
+    UIWidget
+      id: icon
+      size: 14 14
+      anchors.centerIn: parent
+      image-source: /game_trama/images/pic_pencil
+      image-smooth: true
+      phantom: true
 
   MythosInfo
     id: help

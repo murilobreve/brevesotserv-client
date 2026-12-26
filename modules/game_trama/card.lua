@@ -81,6 +81,9 @@ end
 
 -- (`icon`: which of them, where two say the same number)
 local function lightRow(what, icon)
+    if shown and shown.spec.idle then
+        return -- (what gives nothing now is not lit)
+    end
     if not shown or not what then
         return
     end
@@ -121,8 +124,9 @@ end
 local UNITS = { s = true, sqm = true, min = true }
 
 -- text over as many lines as it needs, its [words] in their own colour;
--- returns its height and how wide its longest line is
-local function rich(parent, x, y, width, text, colour, font)
+-- returns its height and how wide its longest line is (`first`: how it starts,
+-- in a new spell's colour)
+local function rich(parent, x, y, width, text, colour, font, first)
     local label = put(g_ui.createWidget('UILabel', parent), x, y, width, 14)
     label:setFont(font or BODY)
     label:setColor(colour)
@@ -179,6 +183,9 @@ local function rich(parent, x, y, width, text, colour, font)
         table.insert(out, made)
     end
     local final = table.concat(out, '\n')
+    if first and final:sub(1, #first) == first then
+        final = '{' .. first .. ', #d8c0ff}' .. final:sub(#first + 1)
+    end
     if final:find('{', 1, true) then
         label:setColoredText(final)
     else
@@ -224,6 +231,9 @@ local function termsOf(spec)
             end
         end
     end
+    if spec.vow then
+        look('[voto]')
+    end
     look(spec.teach and (spec.teach.short .. spec.teach.text))
     for _, omen in ipairs(spec.omens or {}) do
         look(spec.latin1(omen[3]) .. omen[4])
@@ -263,10 +273,6 @@ local function showWords()
             local spell = entry.spell
             word(words, PAD + 42, y, spell and spell.name or spec.say(entry.name), BOLD, spell and '#d8c0ff' or TERM)
             local height = rich(words, PAD + 42, y + 16, w - 2 * PAD - 42, spell and spell.text or spec.say(entry.text), TEXT)
-            if spell and spec.tight then
-                word(words, PAD + 42, y + 17 + height, spell.price, BODY, SOFT)
-                height = height + 15
-            end
             y = y + math.max(34, 16 + height)
         end
         return y + PAD
@@ -276,10 +282,14 @@ local function showWords()
         shown.hint:setVisible(false)
     end
     local at, root = card:getRect(), rootWidget
-    if shown.stage and h <= shown.stage.h - 118 then
-        -- (over the stage's floor: under who is playing)
-        words:setSize({ width = w, height = h })
-        words:setPosition({ x = at.x + PAD, y = at.y + shown.stage.y + shown.stage.h - h })
+    if shown.stage and h <= shown.stage.h + 40 then
+        -- (over the picture, whole: half of it under them was in the way)
+        local high = math.max(h, shown.stage.h)
+        for _, child in ipairs(words:getChildren()) do
+            child:setMarginTop(child:getMarginTop() + math.floor((high - h) / 2))
+        end
+        words:setSize({ width = w, height = high })
+        words:setPosition({ x = at.x + PAD, y = at.y + shown.stage.y + shown.stage.h - high })
         words:raise()
         return
     end
@@ -471,32 +481,29 @@ local function teach(y, spell, spec)
     local box = row(spell.words, PAD, y, IN, 20, '#b88cff1c')
     local from = 27
     if spell.source then
-        image(box, spell.source, 5, 6, 32, 32, spell.clip)
+        image(box, spell.source, 5, 5, 32, 32, spell.clip)
         from = 45
     else
         image(box, TramaScene.icon('spell'), 5, 3, 16)
     end
-    local x = from + word(box, from, 4, spec.spellWord, BOLD, '#d8c0ff')
-    local label = put(g_ui.createWidget('UILabel', box), 0, 4, 1, 14)
-    label:setFont(BODY)
-    label:setColor(SPELL)
-    label:setText(spell.words)
-    local w = label:getTextSize().width
-    label:setWidth(w + 1)
-    local top = 19
-    if x + 8 > IN - w - 7 then -- (both long: the words under the name)
-        label:setMarginLeft(from)
-        label:setMarginTop(18)
-        top = 32
-    else
-        label:setMarginLeft(IN - w - 7)
+    word(box, from, 4, spell.words, BODY, SPELL)
+    -- (what it costs, at the right: the mana and the wait as their pictures)
+    local x = IN - 7
+    for _, each in ipairs({ { 'clock', spell.cool }, { 'mana', spell.mana } }) do
+        if each[2] then
+            local label = put(g_ui.createWidget('UILabel', box), 0, 4, 1, 14)
+            label:setFont(BODY)
+            label:setColor('#cdc9c2')
+            label:setText(each[2])
+            local w = label:getTextSize().width
+            label:setWidth(w + 1)
+            label:setMarginLeft(x - w)
+            image(box, TramaScene.icon(each[1]), x - w - 17, 3, 15)
+            x = x - w - 25
+        end
     end
-    local h = rich(box, from, top, IN - from - 5, spell.short, TEXT)
-    local price = spec.tight and 0 or 14
-    if not spec.tight then
-        word(box, from, top + h, spell.price, BODY, SOFT)
-    end
-    local high = math.max(spell.source and 44 or 0, top + h + price + 4)
+    local h = rich(box, from, 20, IN - from - 5, spec.spellWord .. ': ' .. spell.short, TEXT, nil, spec.spellWord .. ':')
+    local high = math.max(spell.source and 42 or 0, 20 + h + 4)
     box:setHeight(high)
     return y + high + 5
 end
@@ -560,12 +567,15 @@ local function omens(y, list, say)
         local box = plate(card, cx + ((i - 1) % 2), cy, step - 2, 36, '#ffffff0c')
         box:setBorderWidth(1)
         box:setBorderColor('#00000000')
-        image(box, TramaScene.icon(omen[1]), 2, 4, 28)
+        image(box, TramaScene.icon(omen[1]), 1, 2, 26)
         local x = 32 + word(box, 32, 4, say({ omen[5], omen[6] }), BODY, HEAD) + 6
-        number(box, x, 2, omen[2], omen[1] == 'omen1' and BAD or '#ffffff')
+        x = x + number(box, x, 2, omen[2], omen[1] == 'omen1' and BAD or '#ffffff') + 4
+        if omen.tail then
+            word(box, x, 4, say(omen.tail), BODY, TEXT)
+        end
         rich(box, 32, 19, step - 33, say({ omen[3], omen[4] }), TEXT)
         -- (the die's face that gives it: the server's)
-        image(box, TramaScene.icon('die' .. omen[1]:match('%d')), step - 15, 4, 13)
+        image(box, TramaScene.icon('die' .. omen[1]:match('%d')), 15, 20, 13)
         cells[i] = box
     end
     shown.values.omen = function(n)
@@ -580,7 +590,7 @@ local function omens(y, list, say)
 end
 
 local function footHeight()
-    return #shown.terms > 0 and 48 or 26
+    return #shown.terms > 0 and 50 or 28
 end
 
 local function foot(y, spec)
@@ -641,6 +651,7 @@ local function place(at)
         shown.side = -1
         card:setPosition({ x = at.dock.x, y = math.max(4, math.min(root:getHeight() - h - 4, at.dock.y)) })
         card:raise()
+        at.dock.veil(at.dock.y + h)
         return
     end
     local right, left = at.x + at.width + 8, at.x - w - 8
@@ -667,6 +678,9 @@ function K.hide()
     if card then
         card:destroy()
         card = nil
+    end
+    if shown and shown.at.dock then
+        shown.at.dock.veil(nil)
     end
     shown = nil
 end
@@ -731,24 +745,17 @@ function K.show(spec, at)
             child:setOpacity(i <= shown.head and 1 or 0.6)
         end
     end
-    -- (room to spare: the picture takes it)
-    if at.dock and spec.play and not spec.stage then
-        local room = at.dock.height - footHeight() - PAD + 2 - y
-        if room > 0 then
-            spec.stage = TramaScene.HEIGHT + room
+    -- (the picture is as tall as its play asks for, and as the room lets it)
+    if spec.play and not spec.stage then
+        local room = (at.dock and at.dock.height or rootWidget:getHeight() - 8) - footHeight() - PAD + 2 - y
+        local low = TramaScene.HEIGHT
+        spec.stage = math.min(TramaScene.need(spec.play, shown.values), low + math.max(0, room))
+        TramaScene.setHeight(low)
+        if spec.stage > low then
             return K.show(spec, at)
         end
     end
-    -- (in the panel's place it is as tall as the panel, the price at its foot)
-    if at.dock then
-        y = math.max(y, at.dock.height - footHeight() - PAD + 2)
-    end
-    y = foot(y + 1, spec)
-    -- (more than the panel holds: the spell's price goes to its words)
-    if at.dock and spec.teach and not spec.tight and y + PAD - 3 > at.dock.height then
-        spec.tight = true
-        return K.show(spec, at)
-    end
+    y = foot(y + 3, spec)
     -- (a low window: the words before the picture)
     if spec.play and y + PAD - 3 > rootWidget:getHeight() - 8 then
         spec.play = nil
