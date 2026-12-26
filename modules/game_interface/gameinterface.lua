@@ -1142,10 +1142,10 @@ local TEMPLE_CARPETS = { [31466] = true, [31467] = true, [31468] = true, [31469]
 -- with Ctrl: on a laptop it looked like a click that does not work. In a
 -- protection zone, where nobody can attack, the menu comes at once; elsewhere
 -- it comes when the server refuses the attack, never during a fight.
-local REFUSAL_WAIT = 1000 -- ms the server has to refuse the attack of a click
+local REFUSAL_WAIT = 2000 -- ms the server has to refuse the attack of a click
 local attackClick -- { creature, at, menu = the arguments of createThingMenu }
 
-local function rightClickPlayer(target, menuPosition, lookThing, useThing)
+local function rightClickPlayer(target, menuPosition, lookThing, useThing, before)
     local player = g_game.getLocalPlayer()
     if not target or target == player or not target:isPlayer() then
         return false
@@ -1154,7 +1154,10 @@ local function rightClickPlayer(target, menuPosition, lookThing, useThing)
         createThingMenu(menuPosition, lookThing, useThing, target)
         return true
     end
-    if target ~= g_game.getAttackingCreature() then
+    -- (a second click before the answer to the first lets go of the target: the
+    -- menu still comes with that answer)
+    local again = before and before.creature == target and g_clock.millis() - before.at < REFUSAL_WAIT
+    if again or target ~= g_game.getAttackingCreature() then
         attackClick = { creature = target, at = g_clock.millis(), menu = { menuPosition, lookThing, useThing, target } }
     end
     return false
@@ -1186,6 +1189,7 @@ end
 
 function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, useThing, creatureThing, attackCreature)
     local keyboardModifiers = g_keyboard.getModifiers()
+    local clickBefore = attackClick
     attackClick = nil
 
     local smartLeftClick = modules.client_options.getOption('smartLeftClick')
@@ -1462,7 +1466,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
             return true
         end
         if mouseButton == MouseRightButton and keyboardModifiers == KeyboardNoModifier
-            and rightClickPlayer(attackCreature ~= player and attackCreature or creatureThing, menuPosition, lookThing, useThing) then
+            and rightClickPlayer(attackCreature ~= player and attackCreature or creatureThing, menuPosition, lookThing, useThing, clickBefore) then
             return true
         end
         -- a left click on a monster attacks it: its tile cannot be walked to
