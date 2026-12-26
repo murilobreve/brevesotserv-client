@@ -117,6 +117,7 @@
     }
     HEAPU8.set(bytes, where);
     Module._mythos_data_block(index, where, block.size, block.method, block.sheets);
+    if (block.stored) Module._mythos_data_stored(index);
   }
 
   // a block is here, from the disk or from the site
@@ -248,6 +249,7 @@
       tx.oncomplete = function () {
         block.stored = true;
         data.stats.stored += block.size;
+        if (ready) Module._mythos_data_stored(index);
       };
       // the disk is full, or the browser lets no site store this much
       tx.onabort = function () {

@@ -18,11 +18,15 @@ local SHADERS = { [2] = 'Rarity - Uncommon', [3] = 'Rarity - Rare', [4] = 'Rarit
 -- row a level); the window's height without them nor the grades
 local PER_ROW, CELL_WIDTH, ROW_HEIGHT = 9, 49, 62
 local BASE_HEIGHT, GRADES_HEIGHT = 236, 60
+-- "Pular" and "Abrir outra" are one button: a press this close to the end of
+-- the strip was meant for "Pular" and opens nothing
+local DOUBLE_MS = 500
 
 local window
 local reel
 local current -- the last view or result: the box shown
 local waiting = false
+local endedAt = 0 -- when the last strip stopped, by itself or skipped
 
 local function latin1(text)
     return (tostring(text):gsub('[\194\195][\128-\191]', function(pair)
@@ -231,6 +235,7 @@ local function onFinish(data)
     if not window then
         return
     end
+    endedAt = g_clock.millis()
     local prize = data.prize or {}
     local color = PrizeReel.tierColor(prize.tier)
     local name = field(prize, 'label')
@@ -272,7 +277,7 @@ function openAnother()
         reel:finish()
         return
     end
-    if waiting or (tonumber(current.have) or 0) <= 0 then
+    if waiting or (tonumber(current.have) or 0) <= 0 or g_clock.millis() - endedAt < DOUBLE_MS then
         return
     end
     waiting = true

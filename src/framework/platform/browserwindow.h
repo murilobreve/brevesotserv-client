@@ -32,7 +32,8 @@
 class BrowserWindow : public PlatformWindow
 {
     void internalInitGL();
-
+    // light mode (graphics/softgl.h): the page's canvas without WebGL
+    bool internalInitSoft();
 
 public:
     BrowserWindow();
@@ -77,6 +78,8 @@ public:
     // (Chrome's energy saver) and the server logs the player out (no ping)
     void handleVisibilityChange(bool hidden);
     void handleTouchCallback(int eventType, const EmscriptenTouchEvent* event);
+    // a button pressed or let go at `pos`, with the keys that were down
+    void queueMouseButton(Fw::MouseButton button, bool press, const Point& pos, int modifiers);
     void updateTouchPosition(const EmscriptenTouchEvent* event);
     void processLongTouch();
 
@@ -84,17 +87,28 @@ public:
     std::string getClipboardText() override;
     std::string getPlatformType() override;
 
+    int getLightModeChoice() override { return m_lightModeChoice; }
+    void setLightModeChoice(int choice) override;
+
 protected:
     int internalLoadMouseCursor(const ImagePtr& image, const Point& hotSpot) override;
 private:
     bool m_running;
-    Timer m_clickTimer;
-    // the browser took the graphics context away (see poll)
-    bool m_contextLost = false;
-    Timer m_contextTimer;
     bool m_usingTouch = false;
+    Timer m_touchTimer; // since the last touch
+    double m_touchStart{ -1 }; // when the finger went down, in the page's time; -1 once it moved
+    uint32_t m_buttonsDown{ 0 }; // pressed on the game (as the browser says it, ahead of the queue)
+    bool m_mac = false;
+    // on a Mac the commands are Cmd's (Cmd+C, Cmd+V): for the game it is Ctrl
+    bool isCommand(const bool metaKey) const { return m_mac && metaKey; }
+    int getModifiers(const EmscriptenMouseEvent* mouseEvent) const;
+    bool m_ctrlClick = false; // macOS: Ctrl and the button are down, not a drag so far
+    Point m_ctrlClickPos;
+    Timer m_wheelTimer; // since the last step of the wheel
+    double m_wheelNotches{ 0 }; // what is not a whole notch yet
     std::vector<std::pair<char const*, Fw::Key>> web_keymap;
     std::string m_clipboardText;
+    int m_lightModeChoice = 0;
     std::vector<std::string> m_cursors;
 };
 

@@ -252,7 +252,8 @@ void DrawPool::setShaderProgram(const PainterShaderProgramPtr& shaderProgram, co
     }
 
     if (shaderProgram) {
-        if (!g_painter->isReplaceColorShader(shaderProgram.get()))
+        // (in light mode, softgl.h, nothing of a shader moves)
+        if (!SoftGL::on && !g_painter->isReplaceColorShader(shaderProgram.get()))
             m_shaderRefreshDelay = FPS20;
 
         getCurrentState().shaderProgram = shaderProgram.get();
@@ -274,6 +275,16 @@ void DrawPool::resetState()
     m_lastFramebufferId = 0;
     m_shaderRefreshDelay = 0;
     m_scale = DEFAULT_DISPLAY_DENSITY;
+}
+
+void DrawPool::startAgain()
+{
+    SpinLock::Guard guard(m_threadLock);
+    for (auto& objects : m_objectsDraw)
+        objects.clear();
+    m_shouldRepaint.store(false, std::memory_order_relaxed);
+    m_hashCtrl.forget();
+    m_refreshTimer.update(-1000);
 }
 
 bool DrawPool::canRepaint()

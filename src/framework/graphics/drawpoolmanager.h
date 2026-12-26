@@ -114,6 +114,9 @@ public:
 
     bool isPreDrawing() const;
 
+    // The graphics card is another one (contextloss.h). While nobody prepares a drawing.
+    void startAgain() const;
+
     void removeTextureFromAtlas(uint32_t id, bool smooth);
     std::string getAtlasStats() const;
 
@@ -130,6 +133,10 @@ private:
     inline bool isDrawing(const DrawPoolType type) const {
         auto pool = get(type);
         return pool->isEnabled() && pool->shouldRepaint();
+    }
+    // is there anything to paint that is not on the screen yet?
+    bool hasNews() const {
+        return std::ranges::any_of(m_pools, [](const DrawPool* pool) { return pool->isEnabled() && pool->shouldRepaint(); });
     }
 
     std::array<DrawPool*, static_cast<uint8_t>(DrawPoolType::LAST)> m_pools{};

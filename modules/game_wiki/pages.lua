@@ -328,20 +328,20 @@ WIKI_PAGES.bosses = {
           rows = {
               { 'Level', 'Cada boss tem um level calculado pela vida e pelo dano que ele tem de verdade no servidor: é o level recomendado que a janela mostra. A alavanca abre para o time todo na metade desse level, para quem quer tentar antes com um time maior' },
               { 'Espera', '4 horas entre duas lutas contra o mesmo boss das arenas novas; nos outros, a espera do mapa oficial. A janela mostra a de cada boss' },
-              { 'Tempo', '20 minutos para matar o boss; depois a arena esvazia' },
-              { 'Time', 'De 1 a 5 jogadores, nos pisos marcados' },
+              { 'Tempo', '20 minutos para matar o boss, 40 no Difícil e 60 no Insano; depois a arena esvazia' },
+              { 'Time', 'De 1 a 5 jogadores, nos pisos marcados; até 10 em bosses como King Zelos e até 15 no The Last Lore Keeper' },
           } },
-        { 'p', 'A janela lista os bosses pela experiência que dão, do maior para o menor, e mostra o que impede a luta antes de você ir: o level, a sua espera, a de alguém da sua party ou um time que já está lutando.' },
+        { 'p', 'A janela mostra primeiro os bosses que você já pode enfrentar, do menor level para o maior (dá para ordenar por experiência, vida ou nome), e diz o que impede a luta antes de você ir: o level, a sua espera, a de alguém da sua party ou um time que já está lutando.' },
         { 'h', 'Loot nas reward bags' },
         { 'p', 'O loot dos bosses vai para reward bags de quem lutou, conforme o dano e a cura de cada um. Elas ficam no baú de recompensas (Reward Chest) dos templos. No baú, o botão Pegar tudo leva os itens de todas as bags para os seus containers de loot, como o quick loot, até 200 por vez.' },
         { 'h', 'Bosses raros' },
         { 'p', 'Quando o time entra na arena, o boss pode surgir Pale, Ashen, Obsidian ou Lord of Death, como os monstros raros: com o nome (Pale Demodras), a cor, a aura, a caveira e as magias marcadas no chão do tier. Fica mais forte, e a reward bag de cada um que lutou ganha mais loot, mais gold, itens raros e Rarity XP.' },
         { 'table', widths = { 105, 55, 55, 55, 250 }, head = { 'Tier', 'Chance', 'Vida', 'Dano', 'Em cada reward bag' },
           rows = {
-              { 'Pale', '20%', '+50%', '+15%', '1 rolagem extra de loot, gold x2, 75% de 1 item raro' },
-              { 'Ashen', '10%', '+80%', '+25%', '1 rolagem extra, gold x3, 1 item raro e 4% de outro' },
-              { 'Obsidian', '5%', '+120%', '+35%', '2 rolagens extras, gold x4, 1 item raro e 10% de outro' },
-              { 'Lord of Death', '1%', '+170%', '+50%', '3 rolagens extras, gold x5, 1 item raro, e 20% de chance de um 2º e de um 3º' },
+              { 'Pale', '20%', '+50%', '+93%', '1 rolagem extra de loot, gold x2, 75% de 1 item raro' },
+              { 'Ashen', '10%', '+80%', '+137%', '1 rolagem extra, gold x3, 1 item raro e 4% de outro' },
+              { 'Obsidian', '5%', '+120%', '+192%', '2 rolagens extras, gold x4, 1 item raro e 10% de outro' },
+              { 'Lord of Death', '1%', '+170%', '+263%', '3 rolagens extras, gold x5, 1 item raro, e 20% de chance de um 2º e de um 3º' },
           } },
         { 'p', 'A chance vale por luta, e um VIP no time aumenta todas. As rolagens extras multiplicam a chance de cada item do loot do boss (até 50% por rolagem; itens abaixo de 0,3% não sobem). O item raro é uma peça do loot da bag que vira rara, ou uma peça comum quando a bag não tem equipamento. As magias do tier batem conforme o level do boss. O boss raro não renasce, não mata os monstros em volta, e morrer para ele não traz a maldição do Lord of Death.' },
     },
@@ -392,7 +392,7 @@ WIKI_PAGES.seals = {
     menu = 'Selos e troféus',
     title = 'Selos de monstro, troféus e marcos de level',
     blocks = {
-        { 'lead', 'O que você caça fica no personagem. Cada task feita dá o selo do monstro, e os grandes feitos dão outfits que ninguém vende.' },
+        { 'lead', 'O que você caça fica no personagem. Cada task feita dá o selo do monstro, e os grandes feitos dão outfits e um bônus de dano que não está à venda.' },
         { 'h', 'As três dificuldades da task' },
         { 'table', widths = { 90, 240, 100, 110 }, head = { 'Dificuldade', 'Regra', 'Hunt Points', 'Selo' },
           rows = {
@@ -400,7 +400,7 @@ WIKI_PAGES.seals = {
               { { 'Difícil (2 caveiras)', '#f7a55f' }, 'Dentro do tempo da task (level 100)', 'x1,5', 'level 2' },
               { { 'Insano (3 caveiras)', '#f75f5f' }, 'Num tempo menor e sem morrer (level 200)', 'x2,5', 'level 3' },
           } },
-        { 'p', 'Vale para a task livre e para cada Linked Task. Se o tempo acabar, ou se você morrer no Insano, a task é perdida com as kills feitas (uma Linked Task volta a zero). Esse relógio só para com você offline; o tempo da medalha também para na cidade e em área protegida.' },
+        { 'p', 'Vale para a task livre e para cada Linked Task. Se o tempo acabar, ou se você morrer no Insano, a task é perdida com as kills feitas (uma Linked Task volta a zero). Esse relógio só para com você offline; o tempo da medalha também para na cidade, em área protegida e com a task em espera. Cada parada conta no máximo 1 minuto, e cada task tem 2 desses minutos livres, mais 1 a cada 10 minutos de task.' },
         { 'h', 'O selo' },
         { 'p', 'Cada level do selo é +1% de dano contra aquele monstro (e os que valem para a task dele), para sempre. No level 3, +3% no loot dele. Uma Linked Task dá o selo de level 1.' },
         { 'h', 'Troféus' },
@@ -409,7 +409,7 @@ WIKI_PAGES.seals = {
               { 'Caçador (outfit Demon Hunter)', 'Um terço das Linked Tasks: o outfit. Dois terços: o primeiro add-on. Todas: o segundo.', { '+2% de dano em monstros', '#63c08a' } },
               { 'Matador (outfit Fiend Slayer)', '5 bosses diferentes no Difícil: o outfit. 10: o primeiro add-on. 10 no Insano: o segundo.', { '+2% de dano em bosses', '#63c08a' } },
           } },
-        { 'p', 'O bônus vale com qualquer outfit vestido. Os outfits da Loja são só visuais.' },
+        { 'p', 'O bônus é de quem fez os feitos e vale com qualquer outfit vestido. Um outfit comprado, também o Demon Hunter, é só visual.' },
         { 'h', 'Marcos de level' },
         { 'p', 'A cada 50 levels: um baú e Hunt Points (que juntos valem 80% do level em Hunt Points) e gold (level x 1.000). A cada 100, uma exercise weapon da sua vocação. Quem já tinha passado de marcos quando eles chegaram recebe o último que alcançou.' },
         { 'h', 'Recordes de boss' },
@@ -650,7 +650,7 @@ WIKI_PAGES.huntboard = {
         -- (the ranking of the hour, day and month and its prizes were here:
         -- paused by the server since 2026-12-06, huntboard leaderboard.enabled)
         { 'h', 'Coin por hora online' },
-        { 'p', 'A coin por hora online só conta enquanto você caça (XP de monstro nos últimos 5 minutos), para um personagem por conta e poucas contas por conexão. A janela avisa embaixo da barra quando o seu tempo não está contando.' },
+        { 'p', 'A coin por hora online só conta enquanto você caça (XP de monstro nos últimos 5 minutos), para um personagem por conta e até 4 contas por conexão. A janela avisa embaixo da barra quando o seu tempo não está contando.' },
         { 'links', { 'tiers', 'experience' } },
     },
 }

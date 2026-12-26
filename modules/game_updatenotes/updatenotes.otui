@@ -63,7 +63,8 @@ UpdateNoteLine < Label
 UpdateNoteBy < Label
   font: verdana-11px-antialised
   color: #d9b56a
-  height: 14
+  text-wrap: true
+  text-auto-resize: true
   margin-left: 12
 
 UpdateNotesWindow < MythosWindow

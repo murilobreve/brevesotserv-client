@@ -22,6 +22,7 @@
 
 #include "texture.h"
 
+#include "contextloss.h"
 #include "drawpoolmanager.h"
 #include "graphics.h"
 #include "image.h"
@@ -35,29 +36,28 @@
  // UINT16_MAX = just to avoid conflicts with GL generated ID.
 static std::atomic_uint32_t UID(UINT16_MAX);
 
+#ifdef __EMSCRIPTEN__
+static AliveList<Texture> s_textures;
+#endif
+
 Texture::Texture() : m_uniqueId(UID.fetch_add(1)) {
     generateHash();
     g_stats.addTexture();
+#ifdef __EMSCRIPTEN__
+    s_textures.add(this);
+#endif
 }
-Texture::Texture(const Size& size) : m_uniqueId(UID.fetch_add(1))
+Texture::Texture(const Size& size) : Texture()
 {
-    generateHash();
-    g_stats.addTexture();
+    setProp(Prop::blank, true);
     if (!setupSize(size))
         return;
 
-    createTexture();
-    bind();
-    setupPixels(0, size, nullptr, 4);
-    setupWrap();
-    setupFilters();
+    createBlank();
 }
 
-Texture::Texture(const ImagePtr& image, const bool buildMipmaps, const bool compress) : m_uniqueId(UID.fetch_add(1))
+Texture::Texture(const ImagePtr& image, const bool buildMipmaps, const bool compress) : Texture()
 {
-    generateHash();
-    g_stats.addTexture();
-
     setProp(Prop::compress, compress);
     setProp(Prop::buildMipmaps, buildMipmaps);
     m_image = image;
@@ -68,6 +68,9 @@ Texture::~Texture()
 {
 #ifndef NDEBUG
     assert(!g_app.isTerminated());
+#endif
+#ifdef __EMSCRIPTEN__
+    s_textures.remove(this);
 #endif
     if (g_graphics.ok() && m_id != 0) {
         g_mainDispatcher.addEvent([id = m_id, smooth = isSmooth()]() mutable {
@@ -87,6 +90,49 @@ void Texture::setLate(const std::shared_ptr<LatePicture>& picture, const Size& s
 }
 
 bool Texture::loadLate(const bool spread) { return m_late->load(spread); }
+
+void Texture::keepImage()
+{
+    if (!m_image)
+        return;
+
+    auto kept = std::make_unique<KeptImage>();
+    const auto& pixels = m_image->getPixels();
+    unsigned long size = compressBound(pixels.size());
+    kept->packed.resize(size);
+    if (compress2(kept->packed.data(), &size, pixels.data(), pixels.size(), Z_BEST_SPEED) != Z_OK)
+        return;
+
+    kept->packed.resize(size);
+    kept->packed.shrink_to_fit();
+    kept->bpp = m_image->getBpp();
+    m_kept = std::move(kept);
+}
+
+void Texture::makeAllAgain()
+{
+    s_textures.forEach([](Texture* texture) { texture->makeAgain(); });
+}
+
+void Texture::makeAgain()
+{
+    m_id = 0;
+    m_atlas.fill(nullptr);
+    generateHash();
+
+    if (m_late) {
+        if (m_late->again())
+            m_isLate.store(true, std::memory_order_release);
+    } else if (getProp(Prop::blank)) {
+        if (m_size.isValid())
+            createBlank();
+    } else if (m_kept && !m_image) {
+        const auto& image = std::make_shared<Image>(m_size, m_kept->bpp);
+        unsigned long size = image->getPixels().size();
+        if (uncompress(image->getPixelData(), &size, m_kept->packed.data(), m_kept->packed.size()) == Z_OK)
+            m_image = image;
+    }
+}
 #endif
 
 void Texture::create()
@@ -98,9 +144,26 @@ void Texture::create()
 #endif
     if (m_image) {
         createTexture();
+#ifdef __EMSCRIPTEN__
+        if (m_id == 0)
+            return; // no graphics card now (contextloss.h): made on the next one
+#endif
         uploadPixels(m_image, getProp(buildMipmaps), getProp(compress));
+#ifdef __EMSCRIPTEN__
+        if (getProp(hasMipMaps)) // (they were made on a card that is gone)
+            glGenerateMipmap(GL_TEXTURE_2D);
+#endif
         m_image = nullptr;
     }
+}
+
+void Texture::createBlank()
+{
+    createTexture();
+    bind();
+    setupPixels(0, m_size, nullptr, 4);
+    setupWrap();
+    setupFilters();
 }
 
 void Texture::updateImage(const ImagePtr& image) { m_image = image; setupSize(image->getSize()); }

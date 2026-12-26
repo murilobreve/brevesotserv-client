@@ -658,6 +658,7 @@ function onTabChange(tabBar, tab)
         end
     end
 
+    tab.keepInView = nil
     if tab.isOnRedMessage then
         tab:setColor('#dfdfdfff')
         tab.isOnRedMessage = false
@@ -668,6 +669,11 @@ function onTabChange(tabBar, tab)
         removeEvent(tab.newMessageEvent)
         tab.newMessageEvent = nil
     end
+end
+
+-- red, and the private messages' own blue on the tab of one not read yet
+local function unreadColor(tab)
+    return tab.keepInView and SpeakTypesSettings.private.color or '#f75f5fff'
 end
 
 function clear()
@@ -874,7 +880,7 @@ function addTab(name, focus)
     tab.onHoverChange = function()
         if consoleTabBar:getId() ~= tab then
             if tab.isOnRedMessage then
-                tab:setColor('#f75f5fff')
+                tab:setColor(unreadColor(tab))
             end
             if tab.newMessageEvent ~= nil then
                 tab:setColor('#dfdfdfff')
@@ -985,6 +991,12 @@ function addPrivateText(text, speaktype, name, isPrivateCommand, creatureName)
         end
     elseif focus and privateTab then
         consoleTabBar:selectTab(privateTab)
+    end
+    -- the sender's tab opens behind the one in use, which keeps the keyboard,
+    -- and is in view until it is read, however many tabs there are
+    if not focus and privateTab ~= defaultTab and privateTab ~= getCurrentTab() then
+        privateTab.keepInView = true
+        consoleTabBar:showTab(privateTab)
     end
     addTabText(text, speaktype, privateTab, creatureName)
 end
@@ -1267,7 +1279,7 @@ local function changeNewNessageColor(tab)
 
     tab:setColor('#dfdfdfff')
     tab.newMessageEvent = scheduleEvent(function()
-        tab:setColor('#f75f5fff')
+        tab:setColor(unreadColor(tab))
         tab.isOnRedMessage = true
         tab.newMessageEvent = nil
     end, 1000)
@@ -1635,7 +1647,7 @@ function processMessageMenu(mousePos, mouseButton, creatureName, text, label, ta
         menu:setGameMenu(true)
         if creatureName and #creatureName > 0 then
             if creatureName ~= g_game.getCharacterName() then
-                menu:addOption(tr('Message to ' .. creatureName), function()
+                menu:addOption(tr('Message to %s', creatureName), function()
                     g_game.openPrivateChannel(creatureName)
                 end)
                 if not g_game.getLocalPlayer():hasVip(creatureName) then
@@ -2815,7 +2827,7 @@ function onReadOnlyMouseClick()
     else
         for _, tab in pairs(consoleTabBar.tabs) do
             local tabName = tab:getText()
-            contextMenu:addOption(tr("Show " .. tabName), function()
+            contextMenu:addOption(tr("Show %s", tabName), function()
                 activateReadOnlyMode(tabName)
             end)
         end

@@ -81,6 +81,19 @@ local function say(pt, en, ...)
     return TaskCall.say(pt, en, ...)
 end
 
+-- which monsters count for a task of several: "Valem: A, B e C". The server
+-- lists them in Portuguese, its " e " and " e mais 8" too
+local function countedText(variants)
+    if type(variants) ~= 'string' or variants == '' then
+        return ''
+    end
+    if say('pt', 'en') == 'en' then
+        local list, more = variants:gsub(' e mais (%d+)$', ' and %1 more')
+        variants = more > 0 and list or variants:gsub(' e ([^,]+)$', ' and %1')
+    end
+    return say('Valem: ', 'These count: ') .. variants
+end
+
 local function convertStrings(value)
     if type(value) == 'string' then
         return latin1(value)
@@ -991,8 +1004,7 @@ renderPickerInfo = function(picker)
         (choice.charms or 0) > 0 and { 'charms', '+' .. choice.charms .. ' charm points', tip = tr('+%d charm points', choice.charms) },
     }, { gap = 16 })
     -- which monsters count, for a task of several
-    local variants = choice.variants or ''
-    picker.hero.counts:setText(variants ~= '' and say('Valem: %s', 'These count: %s', variants) or '')
+    picker.hero.counts:setText(countedText(choice.variants))
     local suggested = suggestedDegree(levelOf(choice))
     renderDegreeRows(picker.degrees, pickedDegree, function(degree)
         local by = type(choice.pointsBy) == 'table' and choice.pointsBy or nil
@@ -1045,7 +1057,7 @@ local function startPicked()
     end
     if seconds then
         lines[#lines + 1] = say('%s: mate %d %s em até %s%s.', '%s: kill %d %s within %s%s.', TaskTier.name(entry.key), choice.need, choice.many or choice.label, limitText(seconds), entry.noDeath and say(', sem morrer', ', without dying') or '')
-        lines[#lines + 1] = say('O relógio corre enquanto você está online.', 'The clock runs while you are online.')
+        lines[#lines + 1] = say('O relógio corre enquanto você está online. Cada saída do jogo conta no máximo 1 minuto, e as 2 primeiras são livres.', 'The clock runs while you are online. Each time you leave the game counts for 1 minute at most, and the first 2 are free.')
         lines[#lines + 1] = riskText(entry)
     end
     if #lines == 0 then
@@ -1295,7 +1307,7 @@ local function renderDaily()
     pickedDegree = nil
     fillHero(hero, daily.monster, daily.outfit, levelOf(daily), daily.rooms, nil, daily.guard)
     hero.name:setPhantom(false)
-    hero.name:setTooltip(daily.variants and daily.variants ~= '' and tr('Valem: %s.', daily.variants)
+    hero.name:setTooltip(countedText(daily.variants) ~= '' and countedText(daily.variants)
         or tr('Conta para todos que ajudarem na kill e para a party.'))
     -- past the day's full ones: said beside the level
     hero.kills:setText(daily.extra and say('paga menos', 'pays less') or '')
@@ -1368,7 +1380,7 @@ local function takeTrailDegree(key)
     end
     if seconds then
         lines[#lines + 1] = say('%s: mate %d %s em até %s%s.', '%s: kill %d %s within %s%s.', TaskTier.name(degree.key), step.need or 0, step.many or step.name or '?', limitText(seconds), degree.noDeath and say(', sem morrer', ', without dying') or '')
-        lines[#lines + 1] = say('O relógio corre enquanto você está online.', 'The clock runs while you are online.')
+        lines[#lines + 1] = say('O relógio corre enquanto você está online. Cada saída do jogo conta no máximo 1 minuto, e as 2 primeiras são livres.', 'The clock runs while you are online. Each time you leave the game counts for 1 minute at most, and the first 2 are free.')
         lines[#lines + 1] = riskText(degree, 'trail')
     end
     local function go()
@@ -1601,7 +1613,10 @@ local function renderTrailCurrent()
     local hero = card.hero
     fillHero(hero, step.name, step.outfit, levelOf(step), step.rooms, step.need, step.guard)
     hero.name:setPhantom(false)
-    hero.name:setTooltip(step.variants and step.variants ~= '' and tr('Valem: %s.', step.variants) or '')
+    hero.name:setTooltip('')
+    -- which monsters count, under its time and medal (the step he is on)
+    hero.counts:setText(countedText(step.variants))
+    hero.counts:setMarginTop(current and 48 or 9)
     -- what every difficulty of it pays alike
     local wide = Facts.fill(hero.pays, {
         (step.gold or 0) > 0 and { 'gold', '+' .. goldText(step.gold) .. ' gold', tip = tr('+%s de gold (no banco)', formatNumber(step.gold)) },
@@ -1707,7 +1722,7 @@ renderTrailList = function()
             row.star:setVisible(step.milestone and true or false)
             row.star:setMarginLeft(row.name:getTextSize().width + 8)
             row.star:setTooltip(say('Marco: bônus de Hunt Points', 'Milestone: bonus Hunt Points'))
-            row.name:setTooltip(step.variants and step.variants ~= '' and tr('Valem: %s.', step.variants) or '')
+            row.name:setTooltip(countedText(step.variants))
             row.onClick = function()
                 trailShown = i ~= state.trail.index and i or nil
                 trailPicked, chainFrom = nil, nil
@@ -2404,7 +2419,8 @@ updateTracker = function()
         -- which task it is, quiet beside the difficulty: a free task holds
         -- the Linked step, and the player must see where a kill counts (the
         -- coloured "Linked N:" prefix went with the kit, 2026-12-07)
-        local at = (linked.steps or {})[linked.index] or {}
+        -- (one task at a time: with a free one there is no `linked`)
+        local at = linked and (linked.steps or {})[linked.index] or {}
         local pays = not free and TaskTier.levelsShort(state and state.results, linked.degree or 'normal', at.level, false, at.pay) or ''
         tracker.which:setText(free and say('Task livre', 'Free task')
             or pays ~= '' and say('Paga +%s', 'Pays +%s', pays)

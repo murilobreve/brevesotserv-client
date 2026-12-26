@@ -117,7 +117,9 @@ public:
     int getX() { return m_position.x; }
     int getY() { return m_position.y; }
     Point getMousePosition() { return m_inputEvent.mousePos; }
-    int getKeyboardModifiers() { return m_inputEvent.keyboardModifiers; }
+    // of the event being handled, or else the ones down by now
+    int getKeyboardModifiers() { return m_eventModifiers < 0 ? m_inputEvent.keyboardModifiers : m_eventModifiers; }
+    void setEventModifiers(const int modifiers) { m_eventModifiers = modifiers; }
 
     bool isKeyPressed(const Fw::Key keyCode) { return m_keyInfo[keyCode].state; }
     bool isMouseButtonPressed(const Fw::MouseButton mouseButton)
@@ -128,6 +130,13 @@ public:
     bool hasFocus() { return m_focused; }
 
     bool vsyncEnabled() const { return m_vsync; }
+
+    // The light mode (graphics/softgl.h). What the player chose for it: 0 the client
+    // decides, 1 always, 2 never; -1 where there is none. It is looked at before the
+    // window is made, so a change is for the next time the client opens.
+    virtual int getLightModeChoice() { return -1; }
+    virtual void setLightModeChoice(int /*choice*/) {}
+    bool isLightMode() const { return SoftGL::on; }
 
     void setOnClose(const std::function<void()>& onClose) { m_onClose = onClose; }
     void setOnResize(const OnResizeCallback& onResize) { m_onResize = onResize; }
@@ -162,6 +171,7 @@ protected:
     InputEvent m_inputEvent;
 
     uint32_t m_mouseButtonStates{ 0 };
+    int m_eventModifiers{ -1 };
 
     bool m_created{ false };
     bool m_visible{ false };

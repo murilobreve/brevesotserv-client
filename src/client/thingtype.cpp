@@ -763,8 +763,8 @@ Rect ThingType::getDrawRect(const Point& dest, const int layer, const int xPatte
     if (m_null || m_animationPhases == 0)
         return {};
 
-    const int animationFrameId = animationPhase % m_animationPhases;
-    if (!getTexture(animationFrameId))
+    const int animationFrameId = getPhaseToDraw(animationPhase);
+    if (animationFrameId < 0)
         return {};
 
     const auto& textureData = m_textureData[animationFrameId];
@@ -799,10 +799,8 @@ void ThingType::draw(const Point& dest, const int layer, const int xPattern, con
 
     // outfits like 126 and 127 don't have animation
     // this line fixes a bug that makes them disappear while moving
-    int animationFrameId = animationPhase % m_animationPhases;
-
-    const auto& texture = getTexture(animationFrameId);
-    if (!texture) {
+    const int animationFrameId = getPhaseToDraw(animationPhase);
+    if (animationFrameId < 0) {
         // Reset any pending onlyOnce state to prevent stale opacity/shader
         // from affecting subsequent draws when texture is still loading
         g_drawPool.resetOnlyOnceParameters();
@@ -810,6 +808,7 @@ void ThingType::draw(const Point& dest, const int layer, const int xPattern, con
     }
 
     const auto& textureData = m_textureData[animationFrameId];
+    const auto& texture = textureData.source;
 
     const uint32_t frameIndex = getTextureIndex(layer, xPattern, yPattern, zPattern);
     if (frameIndex >= textureData.pos.size()) {
@@ -848,7 +847,7 @@ const TexturePtr& ThingType::getTexture(const int animationPhase)
 
     auto& textureData = m_textureData[animationPhase];
 
-    if (textureData.source)
+    if (textureData.ready.load(std::memory_order_acquire))
         return textureData.source;
 
     bool expected = false;
@@ -860,12 +859,11 @@ const TexturePtr& ThingType::getTexture(const int animationPhase)
         if (!async) {
             loadTexture(animationPhase);
             m_loading.store(false, std::memory_order_release);
-            return textureData.source;
+            return textureData.ready.load(std::memory_order_relaxed) ? textureData.source : m_textureNull;
         }
 
-        auto action = [this] {
-            for (int_fast8_t i = -1; ++i < m_animationPhases;)
-                loadTexture(i);
+        auto action = [this, animationPhase] {
+            loadTextures(animationPhase);
             m_loading.store(false, std::memory_order_release);
         };
 
@@ -875,10 +873,78 @@ const TexturePtr& ThingType::getTexture(const int animationPhase)
     return m_textureNull;
 }
 
+int ThingType::getPhaseToDraw(const int animationPhase)
+{
+    const int phase = animationPhase % m_animationPhases;
+    if (getTexture(phase))
+        return phase;
+
+    // still loading: the last phase before it that is already here stands in
+    // for these few frames, so nothing blinks
+    for (int i = 1; i < m_animationPhases; ++i) {
+        const int previous = (phase + m_animationPhases - i) % m_animationPhases;
+        if (m_textureData[previous].ready.load(std::memory_order_acquire))
+            return previous;
+    }
+
+    return -1;
+}
+
+size_t ThingType::getPhaseBytes() const
+{
+    const int frames = (m_category == ThingCategoryCreature && m_layers >= 2 ? 5 : 1) * m_numPatternX * m_numPatternY * m_numPatternZ;
+    return static_cast<size_t>(m_size.area()) * frames * g_gameConfig.getSpriteSize() * g_gameConfig.getSpriteSize() * 4;
+}
+
+void ThingType::loadTextures(const int animationPhase)
+{
+    // An outfit of a player is 2 MB a phase and has up to 16 of them. They wait
+    // in memory until something draws them, so a crowd of people standing still
+    // held hundreds of MB of steps nobody took (and the browser closed the
+    // game). Only the phase being drawn is made then; getPhaseToDraw covers the
+    // few frames until the next one is here.
+    static constexpr size_t ALL_AT_ONCE_BYTES = 1 << 20;
+
+    const bool allAtOnce = getPhaseBytes() * m_animationPhases <= ALL_AT_ONCE_BYTES;
+    const bool first = !hasTexture();
+
+    loadTexture(animationPhase);
+    if (!allAtOnce && !first)
+        return;
+
+    for (int i = -1; ++i < m_animationPhases;) {
+        if (allAtOnce)
+            loadTexture(i);
+        else
+            isPhaseHere(i); // only asks the site for its sheets
+    }
+}
+
+bool ThingType::isPhaseHere([[maybe_unused]] const int animationPhase) const
+{
+    bool here = true;
+#ifdef __EMSCRIPTEN__
+    // (browser) the sheets come from the site as they are needed: all the ones
+    // of this phase are asked for together, and only then is it drawn
+    if (!g_game.isUsingProtobuf() || (animationPhase == 0 && !m_customImage.empty()))
+        return true;
+
+    for (int z = 0; z < m_numPatternZ; ++z) {
+        for (int y = 0; y < m_numPatternY; ++y) {
+            for (int x = 0; x < m_numPatternX; ++x) {
+                for (int l = 0; l < m_layers; ++l)
+                    here &= g_spriteAppearances.isSheetHere(m_spritesIndex[getSpriteIndex(-1, -1, l, x, y, z, animationPhase)]);
+            }
+        }
+    }
+#endif
+    return here;
+}
+
 void ThingType::loadTexture(const int animationPhase)
 {
     auto& textureData = m_textureData[animationPhase];
-    if (textureData.source)
+    if (textureData.ready.load(std::memory_order_acquire))
         return;
 
     // we don't need layers in common items, they will be pre-drawn
@@ -891,23 +957,9 @@ void ThingType::loadTexture(const int animationPhase)
     }
 
     const bool useCustomImage = animationPhase == 0 && !m_customImage.empty();
-#ifdef __EMSCRIPTEN__
-    // (browser) the sheets come from the site as they are needed: all the ones
-    // of this texture are asked for together, and only then is it drawn
-    if (!useCustomImage && g_game.isUsingProtobuf()) {
-        bool here = true;
-        for (int z = 0; z < m_numPatternZ; ++z) {
-            for (int y = 0; y < m_numPatternY; ++y) {
-                for (int x = 0; x < m_numPatternX; ++x) {
-                    for (int l = 0; l < std::min<int>(numLayers, m_layers); ++l)
-                        here &= g_spriteAppearances.isSheetHere(m_spritesIndex[getSpriteIndex(-1, -1, l, x, y, z, animationPhase)]);
-                }
-            }
-        }
-        if (!here)
-            return;
-    }
-#endif
+    if (!isPhaseHere(animationPhase))
+        return;
+
     const int indexSize = textureLayers * m_numPatternX * m_numPatternY * m_numPatternZ;
     const auto& textureSize = getBestTextureDimension(m_size.width(), m_size.height(), indexSize);
     const auto& fullImage = useCustomImage ? Image::load(m_customImage) : std::make_shared<Image>(textureSize * g_gameConfig.getSpriteSize());
@@ -1027,6 +1079,7 @@ void ThingType::loadTexture(const int animationPhase)
     // they took a third more memory and were computed while a frame was drawn
     textureData.source = std::make_shared<Texture>(fullImage, false, false);
     textureData.source->allowAtlasCache();
+    textureData.ready.store(true, std::memory_order_release);
 }
 
 Size ThingType::getBestTextureDimension(int w, int h, const int count)

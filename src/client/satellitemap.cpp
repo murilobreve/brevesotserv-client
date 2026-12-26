@@ -132,6 +132,13 @@ void SatelliteMap::clear()
     m_fileCacheDir.clear();
 }
 
+void SatelliteMap::forgetTextures()
+{
+    for (auto* chunks : { &m_chunks, &m_mmChunks })
+        for (auto& [key, info] : *chunks)
+            info.texture = nullptr;
+}
+
 void SatelliteMap::draw(const Rect& screenRect, const Position& cameraPos, float scale, const Color& color, float floorSeparatorOpacity)
 {
     if (screenRect.isEmpty() || m_chunks.empty())

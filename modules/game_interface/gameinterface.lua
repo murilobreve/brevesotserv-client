@@ -87,6 +87,7 @@ function init()
         onGameEnd = onGameEnd,
         onLoginAdvice = onLoginAdvice
     }, true)
+    connect(g_game, { onTextMessage = onAttackRefused })
 
     -- Call load AFTER game window has been created and
     -- resized to a stable state, otherwise the saved
@@ -253,7 +254,8 @@ function terminate()
     disconnect(g_game, {
         onGameStart = onGameStart,
         onGameEnd = onGameEnd,
-        onLoginAdvice = onLoginAdvice
+        onLoginAdvice = onLoginAdvice,
+        onTextMessage = onAttackRefused
     })
 
     for k, v in pairs(panelsList) do
@@ -1135,8 +1137,76 @@ end
 -- the carpet of the temple's first tile: usable, but only in a house
 local TEMPLE_CARPETS = { [31466] = true, [31467] = true, [31468] = true, [31469] = true }
 
+-- Would the player want to fight this one? Everybody starts in the white dove
+-- mode, that attacks nobody but the enemies of a war: whoever is in another
+-- one, has the secure mode off or is in a fight aims to attack, and so does
+-- anyone at a marked player.
+function wantsFight(target)
+    local player = g_game.getLocalPlayer()
+    local war = modules.game_warroom
+    local skull = target:getSkull()
+    return g_game.getPVPMode() ~= PVPWhiteDove or not g_game.isSafeFight()
+        or player:hasState(PlayerStates.Swords) or player:hasState(PlayerStates.RedSwords)
+        or target:getEmblem() == EmblemRed or skull ~= SkullNone and skull ~= SkullGreen
+        or war ~= nil and war.isWarCharacter ~= nil and war.isWarCharacter() == true
+end
+
+-- Classic controls: a right click on a player attacks. Where that is not
+-- allowed nothing happened, and the player's menu (party, message) only came
+-- with Ctrl: on a laptop it looked like a click that does not work. In a
+-- protection zone, where nobody can attack, the menu comes at once; elsewhere
+-- it comes when the server refuses the attack. Never for one who wants to
+-- fight: an open menu takes the mouse and the keys from him, one step outside
+-- the zone or with the enemy one square inside it.
+local REFUSAL_WAIT = 2000 -- ms the server has to refuse the attack of a click
+local attackClick -- { creature, at, menu = the arguments of createThingMenu }
+
+local function rightClickPlayer(target, menuPosition, lookThing, useThing, before)
+    local player = g_game.getLocalPlayer()
+    if not target or target == player or not target:isPlayer() or wantsFight(target) then
+        return false
+    end
+    if player:hasState(PlayerStates.Pz) then
+        createThingMenu(menuPosition, lookThing, useThing, target)
+        return true
+    end
+    -- (a second click before the answer to the first lets go of the target: the
+    -- menu still comes with that answer)
+    local again = before and before.creature == target and g_clock.millis() - before.at < REFUSAL_WAIT
+    if again or target ~= g_game.getAttackingCreature() then
+        attackClick = { creature = target, at = g_clock.millis(), menu = { menuPosition, lookThing, useThing, target } }
+    end
+    return false
+end
+
+-- the refusal is a text ("You may not attack this player.", "This action is not
+-- permitted in ..."), and the target cancelled right behind it
+function onAttackRefused(mode, text)
+    local click = attackClick
+    if not click or mode ~= MessageModes.Failure or not (text:find('attack') or text:find('not permitted')) then
+        return
+    end
+    if g_clock.millis() - click.at > REFUSAL_WAIT then
+        attackClick = nil
+        return
+    end
+    scheduleEvent(function()
+        local player = g_game.getLocalPlayer()
+        -- (still the target: the text was about something else)
+        if attackClick ~= click or not player or g_game.getAttackingCreature() then
+            return
+        end
+        attackClick = nil
+        if click.creature:getPosition() and not wantsFight(click.creature) then
+            createThingMenu(unpack(click.menu, 1, 4))
+        end
+    end, 50)
+end
+
 function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, useThing, creatureThing, attackCreature)
     local keyboardModifiers = g_keyboard.getModifiers()
+    local clickBefore = attackClick
+    attackClick = nil
 
     local smartLeftClick = modules.client_options.getOption('smartLeftClick')
     local classicControls = modules.client_options.getOption('classicControl')
@@ -1409,6 +1479,10 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                 or useThing:isMultiUse() or useThing:isLyingCorpse())
                 or TEMPLE_CARPETS[useThing:getId()]) then
             createThingMenu(menuPosition, lookThing, useThing, creatureThing)
+            return true
+        end
+        if mouseButton == MouseRightButton and keyboardModifiers == KeyboardNoModifier
+            and rightClickPlayer(attackCreature ~= player and attackCreature or creatureThing, menuPosition, lookThing, useThing, clickBefore) then
             return true
         end
         -- a left click on a monster attacks it: its tile cannot be walked to

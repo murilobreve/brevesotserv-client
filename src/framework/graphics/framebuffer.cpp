@@ -22,6 +22,7 @@
 
 #include "framebuffer.h"
 
+#include "contextloss.h"
 #include "graphics.h"
 #include "image.h"
 #include "painter.h"
@@ -31,17 +32,41 @@
 
 uint32_t FrameBuffer::boundFbo = 0;
 
+#ifdef __EMSCRIPTEN__
+static AliveList<FrameBuffer> s_framebuffers;
+
+void FrameBuffer::makeAllAgain()
+{
+    boundFbo = 0;
+    s_framebuffers.forEach([](FrameBuffer* framebuffer) {
+        glGenFramebuffers(1, &framebuffer->m_fbo);
+        if (!framebuffer->m_texture)
+            return;
+
+        framebuffer->internalBind();
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, framebuffer->m_texture->getId(), 0);
+        framebuffer->internalRelease();
+    });
+}
+#endif
+
 FrameBuffer::FrameBuffer()
 {
     glGenFramebuffers(1, &m_fbo);
     if (!m_fbo)
         g_logger.warning("Unable to create framebuffer object");
+#ifdef __EMSCRIPTEN__
+    s_framebuffers.add(this);
+#endif
 }
 
 FrameBuffer::~FrameBuffer()
 {
 #ifndef NDEBUG
     assert(!g_app.isTerminated());
+#endif
+#ifdef __EMSCRIPTEN__
+    s_framebuffers.remove(this);
 #endif
     if (g_graphics.ok() && m_fbo != 0) {
         g_mainDispatcher.addEvent([id = m_fbo] {
