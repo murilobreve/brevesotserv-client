@@ -615,7 +615,8 @@ end
 -- rest). Returns the neighbours' plates. What is said of them goes under the
 -- ring on a tall stage, at its right on a low one (self.beside).
 function P:hexes(near)
-    local tall = S.HEIGHT >= 236
+    -- (a number with three lines of words has its room at the right only)
+    local tall = S.HEIGHT >= 236 and not (self.values and self.values.kin)
     local k = tall and math.min(1.7, (S.HEIGHT - 84) / 125) or math.min(1.2, (S.HEIGHT - 12) / 125)
     local wide, high = 118 * k, 125 * k
     local group = new('UIWidget', self.top, 0, 0, S.WIDTH, S.HEIGHT)
@@ -719,7 +720,7 @@ end
 local SMALL = 'verdana-11px-antialised'
 
 -- how many count of the ones that can, and what they give together
-function P:count(n, each)
+function P:count(n, each, pt, en)
     if self.sum then
         self.sum:destroy()
     end
@@ -728,7 +729,10 @@ function P:count(n, each)
         most = most + (side > 0 and info.counts and 1 or 0)
     end
     self.sum = new('UIWidget', self.board or self.top, 0, 0, S.WIDTH, S.HEIGHT)
-    local y = self:told(self.beside.y, TramaScheme.times(each, n), nil, n > 0 and S.GOLD or '#ff9a5a') + 1
+    local y = self:told(self.beside.y - (pt and 9 or 0), TramaScheme.times(each, n), nil, n > 0 and S.GOLD or '#ff9a5a') + 1
+    if pt then
+        y = self:told(y, S.say(pt, en), SMALL, '#ffffff') + 3
+    end
     y = self:told(y, S.say('%d de %d ligados', '%d of %d on'):format(n, most), SMALL, n > 0 and '#e0dcd6' or '#ff9a5a') + 1
     if n < most then
         self:told(y, S.say('com todos, ', 'with all, ') .. TramaScheme.times(each, most), SMALL, '#cbc6be')

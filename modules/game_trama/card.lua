@@ -84,6 +84,9 @@ local function lightRow(what, icon)
     if shown and shown.spec.idle then
         return -- (what gives nothing now is not lit)
     end
+    if words and shown and shown.stage then
+        what = '' -- (the words cover the picture)
+    end
     if not shown or not what then
         return
     end
@@ -278,6 +281,9 @@ local function showWords()
         return y + PAD
     end
     local h = fill()
+    if shown.stage then
+        lightRow('')
+    end
     if shown.hint then
         shown.hint:setVisible(false)
     end
@@ -385,7 +391,7 @@ local function strip(y, when, bad)
     if when.wait then
         local label = put(g_ui.createWidget('UILabel', box), 0, 3, 1, 14)
         label:setFont(BODY)
-        label:setColor(SOFT)
+        label:setColor(when.waitColour or SOFT)
         label:setText(when.wait)
         local w = label:getTextSize().width
         label:setWidth(w + 1)
@@ -704,6 +710,10 @@ function K.show(spec, at)
     if spec.banner then
         y = banner(y, spec.banner[1], spec.banner[2], spec.banner[3])
     end
+    -- (a vow: what he has to do comes before what it pays)
+    if spec.blocks and spec.blocks.rule then
+        y = strip(y, spec.blocks.rule) + 3
+    end
     local taken = 0
     if spec.blocks and spec.blocks[1] and spec.always then
         y, taken = lead(y + 1, spec.blocks, spec.always, spec.idle)
@@ -750,6 +760,11 @@ function K.show(spec, at)
         local room = (at.dock and at.dock.height or rootWidget:getHeight() - 8) - footHeight() - PAD + 2 - y
         local low = TramaScene.HEIGHT
         spec.stage = math.min(TramaScene.need(spec.play, shown.values), low + math.max(0, room))
+        -- (what would be left under it is a strip of nothing: the picture takes it)
+        local left = low + room - spec.stage
+        if at.dock and left > 0 and left < 100 then
+            spec.stage = spec.stage + left
+        end
         TramaScene.setHeight(low)
         if spec.stage > low then
             return K.show(spec, at)

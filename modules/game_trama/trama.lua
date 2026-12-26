@@ -514,7 +514,7 @@ local function clickState(kind, id)
                 rest = false
             end
             local back = rest and TramaGeom.count(plan) - TramaGeom.count(rest) or 0
-            note = rest == nil and T('Desligue os vizinhos antes', 'Turn its neighbours off first') or back == 1 and T('Clique e volta 1 ponto', 'Click to get 1 point back') or back > 1 and T('Clique e voltam %d pontos', 'Click to get %d points back', back) or T('Clique para desligar', 'Click to turn it off')
+            note = rest == nil and T('Outros bônus dependem deste', 'Other bonuses hang on this one') or back == 1 and T('Clique e volta 1 ponto', 'Click to get 1 point back') or back > 1 and T('Clique e voltam %d pontos', 'Click to get %d points back', back) or T('Clique para desligar', 'Click to turn it off')
         end
         return { icon = 'on', text = T('Ligado', 'On'), colour = '#7ce07c', note = note }
     end
@@ -655,6 +655,15 @@ local function cellSpec(cell)
     end
     numbers.near = (cell.kin or cell.solitary) and neighbourhood(cell, awake) or nil
     numbers.kin = cell.kin and TramaBoard.tagIcon(cell.kin) or nil
+    -- (one that works alone: whether it would, here and now)
+    if cell.solitary then
+        local free = TramaGeom.petals(board, cell, awake) == 0
+        for _, block in ipairs(blocks) do
+            if block.when and block.when.icon == 'alone' then
+                block.when.wait, block.when.waitColour = free and T('vale', 'works') or T('não vale', 'does not'), free and '#7ce07c' or '#ff7a6a'
+            end
+        end
+    end
     -- (one that counts its neighbours, with none on: said where he pays)
     if cell.kin then
         local n = 0
@@ -778,6 +787,7 @@ local LOOKS = {
     { 'on', 'ligado', 'on' },
     { 'can', 'dá para ligar', 'can turn on' },
     { 'off', 'faltam pontos', 'too few points' },
+    { 'knot', '1 ponto liga 1 canto', '1 point lights 1 corner' },
 }
 local function renderLegend()
     local legend = window.legend
@@ -793,9 +803,15 @@ local function renderLegend()
         hex:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
         hex:setMarginLeft(x)
         hex:setSize({ width = 22, height = 20 })
-        hex:setImageSource('/game_trama/images/scene_hex' .. (look[1] == 'off' and '' or '_lit'))
-        hex:setImageColor(look[1] == 'on' and '#ffd45a' or look[1] == 'can' and '#e8e4dc' or '#808080')
-        hex:setOpacity(look[1] == 'off' and 0.6 or 1)
+        if look[1] == 'knot' then
+            hex:setSize({ width = 28, height = 28 })
+            hex:setMarginLeft(x - 2)
+            hex:setImageSource('/game_trama/images/z3/knot_tied')
+        else
+            hex:setImageSource('/game_trama/images/scene_hex' .. (look[1] == 'off' and '' or '_lit'))
+            hex:setImageColor(look[1] == 'on' and '#ffd45a' or look[1] == 'can' and '#e8e4dc' or '#a8a8a8')
+            hex:setOpacity(look[1] == 'off' and 0.8 or 1)
+        end
         local label = g_ui.createWidget('UILabel', legend)
         label:setPhantom(true)
         label:setFont('verdana-11px-antialised')

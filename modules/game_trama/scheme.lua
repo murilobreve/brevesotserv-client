@@ -98,7 +98,7 @@ function M.blocks(scheme, textPt, costPt, english, convert)
         local governed = blocks[1] and blocks[1][1] and not blocks[1][2]
         for pass = 1, 2 do
             for _, block in ipairs(blocks) do
-                if governed and pass == 1 or not governed and (block[1] == nil) == (pass == 1) then
+                if governed and pass == 1 or not governed and (block[1] == nil and not block.after) == (pass == 1) then
                     table.insert(order, block)
                 end
             end
@@ -124,6 +124,9 @@ function M.blocks(scheme, textPt, costPt, english, convert)
     end
     add(scheme, false)
     add(scheme.cost or {}, true)
+    if scheme.rule then
+        list.rule = { icon = scheme.rule[1], text = say(scheme.rule[1 + which]) }
+    end
     -- the same number lost on two or three things: said once
     local first = {}
     for _, block in ipairs(list) do

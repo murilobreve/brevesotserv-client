@@ -327,7 +327,7 @@ local function makeGhosts()
         taken[cell.lx .. ',' .. cell.ly] = true
         table.insert(rim, cell)
     end
-    for _, light in ipairs({ 0.11, 0.05 }) do
+    for _, light in ipairs({ 0.17, 0.09 }) do
         local out = {}
         for _, each in ipairs(rim) do
             for _, step in ipairs(AROUND) do
@@ -715,7 +715,7 @@ function B.paint(newView)
         -- (no name on the board: the card says it, and it pushed the picture
         -- off the hexagon's middle; the owner, 2026-12-26)
         if showIcon then
-            widget.icon:setOpacity((isAwake or wasAwake) and 1 or can[cell.id] and 0.95 or 0.36)
+            widget.icon:setOpacity((isAwake or wasAwake) and 1 or can[cell.id] and 0.95 or 0.48)
         end
         local opacity = 1
         if fog then

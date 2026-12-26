@@ -371,7 +371,7 @@ end
 -- what always holds, acted out one after the other: { what, which number }
 local ALWAYS = {
     crit = function(s, me, foe, text)
-        s:swing(me, foe, 'crit')
+        s:swing(me, foe, 'slash')
         s:num(foe, text, S.GOLD, 'crit')
         s:drain(foe, math.max(0.2, foe.hp - 0.3))
     end,
@@ -423,7 +423,7 @@ local function always(...)
 end
 
 -- the neighbours of this bonus on his own board, the ones that count lit
-local function kin(value)
+local function kin(value, pt, en)
     return function(s, v)
         local near = s:hexes(v.near)
         s:wait(350)
@@ -432,12 +432,12 @@ local function kin(value)
             if v.near[i].counts and v.near[i].on then
                 n = n + 1
                 s:lightHex(hex, S.GOLD, nil, v.kin)
-                s:count(n, v[value])
+                s:count(n, v[value], pt, en)
                 s:wait(260)
             end
         end
         if n == 0 then
-            s:count(0, v[value])
+            s:count(0, v[value], pt, en)
         end
         s:wait(3000)
     end
@@ -470,8 +470,9 @@ C['knight/M1'] = {
 }
 C['knight/J1'] = {
     play = oath('noshield', 1),
-    { { 'fervor', 'Cada ponto de [Fervor], até $3', 'Each point of [Fervor], up to $3' }, vowed(dmg('$1'), 1), vowed({ 'basic', '$2', 'no ataque básico', 'basic attack damage' }, 2) },
-    { { 'noshield', 'Lute sem escudo na mão', 'Fight with no shield in hand' }, FERVOR, FADES, BROKEN },
+    { { 'fervor', 'Cada ponto de [Fervor], até $3', 'Each point of [Fervor], up to $3' }, vowed(dmg('$1'), 1), vowed({ 'basic', '$2', 'no ataque básico', 'on basic attacks' }, 2) },
+    { nil, FERVOR, FADES, BROKEN, after = true },
+    rule = { 'noshield', 'Lute sem escudo na mão', 'Fight with no shield in hand' },
 }
 C['knight/G1'] = {
     teach = { 'exori tera ico', 'Racha o chão até 5 sqm: um golpe forte no primeiro monstro, 50% maior se ele tem menos de 30% de vida.', 'Cracks the ground up to 5 sqm: a hard blow on the first monster, 50% harder if it is under 30% health.', { 'Corte Sísmico', 'Corte Sísmico' },
@@ -517,7 +518,7 @@ C['knight/M2'] = {
     { MARKED, dmg('$3') },
 }
 C['knight/M4'] = {
-    play = kin(1),
+    play = kin(1, 'de dano', 'damage'),
     { neighbours('aco', 'de aço', 'steel'), dmg('$1', 'de dano (até $2)', 'damage (up to $2)') },
 }
 C['knight/C1'] = {
@@ -605,7 +606,7 @@ C['knight/G2'] = {
         s:wait(1700)
     end,
     { { 'beside2', 'A cada $2 monstros [colados]', 'Every $2 monsters [beside you]' }, { 'area', '$1', 'de dano em área (até $3)', 'area damage (up to $3)' } },
-    { { 'within2', '$4 ou mais monstros a até 2 sqm', '$4 or more monsters within 2 sqm' }, { 'free', 'exori gran', 'sem mana, +1 sqm', 'for no mana, +1 sqm' } },
+    { { 'within2', '$4 ou mais monstros a até 2 sqm', '$4 or more monsters within 2 sqm' }, { 'free', 'exori gran', 'sem mana, +1 sqm de alcance', 'no mana, reaches +1 sqm' } },
     cost = {
         { nil, { 'dmg', '#1', 'de dano em quem não está [colado]', 'damage to who is not [beside you]', brief = { 'não [colados]', 'those not [beside you]' } }, bossCost('#2'), strikeCost('#3') },
     },
@@ -695,11 +696,11 @@ C['knight/G3'] = {
         s:bubble(me, false)
         s:chip()
         s:hp(me, 1)
-        local ally = s:ally(2, 2)
+        local ally = s:ally(1, 1)
         s:fx(ally, 'blue')
         s:chip('party')
         s:wait(700)
-        s:swing(foe, ally, 'blood')
+        s:swing(foe, me, 'block')
         s:num(ally, v[8], S.BLUE, 'armor')
         s:wait(1200)
         s:num(me, '15%', S.RED, 'hurt')
@@ -710,18 +711,20 @@ C['knight/G3'] = {
         s:die(ally)
         s:die(foe)
         s:wait(400)
-        foe = s:foe(6, 1)
-        s:wait(400)
+        foe = s:foe(4, 1)
+        s:go(me, 1, 1, 200)
+        s:light('exori grip')
+        s:wait(700)
         s:cast(me, 'exori grip')
         s:throw(me, foe, 'spear', 'hit')
-        s:go(foe, 3, 1, 260)
+        s:go(foe, 2, 1, 260)
         s:fx(foe, 'stun')
         s:bubble(me)
         s:wait(1500)
     end,
     { when(falls('$1'), '1x a cada $4 min', '1x every $4 min'), shield('$2', '$3') },
-    { { 'party', 'Party a $6 sqm de você', 'Party within $6 sqm of you' },
-        dmg('$7', 'de dano, $8 de dano recebido', 'damage, $8 damage taken') },
+    { { 'party', 'Você e a party a até $6 sqm', 'You and the party within $6 sqm' },
+        dmg('$7'), less('$8') },
     cost = { { nil, dmg('#1', 'de dano em monstros', 'damage to monsters') }, { nil, { 'hurt', '$5', 'do dano na party cai em você', 'of the party\'s damage hits you' } } },
 }
 C['knight/C6'] = {
@@ -801,7 +804,8 @@ C['monk/M1'] = {
 C['monk/J1'] = {
     play = oath('nopotion', 1, 2),
     { EACHFERVOR, vowed(dmg('$1'), 1), vowed(heal('$2', 'de cura', 'healing'), 2) },
-    { NOPOTION, FERVOR, FADES, DRANK },
+    { nil, FERVOR, FADES, DRANK, after = true },
+    rule = NOPOTION,
     { { 'morte', 'Cada monstro morto', 'Each monster killed' }, { 'mana', '$3', 'de mana', 'mana' } },
 }
 C['monk/G1'] = {
@@ -846,7 +850,7 @@ C['monk/M4'] = {
     { when(STRIKE, '$1 por segundo', '$1 a second'), strike('$2'), { 'clock', '$4x', 'acumula, cada um por $3 s', 'stacks, each for $3 s' } },
 }
 C['monk/M2'] = {
-    play = kin(2),
+    play = kin(2, 'em fogo', 'as fire'),
     { when({ 'dmg', 'Um golpe seu', 'A hit of yours' }, 'a cada $1 s', 'every $1 s'), { 'fogo', 'Fogo', 'em volta do alvo', 'around the target' } },
     { neighbours('aco', 'de aço', 'steel'), { 'fogo', '$2', 'do golpe em fogo', 'of the hit as fire' } },
 }
@@ -1063,7 +1067,8 @@ C['paladin/M1'] = {
 C['paladin/J1'] = {
     play = oath('nopotion', 1, 2),
     { EACHFERVOR, vowed(dmg('$1'), 1), vowed(heal('$2', 'de cura', 'healing'), 2) },
-    { NOPOTION, FERVOR, FADES, DRANK },
+    { nil, FERVOR, FADES, DRANK, after = true },
+    rule = NOPOTION,
     tens = { [3] = 1, [4] = 2 },
 }
 C['paladin/G1'] = {
@@ -1257,7 +1262,7 @@ C['paladin/M3'] = {
                 s:lightHex(hex, S.GOLD)
             end
         end
-        s:count(n, v[4])
+        s:count(n, v[4], 'na explosão', 'in the burst')
         s:light(v[4])
         s:wait(2300)
         s:noHexes()
@@ -1346,7 +1351,8 @@ C['druid/M1'] = {
 C['druid/J1'] = {
     play = oath('noshield', 1, 2),
     { EACHFERVOR, vowed(dmg('$1'), 1), vowed(heal('$2', 'de cura', 'healing'), 2) },
-    { { 'noshield', 'Lute sem escudo, livro ou magic shield', 'No shield, spellbook or magic shield' }, FERVOR, FADES, BROKEN },
+    { nil, FERVOR, FADES, BROKEN, after = true },
+    rule = { 'noshield', 'Lute sem escudo, livro ou magic shield', 'No shield, spellbook or magic shield' },
 }
 C['druid/G1'] = {
     teach = { 'exori frigo vis', 'Um golpe forte de gelo no primeiro monstro até 8 sqm, que fica atordoado por 1,5 s.', 'A hard blow of ice on the first monster up to 8 sqm, stunned for 1.5 s.', { 'Estilhaço de Gelo', 'Ice Shard' },
@@ -1456,7 +1462,7 @@ C['druid/M2'] = {
     { when({ 'fogo', 'Gelo em alvo em chamas', 'Ice on a burning target' }, 'a cada $1 s', 'every $1 s'), { 'gelo', '$2', 'do golpe em gelo, a $3 sqm', 'of the hit as ice, within $3 sqm' }, { 'slow', '$4 s', 'com os atingidos [lentos]', 'with those hit [slowed]' } },
 }
 C['druid/M4'] = {
-    play = kin(1),
+    play = kin(1, 'de dano', 'damage'),
     { neighbours('terra', 'de terra', 'earth'), dmg('$1', 'de dano de golpes e de área', 'strike and area damage'), heal('$2', 'de cura', 'healing') },
 }
 C['druid/G2'] = {
@@ -1660,7 +1666,8 @@ C['sorcerer/M1'] = {
 C['sorcerer/J1'] = {
     play = oath('noshield', 1),
     { EACHFERVOR, vowed(dmg('$1'), 1) },
-    { { 'noshield', 'Lute sem magic shield e sem livro', 'No magic shield and no spellbook' }, FERVOR, FADES, BROKEN },
+    { nil, FERVOR, FADES, BROKEN, after = true },
+    rule = { 'noshield', 'Lute sem magic shield e sem livro', 'No magic shield and no spellbook' },
     tens = { [2] = 1 },
 }
 C['sorcerer/G1'] = {
@@ -2005,7 +2012,7 @@ C['fortuna/G3'] = {
         { 'omen2', '+6%', 'dano, [alvo único]', '[single-target]', 'Lobo', 'Wolf' },
         { 'omen3', '+6%', 'dano em área', 'area damage', 'Matilha', 'Pack' },
         { 'omen4', '-3%', 'dano recebido', 'damage taken', 'Casco', 'Shell' },
-        { 'omen5', '+10%', 'cura, 3% na hora', 'healing, 3% now', 'Fonte', 'Spring' },
+        { 'omen5', '+10%', 'cura, 3% da vida', 'healing, 3% life', 'Fonte', 'Spring' },
         { 'omen6', '+4%', '-2% recebido', '-2% taken', 'Sol', 'Sun', tail = { 'dano', 'dealt' } },
     },
     play = function(s, v)
@@ -2037,7 +2044,8 @@ C['fortuna/G3'] = {
 C['fortuna/J1'] = {
     play = oath('nopotion', 1),
     { EACHFERVOR, vowed(dmg('$1'), 1) },
-    { NOPOTION, FERVOR, FADES, DRANK },
+    { nil, FERVOR, FADES, DRANK, after = true },
+    rule = NOPOTION,
     { when({ 'risco', 'O dado rola na luta', 'The die rolls in combat' }, 'a cada $2 s', 'every $2 s'), { face(6), 'Enche', 'o [Fervor]', 'your [Fervor] is filled', en = 'Full' }, { face(1), 'Zera', 'o [Fervor]', 'your [Fervor] is gone', en = 'Zero' } },
     uses = { [3] = '6', [4] = '1' },
 }
@@ -2096,7 +2104,7 @@ C['fortuna/M3'] = {
     uses = { [3] = '6', [6] = '5', [8] = '2', [9] = '3', [11] = '1' },
 }
 C['fortuna/M4'] = {
-    play = kin(3),
+    play = kin(3, 'do golpe médio', 'of an average hit'),
     { when(TAKEN, 'a cada $1 s', 'every $1 s'), { 'again', 'Revida', 'em tudo a $2 sqm de quem bateu', 'at all within $2 sqm of the attacker', en = 'Hits back' } },
     { neighbours('risco', 'de risco', 'risk'), dmg('$3', 'do [golpe médio] no revide', 'of your [average hit]') },
 }
@@ -2330,7 +2338,7 @@ C['fronteira:monk-knight/F1'] = {
     { beside('$2'), less('$3') },
 }
 C['fronteira:monk-knight/F2'] = {
-    play = kin(1),
+    play = kin(1, 'de dano em área', 'area damage'),
     { neighbours('aco', 'de aço', 'steel'), area('$1'), less('$2') },
 }
 C['fronteira:monk-knight/F3'] = {
