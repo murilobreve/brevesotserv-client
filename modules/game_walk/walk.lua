@@ -320,11 +320,32 @@ function WalkController:onGameEnd()
     stopSmartWalk()
 end
 
+--- With NumLock on the numeric keypad writes, as in Tibia: in the browser it
+--- walked too, and every step left a number in the chat. With the chat off
+--- there is nothing to write in, and it walks either way.
+local function writesNumber(key)
+    return key:find('Numpad', 1, true) == 1 and g_window.isNumLockOn ~= nil and g_window.isNumLockOn()
+        and (modules.game_console.isChatEnabled() or g_keyboard.getFocusedField() ~= nil)
+end
+
+-- the first times, why the character stands still
+local function hintNumLock()
+    local shown = g_settings.getNumber('numLockHints', 0)
+    if shown < 3 and g_game.isOnline() and modules.game_console.consoleTextEdit:getText() == '' then
+        g_settings.set('numLockHints', shown + 1)
+        modules.game_textmessage.displayGameMessage(tr('NumLock is on: the numbers write in the chat. Turn it off to walk.'))
+    end
+end
+
 --- Utility functions for binding and unbinding keys.
 function bindWalkKey(key, dir)
     local gameRootPanel = modules.game_interface.getRootPanel()
 
     g_keyboard.bindKeyDown(key, function()
+        if writesNumber(key) then
+            hintNumLock()
+            return
+        end
         g_keyboard.setKeyDelay(key, 1)
         changeWalkDir(dir)
     end, gameRootPanel, true)
@@ -334,7 +355,11 @@ function bindWalkKey(key, dir)
         changeWalkDir(dir, true)
     end, gameRootPanel, true)
 
-    g_keyboard.bindKeyPress(key, function() smartWalk(dir) end, gameRootPanel)
+    g_keyboard.bindKeyPress(key, function()
+        if not writesNumber(key) then
+            smartWalk(dir)
+        end
+    end, gameRootPanel)
 end
 
 function bindTurnKey(key, dir)

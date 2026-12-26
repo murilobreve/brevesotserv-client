@@ -1212,6 +1212,16 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
     local smartLeftClick = modules.client_options.getOption('smartLeftClick')
     local classicControls = modules.client_options.getOption('classicControl')
 
+    -- Classic controls: both buttons look, whichever goes up first. Before all the
+    -- rest: the right one let go with the left still down attacked the monster or
+    -- used what was there.
+    if classicControls and lookThing and not g_platform.isMobile()
+        and (mouseButton == MouseRightButton and g_mouse.isPressed(MouseLeftButton)
+            or mouseButton == MouseLeftButton and g_mouse.isPressed(MouseRightButton)) then
+        g_game.look(lookThing)
+        return true
+    end
+
     -- Classic controls: right-click on NPC says "hi"
     if creatureThing and creatureThing:isNpc() and mouseButton == MouseRightButton and 
     keyboardModifiers == KeyboardNoModifier then
@@ -1498,6 +1508,14 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                 return true
             end
             local target = attackCreature or creatureThing
+            -- on a phone the finger is the only button: a tap on a monster attacks
+            if target and target:isMonster() and not target:isDead() and autoWalkPos and g_window.isTouch and g_window.isTouch()
+                and target:getPosition().z == player:getPosition().z then
+                if g_game.getAttackingCreature() ~= target then
+                    g_game.attack(target)
+                end
+                return true
+            end
             -- (a monster's tile cannot be walked to, and "There is no way" was all a
             -- new player got: the first times, the button that attacks)
             if target and target:isMonster() and not target:isDead() and not g_game.isAttacking()
@@ -1745,10 +1763,6 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
             return true
         elseif lookThing and keyboardModifiers == KeyboardShiftModifier and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
-            g_game.look(lookThing)
-            return true
-        elseif lookThing and ((g_mouse.isPressed(MouseLeftButton) and mouseButton == MouseRightButton) or
-                (g_mouse.isPressed(MouseRightButton) and mouseButton == MouseLeftButton)) then
             g_game.look(lookThing)
             return true
         elseif useThing and g_keyboard.isPrimaryModifierOnly(keyboardModifiers) and
