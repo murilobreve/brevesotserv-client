@@ -358,6 +358,12 @@ local function save()
     if not cfg or characterKey() == '' then
         return
     end
+    -- the vocation is not known yet (the game was entered and closed again at
+    -- once, as when the server restarts): no spell passed sanitize, and this
+    -- would write empty rules over the player's own (2026-12-26)
+    if HealData.vocation(g_game.getLocalPlayer()) == 0 then
+        return
+    end
     local all = g_settings.getNode('healbot') or {}
     all[characterKey()] = toNode(cfg)
     g_settings.setNode('healbot', all)

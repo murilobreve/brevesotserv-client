@@ -53,6 +53,7 @@ local EMERGE = 950 -- ms, out of a wormhole: its light first, then he
 local LOST = 1600 -- ms: nobody stays unseen for longer, whatever the server does
 local CHECK = 300 -- ms between two looks at the size of the view, only in the hub
 local MAKING = 20000 -- ms: a shader not made by then is one this card cannot make
+local WAIT = 'Map - Rift wait' -- what is shown until then: night, not flat blue
 local PICTURES = 2.5 -- so many of them, and a new place is on the screen
 -- the wormhole's floor (build_props.py): three large pictures, loaded in the
 -- temple, or the first who goes in sees the place flat blue for a moment
@@ -113,8 +114,9 @@ local function shaderFor(map, place)
     end
     if not asked[name] then
         asked[name] = g_clock.millis()
-        g_shaders.createFragmentShaderFromCode(name, string.format('#define DIM vec2(%d.0, %d.0)\n#define AFTER vec2(%d.0, %d.0)\n#define HOLE vec2(%d.0, %d.0)\n#define SIDE %d.0\n%s%s',
-            size.width + 3, size.height + 3, after.width + 3, after.height + 3, place.x, place.y, mode == 2 and 64 or 32, mode == 1 and '#define CRISP\n' or '', define) .. source, false)
+        local create = g_shaders.createFragmentShaderAside or g_shaders.createFragmentShaderFromCode
+        create(name, string.format('#define DIM vec2(%d.0, %d.0)\n#define AFTER vec2(%d.0, %d.0)\n#define HOLE vec2(%d.0, %d.0)\n#define SIDE %d.0\n%s%s',
+            size.width + 3, size.height + 3, after.width + 3, after.height + 3, place.x, place.y, mode == 2 and 64 or 32, mode == 1 and '#define CRISP\n' or '', define) .. source)
         g_shaders.setupMapShader(name)
         if place.beyond then
             g_shaders.addMultiTexture(name, resolvepath(place.beyond))
@@ -200,6 +202,10 @@ local function look(moved)
         clear(map)
         map:setShader(name, 0, 0)
         current = { name = name, place = place }
+    elseif not name and (current.name ~= WAIT or not map:getShader()) and g_shaders.getShader(WAIT) then
+        clear(map)
+        map:setShader(WAIT, 0, 0)
+        current = { name = WAIT, place = place }
     end
     event = scheduleEvent(function() look() end, (name or failed) and CHECK or 30)
 end

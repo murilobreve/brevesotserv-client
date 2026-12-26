@@ -3,6 +3,10 @@ local MAP_SHADERS = { {
     name = 'Map - Default',
     frag = nil
 }, {
+    -- the hubs of the hunts and of the events until their own is made (rift.lua)
+    name = 'Map - Rift wait',
+    frag = 'shaders/fragment/rift_wait.frag'
+}, {
     name = 'Map - Fog',
     frag = 'shaders/fragment/fog.frag',
     tex1 = 'images/clouds'

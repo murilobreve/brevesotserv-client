@@ -59,6 +59,9 @@ public:
     void createShader(std::string_view name, bool useFramebuffer = false);
     void createFragmentShader(std::string_view name, std::string_view file, bool useFramebuffer = false);
     void createFragmentShaderFromCode(std::string_view name, std::string_view code, bool useFramebuffer = false);
+    // the same, made by the driver while the game goes on: getShader() finds it some time later, after others
+    // that were asked for later
+    void createFragmentShaderAside(std::string_view name, std::string_view code);
 
     // another name for a shader already asked for, without compiling it again
     void aliasShader(std::string_view name, std::string_view of);
@@ -75,6 +78,7 @@ private:
     static constexpr int MAKING_INTERVAL = 15; // ms between two looks at a shader the driver makes aside
     static constexpr int MAKING_LOOKS = 1000;
 
+    void makeFromCode(std::string_view name, std::string_view code, bool useFramebuffer, bool mayWait);
     void putShader(std::string name, const PainterShaderProgramPtr& shader);
     void finishShader(const std::string& name, const PainterShaderProgramPtr& shader, int looks);
     // on the main thread, once the shader is there (or could not be made)

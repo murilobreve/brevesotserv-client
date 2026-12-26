@@ -235,10 +235,9 @@ local function warmUp()
     local function warmNext()
         warmUpEvent = nil
         local player = g_game.isOnline() and g_game.getLocalPlayer()
-        local position = player and player:getPosition()
-        if position and not warmed and (warmUpArt(position) or warmUpLayers(position)) then
+        if player and not warmed and (warmUpArt() or warmUpLayers()) then
             warmUpEvent = scheduleEvent(warmNext, WARM_UP_EVERY)
-        elseif position then
+        elseif player then
             warmed = true
         end
     end
