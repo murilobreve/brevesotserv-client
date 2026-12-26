@@ -118,7 +118,7 @@ local function kindName(cell)
     if cell.kind == 'grande' then
         return T('Bônus grande', 'Great bonus')
     elseif cell.jurado or cell.slot == 'J1' then
-        return T('Bônus com condição', 'Bonus with a condition')
+        return T('Voto', 'Vow')
     elseif cell.kind == 'mito' then
         return T('Bônus médio', 'Medium bonus')
     end
@@ -395,7 +395,6 @@ local function paintBoard(animate)
         near = near,
         can = canTurnOn(near, awakePlan),
         filter = searchMatches(),
-        filterIcon = (hoverTag or filterTag) and not (searchText and searchText:find('%S')) and TramaBoard.tagIcon(hoverTag or filterTag) or nil,
     }
     TramaBoard.paint(view)
     -- the moment a ring closes: what the plan has just awakened
@@ -514,12 +513,12 @@ local function clickState(kind, id)
                 rest = false
             end
             local back = rest and TramaGeom.count(plan) - TramaGeom.count(rest) or 0
-            note = rest == nil and T('os vizinhos usam os pontos', 'its neighbours use the points') or back == 1 and T('Clique e volta 1 ponto', 'Click to get 1 point back') or back > 1 and T('Clique e voltam %d pontos', 'Click to get %d points back', back) or T('Clique para desligar', 'Click to turn it off')
+            note = rest == nil and T('vizinhos dependem dele', 'its neighbours need it') or back == 1 and T('Clique e volta 1 ponto', 'Click to get 1 point back') or back > 1 and T('Clique e voltam %d pontos', 'Click to get %d points back', back) or T('Clique para desligar', 'Click to turn it off')
         end
         return { icon = 'on', text = T('Ligado', 'On'), colour = '#7ce07c', note = note }
     end
     if preview then
-        return { text = T('Fora desta build', 'Not in this build'), colour = '#aeaaa4' }
+        return { text = T('Fora desta build', 'Not in this build'), colour = '#cdc9c2' }
     end
     local way = wayOf(kind, id)
     if not way then
@@ -539,7 +538,7 @@ local function clickState(kind, id)
     if #way > left then
         return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('faltam %d', 'missing %d', #way - left), noteColour = '#ff9a5a' }
     end
-    return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('Clique para ligar', 'Click to turn it on'), noteColour = '#7ce07c' }
+    return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('Clique para ligar', 'Click to turn on'), noteColour = '#7ce07c' }
 end
 
 -- the words of a click, in one sentence (the message under the board)
@@ -616,19 +615,13 @@ local function say(words)
     return T(words[1], words[2])
 end
 
--- the one line a big bonus opens with, its numbers in
-local function gistOf(scheme, numbers)
-    local text = TramaScheme.fill(T(scheme.gist[1], scheme.gist[2]), numbers, {})
-    return isPortuguese() and text or (text:gsub('(%d),(%d)', '%1.%2'))
-end
-
 local function cellSpec(cell)
     local source, clip = TramaBoard.iconOf(cell)
     local face, w, h = TramaBoard.faceOf(cell, 2)
     local spec = {
         face = face and { source = face, w = w, h = h } or source and { source = source, clip = clip, w = 32, h = 32, plate = TramaBoard.sectorColor(cell.sector) } or nil,
         name = cellName(cell), colour = TramaBoard.sectorColor(cell.sector),
-        tags = tagList(cell.tags), say = say, latin1 = latin1, costWord = T('Em troca', 'In exchange'), spellWord = T('Magia nova', 'New spell'), altWord = T('explica', 'explains'),
+        tags = tagList(cell.tags), say = say, latin1 = latin1, costWord = T('Em troca', 'In exchange'), spellWord = T('Magia nova', 'New spell'), always = T('Sempre', 'Always'), altWord = T('explica', 'explains'),
         state = clickState('cell', cell.id),
     }
     local sector = sectorName(cell.sector)
@@ -636,7 +629,7 @@ local function cellSpec(cell)
     local awake = TramaGeom.awake(board, plan)
     local lonely = cell.solitary and awake[cell.id] and TramaGeom.petals(board, cell, awake) > 0
     if cell.voc and myVocation() and cell.voc ~= myVocation() then
-        spec.banner = { T('De outra vocação: não faz nada em você', 'Another vocation\'s: it does nothing for you'), '#ff7a6a' }
+        spec.never = T('Não funciona na sua vocação', 'Does not work for your vocation')
         spec.dim = true
     elseif lonely then
         spec.banner = { T('Parado: tem bônus ligado ao lado', 'Idle: a bonus beside it is on'), '#ff9a5a' }
@@ -658,9 +651,6 @@ local function cellSpec(cell)
             numbers[i] = value:gsub(',', '.')
         end
     end
-    if scheme.gist then
-        spec.gist = gistOf(scheme, numbers)
-    end
     numbers.near = (cell.kin or cell.solitary) and neighbourhood(cell, awake) or nil
     numbers.kin = cell.kin and TramaBoard.tagIcon(cell.kin) or nil
     -- (one that counts its neighbours, with none on: said where he pays)
@@ -669,8 +659,19 @@ local function cellSpec(cell)
         for side, each in pairs(numbers.near) do
             n = n + (side > 0 and each.counts and each.on and 1 or 0)
         end
-        if n == 0 and not spec.banner then
-            spec.banner = { T('Sem efeito aqui, por enquanto', 'No effect here, for now'), '#ff9a5a' }
+        if n == 0 and not spec.banner and not spec.never then
+            spec.banner = { T('Hoje não faz nada: nenhum vizinho conta', 'Does nothing today: no neighbour counts'), '#ff9a5a' }
+            if not TramaGeom.awake(board, plan)[cell.id] then
+                spec.state.noteColour = '#cdc9c2'
+            end
+        end
+    end
+    -- (a vow says so under its name: its type would say it again)
+    if cell.jurado or cell.slot == 'J1' then
+        for i = #spec.tags, 1, -1 do
+            if spec.tags[i].name == tagName('jurado') or spec.tags[i].name == T('Voto', 'Vow') then
+                table.remove(spec.tags, i)
+            end
         end
     end
     if scheme.omens then
@@ -679,7 +680,7 @@ local function cellSpec(cell)
     if scheme.teach then
         local spell = scheme.teach
         spec.teach = { name = say(spell[4]), words = spell[1], text = T(spell[2], spell[3]), short = say(spell.short),
-            price = spell.cool and T('%d de mana, recarga de %d s', '%d mana, %d s cooldown', spell.mana, spell.cool) or T('%d de mana', '%d mana', spell.mana) }
+            price = spell.cool and T('%d de mana, a cada %d s', '%d mana, every %d s', spell.mana, spell.cool) or T('%d de mana', '%d mana', spell.mana) }
     end
     return spec
 end
@@ -737,8 +738,8 @@ local function onHover(kind, id)
         at.away = n > 0 and (sum / n > middle + 4 and -1 or 1) or nil
         at.spot = TramaBoard.rectOf(kind, id)
     end
-    local side, frame = window.side:getRect(), window:getRect()
-    at.dock = { x = side.x, y = side.y, width = frame.x + frame.width - side.x, height = side.height }
+    local side = window.side:getRect()
+    at.dock = { x = side.x, y = side.y, width = side.width, height = side.height }
     TramaCardView.show(kind == 'cell' and cellSpec(what) or knotSpec(what), at)
 end
 
@@ -756,7 +757,7 @@ local function setMessage(text, colour, ms)
     end
     removeEvent(messageEvent)
     window.message:setText(text or '')
-    window.message:setColor(colour or '#aeaaa4')
+    window.message:setColor(colour or '#cdc9c2')
     if ms then
         messageEvent = scheduleEvent(function()
             messageEvent = nil
@@ -937,14 +938,6 @@ local function shortWords(label, cell, width)
     end
     local function bare(text)
         return (text:gsub('[%[%]]', ''))
-    end
-    -- (a big one: the line its card opens with)
-    if scheme and scheme.gist then
-        local whole = gistOf(scheme, numbers):gsub('%*', '')
-        local text = fits(whole) or fits((whole:gsub(' de dano em ', ' em '))) or fits((whole:gsub(' damage$', '')))
-        if text then
-            return text
-        end
     end
     for _, block in ipairs(blocks or {}) do
         for _, line in ipairs(block) do
@@ -1206,7 +1199,7 @@ local function renderGroups()
             end
         end
         row.count:setText(#stats > 0 and '' or '-')
-        row.count:setColor(changed > 0 and '#60f860' or '#aeaaa4')
+        row.count:setColor(changed > 0 and '#60f860' or '#cdc9c2')
         if changed > 0 then
             row.count:setText(T('%d mudam', '%d change', changed))
         end
@@ -1283,10 +1276,10 @@ local function nameFilter()
                 end
             end
         end
-        text = T('%s, %d de %d ligados', '%s, %d of %d on', tagName(tag), on, all)
+        text = T('%s: %d ligados de %d', '%s: %d on of %d', tagName(tag), on, all)
     end
     window.side.filterCaption:setText(text)
-    window.side.filterCaption:setColor(tag and '#ffffff' or '#aeaaa4')
+    window.side.filterCaption:setColor(tag and '#ffffff' or '#cdc9c2')
 end
 
 local function renderTags()
@@ -1614,7 +1607,7 @@ function clearAll()
         return
     end
     setPlan({ [start] = true })
-    setMessage(T('Tudo desligado. Desfazer traz de volta.', 'All off. Undo brings it back.'), '#aeaaa4', 5000)
+    setMessage(T('Tudo desligado. Desfazer traz de volta.', 'All off. Undo brings it back.'), '#cdc9c2', 5000)
 end
 
 function zoomBy(step)
@@ -1648,7 +1641,7 @@ function copyCode()
     local build = buildOf(slot)
     local code = build and build.code
     if not code or code == '' then
-        setMessage(T('Esta build está vazia.', 'This build is empty.'), '#aeaaa4', 4000)
+        setMessage(T('Esta build está vazia.', 'This build is empty.'), '#cdc9c2', 4000)
         return
     end
     g_window.setClipboardText(code)
@@ -1928,7 +1921,7 @@ function show()
     window:focus()
     if not board or not state then
         send({ action = 'open', board = not board and 1 or nil })
-        setMessage(T('Carregando o Opus...', 'Loading the Opus...'), '#aeaaa4')
+        setMessage(T('Carregando o Opus...', 'Loading the Opus...'), '#cdc9c2')
         return
     end
     if not wasVisible then

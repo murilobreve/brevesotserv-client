@@ -15,7 +15,8 @@
 -- scheme_sums.lua no longer matches and the card falls back to the sentence
 -- until this file follows: tools/trama/schemes_test.lua says which, and
 -- checks that every number of every text is on its card. `uses` are the ones
--- the card says without writing (once every, a die's face): { [index] = value }.
+-- the card says without writing (once every, a die's face): { [index] = value },
+-- `tens` those that are ten times another: { [index] = the other's }.
 --
 -- [word] is explained with Alt held (words.lua). Pictures: images/pic_*, tag_*.
 -- This file is UTF-8, as trama.lua (T turns it into the game's letters).
@@ -38,7 +39,7 @@ local MARKED = { 'marca', 'Alvo [marcado] por você', 'Target you [marked]' }
 local SLOWED = { 'slow', 'Alvo [lento]', '[Slowed] target' }
 local BUBBLE = { 'bubble', 'Com magic shield', 'Under magic shield' }
 local FULLHARM = { 'harmonia', 'Com a [harmonia] cheia', 'At full [harmony]' }
-local ALONE = { 'alone', 'Só funciona sem bônus ligado ao lado', 'Works only with no bonus on beside it' }
+local ALONE = { 'alone', 'Só sem bônus ligado ao lado', 'Only with no bonus on beside it' }
 local function still(n)
     return { 'still', 'Parado há ' .. n .. ' s', 'Standing still for ' .. n .. ' s' }
 end
@@ -59,10 +60,10 @@ local function walkCost(v, n)
     return { 'passo', v, 'de dano andando (últimos ' .. n .. ' s)', 'damage while moving (last ' .. n .. ' s)' }
 end
 local function bossCost(v)
-    return { 'boss', v, 'bosses', 'bosses' }
+    return { 'boss', v, 'de dano em bosses', 'damage to bosses' }
 end
 local function strikeCost(v)
-    return { 'mira', v, '[alvo único]', '[single-target]' }
+    return { 'mira', v, 'de dano em [alvo único]', '[single-target] damage' }
 end
 local function neighbours(tag, pt, en)
     return { tag, 'Cada bônus ' .. pt .. ' ligado ao lado', 'Each ' .. en .. ' bonus on beside it' }
@@ -106,12 +107,12 @@ end
 local function shield(v, s)
     return { 'guarda', v, 'da vida em [escudo], por ' .. s .. ' s', 'of your health as a [shield], for ' .. s .. ' s' }
 end
-local FERVOR = { 'fervor', '+1', '[Fervor] a cada 3 s de luta, até 10', '[Fervor] every 3 s of combat (max 10)' }
+local FERVOR = { 'fervor', '+1', '[Fervor] a cada 3 s de luta', '[Fervor] every 3 s of combat' }
 local NOPOTION = { 'nopotion', 'Lute sem beber poções', 'Fight without drinking potions' }
 -- what ends the oath (the server's afterCombat: broken, the Fervor is gone)
 local BROKEN = { 'blocked', 'Zera', 'se você usar um', 'if you use one', en = 'Resets', bad = true }
 local DRANK = { 'blocked', 'Zera', 'se você beber uma', 'if you drink one', en = 'Resets', bad = true }
-local FULLFERVOR = { 'fervor', 'Cada Fervor', 'Each Fervor' }
+local FULLFERVOR = { 'fervor', 'Com 10 [Fervor], o máximo', 'At 10 [Fervor], the most' }
 
 -- ---------------------------------------------------------------- plays
 
@@ -160,6 +161,12 @@ local function dot(how, icon, fx, colour, n, value)
             s:num(foe, (tostring(v[value]):gsub('%%', '')), colour)
             s:drain(foe, 0.6 - 0.03 * i)
             s:wait(650)
+        end
+        -- (the ticks together)
+        if v[1]:find('%%') then
+            s:wait(250)
+            s:num(foe, v[1], colour, icon)
+            s:wait(1000)
         end
     end
 end
@@ -355,10 +362,64 @@ local function oath(icon, value, heal)
     end
 end
 
+-- what always holds, acted out one after the other: { what, which number }
+local ALWAYS = {
+    crit = function(s, me, foe, text)
+        s:swing(me, foe, 'crit')
+        s:num(foe, text, S.GOLD, 'crit')
+        s:drain(foe, math.max(0.2, foe.hp - 0.3))
+    end,
+    hit = function(s, me, foe, text, icon)
+        s:swing(me, foe, 'hit')
+        s:num(foe, text, S.GOLD, icon)
+        s:drain(foe, math.max(0.2, foe.hp - 0.2))
+    end,
+    spell = function(s, me, foe, text)
+        s:fx(foe, 'thunder')
+        s:num(foe, text, S.ENERGY, 'energia')
+        s:drain(foe, math.max(0.2, foe.hp - 0.25))
+    end,
+    armor = function(s, me, foe, text, icon)
+        s:swing(foe, me, 'block')
+        s:num(me, text, S.BLUE, icon)
+    end,
+    dodge = function(s, me, foe, text)
+        s:swing(foe, me, 'dodge')
+        s:num(me, text, S.WHITE, 'dodge')
+    end,
+    heal = function(s, me, _, text, icon)
+        s:hp(me, 0.5)
+        s:wait(250)
+        s:fx(me, 'blue')
+        s:num(me, text, S.GREEN, icon)
+        s:drain(me, 0.95)
+    end,
+    mana = function(s, me, _, text)
+        s:fx(me, 'blue')
+        s:num(me, text, S.BLUE, 'mana')
+    end,
+}
+local function always(...)
+    local acts = { ... }
+    return function(s, v)
+        local me, foe = s:me(3, 1), s:foe(4, 1)
+        s:wait(500)
+        for _, act in ipairs(acts) do
+            if act[4] then
+                s:chip(act[4])
+                s:bubble(me)
+                s:wait(300)
+            end
+            ALWAYS[act[1]](s, me, foe, v[act[2]], act[3])
+            s:wait(1500)
+        end
+    end
+end
+
 -- the neighbours of this bonus on his own board, the ones that count lit
 local function kin(value)
     return function(s, v)
-        local near = s:hexes(v.near)
+        local near = s:hexes(v.near, true)
         s:wait(350)
         local n = 0
         for i, hex in pairs(near) do
@@ -402,13 +463,11 @@ C['knight/M1'] = {
     { when(STRIKE, 'a cada $4 s', 'every $4 s'), { 'sangue', '$1x $2', 'do golpe em sangramento, em $3 s', 'of the hit as bleeding, over $3 s' } },
 }
 C['knight/J1'] = {
-    gist = { 'Sem escudo, até *$1*10* de dano', 'No shield, up to *$1*10* damage' },
     play = oath('noshield', 1),
+    { { 'fervor', 'Com $3 [Fervor], o máximo', 'At $3 [Fervor], the most' }, dmg('$1*10'), { 'basic', '$2*10', 'no ataque básico', 'basic attack damage' } },
     { { 'noshield', 'Lute sem escudo na mão', 'Fight with no shield in hand' }, FERVOR, BROKEN },
-    { FULLFERVOR, dmg('$1', 'de dano (com $3: $1*10)', 'damage (at $3: $1*10)'), { 'basic', '$2', 'no ataque básico', 'basic attack damage' } },
 }
 C['knight/G1'] = {
-    gist = { 'Mata abaixo de *$1* de vida', 'Kills under *$1* health' },
     teach = { 'exori tera ico', 'Racha o chão até 5 sqm: um golpe forte no primeiro monstro, 50% maior se ele tem menos de 30% de vida.', 'Cracks the ground up to 5 sqm: a hard blow on the first monster, 50% harder if it is under 30% health.', { 'Corte Sísmico', 'Corte Sísmico' },
         short = { 'Golpe forte a até 5 sqm.', 'A hard blow up to 5 sqm away.' }, mana = 250, cool = 10 },
     facts = { { 'skillshot/knight.lua', 'crack:mana(250)' }, { 'skillshot/knight.lua', 'crack:cooldown(10 * 1000)' }, { 'skillshot/knight.lua', 'CRACK_RANGE = 5\n' }, { 'skillshot/knight.lua', 'CRACK_EXECUTE_BELOW = 0.3 ' }, { 'skillshot/knight.lua', 'CRACK_EXECUTE = 1.5\n' } },
@@ -509,13 +568,12 @@ C['knight/C7'] = {
     { nil, boss('$1') },
 }
 C['knight/G2'] = {
-    gist = { 'Cercado, até *$3* de dano em área', 'Surrounded, up to *$3* area damage' },
     teach = { 'exani gran ico', 'Salta até 5 sqm: fere e atordoa por 1 s quem está a 2 sqm.', 'Leaps up to 5 sqm: hits and stuns for 1 s everything within 2 sqm.', { 'Salto do Titã', 'Salto do Titã' },
         short = { 'Salta 5 sqm, fere e atordoa em volta.', 'Leap 5 sqm, hit and stun all around.' }, mana = 200, cool = 16 },
     facts = { { 'ascensao/03_knight.lua', 'wildAround(player:getPosition(), 2) >= 8' }, { 'trama/motor/01_keys.lua', 'exori gran não gasta mana e alcança 1 sqm a mais' }, { 'skillshot/knight.lua', 'leap:mana(200)' }, { 'skillshot/knight.lua', 'leap:cooldown(16 * 1000)' }, { 'skillshot/knight.lua', 'LEAP_RANGE = 5\n' }, { 'skillshot/knight.lua', 'LEAP_RADIUS = 2\n' }, { 'skillshot/knight.lua', 'LEAP_STUN_MS = 1000\n' } },
     play = function(s, v)
         local me = s:me(1, 1)
-        local list = { s:foe(3, 1), s:foe(5, 1), s:foe(4, 2), s:foe(4, 0) }
+        local list = { s:foe(3, 1), s:foe(5, 1), s:foe(4, 2), s:foe(4, 0), s:foe(5, 0), s:foe(3, 2) }
         s:wait(400)
         s:cast(me, 'exani gran ico')
         s:fx(me, 'poff')
@@ -526,21 +584,25 @@ C['knight/G2'] = {
             s:badge(foe, 'stun')
         end
         s:wait(900)
-        s:chip('beside4', '4')
-        s:cast(me, 'exori gran')
+        for _, foe in ipairs(list) do
+            s:unbadge(foe)
+        end
+        s:chip('beside', '6')
+        s:cast(me, 'exori')
         s:boom(s:around(4, 1, 1, true), 'hit')
-        s:num(list[2], TramaScheme.times(v[1], 2), S.GOLD)
         for _, foe in ipairs(list) do
             s:drain(foe, 0.3)
         end
-        s:wait(1200)
+        s:wait(450)
+        s:num({ 1, 1 }, v[3], S.GOLD, 'area')
+        s:light(v[1])
+        s:wait(1700)
     end,
     { { 'beside2', 'A cada $2 monstros [colados]', 'Every $2 monsters [beside you]' }, { 'area', '$1', 'de dano em área (até $3)', 'area damage (up to $3)' } },
     { { 'within2', '$4 monstros a até 2 sqm', '$4 monsters within 2 sqm' }, { 'free', 'exori gran', 'sem mana, +1 sqm', 'for no mana, +1 sqm' } },
     cost = {
-        { nil, { 'hurt', '#1', 'não [colado], boss e [alvo único]', 'not [beside], bosses, [single-target]' } },
+        { nil, { 'dmg', '#1', 'de dano em quem não está [colado]', 'damage to who is not [beside you]' }, bossCost('#2'), strikeCost('#3') },
     },
-    usesCost = { [1] = '-10%', [2] = '-10%', [3] = '-10%' }, -- (one line for the three)
 }
 C['knight/M3'] = {
     play = function(s, v)
@@ -608,41 +670,53 @@ C['knight/C4'] = {
     { nil, less('$3') },
 }
 C['knight/G3'] = {
-    gist = { 'Com vida baixa, escudo de *$2*', 'On low health, a *$2* shield' },
     teach = { 'exori grip', 'Puxa um monstro de até 7 sqm, atordoa por 2 s e te dá um [escudo] de 15% da vida por 6 s.', 'Drags a monster from up to 7 sqm, stuns it for 2 s and gives you a [shield] of 15% of your health for 6 s.', { 'Gancho do Carrasco', 'The Hook' },
-        short = { 'Puxa de até 7 sqm e te dá um [escudo].', 'Pulls from up to 7 sqm, [shields] you.' }, mana = 120, cool = 12 },
+        short = { 'Puxa de até 7 sqm e dá 15% de [escudo].', 'Pulls from 7 sqm and [shields] you 15%.' }, mana = 120, cool = 12 },
     facts = { { 'skillshot/knight.lua', 'hook:mana(120)' }, { 'skillshot/knight.lua', 'hook:cooldown(12 * 1000)' }, { 'skillshot/knight.lua', 'HOOK_RANGE = 7\n' }, { 'skillshot/knight.lua', 'HOOK_STUN_MS = 2000\n' }, { 'skillshot/knight.lua', 'HOOK_SHIELD = 0.15 ' }, { 'skillshot/knight.lua', 'HOOK_SHIELD_MS = 6000\n' } },
     play = function(s, v)
-        local me, foe = s:me(1, 1), s:foe(6, 1)
+        local me, foe = s:me(2, 1), s:foe(3, 1)
+        s:hp(me, 0.5)
         s:wait(400)
-        s:cast(me, 'exori grip')
-        s:throw(me, foe, 'spear', 'hit')
-        s:go(foe, 2, 1, 260)
-        s:badge(foe, 'stun')
-        s:bubble(me)
-        s:wait(900)
-        s:bubble(me, false)
-        local ally = s:ally(3, 2)
-        s:fx(ally, 'blue')
-        s:wait(400)
-        s:swing(foe, ally, 'blood')
-        s:num(ally, v[8], S.BLUE, 'armor')
-        s:wait(150)
-        s:num(me, v[5], S.RED, 'hurt')
-        s:drain(me, 0.85)
-        s:wait(900)
         s:swing(foe, me, 'blood')
         s:drain(me, 0.25, 120)
         s:chip('lowlife', v[1])
-        s:wait(350)
+        s:wait(400)
         s:bubble(me)
         s:num(me, v[2], S.BLUE, 'guarda')
+        s:wait(700)
+        s:swing(foe, me, 'block')
+        s:wait(1100)
+        s:bubble(me, false)
+        s:chip()
+        s:hp(me, 1)
+        local ally = s:ally(4, 2)
+        s:fx(ally, 'blue')
+        s:chip('party')
+        s:wait(700)
+        s:swing(foe, ally, 'blood')
+        s:num(ally, v[8], S.BLUE, 'armor')
+        s:wait(1200)
+        s:num(me, '15%', S.RED, 'hurt')
+        s:light('hurt')
+        s:drain(me, 0.85)
         s:wait(1300)
+        s:chip()
+        s:die(ally)
+        s:die(foe)
+        s:wait(400)
+        foe = s:foe(6, 1)
+        s:wait(400)
+        s:cast(me, 'exori grip')
+        s:throw(me, foe, 'spear', 'hit')
+        s:go(foe, 3, 1, 260)
+        s:fx(foe, 'stun')
+        s:bubble(me)
+        s:wait(1500)
     end,
     { when(falls('$1'), 'a cada $4 min', 'every $4 min'), shield('$2', '$3') },
     { { 'party', 'Party a $6 sqm de você', 'Party within $6 sqm of you' },
-        dmg('$7', 'no dano da party', 'to the party\'s damage'),
-        { 'armor', '$8', 'no dano que a party recebe', 'to the damage it takes' } },
+        dmg('$7', 'de dano da party', 'party damage'),
+        { 'armor', '$8', 'de dano que ela recebe', 'damage it takes' } },
     cost = { { nil, dmg('#1', 'de dano em monstros', 'damage to monsters') }, { nil, { 'hurt', '$5', 'do dano na party cai em você', 'of the party\'s damage hits you' } } },
 }
 C['knight/C6'] = {
@@ -665,6 +739,7 @@ C['knight/C6'] = {
     { beside('$3'), less('$4') },
 }
 C['knight/C8'] = {
+    play = always({ 'armor', 1, 'armor' }),
     { nil, { 'armor', '$1', 'de dano recebido de monstros', 'damage taken from monsters' } },
 }
 C['knight/C9'] = {
@@ -719,14 +794,12 @@ C['monk/M1'] = {
     { when({ 'harmonia', 'Soltar $1 de [harmonia]', 'Releasing $1 [harmony]' }, 'a cada $3 s', 'every $3 s'), { 'again', '$2', 'do [golpe médio], mais uma vez', 'of your [average hit], once more' } },
 }
 C['monk/J1'] = {
-    gist = { 'Até *$1*10* de dano, *$2*10* de cura', 'Up to *$1*10* damage, *$2*10* healing' },
     play = oath('nopotion', 1, 2),
+    { FULLFERVOR, dmg('$1*10'), heal('$2*10', 'de cura', 'healing') },
     { NOPOTION, FERVOR, DRANK },
-    { FULLFERVOR, dmg('$1', 'de dano (com 10: $1*10)', 'damage (at 10: $1*10)'), heal('$2', 'nas curas (com 10: $2*10)', 'to heals (at 10: $2*10)') },
     { { 'morte', 'Cada monstro morto', 'Each monster killed' }, { 'mana', '$3', 'de mana', 'mana' } },
 }
 C['monk/G1'] = {
-    gist = { 'Seu golpe repete, com *$2*', 'Your blow repeats, at *$2*' },
     teach = { 'exori sonic pug', 'Um golpe forte no primeiro monstro até 7 sqm. Dá 2 de [harmonia].', 'A hard blow on the first monster up to 7 sqm. Gives 2 [harmony].', { 'Palma Sônica', 'Palma Sônica' },
         short = { 'Golpe a até 7 sqm, dá 2 de [harmonia].', 'A blow up to 7 sqm, gives 2 [harmony].' }, mana = 110, cool = 10 },
     facts = { { 'skillshot/skillshot.lua', 'palm:mana(110)' }, { 'skillshot/skillshot.lua', 'palm:cooldown(10 * 1000)' }, { 'skillshot/skillshot.lua', 'PALM_RANGE = 7\n' }, { 'skillshot/skillshot.lua', 'PALM_HARMONY = 2\n' } },
@@ -821,7 +894,6 @@ C['monk/C7'] = {
     { foeUnder('$2'), dmg('$1') },
 }
 C['monk/G2'] = {
-    gist = { 'Cercado, até *$2* de esquiva', 'Surrounded, up to *$2* dodge' },
     teach = { 'exori dra pug', 'Um dragão corre 5 sqm na mira, 3 de largura, e fere tudo. Gasta a [harmonia] para bater mais.', 'A dragon runs 5 sqm along your aim, 3 wide, and hits it all. It spends [harmony] to hit harder.', { 'Chute do Dragão', 'Chute do Dragão' },
         short = { 'Fere tudo em 5 sqm à sua frente.', 'Hits all along 5 sqm ahead.' }, mana = 160, cool = 12 },
     facts = { { 'skillshot/monk.lua', 'kick:mana(160)' }, { 'skillshot/monk.lua', 'kick:cooldown(12 * 1000)' }, { 'skillshot/monk.lua', 'KICK_LENGTH = 5\n' } },
@@ -848,7 +920,7 @@ C['monk/G2'] = {
     { { 'area', 'Cada monstro atingido em área', 'Each monster hit by an area blow' }, { 'dodge', '$1', 'de esquiva por $3 s (até $2)', 'dodge for $3 s (up to $2)' } },
     { beside('$4'), area('$5') },
     cost = {
-        { nil, { 'still', '#1', 'de dano recebido se parado há #2 s', 'damage taken if still for #2 s' } },
+        { nil, { 'still', '#1', 'de dano recebido, parado #2 s', 'damage taken, still for #2 s' } },
         { nil, bossCost('#3'), strikeCost('#4') },
     },
 }
@@ -896,7 +968,6 @@ C['monk/C5'] = {
     { nil, area('$2') },
 }
 C['monk/G3'] = {
-    gist = { '*$1* do seu dano cura você', '*$1* of your damage heals you' },
     teach = { 'exani tera pug', 'Aparece até 4 sqm de onde estava e atordoa por 1,5 s quem está ao lado. Dá 1 de [harmonia].', 'You appear up to 4 sqm away and stun for 1.5 s whoever is beside you. Gives 1 [harmony].', { 'Passo Fantasma', 'Passo Fantasma' },
         short = { 'Aparece a 4 sqm e atordoa ao lado.', 'Appear 4 sqm away, stun those near.' }, mana = 100, cool = 18 },
     facts = { { 'skillshot/monk.lua', 'step:mana(100)' }, { 'skillshot/monk.lua', 'step:cooldown(18 * 1000)' }, { 'skillshot/monk.lua', 'STEP_RANGE = 4\n' }, { 'skillshot/monk.lua', 'STEP_STUN_MS = 1500\n' }, { 'skillshot/monk.lua', 'STEP_HARMONY = 1\n' } },
@@ -985,13 +1056,12 @@ C['paladin/M1'] = {
     { MARKED, dmg('$2') },
 }
 C['paladin/J1'] = {
-    gist = { 'Até *$3* de dano, *$4* de cura', 'Up to *$3* damage, *$4* healing' },
     play = oath('nopotion', 1, 2),
+    { FULLFERVOR, dmg('$1*10'), heal('$2*10', 'de cura', 'healing') },
     { NOPOTION, FERVOR, DRANK },
-    { FULLFERVOR, dmg('$1', 'de dano (com 10: $3)', 'damage (at 10: $3)'), heal('$2', 'de cura (com 10: $4)', 'healing (at 10: $4)') },
+    tens = { [3] = 1, [4] = 2 },
 }
 C['paladin/G1'] = {
-    gist = { 'Parado, *$2* em golpes e flechas', 'Standing still, *$2* to shots' },
     teach = { 'exori gran san vis', 'Uma flecha de até 12 sqm. Quanto mais longe o alvo, mais fere e por mais tempo ele fica [preso].', 'An arrow that flies 12 sqm. The farther the target, the harder it hits and the longer it stays [rooted].', { 'Flecha do Crepúsculo', 'Flecha do Crepúsculo' },
         short = { 'De longe fere mais e deixa [preso].', 'Harder from afar, and [rooted].' }, mana = 140, cool = 14 },
     facts = { { 'skillshot/paladin.lua', 'arrow:mana(140)' }, { 'skillshot/paladin.lua', 'arrow:cooldown(14 * 1000)' }, { 'skillshot/paladin.lua', 'ARROW_RANGE = 12\n' } },
@@ -1107,7 +1177,6 @@ C['paladin/M4'] = {
     { { 'basic', 'A cada $1 ataques básicos', 'Every $1 basic attacks' }, { 'sagrado', '$2', 'da flecha em luz, no alvo e em volta', 'of the arrow as light, on the target and around' } },
 }
 C['paladin/G2'] = {
-    gist = { 'Cercado, *$2* de dano', 'Surrounded, *$2* damage' },
     teach = { 'exevo gran san vis', 'Um círculo de 3x3 na mira. Raios caem 1 s depois, o dobro no centro.', 'A 3x3 circle at your aim. Lightning falls 1 s later, double in the middle.', { 'Chuva de Juízo', 'Chuva de Juízo' },
         short = { 'Raios num círculo de 3x3.', 'Lightning on a 3x3 circle.' }, mana = 400, cool = 20 },
     facts = { { 'skillshot/paladin.lua', 'judgement:mana(400)' }, { 'skillshot/paladin.lua', 'judgement:cooldown(20 * 1000)' }, { 'skillshot/paladin.lua', 'JUDGEMENT_DELAY = 1000 ' }, { 'skillshot/paladin.lua', 'JUDGEMENT_CENTER = 2 ' } },
@@ -1136,7 +1205,7 @@ C['paladin/G2'] = {
     { { 'beside', '$3 ou mais [colados]', '$3 or more [beside you]' }, less('$4') },
     { { 'morte', '$5 mortes em área', '$5 area kills' }, { 'area', 'Maior', 'a próxima divine caldera', 'the next divine caldera' } },
     cost = {
-        { nil, { 'beside0', '#1', 'de dano sem monstro [colado]', 'damage with no monster [beside you]' } },
+        { nil, { 'beside0', '#1', 'de dano sem monstro [colado]', 'damage with none [beside you]' } },
         { nil, bossCost('#2'), { 'mira', '#3', 'em [alvo único] e ataque básico', '[single-target] and basic attack' } },
     },
 }
@@ -1184,7 +1253,8 @@ C['paladin/M3'] = {
             end
         end
         s:count(n, v[4])
-        s:wait(1900)
+        s:light(v[4])
+        s:wait(2300)
         s:noHexes()
         local me = s:me(1, 1)
         local a, b, c = s:foe(4, 1), s:foe(5, 1), s:foe(4, 2)
@@ -1194,8 +1264,10 @@ C['paladin/M3'] = {
             s:drain(foe, 0.7)
         end
         s:chip('risco', v[1])
+        s:light(v[1])
         s:wait(850)
         s:boom(s:around(5, 1, 1), 'holyarea')
+        s:num(b, TramaScheme.times(v[4], math.max(n, 1)), S.HOLY, 'sagrado')
         s:drain(a, 0.45)
         s:drain(b, 0.4)
         s:drain(c, 0.45)
@@ -1205,7 +1277,6 @@ C['paladin/M3'] = {
     { neighbours('sagrado', 'sagrado', 'holy'), { 'sagrado', '$4', 'do golpe na explosão ($3 sqm)', 'of the hit in the burst ($3 sqm)' } },
 }
 C['paladin/G3'] = {
-    gist = { '*$1* de cura, e um escudo', '*$1* healing, and a shield' },
     teach = { 'exori con vis', 'Uma lança que salta para mais 3 monstros, 15% mais forte a cada salto.', 'A spear that leaps to 3 more monsters, 15% harder each time.', { 'Lança Ricochete', 'Lança Ricochete' },
         short = { 'Salta para mais 3 monstros.', 'Leaps to 3 more monsters.' }, mana = 120, cool = 1 },
     facts = { { 'skillshot/paladin.lua', 'spear:mana(120)' }, { 'skillshot/paladin.lua', 'spear:cooldown(1000)' }, { 'skillshot/paladin.lua', 'SPEAR_BOUNCES = 3\n' }, { 'skillshot/paladin.lua', 'SPEAR_BOUNCE_BONUS = 0.15\n' } },
@@ -1268,13 +1339,11 @@ C['druid/M1'] = {
     uses = { [1] = '4%', [2] = '2' },
 }
 C['druid/J1'] = {
-    gist = { 'Até *$1*10* de dano, *$2*10* de cura', 'Up to *$1*10* damage, *$2*10* healing' },
     play = oath('noshield', 1, 2),
+    { FULLFERVOR, dmg('$1*10'), heal('$2*10', 'de cura', 'healing') },
     { { 'noshield', 'Lute sem escudo, livro ou magic shield', 'No shield, spellbook or magic shield' }, FERVOR, BROKEN },
-    { FULLFERVOR, dmg('$1', 'de dano (com 10: $1*10)', 'damage (at 10: $1*10)'), heal('$2', 'de cura (com 10: $2*10)', 'healing (at 10: $2*10)') },
 }
 C['druid/G1'] = {
-    gist = { '*$1* no alvo, que explode em gelo', '*$1* on the target, then it bursts' },
     teach = { 'exori frigo vis', 'Um golpe forte de gelo no primeiro monstro até 8 sqm, que fica atordoado por 1,5 s.', 'A hard blow of ice on the first monster up to 8 sqm, stunned for 1.5 s.', { 'Estilhaço de Gelo', 'Ice Shard' },
         short = { 'Fere e atordoa a até 8 sqm.', 'Hits and stuns up to 8 sqm away.' }, mana = 220, cool = 10 },
     facts = { { 'skillshot/druid.lua', 'shard:mana(220)' }, { 'skillshot/druid.lua', 'shard:cooldown(10 * 1000)' }, { 'skillshot/druid.lua', 'SHARD_RANGE = 8\n' }, { 'skillshot/druid.lua', 'SHARD_STUN_MS = 1500\n' }, { cell = { status = 'slow', pct = 40, ms = 4000 } } },
@@ -1299,8 +1368,8 @@ C['druid/G1'] = {
         s:drain(b, 0.6)
         s:wait(1100)
     end,
-    { { 'mira', 'Golpes e runas', 'Strikes and runes' }, dmg('$1', 'de dano no alvo, que fica [marcado]', 'damage to the target, now [marked]'), { 'slow', '40%', 'mais [lento] por 4 s (waves também)', '[slower] for 4 s (waves too)' } },
-    { { 'morte', 'Alvo [lento] que morre', 'A [slowed] target dies' }, { 'gelo', 'Explode', 'em gelo: fere quem está a 1 sqm', 'into ice: hurts all within 1 sqm' } },
+    { { 'mira', 'Golpes e runas', 'Strikes and runes' }, dmg('$1', 'de dano, e alvo [marcado]', 'damage, target [marked]'), { 'slow', '40%', 'mais [lento] por 4 s (e waves)', '[slower] for 4 s (waves too)' } },
+    { { 'morte', 'Alvo [lento] que morre', 'A [slowed] target dies' }, { 'gelo', 'Explode', 'em gelo e fere a 1 sqm', 'into ice, hurting 1 sqm' } },
     cost = { { nil, area('#1') }, { nil, crowdCost('#2', '#3') } },
 }
 C['druid/C1'] = {
@@ -1386,7 +1455,6 @@ C['druid/M4'] = {
     { neighbours('terra', 'de terra', 'earth'), dmg('$1', 'de dano de golpes e de área', 'strike and area damage'), heal('$2', 'de cura', 'healing') },
 }
 C['druid/G2'] = {
-    gist = { 'Parado, sua área prende por *$2 s*', 'Standing still, area roots *$2 s*' },
     teach = { 'exevo frigo grav', 'Uma parede de 5 sqm por 5 s. Ninguém passa; quem encosta se fere e fica 40% mais [lento].', 'A wall 5 sqm wide for 5 s. Nothing walks through; who touches it is hurt and 40% [slower].', { 'Muralha Glacial', 'Glacial Wall' },
         short = { 'Parede de 5 sqm que ninguém passa.', 'A 5 sqm wall nobody walks through.' }, mana = 300, cool = 24 },
     facts = { { 'skillshot/druid.lua', 'wall:mana(300)' }, { 'skillshot/druid.lua', 'wall:cooldown(24 * 1000)' }, { 'skillshot/druid.lua', 'WALL_HALF = 2 ' }, { 'skillshot/druid.lua', 'WALL_MS = 5000 ' }, { 'skillshot/druid.lua', 'WALL_SLOW = -0.4 ' }, { cell = { status = 'slow', pct = 40, ms = 3000 } } },
@@ -1412,7 +1480,7 @@ C['druid/G2'] = {
         s:num(list[1], v[5], S.GOLD)
         s:wait(1300)
     end,
-    { still('$1'), area('$5'), { 'root', '$2 s', 'com os atingidos [presos], a cada $4 s', 'with those hit [rooted], every $4 s' }, { 'slow', '40%', 'mais [lentos] por 3 s, com quem está a $3 sqm', '[slower] for 3 s, and whoever is within $3 sqm' } },
+    { still('$1'), area('$5'), { 'root', '$2 s', 'com os atingidos [presos], a cada $4 s', 'with those hit [rooted], every $4 s' }, { 'slow', '40%', 'mais [lentos] por 3 s, até a $3 sqm', '[slower] for 3 s, up to $3 sqm' } },
     { when({ 'area', '[UE]', '[UE]' }, 'a cada $6 s', 'every $6 s'), { 'area', 'Maior', 'a área atingida', 'the area it hits' } },
     cost = {
         { nil, walkCost('#1', '#2') },
@@ -1478,26 +1546,38 @@ C['druid/C5'] = {
     { { 'morte', 'Cada morte pela [UE]', 'Each kill by a [UE]' }, { 'party', '$3', 'da vida em cura na party (até $4)', 'of their health healed on the party (up to $4)' } },
 }
 C['druid/G3'] = {
-    gist = { 'Cada cura fere em volta com *$4*', 'Each heal hurts around, *$4* of it' },
     teach = { 'exori tera vis', 'Raízes de 3x3 deixam [presos] por 2,5 s. Neles, suas magias ferem 20% mais.', 'Roots of 3x3 hold for 2.5 s. Your spells hit what is [rooted] 20% harder.', { 'Raízes Errantes', 'Wandering Roots' },
         short = { 'Raízes de 3x3 deixam [presos].', 'Roots of 3x3 keep them [rooted].' }, mana = 240, cool = 16 },
     facts = { { 'skillshot/druid.lua', 'seed:mana(240)' }, { 'skillshot/druid.lua', 'seed:cooldown(16 * 1000)' }, { 'skillshot/druid.lua', 'SEED_ROOT_MS = 2500\n' }, { 'skillshot/druid.lua', 'SEED_BONUS = 1.2 ' } },
-    play = saved(function(s, v, me, foe)
+    play = function(s, v)
+        local me, foe = s:me(3, 1), s:foe(4, 1)
+        s:hp(me, 0.6)
+        s:wait(500)
+        s:cast(me, 'exura vita')
         s:fx(me, 'blue')
-        s:num(me, v[2], S.GREEN)
-        s:drain(me, 0.6)
-        s:wait(300)
+        s:drain(me, 1)
+        s:wait(350)
         s:fx(foe, 'thorns')
         s:num(foe, v[4], S.POISON)
         s:drain(foe, 0.8)
-        s:wait(900)
+        s:wait(1300)
+        s:swing(foe, me, 'blood')
+        s:drain(me, 0.25, 150)
+        s:chip('lowlife', v[1])
+        s:wait(450)
+        s:fx(me, 'blue')
+        s:num(me, v[2], S.GREEN)
+        s:drain(me, 0.55)
+        s:wait(1300)
         s:cast(me, 'exori tera vis')
         s:fx(foe, 'roots')
         s:badge(foe, 'root')
+        s:light('exori tera vis')
         s:drain(foe, 0.6)
-    end),
+        s:wait(1200)
+    end,
+    { { 'cura', 'Cada cura sua', 'Each heal of yours' }, { 'terra', '$4', 'dela fere os [colados] no curado', 'of it hurts those [beside] the healed' } },
     { when(falls('$1'), 'a cada $3 min', 'every $3 min'), heal('$2', 'da sua vida, na hora', 'of your health, at once') },
-    { { 'cura', 'Cada cura sua', 'Each heal of yours' }, { 'terra', '$4', 'dela em dano nos monstros [colados] no curado', 'of it as damage to monsters [beside] the healed' } },
     cost = { { nil, dmg('#1', 'de dano de golpes e de área', 'strike and area damage') } },
 }
 C['druid/C6'] = {
@@ -1573,13 +1653,12 @@ C['sorcerer/M1'] = {
     { { 'mira', 'A cada $1 golpes de [alvo único]', 'Every $1 [single-target] hits' }, { 'energia', '$2', 'do golpe em energia, no alvo e em volta', 'of the hit as energy, on the target and around' } },
 }
 C['sorcerer/J1'] = {
-    gist = { 'Sem escudo, até *$2* de dano', 'No shield, up to *$2* damage' },
     play = oath('noshield', 1),
+    { FULLFERVOR, dmg('$1*10') },
     { { 'noshield', 'Lute sem magic shield e sem livro', 'No magic shield and no spellbook' }, FERVOR, BROKEN },
-    { FULLFERVOR, dmg('$1', 'de dano (com 10: $2)', 'damage (at 10: $2)') },
+    tens = { [2] = 1 },
 }
 C['sorcerer/G1'] = {
-    gist = { 'Mata abaixo de *$1* de vida', 'Kills under *$1* health' },
     teach = { 'exevo gran vis', 'Diga uma vez para carregar, até 1,5 s, e outra para soltar um raio de 4 a 10 sqm.', 'Say it once to charge, up to 1.5 s, and again to release a beam of 4 to 10 sqm.', { 'Raio Arcano', 'Raio Arcano' },
         short = { 'Carregue e solte um raio de 10 sqm.', 'Charge, then release a 10 sqm beam.' }, mana = 500 },
     facts = { { 'skillshot/sorcerer.lua', 'BEAM_MANA = 500\n' }, { 'skillshot/sorcerer.lua', 'BEAM_FULL_MS = 1500\n' }, { 'skillshot/sorcerer.lua', 'BEAM_MIN_LENGTH = 4\n' }, { 'skillshot/sorcerer.lua', 'BEAM_MAX_LENGTH = 10\n' },
@@ -1606,9 +1685,9 @@ C['sorcerer/G1'] = {
         s:drain(b, 0.4)
         s:wait(1200)
     end,
-    { STRIKE, { 'execute', 'Mata', 'monstro abaixo de $1 de vida (não boss)', 'a monster under $1 health (no boss)' } },
+    { STRIKE, { 'execute', 'Mata', 'abaixo de $1 de vida (não boss)', 'under $1 health (not bosses)' } },
     { foeUnder('$3'), dmg('$2') },
-    { { 'morte', 'exori mort em alvo abaixo de 25%', 'exori mort on a target under 25%' }, dmg('+60%'), { 'area', '40% a 50%', 'do golpe a 1 sqm, se matar', 'of the hit within 1 sqm, if it kills', en = '40 to 50%' } },
+    { { 'morte', 'exori mort em alvo abaixo de 25%', 'exori mort on a target under 25%' }, dmg('+60%'), { 'area', '40% a 50%', 'a 1 sqm, se matar', 'within 1 sqm, if it kills', en = '40 to 50%' } },
     cost = { { nil, area('#1') }, { nil, crowdCost('#2', '#3') } },
 }
 C['sorcerer/C1'] = {
@@ -1690,7 +1769,6 @@ C['sorcerer/M2'] = {
     { { 'lowlife', 'Você abaixo de $3 de vida', 'You under $3 health' }, { 'risco', '$4', 'de chance', 'chance' } },
 }
 C['sorcerer/G2'] = {
-    gist = { 'Um meteoro grátis a cada *$2* UEs', 'A free meteor every *$2* UEs' },
     teach = { 'exevo meteor', 'Cai na mira depois de 1,5 s, o dobro no centro, e o chão queima por 3 s.', 'Falls at your aim after 1.5 s, double in the middle, and the ground burns for 3 s.', { 'Meteoro', 'Meteoro' },
         short = { 'Cai na mira e queima o chão.', 'Falls at your aim, burns the ground.' }, mana = 900, cool = 60 },
     facts = { { 'skillshot/skillshot.lua', 'meteor:mana(900)' }, { 'skillshot/skillshot.lua', 'meteor:cooldown(60 * 1000)' }, { 'skillshot/skillshot.lua', 'METEOR_DELAY = 1500 ' }, { 'skillshot/skillshot.lua', 'METEOR_BURN_TICKS = 3 ' } },
@@ -1718,11 +1796,11 @@ C['sorcerer/G2'] = {
         s:num(me, '-' .. v[1] .. ' s', S.FIRE)
         s:wait(1300)
     end,
+    { { 'area', 'A cada $2 [UE]s', 'Every $2 [UE]s' }, { 'fogo', '1', 'meteoro cai de graça', 'meteor falls for free' } },
     { { 'area', 'Cada [UE]', 'Each [UE]' }, { 'clock', '-$1 s', 'na recarga do Meteoro', 'on the Meteoro cooldown' } },
-    { { 'area', 'A cada $2 [UE]s', 'Every $2 [UE]s' }, { 'fogo', 'Grátis', 'um meteoro cai sozinho', 'a meteor falls by itself' } },
     { beside('$3'), area('$4') },
     cost = {
-        { nil, { 'beside', '#1', 'de dano recebido com #2 ou mais [colados]', 'damage taken with #2 or more [beside you]' } },
+        { nil, { 'beside', '#1', 'de dano recebido com #2+ [colados]', 'damage taken with #2+ [beside]' } },
         { nil, bossCost('#3'), strikeCost('#4') },
     },
 }
@@ -1771,6 +1849,7 @@ C['sorcerer/C4'] = {
     play = solo(function(s, v)
         local me, foe, b = s:me(1, 1), s:foe(4, 1), s:foe(6, 1)
         s:chip('risco', v[2])
+        s:light(v[2])
         s:wait(400)
         s:throw(me, foe, 'energy', 'energy')
         s:drain(foe, 0.7)
@@ -1789,7 +1868,6 @@ C['sorcerer/C4'] = {
     { STRIKE, { 'risco', '$2', 'de chance de um raio', 'chance of a lightning bolt' }, { 'energia', '$3', 'do golpe, em todos a $4 sqm', 'of the hit, to all in $4 sqm' } },
 }
 C['sorcerer/G3'] = {
-    gist = { 'Devolve *$1* de cada golpe', 'Gives back *$1* of each blow' },
     teach = { 'exevo vis mort', 'Puxa para o centro os monstros a 2 sqm da mira e os deixa 60% mais [lentos] por 3 s.', 'Pulls monsters within 2 sqm of your aim to the middle, 60% [slower] for 3 s.', { 'Esfera do Vazio', 'Esfera do Vazio' },
         short = { 'Puxa todos para o centro, [lentos].', 'Pulls all to the middle, [slowed].' }, mana = 400, cool = 18 },
     facts = { { 'skillshot/sorcerer.lua', 'orb:mana(400)' }, { 'skillshot/sorcerer.lua', 'orb:cooldown(18 * 1000)' }, { 'skillshot/sorcerer.lua', 'ORB_RADIUS = 2\n' }, { 'skillshot/sorcerer.lua', 'ORB_SLOW = -0.6 ' }, { 'skillshot/sorcerer.lua', 'ORB_SLOW_MS = 3000\n' } },
@@ -1869,7 +1947,6 @@ local function face(n)
 end
 
 C['fortuna/G1'] = {
-    gist = { '*$10* de crítico, e um dado', '*$10* critical, and a die' },
     play = function(s, v)
         local me, foe = s:me(3, 1), s:foe(4, 1)
         s:wait(350)
@@ -1893,7 +1970,6 @@ C['fortuna/G1'] = {
     uses = { [1] = '1', [3] = '6', [5] = '5', [7] = '1' },
 }
 C['fortuna/G2'] = {
-    gist = { 'Apanhando, até *$3* de dano em área', 'Getting hit, up to *$3* area damage' },
     play = function(s, v)
         local me, foe = s:me(3, 1), s:foe(4, 1)
         local pips = s:pips(4)
@@ -1917,15 +1993,14 @@ C['fortuna/G2'] = {
     },
 }
 C['fortuna/G3'] = {
-    gist = { 'Um de *6 efeitos* a cada $1 s', 'One of *6 effects* every $1 s' },
     -- the six, in a small table (the numbers are the server's faces, in its
     -- order; schemes_test.lua compares them)
     omens = {
         { 'omen2', '+6%', 'dano, [alvo único]', '[single-target]', 'Lobo', 'Wolf' },
         { 'omen3', '+6%', 'dano em área', 'area damage', 'Matilha', 'Pack' },
         { 'omen4', '-3%', 'dano recebido', 'damage taken', 'Casco', 'Shell' },
-        { 'omen5', '+10%', 'cura, +3% vida', 'healing, +3% life', 'Fonte', 'Spring' },
-        { 'omen6', '+4%', 'dano, sofre -2%', 'damage, -2% taken', 'Sol', 'Sun' },
+        { 'omen5', '+10%', 'cura, e +3% vida', 'healing, +3% life', 'Fonte', 'Spring' },
+        { 'omen6', '+4%', 'dano, sofre -2%', 'dealt, -2% taken', 'Sol', 'Sun' },
         { 'omen1', '-10%', 'dano', 'damage', 'Corvo', 'Crow' },
     },
     play = function(s, v)
@@ -1950,16 +2025,15 @@ C['fortuna/G3'] = {
         s:wait(1400)
         s:omen(nil)
     end,
-    { { 'risco', 'Em combate, o dado dá um [presságio]', 'In combat, a die gives an [omen]' } },
+    { { 'risco', 'Em combate, a cada $1 s', 'In combat, every $1 s' }, { 'die6', '1 de 6', '[presságios], pelo dado', '[omens], by a die', en = '1 of 6' } },
     cost = { { nil, dmg('#1', 'de dano, sempre', 'damage, always') } },
-    uses = { [1] = '15', [2] = '15' }, -- (its headline says it)
+    uses = { [2] = '15' }, -- (how long each lasts: until the next)
     usesCost = { [2] = '1', [3] = '6', [4] = '10%' }, -- (the crow's, in the table)
 }
 C['fortuna/J1'] = {
-    gist = { 'Sem poções, até *$1*10* de dano', 'No potions, up to *$1*10* damage' },
     play = oath('nopotion', 1),
+    { FULLFERVOR, dmg('$1*10') },
     { NOPOTION, FERVOR, DRANK },
-    { FULLFERVOR, dmg('$1', 'de dano (com 10: $1*10)', 'damage (at 10: $1*10)') },
     { when({ 'risco', 'O dado rola na luta', 'The die rolls in combat' }, 'a cada $2 s', 'every $2 s'), { face(6), 'Enche', 'o [Fervor]', 'your [Fervor] is filled', en = 'Full' }, { face(1), 'Zera', 'o [Fervor]', 'your [Fervor] is gone', en = 'Zero' } },
     uses = { [3] = '6', [4] = '1' },
 }
@@ -2026,7 +2100,10 @@ C['fortuna/C1'] = {
     play = planted('fortuna', 2, 1),
     { still('$2'), strike('$1') },
 }
-C['fortuna/C2'] = { { nil, critDamage('$1') } }
+C['fortuna/C2'] = {
+    play = always({ 'crit', 1 }),
+    { nil, critDamage('$1') },
+}
 C['fortuna/C3'] = {
     play = function(s, _)
         local me, foe = s:me(3, 1), s:foe(4, 1)
@@ -2043,7 +2120,10 @@ C['fortuna/C3'] = {
     { { 'risco', 'Seu dado deu $1 ou $2: rola de novo', 'Your die shows $1 or $2: rolls again' }, { 'again', '2x', 'o efeito, se repetir a face', 'the effect, if the face repeats' } },
     { nil, critDamage('$3') },
 }
-C['fortuna/C7'] = { { nil, critChance('$1') } }
+C['fortuna/C7'] = {
+    play = always({ 'crit', 1 }),
+    { nil, critChance('$1') },
+}
 C['fortuna/C4'] = {
     play = saved(function(s, v, me, foe)
         s:boom(s:around(me.x, me.y, 1, true), 'hit')
@@ -2069,8 +2149,14 @@ C['fortuna/C6'] = {
     end,
     { { face(1), 'Seu dado deu $1', 'Your die shows $1' }, { 'again', 'Rola', 'de novo, uma vez', 'again, once', en = 'Rolls' } },
 }
-C['fortuna/C8'] = { { nil, dodge('$1') } }
-C['fortuna/C9'] = { { nil, { 'armor', '$1', 'de dano recebido de monstros', 'damage taken from monsters' } } }
+C['fortuna/C8'] = {
+    play = always({ 'dodge', 1 }),
+    { nil, dodge('$1') },
+}
+C['fortuna/C9'] = {
+    play = always({ 'armor', 1, 'armor' }),
+    { nil, { 'armor', '$1', 'de dano recebido de monstros', 'damage taken from monsters' } },
+}
 
 -- ---------------------------------------------------------------- the heart
 
@@ -2092,9 +2178,18 @@ C['coracao/H1'] = {
     { nil, less('$1') },
     { beside('$2'), { 'armor', '$3', 'de dano recebido, somado', 'damage taken, on top' } },
 }
-C['coracao/H2'] = { { nil, critChance('$1'), basic('$2') } }
-C['coracao/H3'] = { { nil, heal('$1', 'na cura das suas magias', 'to your spells\' healing'), allies('$2') } }
-C['coracao/H4'] = { { nil, { 'energia', '$1', 'de dano de magias', 'spell damage' }, { 'mana', '$2', 'de mana máxima', 'maximum mana' } } }
+C['coracao/H2'] = {
+    play = always({ 'crit', 1 }, { 'hit', 2, 'basic' }),
+    { nil, critChance('$1'), basic('$2') },
+}
+C['coracao/H3'] = {
+    play = always({ 'heal', 1, 'cura' }, { 'heal', 2, 'allyheal' }),
+    { nil, heal('$1', 'na cura das suas magias', 'to your spells\' healing'), allies('$2') },
+}
+C['coracao/H4'] = {
+    play = always({ 'spell', 1 }, { 'mana', 2 }),
+    { nil, { 'energia', '$1', 'de dano de magias', 'spell damage' }, { 'mana', '$2', 'de mana máxima', 'maximum mana' } },
+}
 C['coracao/H5'] = {
     play = function(s, v)
         local me, foe = s:me(3, 1), s:foe(4, 1)
@@ -2121,6 +2216,7 @@ C['coracao/H6'] = {
 -- ---------------------------------------------------------------- the borders
 
 C['fronteira:druid-sorcerer/F1'] = {
+    play = always({ 'armor', 1, 'resist' }, { 'armor', 2, 'armor', 'bubble' }),
     { nil, { 'resist', '$1', 'de resistência a fogo, gelo, terra e energia', 'resistance to fire, ice, earth and energy' } },
     { BUBBLE, less('$2') },
 }
@@ -2175,7 +2271,10 @@ C['fronteira:fortuna-monk/F2'] = {
     end,
     { { 'beside', '$2 acertos com $1 ou mais [colados]', '$2 hits with $1 or more [beside you]' }, { 'risco', '$3', 'de chance de um golpe em volta', 'chance of a hit around' }, { 'area', '$4', 'do golpe em volta do alvo', 'of the hit around the target' } },
 }
-C['fronteira:fortuna-monk/F3'] = { { nil, dodge('$1'), critChance('$2') } }
+C['fronteira:fortuna-monk/F3'] = {
+    play = always({ 'dodge', 1 }, { 'crit', 2 }),
+    { nil, dodge('$1'), critChance('$2') },
+}
 C['fronteira:knight-paladin/F1'] = {
     play = function(s, v)
         local me, foe = s:me(3, 1), s:foe(4, 1)
@@ -2230,7 +2329,10 @@ C['fronteira:monk-knight/F2'] = {
     play = kin(1),
     { neighbours('aco', 'de aço', 'steel'), area('$1'), less('$2') },
 }
-C['fronteira:monk-knight/F3'] = { { nil, { 'skill', '$1', 'nas skills de luta e de punho', 'melee and fist skills' }, { 'resist', '$2', 'de resistência física', 'physical resistance' } } }
+C['fronteira:monk-knight/F3'] = {
+    play = always({ 'hit', 1, 'skill' }, { 'armor', 2, 'resist' }),
+    { nil, { 'skill', '$1', 'nas skills de luta e de punho', 'melee and fist skills' }, { 'resist', '$2', 'de resistência física', 'physical resistance' } },
+}
 C['fronteira:paladin-druid/F1'] = {
     play = function(s, v)
         local me, ally = s:me(1, 1), s:ally(4, 1)
@@ -2307,4 +2409,7 @@ C['fronteira:sorcerer-fortuna/F2'] = {
     end,
     { { 'spell', 'Cada magia sua', 'Each spell of yours' }, { 'risco', '$1', 'de chance de explodir em $2 s', 'chance to burst in $2 s' }, { 'energia', '$3', 'do golpe em energia, em volta do alvo', 'of the hit as energy, around the target' } },
 }
-C['fronteira:sorcerer-fortuna/F3'] = { { nil, critChance('$1'), critDamage('$2') } }
+C['fronteira:sorcerer-fortuna/F3'] = {
+    play = always({ 'crit', 1 }, { 'crit', 2 }),
+    { nil, critChance('$1'), critDamage('$2') },
+}

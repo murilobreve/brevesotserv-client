@@ -61,6 +61,75 @@ def picture(kind, rest):
     return Image.open(os.path.join(OUT, 'sigil_' + rest + '.png')).convert('RGBA')
 
 
+# brown on brown ran together at the board's size: the subject lit, the rest let
+# go (how much, and what the light is)
+LIT = {'knight_G1': (0.9, (255, 236, 214)), 'monk_G1': (0.6, (255, 226, 190))}
+
+
+def lit(art, name):
+    """darker away from the middle, brighter and warmer where it is already light"""
+    if name not in LIT:
+        return art
+    k, tone = LIT[name]
+    out = art.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            v = (0.3 * r + 0.59 * g + 0.11 * b) / 255
+            far = math.hypot(x - out.width / 2, y - out.height / 2) / (out.width / 2)
+            gain = 0.45 + 1.35 * min(1, max(0, (v - 0.18) / 0.5)) ** 1.1
+            gain *= 1.12 - 0.5 * far * far
+            gain = 1 + (gain - 1) * k
+            px[x, y] = tuple(min(255, int(c * gain * (0.75 + 0.25 * tone[i] / 255))) for i, c in enumerate((r, g, b))) + (a,)
+    return out
+
+
+def colossus():
+    """a stone fist that breaks the ground: the spell's own icon is rubble, which
+    at the board's size said nothing"""
+    n = 16
+    img = Image.new('RGBA', (32 * n, 32 * n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    def pts(p):
+        return [(x * n, y * n) for x, y in p]
+    # the light the blow throws up, from the ground
+    for k in range(40, 0, -1):
+        r = 0.55 * k
+        v = 1 - k / 40
+        d.ellipse([(16 - r) * n, (24 - r * 0.9) * n, (16 + r) * n, (24 + r * 0.9) * n], fill=(int(38 + 200 * v ** 1.5), int(14 + 96 * v ** 1.7), int(10 + 24 * v ** 2), 255))
+    d.rectangle([0, 0, 32 * n, 3 * n], fill=(38, 14, 10, 255))
+    for a in range(0, 360, 24):  # rays
+        x, y = math.cos(math.radians(a)), math.sin(math.radians(a))
+        d.polygon(pts([(16 + 7 * x - 1.1 * y, 23 + 7 * y + 1.1 * x), (16 + 21 * x, 23 + 21 * y), (16 + 7 * x + 1.1 * y, 23 + 7 * y - 1.1 * x)]), fill=(255, 150, 60, 90))
+    # the ground, cracked
+    d.polygon(pts([(0, 26), (7, 24.4), (16, 25.6), (25, 24.4), (32, 26), (32, 32), (0, 32)]), fill=(52, 40, 36, 255))
+    for p in ([(16, 25), (10, 28), (4, 28.4)], [(16, 25), (13, 29), (12, 32)], [(16, 25), (20, 28.6), (20, 32)], [(16, 25), (23, 27.4), (29, 28.6)]):
+        d.line(pts(p), fill=(255, 176, 74, 255), width=int(1.1 * n), joint='curve')
+    for x, y, r in ((4.4, 19, 1.7), (27.6, 18, 1.9), (7, 13.4, 1.2), (25.6, 12, 1.2), (2.6, 24, 1.3), (29.6, 24, 1.2)):
+        d.polygon(pts([(x - r, y + r * 0.4), (x - r * 0.2, y - r), (x + r, y - r * 0.2), (x + r * 0.3, y + r)]), fill=(150, 132, 118, 255), outline=(30, 20, 16, 255))
+    # the fist: the arm, the back of the hand, four fingers, the thumb
+    line, dark, mid, light, top = (24, 16, 14, 255), (96, 86, 84, 255), (146, 134, 128, 255), (196, 184, 174, 255), (232, 224, 214, 255)
+
+    def block(x1, y1, x2, y2, r=1.4):
+        d.rounded_rectangle([(x1 - 0.9) * n, (y1 - 0.9) * n, (x2 + 0.9) * n, (y2 + 0.9) * n], radius=int((r + 0.7) * n), fill=line)
+        d.rounded_rectangle([x1 * n, y1 * n, x2 * n, y2 * n], radius=int(r * n), fill=dark)
+        d.rounded_rectangle([x1 * n, y1 * n, (x2 - 0.9) * n, (y2 - 1.1) * n], radius=int(r * n), fill=mid)
+        d.rounded_rectangle([(x1 + 0.4) * n, (y1 + 0.4) * n, (x2 - 1.8) * n, (y1 + (y2 - y1) * 0.45) * n], radius=int(r * 0.8 * n), fill=light)
+        d.rounded_rectangle([(x1 + 0.7) * n, (y1 + 0.5) * n, (x2 - 2.6) * n, (y1 + 1.3) * n], radius=int(0.4 * n), fill=top)
+    block(11, -3, 21, 7, 0.8)
+    block(9.4, 4.4, 22.6, 7.6, 0.8)
+    block(7.6, 8.4, 24.4, 17, 2.2)
+    for i in range(4):
+        block(7.2 + 4.5 * i, 15.4, 10.9 + 4.5 * i, 23.4, 1.4)
+    block(5.6, 12.4, 9, 19, 1.5)
+    return img.resize((32, 32), Image.BOX).resize((64, 64), Image.NEAREST)
+
+
+OWN = {'knight_G2': colossus}
+
+
 def face(name, kind, rest, z, rank):
     r, rim = SIZES[z][0 if rank == 'G' else 1]
     w, h = 2 * math.ceil(r + rim) + 1, 2 * math.ceil((r + rim) * math.sqrt(3) / 2) + 1
@@ -86,7 +155,7 @@ def face(name, kind, rest, z, rank):
     d.polygon(hexa(c, (r + 0.7) * SS), fill=(14, 11, 9, 255))
     img = big.resize((w, h), Image.LANCZOS)
     # the picture, at its own pixels when the size lets it
-    art = picture(kind, rest)
+    art = OWN[name]() if name in OWN else lit(picture(kind, rest), name)
     inner = Image.new('L', big.size, 0)
     ImageDraw.Draw(inner).polygon(hexa(c, (r - 0.2) * SS), fill=255)
     inner = inner.resize((w, h), Image.LANCZOS)

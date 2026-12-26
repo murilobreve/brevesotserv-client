@@ -122,6 +122,13 @@ for _, entry in ipairs(keys) do
                 fail(key, 'number $' .. index .. ' is no longer ' .. value .. ': ' .. text)
             end
         end
+        for index, of in pairs(scheme.tens or {}) do
+            used['$' .. index] = true
+            local list = TramaScheme.numbers(text)
+            if list[index] ~= TramaScheme.times(list[of], 10) then
+                fail(key, 'number $' .. index .. ' is no longer ten times $' .. of .. ': ' .. text)
+            end
+        end
         for index, value in pairs(scheme.usesCost or {}) do
             used['#' .. index] = true
             if TramaScheme.numbers(cost)[index] ~= value then
@@ -137,16 +144,6 @@ for _, entry in ipairs(keys) do
                 end
             elseif not source(fact[1]):find(fact[2], 1, true) then
                 fail(key, fact[1] .. ' no longer says ' .. fact[2])
-            end
-        end
-        if (key:match('^%l+/[GJ]') ~= nil) ~= (scheme.gist ~= nil) then
-            fail(key, 'a big bonus has its one sentence, and only it')
-        end
-        for _, gist in ipairs(scheme.gist or {}) do
-            local said = TramaScheme.fill(gist, TramaScheme.numbers(text), {})
-            local marks = select(2, said:gsub('%*', ''))
-            if said:find('%?') or marks ~= 2 and marks ~= 4 then
-                fail(key, 'its sentence has one number or two, each between two *: ' .. said)
             end
         end
         -- the omens' table against the server's faces, in the same order

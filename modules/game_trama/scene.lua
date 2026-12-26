@@ -20,6 +20,7 @@ local K = TILE / 32 -- what the game draws at 32 is drawn this much larger
 local TOP, LEFT = 15, -28
 S.COLS, S.ROWS = 8, 3
 S.WIDTH, S.HEIGHT = 280, 142
+local LOW, HIGH = 142, 142 + 2 * TILE -- (with room on the card: more floor above and below)
 local BAR = 27 -- a life bar's width, the game's: two monsters side by side keep theirs apart
 
 local IMG = '/game_trama/images/'
@@ -72,6 +73,12 @@ local function picture(parent, image, x, y, w, h)
     local widget = new('UIWidget', parent, x, y, w, h or w)
     widget:setImageSource(image)
     return widget
+end
+
+-- how tall the stage is on this card: the squares of the plays stay in the middle
+function S.setHeight(height)
+    S.HEIGHT = math.max(LOW, math.min(HIGH, height or LOW))
+    TOP = 15 + math.floor((S.HEIGHT - LOW) / 2)
 end
 
 local function px(x)
@@ -147,6 +154,14 @@ P.__index = P
 
 function P:wait(ms)
     coroutine.yield(ms)
+end
+
+-- the card's line that is being played: its number, its spell's words or its
+-- condition's picture (numbers, casts, corners and badges say it themselves)
+function P:light(what)
+    if self.values and self.values.light then
+        self.values.light(what)
+    end
 end
 
 local function actor(s, outfit, x, y, dir, bar)
@@ -272,6 +287,7 @@ end
 
 -- a small picture over an actor's head, until unbadge: what is on him
 function P:badge(a, name)
+    self:light(name)
     local badge = picture(self.top, S.icon(name), 0, 0, 18)
     badge.name = name
     table.insert(a.badges, badge)
@@ -349,6 +365,7 @@ end
 -- a number that rises from an actor or a square
 -- (`icon`: what the number is of, where two could be mistaken)
 function P:num(at, text, colour, icon)
+    self:light(text)
     local label = g_ui.createWidget('UILabel', self.top)
     label:setPhantom(true)
     label:setFocusable(false)
@@ -399,6 +416,7 @@ end
 
 -- the words of a spell over the head of who says them, as the game shows them
 function P:cast(a, words)
+    self:light(words)
     local label = g_ui.createWidget('UILabel', self.top)
     label:setPhantom(true)
     label:setFocusable(false)
@@ -474,6 +492,7 @@ function P:chip(name, text)
     if not name then
         return
     end
+    self:light(name)
     local chip = new('UIWidget', self.top, 0, 3, 10, 18)
     chip:setBackgroundColor('#000000b0')
     picture(chip, S.icon(name), 3, 1, 16)
@@ -553,23 +572,34 @@ function P:icon(x, y, name, size)
     return picture(self.top, S.icon(name), px(x) + (TILE - size) / 2, py(y) + (TILE - size) / 2, size)
 end
 
+-- a type's picture on a hexagon's corner, on a dark disc of its own: over a
+-- bonus with the same picture the two ran together
+local function corner(hex, tag)
+    local x = 27 * hex.k + 3 * (hex.k - 1)
+    picture(hex, IMG .. 'scene_disc', x, 0, 20)
+    picture(hex, tag, x + 3, 3, 14)
+end
+
 -- the bonus among its neighbours, as on his board: v.near = { { icon, clip,
 -- counts, on }... } from trama.lua, the middle one first (side 0 to 5 the
 -- rest). Returns the neighbours' plates.
 local HEX = 23
-function P:hexes(near)
+function P:hexes(near, large)
+    local k = large and S.HEIGHT >= 200 and 1.2 or 1
+    local HEX = HEX * k
     local group = new('UIWidget', self.top, 0, 0, S.WIDTH, S.HEIGHT)
     group:setBackgroundColor('#14110fd0')
     self.board = group
     local cx, cy = 82, S.HEIGHT / 2
     local list = {}
     local function plate(x, y, info)
-        local hex = picture(group, IMG .. 'scene_hex', x - 23, y - 21, 47, 43)
-        hex.lit = picture(hex, IMG .. 'scene_hex_lit', 0, 0, 47, 43)
+        local hex = picture(group, IMG .. 'scene_hex', x - 23 * k, y - 21 * k, 47 * k, 43 * k)
+        hex.k = k
+        hex.lit = picture(hex, IMG .. 'scene_hex_lit', 0, 0, 47 * k, 43 * k)
         hex.lit:hide()
         if info and info.icon then
             -- (one with a picture of its own fills its hexagon)
-            hex.icon = info.face and picture(hex, info.icon, 4, 4, 39, 35) or picture(hex, info.icon, 12, 10, 23, 23)
+            hex.icon = info.face and picture(hex, info.icon, 4 * k, 4 * k, 39 * k, 35 * k) or picture(hex, info.icon, 12 * k, 10 * k, 23 * k, 23 * k)
             if info.clip and not info.face then
                 hex.icon:setImageClip(torect(info.clip))
             end
@@ -577,7 +607,7 @@ function P:hexes(near)
         end
         -- (which of them would count, before any is on)
         if info and info.counts and not info.on and self.values and self.values.kin then
-            picture(hex, self.values.kin, 28, 3, 16)
+            corner(hex, self.values.kin)
         end
         return hex
     end
@@ -609,7 +639,7 @@ function P:lightHex(hex, colour, cross, tag)
         picture(hex, S.icon('blocked'), 14, 12, 18)
     end
     if tag then
-        picture(hex, tag, 28, 3, 16)
+        corner(hex, tag)
     end
 end
 
@@ -642,7 +672,7 @@ function P:count(n, each)
     if self.sum then
         self.sum:destroy()
     end
-    self.sum = new('UIWidget', self.board or self.top, 166, S.HEIGHT / 2 - 24, S.WIDTH - 166, 60)
+    self.sum = new('UIWidget', self.board or self.top, 172, S.HEIGHT / 2 - 24, S.WIDTH - 172, 60)
     line(self.sum, 0, 0, TramaScheme.times(each, n), nil, n > 0 and S.WHITE or '#ff9a5a')
     if n > 0 then
         line(self.sum, 0, 28, n .. ' x ' .. each, 'verdana-11px-antialised', '#cac6c0')
@@ -661,7 +691,7 @@ end
 
 -- beside the board: it works like this, or it does not
 function P:verdict(works)
-    local group = new('UIWidget', self.board or self.top, 146, S.HEIGHT / 2 - 12, S.WIDTH - 146, 24)
+    local group = new('UIWidget', self.board or self.top, 152, S.HEIGHT / 2 - 12, S.WIDTH - 146, 24)
     picture(group, S.icon(works and 'on' or 'blocked'), 0, 0, 24)
     local label = g_ui.createWidget('UILabel', group)
     label:setPhantom(true)
@@ -729,11 +759,12 @@ start = function(play, values)
     end
     run.s = s
     run.co = coroutine.create(play)
+    s:light('')
     resume()
 end
 
 function S.floor(widget)
-    for y = -1, S.ROWS - 1 do
+    for y = -2, S.ROWS do
         for x = -1, S.COLS do
             local tile = new('UIItem', widget, px(x), py(y), TILE, TILE)
             tile:setItemId(FLOOR)

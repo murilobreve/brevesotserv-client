@@ -242,11 +242,9 @@ def beside0(p):
 
 
 @pic
-def alone(p):
-    for i in range(6):
-        a = math.radians(30 + 60 * i)
-        hexa(p, 16 + 10.6 * math.cos(a), 16 + 10.6 * math.sin(a), 5, None, (92, 88, 82, 255), 1.2)
-    hexa(p, 16, 16, 5.6, GOLD)
+def alone(p):  # lit by itself: nothing on round it
+    hexa(p, 16, 16, 13.4, None, (150, 146, 138, 255), 1.8)
+    hexa(p, 16, 16, 7, GOLD)
 
 
 @pic
@@ -538,19 +536,89 @@ def small_dice():
         save(p, 'die%d' % face)
 
 
-OMEN_X = 18 * 9  # the sheet's eighteen others come first
 
 
-def omens():
-    """pic_omen1 to pic_omen6: the state bar's own six (game_ascensao's
-    estados.png, drawn by build_art.py), three times as large"""
-    sheet = Image.open(os.path.join(HERE, '..', '..', 'modules', 'game_ascensao', 'images', 'estados.png')).convert('RGBA')
-    for n in range(6):
-        x = OMEN_X + n * 9
-        icon = sheet.crop((x, 0, x + 9, 9)).resize((27, 27), Image.NEAREST)
-        img = Image.new('RGBA', (N, N), (0, 0, 0, 0))
-        img.alpha_composite(icon, (2, 2))
-        img.save(os.path.join(OUT, 'pic_omen%d.png' % (n + 1)))
+@pic
+def always(p):  # nothing to do for it: it holds all the time
+    for cx in (9.4, 22.6):
+        p.ring(cx, 16, 7.4, GREEN, 3.4)
+
+
+def disc():
+    """scene_disc: what a type's picture stands on over a hexagon, 40x40"""
+    size = 40 * SS
+    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    ImageDraw.Draw(img).ellipse([SS, SS, size - SS, size - SS], fill=(18, 16, 15, 255), outline=(150, 146, 138, 255), width=2 * SS)
+    img.resize((40, 40), Image.LANCZOS).save(os.path.join(OUT, 'scene_disc.png'))
+
+
+def wolf(p, cx, cy, k, fur=(158, 164, 176, 255), dark=(96, 102, 116, 255)):
+    """a wolf's head from the front, `k` times 16 px half wide"""
+    def at(points):
+        return [(cx + x * k, cy + y * k) for x, y in points]
+    p.poly(at([(-11, -13), (-3.4, -7), (3.4, -7), (11, -13), (12.6, 0), (6.4, 8), (2.6, 13), (-2.6, 13), (-6.4, 8), (-12.6, 0)]), fur)
+    p.poly(at([(-9.6, -9.4), (-5.2, -5.6), (-9.6, -2.6)]), dark)
+    p.poly(at([(9.6, -9.4), (5.2, -5.6), (9.6, -2.6)]), dark)
+    p.poly(at([(-12.6, 0), (-6.6, 2.6), (-4, 9.4), (-6.4, 8)]), (226, 228, 232, 255))
+    p.poly(at([(12.6, 0), (6.6, 2.6), (4, 9.4), (6.4, 8)]), (226, 228, 232, 255))
+    p.poly(at([(-2.6, 13), (-3.4, 5), (0, 1), (3.4, 5), (2.6, 13)]), (212, 214, 220, 255))
+    p.poly(at([(0, -7), (3, -1), (0, 2.6), (-3, -1)]), dark)
+    p.poly(at([(-7.6, -1.6), (-2.6, 1.2), (-6.2, 2)]), GOLD)
+    p.poly(at([(7.6, -1.6), (2.6, 1.2), (6.2, 2)]), GOLD)
+    p.poly(at([(-2.4, 8.6), (2.4, 8.6), (0, 11.6)]), DARK)
+
+
+@pic
+def omen2(p):  # the wolf
+    wolf(p, 16, 16, 1.12)
+
+
+@pic
+def omen3(p):  # the pack
+    wolf(p, 8.6, 11.4, 0.62, (112, 118, 132, 255), (70, 76, 90, 255))
+    wolf(p, 23.4, 11.4, 0.62, (112, 118, 132, 255), (70, 76, 90, 255))
+    wolf(p, 16, 19.6, 0.8)
+
+
+@pic
+def omen4(p):  # the shell
+    p.dot(27.2, 21, 3, (134, 168, 92, 255))
+    p.box(6, 22, 10.4, 27, (134, 168, 92, 255), 1.6)
+    p.box(19.6, 22, 24, 27, (134, 168, 92, 255), 1.6)
+    p.d.pieslice([3 * SS, 5 * SS, 27 * SS, 41 * SS], 180, 360, fill=(150, 96, 50, 255))
+    p.box(2, 21, 28, 24.4, (108, 66, 34, 255), 1.6)
+    for points in (((11, 9.4), (19, 9.4), (21, 15), (15, 19.6), (9, 15)), ((8.6, 11), (7.4, 15.6), (12.4, 20), (4.6, 20)), ((21.4, 11), (22.6, 15.6), (17.6, 20), (25.4, 20))):
+        p.poly(points, (206, 146, 84, 255))
+
+
+@pic
+def omen5(p):  # the spring
+    p.dot(16, 19, 9.4, (74, 146, 240, 255))
+    p.poly([(16, 1.6), (24.4, 15), (7.6, 15)], (74, 146, 240, 255))
+    p.arc(16, 18.6, 6, 100, 190, (196, 226, 255, 255), 2.4)
+    p.dot(19.4, 14.6, 1.6, (196, 226, 255, 255))
+
+
+@pic
+def omen6(p):  # the sun
+    for i in range(8):
+        a = math.radians(45 * i)
+        x, y = math.cos(a), math.sin(a)
+        p.poly([(16 + 15 * x, 16 + 15 * y), (16 + 9 * x - 3 * y, 16 + 9 * y + 3 * x), (16 + 9 * x + 3 * y, 16 + 9 * y - 3 * x)], ORANGE)
+    p.dot(16, 16, 8.4, GOLD)
+    p.dot(14.2, 14, 4.2, (255, 232, 160, 255))
+
+
+@pic
+def omen1(p):  # the crow
+    body, wing = (74, 68, 96, 255), (46, 42, 62, 255)
+    p.poly([(20.6, 6.6), (29.6, 9.6), (21, 11.6)], GOLD)
+    p.dot(18, 9.4, 6, body)
+    p.poly([(12.4, 8), (23.6, 11), (22, 20), (15, 25), (2, 29), (7, 20)], body)
+    p.poly([(12, 13), (19, 15), (15.6, 21.6), (3.4, 26.6)], wing)
+    p.line([(17, 23.4), (17, 28.6)], GOLD, 1.6)
+    p.line([(12.8, 25), (12.8, 29.6)], GOLD, 1.6)
+    p.dot(19.8, 8.4, 1.5, (255, 96, 84, 255))
 
 
 def hex_scene():
@@ -605,7 +673,7 @@ def main():
     bubble_scene()
     die_scene()
     small_dice()
-    omens()
+    disc()
     hex_scene()
     key_scene()
     plate_scene()

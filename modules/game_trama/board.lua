@@ -162,6 +162,7 @@ local layers = {} -- parents in draw order
 local cellW = {} -- cell id -> its plate
 local ringW = {} -- cell id -> its ring (the glow of an awake cell)
 local glowW = {} -- cell id -> its halo
+local ghostW = {} -- the stones past the rim: { widget, lx, ly }
 local knotW = {} -- knot id -> its stud
 local edgeW = {} -- edge -> its thread
 local emblems = {}
@@ -273,7 +274,7 @@ local function destroyAll()
             layer:destroy()
         end
     end
-    layers, cellW, ringW, glowW, knotW, edgeW, emblems = {}, {}, {}, {}, {}, {}, {}
+    layers, cellW, ringW, glowW, knotW, edgeW, emblems, ghostW = {}, {}, {}, {}, {}, {}, {}, {}
     hoverCell, hoverKnot = nil, nil
 end
 
@@ -310,6 +311,33 @@ local function edgeShape(edge)
         dir = 'd2'
     end
     return dir, a, b
+end
+
+-- stones past the rim, two rows of them, going out into the dark: the board
+-- ends as if it went on, not in a black hole
+local AROUND = { { 0, 2 }, { 0, -2 }, { 3, 1 }, { 3, -1 }, { -3, 1 }, { -3, -1 } }
+local function makeGhosts()
+    local taken, rim = {}, {}
+    for _, cell in ipairs(board.cellList) do
+        taken[cell.lx .. ',' .. cell.ly] = true
+        table.insert(rim, cell)
+    end
+    for _, light in ipairs({ 0.34, 0.14 }) do
+        local out = {}
+        for _, each in ipairs(rim) do
+            for _, step in ipairs(AROUND) do
+                local lx, ly = each.lx + step[1], each.ly + step[2]
+                if not taken[lx .. ',' .. ly] then
+                    taken[lx .. ',' .. ly] = true
+                    local widget = newWidget(layers.emblems)
+                    widget:setOpacity(light)
+                    table.insert(ghostW, { widget = widget, lx = lx, ly = ly })
+                    table.insert(out, { lx = lx, ly = ly })
+                end
+            end
+        end
+        rim = out
+    end
 end
 
 local function makeCell(cell)
@@ -378,7 +406,9 @@ local function makeEmblems()
             name:setText(B.sectorName and B.sectorName(sector) or '')
             name:setTextAutoResize(true)
             name:breakAnchors()
-            name:addAnchor(AnchorTop, 'parent', AnchorBottom)
+            -- (on the side away from the board, which would cover it)
+            local above = entry.cell.y < 0 and math.abs(entry.cell.y) > math.abs(entry.cell.x)
+            name:addAnchor(above and AnchorBottom or AnchorTop, 'parent', above and AnchorTop or AnchorBottom)
             name:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
             local len = math.sqrt(entry.d)
             emblems[sector] = { widget = widget, x = entry.cell.x * (len + 1.75) / len, y = entry.cell.y * (len + 1.75) / len }
@@ -399,6 +429,7 @@ function B.setBoard(newBoard)
         layer:setId('trama_' .. name)
         layers[name] = layer
     end
+    makeGhosts()
     makeEmblems()
     for _, cell in ipairs(board.cellList) do
         makeCell(cell)
@@ -494,6 +525,11 @@ function B.layout()
     canvas:setSize({ width = cw, height = ch })
     local z = Z()
     local icon = iconSize()
+    for _, ghost in ipairs(ghostW) do
+        local x, y, w, h = cellBox(ghost)
+        setBox(ghost.widget, x, y, w, h)
+        ghost.widget:setImageSource(art('plate_campo'))
+    end
     for _, cell in ipairs(board.cellList) do
         local x, y, w, h = cellBox(cell)
         local widget = cellW[cell.id]
@@ -686,24 +722,6 @@ function B.paint(newView)
             opacity = math.min(opacity, 0.16)
         end
         setCellOpacity(widget, opacity)
-        -- a type looked for: its small picture on the ones that have it,
-        -- since most show another; what is on lends it no light
-        local tagged = view.filterIcon and filter and filter[cell.id] and not other and view.filterIcon ~= B.iconOf(cell)
-        if tagged and not widget.tag then
-            widget.tag = newWidget(widget, view.filterIcon)
-            widget.tag:breakAnchors()
-            widget.tag:addAnchor(AnchorBottom, 'parent', AnchorBottom)
-            widget.tag:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-        end
-        if widget.tag then
-            widget.tag:setVisible(tagged and true or false)
-            if tagged then
-                local side = math.max(12, math.floor(R() * 0.42))
-                widget.tag:setImageSource(view.filterIcon)
-                widget.tag:setSize({ width = side, height = side })
-                widget.tag:setMarginBottom(math.floor(R() * 0.1))
-            end
-        end
         -- (what is on lends it no light; the ones still off are what he looks
         -- for: a white ring round them)
         ring:setImageColor(widget.color)
