@@ -518,6 +518,8 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_window", "getMousePosition", &PlatformWindow::getMousePosition, &g_window);
     g_lua.bindSingletonFunction("g_window", "getKeyboardModifiers", &PlatformWindow::getKeyboardModifiers, &g_window);
     g_lua.bindSingletonFunction("g_window", "isKeyPressed", &PlatformWindow::isKeyPressed, &g_window);
+    g_lua.bindSingletonFunction("g_window", "isNumLockOn", &PlatformWindow::isNumLockOn, &g_window);
+    g_lua.bindSingletonFunction("g_window", "isTouch", &PlatformWindow::isTouch, &g_window);
     g_lua.bindSingletonFunction("g_window", "isMouseButtonPressed", &PlatformWindow::isMouseButtonPressed, &g_window);
     g_lua.bindSingletonFunction("g_window", "isVisible", &PlatformWindow::isVisible, &g_window);
     g_lua.bindSingletonFunction("g_window", "isFullscreen", &PlatformWindow::isFullscreen, &g_window);

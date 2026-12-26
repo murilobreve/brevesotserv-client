@@ -725,19 +725,23 @@ function presetOption(widget, key, value, force)
     end
 end
 
--- Tibia's Ctrl+J: the next set of hotkeys, the options closed
+-- Tibia's Ctrl+J: the next set of the action bar, the options closed. From the
+-- set of this character, its vocation's: Keybind.currentPreset is the first of
+-- the list for everyone, and the first press took a paladin to the knight's. The
+-- keys of the windows stay: the ones the player changed are in the set of the
+-- options, and going round the sets would leave them behind.
 function nextHotkeyPreset()
-    local index = table.find(Keybind.presets, Keybind.currentPreset)
-    local name = Keybind.presets[(index or 0) % #Keybind.presets + 1]
-    if not g_game.isOnline() or not name or name == Keybind.currentPreset then
+    local bar = modules.game_actionbar
+    if not g_game.isOnline() or not bar or not bar.selectHotkeySet or not bar.ApiJson then
         return
     end
-    Keybind.selectPreset(name)
-    panels.keybindsPanel.presets.list:setCurrentOption(name, true)
-    if modules.game_actionbar and modules.game_actionbar.selectHotkeySet then
-        modules.game_actionbar.selectHotkeySet(name)
+    local current = bar.ApiJson.getCurrentHotkeySetName()
+    local index = table.find(Keybind.presets, current)
+    -- (a set out of the list would have no way back)
+    local name = index and Keybind.presets[index % #Keybind.presets + 1]
+    if not name or name == current or not bar.selectHotkeySet(name) then
+        return
     end
-    updateKeybinds()
     modules.game_textmessage.displayGameMessage(tr('Hotkeys: %s', name))
 end
 

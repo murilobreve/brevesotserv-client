@@ -131,6 +131,12 @@ public:
 
     bool vsyncEnabled() const { return m_vsync; }
 
+    // The numeric keypad types numbers now. Only the browser says so: elsewhere its keys
+    // come as unknown ones then, and reach nothing but the text (win32window.cpp).
+    virtual bool isNumLockOn() { return false; }
+    // the click being handled is a finger's, that has no right button
+    virtual bool isTouch() { return false; }
+
     // The light mode (graphics/softgl.h). What the player chose for it: 0 the client
     // decides, 1 always, 2 never; -1 where there is none. It is looked at before the
     // window is made, so a change is for the next time the client opens.

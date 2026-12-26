@@ -135,6 +135,7 @@ locale = {
     ["Scroll East"] = "Mover o mapa para a direita",
     ["Scroll South"] = "Mover o mapa para baixo",
     ["Scroll West"] = "Mover o mapa para a esquerda",
+    ["NumLock is on: the numbers write in the chat. Turn it off to walk."] = "NumLock ligado: os números escrevem no chat. Desligue para andar.",
     ["The right mouse button attacks."] = "O botão direito do mouse ataca.",
     ["Screen Messages:"] = "Textos na tela:",
     ["Change place"] = "Mudar o lugar",

@@ -38,6 +38,8 @@ class BrowserWindow : public PlatformWindow
 public:
     BrowserWindow();
 
+    bool isNumLockOn() override { return m_numLock; }
+    bool isTouch() override { return m_usingTouch && m_touchTimer.ticksElapsed() < 1000; }
     void init() override;
     void terminate() override;
 
@@ -99,6 +101,7 @@ private:
     double m_touchStart{ -1 }; // when the finger went down, in the page's time; -1 once it moved
     uint32_t m_buttonsDown{ 0 }; // pressed on the game (as the browser says it, ahead of the queue)
     bool m_mac = false;
+    bool m_numLock = false; // as the last key of the numeric keypad told
     // on a Mac the commands are Cmd's (Cmd+C, Cmd+V): for the game it is Ctrl
     bool isCommand(const bool metaKey) const { return m_mac && metaKey; }
     int getModifiers(const EmscriptenMouseEvent* mouseEvent) const;

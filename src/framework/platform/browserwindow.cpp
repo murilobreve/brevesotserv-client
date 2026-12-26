@@ -630,6 +630,10 @@ void BrowserWindow::handleKeyboardCallback(int eventType, const EmscriptenKeyboa
         if (!keyboardEvent->shiftKey) processKeyUp(Fw::KeyShift);
         if (!keyboardEvent->metaKey) processKeyUp(Fw::KeyMeta);
     }
+    // A Mac has no NumLock: its keypad always types the number, and walks as before
+    if (eventType == EMSCRIPTEN_EVENT_KEYDOWN && std::strncmp(keyboardEvent->code, "Numpad", 6) == 0
+        && keyboardEvent->code[6] >= '0' && keyboardEvent->code[6] <= '9')
+        m_numLock = !m_mac && keyboardEvent->key[0] == keyboardEvent->code[6] && keyboardEvent->key[1] == 0;
     if (eventType == EMSCRIPTEN_EVENT_KEYPRESS) {
         if (m_onInputEvent && keyboardEvent->key[0] && number_of_characters_in_utf8_string(keyboardEvent->key) == 1) {
             // the browser gives the letter in UTF-8 ("á" is C3 A1); the client
