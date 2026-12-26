@@ -59,8 +59,12 @@ struct FreeRegion
         return (y != other.y) ? (y < other.y) : (x < other.x);
     }
 
-    bool canFit(int texWidth, int texHeight) const {
-        return width >= texWidth && height >= texHeight;
+    // how far the first multiple of `grid` is from this region's corner
+    int offsetX(int grid) const { return (grid - x % grid) % grid; }
+    int offsetY(int grid) const { return (grid - y % grid) % grid; }
+
+    bool canFit(int texWidth, int texHeight, int grid) const {
+        return width >= offsetX(grid) + texWidth && height >= offsetY(grid) + texHeight;
     }
 };
 
@@ -107,11 +111,11 @@ private:
     // the size of a layer: the atlas's, or a smaller one for smooth textures
     Size layerSize(bool smooth) const;
 
-    std::optional<FreeRegion> findBestRegion(int width, int height, bool smooth) {
+    std::optional<FreeRegion> findBestRegion(int width, int height, int grid, bool smooth) {
         auto sizeIt = m_filterGroups[smooth].freeRegionsBySize.lower_bound(width * height);
         while (sizeIt != m_filterGroups[smooth].freeRegionsBySize.end()) {
             for (const auto& region : sizeIt->second) {
-                if (region.canFit(width, height)) {
+                if (region.canFit(width, height, grid)) {
                     return region;
                 }
             }
@@ -120,7 +124,9 @@ private:
         return std::nullopt;
     }
 
-    void splitRegion(const FreeRegion& region, int width, int height, bool smooth) {
+    // takes width x height out of the region, at the first multiple of `grid`,
+    // gives back what is left round it and returns where it is
+    FreeRegion splitRegion(const FreeRegion& region, int width, int height, int grid, bool smooth) {
         m_filterGroups[smooth].freeRegions.erase(region);
         m_filterGroups[smooth].freeRegionsBySize[region.width * region.height].erase(region);
 
@@ -132,9 +138,16 @@ private:
             }
         };
 
-        insertRegion(region.x + width, region.y, region.width - width, height);
-        insertRegion(region.x, region.y + height, width, region.height - height);
-        insertRegion(region.x + width, region.y + height, region.width - width, region.height - height);
+        const int left = region.offsetX(grid), top = region.offsetY(grid);
+        const FreeRegion used = { region.x + left, region.y + top, region.width - left, region.height - top, region.layer };
+
+        insertRegion(region.x, region.y, region.width, top);
+        insertRegion(region.x, used.y, left, used.height);
+        insertRegion(used.x + width, used.y, used.width - width, height);
+        insertRegion(used.x, used.y + height, width, used.height - height);
+        insertRegion(used.x + width, used.y + height, used.width - width, used.height - height);
+
+        return { used.x, used.y, width, height, region.layer };
     }
 
     Fw::TextureAtlasType m_type;

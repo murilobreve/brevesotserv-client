@@ -43,6 +43,14 @@ static constexpr int MIN_PADDED_ATLAS_TEXTURE_SIZE = 4 + SMOOTH_PADDING * 2;
 // are made when they are needed.
 static constexpr int SMOOTH_LAYER_SIZE = 2048;
 
+// Side of a sprite (in pixels). The shaders of the rare items
+// (modules/game_shaders, rarity_doll.frag) find the sprite a pixel belongs to
+// by counting in multiples of it. The atlas of the windows also holds pictures
+// of any size, which pushed the sprites after them off that count: an item came
+// out in four pieces, each painted by a different neighbour. So what is made of
+// whole sprites always starts at a multiple of it.
+static constexpr int SPRITE_GRID = 32;
+
 Size TextureAtlas::layerSize(bool smooth) const {
     if (!smooth)
         return m_size;
@@ -130,14 +138,16 @@ void TextureAtlas::addTexture(const TexturePtr& texture) {
     const int paddedWidth = textureWidth + padding * 2;
     const int paddedHeight = textureHeight + padding * 2;
 
-    auto bestRegion = findBestRegion(paddedWidth, paddedHeight, texture->isSmooth());
+    const bool sprites = padding == 0 && textureWidth % SPRITE_GRID == 0 && textureHeight % SPRITE_GRID == 0;
+    const int grid = sprites ? SPRITE_GRID : 1;
+
+    auto bestRegion = findBestRegion(paddedWidth, paddedHeight, grid, texture->isSmooth());
     if (!bestRegion) {
         createNewLayer(texture->isSmooth());
         return addTexture(texture);
     }
 
-    FreeRegion region = *bestRegion;
-    splitRegion(region, paddedWidth, paddedHeight, texture->isSmooth());
+    const FreeRegion region = splitRegion(*bestRegion, paddedWidth, paddedHeight, grid, texture->isSmooth());
 
     auto regionInfo = std::make_unique<AtlasRegion>(
         textureId,
