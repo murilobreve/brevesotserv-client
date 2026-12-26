@@ -309,7 +309,11 @@ bool SpriteAppearances::loadSpriteSheet(const SpriteSheetPtr& sheet) const
             dictionarySize += fin->getU8() << (i * 8);
         }
 
-        options.dict_size = dictionarySize;
+        // (it says 16 or 32 MB, and each thread that decodes one asked for that
+        // much: a dozen threads at once, on entering a new place, took a third
+        // of a phone's memory. It never looks back further than what it wrote.)
+        options.dict_size = std::min<uint32_t>(dictionarySize, 1 << 20);
+        static_assert(LZMA_UNCOMPRESSED_SIZE <= 1 << 20);
 
         fin->skip(8); // cip compressed size
 
