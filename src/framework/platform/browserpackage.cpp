@@ -50,6 +50,11 @@
 #ifndef BROWSER_PACKAGE_RAW_MS
 #define BROWSER_PACKAGE_RAW_MS 20000
 #endif
+// how long the pictures and sounds stay (42 MB, most of them of windows nobody
+// has open) after the last one was read, when the browser's disk has them too
+#ifndef BROWSER_PACKAGE_IDLE_MS
+#define BROWSER_PACKAGE_IDLE_MS (3 * 60 * 1000)
+#endif
 
 BrowserPackage g_browserPackage;
 
@@ -233,6 +238,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE void mythos_data_block(const uint32_t index, uin
     g_browserPackage.onBlock(index, bytes, size, method, temporary);
 }
 
+extern "C" EMSCRIPTEN_KEEPALIVE void mythos_data_stored(const uint32_t index) { g_browserPackage.onBlockStored(index); }
+
 extern "C" EMSCRIPTEN_KEEPALIVE void mythos_data_gone(const uint32_t index) { g_browserPackage.onBlockGone(index); }
 
 // how many blocks the package has, before the game starts
@@ -272,6 +279,12 @@ void BrowserPackage::onBlock(const uint32_t index, uint8_t* bytes, const uint32_
         block.state.store(Block::Here, std::memory_order_release);
     }
     emscripten_futex_wake(&block.state, INT_MAX);
+}
+
+void BrowserPackage::onBlockStored(const uint32_t index)
+{
+    if (index < m_blockCount)
+        m_blocks[index].stored = true;
 }
 
 void BrowserPackage::onBlockGone(const uint32_t index)
@@ -681,8 +694,11 @@ void BrowserPackage::freeUnused()
         if (block.temporary) {
             temporary.emplace_back(&block);
             used += block.packedSize;
-        } else if (block.raw && block.method != METHOD_STORED && now - block.lastUse > BROWSER_PACKAGE_RAW_MS) {
-            block.raw = nullptr;
+        } else if (block.method != METHOD_STORED) {
+            if (block.raw && now - block.lastUse > BROWSER_PACKAGE_RAW_MS)
+                block.raw = nullptr;
+        } else if (block.stored && now - block.lastUse > BROWSER_PACKAGE_IDLE_MS) {
+            forget(block);
         }
     }
     if (used <= BROWSER_PACKAGE_TEMPORARY_BYTES)
@@ -694,11 +710,17 @@ void BrowserPackage::freeUnused()
         if (used <= BROWSER_PACKAGE_TEMPORARY_BYTES)
             break;
         used -= block->packedSize;
-        block->state.store(Block::Absent, std::memory_order_release);
-        block->asked = false;
-        block->raw = nullptr;
-        block->packed = nullptr;
+        forget(*block);
     }
+}
+
+// who reads it next asks the page for it again. Under m_blocksMutex
+void BrowserPackage::forget(Block& block)
+{
+    block.state.store(Block::Absent, std::memory_order_release);
+    block.asked = false;
+    block.raw = nullptr;
+    block.packed = nullptr;
 }
 
 #endif
