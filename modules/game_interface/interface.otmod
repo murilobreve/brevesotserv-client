@@ -61,6 +61,7 @@ Module
     - game_itemcard
     - game_feedback
     - game_updatenotes
+    - game_promotion
     - game_partyminimap
     - game_voice
     - game_skillshot
