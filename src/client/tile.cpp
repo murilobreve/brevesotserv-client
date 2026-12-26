@@ -185,8 +185,9 @@ void Tile::drawCreature(const MapPosInfo& mapRect, const Point& dest, const int 
 
     g_drawPool.setDrawOrder(DrawOrder::THIRD);
     for (const auto& creature : m_walkingCreatures) {
-        // already drawn by this point
-        if (creature->getDirection() == Otc::Direction::NorthEast || creature->getDirection() == Otc::Direction::SouthWest)
+        // already drawn by this point (its light is not: draw() only draws the picture,
+        // and the player's own light went out in the middle of these two diagonals)
+        if (flags != Otc::DrawLights && (creature->getDirection() == Otc::Direction::NorthEast || creature->getDirection() == Otc::Direction::SouthWest))
             if (creature->getLastStepToPosition() != getPosition())
                 continue;
 
