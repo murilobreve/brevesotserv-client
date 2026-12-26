@@ -4,7 +4,7 @@
         <player>.png of each (painted as sheet_prompts/football_kit.txt says) -> paperdoll_atelier/painted/k_<player>.plate.png
     python3 tools/spriter/football_kits.py --pb2 <dir> show <out.png> [<player> ...]
         players in their ways and steps
-    python3 tools/spriter/football_kits.py --pb2 <dir> build <server>/data/items/appearances.dat
+    python3 tools/spriter/football_kits.py --pb2 <dir> build <server>/data/items/appearances.dat [<player> ...]
         the outfits into data/things/custom and the server's appearances
 
 The figure is used as it was painted, head, hair, skin and all: laid over the paper doll's own body it lost its shape (the
@@ -29,6 +29,7 @@ PLAYERS = [team + str(n) for team in TEAMS for n in (1, 2, 3)] + ["goleiro1", "g
 # who sits at the card tables with a player, and the poker's two dealers (the server's npc/truco_regulars.lua and
 # npc/poker_people.lua): the same pipeline, painted as sheet_prompts/card_people.txt says. After the players: 4738 on
 FOLK = ["dealer1", "dealer2", "poker1", "poker2", "poker3", "poker4", "poker5", "truco1", "truco2", "truco3"]
+FOLK += ["elias"]  # 4748, the scientist of the temple (the server's npc/doutor_elias.lua), sheet_prompts/scientist.txt
 PLAYERS += FOLK
 
 
@@ -77,7 +78,7 @@ def show(path, names):
     out.save(path)
 
 
-def build(server_dat, pb2):
+def build(server_dat, pb2, names):
     from pack_outfits import register_on_server, replace_outfits
 
     pack = os.path.join(kit.CLIENT, "data", "things", "custom")
@@ -89,6 +90,7 @@ def build(server_dat, pb2):
             "frames": {pose: (frame(name, pose), blank) for pose in kit.POSES},
         }
         for index, name in enumerate(PLAYERS)
+        if name in names
     ]
     print("new sprites:", replace_outfits(pack, pb2, outfits))
     register_on_server(server_dat, pb2, pack, [outfit["id"] for outfit in outfits])
@@ -107,7 +109,7 @@ def main():
     elif args.command == "show":
         show(args.path, args.names or PLAYERS)
     else:
-        build(args.path, args.pb2)
+        build(args.path, args.pb2, args.names or PLAYERS)
 
 
 if __name__ == "__main__":
