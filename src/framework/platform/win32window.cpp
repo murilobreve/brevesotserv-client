@@ -24,6 +24,7 @@
 
 #include "win32window.h"
 #include <framework/core/eventdispatcher.h>
+#include <framework/core/graphicalapplication.h>
 #include <framework/util/stats.h>
 #include <framework/graphics/graphics.h>
 #include <framework/graphics/image.h>
@@ -106,6 +107,11 @@ namespace
     }
 }
 #endif
+
+// Where the player's choice about the light mode is kept (0: none was made). It is
+// needed before the window, and config.otml is only read after it (init.lua).
+constexpr auto LIGHT_MODE_KEY = L"Software\\Mythos";
+constexpr auto LIGHT_MODE_VALUE = L"LightMode";
 
 constexpr COLORREF DWMWINDOWCOLOR = RGB(0, 0, 0);
 constexpr COLORREF DWMACCENTCOLOR = RGB(255, 255, 255);
@@ -288,8 +294,17 @@ void WIN32Window::init()
     m_instance = GetModuleHandle(nullptr);
 
     internalCreateWindow();
+
+    if (getLightModeChoice() == 1) {
+        switchToLightMode("chosen in the settings");
+        return;
+    }
+
     internalCreateGLContext();
     internalRestoreGLContext();
+
+    if (!SoftGL::on && getLightModeChoice() == 0 && isDrawnByProcessor())
+        switchToLightMode("no video card to draw with");
 }
 
 void WIN32Window::terminate()
@@ -307,24 +322,8 @@ void WIN32Window::terminate()
     m_cursors.clear();
 
     internalDestroyGLContext();
-
-    if (m_deviceContext) {
-        if (!ReleaseDC(m_window, m_deviceContext))
-            g_logger.error("Release device context failed.");
-        m_deviceContext = nullptr;
-    }
-
-    if (m_window) {
-        if (!DestroyWindow(m_window))
-            g_logger.error("ERROR: Destroy window failed.");
-        m_window = nullptr;
-    }
-
-    if (m_instance) {
-        if (!UnregisterClassA(WINDOW_NAME, m_instance))
-            g_logger.error("UnregisterClassA failed: " + std::to_string(GetLastError()));
-        m_instance = nullptr;
-    }
+    internalDestroyWindow();
+    m_instance = nullptr;
 
     timeEndPeriod(1);
 }
@@ -385,6 +384,74 @@ void WIN32Window::internalCreateWindow()
     m_deviceContext = GetDC(m_window);
     if (!m_deviceContext)
         g_logger.fatal("GetDC failed");
+}
+
+void WIN32Window::internalDestroyWindow()
+{
+    if (m_deviceContext) {
+        if (!ReleaseDC(m_window, m_deviceContext))
+            g_logger.error("Release device context failed.");
+        m_deviceContext = nullptr;
+    }
+
+    if (m_window) {
+        if (!DestroyWindow(m_window))
+            g_logger.error("ERROR: Destroy window failed.");
+        m_window = nullptr;
+    }
+
+    if (m_instance && !UnregisterClassA(WINDOW_NAME, m_instance))
+        g_logger.error("UnregisterClassA failed: " + std::to_string(GetLastError()));
+}
+
+int WIN32Window::getLightModeChoice()
+{
+    // for who cannot get to the settings (a driver that closes the client)
+    if (g_app.getStartupOptions().find("--light") != std::string::npos)
+        return 1;
+
+    DWORD choice = 0, size = sizeof(choice);
+    if (RegGetValueW(HKEY_CURRENT_USER, LIGHT_MODE_KEY, LIGHT_MODE_VALUE, RRF_RT_REG_DWORD, nullptr, &choice, &size) != ERROR_SUCCESS || choice > 2)
+        return 0;
+    return static_cast<int>(choice);
+}
+
+void WIN32Window::setLightModeChoice(const int choice)
+{
+    const DWORD value = choice;
+    if (RegSetKeyValueW(HKEY_CURRENT_USER, LIGHT_MODE_KEY, LIGHT_MODE_VALUE, REG_DWORD, &value, sizeof(value)) != ERROR_SUCCESS)
+        g_logger.error("Could not keep the choice about the light mode");
+}
+
+// Windows' own OpenGL (1.1), Direct3D's processor (WARP) and the like: they imitate
+// a video card, and take many times longer than the light mode for the same picture
+bool WIN32Window::isDrawnByProcessor()
+{
+    const auto* renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+    const auto* version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+    // (before OpenGL 2.0 there are no shaders, and the client could not even open)
+    if (!renderer || !version || std::string_view(version).starts_with("1."))
+        return true;
+
+    for (const auto* name : { "GDI Generic", "Basic Render", "WARP", "SwiftShader", "llvmpipe", "softpipe" }) {
+        if (std::string_view(renderer).find(name) != std::string_view::npos)
+            return true;
+    }
+    return false;
+}
+
+void WIN32Window::switchToLightMode(const std::string& reason)
+{
+    // a window OpenGL or Direct3D drew on takes nothing from GDI any more
+    internalDestroyGLContext();
+    internalDestroyWindow();
+    internalCreateWindow();
+
+    SoftGL::on = true;
+    SoftGL::resize(m_size.width(), m_size.height());
+
+    // later, when init.lua has opened the log file
+    g_dispatcher.addEvent([reason] { g_logger.info("Light mode, drawing without the video card: {}", reason); });
 }
 
 void WIN32Window::internalCreateGLContext()
@@ -467,6 +534,7 @@ void WIN32Window::internalCreateGLContext()
     // on a DirectX 9 card). The other ways to ES 3, fastest first; the OpenGL one
     // after WARP, as it asks the most of an old driver. ES 2 is the last: the
     // painter keeps to it, but on such a card some repeated textures may not show.
+    // From WARP on they are only for who chose to never have the light mode.
     static const char* const es3OnD3D10[] = { "allowES3OnFL100", nullptr };
     const struct
     {
@@ -482,13 +550,17 @@ void WIN32Window::internalCreateGLContext()
     const auto getPlatformDisplay = reinterpret_cast<PFNEGLGETPLATFORMDISPLAYPROC>(eglGetProcAddress("eglGetPlatformDisplay"));
     std::string_view used;
     for (const auto& way : ways) {
-        if (!getPlatformDisplay)
+        if (!getPlatformDisplay || (way.name == std::string_view("WARP") && getLightModeChoice() != 2))
             break;
         const EGLAttrib displayAttrList[] = { EGL_PLATFORM_ANGLE_TYPE_ANGLE, way.type, way.option, way.value, EGL_NONE };
         if (tryDisplay(way.name, getPlatformDisplay(EGL_PLATFORM_ANGLE_ANGLE, m_deviceContext, displayAttrList), 3)) {
             used = way.name;
             break;
         }
+    }
+    if (used.empty() && getLightModeChoice() != 2) {
+        switchToLightMode("no way to draw with the video card:\n" + failures);
+        return;
     }
     if (used.empty() && tryDisplay("ES 2", eglGetDisplay(m_deviceContext), 2))
         used = "ES 2";
@@ -544,15 +616,21 @@ void WIN32Window::internalCreateGLContext()
                                          0, 0, 0
     };                  // Layer Masks Ignored
 
+    const auto failed = [this](const char* what) {
+        if (getLightModeChoice() == 2)
+            g_logger.fatal(what);
+        switchToLightMode(what);
+    };
+
     const uint32_t pixelFormat = ChoosePixelFormat(m_deviceContext, &pfd);
     if (!pixelFormat)
-        g_logger.fatal("Could not find a suitable pixel format");
+        return failed("Could not find a suitable pixel format");
 
     if (!SetPixelFormat(m_deviceContext, pixelFormat, &pfd))
-        g_logger.fatal("Could not set the pixel format");
+        return failed("Could not set the pixel format");
 
     if ((m_wglContext = wglCreateContext(m_deviceContext)) == nullptr)
-        g_logger.fatal("Unable to create GL context");
+        return failed("Unable to create GL context");
 #endif
 }
 
@@ -584,6 +662,8 @@ void WIN32Window::internalDestroyGLContext()
 
 void WIN32Window::internalRestoreGLContext() const
 {
+    if (SoftGL::on)
+        return;
 #ifdef OPENGL_ES
     if (!eglMakeCurrent(m_eglDisplay, m_eglSurface, m_eglSurface, m_eglContext))
         g_logger.fatal("Unable to make current EGL context");
@@ -1003,6 +1083,8 @@ LRESULT WIN32Window::windowProc(const HWND hWnd, const uint32_t uMsg, const WPAR
 
             if (m_visible && (forceResize || m_size != size)) {
                 m_size = size;
+                if (SoftGL::on)
+                    SoftGL::resize(size.width(), size.height());
                 m_onResize(m_size);
             }
 
@@ -1022,6 +1104,24 @@ LRESULT WIN32Window::windowProc(const HWND hWnd, const uint32_t uMsg, const WPAR
 
 void WIN32Window::swapBuffers()
 {
+    if (SoftGL::on) {
+        if (!SoftGL::takeTouched())
+            return;
+        // its lines go from the lowest up, as GDI's do, but its red is where GDI's blue is
+        struct { BITMAPINFOHEADER header; DWORD red, green, blue; } info{};
+        info.header.biSize = sizeof(info.header);
+        info.header.biWidth = SoftGL::width();
+        info.header.biHeight = SoftGL::height();
+        info.header.biPlanes = 1;
+        info.header.biBitCount = 32;
+        info.header.biCompression = BI_BITFIELDS;
+        info.red = 0x000000FF;
+        info.green = 0x0000FF00;
+        info.blue = 0x00FF0000;
+        SetDIBitsToDevice(m_deviceContext, 0, 0, SoftGL::width(), SoftGL::height(), 0, 0, 0, SoftGL::height(),
+                          SoftGL::picture(), reinterpret_cast<const BITMAPINFO*>(&info), DIB_RGB_COLORS);
+        return;
+    }
 #ifdef OPENGL_ES
     eglSwapBuffers(m_eglDisplay, m_eglSurface);
 #else
@@ -1216,6 +1316,8 @@ void WIN32Window::setVerticalSync(bool enable)
     m_vsync = enable;
 
     g_mainDispatcher.addEvent([this, enable] {
+        if (SoftGL::on)
+            return;
 #ifdef OPENGL_ES
         eglSwapInterval(m_eglDisplay, enable);
 #else

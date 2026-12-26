@@ -32,7 +32,8 @@
 class BrowserWindow : public PlatformWindow
 {
     void internalInitGL();
-
+    // light mode (graphics/softgl.h): the page's canvas without WebGL
+    bool internalInitSoft();
 
 public:
     BrowserWindow();
@@ -84,6 +85,9 @@ public:
     std::string getClipboardText() override;
     std::string getPlatformType() override;
 
+    int getLightModeChoice() override { return m_lightModeChoice; }
+    void setLightModeChoice(int choice) override;
+
 protected:
     int internalLoadMouseCursor(const ImagePtr& image, const Point& hotSpot) override;
 private:
@@ -95,6 +99,7 @@ private:
     bool m_usingTouch = false;
     std::vector<std::pair<char const*, Fw::Key>> web_keymap;
     std::string m_clipboardText;
+    int m_lightModeChoice = 0;
     std::vector<std::string> m_cursors;
 };
 

@@ -316,7 +316,7 @@
       <button type="button" aria-label="Fechar" onclick="closeNewerNotice()">&times;</button>
     </div>
     <div class="notice" id="slow" hidden>
-      Seu navegador est&aacute; desenhando o jogo sem a placa de v&iacute;deo, por isso ele fica lento.
+      <span id="slow-why">Seu navegador est&aacute; desenhando o jogo sem a placa de v&iacute;deo, por isso ele fica lento.</span>
       No Chrome ou Edge: Configura&ccedil;&otilde;es &rarr; Sistema &rarr; ligue
       &ldquo;Usar acelera&ccedil;&atilde;o de gr&aacute;ficos quando dispon&iacute;vel&rdquo; e reinicie o navegador.
       <button type="button" aria-label="Fechar" onclick="closeSlowNotice()">&times;</button>
@@ -672,13 +672,13 @@
         document.querySelector(".bar").hidden = true;
         showStatus(NO_GRAPHICS);
       };
+      var noWebGL = false;
       function softwareRendering() {
         try {
           var gl = document.createElement("canvas").getContext("webgl2");
           if (!gl) {
-            // nothing can be drawn at all: said on the first screen
-            noGraphics = unsupported = true;
-            return false;
+            noWebGL = true;
+            return true;
           }
           var info = gl.getExtension("WEBGL_debug_renderer_info");
           var renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
@@ -695,10 +695,31 @@
           return false;
         }
       }
+      // The light mode: the game draws by itself, without WebGL (softgl.h), many
+      // times faster than a browser imitating a video card. What the player chose
+      // in the game's settings: 0, the page decides (it is on when there is no
+      // card); 1, always; 2, never (but with no WebGL there is no other way).
+      window.mythosLightChoice = 0;
+      try {
+        window.mythosLightChoice = { 1: 1, 2: 2 }[localStorage.getItem("mythos-light-mode")] || 0;
+      } catch (e) {}
+      window.mythosKeepLight = function (choice) {
+        try {
+          localStorage.setItem("mythos-light-mode", choice);
+        } catch (e) {}
+      };
+      function canDrawAlone() {
+        try {
+          return !!new OffscreenCanvas(1, 1).getContext("2d");
+        } catch (e) {
+          return false;
+        }
+      }
       // closed once, it stays closed in this browser
+      var slowNotice = "mythos-slow-notice";
       function slowNoticeClosed() {
         try {
-          return localStorage.getItem("mythos-slow-notice") === "closed";
+          return localStorage.getItem(slowNotice) === "closed";
         } catch (e) {
           return false;
         }
@@ -706,13 +727,31 @@
       function closeSlowNotice() {
         document.getElementById("slow").hidden = true;
         try {
-          localStorage.setItem("mythos-slow-notice", "closed");
+          localStorage.setItem(slowNotice, "closed");
         } catch (e) {}
       }
-      // looked at always: the renderer also goes into error reports
-      if (!unsupported && softwareRendering() && !slowNoticeClosed()) {
-        document.getElementById("slow").hidden = false;
+      function lookAtVideoCard() {
+        var software = softwareRendering();
+        var choice = window.mythosLightChoice;
+        window.mythosLight = canDrawAlone() && (noWebGL || choice === 1 || (software && choice !== 2));
+        if (window.mythosLight) {
+          window.mythosRenderer = (window.mythosRenderer || "sem WebGL 2") + " (modo leve)";
+          slowNotice = "mythos-light-notice";
+          document.getElementById("slow-why").innerHTML =
+            "Modo leve ligado: seu navegador est&aacute; sem a placa de v&iacute;deo, ent&atilde;o o jogo desenha de um " +
+            "jeito mais simples, para n&atilde;o ficar lento. Voc&ecirc; pode mudar isso no jogo, em " +
+            "Op&ccedil;&otilde;es &rarr; Gr&aacute;ficos. Seu computador tem uma placa de v&iacute;deo boa?";
+        } else if (noWebGL) {
+          // nothing can be drawn at all: said on the first screen
+          noGraphics = unsupported = true;
+          return;
+        }
+        if (software && choice !== 1 && !slowNoticeClosed()) {
+          document.getElementById("slow").hidden = false;
+        }
       }
+      // looked at always: the renderer also goes into error reports
+      if (!unsupported) lookAtVideoCard();
       // The files in blocks (browser/loader.js): the game opens behind the
       // first screen as soon as it can, and the screen leaves when the player
       // clicked and the game is drawn. Without it (a build with everything in

@@ -32,6 +32,8 @@
 #include <framework/util/crypt.h>
 #include "framework/core/graphicalapplication.h"
 
+#include <emscripten/em_js.h>
+
 BrowserWindow& g_browserWindow = (BrowserWindow&)g_window;
 
 stdext::map<char, Fw::Key> m_keyMapStr;
@@ -167,8 +169,10 @@ void BrowserWindow::terminate() {
     emscripten_set_touchend_callback("#canvas", this, EM_TRUE, nullptr);
     emscripten_set_touchstart_callback("#canvas", this, EM_TRUE, nullptr);
     emscripten_set_touchmove_callback("#canvas", this, EM_TRUE, nullptr);
-    EMSCRIPTEN_WEBGL_CONTEXT_HANDLE ctx = emscripten_webgl_get_current_context();
-    emscripten_webgl_destroy_context(ctx);
+    if (!SoftGL::on) {
+        EMSCRIPTEN_WEBGL_CONTEXT_HANDLE ctx = emscripten_webgl_get_current_context();
+        emscripten_webgl_destroy_context(ctx);
+    }
 
     m_visible = false;
     m_running = false;
@@ -180,6 +184,15 @@ void BrowserWindow::internalInitGL() {
     m_size = Size(int(w), int(h));
     emscripten_set_canvas_element_size("#canvas", int(w), int(h));
 
+    // the page looked at the browser's video card and at what the player chose (shell.html)
+    // clang-format off
+    const int light = MAIN_THREAD_EM_ASM_INT({
+        return (window.mythosLight ? 4 : 0) + (window.mythosLightChoice || 0);
+    });
+    // clang-format on
+    m_lightModeChoice = light & 3;
+    if (light & 4 && internalInitSoft())
+        return;
 
     EmscriptenWebGLContextAttributes attr;
     emscripten_webgl_init_context_attributes(&attr);
@@ -192,6 +205,8 @@ void BrowserWindow::internalInitGL() {
     // can still refuse this one: without it the first GL call stopped the game
     // with an error nobody understood. The page says it, and nothing goes on.
     if (ctx <= 0 || emscripten_webgl_make_context_current(ctx) != EMSCRIPTEN_RESULT_SUCCESS) {
+        if (internalInitSoft())
+            return;
         // clang-format off
         MAIN_THREAD_EM_ASM({
             if (window.mythosNoGraphics) window.mythosNoGraphics();
@@ -201,6 +216,33 @@ void BrowserWindow::internalInitGL() {
     }
 
     glViewport(0, 0, int(w), int(h));
+}
+
+// (what the pieces of JavaScript below use of emscripten's own)
+EM_JS_DEPS(mythosLightMode, "$findCanvasEventTarget");
+
+bool BrowserWindow::internalInitSoft() {
+    // this thread has the canvas (OFFSCREENCANVAS_SUPPORT); if WebGL took it, there is no other context
+    // clang-format off
+    const int got = EM_ASM_INT({
+        var canvas = findCanvasEventTarget("#canvas");
+        var context = null;
+        try {
+            // (kept in memory, where it is made: no round trip for a card that is not there)
+            context = canvas.offscreenCanvas.getContext("2d", ({ alpha: false, willReadFrequently: true }));
+        } catch (e) {}
+        if (!context) return 0;
+        Module["mythosPaper"] = ({ context: context });
+        return 1;
+    });
+    // clang-format on
+    if (!got)
+        return false;
+
+    SoftGL::on = true;
+    SoftGL::resize(m_size.width(), m_size.height());
+    glViewport(0, 0, m_size.width(), m_size.height());
+    return true;
 }
 
 void BrowserWindow::poll() {
@@ -427,6 +469,8 @@ void BrowserWindow::handleResizeCallback(const EmscriptenUiEvent* event) {
     emscripten_get_element_css_size("#canvas", &w, &h);
     if (m_size.width() != int(w) || m_size.height() != int(h)) {
         emscripten_set_canvas_element_size("#canvas", int(w), int(h));
+        if (SoftGL::on)
+            SoftGL::resize(int(w), int(h));
         glViewport(0, 0, int(w), int(h));
         m_size = Size(int(w), int(h));
         m_onResize(m_size);
@@ -580,6 +624,35 @@ void BrowserWindow::handleFocusCallback(int eventType, const EmscriptenFocusEven
 
 void BrowserWindow::swapBuffers() {
     // emscripten_webgl_commit_frame(); // removed to improve performance (reduce CPU overhead)
+
+    // Light mode: the picture is in the memory the game's threads share, which the
+    // canvas does not take. It is copied to one of the canvas's own on the way, the
+    // highest line first (it is the last one in memory, as in OpenGL).
+    if (!SoftGL::on || !SoftGL::takeTouched())
+        return;
+    // clang-format off
+    EM_ASM({
+        var paper = Module["mythosPaper"];
+        if (!paper.image || paper.image.width !== $1 || paper.image.height !== $2) {
+            paper.image = paper.context.createImageData($1, $2);
+            paper.pixels = new Uint32Array(paper.image.data.buffer);
+        }
+        for (var y = 0; y < $2; ++y) {
+            var from = ($0 >>> 2) + ($2 - 1 - y) * $1;
+            paper.pixels.set(HEAPU32.subarray(from, from + $1), y * $1);
+        }
+        paper.context.putImageData(paper.image, 0, 0);
+    }, SoftGL::picture(), SoftGL::width(), SoftGL::height());
+    // clang-format on
+}
+
+void BrowserWindow::setLightModeChoice(const int choice) {
+    m_lightModeChoice = choice;
+    // clang-format off
+    MAIN_THREAD_ASYNC_EM_ASM({
+        if (window.mythosKeepLight) window.mythosKeepLight($0);
+    }, choice);
+    // clang-format on
 }
 
 void BrowserWindow::setVerticalSync(bool /*enable*/) {
