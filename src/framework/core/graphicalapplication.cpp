@@ -69,19 +69,20 @@ bool GraphicalApplication::beginSoftPicture()
 {
     m_softFullRate = m_softPictureCost < (m_softFullRate ? 8.f : 5.f);
     const float period = m_softFullRate ? 1000.f / 60 : std::max(1000.f / 30, m_softPictureCost * 1.5f);
-    const float since = m_softPictureTimer.elapsed_micros() / 1000.f;
+    const auto now = stdext::micros();
+    const float since = (now - m_softPictureBegan) / 1000.f;
 
     // (the steps of the screen are not exact: a little early is on time)
     if (since < period - 4 || (since < 100 && !g_drawPool.hasNews()))
         return false;
 
-    m_softPictureTimer.restart();
+    m_softPictureBegan = now;
     return true;
 }
 
 void GraphicalApplication::endSoftPicture()
 {
-    m_softPictureCost += (m_softPictureTimer.elapsed_micros() / 1000.f - m_softPictureCost) * 0.1f;
+    m_softPictureCost += ((stdext::micros() - m_softPictureBegan) / 1000.f - m_softPictureCost) * 0.1f;
 }
 
 void GraphicalApplication::init(std::vector<std::string>& args, ApplicationContext* context)

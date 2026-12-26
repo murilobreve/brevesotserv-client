@@ -166,8 +166,9 @@ private:
 
     ApplicationDrawEventsPtr m_drawEvents;
 
-    // light mode: since the last picture began, and how long one takes (in milliseconds)
-    stdext::timer m_softPictureTimer;
+    // light mode: when the last picture began (microseconds; not a timer, which reads a
+    // clock that is not there yet when g_app is made), and how many milliseconds one takes
+    ticks_t m_softPictureBegan{ 0 };
     float m_softPictureCost{ 0.f };
     bool m_softFullRate{ false };
 };
