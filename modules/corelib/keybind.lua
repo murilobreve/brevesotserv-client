@@ -136,15 +136,37 @@ local function rebuildPresetIndex()
   end
 end
 
+-- Keys that changed by default: category, action, new key and, when it had
+-- one to leave, the old. Whoever saved the old keys with others ("Reset", or a
+-- change in one chat mode) moves too, once; a key of the player's own stays,
+-- and one he gave to something else is never taken from it. An empty new key
+-- only lets the old one go.
+
 -- Tab went from the chat's channels to the next monster (the owner,
--- 2026-12-23). Whoever saved the old keys with others ("Reset", or a change
--- in one chat mode) moves too, once; a key of the player's own stays, and one
--- he gave to something else is never taken from it.
+-- 2026-12-23).
 local TAB_MOVES = {
   { "Chat Channel", "Next Channel", "Alt+Right", "Tab" },
   { "Chat Channel", "Previous Channel", "Alt+Left", "Shift+Tab" },
   { "Battle", "Attack Next Target", "Tab" },
   { "Battle", "Attack Previous Target", "Shift+Tab" }
+}
+
+-- Tibia's own keys, as its manual lists them, for what had none or another
+-- (the owner, 2026-12-26).
+local TIBIA_MOVES = {
+  { "Windows", "show/hide Shader Windows", "", "Ctrl+Y" },
+  { "Windows", "Show/hide quest Log", "Ctrl+U" },
+  { "Dialogs", "Open Prey Dialog", "Ctrl+Y" },
+  { "Dialogs", "Open Ignore List", "Ctrl+I" },
+  { "UI", "Toggle Fullscreen", "Ctrl+F" },
+  { "UI", "Clear All Texts", "Alt+W" },
+  { "UI", "Show/hide FPS / lag indicator", "Alt+F8" },
+  { "Chat Channel", "Open Help Channel", "Ctrl+T" },
+  { "Chat Channel", "Switch to Local Chat", "Ctrl+D" },
+  { "Minimap", "Zoom In", "Alt+Home" },
+  { "Minimap", "Zoom Out", "Alt+End" },
+  { "Minimap", "One Floor Up", "Alt+PageUp" },
+  { "Minimap", "One Floor Down", "Alt+PageDown" }
 }
 
 local function keyTaken(key, category, action, chatMode, preset)
@@ -164,12 +186,12 @@ local function keyTaken(key, category, action, chatMode, preset)
   return false
 end
 
-local function moveTabKeys()
-  if g_settings.getBoolean("tabAttacksNextTarget", false) then
+local function moveKeys(setting, moves)
+  if g_settings.getBoolean(setting, false) then
     return
   end
   for _, preset in ipairs(Keybind.presets) do
-    for _, move in ipairs(TAB_MOVES) do
+    for _, move in ipairs(moves) do
       local category, action, key, old = unpack(move)
       local index = category .. "_" .. action
       if Keybind.defaultKeybinds[index] then
@@ -178,8 +200,12 @@ local function moveTabKeys()
         for chatMode = CHAT_MODE.ON, CHAT_MODE.OFF do
           local keys = Keybind.getKeybindKeys(category, action, chatMode, preset)
           local primary, secondary = tostring(keys.primary or ""), tostring(keys.secondary or "")
-          local taken = keyTaken(key, category, action, chatMode, preset)
-          if taken then
+          local taken = key ~= "" and keyTaken(key, category, action, chatMode, preset)
+          if key == "" then
+            if saved and primary == old then
+              Keybind.setPrimaryActionKey(category, action, preset, "", chatMode)
+            end
+          elseif taken then
             -- the key is on something of the player's: this one goes without
             if primary == key or (old and primary == old) then
               Keybind.setPrimaryActionKey(category, action, preset, "", chatMode)
@@ -201,11 +227,49 @@ local function moveTabKeys()
       end
     end
   end
-  g_settings.set("tabAttacksNextTarget", true)
+  g_settings.set(setting, true)
+end
+
+-- For a key that came by default after players had made their own: what the
+-- player has on it in the action bar or in the Hotkeys window goes first, and
+-- he may still give it to an action button (Keybind.givesWay).
+local yielding = {}
+function Keybind.giveWay(callback)
+  local function yields(widget, keyCode, ...)
+    if g_game.isOnline() then
+      local combo = determineKeyComboDesc(keyCode, g_keyboard.getModifiers())
+      local bar, hotkeys = modules.game_actionbar, modules.game_hotkeys
+      if bar and bar.isHotkeyInUse and bar.isHotkeyInUse(combo)
+          or hotkeys and hotkeys.isHotkeyUsedByManager and hotkeys.isHotkeyUsedByManager(combo) then
+        return
+      end
+    end
+    return callback(widget, keyCode, ...)
+  end
+  yielding[yields] = true
+  return yields
+end
+
+-- Whether every command that has this key gives way to the player's own
+function Keybind.givesWay(keyCombo)
+  if Keybind.reservedKeys[keyCombo] then
+    return false
+  end
+  for _, keybind in pairs(Keybind.defaultKeybinds) do
+    for _, chatMode in ipairs({ CHAT_MODE.ON, CHAT_MODE.OFF }) do
+      local keys = Keybind.getKeybindKeys(keybind.category, keybind.action, chatMode)
+      if (keys.primary == keyCombo or keys.secondary == keyCombo)
+          and not (keybind.callbacks and keybind.callbacks[1] and yielding[keybind.callbacks[1].callback]) then
+        return false
+      end
+    end
+  end
+  return true
 end
 
 function Keybind.online()
-  moveTabKeys()
+  moveKeys("tabAttacksNextTarget", TAB_MOVES)
+  moveKeys("tibiaDefaultKeys", TIBIA_MOVES)
   local chatHotkeys = Keybind.hotkeys[Keybind.chatMode] or {}
   for _, hotkey in ipairs(chatHotkeys[Keybind.currentPreset] or {}) do
     Keybind.bindHotkey(hotkey.hotkeyId, Keybind.chatMode)
