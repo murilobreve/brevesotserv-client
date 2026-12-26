@@ -11,6 +11,7 @@ import sys
 from PIL import Image
 
 root, work, out = sys.argv[1:4]
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(root, "tools", "spriter"))
 from tibia_sprites import TibiaSprites  # noqa: E402
 
