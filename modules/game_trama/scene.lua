@@ -216,6 +216,11 @@ function P:me(x, y, dir)
     local player = g_game.getLocalPlayer()
     local a = actor(self, player and player:getOutfit() or ALLY, x, y, dir or 1)
     a.me = true
+    -- (the body that shows what he wears stands here in it too, not bare)
+    local dolls = modules.game_paperdolls and modules.game_paperdolls.EquipmentDolls
+    if player and dolls and dolls.dress and player:getOutfit().type == dolls.BASE then
+        dolls.dress(a.w:getCreature(), true)
+    end
     -- where you stand: a pale square under you
     a.spot = new('UIWidget', self.ground, px(x), py(y), TILE, TILE)
     a.spot:setBackgroundColor('#ffffff16')
