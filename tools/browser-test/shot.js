@@ -9,6 +9,8 @@
 //                [--login-screen] [--keep-popups] [--size 1280x800] [--no-crop] [--crop-size 360x260]
 //                [--buddy "Bot 42a"] [--keep-buddy] [--hold SECONDS] [--cdp PORT] [--no-up] [--timeout 300] [--verbose]
 //                [--first-files]   (rewrites browser/first-files.txt from what this run read)
+//                [--light-mode off|auto|on]   (the client drawing without the card; off unless asked)
+//                [--cores 0,1] [--no-card] [--browser-flag --x]...   (a weak computer: these cores only, no video card)
 //
 // Exit code 0 = screenshots written; non-zero = a step failed (the message says which).
 'use strict';
@@ -43,7 +45,7 @@ async function hold(page) {
 function parseArgs(argv) {
   const a = { char: 'Bot 41a', account: '', password: 'bot12345', wait: 8, out: path.join(ENV, 'out', 'shot.png'),
     shots: 1, every: 5, evals: [], preEvals: [], overlay: [], repo: true, lang: 'pt', loginScreen: false,
-    size: '1280x800', crop: true, cropSize: '360x260', buddy: '', keepBuddy: false, up: true, timeout: 300, verbose: false, hold: 0, cdp: 0, keepPopups: false, firstFiles: false };
+    size: '1280x800', crop: true, cropSize: '360x260', buddy: '', keepBuddy: false, up: true, timeout: 300, verbose: false, hold: 0, cdp: 0, keepPopups: false, firstFiles: false, light: 'off', cores: '', noCard: false, flags: [] };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i], v = () => argv[++i];
     switch (k) {
@@ -72,9 +74,13 @@ function parseArgs(argv) {
       case '--first-files': a.firstFiles = true; a.lang = 'en'; break;
       case '--hold': a.hold = Number(v()); break;
       case '--cdp': a.cdp = Number(v()); break; // a DevTools port for play.js
+      case '--light-mode': a.light = v(); break;
+      case '--cores': a.cores = v(); break;
+      case '--no-card': a.noCard = true; break;
+      case '--browser-flag': a.flags.push(v()); break;
       case '--verbose': case '-v': a.verbose = true; break;
       case '--help': case '-h':
-        console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 14).join('\n').replace(/^\/\/ ?/gm, ''));
+        console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 15).join('\n').replace(/^\/\/ ?/gm, ''));
         process.exit(0);
       default: console.error('unknown argument ' + k); process.exit(2);
     }
@@ -173,8 +179,15 @@ async function upscale2x(browser, pngPath, outPath) {
     if (!account) throw new Error(`character "${A.char}" not found in the local database`);
   }
 
+  // the browser is born on these cores only (it inherits them), so the page and
+  // SwiftShader count that many; the servers started above keep all of them
+  if (A.cores) execFileSync('taskset', ['-a', '-p', '-c', A.cores, String(process.pid)]);
+  // --no-card: only the game's WebGL is drawn by SwiftShader, and the page is put
+  // together by the browser's software path, as on a computer with no video card
+  const graphics = [...(A.noCard ? ['--disable-gpu', '--enable-unsafe-swiftshader']
+    : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']), ...A.flags];
   const browser = await chromium.launch({
-    args: [...(A.cdp ? [`--remote-debugging-port=${A.cdp}`] : []), '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+    args: [...(A.cdp ? [`--remote-debugging-port=${A.cdp}`] : []), ...graphics,
       '--ignore-certificate-errors',
       // nothing but this machine: every other host name resolves to nothing,
       // and anything else (an IP literal, a WebSocket) goes to a dead proxy
@@ -238,6 +251,11 @@ async function upscale2x(browser, pngPath, outPath) {
     page.on('pageerror', (e) => log('[pageerror]', e.message));
     // the client names every file of the package it reads (browserpackage.cpp)
     if (A.firstFiles) await page.addInitScript(() => { window.mythosTrace = []; });
+    // this browser has no video card: by itself the page would open the game in
+    // its light mode, which is not what most players see
+    await page.addInitScript((choice) => {
+      try { if (localStorage.getItem('mythos-light-mode') === null) localStorage.setItem('mythos-light-mode', choice); } catch (e) {}
+    }, { auto: 0, on: 1 }[A.light] ?? 2);
 
     const q = new URLSearchParams();
     if (!A.repo) q.set('repo', '0');
