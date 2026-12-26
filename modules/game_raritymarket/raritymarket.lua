@@ -71,6 +71,7 @@ local auctionHours = { 1, 3, 6, 12, 24 }
 local auctionStep = 5
 local marketFee = 5
 local sellMode = 'fixed'
+local priceIsGood = false -- what is typed can be sold or auctioned (onPriceChanged)
 local auctionClock
 
 local function formatNumber(value)
@@ -258,6 +259,7 @@ local function clearDetails(message, ok)
         return
     end
     window.details.preview = nil
+    detailsWidget('previewHint'):setVisible(false)
     window.details.message = message
     window.details.messageUntil = message and g_clock.millis() + 2500 or 0
     detailsWidget('actionBox'):setVisible(true)
@@ -325,6 +327,7 @@ local function endPreview()
     end
     window.details.preview = nil
     detailsWidget('actionBox'):setVisible(true)
+    detailsWidget('previewHint'):setVisible(false)
     if selected then
         showItem(selected.data)
     else
@@ -353,6 +356,11 @@ local function preview(entry, hovered)
     else
         window.details.preview = entry
         detailsWidget('actionBox'):setVisible(false)
+        -- no button under an item that is only shown: the note says how to get it
+        local hint = detailsWidget('previewHint')
+        hint:setText(currentTab == 'sell' and tr('Click the item to sell it')
+            or entry.auction and tr('Click the item to bid on it') or tr('Click the item to buy it'))
+        hint:setVisible(currentTab == 'sell' or currentTab == 'browse' and not entry.own)
         showItem(entry)
     end
 end
@@ -456,7 +464,9 @@ local function showDetails(kind, entry)
         addFact(box, tr('You got:'), formatNumber(afterFee(entry.price or 0)), '#60f860', true)
         button:setVisible(false)
     end
-    detailsWidget('buttonRow'):setVisible(button:isVisible())
+    -- by the kind, never by button:isVisible(): inside a hidden row the button
+    -- is not visible either, so after one sold item no other got it back
+    detailsWidget('buttonRow'):setVisible(kind ~= 'sold')
     onPriceChanged()
 end
 
@@ -495,6 +505,14 @@ end
 -- the showcase's grid (raritymarket.otui: MarketList)
 local CARDS_PER_LINE, CARD_LINE, CARD_GAP = 5, 112, 8
 
+-- no scroll bar beside a list that fits (its lines of five cards)
+local function showBar(list)
+    local bar = window:recursiveGetChildById((list:getId():gsub('List$', 'Scroll')))
+    if bar then
+        bar:setVisible(list:isVisible() and list:getChildCount() > math.floor((list:getHeight() + CARD_GAP) / CARD_LINE) * CARDS_PER_LINE)
+    end
+end
+
 local function fillList(list, entries, kind, emptyLabel, emptyText)
     endPreview()
     list:destroyChildren()
@@ -527,11 +545,7 @@ local function fillList(list, entries, kind, emptyLabel, emptyText)
             reselect = row
         end
     end
-    -- no scroll bar beside a list that fits (its lines of five cards)
-    local bar = list:getParent():getChildById(list:getId():gsub('List$', 'Scroll'))
-    if bar then
-        bar:setVisible(#(entries or {}) > math.floor((list:getHeight() + CARD_GAP) / CARD_LINE) * CARDS_PER_LINE)
-    end
+    showBar(list)
     if emptyLabel then
         emptyLabel:setVisible(#(entries or {}) == 0)
         if emptyText then
@@ -649,6 +663,7 @@ function selectTab(tab)
     window.browsePanel:setVisible(tab == 'browse')
     window.sellPanel:setVisible(tab == 'sell')
     window.myPanel:setVisible(tab == 'my')
+    showBar(window.browsePanel.offersList)
     clearDetails()
     setStatus('')
     if tab == 'browse' then
@@ -694,7 +709,7 @@ function onPriceChanged()
             if valid and not buyNowOk then
                 addFact(breakdown, tr('Buy now:'), tr('must be above the starting bid'), '#f75f5f')
             end
-            button:setText(valid and tr('Start auction at %s', goldShort(price)) or tr('Start auction'))
+            button:setText(ok and tr('Start auction at %s', goldShort(price)) or tr('Start auction'))
         else
             if valid then
                 addFact(breakdown, tr('Market fee (%d%%):', marketFee), '-' .. formatNumber(price - afterFee(price)), nil, true)
@@ -704,9 +719,12 @@ function onPriceChanged()
             else
                 addFact(breakdown, tr('Market fee:'), tr('%d%% of the price', marketFee))
             end
-            button:setText(valid and tr('Sell for %s', goldShort(price)) or tr('Type a price'))
+            button:setText(valid and tr('Sell for %s', goldShort(price)) or tr('Sell'))
         end
-        button:setEnabled(ok)
+        -- lit even without a price (greyed out it did not look like the button
+        -- that sells): the click says what is missing (askPrice)
+        button:setEnabled(true)
+        priceIsGood = ok
     elseif selected.kind == 'offer' and selected.data.auction and not selected.data.own and not selected.data.myBid then
         local entry = selected.data
         breakdown:destroyChildren()
@@ -768,6 +786,20 @@ function onBuyNow()
     end)
 end
 
+-- Sell with no price, or with one the market does not take: the box to fill
+-- takes the cursor and the line over the button says what goes in it
+local function askPrice()
+    local price = parsePrice()
+    local missing = not price or price <= 0 or price > maxPrice
+    local edit = detailsWidget(missing and 'priceEdit' or 'buyNowEdit')
+    edit:focus()
+    if missing then
+        local breakdown = detailsWidget('breakdown')
+        breakdown:destroyChildren()
+        addFact(breakdown, sellMode == 'auction' and tr('Starting bid:') or tr('Price:'), tr('type an amount like 150k or 1,5kk'), '#f75f5f')
+    end
+end
+
 function onAction()
     -- Enter in a box acts only when the button would
     if not selected or not detailsWidget('actionButton'):isEnabled() or not detailsWidget('actionButton'):isVisible() then
@@ -787,11 +819,10 @@ function onAction()
         confirm(tr('Confirm purchase'), tr('Buy %s from %s for %s gold?\nThe gold is taken from your bank balance: %s left.', name, entry.seller or '', formatNumber(entry.price), formatNumber(bank - (entry.price or 0))), function()
             send({ action = 'buy', id = entry.id })
         end)
+    elseif selected.kind == 'sell' and not priceIsGood then
+        askPrice()
     elseif selected.kind == 'sell' and sellMode == 'auction' then
         local start = parsePrice()
-        if not start or start <= 0 then
-            return
-        end
         local buyNow = parsePrice(detailsWidget('buyNowEdit')) or 0
         local option = detailsWidget('hoursBox'):getCurrentOption()
         local hours = option and tonumber(option.data) or auctionHours[1]
@@ -805,9 +836,6 @@ function onAction()
         end)
     elseif selected.kind == 'sell' then
         local price = parsePrice()
-        if not price or price <= 0 then
-            return
-        end
         -- the market keeps marketFee% of the sale (custom_market.lua SALE_TAX_PERCENT)
         confirm(tr('Confirm listing'), tr('Sell %s for %s gold?\nWhen it sells you get %s gold: the market keeps %d%%.\nThe item leaves your inventory until it sells or you cancel the offer.', name, formatNumber(price), formatNumber(afterFee(price)), marketFee), function()
             send({ action = 'sell', token = entry.token, price = price })
@@ -1163,9 +1191,32 @@ local function tickAuctions()
     end
 end
 
+-- a window made lower (fitToScreen) keeps the words and the buttons and gives
+-- up the big picture, which the item's card has
+local STAGE_HEIGHT = 136
+
+local function fitStage()
+    local stage = window.details.content.stage
+    local height = STAGE_HEIGHT - (window.fullHeight - window:getHeight())
+    if height < 72 then
+        height = 0
+    end
+    stage:setHeight(height)
+    stage:setVisible(height > 0)
+    local item = height < 104 and 64 or 96
+    stage.item:setSize({ width = item, height = item })
+    for _, list in ipairs({ window.browsePanel.offersList, window.sellPanel.sellList, window.myPanel.soldList }) do
+        showBar(list)
+    end
+end
+
 function init()
     window = g_ui.displayUI('raritymarket')
     window:hide()
+    window.browsePanel.offersList:setVerticalScrollBar(window.offersScroll)
+    window.fullHeight = window:getHeight()
+    connect(window, { onGeometryChange = fitStage })
+    window:fitToScreen(560)
 
     setupCombo(window.browsePanel.categoryBox, CATEGORIES)
     setupCombo(window.browsePanel.sortBox, SORTS)
