@@ -1120,6 +1120,8 @@
       function askForMemory() {
         var gb = navigator.deviceMemory; // only Chrome and Edge tell
         var most = onPhone() || gb <= 4 ? 1024 : gb <= 8 ? 1536 : 2000;
+        // light mode (above): the pictures a graphics card would hold are in it too
+        if (window.mythosLight) most = Math.min(2000, most + 512);
         try {
           if (Number(localStorage.getItem("mythos-memory")) >= most) most = 2000;
         } catch (e) {}
