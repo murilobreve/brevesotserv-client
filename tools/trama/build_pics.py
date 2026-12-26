@@ -241,6 +241,26 @@ def clock(p):
 
 
 @pic
+def dmg(p):  # damage: one red blade
+    p.poly([(27.5, 2.5), (29.5, 4.5), (28, 9), (13.4, 23.6), (8.4, 18.6), (23, 4)], (232, 92, 82, 255))
+    p.poly([(28, 3.4), (28.8, 4.4), (13.4, 20.4), (11.6, 18.6), (24, 6)], (255, 168, 152, 255))
+    p.line([(5.6, 16.6), (15.4, 26.4)], GOLD, 3)
+    p.line([(9, 23), (4.4, 27.6)], BROWN, 3.4)
+    p.dot(3.8, 28.2, 2.2, GOLD)
+
+
+@pic
+def stun(p):  # stars round a head
+    p.arc(16, 17, 11, 20, 340, (150, 140, 120, 255), 1.6)
+    for x, y, r in ((7, 11, 6), (23.6, 8.6, 7), (17, 24, 6)):
+        q = []
+        for i in range(10):
+            a, k = math.radians(-90 + i * 36), r if i % 2 == 0 else r * 0.45
+            q.append((x + k * math.cos(a), y + k * math.sin(a)))
+        p.poly(q, (255, 226, 96, 255))
+
+
+@pic
 def basic(p):  # two blades crossed
     for s in (1, -1):
         def X(x):
@@ -510,19 +530,19 @@ def omens():
 
 def hex_scene():
     """a bonus on the stage's small board: scene_hex (its stone) and
-    scene_hex_lit (the light in it, tinted by the client), 41x37"""
-    w, h = 41, 37
+    scene_hex_lit (the light in it, tinted by the client), 47x43"""
+    w, h = 47, 43
     for name in ('scene_hex', 'scene_hex_lit'):
         img = Image.new('RGBA', (w * SS, h * SS), (0, 0, 0, 0))
         p = Pen()
         p.img, p.d = img, ImageDraw.Draw(img)
         if name == 'scene_hex':
-            hexa(p, w / 2, h / 2, 20, (12, 10, 9, 255))
-            hexa(p, w / 2, h / 2, 18.4, (62, 58, 54, 255))
-            hexa(p, w / 2, h / 2, 16.8, (34, 31, 29, 255))
+            hexa(p, w / 2, h / 2, 23, (12, 10, 9, 255))
+            hexa(p, w / 2, h / 2, 21.4, (74, 69, 64, 255))
+            hexa(p, w / 2, h / 2, 19.8, (38, 35, 32, 255))
         else:
-            hexa(p, w / 2, h / 2, 17, (255, 255, 255, 70))
-            hexa(p, w / 2, h / 2, 18, None, (255, 255, 255, 255), 2)
+            hexa(p, w / 2, h / 2, 20, (255, 255, 255, 70))
+            hexa(p, w / 2, h / 2, 21, None, (255, 255, 255, 255), 2)
         img.resize((w, h), Image.LANCZOS).save(os.path.join(OUT, name + '.png'))
 
 

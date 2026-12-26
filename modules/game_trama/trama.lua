@@ -109,7 +109,7 @@ local function sectorName(sector)
     end
     local a, b = sector:match('^fronteira:(%a+)%-(%a+)$')
     if a and SECTOR_NAMES[a] and SECTOR_NAMES[b] then
-        return T('Fronteira %s e %s', 'Border of %s and %s', T(SECTOR_NAMES[a][1], SECTOR_NAMES[a][2]), T(SECTOR_NAMES[b][1], SECTOR_NAMES[b][2]))
+        return T('%s e %s', '%s and %s', T(SECTOR_NAMES[a][1], SECTOR_NAMES[a][2]), T(SECTOR_NAMES[b][1], SECTOR_NAMES[b][2]))
     end
     return ''
 end
@@ -517,23 +517,19 @@ local function clickState(kind, id)
     end
     local price = #way == 1 and T('1 ponto', '1 point') or T('%d pontos', '%d points', #way)
     local left = pointsLeft()
-    if #way > left then
-        return { icon = 'point', text = price, colour = '#ff9a5a', note = left <= 0 and T('você não tem pontos livres', 'you have no points left') or T('você tem %d', 'you have %d', left), noteColour = '#ff9a5a' }
-    end
-    local need = 0
+    -- of the price, the points that only bring him there: a bonus far away
+    -- costs more for its way, not for itself
+    local road = kind == 'knot' and #way - 1 or #way
     if kind == 'cell' then
         for _ in pairs(TramaGeom.missing(board, id, plan)) do
-            need = need + 1
+            road = road - 1
         end
     end
-    local cell = kind == 'cell' and board.cells[id]
-    local note = T('Clique para ligar', 'Click to turn it on')
-    if cell and cell.kind == 'grande' then
-        note = T('Clique: liga também os 6 em volta', 'Click: the 6 around it too')
-    elseif cell and #way > need then
-        note = T('Clique: liga com o caminho', 'Click: the way to it too')
+    local sub = road > 0 and T('(%d no caminho)', '(%d on the way)', road) or nil
+    if #way > left then
+        return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('faltam %d', 'missing %d', #way - left), noteColour = '#ff9a5a' }
     end
-    return { icon = 'point', text = price, colour = '#ffffff', note = note }
+    return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('Clique para ligar', 'Click to turn it on') }
 end
 
 -- the words of a click, in one sentence (the message under the board)
@@ -615,8 +611,8 @@ local function cellSpec(cell)
     local face, w, h = TramaBoard.faceOf(cell, 2)
     local spec = {
         face = face and { source = face, w = w, h = h } or source and { source = source, clip = clip, w = 32, h = 32, plate = TramaBoard.sectorColor(cell.sector) } or nil,
-        name = cellName(cell), colour = cell.kind ~= 'campo' and TramaBoard.sectorColor(cell.sector) or '#ffffff',
-        tags = tagList(cell.tags), say = say, latin1 = latin1, costWord = T('Em troca', 'In exchange'),
+        name = cellName(cell), colour = TramaBoard.sectorColor(cell.sector),
+        tags = tagList(cell.tags), say = say, latin1 = latin1, costWord = T('Em troca', 'In exchange'), altWord = T('explica', 'explains'),
         state = clickState('cell', cell.id),
     }
     local sector = sectorName(cell.sector)
@@ -641,12 +637,16 @@ local function cellSpec(cell)
         return spec
     end
     spec.blocks, spec.play, spec.values = blocks, scheme.play, numbers
+    if scheme.gist then
+        spec.gist = TramaScheme.fill(T(scheme.gist[1], scheme.gist[2]), numbers, {})
+    end
     if not isPortuguese() then
         for i, value in ipairs(numbers) do
             numbers[i] = value:gsub(',', '.')
         end
     end
     numbers.near = (cell.kin or cell.solitary) and neighbourhood(cell, awake) or nil
+    numbers.kin = cell.kin and TramaBoard.tagIcon(cell.kin) or nil
     if scheme.omens then
         spec.omens = scheme.omens
     end
@@ -659,7 +659,7 @@ end
 local STAT_ICON = {
     critical_chance = 'crit', critical_damage = 'crit', life_leech = 'life', health_per_kill = 'life', mana_leech = 'mana', mana_per_kill = 'mana',
     max_mana = 'mana', dodge = 'dodge', physical_resist = 'resist', damage_taken = 'armor', max_health = 'life', mending = 'cura', healing_done = 'cura',
-    ally_heal = 'allyheal', spell_damage = 'energia', damage = 'aco', dmg_strike = 'mira', dmg_area = 'area', dmg_ue = 'area', dmg_wave = 'area', dmg_rune = 'rune',
+    ally_heal = 'allyheal', spell_damage = 'energia', damage = 'dmg', dmg_strike = 'mira', dmg_area = 'area', dmg_ue = 'area', dmg_wave = 'area', dmg_rune = 'rune',
     dmg_basic = 'basic', dmg_vs_slowed = 'slow', dmg_vs_marked = 'marca', dmg_vs_low_health = 'foelow', dmg_vs_full_health = 'foefull', dmg_vs_boss = 'boss',
     speed = 'passo', attack_speed = 'clock', cooldown_reduction = 'clock', skillshot_damage = 'spell',
 }
@@ -1188,6 +1188,16 @@ local function renderGroups()
             end
         end
     end
+    -- the list ends under a whole row (a row cut in half read as broken)
+    local room, used, last = panel:getHeight() + (panel.cut or 0), 0, 0
+    for _, row in ipairs(panel:getChildren()) do
+        used = used + row:getHeight() + 1
+        if used <= room then
+            last = used
+        end
+    end
+    panel.cut = used > room + 1 and room - last or 0
+    panel:setMarginBottom(4 + panel.cut)
 end
 
 -- over the filter: the type chosen or under the mouse, else what it is for
@@ -1672,13 +1682,13 @@ function showRules()
             rule('pic_point', 32, 32, T('1º ponto\nno level %d', '1st point\nat level %d', level))
         end
         rule('z3/knot_start', 20, 20, T('O ponto aceso\né grátis', 'The lit point\nis free'))
-        rule('scene_hex', 41, 37, T('Mouse em cima\nmostra o bônus', 'Hover shows\nthe bonus'))
+        rule('scene_hex', 47, 43, T('Mouse em cima\nmostra o bônus', 'Hover shows\nthe bonus'))
     else
         rule('pic_point', 32, 32, T('Levels dão\npontos', 'Levels give\npoints'))
-        rule('scene_hex_lit', 41, 37, T('Clique liga\num bônus', 'Click turns\na bonus on'))
-        rule('scene_hex', 41, 37, T('Clique de novo\ndesliga, grátis', 'Again turns it\noff, for free'))
+        rule('scene_hex_lit', 47, 43, T('Clique liga\num bônus', 'Click turns\na bonus on'))
+        rule('scene_hex', 47, 43, T('Clique de novo\ndesliga, grátis', 'Again turns it\noff, for free'))
     end
-    rule('scene_key', 30, 18, T('mostra o que as\npalavras são', 'shows what the\nwords mean'), 'Alt')
+    rule('scene_key', 30, 18, T('explica as\npalavras', 'explains\nthe words'), 'Alt')
     -- never over the first knots, which it tells the player to click: on top
     -- for a vocation that starts at the bottom of the board
     local first = board and startKnot() and board.knots[startKnot()]
@@ -2118,6 +2128,7 @@ local function onGameEnd()
 end
 
 function init()
+    TramaScene.say = T
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     -- (its place in the menu is there from the start: coming with the

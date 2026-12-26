@@ -10,7 +10,7 @@ local K = TramaCardView
 local W, PAD = 300, 10
 local IN = W - 2 * PAD -- the stage's width too
 local BODY, BOLD, BIG = 'verdana-11px-antialised', 'Verdana Bold-11px', 'Verdana Bold-13px'
-local TEXT, SOFT, HEAD, TERM, BAD = '#b8b4ae', '#8c8882', '#ece8e0', '#e6cf96', '#ff9a5a'
+local TEXT, SOFT, HEAD, TERM, BAD = '#cac6c0', '#a4a09a', '#f0ece4', '#e6cf96', '#ff9a5a'
 
 local card, words -- the two boxes
 local shown -- what is on the card
@@ -158,6 +158,7 @@ local function termsOf(spec)
             end
         end
     end
+    look(spec.teach and spec.teach.text)
     for _, block in ipairs(spec.blocks or {}) do
         look(block.when and block.when.text)
         for _, line in ipairs(block) do
@@ -178,7 +179,7 @@ local function showWords()
     end
     words = g_ui.createWidget('TramaTerms', rootWidget)
     local spec, y = shown.spec, PAD
-    local w = 236
+    local w = W
     for i, entry in ipairs(shown.terms) do
         if i > 1 then
             plate(words, PAD, y + 5, w - 2 * PAD, 1, '#ffffff14')
@@ -189,17 +190,26 @@ local function showWords()
         local height = rich(words, PAD + 42, y + 16, w - 2 * PAD - 42, spec.say(entry.text), TEXT)
         y = y + math.max(34, 16 + height)
     end
-    words:setSize({ width = w, height = y + PAD })
+    local h = y + PAD
+    words:setSize({ width = w, height = h })
+    -- under the card, as its next page; over it where there is no room below;
+    -- else beside it, away from the bonus
     local at, root = card:getRect(), rootWidget
-    local x = shown.side < 0 and at.x - w - 4 or at.x + at.width + 4
-    if x < 4 or x + w > root:getWidth() - 4 then
-        x = shown.side < 0 and at.x + at.width + 4 or at.x - w - 4
+    local x, top = at.x, at.y + at.height + 4
+    if top + h > root:getHeight() - 4 then
+        top = at.y - h - 4
     end
-    if x < 4 or x + w > root:getWidth() - 4 then
-        x = math.max(4, math.min(root:getWidth() - w - 4, at.x)) -- (a narrow window: over the card's foot)
+    if top < 4 then
+        x = shown.side < 0 and at.x - w - 4 or at.x + at.width + 4
+        if x < 4 or x + w > root:getWidth() - 4 then
+            x = shown.side < 0 and at.x + at.width + 4 or at.x - w - 4
+        end
+        if x < 4 or x + w > root:getWidth() - 4 then
+            x = math.max(4, math.min(root:getWidth() - w - 4, at.x)) -- (a narrow window: over the card)
+        end
+        top = math.max(4, math.min(at.y + at.height - h, root:getHeight() - h - 4))
     end
-    local top = math.min(at.y, root:getHeight() - words:getHeight() - 4)
-    words:setPosition({ x = x, y = math.max(4, top) })
+    words:setPosition({ x = x, y = top })
     words:raise()
 end
 
@@ -272,9 +282,7 @@ local function teach(y, spell, spec)
     return y + top + h + 4 + 6
 end
 
-local function block(y, info)
-    local tint = info.bad and BAD or '#ffffff'
-    local indent = 4
+local function block(y, info, indent)
     if info.when then
         local strip = plate(card, PAD, y, IN, 20, info.bad and '#ff9a5a16' or '#ffffff0e')
         image(strip, TramaScene.icon(info.when.icon), 4, 2, 16)
@@ -292,14 +300,13 @@ local function block(y, info)
         local h = rich(strip, 26, 3, right - 26, info.when.text, HEAD)
         strip:setHeight(h + 6)
         y = y + h + 9
-        indent = 14
     end
     for _, line in ipairs(info) do
         local x = PAD + indent
         image(card, TramaScene.icon(line.icon), x, y, 16)
         x = x + 22
         if line.value ~= '' then
-            x = x + word(card, x, y, line.value, BIG, tint) + 6
+            x = x + word(card, x, y, line.value, BIG, (info.bad or line.bad) and BAD or '#ffffff') + 6
         end
         local h = rich(card, x, y + 2, PAD + IN - x - 2, line.text, TEXT)
         y = y + math.max(18, h + 4)
@@ -329,7 +336,10 @@ local function foot(y, spec)
         image(card, TramaScene.icon(state.icon), x, y, 16)
         x = x + 21
     end
-    word(card, x, y, state.text, BIG, state.colour)
+    x = x + word(card, x, y, state.text, BIG, state.colour) + 6
+    if state.sub then
+        word(card, x, y + 2, state.sub, BODY, SOFT)
+    end
     if state.note and state.note ~= '' then
         local label = put(g_ui.createWidget('UILabel', card), 0, y + 2, 1, 14)
         label:setFont(BODY)
@@ -343,11 +353,12 @@ local function foot(y, spec)
     if #shown.terms > 0 then
         local alt = image(card, '/game_trama/images/scene_key', PAD, y + 2, 30, 18)
         word(alt, 7, 1, 'Alt', BODY, '#ffffff')
+        local lead = word(card, PAD + 37, y + 4, spec.altWord, BODY, SOFT) + 4
         local names = {}
         for _, entry in ipairs(shown.terms) do
             table.insert(names, spec.say(entry.name))
         end
-        local label = put(g_ui.createWidget('UILabel', card), PAD + 37, y + 4, 1, 14)
+        local label = put(g_ui.createWidget('UILabel', card), PAD + 37 + lead, y + 4, 1, 14)
         label:setFont(BODY)
         label:setColor(TERM)
         local text
@@ -355,7 +366,7 @@ local function foot(y, spec)
             text = table.concat(names, ', ')
             label:setText(text)
             table.remove(names)
-        until label:getTextSize().width <= IN - 40 or #names == 0
+        until label:getTextSize().width <= IN - 40 - lead or #names == 0
         label:setSize(label:getTextSize())
         y = y + 22
     end
@@ -410,6 +421,9 @@ function K.show(spec, at)
     if spec.banner then
         y = banner(y, spec.banner[1], spec.banner[2])
     end
+    if spec.gist then
+        y = y + rich(card, PAD + 1, y - 1, IN - 2, spec.gist, HEAD) + 5
+    end
     local stage
     if spec.play then
         stage = plate(card, PAD, y, TramaScene.WIDTH, TramaScene.HEIGHT, '#14110f')
@@ -423,6 +437,11 @@ function K.show(spec, at)
         y = teach(y, spec.teach, spec)
     end
     local cost = false
+    -- (one indent on a card: the rows of a block without a strip too)
+    local indent = 4
+    for _, each in ipairs(spec.blocks or {}) do
+        indent = each.when and 14 or indent
+    end
     if spec.text then
         y = y + rich(card, PAD, y, IN, spec.text, TEXT) + 6
     end
@@ -436,14 +455,19 @@ function K.show(spec, at)
             plate(card, PAD + w + 9, y + 7, IN - w - 9, 1, '#ff9a5a40')
             y = y + 18
         end
-        y = block(y, each)
+        y = block(y, each, indent)
     end
     if spec.dim then
         for _, child in ipairs(card:getChildren()) do
-            child:setOpacity(0.75)
+            child:setOpacity(0.6)
         end
     end
     y = foot(y + 1, spec)
+    -- (a low window: the words before the picture)
+    if spec.play and y + PAD - 3 > rootWidget:getHeight() - 8 then
+        spec.play = nil
+        return K.show(spec, at)
+    end
     card:setSize({ width = W, height = y + PAD - 3 })
     place(at)
     if stage then

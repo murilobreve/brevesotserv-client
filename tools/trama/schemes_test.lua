@@ -56,6 +56,36 @@ local function facesOf(node, depth)
     end
 end
 
+-- does the cell hold a table with all these fields?
+local function holds(node, want, depth)
+    if type(node) ~= 'table' or depth > 8 then
+        return false
+    end
+    local all = true
+    for field, value in pairs(want) do
+        all = all and node[field] == value
+    end
+    if all then
+        return true
+    end
+    for _, each in pairs(node) do
+        if holds(each, want, depth + 1) then
+            return true
+        end
+    end
+    return false
+end
+
+local files = {}
+local function source(name)
+    if not files[name] then
+        local file = assert(io.open(server .. '/data-otservbr-global/scripts/' .. name))
+        files[name] = file:read('*a'):gsub('\r', '')
+        file:close()
+    end
+    return files[name]
+end
+
 local seen = {}
 for _, entry in ipairs(keys) do
     local key, cell = entry[1], entry[2]
@@ -97,6 +127,20 @@ for _, entry in ipairs(keys) do
             if TramaScheme.numbers(cost)[index] ~= value then
                 fail(key, 'cost number #' .. index .. ' is no longer ' .. value .. ': ' .. cost)
             end
+        end
+        -- the numbers its sentence does not have (a taught spell's, a slow's):
+        -- still what the server's code says
+        for _, fact in ipairs(scheme.facts or {}) do
+            if fact.cell then
+                if not holds(cell, fact.cell, 0) then
+                    fail(key, 'its cell no longer has that ' .. tostring(fact.cell.status))
+                end
+            elseif not source(fact[1]):find(fact[2], 1, true) then
+                fail(key, fact[1] .. ' no longer says ' .. fact[2])
+            end
+        end
+        if (key:match('^%l+/G') ~= nil) ~= (scheme.gist ~= nil) then
+            fail(key, 'a big bonus has its one sentence, and only it')
         end
         -- the omens' table against the server's faces, in the same order
         local faces = scheme.omens and facesOf(cell)

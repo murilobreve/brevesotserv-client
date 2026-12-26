@@ -648,7 +648,8 @@ function B.paint(newView)
             end
         end
         -- the icon: always near; far only on awake cells and Grandes Mitos
-        local showIcon = widget.hasIcon and not fog and (zoom > B.FAR or isAwake or cell.kind == 'grande')
+        -- (one far from his points: a shadow of it, so its stone is not empty)
+        local showIcon = widget.hasIcon and (zoom > B.FAR or isAwake or cell.kind == 'grande')
         widget.icon:setVisible(showIcon and true or false)
         -- (no name on the board: the card says it, and it pushed the picture
         -- off the hexagon's middle; the owner, 2026-12-26)

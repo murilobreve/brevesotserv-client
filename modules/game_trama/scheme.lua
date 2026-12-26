@@ -50,7 +50,10 @@ function M.times(value, by)
     end
     local n = tonumber((number:gsub(',', '.'))) * by
     local text = math.abs(n - math.floor(n + 0.5)) < 0.001 and string.format('%d', math.floor(n + 0.5)) or (string.format('%.2f', n):gsub('0+$', ''))
-    return sign .. text:gsub('%.', ',') .. unit
+    if not number:find('%.') then
+        text = text:gsub('%.', ',')
+    end
+    return sign .. text .. unit
 end
 
 -- $1 is the text's first number, #1 the cost's, $1*10 ten times it
@@ -89,7 +92,18 @@ function M.blocks(scheme, textPt, costPt, english, convert)
     end
     local list = {}
     local function add(blocks, bad)
-        for _, block in ipairs(blocks) do
+        -- what always holds first: after a condition it read as part of it.
+        -- (A first strip with no line of its own governs all that follow)
+        local order = {}
+        local governed = blocks[1] and blocks[1][1] and not blocks[1][2]
+        for pass = 1, 2 do
+            for _, block in ipairs(blocks) do
+                if governed and pass == 1 or not governed and (block[1] == nil) == (pass == 1) then
+                    table.insert(order, block)
+                end
+            end
+        end
+        for _, block in ipairs(order) do
             local out = { bad = bad }
             local when = block[1]
             if when then
@@ -102,7 +116,7 @@ function M.blocks(scheme, textPt, costPt, english, convert)
                     if english then
                         value = line.en or M.VALUES[value] or value
                     end
-                    table.insert(out, { icon = line[1], value = say(value), text = say(line[2 + which] or line[3] or '') })
+                    table.insert(out, { icon = line[1], value = say(value), text = say(line[2 + which] or line[3] or ''), bad = line.bad })
                 end
             end
             table.insert(list, out)
