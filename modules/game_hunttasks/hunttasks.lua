@@ -2623,7 +2623,10 @@ function handlers.openShop(data)
 end
 
 -- "Voltar à cidade" (the bar, and game_huntmark once at the portal)
+local homeAskedAt = 0 -- its answer goes to the middle of the map (below)
+
 function goHome()
+    homeAskedAt = g_clock.millis()
     send({ action = 'home' })
 end
 
@@ -2642,6 +2645,13 @@ function handlers.message(data)
     -- (at the hunt already: the window would hide it)
     if data.went and window and window:isVisible() then
         hide()
+    end
+    -- "Back to town" that takes him nowhere: in the middle of the map, for
+    -- the small line at its foot went unseen (report 50: "nada acontece")
+    if data.ok == false and g_clock.millis() - homeAskedAt < 5000 and data.text and modules.game_textmessage then
+        homeAskedAt = 0
+        modules.game_textmessage.displayGameMessage(data.text)
+        return
     end
     -- (asked from the bar or a card, with the window closed: over the map)
     if not window or not window:isVisible() then
