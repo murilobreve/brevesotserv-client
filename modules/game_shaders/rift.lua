@@ -209,8 +209,10 @@ local function look(moved)
         map:setShader(name, 0, 0)
         current = { name = name, place = place, frame = frame }
     elseif not name and (current.frame ~= frame or not map:getShader()) and g_shaders.getShader(WAIT) then
-        clear(map)
-        map:setShader(WAIT, 0, 0)
+        if current.name ~= WAIT or not map:getShader() then
+            clear(map)
+            map:setShader(WAIT, 0, 0)
+        end
         current = { name = WAIT, place = place, frame = frame }
     end
     event = scheduleEvent(function() look() end, (name or failed) and CHECK or 30)

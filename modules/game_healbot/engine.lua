@@ -129,8 +129,9 @@ local function onSpellCooldown(spellId, delay)
     -- this one's, it took the spell's cooldown off here, and the caster asked
     -- for the same spell over and over, none of the others)
     for _, entry in ipairs(castLog) do
-        if entry.spell.id == spellId then
+        if entry.spell.id == spellId and not entry.answered then
             entry.answered = true
+            margin = math.max(MARGIN_MIN, margin - 1)
         end
     end
 end

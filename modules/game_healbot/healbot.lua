@@ -314,6 +314,17 @@ local function repair(config, fresh)
             end
         end
     end
+    -- (a new character's first game, left as early: nothing was ever on)
+    local touched = false
+    for list, field in pairs({ spells = 'spell', potions = 'item' }) do
+        for _, rule in ipairs(config[list]) do
+            touched = touched or rule.on or rule[field] ~= 0
+        end
+    end
+    if not touched then
+        config.spells[1] = fresh.spells[1]
+        config.potions[1], config.potions[2] = fresh.potions[1], fresh.potions[2]
+    end
     fill(config.spells, 'spell', { fresh.spells[1] })
     fill(config.potions, 'item', { fresh.potions[1], fresh.potions[2] })
     fill(config.friends, 'spell', { fresh.friends[1] })
