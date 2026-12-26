@@ -725,6 +725,22 @@ function presetOption(widget, key, value, force)
     end
 end
 
+-- Tibia's Ctrl+J: the next set of hotkeys, the options closed
+function nextHotkeyPreset()
+    local index = table.find(Keybind.presets, Keybind.currentPreset)
+    local name = Keybind.presets[(index or 0) % #Keybind.presets + 1]
+    if not g_game.isOnline() or not name or name == Keybind.currentPreset then
+        return
+    end
+    Keybind.selectPreset(name)
+    panels.keybindsPanel.presets.list:setCurrentOption(name, true)
+    if modules.game_actionbar and modules.game_actionbar.selectHotkeySet then
+        modules.game_actionbar.selectHotkeySet(name)
+    end
+    updateKeybinds()
+    modules.game_textmessage.displayGameMessage(tr('Hotkeys: %s', name))
+end
+
 function init_binds()
     chatModeGroup = UIRadioGroup.create()
     chatModeGroup:addWidget(panels.keybindsPanel.panel.chatMode.on)

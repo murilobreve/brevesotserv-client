@@ -265,8 +265,9 @@ function consoleController:onInit()
   
     g_keyboard.bindKeyDown('Enter', switchChatOnCall, consolePanel)
     g_keyboard.bindKeyDown('Escape', disableChatOnCall, consolePanel)
+    -- (as in Tibia: it erased what was written)
     g_keyboard.bindKeyPress('Ctrl+A', function()
-        consoleTextEdit:clearText()
+        consoleTextEdit:selectAll()
     end, consolePanel)
 
     -- apply buttom functions after loaded
@@ -276,9 +277,8 @@ function consoleController:onInit()
 
     -- tibia like hotkeys
     local gameRootPanel = modules.game_interface.getRootPanel()
-    -- (Tab is the next monster's: game_battle; the browser keeps Ctrl+Tab
-    -- and Ctrl+PageDown for its own tabs)
-    Keybind.new("Chat Channel", "Next Channel", "Alt+Right", "")
+    -- (the browser keeps Ctrl+Tab and Ctrl+PageDown for its own tabs)
+    Keybind.new("Chat Channel", "Next Channel", "Tab", "")
     Keybind.bind("Chat Channel", "Next Channel", {
         {
           type = KEY_PRESS,
@@ -286,7 +286,7 @@ function consoleController:onInit()
         }
       }, gameRootPanel)
 
-    Keybind.new("Chat Channel", "Previous Channel", "Alt+Left", "")
+    Keybind.new("Chat Channel", "Previous Channel", "Shift+Tab", "")
     Keybind.bind("Chat Channel", "Previous Channel", {
         {
           type = KEY_PRESS,
@@ -300,17 +300,17 @@ function consoleController:onInit()
           callback = sendCurrentMessage,
         }
       }, consolePanel)
-    -- Chat On / Chat Off on a key of the player's choice (Options, General
-    -- Hotkeys); Enter and Escape keep working as before
-    Keybind.new("Chat", "Toggle Chat On/Off", "", "")
+    -- Chat On / Chat Off (another key: Options, General Hotkeys); Enter and
+    -- Escape keep working as before
+    Keybind.new("Chat", "Toggle Chat On/Off", "Ctrl+Enter", "")
     Keybind.bind("Chat", "Toggle Chat On/Off", {
         {
           type = KEY_DOWN,
-          callback = function()
+          callback = Keybind.giveWay(function()
               if g_game.isOnline() then
                   toggleChat()
               end
-          end,
+          end),
         }
       }, gameRootPanel)
     Keybind.new("Chat Channel", "Open Channel List", "Ctrl+O", "")

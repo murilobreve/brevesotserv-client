@@ -1486,8 +1486,9 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
             and rightClickPlayer(attackCreature ~= player and attackCreature or creatureThing, menuPosition, lookThing, useThing, clickBefore) then
             return true
         end
-        -- a left click on a monster attacks it: its tile cannot be walked to
-        -- ("There is no way"), and that was all a new player got
+        -- The left button walks, as in Tibia's Classic Controls: from 2026-12-23
+        -- to 26 it attacked too, and a click to walk past a monster changed the
+        -- target (the owner, 2026-12-26). Left Smart-Click is the mode that attacks.
         if mouseButton == MouseLeftButton and keyboardModifiers == KeyboardNoModifier and not g_mouse.isPressed(MouseRightButton) then
             -- and one on a NPC talks to it, walking there first ("There is no
             -- way" too: its tile is taken)
@@ -1497,10 +1498,12 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                 return true
             end
             local target = attackCreature or creatureThing
-            if target and target:isMonster() and not target:isDead() and autoWalkPos and target:getPosition().z == player:getPosition().z then
-                if g_game.getAttackingCreature() ~= target then
-                    g_game.attack(target)
-                end
+            -- (a monster's tile cannot be walked to, and "There is no way" was all a
+            -- new player got: the first times, the button that attacks)
+            if target and target:isMonster() and not target:isDead() and not g_game.isAttacking()
+                and g_settings.getNumber('attackButtonHints', 0) < 3 then
+                g_settings.set('attackButtonHints', g_settings.getNumber('attackButtonHints', 0) + 1)
+                modules.game_textmessage.displayGameMessage(tr('The right mouse button attacks.'))
                 return true
             end
         end

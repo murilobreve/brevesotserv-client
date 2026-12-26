@@ -1517,10 +1517,10 @@ function init()
     -- Setup keybind
     Keybind.new("Windows", "Show/hide battle list", "Ctrl+B", "")
     Keybind.bind("Windows", "Show/hide battle list", {{ type = KEY_DOWN, callback = toggle }})
-    -- the next or the previous creature of the battle list: Tab and Shift+Tab
-    -- in both chat modes (the owner, 2026-12-23), and Space and Shift+Space
-    -- with the chat off (with it on, Space writes), or a key of the player's
-    -- choice (Options, General Hotkeys). A default steps aside when a spell or
+    -- the next or the previous creature of the battle list: Space and
+    -- Shift+Space with the chat off, as in Tibia (with it on, Space writes; Tab
+    -- is the chat's, Keybind's TAB_MOVES), or a key of the player's choice
+    -- (Options, General Hotkeys). A default steps aside when a spell or
     -- item of the action bar is on that key, in a game that is played with the
     -- keyboard, and while the player writes in a window's field.
     local function bindAttack(action, on, off, callback)
@@ -1546,24 +1546,8 @@ function init()
             callback(keyCode)
         end }})
     end
-    -- Tab is the chat's too, as in every Tibia: with nothing to attack it goes
-    -- through the chat's tabs
-    local function attackOrChat(previous)
-        return function(keyCode)
-            if keyCode ~= KeyTab or hasTarget() then
-                attackNext(previous)
-                return
-            end
-            local tabs = modules.game_console.consoleTabBar
-            if previous then
-                tabs:selectPrevTab()
-            else
-                tabs:selectNextTab()
-            end
-        end
-    end
-    bindAttack("Attack Next Target", { "Tab", "" }, { "Tab", "Space" }, attackOrChat(false))
-    bindAttack("Attack Previous Target", { "Shift+Tab", "" }, { "Shift+Tab", "Shift+Space" }, attackOrChat(true))
+    bindAttack("Attack Next Target", { "", "" }, { "Space", "" }, function() attackNext(false) end)
+    bindAttack("Attack Previous Target", { "", "" }, { "Shift+Space", "" }, function() attackNext(true) end)
     -- the monster on screen with the least health left (monsters have no
     -- level here): the quickest kill
     bindAttack("Attack Lowest Health Monster", { "", "" }, { "", "" }, function() attackLowestHealth() end)
@@ -2212,28 +2196,6 @@ local function listedTargets()
         end
     end
     return onlyMonsters and #monsters > 0 and monsters or everyone
-end
-
--- Is there somebody the key could attack? Nobody in a protection zone (one on
--- his way out of it may be outside before the client knows). During a fight
--- always yes, so that it never changes the chat then; otherwise a monster, or
--- a player he would want to fight.
-function hasTarget()
-    local player = g_game.getLocalPlayer()
-    if not player or player:hasState(PlayerStates.Pz) and not player:isWalking() and not player:isPreWalking() then
-        return false
-    end
-    if g_game.isAttacking() or player:hasState(PlayerStates.Swords) or player:hasState(PlayerStates.RedSwords)
-        or #nearbyMonsters() > 0 then
-        return true
-    end
-    for _, battleButton in ipairs(listedTargets()) do
-        local creature = battleButton.creature
-        if not creature:isPlayer() or modules.game_interface.wantsFight(creature) then
-            return true
-        end
-    end
-    return false
 end
 
 function attackNext(previous)

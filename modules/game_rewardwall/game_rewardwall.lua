@@ -53,7 +53,8 @@ local bundleType = {
 local STATUS = {
     COLLECTED = 1,
     ACTIVE = 2,
-    LOCKED = 3
+    LOCKED = 3,
+    TOMORROW = 4
 }
 
 local OPEN_WINDOWS = {
@@ -196,6 +197,17 @@ end
 
 local function updateDailyRewards(dayStreakDay, wasDailyRewardTaken)
     local dailyRewardsPanel = rewardWallController.ui.dailyRewardsPanel
+    for i = 1, 7 do
+        dailyRewardsPanel:getChildById("reward" .. i):getChildById("rewardGold" .. i):destroyChildren()
+        local arrow = dailyRewardsPanel:getChildById("arrow" .. i)
+        if arrow then
+            arrow:setImageClip("0 0 5 7")
+        end
+    end
+    -- with today's reward taken the server already counts the next day as the
+    -- current one: it stays grey, as the others, until the server save (it
+    -- looked ready, and a click asked for an Instant Reward Access)
+    local taken = wasDailyRewardTaken ~= 0
     for i = 1, dayStreakDay do
         local rewardWidget = dailyRewardsPanel:getChildById("reward" .. i)
         local rewardArrow = dailyRewardsPanel:getChildById("arrow" .. i)
@@ -212,7 +224,7 @@ local function updateDailyRewards(dayStreakDay, wasDailyRewardTaken)
     end
 
     local currentReward = dailyRewardsPanel:getChildById("reward" .. dayStreakDay + 1)
-    if currentReward then
+    if currentReward and not taken then
         local test = g_ui.createWidget("GoldLabel2", currentReward:getChildById("rewardGold" .. dayStreakDay + 1))
         test:setOn(true)
         test:fill("parent")
@@ -232,7 +244,7 @@ local function updateDailyRewards(dayStreakDay, wasDailyRewardTaken)
         currentReward:getChildById("rewardButton" .. dayStreakDay + 1):setOn(false)
     end
 
-    for i = dayStreakDay + 2, 7 do
+    for i = dayStreakDay + (taken and 1 or 2), 7 do
         local rewardWidget = dailyRewardsPanel:getChildById("reward" .. i)
         if rewardWidget then
             local test = g_ui.createWidget("RewardButton", rewardWidget:getChildById("rewardGold" .. i))
@@ -241,7 +253,7 @@ local function updateDailyRewards(dayStreakDay, wasDailyRewardTaken)
             test:setPhantom(true)
             rewardWidget:getChildById("rewardButton" .. i):setOn(true)
             rewardWidget:getChildById("rewardButton" .. i).ditherpattern:setVisible(true)
-            rewardWidget:getChildById("rewardGold" .. i).status = 3
+            rewardWidget:getChildById("rewardGold" .. i).status = i == dayStreakDay + 1 and STATUS.TOMORROW or STATUS.LOCKED
         end
     end
 end
@@ -786,14 +798,15 @@ function rewardWallController:onhoverStatusReward(event)
     local statusReward = {
         [STATUS.COLLECTED] = "You have already collected this daily reward.\nThe daily rewards follow a specific cycle where each day you claim it, you get another reward. The cycle repeats after 7 claimed rewards. You will be able to claim this daily reward again as soon as you have reached this postion in the next cycle.",
         [STATUS.ACTIVE] = "The daily reward can be claimed now.\nIt is free at the reward shrine of any temple. From anywhere else it costs one Instant Reward Access.",
-        [STATUS.LOCKED] = "This daily reward is still locked.\nFirst collect the previous daily rewards of this cycle."
+        [STATUS.LOCKED] = "This daily reward is still locked.\nFirst collect the previous daily rewards of this cycle.",
+        [STATUS.TOMORROW] = "You have already collected today's reward.\nThis one can be claimed after the next server save."
     }
     if not event.value then
         rewardWallController.ui.infoPanel:setText("")
         return
     end
     clearRewardTexts()
-    rewardWallController.ui.infoPanel:setText(statusReward[event.target.status])
+    rewardWallController.ui.infoPanel:setText(tr(statusReward[event.target.status] or ""))
 end
 
 -- /*=============================================

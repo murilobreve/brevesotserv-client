@@ -290,6 +290,13 @@ local function setup()
         g_settings.set('showPrivateMessagesInConsole', false)
     end
 
+    -- the chat keeps its size with typing off, as in Tibia (it shrank to its
+    -- tabs): once, also on installs that saved the old default
+    if not g_settings.getBoolean('breves_chat_keeps_size') then
+        g_settings.set('breves_chat_keeps_size', true)
+        g_settings.set('hideChatWhenOff', false)
+    end
+
     -- load options
     for k, obj in pairs(options) do
         local v = obj.value
@@ -453,6 +460,11 @@ function controller:onInit()
             callback = Keybind.giveWay(function() toggleOption('fullscreen') end),
         }
     })
+    Keybind.new("Windows", "Next Hotkey Preset", "Ctrl+J", "")
+    Keybind.bind("Windows", "Next Hotkey Preset", { {
+        type = KEY_DOWN,
+        callback = Keybind.giveWay(function() nextHotkeyPreset() end)
+    } })
     Keybind.new("UI", "Show/hide FPS / lag indicator", "Alt+F8", "")
     Keybind.bind("UI", "Show/hide FPS / lag indicator", { {
         type = KEY_DOWN,
@@ -495,6 +507,7 @@ function controller:onTerminate()
     extraWidgets = {}
     buttons = {}
     Keybind.delete("UI", "Toggle Fullscreen")
+    Keybind.delete("Windows", "Next Hotkey Preset")
     Keybind.delete("UI", "Show/hide Creature Names and Bars")
     Keybind.delete("UI", "Show/hide FPS / lag indicator")
     Keybind.delete("Sound", "Mute/unmute")

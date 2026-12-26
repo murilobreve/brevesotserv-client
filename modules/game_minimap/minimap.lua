@@ -132,20 +132,26 @@ local function loadMap()
     minimapLoaded = otmm
 end
 
--- Tibia's keys for the map (Alt and the arrows change the chat's channel here)
+-- Tibia's keys for the map
 local MAP_KEYS = {
     { 'Zoom In', 'Alt+Home', function() zoomIn() end },
     { 'Zoom Out', 'Alt+End', function() zoomOut() end },
     { 'One Floor Up', 'Alt+PageUp', function() upLayer() end },
-    { 'One Floor Down', 'Alt+PageDown', function() downLayer() end }
+    { 'One Floor Down', 'Alt+PageDown', function() downLayer() end },
+    { 'Scroll North', 'Alt+Up', function() onClickRoseButton('north') end, true },
+    { 'Scroll East', 'Alt+Right', function() onClickRoseButton('east') end, true },
+    { 'Scroll South', 'Alt+Down', function() onClickRoseButton('south') end, true },
+    { 'Scroll West', 'Alt+Left', function() onClickRoseButton('west') end, true },
+    -- (only with the chat off: with it on, M writes)
+    { 'Open Cyclopedia Map', { [CHAT_MODE.ON] = '', [CHAT_MODE.OFF] = 'M' }, function() openCyclopediaMap() end }
 }
 
 function mapController:onInit()
     for _, mapKey in ipairs(MAP_KEYS) do
-        local action, key, callback = unpack(mapKey)
+        local action, key, callback, repeats = unpack(mapKey)
         Keybind.new('Minimap', action, key, '')
         Keybind.bind('Minimap', action, { {
-            type = KEY_DOWN,
+            type = repeats and KEY_PRESS or KEY_DOWN,
             callback = Keybind.giveWay(function()
                 if g_game.isOnline() and not fullscreenWidget then
                     callback()

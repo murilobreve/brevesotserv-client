@@ -178,7 +178,7 @@ WIKI_PAGES.start = {
               { 'Caçar', 'Menu Mythos, Hunts e TPs: escolha a hunt e o teleporte leva você até ela, de graça.' },
               { 'Ligar o bot', 'Menu Mythos, nas chaves do Bot e do Auto cast.' },
               { 'Andar', 'Clique no chão, ou use as setas do teclado. Escada e buraco: clique neles. Escada de mão: botão direito, Usar.' },
-              { 'Atacar', 'Clique no monstro. A barra F1 a F12 usa as magias que já acenderam. Tab ataca o próximo e Shift+Tab o anterior.' },
+              { 'Atacar', 'Botão direito no monstro. A barra F1 a F12 usa as magias que já acenderam. Com o chat desligado, espaço ataca o próximo.' },
               { 'Ver o bônus', '"x2xp" embaixo da vida do monstro: ele dá cerca de 2 vezes a experiência. Muda a cada hora.' },
               { 'Pegar o loot', 'Vai sozinho para a sua bolsa: gold, itens raros e o que vale 10 gold ou mais (500, a partir do level 50).' },
               { 'Abrir a mochila', 'Botão direito nela, à direita da tela, embaixo do minimapa.' },

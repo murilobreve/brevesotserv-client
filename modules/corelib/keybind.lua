@@ -140,15 +140,27 @@ end
 -- one to leave, the old. Whoever saved the old keys with others ("Reset", or a
 -- change in one chat mode) moves too, once; a key of the player's own stays,
 -- and one he gave to something else is never taken from it. An empty new key
--- only lets the old one go.
+-- only lets the old one go; `only` is the one chat mode it is for.
 
--- Tab went from the chat's channels to the next monster (the owner,
--- 2026-12-23).
+-- Tab goes through the chat's channels, as in Tibia: it was the next monster's
+-- from 2026-12-23 to 26, and who came from another server got a target where he
+-- wanted the next tab (the owner, 2026-12-26). The monsters keep Space and
+-- Shift+Space with the chat off. They let go of Tab first, or it reads as taken.
 local TAB_MOVES = {
-  { "Chat Channel", "Next Channel", "Alt+Right", "Tab" },
-  { "Chat Channel", "Previous Channel", "Alt+Left", "Shift+Tab" },
-  { "Battle", "Attack Next Target", "Tab" },
-  { "Battle", "Attack Previous Target", "Shift+Tab" }
+  { "Battle", "Attack Next Target", "", "Tab" },
+  { "Battle", "Attack Previous Target", "", "Shift+Tab" },
+  { "Battle", "Attack Next Target", "Space", only = CHAT_MODE.OFF },
+  { "Battle", "Attack Previous Target", "Shift+Space", only = CHAT_MODE.OFF },
+  { "Chat Channel", "Next Channel", "Tab", "Alt+Right" },
+  { "Chat Channel", "Previous Channel", "Shift+Tab", "Alt+Left" },
+  -- others of Tibia's that came with it
+  { "Chat", "Toggle Chat On/Off", "Ctrl+Enter" },
+  { "Windows", "Next Hotkey Preset", "Ctrl+J" },
+  { "Minimap", "Open Cyclopedia Map", "M", only = CHAT_MODE.OFF },
+  { "Minimap", "Scroll North", "Alt+Up" },
+  { "Minimap", "Scroll East", "Alt+Right" },
+  { "Minimap", "Scroll South", "Alt+Down" },
+  { "Minimap", "Scroll West", "Alt+Left" }
 }
 
 -- Tibia's own keys, as its manual lists them, for what had none or another
@@ -197,7 +209,7 @@ local function moveKeys(setting, moves)
       if Keybind.defaultKeybinds[index] then
         -- (read before the first change, which saves both chat modes)
         local saved = Keybind.configs.keybinds[preset]:getNode(index) ~= nil
-        for chatMode = CHAT_MODE.ON, CHAT_MODE.OFF do
+        for chatMode = move.only or CHAT_MODE.ON, move.only or CHAT_MODE.OFF do
           local keys = Keybind.getKeybindKeys(category, action, chatMode, preset)
           local primary, secondary = tostring(keys.primary or ""), tostring(keys.secondary or "")
           local taken = key ~= "" and keyTaken(key, category, action, chatMode, preset)
@@ -268,7 +280,7 @@ function Keybind.givesWay(keyCombo)
 end
 
 function Keybind.online()
-  moveKeys("tabAttacksNextTarget", TAB_MOVES)
+  moveKeys("tabChangesChannel", TAB_MOVES)
   moveKeys("tibiaDefaultKeys", TIBIA_MOVES)
   local chatHotkeys = Keybind.hotkeys[Keybind.chatMode] or {}
   for _, hotkey in ipairs(chatHotkeys[Keybind.currentPreset] or {}) do
