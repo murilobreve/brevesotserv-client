@@ -42,7 +42,7 @@ TramaLine < UIWidget
     anchors.right: parent.right
     anchors.top: name.bottom
     font: verdana-11px-antialised
-    color: #909090
+    color: #aeaaa4
     height: 14
     phantom: true
 
@@ -73,7 +73,7 @@ TramaGroup < UIButton
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 4
     font: verdana-11px-antialised
-    color: #909090
+    color: #aeaaa4
     text-auto-resize: true
     phantom: true
 
@@ -178,6 +178,8 @@ TramaTagButton < UIButton
   border-color: #00000000
   $hover:
     opacity: 1
+    border-color: #ffffff60
+    background-color: #ffffff14
   $on:
     opacity: 1
     border-color: #c0c0c0
@@ -287,34 +289,6 @@ MythosWindowLarge
       clipping: true
       phantom: false
 
-    TramaSmallButton
-      id: zoomIn
-      anchors.top: parent.top
-      anchors.right: parent.right
-      margin-top: 6
-      margin-right: 6
-      text: +
-      @onClick: modules.game_trama.zoomBy(1)
-    TramaSmallButton
-      id: zoomOut
-      anchors.top: zoomIn.bottom
-      anchors.right: zoomIn.right
-      margin-top: 2
-      text: -
-      @onClick: modules.game_trama.zoomBy(-1)
-    TramaSmallButton
-      id: homeButton
-      anchors.top: zoomOut.bottom
-      anchors.right: zoomIn.right
-      margin-top: 2
-      @onClick: modules.game_trama.goHome()
-      UIWidget
-        id: icon
-        size: 12 12
-        anchors.centerIn: parent
-        image-source: /game_trama/images/z3/knot_start
-        phantom: true
-
     TramaStrip
       id: hint
       anchors.top: parent.top
@@ -332,7 +306,7 @@ MythosWindowLarge
       id: banner
       anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: zoomIn.left
+      anchors.right: parent.right
       margin: 6
       Label
         id: text
@@ -386,14 +360,14 @@ MythosWindowLarge
     anchors.left: parent.left
     anchors.bottom: bottomSep.top
     margin-bottom: 6
-    width: 630
+    width: 560
     height: 22
     Label
       id: caption
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
       font: verdana-11px-antialised
-      color: #909090
+      color: #aeaaa4
       text-auto-resize: true
     UIWidget
       id: list
@@ -405,6 +379,33 @@ MythosWindowLarge
       layout:
         type: horizontalBox
         spacing: 3
+
+  // (off the board: over it they hid a bonus)
+  TramaSmallButton
+    id: homeButton
+    anchors.right: boardBox.right
+    anchors.verticalCenter: deeds.verticalCenter
+    @onClick: modules.game_trama.goHome()
+    UIWidget
+      id: icon
+      size: 12 12
+      anchors.centerIn: parent
+      image-source: /game_trama/images/z3/knot_start
+      phantom: true
+  TramaSmallButton
+    id: zoomIn
+    anchors.right: homeButton.left
+    anchors.verticalCenter: deeds.verticalCenter
+    margin-right: 2
+    text: +
+    @onClick: modules.game_trama.zoomBy(1)
+  TramaSmallButton
+    id: zoomOut
+    anchors.right: zoomIn.left
+    anchors.verticalCenter: deeds.verticalCenter
+    margin-right: 2
+    text: -
+    @onClick: modules.game_trama.zoomBy(-1)
 
   BrevesSection
     id: side
@@ -433,7 +434,7 @@ MythosWindowLarge
       anchors.right: parent.right
       margin-top: 6
       font: verdana-11px-antialised
-      color: #909090
+      color: #aeaaa4
       text-auto-resize: true
 
     MythosSeparator
@@ -505,7 +506,7 @@ MythosWindowLarge
       anchors.left: parent.left
       margin-bottom: 4
       font: verdana-11px-antialised
-      color: #909090
+      color: #aeaaa4
       text-auto-resize: true
 
   MythosFootLine
@@ -552,7 +553,7 @@ MythosWindowLarge
     text-align: left
     text-wrap: true
     font: verdana-11px-antialised
-    color: #909090
+    color: #aeaaa4
 
   MythosCloseButton
     @onClick: modules.game_trama.hide()

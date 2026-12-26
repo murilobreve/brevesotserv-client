@@ -207,6 +207,16 @@ def beside(p):
 
 
 @pic
+def beside2(p):
+    grid(p, ((0, 1), (2, 1)))
+
+
+@pic
+def beside8(p):
+    grid(p, [(x, y) for x in range(3) for y in range(3) if (x, y) != (1, 1)])
+
+
+@pic
 def beside1(p):
     grid(p, ((2, 1),))
 

@@ -6,7 +6,7 @@
 
 TramaWords = {
     { icon = 'fervor', name = { 'Fervor', 'Fervor' }, match = { 'fervor' },
-        text = { 'Carga de 0 a 10 que sobe 1 a cada 3 s de luta. Quebrou a condição, volta a zero.', 'A charge from 0 to 10 that rises by 1 every 3 s of combat. Break the condition and it drops to zero.' } },
+        text = { 'Carga de 0 a 10. Sobe 1 a cada 3 s de luta e desce 1 a cada 3 s fora dela.', 'A charge from 0 to 10. It rises by 1 every 3 s of combat and falls by 1 every 3 s out of it.' } },
     { icon = 'marca', name = { 'Marcado', 'Marked' }, match = { 'marcado', 'marcados', 'marked' },
         text = { 'Monstro com a sua marca. Só a que você pôs vale para você.', 'A monster with your mark. Only the one you put counts for you.' } },
     { icon = 'slow', name = { 'Lento', 'Slowed' }, match = { 'lento', 'lentos', 'slowed', 'slower' },

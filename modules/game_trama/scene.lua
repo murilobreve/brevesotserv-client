@@ -17,9 +17,9 @@ local S = TramaScene
 -- outside, so a play uses 1 to 6 for who matters
 local TILE = 42
 local K = TILE / 32 -- what the game draws at 32 is drawn this much larger
-local TOP, LEFT = 14, -28
+local TOP, LEFT = 15, -28
 S.COLS, S.ROWS = 8, 3
-S.WIDTH, S.HEIGHT = 280, 132
+S.WIDTH, S.HEIGHT = 280, 142
 local BAR = 27 -- a life bar's width, the game's: two monsters side by side keep theirs apart
 
 local IMG = '/game_trama/images/'
@@ -514,6 +514,13 @@ function P:dice(a, face)
 end
 
 -- a picture of ours on a square
+-- the omen the die gave, lit in the card's table (card.lua, omens)
+function P:omen(n)
+    if self.values and self.values.omen then
+        self.values.omen(n)
+    end
+end
+
 function P:icon(x, y, name, size)
     size = (size or 24) * K
     return picture(self.top, S.icon(name), px(x) + (TILE - size) / 2, py(y) + (TILE - size) / 2, size)
@@ -534,11 +541,16 @@ function P:hexes(near)
         hex.lit = picture(hex, IMG .. 'scene_hex_lit', 0, 0, 47, 43)
         hex.lit:hide()
         if info and info.icon then
-            hex.icon = picture(hex, info.icon, 12, 10, 23, 23)
-            if info.clip then
+            -- (one with a picture of its own fills its hexagon)
+            hex.icon = info.face and picture(hex, info.icon, 4, 4, 39, 35) or picture(hex, info.icon, 12, 10, 23, 23)
+            if info.clip and not info.face then
                 hex.icon:setImageClip(torect(info.clip))
             end
-            hex.icon:setOpacity(info.on and 0.75 or 0.3)
+            hex.icon:setOpacity(info.on and 0.75 or info.counts and 0.55 or 0.3)
+        end
+        -- (which of them would count, before any is on)
+        if info and info.counts and not info.on and self.values and self.values.kin then
+            picture(hex, self.values.kin, 28, 3, 16)
         end
         return hex
     end
@@ -549,7 +561,8 @@ function P:hexes(near)
             list[side] = plate(cx + math.cos(angle) * far, cy + math.sin(angle) * far, info)
         end
     end
-    local middle = plate(cx, cy, near and near[0])
+    local middle = near and near[0]
+    middle = plate(cx, cy, middle and { icon = middle.icon, face = middle.face, clip = middle.clip, on = true })
     middle.lit:setImageColor('#ffffff')
     middle.lit:show()
     if middle.icon then
@@ -674,7 +687,7 @@ end
 start = function(play, values)
     clear()
     run = { play = play, values = values, moves = {}, events = {}, ticker = run and run.ticker or cycleEvent(tick, 33) }
-    local s = setmetatable({ nums = {} }, P)
+    local s = setmetatable({ nums = {}, values = values }, P)
     run.scene = new('UIWidget', stage, 0, 0, S.WIDTH, S.HEIGHT)
     for _, layer in ipairs({ 'ground', 'creatures', 'effects', 'top' }) do
         s[layer] = new('UIWidget', run.scene, 0, 0, S.WIDTH, S.HEIGHT)

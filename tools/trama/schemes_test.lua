@@ -139,8 +139,14 @@ for _, entry in ipairs(keys) do
                 fail(key, fact[1] .. ' no longer says ' .. fact[2])
             end
         end
-        if (key:match('^%l+/G') ~= nil) ~= (scheme.gist ~= nil) then
+        if (key:match('^%l+/[GJ]') ~= nil) ~= (scheme.gist ~= nil) then
             fail(key, 'a big bonus has its one sentence, and only it')
+        end
+        for _, gist in ipairs(scheme.gist or {}) do
+            local said = TramaScheme.fill(gist, TramaScheme.numbers(text), {})
+            if said:find('%?') or select(2, said:gsub('%*', '')) ~= 2 then
+                fail(key, 'its sentence has one number, between two *: ' .. said)
+            end
         end
         -- the omens' table against the server's faces, in the same order
         local faces = scheme.omens and facesOf(cell)

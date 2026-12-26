@@ -370,7 +370,16 @@ local function makeEmblems()
         if g_resources.fileExists(IMG .. 'emblem_' .. sector .. '.png') then
             local widget = newWidget(layers.emblems, IMG .. 'emblem_' .. sector)
             widget:setImageColor(B.COLORS[sector])
-            widget:setOpacity(0.5)
+            widget:setOpacity(0.7)
+            -- (whose corner it is)
+            local name = newWidget(widget)
+            name:setFont('Verdana Bold-11px')
+            name:setColor(B.COLORS[sector])
+            name:setText(B.sectorName and B.sectorName(sector) or '')
+            name:setTextAutoResize(true)
+            name:breakAnchors()
+            name:addAnchor(AnchorTop, 'parent', AnchorBottom)
+            name:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
             local len = math.sqrt(entry.d)
             emblems[sector] = { widget = widget, x = entry.cell.x * (len + 1.75) / len, y = entry.cell.y * (len + 1.75) / len }
         end
@@ -666,6 +675,29 @@ function B.paint(newView)
             opacity = math.min(opacity, 0.25)
         end
         setCellOpacity(widget, opacity)
+        -- a type looked for: its small picture on the ones that have it,
+        -- since most show another; what is on lends it no light
+        local tagged = view.filterIcon and filter and filter[cell.id]
+        if tagged and not widget.tag then
+            widget.tag = newWidget(widget, view.filterIcon)
+            widget.tag:breakAnchors()
+            widget.tag:addAnchor(AnchorTop, 'parent', AnchorTop)
+            widget.tag:addAnchor(AnchorRight, 'parent', AnchorRight)
+        end
+        if widget.tag then
+            widget.tag:setVisible(tagged and true or false)
+            if tagged then
+                local side = math.max(12, math.floor(R() * 0.42))
+                widget.tag:setImageSource(view.filterIcon)
+                widget.tag:setSize({ width = side, height = side })
+                widget.tag:setMarginTop(math.floor(R() * 0.1))
+                widget.tag:setMarginRight(math.floor(R() * 0.36))
+            end
+        end
+        if filter and not filter[cell.id] then
+            ring:setOpacity(0.12)
+            glow:hide()
+        end
     end
 
     -- the threads: tied at both ends a bright gold thread; one end tied a
@@ -683,7 +715,7 @@ function B.paint(newView)
         end
         widget.state = state
         setImage(widget, 'edge_' .. widget.dir .. '_' .. state)
-        widget:setOpacity(1)
+        widget:setOpacity(filter and 0.35 or 1)
     end
 
     -- the knots: free, planned, tied (and the first, and one the plan
@@ -706,7 +738,7 @@ function B.paint(newView)
         local widget = knotW[id]
         widget.state = state
         setImage(widget, 'knot_' .. state)
-        widget:setOpacity(1)
+        widget:setOpacity(filter and 0.35 or 1)
     end
 
     B.markHover()
@@ -741,7 +773,7 @@ function B.hideWay()
     for _, each in ipairs(way) do
         if not each.widget:isDestroyed() then
             setImage(each.widget, each.image)
-            each.widget:setOpacity(1)
+            each.widget:setOpacity(view.filter and 0.35 or 1)
         end
     end
     way = {}

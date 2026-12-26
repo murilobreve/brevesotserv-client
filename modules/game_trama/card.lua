@@ -10,7 +10,7 @@ local K = TramaCardView
 local W, PAD = 300, 10
 local IN = W - 2 * PAD -- the stage's width too
 local BODY, BOLD, BIG = 'verdana-11px-antialised', 'Verdana Bold-11px', 'Verdana Bold-13px'
-local TEXT, SOFT, HEAD, TERM, BAD = '#cac6c0', '#a4a09a', '#f0ece4', '#e6cf96', '#ff9a5a'
+local TEXT, SOFT, HEAD, TERM, BAD = '#d6d2cc', '#b6b1aa', '#f6f2ea', '#ecd59a', '#ff9f62'
 
 local card, words -- the two boxes
 local shown -- what is on the card
@@ -53,6 +53,34 @@ local function word(parent, x, y, text, font, colour)
     local size = label:getTextSize()
     label:setSize({ width = size.width + 1, height = size.height })
     return size.width, label
+end
+
+-- a number: what the eye looks for first, so the strongest thing on its line
+local function number(parent, x, y, text, colour, size)
+    local label = put(g_ui.createWidget('UILabel', parent), x, y, 1, 1)
+    label:setText(text)
+    label:setTTFFont('verdana-bold', size or 13, 1, '#000000')
+    label:setColor(colour)
+    local w = label:getTextSize()
+    label:setSize({ width = w.width + 2, height = w.height })
+    return w.width, label
+end
+
+-- how wide a line would be (no font: a number)
+local function widthOf(text, font)
+    if text == '' then
+        return 0
+    end
+    local label = g_ui.createWidget('UILabel', card)
+    label:setText((text:gsub('[%[%]]', '')))
+    if font then
+        label:setFont(font)
+    else
+        label:setTTFFont('verdana-bold', 13, 1, '#000000')
+    end
+    local w = label:getTextSize().width
+    label:destroy()
+    return w
 end
 
 local UNITS = { s = true, sqm = true, min = true }
@@ -149,6 +177,9 @@ end
 -- the entries of a spec's [words], in the order they are read
 local function termsOf(spec)
     local list, seen = {}, {}
+    if spec.teach then
+        table.insert(list, { icon = 'spell', spell = spec.teach })
+    end
     local function look(text)
         for found in tostring(text or ''):gmatch('%[([^%]]+)%]') do
             local entry = entryOf(found, spec.latin1)
@@ -158,7 +189,10 @@ local function termsOf(spec)
             end
         end
     end
-    look(spec.teach and spec.teach.text)
+    look(spec.teach and (spec.teach.short .. spec.teach.text))
+    for _, omen in ipairs(spec.omens or {}) do
+        look(spec.latin1(omen[3]) .. omen[4])
+    end
     for _, block in ipairs(spec.blocks or {}) do
         look(block.when and block.when.text)
         for _, line in ipairs(block) do
@@ -186,8 +220,13 @@ local function showWords()
             y = y + 11
         end
         image(words, TramaScene.icon(entry.icon), PAD, y + 1, 32)
-        word(words, PAD + 42, y, spec.say(entry.name), BOLD, TERM)
-        local height = rich(words, PAD + 42, y + 16, w - 2 * PAD - 42, spec.say(entry.text), TEXT)
+        local spell = entry.spell
+        word(words, PAD + 42, y, spell and spell.name or spec.say(entry.name), BOLD, spell and '#d8c0ff' or TERM)
+        local height = rich(words, PAD + 42, y + 16, w - 2 * PAD - 42, spell and spell.text or spec.say(entry.text), TEXT)
+        if spell then
+            word(words, PAD + 42, y + 17 + height, spell.price, BODY, SOFT)
+            height = height + 15
+        end
         y = y + math.max(34, 16 + height)
     end
     local h = y + PAD
@@ -252,6 +291,40 @@ local function header(spec)
     return y + ((spec.tags and #spec.tags > 0 or face and (face.plate or face.h > 40)) and 52 or 36)
 end
 
+-- what it is for in one line, its number the largest thing on the card:
+-- 'Mata abaixo de *20%* de vida'
+local function headline(y, text)
+    local function draw(size, font, mute)
+        local x = PAD + 1
+        for before, mark in (text .. '*'):gmatch('([^%*]*)(%*)') do
+            shown.odd = not shown.odd
+            local lead, tail = before:match('^%s') and 6 or 0, before:match('%s$') and 6 or 0
+            before = before:match('^%s*(.-)%s*$')
+            if before ~= '' then
+                local w, label
+                x = x + lead
+                if shown.odd then
+                    w, label = word(card, x, y + (size > 16 and 6 or 3), before, font, HEAD)
+                else
+                    w, label = number(card, x, y, before, '#ffd45a', size)
+                end
+                x = x + w + tail
+                if mute then
+                    label:destroy()
+                end
+            end
+        end
+        shown.odd = nil
+        return x - PAD
+    end
+    if draw(19, BOLD, true) <= IN then
+        draw(19, BOLD)
+        return y + 27
+    end
+    draw(16, BODY)
+    return y + 23
+end
+
 local function banner(y, text, colour)
     local strip = plate(card, PAD, y, IN, 20, colour .. '30')
     local h = rich(strip, 8, 3, IN - 16, text, colour)
@@ -277,12 +350,39 @@ local function teach(y, spell, spec)
     else
         label:setMarginLeft(IN - w - 7)
     end
-    local h = rich(box, 27, top, IN - 34, spell.text, TEXT)
+    local h = rich(box, 27, top, IN - 34, spell.short, TEXT)
     box:setHeight(top + h + 4)
     return y + top + h + 4 + 6
 end
 
+-- what makes it happen and what it gives in one row, where both fit
+local function oneRow(y, info)
+    local line = info[1]
+    local wide = 26 + widthOf(info.when.text, BODY)
+    local gives = 20 + (line.value ~= '' and widthOf(line.value) + 7 or 0) + widthOf(line.text, BODY)
+    if info.when.wait or line.icon == info.when.icon or wide + gives + 18 > IN then
+        return
+    end
+    local strip = plate(card, PAD, y, IN, 21, '#ffffff0e')
+    image(strip, TramaScene.icon(info.when.icon), 4, 2, 16)
+    rich(strip, 26, 4, IN - 26, info.when.text, HEAD)
+    local x = IN - gives - 6
+    image(strip, TramaScene.icon(line.icon), x, 2, 16)
+    x = x + 20
+    if line.value ~= '' then
+        x = x + number(strip, x, 1, line.value, line.bad and BAD or '#ffffff') + 6
+    end
+    rich(strip, x, 4, IN - x, line.text, TEXT)
+    return y + 25
+end
+
 local function block(y, info, indent)
+    if info.when and #info == 1 then
+        local below = oneRow(y, info)
+        if below then
+            return below
+        end
+    end
     if info.when then
         local strip = plate(card, PAD, y, IN, 20, info.bad and '#ff9a5a16' or '#ffffff0e')
         image(strip, TramaScene.icon(info.when.icon), 4, 2, 16)
@@ -301,30 +401,54 @@ local function block(y, info, indent)
         strip:setHeight(h + 6)
         y = y + h + 9
     end
-    for _, line in ipairs(info) do
-        local x = PAD + indent
+    -- (two short costs share a row)
+    local half = 0
+    local function wide(line)
+        return 22 + widthOf(line.value) + 7 + widthOf(line.text, BODY)
+    end
+    indent = info.bad and 4 or indent
+    for i, line in ipairs(info) do
+        local x = PAD + indent + half
         image(card, TramaScene.icon(line.icon), x, y, 16)
         x = x + 22
         if line.value ~= '' then
-            x = x + word(card, x, y, line.value, BIG, (info.bad or line.bad) and BAD or '#ffffff') + 6
+            x = x + number(card, x, y - 1, line.value, (info.bad or line.bad) and BAD or '#ffffff') + 6
         end
-        local h = rich(card, x, y + 2, PAD + IN - x - 2, line.text, TEXT)
-        y = y + math.max(18, h + 4)
+        local mine, other = wide(line), info[i + 1] and info.bad and wide(info[i + 1])
+        if half == 0 and other and indent + mine + 10 + other <= IN then
+            rich(card, x, y + 2, IN, line.text, TEXT)
+            half = math.floor(math.max(mine + 10, math.min(IN / 2, IN - indent - other)))
+        else
+            local h = rich(card, x, y + 2, PAD + IN - x - 2, line.text, TEXT)
+            y = y + math.max(19, h + 5)
+            half = 0
+        end
     end
-    return y + 4
+    return y + (info.bad and 1 or 4)
 end
 
 local function omens(y, list, say)
-    local step = IN / 3
+    local step, cells = IN / 2, {}
     for i, omen in ipairs(list) do
-        local cx, cy = PAD + ((i - 1) % 3) * step, y + (i > 3 and 52 or 0)
-        local box = plate(card, cx + 1, cy, step - 3, i > 3 and 63 or 49, '#ffffff0c')
-        image(box, TramaScene.icon(omen[1]), 4, 3, 27, 27, '2 2 27 27')
-        word(box, 36, 2, say({ omen[5], omen[6] }), BODY, HEAD)
-        word(box, 36, 15, omen[2], BIG, omen[1] == 'omen1' and BAD or '#ffffff')
-        rich(box, 4, 32, step - 8, say({ omen[3], omen[4] }), TEXT)
+        local cx, cy = PAD + ((i - 1) % 2) * step, y + math.floor((i - 1) / 2) * 38
+        local box = plate(card, cx + ((i - 1) % 2), cy, step - 2, 36, '#ffffff0c')
+        box:setBorderWidth(1)
+        box:setBorderColor('#00000000')
+        image(box, TramaScene.icon(omen[1]), 2, 5, 27, 27, '2 2 27 27')
+        local x = 32 + word(box, 32, 4, say({ omen[5], omen[6] }), BODY, HEAD) + 6
+        number(box, x, 2, omen[2], omen[1] == 'omen1' and BAD or '#ffffff')
+        rich(box, 32, 19, step - 33, say({ omen[3], omen[4] }), TEXT)
+        cells[i] = box
     end
-    return y + 121
+    shown.spec.values.omen = function(n)
+        for i, box in ipairs(cells) do
+            if not box:isDestroyed() then
+                box:setBorderColor(i == n and '#ffd45a' or '#00000000')
+                box:setBackgroundColor(i == n and '#ffd45a22' or '#ffffff0c')
+            end
+        end
+    end
+    return y + 118
 end
 
 local function foot(y, spec)
@@ -356,7 +480,7 @@ local function foot(y, spec)
         local lead = word(card, PAD + 37, y + 4, spec.altWord, BODY, SOFT) + 4
         local names = {}
         for _, entry in ipairs(shown.terms) do
-            table.insert(names, spec.say(entry.name))
+            table.insert(names, entry.spell and entry.spell.name or spec.say(entry.name))
         end
         local label = put(g_ui.createWidget('UILabel', card), PAD + 37 + lead, y + 4, 1, 14)
         label:setFont(BODY)
@@ -377,12 +501,11 @@ end
 local function place(at)
     local root = rootWidget
     local w, h = card:getWidth(), card:getHeight()
-    local right = at.x + at.width + 8
-    shown.side = 1
-    if right + w > root:getWidth() - 4 then
-        shown.side = -1
-        right = at.x - w - 8
-    end
+    local right, left = at.x + at.width + 8, at.x - w - 8
+    local fits = right + w <= root:getWidth() - 4
+    -- (away from the way that lights up, which it would hide)
+    shown.side = (not fits or at.away == -1 and left >= 4) and -1 or 1
+    right = shown.side < 0 and left or right
     if right < 4 then
         shown.side = 1
         right = math.max(4, root:getWidth() - w - 4)
@@ -422,7 +545,7 @@ function K.show(spec, at)
         y = banner(y, spec.banner[1], spec.banner[2])
     end
     if spec.gist then
-        y = y + rich(card, PAD + 1, y - 1, IN - 2, spec.gist, HEAD) + 5
+        y = headline(y - 3, spec.gist)
     end
     local stage
     if spec.play then
@@ -445,13 +568,13 @@ function K.show(spec, at)
     if spec.text then
         y = y + rich(card, PAD, y, IN, spec.text, TEXT) + 6
     end
-    for _, each in ipairs(spec.blocks or {}) do
+    for i, each in ipairs(spec.blocks or {}) do
         if each.bad and not cost then
             cost = true
             if spec.omens then
                 y = omens(y, spec.omens, spec.say)
             end
-            local w = word(card, PAD + 2, y, spec.costWord, BOLD, BAD)
+            local w = word(card, PAD + 2, y, spec.costWord, BODY, BAD)
             plate(card, PAD + w + 9, y + 7, IN - w - 9, 1, '#ff9a5a40')
             y = y + 18
         end
