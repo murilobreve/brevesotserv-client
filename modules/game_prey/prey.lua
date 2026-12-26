@@ -132,6 +132,15 @@ function init()
 
     preyWindow = g_ui.displayUI('prey')
     preyWindow:hide()
+    Keybind.new('Dialogs', 'Open Prey Dialog', 'Ctrl+Y', '')
+    Keybind.bind('Dialogs', 'Open Prey Dialog', { {
+        type = KEY_DOWN,
+        callback = Keybind.giveWay(function()
+            if g_game.isOnline() then
+                toggle()
+            end
+        end)
+    } })
     preyTracker = g_ui.createWidget('PreyTracker', modules.game_interface.getRightPanel())
     preyTracker:setup()
     preyTracker:setContentMaximumHeight(110)
@@ -315,6 +324,7 @@ function terminate()
     disconnect(LocalPlayer, {
         onLevelChange = onPlayerLevelChange
     })
+    Keybind.delete('Dialogs', 'Open Prey Dialog')
 
     stopFreeRerollTimer()
     destroyConfirmWindow()
@@ -357,7 +367,7 @@ end
 function check()
     if g_game.getFeature(GamePrey) then
         if not preyButton then
-            preyButton = modules.game_mainpanel.addToggleButton('preyButton', tr('Prey Dialog'),
+            preyButton = modules.game_mainpanel.addToggleButton('preyButton', tr('Prey Dialog') .. ' (Ctrl+Y)',
                 '/images/options/button_preydialog', toggle)
         end
         if g_game.getFeature(GameTaskboard) then

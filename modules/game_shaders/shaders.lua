@@ -1,4 +1,3 @@
-local HOTKEY = 'Ctrl+Y'
 local MAP_SHADERS = { {
     name = 'Map - Default',
     frag = nil
@@ -458,7 +457,8 @@ function ShaderController:onInit()
     g_shaders.createShader(DOLL_DONE)
     g_shaders.createShader(ALL_MADE)
 
-    Keybind.new('Windows', 'show/hide Shader Windows', HOTKEY, '')
+    -- (no key of its own: Ctrl+Y is the prey dialog's, as in Tibia)
+    Keybind.new('Windows', 'show/hide Shader Windows', '', '')
     Keybind.bind('Windows', 'show/hide Shader Windows', {
         {
             type = KEY_DOWN,
