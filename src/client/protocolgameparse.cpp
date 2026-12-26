@@ -4385,6 +4385,12 @@ ItemPtr ProtocolGame::getItem(const InputMessagePtr& msg, int id)
             g_logger.error("ProtocolGame::getItem: item {} is not in this client, which is older than the server", id);
             g_lua.callGlobalField("g_game", "onUnknownItem", id);
         }
+        // What comes with every item. Scenery has no more than this; of one
+        // that has (a tier, a time...) only the server knows.
+        if (g_game.getFeature(Otc::GameItemShader))
+            msg->getString();
+        if (g_game.getFeature(Otc::GameItemTooltipV8))
+            msg->getString();
         return item;
     }
 
