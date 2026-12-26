@@ -195,7 +195,8 @@ local function look(moved)
     end
     current.place = place
     local name, failed = shaderFor(map, place)
-    if name and name ~= current.name then
+    -- (or another module took it off: the place would stay flat blue)
+    if name and (name ~= current.name or not map:getShader()) then
         clear(map)
         map:setShader(name, 0, 0)
         current = { name = name, place = place }
@@ -523,11 +524,15 @@ local function onMove(player, pos, old)
 end
 
 local function onStart()
-    local player = g_game.getLocalPlayer()
-    if player then
-        current = {} -- the module has just taken every shader off the map
-        onMove(player, player:getPosition())
-    end
+    -- After everyone else's onGameStart: the module takes every shader off the
+    -- map in its own, and when that came second who logged in here saw it blue.
+    addEvent(function()
+        local player = g_game.isOnline() and g_game.getLocalPlayer()
+        if player then
+            current = {}
+            onMove(player, player:getPosition())
+        end
+    end)
 end
 
 local function onEnd()
