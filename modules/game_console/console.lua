@@ -136,7 +136,8 @@ ChannelEventFormats = {
 
 MAX_HISTORY = 500
 MAX_LINES = 100
-HELP_CHANNEL = 9
+-- the server's Help (data/chatchannels/chatchannels.xml)
+HELP_CHANNEL = 7
 local LOOT_CHANNEL_ID = 0xFFF0
 local OWNER_CHANNEL_ID = 0xFFFF
 
@@ -328,13 +329,37 @@ function consoleController:onInit()
       }
     }, gameRootPanel)
 
-    Keybind.new("Chat Channel", "Open Help Channel", "Ctrl+H", "")
+    -- (Ctrl+T opens a tab of the browser's, unless the game is in full screen)
+    Keybind.new("Chat Channel", "Open Help Channel", "Ctrl+T", "Ctrl+H")
     Keybind.bind("Chat Channel", "Open Help Channel", {
         {
           type = KEY_DOWN,
-          callback = openHelp,
+          callback = Keybind.giveWay(openHelp),
         }
-      }, consolePanel)
+      })
+    -- (with the chat off Ctrl+D turns the character east)
+    Keybind.new("Chat Channel", "Switch to Local Chat", { [CHAT_MODE.ON] = "Ctrl+D", [CHAT_MODE.OFF] = "" }, "")
+    Keybind.bind("Chat Channel", "Switch to Local Chat", {
+        {
+          type = KEY_DOWN,
+          callback = Keybind.giveWay(function()
+              if g_game.isOnline() and defaultTab then
+                  consoleTabBar:selectTab(defaultTab)
+              end
+          end),
+        }
+      })
+    Keybind.new("Dialogs", "Open Ignore List", "Ctrl+I", "")
+    Keybind.bind("Dialogs", "Open Ignore List", {
+        {
+          type = KEY_DOWN,
+          callback = Keybind.giveWay(function()
+              if g_game.isOnline() then
+                  onClickIgnoreButton()
+              end
+          end),
+        }
+      })
 
     -- toggle WASD
     consoleToggleChat = consolePanel:getChildById('toggleChat')
@@ -551,6 +576,8 @@ function consoleController:onTerminate()
     Keybind.delete("Chat Channel", "Previous Channel")
     Keybind.delete("Chat Channel", "Open Channel List")
     Keybind.delete("Chat Channel", "Open Help Channel")
+    Keybind.delete("Chat Channel", "Switch to Local Chat")
+    Keybind.delete("Dialogs", "Open Ignore List")
     Keybind.delete("Chat", "Send current chat line")
     Keybind.delete("Chat", "Toggle Chat On/Off")
     saveCommunicationSettings()
@@ -834,11 +861,9 @@ function showOwnChannelPlayerWindow(windowType)
 end
 
 function openHelp()
-    local helpChannel = 9
-    if g_game.getClientVersion() <= 810 then
-        helpChannel = 8
+    if g_game.isOnline() then
+        g_game.joinChannel(HELP_CHANNEL)
     end
-    g_game.joinChannel(helpChannel)
 end
 
 function openPlayerReportRuleViolationWindow()
