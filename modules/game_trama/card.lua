@@ -10,7 +10,7 @@ local K = TramaCardView
 local W, PAD = 300, 10
 local IN = W - 2 * PAD -- the stage's width too
 local BODY, BOLD, BIG = 'verdana-11px-antialised', 'Verdana Bold-11px', 'Verdana Bold-13px'
-local TEXT, SOFT, HEAD, TERM, BAD, GOLD = '#e0dcd6', '#cbc6be', '#f6f2ea', '#a6d4ff', '#ff9f62', '#ffd45a'
+local TEXT, SOFT, HEAD, TERM, BAD, GOLD = '#e0dcd6', '#d4cfc7', '#f6f2ea', '#a6d4ff', '#ff9f62', '#ffd45a'
 
 local SPELL = '#f0b400' -- the words of a spell, as the game shows them
 
@@ -126,6 +126,13 @@ end
 
 local UNITS = { s = true, sqm = true, min = true }
 
+-- a spell's words are gold wherever they are read
+local CAST = { exori = true, exura = true, exani = true, exana = true, exeta = true, exevo = true, utito = true, utamo = true, uteta = true, utevo = true, utani = true, utura = true, utana = true, adori = true, adura = true }
+local CASTS = {}
+for each in ('gran ico mas san con vis flam frigo tera mort max hur amp pug nia med tio sio vita infir res kor tempo dis moe lux min grip ue'):gmatch('%a+') do
+    CASTS[each] = true
+end
+
 -- text over as many lines as it needs, its [words] in their own colour;
 -- returns its height and how wide its longest line is (`first`: how it starts,
 -- in a new spell's colour)
@@ -158,6 +165,7 @@ local function rich(parent, x, y, width, text, colour, font, first)
         if piece.glue and pieces[i - 1].space then
             piece.glue = false
         end
+        piece.cast = CAST[piece[1]] or CASTS[piece[1]] and i > 1 and pieces[i - 1].cast
     end
     local lines, line, plain, widest = {}, {}, '', 0
     local function close()
@@ -181,7 +189,7 @@ local function rich(parent, x, y, width, text, colour, font, first)
     for _, each in ipairs(lines) do
         local made = ''
         for i, piece in ipairs(each) do
-            made = made .. ((i > 1 and not piece.glue) and ' ' or '') .. (piece[2] and ('{' .. piece[1] .. ', ' .. TERM .. '}') or piece[1])
+            made = made .. ((i > 1 and not piece.glue) and ' ' or '') .. ((piece[2] or piece.cast) and ('{' .. piece[1] .. ', ' .. (piece.cast and SPELL or TERM) .. '}') or piece[1])
         end
         table.insert(out, made)
     end
@@ -398,7 +406,7 @@ local BIGGEST = 21 -- the one large number of a card
 -- the strip of what makes something happen, how often at its right; returns
 -- where it ends
 local function strip(y, when, bad)
-    local box = row(when.icon, PAD, y, IN, 20, bad and '#ff9a5a16' or '#ffffff0e')
+    local box = row(when.icon, PAD, y, IN, 20, bad and '#8a2a1a38' or '#ffffff0e')
     image(box, TramaScene.icon(when.icon), 4, 2, 16)
     local right = IN - 6
     if when.wait then
@@ -411,18 +419,20 @@ local function strip(y, when, bad)
         label:setMarginLeft(right - w)
         right = right - w - 8
     end
-    local h = rich(box, 26, 3, right - 26, when.text, HEAD)
+    local text = CAST[when.text:match('^%a+') or ''] and not when.text:find('%u') and #when.text < 18 and shown.spec.onCast .. ' ' .. when.text or when.text
+    local h = rich(box, 26, 3, right - 26, text, HEAD)
     box:setHeight(h + 6)
     return y + h + 6
 end
 
 -- one line of what it gives: its picture, its number, a few words
-local function line(x, y, width, info, bad)
+-- (`col`: how wide the numbers over and under it are)
+local function line(x, y, width, info, bad, col)
     local box = row(info.value ~= '' and info.value or info.icon, x - 4, y - 2, width + 4, 20, nil, info.icon)
     image(card, TramaScene.icon(info.icon), x, y, 16)
     local at = x + 22
     if info.value ~= '' then
-        at = at + number(card, at, y - 1, info.value, (bad or info.bad) and BAD or info.value:match('^[eu][xt]%a%a') and SPELL or '#ffffff') + 6
+        at = at + math.max(col or 0, (number(card, at, y - 1, info.value, (bad or info.bad) and BAD or info.value:match('^[eu][xt]%a%a') and SPELL or '#ffffff'))) + 6
     end
     local h = rich(card, at, y + 2, x + width - at - 2, info.text, TEXT)
     box:setHeight(math.max(20, h + 6))
@@ -572,7 +582,7 @@ local function block(y, info)
             y = line(x + second, y, width - second, b, info.bad)
             i = i + 2
         else
-            y = line(x, y, width, a, info.bad)
+            y = line(x, y, width, a, info.bad, shown.col)
             i = i + 1
         end
     end
@@ -609,7 +619,7 @@ local function omens(y, list, say)
 end
 
 local function footHeight()
-    return #shown.terms > 0 and 50 or 28
+    return (#shown.terms > 0 and 50 or 28) + (shown.spec.needs and 23 or 0)
 end
 
 local function foot(y, spec)
@@ -644,6 +654,24 @@ local function foot(y, spec)
     end
     plate(card, PAD, y, IN, 1, '#ffffff1c')
     y = y + 6
+    -- (a big one turns on with the six round it: how many are)
+    local needs = spec.needs
+    if needs then
+        image(card, TramaScene.icon('kin'), PAD + 2, y - 1, 16)
+        word(card, PAD + 23, y, needs.text, BODY, HEAD)
+        local label = put(g_ui.createWidget('UILabel', card), 0, y, 1, 14)
+        label:setFont(BODY)
+        label:setColor(needs.colour)
+        label:setText(needs.count)
+        local w = label:getTextSize().width
+        label:setWidth(w + 1)
+        label:setMarginLeft(PAD + IN - w - 3)
+        for i = 1, 6 do
+            local pip = image(card, '/game_trama/images/scene_pip', PAD + IN - w - 8 - (7 - i) * 12, y + 1, 11, 11)
+            pip:setImageColor(i <= needs.n and '#ffd45a' or '#5e5a56')
+        end
+        y = y + 23
+    end
     local state = spec.state
     local x = PAD + 2
     if state.icon then
@@ -727,12 +755,20 @@ function K.show(spec, at)
     card:setSize({ width = width, height = 100 })
     local y = header(spec)
     shown.head = #card:getChildren()
+    -- (the room left over is shared between its parts)
+    local parts = 0
+    local function gap()
+        parts = parts + 1
+        y = y + (spec.gap or 0)
+    end
+    gap()
     if spec.banner then
         y = banner(y, spec.banner[1], spec.banner[2], spec.banner[3])
     end
     -- (a vow: what he has to do comes before what it pays)
     if spec.blocks and spec.blocks.rule then
-        y = strip(y, spec.blocks.rule) + 3
+        y = strip(y, spec.blocks.rule, true) + 3
+        gap()
     end
     local taken = 0
     if spec.blocks and spec.blocks[1] and spec.always then
@@ -748,18 +784,28 @@ function K.show(spec, at)
         frame:setBorderWidth(1)
         frame:setBorderColor('#00000090')
         y = y + TramaScene.HEIGHT + 6
+        gap()
     end
     if spec.omens then
         y = omens(y, spec.omens, spec.say)
+        gap()
     end
     if spec.teach then
         y = teach(y, spec.teach, spec)
+        gap()
     end
     if spec.text then
         y = y + rich(card, PAD, y, IN, spec.text, TEXT) + 6
     end
     -- (what it costs stands on its own ground)
     local cost, from
+    shown.col = 0
+    for i, each in ipairs(spec.blocks or {}) do
+        for _, info in ipairs(i > taken and each or {}) do
+            local w = widthOf(info.value)
+            shown.col = w <= 56 and math.max(shown.col, w) or shown.col
+        end
+    end
     for i, each in ipairs(spec.blocks or {}) do
         if each.bad and not cost then
             cost, from = plate(card, PAD, y, IN, 10, '#8a2a1a30'), y
@@ -768,6 +814,9 @@ function K.show(spec, at)
         end
         if i > taken then
             y = block(y, each)
+            if not each.bad then
+                gap()
+            end
         end
     end
     if cost then
@@ -784,7 +833,7 @@ function K.show(spec, at)
     if spec.play and not spec.stage then
         local room = (at.dock and at.dock.height or rootWidget:getHeight() - 8) - footHeight() - PAD + 2 - y
         -- (more to say than there is room for: its picture gives way first)
-        if room < 0 and spec.small then
+        if room < 0 and spec.small and TramaScene.HEIGHT + room < 104 then
             spec.face, spec.small = spec.small, nil
             return K.show(spec, at)
         end
@@ -797,10 +846,11 @@ function K.show(spec, at)
         -- (what would be left under it is a strip of nothing: the picture takes it)
         local left = low + room - spec.stage
         if at.dock and left > 0 and left < 100 then
-            spec.stage = spec.stage + left
+            spec.gap = math.min(12, math.floor(left * 0.7 / parts))
+            spec.stage = spec.stage + math.min(28, left - spec.gap * parts)
         end
         TramaScene.setHeight(low)
-        if spec.stage > low then
+        if spec.stage > low or spec.gap then
             return K.show(spec, at)
         end
     end

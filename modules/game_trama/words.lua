@@ -8,7 +8,7 @@ TramaWords = {
     { icon = 'voto', name = { 'Voto', 'Vow' }, match = { 'voto', 'vow' },
         text = { 'Bônus com uma regra. Cumpra e o Fervor enche; quebre e ele zera.', 'A bonus with a rule. Keep it and Fervor fills; break it and it is back to 0.' } },
     { icon = 'fervor', name = { 'Fervor', 'Fervor' }, match = { 'fervor' },
-        text = { 'Carga que vai de 0 a 10. Enche enquanto você luta e esvazia quando você para.', 'A charge from 0 to 10. It fills while you fight and empties when you stop.' } },
+        text = { 'Carga de 0 a 10. A cada 3 s sobe 1 em luta e desce 1 fora dela.', 'A charge from 0 to 10. Every 3 s it gains 1 in combat and loses 1 out of it.' } },
     { icon = 'marca', name = { 'Marcado', 'Marked' }, match = { 'marcado', 'marcados', 'marked' },
         text = { 'Monstro com a sua marca. Só a que você pôs vale para você.', 'A monster with your mark. Only the one you put counts for you.' } },
     { icon = 'slow', name = { 'Lento', 'Slowed' }, match = { 'lento', 'lentos', 'slowed', 'slower' },

@@ -431,10 +431,11 @@ local function paintBoard(animate)
                 end
             end
         end
+        local small = delay / 180
         delay = math.min(1100, math.max(delay, walked * 70))
         for _, id in ipairs(big) do
-            TramaBoard.awaken(id, delay)
-            delay = delay + 420
+            TramaBoard.awaken(id, delay, small > 0 and T('+%d bônus', '+%d bonuses', small) or nil)
+            delay, small = delay + 420, 0
         end
     end
     lastAwakePlan = view.awakePlan
@@ -566,7 +567,7 @@ local function clickState(kind, id)
     end
     local sub = road > 0 and T('(%d de caminho)', '(%d to get there)', road) or nil
     if #way > left then
-        return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('faltam %d', 'missing %d', #way - left), noteColour = '#ff9a5a' }
+        return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('faltam %d', 'missing %d', #way - left), noteColour = '#ffb27c' }
     end
     local gains = kind == 'cell' and #gainsOf(way) or 1
     return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = gains > 1 and T('Clique liga %d bônus', 'Click turns on %d', gains) or T('Clique para ligar', 'Click to turn on'), noteColour = '#7ce07c' }
@@ -648,12 +649,12 @@ end
 
 local function cellSpec(cell)
     local source, clip = TramaBoard.iconOf(cell)
-    local face, w, h = TramaBoard.faceOf(cell, 3)
+    local face, w, h = TramaBoard.faceOf(cell, cell.kind == 'grande' and 4 or 3)
     local spec = {
         face = face and { source = face, w = w, h = h } or source and { source = source, clip = clip, w = 32, h = 32, plate = TramaBoard.sectorColor(cell.sector) } or nil,
         small = face and { source = (TramaBoard.faceOf(cell, 2)) } or nil,
         name = cellName(cell), colour = TramaBoard.sectorColor(cell.sector),
-        tags = tagList(cell.tags), say = say, latin1 = latin1, costWord = T('Em troca', 'In exchange'), spellWord = T('Magia nova', 'New spell'), always = T('Sempre', 'Always'), altWord = T('explica', 'explains'), altBack = T('solte para voltar', 'release to go back'),
+        tags = tagList(cell.tags), say = say, latin1 = latin1, costWord = T('Em troca', 'In exchange'), spellWord = T('Magia nova', 'New spell'), always = T('Sempre', 'Always'), onCast = T('Ao usar', 'On casting'), altWord = T('explica', 'explains'), altBack = T('solte para voltar', 'release to go back'),
         state = clickState('cell', cell.id),
     }
     if spec.small then
@@ -664,12 +665,16 @@ local function cellSpec(cell)
     -- (a border's two names in English are as wide as the card)
     spec.kind = sector ~= '' and T('%s, %s', '%s, %s', kindName(cell), (sector:gsub(' and ', ', '))) or kindName(cell)
     local awake = TramaGeom.awake(board, plan)
+    if cell.kind == 'grande' and not awake[cell.id] and #cell.nbr == 6 then
+        local n = TramaGeom.petals(board, cell, awake)
+        spec.needs = { n = n, text = T('Precisa dos 6 vizinhos', 'Needs its 6 neighbours'), count = T('%d de 6', '%d of 6', n), colour = n == 6 and '#7ce07c' or '#ffb27c' }
+    end
     local lonely = cell.solitary and awake[cell.id] and TramaGeom.petals(board, cell, awake) > 0
     if cell.voc and myVocation() and cell.voc ~= myVocation() then
         spec.never = T('Não funciona na sua vocação', 'Not for your vocation')
         spec.dim = true
     elseif lonely then
-        spec.banner = { T('Parado: tem bônus ligado ao lado', 'Idle: a bonus beside it is on'), '#ff9a5a' }
+        spec.banner = { T('Parado: tem vizinho ligado', 'Idle: a neighbour is on'), '#ff9a5a' }
     elseif cell.inert then
         spec.text = pair(cell.text) ~= '' and pair(cell.text) or T('Serve de caminho, sem bônus.', 'A way through, with no bonus.')
         return spec
@@ -695,7 +700,7 @@ local function cellSpec(cell)
         local free = TramaGeom.petals(board, cell, awake) == 0
         for _, block in ipairs(blocks) do
             if block.when and block.when.icon == 'alone' then
-                block.when.wait, block.when.waitColour = free and (awake[cell.id] and T('ativo', 'active') or T('aqui sim', 'here, yes')) or T('aqui não', 'not here'), free and '#7ce07c' or '#ff7a6a'
+                block.when.wait, block.when.waitColour = free and (awake[cell.id] and T('ativo', 'active') or T('vale aqui', 'works here')) or T('aqui não', 'not here'), free and '#7ce07c' or '#ff7a6a'
             end
         end
     end
@@ -820,9 +825,9 @@ end
 -- the board's three looks, small, in the bottom row's free place
 local LOOKS = {
     { 'knot', '1 ponto, 1 canto', '1 point, 1 corner' },
-    { 'on', '6 cantos, ligado', '6 corners, on' },
+    { 'on', '6 cantos ligam', '6 corners: on' },
+    { 'big', '6 vizinhos ligam', '6 neighbours: on' },
     { 'can', 'pode ligar', 'can turn on' },
-    { 'off', 'faltam pontos', 'too few points' },
 }
 local function renderLegend()
     local legend = window.legend
@@ -842,10 +847,13 @@ local function renderLegend()
             hex:setSize({ width = 28, height = 28 })
             hex:setMarginLeft(x - 2)
             hex:setImageSource('/game_trama/images/z3/knot_tied')
+        elseif look[1] == 'big' then
+            hex:setSize({ width = 26, height = 24 })
+            hex:setMarginLeft(x - 2)
+            hex:setImageSource('/game_trama/images/scene_big')
         else
-            hex:setImageSource('/game_trama/images/scene_hex' .. (look[1] == 'off' and '' or '_lit'))
-            hex:setImageColor(look[1] == 'on' and '#ffd45a' or look[1] == 'can' and '#e8e4dc' or '#a8a8a8')
-            hex:setOpacity(look[1] == 'off' and 0.8 or 1)
+            hex:setImageSource('/game_trama/images/scene_hex_lit')
+            hex:setImageColor(look[1] == 'on' and '#ffd45a' or '#e8e4dc')
         end
         local label = g_ui.createWidget('UILabel', legend)
         label:setPhantom(true)
@@ -856,7 +864,7 @@ local function renderLegend()
         label:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
         label:setMarginLeft(x + 26)
         label:setSize(label:getTextSize())
-        x = x + 26 + label:getWidth() + 16
+        x = x + 26 + label:getWidth() + 12
     end
 end
 

@@ -150,6 +150,7 @@ local FACES = {
     { grande = { 37, 33 }, mito = { 25, 23 }, campo = { 19, 17 } },
     { grande = { 59, 53 }, mito = { 43, 37 }, campo = { 35, 31 } },
     { grande = { 85, 75 }, mito = { 63, 55 }, campo = { 49, 43 } },
+    { grande = { 69, 61 } }, -- (a Grande Mito's on its card)
 }
 -- (`off`: a Grande Mito that is not on, its frame dark)
 function B.faceOf(cell, step, off)
@@ -587,6 +588,7 @@ function B.layout()
             petal:setImageSource(art('petal_' .. petal.side))
         end
         local face, fw, fh = B.faceOf(cell, zoom)
+        widget.face = face -- (B.paint: the dark one while it is off)
         if face then
             widget.icon:setImageSource(face)
             widget.icon:setImageClip(torect('0 0 0 0'))
@@ -777,11 +779,11 @@ function B.paint(newView)
         -- (no name on the board: the card says it, and it pushed the picture
         -- off the hexagon's middle; the owner, 2026-12-26)
         if showIcon then
-            widget.icon:setOpacity((isAwake or wasAwake) and 1 or can[cell.id] and 0.95 or cell.kind == 'grande' and 0.56 or 0.48)
+            widget.icon:setOpacity((isAwake or wasAwake) and 1 or can[cell.id] and 0.95 or cell.kind == 'grande' and 0.66 or 0.6)
         end
         local opacity = 1
         if fog then
-            opacity = 0.35
+            opacity = 0.5
         elseif other then
             opacity = 0.42
         end
@@ -1274,7 +1276,7 @@ end
 -- and sparks in its own light, the board shakes, its name comes up large, and
 -- it burns from then on.
 local FALL, LAND_MS, SPARKS = 170, 2300, 26
-local function land(cellId, delay)
+local function land(cellId, delay, more)
     local cell, widget = board.cells[cellId], cellW[cellId]
     landing[cellId] = true
     B.paint()
@@ -1299,6 +1301,8 @@ local function land(cellId, delay)
         local far = (1.4 + math.random() * 2.4)
         sparks[i] = { piece = make(IMG .. 'spark', i % 3 == 0 and pale or colour), x = math.cos(a) * far, y = math.sin(a) * far * 0.8 - 0.5, size = math.random(8, 16), life = 0.45 + math.random() * 0.55 }
     end
+    -- (a dark place for its words, over whatever is lit under them)
+    local shade = make(IMG .. 'glow', '#000000')
     local name = make(nil, nil, 'UILabel')
     name:setTTFFont('verdana-bold', 26, 2, '#140c06')
     name:setColor('#ffe9a8')
@@ -1310,6 +1314,12 @@ local function land(cellId, delay)
     gain:setColor('#ffffff')
     gain:setText(B.gainOf and B.gainOf(cell) or '')
     gain:setSize(gain:getTextSize())
+    local with = make(nil, nil, 'UILabel')
+    with:setFont('verdana-11px-rounded')
+    with:setColor('#ffd45a')
+    with:setText(more or '')
+    with:setSize(with:getTextSize())
+    local under = more and 30 or 15
     local struck = false
     local function finish()
         for _, piece in ipairs(made) do
@@ -1340,7 +1350,8 @@ local function land(cellId, delay)
                 local k = (ms / FALL) ^ 2
                 local s = 1.9 - 0.9 * k
                 falling:show()
-                falling:setOpacity(math.min(1, 0.6 + 0.8 * k))
+                falling:setOpacity(1)
+                widget.icon:setOpacity(0) -- (its picture is the one that falls)
                 place(falling, cx, cy - (1 - k) * r * 1.6, math.floor(w * s), math.floor(h * s))
                 return
             end
@@ -1348,6 +1359,7 @@ local function land(cellId, delay)
                 struck = true
                 landing[cellId] = nil
                 B.paint()
+                widget.icon:setOpacity(1)
                 if MythosSound and MythosSound.play then
                     MythosSound.play('win', 0.8)
                 end
@@ -1398,7 +1410,7 @@ local function land(cellId, delay)
             local x = math.max(8 - offsetX, math.min(viewport:getWidth() - text.width - 12 - offsetX, cx - text.width / 2))
             name:show()
             name:setOpacity(math.min(1, t / 120, math.max(0, (LAND_MS - FALL - t) / 380)))
-            local top = math.floor((below and cy + r * 1.35 or cy - r * 1.3 - text.height - 15) + rise * 14 * (below and -1 or 1))
+            local top = math.floor((below and cy + r * 1.35 or cy - r * 1.3 - text.height - under) + rise * 14 * (below and -1 or 1))
             setBox(name, math.floor(x), top, text.width + 4, text.height)
             -- and what it gives, under the name
             local wide = gain:getWidth()
@@ -1406,6 +1418,15 @@ local function land(cellId, delay)
             gain:show()
             gain:setOpacity(math.min(1, math.max(0, t - 160) / 160, math.max(0, (LAND_MS - FALL - t) / 380)))
             setBox(gain, math.floor(x), top + text.height + 1, wide, gain:getHeight())
+            local broad = math.max(wide, text.width)
+            shade:show()
+            shade:setOpacity(0.9 * name:getOpacity())
+            setBox(shade, math.floor(cx - broad / 2 - 60), top - 34, broad + 120, text.height + under + 68)
+            if more then
+                with:show()
+                with:setOpacity(gain:getOpacity())
+                setBox(with, math.floor(cx - with:getWidth() / 2), top + text.height + 16, with:getWidth(), with:getHeight())
+            end
         end,
         done = finish,
     })
@@ -1415,14 +1436,15 @@ end
 -- The moment a ring closes: the cell awakens. A calm second: the halo
 -- swells from nothing past its size and settles, the light fills the stone,
 -- one line of light leaves the ring outward and fades, the icon comes up.
-function B.awaken(cellId, delay)
+-- (`more`: what a big one says of the ones that came on with it)
+function B.awaken(cellId, delay, more)
     local widget, glow, ring = cellW[cellId], glowW[cellId], ringW[cellId]
     if not widget or not canvas then
         return
     end
     local cell = board.cells[cellId]
     if cell.kind == 'grande' then
-        return land(cellId, delay)
+        return land(cellId, delay, more)
     end
     -- the jewels it lights on the big ones beside it: with its own light, and
     -- a tick each when one of them is about to fall

@@ -3,8 +3,8 @@ z<n>/face_<sector>_<slot>.png): the picture of icons.lua cut to a hexagon like
 its cell's and set in a metal frame, steel for a Mito, copper for a vow, a thin
 iron line for a small bonus, one file per zoom step at its final size (board.lua
 never scales it). A Grande Mito's fills its whole stone in a heavy frame with a
-jewel on each side, gold and lit when it is on, dark bronze (face_..._off) while
-it is not. The owner, 2026-12-26: the square picture had no frame and sat off
+jewel on each side, gold and lit when it is on, iron (face_..._off) while it is
+not. The owner, 2026-12-26: the square picture had no frame and sat off
 the centre; a big one must look like a prize. Run
 from the repository root after make_icons.lua (needs Pillow):
 
@@ -25,8 +25,9 @@ SS = 8
 SIZES = {1: ((12, 2), (10, 1.6), (8, 1)), 2: ((22, 3.4), (18, 2.6), (15, 1.5)), 3: ((32, 5), (27, 3.6), (22, 2))}
 # a Grande's: the frame's hexagon (its whole stone), the picture's, a jewel's
 # half length and half width
-BIG = {1: (18, 13.2, 2.6, 1.3), 2: (29, 21.4, 4.6, 2.2), 3: (42, 31.5, 6.6, 3.1)}
-GOLD = {True: ((255, 240, 176), (232, 176, 72), (150, 92, 28), (74, 40, 10)), False: ((158, 136, 100), (108, 88, 60), (66, 50, 32), (30, 22, 14))}
+# (4: on its card, on only)
+BIG = {1: (18, 13.2, 2.6, 1.3), 2: (29, 21.4, 4.6, 2.2), 3: (42, 31.5, 6.6, 3.1), 4: (34, 25.4, 5.4, 2.6)}
+GOLD = {True: ((255, 240, 176), (232, 176, 72), (150, 92, 28), (74, 40, 10)), False: ((134, 130, 126), (94, 90, 87), (56, 53, 51), (27, 25, 24))}
 # each Grande's own light: its jewels and its fire (board.lua, FIRE: the same)
 FIRE = {
     'knight_G1': (255, 52, 36), 'knight_G2': (255, 146, 40), 'knight_G3': (84, 164, 255),
@@ -212,6 +213,7 @@ def grand(name, kind, rest, z, on):
     plate.alpha_composite(shade)
     plate.putalpha(Image.composite(plate.getchannel('A'), Image.new('L', (w, h), 0), inner.resize((w, h), Image.LANCZOS)))
     img.alpha_composite(plate)
+    os.makedirs(os.path.join(OUT, 'z%d' % z), exist_ok=True)
     img.save(os.path.join(OUT, 'z%d' % z, 'face_' + name + ('' if on else '_off') + '.png'))
     return img
 
@@ -240,6 +242,33 @@ def jewels(z):
         stone(gem, jl * 0.62, jw * 0.62, (255, 255, 255, 255))
         img.alpha_composite(gem.resize(size, Image.LANCZOS))
         img.save(os.path.join(OUT, 'z%d' % z, 'petal_%d.png' % i))
+
+
+def small_big():
+    """scene_big: a big bonus in the row of looks under the board, its gold
+    frame with a jewel a side"""
+    w, h = 26, 24
+    c = (w / 2 * SS, h / 2 * SS)
+    big = Image.new('RGBA', (w * SS, h * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    top, light, mid, dark = GOLD[True]
+    for r, colour in ((12.6, (12, 9, 7)), (11.8, light), (10.6, mid), (9.2, (12, 9, 7)), (8.4, (60, 46, 30))):
+        d.polygon(hexa(c, r * SS), fill=colour + (255,))
+    for i in range(6):
+        a = math.radians(60 * i + 30)
+        x, y = c[0] + math.cos(a) * 9.6 * SS, c[1] + math.sin(a) * 9.6 * SS
+        for r, colour in ((2.5, (12, 9, 7)), (1.8, top)):
+            d.ellipse([x - r * SS, y - r * SS, x + r * SS, y + r * SS], fill=colour + (255,))
+    big.resize((w, h), Image.LANCZOS).save(os.path.join(OUT, 'scene_big.png'))
+    # and the count of its neighbours on its card: a small solid hexagon, white
+    w, h = 13, 12
+    c = (w / 2 * SS, h / 2 * SS)
+    big = Image.new('RGBA', (w * SS, h * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    d.polygon(hexa(c, 6.4 * SS), fill=(0, 0, 0, 255))
+    d.polygon(hexa(c, 5.2 * SS), fill=(190, 190, 190, 255))
+    d.polygon(hexa((c[0], c[1] - 0.4 * SS), 4.2 * SS), fill=(255, 255, 255, 255))
+    big.resize((w, h), Image.LANCZOS).save(os.path.join(OUT, 'scene_pip.png'))
 
 
 def face(name, kind, rest, z, rank):
@@ -309,16 +338,17 @@ def main():
     for key, kind, rest in re.findall(r"\['([^']+)'\] = '(\w+):([^']+)'", text):
         sector, slot = key.split('/')
         rank = 'G' if slot[0] == 'G' or slot == 'H0' else 'J' if slot[0] == 'J' else 'M' if slot[0] == 'M' or slot in ('F1', 'F2') else 'C'
-        for z in SIZES:
+        for z in BIG if rank == 'G' else SIZES:
             if rank == 'G':
-                for on in (True, False):
+                for on in (True, False) if z < 4 else (True,):
                     grand(re.sub(r'\W', '_', sector) + '_' + slot, kind, rest, z, on)
                     n += 1
                 continue
             face(re.sub(r'\W', '_', sector) + '_' + slot, kind, rest, z, rank)
             n += 1
-    for z in BIG:
+    for z in SIZES:
         jewels(z)
+    small_big()
     print('wrote', n, 'faces')
 
 

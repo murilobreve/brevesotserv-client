@@ -84,7 +84,7 @@ end
 
 -- how tall the stage is on this card (under LOW only where the card has more
 -- to say than room)
-local LEAST = 112
+local LEAST = 102
 function S.setHeight(height)
     S.HEIGHT = math.max(LEAST, math.min(HIGH, height or LOW))
 end
@@ -924,6 +924,10 @@ function S.frame(play, values)
         end
     end
     TILE = math.max(FAR - 4, TILE)
+    -- (a wide ground: the game's own size, or it was half the card)
+    if seen.y1 - seen.y0 > 2 then
+        TILE = 32
+    end
     K, Z = TILE / 32, TILE / FAR
     NUDGE_X, NUDGE_Y = 18 * Z, 14 * Z
     LEFT = math.floor(S.WIDTH / 2 - (seen.x0 + seen.x1 - #CUT + 0.92) / 2 * TILE)
