@@ -1,7 +1,7 @@
 """The framed pictures of the Opus's big bonuses (modules/game_trama/images/
 z<n>/face_<sector>_<slot>.png): the picture of icons.lua cut to a hexagon like
 its cell's and set in a metal frame, gold for a Grande Mito, steel for a Mito,
-one file per zoom step at its final size (board.lua never scales it). The
+copper for a vow, a thin iron line for a small bonus, one file per zoom step at its final size (board.lua never scales it). The
 owner, 2026-12-26: the square picture had no frame and sat off the centre. Run
 from the repository root after make_icons.lua (needs Pillow):
 
@@ -18,11 +18,13 @@ CLIENT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(CLIENT, 'modules', 'game_trama', 'images')
 SS = 8
 # zoom step: the picture's hexagon (centre to vertex) and the frame round it,
-# for a Grande and for a Mito. 32 is the art's own 64 px across: untouched
-SIZES = {1: ((12, 2), (10, 1.6)), 2: ((22, 3.4), (18, 2.6)), 3: ((32, 5), (27, 3.6))}
+# for a Grande, a Mito and a small one. 32 is the art's own 64 px across: untouched
+SIZES = {1: ((12, 2), (10, 1.6), (8, 1)), 2: ((22, 3.4), (18, 2.6), (15, 1.5)), 3: ((32, 5), (27, 3.6), (22, 2))}
 METAL = {
     'G': ((255, 226, 140), (196, 138, 52), (96, 60, 22)),
     'M': ((214, 210, 204), (132, 126, 120), (58, 54, 52)),
+    'J': ((248, 176, 112), (190, 98, 44), (88, 38, 18)),  # a vow: copper
+    'C': ((134, 124, 112), (84, 77, 70), (40, 36, 34)),
 }
 TINT = {'fortuna': (24, 74, 70), 'coracao': (78, 66, 44)}
 
@@ -58,6 +60,8 @@ def picture(kind, rest):
         per = sheet.width // 32
         x, y = cid % per * 32, cid // per * 32
         return sheet.crop((x, y, x + 32, y + 32)).resize((64, 64), Image.NEAREST)
+    if kind == 'art':
+        return Image.open(os.path.join(HERE, 'pictures', rest + '.png')).convert('RGBA')
     return Image.open(os.path.join(OUT, 'sigil_' + rest + '.png')).convert('RGBA')
 
 
@@ -131,7 +135,7 @@ OWN = {'knight_G2': colossus}
 
 
 def face(name, kind, rest, z, rank):
-    r, rim = SIZES[z][0 if rank == 'G' else 1]
+    r, rim = SIZES[z]['GMC'.index(rank.replace('J', 'M'))]
     w, h = 2 * math.ceil(r + rim) + 1, 2 * math.ceil((r + rim) * math.sqrt(3) / 2) + 1
     c = (w / 2 * SS, h / 2 * SS)
     light, mid, dark = METAL[rank]
@@ -171,7 +175,7 @@ def face(name, kind, rest, z, rank):
         art = art.resize((s, s), Image.LANCZOS)
     else:
         s = 2 * r
-        if z < 3 or kind != 'sigil' and rank == 'M':
+        if z < 3 or kind != 'sigil' and rank != 'G':
             # (a Mito's window is 54 of the 64: scaled, not cut, or the
             # subject loses its head)
             art = art.resize((s, s), Image.LANCZOS)
@@ -196,10 +200,9 @@ def main():
     n = 0
     for key, kind, rest in re.findall(r"\['([^']+)'\] = '(\w+):([^']+)'", text):
         sector, slot = key.split('/')
-        if slot[0] == 'J':  # a vow's round seal is its own frame
-            continue
+        rank = 'G' if slot[0] == 'G' or slot == 'H0' else 'J' if slot[0] == 'J' else 'M' if slot[0] == 'M' or slot in ('F1', 'F2') else 'C'
         for z in SIZES:
-            face(sector + '_' + slot, kind, rest, z, 'G' if slot[0] in 'GH' else 'M')
+            face(re.sub(r'\W', '_', sector) + '_' + slot, kind, rest, z, rank)
             n += 1
     print('wrote', n, 'faces')
 

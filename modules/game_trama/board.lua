@@ -143,19 +143,19 @@ function B.iconOf(cell)
     end
 end
 
--- a big bonus's picture framed as a hexagon (tools/trama/build_faces.py), one
--- file per zoom step at its final size, or nil. FACES: its width and height
+-- a bonus's picture framed as a hexagon (tools/trama/build_faces.py), one file
+-- per zoom step at its final size, or nil. FACES: its width and height
 local FACES = {
-    { grande = { 29, 27 }, mito = { 25, 23 } },
-    { grande = { 53, 47 }, mito = { 43, 37 } },
-    { grande = { 75, 67 }, mito = { 63, 55 } },
+    { grande = { 29, 27 }, mito = { 25, 23 }, campo = { 19, 17 } },
+    { grande = { 53, 47 }, mito = { 43, 37 }, campo = { 35, 31 } },
+    { grande = { 75, 67 }, mito = { 63, 55 }, campo = { 49, 43 } },
 }
 function B.faceOf(cell, step)
-    local path = IMG .. 'z' .. step .. '/face_' .. tostring(cell.sector) .. '_' .. tostring(cell.slot)
+    local path = IMG .. 'z' .. step .. '/face_' .. tostring(cell.sector):gsub('[^%w]', '_') .. '_' .. tostring(cell.slot)
     if cell.icon or not g_resources.fileExists(path .. '.png') then
         return nil
     end
-    local size = FACES[step][cell.kind == 'mito' and 'mito' or 'grande']
+    local size = FACES[step][cell.kind == 'jurado' and 'mito' or cell.kind] or FACES[step].grande
     return path, size[1], size[2]
 end
 
@@ -728,8 +728,8 @@ function B.paint(newView)
         end
         setCellOpacity(widget, opacity)
         -- a type looked for: its small picture on the ones that have it, since
-        -- most show another
-        local tagged = view.filterIcon and filter and filter[cell.id] and not other and view.filterIcon ~= B.iconOf(cell)
+        -- each shows its own
+        local tagged = view.filterIcon and filter and filter[cell.id] and not other
         if tagged and not widget.tag then
             widget.tag = newWidget(layers.top, IMG .. 'scene_disc')
             widget.tag:breakAnchors()
