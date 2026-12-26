@@ -115,6 +115,9 @@ TaskHero < UIWidget
 // a task that runs: the hero, its difficulty and time, then the kills in a
 // thick bar (hunttasks.lua: renderDaily, renderTrailCurrent)
 TaskRunHero < TaskHero
+  // (down to the bar under it: which monsters count go below the medal)
+  height: 144
+
   // the difficulty (tasktier.lua) and, for a timed one, the time left
   TaskTierChip
     id: chip

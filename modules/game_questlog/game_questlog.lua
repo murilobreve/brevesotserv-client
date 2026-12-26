@@ -1295,16 +1295,18 @@ function questLogController:onInit()
         onUpdateQuestTracker = onUpdateQuestTracker
     })
 
-    questLogButton = modules.game_mainpanel.addToggleButton('questLogButton', tr('Quest Log'),
+    questLogButton = modules.game_mainpanel.addToggleButton('questLogButton', tr('Quest Log') .. ' (Ctrl+U)',
         '/images/options/button_questlog', function()
             toggle()
         end, false, 1000)
-    Keybind.new("Windows", "Show/hide quest Log", "", "")
+    Keybind.new("Windows", "Show/hide quest Log", "Ctrl+U", "")
     Keybind.bind("Windows", "Show/hide quest Log", {{
         type = KEY_DOWN,
-        callback = function()
-            show()
-        end
+        callback = Keybind.giveWay(function()
+            if g_game.isOnline() then
+                toggle()
+            end
+        end)
     }})
 end
 

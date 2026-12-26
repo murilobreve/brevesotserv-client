@@ -132,7 +132,27 @@ local function loadMap()
     minimapLoaded = otmm
 end
 
+-- Tibia's keys for the map (Alt and the arrows change the chat's channel here)
+local MAP_KEYS = {
+    { 'Zoom In', 'Alt+Home', function() zoomIn() end },
+    { 'Zoom Out', 'Alt+End', function() zoomOut() end },
+    { 'One Floor Up', 'Alt+PageUp', function() upLayer() end },
+    { 'One Floor Down', 'Alt+PageDown', function() downLayer() end }
+}
+
 function mapController:onInit()
+    for _, mapKey in ipairs(MAP_KEYS) do
+        local action, key, callback = unpack(mapKey)
+        Keybind.new('Minimap', action, key, '')
+        Keybind.bind('Minimap', action, { {
+            type = KEY_DOWN,
+            callback = Keybind.giveWay(function()
+                if g_game.isOnline() and not fullscreenWidget then
+                    callback()
+                end
+            end)
+        } })
+    end
     self.ui.minimapBorder.minimap:getChildById('floorUpButton'):hide()
     self.ui.minimapBorder.minimap:getChildById('floorDownButton'):hide()
     self.ui.minimapBorder.minimap:getChildById('zoomInButton'):hide()
@@ -170,6 +190,9 @@ function mapController:onGameEnd()
 end
 
 function mapController:onTerminate()
+    for _, mapKey in ipairs(MAP_KEYS) do
+        Keybind.delete('Minimap', mapKey[1])
+    end
     if iconTopMenu then
         iconTopMenu:destroy()
         iconTopMenu = nil

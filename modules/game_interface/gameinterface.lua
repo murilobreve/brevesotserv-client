@@ -218,14 +218,15 @@ function bindKeys()
         }
     }, gameRootPanel)
 
-    Keybind.new("UI", "Clear All Texts", "Ctrl+W", "")
+    -- (the browser keeps Ctrl+W for closing its tab)
+    Keybind.new("UI", "Clear All Texts", "Ctrl+W", "Alt+W")
     Keybind.bind("UI", "Clear All Texts", {
         {
             type = KEY_DOWN,
-            callback = function()
+            callback = Keybind.giveWay(function()
                 g_map.cleanTexts()
                 modules.game_textmessage.clearMessages()
-            end,
+            end),
         }
     }, gameRootPanel)
 

@@ -47,9 +47,9 @@ void UIMissile::drawSelf(const DrawPoolType drawPane)
     if (m_missileVisible && m_missile) {
         const int exactSize = std::max<int>(g_gameConfig.getSpriteSize(), m_missile->getExactSize());
 
-        g_drawPool.bindFrameBuffer(exactSize);
-        m_missile->draw(Point(exactSize - g_gameConfig.getSpriteSize()) + m_missile->getDisplacement());
-        g_drawPool.releaseFrameBuffer(getPaddingRect());
+        g_drawPool.drawToSize(exactSize, getPaddingRect(), m_sharp, [&](const int times) {
+            m_missile->draw((Point(exactSize - g_gameConfig.getSpriteSize()) + m_missile->getDisplacement()) * times);
+        });
     }
 
     drawBorder(m_rect);

@@ -37,29 +37,21 @@ local optionsShrink = false
 -- the Control Buttons page does not list it. Take an id out to bring it back.
 local HIDDEN_BUTTONS = { taskHuntButton = true, ForgeButton = true }
 
--- Buttons a new character has no use for yet, by the level that brings them
--- (28 icons at level 8: nobody knew half of them). The Control Buttons page
--- lists what shows; a player who arranged his buttons sees his arrangement.
-local BUTTON_LEVEL = {
-    unjustifiedPointsButton = 30, analyzerButton = 30, preyButton = 30, preyTrackerButton = 30,
-    trackerButton = 30, taskboardTrackerButton = 30, ProficiencyButton = 30, rewardWall = 30,
-    imbuementTrackerButton = 50, wheelButton = 50, bossSlot = 50, bosstiary = 50, bosstiarytrackerButton = 50,
-}
-
--- Buttons out of the panel until the player puts them there himself (Options,
--- Interface, Control Buttons: "Available buttons"): each has another way, and
--- the panel stays calm under the Menu Mythos (the owner, 2026-12-25: "deixar
--- clean, mais claro"). One who arranged his buttons keeps his arrangement.
+-- All the others of Tibia's are in the panel by default, at any level (the
+-- owner, 2026-12-26: "deixa tudo com padrao as teclas originais do tibia, tipo
+-- vip list la"). Out of it until the player puts them there himself (Options,
+-- Interface, Control Buttons: "Available buttons") are only these two, which
+-- are not Tibia's and have another way. One who arranged his buttons keeps his
+-- arrangement.
 local QUIET_BUTTONS = {
     breves_healbot = true, -- the Bot tile and row of the Menu Mythos
-    controButtons = true, -- Options, Interface, Control Buttons
     hotkeysWindowButton = true, -- Ctrl+K; Options, Hotkeys
-    spelllistButton = true, -- Alt+L
-    vipListButton = true, -- Ctrl+P; the list is open from the first login
-    QuestLogTracker = true, -- the Quest Log's own button
-    bossSlot = true, bosstiary = true, -- pages of the Cyclopedia
-    trackerButton = true, -- the button of its Bestiary page
 }
+
+-- Quiet too on 25 and 26 December 2026: an arrangement saved then has them
+-- hidden, though the player never hid them (bringBackButtons)
+local RETURNED_BUTTONS = { 'vipListButton', 'spelllistButton', 'trackerButton', 'bosstiary', 'bossSlot',
+    'QuestLogTracker', 'controButtons' }
 
 local function arranged()
     local config = g_settings.getNode('control_buttons')
@@ -71,18 +63,44 @@ local function quietButton(id)
 end
 
 local function hiddenButton(id)
-    if id == nil then
-        return false
+    return id ~= nil and HIDDEN_BUTTONS[id] == true
+end
+
+-- Tibia's order, the same at every login: by the index the module gives, then
+-- by id (many have no index, and some are only made at the first login)
+local function sortButtons()
+    local panel = optionsController.ui.onPanel.options
+    local children = panel:getChildren()
+    table.sort(children, function(a, b)
+        local first, second = a.index or 1000, b.index or 1000
+        if first ~= second then
+            return first < second
+        end
+        return a:getId() < b:getId()
+    end)
+    panel:reorderChildren(children)
+end
+
+-- Once, for who arranged his buttons while those seven were quiet: they come
+-- back after his own. The two that are still quiet tell such an arrangement:
+-- in an older one a button is hidden only if the player hid it.
+local function bringBackButtons()
+    if g_settings.getBoolean('control_buttons_returned', false) then
+        return
     end
-    if HIDDEN_BUTTONS[id] then
-        return true
+    g_settings.set('control_buttons_returned', true)
+    for id in pairs(QUIET_BUTTONS) do
+        if not buttonConfigs[id] or buttonConfigs[id].visible then
+            return
+        end
     end
-    local level, player = BUTTON_LEVEL[id], g_game.getLocalPlayer()
-    if not level or not player or player:getLevel() == 0 or player:getLevel() >= level then
-        return false
+    for _, id in ipairs(RETURNED_BUTTONS) do
+        if buttonConfigs[id] and not buttonConfigs[id].visible then
+            buttonConfigs[id].visible = true
+            table.insert(buttonOrder, id)
+        end
     end
-    local config = g_settings.getNode('control_buttons')
-    return not (config and config.buttons and config.buttons[id])
+    saveButtonConfig()
 end
 
 local function calculatePanelHeight(panel, max_icons_per_row)
@@ -267,17 +285,13 @@ function optionsController:onGameStart()
     refreshOptionsSizes()
     modules.game_interface.setupOptionsMainButton()
     modules.client_options.setupOptionsMainButton()
-    local getOptionsPanel = optionsController.ui.onPanel.options
-    local children = getOptionsPanel:getChildren()
-    table.sort(children, function(a, b)
-        return (a.index or 1000) < (b.index or 1000)
-    end)
-    getOptionsPanel:reorderChildren(children)
+    sortButtons()
     optionsController:scheduleEvent(function()
         if optionPanel then
             local config = loadButtonConfig()
             buttonConfigs = config.buttons or {}
             buttonOrder = config.order or {}
+            bringBackButtons()
             local optionsPanel = optionsController.ui.onPanel.options
             if optionsPanel then
                 for _, button in ipairs(optionsPanel:getChildren()) do
@@ -288,6 +302,7 @@ function optionsController:onGameStart()
                         button:setVisible(buttonConfigs[id].visible)
                     end
                 end
+                sortButtons()
                 reorderButtons()
                 updateDisplayedButtonsList()
                 updateAvailableButtonsList()
@@ -297,7 +312,7 @@ function optionsController:onGameStart()
     end, 50, "onGameStart")
     if g_game.getClientVersion() >= 1400 and not controlButton1400 then
         controlButton1400 = modules.game_mainpanel.addToggleButton('controButtons', tr('Manage control buttons'),
-        '/images/options/button_control', function() modules.client_options.openOptionsCategory("Interface", "Control Buttons") end, false, 1)
+        '/images/options/button_control', function() modules.client_options.openOptionsCategory("Interface", "Control Buttons") end, false, 1002)
         controlButton1400:setOn(false)
     end
 end
@@ -633,6 +648,7 @@ function reset()
     buttonOrder = {}
     local optionsPanel = optionsController.ui.onPanel.options
     if optionsPanel then
+        sortButtons()
         for _, button in ipairs(optionsPanel:getChildren()) do
             local id = button:getId()
             if hiddenButton(id) then

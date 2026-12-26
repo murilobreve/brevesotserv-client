@@ -1,9 +1,11 @@
--- Writes modules/game_trama/icons.lua: the picture of every Grande Mito, Mito
--- Jurado and Mito, by sector and slot, so that no cells file is touched
+-- Writes modules/game_trama/icons.lua: the picture of every bonus, by sector
+-- and slot, so that no cells file is touched
 -- (the server's own `icon`, when a cell has one, still wins in the window).
 -- Reads the server's cells and effect keys, never changes them:
 --   lua5.1 tools/trama/make_icons.lua <server working copy>
--- The rules, in order, for a cell that is not a campo:
+-- The rules, in order:
+--   0. PICKED below: a picture chosen by hand (the owner, 2026-12-26: each its
+--      own): the Ascensão's old art, or one of build_pictures.py ('art:')
 --   1. an effect key that teaches a skillshot: its art (game_ascensao/images/magias)
 --   2. an effect key that was an Ascensão circle or relic: that circle's or
 --      relic's art, when the vocation has art (the knight has none)
@@ -12,7 +14,6 @@
 --   4. a Grande Mito or an oath with none of those: its own sigil (sigil:<sector>_<slot>,
 --      drawn by build_art.py in the sector's colour)
 --   5. else nothing: the cell keeps its tag's icon
--- Campos keep their tag's icon.
 
 local server = arg[1] or '/home/user/wt/trama-cliente-server'
 local DP = server .. '/data-otservbr-global/scripts/trama/'
@@ -109,7 +110,51 @@ local KEPT_ART = {
     ['paladin/M4'] = 'asc:paladin/reliquia_paladin_arco',
 }
 
+-- chosen by hand: what the bonus is about, no picture twice
+local PICKED = {
+    druid = {
+        C1 = 'asc:druid/circulo_druid_frostfang_3', C2 = 'asc:druid/circulo_druid_frostfang_2', C3 = 'art',
+        C4 = 'asc:druid/circulo_druid_tempest_3', C5 = 'asc:druid/circulo_druid_tempest_5', C6 = 'asc:druid/circulo_druid_verdant_2',
+        C7 = 'asc:druid/circulo_druid_frostfang_4', C8 = 'asc:druid/circulo_druid_verdant_3', C9 = 'asc:druid/reliquia_druid_glaciar',
+        J1 = 'asc:druid/emblema_druid_verdant', M1 = 'asc:druid/circulo_druid_tempest_4', M2 = 'art', M3 = 'art', M4 = 'asc:druid/circulo_druid_tempest_2',
+    },
+    paladin = {
+        C1 = 'asc:paladin/circulo_paladin_hawkeye_4', C2 = 'asc:paladin/circulo_paladin_hawkeye_2', C3 = 'asc:paladin/reliquia_paladin_olho',
+        C4 = 'asc:paladin/circulo_paladin_radiant_4', C5 = 'asc:paladin/circulo_paladin_radiant_2', C6 = 'asc:paladin/circulo_paladin_warden_2',
+        C7 = 'asc:paladin/circulo_paladin_hawkeye_3', C8 = 'asc:paladin/circulo_paladin_warden_4', C9 = 'asc:paladin/circulo_paladin_warden_3',
+        J1 = 'asc:paladin/emblema_paladin_radiant', M2 = 'art', M3 = 'asc:paladin/circulo_paladin_radiant_1',
+    },
+    sorcerer = {
+        C1 = 'asc:sorcerer/circulo_sorcerer_dread_1', C2 = 'asc:sorcerer/reliquia_sorcerer_abismo', C3 = 'asc:sorcerer/circulo_sorcerer_dread_4',
+        C4 = 'asc:sorcerer/circulo_sorcerer_inferno_3', C5 = 'asc:sorcerer/circulo_sorcerer_inferno_2', C6 = 'asc:sorcerer/circulo_sorcerer_arcanist_1',
+        C7 = 'asc:sorcerer/circulo_sorcerer_dread_2', C8 = 'asc:sorcerer/circulo_sorcerer_arcanist_4', C9 = 'asc:sorcerer/circulo_sorcerer_arcanist_3',
+        J1 = 'asc:sorcerer/emblema_sorcerer_arcanist', M1 = 'asc:sorcerer/circulo_sorcerer_arcanist_2', M2 = 'art', M4 = 'art',
+    },
+    monk = {
+        C1 = 'asc:monk/circulo_monk_tigerclaw_3', C2 = 'asc:monk/circulo_monk_tigerclaw_1', C3 = 'asc:monk/reliquia_monk_vento',
+        C4 = 'asc:monk/circulo_monk_whirlwind_3', C5 = 'asc:monk/circulo_monk_tigerclaw_5', C6 = 'asc:monk/circulo_monk_serene_1',
+        C7 = 'art', C8 = 'asc:monk/circulo_monk_serene_4', C9 = 'asc:monk/circulo_monk_serene_2',
+        J1 = 'asc:monk/emblema_monk_serene', M1 = 'asc:monk/circulo_monk_tigerclaw_4', M2 = 'asc:monk/reliquia_monk_tatuagem',
+    },
+    knight = { C1 = 'art', C2 = 'art', C3 = 'art', C4 = 'art', C5 = 'art', C6 = 'spell:exeta res', C7 = 'art', C8 = 'art', C9 = 'art', J1 = 'art', M2 = 'art', M4 = 'art' },
+    fortuna = {
+        C1 = 'art', C2 = 'art', C3 = 'art', C4 = 'art', C5 = 'art', C6 = 'art', C7 = 'art', C8 = 'art', C9 = 'art',
+        G1 = 'art', G2 = 'art', G3 = 'art', J1 = 'art', M1 = 'art', M2 = 'art', M3 = 'art', M4 = 'art',
+    },
+    coracao = { H0 = 'art', H1 = 'art', H2 = 'art', H3 = 'art', H4 = 'art', H5 = 'art', H6 = 'art' },
+    ['fronteira:druid-sorcerer'] = { F1 = 'art', F2 = 'art', F3 = 'art' },
+    ['fronteira:fortuna-monk'] = { F1 = 'asc:monk/circulo_monk_serene_3', F2 = 'asc:monk/circulo_monk_serene_5', F3 = 'art' },
+    ['fronteira:knight-paladin'] = { F1 = 'art', F2 = 'art', F3 = 'art' },
+    ['fronteira:monk-knight'] = { F1 = 'art', F2 = 'art', F3 = 'art' },
+    ['fronteira:paladin-druid'] = { F1 = 'art', F2 = 'asc:paladin/circulo_paladin_radiant_5', F3 = 'art' },
+    ['fronteira:sorcerer-fortuna'] = { F1 = 'art', F2 = 'asc:sorcerer/reliquia_sorcerer_grimorio', F3 = 'art' },
+}
+
 local function iconOf(sector, slot, def)
+    local picked = (PICKED[sector] or {})[slot]
+    if picked then
+        return picked == 'art' and 'art:' .. sector:gsub('[^%w]', '_') .. '_' .. slot or picked, 'picked'
+    end
     local kept = KEPT_ART[sector .. '/' .. slot]
     if kept and exists(CLIENT .. 'game_ascensao/images/' .. kept:sub(5) .. '.png') then
         return kept, 'kept'
@@ -155,7 +200,7 @@ local function iconOf(sector, slot, def)
     end
 end
 
-local lines, sigils, counts = {}, {}, { asc = 0, spell = 0, sigil = 0, none = 0 }
+local lines, sigils, counts = {}, {}, { asc = 0, spell = 0, sigil = 0, art = 0, none = 0 }
 local sectors = {}
 for sector in pairs(TramaCells) do
     table.insert(sectors, sector)
@@ -169,7 +214,7 @@ for _, sector in ipairs(sectors) do
     table.sort(slots)
     for _, slot in ipairs(slots) do
         local def = TramaCells[sector][slot]
-        if type(def) == 'table' and not slot:match('^C') and not (sector:find('fronteira') and slot == 'F3') then
+        if type(def) == 'table' then
             local icon, why = iconOf(sector, slot, def)
             if icon then
                 counts[icon:match('^(%a+):')] = counts[icon:match('^(%a+):')] + 1
@@ -186,14 +231,15 @@ end
 
 local out = io.open(CLIENT .. 'game_trama/icons.lua', 'wb')
 out:write([[
--- A Trama: the picture of each Grande Mito, Mito Jurado and Mito, by
--- "<sector>/<slot>" (the fronteiras' sector is "fronteira:<a>-<b>"). Made
+-- A Trama: the picture of each bonus, by "<sector>/<slot>" (the fronteiras' sector is "fronteira:<a>-<b>"). Made
 -- by tools/trama/make_icons.lua from the server's cells and effect keys;
 -- run it again when the cells change. The server's own `icon` key, when a
 -- cell has one, wins; a cell missing here keeps its tag's icon.
 --   asc:<file>   the Ascensão's art (game_ascensao/images)
 --   spell:<words> the game's spell icon
 --   sigil:<name> a generated sigil (game_trama/images/sigil_<name>)
+--   art:<name>   the game's sprites put together (tools/trama/pictures); the
+--                window has it framed only (images/z<n>/face_<name>)
 
 TramaIcons = {
 ]])
@@ -203,4 +249,4 @@ out:close()
 local s = io.open('tools/trama/sigils.txt', 'wb')
 s:write(table.concat(sigils, '\n') .. '\n')
 s:close()
-print(string.format('icons.lua: %d entries (asc %d, spell %d, sigil %d), %d left to their tag', #lines, counts.asc, counts.spell, counts.sigil, counts.none))
+print(string.format('icons.lua: %d entries (asc %d, spell %d, sigil %d, art %d), %d left to their tag', #lines, counts.asc, counts.spell, counts.sigil, counts.art, counts.none))

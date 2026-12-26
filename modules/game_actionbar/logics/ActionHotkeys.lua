@@ -232,7 +232,10 @@ function assignHotkey(button)
         end
 
         -- check keybinds
-        if isHotkeyUsedByKeybinds(keyCombo) then
+        if isHotkeyUsedByKeybinds(keyCombo) and Keybind.givesWay(keyCombo) then
+            warning:setVisible(true)
+            warning:setText(tr('This key opens a window of the game: the action button goes first.'))
+        elseif isHotkeyUsedByKeybinds(keyCombo) then
             warning:setVisible(true)
             warning:setText(tr('This key belongs to another command (Options, Hotkeys). Choose another one.'))
             buttonOk:disable()

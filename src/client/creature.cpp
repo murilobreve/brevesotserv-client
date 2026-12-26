@@ -140,7 +140,7 @@ void Creature::drawLight(const Point& dest, LightView* lightView) {
         paperdoll->drawLight(dest, hasDrawableMount(), lightView);
 }
 
-void Creature::draw(const Rect& destRect, const uint8_t size, const bool center)
+void Creature::draw(const Rect& destRect, const uint8_t size, const bool center, const bool sharp)
 {
     if (!canDraw())
         return;
@@ -152,19 +152,18 @@ void Creature::draw(const Rect& destRect, const uint8_t size, const bool center)
     const int tileCount = 2;
     const int fbSize = tileCount * baseSprite;
 
-    g_drawPool.bindFrameBuffer(fbSize); {
-        Point p = center
+    Rect out = destRect;
+    if (size > 0) out = Rect(destRect.topLeft(), Size(size, size));
+
+    g_drawPool.drawToSize(fbSize, out, sharp, [&](const int times) {
+        const Point p = (center
             ? Point((fbSize - nativeSize) / 2 + (nativeSize - baseSprite)) + getDisplacement()
-            : Point(fbSize - baseSprite) + getDisplacement();
+            : Point(fbSize - baseSprite) + getDisplacement()) * times;
 
         internalDraw(p);
         if (isMarked())           internalDraw(p, getMarkedColor());
         else if (isHighlighted()) internalDraw(p, getHighlightColor());
-    }
-
-    Rect out = destRect;
-    if (size > 0) out = Rect(destRect.topLeft(), Size(size, size));
-    g_drawPool.releaseFrameBuffer(out);
+    });
 }
 
 void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, const int drawFlags)

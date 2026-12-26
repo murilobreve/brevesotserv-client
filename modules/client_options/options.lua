@@ -446,20 +446,20 @@ function controller:onInit()
     
     init_binds()
 
-    Keybind.new("UI", "Toggle Fullscreen", "Ctrl+Shift+F", "")
+    Keybind.new("UI", "Toggle Fullscreen", "Ctrl+F", "Ctrl+Shift+F")
     Keybind.bind("UI", "Toggle Fullscreen", {
         {
             type = KEY_DOWN,
-            callback = function() toggleOption('fullscreen') end,
+            callback = Keybind.giveWay(function() toggleOption('fullscreen') end),
         }
     })
-    Keybind.new("UI", "Show/hide FPS / lag indicator", "", "")
+    Keybind.new("UI", "Show/hide FPS / lag indicator", "Alt+F8", "")
     Keybind.bind("UI", "Show/hide FPS / lag indicator", { {
         type = KEY_DOWN,
-        callback = function()
+        callback = Keybind.giveWay(function()
             toggleOption('showPing')
             toggleOption('showFps')
-        end
+        end)
     } })
 
     Keybind.new("UI", "Show/hide Creature Names and Bars", "Ctrl+N", "")

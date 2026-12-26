@@ -46,9 +46,9 @@ void UIEffect::drawSelf(const DrawPoolType drawPane)
     if (m_effectVisible && m_effect) {
         const int exactSize = std::max<int>(g_gameConfig.getSpriteSize(), m_effect->getExactSize());
 
-        g_drawPool.bindFrameBuffer(exactSize);
-        m_effect->draw(Point(exactSize - g_gameConfig.getSpriteSize()) + m_effect->getDisplacement());
-        g_drawPool.releaseFrameBuffer(getPaddingRect());
+        g_drawPool.drawToSize(exactSize, getPaddingRect(), m_sharp, [&](const int times) {
+            m_effect->draw((Point(exactSize - g_gameConfig.getSpriteSize()) + m_effect->getDisplacement()) * times);
+        });
     }
 
     drawBorder(m_rect);
