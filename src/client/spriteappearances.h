@@ -150,6 +150,11 @@ public:
     size_t getLoadedSheets() const { return m_loadedSheets; }
     // frees the least recently used sheets until only `keep` are left
     void releaseSheets(size_t keep) const;
+#ifdef __EMSCRIPTEN__
+    // (browser) all of them, when the game's memory is over (browserplatform.cpp):
+    // false when there was none. Asks for no memory itself.
+    bool releaseAll() const;
+#endif
 
     ImagePtr getSpriteImage(int id) {
         bool isLoading = false;
@@ -168,6 +173,10 @@ private:
     std::vector<SpriteSheetPtr> m_sheets;
     size_t m_maxLoadedSheets{ 0 };
     mutable std::atomic<size_t> m_loadedSheets{ 0 };
+#ifdef __EMSCRIPTEN__
+    // how many times that happened since the last line of the log about it
+    mutable std::atomic<int> m_memoryOver{ 0 };
+#endif
     mutable std::mutex m_sheetDataMutex;
     std::string m_path;
 };

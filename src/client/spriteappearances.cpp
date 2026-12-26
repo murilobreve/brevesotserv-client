@@ -84,8 +84,8 @@ void SpriteAppearances::init()
 
 #ifdef __EMSCRIPTEN__
     // the page asks for less memory where the browser gives less (browser/
-    // shell.html): the sheets take the same share of it
-    static constexpr size_t WHOLE_HEAP_MB = 2000;
+    // shell.html): the sheets take the same share of it, below this size
+    static constexpr size_t WHOLE_HEAP_MB = 1500;
     setMaxLoadedSheets(MAX_LOADED_SHEETS * std::min<size_t>(emscripten_get_heap_size() >> 20, WHOLE_HEAP_MB) / WHOLE_HEAP_MB);
 #else
     setMaxLoadedSheets(MAX_LOADED_SHEETS);
@@ -101,6 +101,8 @@ void SpriteAppearances::init()
         const size_t used = info.uordblks;
         if (used > heap / 10 * 8)
             releaseSheets(m_maxLoadedSheets / 2);
+        if (const int times = m_memoryOver.exchange(0))
+            g_logger.warning("[memory] it was over {} times: the decoded sheets were given back", times);
         // once a minute, or at once when it jumped by 64 MB since the last line
         static int checks = 0;
         static size_t lastLogged = 0;
@@ -108,9 +110,10 @@ void SpriteAppearances::init()
             return;
         lastLogged = used;
         // what else lives in that memory: tiles, creatures, the atlases and
-        // the scripts, so a report shows which one grew
-        g_logger.info("[memory] {} MB of {} MB in use, {} sprite sheets decoded, {} tiles, {} creatures | {}",
-                      used >> 20, heap >> 20, m_loadedSheets.load(), g_map.getTiles().size(), g_map.getCreatures().size(), g_drawPool.getAtlasStats());
+        // the scripts, so a report shows which one grew (and how far it all
+        // got between two lines)
+        g_logger.info("[memory] {} MB of {} MB in use, {} at most, {} sprite sheets decoded, {} tiles, {} creatures | {}",
+                      used >> 20, heap >> 20, static_cast<size_t>(info.usmblks) >> 20, m_loadedSheets.load(), g_map.getTiles().size(), g_map.getCreatures().size(), g_drawPool.getAtlasStats());
         g_lua.runBuffer("g_logger.info(string.format('[memory] scripts %.0f MB', collectgarbage('count') / 1024))", "memory");
     }, 10000);
 #endif
@@ -122,14 +125,38 @@ std::shared_ptr<uint8_t[]> SpriteAppearances::getSheetData(const SpriteSheetPtr&
     return sheet->data;
 }
 
+#ifdef __EMSCRIPTEN__
+bool SpriteAppearances::releaseAll() const
+{
+    // (the one that asks for memory may be the very thread that has it)
+    std::unique_lock lock(m_sheetDataMutex, std::defer_lock);
+    for (int i = 0; i < 100 && !lock.try_lock(); ++i)
+        stdext::millisleep(1);
+    if (!lock.owns_lock() || m_loadedSheets == 0)
+        return false;
+
+    for (const auto& sheet : m_sheets) {
+        if (sheet->data) {
+            sheet->data.reset();
+            sheet->m_loadingState.store(SpriteLoadState::NONE, std::memory_order_release);
+        }
+    }
+    m_loadedSheets = 0;
+    ++m_memoryOver;
+    return true;
+}
+#endif
+
 void SpriteAppearances::releaseSheets(const size_t keep) const
 {
+    // (before the lock: asking for memory can end in releaseAll)
+    std::vector<SpriteSheet*> loaded;
+    loaded.reserve(m_loadedSheets);
+
     std::scoped_lock lock(m_sheetDataMutex);
     if (m_loadedSheets <= keep)
         return;
 
-    std::vector<SpriteSheet*> loaded;
-    loaded.reserve(m_loadedSheets);
     for (const auto& sheet : m_sheets) {
         if (sheet->data)
             loaded.emplace_back(sheet.get());

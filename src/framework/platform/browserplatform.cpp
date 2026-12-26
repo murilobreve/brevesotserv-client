@@ -29,8 +29,11 @@
 #include <fstream>
 #include <typeinfo>
 #include <unistd.h>
+#include <client/spriteappearances.h>
 #include <framework/stdext/stdext.h>
 #include <framework/core/eventdispatcher.h>
+#include <framework/platform/browserpackage.h>
+#include <emscripten/heap.h>
 #include <errno.h>
 
 #include <sys/stat.h>
@@ -43,6 +46,43 @@
 // anyway, and the page stores them by itself a moment after they are closed
 // (autoPersist in browser/shell.html) and once more before a reload (mainLoop).
 extern "C" int fsync(int /*fd*/) { return 0; }
+
+// All of the game's memory is taken: the browser gave it once and for all
+// (askForMemory in browser/shell.html). What can be read again is given back, the
+// decoded sprite sheets first, and whoever asked tries again: a slow moment for
+// the player, where the game used to stop for good ("Aborted(OOM)"). Every
+// allocation comes through here, also the libraries' and the page's own.
+template<class F>
+static void* allocate(const F& tryIt)
+{
+    void* memory = tryIt();
+    // (tried again also when nothing was given back: another thread may have just
+    // done it, or be about to be done with what it is using)
+    for (int i = 0; !memory && i < 50; ++i) {
+        if (!g_spriteAppearances.releaseAll() && !g_browserPackage.releaseAll())
+            stdext::millisleep(10);
+        memory = tryIt();
+    }
+
+    if (!memory) {
+        // clang-format off
+        EM_ASM({ abort("OOM"); });
+        // clang-format on
+    }
+    return memory;
+}
+
+extern "C" {
+    void* malloc(const size_t size) { return allocate([=] { return emscripten_builtin_malloc(size); }); }
+    void* calloc(const size_t count, const size_t size) { return allocate([=] { return emscripten_builtin_calloc(count, size); }); }
+    void* memalign(const size_t alignment, const size_t size) { return allocate([=] { return emscripten_builtin_memalign(alignment, size); }); }
+    void* realloc(void* old, const size_t size)
+    {
+        if (size == 0) // (nothing is its answer then)
+            return emscripten_builtin_realloc(old, size);
+        return allocate([=] { return emscripten_builtin_realloc(old, size); });
+    }
+}
 
 void Platform::init(std::vector<std::string>& args)
 {

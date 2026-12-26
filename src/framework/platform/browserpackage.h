@@ -107,6 +107,10 @@ public:
     /// Gives back what has not been used for a while (unpacked scripts, sheets,
     /// pictures).
     void freeUnused();
+    /// All of that at once, also what is in use, when the game's memory is over
+    /// (browserplatform.cpp): false when there was nothing. Asks for no memory
+    /// itself.
+    bool releaseAll();
 
     /// Called on the page's thread before the game starts: how many blocks
     /// the package has. With trace, each file is named in window.mythosTrace

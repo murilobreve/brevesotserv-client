@@ -714,6 +714,29 @@ void BrowserPackage::freeUnused()
     }
 }
 
+bool BrowserPackage::releaseAll()
+{
+    // (the one that asks for memory may be the very thread that has it)
+    std::unique_lock lock(m_blocksMutex, std::try_to_lock);
+    if (!lock.owns_lock())
+        return false;
+
+    bool any = false;
+    for (uint32_t i = 0; i < m_blockCount; ++i) {
+        auto& block = m_blocks[i];
+        if (!block.packed)
+            continue;
+        if (block.temporary || (block.method == METHOD_STORED && block.stored)) {
+            forget(block);
+            any = true;
+        } else if (block.method != METHOD_STORED && block.raw) {
+            block.raw = nullptr;
+            any = true;
+        }
+    }
+    return any;
+}
+
 // who reads it next asks the page for it again. Under m_blocksMutex
 void BrowserPackage::forget(Block& block)
 {

@@ -1140,6 +1140,9 @@ elseif(WASM)
           -sALLOW_MEMORY_GROWTH=0
           -sINITIAL_MEMORY=268435456
           -sMAXIMUM_MEMORY=2097152000
+          # when it is over the game gives back what it can read again before it
+          # stops (malloc in browserplatform.cpp)
+          -sABORTING_MALLOC=0
           "--shell-file=${_WASM_SHELL_FILE}"
   )
 
