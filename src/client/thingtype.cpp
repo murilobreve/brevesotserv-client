@@ -1023,7 +1023,9 @@ void ThingType::loadTexture(const int animationPhase)
     if (m_opaque == -1)
         m_opaque = !fullImage->hasTransparentPixel();
 
-    textureData.source = std::make_shared<Texture>(fullImage, true, false);
+    // no mipmaps: setupFilters never samples them here (hasMipMaps is off), and
+    // they took a third more memory and were computed while a frame was drawn
+    textureData.source = std::make_shared<Texture>(fullImage, false, false);
     textureData.source->allowAtlasCache();
 }
 
