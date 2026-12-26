@@ -330,6 +330,7 @@ local function searchMatches()
 end
 
 local lastAwakePlan = {}
+local walked = 0 -- the points the last click tied (their lights come first)
 
 -- what a click on a bonus or a point would turn on: the points of the whole
 -- way there, in order; nil when it can never turn on
@@ -400,12 +401,22 @@ local function paintBoard(animate)
     TramaBoard.paint(view)
     -- the moment a ring closes: what the plan has just awakened
     if animate then
-        local delay = 0
+        -- (the big ones last: they are what the points were for)
+        local delay, big = 0, {}
         for id in pairs(view.awakePlan) do
             if not lastAwakePlan[id] and view.idle[id] ~= 'voc' then
-                TramaBoard.awaken(id, delay)
-                delay = delay + 180
+                if board.cells[id].kind == 'grande' then
+                    table.insert(big, id)
+                else
+                    TramaBoard.awaken(id, delay)
+                    delay = delay + 180
+                end
             end
+        end
+        delay = math.min(1100, math.max(delay, walked * 70))
+        for _, id in ipairs(big) do
+            TramaBoard.awaken(id, delay)
+            delay = delay + 420
         end
     end
     lastAwakePlan = view.awakePlan
@@ -514,7 +525,7 @@ local function clickState(kind, id)
                 rest = false
             end
             local back = rest and TramaGeom.count(plan) - TramaGeom.count(rest) or 0
-            note = rest == nil and T('Outros bônus dependem deste', 'Other bonuses hang on this one') or back == 1 and T('Clique e volta 1 ponto', 'Click to get 1 point back') or back > 1 and T('Clique e voltam %d pontos', 'Click to get %d points back', back) or T('Clique para desligar', 'Click to turn it off')
+            note = rest == nil and T('Outros dependem dele', 'Others depend on it') or back == 1 and T('Clique e volta 1 ponto', 'Click to get 1 point back') or back > 1 and T('Clique e voltam %d pontos', 'Click to get %d points back', back) or T('Clique para desligar', 'Click to turn it off')
         end
         return { icon = 'on', text = T('Ligado', 'On'), colour = '#7ce07c', note = note }
     end
@@ -618,20 +629,25 @@ end
 
 local function cellSpec(cell)
     local source, clip = TramaBoard.iconOf(cell)
-    local face, w, h = TramaBoard.faceOf(cell, 2)
+    local face, w, h = TramaBoard.faceOf(cell, 3)
     local spec = {
         face = face and { source = face, w = w, h = h } or source and { source = source, clip = clip, w = 32, h = 32, plate = TramaBoard.sectorColor(cell.sector) } or nil,
+        small = face and { source = (TramaBoard.faceOf(cell, 2)) } or nil,
         name = cellName(cell), colour = TramaBoard.sectorColor(cell.sector),
         tags = tagList(cell.tags), say = say, latin1 = latin1, costWord = T('Em troca', 'In exchange'), spellWord = T('Magia nova', 'New spell'), always = T('Sempre', 'Always'), altWord = T('explica', 'explains'),
         state = clickState('cell', cell.id),
     }
+    if spec.small then
+        local _, sw, sh = TramaBoard.faceOf(cell, 2)
+        spec.small.w, spec.small.h = sw, sh
+    end
     local sector = sectorName(cell.sector)
     -- (a border's two names in English are as wide as the card)
     spec.kind = sector ~= '' and T('%s, %s', '%s, %s', kindName(cell), (sector:gsub(' and ', ', '))) or kindName(cell)
     local awake = TramaGeom.awake(board, plan)
     local lonely = cell.solitary and awake[cell.id] and TramaGeom.petals(board, cell, awake) > 0
     if cell.voc and myVocation() and cell.voc ~= myVocation() then
-        spec.never = T('Não funciona na sua vocação', 'Does not work for your vocation')
+        spec.never = T('Não funciona na sua vocação', 'Not for your vocation')
         spec.dim = true
     elseif lonely then
         spec.banner = { T('Parado: tem bônus ligado ao lado', 'Idle: a bonus beside it is on'), '#ff9a5a' }
@@ -660,7 +676,7 @@ local function cellSpec(cell)
         local free = TramaGeom.petals(board, cell, awake) == 0
         for _, block in ipairs(blocks) do
             if block.when and block.when.icon == 'alone' then
-                block.when.wait, block.when.waitColour = free and T('vale', 'works') or T('não vale', 'does not'), free and '#7ce07c' or '#ff7a6a'
+                block.when.wait, block.when.waitColour = free and T('ativo', 'active') or T('inativo', 'inactive'), free and '#7ce07c' or '#ff7a6a'
             end
         end
     end
@@ -784,10 +800,10 @@ end
 
 -- the board's three looks, small, in the bottom row's free place
 local LOOKS = {
+    { 'knot', '1 ponto liga 1 canto', '1 point lights 1 corner' },
     { 'on', 'ligado', 'on' },
     { 'can', 'dá para ligar', 'can turn on' },
     { 'off', 'faltam pontos', 'too few points' },
-    { 'knot', '1 ponto liga 1 canto', '1 point lights 1 corner' },
 }
 local function renderLegend()
     local legend = window.legend
@@ -993,7 +1009,9 @@ local function onClick(kind, id, pos)
         for _, knotId in ipairs(way) do
             with[knotId] = true
         end
+        walked = #way
         setPlan(with)
+        walked = 0
         TramaBoard.flashKnots(way)
     end
     -- the card under the mouse says what the next click does
@@ -1059,7 +1077,7 @@ local function cellLine(parent, cell)
         line.icon:setSize({ width = math.floor(w * 0.64), height = math.floor(h * 0.64) })
     end
     line.name:setText(cellName(cell))
-    line.name:setColor(TramaBoard.sectorColor(cell.sector))
+    line.name:setColor('#ffffff')
     line.text:setText(shortWords(line.text, cell, parent:getWidth() - 42))
     pointsTo(line, cell)
 end
@@ -2288,6 +2306,7 @@ end
 function init()
     TramaScene.say = T
     TramaBoard.sectorName = sectorName
+    TramaBoard.cellName = cellName
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     -- (its place in the menu is there from the start: coming with the

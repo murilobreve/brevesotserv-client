@@ -1,8 +1,11 @@
 """The framed pictures of the Opus's big bonuses (modules/game_trama/images/
 z<n>/face_<sector>_<slot>.png): the picture of icons.lua cut to a hexagon like
-its cell's and set in a metal frame, gold for a Grande Mito, steel for a Mito,
-copper for a vow, a thin iron line for a small bonus, one file per zoom step at its final size (board.lua never scales it). The
-owner, 2026-12-26: the square picture had no frame and sat off the centre. Run
+its cell's and set in a metal frame, steel for a Mito, copper for a vow, a thin
+iron line for a small bonus, one file per zoom step at its final size (board.lua
+never scales it). A Grande Mito's fills its whole stone in a heavy frame with a
+jewel on each side, gold and lit when it is on, dark bronze (face_..._off) while
+it is not. The owner, 2026-12-26: the square picture had no frame and sat off
+the centre; a big one must look like a prize. Run
 from the repository root after make_icons.lua (needs Pillow):
 
     python3 tools/trama/build_faces.py
@@ -20,6 +23,20 @@ SS = 8
 # zoom step: the picture's hexagon (centre to vertex) and the frame round it,
 # for a Grande, a Mito and a small one. 32 is the art's own 64 px across: untouched
 SIZES = {1: ((12, 2), (10, 1.6), (8, 1)), 2: ((22, 3.4), (18, 2.6), (15, 1.5)), 3: ((32, 5), (27, 3.6), (22, 2))}
+# a Grande's: the frame's hexagon (its whole stone), the picture's, a jewel's
+# half length and half width
+BIG = {1: (18, 13.2, 2.6, 1.3), 2: (29, 21.4, 4.6, 2.2), 3: (42, 31.5, 6.6, 3.1)}
+GOLD = {True: ((255, 240, 176), (232, 176, 72), (150, 92, 28), (74, 40, 10)), False: ((158, 136, 100), (108, 88, 60), (66, 50, 32), (30, 22, 14))}
+# each Grande's own light: its jewels and its fire (board.lua, FIRE: the same)
+FIRE = {
+    'knight_G1': (255, 52, 36), 'knight_G2': (255, 146, 40), 'knight_G3': (84, 164, 255),
+    'druid_G1': (92, 190, 255), 'druid_G2': (130, 226, 255), 'druid_G3': (126, 222, 66),
+    'fortuna_G1': (255, 84, 110), 'fortuna_G2': (255, 62, 44), 'fortuna_G3': (184, 164, 255),
+    'monk_G1': (255, 206, 104), 'monk_G2': (255, 160, 48), 'monk_G3': (140, 190, 255),
+    'paladin_G1': (255, 124, 96), 'paladin_G2': (255, 226, 84), 'paladin_G3': (110, 168, 255),
+    'sorcerer_G1': (92, 140, 255), 'sorcerer_G2': (255, 132, 36), 'sorcerer_G3': (188, 98, 255),
+    'coracao_H0': (255, 56, 92),
+}
 METAL = {
     'G': ((255, 226, 140), (196, 138, 52), (96, 60, 22)),
     'M': ((214, 210, 204), (132, 126, 120), (58, 54, 52)),
@@ -134,6 +151,97 @@ def colossus():
 OWN = {'knight_G2': colossus}
 
 
+def grand(name, kind, rest, z, on):
+    """a big bonus: its picture in a heavy frame that fills the stone"""
+    out, r, jl, jw = BIG[z]
+    w, h = 2 * out + 1, 2 * math.ceil(out * math.sqrt(3) / 2) + 1
+    c = (w / 2 * SS, h / 2 * SS)
+    top, light, mid, dark = GOLD[on]
+    big = Image.new('RGBA', (w * SS, h * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    d.polygon(hexa(c, out * SS), fill=(12, 9, 7, 255))
+    rim = out - r
+
+    def band(a, b, raised):
+        # six flat sides, each as lit as it faces up (a groove the other way)
+        p, q = hexa(c, a * SS), hexa(c, b * SS)
+        for i in range(6):
+            up = -math.sin(math.radians(60 * i + 30)) * 0.86 - math.cos(math.radians(60 * i + 30)) * 0.3
+            k = (up if raised else -up) * 0.5 + 0.5
+            two = ((dark, mid, light, top)[min(2, int(k * 3))], (dark, mid, light, top)[min(2, int(k * 3)) + 1])
+            f = k * 3 - min(2, int(k * 3))
+            d.polygon([p[i], p[(i + 1) % 6], q[(i + 1) % 6], q[i]], fill=tuple(int(two[0][n] + (two[1][n] - two[0][n]) * f) for n in range(3)) + (255,))
+    band(out - rim * 0.09, out - rim * 0.52, True)
+    band(out - rim * 0.52, out - rim * 0.66, False)
+    d.polygon(hexa(c, (out - rim * 0.66) * SS), fill=(16, 11, 8, 255))
+    band(out - rim * 0.76, r + rim * 0.06, False)
+    d.polygon(hexa(c, (r + 0.35) * SS), fill=(12, 9, 7, 255))
+    if jl:
+        glow = FIRE[name]
+        for i in range(6):
+            a = math.radians(60 * i + 30)
+            m = (out - rim * 0.36) * math.sqrt(3) / 2 * SS
+            px, py = c[0] + math.cos(a) * m, c[1] + math.sin(a) * m
+            tx, ty, nx, ny = -math.sin(a), math.cos(a), math.cos(a), math.sin(a)
+
+            def stone(l, n, colour, sx=0, sy=0):
+                l, n = l * SS, n * SS
+                d.polygon([(px + tx * l + sx * SS, py + ty * l + sy * SS), (px + nx * n + sx * SS, py + ny * n + sy * SS), (px - tx * l + sx * SS, py - ty * l + sy * SS), (px - nx * n + sx * SS, py - ny * n + sy * SS)], fill=colour)
+            stone(jl + 1.5, jw + 1.3, (12, 9, 7, 255))
+            stone(jl + 0.7, jw + 0.6, light + (255,))
+            stone(jl, jw, tuple(int(v * (0.72 if on else 0.2) + (0 if on else 14)) for v in glow) + (255,))
+            stone(jl * 0.56, jw * 0.56, tuple(int(v + (255 - v) * 0.55) if on else int(v * 0.34 + 18) for v in glow) + (255,), 0, -0.3)
+    img = big.resize((w, h), Image.LANCZOS)
+    art = OWN[name]() if name in OWN else lit(picture(kind, rest), name)
+    s = 64 if z == 3 else 2 * math.ceil(r)
+    if s != 64:
+        art = art.resize((s, s), Image.LANCZOS)
+    if not on:
+        grey = art.convert('L').convert('RGBA')
+        grey.putalpha(art.getchannel('A'))
+        art = Image.blend(art, grey, 0.3)
+    plate = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    plate.paste(art, ((w - s) // 2, (h - s) // 2), art)
+    inner = Image.new('L', big.size, 0)
+    ImageDraw.Draw(inner).polygon(hexa(c, (r - 0.1) * SS), fill=255)
+    soft = Image.new('L', big.size, 0)
+    ImageDraw.Draw(soft).polygon(hexa(c, (r - rim * 0.25) * SS), fill=255)
+    soft = soft.filter(ImageFilter.GaussianBlur(rim * 0.22 * SS)).resize((w, h), Image.LANCZOS)
+    shade = Image.new('RGBA', (w, h), (0, 0, 0, 255))
+    shade.putalpha(soft.point(lambda v: int((255 - v) * 0.6)))
+    plate.alpha_composite(shade)
+    plate.putalpha(Image.composite(plate.getchannel('A'), Image.new('L', (w, h), 0), inner.resize((w, h), Image.LANCZOS)))
+    img.alpha_composite(plate)
+    img.save(os.path.join(OUT, 'z%d' % z, 'face_' + name + ('' if on else '_off') + '.png'))
+    return img
+
+
+def jewels(z):
+    """petal_0..5: the jewel of side i alight, white (the neighbour it faces is
+    on), over the dark frame; as large as a cell's own pictures"""
+    out, r, jl, jw = BIG[z]
+    size = {1: (49, 43), 2: (77, 69), 3: (113, 101)}[z]
+    c = (size[0] / 2 * SS, size[1] / 2 * SS)
+    for i in range(6):
+        a = math.radians(60 * i + 30)
+        m = (out - (out - r) * 0.36) * math.sqrt(3) / 2 * SS
+        px, py = c[0] + math.cos(a) * m, c[1] + math.sin(a) * m
+
+        def stone(img, l, n, fill):
+            l, n = l * SS, n * SS
+            ImageDraw.Draw(img).polygon([(px - math.sin(a) * l, py + math.cos(a) * l), (px + math.cos(a) * n, py + math.sin(a) * n), (px + math.sin(a) * l, py - math.cos(a) * l), (px - math.cos(a) * n, py - math.sin(a) * n)], fill=fill)
+        halo = Image.new('L', (size[0] * SS, size[1] * SS), 0)
+        stone(halo, jl * 1.35, jw * 1.7, 215)
+        halo = halo.filter(ImageFilter.GaussianBlur(jw * 0.6 * SS)).resize(size, Image.LANCZOS)
+        img = Image.new('RGBA', size, (255, 255, 255, 0))
+        img.putalpha(halo)
+        gem = Image.new('RGBA', (size[0] * SS, size[1] * SS), (255, 255, 255, 0))
+        stone(gem, jl, jw, (222, 222, 222, 255))
+        stone(gem, jl * 0.62, jw * 0.62, (255, 255, 255, 255))
+        img.alpha_composite(gem.resize(size, Image.LANCZOS))
+        img.save(os.path.join(OUT, 'z%d' % z, 'petal_%d.png' % i))
+
+
 def face(name, kind, rest, z, rank):
     r, rim = SIZES[z]['GMC'.index(rank.replace('J', 'M'))]
     w, h = 2 * math.ceil(r + rim) + 1, 2 * math.ceil((r + rim) * math.sqrt(3) / 2) + 1
@@ -202,8 +310,15 @@ def main():
         sector, slot = key.split('/')
         rank = 'G' if slot[0] == 'G' or slot == 'H0' else 'J' if slot[0] == 'J' else 'M' if slot[0] == 'M' or slot in ('F1', 'F2') else 'C'
         for z in SIZES:
+            if rank == 'G':
+                for on in (True, False):
+                    grand(re.sub(r'\W', '_', sector) + '_' + slot, kind, rest, z, on)
+                    n += 1
+                continue
             face(re.sub(r'\W', '_', sector) + '_' + slot, kind, rest, z, rank)
             n += 1
+    for z in BIG:
+        jewels(z)
     print('wrote', n, 'faces')
 
 

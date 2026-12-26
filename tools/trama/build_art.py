@@ -10,7 +10,7 @@ images/z1, z2, z3, 8x larger and reduced with a box filter. The board
 across and sy down (z1 10x17, z2 16x28, z3 24x42), so a knot centre, a
 thread's ends and a cell's ring land on the same pixel in every picture and
 nothing is scaled or rotated at run time. What the window tints by sector
-(lit, ring, glow, petals, emblems) is white here: setImageColor colours it.
+(lit, ring, glow, emblems) is white here: setImageColor colours it.
 
 Per zoom (images/z<n>):
   edge_<dir>_<state>  one thread knot centre to knot centre, h (east-west),
@@ -24,7 +24,6 @@ Per zoom (images/z<n>):
   lit_<kind>          the light inside an awake cell (white, tinted)
   ring                the cell's ring as one hexagon on the lattice, a fine
                       line and a soft glow (an awake cell; the cell offered)
-  petal_0..5          a Grande Mito's petal mark, side i (white, tinted)
 Flat (images/):
   glow          the halo behind an awake cell (white, tinted)
   tag_<tag>     the tag icons (in their own colours)
@@ -112,7 +111,6 @@ def glow():
 #   z<n>/lit_<kind>           its light when awake (white, tinted)
 #   z<n>/ring                 the ring of a cell as one hexagon (white, tinted):
 #                             the glow of an awake cell, the hover, the target
-#   z<n>/petal_<i>            a Grande Mito's petal mark on side i
 ZOOMS = ((1, 10), (2, 16), (3, 24))  # (step, sx)
 LSS = 8  # supersampling of these small pieces
 
@@ -341,18 +339,6 @@ def lattice_cells(z, sx, sy):
     img.alpha_composite(glow)
     ImageDraw.Draw(img).line(R + [R[0]], fill=(255, 255, 255, 230), width=max(1, int({1: 1.2, 2: 1.5, 3: 2.0}[z] * LSS)), joint='curve')
     lsave(img, w, h, z, 'ring')
-    # a Grande Mito's petals: a short bar inside the plate on each side
-    # (side i faces the neighbour at 30 + 60 i degrees: E-SE is side 0)
-    inner = inset(ring, m + {1: 2, 2: 3, 3: 4}[z])
-    for i in range(6):
-        a, b = inner[i], inner[(i + 1) % 6]
-        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        t = 0.28
-        p1 = (mid[0] + (a[0] - mid[0]) * t * 2, mid[1] + (a[1] - mid[1]) * t * 2)
-        p2 = (mid[0] + (b[0] - mid[0]) * t * 2, mid[1] + (b[1] - mid[1]) * t * 2)
-        img = lcanvas(w, h)
-        draw_line(img, p1, p2, {1: 1.5, 2: 2.0, 3: 2.6}[z], (255, 255, 255, 255))
-        lsave(img, w, h, z, 'petal_%d' % i)
     return P
 
 

@@ -82,9 +82,11 @@ local function picture(parent, image, x, y, w, h)
     return widget
 end
 
--- how tall the stage is on this card
+-- how tall the stage is on this card (under LOW only where the card has more
+-- to say than room)
+local LEAST = 112
 function S.setHeight(height)
-    S.HEIGHT = math.max(LOW, math.min(HIGH, height or LOW))
+    S.HEIGHT = math.max(LEAST, math.min(HIGH, height or LOW))
 end
 
 -- (columns where nothing ever happens are left out, but for one: `CUT`)
@@ -543,13 +545,18 @@ function P:chip(name, text)
 end
 
 -- a row of studs that fills: Fervor, harmony, the third blow
-function P:pips(max, colour)
+-- (`icon`: what they count, before them)
+function P:pips(max, colour, icon)
     -- (along the foot: the numbers go over the heads)
-    local row = new('UIWidget', self.top, 4, S.HEIGHT - 18, max * 10 + 4, 14)
+    local from = icon and 17 or 0
+    local row = new('UIWidget', self.top, 4, S.HEIGHT - 18, from + max * 10 + 4, 14)
+    if icon then
+        picture(row, S.icon(icon), 2, -1, 16)
+    end
     row:setBackgroundColor('#000000b0')
     row.list = {}
     for i = 1, max do
-        local pip = new('UIWidget', row, 3 + (i - 1) * 10, 3, 8, 8)
+        local pip = new('UIWidget', row, from + 3 + (i - 1) * 10, 3, 8, 8)
         pip:setBackgroundColor('#ffffff20')
         pip:setBorderWidth(1)
         pip:setBorderColor('#000000')

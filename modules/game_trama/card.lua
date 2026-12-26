@@ -357,9 +357,12 @@ local function header(spec)
         image(card, '/game_trama/images/scene_plate', x + 1, y + 1, 53, 47):setImageColor(face.plate)
     end
     if face then
-        image(card, face.source, x + math.floor((56 - face.w) / 2), y + math.floor((50 - face.h) / 2), face.w, face.h, face.clip)
+        image(card, face.source, x + (face.plate and 12 or 0), y + (face.plate and 9 or 0), face.w, face.h, face.clip)
     end
-    x = x + 66
+    -- (the words beside the picture's middle)
+    local foot = y + (face and not face.plate and face.h + 6 or 0)
+    x = x + (face and not face.plate and face.w + 10 or 66)
+    y = y + math.max(0, math.floor((foot - y - 56) / 2))
     -- (white: a vocation's colour is on its frame, and orange on the card is a cost)
     local w, name = number(card, x, y - 3, spec.name, '#ffffff', 15)
     if w > PAD + IN - x then
@@ -377,7 +380,7 @@ local function header(spec)
             x = x + 19 + word(card, x + 19, y + 34, tag.name, BODY, TEXT) + 9
         end
     end
-    return y + ((spec.tags and #spec.tags > 0 or face and (face.plate or face.h > 40)) and 52 or 36)
+    return math.max(foot, y + ((spec.tags and #spec.tags > 0 or face and face.plate) and 52 or 36))
 end
 
 local BIGGEST = 21 -- the one large number of a card
@@ -758,7 +761,16 @@ function K.show(spec, at)
     -- (the picture is as tall as its play asks for, and as the room lets it)
     if spec.play and not spec.stage then
         local room = (at.dock and at.dock.height or rootWidget:getHeight() - 8) - footHeight() - PAD + 2 - y
+        -- (more to say than there is room for: its picture gives way first)
+        if room < 0 and spec.small then
+            spec.face, spec.small = spec.small, nil
+            return K.show(spec, at)
+        end
         local low = TramaScene.HEIGHT
+        if room < 0 and at.dock then
+            spec.stage = low + room
+            return K.show(spec, at)
+        end
         spec.stage = math.min(TramaScene.need(spec.play, shown.values), low + math.max(0, room))
         -- (what would be left under it is a strip of nothing: the picture takes it)
         local left = low + room - spec.stage
