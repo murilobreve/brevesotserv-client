@@ -1112,7 +1112,7 @@ elseif(WASM)
           -lwebsocket.js
           "-sEXPORTED_RUNTIME_METHODS=${_WASM_RUNTIME_METHODS}"
           "-sEXPORTED_FUNCTIONS=${_WASM_EXPORTED_FUNCTIONS}"
-          -sINCOMING_MODULE_JS_API=[locateFile,preRun,postRun,print,printErr,canvas,setStatus,monitorRunDependencies,onAbort]
+          -sINCOMING_MODULE_JS_API=[locateFile,preRun,postRun,print,printErr,canvas,setStatus,monitorRunDependencies,onAbort,wasmMemory]
           -sFORCE_FILESYSTEM
           -sMALLOC=dlmalloc
           "-sSUPPORT_LONGJMP=${_WASM_LONGJMP_MODE}"
@@ -1130,11 +1130,15 @@ elseif(WASM)
           # Growable WASM memory becomes a resizable SharedArrayBuffer, which
           # Chrome 149+ refuses to accept as a source for WebGL uploads
           # ("ArrayBuffer value must not be resizable"). Use a fixed heap.
-          # 2000 MB (just under 2 GB, where pointers stay positive): with 1 GB
-          # a teleport into a busy area could ask for more than was left in
-          # one piece and the game stopped with "Aborted(OOM)".
+          # The page makes it (askForMemory in browser/shell.html), of the size
+          # that suits the device and that the browser gives: 256 MB, the least
+          # the module takes, to 2000 MB, where pointers stay positive. One size
+          # for all, 2000 MB, was refused by phones and by computers with little
+          # to spare, and the game did not open there.
+          -sIMPORTED_MEMORY=1
           -sALLOW_MEMORY_GROWTH=0
-          -sINITIAL_MEMORY=2097152000
+          -sINITIAL_MEMORY=268435456
+          -sMAXIMUM_MEMORY=2097152000
           "--shell-file=${_WASM_SHELL_FILE}"
   )
 
