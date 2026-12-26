@@ -1371,9 +1371,9 @@ end
 -- where it stops ("chestResult"). The strip runs from the click on and slows
 -- down until the prize is in the middle (gamelib prizereel.lua); the server
 -- gives the prize when it stops (PrizeReel.ended(pid); the owner,
--- 2026-12-06: no spoiler). The slide decides nothing: a click on it, another
--- page or the window closing only end it sooner. Nothing here is rebuilt
--- while it slides (`reel.busy`).
+-- 2026-12-06: no spoiler). The slide decides nothing: a click anywhere on the
+-- stage, Space (skipReel), another page or the window closing only end it
+-- sooner. Nothing here is rebuilt while it slides (`reel.busy`).
 --
 -- The chests are alive (the owner, 2026-12-24: the old ones "não tem muita
 -- vida"; "nesse estilo do CS, sem ser muito medieval": hard cases with the
@@ -1388,6 +1388,9 @@ end
 local CHESTS = { { 'wood', 'madeira' }, { 'silver', 'prata' }, { 'gold', 'ouro' } }
 local CHEST_BEST = 5 -- the pictures under each chest
 local CHEST_WAIT_MS = 6000
+-- a press this close to the one before is the second of a double one: after
+-- "Abrir" it skips nothing, after the prize it neither opens nor closes
+local DOUBLE_MS = 500
 local CHEST_ART = '/images/mythos/chests/'
 -- the glint's sheet and the opening's: size of a frame, frames a row and in
 -- all, how long one shows; `every`: from one glint to the next
@@ -1400,7 +1403,10 @@ local CARDS_MS, LID_MS, REST_MS = 30, 16, 60
 -- asking: the server was asked (the list the strip runs over meanwhile);
 -- result: the prize the stage shows; lid: the one going up, { key, from,
 -- shutting, open, done }; held: an answer that came before it was up; ahead:
--- sheets to load before a click needs them, { widget, picture }
+-- sheets to load before a click needs them, { widget, picture }; skip: the
+-- player waits no more, the prize shows as the answer comes; openedAt: the
+-- click on "Abrir"; shownAt: the prize; spent: the last key pressed went to
+-- the skip
 local reel = { asking = false, prizes = {}, ahead = {} }
 local chestView, oddsOf = 'cards', nil
 local renderChests
@@ -1619,7 +1625,7 @@ local function openLid(key, done)
 end
 
 local function endAsk()
-    reel.asking = false
+    reel.asking, reel.skip = false, nil
     if reel.waitEvent then
         removeEvent(reel.waitEvent)
         reel.waitEvent = nil
@@ -1671,9 +1677,48 @@ local function finishReel()
     end
 end
 
+local function doubled(since)
+    return since ~= nil and g_clock.millis() - since < DOUBLE_MS
+end
+
+-- The player does not wait: a click on the stage, Space, Enter or Escape, from
+-- the moment the chest starts to open. Before the server's answer it is kept
+-- for it (onChestResult). True when there was something to skip.
+local function skipReel()
+    if page ~= 'chests' or not chestBusy() or reel.skip then
+        return false
+    end
+    if reel.asking then
+        reel.skip = true
+        renderChests()
+    else
+        finishReel()
+    end
+    return true
+end
+
+-- One press of a key. The rest of a double one ends here too: with the chat
+-- off, Space attacks. (Escape closes the window on its KeyPress, which comes
+-- again and again while it is held: onEscape)
+local function skipKey()
+    reel.spent = skipReel() or page == 'chests' and (reel.skip or doubled(reel.shownAt)) or false
+    return reel.spent
+end
+
+-- the words under the strip: only what works now (the keys are the window's
+-- while it has the focus)
+local function skipWords()
+    if reel.skip then
+        return say('Abrindo...', 'Opening...')
+    elseif window:isFocused() and not g_platform.isMobile() then
+        return say('Clique ou aperte Espaço para pular', 'Click or press Space to skip')
+    end
+    return say('Clique para pular', 'Click to skip')
+end
+
 -- the strip stopped: what came, in its colour
 local function onReelFinish(data)
-    reel.result = data
+    reel.result, reel.shownAt = data, g_clock.millis()
     if window and window:isVisible() and page == 'chests' then
         renderChests()
     end
@@ -1681,6 +1726,7 @@ end
 
 -- the server's answer to "Abrir": the strip
 local function onChestResult(data)
+    local skip = reel.skip
     endAsk()
     if not window or not window:isVisible() or page ~= 'chests' or type(data.strip) ~= 'table' or not data.strip[tonumber(data.stop) or 0] then
         -- no strip to show: the server gives it now
@@ -1697,10 +1743,13 @@ local function onChestResult(data)
     if reel.lid and not reel.lid.open then
         -- (runReel, once the lid is up)
         reel.held = data
-        return
+    else
+        renderChests()
+        reel.strip:start(data)
     end
-    renderChests()
-    reel.strip:start(data)
+    if skip then
+        finishReel()
+    end
 end
 
 -- the shop's answer to a chest bought here
@@ -1715,7 +1764,7 @@ local function onChestBought(data, text)
 end
 
 local function openChest(chest)
-    if chestBusy() then
+    if chestBusy() or doubled(reel.shownAt) then
         return
     end
     local owned = chest.have > 0
@@ -1728,7 +1777,7 @@ local function openChest(chest)
     for _, prize in ipairs(chest.prizes) do
         list[#list + 1] = { i = prize.item, c = prize.icon, t = prize.tier }
     end
-    reel.asking, reel.result, reel.key = list, nil, chest.key
+    reel.asking, reel.result, reel.key, reel.openedAt = list, nil, chest.key, g_clock.millis()
     window.message:setText('')
     if owned then
         -- `safe`: the page said here is safe; the server refuses if it is not
@@ -1879,7 +1928,7 @@ local function renderChestStage(p)
     local color = result and (result.prize.dud and RISKY or PrizeReel.tierColor(result.prize.tier)) or TEXT
     stage.prize:setText(label)
     stage.prize:setColor(color)
-    stage.grade:setText(result and grade or stage.reel:isVisible() and say('Clique para pular', 'Click to skip') or '')
+    stage.grade:setText(result and grade or skipWords())
     stage.grade:setColor(result and color or DIM)
     -- (the Baú Simples is never sold: with none left there is no other)
     stage.again:setVisible(result ~= nil and (chest.have > 0 or chest.offer ~= nil))
@@ -1897,9 +1946,17 @@ local function renderChestStage(p)
     stage.again:setEnabled(enabled)
     stage.again.onClick = function() openChest(chestOf(chest.key)) end
     stage.back:setText(say('Voltar', 'Back'))
-    stage.back.onClick = function() showChestView('cards') end
+    stage.back.onClick = function()
+        if not doubled(reel.shownAt) then
+            showChestView('cards')
+        end
+    end
     stage.roulette:setText(say('Roleta de Raridade', 'Rarity Roulette'))
-    stage.roulette.onClick = function() openTarget('roleta') end
+    stage.roulette.onClick = function()
+        if not doubled(reel.shownAt) then
+            openTarget('roleta')
+        end
+    end
 end
 
 local function aheadRow(parent, line, tiers)
@@ -2043,6 +2100,19 @@ local function makeChests()
         iconImage = prizeImage,
         onFinish = onReelFinish,
     })
+    p.stage.onClick = function()
+        if not doubled(reel.openedAt) then
+            skipReel()
+        end
+    end
+    for _, key in ipairs({ 'Space', 'Enter', 'Escape' }) do
+        g_keyboard.bindKeyDown(key, skipKey, window)
+    end
+    connect(window, { onFocusChange = function()
+        if chestView == 'stage' and chestBusy() then
+            p.stage.grade:setText(skipWords())
+        end
+    end })
 end
 
 ---The Hunt Points or the shop's chests changed (game_hunttasks).
@@ -2559,6 +2629,14 @@ function hide()
     if tickEvent then
         removeEvent(tickEvent)
         tickEvent = nil
+    end
+end
+
+---Escape closes the window, but not with the press that went to a chest's
+---prize: that one stays to be read (skipKey).
+function onEscape()
+    if not reel.spent then
+        hide()
     end
 end
 
