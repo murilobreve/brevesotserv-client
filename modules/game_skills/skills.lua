@@ -627,13 +627,17 @@ function setSkillBase(id, value, baseValue)
     end
     local skill = skillsWindow:recursiveGetChildById(id)
     local widget = skill:getChildById('value')
+    local difference = (value > baseValue and '+' or '') .. (value - baseValue)
+    -- (the messages say the trained level: 69 of a 75)
+    local tooltip = id == 'speed' and baseValue .. ' ' .. difference
+        or tr('%d trained, %s from equipment and effects', baseValue, difference)
 
     if value > baseValue then
         widget:setColor('#008b00') -- green
-        skill:setTooltip(baseValue .. ' +' .. (value - baseValue))
+        skill:setTooltip(tooltip)
     elseif value < baseValue then
         widget:setColor('#b22222') -- red
-        skill:setTooltip(baseValue .. ' ' .. (value - baseValue))
+        skill:setTooltip(tooltip)
     else
         widget:setColor('#bbbbbb') -- default
         skill:removeTooltip()
