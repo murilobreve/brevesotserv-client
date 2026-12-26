@@ -117,7 +117,9 @@ public:
     int getX() { return m_position.x; }
     int getY() { return m_position.y; }
     Point getMousePosition() { return m_inputEvent.mousePos; }
-    int getKeyboardModifiers() { return m_inputEvent.keyboardModifiers; }
+    // of the event being handled, or else the ones down by now
+    int getKeyboardModifiers() { return m_eventModifiers < 0 ? m_inputEvent.keyboardModifiers : m_eventModifiers; }
+    void setEventModifiers(const int modifiers) { m_eventModifiers = modifiers; }
 
     bool isKeyPressed(const Fw::Key keyCode) { return m_keyInfo[keyCode].state; }
     bool isMouseButtonPressed(const Fw::MouseButton mouseButton)
@@ -162,6 +164,7 @@ protected:
     InputEvent m_inputEvent;
 
     uint32_t m_mouseButtonStates{ 0 };
+    int m_eventModifiers{ -1 };
 
     bool m_created{ false };
     bool m_visible{ false };

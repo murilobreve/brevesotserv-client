@@ -378,11 +378,22 @@ extern "C" {
 // what the Ctrl key is among the modifiers (PlatformWindow::processKeyDown)
 static constexpr int CTRL = Fw::KeyboardCtrlModifier | Fw::KeyboardPrimaryModifier;
 
+static int getModifiers(const EmscriptenMouseEvent* mouseEvent) {
+    int modifiers = Fw::KeyboardNoModifier;
+    if (mouseEvent->ctrlKey) modifiers |= CTRL;
+    if (mouseEvent->altKey) modifiers |= Fw::KeyboardAltModifier;
+    if (mouseEvent->shiftKey) modifiers |= Fw::KeyboardShiftModifier;
+    if (mouseEvent->metaKey) modifiers |= Fw::KeyboardMetaModifier;
+    return modifiers;
+}
+
 // Every pointer event waits in the same queue and carries the place where it
 // happened. A press that waited while the moves after it did not was handled
 // where the pointer had got to: on a slow frame, dragging an item took the one
 // beside it, or the ground of the map. The event itself is only valid during
-// the callback, so what is needed of it is copied.
+// the callback, so what is needed of it is copied, with the keys that were
+// down. (The queue runs on another thread than the keys, that write in
+// m_inputEvent too: there only the pointer's place is touched.)
 void BrowserWindow::handleMouseCallback(int eventType, const EmscriptenMouseEvent* mouseEvent) {
     // the browser may send a touch as a mouse too, right behind it (the mouse
     // of a computer that has a touch screen as well is no touch)
@@ -405,11 +416,7 @@ void BrowserWindow::handleMouseCallback(int eventType, const EmscriptenMouseEven
         return;
     m_buttonsDown = press ? m_buttonsDown | bit : m_buttonsDown & ~bit;
 
-    int modifiers = Fw::KeyboardNoModifier;
-    if (mouseEvent->ctrlKey) modifiers |= CTRL;
-    if (mouseEvent->altKey) modifiers |= Fw::KeyboardAltModifier;
-    if (mouseEvent->shiftKey) modifiers |= Fw::KeyboardShiftModifier;
-    if (mouseEvent->metaKey) modifiers |= Fw::KeyboardMetaModifier;
+    const int modifiers = getModifiers(mouseEvent);
 
     // On a Mac, Ctrl+click is the right click, in every program; the browser
     // sends it as the left button. With the pointer moving meanwhile it is a
@@ -433,38 +440,52 @@ void BrowserWindow::handleMouseCallback(int eventType, const EmscriptenMouseEven
 
 void BrowserWindow::queueMouseButton(const Fw::MouseButton button, const bool press, const Point& pos, const int modifiers) {
     g_dispatcher.addEvent([this, button, press, pos, modifiers] {
-        m_inputEvent.reset(press ? Fw::MousePressInputEvent : Fw::MouseReleaseInputEvent);
-        m_inputEvent.mouseButton = button;
-        m_inputEvent.mousePos = pos;
         if (press)
             m_mouseButtonStates |= 1u << button;
         else
             g_dispatcher.addEvent([this, button] { m_mouseButtonStates &= ~(1u << button); });
 
-        // The keys do not wait in this queue: on a slow frame the Ctrl of a
-        // Ctrl+click was up again when the click was handled, and it walked
-        // instead of opening the menu. The click says which ones were down.
-        const int keysNow = m_inputEvent.keyboardModifiers;
-        m_inputEvent.keyboardModifiers = modifiers;
+        InputEvent event;
+        event.type = press ? Fw::MousePressInputEvent : Fw::MouseReleaseInputEvent;
+        event.mouseButton = button;
+        event.mousePos = m_inputEvent.mousePos = pos;
+        event.keyboardModifiers = modifiers;
         if (m_onInputEvent)
-            m_onInputEvent(m_inputEvent);
-        m_inputEvent.keyboardModifiers = keysNow;
+            m_onInputEvent(event);
     });
 }
 
-void BrowserWindow::handleMouseWheelCallback(const EmscriptenWheelEvent* event) {
-    if (event->mouse.screenX != 0 && event->mouse.screenY != 0 && event->mouse.clientX != 0 && event->mouse.clientY != 0 && event->mouse.targetX != 0 && event->mouse.targetY != 0) {
-        const double deltaY = event->deltaY;
-        g_dispatcher.addEvent([this, deltaY] {
-            m_inputEvent.reset();
-            m_inputEvent.type = Fw::MouseReleaseInputEvent;
-            deltaY > 0 ? m_inputEvent.wheelDirection = Fw::MouseWheelDown : m_inputEvent.wheelDirection = Fw::MouseWheelUp;
-            m_inputEvent.type = Fw::MouseWheelInputEvent;
-            m_inputEvent.mouseButton = Fw::MouseMidButton;
-            if (m_inputEvent.type != Fw::NoInputEvent && m_onInputEvent)
-                m_onInputEvent(m_inputEvent);
-        });
-    }
+// A mouse sends one event per notch of its wheel, a trackpad dozens of small
+// ones per touch of two fingers. Each counted as a notch, and a list ran away
+// to its end. The first of a touch still is one (the wheel of a Mac, turned
+// slowly, sends 4 pixels), and after it every WHEEL_NOTCH pixels.
+void BrowserWindow::handleMouseWheelCallback(const EmscriptenWheelEvent* wheelEvent) {
+    static constexpr double WHEEL_NOTCH = 30;
+
+    // (with Shift the browser turns the wheel sideways)
+    const double delta = wheelEvent->deltaY != 0 ? wheelEvent->deltaY : wheelEvent->mouse.shiftKey ? wheelEvent->deltaX : 0;
+    if (delta == 0)
+        return;
+
+    if (m_wheelTimer.ticksElapsed() > 200 || m_wheelNotches * delta < 0)
+        m_wheelNotches = delta > 0 ? 1 : -1;
+    else
+        m_wheelNotches += wheelEvent->deltaMode == DOM_DELTA_PIXEL ? delta / WHEEL_NOTCH : delta;
+    m_wheelTimer.restart();
+    if (std::abs(m_wheelNotches) < 1)
+        return;
+    m_wheelNotches = 0;
+
+    g_dispatcher.addEvent([this, delta, modifiers = getModifiers(&wheelEvent->mouse)] {
+        InputEvent event;
+        event.type = Fw::MouseWheelInputEvent;
+        event.wheelDirection = delta > 0 ? Fw::MouseWheelDown : Fw::MouseWheelUp;
+        event.mouseButton = Fw::MouseMidButton;
+        event.mousePos = m_inputEvent.mousePos;
+        event.keyboardModifiers = modifiers;
+        if (m_onInputEvent)
+            m_onInputEvent(event);
+    });
 }
 
 
@@ -485,13 +506,14 @@ void BrowserWindow::handleMouseMotionCallback(const EmscriptenMouseEvent* mouseE
         m_ctrlClick = false;
         queueMouseButton(Fw::MouseLeftButton, true, m_ctrlClickPos, CTRL);
     }
-    g_dispatcher.addEvent([this, newMousePos] {
-        m_inputEvent.reset();
-        m_inputEvent.type = Fw::MouseMoveInputEvent;
-        m_inputEvent.mouseMoved = newMousePos - m_inputEvent.mousePos;
-        m_inputEvent.mousePos = newMousePos;
+    g_dispatcher.addEvent([this, newMousePos, modifiers = getModifiers(mouseEvent)] {
+        InputEvent event;
+        event.type = Fw::MouseMoveInputEvent;
+        event.mouseMoved = newMousePos - m_inputEvent.mousePos;
+        event.mousePos = m_inputEvent.mousePos = newMousePos;
+        event.keyboardModifiers = modifiers;
         if (m_onInputEvent)
-            m_onInputEvent(m_inputEvent);
+            m_onInputEvent(event);
     });
 }
 

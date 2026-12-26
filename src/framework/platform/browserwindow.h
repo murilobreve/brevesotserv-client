@@ -100,6 +100,8 @@ private:
     bool m_mac = false;
     bool m_ctrlClick = false; // macOS: Ctrl and the button are down, not a drag so far
     Point m_ctrlClickPos;
+    Timer m_wheelTimer; // since the last step of the wheel
+    double m_wheelNotches{ 0 }; // what is not a whole notch yet
     std::vector<std::pair<char const*, Fw::Key>> web_keymap;
     std::string m_clipboardText;
     std::vector<std::string> m_cursors;
