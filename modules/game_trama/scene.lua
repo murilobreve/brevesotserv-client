@@ -656,7 +656,8 @@ function P:hexes(near)
     end
     local middle = near and near[0]
     middle = plate(cx, cy, middle and { icon = middle.icon, face = middle.face, clip = middle.clip, on = true })
-    middle.lit:setImageColor('#ffffff')
+    -- (gold when it is on, as on the board)
+    middle.lit:setImageColor(near and near[0] and near[0].on and S.GOLD or '#ffffff')
     middle.lit:show()
     if middle.icon then
         middle.icon:setOpacity(1)

@@ -112,6 +112,8 @@ local FADES = { 'still', '-1', 'a cada 3 s fora da luta', 'every 3 s out of comb
 local NOPOTION = { 'nopotion', 'Lute sem beber poções', 'Fight without drinking potions' }
 -- what ends the oath (the server's afterCombat: broken, the Fervor is gone)
 local BROKEN = { 'blocked', 'Zera', 'se você usar um', 'if you use one', en = 'Resets', bad = true }
+-- what does not break it (his first question)
+local ALLOWED = { 'free', 'Pode', 'usar runa e magia de cura', 'healing runes and spells', en = 'Allowed' }
 local DRANK = { 'blocked', 'Zera', 'se você beber uma', 'if you drink one', en = 'Resets', bad = true }
 -- a vow: what each point of Fervor gives, and what ten do
 local EACHFERVOR = { 'fervor', 'Cada ponto de [Fervor], até 10', 'Each point of [Fervor], up to 10' }
@@ -518,8 +520,9 @@ C['knight/M2'] = {
     { MARKED, dmg('$3') },
 }
 C['knight/M4'] = {
-    play = kin(1, 'de dano', 'damage'),
-    { neighbours('aco', 'de aço', 'steel'), dmg('$1', 'de dano (até $2)', 'damage (up to $2)') },
+    play = kin(1, 'em monstros', 'to monsters'),
+    { neighbours('aco', 'de aço', 'steel'), dmg('$1', 'de dano em monstros', 'damage to monsters') },
+    uses = { [2] = '+2,4%' }, -- (six times: the ring says it)
 }
 C['knight/C1'] = {
     play = marks('knight', 1, 4),
@@ -606,7 +609,7 @@ C['knight/G2'] = {
         s:wait(1700)
     end,
     { { 'beside2', 'A cada $2 monstros [colados]', 'Every $2 monsters [beside you]' }, { 'area', '$1', 'de dano em área (até $3)', 'area damage (up to $3)' } },
-    { { 'within2', '$4 ou mais monstros a até 2 sqm', '$4 or more monsters within 2 sqm' }, { 'free', 'exori gran', 'sem mana, +1 sqm de alcance', 'no mana, reaches +1 sqm' } },
+    { { 'within2', '$4 ou mais monstros a até 2 sqm', '$4 or more monsters within 2 sqm' }, { 'free', 'exori gran', 'sem mana, alcance +1', 'no mana, reach +1' } },
     cost = {
         { nil, { 'dmg', '#1', 'de dano em quem não está [colado]', 'damage to who is not [beside you]', brief = { 'não [colados]', 'those not [beside you]' } }, bossCost('#2'), strikeCost('#3') },
     },
@@ -804,7 +807,7 @@ C['monk/M1'] = {
 C['monk/J1'] = {
     play = oath('nopotion', 1, 2),
     { EACHFERVOR, vowed(dmg('$1'), 1), vowed(heal('$2', 'de cura', 'healing'), 2) },
-    { nil, FERVOR, FADES, DRANK, after = true },
+    { nil, FERVOR, FADES, DRANK, ALLOWED, after = true },
     rule = NOPOTION,
     { { 'morte', 'Cada monstro morto', 'Each monster killed' }, { 'mana', '$3', 'de mana', 'mana' } },
 }
@@ -1067,7 +1070,7 @@ C['paladin/M1'] = {
 C['paladin/J1'] = {
     play = oath('nopotion', 1, 2),
     { EACHFERVOR, vowed(dmg('$1'), 1), vowed(heal('$2', 'de cura', 'healing'), 2) },
-    { nil, FERVOR, FADES, DRANK, after = true },
+    { nil, FERVOR, FADES, DRANK, ALLOWED, after = true },
     rule = NOPOTION,
     tens = { [3] = 1, [4] = 2 },
 }
@@ -1751,6 +1754,7 @@ C['sorcerer/C3'] = {
 C['sorcerer/C7'] = {
     play = onBadge('death', 'marca', 1),
     { MARKED, dmg('$1') },
+    { { 'marca', 'Quem marca', 'What marks' }, { 'morte', '', 'Maldição Profunda, Sobrecarga e Peste', 'Deep Curse, Overcharge and Plague' } },
 }
 C['sorcerer/M4'] = {
     play = deathBeside('death', function(s, _, _, near)
@@ -1877,7 +1881,7 @@ C['sorcerer/C4'] = {
     end),
     { ALONE },
     { nil, dmg('$1') },
-    { STRIKE, { 'risco', '$2', 'de chance de um raio', 'chance of a lightning bolt' }, { 'energia', '$3', 'do golpe, em todos a $4 sqm', 'of the hit, to all in $4 sqm' } },
+    { STRIKE, { 'risco', '$2', 'de chance de um raio', 'chance of a lightning bolt' }, { 'energia', '$3', 'do golpe, em todos a $4 sqm do alvo', 'of the hit, to all $4 sqm around it' } },
 }
 C['sorcerer/G3'] = {
     teach = { 'exevo vis mort', 'Puxa para o centro os monstros a 2 sqm da mira e os deixa 60% mais [lentos] por 3 s.', 'Pulls monsters within 2 sqm of your aim to the middle, 60% [slower] for 3 s.', { 'Esfera do Vazio', 'Esfera do Vazio' },
@@ -2044,7 +2048,7 @@ C['fortuna/G3'] = {
 C['fortuna/J1'] = {
     play = oath('nopotion', 1),
     { EACHFERVOR, vowed(dmg('$1'), 1) },
-    { nil, FERVOR, FADES, DRANK, after = true },
+    { nil, FERVOR, FADES, DRANK, ALLOWED, after = true },
     rule = NOPOTION,
     { when({ 'risco', 'O dado rola na luta', 'The die rolls in combat' }, 'a cada $2 s', 'every $2 s'), { face(6), 'Enche', 'o [Fervor]', 'your [Fervor] is filled', en = 'Full' }, { face(1), 'Zera', 'o [Fervor]', 'your [Fervor] is gone', en = 'Zero' } },
     uses = { [3] = '6', [4] = '1' },
