@@ -197,7 +197,14 @@ local function look(moved)
         return
     end
     if moved and current.name and current.place ~= place then
-        -- (from one of them to another: the picture is still the old place's, see onMove)
+        -- (from one of them to another: the picture is still the old place's, see onMove;
+        -- the new one's under the old shader would be flat blue)
+        if current.name ~= WAIT and g_shaders.getShader(WAIT) then
+            local old = current.place
+            clear(map)
+            map:setShader(WAIT, 0, 0)
+            current = { name = WAIT, place = old }
+        end
         event = scheduleEvent(function() look() end, math.max(40, math.min(CHECK, PICTURES * 1000 / math.max(1, g_app.getFps()))))
         return
     end
