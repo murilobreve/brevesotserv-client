@@ -323,14 +323,16 @@ local function renderWelcomeLine(w)
     if taken >= total then
         status, color = 'semana completa!', READY
     elseif w.today then
-        status, color = 'amanhã: ' .. (nextDay and nextDay.text or ''), TEXT
+        -- (a prize kept for a later day says which day in its own text)
+        local text = nextDay and nextDay.text or ''
+        status, color = (text:find('(guardado para', 1, true) and '' or 'amanhã: ') .. text, TEXT
     elseif early then
         status, color = string.format('%d prêmios, a partir do level %d', total - taken, w.minLevel), DIM
     else
         status, color = '30 min hoje: ' .. (nextDay and nextDay.text or ''), RISKY
     end
     local row = g_ui.createWidget('MythosLinkRow', holder())
-    row.name:setText(early and tr('Primeira semana') or tr(string.format('Primeira semana  %d / %d', math.min(total, taken + (w.today and 0 or 1)), total)))
+    row.name:setText(early and tr('Primeira semana') or tr(string.format('Primeira semana  %d / %d', math.max(1, math.min(total, taken + (w.today and 0 or 1))), total)))
     row.value:setText(tr(status))
     row.value:setColor(color)
     row:setTooltip(tr(string.format('Cada dia que você joga 30 minutos (level %d ou mais) paga um prêmio, um dia por vez.\nNão precisa ser seguido. Uma vez por personagem.\nClique para ver os sete dias.', w.minLevel or 20)))
