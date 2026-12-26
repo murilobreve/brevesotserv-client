@@ -10,7 +10,8 @@
 --     pouco quebrado as linhas"; the old net was each cell's picture
 --     scaled, and the tied threads turned widgets);
 --   - one widget a cell: its stone, an even margin inside its ring, with
---     the light of an awake cell, a Grande Mito's petals, the icon, the name;
+--     the light of an awake cell, a Grande Mito's petals, the picture (a big
+--     bonus's in its own hexagon frame: B.faceOf);
 --     an awake cell's ring glows as one hexagon on the lattice;
 --   - a ring's progress is its own six threads lighting as its knots are
 --     tied (the rule, "close the mesh", and the progress are one picture).
@@ -135,6 +136,22 @@ function B.iconOf(cell)
             return B.tagIcon(tag)
         end
     end
+end
+
+-- a big bonus's picture framed as a hexagon (tools/trama/build_faces.py), one
+-- file per zoom step at its final size, or nil. FACES: its width and height
+local FACES = {
+    { grande = { 29, 27 }, mito = { 25, 23 } },
+    { grande = { 53, 47 }, mito = { 43, 37 } },
+    { grande = { 75, 67 }, mito = { 63, 55 } },
+}
+function B.faceOf(cell, step)
+    local path = IMG .. 'z' .. step .. '/face_' .. tostring(cell.sector) .. '_' .. tostring(cell.slot)
+    if cell.icon or not g_resources.fileExists(path .. '.png') then
+        return nil
+    end
+    local size = FACES[step][cell.kind == 'mito' and 'mito' or 'grande']
+    return path, size[1], size[2]
 end
 
 -- ---------------------------------------------------------------- state
@@ -322,17 +339,6 @@ local function makeCell(cell)
         end
         widget.hasIcon = true
     end
-    -- the name over everything of the board (no neighbour paints over its
-    -- corners), on a soft dark shade where it crosses a ring
-    widget.shade = newWidget(layers.shades, IMG .. 'name_shade')
-    widget.shade:hide()
-    widget.name = g_ui.createWidget('UILabel', layers.names)
-    widget.name:setPhantom(true)
-    widget.name:setFocusable(false)
-    anchorTopLeft(widget.name)
-    widget.name:setFont('verdana-11px-rounded')
-    widget.name:setTextAlign(AlignCenter)
-    widget.name:hide()
     widget.color = B.sectorColor(cell.sector)
     widget.lit:setImageColor(widget.color)
     cellW[cell.id] = widget
@@ -377,7 +383,7 @@ function B.setBoard(newBoard)
     if not board or not canvas then
         return
     end
-    for _, name in ipairs({ 'emblems', 'glows', 'cells', 'rings', 'edges', 'marks', 'knots', 'shades', 'names', 'top' }) do
+    for _, name in ipairs({ 'emblems', 'glows', 'cells', 'rings', 'edges', 'marks', 'knots', 'top' }) do
         local layer = g_ui.createWidget('UIWidget', canvas)
         layer:setPhantom(true)
         layer:fill('parent')
@@ -488,8 +494,14 @@ function B.layout()
         for _, petal in pairs(widget.petals or {}) do
             petal:setImageSource(art('petal_' .. petal.side))
         end
-        widget.icon:setSize({ width = icon, height = icon })
-        widget.nameText = nil
+        local face, fw, fh = B.faceOf(cell, zoom)
+        if face then
+            widget.icon:setImageSource(face)
+            widget.icon:setImageClip(torect('0 0 0 0'))
+            widget.icon:setSize({ width = fw, height = fh })
+        else
+            widget.icon:setSize({ width = icon, height = icon })
+        end
         local ring = ringW[cell.id]
         setBox(ring, x, y, w, h)
         ring:setImageSource(art('ring'))
@@ -570,55 +582,7 @@ local function setCellOpacity(widget, value)
     if widget.opacity ~= value then
         widget.opacity = value
         widget:setOpacity(value)
-        widget.name:setOpacity(value)
-        widget.shade:setOpacity(value)
     end
-end
-
--- a name broken in two lines at most to fit `width` (the engine's wrap
--- misreads Latin-1 accents: game_ascensao's wrapLines)
-local function wrapName(label, text, width)
-    -- a long name (Juramento das Duas Maos, Encruzilhada) in the smaller
-    -- letters when the usual ones cannot hold it in three lines of the cell
-    label:setFont('verdana-11px-rounded')
-    local lines = {}
-    local line = ''
-    for word in text:gmatch('%S+') do
-        local candidate = line == '' and word or (line .. ' ' .. word)
-        label:setText(candidate)
-        if line ~= '' and label:getTextSize().width > width then
-            table.insert(lines, line)
-            line = word
-        else
-            line = candidate
-        end
-    end
-    if line ~= '' then
-        table.insert(lines, line)
-    end
-    if #lines > 3 then
-        lines = { lines[1], lines[2], table.concat(lines, ' ', 3) }
-    end
-    local function fits()
-        for _, each in ipairs(lines) do
-            label:setText(each)
-            if label:getTextSize().width > width then
-                return false
-            end
-        end
-        return true
-    end
-    for _, font in ipairs({ 'verdana-9px-rounded' }) do
-        if fits() then
-            break
-        end
-        label:setFont(font)
-    end
-    return table.concat(lines, '\n'), #lines
-end
-
-B.nameOf = function(cell)
-    return tostring(cell.id)
 end
 
 local way = {} -- what the mouse lights (B.showWay): { widget, image }, the picture under it
@@ -639,9 +603,6 @@ function B.paint(newView)
     local can = view.can or {}
     local near = view.near
     local filter = view.filter
-    local nearZoom = zoom == B.NEAR
-    local icon = iconSize()
-    local h = 2 * Z().sy
 
     for _, cell in ipairs(board.cellList) do
         local widget = cellW[cell.id]
@@ -689,37 +650,10 @@ function B.paint(newView)
         -- the icon: always near; far only on awake cells and Grandes Mitos
         local showIcon = widget.hasIcon and not fog and (zoom > B.FAR or isAwake or cell.kind == 'grande')
         widget.icon:setVisible(showIcon and true or false)
-        local named = nearZoom and isAwake and cell.kind ~= 'campo'
+        -- (no name on the board: the card says it, and it pushed the picture
+        -- off the hexagon's middle; the owner, 2026-12-26)
         if showIcon then
             widget.icon:setOpacity((isAwake or wasAwake or can[cell.id]) and 1 or 0.3)
-            local size = named and math.floor(icon * 0.8) or icon
-            widget.icon:setMarginTop(named and -math.floor(h * 0.2) or 0)
-            widget.icon:setSize({ width = size, height = size })
-        end
-        if named then
-            local text = B.nameOf(cell)
-            if widget.nameText ~= text then
-                -- as wide as the cell at most and three lines at most: the
-                -- names of two neighbours (72 px apart across, 42 down at
-                -- the near zoom) then never meet
-                local width = 4 * Z().sx - 8
-                local wrapped = wrapName(widget.name, text, width)
-                widget.name:setText(wrapped)
-                local size = widget.name:getTextSize()
-                local tw = math.min(width, size.width)
-                local nh = size.height + 2
-                local px, py = toCanvasL(cell.lx, cell.ly)
-                local bottom = py + Z().sy + 1 - math.floor(h * 0.12)
-                setBox(widget.name, px - math.floor(width / 2), bottom - nh, width, nh)
-                setBox(widget.shade, px - math.floor(tw / 2) - 7, bottom - nh - 3, tw + 15, nh + 5)
-                widget.nameText = text
-            end
-            widget.name:setColor('#ffffff')
-            widget.name:show()
-            widget.shade:show()
-        else
-            widget.name:hide()
-            widget.shade:hide()
         end
         local opacity = 1
         if fog then
@@ -816,16 +750,24 @@ end
 
 local hovered = {} -- { kind, id }
 
+-- a bonus lit from outside the board (its line in the panel), or nil
+local pointed
+function B.pointAt(id)
+    pointed = id
+    B.markHover()
+end
+
 function B.markHover()
     if not hoverCell then
         return
     end
     hoverCell:hide()
     hoverKnot:hide()
-    if hovered.kind == 'cell' and board.cells[hovered.id] then
-        local x, y, w, h = cellBox(board.cells[hovered.id])
+    local id = hovered.kind == 'cell' and hovered.id or not hovered.kind and pointed
+    if id and board.cells[id] then
+        local x, y, w, h = cellBox(board.cells[id])
         setBox(hoverCell, x, y, w, h)
-        hoverCell:setImageColor(cellW[hovered.id].color)
+        hoverCell:setImageColor(cellW[id].color)
         hoverCell:setOpacity(0.7)
         hoverCell:show()
     elseif hovered.kind == 'knot' and knotW[hovered.id] then

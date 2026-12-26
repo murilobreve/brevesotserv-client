@@ -14,12 +14,16 @@ TramaSmallButton < MythosButton
 TramaLine < UIWidget
   height: 34
   phantom: false
+  change-cursor-image: true
+  cursor: pointer
+  $hover:
+    background-color: #ffffff0c
   UIWidget
     id: icon
-    size: 26 26
+    size: 33 30
     anchors.left: parent.left
-    anchors.top: parent.top
-    margin-top: 3
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 1
     phantom: true
   Label
     id: name
@@ -73,34 +77,103 @@ TramaGroup < UIButton
     text-auto-resize: true
     phantom: true
 
-TramaStat < Label
-  height: 15
-  font: verdana-11px-antialised
-  color: #c0c0c0
-  text-offset: 14 0
+// a number of the build: what it is by its icon and words (two lines when
+// long, never cut), the value, and what the last clicks changed
+TramaStat < UIWidget
+  height: 18
+  phantom: false
+  UIWidget
+    id: icon
+    size: 16 16
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 2
+    margin-top: 1
+    phantom: true
+  Label
+    id: name
+    anchors.left: icon.right
+    anchors.top: parent.top
+    margin-left: 5
+    margin-top: 2
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-auto-resize: true
+    phantom: true
   Label
     id: value
     anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
+    anchors.top: parent.top
     margin-right: 4
+    margin-top: 2
     font: verdana-11px-antialised
     color: #ffffff
     text-auto-resize: true
+    phantom: true
   Label
     id: diff
     anchors.right: value.left
-    anchors.verticalCenter: parent.verticalCenter
+    anchors.top: value.top
     margin-right: 6
     font: verdana-11px-antialised
     text-auto-resize: true
     visible: false
+    phantom: true
+
+// a smaller bonus of "Sua build": its picture in a hexagon, its card on hover
+TramaMini < UIWidget
+  size: 35 31
+  phantom: false
+  change-cursor-image: true
+  cursor: pointer
+  image-source: /game_trama/images/scene_plate1
+  UIWidget
+    id: icon
+    size: 16 16
+    anchors.centerIn: parent
+    phantom: true
+
+TramaMiniRow < UIWidget
+  height: 33
+  phantom: true
+  layout:
+    type: horizontalBox
+    spacing: 1
+
+// one of the four pictures that say how the window works
+TramaRule < UIWidget
+  width: 138
+  height: 40
+  phantom: true
+  UIWidget
+    id: icon
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    phantom: true
+    Label
+      id: text
+      anchors.centerIn: parent
+      margin-top: -1
+      font: verdana-11px-antialised
+      color: #ffffff
+      text-auto-resize: true
+      phantom: true
+  Label
+    id: text
+    anchors.left: icon.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 7
+    font: verdana-11px-antialised
+    color: #d8d4cc
+    text-auto-resize: true
+    phantom: true
 
 // a tag of the filter: its icon, lit while it filters
 TramaTagButton < UIButton
   size: 26 24
   change-cursor-image: true
   cursor: pointer
-  opacity: 0.55
+  opacity: 0.85
   border-width: 1
   border-color: #00000000
   $hover:
@@ -120,71 +193,17 @@ TramaDeed < UIWidget
   size: 22 22
   margin-left: 3
 
-// the card under the mouse: one card, one glance
+// the card beside the bonus under the mouse, and the one of its words with
+// Alt held: card.lua fills them
 TramaCard < MythosBox
-  width: 268
-  height: 120
-  padding: 8 10 8 10
+  size: 300 120
   phantom: true
   focusable: false
-  UIWidget
-    id: icon
-    size: 32 32
-    anchors.left: parent.left
-    anchors.top: parent.top
-    phantom: true
-  Label
-    id: name
-    anchors.left: icon.right
-    anchors.right: parent.right
-    anchors.top: parent.top
-    margin-left: 8
-    height: 15
-    font: verdana-11px-antialised
-    color: #ffffff
-  Label
-    id: kind
-    anchors.left: name.left
-    anchors.right: parent.right
-    anchors.top: name.bottom
-    height: 14
-    font: verdana-11px-antialised
-    color: #909090
-  UIWidget
-    id: tags
-    anchors.right: parent.right
-    anchors.top: parent.top
-    size: 80 16
-    layout:
-      type: horizontalBox
-      spacing: 2
-    phantom: true
-  Label
-    id: text
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: icon.bottom
-    margin-top: 6
-    height: 28
-    font: verdana-11px-antialised
-    color: #c0c0c0
-  Label
-    id: cost
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: text.bottom
-    margin-top: 2
-    height: 14
-    font: verdana-11px-antialised
-    color: #f7a55f
-  Label
-    id: state
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    height: 14
-    font: verdana-11px-antialised
-    color: #909090
+
+TramaTerms < MythosBox
+  size: 236 60
+  phantom: true
+  focusable: false
 
 // a strip over the board (the first sentence, a preview, the way offered)
 TramaStrip < UIWidget
@@ -343,34 +362,18 @@ MythosWindowLarge
       anchors.left: parent.left
       anchors.right: parent.right
       margin: 6
-      height: 66
-      Label
-        id: intro
-        anchors.top: parent.top
+      height: 52
+      UIWidget
+        id: list
         anchors.left: parent.left
-        anchors.right: parent.right
-        margin-top: 7
-        font: verdana-11px-antialised
-        color: #909090
+        anchors.right: ok.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 6
+        height: 40
         phantom: true
-      Label
-        id: one
-        anchors.top: intro.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        margin-top: 4
-        font: verdana-11px-antialised
-        color: #c0c0c0
-        phantom: true
-      Label
-        id: two
-        anchors.top: one.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        margin-top: 4
-        font: verdana-11px-antialised
-        color: #c0c0c0
-        phantom: true
+        layout:
+          type: horizontalBox
+          spacing: 2
       MythosButton
         id: ok
         anchors.right: parent.right
@@ -508,10 +511,32 @@ MythosWindowLarge
   MythosFootLine
     id: bottomSep
 
-  Label
-    id: points
+  UIWidget
+    id: pointGem
+    size: 22 22
     anchors.left: parent.left
     anchors.verticalCenter: closeButton.verticalCenter
+    image-source: /game_trama/images/pic_point
+    phantom: true
+
+  Label
+    id: pointCount
+    anchors.left: pointGem.right
+    anchors.verticalCenter: closeButton.verticalCenter
+    margin-left: 5
+    color: #ffffff
+    ttf-font: verdana-bold
+    ttf-font-size: 20
+    ttf-stroke-width: 1
+    ttf-stroke-color: #000000
+    text-auto-resize: true
+    phantom: true
+
+  Label
+    id: points
+    anchors.left: pointCount.right
+    anchors.verticalCenter: closeButton.verticalCenter
+    margin-left: 6
     font: verdana-11px-antialised
     color: #c0c0c0
     text-auto-resize: true
