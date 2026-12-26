@@ -27,6 +27,8 @@ function UIMiniWindow:open(dontSave)
         saveOpened(self, {
             closed = false
         })
+        -- (a new one was visible before it was in the column)
+        self:fitOnParent(true)
     end
     signalcall(self.onOpen, self)
 end
