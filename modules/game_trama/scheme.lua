@@ -116,7 +116,7 @@ function M.blocks(scheme, textPt, costPt, english, convert)
                     if english then
                         value = line.en or M.VALUES[value] or value
                     end
-                    table.insert(out, { icon = line[1], value = say(value), text = say(line[2 + which] or line[3] or ''), bad = line.bad })
+                    table.insert(out, { icon = line[1], value = say(value), text = say(line[2 + which] or line[3] or ''), bad = line.bad, brief = line.brief and say(line.brief[which]) })
                 end
             end
             table.insert(list, out)
@@ -124,5 +124,34 @@ function M.blocks(scheme, textPt, costPt, english, convert)
     end
     add(scheme, false)
     add(scheme.cost or {}, true)
+    -- the same number lost on two or three things: said once
+    local first = {}
+    for _, block in ipairs(list) do
+        for i = #block, 1, -1 do
+            local line = block[i]
+            if block.bad and not block.when and line.brief then
+                local same = first[line.value]
+                if same then
+                    table.insert(same.of, 1, line.brief)
+                    table.remove(same.block, same.at())
+                end
+                first[line.value] = { of = same and same.of or { line.brief }, block = block, line = line, at = function()
+                    for n, each in ipairs(block) do
+                        if each == line then
+                            return n
+                        end
+                    end
+                end }
+            end
+        end
+    end
+    for _, same in pairs(first) do
+        if #same.of > 1 then
+            local last = table.remove(same.of)
+            local glue = last:find(english and ' and ' or ' e ', 1, true) and ', ' or english and ' and ' or ' e '
+            same.line.icon = 'dmg'
+            same.line.text = (english and 'damage to ' or 'de dano em ') .. table.concat(same.of, ', ') .. glue .. last
+        end
+    end
     return list
 end

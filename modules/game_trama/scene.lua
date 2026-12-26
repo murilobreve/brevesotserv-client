@@ -12,16 +12,17 @@
 TramaScene = TramaScene or {}
 local S = TramaScene
 
--- a square of the stage, 1.3 of the game's own: a creature is read at a glance.
--- Eight columns and three rows; the first and the last column stand half
--- outside, so a play uses 1 to 6 for who matters
-local TILE = 42
+-- a square of the stage in px. The camera stands as near as the play lets it
+-- (S.frame): 42 with six squares side by side, two or three times the game's
+-- own size with two, so a creature is read at a glance
+-- (a whole number of times where there is room: the pixels stay square)
+local FAR, SHARP = 42, { 96, 64, 48 }
+local TILE = FAR
 local K = TILE / 32 -- what the game draws at 32 is drawn this much larger
+local Z = 1 -- and what the stage draws itself, this much
 local TOP, LEFT = 15, -28
-S.COLS, S.ROWS = 8, 3
 S.WIDTH, S.HEIGHT = 280, 142
-local LOW, HIGH = 142, 142 + 2 * TILE -- (with room on the card: more floor above and below)
-local BAR = 27 -- a life bar's width, the game's: two monsters side by side keep theirs apart
+local LOW, HIGH = 142, 400
 
 local IMG = '/game_trama/images/'
 
@@ -47,7 +48,8 @@ S.ANI = {
 
 -- the floor: the game's own stone tile, so a square reads as a sqm
 local FLOOR = 429
-local NUDGE_X, NUDGE_Y = 18, 14 -- a creature's picture stands up and left of its square: brought onto it
+local NUDGE_X, NUDGE_Y = 18, 14 -- (at 42)
+-- a creature's picture stands up and left of its square: brought onto it
 
 local stage, run, token = nil, nil, 0
 
@@ -75,14 +77,19 @@ local function picture(parent, image, x, y, w, h)
     return widget
 end
 
--- how tall the stage is on this card: the squares of the plays stay in the middle
+-- how tall the stage is on this card
 function S.setHeight(height)
     S.HEIGHT = math.max(LOW, math.min(HIGH, height or LOW))
-    TOP = 15 + math.floor((S.HEIGHT - LOW) / 2)
 end
 
+-- (columns where nothing ever happens are left out, but for one: `CUT`)
+local CUT = {}
 local function px(x)
-    return LEFT + x * TILE
+    local gone = 0
+    for _, column in ipairs(CUT) do
+        gone = gone + math.max(0, math.min(1, x - column))
+    end
+    return LEFT + (x - gone) * TILE
 end
 local function py(y)
     return TOP + y * TILE
@@ -158,22 +165,27 @@ end
 
 -- the card's line that is being played: its number, its spell's words or its
 -- condition's picture (numbers, casts, corners and badges say it themselves)
-function P:light(what)
+function P:light(what, icon)
     if self.values and self.values.light then
-        self.values.light(what)
+        self.values.light(what, icon)
     end
 end
 
-local function actor(s, outfit, x, y, dir, bar)
+-- a life bar's width, the game's: two monsters side by side keep theirs apart
+local function bar()
+    return math.floor(27 * Z)
+end
+
+local function actor(s, outfit, x, y, dir)
     local a = { x = x, y = y, hp = 1 }
     a.w = new('UICreature', s.creatures, px(x) - TILE + NUDGE_X, py(y) - TILE + NUDGE_Y, 2 * TILE, 2 * TILE)
     a.w:setCreatureSize(2 * TILE)
     a.w:setOutfit(outfit)
     a.w:setDirection(dir)
-    if bar ~= false then
-        a.back = new('UIWidget', s.top, 0, 0, BAR, 4)
+    do
+        a.back = new('UIWidget', s.top, 0, 0, bar(), 2 + math.floor(2 * Z))
         a.back:setBackgroundColor('#000000')
-        a.fill = new('UIWidget', a.back, 1, 1, BAR - 2, 2)
+        a.fill = new('UIWidget', a.back, 1, 1, bar() - 2, math.floor(2 * Z))
     end
     a.badges = {}
     s:place(a)
@@ -185,10 +197,11 @@ function P:place(a)
     local x, y = a.x, a.y
     box(a.w, px(x) - TILE + NUDGE_X, py(y) - TILE + NUDGE_Y, 2 * TILE, 2 * TILE)
     if a.back then
-        box(a.back, px(x) + (TILE - BAR) / 2, math.max(1, py(y) - (a.tall or 7)), BAR, 4)
+        box(a.back, px(x) + (TILE - bar()) / 2, math.max(1, py(y) - (a.tall or 7) * Z), bar(), 2 + math.floor(2 * Z))
     end
     for i, badge in ipairs(a.badges) do
-        box(badge, px(x) + TILE - 13 - (i - 1) * 17, math.max(0, py(y) - (a.tall or 7) - 4), 18, 18)
+        local side = math.floor(18 * math.min(1.4, Z))
+        box(badge, px(x) + TILE - 13 * Z - (i - 1) * (side - 1), math.max(0, py(y) - (a.tall or 7) * Z - side / 4), side, side)
     end
 end
 
@@ -235,7 +248,7 @@ end
 function P:hp(a, part)
     a.hp = part
     if a.fill then
-        a.fill:setWidth(math.max(1, math.floor((BAR - 2) * part + 0.5)))
+        a.fill:setWidth(math.max(1, math.floor((bar() - 2) * part + 0.5)))
         a.fill:setVisible(part > 0)
         a.fill:setBackgroundColor(part > 0.6 and '#30c030' or part > 0.3 and '#d0c020' or '#e03030')
     end
@@ -263,7 +276,7 @@ function P:go(a, x, y, ms)
             box(a.spot, px(a.x), py(a.y), TILE, TILE)
         end
         if a.bubble then
-            box(a.bubble, px(a.x) - 8, py(a.y) - 8, TILE + 16, TILE + 16)
+            box(a.bubble, px(a.x) - 8 * Z, py(a.y) - 8 * Z, TILE + 16 * Z, TILE + 16 * Z)
         end
     end, function()
         creature:setStaticWalking(0)
@@ -308,7 +321,7 @@ function P:bubble(a, on)
         a.bubble = nil
     end
     if on ~= false then
-        a.bubble = picture(self.top, IMG .. 'scene_bubble', px(a.x) - 8, py(a.y) - 8, TILE + 16)
+        a.bubble = picture(self.top, IMG .. 'scene_bubble', px(a.x) - 8 * Z, py(a.y) - 8 * Z, TILE + 16 * Z)
     end
 end
 
@@ -336,13 +349,13 @@ function P:boom(cells, name)
     end
 end
 
--- the squares within r of (x, y) that are on the stage
+-- the squares within r of (x, y)
 function P:around(x, y, r, hollow)
     local list = {}
     for j = -r, r do
         for i = -r, r do
             local X, Y = x + i, y + j
-            if X >= 0 and X < S.COLS and Y >= 0 and Y < S.ROWS and not (hollow and i == 0 and j == 0) then
+            if not (hollow and i == 0 and j == 0) then
                 table.insert(list, { X, Y })
             end
         end
@@ -365,24 +378,25 @@ end
 -- a number that rises from an actor or a square
 -- (`icon`: what the number is of, where two could be mistaken)
 function P:num(at, text, colour, icon)
-    self:light(text)
+    self:light(text, icon)
     local label = g_ui.createWidget('UILabel', self.top)
     label:setPhantom(true)
     label:setFocusable(false)
     label:setText(text)
-    label:setTTFFont('verdana-bold', 17, 1, '#000000')
+    label:setTTFFont('verdana-bold', Z >= 2 and 28 or Z >= 1.4 and 23 or Z >= 1.1 and 20 or 17, 1, '#000000')
     label:setColor(colour or S.WHITE)
     label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
     label:addAnchor(AnchorTop, 'parent', AnchorTop)
     local size = label:getTextSize()
     local X, Y = at.x or at[1], at.y or at[2]
     local x = math.max(1, math.min(S.WIDTH - size.width - 3, px(X) + (TILE - size.width) / 2))
-    local y = math.max(8, py(Y) - 25)
+    local y = math.max(8, py(Y) - 7 * Z - size.height)
+    local mark = math.floor(16 * math.min(1.4, Z))
     if icon then
-        x = math.max(20, math.min(S.WIDTH - size.width - 3, x + 9))
+        x = math.max(mark + 4, math.min(S.WIDTH - size.width - 3, x + mark / 2 + 1))
     end
     box(label, x, y, size.width + 2, size.height)
-    local sign = icon and picture(self.top, S.icon(icon), x - 19, y + 3, 16)
+    local sign = icon and picture(self.top, S.icon(icon), x - mark - 3, y + (size.height - mark) / 2, mark)
     -- (one at a time over a head: the next takes the place of the last)
     local spot = math.floor(X + 0.5) .. ',' .. math.floor(Y + 0.5)
     if self.nums[spot] and not self.nums[spot]:isDestroyed() then
@@ -400,7 +414,7 @@ function P:num(at, text, colour, icon)
         label:setMarginTop(math.max(0, math.floor(y - 8 * math.min(1, p * 3))))
         label:setOpacity(p < 0.75 and 1 or (1 - p) / 0.25)
         if sign then
-            sign:setMarginTop(math.max(0, math.floor(y - 8 * math.min(1, p * 3))) + 3)
+            sign:setMarginTop(math.max(0, math.floor(y - 8 * math.min(1, p * 3))) + math.floor((size.height - mark) / 2))
             sign:setOpacity(p < 0.75 and 1 or (1 - p) / 0.25)
         end
     end, function()
@@ -426,7 +440,7 @@ function P:cast(a, words)
     label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
     label:addAnchor(AnchorTop, 'parent', AnchorTop)
     local size = label:getTextSize()
-    box(label, math.max(1, math.min(S.WIDTH - size.width - 1, px(a.x) + (TILE - size.width) / 2)), math.max(0, py(a.y) - 24), size.width, size.height)
+    box(label, math.max(1, math.min(S.WIDTH - size.width - 1, px(a.x) + (TILE - size.width) / 2)), math.max(0, py(a.y) - 10 * Z - size.height), size.width, size.height)
     self.said = label
     later(1100, function()
         label:destroy()
@@ -448,7 +462,7 @@ function P:swing(a, b, name)
     a.w:setDirection(towards(a, b))
     local x, y = px(a.x) - TILE + NUDGE_X, py(a.y) - TILE + NUDGE_Y
     animate(200, function(p)
-        local k = math.sin(p * math.pi) * 10
+        local k = math.sin(p * math.pi) * 10 * Z
         a.w:setMarginLeft(math.floor(x + dx / far * k))
         a.w:setMarginTop(math.floor(y + dy / far * k))
     end)
@@ -495,7 +509,7 @@ function P:chip(name, text)
     self:light(name)
     local chip = new('UIWidget', self.top, 0, 3, 10, 18)
     chip:setBackgroundColor('#000000b0')
-    picture(chip, S.icon(name), 3, 1, 16)
+    picture(chip, S.icon(name == 'beside' and 'beside8' or name), 3, 1, 16)
     local label = g_ui.createWidget('UILabel', chip)
     label:setPhantom(true)
     label:setFont('verdana-11px-antialised')
@@ -535,7 +549,8 @@ end
 
 -- the die over somebody's head: it rolls, then shows its face
 function P:dice(a, face)
-    local widget = picture(self.top, IMG .. 'scene_die', px(a.x) + (TILE - 26) / 2, math.max(0, py(a.y) - 36), 26)
+    local side = math.floor(26 * math.min(1.4, Z))
+    local widget = picture(self.top, IMG .. 'scene_die', px(a.x) + (TILE - side) / 2, math.max(0, py(a.y) - 10 * Z - side), side)
     local function show(n)
         widget:setImageClip(torect((n - 1) * 26 .. ' 0 26 26'))
     end
@@ -557,7 +572,8 @@ function P:over(a, name)
         self.rolled = nil
     end
     if name then
-        self.rolled = picture(self.top, S.icon(name), px(a.x) + (TILE - 31) / 2, math.max(0, py(a.y) - 38), 31)
+        local side = math.floor(31 * math.min(1.4, Z))
+        self.rolled = picture(self.top, S.icon(name), px(a.x) + (TILE - side) / 2, math.max(0, py(a.y) - 7 * Z - side), side)
     end
 end
 
@@ -572,29 +588,37 @@ function P:icon(x, y, name, size)
     return picture(self.top, S.icon(name), px(x) + (TILE - size) / 2, py(y) + (TILE - size) / 2, size)
 end
 
--- a type's picture on a hexagon's corner, on a dark disc of its own: over a
--- bonus with the same picture the two ran together
-local function corner(hex, tag)
-    local x = 27 * hex.k + 3 * (hex.k - 1)
-    picture(hex, IMG .. 'scene_disc', x, 0, 20)
-    picture(hex, tag, x + 3, 3, 14)
+-- a type's picture on the outer corner of a neighbour, over every hexagon and
+-- on a dark disc: on the bonus itself the two ran together
+local function corner(layer, hex, tag)
+    local x, y = hex.x + hex.dx * 19 * hex.k, hex.y + hex.dy * 19 * hex.k
+    local side = math.floor(20 * math.min(1.3, hex.k))
+    picture(layer, IMG .. 'scene_disc', x - side / 2, y - side / 2, side)
+    picture(layer, tag, x - side * 0.35, y - side * 0.35, side * 0.7)
 end
 
 -- the bonus among its neighbours, as on his board: v.near = { { icon, clip,
 -- counts, on }... } from trama.lua, the middle one first (side 0 to 5 the
--- rest). Returns the neighbours' plates.
-local HEX = 23
-function P:hexes(near, large)
-    local k = large and S.HEIGHT >= 200 and 1.2 or 1
-    local HEX = HEX * k
+-- rest). Returns the neighbours' plates. What is said of them goes under the
+-- ring on a tall stage, at its right on a low one (self.beside).
+function P:hexes(near)
+    local tall = S.HEIGHT >= 236
+    local k = tall and math.min(1.7, (S.HEIGHT - 84) / 125) or math.min(1.25, (S.HEIGHT - 12) / 125)
+    local wide, high = 118 * k, 125 * k
     local group = new('UIWidget', self.top, 0, 0, S.WIDTH, S.HEIGHT)
     group:setBackgroundColor('#14110fd0')
     self.board = group
-    local cx, cy = 82, S.HEIGHT / 2
+    local cx, cy = 10 + wide / 2, S.HEIGHT / 2
+    self.beside = { x = wide + 24, y = cy - 26 }
+    if tall then
+        cx = S.WIDTH / 2
+        cy = (S.HEIGHT - high - 66) / 2 + high / 2
+        self.beside = { y = cy + high / 2 + 8 }
+    end
     local list = {}
     local function plate(x, y, info)
         local hex = picture(group, IMG .. 'scene_hex', x - 23 * k, y - 21 * k, 47 * k, 43 * k)
-        hex.k = k
+        hex.x, hex.y, hex.k = x, y, k
         hex.lit = picture(hex, IMG .. 'scene_hex_lit', 0, 0, 47 * k, 43 * k)
         hex.lit:hide()
         if info and info.icon then
@@ -603,19 +627,17 @@ function P:hexes(near, large)
             if info.clip and not info.face then
                 hex.icon:setImageClip(torect(info.clip))
             end
-            hex.icon:setOpacity(info.on and 0.75 or info.counts and 0.55 or 0.3)
-        end
-        -- (which of them would count, before any is on)
-        if info and info.counts and not info.on and self.values and self.values.kin then
-            corner(hex, self.values.kin)
+            hex.icon:setOpacity(info.on and 0.75 or info.counts and 0.6 or 0.25)
         end
         return hex
     end
     for side, info in pairs(near or {}) do
         if side > 0 then
             local angle = math.rad(60 * side - 30)
-            local far = HEX * math.sqrt(3) + 1
-            list[side] = plate(cx + math.cos(angle) * far, cy + math.sin(angle) * far, info)
+            local far = 23 * k * math.sqrt(3) + 1
+            local dx, dy = math.cos(angle), math.sin(angle)
+            list[side] = plate(cx + dx * far, cy + dy * far, info)
+            list[side].dx, list[side].dy = dx, dy
         end
     end
     local middle = near and near[0]
@@ -624,6 +646,13 @@ function P:hexes(near, large)
     middle.lit:show()
     if middle.icon then
         middle.icon:setOpacity(1)
+    end
+    self.corners = new('UIWidget', group, 0, 0, S.WIDTH, S.HEIGHT)
+    -- (which of them would count, before any is on)
+    for side, hex in pairs(list) do
+        if near[side].counts and not near[side].on and self.values and self.values.kin then
+            corner(self.corners, hex, self.values.kin)
+        end
     end
     return list
 end
@@ -636,10 +665,11 @@ function P:lightHex(hex, colour, cross, tag)
         hex.icon:setOpacity(1)
     end
     if cross then
-        picture(hex, S.icon('blocked'), 14, 12, 18)
+        local side = 18 * hex.k
+        picture(self.corners, S.icon('blocked'), hex.x - side / 2, hex.y - side / 2, side)
     end
     if tag then
-        corner(hex, tag)
+        corner(self.corners, hex, tag)
     end
 end
 
@@ -650,58 +680,52 @@ function P:noHexes()
     end
 end
 
-local function line(parent, x, y, text, font, colour)
-    local label = g_ui.createWidget('UILabel', parent)
+-- a line beside the ring (or under it, centred); returns where the next goes
+function P:told(y, text, font, colour, icon)
+    local label = g_ui.createWidget('UILabel', self.sum)
     label:setPhantom(true)
     label:setColor(colour)
     label:setText(text)
     if font then
         label:setFont(font)
     else
-        label:setTTFFont('verdana-bold', 20, 1, '#000000')
+        label:setTTFFont('verdana-bold', 24, 1, '#000000')
     end
     label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
     label:addAnchor(AnchorTop, 'parent', AnchorTop)
     local size = label:getTextSize()
-    box(label, x, y, size.width + 2, size.height)
-    return size.width
+    local room = icon and 24 or 0
+    local x = self.beside.x or (S.WIDTH - size.width - room) / 2
+    if icon then
+        picture(self.sum, S.icon(icon), x, y + (size.height - 20) / 2, 20)
+    end
+    box(label, x + room, y, size.width + 2, size.height)
+    return y + size.height
 end
 
--- beside the hexes: how many count, times what each gives, and the sum
+local SMALL = 'verdana-11px-antialised'
+
+-- how many count of the ones that can, and what they give together
 function P:count(n, each)
     if self.sum then
         self.sum:destroy()
     end
-    self.sum = new('UIWidget', self.board or self.top, 172, S.HEIGHT / 2 - 24, S.WIDTH - 172, 60)
-    line(self.sum, 0, 0, TramaScheme.times(each, n), nil, n > 0 and S.WHITE or '#ff9a5a')
-    if n > 0 then
-        line(self.sum, 0, 28, n .. ' x ' .. each, 'verdana-11px-antialised', '#cac6c0')
-    else
-        line(self.sum, 0, 28, S.say('nenhum ao lado', 'none beside it'), 'verdana-11px-antialised', '#ff9a5a')
-    end
-    -- (as much as this place can give)
     local most = 0
     for side, info in pairs(self.values and self.values.near or {}) do
         most = most + (side > 0 and info.counts and 1 or 0)
     end
+    self.sum = new('UIWidget', self.board or self.top, 0, 0, S.WIDTH, S.HEIGHT)
+    local y = self:told(self.beside.y, TramaScheme.times(each, n), nil, n > 0 and S.GOLD or '#ff9a5a') + 1
+    y = self:told(y, S.say('%d de %d ligados', '%d of %d on'):format(n, most), SMALL, n > 0 and '#e0dcd6' or '#ff9a5a') + 1
     if n < most then
-        line(self.sum, 0, 43, S.say('aqui, até ', 'up to ') .. TramaScheme.times(each, most) .. S.say('', ' here'), 'verdana-11px-antialised', '#cac6c0')
+        self:told(y, S.say('com todos, ', 'with all, ') .. TramaScheme.times(each, most), SMALL, '#cbc6be')
     end
 end
 
--- beside the board: it works like this, or it does not
+-- it works like this, or it does not
 function P:verdict(works)
-    local group = new('UIWidget', self.board or self.top, 152, S.HEIGHT / 2 - 12, S.WIDTH - 146, 24)
-    picture(group, S.icon(works and 'on' or 'blocked'), 0, 0, 24)
-    local label = g_ui.createWidget('UILabel', group)
-    label:setPhantom(true)
-    label:setFont('Verdana Bold-13px')
-    label:setColor(works and '#7ce07c' or '#ff7a6a')
-    label:setText(works and S.say('funciona aqui', 'works here') or S.say('não funciona', 'does not work'))
-    label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-    label:addAnchor(AnchorTop, 'parent', AnchorTop)
-    local size = label:getTextSize()
-    box(label, 28, 5, size.width + 1, size.height)
+    self.sum = new('UIWidget', self.board or self.top, 0, 0, S.WIDTH, S.HEIGHT)
+    self:told(self.beside.y + 12, works and S.say('Vale aqui', 'Works here') or S.say('Não vale aqui', 'Not here'), 'Verdana Bold-13px', works and '#7ce07c' or '#ff7a6a', works and 'on' or 'blocked')
 end
 
 function P:fade(widget, ms)
@@ -763,21 +787,120 @@ start = function(play, values)
     resume()
 end
 
-function S.floor(widget)
-    for y = -2, S.ROWS do
-        for x = -1, S.COLS do
-            local tile = new('UIItem', widget, px(x), py(y), TILE, TILE)
-            tile:setItemId(FLOOR)
-            tile:setVirtual(true)
-            tile:setOpacity(0.5)
+-- the squares a play uses: it is run once with nothing drawn. `near` is who
+-- plays, `wide` takes in what is painted or bursts on the floor
+local function extent(play, values)
+    local near, wide, used = {}, {}, {}
+    local function see(into, x, y)
+        if type(x) == 'number' and type(y) == 'number' then
+            into.x0, into.x1 = math.min(into.x0 or x, x), math.max(into.x1 or x, x)
+            into.y0, into.y1 = math.min(into.y0 or y, y), math.max(into.y1 or y, y)
+            used[math.floor(x + 0.5)] = true
         end
     end
+    local mute = setmetatable({}, { __index = function() return function() end end })
+    local double = { values = values, rolled = mute, board = mute, sum = mute }
+    local function actorAt(_, x, y)
+        see(near, x, y)
+        return { x = x, y = y, hp = 1, w = mute, badges = {} }
+    end
+    double.me, double.foe, double.ally, double.around, double.crowd = actorAt, actorAt, actorAt, P.around, P.crowd
+    function double:go(a, x, y)
+        see(near, x, y)
+        a.x, a.y = x, y
+    end
+    function double:hp(a, part)
+        a.hp = part
+    end
+    double.drain = double.hp
+    function double:fx(x, y)
+        if type(x) == 'number' then
+            see(wide, x, y)
+        end
+    end
+    function double:icon(x, y)
+        see(near, x, y)
+        return mute
+    end
+    function double:paint(cells)
+        for _, at in ipairs(cells) do
+            see(wide, at[1], at[2])
+        end
+        return mute
+    end
+    double.boom = double.paint
+    function double:hexes(list)
+        local out = {}
+        for side in pairs(list or {}) do
+            out[side] = side > 0 and mute or nil
+        end
+        return out
+    end
+    setmetatable(double, { __index = function() return function() return mute end end })
+    local ok, err = pcall(play, double, values)
+    if not ok then
+        g_logger.warning('[trama] scene: ' .. tostring(err))
+    end
+    if wide.x0 and near.x0 then
+        wide = { x0 = math.min(wide.x0, near.x0), x1 = math.max(wide.x1, near.x1), y0 = math.min(wide.y0, near.y0), y1 = math.max(wide.y1, near.y1) }
+    end
+    return near, wide, used
+end
+
+function S.frame(play, values)
+    local near, wide, used = extent(play, values)
+    local seen = near.x0 and near or { x0 = 1, x1 = 6, y0 = 0, y1 = 2 }
+    CUT = {}
+    for x = seen.x0 + 1, seen.x1 do
+        if not used[x] and not used[x - 1] then
+            table.insert(CUT, x)
+        end
+    end
+    -- (over one or two rows there is room for the numbers)
+    local function fit(all)
+        local rows = all.y1 - all.y0 + 1
+        return math.min(S.WIDTH / (all.x1 - all.x0 - #CUT + 1.35), (S.HEIGHT - (rows > 2 and 18 or 40)) / rows)
+    end
+    if wide.x0 and fit(wide) >= FAR - 4 then
+        seen = wide
+    end
+    -- (what bursts past the edge is cut by it, whoever plays never is)
+    TILE = math.floor(fit(seen))
+    if wide.x0 and seen ~= wide then
+        TILE = math.min(FAR, TILE)
+    end
+    for _, sharp in ipairs(SHARP) do
+        if TILE >= sharp then
+            TILE = sharp
+            break
+        end
+    end
+    TILE = math.max(FAR - 4, TILE)
+    K, Z = TILE / 32, TILE / FAR
+    NUDGE_X, NUDGE_Y = 18 * Z, 14 * Z
+    LEFT = math.floor(S.WIDTH / 2 - (seen.x0 + seen.x1 - #CUT + 0.92) / 2 * TILE)
+    local free = S.HEIGHT - (seen.y1 - seen.y0 + 1) * TILE
+    TOP = math.floor(math.max(14, free * 0.56) - seen.y0 * TILE)
+end
+
+function S.floor(widget)
+    for y = math.floor(-TOP / TILE), math.ceil((S.HEIGHT - TOP) / TILE) do
+        for x = math.floor(-LEFT / TILE), math.ceil((S.WIDTH - LEFT) / TILE) do
+            local tile = new('UIItem', widget, LEFT + x * TILE, py(y), TILE, TILE)
+            tile:setItemId(FLOOR)
+            tile:setVirtual(true)
+            tile:setOpacity(0.62)
+        end
+    end
+    -- (the light falls on who is playing)
+    picture(widget, IMG .. 'scene_shade', 0, 0, S.WIDTH, S.HEIGHT)
 end
 
 -- `widget` becomes the stage of `play` until S.stop or the next one
 function S.show(widget, play, values)
     S.stop()
     stage = widget
+    S.frame(play, values or {})
     S.floor(widget)
     start(play, values or {})
 end

@@ -6,7 +6,7 @@
 
 TramaWords = {
     { icon = 'fervor', name = { 'Fervor', 'Fervor' }, match = { 'fervor' },
-        text = { 'Carga de 0 a 10. Sobe 1 a cada 3 s de luta e desce 1 a cada 3 s fora dela.', 'A charge from 0 to 10. It rises by 1 every 3 s of combat and falls by 1 every 3 s out of it.' } },
+        text = { 'Carga que vai de 0 a 10. Enche enquanto você luta e esvazia quando você para.', 'A charge from 0 to 10. It fills while you fight and empties when you stop.' } },
     { icon = 'marca', name = { 'Marcado', 'Marked' }, match = { 'marcado', 'marcados', 'marked' },
         text = { 'Monstro com a sua marca. Só a que você pôs vale para você.', 'A monster with your mark. Only the one you put counts for you.' } },
     { icon = 'slow', name = { 'Lento', 'Slowed' }, match = { 'lento', 'lentos', 'slowed', 'slower' },
@@ -27,6 +27,6 @@ TramaWords = {
         text = { 'Recurso do Monk, de 0 a 5. Uns golpes juntam, outros gastam tudo para ferir mais.', 'The Monk\'s resource, 0 to 5. Some hits build it, others spend it all to hit harder.' } },
     { icon = 'harmonia', name = { 'Virtude', 'Virtue' }, match = { 'virtude', 'virtue' },
         text = { 'As três posturas do Monk: utori virtu, utito virtu e utura tio.', 'The Monk\'s three stances: utori virtu, utito virtu and utura tio.' } },
-    { icon = 'omen2', name = { 'Presságio', 'Omen' }, match = { 'presságio', 'omen' },
-        text = { 'Um dado escolhe um dos seis abaixo. Troca a cada vez, um por vez.', 'A die picks one of the six below. It changes each time, one at a time.' } },
+    { icon = 'omen2', name = { 'Presságio', 'Omen' }, match = { 'presságio', 'presságios', 'omen', 'omens' },
+        text = { 'Um dado escolhe um dos seis. Vale até o próximo.', 'A die picks one of the six. It lasts until the next.' } },
 }

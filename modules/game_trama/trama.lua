@@ -395,6 +395,7 @@ local function paintBoard(animate)
         near = near,
         can = canTurnOn(near, awakePlan),
         filter = searchMatches(),
+        filterIcon = (hoverTag or filterTag) and not (searchText and searchText:find('%S')) and TramaBoard.tagIcon(hoverTag or filterTag) or nil,
     }
     TramaBoard.paint(view)
     -- the moment a ring closes: what the plan has just awakened
@@ -513,7 +514,7 @@ local function clickState(kind, id)
                 rest = false
             end
             local back = rest and TramaGeom.count(plan) - TramaGeom.count(rest) or 0
-            note = rest == nil and T('vizinhos dependem dele', 'its neighbours need it') or back == 1 and T('Clique e volta 1 ponto', 'Click to get 1 point back') or back > 1 and T('Clique e voltam %d pontos', 'Click to get %d points back', back) or T('Clique para desligar', 'Click to turn it off')
+            note = rest == nil and T('Desligue os vizinhos antes', 'Turn its neighbours off first') or back == 1 and T('Clique e volta 1 ponto', 'Click to get 1 point back') or back > 1 and T('Clique e voltam %d pontos', 'Click to get %d points back', back) or T('Clique para desligar', 'Click to turn it off')
         end
         return { icon = 'on', text = T('Ligado', 'On'), colour = '#7ce07c', note = note }
     end
@@ -576,7 +577,7 @@ local function neighbourhood(cell, awake)
         for _, tag in ipairs(each.tags or {}) do
             counts = counts or (cell.kin ~= nil and TramaBoard.tagKey(tag) == TramaBoard.tagKey(cell.kin))
         end
-        return { icon = TramaBoard.faceOf(each, 2) or icon, face = TramaBoard.faceOf(each, 2) ~= nil, clip = clip, counts = counts, on = awake[each.id] and true or false }
+        return { icon = TramaBoard.faceOf(each, 3) or icon, face = TramaBoard.faceOf(each, 3) ~= nil, clip = clip, counts = counts, on = awake[each.id] and true or false }
     end
     list[0] = info(cell)
     for _, id in ipairs(cell.nbr) do
@@ -660,7 +661,8 @@ local function cellSpec(cell)
             n = n + (side > 0 and each.counts and each.on and 1 or 0)
         end
         if n == 0 and not spec.banner and not spec.never then
-            spec.banner = { T('Hoje não faz nada: nenhum vizinho conta', 'Does nothing today: no neighbour counts'), '#ff9a5a' }
+            spec.banner = { T('Agora não faz nada: ligue um vizinho', 'Does nothing now: turn on a neighbour'), '#ff9a5a', numbers.kin }
+            spec.idle = true
             if not TramaGeom.awake(board, plan)[cell.id] then
                 spec.state.noteColour = '#cdc9c2'
             end
@@ -680,6 +682,7 @@ local function cellSpec(cell)
     if scheme.teach then
         local spell = scheme.teach
         spec.teach = { name = say(spell[4]), words = spell[1], text = T(spell[2], spell[3]), short = say(spell.short),
+            source = select(1, TramaBoard.spellPicture(spell[1])), clip = select(2, TramaBoard.spellPicture(spell[1])),
             price = spell.cool and T('%d de mana, a cada %d s', '%d mana, every %d s', spell.mana, spell.cool) or T('%d de mana', '%d mana', spell.mana) }
     end
     return spec
@@ -751,18 +754,56 @@ end
 
 -- ---------------------------------------------------------------- plan
 
+-- the board's three looks, small, in the bottom row's free place
+local LOOKS = {
+    { 'on', 'ligado', 'on' },
+    { 'can', 'dá para ligar', 'can turn on' },
+    { 'off', 'faltam pontos', 'too few points' },
+}
+local function renderLegend()
+    local legend = window.legend
+    legend:setVisible(window.message:getText() == '' and not preview)
+    if legend:getChildCount() > 0 then
+        return
+    end
+    local x = 0
+    for _, look in ipairs(LOOKS) do
+        local hex = g_ui.createWidget('UIWidget', legend)
+        hex:setPhantom(true)
+        hex:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        hex:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+        hex:setMarginLeft(x)
+        hex:setSize({ width = 22, height = 20 })
+        hex:setImageSource('/game_trama/images/scene_hex' .. (look[1] == 'off' and '' or '_lit'))
+        hex:setImageColor(look[1] == 'on' and '#ffd45a' or look[1] == 'can' and '#e8e4dc' or '#808080')
+        hex:setOpacity(look[1] == 'off' and 0.6 or 1)
+        local label = g_ui.createWidget('UILabel', legend)
+        label:setPhantom(true)
+        label:setFont('verdana-11px-antialised')
+        label:setColor('#b0aca6')
+        label:setText(T(look[2], look[3]))
+        label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        label:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+        label:setMarginLeft(x + 26)
+        label:setSize(label:getTextSize())
+        x = x + 26 + label:getWidth() + 16
+    end
+end
+
 local function setMessage(text, colour, ms)
     if not window then
         return
     end
     removeEvent(messageEvent)
     window.message:setText(text or '')
+    renderLegend()
     window.message:setColor(colour or '#cdc9c2')
     if ms then
         messageEvent = scheduleEvent(function()
             messageEvent = nil
             if window then
                 window.message:setText('')
+                renderLegend()
             end
         end, ms)
     end
@@ -1444,6 +1485,7 @@ local function renderFooter()
         end
         window.overShown = nil
     end
+    renderLegend()
     window.undoButton:setEnabled(not preview and history[slot] ~= nil and #history[slot] > 0)
     window.clearButton:setEnabled(not preview and TramaGeom.count(plan) > 1)
 end
@@ -1562,7 +1604,7 @@ refresh = function(animate)
             table.insert(sizes, n .. ' ' .. T(word[1], word[2]) .. (n > 1 and isPortuguese() and 's' or ''))
         end
     end
-    window.side:setText(#sizes > 0 and table.concat(sizes, ', ') or T('Sua build', 'Your build'))
+    window.side:setText(#sizes > 0 and T('Sua build: %s', 'Your build: %s', table.concat(sizes, ', ')) or T('Sua build', 'Your build'))
     paintBoard(animate)
 end
 

@@ -543,6 +543,17 @@ MythosWindowLarge
     color: #c0c0c0
     text-auto-resize: true
 
+  // what the board's three looks are (renderLegend); a message takes its place
+  UIWidget
+    id: legend
+    anchors.left: points.right
+    anchors.right: clearButton.left
+    anchors.verticalCenter: closeButton.verticalCenter
+    margin-left: 18
+    margin-right: 8
+    height: 22
+    phantom: true
+
   Label
     id: message
     anchors.left: points.right

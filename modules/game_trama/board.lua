@@ -119,6 +119,11 @@ local function pictureOf(key)
     end
 end
 
+-- the picture of a spell by its words, as in the spell list
+function B.spellPicture(words)
+    return pictureOf('spell:' .. tostring(words))
+end
+
 -- a cell's picture: the server's own icon key, else icons.lua's by sector
 -- and slot (the Mitos' and Grandes Mitos' pictures), else its first tag's
 function B.iconOf(cell)
@@ -322,7 +327,7 @@ local function makeGhosts()
         taken[cell.lx .. ',' .. cell.ly] = true
         table.insert(rim, cell)
     end
-    for _, light in ipairs({ 0.34, 0.14 }) do
+    for _, light in ipairs({ 0.2, 0.08 }) do
         local out = {}
         for _, each in ipairs(rim) do
             for _, step in ipairs(AROUND) do
@@ -710,7 +715,7 @@ function B.paint(newView)
         -- (no name on the board: the card says it, and it pushed the picture
         -- off the hexagon's middle; the owner, 2026-12-26)
         if showIcon then
-            widget.icon:setOpacity((isAwake or wasAwake or can[cell.id]) and 1 or 0.3)
+            widget.icon:setOpacity((isAwake or wasAwake) and 1 or can[cell.id] and 0.75 or 0.3)
         end
         local opacity = 1
         if fog then
@@ -722,6 +727,25 @@ function B.paint(newView)
             opacity = math.min(opacity, 0.16)
         end
         setCellOpacity(widget, opacity)
+        -- a type looked for: its small picture on the ones that have it, since
+        -- most show another
+        local tagged = view.filterIcon and filter and filter[cell.id] and not other and view.filterIcon ~= B.iconOf(cell)
+        if tagged and not widget.tag then
+            widget.tag = newWidget(widget, IMG .. 'scene_disc')
+            widget.tag:breakAnchors()
+            widget.tag:addAnchor(AnchorTop, 'parent', AnchorTop)
+            widget.tag:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            widget.tag.icon = newWidget(widget.tag, view.filterIcon)
+        end
+        if widget.tag then
+            widget.tag:setVisible(tagged and true or false)
+            if tagged then
+                local side = math.max(14, math.floor(R() * 0.46))
+                widget.tag.icon:setImageSource(view.filterIcon)
+                setBox(widget.tag, math.floor(R() * 1.42 - side / 2), math.floor(R() * 0.3 - side / 2), side, side)
+                setBox(widget.tag.icon, math.floor(side * 0.15), math.floor(side * 0.15), math.floor(side * 0.72), math.floor(side * 0.72))
+            end
+        end
         -- (what is on lends it no light; the ones still off are what he looks
         -- for: a white ring round them)
         ring:setImageColor(widget.color)
@@ -812,12 +836,17 @@ local function inOrder(ids, set, plan)
     if #list == 0 then
         add(set[view.start] and view.start or ids[1])
     end
-    local head = 1
-    while list[head] do
-        for _, other in ipairs(board.knots[list[head]].nbr) do
-            add(other)
+    -- (each one beside the last where there is one, so the numbers go round a
+    -- bonus and not from side to side)
+    local back = #list
+    while back > 0 do
+        local size = #list
+        for _, other in ipairs(board.knots[list[back]].nbr) do
+            if #list == size then
+                add(other)
+            end
         end
-        head = head + 1
+        back = #list > size and #list or back - 1
     end
     for _, id in ipairs(ids) do
         add(id)
@@ -825,7 +854,7 @@ local function inOrder(ids, set, plan)
     return list
 end
 
-local WAY_NUMBER = { 0, 9, 11 } -- the number's size at each zoom (0: none)
+local WAY_NUMBER = { 0, 10, 12 } -- the number's size at each zoom (0: none)
 
 function B.showWay(ids, left)
     B.hideWay()

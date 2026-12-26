@@ -545,6 +545,14 @@ def always(p):  # nothing to do for it: it holds all the time
 
 
 def disc():
+    """scene_shade: the stage darker towards its edges, 140x140 (stretched)"""
+    import math
+    shade = Image.new('RGBA', (140, 140), (0, 0, 0, 0))
+    for y in range(140):
+        for x in range(140):
+            far = math.hypot((x - 69.5) / 70, (y - 74) / 70)
+            shade.putpixel((x, y), (8, 7, 10, int(max(0, min(1, (far - 0.45) / 0.75)) ** 1.4 * 200)))
+    shade.save(os.path.join(OUT, 'scene_shade.png'))
     """scene_disc: what a type's picture stands on over a hexagon, 40x40"""
     size = 40 * SS
     img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
