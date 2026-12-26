@@ -275,12 +275,12 @@ void DrawPoolManager::drawPool(const DrawPoolType type) {
     }
 }
 
-void DrawPoolManager::startAgain(const bool smallerAtlases) const
+void DrawPoolManager::startAgain() const
 {
     // (the other pools share the one of the windows)
     for (const auto type : { DrawPoolType::MAP, DrawPoolType::FOREGROUND }) {
         if (const auto& atlas = get(type)->m_atlas)
-            atlas->startAgain(smallerAtlases);
+            atlas->startAgain();
     }
     for (auto* pool : m_pools)
         pool->startAgain();

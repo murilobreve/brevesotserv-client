@@ -102,9 +102,9 @@ public:
 
     void flush();
 
-    /// Empty, on another graphics card (contextloss.h); smaller where the one
+    /// Empty, on another graphics card (contextloss.h), and smaller: the one
     /// before it may have run out of memory. No texture may still know its region.
-    void startAgain(bool smaller);
+    void startAgain();
 
     auto getType() const { return m_type; }
 

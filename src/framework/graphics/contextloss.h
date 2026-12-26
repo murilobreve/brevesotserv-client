@@ -48,11 +48,6 @@ public:
     /// while everything is made again.
     static void waitHere();
 
-    /// The page went to the background, or came back. A phone closes first what
-    /// takes the most there, so after a while the game gives its pictures back,
-    /// and coming back is as if the browser had taken them.
-    static void setHidden(bool hidden);
-
     /// Asks the browser. What is created on a lost context does not exist, and
     /// linking a shader program that does not exist stopped the whole game.
     static bool isLost();

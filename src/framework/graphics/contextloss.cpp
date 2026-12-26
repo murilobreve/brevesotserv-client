@@ -34,6 +34,7 @@
 #include <client/satellitemap.h>
 #include <client/thingtypemanager.h>
 #include <framework/core/logger.h>
+#include <framework/platform/platformwindow.h>
 #include <framework/stdext/time.h>
 
 #include <emscripten/em_asm.h>
@@ -47,10 +48,6 @@ static constexpr int PATIENCE = 10 * 1000;
 // page opens the game again too
 static constexpr int TOO_MANY = 7;
 static constexpr int TOO_MANY_TIME = 3 * 60 * 1000;
-
-// how long a phone keeps the game's pictures in the background (ms): less than
-// that is somebody who only answered a message
-static constexpr int KEPT_HIDDEN = 45 * 1000;
 
 // how many times the browser said that it took the card (its event counts here)
 static std::atomic<int> s_taken{ 0 };
@@ -66,7 +63,6 @@ static struct
     bool here{ false }; // the context lives in this thread
     bool away{ false };
     bool gaveUp{ false };
-    bool resting{ false }; // it was the game that gave it back (setHidden)
     int taken{ 0 };
     int request{ 0 };
     ticks_t since{ 0 };
@@ -94,12 +90,6 @@ void ContextLoss::init()
             event.preventDefault();
             Atomics.add(HEAP32, $0 >> 2, 1);
         });
-        // For setHidden, where it is worth it and known to work: Chrome and its
-        // like in Android. (An iPhone stops the page before that, and WebKit's
-        // own tests of a context given back in a worker fail there.)
-        var agent = navigator.userAgent;
-        if (agent.indexOf("Android") >= 0 && agent.indexOf("Chrome/") >= 0)
-            Module["mythosContext"] = ({ loser: GLctx.getExtension("WEBGL_lose_context"), timer: 0 });
         return 1;
     }, &s_taken) != 0;
     // clang-format on
@@ -131,9 +121,11 @@ bool ContextLoss::poll()
             return false;
     }
 
-    // (a page in the background gets no frames: that time is not waiting)
+    // (a page in the background gets few frames or none, and maybe no card
+    // until somebody looks at it again: that time is not waiting)
     const auto now = stdext::millis();
-    s_state.waited += std::min<ticks_t>(now - s_state.lastPoll, 250);
+    if (g_window.isVisible())
+        s_state.waited += std::min<ticks_t>(now - s_state.lastPoll, 250);
     s_state.lastPoll = now;
 
     if (!lost) {
@@ -141,7 +133,7 @@ bool ContextLoss::poll()
         if (s_waiting.load(std::memory_order_acquire) == s_state.request) {
             s_state.taken = s_taken.load(std::memory_order_relaxed);
             makeAllAgain();
-            s_state.away = s_state.resting = false;
+            s_state.away = false;
             s_asked.store(0, std::memory_order_release);
 
             // clang-format off
@@ -166,9 +158,6 @@ void ContextLoss::begin()
     s_state.waited = 0;
     s_state.since = s_state.lastPoll = now;
     ++s_state.request;
-
-    if (s_state.resting)
-        return;
 
     g_logger.warning("The browser took the graphics card away (WebGL context lost)");
     // clang-format off
@@ -227,7 +216,7 @@ void ContextLoss::makeAllAgain()
 
     // The atlases first: what goes with them is not made again. A card that ran
     // out of memory gets smaller ones.
-    g_drawPool.startAgain(!s_state.resting);
+    g_drawPool.startAgain();
     g_things.forgetTextures();
     g_minimap.forgetTextures();
     g_satelliteMap.forgetTextures();
@@ -236,30 +225,6 @@ void ContextLoss::makeAllAgain()
     Texture::makeAllAgain();
     FrameBuffer::makeAllAgain();
     g_painter->startAgain();
-}
-
-void ContextLoss::setHidden(const bool hidden)
-{
-    // clang-format off
-    EM_ASM({
-        var context = Module["mythosContext"];
-        if (!context || !context.loser) return;
-        clearInterval(context.timer);
-        if ($0) {
-            context.timer = setTimeout(function() {
-                if (GLctx.isContextLost()) return;
-                HEAP8[$2] = 1;
-                context.loser.loseContext();
-            }, $1);
-        } else if (HEAP8[$2]) {
-            // (not taken yet while the browser has not said that it is gone)
-            context.timer = setInterval(function() {
-                if (GLctx.isContextLost()) context.loser.restoreContext();
-                else clearInterval(context.timer);
-            }, 50);
-        }
-    }, hidden, KEPT_HIDDEN, &s_state.resting);
-    // clang-format on
 }
 
 #endif

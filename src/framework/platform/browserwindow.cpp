@@ -548,7 +548,6 @@ void BrowserWindow::handleVisibilityChange(bool hidden) {
     // the game thread, between frames); IDBFS (autoPersist) stores it.
     if (hidden)
         g_configs.saveSettings();
-    ContextLoss::setHidden(hidden);
 }
 
 void BrowserWindow::handleFocusCallback(int eventType, const EmscriptenFocusEvent* event) {

@@ -308,7 +308,7 @@ void TextureAtlas::flush() {
     }
 }
 
-void TextureAtlas::startAgain(const bool smaller)
+void TextureAtlas::startAgain()
 {
     const auto putAway = [this](std::unique_ptr<AtlasRegion>& region) {
         region->enabled = false;
@@ -332,8 +332,7 @@ void TextureAtlas::startAgain(const bool smaller)
     }
     m_oldLayers.clear();
 
-    if (smaller)
-        m_size = { std::min<int>(m_size.width(), SMALLER_SIZE), std::min<int>(m_size.height(), SMALLER_SIZE) };
+    m_size = { std::min<int>(m_size.width(), SMALLER_SIZE), std::min<int>(m_size.height(), SMALLER_SIZE) };
 }
 
 std::string TextureAtlas::getStats() const
