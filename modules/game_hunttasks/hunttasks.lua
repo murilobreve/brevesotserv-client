@@ -2404,7 +2404,8 @@ updateTracker = function()
         -- which task it is, quiet beside the difficulty: a free task holds
         -- the Linked step, and the player must see where a kill counts (the
         -- coloured "Linked N:" prefix went with the kit, 2026-12-07)
-        local at = (linked.steps or {})[linked.index] or {}
+        -- (one task at a time: with a free one there is no `linked`)
+        local at = linked and (linked.steps or {})[linked.index] or {}
         local pays = not free and TaskTier.levelsShort(state and state.results, linked.degree or 'normal', at.level, false, at.pay) or ''
         tracker.which:setText(free and say('Task livre', 'Free task')
             or pays ~= '' and say('Paga +%s', 'Pays +%s', pays)
