@@ -456,7 +456,9 @@ local function showDetails(kind, entry)
         addFact(box, tr('You got:'), formatNumber(afterFee(entry.price or 0)), '#60f860', true)
         button:setVisible(false)
     end
-    detailsWidget('buttonRow'):setVisible(button:isVisible())
+    -- by the kind, never by button:isVisible(): inside a hidden row the button
+    -- is not visible either, so after one sold item no other got it back
+    detailsWidget('buttonRow'):setVisible(kind ~= 'sold')
     onPriceChanged()
 end
 
