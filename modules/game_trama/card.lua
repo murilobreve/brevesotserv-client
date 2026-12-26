@@ -251,6 +251,17 @@ local function termsOf(spec)
     return list
 end
 
+-- the line of the Alt key: which words it explains, or how to go back
+local function hintSays(back)
+    local hint = shown and shown.hint
+    if not hint or hint:isDestroyed() then
+        return
+    end
+    for i, child in ipairs(hint:getChildren()) do
+        child:setVisible(i == 1 or (child == hint.back) == back)
+    end
+end
+
 local function showWords()
     if words then
         words:destroy()
@@ -264,7 +275,9 @@ local function showWords()
         w = IN
     end
     words = g_ui.createWidget('TramaTerms', rootWidget)
-    local function fill()
+    local function fill(spare)
+        -- (`spare`: the room left, shared above and under each)
+        spare = math.floor((spare or 0) / #shown.terms / 2)
         words:destroyChildren()
         local y = PAD
         for i, entry in ipairs(shown.terms) do
@@ -272,11 +285,12 @@ local function showWords()
                 plate(words, PAD, y + 4, w - 2 * PAD, 1, '#ffffff14')
                 y = y + 10
             end
+            y = y + spare
             image(words, TramaScene.icon(entry.icon), PAD, y + 1, 32)
             local spell = entry.spell
             word(words, PAD + 42, y, spell and spell.name or spec.say(entry.name), BOLD, spell and '#d8c0ff' or TERM)
             local height = rich(words, PAD + 42, y + 16, w - 2 * PAD - 42, spell and spell.text or spec.say(entry.text), TEXT)
-            y = y + math.max(34, 16 + height)
+            y = y + math.max(34, 16 + height) + spare
         end
         return y + PAD
     end
@@ -284,15 +298,13 @@ local function showWords()
     if shown.stage then
         lightRow('')
     end
-    if shown.hint then
-        shown.hint:setVisible(false)
-    end
+    hintSays(true)
     local at, root = card:getRect(), rootWidget
     if shown.stage and h <= shown.stage.h + 40 then
         -- (over the picture, whole: half of it under them was in the way)
         local high = math.max(h, shown.stage.h)
-        for _, child in ipairs(words:getChildren()) do
-            child:setMarginTop(child:getMarginTop() + math.floor((high - h) / 2))
+        if high - h > 8 then
+            fill(high - h)
         end
         words:setSize({ width = w, height = high })
         words:setPosition({ x = at.x + PAD, y = at.y + shown.stage.y + shown.stage.h - high })
@@ -334,9 +346,7 @@ local function hideWords()
         words:destroy()
         words = nil
     end
-    if shown and shown.hint and not shown.hint:isDestroyed() then
-        shown.hint:setVisible(true)
-    end
+    hintSays(false)
 end
 
 local function watchAlt()
@@ -394,7 +404,7 @@ local function strip(y, when, bad)
     if when.wait then
         local label = put(g_ui.createWidget('UILabel', box), 0, 3, 1, 14)
         label:setFont(BODY)
-        label:setColor(when.waitColour or SOFT)
+        label:setColor(when.waitColour or HEAD)
         label:setText(when.wait)
         local w = label:getTextSize().width
         label:setWidth(w + 1)
@@ -623,6 +633,13 @@ local function foot(y, spec)
             table.remove(names)
         until label:getTextSize().width <= IN - 40 - lead or #names == 0
         label:setSize(label:getTextSize())
+        -- (while Alt is held: the way back, in their place)
+        hint.back = put(g_ui.createWidget('UILabel', hint), 37, 2, 1, 14)
+        hint.back:setFont(BODY)
+        hint.back:setColor(SOFT)
+        hint.back:setText(spec.altBack or '')
+        hint.back:setSize(hint.back:getTextSize())
+        hint.back:hide()
         y = y + 22
     end
     plate(card, PAD, y, IN, 1, '#ffffff1c')
@@ -741,17 +758,22 @@ function K.show(spec, at)
     if spec.text then
         y = y + rich(card, PAD, y, IN, spec.text, TEXT) + 6
     end
-    local cost = false
+    -- (what it costs stands on its own ground)
+    local cost, from
     for i, each in ipairs(spec.blocks or {}) do
         if each.bad and not cost then
-            cost = true
-            local w = word(card, PAD + 2, y, spec.costWord, BODY, BAD)
-            plate(card, PAD + w + 9, y + 7, IN - w - 9, 1, '#ff9a5a40')
-            y = y + 18
+            cost, from = plate(card, PAD, y, IN, 10, '#8a2a1a30'), y
+            word(card, PAD + 4, y + 2, spec.costWord, BODY, BAD)
+            y = y + 19
         end
         if i > taken then
             y = block(y, each)
         end
+    end
+    if cost then
+        y = y + 1
+        cost:setHeight(y - from)
+        y = y + 3
     end
     if spec.dim then
         for i, child in ipairs(card:getChildren()) do

@@ -39,7 +39,7 @@ local MARKED = { 'marca', 'Alvo [marcado] por você', 'Target you [marked]' }
 local SLOWED = { 'slow', 'Alvo [lento]', '[Slowed] target' }
 local BUBBLE = { 'bubble', 'Com magic shield', 'Under magic shield' }
 local FULLHARM = { 'harmonia', 'Com a [harmonia] cheia', 'At full [harmony]' }
-local ALONE = { 'alone', 'Só funciona sem vizinho ligado', 'Works only with no neighbour on' }
+local ALONE = { 'alone', 'Só funciona sem vizinho ligado', 'Only with no neighbour on' }
 local function still(n)
     return { 'still', 'Parado há ' .. n .. ' s', 'Standing still for ' .. n .. ' s' }
 end
@@ -107,8 +107,8 @@ end
 local function shield(v, s)
     return { 'guarda', v, 'da vida em [escudo], por ' .. s .. ' s', 'of your health as a [shield], for ' .. s .. ' s' }
 end
-local FERVOR = { 'fervor', '+1', '[Fervor] a cada 3 s de luta, -1 fora', '[Fervor] every 3 s of combat, -1 out' }
-local NOPOTION = { 'nopotion', 'Lute sem beber poções', 'Fight without drinking potions' }
+local FERVOR = { 'fervor', '', '[Fervor] a cada 3 s: +1 em luta, -1 fora', '[Fervor] every 3 s: +1 in combat, -1 out' }
+local NOPOTION = { 'nopotion', 'Sem poção: beber zera o [Fervor]', 'No potions: one resets your [Fervor]' }
 -- what ends the oath (the server's afterCombat: broken, the Fervor is gone)
 local function resets(pt, en)
     return { 'blocked', '', pt .. ' zera o [Fervor]', en .. ' resets your [Fervor]', bad = true }
@@ -116,11 +116,11 @@ end
 local BROKEN = resets('Usar um deles', 'Using one of them')
 -- what does not break it (his first question)
 local ALLOWED = { 'free', '', 'Runa e magia de cura podem', 'Healing runes and spells are fine' }
-local DRANK = resets('Beber poção', 'Drinking a potion')
--- a vow: what each point of Fervor gives, and what ten do
-local EACHFERVOR = { 'fervor', 'Cada ponto de [Fervor], até 10', 'Each point of [Fervor], up to 10' }
+-- a vow: what ten points of Fervor give (the large number), and what each does
+local EACHFERVOR = { 'fervor', 'Com 10 pontos de [Fervor]', 'At 10 points of [Fervor]' }
 local function vowed(line, n)
-    line[3], line[4] = line[3] .. ' (até $' .. n .. '*10)', line[4] .. ' (up to $' .. n .. '*10)'
+    line[2] = '$' .. n .. '*10'
+    line[3], line[4] = line[3] .. ' ($' .. n .. ' por ponto)', line[4] .. ' ($' .. n .. ' a point)'
     return line
 end
 
@@ -162,7 +162,7 @@ local function dot(how, icon, fx, colour, n, value)
         local me, foe = duel(s, how)
         s:wait(400)
         strikes(s, me, foe, how)
-        s:drain(foe, 0.6)
+        s:drain(foe, 0.5)
         s:num(foe, '100', S.WHITE)
         s:badge(foe, icon)
         s:wait(900)
@@ -170,7 +170,7 @@ local function dot(how, icon, fx, colour, n, value)
             s:fx(foe, fx)
             s:num(foe, (tostring(v[value]):gsub('%%', '')), colour)
             s:chip(icon, S.say('total ', 'total ') .. TramaScheme.times(v[value], i):gsub('%%', ''))
-            s:drain(foe, 0.6 - 0.09 * i)
+            s:drain(foe, 0.5 - 0.03 * i)
             s:wait(700)
         end
         s:num(foe, TramaScheme.times(v[value], n), colour, icon)
@@ -360,12 +360,10 @@ local function oath(icon, value, heal)
             s:fill(pips, i)
         end
         s:num(me, TramaScheme.times(v[value], 10), S.GOLD, 'dmg')
-        s:light(v[value])
         if heal then
             s:wait(1000)
             s:fx(me, 'blue')
             s:num(me, TramaScheme.times(v[heal], 10), S.GREEN, 'cura')
-            s:light(v[heal], 'cura')
         end
         s:fx(me, 'red')
         s:wait(1300)
@@ -474,9 +472,9 @@ C['knight/M1'] = {
 }
 C['knight/J1'] = {
     play = oath('noshield', 1),
-    { { 'fervor', 'Cada ponto de [Fervor], até $3', 'Each point of [Fervor], up to $3' }, vowed(dmg('$1'), 1), vowed({ 'basic', '$2', 'no ataque básico', 'on basic attacks' }, 2) },
-    { nil, FERVOR, resets('Usar escudo', 'Using a shield'), after = true },
-    rule = { 'noshield', 'Lute sem escudo na mão', 'Fight with no shield in hand' },
+    { { 'fervor', 'Com $3 pontos de [Fervor]', 'At $3 points of [Fervor]' }, vowed(dmg('$1'), 1), vowed({ 'basic', '$2', 'no ataque básico', 'on basic attacks' }, 2) },
+    { nil, FERVOR, after = true },
+    rule = { 'noshield', 'Sem escudo: usar um zera o [Fervor]', 'No shield: using one resets your [Fervor]' },
 }
 C['knight/G1'] = {
     teach = { 'exori tera ico', 'Racha o chão até 5 sqm: um golpe forte no primeiro monstro, 50% maior se ele tem menos de 30% de vida.', 'Cracks the ground up to 5 sqm: a hard blow on the first monster, 50% harder if it is under 30% health.', { 'Corte Sísmico', 'Corte Sísmico' },
@@ -707,14 +705,11 @@ C['knight/G3'] = {
         s:wait(700)
         s:throw(ally, foe, 'spear', 'hit')
         s:num(foe, v[7], S.GOLD, 'dmg')
-        s:light(v[7])
         s:wait(1100)
         s:swing(foe, me, 'block')
         s:num(ally, v[8], S.BLUE, 'armor')
-        s:light(v[8])
         s:wait(1100)
         s:num(me, v[5], S.RED, 'hurt')
-        s:light(v[5])
         s:drain(me, 0.85)
         s:wait(1300)
         s:chip()
@@ -815,7 +810,7 @@ C['monk/M1'] = {
 C['monk/J1'] = {
     play = oath('nopotion', 1, 2),
     { EACHFERVOR, vowed(dmg('$1'), 1), vowed(heal('$2', 'de cura', 'healing'), 2) },
-    { nil, FERVOR, DRANK, ALLOWED, after = true },
+    { nil, FERVOR, ALLOWED, after = true },
     rule = NOPOTION,
     { { 'morte', 'Cada monstro morto', 'Each monster killed' }, { 'mana', '$3', 'de mana', 'mana' } },
 }
@@ -1078,7 +1073,7 @@ C['paladin/M1'] = {
 C['paladin/J1'] = {
     play = oath('nopotion', 1, 2),
     { EACHFERVOR, vowed(dmg('$1'), 1), vowed(heal('$2', 'de cura', 'healing'), 2) },
-    { nil, FERVOR, DRANK, ALLOWED, after = true },
+    { nil, FERVOR, ALLOWED, after = true },
     rule = NOPOTION,
     tens = { [3] = 1, [4] = 2 },
 }
@@ -1294,7 +1289,7 @@ C['paladin/M3'] = {
         s:drain(c, 0.45)
         s:wait(1200)
     end,
-    { { 'area', 'Cada monstro atingido em área', 'Each monster hit by an area spell' }, { 'sagrado', '$4', 'do golpe por vizinho sagrado', 'of the hit per holy neighbour' }, { 'risco', '$1', 'de chance de explodir em $3 sqm, após $2 s', 'chance to burst over $3 sqm, after $2 s' } },
+    { { 'area', 'Cada monstro atingido em área', 'Each monster hit by an area spell' }, { 'risco', '$1', 'de chance de explodir', 'chance to burst' }, { 'sagrado', '$4', 'do golpe por vizinho sagrado', 'of the hit per holy neighbour' }, { 'area', '', 'Explode após $2 s, em $3 sqm', 'Bursts after $2 s, over $3 sqm' } },
 }
 C['paladin/G3'] = {
     teach = { 'exori con vis', 'Uma lança que salta para mais 3 monstros, 15% mais forte a cada salto.', 'A spear that leaps to 3 more monsters, 15% harder each time.', { 'Lança Ricochete', 'Lança Ricochete' },
@@ -1888,7 +1883,7 @@ C['sorcerer/C4'] = {
     end),
     { ALONE },
     { nil, dmg('$1') },
-    { STRIKE, { 'risco', '$2', 'de chance de um raio', 'chance of a lightning bolt' }, { 'energia', '$3', 'do golpe em todos a $4 sqm', 'of the hit to all within $4 sqm' } },
+    { STRIKE, { 'risco', '$2', 'de chance de um raio', 'chance of a lightning bolt' }, { 'energia', '$3', 'do golpe a até $4 sqm do alvo', 'of the hit within $4 sqm of it' } },
 }
 C['sorcerer/G3'] = {
     teach = { 'exevo vis mort', 'Puxa para o centro os monstros a 2 sqm da mira e os deixa 60% mais [lentos] por 3 s.', 'Pulls monsters within 2 sqm of your aim to the middle, 60% [slower] for 3 s.', { 'Esfera do Vazio', 'Esfera do Vazio' },
@@ -2023,7 +2018,7 @@ C['fortuna/G3'] = {
         { 'omen2', '+6%', 'dano, [alvo único]', '[single-target]', 'Lobo', 'Wolf' },
         { 'omen3', '+6%', 'dano em área', 'area damage', 'Matilha', 'Pack' },
         { 'omen4', '-3%', 'dano recebido', 'damage taken', 'Casco', 'Shell' },
-        { 'omen5', '+10%', 'cura, 3% na hora', 'heals, 3% at once', 'Fonte', 'Spring' },
+        { 'omen5', '+10%', 'cura, +3% vida', 'heals, +3% life', 'Fonte', 'Spring' },
         { 'omen6', '+4%', '-2% recebido', '-2% taken', 'Sol', 'Sun', tail = { 'dano', 'dealt' } },
     },
     play = function(s, v)
@@ -2048,14 +2043,14 @@ C['fortuna/G3'] = {
         s:wait(1400)
         s:omen(nil)
     end,
-    { { 'clock', 'Em combate, a cada $1 s', 'In combat, every $1 s' }, { 'die6', '1 de 6', '[presságios], por $2 s', '[omens], for $2 s', en = '1 of 6' } },
+    { { 'clock', 'Em combate, a cada $1 s', 'In combat, every $1 s' }, { 'die6', 'Sorteia', '1 de 6 [presságios], por $2 s', '1 of 6 [omens], for $2 s', en = 'Rolls' } },
     cost = { { nil, dmg('#1', 'de dano, sempre', 'damage, always') } },
     usesCost = { [2] = '1', [3] = '6', [4] = '10%' }, -- (the crow's, in the table)
 }
 C['fortuna/J1'] = {
     play = oath('nopotion', 1),
     { EACHFERVOR, vowed(dmg('$1'), 1) },
-    { nil, FERVOR, DRANK, ALLOWED, after = true },
+    { nil, FERVOR, ALLOWED, after = true },
     rule = NOPOTION,
     { when({ 'risco', 'O dado rola na luta', 'The die rolls in combat' }, 'a cada $2 s', 'every $2 s'), { face(6), 'Enche', 'o [Fervor]', 'your [Fervor] is filled', en = 'Full' }, { face(1), 'Zera', 'o [Fervor]', 'your [Fervor] is gone', en = 'Zero' } },
     uses = { [3] = '6', [4] = '1' },

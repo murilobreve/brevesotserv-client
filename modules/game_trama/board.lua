@@ -777,7 +777,7 @@ function B.paint(newView)
         -- (no name on the board: the card says it, and it pushed the picture
         -- off the hexagon's middle; the owner, 2026-12-26)
         if showIcon then
-            widget.icon:setOpacity((isAwake or wasAwake) and 1 or can[cell.id] and 0.95 or cell.kind == 'grande' and 0.72 or 0.48)
+            widget.icon:setOpacity((isAwake or wasAwake) and 1 or can[cell.id] and 0.95 or cell.kind == 'grande' and 0.56 or 0.48)
         end
         local opacity = 1
         if fog then
@@ -786,7 +786,7 @@ function B.paint(newView)
             opacity = 0.42
         end
         if filter and (other or not filter[cell.id]) then
-            opacity = math.min(opacity, 0.16)
+            opacity = math.min(opacity, 0.26)
         end
         setCellOpacity(widget, opacity)
         -- a type looked for: its small picture on the ones that have it, since
@@ -926,7 +926,8 @@ end
 
 local WAY_NUMBER = { 0, 10, 12 } -- the number's size at each zoom (0: none)
 
-function B.showWay(ids, left)
+-- (`gains`: the bonuses it turns on, lit as they will be)
+function B.showWay(ids, left, gains)
     B.hideWay()
     if not board or not ids or #ids == 0 then
         return
@@ -936,6 +937,17 @@ function B.showWay(ids, left)
         table.insert(way, { widget = widget, image = image.under })
         setImage(widget, image.lit)
         widget:setOpacity(1)
+    end
+    for _, id in ipairs(gains or {}) do
+        local widget = cellW[id]
+        if widget and not widget.lit:isVisible() then
+            table.insert(way, { cell = widget, was = widget.icon:getOpacity(), whole = widget.opacity or 1 })
+            widget.lit:show()
+            widget.lit:setImageColor('#ffd98a')
+            widget.lit:setOpacity(0.5)
+            widget.icon:setOpacity(1)
+            setCellOpacity(widget, 1)
+        end
     end
     local size = WAY_NUMBER[zoom] or 0
     for n, id in ipairs(inOrder(ids, set, plan)) do
@@ -964,6 +976,12 @@ function B.hideWay()
         if each.label then
             if not each.label:isDestroyed() then
                 each.label:destroy()
+            end
+        elseif each.cell then
+            if not each.cell:isDestroyed() then
+                each.cell.lit:hide()
+                each.cell.icon:setOpacity(each.was)
+                setCellOpacity(each.cell, each.whole)
             end
         elseif not each.widget:isDestroyed() then
             setImage(each.widget, each.image)
@@ -1255,7 +1273,7 @@ end
 -- falls on its stone from above; at the blow a flash, its rays, three rings
 -- and sparks in its own light, the board shakes, its name comes up large, and
 -- it burns from then on.
-local FALL, LAND_MS, SPARKS = 170, 1900, 26
+local FALL, LAND_MS, SPARKS = 170, 2300, 26
 local function land(cellId, delay)
     local cell, widget = board.cells[cellId], cellW[cellId]
     landing[cellId] = true
@@ -1287,6 +1305,11 @@ local function land(cellId, delay)
     name:setText(B.cellName and B.cellName(cell) or '')
     local text = name:getTextSize()
     name:setSize({ width = text.width + 4, height = text.height })
+    local gain = make(nil, nil, 'UILabel')
+    gain:setFont('verdana-11px-rounded')
+    gain:setColor('#ffffff')
+    gain:setText(B.gainOf and B.gainOf(cell) or '')
+    gain:setSize(gain:getTextSize())
     local struck = false
     local function finish()
         for _, piece in ipairs(made) do
@@ -1315,9 +1338,9 @@ local function land(cellId, delay)
             w, h = w or 2 * r, h or 2 * r
             if ms < FALL then
                 local k = (ms / FALL) ^ 2
-                local s = 2.6 - 1.6 * k
+                local s = 1.9 - 0.9 * k
                 falling:show()
-                falling:setOpacity(0.25 + 0.75 * k)
+                falling:setOpacity(math.min(1, 0.6 + 0.8 * k))
                 place(falling, cx, cy - (1 - k) * r * 1.6, math.floor(w * s), math.floor(h * s))
                 return
             end
@@ -1375,7 +1398,14 @@ local function land(cellId, delay)
             local x = math.max(8 - offsetX, math.min(viewport:getWidth() - text.width - 12 - offsetX, cx - text.width / 2))
             name:show()
             name:setOpacity(math.min(1, t / 120, math.max(0, (LAND_MS - FALL - t) / 380)))
-            setBox(name, math.floor(x), math.floor((below and cy + r * 1.35 or cy - r * 1.35 - text.height) + rise * 14 * (below and -1 or 1)), text.width + 4, text.height)
+            local top = math.floor((below and cy + r * 1.35 or cy - r * 1.3 - text.height - 15) + rise * 14 * (below and -1 or 1))
+            setBox(name, math.floor(x), top, text.width + 4, text.height)
+            -- and what it gives, under the name
+            local wide = gain:getWidth()
+            x = math.max(8 - offsetX, math.min(viewport:getWidth() - wide - 12 - offsetX, cx - wide / 2))
+            gain:show()
+            gain:setOpacity(math.min(1, math.max(0, t - 160) / 160, math.max(0, (LAND_MS - FALL - t) / 380)))
+            setBox(gain, math.floor(x), top + text.height + 1, wide, gain:getHeight())
         end,
         done = finish,
     })

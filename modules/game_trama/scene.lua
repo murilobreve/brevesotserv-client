@@ -328,7 +328,7 @@ function P:bubble(a, on)
         a.bubble = nil
     end
     if on ~= false then
-        a.bubble = picture(self.top, IMG .. 'scene_bubble', px(a.x) - 8 * Z, py(a.y) - 8 * Z, TILE + 16 * Z)
+        a.bubble = picture(self.top, IMG .. 'scene_bubble', px(a.x) - 11 * Z, py(a.y) - 13 * Z, TILE + 18 * Z)
     end
 end
 
@@ -397,10 +397,14 @@ function P:num(at, text, colour, icon)
     local size = label:getTextSize()
     local X, Y = at.x or at[1], at.y or at[2]
     local x = math.max(1, math.min(S.WIDTH - size.width - 3, px(X) + (TILE - size.width) / 2))
-    local y = math.max(8, py(Y) - 7 * Z - size.height)
+    local y = math.max(8, py(Y) - 9 * Z - size.height)
     local mark = math.floor(16 * math.min(1.4, Z))
     if icon then
         x = math.max(mark + 4, math.min(S.WIDTH - size.width - 3, x + mark / 2 + 1))
+    end
+    -- (clear of the chip in the corner)
+    if self.corner and not self.corner:isDestroyed() and y < 24 then
+        x = math.min(x, self.corner:getMarginLeft() - size.width - 6)
     end
     box(label, x, y, size.width + 2, size.height)
     local sign = icon and picture(self.top, S.icon(icon), x - mark - 3, y + (size.height - mark) / 2, mark)
@@ -579,11 +583,14 @@ function P:dice(a, face)
     local function show(n)
         widget:setImageClip(torect((n - 1) * 26 .. ' 0 26 26'))
     end
+    -- (the table under it runs along with the die, then stays on its face)
     for i = 1, 6 do
         show((face + i * 2) % 6 + 1)
+        self:omen((face + i * 2) % 6 + 1)
         coroutine.yield(70)
     end
     show(face)
+    self:omen(face)
     self.rolled = widget
     return widget
 end

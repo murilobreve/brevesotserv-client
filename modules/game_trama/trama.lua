@@ -352,11 +352,29 @@ local function isOn(kind, id)
     return TramaGeom.awake(board, plan)[id] and true or false
 end
 
+-- the bonuses that the points of a way turn on
+local function gainsOf(way)
+    local gains = {}
+    if way and #way > 0 then
+        local with = TramaGeom.copy(plan)
+        for _, knotId in ipairs(way) do
+            with[knotId] = true
+        end
+        local now = TramaGeom.awake(board, plan)
+        for id in pairs(TramaGeom.awake(board, with)) do
+            if not now[id] then
+                table.insert(gains, id)
+            end
+        end
+    end
+    return gains
+end
+
 -- the way to what the mouse is on, lit on the board
 local function showWay()
     if hover and not preview and not isOn(hover.kind, hover.id) then
         local way = wayOf(hover.kind, hover.id)
-        TramaBoard.showWay(way, pointsLeft())
+        TramaBoard.showWay(way, pointsLeft(), gainsOf(way))
     else
         TramaBoard.hideWay()
     end
@@ -525,7 +543,7 @@ local function clickState(kind, id)
                 rest = false
             end
             local back = rest and TramaGeom.count(plan) - TramaGeom.count(rest) or 0
-            note = rest == nil and T('Outros dependem dele', 'Others depend on it') or back == 1 and T('Clique e volta 1 ponto', 'Click to get 1 point back') or back > 1 and T('Clique e voltam %d pontos', 'Click to get %d points back', back) or T('Clique para desligar', 'Click to turn it off')
+            note = rest == nil and T('Não desliga, outros dependem', 'Stays on, others depend on it') or back == 1 and T('Clique e volta 1 ponto', 'Click to get 1 point back') or back > 1 and T('Clique e voltam %d pontos', 'Click to get %d points back', back) or T('Clique para desligar', 'Click to turn it off')
         end
         return { icon = 'on', text = T('Ligado', 'On'), colour = '#7ce07c', note = note }
     end
@@ -550,7 +568,8 @@ local function clickState(kind, id)
     if #way > left then
         return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('faltam %d', 'missing %d', #way - left), noteColour = '#ff9a5a' }
     end
-    return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('Clique para ligar', 'Click to turn on'), noteColour = '#7ce07c' }
+    local gains = kind == 'cell' and #gainsOf(way) or 1
+    return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = gains > 1 and T('Clique liga %d bônus', 'Click turns on %d', gains) or T('Clique para ligar', 'Click to turn on'), noteColour = '#7ce07c' }
 end
 
 -- the words of a click, in one sentence (the message under the board)
@@ -634,7 +653,7 @@ local function cellSpec(cell)
         face = face and { source = face, w = w, h = h } or source and { source = source, clip = clip, w = 32, h = 32, plate = TramaBoard.sectorColor(cell.sector) } or nil,
         small = face and { source = (TramaBoard.faceOf(cell, 2)) } or nil,
         name = cellName(cell), colour = TramaBoard.sectorColor(cell.sector),
-        tags = tagList(cell.tags), say = say, latin1 = latin1, costWord = T('Em troca', 'In exchange'), spellWord = T('Magia nova', 'New spell'), always = T('Sempre', 'Always'), altWord = T('explica', 'explains'),
+        tags = tagList(cell.tags), say = say, latin1 = latin1, costWord = T('Em troca', 'In exchange'), spellWord = T('Magia nova', 'New spell'), always = T('Sempre', 'Always'), altWord = T('explica', 'explains'), altBack = T('solte para voltar', 'release to go back'),
         state = clickState('cell', cell.id),
     }
     if spec.small then
@@ -676,7 +695,7 @@ local function cellSpec(cell)
         local free = TramaGeom.petals(board, cell, awake) == 0
         for _, block in ipairs(blocks) do
             if block.when and block.when.icon == 'alone' then
-                block.when.wait, block.when.waitColour = free and T('ativo', 'active') or T('inativo', 'inactive'), free and '#7ce07c' or '#ff7a6a'
+                block.when.wait, block.when.waitColour = free and (awake[cell.id] and T('ativo', 'active') or T('aqui sim', 'here, yes')) or T('aqui não', 'not here'), free and '#7ce07c' or '#ff7a6a'
             end
         end
     end
@@ -800,9 +819,9 @@ end
 
 -- the board's three looks, small, in the bottom row's free place
 local LOOKS = {
-    { 'knot', '1 ponto liga 1 canto', '1 point lights 1 corner' },
-    { 'on', 'ligado', 'on' },
-    { 'can', 'dá para ligar', 'can turn on' },
+    { 'knot', '1 ponto, 1 canto', '1 point, 1 corner' },
+    { 'on', '6 cantos, ligado', '6 corners, on' },
+    { 'can', 'pode ligar', 'can turn on' },
     { 'off', 'faltam pontos', 'too few points' },
 }
 local function renderLegend()
@@ -2307,6 +2326,12 @@ function init()
     TramaScene.say = T
     TramaBoard.sectorName = sectorName
     TramaBoard.cellName = cellName
+    -- (what a big one gives, under its name as it turns on)
+    TramaBoard.gainOf = function(cell)
+        local _, blocks = schemeOf(cell)
+        local line = blocks and blocks[1] and not blocks[1].bad and blocks[1][1]
+        return line and ((line.value .. ' ' .. line.text):gsub('[%[%]]', '')) or ''
+    end
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     -- (its place in the menu is there from the start: coming with the
