@@ -2351,6 +2351,7 @@ locale = {
     ["Stop attacking with my health under"] = "Parar de atacar com a vida abaixo de",
     ["Spells, tried from the top"] = "Magias, de cima para baixo",
     ["Warn me when a potion of a rule runs out"] = "Avisar quando acabar a potion de uma regra",
+    ["Auto cast waiting: player on screen"] = "Auto cast esperando: jogador na tela",
     ["Heal Bot: you have no %s left!"] = "Cura automática: acabou %s.",
     ["Preset"] = "Preset",
     ["mana from"] = "mana a partir de",
