@@ -23,6 +23,8 @@ Set-Content C:\dev\brevesotserv-client\compilar-cliente-directx.bat "@echo off`r
 $pasta = "$env:USERPROFILE\Downloads\mythos-atualizar (1)"
 New-Item -ItemType Directory -Force $pasta | Out-Null
 Copy-Item teste-bats\*.bat $pasta
+# the open Notepad would hold this script's pipe: noted and closed
+$vigia = Start-Job { while ($true) { Get-Process notepad -ErrorAction SilentlyContinue | ForEach-Object { Add-Content C:\fake\notepad.txt ('aberto: ' + $_.MainWindowTitle); Stop-Process -Id $_.Id -Force }; Start-Sleep -Milliseconds 1500 } }
 function Roda($bat, $entrada) {
   "######## $bat"
   if ($entrada) { cmd /c "echo $entrada| ""$pasta\$bat""" 2>&1 } else { cmd /c """$pasta\$bat"" < NUL" 2>&1 }
@@ -38,10 +40,11 @@ Get-Content "$env:USERPROFILE\.ssh\mythos-vps.txt"
 '0-conferir-abusos.bat','1-backup-servidor.bat','2-atualizar-servidor.bat','3-compilar-client-windows.bat','extra-atualizar-so-o-site.bat' | ForEach-Object { Roda $_ }
 "===== o texto que o Bloco de Notas abriu"
 Get-Content "$pasta\conferencia-mythos.txt" -Encoding UTF8
-"notepad aberto: $((Get-Process notepad -ErrorAction SilentlyContinue | Measure-Object).Count)"
+Get-Content C:\fake\notepad.txt
 "===== sem a pasta do client"
 Remove-Item -Recurse -Force C:\dev\brevesotserv-client
 Roda '3-compilar-client-windows.bat'
 "===== chamadas ao ssh"
 Get-Content C:\fake\chamadas.txt
+Stop-Job $vigia
 exit 0
