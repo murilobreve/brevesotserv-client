@@ -140,7 +140,11 @@ def universe_props():
 
 def horizon_props():
     """the way from the temple to the events' room (the server's tools/mapper/horizon.py): a small black hole with its disc of light"""
-    return [{'id': 60550, 'name': 'black hole', 'ref': 22761, 'file': 'blackhole/portal-horizon', 'pattern': (1, 1), 'at': (0, 0), 'frames': 24, 'phase': 120, 'light': (4, 210)}]
+    return [{'id': 60550, 'name': 'black hole', 'ref': 22761, 'file': 'blackhole/portal-horizon', 'pattern': (1, 1), 'at': (0, 0), 'frames': 24, 'phase': 120, 'light': (4, 210)},
+            # the last computer of the old world, by Doutor Elias in the temple (painted as tools/spriter/PAINTED_SHEETS.md
+            # says, over the official bookcase, clock and machine; its lights blink)
+            {'id': 60551, 'name': 'old computer', 'ref': 28696, 'file': 'temple/computer', 'large': True, 'frames': 4, 'phase': 700,
+             'drop': ['usable', 'height', 'shift'], 'light': (2, 125)}]
 
 
 PROPS = [
