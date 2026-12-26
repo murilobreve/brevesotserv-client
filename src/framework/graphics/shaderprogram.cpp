@@ -170,7 +170,8 @@ std::string ShaderProgram::log() const
     glGetProgramiv(m_programId, GL_INFO_LOG_LENGTH, &infoLogLength);
     if (infoLogLength > 1) {
         std::vector<char> buf(infoLogLength);
-        glGetShaderInfoLog(m_programId, infoLogLength - 1, nullptr, &buf[0]);
+        // (the program's: asked for as a shader's, it stopped the browser build for good)
+        glGetProgramInfoLog(m_programId, infoLogLength, nullptr, &buf[0]);
         infoLog = &buf[0];
     }
     return infoLog;

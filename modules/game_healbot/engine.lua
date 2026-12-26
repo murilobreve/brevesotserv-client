@@ -36,6 +36,9 @@ local runeUntil = 0
 local RUNE = { id = 'rune', group = { [ATTACK_GROUP] = 2000 } } -- a rune in the cast log
 -- the bot's own last casts, newest first: { spell, time }
 local castLog = {}
+-- aimed spells (castAimed): when each may go again
+local aimedUntil = {}
+local aimedAgain = {} -- refused: the next one is the second try
 -- the player's own attack key that waits for its turn (ownKey)
 local key -- { send, spell or nil (a rune), expires }
 local keyHold = 0
@@ -62,6 +65,7 @@ local PINGS = 8
 local LEAD_MAX = 400
 local MARGIN_MIN, MARGIN_MAX, MARGIN_UP = 30, 200, 30
 local RETRY = 60 -- ms after a refusal
+local KEY_ANSWER = 400 -- ms over the ping: how late the refusal of a key of the player's can come
 local pings, pingAt, margin = {}, 0, MARGIN_MIN
 
 local function samplePing(t)
@@ -76,12 +80,16 @@ local function samplePing(t)
     end
 end
 
-local function lead()
+local function lowestPing()
     local lowest
     for _, ping in ipairs(pings) do
         lowest = math.min(lowest or ping, ping)
     end
-    return math.max(0, math.min((lowest or 0) - margin, LEAD_MAX))
+    return lowest or 0
+end
+
+local function lead()
+    return math.max(0, math.min(lowestPing() - margin, LEAD_MAX))
 end
 
 -- when to act again after an answer that says `delay`
@@ -125,6 +133,15 @@ local function onSpellCooldown(spellId, delay)
     spellUntil[spellId] = over(delay)
     confirmed[spellId] = true
     unlearned[spellId] = nil
+    -- (it was taken: a refusal that comes later is another cast's. Counted as
+    -- this one's, it took the spell's cooldown off here, and the caster asked
+    -- for the same spell over and over, none of the others)
+    for _, entry in ipairs(castLog) do
+        if entry.spell.id == spellId and not entry.answered then
+            entry.answered = true
+            margin = math.max(MARGIN_MIN, margin - 1)
+        end
+    end
 end
 
 -- the server answers in the order the casts were sent: the oldest one still
@@ -160,8 +177,18 @@ local function onExhausted(t)
         return
     end
     entry.answered = true
-    if entry.key and not key and t < entry.key.expires then
+    -- (an answer that took longer is about something else he did since)
+    if entry.key and not key and t < entry.key.expires and t - entry.time <= lowestPing() + KEY_ANSWER then
         key = entry.key
+    end
+    -- an aimed spell did not start: again in a moment, once, not after the
+    -- whole of its cooldown; its second step is not said (castAimed)
+    if entry.aimed then
+        entry.refused = true
+        if not entry.again then
+            aimedUntil[entry.spell.id] = t + RETRY
+            aimedAgain[entry.spell.id] = true
+        end
     end
     margin = math.min(MARGIN_MAX, margin + MARGIN_UP)
     spellUntil[entry.spell.id] = t + RETRY
@@ -410,7 +437,6 @@ end
 -- an aimed spell of the Ascensão, at the target: said through
 -- game_skillshot, which tells the server where it goes; a two-step spell
 -- is said again when its moment comes
-local aimedUntil = {}
 local AIMED_MARGIN = 500
 
 local function castAimed(spell, aim, target, here, there, t)
@@ -426,7 +452,9 @@ local function castAimed(spell, aim, target, here, there, t)
     for group, delay in pairs(spell.group) do
         groupUntil[group] = math.max(groupUntil[group] or 0, t + delay)
     end
-    table.insert(castLog, 1, { spell = spell, time = t })
+    local entry = { spell = spell, time = t, aimed = true, again = aimedAgain[spell.id] }
+    aimedAgain[spell.id] = nil
+    table.insert(castLog, 1, entry)
     castLog[6] = nil
     if onAction then
         onAction(tr('Used %s', spell.words))
@@ -434,7 +462,7 @@ local function castAimed(spell, aim, target, here, there, t)
     if aim.recast then
         local targetId = target:getId()
         scheduleEvent(function()
-            if not g_game.isOnline() or not running or blocked then
+            if not g_game.isOnline() or not running or blocked or entry.refused then
                 return
             end
             local again = g_map.getCreatureById(targetId)
@@ -456,6 +484,7 @@ end
 -- take it. Heals, potions and support never wait for it.
 local KEY_LONGEST = 2500 -- ms: a longer cooldown is the spell's own, not the caster's doing
 local KEY_EXPIRES = 3000
+local KEY_OWN = 200 -- ms the spell's own cooldown may end after the turn's and still wait here
 local KEY_HOLD = 500 -- ms the caster leaves for the server to answer the key
 
 -- sent now, and in the cast log as the bot's own are: it leaves the ping
@@ -950,6 +979,11 @@ function HealEngine.ownKey(words, runeId, send)
         return false
     end
     local t = now()
+    -- its own cooldown is what it waits for: held down, such a key was kept
+    -- here again and again and the caster never attacked
+    if spell and (spellUntil[spell.id] or 0) - t > math.max(0, (groupUntil[ATTACK_GROUP] or 0) - t) + KEY_OWN then
+        return false
+    end
     local wait = keyWait(spell or nil, t)
     if wait > KEY_LONGEST then
         return false
@@ -997,7 +1031,7 @@ end
 
 function HealEngine.reset()
     spellUntil, groupUntil, potionUntil = {}, {}, 0
-    aimedUntil, runeUntil = {}, 0
+    aimedUntil, aimedAgain, runeUntil = {}, {}, 0
     key, keyHold = nil, 0
     unlearned, confirmed, castLog = {}, {}, {}
     lastTurn = now()

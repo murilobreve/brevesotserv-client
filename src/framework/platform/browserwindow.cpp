@@ -188,8 +188,17 @@ void BrowserWindow::internalInitGL() {
     // laptops with two GPUs: the dedicated one
     attr.powerPreference = EM_WEBGL_POWER_PREFERENCE_HIGH_PERFORMANCE;
     EMSCRIPTEN_WEBGL_CONTEXT_HANDLE ctx = emscripten_webgl_create_context("#canvas", &attr);
-    emscripten_webgl_make_context_current(ctx);
-
+    // The page asks for one before the game opens (shell.html), but the browser
+    // can still refuse this one: without it the first GL call stopped the game
+    // with an error nobody understood. The page says it, and nothing goes on.
+    if (ctx <= 0 || emscripten_webgl_make_context_current(ctx) != EMSCRIPTEN_RESULT_SUCCESS) {
+        // clang-format off
+        MAIN_THREAD_EM_ASM({
+            if (window.mythosNoGraphics) window.mythosNoGraphics();
+        });
+        // clang-format on
+        emscripten_exit_with_live_runtime();
+    }
 
     glViewport(0, 0, int(w), int(h));
 }
@@ -512,6 +521,15 @@ bool  string_eq(const char* a, const char* b) {
 }
 
 void BrowserWindow::handleKeyboardCallback(int eventType, const EmscriptenKeyboardEvent* keyboardEvent) {
+    // A key let go while the browser had something of its own open (Ctrl+W and
+    // "stay on the page") never comes: Ctrl stayed down and the arrows only
+    // turned the character. Each key says which of these are down.
+    if (eventType == EMSCRIPTEN_EVENT_KEYDOWN) {
+        if (!keyboardEvent->ctrlKey) processKeyUp(Fw::KeyCtrl);
+        if (!keyboardEvent->altKey) processKeyUp(Fw::KeyAlt);
+        if (!keyboardEvent->shiftKey) processKeyUp(Fw::KeyShift);
+        if (!keyboardEvent->metaKey) processKeyUp(Fw::KeyMeta);
+    }
     if (eventType == EMSCRIPTEN_EVENT_KEYPRESS) {
         if (m_onInputEvent && keyboardEvent->key[0] && number_of_characters_in_utf8_string(keyboardEvent->key) == 1) {
             // the browser gives the letter in UTF-8 ("á" is C3 A1); the client

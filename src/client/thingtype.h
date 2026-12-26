@@ -179,7 +179,11 @@ public:
     bool isMissile() const { return m_category == ThingCategoryMissile; }
     bool isCreature() const { return m_category == ThingCategoryCreature; }
 
-    bool hasTexture() const { return !m_textureData.empty() && m_textureData[0].source != nullptr; }
+    // of any phase: a window loads only the phases it draws, and a creature that
+    // walks in place there may never draw the first one
+    bool hasTexture() const {
+        return std::ranges::any_of(m_textureData, [](const TextureData& data) { return data.source != nullptr; });
+    }
     const Timer getLastTimeUsage() const { return m_lastTimeUsage; }
 
     void unload() {

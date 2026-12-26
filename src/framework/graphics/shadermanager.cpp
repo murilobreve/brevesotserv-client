@@ -103,7 +103,17 @@ void ShaderManager::createFragmentShader(const std::string_view name, const std:
 
 void ShaderManager::createFragmentShaderFromCode(const std::string_view name, const std::string_view code, bool useFramebuffer)
 {
-    g_mainDispatcher.addEvent([this, name = std::string(name), code = std::string(code), useFramebuffer] {
+    makeFromCode(name, code, useFramebuffer, false);
+}
+
+void ShaderManager::createFragmentShaderAside(const std::string_view name, const std::string_view code)
+{
+    makeFromCode(name, code, false, true);
+}
+
+void ShaderManager::makeFromCode(const std::string_view name, const std::string_view code, const bool useFramebuffer, const bool mayWait)
+{
+    g_mainDispatcher.addEvent([this, name = std::string(name), code = std::string(code), useFramebuffer, mayWait] {
         const auto& shader = std::make_shared<PainterShaderProgram>();
         shader->setUseFramebuffer(useFramebuffer);
         if (!shader)
@@ -112,7 +122,10 @@ void ShaderManager::createFragmentShaderFromCode(const std::string_view name, co
         // A large one takes the driver from a tenth of a second to a few (Direct3D
         // most of all), and the whole game stood still meanwhile: in the temple,
         // right after entering. Where the driver can do it aside, the game goes on.
-        const bool aside = ShaderProgram::canLinkAside() && !m_making.contains(name);
+        // Only for who asked for that and looks for the shader until it is there: the
+        // others count on each being there after the ones asked for before it (the
+        // materials of the paper dolls were given up as failed, 2026-12-26).
+        const bool aside = mayWait && ShaderProgram::canLinkAside() && !m_making.contains(name);
 
         shader->addShaderFromSourceCode(ShaderType::VERTEX, joinManagerShaderSources(glslMainWithTexCoordsVertexShader, glslPositionOnlyVertexShader), !aside);
         if (!shader->addShaderFromSourceCode(ShaderType::FRAGMENT, code, !aside)) {

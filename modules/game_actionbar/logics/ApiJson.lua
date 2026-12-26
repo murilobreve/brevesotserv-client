@@ -617,6 +617,15 @@ function ApiJson.bootstrap()
     return ApiJson.refreshState()
 end
 
+-- the bars are made as the game opens (game_actionbar): a character of another
+-- window of the game may have changed his since, and the first login here
+-- would write the old ones over them
+function ApiJson.readAgain()
+    if state.bootstrapComplete and not pendingSaveEvent and ApiJson.loadData(DEFAULT_SETTINGS_FILE) then
+        ApiJson.refreshState()
+    end
+end
+
 function ApiJson.getClientOptions()
     ApiJson.bootstrap()
     return ensureState().clientOptions

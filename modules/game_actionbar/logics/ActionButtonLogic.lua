@@ -329,7 +329,8 @@ local function executeSpecialAction(specialActionId)
     end
 end
 
-local function use_item_at_cursor_position(button)
+-- `asked`: only whether there is something under the mouse to use it on
+local function use_item_at_cursor_position(button, asked)
     if not button or not button.item then
         return false
     end
@@ -341,7 +342,9 @@ local function use_item_at_cursor_position(button)
 
     local subType = button.item:getItemSubType() or -1
     local function safeStartUseWith()
-        modules.game_interface.startUseWith(item, subType)
+        if not asked then
+            modules.game_interface.startUseWith(item, subType)
+        end
         return false
     end
 
@@ -384,7 +387,9 @@ local function use_item_at_cursor_position(button)
         return safeStartUseWith()
     end
 
-    g_game.useWith(item, useThing, subType)
+    if not asked then
+        g_game.useWith(item, useThing, subType)
+    end
     return true
 end
 -- /*=============================================
@@ -463,9 +468,16 @@ function onExecuteAction(button, isPress)
         end
 
         if action == UseTypes["UseAtCursorPosition"] then
-            modules.game_hotkeys.sendBeforeBot(nil, button.item:getItemId(), function()
+            -- (nothing under the mouse: the crosshair, at once, and never later)
+            if use_item_at_cursor_position(button, true) then
+                modules.game_hotkeys.sendBeforeBot(nil, button.item:getItemId(), function()
+                    if use_item_at_cursor_position(button, true) then
+                        use_item_at_cursor_position(button)
+                    end
+                end)
+            else
                 use_item_at_cursor_position(button)
-            end)
+            end
         end
 
         if action == UseTypes["UseOnTarget"] then
@@ -530,7 +542,6 @@ function clearButton(button, removeAction)
         clearMultiActionCooldownEvents(button:getId())
     end
 
-    removeCooldown(button)
     resetButtonCache(button)
 
     if hotkey then
@@ -689,16 +700,8 @@ function resetButtonCache(button)
     if button.parameterText then 
     button.parameterText:setText('')
     end
-    if button.cooldown then
-        button.cooldown:setPercent(100)
-        button.cooldown:setText("")
-    end
-
-    -- Event cleanup
-    if button.cache and button.cache.removeCooldownEvent then
-        removeEvent(button.cache.removeCooldownEvent)
-        button.cache.removeCooldownEvent = nil
-    end
+    -- stopped, not only emptied: a running one draws itself again (100 ms)
+    clearCooldown(button)
     
     if not button.cache then
         button.cache = {}
@@ -806,34 +809,6 @@ end
 -- /*=============================================
 -- =       Animation Cooldown    =
 -- =============================================*/
-function checkRemainSpellCooldown(button, spellId)
-    if not modules.client_options.getOption("graphicalCooldown") and
-        not modules.client_options.getOption("cooldownSecond") then
-        return true
-    end
-
-    local cooldownData = spellCooldownCache[spellId]
-    if not cooldownData then
-        return
-    end
-
-    if (cooldownData.startTime + cooldownData.exhaustion) < g_clock.millis() then
-        return
-    end
-
-    button.cache = getButtonCache(button)
-    local remainTime = (cooldownData.startTime + cooldownData.exhaustion) - g_clock.millis()
-
-    updateCooldown(button, remainTime)
-    if button.cache.removeCooldownEvent then
-        removeEvent(button.cache.removeCooldownEvent)
-        button.cache.removeCooldownEvent = nil
-    end
-    button.cache.removeCooldownEvent = scheduleEvent(function()
-        removeCooldown(button)
-    end, remainTime)
-end
-
 function removeCooldown(button)
     if not button or not button.cache then
         return true
@@ -845,6 +820,15 @@ function removeCooldown(button)
         button.cooldown:setPercent(100)
         button.cooldown:setText("")
     end
+end
+
+-- For when what the button holds changes: the end of the old wait, still
+-- scheduled, would clear the wait of what comes next.
+function clearCooldown(button)
+    if button.cache and button.cache.removeCooldownEvent then
+        removeEvent(button.cache.removeCooldownEvent)
+    end
+    removeCooldown(button)
 end
 
 function updateCooldown(button, timeMs)
@@ -887,14 +871,16 @@ function updateActionPassive(button)
     end
 
     if passiveData.max > 0 then
+        -- what is left now, not what it was when the server told
+        local left = math.max(0, passiveData.cooldown * 1000 - (g_clock.millis() - passiveData.startTime))
         if button.cache.removeCooldownEvent then
             removeEvent(button.cache.removeCooldownEvent)
             button.cache.removeCooldownEvent = nil
         end
-        updateCooldown(button, passiveData.cooldown * 1000)
+        updateCooldown(button, left)
         button.cache.removeCooldownEvent = scheduleEvent(function()
             removeCooldown(button)
-        end, passiveData.cooldown * 1000)
+        end, left)
     end
 end
 
@@ -1176,6 +1162,7 @@ function updateButton(button)
             if spellData.vocations and not table.contains(spellData.vocations, translateVocation(player:getVocation())) then
                 button.item.gray:setVisible(true)
             end
+            showSpellWait(button, spellData)
         end
 
         button.cache.itemId = button.item:getItemId()
@@ -1215,7 +1202,7 @@ function updateButton(button)
                 button.item.text.gray:setVisible(true)
             end
 
-            checkRemainSpellCooldown(button, spellData.id)
+            showSpellWait(button, spellData)
         else
             button.item.text:setText(short_text(sendText, 15))
         end
@@ -1556,7 +1543,9 @@ function onDragItemLeave(self, mousePos, button)
         return true
     end
 
-    local destButtonCache = destButton.cache
+    -- a copy: updateButton(destButton) below empties this same table, and the
+    -- swap would give the dragged button its own content back
+    local destButtonCache = table.copy(getButtonCache(destButton))
 
     button.cache = getButtonCache(button)
     local itemId = button.cache.itemId
@@ -1630,7 +1619,6 @@ function onDragItemLeave(self, mousePos, button)
     updateButton(destButton)
     if isButtonEmpty then
         ApiJson.removeAction(tonumber(draggedBarID), tonumber(draggedButtonID))
-        removeCooldown(destButton)
         resetDragWidget(self, button)
     else
         if destButtonCache.actionType == UseTypes["chatText"] then
@@ -1646,7 +1634,6 @@ function onDragItemLeave(self, mousePos, button)
             ApiJson.createOrUpdatePassive(tonumber(draggedBarID), tonumber(draggedButtonID), 1)
         end
 
-        removeCooldown(destButton)
         resetDragWidget(self, button)
     end
     self:setBorderColor('alpha')

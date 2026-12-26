@@ -245,7 +245,7 @@
         font-size: 12px;
         color: #a39cbc;
       }
-      .foot a {
+      .foot a, #status a {
         color: #dfb564;
         text-decoration: none;
       }
@@ -660,6 +660,18 @@
       // a browser drawing without the graphics card (hardware acceleration
       // off, or a blocked driver) runs the game at a few frames per second
       var noGraphics = false;
+      var NO_GRAPHICS =
+        "Sua placa de v&iacute;deo, ou este navegador, n&atilde;o consegue desenhar o jogo aqui (falta o WebGL 2). " +
+        "Tente o <a href=\"/index.php/downloads\">cliente do Windows</a>, ou ligue a acelera&ccedil;&atilde;o de hardware " +
+        "nas configura&ccedil;&otilde;es do navegador e abra o jogo de novo.";
+      // the game was refused its picture although the test below passed
+      // (browserwindow.cpp): nothing to report, nothing to go on with
+      window.mythosNoGraphics = function () {
+        window.mythosStopped = noGraphics = unsupported = true;
+        document.getElementById("splash").classList.remove("ready", "opening");
+        document.querySelector(".bar").hidden = true;
+        showStatus(NO_GRAPHICS);
+      };
       function softwareRendering() {
         try {
           var gl = document.createElement("canvas").getContext("webgl2");
@@ -833,6 +845,11 @@
           if (window.mythosLeaving || window.mythosStopped) return;
           ev.preventDefault();
           ev.returnValue = "";
+          // who stays let go of Ctrl and W in the browser's question, where the
+          // game does not see it: its own focus event lets go of every key
+          setTimeout(function () {
+            window.dispatchEvent(new FocusEvent("focus"));
+          }, 0);
         });
         if (!files) {
           callMain();
@@ -980,8 +997,7 @@
         document.querySelector(".bar").hidden = true;
         showStatus(
           noGraphics
-            ? "O navegador est&aacute; sem acesso &agrave; placa de v&iacute;deo (WebGL 2) e n&atilde;o consegue desenhar o jogo. " +
-                "Ligue a acelera&ccedil;&atilde;o de hardware nas configura&ccedil;&otilde;es dele, ou use o Chrome ou o Edge."
+            ? NO_GRAPHICS
             : "Este navegador n&atilde;o consegue rodar o jogo. Use o Chrome, Edge ou Firefox atualizados, em https."
         );
       }

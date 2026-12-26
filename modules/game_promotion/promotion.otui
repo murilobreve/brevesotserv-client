@@ -1,0 +1,53 @@
+// the card over the map, one family with the update note's (game_updatenotes);
+// its lines are as wide as the longest text, so nothing wraps
+PromotionCard < HudCard
+  id: promotionCard
+  size: 292 88
+  margin: 8 8 0 0
+  border-width: 1
+  border-color: #f8d590
+
+  HudPicture
+    id: picture
+    item-id: 3392
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  HudTitle
+    id: title
+    !text: tr('You can be promoted now!')
+    anchors.top: parent.top
+    anchors.left: picture.right
+    margin-left: 8
+    color: #ffeec4
+
+  HudLine
+    id: text
+    anchors.top: title.bottom
+    anchors.left: title.left
+    margin-top: 2
+    color: #dfdfdf
+
+  HudLine
+    id: hint
+    !text: tr('Or type !promotion in the chat.')
+    anchors.top: text.bottom
+    anchors.left: title.left
+
+  HudButton
+    id: go
+    !text: tr('Promote now')
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    color: #ffeec4
+
+  HudQuiet
+    id: close
+    text: x
+    size: 24 20
+    text-auto-resize: false
+    padding: 0
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin: -6 -6 0 0
+    !tooltip: tr('Close')

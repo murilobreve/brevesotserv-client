@@ -181,10 +181,6 @@ function setupActionBar(n)
         if widget:getChildById('item') and g_game.isOnline() then
              updateButton(widget)
         end
-         
-         if widget.cooldown then
-             widget.cooldown:stop()
-         end
          if widget.item and widget.item:getItemId() > 100 then
              table.insert(items, widget.item:getItem())
          end
@@ -388,7 +384,13 @@ function ActionBarController:onTerminate()
 end
 
 --- Handles game start event
+local readAgain = false
+local cooldownOwner = nil -- the character the cooldowns kept here belong to
 function ActionBarController:onGameStart()
+    if not readAgain then
+        readAgain = true
+        ApiJson.readAgain()
+    end
     onCreateActionBars()
     SpellAssign.onGameStart()
     
@@ -402,6 +404,12 @@ function ActionBarController:onGameStart()
     hotkeyItemList = {}
     spellGroupPressed = {}
     spellGroupCooldownCache = {}
+    -- the waits of another character are not this one's
+    if cooldownOwner ~= g_game.getCharacterName() then
+        cooldownOwner = g_game.getCharacterName()
+        spellCooldownCache = {}
+        passiveData = { cooldown = 0, max = 0 }
+    end
     -- Mythos: each character comes back on the hotkey set it played with
     -- last (or one named after it), whatever another character or the
     -- Options left in use. A character with neither goes on its vocation's
@@ -514,14 +522,10 @@ local function spellWaitLeft(spellData)
     return left
 end
 
-local function showSpellWait(button, spellData)
+function showSpellWait(button, spellData)
     local left = spellWaitLeft(spellData)
-    if button.cache.removeCooldownEvent then
-        removeEvent(button.cache.removeCooldownEvent)
-        button.cache.removeCooldownEvent = nil
-    end
+    clearCooldown(button)
     if left <= 0 then
-        removeCooldown(button)
         return
     end
     updateCooldown(button, left)
@@ -663,7 +667,8 @@ end
 function onPassiveData(currentCooldown, maxCooldown, canDecay)
     passiveData = {
         cooldown = currentCooldown,
-        max = maxCooldown
+        max = maxCooldown,
+        startTime = g_clock.millis()
     }
     updateActionPassive()
 end
