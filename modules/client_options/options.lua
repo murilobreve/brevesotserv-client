@@ -263,6 +263,13 @@ local function setup()
         g_settings.set('showLootMessagesOnScreen', false)
     end
 
+    -- a private message opens a tab of its own (it was a line lost in the
+    -- Local Chat): once, also on installs that saved the old default
+    if not g_settings.getBoolean('breves_private_tabs') then
+        g_settings.set('breves_private_tabs', true)
+        g_settings.set('showPrivateMessagesInConsole', false)
+    end
+
     -- load options
     for k, obj in pairs(options) do
         local v = obj.value

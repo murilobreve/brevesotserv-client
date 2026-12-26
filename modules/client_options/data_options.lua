@@ -170,7 +170,7 @@ return {
     showInfoMessagesInConsole         = true,
     showTimestampsInConsole           = true,
     showLevelsInConsole               = true,
-    showPrivateMessagesInConsole      = true,
+    showPrivateMessagesInConsole      = false,
     showOthersStatusMessagesInConsole = false,
     showPrivateMessagesOnScreen       = true,
     showLootMessagesOnScreen          = false,

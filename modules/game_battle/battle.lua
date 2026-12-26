@@ -1533,12 +1533,27 @@ function init()
                 and bar.isHotkeyInUse(determineKeyComboDesc(keyCode, g_keyboard.getModifiers())) then
                 return
             end
-            callback()
+            callback(keyCode)
         end }})
     end
-    bindAttack("Attack Next Target", { "Tab", "" }, { "Tab", "Space" }, function() attackNext() end)
-    bindAttack("Attack Previous Target", { "Shift+Tab", "" }, { "Shift+Tab", "Shift+Space" },
-        function() attackNext(true) end)
+    -- Tab is the chat's too, as in every Tibia: with nothing to attack it goes
+    -- through the chat's tabs
+    local function attackOrChat(previous)
+        return function(keyCode)
+            if keyCode ~= KeyTab or hasTarget() then
+                attackNext(previous)
+                return
+            end
+            local tabs = modules.game_console.consoleTabBar
+            if previous then
+                tabs:selectPrevTab()
+            else
+                tabs:selectNextTab()
+            end
+        end
+    end
+    bindAttack("Attack Next Target", { "Tab", "" }, { "Tab", "Space" }, attackOrChat(false))
+    bindAttack("Attack Previous Target", { "Shift+Tab", "" }, { "Shift+Tab", "Shift+Space" }, attackOrChat(true))
     -- the monster on screen with the least health left (monsters have no
     -- level here): the quickest kill
     bindAttack("Attack Lowest Health Monster", { "", "" }, { "", "" }, function() attackLowestHealth() end)
@@ -2080,13 +2095,13 @@ end
 
 -- with the battle list closed or empty: the monsters on screen, nearest
 -- first; never players, so a key press cannot skull anyone
-local function attackNearby(previous)
+local function nearbyMonsters()
     local player = g_game.getLocalPlayer()
+    local list = {}
     if not player then
-        return false
+        return list
     end
     local pos = player:getPosition()
-    local list = {}
     for _, creature in ipairs(g_map.getSpectators(pos, false)) do
         local cpos = creature:getPosition()
         if creature:isMonster() and not creature:isDead() and creature:getHealthPercent() > 0
@@ -2095,15 +2110,20 @@ local function attackNearby(previous)
             table.insert(list, { creature = creature, distance = distance })
         end
     end
-    if #list == 0 then
-        return false
-    end
     table.sort(list, function(a, b)
         if a.distance ~= b.distance then
             return a.distance < b.distance
         end
         return a.creature:getId() < b.creature:getId()
     end)
+    return list
+end
+
+local function attackNearby(previous)
+    local list = nearbyMonsters()
+    if #list == 0 then
+        return false
+    end
     local current = g_game.getAttackingCreature()
     local index
     for i, entry in ipairs(list) do
@@ -2158,10 +2178,11 @@ function attackLowestHealth()
     return true
 end
 
-function attackNext(previous)
+-- the buttons of the battle list the key goes through
+local function listedTargets()
     local mainInstance = BattleListManager.instances[0]
     if not mainInstance or not mainInstance.panel or not battleWindow or not battleWindow:isVisible() then
-        return attackNearby(previous)
+        return {}
     end
 
     -- NPCs and your own summons are in the list but cannot be attacked: a
@@ -2180,7 +2201,27 @@ function attackNext(previous)
             end
         end
     end
-    local list = onlyMonsters and #monsters > 0 and monsters or everyone
+    return onlyMonsters and #monsters > 0 and monsters or everyone, onlyMonsters and #monsters == 0
+end
+
+-- Is there somebody the key could attack? Nobody in a protection zone. During
+-- a fight always yes, so that it never changes the chat then; otherwise a
+-- monster, or a player with the secure mode off.
+function hasTarget()
+    local player = g_game.getLocalPlayer()
+    if not player or player:hasState(PlayerStates.Pz) then
+        return false
+    end
+    if g_game.isAttacking() or player:hasState(PlayerStates.Swords) or player:hasState(PlayerStates.RedSwords)
+        or #nearbyMonsters() > 0 then
+        return true
+    end
+    local list, onlySafePlayers = listedTargets()
+    return #list > 0 and not onlySafePlayers
+end
+
+function attackNext(previous)
+    local list = listedTargets()
     if #list == 0 then
         return attackNearby(previous)
     end

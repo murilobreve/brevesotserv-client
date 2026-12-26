@@ -123,9 +123,30 @@ local function updateTabs(tabBar)
     end
 end
 
+-- which tab goes when there is no room: never the open one while there is
+-- another (a tab opened in the background changed the one being written in),
+-- and one that asks to stay in view (tab.keepInView) last
+local function tabToHide(tabBar, fromBack)
+    local tabs = tabBar.tabs
+    local first, last, step = 1, #tabs, 1
+    if fromBack then
+        first, last, step = #tabs, 1, -1
+    end
+    local kept
+    for i = first, last, step do
+        if tabs[i] ~= tabBar.currentTab then
+            if not tabs[i].keepInView then
+                return i
+            end
+            kept = kept or i
+        end
+    end
+    return kept or first
+end
+
 local function hideTabs(tabBar, fromBack, toArray, width)
     while #tabBar.tabs > 0 and getMaxMargin(tabBar) + width > tabBar:getWidth() do
-        local index = fromBack and #tabBar.tabs or 1
+        local index = tabToHide(tabBar, fromBack)
         local tab = tabBar.tabs[index]
         table.remove(tabBar.tabs, index)
         if fromBack then
@@ -351,6 +372,22 @@ function UIMoveableTabBar:addTab(text, panel, menuCallback)
 
     updateNavigation(self)
     return tab
+end
+
+-- A tab hidden for lack of room comes back to the bar, not selected
+function UIMoveableTabBar:showTab(tab)
+    for _, hidden in ipairs({ self.preTabs, self.postTabs }) do
+        local index = table.find(hidden, tab)
+        if index then
+            table.remove(hidden, index)
+            hideTabs(self, true, self.postTabs, tab:getWidth())
+            table.insert(self.tabs, tab)
+            tab:setVisible(true)
+            updateMargins(self)
+            updateNavigation(self)
+            return
+        end
+    end
 end
 
 -- Additional function to move the tab by lua
