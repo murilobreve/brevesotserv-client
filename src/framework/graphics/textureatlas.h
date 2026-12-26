@@ -23,6 +23,7 @@
 #pragma once
 
 #include "declarations.h"
+#include <framework/core/timer.h>
 
 class AtlasRegion
 {
@@ -34,7 +35,9 @@ public:
     int16_t width;
     int16_t height;
     uint16_t transformMatrixId;
-    Texture* atlas;
+    // another one when its layer grows (read by the thread that prepares the
+    // drawing, changed by the one that draws)
+    std::atomic<Texture*> atlas;
     std::atomic_bool enabled;
 
     bool isEnabled() const {
@@ -105,11 +108,18 @@ private:
     struct Layer
     {
         std::unique_ptr<FrameBuffer> framebuffer;
+        Size size;
         std::vector<AtlasRegion*> textures;
     };
     void createNewLayer(bool smooth);
-    // the size of a layer: the atlas's, or a smaller one for smooth textures
+    // makes room for a texture that found none: a larger last layer, or a new one
+    void makeRoom(bool smooth);
+    // the largest a layer gets: the atlas's size, or a smaller one for smooth textures
     Size layerSize(bool smooth) const;
+    void addFreeRegion(const FreeRegion& region, bool smooth) {
+        m_filterGroups[smooth].freeRegions.insert(region);
+        m_filterGroups[smooth].freeRegionsBySize[region.width * region.height].insert(region);
+    }
 
     std::optional<FreeRegion> findBestRegion(int width, int height, int grid, bool smooth) {
         auto sizeIt = m_filterGroups[smooth].freeRegionsBySize.lower_bound(width * height);
@@ -131,11 +141,8 @@ private:
         m_filterGroups[smooth].freeRegionsBySize[region.width * region.height].erase(region);
 
         auto insertRegion = [&](int x, int y, int w, int h) {
-            if (w > 0 && h > 0) {
-                FreeRegion r = { x, y, w, h, region.layer };
-                m_filterGroups[smooth].freeRegions.insert(r);
-                m_filterGroups[smooth].freeRegionsBySize[w * h].insert(r);
-            }
+            if (w > 0 && h > 0)
+                addFreeRegion({ x, y, w, h, region.layer }, smooth);
         };
 
         const int left = region.offsetX(grid), top = region.offsetY(grid);
@@ -159,7 +166,17 @@ private:
         std::set<FreeRegion> freeRegions;
         std::map<int, std::set<FreeRegion>> freeRegionsBySize;
         phmap::flat_hash_map<std::pair<int, int>, std::vector<std::unique_ptr<AtlasRegion>>, PairHash> inactiveTextures;
+        // a texture found no room: made in the next flush
+        bool full{ false };
     } m_filterGroups[AtlasFilter::ATLAS_FILTER_COUNT];
 
     phmap::flat_hash_map<uint32_t, std::unique_ptr<AtlasRegion>> m_texturesCached;
+
+    // the layers that grew: what was prepared to be drawn may still use them
+    struct OldLayer
+    {
+        std::unique_ptr<FrameBuffer> framebuffer;
+        Timer since;
+    };
+    std::vector<OldLayer> m_oldLayers;
 };

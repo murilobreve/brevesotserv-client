@@ -82,7 +82,14 @@ void SpriteAppearances::init()
     // in tibia 12.81 there is currently 3482 sheets
     m_sheets.reserve(4000);
 
+#ifdef __EMSCRIPTEN__
+    // the page asks for less memory where the browser gives less (browser/
+    // shell.html): the sheets take the same share of it
+    static constexpr size_t WHOLE_HEAP_MB = 2000;
+    setMaxLoadedSheets(MAX_LOADED_SHEETS * std::min<size_t>(emscripten_get_heap_size() >> 20, WHOLE_HEAP_MB) / WHOLE_HEAP_MB);
+#else
     setMaxLoadedSheets(MAX_LOADED_SHEETS);
+#endif
 
 #ifdef __EMSCRIPTEN__
     // once a minute, in the log (and so in crash reports): how much memory

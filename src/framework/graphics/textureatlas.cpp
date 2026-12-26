@@ -51,6 +51,20 @@ static constexpr int SMOOTH_LAYER_SIZE = 2048;
 // whole sprites always starts at a multiple of it.
 static constexpr int SPRITE_GRID = 32;
 
+// Side of a new layer (in pixels). It doubles when it is full, up to the atlas's
+// size: that whole from the start was 256 MB of video memory on the login screen
+// already, more than some phones give a page, and most visits fill a quarter.
+static constexpr int FIRST_LAYER_SIZE = 2048;
+
+// Largest texture (its area, in pixels) that is copied to the atlas of the map.
+// It saves changing textures between things drawn one after the other, and an
+// outfit of a player is changed all the same: each part of it has a colour. So
+// their 2 MB for each step are not kept twice.
+static constexpr int MAX_MAP_TEXTURE_AREA = 512 * 512;
+
+// How long the picture of a layer stays after a larger one took its place.
+static constexpr int OLD_LAYER_MS = 5000;
+
 Size TextureAtlas::layerSize(bool smooth) const {
     if (!smooth)
         return m_size;
@@ -60,6 +74,10 @@ Size TextureAtlas::layerSize(bool smooth) const {
 TextureAtlas::TextureAtlas(Fw::TextureAtlasType type, int size, bool smoothSupport) :
     m_type(type),
     m_size(std::min<int>(size, g_configs.getPublicConfig().graphics.maxAtlasSize)) {
+    // getStats goes through them on another thread: they never move
+    for (auto& group : m_filterGroups)
+        group.layers.reserve(64);
+
     createNewLayer(false);
     if (smoothSupport)
         createNewLayer(true);
@@ -98,6 +116,9 @@ bool TextureAtlas::canAdd(const TexturePtr& texture) const {
         paddedHeight < MIN_PADDED_ATLAS_TEXTURE_SIZE) {
         return false; // too small for atlas
     }
+
+    if (m_type == Fw::TextureAtlasType::MAP && paddedWidth * paddedHeight > MAX_MAP_TEXTURE_AREA)
+        return false;
 
     const int64_t atlasPixelArea = static_cast<int64_t>(size.width()) * size.height();
     const int64_t maxTextureArea = static_cast<int64_t>(atlasPixelArea * MAX_ATLAS_TEXTURE_COVERAGE);
@@ -143,8 +164,9 @@ void TextureAtlas::addTexture(const TexturePtr& texture) {
 
     auto bestRegion = findBestRegion(paddedWidth, paddedHeight, grid, texture->isSmooth());
     if (!bestRegion) {
-        createNewLayer(texture->isSmooth());
-        return addTexture(texture);
+        // drawn from its own picture this time: there is room after the flush
+        filterGroup.full = true;
+        return;
     }
 
     const FreeRegion region = splitRegion(*bestRegion, paddedWidth, paddedHeight, grid, texture->isSmooth());
@@ -165,25 +187,85 @@ void TextureAtlas::addTexture(const TexturePtr& texture) {
     m_texturesCached.emplace(textureId, std::move(regionInfo));
 }
 
-void TextureAtlas::createNewLayer(bool smooth) {
+static std::unique_ptr<FrameBuffer> createLayerFrameBuffer(const Size& size, const bool smooth) {
     auto fbo = std::make_unique<FrameBuffer>();
     fbo->setAutoClear(false);
     fbo->setAutoResetState(true);
     fbo->setSmooth(smooth);
-    const Size size = layerSize(smooth);
     fbo->resize(size);
+    return fbo;
+}
 
-    FreeRegion newRegion = { 0, 0, size.width(), size.height(), static_cast<int>(m_filterGroups[smooth].layers.size()) };
+void TextureAtlas::createNewLayer(bool smooth) {
+    auto& layers = m_filterGroups[smooth].layers;
+    const Size most = layerSize(smooth);
+    const Size size = { std::min<int>(most.width(), FIRST_LAYER_SIZE), std::min<int>(most.height(), FIRST_LAYER_SIZE) };
 
-    m_filterGroups[smooth].layers.emplace_back(std::move(fbo));
-    m_filterGroups[smooth].freeRegions.insert(newRegion);
-    m_filterGroups[smooth].freeRegionsBySize[size.width() * size.height()].insert(newRegion);
+    addFreeRegion({ 0, 0, size.width(), size.height(), static_cast<int>(layers.size()) }, smooth);
+    layers.emplace_back(createLayerFrameBuffer(size, smooth), size);
+}
+
+void TextureAtlas::makeRoom(bool smooth) {
+    auto& group = m_filterGroups[smooth];
+    group.full = false;
+
+    // only the last one can still grow
+    const Size most = layerSize(smooth);
+    if (group.layers.empty() || group.layers.back().size.width() >= most.width() || group.layers.back().size.height() >= most.height()) {
+        createNewLayer(smooth);
+        return;
+    }
+
+    auto& layer = group.layers.back();
+    const int index = group.layers.size() - 1;
+    const Size old = layer.size;
+    const Size size = { std::min<int>(most.width(), old.width() * 2), std::min<int>(most.height(), old.height() * 2) };
+    auto larger = createLayerFrameBuffer(size, smooth);
+    const auto& oldTexture = layer.framebuffer->getTexture();
+    const auto& newTexture = larger->getTexture();
+
+    // what it had goes to the same corner, so nothing in it changes place (the
+    // first line of a picture is the last one for OpenGL)
+    layer.framebuffer->bind();
+    glBindTexture(GL_TEXTURE_2D, newTexture->getId());
+    glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, size.height() - old.height(), 0, 0, old.width(), old.height());
+    layer.framebuffer->release();
+
+    const auto move = [&](const std::unique_ptr<AtlasRegion>& region) {
+        if (region->atlas == oldTexture.get())
+            region->atlas = newTexture.get();
+    };
+    for (const auto& [id, region] : m_texturesCached)
+        move(region);
+    for (const auto& [areaSize, regions] : group.inactiveTextures)
+        for (const auto& region : regions)
+            move(region);
+
+    if (size.width() > old.width())
+        addFreeRegion({ old.width(), 0, size.width() - old.width(), old.height(), index }, smooth);
+    if (size.height() > old.height())
+        addFreeRegion({ 0, old.height(), size.width(), size.height() - old.height(), index }, smooth);
+
+    m_oldLayers.emplace_back(std::move(layer.framebuffer), Timer{});
+    layer.framebuffer = std::move(larger);
+    layer.size = size;
 }
 
 void TextureAtlas::flush() {
     static CoordsBuffer buffer;
+
+    if (!m_oldLayers.empty()) {
+        std::erase_if(m_oldLayers, [](const OldLayer& layer) { return layer.since.ticksElapsed() > OLD_LAYER_MS; });
+    }
+
     for (auto i = -1; ++i < AtlasFilter::ATLAS_FILTER_COUNT;) {
         auto& group = m_filterGroups[i];
+
+        if (group.full) {
+            makeRoom(i == AtlasFilter::ATLAS_FILTER_LINEAR);
+            // (textures were bound behind the painter's back)
+            g_painter->resetTexture();
+        }
 
         const int pad = i == AtlasFilter::ATLAS_FILTER_LINEAR ? SMOOTH_PADDING : 0;
 
@@ -232,11 +314,14 @@ std::string TextureAtlas::getStats() const
     for (int i = 0; i < ATLAS_FILTER_COUNT; ++i) {
         const auto& group = m_filterGroups[i];
         size_t textures = 0;
+        size_t pixels = 0;
         for (const auto& layer : group.layers) {
             textures += layer.textures.size();
+            pixels += layer.size.area();
         }
         ss << " | " << (i == ATLAS_FILTER_LINEAR ? "linear" : "nearest")
             << ":layers=" << group.layers.size()
+            << " video=" << (pixels * 4 >> 20) << "MB"
             << " textures=" << textures
             << " free=" << group.freeRegions.size()
             << " inactive=" << group.inactiveTextures.size();
