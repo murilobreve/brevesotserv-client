@@ -11,3 +11,4 @@ data/things/1525/** binary
 data/sounds/1525/** binary
 # vcpkg's own port, byte for byte: git apply wants its patches with LF
 overlay-ports/angle/** -text
+overlay-ports/openal-soft/** -text
