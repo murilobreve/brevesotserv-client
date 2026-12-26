@@ -99,12 +99,13 @@ data/images/mythos/gem_pearl.png
 data/images/mythos/gem_sapphire.png
 data/images/mythos/fold_open.png
 data/images/mythos/menu_head.png
+data/images/mythos/menu_tiles.png
 data/images/mythos/toggle_off.png
 data/images/mythos/toggle_on.png
 data/images/mythos/atlas/autocast24.png
 data/images/mythos/atlas/bot24.png
 data/images/mythos/atlas/hunts24.png
-data/images/mythos/atlas/rarity24.png
+data/images/mythos/atlas/market24.png
 data/images/mythos/atlas/tasks24.png
 data/images/options/button_empty.png
 data/images/topbuttons/button_mute_up.png
@@ -197,8 +198,10 @@ data/images/mythos/foot_outfit.png
 data/images/mythos/foot_screen.png
 data/images/mythos/foot_wiki.png
 data/images/mythos/menu_hint.png
-data/images/mythos/menu_top.png
+data/images/mythos/menu_bar.png
 data/images/mythos/menu_vip.png
+data/images/mythos/menu_well.png
+data/images/mythos/menu_window.png
 data/images/mythos/switch_off.png
 data/images/mythos/switch_on.png
 data/images/options/ButtonBossSlot.png

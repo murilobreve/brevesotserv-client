@@ -57,7 +57,7 @@ local FEATURES = {
     { id = 'tasks', label = 'Free Task', icon = 'tasks', inside = 'trail',
       since = 16,
       news = 'You pick the monster and the difficulty: Normal, Hard or Insane. On the way you choose bonuses, and a boss with prizes waits at the end.' },
-    { id = 'rarity', main = true, tile = true, short = 'Market', label = 'Market of rarities', icon = 'rarity',
+    { id = 'rarity', main = true, tile = true, short = 'Market', label = 'Market of rarities', icon = 'market',
       tip = 'Buy and sell rare items for gold.',
       news = 'Buy and sell the rarity items that drop from monsters, paid with the gold in your bank.' },
 
@@ -162,7 +162,7 @@ local refreshHubs
 local placeCallout, closeCallout -- the chip over the map (point)
 
 local MENU_PADDING, ROW_HEIGHT, ROW_GAP = 8, 44, 2 -- (brevespanel.otui)
-local HEAD_HEIGHT, CELL_WIDTH, CELL_HEIGHT, COLUMNS, FOOT_HEIGHT, VIP_HEIGHT = 22, 74, 58, 4, 45, 28
+local HEAD_HEIGHT, CELL_WIDTH, CELL_HEIGHT, COLUMNS, FOOT_HEIGHT, VIP_HEIGHT = 30, 74, 58, 4, 40, 25
 -- a phone on its side (610x274 there): the rows and the grid side by side,
 -- and the button over the right column, whose foot is out of the screen
 local SIDE_ROWS, SIDE_GAP, SHORT_COLUMN = 216, 8, 390
@@ -345,6 +345,21 @@ local function menuShows()
     return menu ~= nil and menu:isVisible()
 end
 
+-- three to a line, the one in the middle wider: it has the longest names
+local TILE_LEFT, TILE_WIDTH, TILE_HEIGHT = { 2, 52, 108 }, { 50, 56, 50 }, 40
+local function placeTiles()
+    local at = 0
+    for _, tile in ipairs(holder.block.tiles:getChildren()) do
+        if tile:isExplicitlyVisible() then
+            local column = at % 3 + 1
+            tile:setMarginLeft(TILE_LEFT[column])
+            tile:setMarginTop(2 + math.floor(at / 3) * TILE_HEIGHT)
+            tile:setWidth(TILE_WIDTH[column])
+            at = at + 1
+        end
+    end
+end
+
 -- the tiles: which of them show, the points of the bot and its auto cast, and
 -- on the three dots how many of the menu's things have something waiting
 local function styleTiles(waits)
@@ -360,6 +375,9 @@ local function styleTiles(waits)
             tile.state:setOn(states[id] ~= nil and states[id].text == 'ON')
             setTip(tile, usable(id) and '' or entryTooltip(id)) -- (else it would lie over the names)
         end
+    end
+    if holder then
+        placeTiles()
     end
 end
 
@@ -416,7 +434,7 @@ local function arrangeMenu()
         entry:setHeight(rows and row or 0)
         entry:setVisible(rows)
     end
-    menu.foot:getLayout():setCellSize({ width = wide, height = FOOT_HEIGHT - 9 })
+    menu.foot:getLayout():setCellSize({ width = wide, height = FOOT_HEIGHT - 4 })
     menu.more:getLayout():setCellSize({ width = wide, height = cell })
     for _, entry in ipairs(menu.more:getChildren()) do
         entry.icon:setMarginTop(math.max(1, cell - 54))
@@ -426,14 +444,15 @@ local function arrangeMenu()
         side = on
         if on then
             anchor(menu.main, { { AnchorTop, 'sky', AnchorBottom }, { AnchorLeft, 'parent', AnchorLeft } })
-            anchor(menu.more, { { AnchorTop, 'sky', AnchorBottom }, { AnchorLeft, 'main', AnchorRight }, { AnchorRight, 'parent', AnchorRight } })
-            anchor(menu.vip, { { AnchorBottom, 'parent', AnchorBottom }, { AnchorLeft, 'main', AnchorLeft }, { AnchorRight, 'main', AnchorRight } })
+            anchor(menu.more, { { AnchorTop, 'main', AnchorTop }, { AnchorLeft, 'main', AnchorRight }, { AnchorRight, 'parent', AnchorRight } })
+            anchor(menu.vip, { { AnchorBottom, 'parent', AnchorBottom }, { AnchorHorizontalCenter, 'main', AnchorHorizontalCenter } })
         else
             anchor(menu.main, { { AnchorTop, 'sky', AnchorBottom }, { AnchorLeft, 'parent', AnchorLeft }, { AnchorRight, 'parent', AnchorRight } })
             anchor(menu.more, { { AnchorTop, 'main', AnchorBottom }, { AnchorLeft, 'parent', AnchorLeft }, { AnchorRight, 'parent', AnchorRight } })
-            anchor(menu.vip, { { AnchorBottom, 'parent', AnchorBottom }, { AnchorLeft, 'parent', AnchorLeft }, { AnchorRight, 'parent', AnchorRight } })
+            anchor(menu.vip, { { AnchorBottom, 'parent', AnchorBottom }, { AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter } })
         end
         menu.more:setMarginLeft(on and SIDE_GAP or 0)
+        menu.more:setMarginTop(on and 0 or 1)
     end
     if on then
         menu.main:setWidth(SIDE_ROWS)
@@ -584,7 +603,7 @@ local function makeTiles()
             tile:setId(id)
             tile.icon:setImageSource(ART .. feature.icon .. TILE_ICON)
             -- (the picture makes room for the switch beside it)
-            tile.icon:setMarginRight(feature.switch and 12 or 0)
+            tile.icon:setMarginRight(feature.switch and 7 or 0)
             tile.title:setText(tr(feature.short or feature.label))
             tile.onClick = function()
                 used()
@@ -1124,10 +1143,10 @@ function placeButton()
     holder.block:setVisible(picture ~= nil)
     if not picture then
         holder.button:setMarginTop(top and 4 or 5)
-        holder.panelHeight = top and 34 or 36
+        holder.panelHeight = top and 30 or 32
     else
         holder.button:setMarginTop(3)
-        holder.panelHeight = 3 + 27 + 41 + 1 + 41 + 2
+        holder.panelHeight = 3 + 24 + 84 + 3
     end
     -- (a window with no room for the tiles has nothing to fold)
     holder.button.fold:setVisible(rootWidget:getHeight() >= TILES_FROM)

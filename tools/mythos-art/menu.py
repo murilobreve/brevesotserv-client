@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The small pieces of the Menu Mythos (modules/game_brevespanel): the strips with
-the black hole, the switches, the glyphs of the menu's foot, the market's stall
-and the light of the VIP's button.
+"""The small pieces of the Menu Mythos (modules/game_brevespanel), cut from the
+client's own stone: the button with the black hole, the places sunk into the
+panel, the menu's window, the switches, the glyphs of its foot.
 
     python3 tools/mythos-art/menu.py        # writes data/images/mythos/*.png
 """
@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'data', 'images', 'mythos')
 
 
-def toggle(on, w=20, h=10, up=8):
+def toggle(on, w=16, h=9, up=8):
     """The bot's switch: green with its knob at the right, or grey."""
     im = Image.new('RGBA', (w * up, h * up))
     d = ImageDraw.Draw(im)
@@ -23,7 +23,7 @@ def toggle(on, w=20, h=10, up=8):
     return im.resize((w, h), Image.LANCZOS)
 
 
-def glyph(name, color=(190, 196, 203), up=16):
+def glyph(name, color=(208, 210, 213), up=16):
     """A flat 16 px picture of one colour, drawn large and brought down."""
     im = Image.new('L', (16 * up, 16 * up))
     d = ImageDraw.Draw(im)
@@ -59,86 +59,101 @@ def glyph(name, color=(190, 196, 203), up=16):
     return out.resize((16, 16), Image.BOX)
 
 
-def gem_stall(size):
-    """The market's stall with a crystal before it: what it sells is rare."""
-    atlas = os.path.join(OUT, 'atlas')
-    im = Image.open(os.path.join(atlas, 'market%d.png' % size)).convert('RGBA')
-    gem = Image.open(os.path.join(atlas, 'bonuses%d.png' % (24 if size == 40 else 16))).convert('RGBA')
-    gem = gem.crop(gem.getbbox())
-    # (amber, not the violet of My bonuses' own crystals)
-    h, s, v = gem.convert('RGB').convert('HSV').split()
-    amber = Image.merge('HSV', (h.point(lambda _: 26), s.point(lambda c: min(255, round(c * 1.25))), v.point(lambda c: min(255, round(c * 1.08))))).convert('RGB')
-    amber.putalpha(gem.getchannel('A'))
-    gem = amber
-    at = (size - gem.width, size - gem.height)
-    # (a dark rim parts it from the stall)
-    rim = Image.new('RGBA', im.size)
-    dark = Image.new('RGBA', gem.size, (20, 14, 30, 255))
-    dark.putalpha(gem.getchannel('A'))
-    for dx, dy in ((-1, 0), (0, -1), (-1, -1), (1, 0), (0, 1)):
-        layer = Image.new('RGBA', im.size)
-        layer.paste(dark, (at[0] + dx, at[1] + dy))
-        rim.alpha_composite(layer)
-    im.alpha_composite(rim)
-    layer = Image.new('RGBA', im.size)
-    layer.paste(gem, at)
-    im.alpha_composite(layer)
+GREY, VIOLET, GOLD = (1, 1, 1), (.74, .56, 1.24), (1.50, 1.02, .40)
+
+
+def stone(w, h, tint=GREY, light=1, at=(0, 0)):
+    """The client's own stone, coloured the way the Store's button is."""
+    tile = Image.open(os.path.join(OUT, '..', 'ui', 'background.png')).convert('L')
+    im = Image.new('RGB', (w, h))
+    im.putdata([tuple(min(255, round(tile.getpixel(((x + at[0]) % tile.width, (y + at[1]) % tile.height)) * light * c)) for c in tint)
+                for y in range(h) for x in range(w)])
     return im
 
 
-PANEL = (24, 22, 32)  # brevespanel.otui: #181620
+def edge(im, box, tint, first, last):
+    """One pixel round the box: `first` at its top and left, `last` at its
+    bottom and right (greys, before the tint)."""
+    x0, y0, x1, y1 = box
+    a, b = (tuple(min(255, round(g * c)) for c in tint) for g in (first, last))
+    for x in range(x0, x1 + 1):
+        im.putpixel((x, y0), a)
+        im.putpixel((x, y1), b)
+    for y in range(y0, y1 + 1):
+        im.putpixel((x0, y), a)
+        im.putpixel((x1, y), b)
+    im.putpixel((x1, y0), tuple((p + q) // 2 for p, q in zip(a, b)))
+    im.putpixel((x0, y1), tuple((p + q) // 2 for p, q in zip(a, b)))
 
 
-def space(w, h, cx, cy, r, orbits, line=(184, 160, 255), up=4, light=1):
-    """A strip of the universe of the hunts: its black hole (a dark disc in a
-    white ring, the violet light around it) and the orbits, which fade into
-    the panel's colour at the foot."""
-    W, H = w * up, h * up
-    im = Image.new('RGB', (W, H))
+def well(w, h, at=(0, 0)):
+    """Sunk into the panel, like a place of the inventory."""
+    im = stone(w, h, light=.56, at=at)
+    edge(im, (0, 0, w - 1, h - 1), GREY, 16, 116)
+    return im
+
+
+def fade(im, last=.72, over=90):
+    """Its light goes out from the black hole at the left. (The rest is even:
+    the client repeats it in a wider menu.)"""
     px = im.load()
-    for y in range(H):
-        for x in range(W):
-            X, Y = (x + .5) / up, (y + .5) / up
-            # (the last of the strip is the panel's own colour)
-            fade = min(1, max(0, (h - Y) / (h * .75)))
-            fade = fade * fade * (3 - 2 * fade)
-            base = [p + (q - p) * fade for p, q in zip(PANEL, (15, 11, 30))]
-            d = math.hypot(X - cx, Y - cy)
-            glow = (1.0 * math.exp(-max(0, d - r) / (r * .6)) + .45 * math.exp(-max(0, d - r) / (r * 4))) * ((.35 + .65 * fade) if light == 1 else light * fade)
-            base = [b + (c - b) * min(1, glow * .8) for b, c in zip(base, (124, 72, 226))]
-            for a in orbits:
-                e = math.hypot((X - cx) / a, (Y - cy) / (a * .46))
-                one = math.exp(-(((e - 1) * a * .6) / .42) ** 2) * .5 * fade
-                base = [b + (c - b) * one for b, c in zip(base, line)]
-            if light == 1:
-                ring = math.exp(-((d - r) / .95) ** 2) + (.35 * math.exp(-(d - r) / 1.6) if d > r else 0)
-                if d < r:
-                    base = [5, 4, 10]
-                base = [b + (c - b) * min(1, ring * 1.1) for b, c in zip(base, (250, 244, 255))]
-            px[x, y] = tuple(round(b) for b in base)
-    return im.resize((w, h), Image.LANCZOS)
+    for x in range(im.width):
+        k = max(last, 1 - (1 - last) * x / over)
+        for y in range(im.height):
+            px[x, y] = tuple(round(c * k) for c in px[x, y])
+    return im
 
 
-def shine(w=296, h=24, gold=(233, 178, 84)):
-    """The light behind the VIP's name."""
-    im = Image.new('RGBA', (w, h))
-    px = im.load()
-    for y in range(h):
-        for x in range(w):
-            u, v = abs(x - (w - 1) / 2) / (w / 2), y / h
-            px[x, y] = gold + (round(20 + 78 * math.exp(-(u / .45) ** 2) * (1 - .5 * v)),)
+def raised(w, h, tint=GREY, light=1):
+    """Standing out of the panel, like the Store's button."""
+    im = stone(w, h, tint, light)
+    edge(im, (0, 0, w - 1, h - 1), tint, 114 * light, 40 * light)
+    return im
+
+
+def hole(im, cx, cy, r, up=4):
+    """The black hole of the hunts' universe: a dark disc in a white ring, and
+    its violet light on the stone round it."""
+    W, H = im.width * up, im.height * up
+    big = im.resize((W, H), Image.NEAREST)
+    px = big.load()
+    for y in range(up, H - up):
+        for x in range(up, W - up):
+            d = math.hypot((x + .5) / up - cx, (y + .5) / up - cy)
+            out = max(0, d - r)
+            glow = .8 * math.exp(-out / (r * .6)) + .4 * math.exp(-out / (r * 3))
+            for a in (16, 26, 40):  # the orbits
+                e = math.hypot(((x + .5) / up - cx) / a, ((y + .5) / up - cy) / (a * .46))
+                glow += .55 * math.exp(-((e - 1) * a * .9) ** 2) * (1 - a / 60) if out > 0 else 0
+            base = [b + (c - b) * min(1, glow) for b, c in zip(px[x, y], (166, 116, 255))]
+            if d < r:
+                base = [5, 4, 10]
+            ring = min(1, 1.1 * math.exp(-((d - r) / .8) ** 2))
+            px[x, y] = tuple(round(b + (c - b) * ring) for b, c in zip(base, (250, 244, 255)))
+    return big.resize(im.size, Image.LANCZOS)
+
+
+def window(w=312, h=330):
+    """The frame of the client's own windows."""
+    im = stone(w, h)
+    edge(im, (0, 0, w - 1, h - 1), GREY, 118, 40)
+    edge(im, (1, 1, w - 2, h - 2), GREY, 112, 48)
     return im
 
 
 if __name__ == '__main__':
-    # (the menu opens at the left of the block: the same hole lights both, and
-    # its orbits go on from one into the other)
-    space(170, 26, 21, 13, 8, (18, 29, 43, 62, 87, 118)).save(os.path.join(OUT, 'menu_head.png'))
-    space(312, 26, 312 + 5 + 21, 13, 8, (43, 62, 87, 118, 156, 200, 250, 306), light=.99).save(os.path.join(OUT, 'menu_top.png'))
-    for size in (24, 32, 40):
-        gem_stall(size).save(os.path.join(OUT, 'atlas', 'rarity%d.png' % size))
-    shine().save(os.path.join(OUT, 'menu_vip.png'))
-    toggle(True).save(os.path.join(OUT, 'toggle_on.png'))
-    toggle(False).save(os.path.join(OUT, 'toggle_off.png'))
+    pieces = {
+        'menu_head': hole(fade(raised(160, 22, VIOLET)), 17, 11, 7),
+        'menu_window': window(),
+        'menu_tiles': well(160, 84),
+        'menu_well': well(296, 176, (31, 17)),
+        'menu_stone': raised(160, 22),
+        'menu_vip': raised(150, 22, GOLD, .7),
+        'menu_bar': hole(fade(raised(296, 22, VIOLET)), 17, 11, 7),
+        'toggle_on': toggle(True),
+        'toggle_off': toggle(False),
+    }
+    for name, picture in pieces.items():
+        picture.save(os.path.join(OUT, name + '.png'))
     for name in ('outfit', 'wiki', 'interface', 'screen'):
         glyph(name).save(os.path.join(OUT, 'foot_%s.png' % name))
