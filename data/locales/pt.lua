@@ -2130,6 +2130,7 @@ locale = {
     ["Where look, loot and warning messages show on the game screen."] = "Onde aparecem as mensagens de look, loot e avisos na tela do jogo.",
     ["Top"] = "Topo",
     ["No grey bars on the sides: the map zooms in until it fills the width and shows a little less on top and bottom. Ctrl+. switches too."] = "Sem as faixas cinzas dos lados: o mapa aumenta até ocupar a largura e mostra um pouco menos em cima e embaixo. Ctrl+. também alterna.",
+    ["The chat stays open with typing off. To shrink it again: Options."] = "O chat fica aberto mesmo desligado. Para voltar a encolher: Opções.",
     ["Shrink the chat when it is off"] = "Encolher o chat quando ele está desligado",
     ["With the chat off (walking with WASD), only the chat tabs stay and the map gets the space."] = "Com o chat desligado (andando com WASD), ficam só as abas do chat e o mapa ganha o espaço.",
     ["Hide"] = "Esconder",
