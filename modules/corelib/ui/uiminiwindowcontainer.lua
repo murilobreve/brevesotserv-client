@@ -52,6 +52,17 @@ local function foldOrder(children)
     return order
 end
 
+-- of the open ones, the last to fold
+local function lastOpen(children)
+    local order = foldOrder(children)
+    for i = #order, 1, -1 do
+        local child = order[i].window
+        if child:isVisible() and not child.minimized then
+            return child
+        end
+    end
+end
+
 -- the height a folded window needs at least to open again
 local function heightToOpen(child)
     local height = child:getSettings('height') or child.maximizedHeight or child:getMinimumHeight()
@@ -73,7 +84,7 @@ function UIMiniWindowContainer:fitAll(noRemoveChild, opened)
     end
 
     -- folding a window changes its height, and that asks for this again
-    if self.ignoreFillAll or self.fitting then
+    if self.ignoreFillAll or self.fitting or self.restoring then
         return
     end
 
@@ -81,16 +92,10 @@ function UIMiniWindowContainer:fitAll(noRemoveChild, opened)
         self.asked, self.askedHeight = noRemoveChild, self:getHeight()
     end
 
-    -- for no window in particular the backpack stays open
+    -- for no window in particular the last to fold stays open
+    noRemoveChild = noRemoveChild or lastOpen(self:getChildren())
     if not noRemoveChild then
-        for _, child in ipairs(self:getChildren()) do
-            if child:isVisible() and not (noRemoveChild and isBag(noRemoveChild)) then
-                noRemoveChild = child
-            end
-        end
-        if not noRemoveChild then
-            return
-        end
+        return
     end
 
     local sumHeight = 0
@@ -106,7 +111,8 @@ function UIMiniWindowContainer:fitAll(noRemoveChild, opened)
         return
     end
 
-    -- try to resize noRemoveChild: now, and again with the others out of its way
+    -- try to resize noRemoveChild: now, and again after each one that made room
+    -- (a bag that opens gets shorter before the battle list folds for it)
     local function resize()
         local maximumHeight = selfHeight - (sumHeight - noRemoveChild:getHeight())
         if sumHeight > selfHeight and noRemoveChild:isResizeable()
@@ -135,9 +141,9 @@ function UIMiniWindowContainer:fitAll(noRemoveChild, opened)
             pcall(child.minimize, child, true)
             self.fitting = nil
             child.foldedToFit = true
+            resize()
         end
     end
-    resize()
 
     if not opened then
         return
@@ -169,12 +175,39 @@ function UIMiniWindowContainer:fitAll(noRemoveChild, opened)
     end
 end
 
+-- At the login the windows are set up one at a time. Making room for each of
+-- them folded others for windows that were closed a moment later, and the last
+-- one set up stayed open, not the last one asked for: Battle came back as a
+-- title bar. The column waits until all are there (settle), and then makes room
+-- once.
+function UIMiniWindowContainer:restore()
+    self.restoring = true
+    self:onLayoutUpdate()
+end
+
+local function restoreNow(self)
+    self.restoring = nil
+    self:order()
+    self.fitting = true
+    for _, child in ipairs(self:getChildren()) do
+        if child.foldedToFit and child:isVisible() then
+            pcall(child.maximize, child, true)
+        end
+    end
+    self.fitting = nil
+    self:fitAll(lastOpen(self:getChildren()), true)
+end
+
 -- After any change in the column (a window closed, folded, filled; the
 -- browser's window made taller or shorter): what no longer fits folds, and
 -- what had folded for lack of room opens again if there is some now, the last
 -- to fold first. Without this they all stayed title bars from the login on.
 local function settle(self)
     if self.ignoreFillAll or not g_game.isOnline() or not self:isVisible() then
+        return
+    end
+    if self.restoring then
+        restoreNow(self)
         return
     end
 
