@@ -118,7 +118,8 @@ local BROKEN = resets('Usar um deles', 'Using one of them')
 -- what does not break it (his first question)
 local ALLOWED = { 'free', '', 'Pode: runa e magia de cura', 'Allowed: healing runes and spells' }
 -- a vow: what ten points of Fervor give (the large number), and what each does
-local EACHFERVOR = { 'fervor', 'Com o [Fervor] cheio (10)', 'At full [Fervor] (10)' }
+-- (and how it fills, at the right: words.lua's)
+local EACHFERVOR = { 'fervor', 'Com o [Fervor] cheio (10)', 'At full [Fervor] (10)', { '+1 em 3 s', '+1 in 3 s' } }
 -- (`same`: the line over it already says how much each point is)
 local function vowed(line, n, same)
     line[2] = '$' .. n .. '*10'
@@ -477,7 +478,7 @@ C['knight/M1'] = {
 }
 C['knight/J1'] = {
     play = oath('noshield', 1),
-    { { 'fervor', 'Com o [Fervor] cheio ($3)', 'At full [Fervor] ($3)' }, vowed(dmg('$1'), 1), vowed({ 'basic', '$2', 'no ataque básico', 'on basic attacks' }, 2, true) },
+    { { 'fervor', 'Com o [Fervor] cheio ($3)', 'At full [Fervor] ($3)', { '+1 em 3 s', '+1 in 3 s' } }, vowed(dmg('$1'), 1), vowed({ 'basic', '$2', 'no ataque básico', 'on basic attacks' }, 2, true) },
     rule = { 'noshield', 'Sem escudo: usar um zera o [Fervor]', 'No shield: using one resets your [Fervor]' },
 }
 C['knight/G1'] = {
@@ -1881,7 +1882,15 @@ C['sorcerer/C4'] = {
         s:throw(me, foe, 'energy', 'energy')
         s:drain(foe, 0.7)
         s:wait(300)
-        s:paint(s:around(3, 1, 2), S.ENERGY, '20')
+        -- (it does not touch him: his square is not painted)
+        local floor = {}
+        for _, at in ipairs(s:around(3, 1, 2)) do
+            if at[1] ~= 1 or at[2] ~= 1 then
+                table.insert(floor, at)
+            end
+        end
+        s:paint(floor, S.ENERGY, '20')
+        s:fx(foe, 'sky')
         s:fx(b, 'sky')
         s:fx(b, 'thunder')
         s:fx(foe, 'thunder')
@@ -2028,7 +2037,7 @@ C['fortuna/G3'] = {
         { 'omen2', '+6%', 'dano, [alvo único]', '[single-target]', 'Lobo', 'Wolf' },
         { 'omen3', '+6%', 'dano em área', 'area damage', 'Matilha', 'Pack' },
         { 'omen4', '-3%', 'dano recebido', 'damage taken', 'Casco', 'Shell' },
-        { 'omen5', '+10%', 'cura, 3% na hora', 'healing, 3% now', 'Fonte', 'Spring' },
+        { 'omen5', '+10%', 'cura, 3% da vida', 'healing, 3% life', 'Fonte', 'Spring' },
         { 'omen6', '+4%', '-2% recebido', '-2% taken', 'Sol', 'Sun', tail = { 'dano', 'dealt' } },
     },
     play = function(s, v)

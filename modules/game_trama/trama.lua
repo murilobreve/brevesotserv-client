@@ -561,7 +561,7 @@ local function clickState(kind, id)
     local big = kind == 'cell' and board.cells[id].kind == 'grande'
     local sub = big and T('(com eles)', '(with them)') or nil
     if #way > left then
-        return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = #way - left == 1 and T('falta 1 para ligar', '1 point short') or T('faltam %d para ligar', '%d points short', #way - left), noteColour = '#ffb27c' }
+        return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = #way - left == 1 and T('falta 1 ponto', '1 point short') or T('faltam %d pontos', '%d points short', #way - left), noteColour = '#ffb27c' }
     end
     local gains = kind == 'cell' and #gainsOf(way) or 1
     return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = gains > 1 and T('Clique liga %d bônus', 'Click turns on %d', gains) or T('Clique para ligar', 'Click to turn on'), noteColour = '#7ce07c' }
@@ -725,7 +725,8 @@ local function cellSpec(cell)
                 block.when.text = each[2] and T('Por vizinho, %s e %s', 'Per neighbour, %s and %s', each[1], each[2]) or T('%s, %s cada', '%s, %s each', block.when.text, each[1])
                 block.when.wait, block.when.waitColour = T('%d de %d', '%d of %d', n, most), n > 0 and '#7ce07c' or '#ffb27c'
                 if n == 0 and own[1] then
-                    own[1].text = own[1].text .. T(', com os %d', ', with all %d', most)
+                    -- (who they are, where their line is not the one over it)
+                    own[1].text = own[1].text .. (block[1] and T(', com os %d', ', with all %d', most) or T(', com %d vizinhos', ', with %d neighbours', most))
                 end
             end
         end

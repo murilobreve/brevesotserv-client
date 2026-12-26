@@ -81,6 +81,8 @@ local function row(what, x, y, w, h, base, icon)
 end
 
 -- (`icon`: which of them, where two say the same number)
+-- (a row lit, in its own colour)
+local LIT = { ['#b88cff26'] = '#b88cff58', ['#8a2a1a38'] = '#c0402a58' }
 local function lightRow(what, icon)
     if shown and shown.spec.idle then
         return -- (what gives nothing now is not lit)
@@ -102,7 +104,7 @@ local function lightRow(what, icon)
     end
     for _, each in ipairs(rows) do
         if not each.box:isDestroyed() then
-            each.box:setBackgroundColor(each == found and '#ffffff26' or each.base)
+            each.box:setBackgroundColor(each == found and (LIT[each.base] or '#ffffff26') or each.base)
         end
     end
 end
@@ -614,9 +616,8 @@ local function omens(y, list, say)
     local step, cells = IN / 2, {}
     for i, omen in ipairs(list) do
         local cx, cy = PAD + ((i - 1) % 2) * step, y + math.floor((i - 1) / 2) * 38
-        local box = plate(card, cx + ((i - 1) % 2), cy, step - 2, 36, '#ffffff0c')
-        box:setBorderWidth(1)
-        box:setBorderColor('#00000000')
+        -- (the bad one on the cost's red)
+        local box = plate(card, cx + ((i - 1) % 2), cy, step - 2, 36, omen[1] == 'omen1' and '#8a2a1a48' or '#ffffff0c')
         image(box, TramaScene.icon(omen[1]), 1, 2, 26)
         local x = 32 + word(box, 32, 4, say({ omen[5], omen[6] }), BODY, HEAD) + 6
         x = x + number(box, x, 2, omen[2], omen[1] == 'omen1' and BAD or '#ffffff') + 4
@@ -631,7 +632,8 @@ local function omens(y, list, say)
     shown.values.omen = function(n)
         for i, box in ipairs(cells) do
             if not box:isDestroyed() then
-                box:setBackgroundColor(i == n and '#ffffff30' or '#ffffff0c')
+                local bad = list[i][1] == 'omen1'
+                box:setBackgroundColor(i == n and (bad and '#c0402a70' or '#ffffff30') or bad and '#8a2a1a48' or '#ffffff0c')
             end
         end
     end
@@ -867,14 +869,16 @@ function K.show(spec, at)
         local left = low + room - spec.stage
         if at.dock and left > 0 and left < 100 then
             spec.gap = math.min(6, math.floor(left * 0.7 / parts))
-            spec.stage = spec.stage + math.min(28, left - spec.gap * parts)
+            spec.stage = spec.stage + math.min(56, left - spec.gap * parts)
         end
         TramaScene.setHeight(low)
         if spec.stage > low or spec.gap then
             return K.show(spec, at)
         end
     end
-    y = foot(y + 3, spec)
+    -- (a few pixels left under it: its foot stands on the panel's end)
+    local spare = at.dock and at.dock.height - (y + footHeight() + PAD) or 0
+    y = foot(y + 3 + (spare > 0 and spare < 46 and spare - 1 or 0), spec)
     -- (a low window: the words before the picture)
     if spec.play and y + PAD - 3 > rootWidget:getHeight() - 8 then
         spec.play = nil
