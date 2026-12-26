@@ -80,8 +80,87 @@
 #include "net/inputmessage.h"
 #include "net/outputmessage.h"
 
+#include <nlohmann/json.hpp>
+
+namespace
+{
+// Puts what a JSON text says on the Lua stack as it is read: tables, strings,
+// numbers and booleans, a null as nil (modules/corelib/json.lua). Anything it
+// does not take (an error, text that is not UTF-8, more than MAX_DEPTH tables
+// inside each other) is left to the reader in Lua, which tells the errors.
+class LuaJsonReader final : public nlohmann::json_sax<nlohmann::json>
+{
+public:
+    explicit LuaJsonReader(LuaInterface& lua) : m_lua(lua) {}
+
+    bool null() override { m_lua.pushNil(); return store(); }
+    bool boolean(const bool v) override { m_lua.pushBoolean(v); return store(); }
+    bool number_integer(const number_integer_t v) override { m_lua.pushNumber(static_cast<double>(v)); return store(); }
+    bool number_unsigned(const number_unsigned_t v) override { m_lua.pushNumber(static_cast<double>(v)); return store(); }
+    bool number_float(const number_float_t v, const string_t&) override { m_lua.pushNumber(v); return store(); }
+    bool string(string_t& v) override { m_lua.pushString(v); return store(); }
+    bool binary(binary_t&) override { return false; }
+    bool start_object(std::size_t) override { return open(-1); }
+    bool start_array(std::size_t) override { return open(0); }
+    bool key(string_t& v) override { m_lua.pushString(v); return true; }
+    bool end_object() override { return close(); }
+    bool end_array() override { return close(); }
+    bool parse_error(std::size_t, const std::string&, const nlohmann::detail::exception&) override { return false; }
+
+private:
+    // each takes two places of the 20 that Lua gives a function
+    static constexpr int MAX_DEPTH = 8;
+
+    bool open(const int count)
+    {
+        if (m_depth == MAX_DEPTH)
+            return false;
+        m_lua.newTable();
+        m_counts[m_depth++] = count;
+        return true;
+    }
+
+    bool close()
+    {
+        --m_depth;
+        return store();
+    }
+
+    // the value on top goes into the table under it (none: it is the answer)
+    bool store()
+    {
+        if (m_depth == 0)
+            return true;
+        if (auto& count = m_counts[m_depth - 1]; count >= 0)
+            m_lua.rawSeti(++count);
+        else
+            m_lua.rawSet();
+        return true;
+    }
+
+    LuaInterface& m_lua;
+    std::array<int, MAX_DEPTH> m_counts{}; // of an array: how many it has; -1: an object
+    int m_depth{ 0 };
+};
+}
+
 void Application::registerLuaFunctions()
 {
+    // true and the value, or false (see LuaJsonReader)
+    g_lua.registerGlobalFunction("readjson", [](LuaInterface* lua) -> int {
+        const auto& text = lua->toString(1);
+        while (lua->getTop() > 0)
+            lua->pop();
+        lua->pushBoolean(true);
+        LuaJsonReader reader(*lua);
+        if (nlohmann::json::sax_parse(text, &reader) && lua->getTop() == 2)
+            return 2;
+        while (lua->getTop() > 0)
+            lua->pop();
+        lua->pushBoolean(false);
+        return 1;
+    });
+
     // conversion globals
     g_lua.bindGlobalFunction("torect", [](const std::string_view v) { return stdext::from_string<Rect>(v); });
     g_lua.bindGlobalFunction("topoint", [](const std::string_view v) { return stdext::from_string<Point>(v); });
@@ -522,6 +601,7 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_shaders", "createShader", &ShaderManager::createShader, &g_shaders);
     g_lua.bindSingletonFunction("g_shaders", "createFragmentShader", &ShaderManager::createFragmentShader, &g_shaders);
     g_lua.bindSingletonFunction("g_shaders", "createFragmentShaderFromCode", &ShaderManager::createFragmentShaderFromCode, &g_shaders);
+    g_lua.bindSingletonFunction("g_shaders", "createFragmentShaderAside", &ShaderManager::createFragmentShaderAside, &g_shaders);
     g_lua.bindSingletonFunction("g_shaders", "aliasShader", &ShaderManager::aliasShader, &g_shaders);
     g_lua.bindSingletonFunction("g_shaders", "setupMapShader", &ShaderManager::setupMapShader, &g_shaders);
     g_lua.bindSingletonFunction("g_shaders", "setupTextShader", &ShaderManager::setupTextShader, &g_shaders);

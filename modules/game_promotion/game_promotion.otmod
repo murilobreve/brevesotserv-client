@@ -1,0 +1,9 @@
+Module
+  name: game_promotion
+  description: The promotion card - tells a level 20 character of !promotion, until promoted
+  author: Mythos
+  website: https://mythosot.com.br
+  sandboxed: true
+  scripts: [ promotion ]
+  @onLoad: init()
+  @onUnload: terminate()

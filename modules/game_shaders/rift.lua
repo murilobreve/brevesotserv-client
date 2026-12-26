@@ -52,11 +52,14 @@ local RISE = 650 -- ms
 local EMERGE = 950 -- ms, out of a wormhole: its light first, then he
 local LOST = 1600 -- ms: nobody stays unseen for longer, whatever the server does
 local CHECK = 300 -- ms between two looks at the size of the view, only in the hub
-local MAKING = 5000 -- ms: a shader not made by then is one this card cannot make
+local MAKING = 20000 -- ms: a shader not made by then is one this card cannot make
+local WAIT = 'Map - Rift wait' -- what is shown until then: night, not flat blue
 local PICTURES = 2.5 -- so many of them, and a new place is on the screen
--- the wormhole's floor (build_props.py): three large pictures, loaded in the
--- temple, or the first who goes in sees the place flat blue for a moment
-local FLOOR = { 60526, 60527, 60528 }
+-- the floor round the black hole (the large pictures and the city's pavement and
+-- grass) and the wormhole's (build_props.py), loaded in the temple, or the first
+-- who goes in sees the place flat blue for a moment
+local FLOOR = { 60505, 60506, 60509, 60510, 60518, 60529, 870, 4515, 103, 408, 60526, 60527, 60528 }
+local FLOOR_EVERY = 250 -- ms between two of them: who has just logged in has much to load
 
 local sources, event = {}, nil
 local asked = {} -- [name] = when, made or being made
@@ -74,6 +77,11 @@ local function placeOf(pos)
             return place
         end
     end
+end
+
+-- is this in one of them? (game_skillshot)
+function inHub(pos)
+    return placeOf(pos) ~= nil
 end
 
 local function near(pos, spot, reach)
@@ -106,6 +114,7 @@ local function shaderFor(map, place)
     if place.whole then
         name = string.format('%s %dx%d', name, after.width, after.height)
     end
+    local frame = name -- the place and the sizes: with another drawing of the same it is right too
     local define, kind = place.define or '', ''
     if type(define) == 'function' then
         define, kind = define()
@@ -113,14 +122,15 @@ local function shaderFor(map, place)
     end
     if not asked[name] then
         asked[name] = g_clock.millis()
-        g_shaders.createFragmentShaderFromCode(name, string.format('#define DIM vec2(%d.0, %d.0)\n#define AFTER vec2(%d.0, %d.0)\n#define HOLE vec2(%d.0, %d.0)\n#define SIDE %d.0\n%s%s',
-            size.width + 3, size.height + 3, after.width + 3, after.height + 3, place.x, place.y, mode == 2 and 64 or 32, mode == 1 and '#define CRISP\n' or '', define) .. source, false)
+        local create = g_shaders.createFragmentShaderAside or g_shaders.createFragmentShaderFromCode
+        create(name, string.format('#define DIM vec2(%d.0, %d.0)\n#define AFTER vec2(%d.0, %d.0)\n#define HOLE vec2(%d.0, %d.0)\n#define SIDE %d.0\n%s%s',
+            size.width + 3, size.height + 3, after.width + 3, after.height + 3, place.x, place.y, mode == 2 and 64 or 32, mode == 1 and '#define CRISP\n' or '', define) .. source)
         g_shaders.setupMapShader(name)
         if place.beyond then
             g_shaders.addMultiTexture(name, resolvepath(place.beyond))
         end
     end
-    return g_shaders.getShader(name) and name or nil, g_clock.millis() - asked[name] > MAKING
+    return g_shaders.getShader(name) and name or nil, g_clock.millis() - asked[name] > MAKING, frame
 end
 
 -- in the temple, before they are needed: one after the other, or the game would
@@ -148,21 +158,26 @@ local function loadFloor(map)
     end
     floorAsked = true
     for index, id in ipairs(FLOOR) do
-        local dot = g_ui.createWidget('UIItem', map)
-        dot:setVirtual(true)
-        dot:setPhantom(true)
-        dot:setFocusable(false)
-        dot:setSize({ width = 1, height = 1 })
-        dot:addAnchor(AnchorTop, 'parent', AnchorTop)
-        dot:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        dot:setMarginLeft(index)
-        dot:setItemId(id)
-        dot:setOpacity(0.05)
         scheduleEvent(function()
-            if not dot:isDestroyed() then
-                dot:destroy()
+            if map:isDestroyed() then
+                return
             end
-        end, 20000)
+            local dot = g_ui.createWidget('UIItem', map)
+            dot:setVirtual(true)
+            dot:setPhantom(true)
+            dot:setFocusable(false)
+            dot:setSize({ width = 1, height = 1 })
+            dot:addAnchor(AnchorTop, 'parent', AnchorTop)
+            dot:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            dot:setMarginLeft(index)
+            dot:setItemId(id)
+            dot:setOpacity(0.05)
+            scheduleEvent(function()
+                if not dot:isDestroyed() then
+                    dot:destroy()
+                end
+            end, 20000)
+        end, index * FLOOR_EVERY)
     end
 end
 
@@ -189,17 +204,30 @@ local function look(moved)
         return
     end
     if moved and current.name and current.place ~= place then
-        -- (from one of them to another: the picture is still the old place's, see onMove)
+        -- (from one of them to another: the picture is still the old place's, see onMove;
+        -- the new one's under the old shader would be flat blue)
+        if current.name ~= WAIT and g_shaders.getShader(WAIT) then
+            local old = current.place
+            clear(map)
+            map:setShader(WAIT, 0, 0)
+            current = { name = WAIT, place = old }
+        end
         event = scheduleEvent(function() look() end, math.max(40, math.min(CHECK, PICTURES * 1000 / math.max(1, g_app.getFps()))))
         return
     end
     current.place = place
-    local name, failed = shaderFor(map, place)
+    local name, failed, frame = shaderFor(map, place)
     -- (or another module took it off: the place would stay flat blue)
     if name and (name ~= current.name or not map:getShader()) then
         clear(map)
         map:setShader(name, 0, 0)
-        current = { name = name, place = place }
+        current = { name = name, place = place, frame = frame }
+    elseif not name and (current.frame ~= frame or not map:getShader()) and g_shaders.getShader(WAIT) then
+        if current.name ~= WAIT or not map:getShader() then
+            clear(map)
+            map:setShader(WAIT, 0, 0)
+        end
+        current = { name = WAIT, place = place, frame = frame }
     end
     event = scheduleEvent(function() look() end, (name or failed) and CHECK or 30)
 end

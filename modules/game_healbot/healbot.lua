@@ -107,7 +107,8 @@ local function defaults(player)
         return potion and potion.id or 0
     end
 
-    local config = { version = CONFIG_VERSION, spells = {}, potions = {}, friends = {} }
+    -- `repaired`: a config saved without it was never looked at (repair)
+    local config = { version = CONFIG_VERSION, repaired = true, spells = {}, potions = {}, friends = {} }
     for i = 1, SPELL_RULES do
         config.spells[i] = { on = false, spell = 0, stat = 'hp', below = 70 }
     end
@@ -282,6 +283,61 @@ local function sanitize(config, vocation)
     config.caster.current = math.max(1, math.min(#config.caster.presets, math.floor(tonumber(config.caster.current) or 1)))
 end
 
+-- Until 2026-12-26 a game left before the vocation was known had every spell
+-- and potion of the vocation written over with none, the boxes as they were
+-- (save() now waits for it). What tells it is the haste and the training at
+-- none, which always have one: the healing, the potions, the haste and the
+-- others get the ones a new character starts with. The caster's spells were
+-- the player's own choice and cannot be known: he is told, once.
+local toldLost = {}
+local function repair(config, fresh)
+    local support, own = config.support, fresh.support
+    if support.haste.spell ~= 0 or support.train.spell ~= 0 or own.haste.spell == 0 and own.train.spell == 0 then
+        return
+    end
+    for _, name in ipairs({ 'haste', 'shield', 'train' }) do
+        if support[name].spell == 0 then
+            support[name].spell = own[name].spell
+        end
+    end
+    -- the first of each kind that is on with nothing in it
+    local function fill(rules, field, defaults)
+        for _, default in ipairs(defaults) do
+            local has, empty
+            for _, rule in ipairs(rules) do
+                if rule.stat == default.stat then
+                    has = has or rule[field] ~= 0
+                    empty = empty or rule.on and rule[field] == 0 and rule
+                end
+            end
+            if not has and empty and default[field] ~= 0 then
+                empty[field] = default[field]
+            end
+        end
+    end
+    -- (a new character's first game, left as early: nothing was ever on)
+    local touched = false
+    for list, field in pairs({ spells = 'spell', potions = 'item' }) do
+        for _, rule in ipairs(config[list]) do
+            touched = touched or rule.on or rule[field] ~= 0
+        end
+    end
+    if not touched then
+        config.spells[1] = fresh.spells[1]
+        config.potions[1], config.potions[2] = fresh.potions[1], fresh.potions[2]
+    end
+    fill(config.spells, 'spell', { fresh.spells[1] })
+    fill(config.potions, 'item', { fresh.potions[1], fresh.potions[2] })
+    fill(config.friends, 'spell', { fresh.friends[1] })
+    for _, preset in ipairs(config.caster.presets) do
+        for _, rule in ipairs(preset.spells) do
+            if rule.on and rule.spell == 0 then
+                return true
+            end
+        end
+    end
+end
+
 local function load()
     local player = g_game.getLocalPlayer()
     if not player then
@@ -319,6 +375,14 @@ local function load()
         merge(cfg, saved)
         oldCaster()
         sanitize(cfg, HealData.vocation(player))
+        if saved.repaired == nil and HealData.vocation(player) ~= 0 and repair(cfg, defaults(player)) and not toldLost[characterKey()] then
+            toldLost[characterKey()] = true
+            scheduleEvent(function()
+                if g_game.isOnline() and modules.game_textmessage then
+                    modules.game_textmessage.displayGameMessage(tr('The attack spells of your auto cast were lost in an update: open the Heal Bot, Auto cast page, and choose them again.'))
+                end
+            end, 5000)
+        end
     elseif version == 3 then
         -- version 3 saved the anti idle off for everyone (its old default):
         -- it comes on once, and a player who turns it off keeps it off
@@ -356,6 +420,12 @@ local refreshNav
 
 local function save()
     if not cfg or characterKey() == '' then
+        return
+    end
+    -- the vocation is not known yet (the game was entered and closed again at
+    -- once, as when the server restarts): no spell passed sanitize, and this
+    -- would write empty rules over the player's own (2026-12-26)
+    if HealData.vocation(g_game.getLocalPlayer()) == 0 then
         return
     end
     local all = g_settings.getNode('healbot') or {}

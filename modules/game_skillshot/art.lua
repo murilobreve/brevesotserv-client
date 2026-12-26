@@ -119,16 +119,29 @@ end
 -- Every image drawn once, unseen, on `position`: the first draw of a texture
 -- sends it to the graphics card, which on a slow machine (a browser with no
 -- graphics acceleration) freezes the game for a second or two. Better at
--- login than in the middle of the first cast.
+-- login than in the middle of the first cast. One of them each time it is
+-- called, and false after the last: all at once stopped the game for a third of
+-- a second on a fast machine, just after entering.
+local toWarm
 function warmUpArt(position)
-    for _, set in ipairs(sets) do
-        for name, entry in pairs(set.entries) do
-            local placed = set.place(name, position, entry.duration or 1000)
-            if placed then
-                placed.effect:setOpacity(0.01)
+    if not toWarm then
+        toWarm = {}
+        for _, set in ipairs(sets) do
+            for name, entry in pairs(set.entries) do
+                toWarm[#toWarm + 1] = { set, name, entry }
             end
         end
     end
+    local one = table.remove(toWarm)
+    if not one then
+        toWarm = nil
+        return false
+    end
+    local placed = one[1].place(one[2], position, one[3].duration or 1000)
+    if placed then
+        placed.effect:setOpacity(0.01)
+    end
+    return true
 end
 
 function detachArt(placed)

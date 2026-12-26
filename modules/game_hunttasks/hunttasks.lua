@@ -1070,6 +1070,12 @@ local function pickRow(picker, row)
 end
 
 local function renderPicker(card, daily)
+    askChoices()
+    -- a hundred rows with their creatures: when the window shows (show()), not
+    -- in the middle of the game a few seconds after entering
+    if not window:isVisible() then
+        return
+    end
     local picker = card.picker
     card.run:setVisible(false)
     picker:setVisible(true)
@@ -1082,7 +1088,6 @@ local function renderPicker(card, daily)
     end
     picker.start.onClick = startPicked
 
-    askChoices()
     local all = choiceList()
     local list = picker.list
     local query = picker.search:getText():lower()
@@ -2847,6 +2852,9 @@ function show()
         toolbarButton:setOn(true)
     end
     updateSectionButtons()
+    if state then
+        renderDaily() -- (left undone while it was closed: renderPicker)
+    end
     startTick()
 end
 

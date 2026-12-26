@@ -15010,5 +15010,13 @@
     "firstspriteid": 1422481,
     "lastspriteid": 1422507,
     "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-dolls-ac21f14c2b4c618a.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1422508,
+    "lastspriteid": 1422512,
+    "area": 64
   }
 ]

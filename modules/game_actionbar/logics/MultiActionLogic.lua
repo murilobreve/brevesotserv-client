@@ -72,14 +72,6 @@ local function playerCanUseSpellLocal(spellData)
     return true
 end
 
-local function hasActiveSpellCooldown(spellId)
-    local cooldownData = spellCooldownCache[spellId]
-    if cooldownData and (cooldownData.startTime + cooldownData.exhaustion) > g_clock.millis() then
-        return true
-    end
-    return false
-end
-
 local function getSpellCooldownRemaining(spellId)
     local cooldownData = spellCooldownCache[spellId]
     if not cooldownData then
@@ -111,26 +103,6 @@ local function getSpellGroupCooldownRemaining(spellData)
         end
     end
     return maxRemaining > 0 and maxRemaining or 0
-end
-
-local function applySpellCooldownsToButton(button, spellData)
-    if not button or not spellData then
-        return
-    end
-
-    checkRemainSpellCooldown(button, spellData.id)
-    if not hasActiveSpellCooldown(spellData.id) then
-        local groupCooldownRemaining = getSpellGroupCooldownRemaining(spellData)
-        if groupCooldownRemaining > 0 then
-            updateCooldown(button, groupCooldownRemaining)
-            if button.cache.removeCooldownEvent then
-                removeEvent(button.cache.removeCooldownEvent)
-            end
-            button.cache.removeCooldownEvent = scheduleEvent(function()
-                removeCooldown(button)
-            end, groupCooldownRemaining)
-        end
-    end
 end
 
 -- /*=============================================
@@ -262,7 +234,7 @@ local function renderSlotOnWidget(widget, slotData, isMainButton)
             widget.cache.spellData = runeSpellData
             local groupIds = Spells.getGroupIds(runeSpellData)
             widget.cache.primaryGroup = groupIds and groupIds[1] or nil
-            applySpellCooldownsToButton(widget, runeSpellData)
+            showSpellWait(widget, runeSpellData)
         end
     elseif slotData["chatText"] then
         local spellData, param = Spells.getSpellDataByParamWords(slotData["chatText"]:lower())
@@ -295,7 +267,7 @@ local function renderSlotOnWidget(widget, slotData, isMainButton)
             end
 
             widget.cache.isRuneSpell = false
-            applySpellCooldownsToButton(widget, spellData)
+            showSpellWait(widget, spellData)
         else
             if isMainButton then
                 widget.cache.isSpell = false
@@ -349,7 +321,7 @@ function updateMultiButtonState(button)
         end
     end
 
-    removeCooldown(button)
+    clearCooldown(button)
     renderSlotOnWidget(button, action, true)
 
     if button.multiIcon then
@@ -613,6 +585,7 @@ local function resetMultiPanelButton(slotButton)
     if slotButton.parameterText then
         slotButton.parameterText:setText("")
     end
+    clearCooldown(slotButton)
     slotButton.cache = {}
     setupButtonTooltip(slotButton, true)
 end
@@ -947,14 +920,7 @@ function onDragMultiActionItemLeave(self, mousePos, actionButton)
         parentButton.cache.multiActions[sourceIndex] = {}
 
         if not hasMultiActions(parentButton.cache.multiActions) then
-            parentButton.cache.itemId = 0
-            parentButton.cache.param = ""
-            parentButton.cache.actionType = 0
-            if parentButton.multiIcon then
-                parentButton.multiIcon:setVisible(false)
-            end
-            cacheMultiActionButtons[parentButton] = nil
-            clearMultiActionCooldownEvents(parentButton:getId())
+            clearButton(parentButton, false) -- its picture and its cooldown too
         end
     end
 

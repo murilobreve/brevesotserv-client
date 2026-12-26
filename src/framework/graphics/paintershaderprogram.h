@@ -56,6 +56,7 @@ public:
     }
 
     bool link() override;
+    void beginLink() override;
 
     void setTransformMatrix(const Matrix3& transformMatrix);
     void setProjectionMatrix(const Matrix3& projectionMatrix);

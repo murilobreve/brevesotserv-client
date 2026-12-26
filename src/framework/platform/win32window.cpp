@@ -25,8 +25,10 @@
 #include "win32window.h"
 #include <framework/core/eventdispatcher.h>
 #include <framework/util/stats.h>
+#include <framework/graphics/graphics.h>
 #include <framework/graphics/image.h>
 
+#include <shellapi.h>
 #include <timeapi.h>
 
  // Include for DWM API
@@ -43,6 +45,66 @@ constexpr auto WINDOW_NAME = "BASED_ON_TIBIA_GAME_ENGINE";
 #endif
 #ifndef DWMWA_TEXT_COLOR
 #define DWMWA_TEXT_COLOR 36
+#endif
+
+#ifdef OPENGL_ES
+// ANGLE's own names (EGL/eglext_angle.h), in case the EGL headers lack them
+#ifndef EGL_PLATFORM_ANGLE_ANGLE
+#define EGL_PLATFORM_ANGLE_ANGLE 0x3202
+#define EGL_PLATFORM_ANGLE_TYPE_ANGLE 0x3203
+#define EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE 0x3209
+#endif
+#ifndef EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE
+#define EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE 0x3208
+#endif
+#ifndef EGL_PLATFORM_ANGLE_DEVICE_TYPE_D3D_WARP_ANGLE
+#define EGL_PLATFORM_ANGLE_DEVICE_TYPE_D3D_WARP_ANGLE 0x320B
+#endif
+#ifndef EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE
+#define EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE 0x320D
+#endif
+#ifndef EGL_FEATURE_OVERRIDES_ENABLED_ANGLE
+#define EGL_FEATURE_OVERRIDES_ENABLED_ANGLE 0x3466
+#endif
+
+namespace
+{
+    // Starts the OpenGL client, if it is in this folder or where its own
+    // installer puts it (installer/mythos.iss): "Mythos DirectX.exe" -> "Mythos.exe"
+    bool startOpenGLClient()
+    {
+        // inherited by what is started here: it never starts another one in turn
+        constexpr auto guard = L"MYTHOS_OPENGL_FALLBACK";
+        if (GetEnvironmentVariableW(guard, nullptr, 0) > 0)
+            return false;
+
+        wchar_t buffer[MAX_PATH]{};
+        const DWORD length = GetModuleFileNameW(nullptr, buffer, MAX_PATH);
+        if (length == 0 || length >= MAX_PATH)
+            return false;
+
+        const std::filesystem::path self(buffer);
+        const std::wstring suffix = L" DirectX";
+        auto name = self.stem().wstring();
+        if (!name.ends_with(suffix))
+            return false;
+        name.resize(name.size() - suffix.size());
+
+        const auto folder = self.parent_path();
+        for (const auto& dir : { folder, folder.parent_path() / (name + L" OpenGL") }) {
+            const auto exe = dir / (name + L".exe");
+            std::error_code ec;
+            if (!std::filesystem::is_regular_file(exe, ec))
+                continue;
+
+            SetEnvironmentVariableW(guard, L"1");
+            // from its own folder: it looks for its files in the current one first
+            if (reinterpret_cast<size_t>(ShellExecuteW(nullptr, L"open", exe.c_str(), nullptr, dir.c_str(), SW_SHOWNORMAL)) > 32)
+                return true;
+        }
+        return false;
+    }
+}
 #endif
 
 constexpr COLORREF DWMWINDOWCOLOR = RGB(0, 0, 0);
@@ -328,46 +390,141 @@ void WIN32Window::internalCreateWindow()
 void WIN32Window::internalCreateGLContext()
 {
 #ifdef OPENGL_ES
-    m_eglDisplay = eglGetDisplay(m_deviceContext);
-    if (m_eglDisplay == EGL_NO_DISPLAY)
-        g_logger.fatal("EGL not supported");
+    std::string failures;
 
-    if (!eglInitialize(m_eglDisplay, NULL, NULL))
-        g_logger.fatal("Unable to initialize EGL");
+    // One way of drawing, the usual config first and simpler ones after it
+    // (none asks for depth or stencil, so only the colors can be lowered).
+    // Leaves nothing behind when it fails.
+    const auto tryDisplay = [&](const std::string_view name, const EGLDisplay display, const EGLint version) {
+        const auto failed = [&](const std::string_view step) {
+            const auto failure = fmt::format("{}, {}: 0x{:x}", name, step, static_cast<uint32_t>(eglGetError()));
+            g_logger.warning("EGL: {}", failure);
+            failures += failure + "\n";
+        };
 
-    static int configList[] = {
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
-        EGL_RED_SIZE, 8,
-        EGL_GREEN_SIZE, 8,
-        EGL_BLUE_SIZE, 8,
-        EGL_ALPHA_SIZE, 8,
-        EGL_NONE
+        m_eglDisplay = display;
+        if (m_eglDisplay == EGL_NO_DISPLAY) {
+            failed("display");
+            return false;
+        }
+
+        if (!eglInitialize(m_eglDisplay, nullptr, nullptr)) {
+            failed("initialize");
+            internalDestroyGLContext();
+            return false;
+        }
+
+        static constexpr EGLint colorSizes[][4] = { { 8, 8, 8, 8 }, { 8, 8, 8, 0 }, { 5, 6, 5, 0 } };
+        for (const auto& [red, green, blue, alpha] : colorSizes) {
+            const EGLint configList[] = {
+                EGL_RENDERABLE_TYPE, version >= 3 ? EGL_OPENGL_ES3_BIT : EGL_OPENGL_ES2_BIT,
+                EGL_RED_SIZE, red,
+                EGL_GREEN_SIZE, green,
+                EGL_BLUE_SIZE, blue,
+                EGL_ALPHA_SIZE, alpha,
+                EGL_NONE
+            };
+            const EGLint contextAttrList[] = {
+                EGL_CONTEXT_CLIENT_VERSION, version,
+                EGL_NONE
+            };
+
+            // finding none is a success with numConfig 0 (the error stays 0x3000)
+            // that sets no config: the surface then failed with 12293, bad config
+            EGLint numConfig = 0;
+            if (!eglChooseConfig(m_eglDisplay, configList, &m_eglConfig, 1, &numConfig) || numConfig < 1) {
+                failed(fmt::format("config {}{}{}{}", red, green, blue, alpha));
+                continue;
+            }
+
+            m_eglSurface = eglCreateWindowSurface(m_eglDisplay, m_eglConfig, m_window, nullptr);
+            if (m_eglSurface == EGL_NO_SURFACE) {
+                failed("surface");
+                continue;
+            }
+
+            m_eglContext = eglCreateContext(m_eglDisplay, m_eglConfig, EGL_NO_CONTEXT, contextAttrList);
+            if (m_eglContext != EGL_NO_CONTEXT && eglMakeCurrent(m_eglDisplay, m_eglSurface, m_eglSurface, m_eglContext))
+                return true;
+
+            failed("context");
+            if (m_eglContext != EGL_NO_CONTEXT) {
+                eglDestroyContext(m_eglDisplay, m_eglContext);
+                m_eglContext = EGL_NO_CONTEXT;
+            }
+            eglDestroySurface(m_eglDisplay, m_eglSurface);
+            m_eglSurface = EGL_NO_SURFACE;
+        }
+
+        internalDestroyGLContext();
+        return false;
     };
 
-    EGLint numConfig;
+    if (tryDisplay("default", eglGetDisplay(m_deviceContext), 3))
+        return;
 
-    if (!eglGetConfigs(m_eglDisplay, NULL, 0, &numConfig))
-        g_logger.fatal("No valid GL configurations");
-
-    if (!eglChooseConfig(m_eglDisplay, configList, &m_eglConfig, 1, &numConfig))
-        g_logger.fatal("Failed to choose EGL config");
-
-    if (numConfig != 1)
-        g_logger.warning("Didn't got the exact EGL config");
-
-    EGLint contextAtrrList[] = {
-        EGL_CONTEXT_CLIENT_VERSION, 3,
-        EGL_NONE
+    // Below Direct3D 10.1 ANGLE's default offers only ES 2 (and it is Direct3D 9
+    // on a DirectX 9 card). The other ways to ES 3, fastest first; the OpenGL one
+    // after WARP, as it asks the most of an old driver. ES 2 is the last: the
+    // painter keeps to it, but on such a card some repeated textures may not show.
+    static const char* const es3OnD3D10[] = { "allowES3OnFL100", nullptr };
+    const struct
+    {
+        const char* name;
+        EGLAttrib type, option, value;
+    } ways[] = {
+        { "Direct3D 10.0", EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE, EGL_FEATURE_OVERRIDES_ENABLED_ANGLE, reinterpret_cast<EGLAttrib>(es3OnD3D10) },
+        { "WARP", EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE, EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE, EGL_PLATFORM_ANGLE_DEVICE_TYPE_D3D_WARP_ANGLE },
+        { "OpenGL", EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE, EGL_NONE, EGL_NONE },
     };
 
-    m_eglSurface = eglCreateWindowSurface(m_eglDisplay, m_eglConfig, m_window, NULL);
-    if (m_eglSurface == EGL_NO_SURFACE)
-        g_logger.fatal("Unable to create EGL surface: {}", eglGetError());
+    // not the EXT one: its attributes are 32 bits and the option list is a pointer
+    const auto getPlatformDisplay = reinterpret_cast<PFNEGLGETPLATFORMDISPLAYPROC>(eglGetProcAddress("eglGetPlatformDisplay"));
+    std::string_view used;
+    for (const auto& way : ways) {
+        if (!getPlatformDisplay)
+            break;
+        const EGLAttrib displayAttrList[] = { EGL_PLATFORM_ANGLE_TYPE_ANGLE, way.type, way.option, way.value, EGL_NONE };
+        if (tryDisplay(way.name, getPlatformDisplay(EGL_PLATFORM_ANGLE_ANGLE, m_deviceContext, displayAttrList), 3)) {
+            used = way.name;
+            break;
+        }
+    }
+    if (used.empty() && tryDisplay("ES 2", eglGetDisplay(m_deviceContext), 2))
+        used = "ES 2";
 
-    m_eglContext = eglCreateContext(m_eglDisplay, m_eglConfig, EGL_NO_CONTEXT, contextAtrrList);
-    if (m_eglContext == EGL_NO_CONTEXT)
-        g_logger.fatal("Unable to create EGL context: {}", eglGetError());
+    if (!used.empty()) {
+        // later, when init.lua has opened the log file and the renderer is known
+        // (its name tells the card and the shader model, i.e. the feature level)
+        g_dispatcher.addEvent([used, failures] {
+            g_logger.warning("EGL: drawing with the fallback '{}' on {}, after:\n{}", used, g_graphics.getRenderer(), failures);
+        });
 
+        // WARP draws on the processor: every pixel of the window, every frame
+        if (used == "WARP") {
+            MessageBoxW(m_window,
+                        L"Sua placa de v\u00eddeo (ou o driver dela) n\u00e3o tem DirectX 10. O jogo vai abrir desenhando pelo processador, e pode ficar lento.\n"
+                        L"Atualize o driver da placa de v\u00eddeo ou diminua a janela do jogo.\n\n"
+                        L"Your video card (or its driver) has no DirectX 10. The game will draw on the processor and may be slow.\n"
+                        L"Update the video card driver or make the game window smaller.",
+                        L"Mythos", MB_OK | MB_ICONWARNING | MB_SETFOREGROUND);
+        }
+        return;
+    }
+
+    if (!startOpenGLClient()) {
+        const auto message =
+            L"Sua placa de v\u00eddeo (ou o driver dela) n\u00e3o suporta o jogo.\n"
+            L"Atualize o driver da placa de v\u00eddeo (NVIDIA, AMD ou Intel) ou jogue pelo navegador:\n"
+            L"https://mythosot.com.br/play/\n\n"
+            L"Your video card (or its driver) does not support the game.\n"
+            L"Update the video card driver (NVIDIA, AMD or Intel) or play in the browser:\n"
+            L"https://mythosot.com.br/play/\n\n" + stdext::utf8_to_utf16(failures);
+        MessageBoxW(m_window, message.c_str(), L"Mythos", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+    }
+
+    // the same way out as g_logger.fatal, without its raw message
+    exit(-1);
 #else
     static PIXELFORMATDESCRIPTOR pfd = { sizeof(PIXELFORMATDESCRIPTOR),
                                          1,

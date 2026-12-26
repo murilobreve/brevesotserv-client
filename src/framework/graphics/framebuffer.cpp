@@ -68,9 +68,14 @@ bool FrameBuffer::resize(const Size& size)
     internalBind();
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_texture->getId(), 0);
 
-    const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-    if (status != GL_FRAMEBUFFER_COMPLETE)
-        g_logger.warning("Unable to setup framebuffer object");
+    // Once: only its size changes from here on. In Firefox the question waits for
+    // the graphics card to finish all it was given, and the figures' own surfaces
+    // change their size many times in a picture.
+    if (!m_checked) {
+        m_checked = true;
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+            g_logger.warning("Unable to setup framebuffer object");
+    }
 
     internalRelease();
 

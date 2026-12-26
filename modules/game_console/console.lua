@@ -2011,20 +2011,9 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
         local staticText = StaticText.create()
         local staticMessage = message
         if isNpcMode then
-            local highlightedText = getHighlightedText(staticMessage, speaktype.color, "#1f9ffe")
-
-            local processedText = staticMessage
-            local colorPattern = "{([^,]+),[ ]*[^}]+}"
-            for textContent in highlightedText:gmatch(colorPattern) do
-                local plainText = textContent:gsub("%[text%-event%](.-)%[/text%-event%]", "%1")
-                -- remove possible no-underline marker (0x01) inserted by getHighlightedText
-                if plainText:sub(1,1) == string.char(1) then
-                    plainText = plainText:sub(2)
-                end
-                processedText = processedText:gsub("{" .. textContent .. "}", plainText)
-            end
-            processedText = processedText:gsub("{([^}]+)}", "%1")
-            staticMessage = processedText
+            -- (each piece of the text went through gsub as a pattern: one that is
+            -- only "?" turned every "}" of the sentence into a "?")
+            staticMessage = staticMessage:gsub('{([^}]+)}', '%1')
         elseif mode == MessageModes.Say and not isPlayerSpeaking(name, level, creaturePos) then
             -- (a NPC calling out: the braces mark its words only in the chat)
             staticMessage = staticMessage:gsub('{([^}]+)}', '%1')

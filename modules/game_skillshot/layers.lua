@@ -534,30 +534,36 @@ function newLayerSet(base, path, label)
         return flight
     end
 
-    -- every image drawn once, unseen (see warmUpArt)
-    function set.warmUp(position)
-        local tile = g_map.getTile(position)
-        if not tile then
-            return
-        end
-        for _, entry in pairs(set.entries) do
-            local effect = g_attachedEffects.getById(entry.id)
-            if effect then
-                effect:setCurve(LAYER_OPACITY, { 0, 0.01, 0 })
-                effect:setDuration(1000)
-                tile:attachEffect(effect)
-            end
-        end
-    end
-
     return set
 end
 
--- see warmUpArt: the first draw of a texture is what costs
+-- see warmUpArt: the first draw of a texture is what costs, so one at a time,
+-- and false after the last
+local toWarm
 function warmUpLayers(position)
-    for _, set in ipairs(layerSets) do
-        set.warmUp(position)
+    if not toWarm then
+        toWarm = {}
+        for _, set in ipairs(layerSets) do
+            for _, entry in pairs(set.entries) do
+                toWarm[#toWarm + 1] = entry
+            end
+        end
     end
+    local entry = table.remove(toWarm)
+    if not entry then
+        toWarm = nil
+        return false
+    end
+    local tile = g_map.getTile(position)
+    local effect = tile and g_attachedEffects.getById(entry.id)
+    if effect then
+        -- (the least that the engine still draws; gone at once, but the
+        -- animated ones: each frame of theirs is a texture)
+        effect:setCurve(LAYER_OPACITY, { 0, 0.0045, 0 })
+        effect:setDuration(entry.frames and 1000 or 250)
+        tile:attachEffect(effect)
+    end
+    return true
 end
 
 -- the map light's color (Tibia's 6x6x6 palette) nearest to the

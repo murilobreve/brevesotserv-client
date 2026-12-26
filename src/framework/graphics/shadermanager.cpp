@@ -25,6 +25,7 @@
 #include <mutex>
 
 #include "paintershaderprogram.h"
+#include "shader.h"
 #include "framework/core/eventdispatcher.h"
 #include "framework/core/resourcemanager.h"
 #include "shader/shadersources.h"
@@ -51,6 +52,7 @@ void ShaderManager::terminate() { clear(); }
 
 void ShaderManager::clear() {
     std::unique_lock lock(m_mutex);
+    m_making.clear();
     m_shaders.clear();
     m_shadersVector.clear();
 }
@@ -101,15 +103,40 @@ void ShaderManager::createFragmentShader(const std::string_view name, const std:
 
 void ShaderManager::createFragmentShaderFromCode(const std::string_view name, const std::string_view code, bool useFramebuffer)
 {
-    g_mainDispatcher.addEvent([this, name = std::string(name), code = std::string(code), useFramebuffer] {
+    makeFromCode(name, code, useFramebuffer, false);
+}
+
+void ShaderManager::createFragmentShaderAside(const std::string_view name, const std::string_view code)
+{
+    makeFromCode(name, code, false, true);
+}
+
+void ShaderManager::makeFromCode(const std::string_view name, const std::string_view code, const bool useFramebuffer, const bool mayWait)
+{
+    g_mainDispatcher.addEvent([this, name = std::string(name), code = std::string(code), useFramebuffer, mayWait] {
         const auto& shader = std::make_shared<PainterShaderProgram>();
         shader->setUseFramebuffer(useFramebuffer);
         if (!shader)
             return;
 
-        shader->addShaderFromSourceCode(ShaderType::VERTEX, joinManagerShaderSources(glslMainWithTexCoordsVertexShader, glslPositionOnlyVertexShader));
-        if (!shader->addShaderFromSourceCode(ShaderType::FRAGMENT, code)) {
+        // A large one takes the driver from a tenth of a second to a few (Direct3D
+        // most of all), and the whole game stood still meanwhile: in the temple,
+        // right after entering. Where the driver can do it aside, the game goes on.
+        // Only for who asked for that and looks for the shader until it is there: the
+        // others count on each being there after the ones asked for before it (the
+        // materials of the paper dolls were given up as failed, 2026-12-26).
+        const bool aside = mayWait && ShaderProgram::canLinkAside() && !m_making.contains(name);
+
+        shader->addShaderFromSourceCode(ShaderType::VERTEX, joinManagerShaderSources(glslMainWithTexCoordsVertexShader, glslPositionOnlyVertexShader), !aside);
+        if (!shader->addShaderFromSourceCode(ShaderType::FRAGMENT, code, !aside)) {
             g_logger.error("Unable to load fragment shader '{}'", name);
+            return;
+        }
+
+        if (aside) {
+            shader->beginLink();
+            m_making.try_emplace(name);
+            finishShader(name, shader, MAKING_LOOKS);
             return;
         }
 
@@ -122,9 +149,44 @@ void ShaderManager::createFragmentShaderFromCode(const std::string_view name, co
     });
 }
 
+// `looks`: how many times more the driver is asked before it is waited for
+void ShaderManager::finishShader(const std::string& name, const PainterShaderProgramPtr& shader, const int looks)
+{
+    if (looks > 0 && !shader->isLinkDone()) {
+        g_mainDispatcher.scheduleEvent([this, name, shader, looks] { finishShader(name, shader, looks - 1); }, MAKING_INTERVAL);
+        return;
+    }
+
+    if (shader->link()) {
+        putShader(name, shader);
+    } else {
+        for (const auto& part : shader->getShaders())
+            g_logger.error("Unable to make shader '{}': {}", name, part->log());
+    }
+
+    // what was asked of it meanwhile
+    const auto it = m_making.find(name);
+    if (it == m_making.end())
+        return;
+    const auto waiting = std::move(it->second);
+    m_making.erase(it);
+    for (const auto& action : waiting)
+        action();
+}
+
+void ShaderManager::whenMade(const std::string_view name, const std::function<void()>& action)
+{
+    g_mainDispatcher.addEvent([this, name = std::string(name), action] {
+        if (const auto it = m_making.find(name); it != m_making.end())
+            it->second.emplace_back(action);
+        else
+            action();
+    });
+}
+
 void ShaderManager::setupItemShader(const std::string_view name)
 {
-    g_mainDispatcher.addEvent([&, name = std::string(name)] {
+    whenMade(name, [this, name = std::string(name)] {
         const auto& shader = getShader(name);
         if (!shader) return;
         shader->bindUniformLocation(ITEM_ID_UNIFORM, "u_ItemId");
@@ -133,7 +195,7 @@ void ShaderManager::setupItemShader(const std::string_view name)
 
 void ShaderManager::setupOutfitShader(const std::string_view name)
 {
-    g_mainDispatcher.addEvent([&, name = std::string(name)] {
+    whenMade(name, [this, name = std::string(name)] {
         const auto& shader = getShader(name);
         if (!shader) return;
         shader->bindUniformLocation(OUTFIT_ID_UNIFORM, "u_OutfitId");
@@ -142,7 +204,7 @@ void ShaderManager::setupOutfitShader(const std::string_view name)
 
 void ShaderManager::setupMountShader(const std::string_view name)
 {
-    g_mainDispatcher.addEvent([&, name = std::string(name)] {
+    whenMade(name, [this, name = std::string(name)] {
         const auto& shader = getShader(name);
         if (!shader) return;
         shader->bindUniformLocation(MOUNT_ID_UNIFORM, "u_MountId");
@@ -151,7 +213,7 @@ void ShaderManager::setupMountShader(const std::string_view name)
 
 void ShaderManager::setupMapShader(const std::string_view name)
 {
-    g_mainDispatcher.addEvent([&, name = std::string(name)] {
+    whenMade(name, [this, name = std::string(name)] {
         const auto& shader = getShader(name);
         if (!shader) return;
         shader->bindUniformLocation(MAP_CENTER_COORD, "u_MapCenterCoord");
@@ -163,7 +225,7 @@ void ShaderManager::setupMapShader(const std::string_view name)
 
 void ShaderManager::setupTextShader(const std::string_view name)
 {
-    g_mainDispatcher.addEvent([&, name = std::string(name)] {
+    whenMade(name, [this, name = std::string(name)] {
         const auto& shader = getShader(name);
         if (!shader) return;
         shader->bindUniformLocation(TEXT_OFFSET_UNIFORM, "u_Offset");
@@ -173,7 +235,7 @@ void ShaderManager::setupTextShader(const std::string_view name)
 
 void ShaderManager::aliasShader(const std::string_view name, const std::string_view of)
 {
-    g_mainDispatcher.addEvent([this, name = std::string(name), of = std::string(of)] {
+    whenMade(of, [this, name = std::string(name), of = std::string(of)] {
         const auto shader = getShader(of);
         if (!shader) return;
         std::unique_lock lock(m_mutex);
@@ -184,7 +246,7 @@ void ShaderManager::aliasShader(const std::string_view name, const std::string_v
 void ShaderManager::addMultiTexture(const std::string_view name, const std::string_view file)
 {
     const auto& filePath = g_resources.resolvePath(file.data());
-    g_mainDispatcher.addEvent([&, name = std::string(name), filePath] {
+    whenMade(name, [this, name = std::string(name), filePath] {
         const auto& shader = getShader(name);
         if (!shader) return;
         shader->addMultiTexture(filePath);
