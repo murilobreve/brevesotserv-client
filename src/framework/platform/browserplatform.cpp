@@ -58,9 +58,13 @@ static void* allocate(const F& tryIt)
     void* memory = tryIt();
     // (tried again also when nothing was given back: another thread may have just
     // done it, or be about to be done with what it is using)
-    for (int i = 0; !memory && i < 50; ++i) {
-        if (!g_spriteAppearances.releaseAll() && !g_browserPackage.releaseAll())
-            stdext::millisleep(10);
+    for (int i = 0; !memory && i < 100; ++i) {
+        if (!g_spriteAppearances.releaseAll() && !g_browserPackage.releaseAll()) {
+            // not a sleep: a thread that sleeps also does what the others left
+            // for it to do, and this one may hold any lock of the game
+            const double until = emscripten_get_now() + 10;
+            while (emscripten_get_now() < until);
+        }
         memory = tryIt();
     }
 
