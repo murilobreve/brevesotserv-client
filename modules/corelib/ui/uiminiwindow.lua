@@ -7,17 +7,34 @@ function UIMiniWindow.create()
     return miniwindow
 end
 
+-- The player asked to see it: the ones asked for last stay open when the column
+-- is full (UIMiniWindowContainer), in the next game too.
+local function saveOpened(self, settings)
+    self.openedAt = os.time()
+    settings.openedAt = self.openedAt
+    self:setSettings(settings)
+end
+
 function UIMiniWindow:open(dontSave)
+    self.closedToFit = nil
     self:setVisible(true)
+    -- its button shows the window, not a title bar: it folds to one also on
+    -- its own, when the column is full (UIMiniWindowContainer:fitAll)
+    if self.minimized and not dontSave then
+        self:maximize()
+    end
     if not dontSave then
-        self:setSettings({
+        saveOpened(self, {
             closed = false
         })
+        -- (a new one was visible before it was in the column)
+        self:fitOnParent(true)
     end
     signalcall(self.onOpen, self)
 end
 
 function UIMiniWindow:close(dontSave)
+    self.closedToFit = nil
     if not self:isExplicitlyVisible() then
         return
     end
@@ -38,8 +55,11 @@ function UIMiniWindow:minimize(dontSave)
     self:getChildById('miniwindowScrollBar'):hide()
     self:getChildById('bottomResizeBorder'):hide()
     self:getChildById('minimizeButton'):setOn(true)
-    self.maximizedHeight = self:getHeight()
+    if not self.minimized then
+        self.maximizedHeight = self:getHeight()
+    end
     self:setHeight(self.minimizedHeight)
+    self.minimized, self.foldedToFit = true, nil
 
     -- Hide miniborder when minimizing
     local miniborder = self:recursiveGetChildById('miniborder')
@@ -58,6 +78,7 @@ end
 
 function UIMiniWindow:maximize(dontSave)
     self:setOn(false)
+    self.minimized, self.foldedToFit = nil, nil
     self:getChildById('contentsPanel'):show()
     self:getChildById('miniwindowScrollBar'):show()
     self:getChildById('bottomResizeBorder'):show()
@@ -71,14 +92,14 @@ function UIMiniWindow:maximize(dontSave)
     end
 
     if not dontSave then
-        self:setSettings({
+        saveOpened(self, {
             minimized = false
         })
     end
 
     local parent = self:getParent()
     if parent and parent:getClassName() == 'UIMiniWindowContainer' then
-        parent:fitAll(self)
+        parent:fitAll(self, not dontSave)
     end
 
     signalcall(self.onMaximize, self)
@@ -142,6 +163,11 @@ function UIMiniWindow:setupOnStart()
     end
 
     local selfSettings = settings[char][self:getId()]
+    self.openedAt = selfSettings and tonumber(selfSettings.openedAt) or 0
+    -- folded in the game before this one, and not by the player
+    if self.minimized and not (selfSettings and selfSettings.minimized) then
+        self:maximize(true)
+    end
     if selfSettings then
         if selfSettings.parentId then
             local parent = rootWidget:recursiveGetChildById(selfSettings.parentId)
@@ -219,7 +245,7 @@ function UIMiniWindow:setupOnStart()
 end
 
 function UIMiniWindow:onVisibilityChange(visible)
-    self:fitOnParent()
+    self:fitOnParent(visible)
 end
 
 function UIMiniWindow:onDragEnter(mousePos)
@@ -340,11 +366,14 @@ function UIMiniWindow:onFocusChange(focused)
 end
 
 function UIMiniWindow:onHeightChange(height)
-    if not self:isOn() then
-        self:setSettings({
-            height = height
-        })
+    -- folded, it only got smaller: asking for room here folded the window that
+    -- it had made room for
+    if self:isOn() then
+        return
     end
+    self:setSettings({
+        height = height
+    })
     self:fitOnParent()
 end
 
@@ -460,10 +489,10 @@ function UIMiniWindow:enableResize()
     self:getChildById('bottomResizeBorder'):enable()
 end
 
-function UIMiniWindow:fitOnParent()
+function UIMiniWindow:fitOnParent(opened)
     local parent = self:getParent()
     if self:isVisible() and parent and parent:getClassName() == 'UIMiniWindowContainer' then
-        parent:fitAll(self)
+        parent:fitAll(self, opened)
     end
 end
 
@@ -476,6 +505,12 @@ function UIMiniWindow:setParent(parent, dontsave)
 end
 
 function UIMiniWindow:setHeight(height)
+    -- folded: the height is for when it opens again. A bag that was filled
+    -- meanwhile left an empty hole of that height in the column
+    if self.minimized and height ~= self.minimizedHeight then
+        self.maximizedHeight = height
+        return
+    end
     UIWidget.setHeight(self, height)
     signalcall(self.onHeightChange, self, height)
 end
@@ -532,7 +567,7 @@ function UIMiniWindow:isResizeable()
     if not resizeBorder then
         return false
     end
-    return resizeBorder:isExplicitlyVisible() and resizeBorder:isEnabled()
+    return not self.minimized and resizeBorder:isExplicitlyVisible() and resizeBorder:isEnabled()
 end
 
 function UIMiniWindow:lock(dontSave)

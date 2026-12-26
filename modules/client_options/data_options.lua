@@ -170,7 +170,7 @@ return {
     showInfoMessagesInConsole         = true,
     showTimestampsInConsole           = true,
     showLevelsInConsole               = true,
-    showPrivateMessagesInConsole      = true,
+    showPrivateMessagesInConsole      = false,
     showOthersStatusMessagesInConsole = false,
     showPrivateMessagesOnScreen       = true,
     showLootMessagesOnScreen          = false,
@@ -604,6 +604,14 @@ return {
         value = true,
         action = function(value, options, controller, panels, extraWidgets)
             modules.game_cooldown.setSpellGroupCooldownsVisible(value)
+        end
+    },
+    showSpellTimes                    = {
+        value = true,
+        action = function(value, options, controller, panels, extraWidgets)
+            if not value and modules.game_cooldown then
+                modules.game_cooldown.clearTimes()
+            end
         end
     },
     -- zooms the map until it fills the width (mode 1): no grey bars, a bit

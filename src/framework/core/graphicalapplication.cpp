@@ -426,7 +426,12 @@ void GraphicalApplication::resize(const Size& size)
 void GraphicalApplication::inputEvent(const InputEvent& event)
 {
     m_onInputEvent = true;
+    // The event waited in the queue, the keys do not: on a slow frame the Ctrl
+    // of a quick Ctrl+click was up again by now, and the click walked instead
+    // of opening the menu. What was down with the event is what counts.
+    g_window.setEventModifiers(event.keyboardModifiers);
     g_ui.inputEvent(event);
+    g_window.setEventModifiers(-1);
     m_onInputEvent = false;
 }
 

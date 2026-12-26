@@ -21,6 +21,30 @@ SpellProgressRect < UIProgressRect
   percent: 100
   focusable: false
 
+// one of the player's own temporary spells and what is left of it
+SpellTimeLeft < UIWidget
+  size: 50 20
+  focusable: false
+
+  UIWidget
+    id: icon
+    size: 20 20
+    image-size: 20 20
+    anchors.left: parent.left
+    anchors.top: parent.top
+    phantom: true
+    focusable: false
+
+  Label
+    id: time
+    anchors.left: icon.right
+    anchors.right: parent.right
+    anchors.verticalCenter: icon.verticalCenter
+    margin-left: 4
+    height: 14
+    color: #dfdfdf
+    phantom: true
+
 GroupCooldownParticles < UIParticles
   effect: groupcooldown-effect
 
@@ -164,6 +188,17 @@ Panel
       margin-left: 5
       margin-top: 2
       height: 22
+
+    Panel
+      id: timesPanel
+      height: 22
+      margin-top: 4
+      margin-left: 5
+      anchors.top: parent.top
+      anchors.left: prev.right
+      layout:
+        type: horizontalBox
+        fit-children: true
 
     Panel
       height: 22

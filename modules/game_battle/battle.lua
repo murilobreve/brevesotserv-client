@@ -79,7 +79,7 @@ function BattleListManager:saveInstancesState()
                 end
                 -- Check if window is minimized (visible but collapsed)
                 if instance.window:isVisible() then
-                    isMinimized = instance.window:isOn()
+                    isMinimized = instance.window:isOn() and not instance.window.foldedToFit
                 end
             end
             instancesData[id] = {
@@ -321,6 +321,7 @@ function BattleListManager:createWindowForInstance(instance)
             instance:destroy(false)
         end
     end
+    newWindow.closeIsFinal = instance.id ~= 0
     
     newWindow.onGeometryChange = function()
         if instance.id ~= 0 and not BattleListManager.isRestoring then
@@ -361,7 +362,7 @@ function BattleListManager:createWindowForInstance(instance)
         return false
     end
     
-    newWindow:setContentMinimumHeight(80)
+    instance:updateMinimumHeight()
 
     restrictResize()
     
@@ -879,6 +880,7 @@ function BattleListInstance:hideFilterPanel()
         self.toggleFilterButton:setOn(false)
     end
     self:setHidingFilters(true)
+    self:updateMinimumHeight()
     local HorizontalSeparator = self.window:recursiveGetChildById('HorizontalSeparator')
     if HorizontalSeparator then HorizontalSeparator:setVisible(false) end
     self.filterPanel:setVisible(false)
@@ -920,6 +922,7 @@ function BattleListInstance:showFilterPanel()
     end
     self.filterPanel:setHeight(self.filterPanel.originalHeight)
     self:setHidingFilters(false)
+    self:updateMinimumHeight()
     local HorizontalSeparator = self.window:recursiveGetChildById('HorizontalSeparator')
     if HorizontalSeparator then HorizontalSeparator:setVisible(true) end
     self.filterPanel:setVisible(true)
@@ -949,6 +952,13 @@ function BattleListInstance:showFilterPanel()
         end
         restrictResize()
     end
+end
+
+-- The column has to know the height that onResize keeps (restrictResize): told
+-- less, it made the window smaller, onResize made it taller again, and so on in
+-- every frame.
+function BattleListInstance:updateMinimumHeight()
+    self.window:getChildById('bottomResizeBorder'):setMinimum(self:isHidingFilters() and 80 or 140)
 end
 
 function BattleListInstance:setHidingFilters(state)
@@ -1533,12 +1543,27 @@ function init()
                 and bar.isHotkeyInUse(determineKeyComboDesc(keyCode, g_keyboard.getModifiers())) then
                 return
             end
-            callback()
+            callback(keyCode)
         end }})
     end
-    bindAttack("Attack Next Target", { "Tab", "" }, { "Tab", "Space" }, function() attackNext() end)
-    bindAttack("Attack Previous Target", { "Shift+Tab", "" }, { "Shift+Tab", "Shift+Space" },
-        function() attackNext(true) end)
+    -- Tab is the chat's too, as in every Tibia: with nothing to attack it goes
+    -- through the chat's tabs
+    local function attackOrChat(previous)
+        return function(keyCode)
+            if keyCode ~= KeyTab or hasTarget() then
+                attackNext(previous)
+                return
+            end
+            local tabs = modules.game_console.consoleTabBar
+            if previous then
+                tabs:selectPrevTab()
+            else
+                tabs:selectNextTab()
+            end
+        end
+    end
+    bindAttack("Attack Next Target", { "Tab", "" }, { "Tab", "Space" }, attackOrChat(false))
+    bindAttack("Attack Previous Target", { "Shift+Tab", "" }, { "Shift+Tab", "Shift+Space" }, attackOrChat(true))
     -- the monster on screen with the least health left (monsters have no
     -- level here): the quickest kill
     bindAttack("Attack Lowest Health Monster", { "", "" }, { "", "" }, function() attackLowestHealth() end)
@@ -1633,7 +1658,7 @@ function init()
         end
     end
     
-    battleWindow:setContentMinimumHeight(80)
+    mainInstance:updateMinimumHeight()
     
     -- Define resize restriction function
     local function restrictResize()
@@ -2080,13 +2105,13 @@ end
 
 -- with the battle list closed or empty: the monsters on screen, nearest
 -- first; never players, so a key press cannot skull anyone
-local function attackNearby(previous)
+local function nearbyMonsters()
     local player = g_game.getLocalPlayer()
+    local list = {}
     if not player then
-        return false
+        return list
     end
     local pos = player:getPosition()
-    local list = {}
     for _, creature in ipairs(g_map.getSpectators(pos, false)) do
         local cpos = creature:getPosition()
         if creature:isMonster() and not creature:isDead() and creature:getHealthPercent() > 0
@@ -2095,15 +2120,20 @@ local function attackNearby(previous)
             table.insert(list, { creature = creature, distance = distance })
         end
     end
-    if #list == 0 then
-        return false
-    end
     table.sort(list, function(a, b)
         if a.distance ~= b.distance then
             return a.distance < b.distance
         end
         return a.creature:getId() < b.creature:getId()
     end)
+    return list
+end
+
+local function attackNearby(previous)
+    local list = nearbyMonsters()
+    if #list == 0 then
+        return false
+    end
     local current = g_game.getAttackingCreature()
     local index
     for i, entry in ipairs(list) do
@@ -2158,10 +2188,11 @@ function attackLowestHealth()
     return true
 end
 
-function attackNext(previous)
+-- the buttons of the battle list the key goes through
+local function listedTargets()
     local mainInstance = BattleListManager.instances[0]
     if not mainInstance or not mainInstance.panel or not battleWindow or not battleWindow:isVisible() then
-        return attackNearby(previous)
+        return {}
     end
 
     -- NPCs and your own summons are in the list but cannot be attacked: a
@@ -2180,7 +2211,33 @@ function attackNext(previous)
             end
         end
     end
-    local list = onlyMonsters and #monsters > 0 and monsters or everyone
+    return onlyMonsters and #monsters > 0 and monsters or everyone
+end
+
+-- Is there somebody the key could attack? Nobody in a protection zone (one on
+-- his way out of it may be outside before the client knows). During a fight
+-- always yes, so that it never changes the chat then; otherwise a monster, or
+-- a player he would want to fight.
+function hasTarget()
+    local player = g_game.getLocalPlayer()
+    if not player or player:hasState(PlayerStates.Pz) and not player:isWalking() and not player:isPreWalking() then
+        return false
+    end
+    if g_game.isAttacking() or player:hasState(PlayerStates.Swords) or player:hasState(PlayerStates.RedSwords)
+        or #nearbyMonsters() > 0 then
+        return true
+    end
+    for _, battleButton in ipairs(listedTargets()) do
+        local creature = battleButton.creature
+        if not creature:isPlayer() or modules.game_interface.wantsFight(creature) then
+            return true
+        end
+    end
+    return false
+end
+
+function attackNext(previous)
+    local list = listedTargets()
     if #list == 0 then
         return attackNearby(previous)
     end
@@ -2705,7 +2762,8 @@ end
 
 
 function toggle() -- Close/Open the battle window or Pressing Ctrl + B
-    if battleButton:isOn() then
+    -- (folded for lack of room it is a title bar: the button shows it)
+    if battleButton:isOn() and not battleWindow.foldedToFit then
         battleWindow:close()
     else
         -- Ensure events are connected when opening the main battle window

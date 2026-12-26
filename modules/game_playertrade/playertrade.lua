@@ -30,7 +30,11 @@ function createTrade()
         g_game.rejectTrade()
         tradeWindow:hide()
     end
+    tradeWindow.closeIsFinal = true
+    tradeWindow:setContentMinimumHeight(80) -- one row of items over the buttons
     tradeWindow:setup()
+    -- in a full column it came below the screen
+    tradeWindow:fitOnParent(true)
 end
 
 function fillTrade(name, items, counter)

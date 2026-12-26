@@ -120,6 +120,18 @@ UIWidget
     margin-top: 5
 
     OptionCheckBoxMarked
+      id: showSpellTimes
+      !text: tr('Show the time left of your spells')
+      !tooltip: tr('How long haste, magic shield, utito tempo and the like still last, beside the cooldowns.')
+
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    height: 22
+    margin-top: 5
+
+    OptionCheckBoxMarked
       id: showInfoBanner
       !text: tr('Show Info Banner')
       !tooltip: tr('Tick this box to display an info banner for certain in-game events.')

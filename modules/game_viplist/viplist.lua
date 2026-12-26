@@ -182,7 +182,8 @@ function clear()
 end
 
 function toggle()
-    if vipButton:isOn() then
+    -- (folded for lack of room it is a title bar: the button shows it)
+    if vipButton:isOn() and not vipWindow.foldedToFit then
         vipWindow:close()
         vipButton:setOn(false)
     else
@@ -879,7 +880,7 @@ end
 function createAddGroupWindow()
     if maxVipGroups < 1 then
         displayInfoBox(tr('Maximum of User-Created Groups Reached'),
-            'You have already reached the maximum of groups you can create yourself.')
+            tr('You have already reached the maximum of groups you can create yourself.'))
         return
     end
     
