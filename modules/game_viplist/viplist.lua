@@ -880,7 +880,7 @@ end
 function createAddGroupWindow()
     if maxVipGroups < 1 then
         displayInfoBox(tr('Maximum of User-Created Groups Reached'),
-            'You have already reached the maximum of groups you can create yourself.')
+            tr('You have already reached the maximum of groups you can create yourself.'))
         return
     end
     

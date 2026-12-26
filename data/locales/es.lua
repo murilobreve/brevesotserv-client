@@ -633,6 +633,17 @@ locale = {
     ["Stow"] = "Guardar en el almacén",
     ["Stow all items of this type"] = "Guardar en el almacén todos los de este tipo",
     ["Stow container's content"] = "Guardar en el almacén lo que hay dentro",
+    ["You read the following"] = "Lees lo siguiente",
+    [", written by \n%s\n"] = ", escrito por \n%s\n",
+    [", written on \n%s.\n"] = ", escrito el \n%s.\n",
+    ["Invalid Loot Container"] = "Esa bolsa no sirve",
+    ["You can only select containers you carry in your inventory."] = "Elige una bolsa que lleves contigo.",
+    ["Add to Skipped Loot List"] = "Buscar objeto",
+    ["Search an item"] = "Buscar objeto",
+    ["Enter a new name for this list. Leave empty to \nreset the name:"] = "Nuevo nombre de esta lista. Déjalo vacío \npara volver al nombre normal:",
+    ["Please enter a group name:"] = "Nombre del grupo:",
+    ["Maximum of User-Created Groups Reached"] = "Límite de grupos alcanzado",
+    ["You have already reached the maximum of groups you can create yourself."] = "Ya creaste todos los grupos que puedes.",
   }
 }
 

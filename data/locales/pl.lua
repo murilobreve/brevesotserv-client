@@ -632,6 +632,17 @@ locale = {
     ["Stow"] = "Do magazynu",
     ["Stow all items of this type"] = "Do magazynu wszystkie tego rodzaju",
     ["Stow container's content"] = "Do magazynu cala zawartosc",
+    ["You read the following"] = "Czytasz tekst",
+    [", written by \n%s\n"] = ", autor: \n%s\n",
+    [", written on \n%s.\n"] = ", napisany \n%s.\n",
+    ["Invalid Loot Container"] = "Zly pojemnik",
+    ["You can only select containers you carry in your inventory."] = "Wybierz pojemnik, ktory masz przy sobie.",
+    ["Add to Skipped Loot List"] = "Szukaj przedmiotu",
+    ["Search an item"] = "Szukaj przedmiotu",
+    ["Enter a new name for this list. Leave empty to \nreset the name:"] = "Nowa nazwa listy. Zostaw puste, \naby przywrocic zwykla nazwe:",
+    ["Please enter a group name:"] = "Nazwa grupy:",
+    ["Maximum of User-Created Groups Reached"] = "Limit grup osiagniety",
+    ["You have already reached the maximum of groups you can create yourself."] = "Masz juz wszystkie grupy, jakie mozna utworzyc.",
   }
 }
 
