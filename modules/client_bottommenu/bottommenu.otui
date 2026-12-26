@@ -48,9 +48,6 @@ Panel
     text-auto-resize: true
     color: #c0c0c0ff
     margin-bottom: 110
-    ttf-font: martel
-    ttf-font-size: 90
-    stroke: 2 black
     shader: Map - Party
     
   MiniQtScrollableWindow
