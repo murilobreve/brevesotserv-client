@@ -8,8 +8,10 @@
 // only (data/styles/50-breves.otui, 60-hud.otui).
 
 // a cell of the strip: the prize at 2x (whole pixels) and its tier's colour
+// (phantom: a click on the strip is the strip's, and skips it)
 TaskBoxCell < UIWidget
   size: 76 76
+  phantom: true
   background-color: #2a2a2a
   border-width: 1
   border-color: #272727
