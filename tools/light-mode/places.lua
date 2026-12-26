@@ -1,4 +1,4 @@
--- What make.js draws: the places of modules/game_shaders with their shader, as JSON.
+-- What stills.js draws: the places of modules/game_shaders with their shader, as JSON.
 -- luajit places.lua <client folder>
 local root = arg[1] .. '/modules/game_shaders/'
 modules = {} -- (horizon.lua looks for the hour's events: none here)

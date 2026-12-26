@@ -93,7 +93,7 @@ local function mapPanel()
 end
 
 -- The light mode (the client drawing without the video card) runs no shader: the
--- engine lays a picture of the place, made from its shader before (tools/hub-stills),
+-- engine lays a picture of the place, made from its shader before (tools/light-mode),
 -- wherever the map has its flat colour (softGround in graphics/softgl.cpp). The city
 -- and the wormhole of the Linked Tasks have all they need on the map itself.
 local LIGHT = g_window.isLightMode and g_window.isLightMode()

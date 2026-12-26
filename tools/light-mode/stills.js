@@ -3,7 +3,7 @@
 // headless Chromium. Run it again when one of them, universe.lua or horizon.lua
 // changes; needs luajit, playwright and Pillow.
 //
-//   node tools/hub-stills/make.js [only this one, e.g. universe3]
+//   node tools/light-mode/stills.js [only this one, e.g. universe3]
 'use strict';
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -95,7 +95,7 @@ async function draw({ code, beyond, still, place, FINER }) {
 
 (async () => {
   const places = JSON.parse(execFileSync('luajit', [path.join(__dirname, 'places.lua'), ROOT], { encoding: 'utf8' }));
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-stills-'));
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'light-mode-'));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage();
   for (const place of places) {

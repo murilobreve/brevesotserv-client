@@ -75,7 +75,7 @@ function UniverseMap.mouths()
 end
 
 -- For the light mode, which runs no shader: pictures of all this, made once from the
--- shader (tools/hub-stills: to be run again when something here changes). One of the
+-- shader (tools/light-mode: to be run again when something here changes). One of the
 -- glass floor and, smaller, one of each piece. In tiles from the middle: the first
 -- one a picture has, how many across and down, and where the player stands.
 function UniverseMap.stills()

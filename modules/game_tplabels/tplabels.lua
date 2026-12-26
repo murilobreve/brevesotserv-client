@@ -162,6 +162,10 @@ local function makeShaders()
     if getShader(shaderName(HOLE, true)) or not (g_shaders and g_shaders.createFragmentShaderFromCode) then
         return
     end
+    -- (the light mode runs no shader: the monster is drawn small)
+    if g_window.isLightMode and g_window.isLightMode() then
+        return
+    end
     local path = '/game_tplabels/hole.frag'
     local code = g_resources.fileExists(path) and g_resources.readFileContents(path)
     if not code then
