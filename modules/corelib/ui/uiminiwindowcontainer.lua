@@ -77,6 +77,10 @@ function UIMiniWindowContainer:fitAll(noRemoveChild, opened)
         return
     end
 
+    if opened then
+        self.asked, self.askedHeight = noRemoveChild, self:getHeight()
+    end
+
     -- for no window in particular the backpack stays open
     if not noRemoveChild then
         for _, child in ipairs(self:getChildren()) do
@@ -182,7 +186,14 @@ local function settle(self)
         end
     end
     if room < 0 then
-        self:fitAll()
+        -- too short even for the one the player just asked for (Battle on a
+        -- small laptop): it stays, cut at the bottom, until the page changes
+        local asked = self.asked
+        if asked and (asked:isDestroyed() or asked:getParent() ~= self or not asked:isVisible()
+            or asked.minimized or self.askedHeight ~= self:getHeight()) then
+            asked = nil
+        end
+        self:fitAll(asked)
         return
     end
 
