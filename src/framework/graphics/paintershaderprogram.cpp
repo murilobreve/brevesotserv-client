@@ -57,6 +57,13 @@ void PainterShaderProgram::setupUniforms()
     setUniformValue(RESOLUTION_UNIFORM, static_cast<float>(m_resolution.width()), static_cast<float>(m_resolution.height()));
 }
 
+void PainterShaderProgram::beginLink()
+{
+    bindAttributeLocation(VERTEX_ATTR, "a_Vertex");
+    bindAttributeLocation(TEXCOORD_ATTR, "a_TexCoord");
+    ShaderProgram::beginLink();
+}
+
 bool PainterShaderProgram::link()
 {
     m_startTime = g_clock.seconds();

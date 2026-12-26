@@ -38,11 +38,17 @@ public:
     ~ShaderProgram() override;
 
     bool addShader(const ShaderPtr& shader);
-    bool addShaderFromSourceCode(ShaderType shaderType, std::string_view sourceCode);
+    bool addShaderFromSourceCode(ShaderType shaderType, std::string_view sourceCode, bool wait = true);
     bool addShaderFromSourceFile(ShaderType shaderType, std::string_view sourceFile);
     void removeShader(const ShaderPtr& shader);
     void removeAllShaders();
     virtual bool link();
+
+    // Linked by the driver on its own while the game goes on: beginLink(), then
+    // link() once isLinkDone() says so (before that, link() waits for it).
+    static bool canLinkAside();
+    virtual void beginLink();
+    bool isLinkDone() const;
     bool bind();
     static void release();
     std::string log() const;
@@ -112,6 +118,7 @@ public:
 
 private:
     bool m_linked{ false };
+    bool m_linking{ false };
     uint32_t m_programId;
     size_t m_hash{ 0 };
     static uint32_t m_currentProgram;
