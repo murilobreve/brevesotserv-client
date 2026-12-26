@@ -44,6 +44,8 @@
 #include <algorithm>
 #include <atomic>
 #include <csignal>
+#include <cstring>
+#include <ctime>
 #include <filesystem>
 #include <cstdlib>
 #include <exception>
@@ -170,6 +172,70 @@ namespace {
         return std::filesystem::path(stdext::utf8_to_utf16(utf8));
     }
 
+    // which client this is, written when the game starts: the handler only
+    // copies it
+    std::string clientIdentity;
+    ULONGLONG startedAt = 0;
+    DWORD mainThreadId = 0;
+
+    // the number the updater shows (versao.json, next to the .exe), 0 without
+    // it. An update writes the new number and restarts at once, so the one
+    // read at the start is the one of this process.
+    int publishedVersion()
+    {
+        std::ifstream in(widePath(crashDir() + "\\versao.json"), std::ios::binary);
+        char text[512] = {};
+        in.read(text, sizeof(text) - 1);
+        const char* at = std::strstr(text, "\"versao\"");
+        if (at != nullptr)
+            at = std::strchr(at, ':');
+        return at != nullptr ? std::atoi(at + 1) : 0;
+    }
+
+    // when the linker wrote this .exe, and its size in memory: together they
+    // name one build. __DATE__ is the day some file was last compiled, and
+    // stays the old one in a build that did not compile it again.
+    std::string exeIdentity()
+    {
+        const auto* base = reinterpret_cast<const unsigned char*>(GetModuleHandleW(nullptr));
+        const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+        const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + dos->e_lfanew);
+        const std::time_t linked = static_cast<std::time_t>(nt->FileHeader.TimeDateStamp);
+        std::tm utc{};
+        char when[32] = "unknown";
+        if (gmtime_s(&utc, &linked) == 0)
+            std::strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", &utc);
+        return fmt::format("{} UTC ({:08X}{:x})", when, nt->FileHeader.TimeDateStamp, nt->OptionalHeader.SizeOfImage);
+    }
+
+    // a read of 0x0 is something that was not there; of an address like any
+    // other, usually something already freed
+    std::string accessInfo(const EXCEPTION_RECORD& record)
+    {
+        const bool access = record.ExceptionCode == EXCEPTION_ACCESS_VIOLATION || record.ExceptionCode == EXCEPTION_IN_PAGE_ERROR;
+        if (!access || record.NumberParameters < 2)
+            return "none";
+        const char* what = "execute";
+        if (record.ExceptionInformation[0] == 0)
+            what = "read";
+        else if (record.ExceptionInformation[0] == 1)
+            what = "write";
+        return fmt::format("{} of 0x{:X}", what, record.ExceptionInformation[1]);
+    }
+
+    std::string registerInfo(const CONTEXT& c)
+    {
+#ifdef _WIN64
+        return fmt::format("rax={:x} rbx={:x} rcx={:x} rdx={:x} rsi={:x} rdi={:x} rbp={:x} rsp={:x} "
+                           "r8={:x} r9={:x} r10={:x} r11={:x} r12={:x} r13={:x} r14={:x} r15={:x}",
+                           c.Rax, c.Rbx, c.Rcx, c.Rdx, c.Rsi, c.Rdi, c.Rbp, c.Rsp,
+                           c.R8, c.R9, c.R10, c.R11, c.R12, c.R13, c.R14, c.R15);
+#else
+        return fmt::format("eax={:x} ebx={:x} ecx={:x} edx={:x} esi={:x} edi={:x} ebp={:x} esp={:x}",
+                           c.Eax, c.Ebx, c.Ecx, c.Edx, c.Esi, c.Edi, c.Ebp, c.Esp);
+#endif
+    }
+
     std::string windowsVersion()
     {
         using RtlGetVersionFn = LONG(WINAPI*)(PRTL_OSVERSIONINFOW);
@@ -266,6 +332,7 @@ void writeReport(const LPEXCEPTION_POINTERS e, const DWORD threadId)
         "== application crashed\n"
         "app name: {}\n"
         "app version: {}\n"
+        "{}"
         "build compiler: {} - {}\n"
         "build date: {}\n"
         "build type: {}\n"
@@ -273,6 +340,10 @@ void writeReport(const LPEXCEPTION_POINTERS e, const DWORD threadId)
         "crash date: {}\n"
         "exception: {} (0x{:08X})\n"
         "exception address: 0x{:X}\n"
+        "access: {}\n"
+        "registers: {}\n"
+        "thread: {}\n"
+        "running for: {} s\n"
         "dump: {}\n"
         "renderer: {}\n"
         "gpu: {} | {} | {}\n"
@@ -281,6 +352,7 @@ void writeReport(const LPEXCEPTION_POINTERS e, const DWORD threadId)
         "  backtrace:\n",
         g_app.getName(),
         g_app.getVersion(),
+        clientIdentity,
         g_app.getBuildCompiler(), g_app.getBuildArch(),
         g_app.getBuildDate(),
         g_app.getBuildType(),
@@ -288,6 +360,10 @@ void writeReport(const LPEXCEPTION_POINTERS e, const DWORD threadId)
         stdext::date_time_string(),
         getExceptionName(e->ExceptionRecord->ExceptionCode), e->ExceptionRecord->ExceptionCode,
         reinterpret_cast<std::uintptr_t>(e->ExceptionRecord->ExceptionAddress),
+        accessInfo(*e->ExceptionRecord),
+        registerInfo(*e->ContextRecord),
+        threadId == mainThreadId ? "main (draws)" : "other",
+        (GetTickCount64() - startedAt) / 1000,
         dumpName,
 #ifdef OPENGL_ES
         "DirectX (ANGLE)",
@@ -389,6 +465,12 @@ namespace {
 
 void installCrashHandler()
 {
+    startedAt = GetTickCount64();
+    mainThreadId = GetCurrentThreadId();
+    const int published = publishedVersion();
+    clientIdentity = fmt::format("published version: {}\nexe linked: {}\n",
+        published > 0 ? std::to_string(published) : std::string("none"), exeIdentity());
+
     SetUnhandledExceptionFilter(ExceptionHandler);
 
     // room for the handler to run after a stack overflow on this thread
