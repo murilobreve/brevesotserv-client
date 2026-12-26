@@ -55,11 +55,11 @@ local CHECK = 300 -- ms between two looks at the size of the view, only in the h
 local MAKING = 20000 -- ms: a shader not made by then is one this card cannot make
 local WAIT = 'Map - Rift wait' -- what is shown until then: night, not flat blue
 local PICTURES = 2.5 -- so many of them, and a new place is on the screen
--- the large pictures of the floor round the black hole and of the wormhole's
--- (build_props.py), loaded in the temple, or the first who goes in sees the
--- place flat blue for a moment
-local FLOOR = { 60505, 60506, 60509, 60510, 60518, 60529, 60526, 60527, 60528 }
-local FLOOR_EVERY = 350 -- ms between two of them: who has just logged in has much to load
+-- the floor round the black hole (the large pictures and the city's pavement and
+-- grass) and the wormhole's (build_props.py), loaded in the temple, or the first
+-- who goes in sees the place flat blue for a moment
+local FLOOR = { 60505, 60506, 60509, 60510, 60518, 60529, 870, 4515, 103, 408, 60526, 60527, 60528 }
+local FLOOR_EVERY = 250 -- ms between two of them: who has just logged in has much to load
 
 local sources, event = {}, nil
 local asked = {} -- [name] = when, made or being made
