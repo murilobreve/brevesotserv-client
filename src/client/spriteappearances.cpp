@@ -128,8 +128,10 @@ std::shared_ptr<uint8_t[]> SpriteAppearances::getSheetData(const SpriteSheetPtr&
 #ifdef __EMSCRIPTEN__
 bool SpriteAppearances::releaseAll() const
 {
-    // (who asks for memory never waits here: it asks again)
-    std::unique_lock lock(m_sheetDataMutex, std::try_to_lock);
+    // (the one that asks for memory may be the very thread that has it)
+    std::unique_lock lock(m_sheetDataMutex, std::defer_lock);
+    for (int i = 0; i < 100 && !lock.try_lock(); ++i)
+        stdext::millisleep(1);
     if (!lock.owns_lock() || m_loadedSheets == 0)
         return false;
 
@@ -147,16 +149,16 @@ bool SpriteAppearances::releaseAll() const
 
 void SpriteAppearances::releaseSheets(const size_t keep) const
 {
-    // (before the lock: asking for memory can end in releaseAll, which needs it)
+    // (before the lock: asking for memory can end in releaseAll)
     std::vector<SpriteSheet*> loaded;
-    loaded.reserve(m_loadedSheets + 64);
+    loaded.reserve(m_loadedSheets);
 
     std::scoped_lock lock(m_sheetDataMutex);
     if (m_loadedSheets <= keep)
         return;
 
     for (const auto& sheet : m_sheets) {
-        if (sheet->data && loaded.size() < loaded.capacity())
+        if (sheet->data)
             loaded.emplace_back(sheet.get());
     }
     if (loaded.size() <= keep)
@@ -169,7 +171,7 @@ void SpriteAppearances::releaseSheets(const size_t keep) const
         loaded[i]->data.reset();
         loaded[i]->m_loadingState.store(SpriteLoadState::NONE, std::memory_order_release);
     }
-    m_loadedSheets -= loaded.size() - keep;
+    m_loadedSheets = keep;
 }
 
 void SpriteAppearances::terminate()
