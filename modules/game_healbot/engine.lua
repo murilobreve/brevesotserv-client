@@ -5,7 +5,7 @@
 
 HealEngine = {}
 
-local TICK = 100
+local TICK = 50
 local POTION_FALLBACK = 1000
 -- the server kicks after 15 idle minutes (kickIdlePlayerAfterMinutes), and a
 -- turn resets that timer, the same as a player tapping ctrl+arrow
@@ -31,6 +31,9 @@ local unlearned = {}
 -- spells the server has accepted this session (it sent their cooldown):
 -- learned for sure, a "learn this spell first" is never about them
 local confirmed = {}
+local ATTACK_GROUP = 1
+local runeUntil = 0
+local RUNE = { id = 'rune', group = { [ATTACK_GROUP] = 2000 } } -- a rune in the cast log
 -- the bot's own last casts, newest first: { spell, time }
 local castLog = {}
 local UNLEARNED_RETRY = 2 * 60 * 1000 -- ms: then the spell is tried again
@@ -40,9 +43,47 @@ local lastTurn = 0
 local regen, regenAt = 0, 0
 local filling, ateAt, fullUntil, mealCheckAt = false, nil, 0, 0
 local NOT_LEARNED = 'You need to learn this spell first.'
+local EXHAUSTED = 'You are exhausted.'
 
 local function now()
     return g_clock.millis()
+end
+
+-- The server starts a cooldown when it hears the words and the answer comes
+-- a while later: waiting the whole of it from the answer on lost the ping in
+-- every cast (170 ms of ping: a 1.67 s spell went off every 1.9 s). So the
+-- next cast leaves the ping earlier, to arrive as the cooldown ends. The
+-- ping is the lowest of the last PINGS, less a margin that grows when the
+-- server refuses a cast for coming too soon and shrinks with the ones it takes.
+local PINGS = 8
+local LEAD_MAX = 400
+local MARGIN_MIN, MARGIN_MAX, MARGIN_UP = 30, 200, 30
+local RETRY = 60 -- ms after a refusal
+local pings, pingAt, margin = {}, 0, MARGIN_MIN
+
+local function samplePing(t)
+    if t - pingAt < 1000 then
+        return
+    end
+    pingAt = t
+    local ping = g_game.getPing()
+    if ping and ping >= 0 then
+        table.insert(pings, 1, ping)
+        pings[PINGS + 1] = nil
+    end
+end
+
+local function lead()
+    local lowest
+    for _, ping in ipairs(pings) do
+        lowest = math.min(lowest or ping, ping)
+    end
+    return math.max(0, math.min((lowest or 0) - margin, LEAD_MAX))
+end
+
+-- when to act again after an answer that says `delay`
+local function over(delay)
+    return now() + math.max(0, delay - lead())
 end
 
 -- A part of the tick that fails (a creature that left the map between two
@@ -78,13 +119,50 @@ local function hasState(player, state)
 end
 
 local function onSpellCooldown(spellId, delay)
-    spellUntil[spellId] = now() + delay
+    spellUntil[spellId] = over(delay)
     confirmed[spellId] = true
     unlearned[spellId] = nil
 end
 
+-- the server answers in the order the casts were sent: the oldest one still
+-- without an answer (of that group, when one is given)
+local function unanswered(t, groupId)
+    for i = #castLog, 1, -1 do
+        local entry = castLog[i]
+        if not entry.answered and t - entry.time <= NOT_LEARNED_WINDOW
+            and (not groupId or entry.spell.group[groupId]) then
+            return entry
+        end
+    end
+end
+
 local function onSpellGroupCooldown(groupId, delay)
-    groupUntil[groupId] = now() + delay
+    groupUntil[groupId] = over(delay)
+    -- the rune's own wait is a guess, the server's word is this one
+    if groupId == ATTACK_GROUP then
+        runeUntil = 0
+    end
+    local entry = unanswered(now(), groupId)
+    if entry then
+        entry.answered = true
+        margin = math.max(MARGIN_MIN, margin - 1)
+    end
+end
+
+-- "You are exhausted." for a cast of the bot's that nothing has answered
+-- yet: it came too soon. It goes again at once, not after a whole cooldown
+local function onExhausted(t)
+    local entry = unanswered(t)
+    if not entry then
+        return
+    end
+    entry.answered = true
+    margin = math.min(MARGIN_MAX, margin + MARGIN_UP)
+    spellUntil[entry.spell.id] = t + RETRY
+    for group in pairs(entry.spell.group) do
+        groupUntil[group] = t + RETRY
+    end
+    runeUntil = 0
 end
 
 -- the client has no list of learned spells, so stop trying a spell the
@@ -100,6 +178,9 @@ local function onTextMessage(_, text)
         filling, ateAt, fullUntil = false, nil, t + FULL_PAUSE
         return
     end
+    if text == EXHAUSTED then
+        return onExhausted(t)
+    end
     if text ~= NOT_LEARNED then
         return
     end
@@ -107,7 +188,7 @@ local function onTextMessage(_, text)
         if t - entry.time > NOT_LEARNED_WINDOW then
             break
         end
-        if not confirmed[entry.spell.id] then
+        if entry.spell ~= RUNE and not confirmed[entry.spell.id] then
             unlearned[entry.spell.id] = t + UNLEARNED_RETRY
             if onAction then
                 onAction(tr('You have not learned %s.', entry.spell.words))
@@ -125,7 +206,7 @@ local function onRegenerationChange(_, seconds)
 end
 
 local function onMultiUseCooldown(delay)
-    potionUntil = now() + (delay or POTION_FALLBACK)
+    potionUntil = over(delay or POTION_FALLBACK)
 end
 
 local function spellReady(player, spell, t)
@@ -222,9 +303,7 @@ end
 -- ---------------------------------------------------------------------------
 
 local RUNE_WAIT = 2000 -- a rune shares the attack spells' 2 s
-local ATTACK_GROUP = 1
 local AROUND_SELF, AROUND_TARGET, RUNE_RANGE = 3, 2, 7
-local runeUntil = 0
 
 local function isWildMonster(creature)
     if not creature or not creature:isMonster() or creature:getHealthPercent() <= 0 then
@@ -274,6 +353,23 @@ local function strangerInSight(player)
     return strangerSeen
 end
 
+-- it stops for a stranger and nothing on the screen said so: a player took
+-- it for a broken bot. Said where the potion that ran out is (the status line is
+-- taken by "Using one of..." every second), once in WAIT_TOLD_EVERY
+local WAIT_TOLD_EVERY = 5 * 60 * 1000
+local waitToldAt = -WAIT_TOLD_EVERY
+
+local function waitsForStranger(player, caster, t)
+    if not caster.noPlayers or not strangerInSight(player) then
+        return false
+    end
+    if onAlert and t - waitToldAt >= WAIT_TOLD_EVERY and monstersAround(player:getPosition(), 7) > 0 then
+        waitToldAt = t
+        onAlert(tr('Auto cast waiting: player on screen'))
+    end
+    return true
+end
+
 local function distance(a, b)
     return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y))
 end
@@ -293,6 +389,8 @@ local function castRunes(player, preset, target, here, there, t)
                 g_game.useInventoryItemWith(rune.id, target)
                 runeUntil = t + RUNE_WAIT
                 groupUntil[ATTACK_GROUP] = math.max(groupUntil[ATTACK_GROUP] or 0, t + RUNE_WAIT)
+                table.insert(castLog, 1, { spell = RUNE, time = t })
+                castLog[6] = nil
                 if onAction then
                     onAction(tr('Used %s', rune.name))
                 end
@@ -393,27 +491,26 @@ local function castSpells(player, preset, target, here, there, mp, t)
         local need = tonumber(rule.count) or 1
         -- `hp`: not on a monster that is almost dead (a long cooldown or a
         -- costly spell kept for the next one)
-        if spell and mp >= (tonumber(rule.below) or 0) and targetHp >= (tonumber(rule.hp) or 0) then
+        if spell and mp >= (tonumber(rule.below) or 0) and targetHp >= (tonumber(rule.hp) or 0)
+            and spellReady(player, spell, t) then
             local aim = HealData.aimed(spell)
             local wave = not aim and HealData.directional(spell)
             if aim then
                 aroundTarget = aroundTarget or monstersAround(there, AROUND_TARGET)
                 if aroundTarget >= need and distance(here, there) <= (spell.range or 1)
-                    and (aimedUntil[spell.id] or 0) <= t and spellReady(player, spell, t)
+                    and (aimedUntil[spell.id] or 0) <= t
                     and castAimed(spell, aim, target, here, there, t) then
                     return true
                 end
             elseif wave then
                 -- a wave, a beam, a sweep: turned to the target first
-                if spellReady(player, spell, t) then
-                    local dir, count = waveFacing(wave, player, target, here, there)
-                    if dir and count >= need then
-                        if player:getDirection() ~= dir then
-                            g_game.turn(dir)
-                        end
-                        cast(spell, t)
-                        return true
+                local dir, count = waveFacing(wave, player, target, here, there)
+                if dir and count >= need then
+                    if player:getDirection() ~= dir then
+                        g_game.turn(dir)
                     end
+                    cast(spell, t)
+                    return true
                 end
             else
                 local ranged = (spell.range or -1) > 0
@@ -425,8 +522,7 @@ local function castSpells(player, preset, target, here, there, mp, t)
                     aroundSelf = aroundSelf or monstersAround(here, AROUND_SELF)
                     count = aroundSelf
                 end
-                if count >= need and (not ranged or distance(here, there) <= spell.range)
-                    and spellReady(player, spell, t) then
+                if count >= need and (not ranged or distance(here, there) <= spell.range) then
                     cast(spell, t)
                     return true
                 end
@@ -444,7 +540,7 @@ end
 -- with the character's health under `safeHp` too (the mana is the heals').
 local function pickAttack(player, cfg, hp, mp, t)
     local caster = cfg.caster
-    if not caster or not caster.on then
+    if not caster or not caster.on or (groupUntil[ATTACK_GROUP] or 0) > t then
         return false
     end
     if caster.safeOn and hp < (tonumber(caster.safeHp) or 0) then
@@ -458,7 +554,7 @@ local function pickAttack(player, cfg, hp, mp, t)
     if not here or not there or here.z ~= there.z then
         return false
     end
-    if caster.noPlayers and strangerInSight(player) then
+    if waitsForStranger(player, caster, t) then
         return false
     end
     -- the preset in use: its spells and its runes
@@ -507,6 +603,18 @@ end
 local autoAttackAt = 0
 local autoTarget, lostSince -- the id it took, and since when that is out of reach
 
+-- the monster died or left: the next one is looked for in the very next
+-- tick. Let go right after it was taken, and alive, it was the server's
+-- answer to the last one: then the usual pause, or the next would go too
+local JUST_TAKEN = 700
+local takenAt = 0
+
+local function onAttackingCreatureChange(creature, old)
+    if not creature and old and (now() - takenAt > JUST_TAKEN or old:getHealthPercent() <= 0) then
+        autoAttackAt = 0
+    end
+end
+
 local function autoAttack(player, cfg, t)
     local caster = cfg.caster
     if not caster or not caster.on or not caster.autoAttack or t < autoAttackAt then
@@ -521,7 +629,7 @@ local function autoAttack(player, cfg, t)
         lostSince = nil
         return
     end
-    if caster.noPlayers and strangerInSight(player) then
+    if waitsForStranger(player, caster, t) then
         return
     end
     local here = player:getPosition()
@@ -574,7 +682,7 @@ local function autoAttack(player, cfg, t)
     -- for until one is found
     for _, entry in ipairs(found) do
         if g_map.isSightClear(here, entry.pos) and (entry.distance <= 1 or reachable(here, entry.pos)) then
-            autoTarget, lostSince = entry.id, nil
+            autoTarget, lostSince, takenAt = entry.id, nil, t
             g_game.attack(entry.creature)
             return
         end
@@ -747,6 +855,7 @@ local function tick()
         return
     end
     local t = now()
+    samplePing(t)
     -- ticked, it keeps the character online with the bot itself off too
     if cfg.support.antiIdle then
         guarded('anti idle', antiIdle, player, t)
@@ -805,11 +914,12 @@ function HealEngine.reset()
     aimedUntil, runeUntil = {}, 0
     unlearned, confirmed, castLog = {}, {}, {}
     lastTurn = now()
+    pings, pingAt, margin = {}, 0, MARGIN_MIN
     local player = g_game.getLocalPlayer()
     regen, regenAt = player and player:getRegenerationTime() or 0, now()
     filling, ateAt, fullUntil, mealCheckAt = false, nil, 0, 0
     potionAlertAt, errorAt = {}, {}
-    strangerAt = -STRANGER_EVERY
+    strangerAt, waitToldAt = -STRANGER_EVERY, -WAIT_TOLD_EVERY
 end
 
 function HealEngine.forget(spellId)
@@ -823,6 +933,7 @@ function HealEngine.init(configGetter, actionCallback, alertCallback)
         onSpellGroupCooldown = onSpellGroupCooldown,
         onMultiUseCooldown = onMultiUseCooldown,
         onTextMessage = onTextMessage,
+        onAttackingCreatureChange = onAttackingCreatureChange,
     })
     connect(LocalPlayer, { onRegenerationChange = onRegenerationChange })
     tickEvent = cycleEvent(function()
@@ -836,6 +947,7 @@ function HealEngine.terminate()
         onSpellGroupCooldown = onSpellGroupCooldown,
         onMultiUseCooldown = onMultiUseCooldown,
         onTextMessage = onTextMessage,
+        onAttackingCreatureChange = onAttackingCreatureChange,
     })
     disconnect(LocalPlayer, { onRegenerationChange = onRegenerationChange })
     if tickEvent then
