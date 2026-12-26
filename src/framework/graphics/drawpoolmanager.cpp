@@ -261,6 +261,19 @@ void DrawPoolManager::drawPool(const DrawPoolType type) {
     }
 }
 
+void DrawPoolManager::drawToSize(const int size, const Rect& dest, const bool sharp, const std::function<void(int times)>& draw, const uint8_t flipDirection) const {
+    static constexpr int MOST_TIMES = 4;
+
+    const int times = sharp && dest.width() > size ? std::min<int>((dest.width() + size - 1) / size, MOST_TIMES) : 1;
+    const float scaleFactor = getScaleFactor();
+
+    bindFrameBuffer(size * times);
+    if (times > 1) setScaleFactor(scaleFactor * times);
+    draw(times);
+    if (times > 1) setScaleFactor(scaleFactor);
+    releaseFrameBuffer(dest, flipDirection);
+}
+
 void DrawPoolManager::removeTextureFromAtlas(uint32_t id, bool smooth) {
     for (auto pool : m_pools) {
         if (pool->m_atlas)

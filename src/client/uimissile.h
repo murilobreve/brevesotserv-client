@@ -37,6 +37,8 @@ public:
     void setVirtual(const bool virt) { m_virtual = virt; }
     void setDirection(const Otc::Direction dir);
     void clearMissile() { setMissileId(0); }
+    void setSharp(const bool v) { m_sharp = v; repaint(); }
+    bool isSharp() { return m_sharp; }
 
     int getMissileId();
     Otc::Direction getDirection();
@@ -55,4 +57,5 @@ protected:
     bool m_virtual{ false };
     bool m_showId{ false };
     bool m_missileVisible{ true };
+    bool m_sharp{ false };
 };

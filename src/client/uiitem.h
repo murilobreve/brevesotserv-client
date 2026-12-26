@@ -43,6 +43,8 @@ public:
     void setVirtual(const bool virt) { m_virtual = virt; }
     void setFlipDirection(const uint8_t direction) { m_flipDirection = direction; repaint(); }
     void clearItem() { setItemId(0); }
+    void setSharp(const bool v) { m_sharp = v; repaint(); }
+    bool isSharp() { return m_sharp; }
 
     int getItemId();
     int getItemCount();
@@ -69,5 +71,6 @@ protected:
     bool m_showDuration{ false };
     bool m_showCharges{ false };
     int m_displayCount{ 0 };
+    bool m_sharp{ false };
     uint8_t m_flipDirection{ 0 }; // 0 = none, 1 = horizontal, 2 = vertical
 };

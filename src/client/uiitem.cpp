@@ -50,10 +50,10 @@ void UIItem::drawSelf(const DrawPoolType drawPane)
 
         const int exactSize = std::max<int>(g_gameConfig.getSpriteSize(), m_item->getExactSize());
 
-        g_drawPool.bindFrameBuffer(exactSize);
-        m_item->setColor(m_color);
-        m_item->draw(Point(exactSize - g_gameConfig.getSpriteSize()) + m_item->getDisplacement());
-        g_drawPool.releaseFrameBuffer(getPaddingRect(), m_flipDirection);
+        g_drawPool.drawToSize(exactSize, getPaddingRect(), m_sharp, [&](const int times) {
+            m_item->setColor(m_color);
+            m_item->draw((Point(exactSize - g_gameConfig.getSpriteSize()) + m_item->getDisplacement()) * times);
+        }, m_flipDirection);
 
         const auto itemCountFont = g_gameConfig.getItemCountFont();
         const auto& countFont = itemCountFont ? itemCountFont : m_font;

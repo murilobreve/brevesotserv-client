@@ -68,6 +68,11 @@ local function new(class, parent, x, y, w, h)
     widget:addAnchor(AnchorLeft, 'parent', AnchorLeft)
     widget:addAnchor(AnchorTop, 'parent', AnchorTop)
     box(widget, x, y, w, h)
+    -- (what the game draws, enlarged in hard pixels; a client from before
+    -- 2026-12-26 has no such thing and blurs it)
+    if widget.setSharp then
+        widget:setSharp(true)
+    end
     return widget
 end
 
