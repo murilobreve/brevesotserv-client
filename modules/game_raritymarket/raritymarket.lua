@@ -523,6 +523,7 @@ local function fillList(list, entries, kind, emptyLabel, emptyText)
         local kind = entry._kind or kind
         entry.receivedAt = entry.receivedAt or g_clock.millis()
         local row = g_ui.createWidget('MarketCard', list)
+        row.kind, row.entry = kind, entry
         showPicture(row, entry, SHINES[entry.rarity] or 0)
         row.name:setText(shorten(itemName(entry.name), 19))
         fillCardSale(row, entry, kind)
@@ -559,6 +560,10 @@ local function fillList(list, entries, kind, emptyLabel, emptyText)
     end
     if reselect then
         list:focusChild(reselect, MouseFocusReason)
+        -- (a lone card has the focus since it was made: no change of focus)
+        if not selected or selected.data ~= reselect.entry then
+            showDetails(reselect.kind, reselect.entry)
+        end
     else
         -- the list focuses a row by itself as it is made: it would look
         -- chosen with nothing in the detail panel
