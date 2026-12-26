@@ -213,7 +213,12 @@ void BrowserWindow::poll() {
         EmscriptenVisibilityChangeEvent visibility;
         m_visible = emscripten_get_visibility_status(&visibility) != EMSCRIPTEN_RESULT_SUCCESS || !visibility.hidden;
 
-        emscripten_set_mouseup_callback("#canvas", this, EM_TRUE, ([](int eventType, const EmscriptenMouseEvent* event, void* userData) -> EM_BOOL {
+        // clang-format off
+        m_mac = MAIN_THREAD_EM_ASM_INT({ return /^Mac/.test(navigator.platform) ? 1 : 0; });
+        // clang-format on
+
+        // (the whole page: a button may be let go outside the game)
+        emscripten_set_mouseup_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_TRUE, ([](int eventType, const EmscriptenMouseEvent* event, void* userData) -> EM_BOOL {
             static_cast<BrowserWindow*>(userData)->handleMouseCallback(eventType, event);
             return EM_TRUE;
         }));
@@ -370,40 +375,81 @@ extern "C" {
     }
 }
 
+// what the Ctrl key is among the modifiers (PlatformWindow::processKeyDown)
+static constexpr int CTRL = Fw::KeyboardCtrlModifier | Fw::KeyboardPrimaryModifier;
+
 // Every pointer event waits in the same queue and carries the place where it
 // happened. A press that waited while the moves after it did not was handled
 // where the pointer had got to: on a slow frame, dragging an item took the one
 // beside it, or the ground of the map. The event itself is only valid during
 // the callback, so what is needed of it is copied.
 void BrowserWindow::handleMouseCallback(int eventType, const EmscriptenMouseEvent* mouseEvent) {
-    if (!m_usingTouch && mouseEvent->screenX != 0 && mouseEvent->screenY != 0 && mouseEvent->clientX != 0 && mouseEvent->clientY != 0 && mouseEvent->targetX != 0 && mouseEvent->targetY != 0) {
-        const int button = mouseEvent->button;
-        const Point mousePos(mouseEvent->clientX / m_displayDensity, mouseEvent->clientY / m_displayDensity);
-        g_dispatcher.addEvent([this, eventType, button, mousePos] {
-            m_inputEvent.reset();
-            m_inputEvent.mousePos = mousePos;
-            m_inputEvent.type = (eventType == EMSCRIPTEN_EVENT_MOUSEDOWN) ? Fw::MousePressInputEvent : Fw::MouseReleaseInputEvent;
-            switch (button) {
-                case 0:
-                    m_inputEvent.mouseButton = Fw::MouseLeftButton;
-                    if (eventType == EMSCRIPTEN_EVENT_MOUSEDOWN) { m_mouseButtonStates |= 1 << Fw::MouseLeftButton; } else { g_dispatcher.addEvent([this] { m_mouseButtonStates &= ~(1 << Fw::MouseLeftButton); }); }
-                    break;
-                case 2:
-                    m_inputEvent.mouseButton = Fw::MouseRightButton;
-                    if (eventType == EMSCRIPTEN_EVENT_MOUSEDOWN) { m_mouseButtonStates |= 1 << Fw::MouseRightButton; } else { g_dispatcher.addEvent([this] { m_mouseButtonStates &= ~(1 << Fw::MouseRightButton); }); }
-                    break;
-                case 1:
-                    m_inputEvent.mouseButton = Fw::MouseMidButton;
-                    if (eventType == EMSCRIPTEN_EVENT_MOUSEDOWN) { m_mouseButtonStates |= 1 << Fw::MouseMidButton; } else { g_dispatcher.addEvent([this] { m_mouseButtonStates &= ~(1 << Fw::MouseMidButton); }); }
-                    break;
-                default:
-                    m_inputEvent.type = Fw::NoInputEvent;
-                    break;
-            }
-            if (m_inputEvent.type != Fw::NoInputEvent && m_onInputEvent)
-                m_onInputEvent(m_inputEvent);
-        });
+    // the browser may send a touch as a mouse too, right behind it (the mouse
+    // of a computer that has a touch screen as well is no touch)
+    if (m_usingTouch && m_touchTimer.ticksElapsed() < 1000)
+        return;
+
+    static constexpr Fw::MouseButton BUTTONS[] = { Fw::MouseLeftButton, Fw::MouseMidButton, Fw::MouseRightButton };
+    if (mouseEvent->button >= std::size(BUTTONS))
+        return;
+
+    const auto button = BUTTONS[mouseEvent->button];
+    const bool press = eventType == EMSCRIPTEN_EVENT_MOUSEDOWN;
+    const Point mousePos(mouseEvent->clientX / m_displayDensity, mouseEvent->clientY / m_displayDensity);
+
+    // A button let go outside the game (over the page's border, another
+    // window) never came: it stayed down, a drag went on by itself and the
+    // next right click did nothing. What was not pressed here is not ours.
+    const uint32_t bit = 1u << button;
+    if (!press && !(m_buttonsDown & bit))
+        return;
+    m_buttonsDown = press ? m_buttonsDown | bit : m_buttonsDown & ~bit;
+
+    int modifiers = Fw::KeyboardNoModifier;
+    if (mouseEvent->ctrlKey) modifiers |= CTRL;
+    if (mouseEvent->altKey) modifiers |= Fw::KeyboardAltModifier;
+    if (mouseEvent->shiftKey) modifiers |= Fw::KeyboardShiftModifier;
+    if (mouseEvent->metaKey) modifiers |= Fw::KeyboardMetaModifier;
+
+    // On a Mac, Ctrl+click is the right click, in every program; the browser
+    // sends it as the left button. With the pointer moving meanwhile it is a
+    // drag of the left button (handleMouseMotionCallback).
+    if (m_mac && button == Fw::MouseLeftButton) {
+        const bool click = m_ctrlClick && !press;
+        m_ctrlClick = press && modifiers == CTRL;
+        if (m_ctrlClick) {
+            m_ctrlClickPos = mousePos;
+            return;
+        }
+        if (click) {
+            queueMouseButton(Fw::MouseRightButton, true, m_ctrlClickPos, CTRL);
+            queueMouseButton(Fw::MouseRightButton, false, mousePos, CTRL);
+            return;
+        }
     }
+
+    queueMouseButton(button, press, mousePos, modifiers);
+}
+
+void BrowserWindow::queueMouseButton(const Fw::MouseButton button, const bool press, const Point& pos, const int modifiers) {
+    g_dispatcher.addEvent([this, button, press, pos, modifiers] {
+        m_inputEvent.reset(press ? Fw::MousePressInputEvent : Fw::MouseReleaseInputEvent);
+        m_inputEvent.mouseButton = button;
+        m_inputEvent.mousePos = pos;
+        if (press)
+            m_mouseButtonStates |= 1u << button;
+        else
+            g_dispatcher.addEvent([this, button] { m_mouseButtonStates &= ~(1u << button); });
+
+        // The keys do not wait in this queue: on a slow frame the Ctrl of a
+        // Ctrl+click was up again when the click was handled, and it walked
+        // instead of opening the menu. The click says which ones were down.
+        const int keysNow = m_inputEvent.keyboardModifiers;
+        m_inputEvent.keyboardModifiers = modifiers;
+        if (m_onInputEvent)
+            m_onInputEvent(m_inputEvent);
+        m_inputEvent.keyboardModifiers = keysNow;
+    });
 }
 
 void BrowserWindow::handleMouseWheelCallback(const EmscriptenWheelEvent* event) {
@@ -435,6 +481,10 @@ void BrowserWindow::handleResizeCallback(const EmscriptenUiEvent* event) {
 
 void BrowserWindow::handleMouseMotionCallback(const EmscriptenMouseEvent* mouseEvent) {
     const Point newMousePos(mouseEvent->clientX / m_displayDensity, mouseEvent->clientY / m_displayDensity);
+    if (m_ctrlClick && newMousePos.distanceFrom(m_ctrlClickPos) >= 4) { // (as far as a drag, UIManager)
+        m_ctrlClick = false;
+        queueMouseButton(Fw::MouseLeftButton, true, m_ctrlClickPos, CTRL);
+    }
     g_dispatcher.addEvent([this, newMousePos] {
         m_inputEvent.reset();
         m_inputEvent.type = Fw::MouseMoveInputEvent;
@@ -447,6 +497,7 @@ void BrowserWindow::handleMouseMotionCallback(const EmscriptenMouseEvent* mouseE
 
 void BrowserWindow::handleTouchCallback(int eventType, const EmscriptenTouchEvent* event) {
     m_usingTouch = true;
+    m_touchTimer.restart();
     if (event->touches->screenX != 0 && event->touches->screenY != 0 && event->touches->clientX != 0 && event->touches->clientY != 0 && event->touches->targetX != 0 && event->touches->targetY != 0) {
         updateTouchPosition(event);
         if (eventType == EMSCRIPTEN_EVENT_TOUCHMOVE) {

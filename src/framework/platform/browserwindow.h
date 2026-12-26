@@ -77,6 +77,8 @@ public:
     // (Chrome's energy saver) and the server logs the player out (no ping)
     void handleVisibilityChange(bool hidden);
     void handleTouchCallback(int eventType, const EmscriptenTouchEvent* event);
+    // a button pressed or let go at `pos`, with the keys that were down
+    void queueMouseButton(Fw::MouseButton button, bool press, const Point& pos, int modifiers);
     void updateTouchPosition(const EmscriptenTouchEvent* event);
     void processLongTouch();
 
@@ -93,6 +95,11 @@ private:
     bool m_contextLost = false;
     Timer m_contextTimer;
     bool m_usingTouch = false;
+    Timer m_touchTimer; // since the last touch
+    uint32_t m_buttonsDown{ 0 }; // pressed on the game (as the browser says it, ahead of the queue)
+    bool m_mac = false;
+    bool m_ctrlClick = false; // macOS: Ctrl and the button are down, not a drag so far
+    Point m_ctrlClickPos;
     std::vector<std::pair<char const*, Fw::Key>> web_keymap;
     std::string m_clipboardText;
     std::vector<std::string> m_cursors;
