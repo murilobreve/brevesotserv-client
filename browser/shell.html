@@ -833,6 +833,11 @@
           if (window.mythosLeaving || window.mythosStopped) return;
           ev.preventDefault();
           ev.returnValue = "";
+          // who stays let go of Ctrl and W in the browser's question, where the
+          // game does not see it: its own focus event lets go of every key
+          setTimeout(function () {
+            window.dispatchEvent(new FocusEvent("focus"));
+          }, 0);
         });
         if (!files) {
           callMain();

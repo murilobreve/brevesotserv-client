@@ -512,6 +512,15 @@ bool  string_eq(const char* a, const char* b) {
 }
 
 void BrowserWindow::handleKeyboardCallback(int eventType, const EmscriptenKeyboardEvent* keyboardEvent) {
+    // A key let go while the browser had something of its own open (Ctrl+W and
+    // "stay on the page") never comes: Ctrl stayed down and the arrows only
+    // turned the character. Each key says which of these are down.
+    if (eventType == EMSCRIPTEN_EVENT_KEYDOWN) {
+        if (!keyboardEvent->ctrlKey) processKeyUp(Fw::KeyCtrl);
+        if (!keyboardEvent->altKey) processKeyUp(Fw::KeyAlt);
+        if (!keyboardEvent->shiftKey) processKeyUp(Fw::KeyShift);
+        if (!keyboardEvent->metaKey) processKeyUp(Fw::KeyMeta);
+    }
     if (eventType == EMSCRIPTEN_EVENT_KEYPRESS) {
         if (m_onInputEvent && keyboardEvent->key[0] && number_of_characters_in_utf8_string(keyboardEvent->key) == 1) {
             // the browser gives the letter in UTF-8 ("á" is C3 A1); the client

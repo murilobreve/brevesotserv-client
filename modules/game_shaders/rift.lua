@@ -55,9 +55,11 @@ local CHECK = 300 -- ms between two looks at the size of the view, only in the h
 local MAKING = 20000 -- ms: a shader not made by then is one this card cannot make
 local WAIT = 'Map - Rift wait' -- what is shown until then: night, not flat blue
 local PICTURES = 2.5 -- so many of them, and a new place is on the screen
--- the wormhole's floor (build_props.py): three large pictures, loaded in the
--- temple, or the first who goes in sees the place flat blue for a moment
-local FLOOR = { 60526, 60527, 60528 }
+-- the large pictures of the floor round the black hole and of the wormhole's
+-- (build_props.py), loaded in the temple, or the first who goes in sees the
+-- place flat blue for a moment
+local FLOOR = { 60505, 60506, 60509, 60510, 60518, 60529, 60526, 60527, 60528 }
+local FLOOR_EVERY = 350 -- ms between two of them: who has just logged in has much to load
 
 local sources, event = {}, nil
 local asked = {} -- [name] = when, made or being made
@@ -156,21 +158,26 @@ local function loadFloor(map)
     end
     floorAsked = true
     for index, id in ipairs(FLOOR) do
-        local dot = g_ui.createWidget('UIItem', map)
-        dot:setVirtual(true)
-        dot:setPhantom(true)
-        dot:setFocusable(false)
-        dot:setSize({ width = 1, height = 1 })
-        dot:addAnchor(AnchorTop, 'parent', AnchorTop)
-        dot:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        dot:setMarginLeft(index)
-        dot:setItemId(id)
-        dot:setOpacity(0.05)
         scheduleEvent(function()
-            if not dot:isDestroyed() then
-                dot:destroy()
+            if map:isDestroyed() then
+                return
             end
-        end, 20000)
+            local dot = g_ui.createWidget('UIItem', map)
+            dot:setVirtual(true)
+            dot:setPhantom(true)
+            dot:setFocusable(false)
+            dot:setSize({ width = 1, height = 1 })
+            dot:addAnchor(AnchorTop, 'parent', AnchorTop)
+            dot:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            dot:setMarginLeft(index)
+            dot:setItemId(id)
+            dot:setOpacity(0.05)
+            scheduleEvent(function()
+                if not dot:isDestroyed() then
+                    dot:destroy()
+                end
+            end, 20000)
+        end, index * FLOOR_EVERY)
     end
 end
 
