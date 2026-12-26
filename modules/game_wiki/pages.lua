@@ -392,7 +392,7 @@ WIKI_PAGES.seals = {
     menu = 'Selos e troféus',
     title = 'Selos de monstro, troféus e marcos de level',
     blocks = {
-        { 'lead', 'O que você caça fica no personagem. Cada task feita dá o selo do monstro, e os grandes feitos dão outfits que ninguém vende.' },
+        { 'lead', 'O que você caça fica no personagem. Cada task feita dá o selo do monstro, e os grandes feitos dão outfits e um bônus de dano que não está à venda.' },
         { 'h', 'As três dificuldades da task' },
         { 'table', widths = { 90, 240, 100, 110 }, head = { 'Dificuldade', 'Regra', 'Hunt Points', 'Selo' },
           rows = {
@@ -409,7 +409,7 @@ WIKI_PAGES.seals = {
               { 'Caçador (outfit Demon Hunter)', 'Um terço das Linked Tasks: o outfit. Dois terços: o primeiro add-on. Todas: o segundo.', { '+2% de dano em monstros', '#63c08a' } },
               { 'Matador (outfit Fiend Slayer)', '5 bosses diferentes no Difícil: o outfit. 10: o primeiro add-on. 10 no Insano: o segundo.', { '+2% de dano em bosses', '#63c08a' } },
           } },
-        { 'p', 'O bônus vale com qualquer outfit vestido. Os outfits da Loja são só visuais.' },
+        { 'p', 'O bônus é de quem fez os feitos e vale com qualquer outfit vestido. Um outfit comprado, também o Demon Hunter, é só visual.' },
         { 'h', 'Marcos de level' },
         { 'p', 'A cada 50 levels: um baú e Hunt Points (que juntos valem 80% do level em Hunt Points) e gold (level x 1.000). A cada 100, uma exercise weapon da sua vocação. Quem já tinha passado de marcos quando eles chegaram recebe o último que alcançou.' },
         { 'h', 'Recordes de boss' },
@@ -650,7 +650,7 @@ WIKI_PAGES.huntboard = {
         -- (the ranking of the hour, day and month and its prizes were here:
         -- paused by the server since 2026-12-06, huntboard leaderboard.enabled)
         { 'h', 'Coin por hora online' },
-        { 'p', 'A coin por hora online só conta enquanto você caça (XP de monstro nos últimos 5 minutos), para um personagem por conta e poucas contas por conexão. A janela avisa embaixo da barra quando o seu tempo não está contando.' },
+        { 'p', 'A coin por hora online só conta enquanto você caça (XP de monstro nos últimos 5 minutos), para um personagem por conta e até 4 contas por conexão. A janela avisa embaixo da barra quando o seu tempo não está contando.' },
         { 'links', { 'tiers', 'experience' } },
     },
 }
