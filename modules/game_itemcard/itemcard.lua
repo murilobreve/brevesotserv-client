@@ -84,7 +84,7 @@ local PT = {
     ['Found by'] = 'Achado por',
     ['Unique effect'] = 'Efeito único',
     ['and'] = 'e',
-    ["+%d%% stronger in its finder's hands"] = '+%d%% mais forte nas mãos de quem achou',
+    ["Bonuses +%d%% in its finder's hands"] = 'Bônus +%d%% nas mãos de quem achou',
     -- the flat bonuses as the server names them (RarityConfig.flatPhrases)
     ['%s damage on every hit and spell'] = '%s de dano em cada golpe e magia',
     ['%s damage from every monster hit'] = '%s no dano de cada golpe de monstro',
@@ -527,7 +527,7 @@ local function fill(widget, data)
         g_ui.createWidget('ItemCardFinder', widget):setText(text)
         if finder.bonus and finder.bonus > 0 then
             -- green when the finder is the one looking
-            addLine(widget, string.format(t("+%d%% stronger in its finder's hands"), finder.bonus), finder.you and GOOD or DIM)
+            addLine(widget, string.format(t("Bonuses +%d%% in its finder's hands"), finder.bonus), finder.you and GOOD or DIM)
         end
     end
 end
