@@ -662,6 +662,8 @@ function showItems()
     
     -- Register inspection handler
     if g_game.sendInspectionObject then
+        -- (once: this runs every time the tab opens)
+        disconnect(g_game, { onInspectionObject = Cyclopedia.Items.onInspection })
         connect(g_game, { onInspectionObject = Cyclopedia.Items.onInspection })
     end
     

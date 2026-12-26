@@ -81,7 +81,8 @@ void GarbageCollection::thingType() {
 
     while (index < limit) {
         auto& thing = thingTypes[index];
-        if (thing->hasTexture() && thing->getLastTimeUsage().ticksElapsed() > IDLE_TIME) {
+        // the time first: a thing in use may be loading on another thread
+        if (thing->getLastTimeUsage().ticksElapsed() > IDLE_TIME && thing->hasTexture()) {
             thing->unload();
         }
         ++index;
