@@ -2211,23 +2211,29 @@ local function listedTargets()
             end
         end
     end
-    return onlyMonsters and #monsters > 0 and monsters or everyone, onlyMonsters and #monsters == 0
+    return onlyMonsters and #monsters > 0 and monsters or everyone
 end
 
--- Is there somebody the key could attack? Nobody in a protection zone. During
--- a fight always yes, so that it never changes the chat then; otherwise a
--- monster, or a player with the secure mode off.
+-- Is there somebody the key could attack? Nobody in a protection zone (one on
+-- his way out of it may be outside before the client knows). During a fight
+-- always yes, so that it never changes the chat then; otherwise a monster, or
+-- a player he would want to fight.
 function hasTarget()
     local player = g_game.getLocalPlayer()
-    if not player or player:hasState(PlayerStates.Pz) then
+    if not player or player:hasState(PlayerStates.Pz) and not player:isWalking() and not player:isPreWalking() then
         return false
     end
     if g_game.isAttacking() or player:hasState(PlayerStates.Swords) or player:hasState(PlayerStates.RedSwords)
         or #nearbyMonsters() > 0 then
         return true
     end
-    local list, onlySafePlayers = listedTargets()
-    return #list > 0 and not onlySafePlayers
+    for _, battleButton in ipairs(listedTargets()) do
+        local creature = battleButton.creature
+        if not creature:isPlayer() or modules.game_interface.wantsFight(creature) then
+            return true
+        end
+    end
+    return false
 end
 
 function attackNext(previous)

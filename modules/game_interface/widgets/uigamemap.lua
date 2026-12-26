@@ -63,7 +63,10 @@ function UIGameMap:onDragEnter(mousePos)
 end
 
 function UIGameMap:onDragLeave(droppedWidget, mousePos)
+    -- (both buttons are a look: with the right one let go before, the left one
+    -- alone would walk there)
     self.allowNextRelease = not droppedWidget and isSlip(self, mousePos)
+        and (not self.rightPressed or g_mouse.isPressed(MouseRightButton))
     self.currentDragThing = nil
     self.hoveredWho = nil
     -- Restore cursor
@@ -117,7 +120,8 @@ function UIGameMap:onDrop(widget, mousePos)
     return true
 end
 
-function UIGameMap:onMousePress()
+function UIGameMap:onMousePress(mousePos, mouseButton)
+    self.rightPressed = mouseButton == MouseRightButton or g_mouse.isPressed(MouseRightButton)
     if not self:isDragging() then
         self.allowNextRelease = true
     end
