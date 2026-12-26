@@ -3971,6 +3971,10 @@ int ProtocolGame::setTileDescription(const InputMessagePtr& msg, const Position 
         }
 
         const auto& thing = getThing(msg);
+        if (!thing) {
+            continue;
+        }
+
         if (thing->isLocalPlayer()) {
             thing->static_self_cast<LocalPlayer>()->resetPreWalk();
         }
@@ -4104,6 +4108,21 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type) cons
             creature = g_map.getCreatureById(creatureId);
             if (!creature) {
                 g_logger.traceError("ProtocolGame::getCreature: server said that a creature is known, but it's not");
+                // Part of an earlier message was lost. One without a name stands
+                // in for it, or the tile's order would be wrong from here on
+                // (going on with none closed the game).
+                if (creatureId == m_localPlayer->getId()) {
+                    creature = m_localPlayer;
+                } else if (creatureId >= Proto::PlayerStartId && creatureId < Proto::PlayerEndId) {
+                    creature = std::make_shared<Player>();
+                } else {
+                    creature = std::make_shared<Monster>();
+                }
+                if (creature != m_localPlayer) {
+                    creature->onCreate();
+                }
+                creature->setId(creatureId);
+                g_map.addCreature(creature);
             }
         } else {
             const uint32_t removeId = msg->getU32();
@@ -4189,7 +4208,7 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type) cons
         const uint16_t speed = msg->getU16();
 
         if (g_game.getClientVersion() >= 1281) {
-            addCreatureIcon(msg, creature->getId());
+            addCreatureIcon(msg, creature ? creature->getId() : 0);
         }
 
         const uint8_t skull = msg->getU8();
@@ -4217,8 +4236,10 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type) cons
                     creatureType = Proto::CreatureTypeSummonOther;
                 }
             } else if (creatureType == Proto::CreatureTypePlayer) {
-                uint8_t vocationId = msg->getU8();
-                creature->setVocation(vocationId);
+                const uint8_t vocationId = msg->getU8();
+                if (creature) {
+                    creature->setVocation(vocationId);
+                }
             }
         }
 
@@ -4354,7 +4375,23 @@ ItemPtr ProtocolGame::getItem(const InputMessagePtr& msg, int id)
     }
 
     if (item->getId() == 0) {
-        throw Exception("ProtocolGame::getItem: unable to create item with invalid id {}", id);
+        // Newer than this client (the server was updated and the game was not):
+        // an item that is not drawn takes its place. Giving up here threw away
+        // the rest of the message, which is the whole map when entering the
+        // game: a black screen, every step out of place, and creatures that the
+        // server believes this client knows.
+        static std::unordered_set<int> unknownItems;
+        if (unknownItems.insert(id).second) {
+            g_logger.error("ProtocolGame::getItem: item {} is not in this client, which is older than the server", id);
+            g_lua.callGlobalField("g_game", "onUnknownItem", id);
+        }
+        // What comes with every item. Scenery has no more than this; of one
+        // that has (a tier, a time...) only the server knows.
+        if (g_game.getFeature(Otc::GameItemShader))
+            msg->getString();
+        if (g_game.getFeature(Otc::GameItemTooltipV8))
+            msg->getString();
+        return item;
     }
 
     if (g_game.getClientVersion() < 1281 && g_game.getFeature(Otc::GameThingMarks)) {

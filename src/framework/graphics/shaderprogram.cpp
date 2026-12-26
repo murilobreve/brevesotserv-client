@@ -58,10 +58,10 @@ bool ShaderProgram::addShader(const ShaderPtr& shader)
     return true;
 }
 
-bool ShaderProgram::addShaderFromSourceCode(ShaderType shaderType, const std::string_view sourceCode)
+bool ShaderProgram::addShaderFromSourceCode(ShaderType shaderType, const std::string_view sourceCode, const bool wait)
 {
     const auto& shader = std::make_shared<Shader>(shaderType);
-    if (shader->compileSourceCode(sourceCode))
+    if (shader->compileSourceCode(sourceCode, wait))
         return addShader(shader);
 
     g_logger.error("Failed to compile shader: {}", shader->log());
@@ -96,12 +96,40 @@ void ShaderProgram::removeAllShaders()
         removeShader(m_shaders.front());
 }
 
+#ifndef GL_COMPLETION_STATUS_KHR
+#define GL_COMPLETION_STATUS_KHR 0x91B1
+#endif
+
+bool ShaderProgram::canLinkAside()
+{
+    static const bool can = [] {
+        const auto* extensions = reinterpret_cast<const char*>(glGetString(GL_EXTENSIONS));
+        return extensions && std::string_view(extensions).find("KHR_parallel_shader_compile") != std::string_view::npos;
+    }();
+    return can;
+}
+
+void ShaderProgram::beginLink()
+{
+    glLinkProgram(m_programId);
+    m_linking = true;
+}
+
+bool ShaderProgram::isLinkDone() const
+{
+    int value = GL_FALSE;
+    glGetProgramiv(m_programId, GL_COMPLETION_STATUS_KHR, &value);
+    return value != GL_FALSE;
+}
+
 bool ShaderProgram::link()
 {
     if (m_linked)
         return true;
 
-    glLinkProgram(m_programId);
+    if (!m_linking)
+        glLinkProgram(m_programId);
+    m_linking = false;
 
     int value = GL_FALSE;
     glGetProgramiv(m_programId, GL_LINK_STATUS, &value);

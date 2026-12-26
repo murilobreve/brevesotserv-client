@@ -59,10 +59,18 @@ end
 
 -- Load proficiency data from JSON file
 function ProficiencyData:loadProficiencyJson(skipItemCache)
+    local file = resolveProficienciesFile()
+    -- the same file as before (every login asks): it is there already
+    if file and file == self.loadedFile and next(self.content or {}) then
+        if WeaponProficiency and not skipItemCache then
+            WeaponProficiency:createItemCache()
+        end
+        return true
+    end
+
     self.content = {}
     self.nameIndex = {}
-
-    local file = resolveProficienciesFile()
+    self.loadedFile = nil
     if not file then
         return false
     end

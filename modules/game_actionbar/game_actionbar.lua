@@ -346,6 +346,14 @@ function ActionBarController:onInit()
     mouseGrabberWidget:setVisible(false)
     mouseGrabberWidget:setFocusable(false)
     mouseGrabberWidget.onMouseRelease = onDropActionButton
+    -- the nine bars and their 450 places, behind the login screen: made at the
+    -- first login, they held the game right as it was entered. (A login finds
+    -- them there, as one after another character does.)
+    addEvent(function()
+        if not g_game.isOnline() then
+            onCreateActionBars()
+        end
+    end)
 end
 
 --- Handles termination event

@@ -222,6 +222,8 @@ function clearArt()
 end
 
 local warmUpEvent
+local WARM_UP_EVERY = 50 -- ms from one picture to the next: they are hundreds
+local warmed = false -- they stay in the graphics card: once each time the game is opened
 
 local function warmUp()
     -- the words, also when the server ran no onLogin for this game
@@ -230,13 +232,17 @@ local function warmUp()
         protocol:sendExtendedJSONOpcode(OPCODE, { ask = 1 })
     end
     removeEvent(warmUpEvent)
-    warmUpEvent = scheduleEvent(function()
-        local player = g_game.getLocalPlayer()
-        if player then
-            warmUpArt(player:getPosition())
-            warmUpLayers(player:getPosition())
+    local function warmNext()
+        warmUpEvent = nil
+        local player = g_game.isOnline() and g_game.getLocalPlayer()
+        local position = player and player:getPosition()
+        if position and not warmed and (warmUpArt(position) or warmUpLayers(position)) then
+            warmUpEvent = scheduleEvent(warmNext, WARM_UP_EVERY)
+        elseif position then
+            warmed = true
         end
-    end, 2000)
+    end
+    warmUpEvent = scheduleEvent(warmNext, 2000)
 end
 
 function init()

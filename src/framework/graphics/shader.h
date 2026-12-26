@@ -31,7 +31,8 @@ public:
     Shader(ShaderType shaderType);
     ~Shader();
 
-    bool compileSourceCode(std::string_view sourceCode) const;
+    // `wait` false: the driver goes on by itself, and what came of it is asked of the program later
+    bool compileSourceCode(std::string_view sourceCode, bool wait = true) const;
     bool compileSourceFile(std::string_view sourceFile) const;
     std::string log() const;
 

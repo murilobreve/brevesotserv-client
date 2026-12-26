@@ -75,7 +75,7 @@ local function ask()
 end
 
 function TaskRecords.renderList()
-    if not window then
+    if not window or not window:isVisible() then
         return
     end
     local list = window.monsters.list
