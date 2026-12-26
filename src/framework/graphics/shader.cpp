@@ -45,7 +45,7 @@ Shader::~Shader()
     }
 }
 
-bool Shader::compileSourceCode(const std::string_view sourceCode) const
+bool Shader::compileSourceCode(const std::string_view sourceCode, const bool wait) const
 {
 #ifdef OPENGL_ES
     static constexpr std::string_view qualifierDefines =
@@ -65,6 +65,8 @@ bool Shader::compileSourceCode(const std::string_view sourceCode) const
     const char* c_source = code.data();
     glShaderSource(m_shaderId, 1, &c_source, nullptr);
     glCompileShader(m_shaderId);
+    if (!wait)
+        return true;
 
     int res = GL_FALSE;
     glGetShaderiv(m_shaderId, GL_COMPILE_STATUS, &res);

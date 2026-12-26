@@ -52,7 +52,7 @@ local RISE = 650 -- ms
 local EMERGE = 950 -- ms, out of a wormhole: its light first, then he
 local LOST = 1600 -- ms: nobody stays unseen for longer, whatever the server does
 local CHECK = 300 -- ms between two looks at the size of the view, only in the hub
-local MAKING = 5000 -- ms: a shader not made by then is one this card cannot make
+local MAKING = 20000 -- ms: a shader not made by then is one this card cannot make
 local PICTURES = 2.5 -- so many of them, and a new place is on the screen
 -- the wormhole's floor (build_props.py): three large pictures, loaded in the
 -- temple, or the first who goes in sees the place flat blue for a moment

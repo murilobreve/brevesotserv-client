@@ -1023,13 +1023,32 @@ local function reportVersion()
   end, 3000)
 end
 
+-- An item came that this client does not have: the server was updated and this
+-- game was not. The engine leaves its place empty and goes on; said once each
+-- time the game is opened, and later, when the first messages went by.
+local toldOutdated = false
+local function onUnknownItem()
+  if toldOutdated then
+    return
+  end
+  toldOutdated = true
+  scheduleEvent(function()
+    local browser = g_platform.isBrowser and g_platform.isBrowser()
+    displayInfoBox(txt('Mythos atualizado', 'Mythos was updated'), browser and
+      txt('O Mythos foi atualizado e esta página ainda é a de antes: algumas coisas não aparecem.\n\nRecarregue a página (F5) quando puder.',
+        'Mythos was updated and this page is still the one from before: some things do not show.\n\nReload the page (F5) when you can.') or
+      txt('O Mythos foi atualizado e o seu jogo ainda é o de antes: algumas coisas não aparecem.\n\nFeche e abra de novo quando puder: ele se atualiza sozinho.',
+        'Mythos was updated and your game is still the one from before: some things do not show.\n\nClose it and open it again when you can: it updates by itself.'))
+  end, 4000)
+end
+
 local function onGameStart()
   remindInGame()
   reportVersion()
 end
 
 function Updater.init()
-  connect(g_game, { onGameStart = onGameStart })
+  connect(g_game, { onGameStart = onGameStart, onUnknownItem = onUnknownItem })
   localInfo = readLocalInfo()
   if not localInfo then
     -- a client run from the source tree has no updater: just offer the choice
@@ -1067,7 +1086,7 @@ function Updater.terminate()
   removeEvent(retryEvent)
   removeEvent(reportEvent)
   retryCheckEvent, retryEvent, reportEvent = nil, nil, nil
-  disconnect(g_game, { onGameEnd = onGameEnd, onGameStart = onGameStart })
+  disconnect(g_game, { onGameEnd = onGameEnd, onGameStart = onGameStart, onUnknownItem = onUnknownItem })
   if versionLabel then
     versionLabel:destroy()
     versionLabel = nil

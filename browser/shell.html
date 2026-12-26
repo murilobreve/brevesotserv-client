@@ -80,6 +80,13 @@
         line-height: 1;
         cursor: pointer;
       }
+      .notice button.go {
+        position: static;
+        padding: 0;
+        color: #f5c451;
+        font: inherit;
+        text-decoration: underline;
+      }
       #crash {
         position: absolute;
         top: 12px;
@@ -302,6 +309,12 @@
       &ldquo;Sempre manter estes sites ativos&rdquo; &rarr; adicione este site.
       <button type="button" aria-label="Fechar" onclick="document.getElementById('discarded').hidden = true">&times;</button>
     </div>
+    <div class="notice" id="newer" hidden>
+      Saiu uma vers&atilde;o nova do jogo. Quando puder, num lugar seguro,
+      <button type="button" class="go" onclick="window.mythosLeaving = true; location.reload()">recarregue a p&aacute;gina</button>
+      para continuar sem erros.
+      <button type="button" aria-label="Fechar" onclick="closeNewerNotice()">&times;</button>
+    </div>
     <div class="notice" id="slow" hidden>
       Seu navegador est&aacute; desenhando o jogo sem a placa de v&iacute;deo, por isso ele fica lento.
       No Chrome ou Edge: Configura&ccedil;&otilde;es &rarr; Sistema &rarr; ligue
@@ -328,6 +341,9 @@
         var text = String(line).replace(/\x1b\[[0-9;]*m/g, "");
         logTail.push(new Date().toISOString().slice(11, 19) + " " + text);
         if (logTail.length > 300) logTail.splice(0, logTail.length - 300);
+        // closing by itself: what its threads complain of from here on is
+        // the game being put away, not a crash
+        if (/Exiting application/i.test(text)) window.mythosExited = true;
         // what the game says about its memory once a minute
         var memory = text.indexOf("[memory] ");
         if (memory >= 0 && /^\d+ MB of/.test(text.slice(memory + 9))) lastMemoryLine = text.slice(memory + 9, memory + 200);
@@ -474,6 +490,9 @@
             localStorage.removeItem(SESSION_NOTE);
           } catch (e) {}
           var minutes = Math.round((note.seen - note.started) / 60000);
+          // a phone closes the page of an app left in the background, or
+          // swiped away, without telling the page: that is no crash
+          if (note.hidden && !discarded && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) return;
           sendReport(
             [
               "Mythos, jogo no navegador",
@@ -521,6 +540,32 @@
           window.mythosBuild = text.trim().slice(0, 12);
         })
         .catch(function () {});
+      // The site has a newer game than the one open here: said with a button,
+      // because an old game does not know the new items and starts to break.
+      // Asked every few minutes and when the player comes back to the tab.
+      var newerAsked = Date.now();
+      var newerClosed = "";
+      function lookForNewer() {
+        if (document.hidden || !window.mythosBuild || Date.now() - newerAsked < 120000) return;
+        newerAsked = Date.now();
+        fetch("versao.txt", { cache: "no-store" })
+          .then(function (res) {
+            return res.ok ? res.text() : "";
+          })
+          .then(function (text) {
+            var build = text.trim().slice(0, 12);
+            if (!/^[0-9a-f]{12}$/.test(build) || build === window.mythosBuild || build === newerClosed) return;
+            lookForNewer.found = build;
+            document.getElementById("newer").hidden = false;
+          })
+          .catch(function () {});
+      }
+      function closeNewerNotice() {
+        newerClosed = lookForNewer.found;
+        document.getElementById("newer").hidden = true;
+      }
+      setInterval(lookForNewer, 300000);
+      document.addEventListener("visibilitychange", lookForNewer);
       function reportRuntimeError(prefix, error) {
         const payload = [prefix, error]
           .flat()
@@ -532,6 +577,19 @@
             }
             if (entry.stack) {
               return entry.stack;
+            }
+            // an event has nothing that JSON shows but "isTrusted"
+            if (entry instanceof Event) {
+              var from = entry.target || {};
+              return [
+                "event " + entry.type,
+                entry.message,
+                entry.filename,
+                from.src || from.href || from.url || from.tagName || (from.constructor && from.constructor.name),
+                from.error && (from.error.message || from.error.name),
+              ]
+                .filter(Boolean)
+                .join(" ");
             }
             try {
               return JSON.stringify(entry);
@@ -547,13 +605,22 @@
         keepLog(payload);
         // stderr is only a message, and a promise nobody waited on rarely
         // stops anything: kept for a later report. The others stop the game.
-        if (prefix === "stderr" || codeLost.waiting) return;
+        if (prefix === "stderr" || codeLost.waiting || window.mythosExited) return;
         // while the game is still loading, a promise that fails is the
         // download or the start of the game failing (the wasm or the files):
         // without this the screen sat on "Baixando o jogo" forever
         if (prefix === "unhandledrejection" && (files ? shown : document.getElementById("splash").classList.contains("ready"))) return;
         window.mythosStopped = true;
         if (unsupported) return;
+        // the 2 GB the game asks for at once: a phone, or a computer with
+        // little memory left, may refuse them, and trying again right away
+        // gives the same answer
+        if (!shown && /Memory@\[native code\]|WebAssembly\.Memory|could not allocate memory|out of memory/i.test(payload)) {
+          document.getElementById("crash-text").innerHTML =
+            "O navegador n&atilde;o conseguiu separar a mem&oacute;ria que o jogo precisa (2 GB). " +
+            "Feche as outras abas e programas e abra o jogo de novo. " +
+            "Em celulares e tablets isso pode n&atilde;o ser suficiente: jogue por um computador.";
+        }
         showCrash(payload);
         // still on the first screen: say it there too
         showStatus("O jogo parou com um erro. Recarregue a p&aacute;gina (F5) para voltar a jogar.");
@@ -592,10 +659,15 @@
       }
       // a browser drawing without the graphics card (hardware acceleration
       // off, or a blocked driver) runs the game at a few frames per second
+      var noGraphics = false;
       function softwareRendering() {
         try {
           var gl = document.createElement("canvas").getContext("webgl2");
-          if (!gl) return false;
+          if (!gl) {
+            // nothing can be drawn at all: said on the first screen
+            noGraphics = unsupported = true;
+            return false;
+          }
           var info = gl.getExtension("WEBGL_debug_renderer_info");
           var renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
           window.mythosRenderer = renderer;
@@ -906,19 +978,24 @@
         Module.setStatus = function () {};
         Module.monitorRunDependencies = function () {};
         document.querySelector(".bar").hidden = true;
-        showStatus("Este navegador n&atilde;o consegue rodar o jogo. Use o Chrome, Edge ou Firefox atualizados, em https.");
+        showStatus(
+          noGraphics
+            ? "O navegador est&aacute; sem acesso &agrave; placa de v&iacute;deo (WebGL 2) e n&atilde;o consegue desenhar o jogo. " +
+                "Ligue a acelera&ccedil;&atilde;o de hardware nas configura&ccedil;&otilde;es dele, ou use o Chrome ou o Edge."
+            : "Este navegador n&atilde;o consegue rodar o jogo. Use o Chrome, Edge ou Firefox atualizados, em https."
+        );
       }
       if (files) {
         files.onprogress = function (part) {
-          if (!files.started) showStatus("Baixando o jogo: " + Math.floor(100 * part) + "%", 100 * part);
+          if (!files.started && !unsupported) showStatus("Baixando o jogo: " + Math.floor(100 * part) + "%", 100 * part);
         };
         files.onstarted = function () {
-          if (window.mythosStopped || entered || codeLost.waiting) return;
+          if (unsupported || window.mythosStopped || entered || codeLost.waiting) return;
           showStatus("Pronto!", 100);
           document.getElementById("splash").classList.add("ready");
         };
         files.ontrouble = function (what) {
-          if (window.mythosStopped || files.started) return;
+          if (unsupported || window.mythosStopped || files.started) return;
           if (what === "offline") showStatus("Sem internet. O download continua de onde parou quando ela voltar.");
           else if (what) showStatus("O site n&atilde;o respondeu. Tentando de novo...");
         };
