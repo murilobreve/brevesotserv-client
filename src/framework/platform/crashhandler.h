@@ -22,6 +22,12 @@
 
 #pragma once
 
+#include <string>
+
 #ifdef CRASH_HANDLER
 void installCrashHandler();
+#ifdef WIN32
+// what the memory of the game holds right now, for the report of a crash to come
+void setCrashMemoryNote(const std::string& note);
+#endif
 #endif

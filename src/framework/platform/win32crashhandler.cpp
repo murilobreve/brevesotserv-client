@@ -178,9 +178,14 @@ namespace {
     ULONGLONG startedAt = 0;
     DWORD mainThreadId = 0;
 
+    // what the memory held at the last look (Client::init, every 30 s). Plain
+    // characters, the last always 0: a crash while they change mixes two
+    // notes, nothing worse
+    char memoryNote[640] = "not looked at yet";
+
     // the number the updater shows (versao.json, next to the .exe), 0 without
-    // it. An update writes the new number and restarts at once, so the one
-    // read at the start is the one of this process.
+    // it. Read when the game starts: an update installed while it is open
+    // changes the file, and this process goes on being the old version.
     int publishedVersion()
     {
         std::ifstream in(widePath(crashDir() + "\\versao.json"), std::ios::binary);
@@ -349,6 +354,7 @@ void writeReport(const LPEXCEPTION_POINTERS e, const DWORD threadId)
         "gpu: {} | {} | {}\n"
         "system: {}\n"
         "memory: {}\n"
+        "memory holds: {}\n"
         "  backtrace:\n",
         g_app.getName(),
         g_app.getVersion(),
@@ -372,7 +378,8 @@ void writeReport(const LPEXCEPTION_POINTERS e, const DWORD threadId)
 #endif
         g_graphics.getVendor(), g_graphics.getRenderer(), g_graphics.getVersion(),
         windowsVersion(),
-        memoryInfo()
+        memoryInfo(),
+        static_cast<const char*>(memoryNote)
     );
 
     SymSetOptions(SymGetOptions() | SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
@@ -461,6 +468,13 @@ namespace {
     constexpr DWORD CODE_TERMINATE = 0xE0000002;
     constexpr DWORD CODE_INVALID_PARAMETER = 0xE0000003;
     constexpr DWORD CODE_PURE_CALL = 0xE0000004;
+}
+
+void setCrashMemoryNote(const std::string& note)
+{
+    const std::size_t size = std::min<std::size_t>(note.size(), sizeof(memoryNote) - 1);
+    std::memcpy(memoryNote, note.data(), size);
+    memoryNote[size] = '\0';
 }
 
 void installCrashHandler()
