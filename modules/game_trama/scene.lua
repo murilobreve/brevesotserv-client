@@ -464,7 +464,7 @@ function P:cast(a, words)
     label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
     label:addAnchor(AnchorTop, 'parent', AnchorTop)
     local size = label:getTextSize()
-    box(label, math.max(1, math.min(S.WIDTH - size.width - 1, px(a.x) + (TILE - size.width) / 2)), math.max(0, py(a.y) - 10 * Z - size.height), size.width, size.height)
+    box(label, math.max(1, math.min(S.WIDTH - size.width - 1, px(a.x) + (TILE - size.width) / 2)), math.max(0, py(a.y) - 16 * Z - size.height), size.width, size.height)
     self.said = label
     later(1100, function()
         label:destroy()

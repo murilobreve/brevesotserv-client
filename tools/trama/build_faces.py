@@ -269,12 +269,6 @@ def small_big():
     d.polygon(hexa(c, 5.2 * SS), fill=(190, 190, 190, 255))
     d.polygon(hexa((c[0], c[1] - 0.4 * SS), 4.2 * SS), fill=(255, 255, 255, 255))
     big.resize((w, h), Image.LANCZOS).save(os.path.join(OUT, 'scene_pip.png'))
-    # the dark band behind the words of a big bonus that lands, its edges soft
-    big = Image.new('L', (240, 72), 0)
-    ImageDraw.Draw(big).rectangle([26, 14, 213, 57], fill=225)
-    shade = Image.new('RGBA', big.size, (10, 7, 5, 255))
-    shade.putalpha(big.filter(ImageFilter.GaussianBlur(9)))
-    shade.save(os.path.join(OUT, 'scene_band.png'))
 
 
 def face(name, kind, rest, z, rank):

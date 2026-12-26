@@ -374,7 +374,7 @@ end
 local function showWay()
     if hover and not preview and not isOn(hover.kind, hover.id) then
         local way = wayOf(hover.kind, hover.id)
-        TramaBoard.showWay(way, pointsLeft(), gainsOf(way))
+        TramaBoard.showWay(way, pointsLeft(), gainsOf(way), hover and hover.kind == 'cell' and hover.id or nil)
     else
         TramaBoard.hideWay()
     end
@@ -434,7 +434,7 @@ local function paintBoard(animate)
         local small = delay / 180
         delay = math.min(1100, math.max(delay, walked * 70))
         for _, id in ipairs(big) do
-            TramaBoard.awaken(id, delay, small > 0 and small == 1 and T('+1 bônus ligado', '+1 bonus on') or T('+%d bônus ligados', '+%d bonuses on', small) or nil)
+            TramaBoard.awaken(id, delay, small)
             delay, small = delay + 420, 0
         end
     end
@@ -557,19 +557,11 @@ local function clickState(kind, id)
     end
     local price = #way == 1 and T('1 ponto', '1 point') or T('%d pontos', '%d points', #way)
     local left = pointsLeft()
-    -- of the price, the points that only bring him there: a bonus far away
-    -- costs more for its way, not for itself
-    local road = kind == 'knot' and #way - 1 or #way
-    if kind == 'cell' then
-        for _ in pairs(TramaGeom.missing(board, id, plan)) do
-            road = road - 1
-        end
-    end
-    -- (a big one's neighbours are in its price)
+    -- (the board shows the way; a big one's neighbours are in its price)
     local big = kind == 'cell' and board.cells[id].kind == 'grande'
-    local sub = big and T('(com eles)', '(with them)') or road > 0 and T('(%d de caminho)', '(%d to get there)', road) or nil
+    local sub = big and T('(com eles)', '(with them)') or nil
     if #way > left then
-        return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('faltam %d', 'missing %d', #way - left), noteColour = '#ffb27c' }
+        return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = #way - left == 1 and T('falta 1 para ligar', '1 point short') or T('faltam %d para ligar', '%d points short', #way - left), noteColour = '#ffb27c' }
     end
     local gains = kind == 'cell' and #gainsOf(way) or 1
     return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = gains > 1 and T('Clique liga %d bônus', 'Click turns on %d', gains) or T('Clique para ligar', 'Click to turn on'), noteColour = '#7ce07c' }
@@ -717,8 +709,14 @@ local function cellSpec(cell)
         -- none on, what all of them would)
         for _, block in ipairs(blocks) do
             if block.when and block.when.kin then
-                local each = {}
-                for _, gift in ipairs(block) do
+                -- (its own lines, or the ones of its kind over it)
+                local each, own = {}, block[1] and block or {}
+                for _, gift in ipairs(block[1] and {} or blocks[1]) do
+                    if gift.icon == block.when.icon then
+                        table.insert(own, gift)
+                    end
+                end
+                for _, gift in ipairs(own) do
                     if gift.value ~= '' then
                         table.insert(each, gift.value)
                         gift.lit, gift.value = gift.value, TramaScheme.times(gift.value, n > 0 and n or most)
@@ -726,8 +724,8 @@ local function cellSpec(cell)
                 end
                 block.when.text = each[2] and T('Por vizinho, %s e %s', 'Per neighbour, %s and %s', each[1], each[2]) or T('%s, %s cada', '%s, %s each', block.when.text, each[1])
                 block.when.wait, block.when.waitColour = T('%d de %d', '%d of %d', n, most), n > 0 and '#7ce07c' or '#ffb27c'
-                if n == 0 and block[1] then
-                    block[1].text = block[1].text .. T(', com os %d', ', with all %d', most)
+                if n == 0 and own[1] then
+                    own[1].text = own[1].text .. T(', com os %d', ', with all %d', most)
                 end
             end
         end
@@ -2355,6 +2353,9 @@ function init()
     TramaBoard.sectorName = sectorName
     TramaBoard.cellName = cellName
     -- (what a big one gives, under its name as it turns on)
+    TramaBoard.moreOf = function(n)
+        return n == 1 and T('+1 bônus ligado', '+1 bonus on') or T('+%d bônus ligados', '+%d bonuses on', n)
+    end
     TramaBoard.gainOf = function(cell)
         local _, blocks = schemeOf(cell)
         local line = blocks and blocks[1] and not blocks[1].bad and blocks[1][1]

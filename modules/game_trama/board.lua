@@ -932,7 +932,7 @@ end
 local WAY_NUMBER = { 0, 10, 12 } -- the number's size at each zoom (0: none)
 
 -- (`gains`: the bonuses it turns on, lit as they will be)
-function B.showWay(ids, left, gains)
+function B.showWay(ids, left, gains, target)
     B.hideWay()
     if not board or not ids or #ids == 0 then
         return
@@ -959,8 +959,8 @@ function B.showWay(ids, left, gains)
         local widget = knotW[id]
         light(widget, { under = 'knot_' .. widget.state, lit = 'knot_plan' })
         widget:setImageColor(n > left and '#ffa060' or '#ffffff')
-        -- (two numbers say it all: how far his points go, and the whole way)
-        if size > 0 and (n == #ids or n == left) then
+        -- (the way's price where it ends: the point, and how many)
+        if size > 0 and n == #ids then
             local tag = newWidget(layers.knots, nil)
             local label = g_ui.createWidget('UILabel', tag)
             label:setPhantom(true)
@@ -968,15 +968,30 @@ function B.showWay(ids, left, gains)
             label:setTTFFont('verdana-bold', size, 0, '#000000')
             label:setColor(n > left and '#ffb27c' or '#ffffff')
             local text = label:getTextSize()
-            local w, h = text.width + 9, text.height + 3
-            setBox(tag, widget:getMarginLeft() + math.floor((widget:getWidth() - w) / 2 + 0.5), widget:getMarginTop() + math.floor((widget:getHeight() - h) / 2 + 0.5), w, h)
+            local w, h = text.width + 9 + 14, text.height + 5
+            local coin = g_ui.createWidget('UIWidget', tag)
+            coin:setPhantom(true)
+            coin:setImageSource(IMG .. 'pic_point')
+            coin:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            coin:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+            coin:setMarginLeft(4)
+            coin:setSize({ width = 12, height = 12 })
+            -- (outside the bonus it turns on, clear of the corner)
+            local x, y = widget:getMarginLeft() + widget:getWidth() / 2, widget:getMarginTop() + widget:getHeight() / 2
+            local cell = target and board.cells[target]
+            if cell then
+                local cx, cy = toCanvasL(cell.lx, cell.ly)
+                local far = math.max(1, math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2))
+                x, y = x + (x - cx) / far * (w / 2 + 7), y + (y - cy) / far * (h / 2 + 8)
+            end
+            place(tag, x, y, w, h)
             tag:setBackgroundColor('#14100d')
             tag:setBorderWidth(1)
             tag:setBorderColor(n > left and '#ffb27c' or '#ffffff')
             label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
             label:addAnchor(AnchorTop, 'parent', AnchorTop)
-            label:setMarginLeft(5)
-            label:setMarginTop(1)
+            label:setMarginLeft(18)
+            label:setMarginTop(2)
             label:setSize({ width = text.width + 1, height = text.height })
             table.insert(way, { label = tag })
         end
@@ -1315,6 +1330,15 @@ local function land(cellId, delay, more)
     end
     local rays, blow = make(IMG .. 'burst', colour), make(IMG .. 'glow', pale)
     local rings = { make(art('ring'), pale), make(art('ring'), colour), make(art('ring'), colour) }
+    -- (how many small ones came with it: its neighbours answer one by one)
+    more = more and more > 0 and B.moreOf and more or nil
+    local pops = {}
+    for _, other in ipairs(more and cell.nbr or {}) do
+        if board.cells[other] and #pops < more then
+            local path, w, h = B.faceOf(board.cells[other], zoom)
+            table.insert(pops, { ring = make(art('ring'), '#ffe9a8'), piece = make(path), cell = board.cells[other], w = w or 2 * R(), h = h or 2 * R() })
+        end
+    end
     local falling = make((B.faceOf(cell, zoom)))
     local sparks = {}
     for i = 1, SPARKS do
@@ -1323,7 +1347,10 @@ local function land(cellId, delay, more)
         sparks[i] = { piece = make(IMG .. 'spark', i % 3 == 0 and pale or colour), x = math.cos(a) * far, y = math.sin(a) * far * 0.8 - 0.5, size = math.random(8, 16), life = 0.45 + math.random() * 0.55 }
     end
     -- (a dark place for its words, over whatever is lit under them)
-    local shade = make(IMG .. 'scene_band')
+    local shade = make()
+    shade:setBackgroundColor('#120e0b')
+    shade:setBorderWidth(1)
+    shade:setBorderColor(colour)
     local name = make(nil, nil, 'UILabel')
     name:setTTFFont('verdana-bold', 26, 2, '#140c06')
     name:setColor('#ffe9a8')
@@ -1336,11 +1363,12 @@ local function land(cellId, delay, more)
     gain:setText(B.gainOf and B.gainOf(cell) or '')
     gain:setSize(gain:getTextSize())
     local with = make(nil, nil, 'UILabel')
-    with:setFont('verdana-11px-rounded')
+    with:setTTFFont('verdana-bold', 13, 1, '#000000')
     with:setColor('#ffd45a')
-    with:setText(more or '')
+    with:setText(more and B.moreOf(more) or '')
     with:setSize(with:getTextSize())
-    local under = more and 34 or 18
+    local under = more and 38 or 19
+    local told
     local struck = false
     local function finish()
         for _, piece in ipairs(made) do
@@ -1400,7 +1428,21 @@ local function land(cellId, delay, more)
             local q = math.min(1, t / 420)
             blow:setVisible(q < 1)
             blow:setOpacity((1 - q) ^ 1.5)
-            place(blow, cx, cy, math.floor(r * (4 + 5 * ease(q))), math.floor(r * (4 + 5 * ease(q))))
+            place(blow, cx, cy, math.floor(r * (3 + ease(q))), math.floor(r * (3 + ease(q))))
+            -- (its six, one after the other, and their count)
+            for i, pop in ipairs(pops) do
+                local u = (t - 160 - i * 110) / 340
+                local up = u > 0 and u < 1
+                pop.piece:setVisible(up)
+                pop.ring:setVisible(up)
+                if up then
+                    local px, py = toCanvasL(pop.cell.lx, pop.cell.ly)
+                    local s = 1 + 0.42 * math.sin(math.pi * math.sqrt(u))
+                    place(pop.piece, px, py, math.floor(pop.w * s), math.floor(pop.h * s))
+                    pop.ring:setOpacity(1 - u * u)
+                    place(pop.ring, px, py, math.floor(2.36 * r * (0.9 + 0.25 * u)), math.floor(2.1 * r * (0.9 + 0.25 * u)))
+                end
+            end
             q = math.min(1, t / 900)
             rays:setVisible(q < 1)
             rays:setOpacity(math.min(1, 1.3 * (1 - q)))
@@ -1426,12 +1468,14 @@ local function land(cellId, delay, more)
                 end
             end
             -- its name, on the side of it with room, inside the view
-            local below = cy + offsetY < r * 2.6
+            -- (clear of its six neighbours)
+            local reach = r * 2.7
+            local below = cy + offsetY < reach + text.height + under + 12
             local rise = 1 - ease(math.min(1, t / 240))
             local x = math.max(8 - offsetX, math.min(viewport:getWidth() - text.width - 12 - offsetX, cx - text.width / 2))
             name:show()
             name:setOpacity(math.min(1, t / 120, math.max(0, (LAND_MS - FALL - t) / 380)))
-            local top = math.floor((below and cy + r * 1.35 or cy - r * 1.3 - text.height - under) + rise * 14 * (below and -1 or 1))
+            local top = math.floor((below and cy + reach + 6 or cy - reach - text.height - under - 6) + rise * 14 * (below and -1 or 1))
             setBox(name, math.floor(x), top, text.width + 4, text.height)
             -- and what it gives, under the name
             local wide = gain:getWidth()
@@ -1442,11 +1486,19 @@ local function land(cellId, delay, more)
             local broad = math.max(wide, text.width)
             shade:show()
             shade:setOpacity(name:getOpacity())
-            setBox(shade, math.floor(cx - broad / 2 - 34), top - 13, broad + 68, text.height + under + 26)
+            broad = math.max(broad, with:getWidth())
+            local left = math.floor(math.max(6 - offsetX, math.min(viewport:getWidth() - broad - 34 - offsetX, cx - broad / 2 - 14)))
+            setBox(shade, left, top - 5, broad + 28, text.height + under + 12)
             if more then
                 with:show()
                 with:setOpacity(gain:getOpacity())
-                setBox(with, math.floor(cx - with:getWidth() / 2), top + text.height + 19, with:getWidth(), with:getHeight())
+                local count = math.max(1, math.min(more, math.floor((t - 160) / 110)))
+                if count ~= told then
+                    told = count
+                    with:setText(B.moreOf(count))
+                    with:setSize(with:getTextSize())
+                end
+                setBox(with, math.floor(left + (broad + 28 - with:getWidth()) / 2), top + text.height + 20, with:getWidth(), with:getHeight())
             end
         end,
         done = finish,
