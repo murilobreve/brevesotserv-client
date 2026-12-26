@@ -26,16 +26,24 @@ local function isBag(child)
     return child:getStyleName() == 'ContainerWindow'
 end
 
--- the windows in the order they fold when room is short: the bags last, and of
--- the others first the one the player asked for the longest ago
+-- the windows in the order they fold when room is short: first the one the
+-- player asked for the longest ago, then the bags, and last the ones that are
+-- not there to stay (a trade)
 local function foldOrder(children)
     local order = {}
     for index, child in ipairs(children) do
-        order[index] = { window = child, bag = isBag(child), openedAt = child.openedAt or 0, index = index }
+        local bag = isBag(child)
+        order[index] = {
+            window = child,
+            bag = bag,
+            rank = bag and 2 or child.save and 1 or 3,
+            openedAt = child.openedAt or 0,
+            index = index
+        }
     end
     table.sort(order, function(a, b)
-        if a.bag ~= b.bag then
-            return b.bag
+        if a.rank ~= b.rank then
+            return a.rank < b.rank
         elseif a.openedAt ~= b.openedAt then
             return a.openedAt < b.openedAt
         end
@@ -94,16 +102,20 @@ function UIMiniWindowContainer:fitAll(noRemoveChild, opened)
         return
     end
 
-    -- try to resize noRemoveChild
-    local maximumHeight = selfHeight - (sumHeight - noRemoveChild:getHeight())
-    if noRemoveChild:isResizeable() and noRemoveChild:getMinimumHeight() <= maximumHeight then
-        sumHeight = sumHeight - noRemoveChild:getHeight() + maximumHeight
-        addEvent(function()
-            if not noRemoveChild:isDestroyed() then
-                noRemoveChild:setHeight(maximumHeight)
-            end
-        end)
+    -- try to resize noRemoveChild: now, and again with the others out of its way
+    local function resize()
+        local maximumHeight = selfHeight - (sumHeight - noRemoveChild:getHeight())
+        if sumHeight > selfHeight and noRemoveChild:isResizeable()
+            and noRemoveChild:getMinimumHeight() <= maximumHeight then
+            sumHeight = selfHeight
+            addEvent(function()
+                if not noRemoveChild:isDestroyed() then
+                    noRemoveChild:setHeight(maximumHeight)
+                end
+            end)
+        end
     end
+    resize()
 
     -- the other windows fold to their title bars instead of disappearing (one
     -- click opens them again): Skills, Battle... first, then the open bags
@@ -121,6 +133,7 @@ function UIMiniWindowContainer:fitAll(noRemoveChild, opened)
             child.foldedToFit = true
         end
     end
+    resize()
 
     if not opened then
         return
@@ -128,7 +141,8 @@ function UIMiniWindowContainer:fitAll(noRemoveChild, opened)
 
     -- Not even the title bars fit. Skills, Battle... leave first: it is not the
     -- player who closes them, and settle brings them back when there is room (a
-    -- bag has to be opened again).
+    -- bag has to be opened again). One whose closing does more than hide it
+    -- (closeIsFinal: a trade is refused, an extra battle list deleted) stays.
     local leaving = {}
     for _, entry in ipairs(foldOrder(children)) do
         if sumHeight <= selfHeight then
@@ -138,9 +152,10 @@ function UIMiniWindowContainer:fitAll(noRemoveChild, opened)
         -- (a hidden one takes no room: counted here, the column looked as if it
         -- fit and the last windows stayed below the screen)
         local child = entry.window
-        if child ~= noRemoveChild and child:isVisible() then
+        if child ~= noRemoveChild and child:isVisible() and not child.closeIsFinal then
             sumHeight = sumHeight - child:getHeight()
             table.insert(leaving, entry)
+            resize()
         end
     end
 

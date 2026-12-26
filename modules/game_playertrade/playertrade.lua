@@ -30,6 +30,7 @@ function createTrade()
         g_game.rejectTrade()
         tradeWindow:hide()
     end
+    tradeWindow.closeIsFinal = true
     tradeWindow:setup()
 end
 

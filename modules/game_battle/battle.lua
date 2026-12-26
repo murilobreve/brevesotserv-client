@@ -321,6 +321,7 @@ function BattleListManager:createWindowForInstance(instance)
             instance:destroy(false)
         end
     end
+    newWindow.closeIsFinal = instance.id ~= 0
     
     newWindow.onGeometryChange = function()
         if instance.id ~= 0 and not BattleListManager.isRestoring then
