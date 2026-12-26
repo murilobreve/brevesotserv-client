@@ -148,7 +148,7 @@ enum class Paint : uint8_t
 // one flat colour. There a picture of that floor, made before, is laid (u_Tex1).
 // Eight numbers: the flat colour (0 to 255 each), how many of the map's pixels a tile
 // has, and which tiles the picture has: the first one's x and y, how many each way.
-struct Ground { float red, green, blue, tile, x, y, across, down; };
+struct Ground { float red{ 0 }, green{ 0 }, blue{ 0 }, tile{ 0 }, x{ 0 }, y{ 0 }, across{ 0 }, down{ 0 }; };
 
 struct Program
 {
@@ -157,7 +157,7 @@ struct Program
     bool recoloured{ false };
     float recolour[12]{}; // r, g, b from r, g, b, 1
     bool grounded{ false };
-    Ground ground{};
+    Ground ground;
     std::vector<uint32_t> sources;
 
     float transform[9]{}, projection[9]{}, texture[9]{};
@@ -358,14 +358,15 @@ void multiplyLine(uint32_t* __restrict d, const uint32_t* __restrict s, const in
 }
 
 using Line = void (*)(uint32_t* __restrict, const uint32_t* __restrict, int);
+const Line COPY = copyLine<true>, COPY_COLOURS = copyLine<false>, OVER = overLine<true>, OVER_COLOURS = overLine<false>;
 
 Line lineFor()
 {
     const bool alphas = writesAlpha();
     if (!blend.on || (blend.equation == GL_FUNC_ADD && blend.is(GL_ONE, GL_ZERO, GL_ONE, GL_ZERO)))
-        return alphas ? copyLine<true> : copyLine<false>;
+        return alphas ? COPY : COPY_COLOURS;
     if (blend.equation == GL_FUNC_ADD && blend.is(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE))
-        return alphas ? overLine<true> : overLine<false>;
+        return alphas ? OVER : OVER_COLOURS;
     if (blend.equation == GL_FUNC_ADD && blend.is(GL_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA, GL_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA))
         return multiplyLine;
     return joinLine;
@@ -699,11 +700,11 @@ void Pen::rectangle(Corner a, Corner b)
 
     if (!picture) {
         const uint32_t colour = shade.colour, alpha = colour >> 24;
-        const bool lays = line == overLine<true> || line == overLine<false>;
+        const bool lays = line == OVER || line == OVER_COLOURS;
         if (lays && alpha == 0)
             return;
-        const bool fills = line == copyLine<true> || line == copyLine<false> || (lays && alpha == 255);
-        const bool keeps = line == copyLine<false> || line == overLine<false>;
+        const bool fills = line == COPY || line == COPY_COLOURS || (lays && alpha == 255);
+        const bool keeps = line == COPY_COLOURS || line == OVER_COLOURS;
         uint32_t* row = scratch(n);
         if (!fills || keeps)
             std::fill_n(row, n, colour);
@@ -744,14 +745,16 @@ void Pen::rectangle(Corner a, Corner b)
         lay(here.left, y, reader.line(y - here.bottom), n);
 }
 
+// (a triangle's corners are in parts of a pixel)
+constexpr int64_t ONE = 256;
+int64_t inParts(const double value) { return static_cast<int64_t>(std::lround(std::clamp(value, -30000.0, 30000.0) * static_cast<double>(ONE))); }
+
 // Anything that is not an upright rectangle: what is turned, the slices of the
 // round clocks. A pixel is of the triangle its middle is in; on an edge between
 // two, of one of them only.
 void Pen::triangle(const Corner& a, const Corner& second, const Corner& third)
 {
-    constexpr int64_t ONE = 256;
-    const auto fixed = [](const double value) { return static_cast<int64_t>(std::lround(std::clamp(value, -30000.0, 30000.0) * ONE)); };
-    int64_t x[3] = { fixed(a.x), fixed(second.x), fixed(third.x) }, y[3] = { fixed(a.y), fixed(second.y), fixed(third.y) };
+    int64_t x[3] = { inParts(a.x), inParts(second.x), inParts(third.x) }, y[3] = { inParts(a.y), inParts(second.y), inParts(third.y) };
     const int64_t twice = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]);
     if (twice == 0)
         return;
@@ -1251,7 +1254,10 @@ void SoftGL::linkProgram(const uint32_t id)
         // (the painter's lines have none, and it never sets it there)
         made->faded = text.find("u_Opacity") != std::string::npos;
         made->recoloured = readNumbers(text, "softColors:", made->recolour, 12);
-        made->grounded = readNumbers(text, "softGround:", &made->ground.red, 8);
+        float n[8];
+        made->grounded = readNumbers(text, "softGround:", n, 8);
+        if (made->grounded)
+            made->ground = { n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7] };
     }
 }
 
