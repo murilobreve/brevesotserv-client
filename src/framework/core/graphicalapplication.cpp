@@ -56,6 +56,34 @@
 
 GraphicalApplication g_app;
 
+// how many times a second the thread of the map goes round (events, network and
+// the map's drawing): fewer in light mode, which has the processor for everything
+static uint16_t mapThreadFps() { return SoftGL::on ? 200 : 500; }
+
+// The light mode (graphics/softgl.h) draws with the processor, and on the computers
+// it is for that is two cores for everything: the game, the network, the browser.
+// So its pictures come at a steady pace, 30 a second, or fewer when they take so
+// long that nothing would be left for the others; a quick computer gets 60. And
+// none is made again while there is nothing new in it.
+bool GraphicalApplication::beginSoftPicture()
+{
+    m_softFullRate = m_softPictureCost < (m_softFullRate ? 8.f : 5.f);
+    const float period = m_softFullRate ? 1000.f / 60 : std::max(1000.f / 30, m_softPictureCost * 1.5f);
+    const float since = m_softPictureTimer.elapsed_micros() / 1000.f;
+
+    // (the steps of the screen are not exact: a little early is on time)
+    if (since < period - 4 || (since < 100 && !g_drawPool.hasNews()))
+        return false;
+
+    m_softPictureTimer.restart();
+    return true;
+}
+
+void GraphicalApplication::endSoftPicture()
+{
+    m_softPictureCost += (m_softPictureTimer.elapsed_micros() / 1000.f - m_softPictureCost) * 0.1f;
+}
+
 void GraphicalApplication::init(std::vector<std::string>& args, ApplicationContext* context)
 {
     Application::init(args, context);
@@ -181,13 +209,22 @@ void GraphicalApplication::mainLoop() {
     }
 
     const auto FPS = [this] {
-        m_mapProcessFrameCounter.setTargetFps(g_window.vsyncEnabled() || getMaxFps() || getTargetFps() ? 500u : 0u);
+        m_mapProcessFrameCounter.setTargetFps(g_window.vsyncEnabled() || getMaxFps() || getTargetFps() ? mapThreadFps() : 0u);
         return m_graphicFrameCounter.getFps();
     };
+
+    if (SoftGL::on && !beginSoftPicture())
+        return;
 
     {
         AutoStat s(STATS_RENDER, "DrawPool");
         g_drawPool.draw();
+    }
+
+    if (SoftGL::on) {
+        AutoStat s(STATS_RENDER, "SwapBuffers");
+        g_window.swapBuffers();
+        endSoftPicture();
     }
 
     // The page takes its first screen away once the game's own is there
@@ -255,7 +292,7 @@ void GraphicalApplication::run()
 
 #ifndef __EMSCRIPTEN__
     const auto FPS = [this] {
-        m_mapProcessFrameCounter.setTargetFps(g_window.vsyncEnabled() || getMaxFps() || getTargetFps() ? 500u : 0u);
+        m_mapProcessFrameCounter.setTargetFps(g_window.vsyncEnabled() || getMaxFps() || getTargetFps() ? mapThreadFps() : 0u);
         return m_graphicFrameCounter.getFps();
     };
 #endif
@@ -334,6 +371,11 @@ void GraphicalApplication::run()
             continue;
         }
 
+        if (SoftGL::on && !beginSoftPicture()) {
+            stdext::millisleep(1);
+            continue;
+        }
+
         {
             AutoStat s(STATS_RENDER, "DrawPool");
             g_drawPool.draw();
@@ -344,6 +386,9 @@ void GraphicalApplication::run()
             AutoStat s(STATS_RENDER, "SwapBuffers");
             g_window.swapBuffers();
         }
+
+        if (SoftGL::on)
+            endSoftPicture();
 
         if (m_graphicFrameCounter.update()) {
             g_dispatcher.addEvent([this, fps = FPS()] {

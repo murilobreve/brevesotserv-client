@@ -43,6 +43,11 @@ void DrawPoolManager::init(const uint16_t spriteSize)
     auto mapAtlasSize = g_configs.getPublicConfig().graphics.mapAtlasSize;
     auto foregroundAtlasSize = g_configs.getPublicConfig().graphics.foregroundAtlasSize;
 
+    // The light mode (softgl.h) has no use for them: to change the picture it draws
+    // from costs it nothing, and they are of the computer's own memory there
+    if (SoftGL::on)
+        mapAtlasSize = foregroundAtlasSize = -1;
+
     if (mapAtlasSize == 0)
         mapAtlasSize = g_graphics.getMaxTextureSize();
 

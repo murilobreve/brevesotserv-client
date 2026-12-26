@@ -143,6 +143,9 @@ protected:
 
 private:
     bool canDrawMap() const;
+    // light mode (graphics/softgl.h): is it time for one more picture; and it is done
+    bool beginSoftPicture();
+    void endSoftPicture();
     bool m_onInputEvent{ false };
 #ifdef __EMSCRIPTEN__
     // the interface was rendered for the first time
@@ -162,6 +165,11 @@ private:
     AdaptativeFrameCounter m_graphicFrameCounter;
 
     ApplicationDrawEventsPtr m_drawEvents;
+
+    // light mode: since the last picture began, and how long one takes (in milliseconds)
+    stdext::timer m_softPictureTimer;
+    float m_softPictureCost{ 0.f };
+    bool m_softFullRate{ false };
 };
 
 extern GraphicalApplication g_app;
