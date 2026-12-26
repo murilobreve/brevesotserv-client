@@ -613,7 +613,7 @@ CasterPage < UIWidget
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    height: 146
+    height: 173
     !text: tr('Auto cast')
 
     HealBotPower
@@ -718,6 +718,18 @@ CasterPage < UIWidget
       margin-left: 3
       color: #c0c0c0
       text: %
+
+    QtCheckBox
+      id: keysFirst
+      anchors.top: safe.bottom
+      anchors.left: parent.left
+      margin-top: 12
+      margin-left: 2
+      width: 400
+      font: verdana-11px-antialised
+      color: #c0c0c0
+      text-offset: 20 1
+      !text: tr('My keys go before the auto cast')
 
   HealBotSection
     id: rules
