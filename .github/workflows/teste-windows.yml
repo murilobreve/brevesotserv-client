@@ -25,10 +25,13 @@ jobs:
           & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property catalog_productDisplayVersion
           New-Item -ItemType Directory -Force C:\vcpkg-cache | Out-Null
           git config --get core.autocrlf
+          # the scripts of the baseline: the newest ones bring Python 3.15, and
+          # the ANGLE of the baseline cannot install pip in it
           git -C C:\vcpkg fetch -q origin master
-          git -C C:\vcpkg checkout -q -f FETCH_HEAD
+          git -C C:\vcpkg checkout -q -f cd61e1e26a038e82d6550a3ebbe0fbbfe7da78e3
           C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
-          git -C C:\vcpkg log -1 --format=%h
+          git -C C:\vcpkg log -1 --format=%h_%cs
+          Select-String -Path C:\vcpkg\scripts\vcpkg-tools.json -Pattern 'python-3' | Select-Object -First 3
           git -C C:\vcpkg cat-file -t cd61e1e26a038e82d6550a3ebbe0fbbfe7da78e3
 
       - name: Restore the built libraries
