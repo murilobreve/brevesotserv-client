@@ -217,6 +217,21 @@ def beside8(p):
 
 
 @pic
+def beside4(p):
+    grid(p, ((1, 0), (0, 1), (2, 1), (1, 2)))
+
+
+@pic
+def within2(p):  # eight of them, up to two squares away
+    red = {(1, 0), (3, 0), (0, 1), (4, 2), (1, 2), (3, 3), (0, 4), (2, 4)}
+    for j in range(5):
+        for i in range(5):
+            x, y = 1.6 + i * 5.9, 1.6 + j * 5.9
+            c = WHITE if (i, j) == (2, 2) else RED if (i, j) in red else (74, 70, 64, 255)
+            p.box(x, y, x + 5, y + 5, c, 0.6)
+
+
+@pic
 def beside1(p):
     grid(p, ((2, 1),))
 

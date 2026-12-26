@@ -347,7 +347,8 @@ function P:paint(cells, colour, alpha)
 end
 
 -- a number that rises from an actor or a square
-function P:num(at, text, colour)
+-- (`icon`: what the number is of, where two could be mistaken)
+function P:num(at, text, colour, icon)
     local label = g_ui.createWidget('UILabel', self.top)
     label:setPhantom(true)
     label:setFocusable(false)
@@ -360,20 +361,35 @@ function P:num(at, text, colour)
     local X, Y = at.x or at[1], at.y or at[2]
     local x = math.max(1, math.min(S.WIDTH - size.width - 3, px(X) + (TILE - size.width) / 2))
     local y = math.max(8, py(Y) - 25)
+    if icon then
+        x = math.max(20, math.min(S.WIDTH - size.width - 3, x + 9))
+    end
     box(label, x, y, size.width + 2, size.height)
+    local sign = icon and picture(self.top, S.icon(icon), x - 19, y + 3, 16)
     -- (one at a time over a head: the next takes the place of the last)
     local spot = math.floor(X + 0.5) .. ',' .. math.floor(Y + 0.5)
     if self.nums[spot] and not self.nums[spot]:isDestroyed() then
         self.nums[spot]:setVisible(false)
+        if self.nums[spot].sign and not self.nums[spot].sign:isDestroyed() then
+            self.nums[spot].sign:setVisible(false)
+        end
     end
     self.nums[spot] = label
+    label.sign = sign
     if self.said and not self.said:isDestroyed() then
         self.said:setVisible(false) -- (the spell's words give way to what it did)
     end
     animate(1300, function(p)
         label:setMarginTop(math.max(0, math.floor(y - 8 * math.min(1, p * 3))))
         label:setOpacity(p < 0.75 and 1 or (1 - p) / 0.25)
+        if sign then
+            sign:setMarginTop(math.max(0, math.floor(y - 8 * math.min(1, p * 3))) + 3)
+            sign:setOpacity(p < 0.75 and 1 or (1 - p) / 0.25)
+        end
     end, function()
+        if sign then
+            sign:destroy()
+        end
         if self.nums[spot] == label then
             self.nums[spot] = nil
         end
@@ -515,6 +531,17 @@ end
 
 -- a picture of ours on a square
 -- the omen the die gave, lit in the card's table (card.lua, omens)
+-- a picture over a head, in the die's place (nil: none)
+function P:over(a, name)
+    if self.rolled and not self.rolled:isDestroyed() then
+        self.rolled:destroy()
+        self.rolled = nil
+    end
+    if name then
+        self.rolled = picture(self.top, S.icon(name), px(a.x) + (TILE - 31) / 2, math.max(0, py(a.y) - 38), 31)
+    end
+end
+
 function P:omen(n)
     if self.values and self.values.omen then
         self.values.omen(n)
@@ -534,7 +561,7 @@ function P:hexes(near)
     local group = new('UIWidget', self.top, 0, 0, S.WIDTH, S.HEIGHT)
     group:setBackgroundColor('#14110fd0')
     self.board = group
-    local cx, cy = 72, S.HEIGHT / 2
+    local cx, cy = 82, S.HEIGHT / 2
     local list = {}
     local function plate(x, y, info)
         local hex = picture(group, IMG .. 'scene_hex', x - 23, y - 21, 47, 43)
@@ -615,12 +642,20 @@ function P:count(n, each)
     if self.sum then
         self.sum:destroy()
     end
-    self.sum = new('UIWidget', self.board or self.top, 156, S.HEIGHT / 2 - 24, S.WIDTH - 156, 60)
+    self.sum = new('UIWidget', self.board or self.top, 166, S.HEIGHT / 2 - 24, S.WIDTH - 166, 60)
     line(self.sum, 0, 0, TramaScheme.times(each, n), nil, n > 0 and S.WHITE or '#ff9a5a')
     if n > 0 then
         line(self.sum, 0, 28, n .. ' x ' .. each, 'verdana-11px-antialised', '#cac6c0')
     else
         line(self.sum, 0, 28, S.say('nenhum ao lado', 'none beside it'), 'verdana-11px-antialised', '#ff9a5a')
+    end
+    -- (as much as this place can give)
+    local most = 0
+    for side, info in pairs(self.values and self.values.near or {}) do
+        most = most + (side > 0 and info.counts and 1 or 0)
+    end
+    if n < most then
+        line(self.sum, 0, 43, S.say('aqui, até ', 'up to ') .. TramaScheme.times(each, most) .. S.say('', ' here'), 'verdana-11px-antialised', '#cac6c0')
     end
 end
 

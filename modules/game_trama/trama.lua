@@ -355,7 +355,7 @@ end
 local function showWay()
     if hover and not preview and not isOn(hover.kind, hover.id) then
         local way = wayOf(hover.kind, hover.id)
-        TramaBoard.showWay(way, way and #way <= pointsLeft())
+        TramaBoard.showWay(way, pointsLeft())
     else
         TramaBoard.hideWay()
     end
@@ -507,7 +507,16 @@ end
 -- what a click would do: { icon, text, colour, note } for the card's foot
 local function clickState(kind, id)
     if isOn(kind, id) then
-        return { icon = 'on', text = T('Ligado', 'On'), colour = '#7ce07c', note = not preview and T('Clique para desligar', 'Click to turn it off') or '' }
+        local note = ''
+        if not preview then
+            local rest = kind == 'cell' and TramaGeom.turnOff(board, plan, id, startKnot())
+            if kind ~= 'cell' then
+                rest = false
+            end
+            local back = rest and TramaGeom.count(plan) - TramaGeom.count(rest) or 0
+            note = rest == nil and T('os vizinhos usam os pontos', 'its neighbours use the points') or back == 1 and T('Clique e volta 1 ponto', 'Click to get 1 point back') or back > 1 and T('Clique e voltam %d pontos', 'Click to get %d points back', back) or T('Clique para desligar', 'Click to turn it off')
+        end
+        return { icon = 'on', text = T('Ligado', 'On'), colour = '#7ce07c', note = note }
     end
     if preview then
         return { text = T('Fora desta build', 'Not in this build'), colour = '#aeaaa4' }
@@ -526,11 +535,11 @@ local function clickState(kind, id)
             road = road - 1
         end
     end
-    local sub = road > 0 and T('(%d + %d caminho)', '(%d + %d path)', #way - road, road) or nil
+    local sub = road > 0 and T('(%d de caminho)', '(%d to get there)', road) or nil
     if #way > left then
         return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('faltam %d', 'missing %d', #way - left), noteColour = '#ff9a5a' }
     end
-    return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('Clique para ligar', 'Click to turn it on') }
+    return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = T('Clique para ligar', 'Click to turn it on'), noteColour = '#7ce07c' }
 end
 
 -- the words of a click, in one sentence (the message under the board)
@@ -619,7 +628,7 @@ local function cellSpec(cell)
     local spec = {
         face = face and { source = face, w = w, h = h } or source and { source = source, clip = clip, w = 32, h = 32, plate = TramaBoard.sectorColor(cell.sector) } or nil,
         name = cellName(cell), colour = TramaBoard.sectorColor(cell.sector),
-        tags = tagList(cell.tags), say = say, latin1 = latin1, costWord = T('Em troca', 'In exchange'), altWord = T('explica', 'explains'),
+        tags = tagList(cell.tags), say = say, latin1 = latin1, costWord = T('Em troca', 'In exchange'), spellWord = T('Magia nova', 'New spell'), altWord = T('explica', 'explains'),
         state = clickState('cell', cell.id),
     }
     local sector = sectorName(cell.sector)
@@ -655,13 +664,13 @@ local function cellSpec(cell)
     numbers.near = (cell.kin or cell.solitary) and neighbourhood(cell, awake) or nil
     numbers.kin = cell.kin and TramaBoard.tagIcon(cell.kin) or nil
     -- (one that counts its neighbours, with none on: said where he pays)
-    if cell.kin and not awake[cell.id] and spec.state.note and #(wayOf('cell', cell.id) or {}) <= pointsLeft() then
+    if cell.kin then
         local n = 0
         for side, each in pairs(numbers.near) do
             n = n + (side > 0 and each.counts and each.on and 1 or 0)
         end
-        if n == 0 then
-            spec.state.note, spec.state.noteColour = T('ainda sem efeito', 'no effect yet'), '#ff9a5a'
+        if n == 0 and not spec.banner then
+            spec.banner = { T('Sem efeito aqui, por enquanto', 'No effect here, for now'), '#ff9a5a' }
         end
     end
     if scheme.omens then
@@ -726,7 +735,10 @@ local function onHover(kind, id)
             end
         end
         at.away = n > 0 and (sum / n > middle + 4 and -1 or 1) or nil
+        at.spot = TramaBoard.rectOf(kind, id)
     end
+    local side, frame = window.side:getRect(), window:getRect()
+    at.dock = { x = side.x, y = side.y, width = frame.x + frame.width - side.x, height = side.height }
     TramaCardView.show(kind == 'cell' and cellSpec(what) or knotSpec(what), at)
 end
 
@@ -928,7 +940,8 @@ local function shortWords(label, cell, width)
     end
     -- (a big one: the line its card opens with)
     if scheme and scheme.gist then
-        local text = fits((gistOf(scheme, numbers):gsub('%*', '')))
+        local whole = gistOf(scheme, numbers):gsub('%*', '')
+        local text = fits(whole) or fits((whole:gsub(' de dano em ', ' em '))) or fits((whole:gsub(' damage$', '')))
         if text then
             return text
         end
@@ -1261,7 +1274,9 @@ local function nameFilter()
     if tag then
         local on, all, awake = 0, 0, TramaGeom.awake(board, plan)
         for _, cell in ipairs(board.cellList) do
-            for _, each in ipairs(cell.tags or {}) do
+            -- (another vocation's do nothing for him: not counted, not lit)
+            local mine = not cell.voc or not myVocation() or cell.voc == myVocation()
+            for _, each in ipairs(mine and cell.tags or {}) do
                 if TramaBoard.tagKey(each) == tag then
                     all, on = all + 1, on + (awake[cell.id] and 1 or 0)
                     break

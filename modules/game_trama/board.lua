@@ -238,8 +238,8 @@ local function place(widget, cx, cy, w, h)
     setBox(widget, math.floor(cx - w / 2 + 0.5), math.floor(cy - h / 2 + 0.5), w, h)
 end
 
-local function newWidget(parent, image)
-    local widget = g_ui.createWidget('UIWidget', parent)
+local function newWidget(parent, image, class)
+    local widget = g_ui.createWidget(class or 'UIWidget', parent)
     widget:setPhantom(true)
     widget:setFocusable(false)
     anchorTopLeft(widget)
@@ -594,6 +594,16 @@ local function setCellOpacity(widget, value)
     end
 end
 
+-- the picture of what the mouse points at, whole while it does
+local raised
+local function lower()
+    if raised and not raised.icon:isDestroyed() then
+        raised.icon:setOpacity(raised.was)
+        setCellOpacity(raised.widget, raised.whole)
+    end
+    raised = nil
+end
+
 local way = {} -- what the mouse lights (B.showWay): { widget, image }, the picture under it
 
 -- the view: { tied, plan, awakeNow, awakePlan, idle, start, voc,
@@ -606,6 +616,7 @@ function B.paint(newView)
         return
     end
     B.hideWay()
+    lower()
     local plan, tied = view.plan, view.tied or {}
     local awakeNow, awakePlan = view.awakeNow or {}, view.awakePlan or {}
     local idle = view.idle or {}
@@ -671,18 +682,18 @@ function B.paint(newView)
         elseif other then
             opacity = 0.42
         end
-        if filter and not filter[cell.id] then
-            opacity = math.min(opacity, 0.25)
+        if filter and (other or not filter[cell.id]) then
+            opacity = math.min(opacity, 0.16)
         end
         setCellOpacity(widget, opacity)
         -- a type looked for: its small picture on the ones that have it,
         -- since most show another; what is on lends it no light
-        local tagged = view.filterIcon and filter and filter[cell.id]
+        local tagged = view.filterIcon and filter and filter[cell.id] and not other and view.filterIcon ~= B.iconOf(cell)
         if tagged and not widget.tag then
             widget.tag = newWidget(widget, view.filterIcon)
             widget.tag:breakAnchors()
-            widget.tag:addAnchor(AnchorTop, 'parent', AnchorTop)
-            widget.tag:addAnchor(AnchorRight, 'parent', AnchorRight)
+            widget.tag:addAnchor(AnchorBottom, 'parent', AnchorBottom)
+            widget.tag:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
         end
         if widget.tag then
             widget.tag:setVisible(tagged and true or false)
@@ -690,13 +701,22 @@ function B.paint(newView)
                 local side = math.max(12, math.floor(R() * 0.42))
                 widget.tag:setImageSource(view.filterIcon)
                 widget.tag:setSize({ width = side, height = side })
-                widget.tag:setMarginTop(math.floor(R() * 0.1))
-                widget.tag:setMarginRight(math.floor(R() * 0.36))
+                widget.tag:setMarginBottom(math.floor(R() * 0.1))
             end
         end
-        if filter and not filter[cell.id] then
-            ring:setOpacity(0.12)
+        -- (what is on lends it no light; the ones still off are what he looks
+        -- for: a white ring round them)
+        ring:setImageColor(widget.color)
+        if filter then
             glow:hide()
+            if not filter[cell.id] then
+                ring:setOpacity(0)
+            elseif not isAwake and not other then
+                ring:setImageColor('#ffffff')
+                ring:setVisible(true)
+                ring:setOpacity(0.8)
+                widget.icon:setOpacity(0.85)
+            end
         end
     end
 
@@ -715,7 +735,7 @@ function B.paint(newView)
         end
         widget.state = state
         setImage(widget, 'edge_' .. widget.dir .. '_' .. state)
-        widget:setOpacity(filter and 0.35 or 1)
+        widget:setOpacity(filter and 0.2 or 1)
     end
 
     -- the knots: free, planned, tied (and the first, and one the plan
@@ -738,16 +758,58 @@ function B.paint(newView)
         local widget = knotW[id]
         widget.state = state
         setImage(widget, 'knot_' .. state)
-        widget:setOpacity(filter and 0.35 or 1)
+        widget:setOpacity(filter and 0.2 or 1)
     end
 
     B.markHover()
 end
 
 -- The way a click would turn on, lit while the mouse rests on a bonus or a
--- point (`ids`: its points), dim when he is short of points for it. Only
--- these points and threads are touched: a hover is no repaint of the board.
-function B.showWay(ids, enough)
+-- point (`ids`: its points), each point with its number, in the order they are
+-- walked: the price can be counted on the board. The ones he has no points for
+-- (past `left`) in orange. Only these points and threads are touched: a hover
+-- is no repaint of the board.
+local function inOrder(ids, set, plan)
+    local list, seen = {}, {}
+    local function add(id)
+        if set[id] and not seen[id] then
+            seen[id] = true
+            table.insert(list, id)
+        end
+    end
+    -- (from what he has on, outward; with nothing on, from the first point)
+    for _, id in ipairs(ids) do
+        for _, other in ipairs(board.knots[id].nbr) do
+            if plan[other] then
+                add(id)
+            end
+        end
+    end
+    if #list > 1 then
+        for i = 2, #list do
+            seen[list[i]] = nil
+        end
+        list = { list[1] }
+    end
+    if #list == 0 then
+        add(set[view.start] and view.start or ids[1])
+    end
+    local head = 1
+    while list[head] do
+        for _, other in ipairs(board.knots[list[head]].nbr) do
+            add(other)
+        end
+        head = head + 1
+    end
+    for _, id in ipairs(ids) do
+        add(id)
+    end
+    return list
+end
+
+local WAY_NUMBER = { 0, 9, 11 } -- the number's size at each zoom (0: none)
+
+function B.showWay(ids, left)
     B.hideWay()
     if not board or not ids or #ids == 0 then
         return
@@ -756,10 +818,21 @@ function B.showWay(ids, enough)
     local function light(widget, image)
         table.insert(way, { widget = widget, image = image.under })
         setImage(widget, image.lit)
-        widget:setOpacity(enough and 1 or 0.45)
+        widget:setOpacity(1)
     end
-    for _, id in ipairs(ids) do
-        light(knotW[id], { under = 'knot_' .. knotW[id].state, lit = 'knot_plan' })
+    local size = WAY_NUMBER[zoom] or 0
+    for n, id in ipairs(inOrder(ids, set, plan)) do
+        local widget = knotW[id]
+        light(widget, { under = 'knot_' .. widget.state, lit = 'knot_plan' })
+        if size > 0 then
+            local label = newWidget(layers.knots, nil, 'UILabel')
+            label:setText(tostring(n))
+            label:setTTFFont('verdana-bold', size, 1, '#000000')
+            label:setColor(n > left and '#ff9a5a' or '#ffffff')
+            local text = label:getTextSize()
+            setBox(label, widget:getMarginLeft() + math.floor((widget:getWidth() - text.width) / 2 + 0.5), widget:getMarginTop() + math.floor((widget:getHeight() - text.height) / 2 + 0.5), text.width + 1, text.height)
+            table.insert(way, { label = label })
+        end
     end
     for edge, widget in pairs(edgeW) do
         local a, b = edge.a, edge.b
@@ -771,9 +844,13 @@ end
 
 function B.hideWay()
     for _, each in ipairs(way) do
-        if not each.widget:isDestroyed() then
+        if each.label then
+            if not each.label:isDestroyed() then
+                each.label:destroy()
+            end
+        elseif not each.widget:isDestroyed() then
             setImage(each.widget, each.image)
-            each.widget:setOpacity(view.filter and 0.35 or 1)
+            each.widget:setOpacity(view.filter and 0.2 or 1)
         end
     end
     way = {}
@@ -796,6 +873,7 @@ function B.markHover()
     end
     hoverCell:hide()
     hoverKnot:hide()
+    lower()
     local id = hovered.kind == 'cell' and hovered.id or not hovered.kind and pointed
     if id and board.cells[id] then
         local x, y, w, h = cellBox(board.cells[id])
@@ -803,6 +881,10 @@ function B.markHover()
         hoverCell:setImageColor(cellW[id].color)
         hoverCell:setOpacity(0.7)
         hoverCell:show()
+        local widget = cellW[id]
+        raised = { widget = widget, icon = widget.icon, was = widget.icon:getOpacity(), whole = widget.opacity or 1 }
+        widget.icon:setOpacity(1)
+        setCellOpacity(widget, 1)
     elseif hovered.kind == 'knot' and knotW[hovered.id] then
         local widget = knotW[hovered.id]
         hoverKnot:setMarginLeft(widget:getMarginLeft())

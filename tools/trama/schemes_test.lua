@@ -144,8 +144,9 @@ for _, entry in ipairs(keys) do
         end
         for _, gist in ipairs(scheme.gist or {}) do
             local said = TramaScheme.fill(gist, TramaScheme.numbers(text), {})
-            if said:find('%?') or select(2, said:gsub('%*', '')) ~= 2 then
-                fail(key, 'its sentence has one number, between two *: ' .. said)
+            local marks = select(2, said:gsub('%*', ''))
+            if said:find('%?') or marks ~= 2 and marks ~= 4 then
+                fail(key, 'its sentence has one number or two, each between two *: ' .. said)
             end
         end
         -- the omens' table against the server's faces, in the same order

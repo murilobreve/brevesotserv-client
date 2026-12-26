@@ -572,7 +572,7 @@ MythosWindowLarge
     margin-right: 8
     @onClick: modules.game_trama.undo()
 
-  MythosDangerButton
+  MythosButton
     id: clearButton
     anchors.right: undoButton.left
     anchors.bottom: parent.bottom
