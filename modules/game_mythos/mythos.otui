@@ -1581,7 +1581,7 @@ MythosAtlasTile < UIButton
 
 MythosWindowMedium
   id: mythosWindow
-  @onEscape: modules.game_mythos.hide()
+  @onEscape: modules.game_mythos.onEscape()
 
   UIWidget
     id: pages
@@ -2000,11 +2000,13 @@ MythosWindowMedium
           type: verticalBox
           spacing: 4
 
-    // one chest opening: the strip runs, then the prize's name
+    // one chest opening: the strip runs, then the prize's name. A click
+    // anywhere on it skips the strip (mythos.lua, skipReel): what it shows
+    // lets the click through
     UIWidget
       id: stage
       anchors.fill: parent
-      phantom: true
+      focusable: false
       visible: false
 
       // the chest; once open, a finer picture of it and three moments of
@@ -2065,8 +2067,7 @@ MythosWindowMedium
         border-width: 1
         border-color: #00000077
         clipping: true
-        change-cursor-image: true
-        cursor: pointer
+        phantom: true
 
         UIWidget
           id: strip
