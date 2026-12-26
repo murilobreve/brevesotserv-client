@@ -534,7 +534,10 @@ function doKeyCombo(keyCombo)
             return
         end
         if hotKey.autoSend then
-            modules.game_console.sendMessage(hotKey.value)
+            local value = hotKey.value
+            sendBeforeBot(value, nil, function()
+                modules.game_console.sendMessage(value)
+            end)
         else
             scheduleEvent(function()
                 if not modules.game_console.isChatEnabled() then
@@ -545,6 +548,15 @@ function doKeyCombo(keyCombo)
         end
     else
         executeHotkeyItem(hotKey.useType, hotKey.itemId, hotKey.subType)
+    end
+end
+
+-- an attack spell or rune of the player's goes before the Heal Bot's auto
+-- cast: sent now, or kept by the bot, which sends it as soon as it can
+function sendBeforeBot(words, itemId, send)
+    local bot = modules.game_healbot
+    if not (bot and bot.ownKey and bot.ownKey(words, itemId, send)) then
+        send()
     end
 end
 
@@ -637,7 +649,12 @@ function executeHotkeyItem(action, itemId, subType)
                 g_game.useWith(item, attackingCreature)
             end
         else
-            g_game.useInventoryItemWith(itemId, attackingCreature)
+            sendBeforeBot(nil, itemId, function()
+                local target = g_game.getAttackingCreature()
+                if target then
+                    g_game.useInventoryItemWith(itemId, target)
+                end
+            end)
         end
     elseif action == HOTKEY_MANAGER_USEWITH then
         local item = Item.create(itemId)
@@ -670,7 +687,12 @@ function executeHotkeyItem(action, itemId, subType)
                 g_game.useWith(item, useThing)
             end
         else
-            g_game.useInventoryItemWith(itemId, useThing)
+            sendBeforeBot(nil, itemId, function()
+                local thing = get_use_thing_under_cursor()
+                if thing then
+                    g_game.useInventoryItemWith(itemId, thing)
+                end
+            end)
         end
     end
 end

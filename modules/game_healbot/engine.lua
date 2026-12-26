@@ -36,6 +36,9 @@ local runeUntil = 0
 local RUNE = { id = 'rune', group = { [ATTACK_GROUP] = 2000 } } -- a rune in the cast log
 -- the bot's own last casts, newest first: { spell, time }
 local castLog = {}
+-- the player's own attack key that waits for its turn (ownKey)
+local key -- { send, spell or nil (a rune), expires }
+local keyHold = 0
 local UNLEARNED_RETRY = 2 * 60 * 1000 -- ms: then the spell is tried again
 local NOT_LEARNED_WINDOW = 1500 -- ms: how old a cast the server's answer can be about
 local lastTurn = 0
@@ -157,6 +160,9 @@ local function onExhausted(t)
         return
     end
     entry.answered = true
+    if entry.key and not key and t < entry.key.expires then
+        key = entry.key
+    end
     margin = math.min(MARGIN_MAX, margin + MARGIN_UP)
     spellUntil[entry.spell.id] = t + RETRY
     for group in pairs(entry.spell.group) do
@@ -439,6 +445,52 @@ local function castAimed(spell, aim, target, here, there, t)
     return true
 end
 
+-- ---------------------------------------------------------------------------
+-- the player's own keys (caster.keysFirst)
+-- ---------------------------------------------------------------------------
+
+-- The caster uses the attack turn the moment it is back, so a spell pressed
+-- by hand (Executioner's Throw) was nearly always refused. Now an attack
+-- spell or rune pressed while the turn is taken waits here, the caster
+-- attacks with nothing meanwhile, and it goes out in the first tick that can
+-- take it. Heals, potions and support never wait for it.
+local KEY_LONGEST = 2500 -- ms: a longer cooldown is the spell's own, not the caster's doing
+local KEY_EXPIRES = 3000
+local KEY_HOLD = 500 -- ms the caster leaves for the server to answer the key
+
+-- sent now, and in the cast log as the bot's own are: it leaves the ping
+-- early too, so a refusal for coming too soon gives it back (onExhausted)
+local function giveKey(pressed, t)
+    key, keyHold = nil, t + KEY_HOLD
+    table.insert(castLog, 1, { spell = pressed.spell or RUNE, time = t, key = pressed })
+    castLog[6] = nil
+    pressed.send()
+end
+
+local function keyWait(spell, t)
+    local ready = groupUntil[ATTACK_GROUP] or 0
+    if spell then
+        ready = math.max(ready, spellUntil[spell.id] or 0)
+        for group in pairs(spell.group) do
+            ready = math.max(ready, groupUntil[group] or 0)
+        end
+    else
+        ready = math.max(ready, runeUntil)
+    end
+    return ready - t
+end
+
+local function sendKey(player, t)
+    if not key then
+        return
+    end
+    if t > key.expires then
+        key = nil
+    elseif keyWait(key.spell, t) <= 0 then
+        giveKey(key, t)
+    end
+end
+
 -- For each way the character can face: how far ahead and how far to the
 -- side a tile `dx, dy` away from it lies.
 local FACINGS = {
@@ -540,7 +592,7 @@ end
 -- with the character's health under `safeHp` too (the mana is the heals').
 local function pickAttack(player, cfg, hp, mp, t)
     local caster = cfg.caster
-    if not caster or not caster.on or (groupUntil[ATTACK_GROUP] or 0) > t then
+    if not caster or not caster.on or key or keyHold > t or (groupUntil[ATTACK_GROUP] or 0) > t then
         return false
     end
     if caster.safeOn and hp < (tonumber(caster.safeHp) or 0) then
@@ -866,6 +918,7 @@ local function tick()
     local hp = percent(player:getHealth(), player:getMaxHealth())
     local mp = percent(player:getMana(), player:getMaxMana())
     guarded('auto attack', autoAttack, player, cfg, t)
+    guarded('own key', sendKey, player, t)
     -- spells and potions are separate exhausts in Tibia, so both can go off
     guarded('spells', pickSpell, player, cfg, hp, mp, t)
     local drank = guarded('potions', pickPotion, player, cfg, hp, mp, t)
@@ -880,8 +933,41 @@ function HealEngine.potionCount(id)
     return player and itemCount(player, id) or 0
 end
 
+-- The player pressed the key of an attack spell (its `words`) or of a rune
+-- (its id): true when it went out here, or goes by itself in a moment, and
+-- the caller sends nothing; false when the caller sends it now, as without the bot.
+function HealEngine.ownKey(words, runeId, send)
+    local cfg, player = getConfig and getConfig(), g_game.getLocalPlayer()
+    if not running or blocked or not player or not cfg or not cfg.caster.on or not cfg.caster.keysFirst then
+        return false
+    end
+    local spell = words and HealData.attackByWords(words)
+    if not spell and not (runeId and HealData.rune(runeId)) then
+        return false
+    end
+    -- what it could not cast anyway is refused by the server, with its reason
+    if spell and (player:getLevel() < spell.level or player:getMana() < spell.mana) then
+        return false
+    end
+    local t = now()
+    local wait = keyWait(spell or nil, t)
+    if wait > KEY_LONGEST then
+        return false
+    end
+    local pressed = { send = send, spell = spell or nil, expires = t + KEY_EXPIRES }
+    if wait <= 0 then
+        giveKey(pressed, t)
+    else
+        key = pressed
+    end
+    return true
+end
+
 function HealEngine.setRunning(value)
     running = value and not blocked and true or false
+    if not running then
+        key = nil
+    end
 end
 
 -- While blocked the bot never runs, whatever turns it on (the window, the
@@ -890,7 +976,7 @@ end
 function HealEngine.setBlocked(reason)
     blocked = reason
     if reason then
-        running = false
+        running, key = false, nil
     end
 end
 
@@ -912,6 +998,7 @@ end
 function HealEngine.reset()
     spellUntil, groupUntil, potionUntil = {}, {}, 0
     aimedUntil, runeUntil = {}, 0
+    key, keyHold = nil, 0
     unlearned, confirmed, castLog = {}, {}, {}
     lastTurn = now()
     pings, pingAt, margin = {}, 0, MARGIN_MIN

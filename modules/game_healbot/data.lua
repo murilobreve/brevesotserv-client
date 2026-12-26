@@ -375,6 +375,21 @@ function HealData.aimed(spell)
 end
 
 -- the tiles a spell cast the way the character faces hits, nil for the others
+-- the attack spell said with these words, or nil
+local attackWords
+
+function HealData.attackByWords(text)
+    if not attackWords then
+        attackWords = {}
+        for _, spell in pairs(SpellInfo.Default) do
+            if spell.type == 'Instant' and Spells.getPrimaryGroup(spell) == ATTACK_GROUP then
+                attackWords[spell.words:lower()] = spell
+            end
+        end
+    end
+    return attackWords[tostring(text):lower():trim()]
+end
+
 function HealData.directional(spell)
     return spell and DIRECTIONAL[spell.words] or nil
 end

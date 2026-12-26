@@ -1599,6 +1599,11 @@ function isMapQuiet()
     return quiet
 end
 
+-- a boss, a banner, a card table or a match has the map (game_updatenotes)
+function isMapBusy()
+    return quiet or bannerUp()
+end
+
 -- true while a card table or a match has the map (game_truco, game_poker,
 -- game_minigame/football.lua): the chip would lie over the keys they show
 function quietMap(on)

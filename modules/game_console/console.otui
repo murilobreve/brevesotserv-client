@@ -478,7 +478,7 @@ Panel
     anchors.bottom: parent.bottom
     margin-bottom: 3
     margin-right: 3
-    size: 64 18
+    size: 78 18
     color: #c0c0c0ff
     font: cipsoftFont
     !text: tr('Chat Off')

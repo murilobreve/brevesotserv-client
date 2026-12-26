@@ -299,6 +299,12 @@ UIWidget
         end
         return result
       end
+    @onMouseRelease: |
+      function(self, mousePos, mouseButton)
+        UISplitter.onMouseRelease(self, mousePos, mouseButton)
+        -- (after its last move, that waits for the next frame)
+        scheduleEvent(function() modules.game_console.onChatPulled() end, 50)
+      end
     @onGeometryChange: |
       function(self)
         local actionBars = modules.game_actionbar.getActiveBottomBars()
