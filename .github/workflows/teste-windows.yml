@@ -1,0 +1,115 @@
+# Only a check, on a test branch: does the Windows client compile, get packed
+# and open? Nothing is published. The branch is deleted afterwards.
+name: Teste do Windows
+
+on:
+  push:
+    branches: ["claude/teste-windows-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 330
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: C:\vcpkg-cache
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Machine
+        shell: pwsh
+        run: |
+          Get-PSDrive -PSProvider FileSystem | Format-Table Name, Used, Free
+          & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property catalog_productDisplayVersion
+          New-Item -ItemType Directory -Force C:\vcpkg-cache | Out-Null
+          git config --get core.autocrlf
+          git -C C:\vcpkg fetch -q origin master
+          git -C C:\vcpkg checkout -q -f FETCH_HEAD
+          C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+          git -C C:\vcpkg log -1 --format=%h
+          git -C C:\vcpkg cat-file -t cd61e1e26a038e82d6550a3ebbe0fbbfe7da78e3
+
+      - name: Restore the built libraries
+        id: libs
+        uses: actions/cache/restore@v4
+        with:
+          path: C:\vcpkg-cache
+          key: vcpkg-windows-teste-${{ hashFiles('vcpkg.json', 'overlay-ports/**', 'cmake/triplets/**') }}-${{ github.run_id }}
+          restore-keys: vcpkg-windows-teste-
+
+      - name: Configure
+        id: configure
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSPATH=%%i"
+          call "%VSPATH%\VC\Auxiliary\Build\vcvars64.bat"
+          set "VCPKG_ROOT=C:\vcpkg"
+          where cl
+          where cmake
+          where ninja
+          cmake --preset windows-release-directx
+          if errorlevel 1 exit /b 1
+
+      - name: Why the configuration stopped
+        if: failure() && steps.configure.outcome == 'failure'
+        shell: pwsh
+        run: |
+          Get-ChildItem build\windows-release-directx\vcpkg-manifest-install.log -ErrorAction SilentlyContinue | Get-Content -Tail 60
+          Get-ChildItem C:\vcpkg\buildtrees -Recurse -Filter "*-out.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 3 | ForEach-Object { "==== $($_.FullName)"; Get-Content $_.FullName -Tail 60 }
+
+      - name: Save the built libraries
+        if: always() && steps.configure.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: C:\vcpkg-cache
+          key: ${{ steps.libs.outputs.cache-primary-key }}
+
+      - name: Build
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSPATH=%%i"
+          call "%VSPATH%\VC\Auxiliary\Build\vcvars64.bat"
+          set "VCPKG_ROOT=C:\vcpkg"
+          cmake --build --preset windows-release-directx
+          if errorlevel 1 cmake --build --preset windows-release-directx -j 2
+          if errorlevel 1 exit /b 1
+          dir build\windows-release-directx\bin
+
+      - name: Pack
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File "%CD%\tools\empacotar-cliente.ps1" -Exe "%CD%\build\windows-release-directx\bin\otclient.exe" -Nome "Mythos DirectX" -ZipNome "Mythos-DirectX.zip"
+
+      # opened once, with the site out of reach
+      - name: Open
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Add-Content C:\Windows\System32\drivers\etc\hosts "`n127.0.0.1 mythosot.com.br`n127.0.0.1 www.mythosot.com.br"
+          $pasta = (Resolve-Path "dist\Mythos DirectX").Path
+          New-Item -ItemType Directory -Force fotos | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $p = Start-Process -FilePath "$pasta\Mythos DirectX.exe" -WorkingDirectory $pasta -PassThru
+          foreach ($s in 15, 30, 60) {
+            Start-Sleep -Seconds $(if ($s -eq 60) { 30 } else { 15 })
+            $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+            $g = [System.Drawing.Graphics]::FromImage($b)
+            try { $g.CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size); $b.Save("$PWD\fotos\tela-$s.png") } catch { "photo: $_" }
+            $p.Refresh()
+            "after $s s: exited=$($p.HasExited) code=$(if ($p.HasExited) { $p.ExitCode }) memory=$([math]::Round($p.WorkingSet64 / 1MB)) MB title=$($p.MainWindowTitle)"
+          }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          Get-ChildItem $pasta, $env:APPDATA, $env:LOCALAPPDATA -Recurse -Include "*.log", "crash*" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt (Get-Date).AddMinutes(-10) } | ForEach-Object { "==== $($_.FullName)"; Get-Content $_.FullName -Tail 40; Copy-Item $_.FullName fotos -ErrorAction SilentlyContinue }
+
+      - name: Keep for a day
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-teste
+          retention-days: 1
+          if-no-files-found: ignore
+          path: |
+            build/windows-release-directx/bin/otclient.exe
+            fotos/
