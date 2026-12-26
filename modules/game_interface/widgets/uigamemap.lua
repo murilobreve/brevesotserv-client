@@ -14,6 +14,24 @@ function UIGameMap.create()
     return gameMap
 end
 
+-- A click whose hand moved a little (a trackpad, a mouse on its way) becomes a
+-- drag for the engine, and was lost. It is over at once, on the square where it
+-- began; the floor, that nobody drags, may slip a little into the next one.
+UIGameMap.CLICK_SLIP = 400 -- ms from the start of the drag to its end
+local SLIP_PIXELS = 24
+
+local function isSlip(map, mousePos)
+    local thing, tile = map.currentDragThing, map:getTile(mousePos)
+    if not thing or not tile or g_clock.millis() - map.dragStart >= UIGameMap.CLICK_SLIP then
+        return false
+    end
+    if Position.equals(tile:getPosition(), map.dragFrom) then
+        return true
+    end
+    return thing:isItem() and thing:isNotMoveable()
+        and math.max(math.abs(mousePos.x - map.dragAt.x), math.abs(mousePos.y - map.dragAt.y)) <= SLIP_PIXELS
+end
+
 function UIGameMap:onDragEnter(mousePos)
     local tile = self:getTile(mousePos)
     if not tile then
@@ -30,6 +48,9 @@ function UIGameMap:onDragEnter(mousePos)
     end
 
     self.currentDragThing = thing
+    self.dragFrom = tile:getPosition()
+    self.dragAt = mousePos
+    self.dragStart = g_clock.millis()
 
     -- Use native cursor when enabled, otherwise use custom cursor
     if modules.client_options and modules.client_options.getOption('nativeCursor') then
@@ -42,6 +63,7 @@ function UIGameMap:onDragEnter(mousePos)
 end
 
 function UIGameMap:onDragLeave(droppedWidget, mousePos)
+    self.allowNextRelease = not droppedWidget and isSlip(self, mousePos)
     self.currentDragThing = nil
     self.hoveredWho = nil
     -- Restore cursor
@@ -51,7 +73,7 @@ function UIGameMap:onDragLeave(droppedWidget, mousePos)
         g_mouse.popCursor('target')
     end
     UIDragIcon:hide()
-    return true
+    return not self.allowNextRelease
 end
 
 function UIGameMap:onDrop(widget, mousePos)
@@ -66,7 +88,7 @@ function UIGameMap:onDrop(widget, mousePos)
 
     local thing = widget.currentDragThing
     local thingPos = thing:getPosition()
-    if not thingPos then
+    if not thingPos or widget == self and isSlip(self, mousePos) then
         return false
     end
 
