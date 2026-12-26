@@ -605,6 +605,7 @@ endif()
 
 if (WASM)
   set(SOURCE_FILES ${SOURCE_FILES}
+          framework/graphics/contextloss.cpp
           framework/graphics/latepicture.cpp
           framework/platform/browserpackage.cpp
           framework/platform/browserplatform.cpp

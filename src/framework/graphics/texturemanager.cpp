@@ -199,6 +199,9 @@ TexturePtr TextureManager::loadTexture(std::stringstream& file)
             const auto* firstFrameData = apng.pdata + (static_cast<size_t>(firstFrame) * frameSize);
             const auto& image = std::make_shared<Image>(imageSize, apng.bpp, firstFrameData);
             texture = std::make_shared<Texture>(image, false, false);
+#ifdef __EMSCRIPTEN__
+            texture->keepImage();
+#endif
         }
         free_apng(&apng);
     }

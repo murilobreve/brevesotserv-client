@@ -49,6 +49,9 @@ void UIQrCode::setCode(const std::string& code, const int border)
 
     m_qrCode = code;
     m_imageTexture = std::make_shared<Texture>(Image::fromQRCode(code, border));
+#ifdef __EMSCRIPTEN__
+    m_imageTexture->keepImage();
+#endif
 
     if (m_imageTexture && (!m_rect.isValid() || isImageAutoResize())) {
         const auto& imageSize = m_imageTexture->getSize();

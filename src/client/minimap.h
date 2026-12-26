@@ -66,6 +66,7 @@ public:
     const TexturePtr& getTexture() { return m_texture; }
     Tiles& getTiles() { unpack(); return *m_tiles; }
     void mustUpdate() { m_mustUpdate = true; }
+    void forgetTexture() { if (m_texture) { m_texture.reset(); m_mustUpdate = true; } }
     bool needsUpdate() const { return m_mustUpdate; }
     void justSaw() { m_wasSeen = true; }
     bool wasSeen() const { return m_wasSeen; }
@@ -98,6 +99,8 @@ public:
     void terminate();
 
     void clean();
+    // the graphics card that had them is gone (framework/graphics/contextloss.h)
+    void forgetTextures();
 
     void draw(const Rect& screenRect, const Position& mapCenter, float scale, const Color& color);
     Point getTilePoint(const Position& pos, const Rect& screenRect, const Position& mapCenter, float scale);

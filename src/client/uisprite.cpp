@@ -62,6 +62,9 @@ void UISprite::setSpriteId(const int id)
     m_sprite = nullptr;
     if (const auto& image = g_sprites.getSpriteImage(id)) {
         m_sprite = std::make_shared<Texture>(image);
+#ifdef __EMSCRIPTEN__
+        m_sprite->keepImage();
+#endif
         m_sprite->allowAtlasCache();
     }
 }

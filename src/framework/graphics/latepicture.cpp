@@ -135,6 +135,12 @@ void LatePicture::loadNow()
         stdext::millisleep(1);
 }
 
+bool LatePicture::again()
+{
+    auto done = State::Done;
+    return m_state.compare_exchange_strong(done, State::Waiting, std::memory_order_acq_rel) || done == State::Waiting;
+}
+
 bool LatePicture::fail(const char* why)
 {
     g_logger.error("Unable to load texture '{}': {}", m_path, why);

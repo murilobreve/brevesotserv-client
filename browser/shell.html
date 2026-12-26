@@ -315,6 +315,10 @@
       para continuar sem erros.
       <button type="button" aria-label="Fechar" onclick="closeNewerNotice()">&times;</button>
     </div>
+    <div class="notice" id="picture" role="status" hidden>
+      O navegador tirou a placa de v&iacute;deo do jogo por um instante. A imagem j&aacute; volta: seu personagem
+      continua conectado.
+    </div>
     <div class="notice" id="slow" hidden>
       Seu navegador est&aacute; desenhando o jogo sem a placa de v&iacute;deo, por isso ele fica lento.
       No Chrome ou Edge: Configura&ccedil;&otilde;es &rarr; Sistema &rarr; ligue
@@ -1185,12 +1189,18 @@
           return false;
         }
       }
-      // The browser took the graphics context away (the game notices and
-      // calls this, browserwindow.cpp): nothing is drawn any more, and only
-      // loading the game again brings the picture back. The page does it by
-      // itself, once the browser gives a context again (after the video driver
-      // stopped, Chrome refuses them for a while), but not over and over.
+      // The browser took the graphics context away: the picture stands still
+      // until the game has made everything again on another one (the game
+      // calls these two, src/framework/graphics/contextloss.cpp).
+      window.mythosPictureAway = function (away) {
+        document.getElementById("picture").hidden = !away;
+      };
+      // No other came, or none lasts: only loading the game again brings the
+      // picture back. The page does it by itself, once the browser gives a
+      // context again (after the video driver stopped, Chrome refuses them for
+      // a while), but not over and over.
       window.mythosContextLost = function () {
+        window.mythosPictureAway(false);
         if (window.mythosStopped || window.mythosLeaving) return;
         var losses = [];
         try {

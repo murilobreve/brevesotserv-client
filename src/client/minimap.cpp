@@ -132,6 +132,14 @@ void Minimap::clean()
         m_tileBlocks[i].clear();
 }
 
+void Minimap::forgetTextures()
+{
+    SpinLock::Guard lock(m_lock);
+    for (const auto& blocks : m_tileBlocks)
+        for (const auto& [index, block] : blocks)
+            block->forgetTexture();
+}
+
 void Minimap::draw(const Rect& screenRect, const Position& mapCenter, const float scale, const Color& color)
 {
     if (screenRect.isEmpty())

@@ -71,6 +71,8 @@ bool PainterShaderProgram::link()
     bindAttributeLocation(TEXCOORD_ATTR, "a_TexCoord");
     if (!ShaderProgram::link())
         return false;
+    if (!isLinked())
+        return true; // (browser, contextloss.h: when something is drawn with it)
 
     bind();
     setupUniforms();
@@ -173,6 +175,10 @@ void PainterShaderProgram::bindMultiTextures() const
     uint_fast8_t i = 1;
     for (const auto& tex : m_multiTextures) {
         glActiveTexture(GL_TEXTURE0 + i++);
+#ifdef __EMSCRIPTEN__
+        if (tex->isEmpty()) // the graphics card that had it is gone (contextloss.h)
+            tex->create();
+#endif
         glBindTexture(GL_TEXTURE_2D, tex->getId());
     }
 

@@ -114,6 +114,9 @@ public:
 
     bool isPreDrawing() const;
 
+    // The graphics card is another one (contextloss.h). While nobody prepares a drawing.
+    void startAgain(bool smallerAtlases) const;
+
     void removeTextureFromAtlas(uint32_t id, bool smooth);
     std::string getAtlasStats() const;
 

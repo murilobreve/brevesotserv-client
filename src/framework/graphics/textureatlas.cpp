@@ -62,6 +62,9 @@ static constexpr int FIRST_LAYER_SIZE = 2048;
 // their 2 MB for each step are not kept twice.
 static constexpr int MAX_MAP_TEXTURE_AREA = 512 * 512;
 
+// Side of the largest layer after the browser took the graphics card away.
+static constexpr int SMALLER_SIZE = 4096;
+
 // How long the picture of a layer stays after a larger one took its place.
 static constexpr int OLD_LAYER_MS = 5000;
 
@@ -303,6 +306,34 @@ void TextureAtlas::flush() {
             }
         }
     }
+}
+
+void TextureAtlas::startAgain(const bool smaller)
+{
+    const auto putAway = [this](std::unique_ptr<AtlasRegion>& region) {
+        region->enabled = false;
+        m_oldRegions.emplace_back(std::move(region));
+    };
+
+    for (auto& [id, region] : m_texturesCached)
+        putAway(region);
+    m_texturesCached.clear();
+
+    // (the first layer of each is made when something finds no room)
+    for (auto& group : m_filterGroups) {
+        for (auto& [size, regions] : group.inactiveTextures)
+            for (auto& region : regions)
+                putAway(region);
+        group.inactiveTextures.clear();
+        group.freeRegions.clear();
+        group.freeRegionsBySize.clear();
+        group.layers.clear();
+        group.full = false;
+    }
+    m_oldLayers.clear();
+
+    if (smaller)
+        m_size = { std::min<int>(m_size.width(), SMALLER_SIZE), std::min<int>(m_size.height(), SMALLER_SIZE) };
 }
 
 std::string TextureAtlas::getStats() const

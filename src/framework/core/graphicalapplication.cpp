@@ -49,6 +49,7 @@
 #include <emscripten/emscripten.h>
 #endif
 #include <framework/core/configmanager.h>
+#include <framework/graphics/contextloss.h>
 #include <framework/graphics/latepicture.h>
 #include <framework/html/htmlmanager.h>
 #include <framework/platform/browserpackage.h>
@@ -173,6 +174,11 @@ void GraphicalApplication::mainLoop() {
         // clang-format on
         return;
     }
+
+    // no graphics card for a moment: what this thread has to do needs one
+    if (!ContextLoss::poll())
+        return;
+
     mainPoll();
 
     if (!g_window.isVisible()) {
@@ -265,6 +271,9 @@ void GraphicalApplication::run()
 
         g_luaThreadId = g_eventThreadId = stdext::getThreadId();
         while (!m_stopping) {
+#ifdef __EMSCRIPTEN__
+            ContextLoss::waitHere();
+#endif
             poll();
 
 #ifdef __EMSCRIPTEN__

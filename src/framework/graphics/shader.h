@@ -32,14 +32,22 @@ public:
     ~Shader();
 
     // `wait` false: the driver goes on by itself, and what came of it is asked of the program later
-    bool compileSourceCode(std::string_view sourceCode, bool wait = true) const;
-    bool compileSourceFile(std::string_view sourceFile) const;
+    bool compileSourceCode(std::string_view sourceCode, bool wait = true);
+    bool compileSourceFile(std::string_view sourceFile);
     std::string log() const;
 
     uint32_t getShaderId() const { return m_shaderId; }
     ShaderType getShaderType() const { return m_shaderType; }
 
+#ifdef __EMSCRIPTEN__
+    // the same one, on the graphics card that came after the one that had it (contextloss.h)
+    void makeAgain();
+#endif
+
 private:
     uint32_t m_shaderId{ 0 };
     ShaderType m_shaderType;
+#ifdef __EMSCRIPTEN__
+    std::string m_code;
+#endif
 };

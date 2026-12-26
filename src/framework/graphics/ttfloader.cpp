@@ -526,6 +526,9 @@ BitmapFontPtr TTFLoader::load(const std::string &file, int fontSize,
     ImagePtr image = std::make_shared<Image>(Size(atlasWidth, atlasHeight), 4,
                                              atlasPixels.data());
     TexturePtr texture = TexturePtr(new Texture(image));
+#ifdef __EMSCRIPTEN__
+    texture->keepImage();
+#endif
     texture->setSmooth(true);
 
     // Font metrics for baseline/alignment

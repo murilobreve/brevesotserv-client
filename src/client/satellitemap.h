@@ -56,6 +56,10 @@ public:
     // Releases all chunk metadata and textures.
     void clear();
 
+    // The graphics card that had the textures is gone (framework/graphics/contextloss.h):
+    // each chunk is read again when it is drawn.
+    void forgetTextures();
+
     // Draws the satellite layer for cameraPos.z onto screenRect.
     // Automatically selects the best LOD for the current scale.
     // Chunks are loaded from disk on first use and cached.

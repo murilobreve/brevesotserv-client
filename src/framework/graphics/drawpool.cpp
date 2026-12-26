@@ -276,6 +276,16 @@ void DrawPool::resetState()
     m_scale = DEFAULT_DISPLAY_DENSITY;
 }
 
+void DrawPool::startAgain()
+{
+    SpinLock::Guard guard(m_threadLock);
+    for (auto& objects : m_objectsDraw)
+        objects.clear();
+    m_shouldRepaint.store(false, std::memory_order_relaxed);
+    m_hashCtrl.forget();
+    m_refreshTimer.update(-1000);
+}
+
 bool DrawPool::canRepaint()
 {
     if (!m_enabled || shouldRepaint())

@@ -31,7 +31,10 @@ AnimatedTexture::AnimatedTexture(const Size& size, const std::vector<ImagePtr>& 
         return;
 
     for (const auto& frame : frames) {
-        m_frames.emplace_back(std::make_shared<Texture>(frame, buildMipmaps, compress));
+        const auto& texture = m_frames.emplace_back(std::make_shared<Texture>(frame, buildMipmaps, compress));
+#ifdef __EMSCRIPTEN__
+        texture->keepImage();
+#endif
     }
 
     setProp(hasMipMaps, buildMipmaps);

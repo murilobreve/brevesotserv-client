@@ -102,6 +102,10 @@ public:
 
     void flush();
 
+    /// Empty, on another graphics card (contextloss.h); smaller where the one
+    /// before it may have run out of memory. No texture may still know its region.
+    void startAgain(bool smaller);
+
     auto getType() const { return m_type; }
 
 private:
@@ -179,4 +183,9 @@ private:
         Timer since;
     };
     std::vector<OldLayer> m_oldLayers;
+
+    // the regions of before startAgain: a widget that was not drawn since then
+    // knows its picture moved by the address of the region, so none may be used
+    // again for another
+    std::vector<std::unique_ptr<AtlasRegion>> m_oldRegions;
 };
