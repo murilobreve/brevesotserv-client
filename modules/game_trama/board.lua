@@ -703,6 +703,7 @@ local function lower()
     raised = nil
 end
 
+local anims = {} -- what moves now: { t0, ms, step(p), done(), cell }
 local way = {} -- what the mouse lights (B.showWay): { widget, image }, the picture under it
 
 -- the view: { tied, plan, awakeNow, awakePlan, idle, start, voc,
@@ -716,6 +717,15 @@ function B.paint(newView)
     end
     B.hideWay()
     lower()
+    -- (a bonus turned off while it was still turning on, "Undo" or "Clear
+    -- all": its show ends here, or its light would stay on the board)
+    for _, anim in ipairs(anims) do
+        if anim.cell and not anim.gone and not (view.awakePlan or {})[anim.cell] then
+            anim.gone = true
+            landing[anim.cell], waking[anim.cell] = nil, nil
+            anim.done()
+        end
+    end
     local plan, tied = view.plan, view.tied or {}
     local awakeNow, awakePlan = view.awakeNow or {}, view.awakePlan or {}
     local idle = view.idle or {}
@@ -1214,7 +1224,6 @@ end
 -- One ticker for everything that moves (the planned knots breathing, the
 -- awakening), running only while there is something to move.
 local ticker
-local anims = {} -- { t0, ms, step(p) , done() }
 local breathing = false
 
 local function tick()
@@ -1222,10 +1231,12 @@ local function tick()
     local alive = {}
     for _, anim in ipairs(anims) do
         local p = math.min(1, (now - anim.t0) / anim.ms)
-        if p >= 0 then
+        if p >= 0 and not anim.gone then
             anim.step(p)
         end
-        if p < 1 then
+        if anim.gone then
+            -- (ended by B.paint)
+        elseif p < 1 then
             table.insert(alive, anim)
         elseif anim.done then
             anim.done()
@@ -1293,7 +1304,7 @@ function B.stopAnimations()
     local left = anims
     anims = {}
     for _, anim in ipairs(left) do
-        if anim.done then
+        if anim.done and not anim.gone then
             anim.done()
         end
     end
@@ -1388,7 +1399,7 @@ local function land(cellId, delay, more)
         end
     end
     table.insert(anims, {
-        t0 = g_clock.millis() + (delay or 0), ms = LAND_MS,
+        cell = cellId, t0 = g_clock.millis() + (delay or 0), ms = LAND_MS,
         step = function(p)
             local ms = p * LAND_MS
             local cx, cy = toCanvasL(cell.lx, cell.ly)
@@ -1544,7 +1555,7 @@ function B.awaken(cellId, delay, more)
     local t0 = g_clock.millis() + (delay or 0)
     local glowOn = widget.glowing
     table.insert(anims, {
-        t0 = t0, ms = 1100,
+        cell = cellId, t0 = t0, ms = 1100,
         step = function(p)
             local e = ease(p)
             if waking[cellId] then
