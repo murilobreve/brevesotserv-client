@@ -378,12 +378,12 @@ extern "C" {
 // what the Ctrl key is among the modifiers (PlatformWindow::processKeyDown)
 static constexpr int CTRL = Fw::KeyboardCtrlModifier | Fw::KeyboardPrimaryModifier;
 
-static int getModifiers(const EmscriptenMouseEvent* mouseEvent) {
+int BrowserWindow::getModifiers(const EmscriptenMouseEvent* mouseEvent) const {
     int modifiers = Fw::KeyboardNoModifier;
-    if (mouseEvent->ctrlKey) modifiers |= CTRL;
+    if (mouseEvent->ctrlKey || isCommand(mouseEvent->metaKey)) modifiers |= CTRL;
     if (mouseEvent->altKey) modifiers |= Fw::KeyboardAltModifier;
     if (mouseEvent->shiftKey) modifiers |= Fw::KeyboardShiftModifier;
-    if (mouseEvent->metaKey) modifiers |= Fw::KeyboardMetaModifier;
+    if (mouseEvent->metaKey && !m_mac) modifiers |= Fw::KeyboardMetaModifier;
     return modifiers;
 }
 
@@ -423,7 +423,7 @@ void BrowserWindow::handleMouseCallback(int eventType, const EmscriptenMouseEven
     // drag of the left button (handleMouseMotionCallback).
     if (m_mac && button == Fw::MouseLeftButton) {
         const bool click = m_ctrlClick && !press;
-        m_ctrlClick = press && modifiers == CTRL;
+        m_ctrlClick = press && mouseEvent->ctrlKey && modifiers == CTRL;
         if (m_ctrlClick) {
             m_ctrlClickPos = mousePos;
             return;
@@ -522,26 +522,28 @@ void BrowserWindow::handleTouchCallback(int eventType, const EmscriptenTouchEven
     m_touchTimer.restart();
     if (event->touches->screenX != 0 && event->touches->screenY != 0 && event->touches->clientX != 0 && event->touches->clientY != 0 && event->touches->targetX != 0 && event->touches->targetY != 0) {
         updateTouchPosition(event);
-        if (eventType == EMSCRIPTEN_EVENT_TOUCHMOVE) {
-            m_clickTimer.stop();
+
+        // A long touch is the right button. How long is what the page says: the
+        // events wait in the queue, and on a slow frame a tap to walk was a long
+        // one, that used what was on the ground.
+        const bool longTouch = eventType == EMSCRIPTEN_EVENT_TOUCHEND && m_touchStart >= 0 && event->timestamp - m_touchStart >= 200;
+        m_touchStart = eventType == EMSCRIPTEN_EVENT_TOUCHSTART ? event->timestamp : -1;
+        if (eventType == EMSCRIPTEN_EVENT_TOUCHMOVE)
             return;
-        };
+
         const Point newMousePos(event->touches->targetX / m_displayDensity, event->touches->targetY / m_displayDensity);
-        g_dispatcher.addEvent([this, eventType, newMousePos] {
+        g_dispatcher.addEvent([this, eventType, newMousePos, longTouch] {
             m_inputEvent.reset();
             m_inputEvent.mousePos = newMousePos;
             m_inputEvent.mouseButton = Fw::MouseLeftButton;
             if (eventType == EMSCRIPTEN_EVENT_TOUCHSTART) {
-                m_clickTimer.restart();
                 m_inputEvent.type = Fw::MousePressInputEvent;
                 m_mouseButtonStates |= 1 << Fw::MouseLeftButton;
             } else if (eventType == EMSCRIPTEN_EVENT_TOUCHEND) {
                 m_inputEvent.type = Fw::MouseReleaseInputEvent;
                 g_dispatcher.addEvent([this] { m_mouseButtonStates &= ~(1 << Fw::MouseLeftButton); });
-                if (m_clickTimer.running() && m_clickTimer.ticksElapsed() >= 200) {
+                if (longTouch)
                     processLongTouch();
-                }
-                m_clickTimer.stop();
             }
             if (m_inputEvent.type != Fw::NoInputEvent && m_onInputEvent)
                 m_onInputEvent(m_inputEvent);
@@ -562,7 +564,6 @@ void BrowserWindow::updateTouchPosition(const EmscriptenTouchEvent* event) {
 }
 
 void BrowserWindow::processLongTouch() {
-    m_clickTimer.stop();
     g_dispatcher.addEvent([this] {
         m_inputEvent.reset();
         m_inputEvent.mouseButton = Fw::MouseRightButton;
@@ -597,8 +598,9 @@ void BrowserWindow::handleKeyboardCallback(int eventType, const EmscriptenKeyboa
     // A key let go while the browser had something of its own open (Ctrl+W and
     // "stay on the page") never comes: Ctrl stayed down and the arrows only
     // turned the character. Each key says which of these are down.
+    const bool command = isCommand(keyboardEvent->metaKey);
     if (eventType == EMSCRIPTEN_EVENT_KEYDOWN) {
-        if (!keyboardEvent->ctrlKey) processKeyUp(Fw::KeyCtrl);
+        if (!keyboardEvent->ctrlKey && !command) processKeyUp(Fw::KeyCtrl);
         if (!keyboardEvent->altKey) processKeyUp(Fw::KeyAlt);
         if (!keyboardEvent->shiftKey) processKeyUp(Fw::KeyShift);
         if (!keyboardEvent->metaKey) processKeyUp(Fw::KeyMeta);
@@ -624,6 +626,13 @@ void BrowserWindow::handleKeyboardCallback(int eventType, const EmscriptenKeyboa
                 keyCode = web_keymap[i].second;
                 break;
             }
+        }
+        if (isCommand(keyCode == Fw::KeyMeta)) {
+            // macOS never tells that a key pressed with it went up: that key
+            // stayed down, and the character walked on by itself
+            if (eventType == EMSCRIPTEN_EVENT_KEYUP)
+                releaseAllKeys();
+            keyCode = Fw::KeyCtrl;
         }
         if (eventType == EMSCRIPTEN_EVENT_KEYDOWN)
             processKeyDown(keyCode);

@@ -888,8 +888,10 @@
           var altGr =
             ev.key.length === 1 &&
             ((ev.getModifierState && ev.getModifierState("AltGraph")) || (ev.ctrlKey && ev.altKey));
+          // on a Mac the commands are Cmd's: Cmd+V typed a "v" and pasted nothing
+          var ctrl = ev.ctrlKey || (ev.metaKey && /^Mac/.test(navigator.platform));
           if (
-            (!ev.ctrlKey || altGr) &&
+            (!ctrl || altGr) &&
             ev.key !== "Enter" &&
             ev.key !== "Escape" &&
             ev.key !== "Backspace" &&
@@ -899,7 +901,7 @@
             ev.key !== "ArrowDown"
           ) {
             canvas.dispatchEvent(new KeyboardEvent("keypress", ev));
-          } else if (ev.ctrlKey && ev.key === "v") {
+          } else if (ctrl && ev.key.toLowerCase() === "v") {
             return true;
           }
           ev.preventDefault();
