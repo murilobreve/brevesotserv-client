@@ -510,7 +510,9 @@ local function fill(widget, data)
             addLine(widget, note, INK)
         end
         for _, line in ipairs(lines) do
-            addLine(widget, line)
+            -- what a sign says, without the server's "You read:"
+            local text = type(line) == 'string' and line:match('^You read: (.+)$')
+            addLine(widget, text or line, text and INK or nil)
         end
         if data.weight then
             addStat(widget, t('Weight'), weightLine(data.weight))
@@ -546,6 +548,53 @@ local function rectOf(anchor)
     return { x = pos.x, y = pos.y, width = anchor:getWidth(), height = anchor:getHeight() }
 end
 
+-- where the player watches during a look at the map: the character with the
+-- bars over it, and the arcs of life and mana around it
+local function middleOfMap(map)
+    local x, y = map:getX() + map:getWidth() / 2, map:getY() + map:getHeight() / 2
+    local left, right, top, bottom = x - 48, x + 48, y - 64, y + 40
+    local arcs = modules.game_healthcircle
+    for _, arc in ipairs(arcs and { arcs.healthCircle, arcs.manaCircle } or {}) do
+        if arc:isVisible() then
+            left, right = math.min(left, arc:getX()), math.max(right, arc:getX() + arc:getWidth())
+            top, bottom = math.min(top, arc:getY()), math.max(bottom, arc:getY() + arc:getHeight())
+        end
+    end
+    return left - 6, right + 6, top - 6, bottom + 6
+end
+
+-- A look at the map opens by the mouse, and what is looked at is often one
+-- step away: the card of a sign hid the character, its life and its mana for
+-- as long as it takes to read. Then it goes beside them, on the mouse's side
+-- where that fits, or under or over them.
+local function besideMiddle(x, y, width, height, mouseX)
+    local map = modules.game_interface and modules.game_interface.getMapPanel()
+    if not map or not map:isVisible() then
+        return x, y
+    end
+    local left, right, top, bottom = middleOfMap(map)
+    if x >= right or x + width <= left or y >= bottom or y + height <= top then
+        return x, y
+    end
+    local mapLeft, mapRight = map:getX(), map:getX() + map:getWidth()
+    local places = {}
+    if right + width <= mapRight then
+        places[#places + 1] = { right, y }
+    end
+    if left - width >= mapLeft then
+        table.insert(places, mouseX < (left + right) / 2 and 1 or #places + 1, { left - width, y })
+    end
+    if bottom + height <= map:getY() + map:getHeight() then
+        places[#places + 1] = { x, bottom }
+    end
+    if top - height >= map:getY() then
+        places[#places + 1] = { x, top - height }
+    end
+    -- a map too small for any of them: its edge, over one arc at most
+    local best = places[1] or { mouseX < (left + right) / 2 and mapLeft or mapRight - width, y }
+    return best[1], best[2]
+end
+
 local placing = false
 local function place()
     if not card or placing then
@@ -566,7 +615,10 @@ local function place()
     x = math.max(4, math.min(x, screenWidth - width - 4))
     local y = rect.width > 0 and rect.y or (rect.y - 12)
     y = math.max(4, math.min(y, screenHeight - height - 4))
-    card:setPosition({ x = x, y = y })
+    if cardMode == 'look' and cardAnchor.point then
+        x, y = besideMiddle(x, y, width, height, cardAnchor.x)
+    end
+    card:setPosition({ x = math.floor(x), y = math.floor(y) })
     placing = false
 end
 

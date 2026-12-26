@@ -23,8 +23,11 @@
 #ifdef __EMSCRIPTEN__
 
 #include "platform.h"
+#include <cstdio>
 #include <cstring>
+#include <exception>
 #include <fstream>
+#include <typeinfo>
 #include <unistd.h>
 #include <framework/stdext/stdext.h>
 #include <framework/core/eventdispatcher.h>
@@ -32,10 +35,36 @@
 
 #include <sys/stat.h>
 
+// PHYSFS asks for this as it closes a file it wrote, and what emscripten does
+// then is to compare and store the whole of /user in the browser's disk, with the
+// game waiting for it: file by file, 20 of them on entering the game. A disk that
+// is full, or a browser that refuses, answered "i/o error" to each, and the
+// setting just written was thrown away. The files stay in memory for the visit
+// anyway, and the page stores them by itself a moment after they are closed
+// (autoPersist in browser/shell.html) and once more before a reload (mainLoop).
+extern "C" int fsync(int /*fd*/) { return 0; }
+
 void Platform::init(std::vector<std::string>& args)
 {
     processArgs(args);
     setDevice({ Browser, OsUnknown });
+
+    // An exception that nobody caught ends the game without a word here (the
+    // reports said "abort: unknown reason"): the log tells which one it was.
+    std::set_terminate([] {
+        std::string what = "no exception";
+        if (const auto& current = std::current_exception()) {
+            try {
+                std::rethrow_exception(current);
+            } catch (const std::exception& e) {
+                what = std::string(typeid(e).name()) + ": " + e.what();
+            } catch (...) {
+                what = "unknown exception";
+            }
+        }
+        fprintf(stderr, "terminated by %s\n", what.c_str());
+        std::abort();
+    });
 }
 
 void Platform::processArgs(std::vector<std::string>& /*args*/)

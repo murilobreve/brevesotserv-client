@@ -199,6 +199,9 @@ TexturePtr TextureManager::loadTexture(std::stringstream& file)
             const auto* firstFrameData = apng.pdata + (static_cast<size_t>(firstFrame) * frameSize);
             const auto& image = std::make_shared<Image>(imageSize, apng.bpp, firstFrameData);
             texture = std::make_shared<Texture>(image, false, false);
+#ifdef __EMSCRIPTEN__
+            texture->keepImage();
+#endif
         }
         free_apng(&apng);
     }
@@ -219,11 +222,13 @@ Matrix3 toMatrix(const Size& size, const bool upsideDown) {
 }
 
 const Matrix3* TextureManager::getMatrixById(uint16_t id) {
+    SpinLock::Guard lock(m_matrixCache.lock);
     return id < m_matrixCache.objects.size() ? m_matrixCache.objects[id].get() : nullptr;
 }
 
 uint16_t TextureManager::getMatrixId(const Size& size, bool upsidedown) {
     const uint64_t hash = (static_cast<uint64_t>(size.height()) << 33) | (static_cast<uint64_t>(size.width()) << 1) | (upsidedown ? 1 : 0);
+    SpinLock::Guard lock(m_matrixCache.lock);
     auto it = m_matrixCache.indexMap.find(hash);
     if (it != m_matrixCache.indexMap.end()) {
         return it->second;

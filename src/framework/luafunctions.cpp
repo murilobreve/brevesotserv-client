@@ -525,6 +525,9 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_window", "hasFocus", &PlatformWindow::hasFocus, &g_window);
     g_lua.bindSingletonFunction("g_window", "getDisplayDensity", &PlatformWindow::getDisplayDensity, &g_window);
     g_lua.bindSingletonFunction("g_window", "setKeyDelay", &PlatformWindow::setKeyDelay, &g_window);
+    g_lua.bindSingletonFunction("g_window", "isLightMode", &PlatformWindow::isLightMode, &g_window);
+    g_lua.bindSingletonFunction("g_window", "getLightModeChoice", &PlatformWindow::getLightModeChoice, &g_window);
+    g_lua.bindSingletonFunction("g_window", "setLightModeChoice", &PlatformWindow::setLightModeChoice, &g_window);
 
     // Input
     g_lua.registerSingletonClass("g_mouse");

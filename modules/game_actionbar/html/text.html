@@ -16,13 +16,13 @@
 <html>
 <Window id="assignTextWindow" class="text-window" onescape="self:unloadHtml()">
 
-  <label class="text-label" text="Text:"></label>
+  <label class="text-label" *text="tr('Text:')"></label>
 
-  <input id="text" class="text-input" type="text" placeholder="Type to search"
+  <input id="text" class="text-input" type="text" placeholder="{{tr('Message or spell words')}}"
     onchange="self:updateAssignTextState(event)" />
 
   <div class="text-checkbox-panel FlatPanel">
-    <input id="tick" type="checkbox" text="Send automatically" />
+    <input id="tick" type="checkbox" *text="tr('Send automatically')" />
   </div>
 
   <hr style="height: 2px;" />

@@ -104,7 +104,8 @@ public:
     /// slowly, so the game's own traffic is not held.
     void setPlaying(bool playing);
 
-    /// Gives back what has not been used for a while (unpacked scripts, sheets).
+    /// Gives back what has not been used for a while (unpacked scripts, sheets,
+    /// pictures).
     void freeUnused();
 
     /// Called on the page's thread before the game starts: how many blocks
@@ -116,6 +117,10 @@ public:
     /// kept or freed here. A temporary one (sprite sheets) only stays while it
     /// is in use.
     void onBlock(uint32_t index, uint8_t* bytes, uint32_t size, uint32_t method, bool temporary);
+    /// Called on the page's thread: the browser's disk has this block, so one
+    /// nobody uses for a while need not stay here too: it comes back in a few
+    /// milliseconds.
+    void onBlockStored(uint32_t index);
     /// Called on the page's thread: the site no longer has this block (a new
     /// version was published while the page was open).
     void onBlockGone(uint32_t index);
@@ -128,6 +133,7 @@ private:
         // waited on (futex) by who reads a file that is still coming
         std::atomic<uint32_t> state{ Absent };
         std::atomic<bool> asked{ false };
+        std::atomic<bool> stored{ false };
         uint32_t rawSize{ 0 };
 
         // under m_blocksMutex
@@ -162,6 +168,7 @@ private:
     void addFile(File&& file);
     void readOverlay();
     void ask(uint32_t index);
+    static void forget(Block& block);
     void trace(const File& file);
     std::shared_ptr<const uint8_t> bytes(uint32_t index, bool wait);
     std::shared_ptr<const uint8_t> unpack(Block& block) const;

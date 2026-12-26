@@ -22,13 +22,19 @@
 
 #include "shader.h"
 
+#include "contextloss.h"
 #include "graphics.h"
 #include "framework/core/eventdispatcher.h"
 #include "framework/core/graphicalapplication.h"
 #include "framework/core/resourcemanager.h"
 
-Shader::Shader(ShaderType shaderType) : m_shaderId(glCreateShader(static_cast<GLenum>(shaderType))), m_shaderType(shaderType)
+Shader::Shader(ShaderType shaderType) : m_shaderType(shaderType)
 {
+#ifdef __EMSCRIPTEN__
+    if (ContextLoss::isLost())
+        return; // made on the next graphics card
+#endif
+    m_shaderId = glCreateShader(static_cast<GLenum>(shaderType));
     if (!m_shaderId)
         g_logger.fatal("Unable to create GL shader");
 }
@@ -45,7 +51,7 @@ Shader::~Shader()
     }
 }
 
-bool Shader::compileSourceCode(const std::string_view sourceCode, const bool wait) const
+bool Shader::compileSourceCode(const std::string_view sourceCode, const bool wait)
 {
 #ifdef OPENGL_ES
     static constexpr std::string_view qualifierDefines =
@@ -62,6 +68,11 @@ bool Shader::compileSourceCode(const std::string_view sourceCode, const bool wai
 
     auto code = std::string{ qualifierDefines };
     code.append(sourceCode);
+#ifdef __EMSCRIPTEN__
+    m_code = code;
+    if (m_shaderId == 0)
+        return true;
+#endif
     const char* c_source = code.data();
     glShaderSource(m_shaderId, 1, &c_source, nullptr);
     glCompileShader(m_shaderId);
@@ -70,10 +81,24 @@ bool Shader::compileSourceCode(const std::string_view sourceCode, const bool wai
 
     int res = GL_FALSE;
     glGetShaderiv(m_shaderId, GL_COMPILE_STATUS, &res);
+#ifdef __EMSCRIPTEN__
+    if (res != GL_TRUE && ContextLoss::isLost())
+        return true; // nothing is wrong with it
+#endif
     return (res == GL_TRUE);
 }
 
-bool Shader::compileSourceFile(const std::string_view sourceFile) const
+#ifdef __EMSCRIPTEN__
+void Shader::makeAgain()
+{
+    m_shaderId = glCreateShader(static_cast<GLenum>(m_shaderType));
+    const char* source = m_code.data();
+    glShaderSource(m_shaderId, 1, &source, nullptr);
+    glCompileShader(m_shaderId);
+}
+#endif
+
+bool Shader::compileSourceFile(const std::string_view sourceFile)
 {
     try {
         const auto& sourceCode = g_resources.readFileContents(sourceFile.data());

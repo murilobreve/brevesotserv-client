@@ -1227,6 +1227,9 @@ function onContainerOpen(container, previousContainer)
     if keepHeight then
         containerWindow:setHeight(keepHeight)
     end
+    if not previousContainer then
+        containerWindow:fitOnParent(true)
+    end
     
     -- Apply current sorting mode if one is active and manual sort mode is disabled
     local currentSortMode = containerSettings and containerSettings['currentSortMode']

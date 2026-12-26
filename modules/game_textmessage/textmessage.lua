@@ -576,6 +576,32 @@ local function lootLine(raw)
     return tr('You took %s.', #parts > 0 and table.concat(parts, ', ') .. tr(' and ') .. last or last)
 end
 
+-- "You advanced to sword fighting level 69." while the skills window says 75:
+-- the message has the level trained, the window what the equipment adds too.
+-- The message gives both.
+local TRAINED = {
+    ['fist fighting'] = Skill.Fist, ['club fighting'] = Skill.Club, ['sword fighting'] = Skill.Sword,
+    ['axe fighting'] = Skill.Axe, ['distance fighting'] = Skill.Distance, ['shielding'] = Skill.Shielding,
+    ['fishing'] = Skill.Fishing,
+}
+local function withBonuses(text, raw)
+    local name, level = tostring(raw):match('^You advanced to (%l+ ?%l-) level (%d+)%.$')
+    local player = g_game.getLocalPlayer()
+    if not name or not player then
+        return text
+    end
+    local bonus = 0
+    if name == 'magic' then
+        bonus = player:getMagicLevel() - player:getBaseMagicLevel()
+    elseif TRAINED[name] then
+        bonus = player:getSkillLevel(TRAINED[name]) - player:getSkillBaseLevel(TRAINED[name])
+    end
+    if bonus <= 0 then
+        return text
+    end
+    return (text:gsub('%.$', '')) .. ' ' .. tr('(%d with your bonuses).', level + bonus)
+end
+
 function displayMessage(mode, text)
 
     if not g_game.isOnline() then
@@ -607,7 +633,7 @@ function displayMessage(mode, text)
     local bar = text == 'You do not have enough level.' and modules.game_actionbar
     local need = bar and bar.levelMissing and bar.levelMissing()
     local loot = type(raw) == 'string' and (raw:find('^You looted') or raw:find('^You only looted'))
-    text = need and tr('This asks for level %d.', need) or loot and lootLine(raw) or ServerText.translate(text)
+    text = need and tr('This asks for level %d.', need) or loot and lootLine(raw) or withBonuses(ServerText.translate(text), raw)
     -- (what a purchase or a sale did, or why not, is said in the shop's window)
     local shop = modules.game_npctrade and modules.game_npctrade.controllerNpcTrader
     if shop and trade then

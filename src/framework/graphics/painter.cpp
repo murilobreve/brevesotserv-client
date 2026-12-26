@@ -66,6 +66,13 @@ Painter::Painter()
 
     PainterShaderProgram::release();
 
+    startAgain();
+}
+
+void Painter::startAgain()
+{
+    m_glTextureId = 0;
+    m_drawProgram = m_shaderProgram = nullptr;
     refreshState();
 
     // vertex and texture coord attributes are always enabled

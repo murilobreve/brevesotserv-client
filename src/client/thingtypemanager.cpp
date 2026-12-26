@@ -89,6 +89,20 @@ void ThingTypeManager::terminate()
 #endif
 }
 
+void ThingTypeManager::forgetTextures()
+{
+    int patience = 2000; // ms, for all of them
+    for (const auto& things : m_thingTypes) {
+        for (const auto& thing : things) {
+            // another thread may be making one of its phases
+            for (; thing->isLoading() && patience > 0; --patience)
+                stdext::millisleep(1);
+            if (!thing->isLoading())
+                thing->unload();
+        }
+    }
+}
+
 bool ThingTypeManager::loadDat(std::string file)
 {
     m_datLoaded = false;
