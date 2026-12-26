@@ -337,6 +337,13 @@ SpellRunesData = {
     [21351] = {id = 116, group = 1, name = 'light stone shower rune', exhaustion = 2000},
     [21352] = {id = 7, group = 1, name = 'lightest missile rune', exhaustion = 2000}
 }
+-- as a spell's: a table of its groups and their waits (a number broke every
+-- function below, and the buttons that hold a rune)
+for _, rune in pairs(SpellRunesData) do
+    if type(rune.group) == 'number' then
+        rune.group = { [rune.group] = rune.exhaustion }
+    end
+end
 
 Spells = {}
 
