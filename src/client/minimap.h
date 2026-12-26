@@ -50,33 +50,44 @@ struct MinimapTile
     bool operator!=(const MinimapTile& other) const { return !(*this == other); }
 };
 
+#pragma pack(pop)
+
 class MinimapBlock
 {
 public:
+    using Tiles = std::array<MinimapTile, MMBLOCK_SIZE* MMBLOCK_SIZE>;
+
     void clean();
-    void update();
+    void update(const Tiles& tiles);
     void updateTile(int x, int y, const MinimapTile& tile);
-    MinimapTile& getTile(const int x, const int y) { return m_tiles[getTileIndex(x, y)]; }
-    void resetTile(const int x, const int y) { m_tiles[getTileIndex(x, y)] = MinimapTile(); }
-    uint32_t getTileIndex(const int x, const int y) { return ((y % MMBLOCK_SIZE) * MMBLOCK_SIZE) + (x % MMBLOCK_SIZE); }
+    MinimapTile& getTile(const int x, const int y) { return getTiles()[getTileIndex(x, y)]; }
+    void resetTile(const int x, const int y) { getTiles()[getTileIndex(x, y)] = MinimapTile(); }
+    static uint32_t getTileIndex(const int x, const int y) { return ((y % MMBLOCK_SIZE) * MMBLOCK_SIZE) + (x % MMBLOCK_SIZE); }
     const TexturePtr& getTexture() { return m_texture; }
-    std::array<MinimapTile, MMBLOCK_SIZE* MMBLOCK_SIZE>& getTiles() { return m_tiles; }
+    Tiles& getTiles() { unpack(); return *m_tiles; }
     void mustUpdate() { m_mustUpdate = true; }
+    bool needsUpdate() const { return m_mustUpdate; }
     void justSaw() { m_wasSeen = true; }
     bool wasSeen() const { return m_wasSeen; }
+
+    /// The tiles as they are in the file (zlib), opened only when somebody asks
+    /// for one of them: the map of the whole world is 58 MB open and 2 MB
+    /// closed, and a visit walks through a small part of it. What opens or reads
+    /// it is under the lock of the map, for other threads look for paths in it.
+    void setPacked(const uint8_t* data, size_t size);
+    const std::vector<uint8_t>& getPacked() const { return m_packed; }
+    void unpack();
+    void readTiles(Tiles& tiles) const;
+
 private:
     TexturePtr m_texture;
-    ImagePtr m_image;
 
-    Size m_size{ MMBLOCK_SIZE, MMBLOCK_SIZE };
-
-    std::array<MinimapTile, MMBLOCK_SIZE* MMBLOCK_SIZE> m_tiles;
+    std::unique_ptr<Tiles> m_tiles;
+    std::vector<uint8_t> m_packed;
 
     bool m_mustUpdate{ true };
     bool m_wasSeen{ false };
 };
-
-#pragma pack(pop)
 
 using MinimapBlock_ptr = std::shared_ptr<MinimapBlock>;
 
@@ -108,6 +119,13 @@ private:
     MinimapBlock& getBlock(const Position& pos)
     {
         SpinLock::Guard lock(m_lock);
+        auto& block = getPackedBlock(pos);
+        block.unpack();
+        return block;
+    }
+    /// As it is, maybe still packed. Under m_lock.
+    MinimapBlock& getPackedBlock(const Position& pos)
+    {
         auto& ptr = m_tileBlocks[pos.z][getBlockIndex(pos)];
         if (!ptr)
             ptr = std::make_shared<MinimapBlock>();

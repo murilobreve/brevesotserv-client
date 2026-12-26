@@ -40,22 +40,20 @@ static MinimapTile nulltile;
 
 void MinimapBlock::clean()
 {
-    m_tiles.fill({});
+    m_packed = {};
+    m_tiles.reset();
     m_texture.reset();
     m_mustUpdate = false;
 }
 
-void MinimapBlock::update()
+void MinimapBlock::update(const Tiles& tiles)
 {
-    if (!m_mustUpdate)
-        return;
-
-    m_image = std::make_shared<Image>(m_size);
+    const auto& image = std::make_shared<Image>(Size(MMBLOCK_SIZE));
 
     bool shouldDraw = false;
     for (uint_fast8_t x = 0; x < MMBLOCK_SIZE; ++x) {
         for (uint_fast8_t y = 0; y < MMBLOCK_SIZE; ++y) {
-            const uint8_t c = getTile(x, y).color;
+            const uint8_t c = tiles[getTileIndex(x, y)].color;
 
             Color col = Color::black;
             if (c != UINT8_MAX) {
@@ -63,12 +61,12 @@ void MinimapBlock::update()
                 shouldDraw = true;
             }
 
-            m_image->setPixel(x, y, col);
+            image->setPixel(x, y, col);
         }
     }
 
     if (shouldDraw)
-        m_texture = std::make_shared<Texture>(m_image, true, false);
+        m_texture = std::make_shared<Texture>(image, true, false);
     else
         m_texture.reset();
 
@@ -77,10 +75,48 @@ void MinimapBlock::update()
 
 void MinimapBlock::updateTile(const int x, const int y, const MinimapTile& tile)
 {
-    if (m_tiles[getTileIndex(x, y)].color != tile.color)
+    auto& current = getTile(x, y);
+    if (current.color != tile.color)
         m_mustUpdate = true;
 
-    m_tiles[getTileIndex(x, y)] = tile;
+    current = tile;
+}
+
+void MinimapBlock::setPacked(const uint8_t* data, const size_t size)
+{
+    m_tiles.reset();
+    m_packed.assign(data, data + size);
+    mustUpdate();
+    justSaw();
+}
+
+void MinimapBlock::readTiles(Tiles& tiles) const
+{
+    if (m_tiles) {
+        tiles = *m_tiles;
+        return;
+    }
+
+    if (m_packed.empty()) {
+        tiles.fill({});
+        return;
+    }
+
+    // one that cannot be read is a part of the map not seen yet
+    unsigned long size = sizeof(Tiles);
+    if (uncompress(reinterpret_cast<uint8_t*>(tiles.data()), &size, m_packed.data(), m_packed.size()) != Z_OK || size != sizeof(Tiles))
+        tiles.fill({});
+}
+
+void MinimapBlock::unpack()
+{
+    if (m_tiles)
+        return;
+
+    auto tiles = std::make_unique<Tiles>();
+    readTiles(*tiles);
+    m_tiles = std::move(tiles);
+    m_packed = {};
 }
 
 void Minimap::init() {
@@ -125,10 +161,20 @@ void Minimap::draw(const Rect& screenRect, const Position& mapCenter, const floa
                 if (!hasBlock(pos))
                     continue;
 
-                auto& block = getBlock(pos);
-                block.update();
+                // the map of the world seen from far shows thousands of them: only
+                // read here, they stay packed
+                static MinimapBlock::Tiles tiles;
+                MinimapBlock* block;
+                {
+                    SpinLock::Guard lock(m_lock);
+                    block = &getPackedBlock(pos);
+                    if (block->needsUpdate())
+                        block->readTiles(tiles);
+                }
+                if (block->needsUpdate())
+                    block->update(tiles);
 
-                const auto& tex = block.getTexture();
+                const auto& tex = block->getTexture();
                 if (tex) {
                     const Rect src(0, 0, MMBLOCK_SIZE, MMBLOCK_SIZE);
                     const Rect dest(Point(xs, ys), src.size() * scale);
@@ -225,6 +271,7 @@ std::pair<MinimapBlock_ptr, MinimapTile> Minimap::threadGetTile(const Position& 
     if (pos.z <= g_gameConfig.getMapMaxZ() && hasBlock(pos)) {
         const auto& block = m_tileBlocks[pos.z][getBlockIndex(pos)];
         if (block) {
+            block->unpack();
             const auto& offsetPos = getBlockOffset(Point(pos.x, pos.y));
             return std::make_pair(block, block->getTile(pos.x - offsetPos.x, pos.y - offsetPos.y));
         }
@@ -350,9 +397,8 @@ bool Minimap::loadOtmm(const std::string& fileName)
 
         fin->seek(start);
 
-        constexpr uint32_t blockSize = MMBLOCK_SIZE * MMBLOCK_SIZE * sizeof(MinimapTile);
-        std::vector<uint8_t> compressBuffer(compressBound(blockSize));
-        std::vector<uint8_t> decompressBuffer(blockSize);
+        const size_t maxLen = compressBound(sizeof(MinimapBlock::Tiles));
+        std::vector<uint8_t> compressBuffer(UINT16_MAX);
 
         while (true) {
             Position pos;
@@ -364,19 +410,15 @@ bool Minimap::loadOtmm(const std::string& fileName)
             if (!pos.isValid() || pos.z >= g_gameConfig.getMapMaxZ() + 1)
                 break;
 
-            MinimapBlock& block = getBlock(pos);
             const uint16_t len = fin->getU16();
             fin->read(compressBuffer.data(), len);
 
-            unsigned long destLen = blockSize;
-            const int ret = uncompress(decompressBuffer.data(), &destLen, compressBuffer.data(), len);
-
-            if (ret != Z_OK || destLen != blockSize)
+            // the first two bytes of any zlib data, else the file is corrupted
+            if (len < 2 || len > maxLen || (compressBuffer[0] & 0x0F) != Z_DEFLATED || (compressBuffer[0] << 8 | compressBuffer[1]) % 31 != 0)
                 break;
 
-            memcpy(&block.getTiles(), decompressBuffer.data(), blockSize);
-            block.mustUpdate();
-            block.justSaw();
+            SpinLock::Guard lock(m_lock);
+            getPackedBlock(pos).setPacked(compressBuffer.data(), len);
         }
 
         fin->close();
@@ -425,8 +467,16 @@ void Minimap::saveOtmm(const std::string& fileName)
                 fin->addU16(pos.y);
                 fin->addU8(pos.z);
 
-                unsigned long len = blockSize;
-                compress2(compressBuffer.data(), &len, (uint8_t*)&block->getTiles(), blockSize, COMPRESS_LEVEL);
+                // one nobody opened goes back as it came
+                unsigned long len = compressBuffer.size();
+                {
+                    SpinLock::Guard lock(m_lock);
+                    if (const auto& packed = block->getPacked(); !packed.empty()) {
+                        len = packed.size();
+                        memcpy(compressBuffer.data(), packed.data(), len);
+                    } else
+                        compress2(compressBuffer.data(), &len, reinterpret_cast<const uint8_t*>(block->getTiles().data()), blockSize, COMPRESS_LEVEL);
+                }
                 fin->addU16(len);
                 fin->write(compressBuffer.data(), len);
             }
