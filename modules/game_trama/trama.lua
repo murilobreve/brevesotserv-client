@@ -18,7 +18,7 @@
 
 local OPCODE = 140
 
-local window, panelButton, card
+local window, panelButton
 local rawBoard -- the board message being joined: { parts = { [i] = msg }, count }
 local board -- TramaGeom board
 local boardVersion
@@ -31,6 +31,7 @@ local history = {} -- [slot] = { set, ... }: what Undo goes back to
 local changedFrom -- the set before the last clicks: the numbers show what changed, for a moment
 local preview -- { name, knots set, code, voc }
 local filterTag, searchText
+local hoverTag -- the filter's tag under the mouse: shown as if chosen
 local openGroup = 'ataque' -- 'ataque' | 'defesa' | 'sustento' | nil (Ataque opens first: the panel had room for its numbers and showed none)
 local openEvent, messageEvent, sendEvent, diffEvent
 local hover -- { kind, id, pos }: what the mouse is on
@@ -108,7 +109,7 @@ local function sectorName(sector)
     end
     local a, b = sector:match('^fronteira:(%a+)%-(%a+)$')
     if a and SECTOR_NAMES[a] and SECTOR_NAMES[b] then
-        return T('Fronteira %s e %s', 'Border of %s and %s', T(SECTOR_NAMES[a][1], SECTOR_NAMES[a][2]), T(SECTOR_NAMES[b][1], SECTOR_NAMES[b][2]))
+        return T('%s e %s', '%s and %s', T(SECTOR_NAMES[a][1], SECTOR_NAMES[a][2]), T(SECTOR_NAMES[b][1], SECTOR_NAMES[b][2]))
     end
     return ''
 end
@@ -117,7 +118,7 @@ local function kindName(cell)
     if cell.kind == 'grande' then
         return T('Bônus grande', 'Great bonus')
     elseif cell.jurado or cell.slot == 'J1' then
-        return T('Bônus com condição', 'Bonus with a condition')
+        return T('Voto', 'Vow')
     elseif cell.kind == 'mito' then
         return T('Bônus médio', 'Medium bonus')
     end
@@ -314,6 +315,7 @@ local function searchMatches()
         end
         return found
     end
+    local filterTag = hoverTag or filterTag
     if filterTag then
         local found = {}
         for _, cell in ipairs(board.cellList) do
@@ -328,6 +330,7 @@ local function searchMatches()
 end
 
 local lastAwakePlan = {}
+local walked = 0 -- the points the last click tied (their lights come first)
 
 -- what a click on a bonus or a point would turn on: the points of the whole
 -- way there, in order; nil when it can never turn on
@@ -349,11 +352,29 @@ local function isOn(kind, id)
     return TramaGeom.awake(board, plan)[id] and true or false
 end
 
+-- the bonuses that the points of a way turn on
+local function gainsOf(way)
+    local gains = {}
+    if way and #way > 0 then
+        local with = TramaGeom.copy(plan)
+        for _, knotId in ipairs(way) do
+            with[knotId] = true
+        end
+        local now = TramaGeom.awake(board, plan)
+        for id in pairs(TramaGeom.awake(board, with)) do
+            if not now[id] then
+                table.insert(gains, id)
+            end
+        end
+    end
+    return gains
+end
+
 -- the way to what the mouse is on, lit on the board
 local function showWay()
     if hover and not preview and not isOn(hover.kind, hover.id) then
         local way = wayOf(hover.kind, hover.id)
-        TramaBoard.showWay(way, way and #way <= pointsLeft())
+        TramaBoard.showWay(way, pointsLeft(), gainsOf(way), hover and hover.kind == 'cell' and hover.id or nil)
     else
         TramaBoard.hideWay()
     end
@@ -393,16 +414,28 @@ local function paintBoard(animate)
         near = near,
         can = canTurnOn(near, awakePlan),
         filter = searchMatches(),
+        filterIcon = (hoverTag or filterTag) and not (searchText and searchText:find('%S')) and TramaBoard.tagIcon(hoverTag or filterTag) or nil,
     }
     TramaBoard.paint(view)
     -- the moment a ring closes: what the plan has just awakened
     if animate then
-        local delay = 0
+        -- (the big ones last: they are what the points were for)
+        local delay, big = 0, {}
         for id in pairs(view.awakePlan) do
             if not lastAwakePlan[id] and view.idle[id] ~= 'voc' then
-                TramaBoard.awaken(id, delay)
-                delay = delay + 180
+                if board.cells[id].kind == 'grande' then
+                    table.insert(big, id)
+                else
+                    TramaBoard.awaken(id, delay)
+                    delay = delay + 180
+                end
             end
+        end
+        local small = delay / 180
+        delay = math.min(1100, math.max(delay, walked * 70))
+        for _, id in ipairs(big) do
+            TramaBoard.awaken(id, delay, small)
+            delay, small = delay + 420, 0
         end
     end
     lastAwakePlan = view.awakePlan
@@ -413,9 +446,7 @@ end
 -- ---------------------------------------------------------------- card
 
 local function hideCard()
-    if card then
-        card:hide()
-    end
+    TramaCardView.hide()
 end
 
 -- `text` in lines of at most `width` px in `label`'s font, two lines at most
@@ -503,187 +534,304 @@ local function tagName(tag)
     return tostring(tag)
 end
 
-local function placeCard(pos, avoid)
-    local root = rootWidget
-    local x = pos.x + 18
-    local y = pos.y + 18
-    if x + card:getWidth() > root:getWidth() - 4 then
-        x = pos.x - card:getWidth() - 14
-    end
-    if y + card:getHeight() > root:getHeight() - 4 then
-        y = pos.y - card:getHeight() - 10
-    end
-    card:setPosition({ x = math.max(4, x), y = math.max(4, y) })
-    card:raise()
-    card:show()
-end
-
-local function setCardTags(tags)
-    card.tags:destroyChildren()
-    card.tags:setWidth(math.max(1, #(tags or {}) * 18))
-    for _, tag in ipairs(tags or {}) do
-        local icon = TramaBoard.tagIcon(tag)
-        if icon then
-            local widget = g_ui.createWidget('UIWidget', card.tags)
-            widget:setSize({ width = 16, height = 16 })
-            widget:setImageSource(icon)
-            widget:setPhantom(true)
-            widget:setTooltip(tagName(tag))
-        end
-    end
-end
-
--- what a click would do, and its colour
-local function clickWords(kind, id)
-    if preview then
-        return isOn(kind, id) and T('Ligado nesta build.', 'On in this build.') or '', '#909090'
-    end
+-- what a click would do: { icon, text, colour, note } for the card's foot
+local function clickState(kind, id)
     if isOn(kind, id) then
-        return T('Ligado. Clique para desligar.', 'On. Click to turn it off.'), '#60f860'
+        local note = ''
+        if not preview then
+            local rest = kind == 'cell' and TramaGeom.turnOff(board, plan, id, startKnot())
+            if kind ~= 'cell' then
+                rest = false
+            end
+            local back = rest and TramaGeom.count(plan) - TramaGeom.count(rest) or 0
+            note = rest == nil and T('Não desliga, outros dependem', 'Stays on, others depend on it') or back == 1 and T('Clique desliga, +1 ponto', 'Click turns off, +1 point') or back > 1 and T('Clique desliga, +%d pontos', 'Click turns off, +%d points', back) or T('Clique para desligar', 'Click to turn it off')
+        end
+        return { icon = 'on', text = T('Ligado', 'On'), colour = '#7ce07c', note = note }
+    end
+    if preview then
+        return { text = T('Fora desta build', 'Not in this build'), colour = '#cdc9c2' }
     end
     local way = wayOf(kind, id)
     if not way then
-        return T('Na borda: faltam vizinhos, este não liga.', 'On the rim: with fewer than six around it, it never turns on.'), '#f75f5f'
+        return { icon = 'blocked', text = T('Não liga', 'Never on'), colour = '#ff7a6a', note = T('na borda, faltam vizinhos', 'on the rim, neighbours missing') }
+    end
+    local price = #way == 1 and T('1 ponto', '1 point') or T('%d pontos', '%d points', #way)
+    local left = pointsLeft()
+    -- (the board shows the way; a big one's neighbours are in its price)
+    local big = kind == 'cell' and board.cells[id].kind == 'grande'
+    local sub = big and T('(com eles)', '(with them)') or nil
+    if #way > left then
+        return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = #way - left == 1 and T('falta 1 ponto', '1 point short') or T('faltam %d pontos', '%d points short', #way - left), noteColour = '#ffb27c' }
+    end
+    local gains = kind == 'cell' and #gainsOf(way) or 1
+    return { icon = 'point', text = price, sub = sub, colour = '#ffffff', note = gains > 1 and T('Clique liga %d bônus', 'Click turns on %d', gains) or T('Clique para ligar', 'Click to turn on'), noteColour = '#7ce07c' }
+end
+
+-- the words of a click, in one sentence (the message under the board)
+local function clickWords(kind, id)
+    local way = wayOf(kind, id)
+    if not way then
+        return T('Na borda: faltam vizinhos, este não liga.', 'On the rim: with fewer than six around it, it never turns on.')
     end
     local left = pointsLeft()
-    if #way > left then
-        if left <= 0 then
-            -- (before the first points the banner says when they come)
-            return pointsTotal() == 0 and window.boardBox.hint:isVisible() and T('Sem pontos livres.', 'No points left.') or noPoints(), '#f7a55f'
+    if left <= 0 then
+        -- (before the first points the banner says when they come)
+        return pointsTotal() == 0 and window.boardBox.hint:isVisible() and T('Sem pontos livres.', 'No points left.') or noPoints()
+    end
+    return T('Precisa de %d pontos; você tem %d.', 'Needs %d points; you have %d.', #way, left)
+end
+
+local function tagList(tags)
+    local list = {}
+    for _, tag in ipairs(tags or {}) do
+        local icon = TramaBoard.tagIcon(tag)
+        if icon then
+            table.insert(list, { icon = icon, name = tagName(tag) })
         end
-        return T('Precisa de %d pontos; você tem %d.', 'Needs %d points; you have %d.', #way, left), '#f7a55f'
     end
-    if kind == 'cell' and board.cells[id].kind == 'grande' then
-        return T('Clique para ligar, com os 6 bônus em volta: %d pontos.', 'Click to turn it on, with the 6 bonuses around it: %d points.', #way), '#ffffff'
-    end
-    return #way == 1 and T('Clique para ligar: 1 ponto.', 'Click to turn it on: 1 point.')
-        or T('Clique para ligar: %d pontos.', 'Click to turn it on: %d points.', #way), '#ffffff'
+    return list
 end
 
--- where a cell stands: what it does for this character, then the click
-local function cellState(cell)
-    local words, colour = clickWords('cell', cell.id)
-    local note, noteColour
-    local awake = TramaGeom.awake(board, plan)
-    local idle = awake[cell.id] and idleOf(plan, awake)[cell.id]
-    if cell.voc and myVocation() and cell.voc ~= myVocation() then
-        note, noteColour = T('De outra vocação: não faz nada em você.', 'Another vocation\'s: it does nothing for you.'), '#f75f5f'
-    elseif idle == 'solo' then
-        note, noteColour = T('Parado: só vale sem bônus ligado ao lado.', 'Idle: it only works with no bonus on beside it.'), '#f7a55f'
-    elseif idle == 'inert' then
-        note, noteColour = T('Ainda não faz nada.', 'It does nothing yet.'), '#909090'
+-- the bonus among its neighbours, for the stage's small board: [0] itself,
+-- [1] to [6] the ones round it from the one on its right, clockwise
+local function neighbourhood(cell, awake)
+    local list = {}
+    local function info(each)
+        local icon, clip = TramaBoard.iconOf(each)
+        local counts = false
+        for _, tag in ipairs(each.tags or {}) do
+            counts = counts or (cell.kin ~= nil and TramaBoard.tagKey(tag) == TramaBoard.tagKey(cell.kin))
+        end
+        return { icon = TramaBoard.faceOf(each, 3) or icon, face = TramaBoard.faceOf(each, 3) ~= nil, clip = clip, counts = counts, on = awake[each.id] and true or false }
     end
-    if note then
-        return words ~= '' and (note .. ' ' .. words) or note, noteColour
+    list[0] = info(cell)
+    for _, id in ipairs(cell.nbr) do
+        local other = board.cells[id]
+        local angle = math.deg(math.atan2(other.y - cell.y, other.x - cell.x)) % 360
+        list[math.floor(angle / 60) + 1] = info(other)
     end
-    return words, colour
+    return list
 end
 
-local function showCellCard(cellId, pos)
-    local cell = board.cells[cellId]
-    if not cell then
-        return
+-- a bonus's scheme with its numbers in, or nil when the server's sentence
+-- says other words than the ones it was made from (then the card shows it)
+local function schemeOf(cell)
+    local key = tostring(cell.sector) .. '/' .. tostring(cell.slot)
+    local scheme = TramaSchemes[key]
+    local text = type(cell.text) == 'table' and cell.text[1] or cell.text
+    local cost = type(cell.cost) == 'table' and cell.cost[1] or cell.cost
+    if not scheme or not text or TramaScheme.sum(text, cost) ~= TramaSchemeSums[key] then
+        return nil
     end
+    local numbers, costs = TramaScheme.numbers(text), TramaScheme.numbers(cost)
+    for index, value in pairs(scheme.uses or {}) do
+        if numbers[index] ~= value then
+            return nil
+        end
+    end
+    for index, value in pairs(scheme.usesCost or {}) do
+        if costs[index] ~= value then
+            return nil
+        end
+    end
+    return scheme, TramaScheme.blocks(scheme, text, cost, not isPortuguese(), latin1), numbers
+end
+
+local function say(words)
+    return T(words[1], words[2])
+end
+
+local function cellSpec(cell)
     local source, clip = TramaBoard.iconOf(cell)
-    card.icon:setImageSource(source or '')
-    card.icon:setImageClip(torect(clip or '0 0 0 0'))
-    card.name:setText(cellName(cell))
-    card.name:setColor(cell.kind == 'grande' and TramaBoard.sectorColor(cell.sector) or '#ffffff')
-    if cell.solitary then
-        card.name:setText(cellName(cell))
+    local face, w, h = TramaBoard.faceOf(cell, cell.kind == 'grande' and 4 or 3)
+    local spec = {
+        face = face and { source = face, w = w, h = h } or source and { source = source, clip = clip, w = 32, h = 32, plate = TramaBoard.sectorColor(cell.sector) } or nil,
+        small = face and { source = (TramaBoard.faceOf(cell, 2)) } or nil,
+        name = cellName(cell), colour = TramaBoard.sectorColor(cell.sector),
+        tags = tagList(cell.tags), say = say, latin1 = latin1, costWord = T('Em troca', 'In exchange'), spellWord = T('Magia nova', 'New spell'), always = T('Sempre', 'Always'), onCast = T('Ao usar', 'On casting'), altWord = T('explica', 'explains'), altBack = T('solte para voltar', 'release to go back'),
+        state = clickState('cell', cell.id),
+    }
+    if spec.small then
+        local _, sw, sh = TramaBoard.faceOf(cell, 2)
+        spec.small.w, spec.small.h = sw, sh
     end
-    local kind = kindName(cell)
     local sector = sectorName(cell.sector)
+    -- (a border's two names in English are as wide as the card)
+    spec.kind = sector ~= '' and T('%s, %s', '%s, %s', kindName(cell), (sector:gsub(' and ', ', '))) or kindName(cell)
+    local awake = TramaGeom.awake(board, plan)
+    if cell.kind == 'grande' and not awake[cell.id] and #cell.nbr == 6 then
+        local n = TramaGeom.petals(board, cell, awake)
+        spec.needs = { n = n, text = T('Precisa dos 6 vizinhos', 'Needs its 6 neighbours'), count = T('%d de 6', '%d of 6', n), colour = n == 6 and '#7ce07c' or '#ffb27c' }
+    end
+    local lonely = cell.solitary and awake[cell.id] and TramaGeom.petals(board, cell, awake) > 0
+    if cell.voc and myVocation() and cell.voc ~= myVocation() then
+        spec.never = T('Não funciona na sua vocação', 'Not for your vocation')
+        spec.dim = true
+    elseif lonely then
+        spec.banner = { T('Parado: tem vizinho ligado', 'Idle: a neighbour is on'), '#ff9a5a' }
+    elseif cell.inert then
+        spec.text = pair(cell.text) ~= '' and pair(cell.text) or T('Serve de caminho, sem bônus.', 'A way through, with no bonus.')
+        return spec
+    end
+    local scheme, blocks, numbers = schemeOf(cell)
+    if not scheme then
+        spec.text = pair(cell.text)
+        if pair(cell.cost) ~= '' then
+            spec.blocks = { { bad = true, { icon = 'hurt', value = '', text = pair(cell.cost) } } }
+        end
+        return spec
+    end
+    spec.blocks, spec.play, spec.values = blocks, scheme.play, numbers
+    if not isPortuguese() then
+        for i, value in ipairs(numbers) do
+            numbers[i] = value:gsub(',', '.')
+        end
+    end
+    numbers.near = (cell.kin or cell.solitary) and neighbourhood(cell, awake) or nil
+    numbers.kin = cell.kin and TramaBoard.tagIcon(cell.kin) or nil
+    -- (one that works alone: whether it would, here and now)
     if cell.solitary then
-        -- (alone on the line: with the sector after it the card cut it)
-        kind, sector = T('Só vale sem bônus ligado ao lado', 'Only with no bonus on beside it'), ''
+        local free = TramaGeom.petals(board, cell, awake) == 0
+        for _, block in ipairs(blocks) do
+            if block.when and block.when.icon == 'alone' then
+                block.when.wait, block.when.waitColour = free and (awake[cell.id] and T('ativo', 'active') or T('vale aqui', 'works here')) or T('aqui não', 'not here'), free and '#7ce07c' or '#ff7a6a'
+            end
+        end
     end
-    card.kind:setText(sector ~= '' and (kind .. ' - ' .. sector) or kind)
-    setCardTags(cell.tags)
-    local width = card:getWidth() - 20
-    local body = pair(cell.text)
-    if body == '' and cell.inert then
-        body = T('Serve de caminho, sem bônus.', 'A way through, with no bonus.')
+    -- (one that counts its neighbours, with none on: said where he pays)
+    if cell.kin then
+        local n, most = 0, 0
+        for side, each in pairs(numbers.near) do
+            most = most + (side > 0 and each.counts and 1 or 0)
+            n = n + (side > 0 and each.counts and each.on and 1 or 0)
+        end
+        -- (what they give together, in the place of the large number: with
+        -- none on, what all of them would)
+        for _, block in ipairs(blocks) do
+            if block.when and block.when.kin then
+                -- (its own lines, or the ones of its kind over it)
+                local each, own = {}, block[1] and block or {}
+                for _, gift in ipairs(block[1] and {} or blocks[1]) do
+                    if gift.icon == block.when.icon then
+                        table.insert(own, gift)
+                    end
+                end
+                for _, gift in ipairs(own) do
+                    if gift.value ~= '' then
+                        table.insert(each, gift.value)
+                        gift.lit, gift.value = gift.value, TramaScheme.times(gift.value, n > 0 and n or most)
+                    end
+                end
+                block.when.text = each[2] and T('Por vizinho, %s e %s', 'Per neighbour, %s and %s', each[1], each[2]) or T('%s, %s cada', '%s, %s each', block.when.text, each[1])
+                block.when.wait, block.when.waitColour = T('%d de %d', '%d of %d', n, most), n > 0 and '#7ce07c' or '#ffb27c'
+                if n == 0 and own[1] then
+                    -- (who they are, where their line is not the one over it)
+                    own[1].text = own[1].text .. (block[1] and T(', com os %d', ', with all %d', most) or T(', com %d vizinhos', ', with %d neighbours', most))
+                end
+            end
+        end
+        if n == 0 and not spec.banner and not spec.never then
+            spec.banner = { T('Agora não faz nada: ligue um vizinho', 'Does nothing now: turn on a neighbour'), '#ff9a5a', numbers.kin }
+            spec.idle = true
+            if not TramaGeom.awake(board, plan)[cell.id] then
+                spec.state.noteColour = '#cdc9c2'
+            end
+        end
     end
-    if cell.jurado then
-        body = body .. T(' Fervor sobe 1 a cada 3 s de luta cumprindo a condição, até 10.', ' Fervor rises by 1 every 3 s of combat while you keep the vow, up to 10.')
+    -- (a vow says so under its name: its type would say it again)
+    if cell.jurado or cell.slot == 'J1' then
+        spec.vow = true
+        for i = #spec.tags, 1, -1 do
+            if spec.tags[i].name == tagName('jurado') or spec.tags[i].name == T('Voto', 'Vow') then
+                table.remove(spec.tags, i)
+            end
+        end
     end
-    -- (up to 4 lines: a Grande's text and its cost grew past two in the
-    -- balance's round 2, and a cut cost is a cost the player cannot read)
-    local text, lines = wrapText(card.text, body, width, cell.jurado and 6 or 4)
-    card.text:setText(text)
-    card.text:setHeight(lines * 14)
-    local cost = pair(cell.cost)
-    local costLines = 0
-    if cost ~= '' then
-        local wrapped
-        wrapped, costLines = wrapText(card.cost, T('Custo: ', 'Cost: ') .. cost, width, 4)
-        card.cost:setText(wrapped)
-        card.cost:setHeight(costLines * 14)
-        card.cost:setColor(TramaBoard.sectorColor(cell.sector))
-        card.cost:show()
-    else
-        card.cost:setText('')
-        card.cost:hide()
+    if scheme.omens then
+        spec.omens = scheme.omens
     end
-    local words, colour = cellState(cell)
-    local stateText, stateLines = wrapText(card.state, words, width, 2)
-    card.state:setText(stateText)
-    card.state:setHeight(stateLines * 14)
-    card.state:setColor(colour)
-    local height = 16 + 32 + 6 + lines * 14 + (costLines > 0 and (costLines * 14 + 2) or 0) + stateLines * 14 + 8
-    card:setHeight(height)
-    placeCard(pos)
+    if scheme.teach then
+        local spell = scheme.teach
+        spec.teach = { name = say(spell[4]), words = spell[1], text = T(spell[2], spell[3]), short = say(spell.short),
+            source = select(1, TramaBoard.spellPicture(spell[1])), clip = select(2, TramaBoard.spellPicture(spell[1])),
+            mana = tostring(spell.mana), cool = spell.cool and spell.cool .. ' s' or nil }
+    end
+    return spec
 end
 
-local function showKnotCard(knotId, pos)
-    local knot = board.knots[knotId]
-    if not knot then
-        return
-    end
-    card.icon:setImageSource('/game_trama/images/z3/knot_tied')
-    card.icon:setImageClip(torect('0 0 0 0'))
-    local start = startKnot()
-    card.name:setText(knotId == start and T('Seu primeiro ponto', 'Your first point') or T('Ponto', 'Point'))
-    card.name:setColor('#ffffff')
-    card.kind:setText(#knot.cells == 1 and T('Conta para 1 bônus', 'Counts for 1 bonus')
-        or T('Conta para %d bônus', 'Counts for %d bonuses', #knot.cells))
-    setCardTags({})
-    local parts = {}
-    for _, bonus in ipairs(TramaGeom.knotBonus(board, knotId)) do
+local STAT_ICON = {
+    critical_chance = 'risco', critical_damage = 'crit', life_leech = 'life', health_per_kill = 'life', mana_leech = 'mana', mana_per_kill = 'mana',
+    max_mana = 'mana', dodge = 'dodge', physical_resist = 'resist', damage_taken = 'armor', max_health = 'life', mending = 'cura', healing_done = 'cura',
+    ally_heal = 'allyheal', spell_damage = 'energia', damage = 'dmg', dmg_strike = 'mira', dmg_area = 'area', dmg_ue = 'area', dmg_wave = 'area', dmg_rune = 'rune',
+    dmg_basic = 'basic', dmg_vs_slowed = 'slow', dmg_vs_marked = 'marca', dmg_vs_low_health = 'foelow', dmg_vs_full_health = 'foefull', dmg_vs_boss = 'boss',
+    speed = 'passo', attack_speed = 'clock', cooldown_reduction = 'clock', skillshot_damage = 'spell',
+}
+
+local function knotSpec(knot)
+    local first = knot.id == startKnot()
+    local spec = {
+        face = { source = '/game_trama/images/pic_point', w = 32, h = 32 }, say = say, latin1 = latin1,
+        name = first and T('Seu primeiro ponto', 'Your first point') or T('Ponto', 'Point'),
+        kind = #knot.cells == 1 and T('Conta para 1 bônus', 'Counts for 1 bonus') or T('Conta para %d bônus', 'Counts for %d bonuses', #knot.cells),
+        state = first and { icon = 'on', text = T('Grátis', 'Free'), colour = '#7ce07c', note = T('todo caminho começa aqui', 'every path starts here') } or clickState('knot', knot.id),
+        blocks = { {} },
+    }
+    for _, bonus in ipairs(TramaGeom.knotBonus(board, knot.id)) do
         local label, unit = statLabel(bonus.stat)
-        table.insert(parts, formatValue(bonus.value, unit) .. ' ' .. label:lower())
+        table.insert(spec.blocks[1], { icon = STAT_ICON[bonus.stat] or 'skill', value = formatValue(bonus.value, unit), text = label:lower() })
     end
-    local width = card:getWidth() - 20
-    local text, lines = wrapText(card.text, #parts > 0 and table.concat(parts, ', ') or T('Um passo do caminho.', 'A step of the way.'), width, 4)
-    card.text:setText(text)
-    card.text:setHeight(lines * 14)
-    card.cost:hide()
-    local words, colour
-    if knotId == start then
-        words, colour = T('Grátis: todo caminho começa aqui.', 'Free: every path starts here.'), '#909090'
-    else
-        words, colour = clickWords('knot', knotId)
+    if #spec.blocks[1] == 0 then
+        spec.blocks, spec.text = {}, T('Um passo do caminho.', 'A step of the way.')
     end
-    local stateText, stateLines = wrapText(card.state, words, width, 2)
-    card.state:setText(stateText)
-    card.state:setHeight(stateLines * 14)
-    card.state:setColor(colour)
-    card:setHeight(16 + 32 + 6 + lines * 14 + stateLines * 14 + 8)
-    placeCard(pos)
+    return spec
 end
 
-local function onHover(kind, id, pos)
-    if not card or not board or not plan then
+-- beside the bonus and the ones round it, which it never covers
+-- what a card leaves of the side panel under it: the list of types where it
+-- ends above them, the bare stone where it would cut the rest (`foot`: where
+-- it ends; nil: no card)
+local function veil(foot)
+    local side = window and window.side
+    if not side then
         return
     end
-    hover = { kind = kind, id = id, pos = pos }
-    showWay()
-    if kind == 'cell' then
-        showCellCard(id, pos)
-    else
-        showKnotCard(id, pos)
+    for _, id in ipairs({ 'summary', 'numbersCaption', 'numbersSep', 'groups', 'groupsScroll' }) do
+        side[id]:setVisible(foot == nil)
     end
+    local types = foot == nil or foot < side.filterCaption:getY() - 4
+    for _, id in ipairs({ 'filterCaption', 'tagRow1', 'tagRow2', 'search' }) do
+        side[id]:setVisible(types)
+    end
+end
+
+local function onHover(kind, id)
+    if not board or not plan then
+        return
+    end
+    hover = { kind = kind, id = id }
+    showWay()
+    local at = TramaBoard.rectOf(kind, id)
+    local what = kind == 'cell' and board.cells[id] or kind == 'knot' and board.knots[id]
+    if not at or not what then
+        return hideCard()
+    end
+    if kind == 'cell' then
+        local middle = at.x + at.width / 2
+        at = { x = at.x - at.width * 0.75, y = at.y, width = at.width * 2.5, height = at.height }
+        -- where the way to it runs (one that is on: where the build is)
+        local sum, n = 0, 0
+        for _, knot in ipairs(isOn('cell', id) and {} or wayOf('cell', id) or {}) do
+            local spot = TramaBoard.rectOf('knot', knot)
+            if spot then
+                sum, n = sum + spot.x + spot.width / 2, n + 1
+            end
+        end
+        at.away = n > 0 and (sum / n > middle + 4 and -1 or 1) or nil
+        at.spot = TramaBoard.rectOf(kind, id)
+    end
+    local side = window.side:getRect()
+    at.dock = { x = side.x, y = side.y, width = side.width, height = side.height, veil = veil }
+    TramaCardView.show(kind == 'cell' and cellSpec(what) or knotSpec(what), at)
 end
 
 local function onLeave()
@@ -694,18 +842,65 @@ end
 
 -- ---------------------------------------------------------------- plan
 
+-- how the board works, small, in the bottom row's free place
+local LOOKS = {
+    { 'knot', '1 ponto, 1 canto', '1 point, 1 corner' },
+    { 'on', '6 cantos ligam o bônus', '6 corners turn it on' },
+    { 'big', '6 vizinhos ligam o grande', '6 neighbours, a great one' },
+}
+local function renderLegend()
+    local legend = window.legend
+    legend:setVisible(window.message:getText() == '' and not preview)
+    if legend:getChildCount() > 0 then
+        return
+    end
+    local x = 0
+    for _, look in ipairs(LOOKS) do
+        local hex = g_ui.createWidget('UIWidget', legend)
+        hex:setPhantom(true)
+        hex:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        hex:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+        hex:setMarginLeft(x)
+        hex:setSize({ width = 22, height = 20 })
+        if look[1] == 'knot' then
+            hex:setSize({ width = 28, height = 28 })
+            hex:setMarginLeft(x - 2)
+            hex:setImageSource('/game_trama/images/z3/knot_tied')
+        elseif look[1] == 'big' then
+            hex:setSize({ width = 26, height = 24 })
+            hex:setMarginLeft(x - 2)
+            hex:setImageSource('/game_trama/images/scene_big')
+        else
+            hex:setImageSource('/game_trama/images/scene_hex_lit')
+            hex:setImageColor('#ffd45a')
+        end
+        local label = g_ui.createWidget('UILabel', legend)
+        label:setPhantom(true)
+        label:setFont('verdana-11px-antialised')
+        label:setColor('#b0aca6')
+        label:setText(T(look[2], look[3]))
+        label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        label:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+        label:setMarginLeft(x + 26)
+        label:setSize(label:getTextSize())
+        x = x + 26 + label:getWidth() + 12
+    end
+end
+
 local function setMessage(text, colour, ms)
     if not window then
         return
     end
     removeEvent(messageEvent)
     window.message:setText(text or '')
-    window.message:setColor(colour or '#909090')
+    renderLegend()
+    window.message:setColor(colour or '#cdc9c2')
     if ms then
         messageEvent = scheduleEvent(function()
             messageEvent = nil
             if window then
                 window.message:setText('')
+                renderLegend()
             end
         end, ms)
     end
@@ -852,7 +1047,7 @@ local function onClick(kind, id, pos)
             if pointsTotal() == 0 and window.boardBox.hint:isVisible() then
                 blinkHint()
             else
-                setMessage((clickWords(kind, id)), '#f7a55f', 4000)
+                setMessage(clickWords(kind, id), '#f7a55f', 4000)
             end
             return
         end
@@ -860,59 +1055,125 @@ local function onClick(kind, id, pos)
         for _, knotId in ipairs(way) do
             with[knotId] = true
         end
+        walked = #way
         setPlan(with)
+        walked = 0
         TramaBoard.flashKnots(way)
     end
     -- the card under the mouse says what the next click does
     if hover then
-        onHover(hover.kind, hover.id, hover.pos)
+        onHover(hover.kind, hover.id)
     end
 end
 
 -- ---------------------------------------------------------------- panel
 
-local function cellLine(parent, cell)
-    local line = g_ui.createWidget('TramaLine', parent)
-    local source, clip = TramaBoard.iconOf(cell)
-    if source then
-        line.icon:setImageSource(source)
-        if clip then
-            line.icon:setImageClip(torect(clip))
+-- a bonus in one line of the panel: the first of its lines that fits whole
+-- (its number and what it is), else what makes it work
+local function shortWords(label, cell, width)
+    local scheme, blocks, numbers = schemeOf(cell)
+    local function fits(text)
+        label:setText(text)
+        return label:getTextSize().width <= width and text or nil
+    end
+    local function bare(text)
+        return (text:gsub('[%[%]]', ''))
+    end
+    for _, block in ipairs(blocks or {}) do
+        for _, line in ipairs(block) do
+            local text = bare(line.value .. ' ' .. line.text)
+            text = not block.bad and line.value ~= '' and (fits(text) or fits((text:gsub('%s*%b()%s*$', ''))))
+            if text then
+                return text
+            end
         end
     end
-    line.name:setText(cellName(cell))
-    if cell.kind == 'grande' then
-        line.name:setColor(TramaBoard.sectorColor(cell.sector))
+    for _, block in ipairs(blocks or {}) do
+        local text = block.when and fits(bare(block.when.text))
+        if text then
+            return text
+        end
     end
-    local width = parent:getWidth() - 34
-    line.text:setText((wrapText(line.text, pair(cell.text), width, 1)))
-    line:setTooltip(cellName(cell) .. '\n' .. pair(cell.text) .. (pair(cell.cost) ~= '' and ('\n' .. T('Custo: ', 'Cost: ') .. pair(cell.cost)) or ''))
-    return line
+    return (wrapText(label, pair(cell.text), width, 1))
 end
 
--- "Sua build" in six lines at most: the awake Grandes Mitos, then Mitos
-local awakeCount = 0 -- the Mitos that work in the plan (the section's caption)
+-- a bonus of the panel under the mouse: its card beside the panel, itself
+-- lit on the board; a click brings the board to it
+local function pointsTo(widget, cell)
+    connect(widget, { onHoverChange = function(_, on)
+        if not on then
+            TramaBoard.pointAt(nil)
+            return hideCard()
+        end
+        local side, at = window.side:getRect(), widget:getRect()
+        TramaBoard.pointAt(cell.id)
+        TramaCardView.show(cellSpec(cell), { x = side.x, y = at.y, width = side.width, height = at.height })
+    end })
+    widget.onClick = function()
+        TramaBoard.centreOn(cell.x, cell.y, TramaBoard.getZoom())
+        TramaBoard.pointAt(cell.id)
+    end
+end
+
+local function cellLine(parent, cell)
+    local line = g_ui.createWidget('TramaLine', parent)
+    local face, w, h = TramaBoard.faceOf(cell, 2)
+    line.icon:setImageSource(face)
+    if face then
+        line.icon:setSize({ width = math.floor(w * 0.64), height = math.floor(h * 0.64) })
+    end
+    line.name:setText(cellName(cell))
+    line.name:setColor('#ffffff')
+    line.text:setText(shortWords(line.text, cell, parent:getWidth() - 42))
+    pointsTo(line, cell)
+end
+
+local function cellMini(parent, cell)
+    local mini = g_ui.createWidget('TramaMini', parent)
+    local face, w, h = TramaBoard.faceOf(cell, 2)
+    local source, clip = TramaBoard.iconOf(cell)
+    if face then
+        mini:setImageSource('')
+        mini.icon:setImageSource(face)
+        mini.icon:setSize({ width = math.floor(w * 0.78), height = math.floor(h * 0.78) })
+    else
+        mini:setImageColor(TramaBoard.sectorColor(cell.sector))
+        mini.icon:setImageSource(source or '')
+        if clip then
+            mini.icon:setImageClip(torect(clip))
+        end
+    end
+    pointsTo(mini, cell)
+end
+
+-- "Sua build": the big ones on in a line each, the others as their pictures
+local MINIS = 7 -- in a row
+local awakeCount = 0 -- the bonuses that work in the plan
+local awakeSizes = {} -- how many of each size (the section's caption)
 local function renderSummary()
     local panel = window.side.summary
     panel:destroyChildren()
     local awake = TramaGeom.awake(board, plan)
-    local list = {}
-    local voc = myVocation()
+    local big, small = {}, {}
     local idle = idleOf(plan, awake)
+    local fields, rest = 0, {}
     for _, cell in ipairs(board.cellList) do
-        if awake[cell.id] and cell.kind ~= 'campo' and not idle[cell.id] then
-            table.insert(list, cell)
+        if awake[cell.id] and not idle[cell.id] then
+            if cell.kind == 'campo' then
+                fields = fields + 1
+                table.insert(rest, cell)
+            else
+                table.insert(cell.kind == 'grande' and big or small, cell)
+            end
         end
     end
-    table.sort(list, function(a, b)
-        local ga, gb = a.kind == 'grande' and 0 or 1, b.kind == 'grande' and 0 or 1
-        if ga ~= gb then
-            return ga < gb
-        end
-        return cellName(a) < cellName(b)
-    end)
-    awakeCount = #list
-    if #list == 0 then
+    awakeCount = #big + #small + fields
+    awakeSizes = { #big, #small, fields }
+    -- (small ones only where the row of pictures has places left)
+    while #rest > 0 and (#small == 0 or #small % MINIS ~= 0) do
+        table.insert(small, table.remove(rest, 1))
+    end
+    if awakeCount == 0 then
         local note = g_ui.createWidget('BrevesNote', panel)
         -- (6 around it and one on from the start: the banner's 5 are the rest)
         local first, have = firstRing()
@@ -924,23 +1185,28 @@ local function renderSummary()
         panel:setHeight(30)
         return
     end
-    local shown = math.min(#list, #list > 6 and 5 or 6)
-    for index = 1, shown do
-        cellLine(panel, list[index])
+    local function byName(a, b)
+        return cellName(a) < cellName(b)
     end
-    -- as tall as its lines (34 px and 2 between), so the numbers follow
-    -- right under them; the "+N Mitos" line adds its own
-    panel:setHeight(shown * 36 - 2 + (#list > shown and 16 or 0))
-    if #list > shown then
-        local more = g_ui.createWidget('BrevesNote', panel)
-        local rest = {}
-        for index = shown + 1, #list do
-            table.insert(rest, cellName(list[index]))
+    table.sort(big, byName)
+    table.sort(small, function(a, b)
+        if a.sector ~= b.sector then
+            return tostring(a.sector) < tostring(b.sector)
         end
-        more:setText(T('+%d bônus', '+%d bonuses', #list - shown))
-        more:setTooltip(table.concat(rest, '\n'))
-        more:setPhantom(false)
+        return byName(a, b)
+    end)
+    for _, cell in ipairs(big) do
+        cellLine(panel, cell)
     end
+    local row
+    for index, cell in ipairs(small) do
+        if (index - 1) % MINIS == 0 then
+            row = g_ui.createWidget('TramaMiniRow', panel)
+        end
+        cellMini(row, cell)
+    end
+    -- as tall as what it holds, so the numbers follow right under
+    panel:setHeight(#big * 36 + math.ceil(#small / MINIS) * 35)
 end
 
 -- the numbers of the plan: its knots' share of each tema and the stats of
@@ -1072,8 +1338,8 @@ local function renderGroups()
                 changed = changed + 1
             end
         end
-        row.count:setText(#stats > 0 and tostring(#stats) or '-')
-        row.count:setColor(changed > 0 and '#60f860' or '#909090')
+        row.count:setText(#stats > 0 and '' or '-')
+        row.count:setColor(changed > 0 and '#60f860' or '#cdc9c2')
         if changed > 0 then
             row.count:setText(T('%d mudam', '%d change', changed))
         end
@@ -1096,13 +1362,7 @@ local function renderGroups()
             for _, s in ipairs(stats) do
                 local label, unit = statLabel(s.stat)
                 local line = g_ui.createWidget('TramaStat', panel)
-                if s.when then
-                    line:setText(label .. ', ' .. whenLabel(s.when))
-                    line:setTooltip(label .. ', ' .. whenLabel(s.when))
-                    line:setColor('#909090')
-                else
-                    line:setText(label)
-                end
+                line.icon:setImageSource(TramaScene.icon(STAT_ICON[s.stat] or s.stat:match('_resist$') and 'resist' or 'skill'))
                 line.value:setText(formatValue(s.value, unit))
                 -- a cost (any number under zero: less damage, more taken) in
                 -- the colour of a cost, before the player pays it
@@ -1113,30 +1373,71 @@ local function renderGroups()
                     line.diff:setText(formatValue(s.diff, unit))
                     line.diff:setColor(s.diff > 0 and '#60f860' or '#f7a55f')
                     line.diff:show()
-                else
-                    line.diff:hide()
                 end
-                -- a long name stops before the numbers (cut, whole in the tooltip)
-                local room = panel:getWidth() - 14 - line.value:getTextSize().width - 12
+                local room = panel:getWidth() - 23 - line.value:getTextSize().width - 12
                     - (s.diff and (line.diff:getTextSize().width + 6) or 0)
-                line:setText((wrapText(line, line:getText(), room, 1)))
-                if not s.when then
-                    line:setTooltip(label)
-                end
+                local text, lines = wrapText(line.name, s.when and (label .. ', ' .. whenLabel(s.when)) or label, room, 3)
+                line.name:setText(text)
+                line:setHeight(4 + 14 * math.max(1, lines or 1))
             end
         end
     end
+    -- the list ends under a whole row (a row cut in half read as broken);
+    -- a moment later, when the panel knows its height
+    addEvent(function()
+        if panel:isDestroyed() then
+            return
+        end
+        local room, used, last = panel:getHeight() + (panel.cut or 0), 0, 0
+        for _, row in ipairs(panel:getChildren()) do
+            if used + row:getHeight() <= room then
+                last = used + row:getHeight()
+            end
+            used = used + row:getHeight() + 1
+        end
+        panel.cut = used > room + 1 and room - last or 0
+        panel:setMarginBottom(4 + panel.cut)
+    end)
+end
+
+-- over the filter: the type chosen or under the mouse, else what it is for
+local function nameFilter()
+    local tag = hoverTag or filterTag
+    local text = T('Destacar por tipo', 'Light by type')
+    if tag then
+        local on, all, awake = 0, 0, TramaGeom.awake(board, plan)
+        for _, cell in ipairs(board.cellList) do
+            -- (another vocation's do nothing for him: not counted, not lit)
+            local mine = not cell.voc or not myVocation() or cell.voc == myVocation()
+            for _, each in ipairs(mine and cell.tags or {}) do
+                if TramaBoard.tagKey(each) == tag then
+                    all, on = all + 1, on + (awake[cell.id] and 1 or 0)
+                    break
+                end
+            end
+        end
+        text = T('%s: %d ligados, %d por ligar', '%s: %d on, %d to turn on', tagName(tag), on, all - on)
+    end
+    window.side.filterCaption:setText(text)
+    window.side.filterCaption:setColor(tag and '#ffffff' or '#cdc9c2')
 end
 
 local function renderTags()
     local side = window.side
+    nameFilter()
     side.tagRow1:destroyChildren()
     side.tagRow2:destroyChildren()
     for index, tag in ipairs(TramaBoard.TAG_ORDER) do
         local button = g_ui.createWidget('TramaTagButton', index <= 9 and side.tagRow1 or side.tagRow2)
         button.icon:setImageSource(TramaBoard.tagIcon(tag))
-        button:setTooltip(tagName(tag))
         button:setOn(filterTag == tag)
+        -- (the caption over them names the one under the mouse, and the
+        -- board shows where they are)
+        connect(button, { onHoverChange = function(_, on)
+            hoverTag = on and tag or nil
+            nameFilter()
+            paintBoard(false)
+        end })
         button.onClick = function()
             filterTag = filterTag ~= tag and tag or nil
             renderTags()
@@ -1165,11 +1466,20 @@ local function renderDeeds()
         end
         widget:setImageSource('/game_trama/images/' .. (isDone and 'trophy_done' or 'trophy_todo'))
         local about = pair(deed.text)
-        connect(widget, { onHoverChange = hideCard }) -- (the board's card stayed over this tooltip)
-        -- (what to do says it all: the name is for a deed without words)
-        widget:setTooltip((about ~= '' and about or pair(deed.name)) .. '\n' .. (isDone and T('Feito: deu 1 ponto.', 'Done: gave 1 point.') or T('A fazer: dá 1 ponto.', 'To do: gives 1 point.')))
+        connect(widget, { onHoverChange = function(_, on)
+            if not on then
+                return hideCard()
+            end
+            TramaCardView.show({
+                face = { source = '/game_trama/images/' .. (isDone and 'trophy_done' or 'trophy_todo'), w = 22, h = 22, plate = isDone and '#e0b85a' or '#8a857c' }, say = say, latin1 = latin1,
+                name = pair(deed.name) ~= '' and pair(deed.name) or T('Ponto extra', 'Extra point'), kind = T('Ponto extra', 'Extra point'),
+                text = about ~= '' and about or nil,
+                state = isDone and { icon = 'on', text = T('Feito', 'Done'), colour = '#7ce07c', note = T('deu 1 ponto', 'gave 1 point') }
+                    or { icon = 'point', text = T('+1 ponto', '+1 point'), colour = '#ffffff', note = T('a fazer', 'to do') },
+            }, widget:getRect())
+        end })
     end
-    strip.caption:setText(#list > 0 and T('Pontos extras: %d de %d', 'Extra points: %d of %d', count, #list) or '')
+    strip.caption:setText(#list > 0 and T('Desafios, 1 ponto cada: %d de %d', 'Challenges, 1 point each: %d of %d', count, #list) or '')
     strip:setVisible(#list > 0)
 end
 
@@ -1193,8 +1503,8 @@ local function renderTabs()
         tab:setTooltip(cut ~= name and (name .. '\n' .. tip) or tip)
         if not tab.mark then
             tab.mark = g_ui.createWidget('UIWidget', tab)
-            tab.mark:setSize({ width = 10, height = 10 })
-            tab.mark:setImageSource('/game_trama/images/z3/knot_start')
+            tab.mark:setSize({ width = 14, height = 14 })
+            tab.mark:setImageSource('/game_trama/images/pic_on')
             tab.mark:addAnchor(AnchorLeft, 'parent', AnchorLeft)
             tab.mark:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
             tab.mark:setMarginLeft(6)
@@ -1219,22 +1529,33 @@ local function renderFooter()
     local total = pointsTotal()
     if preview then
         local need = TramaGeom.cost(preview.knots, preview.start or startKnot())
-        window.points:setText(T('Esta build pede %d pontos; você tem %d', 'This build needs %d points; you have %d', need, total))
+        window.pointCount:setText(tostring(need))
+        window.points:setText(T('pontos nesta build; você tem %d', 'points in this build; you have %d', total))
         window.points:setColor(need <= total and '#c0c0c0' or '#f7a55f')
     elseif left < 0 then
-        window.points:setText(-left == 1 and T('Falta 1 ponto', '1 point short') or T('Faltam %d pontos', '%d points short', -left))
+        window.pointCount:setText(tostring(-left))
+        window.points:setText(-left == 1 and T('ponto faltando', 'point short') or T('pontos faltando', 'points short'))
         window.points:setColor('#f75f5f')
     else
         -- (the banner over the board says when the first ones come; the
         -- line beside this one says the next, when a click finds none)
-        window.points:setText(total == 0 and T('Pontos livres: 0', 'Points left: 0') or T('Pontos livres: %d de %d', 'Points left: %d of %d', left, total))
-        window.points:setColor(left > 0 and '#ffffff' or '#c0c0c0')
+        window.pointCount:setText(tostring(left))
+        window.points:setText((left == 1 and T('ponto livre', 'point left') or T('pontos livres', 'points left')) .. (total > 0 and T(', de %d', ', of %d', total) or ''))
+        window.points:setColor('#b0aca6')
     end
+    window.pointCount:setColor(preview and pointsTotal() < TramaGeom.cost(preview.knots, preview.start or startKnot()) and '#f7a55f'
+        or not preview and left < 0 and '#f75f5f' or left > 0 and '#ffffff' or '#a0a0a0')
+    window.pointGem:setOpacity((preview or left ~= 0) and 1 or 0.5)
     local nextPoint = state and type(state.next) == 'table' and state.next.level
     window.points:setTooltip(nextPoint and T('O próximo ponto vem no level %d.', 'The next point comes at level %d.', nextPoint) or '')
     local isActive = state and slot == state.active
     local can = state and type(state.can) == 'table' and state.can or { ok = true }
-    window.applyButton:setText(isActive and T('Em uso', 'In use') or T('Usar', 'Use'))
+    -- (the build in use has nothing to press: its tab carries the mark)
+    window.applyButton:setText(T('Usar esta', 'Use this'))
+    local shows = not isActive and not preview
+    window.applyButton:setVisible(shows)
+    window.applyButton:setWidth(shows and 90 or 0)
+    window.applyButton:setMarginRight(shows and 8 or 0)
     window.applyButton:setEnabled(not isActive and left >= 0 and not preview and can.ok ~= false)
     if can.ok == false then
         if window.message:getText() == '' then
@@ -1263,6 +1584,7 @@ local function renderFooter()
         end
         window.overShown = nil
     end
+    renderLegend()
     window.undoButton:setEnabled(not preview and history[slot] ~= nil and #history[slot] > 0)
     window.clearButton:setEnabled(not preview and TramaGeom.count(plan) > 1)
 end
@@ -1348,7 +1670,6 @@ end
 local function renderHint()
     hintText()
     window.boardBox.viewport:setMarginTop(1 + hintRoom())
-    window.boardBox.zoomIn:setMarginTop(6 + hintRoom())
 end
 
 local function renderBanner()
@@ -1374,9 +1695,16 @@ refresh = function(animate)
     renderFooter()
     renderHint()
     renderBanner()
-    -- the caption counts what works: "Sua build: 5 Mitos"
-    local mitos = awakeCount == 1 and T('1 bônus', '1 bonus') or T('%d bônus', '%d bonuses', awakeCount)
-    window.side:setText(T('Sua build: %s', 'Your build: %s', mitos))
+    -- the caption counts what works, by size
+    local sizes = {}
+    for i, word in ipairs({ { 'grande', 'great' }, { 'médio', 'medium' }, { 'pequeno', 'small' } }) do
+        local n = awakeSizes[i] or 0
+        if n > 0 then
+            table.insert(sizes, n .. ' ' .. T(word[1], word[2]) .. (n > 1 and isPortuguese() and 's' or ''))
+        end
+    end
+    window.side:setText(#sizes > 0 and T('Sua build: %s', 'Your build: %s', table.concat(sizes, ', ')) or T('Sua build', 'Your build'))
+    window.side:setColor('#e0dcd6')
     paintBoard(animate)
 end
 
@@ -1421,7 +1749,7 @@ function clearAll()
         return
     end
     setPlan({ [start] = true })
-    setMessage(T('Tudo desligado. Desfazer traz de volta.', 'All off. Undo brings it back.'), '#909090', 5000)
+    setMessage(T('Tudo desligado. Desfazer traz de volta.', 'All off. Undo brings it back.'), '#cdc9c2', 5000)
 end
 
 function zoomBy(step)
@@ -1455,7 +1783,7 @@ function copyCode()
     local build = buildOf(slot)
     local code = build and build.code
     if not code or code == '' then
-        setMessage(T('Esta build está vazia.', 'This build is empty.'), '#909090', 4000)
+        setMessage(T('Esta build está vazia.', 'This build is empty.'), '#cdc9c2', 4000)
         return
     end
     g_window.setClipboardText(code)
@@ -1562,14 +1890,27 @@ function showRules()
     end
     local waiting = pointsTotal() == 0
     local level = type(state and state.next) == 'table' and state.next.level
-    rules.two:setVisible(not waiting)
-    rules:setHeight(waiting and 48 or 66)
+    rules.list:destroyChildren()
+    local function rule(source, w, h, text, key)
+        local each = g_ui.createWidget('TramaRule', rules.list)
+        each.icon:setImageSource('/game_trama/images/' .. source)
+        each.icon:setSize({ width = w, height = h })
+        each.icon.text:setText(key or '')
+        each.text:setText(text)
+    end
     -- (the line over the board says the level of the first points)
-    rules.intro:setText(waiting and (window.boardBox.hint:isVisible() and T('Por enquanto, olhe à vontade.', 'For now, look around.') or level and T('Seus primeiros pontos vêm no level %d. Até lá, olhe à vontade.', 'Your first points come at level %d. Until then, look around.', level) or noPoints())
-        or T('O Opus deixa o seu personagem mais forte. Os levels dão pontos, e aqui você os gasta.', 'The Opus makes your character stronger: levels give points, and you spend them here.'))
-    rules.one:setText(waiting and T('O ponto aceso é grátis: todo caminho começa nele.', 'The point already on is free: every path starts there.')
-        or T('Clique num bônus: ele liga, com o caminho até ele.', 'Click a bonus: it turns on, with the way to it.'))
-    rules.two:setText(T('Clique de novo para desligar. É grátis, até em combate.', 'Click again to turn it off. It is free, even in combat.'))
+    if waiting then
+        if level and not window.boardBox.hint:isVisible() then
+            rule('pic_point', 32, 32, T('1º ponto\nno level %d', '1st point\nat level %d', level))
+        end
+        rule('z3/knot_start', 20, 20, T('O ponto aceso\né grátis', 'The lit point\nis free'))
+        rule('scene_hex', 47, 43, T('Mouse em cima\nmostra o bônus', 'Hover shows\nthe bonus'))
+    else
+        rule('pic_point', 32, 32, T('Levels dão\npontos', 'Levels give\npoints'))
+        rule('scene_hex_lit', 47, 43, T('Clique liga\num bônus', 'Click turns\na bonus on'))
+        rule('scene_hex', 47, 43, T('Clique de novo\ndesliga, grátis', 'Again turns it\noff, for free'))
+    end
+    rule('scene_key', 30, 18, T('explica as\npalavras', 'explains\nthe words'), 'Alt')
     -- never over the first knots, which it tells the player to click: on top
     -- for a vocation that starts at the bottom of the board
     local first = board and startKnot() and board.knots[startKnot()]
@@ -1582,7 +1923,7 @@ function showRules()
         rules:removeAnchor(top and AnchorBottom or AnchorTop)
         rules:addAnchor(top and AnchorTop or AnchorBottom, 'parent', top and AnchorTop or AnchorBottom)
         rules:setMarginTop(top and hintRoom() + 6 or 6)
-        rules:setMarginRight(top and 34 or 6) -- (clear of the zoom buttons)
+        rules:setMarginRight(6)
     end
     rules:show()
     rules:raise()
@@ -1630,7 +1971,7 @@ local function ensureWindow()
     window = g_ui.displayUI('trama')
     window:hide()
     window:setText('Opus')
-    window.renameButton:setText(T('Renomear', 'Rename'))
+    window.renameButton:setTooltip(T('Renomear', 'Rename'))
     window.copyButton:setText(T('Copiar código', 'Copy code'))
     window.copyButton:setTooltip(T('O código da build salva nesta aba, para colar no chat ou dar a alguém.', 'The code of the build saved in this tab, to paste in chat or give away.'))
     window.pasteButton:setText(T('Colar código', 'Paste code'))
@@ -1640,23 +1981,19 @@ local function ensureWindow()
     window.undoButton:setTooltip(T('Volta a última mudança.', 'Takes back the last change.'))
     window.clearButton:setText(T('Limpar tudo', 'Clear all'))
     window.clearButton:setTooltip(T('Desliga tudo e devolve os pontos.', 'Turns everything off and gives the points back.'))
-    window.boardBox.homeButton:setTooltip(T('Voltar ao seu território', 'Back to your territory'))
-    window.boardBox.zoomIn:setTooltip(T('Aproximar (roda do mouse)', 'Zoom in (mouse wheel)'))
-    window.boardBox.zoomOut:setTooltip(T('Afastar (roda do mouse)', 'Zoom out (mouse wheel)'))
+    window.homeButton:setTooltip(T('Voltar ao seu território', 'Back to your territory'))
+    window.zoomIn:setTooltip(T('Aproximar (roda do mouse)', 'Zoom in (mouse wheel)'))
+    window.zoomOut:setTooltip(T('Afastar (roda do mouse)', 'Zoom out (mouse wheel)'))
     window.boardBox.banner.use:setText(T('Usar esta build', 'Use this build'))
     window.boardBox.banner.close:setText(T('Fechar', 'Close'))
     window.boardBox.rules.ok:setText('Ok')
     -- (setPlaceholder is not bound to Lua: the style attribute does it; the
     -- English client kept the otui's Portuguese words)
     window.side.search:mergeStyle({ placeholder = T('Buscar por nome', 'Search by name') })
-    window.side.filterCaption:setText(T('Destacar por tipo', 'Light by tag'))
     window.side.numbersCaption:setText(T('Números da build', 'Build numbers'))
     for _, id in ipairs({ 'hint', 'banner', 'rules' }) do
         window.boardBox[id]:hide()
     end
-    card = g_ui.createWidget('TramaCard', rootWidget)
-    card:hide()
-    TramaBoard.nameOf = cellName
     TramaBoard.attach(window.boardBox.viewport, {
         onHover = onHover,
         onLeave = onLeave,
@@ -1726,7 +2063,7 @@ function show()
     window:focus()
     if not board or not state then
         send({ action = 'open', board = not board and 1 or nil })
-        setMessage(T('Carregando o Opus...', 'Loading the Opus...'), '#909090')
+        setMessage(T('Carregando o Opus...', 'Loading the Opus...'), '#cdc9c2')
         return
     end
     if not wasVisible then
@@ -2013,6 +2350,18 @@ local function onGameEnd()
 end
 
 function init()
+    TramaScene.say = T
+    TramaBoard.sectorName = sectorName
+    TramaBoard.cellName = cellName
+    -- (what a big one gives, under its name as it turns on)
+    TramaBoard.moreOf = function(n)
+        return n == 1 and T('+1 bônus ligado', '+1 bonus on') or T('+%d bônus ligados', '+%d bonuses on', n)
+    end
+    TramaBoard.gainOf = function(cell)
+        local _, blocks = schemeOf(cell)
+        local line = blocks and blocks[1] and not blocks[1].bad and blocks[1][1]
+        return line and ((line.value .. ' ' .. line.text):gsub('[%[%]]', '')) or ''
+    end
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     -- (its place in the menu is there from the start: coming with the
@@ -2033,10 +2382,7 @@ function terminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     TramaBoard.detach()
-    if card then
-        card:destroy()
-        card = nil
-    end
+    hideCard()
     if panelButton then
         panelButton:destroy()
         panelButton = nil
@@ -2050,6 +2396,18 @@ end
 -- for tools and tests: the state of the window
 function debugState()
     return { board = board ~= nil, state = state ~= nil, slot = slot, planned = planned, plan = plan and TramaGeom.count(plan) or 0 }
+end
+
+-- the card of a bonus ("sector/slot") without the mouse (tools/trama)
+function debugCard(key, docked)
+    for _, cell in ipairs(board and board.cellList or {}) do
+        if tostring(cell.sector) .. '/' .. tostring(cell.slot) == key then
+            local side = window.side:getRect()
+            TramaCardView.show(cellSpec(cell), { x = 400, y = 380, width = 40, height = 40,
+                dock = docked and { x = side.x, y = side.y, width = side.width, height = side.height, veil = veil } or nil })
+            return TramaCardView.widget()
+        end
+    end
 end
 
 -- a stub server for the screenshots (never set in the game): what the

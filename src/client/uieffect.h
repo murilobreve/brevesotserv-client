@@ -36,6 +36,8 @@ public:
     void setEffect(const EffectPtr& effect);
     void setVirtual(const bool virt) { m_virtual = virt; }
     void clearEffect() { setEffectId(0); }
+    void setSharp(const bool v) { m_sharp = v; repaint(); }
+    bool isSharp() { return m_sharp; }
 
     int getEffectId();
     auto getEffect() { return m_effect; }
@@ -53,4 +55,5 @@ protected:
     bool m_virtual{ false };
     bool m_showId{ false };
     bool m_effectVisible{ true };
+    bool m_sharp{ false };
 };

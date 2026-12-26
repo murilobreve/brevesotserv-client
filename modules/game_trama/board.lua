@@ -10,7 +10,9 @@
 --     pouco quebrado as linhas"; the old net was each cell's picture
 --     scaled, and the tied threads turned widgets);
 --   - one widget a cell: its stone, an even margin inside its ring, with
---     the light of an awake cell, a Grande Mito's petals, the icon, the name;
+--     the light of an awake cell, the picture in its hexagon frame
+--     (B.faceOf); a Grande Mito's frame has a jewel a side, alight when the
+--     neighbour there is on (its petals), and burns when all six are;
 --     an awake cell's ring glows as one hexagon on the lattice;
 --   - a ring's progress is its own six threads lighting as its knots are
 --     tied (the rule, "close the mesh", and the progress are one picture).
@@ -118,6 +120,11 @@ local function pictureOf(key)
     end
 end
 
+-- the picture of a spell by its words, as in the spell list
+function B.spellPicture(words)
+    return pictureOf('spell:' .. tostring(words))
+end
+
 -- a cell's picture: the server's own icon key, else icons.lua's by sector
 -- and slot (the Mitos' and Grandes Mitos' pictures), else its first tag's
 function B.iconOf(cell)
@@ -137,6 +144,51 @@ function B.iconOf(cell)
     end
 end
 
+-- a bonus's picture framed as a hexagon (tools/trama/build_faces.py), one file
+-- per zoom step at its final size, or nil. FACES: its width and height
+local FACES = {
+    { grande = { 37, 33 }, mito = { 25, 23 }, campo = { 19, 17 } },
+    { grande = { 59, 53 }, mito = { 43, 37 }, campo = { 35, 31 } },
+    { grande = { 85, 75 }, mito = { 63, 55 }, campo = { 49, 43 } },
+    { grande = { 69, 61 } }, -- (a Grande Mito's on its card)
+}
+-- (`off`: a Grande Mito that is not on, its frame dark)
+function B.faceOf(cell, step, off)
+    local path = IMG .. 'z' .. step .. '/face_' .. tostring(cell.sector):gsub('[^%w]', '_') .. '_' .. tostring(cell.slot) .. (off and cell.kind == 'grande' and '_off' or '')
+    if cell.icon or not g_resources.fileExists(path .. '.png') then
+        return nil
+    end
+    local size = FACES[step][cell.kind == 'jurado' and 'mito' or cell.kind] or FACES[step].grande
+    return path, size[1], size[2]
+end
+
+-- each Grande Mito's own light: its jewels and its fire (tools/trama/
+-- build_faces.py draws the jewels of a lit frame in the same)
+local FIRE = {
+    ['knight/G1'] = '#ff3424', ['knight/G2'] = '#ff9228', ['knight/G3'] = '#54a4ff',
+    ['druid/G1'] = '#5cbeff', ['druid/G2'] = '#82e2ff', ['druid/G3'] = '#7ede42',
+    ['fortuna/G1'] = '#ff546e', ['fortuna/G2'] = '#ff3e2c', ['fortuna/G3'] = '#b8a4ff',
+    ['monk/G1'] = '#ffce68', ['monk/G2'] = '#ffa030', ['monk/G3'] = '#8cbeff',
+    ['paladin/G1'] = '#ff7c60', ['paladin/G2'] = '#ffe254', ['paladin/G3'] = '#6ea8ff',
+    ['sorcerer/G1'] = '#5c8cff', ['sorcerer/G2'] = '#ff8424', ['sorcerer/G3'] = '#bc62ff',
+    ['coracao/H0'] = '#ff385c',
+}
+function B.fireOf(cell)
+    return cell.kind == 'grande' and (FIRE[tostring(cell.sector) .. '/' .. tostring(cell.slot)] or '#ffb83a') or nil
+end
+
+-- the heart of a fire: its colour half way to yellow, or to white if cold
+local function hotter(hex)
+    local r, g, b = tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
+    local cold = b > r
+    return string.format('#%02x%02x%02x', (r + 255) / 2, (g + (cold and 255 or 226)) / 2, (b + (cold and 255 or 120)) / 2)
+end
+
+-- the fire's pictures (tools/trama/build_fire.py): a frame's size at each
+-- zoom, how far down the hexagon's middle is; twelve frames, four to a row
+local FLAME = { { 72, 78, 48 }, { 114, 124, 76 }, { 166, 180, 110 } }
+local FLAMES, FLAME_ROW, FLAME_MS = 12, 4, 85
+
 -- ---------------------------------------------------------------- state
 
 local board -- TramaGeom board
@@ -145,6 +197,10 @@ local layers = {} -- parents in draw order
 local cellW = {} -- cell id -> its plate
 local ringW = {} -- cell id -> its ring (the glow of an awake cell)
 local glowW = {} -- cell id -> its halo
+local fireW = {} -- a Grande Mito's cell id -> its fire: { body, core }
+local waking = {} -- cell id -> true: on, but its turn to light has not come
+local landing = {} -- a Grande Mito's cell id -> true: on, but its moment (B.awaken) has not come
+local ghostW = {} -- the stones past the rim: { widget, lx, ly }
 local knotW = {} -- knot id -> its stud
 local edgeW = {} -- edge -> its thread
 local emblems = {}
@@ -221,8 +277,8 @@ local function place(widget, cx, cy, w, h)
     setBox(widget, math.floor(cx - w / 2 + 0.5), math.floor(cy - h / 2 + 0.5), w, h)
 end
 
-local function newWidget(parent, image)
-    local widget = g_ui.createWidget('UIWidget', parent)
+local function newWidget(parent, image, class)
+    local widget = g_ui.createWidget(class or 'UIWidget', parent)
     widget:setPhantom(true)
     widget:setFocusable(false)
     anchorTopLeft(widget)
@@ -256,7 +312,8 @@ local function destroyAll()
             layer:destroy()
         end
     end
-    layers, cellW, ringW, glowW, knotW, edgeW, emblems = {}, {}, {}, {}, {}, {}, {}
+    layers, cellW, ringW, glowW, knotW, edgeW, emblems, ghostW = {}, {}, {}, {}, {}, {}, {}, {}
+    fireW, landing, waking = {}, {}, {}
     hoverCell, hoverKnot = nil, nil
 end
 
@@ -295,21 +352,39 @@ local function edgeShape(edge)
     return dir, a, b
 end
 
+-- stones past the rim, two rows of them, going out into the dark: the board
+-- ends as if it went on, not in a black hole
+local AROUND = { { 0, 2 }, { 0, -2 }, { 3, 1 }, { 3, -1 }, { -3, 1 }, { -3, -1 } }
+local function makeGhosts()
+    local taken, rim = {}, {}
+    for _, cell in ipairs(board.cellList) do
+        taken[cell.lx .. ',' .. cell.ly] = true
+        table.insert(rim, cell)
+    end
+    for _, light in ipairs({ 0.17, 0.09 }) do
+        local out = {}
+        for _, each in ipairs(rim) do
+            for _, step in ipairs(AROUND) do
+                local lx, ly = each.lx + step[1], each.ly + step[2]
+                if not taken[lx .. ',' .. ly] then
+                    taken[lx .. ',' .. ly] = true
+                    local widget = newWidget(layers.emblems)
+                    widget:setOpacity(light)
+                    table.insert(ghostW, { widget = widget, lx = lx, ly = ly })
+                    table.insert(out, { lx = lx, ly = ly })
+                end
+            end
+        end
+        rim = out
+    end
+end
+
 local function makeCell(cell)
     local kind = tileKind(cell)
     local widget = newWidget(layers.cells)
     widget.kind = kind
     widget.lit = fillChild(widget)
     widget.lit:hide()
-    if cell.kind == 'grande' then
-        widget.petals = {}
-        for _, otherId in ipairs(cell.nbr) do
-            local petal = fillChild(widget)
-            petal.side = petalIndex(cell, board.cells[otherId])
-            petal:hide()
-            widget.petals[otherId] = petal
-        end
-    end
     widget.icon = g_ui.createWidget('UIWidget', widget)
     widget.icon:setPhantom(true)
     widget.icon:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
@@ -322,19 +397,25 @@ local function makeCell(cell)
         end
         widget.hasIcon = true
     end
-    -- the name over everything of the board (no neighbour paints over its
-    -- corners), on a soft dark shade where it crosses a ring
-    widget.shade = newWidget(layers.shades, IMG .. 'name_shade')
-    widget.shade:hide()
-    widget.name = g_ui.createWidget('UILabel', layers.names)
-    widget.name:setPhantom(true)
-    widget.name:setFocusable(false)
-    anchorTopLeft(widget.name)
-    widget.name:setFont('verdana-11px-rounded')
-    widget.name:setTextAlign(AlignCenter)
-    widget.name:hide()
     widget.color = B.sectorColor(cell.sector)
     widget.lit:setImageColor(widget.color)
+    if cell.kind == 'grande' then
+        widget.fire = B.fireOf(cell)
+        widget.petals = {}
+        for _, otherId in ipairs(cell.nbr) do
+            local petal = fillChild(widget)
+            petal.side = petalIndex(cell, board.cells[otherId])
+            petal:setImageColor(widget.fire)
+            petal:hide()
+            widget.petals[otherId] = petal
+        end
+        local body, core = newWidget(layers.fires), newWidget(layers.fires)
+        body:setImageColor(widget.fire)
+        core:setImageColor(hotter(B.fireOf(cell)))
+        fireW[cell.id] = { body = body, core = core }
+        body:hide()
+        core:hide()
+    end
     cellW[cell.id] = widget
 
     local ring = newWidget(layers.rings)
@@ -364,7 +445,18 @@ local function makeEmblems()
         if g_resources.fileExists(IMG .. 'emblem_' .. sector .. '.png') then
             local widget = newWidget(layers.emblems, IMG .. 'emblem_' .. sector)
             widget:setImageColor(B.COLORS[sector])
-            widget:setOpacity(0.5)
+            widget:setOpacity(0.7)
+            -- (whose corner it is)
+            local name = newWidget(widget)
+            name:setFont('Verdana Bold-11px')
+            name:setColor(B.COLORS[sector])
+            name:setText(B.sectorName and B.sectorName(sector) or '')
+            name:setTextAutoResize(true)
+            name:breakAnchors()
+            -- (on the side away from the board, which would cover it)
+            local above = entry.cell.y < 0 and math.abs(entry.cell.y) > math.abs(entry.cell.x)
+            name:addAnchor(above and AnchorBottom or AnchorTop, 'parent', above and AnchorTop or AnchorBottom)
+            name:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
             local len = math.sqrt(entry.d)
             emblems[sector] = { widget = widget, x = entry.cell.x * (len + 1.75) / len, y = entry.cell.y * (len + 1.75) / len }
         end
@@ -372,18 +464,20 @@ local function makeEmblems()
 end
 
 function B.setBoard(newBoard)
+    B.stopAnimations()
     destroyAll()
     board = newBoard
     if not board or not canvas then
         return
     end
-    for _, name in ipairs({ 'emblems', 'glows', 'cells', 'rings', 'edges', 'marks', 'knots', 'shades', 'names', 'top' }) do
+    for _, name in ipairs({ 'emblems', 'glows', 'cells', 'rings', 'fires', 'edges', 'marks', 'knots', 'top' }) do
         local layer = g_ui.createWidget('UIWidget', canvas)
         layer:setPhantom(true)
         layer:fill('parent')
         layer:setId('trama_' .. name)
         layers[name] = layer
     end
+    makeGhosts()
     makeEmblems()
     for _, cell in ipairs(board.cellList) do
         makeCell(cell)
@@ -479,6 +573,11 @@ function B.layout()
     canvas:setSize({ width = cw, height = ch })
     local z = Z()
     local icon = iconSize()
+    for _, ghost in ipairs(ghostW) do
+        local x, y, w, h = cellBox(ghost)
+        setBox(ghost.widget, x, y, w, h)
+        ghost.widget:setImageSource(art('plate_campo'))
+    end
     for _, cell in ipairs(board.cellList) do
         local x, y, w, h = cellBox(cell)
         local widget = cellW[cell.id]
@@ -488,8 +587,15 @@ function B.layout()
         for _, petal in pairs(widget.petals or {}) do
             petal:setImageSource(art('petal_' .. petal.side))
         end
-        widget.icon:setSize({ width = icon, height = icon })
-        widget.nameText = nil
+        local face, fw, fh = B.faceOf(cell, zoom)
+        widget.face = face -- (B.paint: the dark one while it is off)
+        if face then
+            widget.icon:setImageSource(face)
+            widget.icon:setImageClip(torect('0 0 0 0'))
+            widget.icon:setSize({ width = fw, height = fh })
+        else
+            widget.icon:setSize({ width = icon, height = icon })
+        end
         local ring = ringW[cell.id]
         setBox(ring, x, y, w, h)
         ring:setImageSource(art('ring'))
@@ -497,6 +603,16 @@ function B.layout()
         local g = math.floor(4 * z.sx * 2.1)
         place(glowW[cell.id], px, py, g, g)
         widget.glowSize = g
+        local fire = fireW[cell.id]
+        if fire then
+            local size = FLAME[zoom]
+            for name, part in pairs({ fire = fire.body, fire_core = fire.core }) do
+                setBox(part, math.floor(px - size[1] / 2 + 0.5), math.floor(py - size[3] + 0.5), size[1], size[2])
+                part:setImageSource(art(name))
+                part:setImageClip(torect('0 0 ' .. size[1] .. ' ' .. size[2]))
+            end
+            fire.frame = nil
+        end
     end
     local k = z.knot
     for _, knot in ipairs(board.knotList) do
@@ -570,57 +686,24 @@ local function setCellOpacity(widget, value)
     if widget.opacity ~= value then
         widget.opacity = value
         widget:setOpacity(value)
-        widget.name:setOpacity(value)
-        widget.shade:setOpacity(value)
     end
 end
 
--- a name broken in two lines at most to fit `width` (the engine's wrap
--- misreads Latin-1 accents: game_ascensao's wrapLines)
-local function wrapName(label, text, width)
-    -- a long name (Juramento das Duas Maos, Encruzilhada) in the smaller
-    -- letters when the usual ones cannot hold it in three lines of the cell
-    label:setFont('verdana-11px-rounded')
-    local lines = {}
-    local line = ''
-    for word in text:gmatch('%S+') do
-        local candidate = line == '' and word or (line .. ' ' .. word)
-        label:setText(candidate)
-        if line ~= '' and label:getTextSize().width > width then
-            table.insert(lines, line)
-            line = word
-        else
-            line = candidate
+-- the picture of what the mouse points at, whole while it does
+local burning = false -- a Grande Mito is on: its fire moves
+local raised
+local function lower()
+    if raised and not raised.icon:isDestroyed() then
+        raised.icon:setOpacity(raised.was)
+        if raised.widget.face then
+            raised.icon:setImageSource(raised.widget.face)
         end
+        setCellOpacity(raised.widget, raised.whole)
     end
-    if line ~= '' then
-        table.insert(lines, line)
-    end
-    if #lines > 3 then
-        lines = { lines[1], lines[2], table.concat(lines, ' ', 3) }
-    end
-    local function fits()
-        for _, each in ipairs(lines) do
-            label:setText(each)
-            if label:getTextSize().width > width then
-                return false
-            end
-        end
-        return true
-    end
-    for _, font in ipairs({ 'verdana-9px-rounded' }) do
-        if fits() then
-            break
-        end
-        label:setFont(font)
-    end
-    return table.concat(lines, '\n'), #lines
+    raised = nil
 end
 
-B.nameOf = function(cell)
-    return tostring(cell.id)
-end
-
+local anims = {} -- what moves now: { t0, ms, step(p), done(), cell }
 local way = {} -- what the mouse lights (B.showWay): { widget, image }, the picture under it
 
 -- the view: { tied, plan, awakeNow, awakePlan, idle, start, voc,
@@ -633,21 +716,29 @@ function B.paint(newView)
         return
     end
     B.hideWay()
+    lower()
+    -- (a bonus turned off while it was still turning on, "Undo" or "Clear
+    -- all": its show ends here, or its light would stay on the board)
+    for _, anim in ipairs(anims) do
+        if anim.cell and not anim.gone and not (view.awakePlan or {})[anim.cell] then
+            anim.gone = true
+            landing[anim.cell], waking[anim.cell] = nil, nil
+            anim.done()
+        end
+    end
     local plan, tied = view.plan, view.tied or {}
     local awakeNow, awakePlan = view.awakeNow or {}, view.awakePlan or {}
     local idle = view.idle or {}
     local can = view.can or {}
     local near = view.near
     local filter = view.filter
-    local nearZoom = zoom == B.NEAR
-    local icon = iconSize()
-    local h = 2 * Z().sy
+    burning = false
 
     for _, cell in ipairs(board.cellList) do
         local widget = cellW[cell.id]
         local glow, ring = glowW[cell.id], ringW[cell.id]
-        local isAwake = awakePlan[cell.id]
-        local wasAwake = awakeNow[cell.id]
+        local isAwake = awakePlan[cell.id] and not landing[cell.id]
+        local wasAwake = awakeNow[cell.id] and not landing[cell.id]
         local other = (cell.voc and view.voc and cell.voc ~= view.voc) or idle[cell.id] == 'voc'
         local quiet = idle[cell.id] == 'solo' or idle[cell.id] == 'inert'
         local fog = near and not near[cell.id] and not isAwake
@@ -673,64 +764,84 @@ function B.paint(newView)
             -- what his points turn on now: its colour round it and its icon
             -- bright; the rest stays back
             ring:setVisible(can[cell.id] and not other or false)
-            ring:setOpacity(0.28)
+            ring:setOpacity(0.85)
             glow:hide()
         end
         widget.glowing = isAwake and not other and not quiet
+        -- a Grande Mito: a jewel alight for each neighbour that is on; all
+        -- six and it burns, its frame gold
+        local burns = false
         if widget.petals then
+            burns = isAwake and not other and not quiet
             for otherId, petal in pairs(widget.petals) do
-                local lit = awakePlan[otherId]
-                petal:setVisible(lit and true or false)
-                if lit then
-                    petal:setImageColor(widget.color)
-                end
+                petal:setVisible(awakePlan[otherId] and not waking[otherId] and not burns and not other and true or false)
             end
+            local face = B.faceOf(cell, zoom, not burns)
+            if face and widget.face ~= face then
+                widget.face = face
+                widget.icon:setImageSource(face)
+            end
+            fireW[cell.id].body:setVisible(burns and not (filter and not filter[cell.id]))
+            fireW[cell.id].core:setVisible(burns and not (filter and not filter[cell.id]))
+            burning = burning or burns
         end
         -- the icon: always near; far only on awake cells and Grandes Mitos
-        local showIcon = widget.hasIcon and not fog and (zoom > B.FAR or isAwake or cell.kind == 'grande')
+        -- (one far from his points: a shadow of it, so its stone is not empty)
+        local showIcon = widget.hasIcon and (zoom > B.FAR or isAwake or cell.kind == 'grande')
         widget.icon:setVisible(showIcon and true or false)
-        local named = nearZoom and isAwake and cell.kind ~= 'campo'
+        -- (no name on the board: the card says it, and it pushed the picture
+        -- off the hexagon's middle; the owner, 2026-12-26)
         if showIcon then
-            widget.icon:setOpacity((isAwake or wasAwake or can[cell.id]) and 1 or 0.3)
-            local size = named and math.floor(icon * 0.8) or icon
-            widget.icon:setMarginTop(named and -math.floor(h * 0.2) or 0)
-            widget.icon:setSize({ width = size, height = size })
-        end
-        if named then
-            local text = B.nameOf(cell)
-            if widget.nameText ~= text then
-                -- as wide as the cell at most and three lines at most: the
-                -- names of two neighbours (72 px apart across, 42 down at
-                -- the near zoom) then never meet
-                local width = 4 * Z().sx - 8
-                local wrapped = wrapName(widget.name, text, width)
-                widget.name:setText(wrapped)
-                local size = widget.name:getTextSize()
-                local tw = math.min(width, size.width)
-                local nh = size.height + 2
-                local px, py = toCanvasL(cell.lx, cell.ly)
-                local bottom = py + Z().sy + 1 - math.floor(h * 0.12)
-                setBox(widget.name, px - math.floor(width / 2), bottom - nh, width, nh)
-                setBox(widget.shade, px - math.floor(tw / 2) - 7, bottom - nh - 3, tw + 15, nh + 5)
-                widget.nameText = text
-            end
-            widget.name:setColor('#ffffff')
-            widget.name:show()
-            widget.shade:show()
-        else
-            widget.name:hide()
-            widget.shade:hide()
+            widget.icon:setOpacity((isAwake or wasAwake) and 1 or can[cell.id] and 0.95 or cell.kind == 'grande' and 0.66 or 0.6)
         end
         local opacity = 1
         if fog then
-            opacity = 0.35
+            opacity = 0.5
         elseif other then
             opacity = 0.42
         end
-        if filter and not filter[cell.id] then
-            opacity = math.min(opacity, 0.25)
+        if filter and (other or not filter[cell.id]) then
+            opacity = math.min(opacity, 0.26)
         end
         setCellOpacity(widget, opacity)
+        -- a type looked for: its small picture on the ones that have it, since
+        -- each shows its own
+        local tagged = view.filterIcon and filter and filter[cell.id] and not other
+        if tagged and not widget.tag then
+            widget.tag = newWidget(layers.top, IMG .. 'scene_disc')
+            widget.tag:breakAnchors()
+            widget.tag:addAnchor(AnchorTop, 'parent', AnchorTop)
+            widget.tag:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            widget.tag.icon = newWidget(widget.tag, view.filterIcon)
+        end
+        if widget.tag then
+            widget.tag:setVisible(tagged and true or false)
+            if tagged then
+                local side = math.max(14, math.floor(R() * 0.46))
+                widget.tag.icon:setImageSource(view.filterIcon)
+                local x, y = cellBox(cell)
+                setBox(widget.tag, math.floor(x + R() * 1.42 - side / 2), math.floor(y + R() * 0.3 - side / 2), side, side)
+                setBox(widget.tag.icon, math.floor(side * 0.15), math.floor(side * 0.15), math.floor(side * 0.72), math.floor(side * 0.72))
+            end
+        end
+        -- (what is on lends it no light; the ones still off are what he looks
+        -- for: a white ring round them)
+        -- (a click turns it on: white, as the legend under the board says)
+        ring:setImageColor(isAwake and widget.color or '#f0ece4')
+        if filter then
+            glow:hide()
+            if isAwake then
+                ring:setImageColor('#ffd98a')
+            end
+            if not filter[cell.id] then
+                ring:setOpacity(0)
+            elseif not isAwake and not other then
+                ring:setImageColor('#ffffff')
+                ring:setVisible(true)
+                ring:setOpacity(0.8)
+                widget.icon:setOpacity(0.85)
+            end
+        end
     end
 
     -- the threads: tied at both ends a bright gold thread; one end tied a
@@ -748,7 +859,7 @@ function B.paint(newView)
         end
         widget.state = state
         setImage(widget, 'edge_' .. widget.dir .. '_' .. state)
-        widget:setOpacity(1)
+        widget:setOpacity(filter and 0.2 or 1)
     end
 
     -- the knots: free, planned, tied (and the first, and one the plan
@@ -771,16 +882,67 @@ function B.paint(newView)
         local widget = knotW[id]
         widget.state = state
         setImage(widget, 'knot_' .. state)
-        widget:setOpacity(1)
+        widget:setOpacity(filter and 0.2 or 1)
     end
 
     B.markHover()
+    if burning then
+        B.ensureTicker()
+    end
 end
 
 -- The way a click would turn on, lit while the mouse rests on a bonus or a
--- point (`ids`: its points), dim when he is short of points for it. Only
--- these points and threads are touched: a hover is no repaint of the board.
-function B.showWay(ids, enough)
+-- point (`ids`: its points), each point with its number, in the order they are
+-- walked: the price can be counted on the board. The ones he has no points for
+-- (past `left`) in orange. Only these points and threads are touched: a hover
+-- is no repaint of the board.
+local function inOrder(ids, set, plan)
+    local list, seen = {}, {}
+    local function add(id)
+        if set[id] and not seen[id] then
+            seen[id] = true
+            table.insert(list, id)
+        end
+    end
+    -- (from what he has on, outward; with nothing on, from the first point)
+    for _, id in ipairs(ids) do
+        for _, other in ipairs(board.knots[id].nbr) do
+            if plan[other] then
+                add(id)
+            end
+        end
+    end
+    if #list > 1 then
+        for i = 2, #list do
+            seen[list[i]] = nil
+        end
+        list = { list[1] }
+    end
+    if #list == 0 then
+        add(set[view.start] and view.start or ids[1])
+    end
+    -- (each one beside the last where there is one, so the numbers go round a
+    -- bonus and not from side to side)
+    local back = #list
+    while back > 0 do
+        local size = #list
+        for _, other in ipairs(board.knots[list[back]].nbr) do
+            if #list == size then
+                add(other)
+            end
+        end
+        back = #list > size and #list or back - 1
+    end
+    for _, id in ipairs(ids) do
+        add(id)
+    end
+    return list
+end
+
+local WAY_NUMBER = { 0, 10, 12 } -- the number's size at each zoom (0: none)
+
+-- (`gains`: the bonuses it turns on, lit as they will be)
+function B.showWay(ids, left, gains, target)
     B.hideWay()
     if not board or not ids or #ids == 0 then
         return
@@ -789,10 +951,60 @@ function B.showWay(ids, enough)
     local function light(widget, image)
         table.insert(way, { widget = widget, image = image.under })
         setImage(widget, image.lit)
-        widget:setOpacity(enough and 1 or 0.45)
+        widget:setOpacity(1)
     end
-    for _, id in ipairs(ids) do
-        light(knotW[id], { under = 'knot_' .. knotW[id].state, lit = 'knot_plan' })
+    for _, id in ipairs(gains or {}) do
+        local widget = cellW[id]
+        if widget and not widget.lit:isVisible() then
+            table.insert(way, { cell = widget, was = widget.icon:getOpacity(), whole = widget.opacity or 1 })
+            widget.lit:show()
+            widget.lit:setImageColor('#ffd98a')
+            widget.lit:setOpacity(0.5)
+            widget.icon:setOpacity(1)
+            setCellOpacity(widget, 1)
+        end
+    end
+    local size = WAY_NUMBER[zoom] or 0
+    for n, id in ipairs(inOrder(ids, set, plan)) do
+        local widget = knotW[id]
+        light(widget, { under = 'knot_' .. widget.state, lit = 'knot_plan' })
+        widget:setImageColor(n > left and '#ffa060' or '#ffffff')
+        -- (the way's price where it ends: the point, and how many)
+        if size > 0 and n == #ids then
+            local tag = newWidget(layers.knots, nil)
+            local label = g_ui.createWidget('UILabel', tag)
+            label:setPhantom(true)
+            label:setText(tostring(n))
+            label:setTTFFont('verdana-bold', size, 0, '#000000')
+            label:setColor(n > left and '#ffb27c' or '#ffffff')
+            local text = label:getTextSize()
+            local w, h = text.width + 9 + 14, text.height + 5
+            local coin = g_ui.createWidget('UIWidget', tag)
+            coin:setPhantom(true)
+            coin:setImageSource(IMG .. 'pic_point')
+            coin:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            coin:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+            coin:setMarginLeft(4)
+            coin:setSize({ width = 12, height = 12 })
+            -- (outside the bonus it turns on, clear of the corner)
+            local x, y = widget:getMarginLeft() + widget:getWidth() / 2, widget:getMarginTop() + widget:getHeight() / 2
+            local cell = target and board.cells[target]
+            if cell then
+                local cx, cy = toCanvasL(cell.lx, cell.ly)
+                local far = math.max(1, math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2))
+                x, y = x + (x - cx) / far * (w / 2 + 7), y + (y - cy) / far * (h / 2 + 8)
+            end
+            place(tag, x, y, w, h)
+            tag:setBackgroundColor('#14100d')
+            tag:setBorderWidth(1)
+            tag:setBorderColor(n > left and '#ffb27c' or '#ffffff')
+            label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            label:addAnchor(AnchorTop, 'parent', AnchorTop)
+            label:setMarginLeft(18)
+            label:setMarginTop(2)
+            label:setSize({ width = text.width + 1, height = text.height })
+            table.insert(way, { label = tag })
+        end
     end
     for edge, widget in pairs(edgeW) do
         local a, b = edge.a, edge.b
@@ -804,9 +1016,20 @@ end
 
 function B.hideWay()
     for _, each in ipairs(way) do
-        if not each.widget:isDestroyed() then
+        if each.label then
+            if not each.label:isDestroyed() then
+                each.label:destroy()
+            end
+        elseif each.cell then
+            if not each.cell:isDestroyed() then
+                each.cell.lit:hide()
+                each.cell.icon:setOpacity(each.was)
+                setCellOpacity(each.cell, each.whole)
+            end
+        elseif not each.widget:isDestroyed() then
             setImage(each.widget, each.image)
-            each.widget:setOpacity(1)
+            each.widget:setImageColor('#ffffff')
+            each.widget:setOpacity(view.filter and 0.2 or 1)
         end
     end
     way = {}
@@ -816,18 +1039,35 @@ end
 
 local hovered = {} -- { kind, id }
 
+-- a bonus lit from outside the board (its line in the panel), or nil
+local pointed
+function B.pointAt(id)
+    pointed = id
+    B.markHover()
+end
+
 function B.markHover()
     if not hoverCell then
         return
     end
     hoverCell:hide()
     hoverKnot:hide()
-    if hovered.kind == 'cell' and board.cells[hovered.id] then
-        local x, y, w, h = cellBox(board.cells[hovered.id])
+    lower()
+    local id = hovered.kind == 'cell' and hovered.id or not hovered.kind and pointed
+    if id and board.cells[id] then
+        local x, y, w, h = cellBox(board.cells[id])
         setBox(hoverCell, x, y, w, h)
-        hoverCell:setImageColor(cellW[hovered.id].color)
+        hoverCell:setImageColor(cellW[id].color)
         hoverCell:setOpacity(0.7)
         hoverCell:show()
+        local widget = cellW[id]
+        raised = { widget = widget, icon = widget.icon, was = widget.icon:getOpacity(), whole = widget.opacity or 1 }
+        widget.icon:setOpacity(1)
+        -- (a big one in its gold, as it will be)
+        if board.cells[id].kind == 'grande' then
+            widget.icon:setImageSource((B.faceOf(board.cells[id], zoom)))
+        end
+        setCellOpacity(widget, 1)
     elseif hovered.kind == 'knot' and knotW[hovered.id] then
         local widget = knotW[hovered.id]
         hoverKnot:setMarginLeft(widget:getMarginLeft())
@@ -984,7 +1224,6 @@ end
 -- One ticker for everything that moves (the planned knots breathing, the
 -- awakening), running only while there is something to move.
 local ticker
-local anims = {} -- { t0, ms, step(p) , done() }
 local breathing = false
 
 local function tick()
@@ -992,10 +1231,12 @@ local function tick()
     local alive = {}
     for _, anim in ipairs(anims) do
         local p = math.min(1, (now - anim.t0) / anim.ms)
-        if p >= 0 then
+        if p >= 0 and not anim.gone then
             anim.step(p)
         end
-        if p < 1 then
+        if anim.gone then
+            -- (ended by B.paint)
+        elseif p < 1 then
             table.insert(alive, anim)
         elseif anim.done then
             anim.done()
@@ -1022,7 +1263,21 @@ local function tick()
             end
         end
     end
-    if #anims == 0 and not breathing then
+    if burning then
+        local frame = math.floor(now / FLAME_MS) % FLAMES
+        local size = FLAME[zoom]
+        for id, fire in pairs(fireW) do
+            -- (each at its own moment of the loop)
+            local mine = (frame + id * 5) % FLAMES
+            if fire.frame ~= mine and fire.body:isVisible() then
+                fire.frame = mine
+                local clip = torect(string.format('%d %d %d %d', mine % FLAME_ROW * size[1], math.floor(mine / FLAME_ROW) * size[2], size[1], size[2]))
+                fire.body:setImageClip(clip)
+                fire.core:setImageClip(clip)
+            end
+        end
+    end
+    if #anims == 0 and not breathing and not burning then
         removeEvent(ticker)
         ticker = nil
     end
@@ -1033,6 +1288,7 @@ local function ensureTicker()
         ticker = cycleEvent(tick, 33)
     end
 end
+B.ensureTicker = ensureTicker
 
 function B.setBreathing(on)
     breathing = on and true or false
@@ -1044,23 +1300,251 @@ end
 function B.stopAnimations()
     removeEvent(ticker)
     ticker = nil
+    -- (what was under way ends now: nothing of it stays on the board)
+    local left = anims
     anims = {}
+    for _, anim in ipairs(left) do
+        if anim.done and not anim.gone then
+            anim.done()
+        end
+    end
     breathing = false
+    burning = false
+    removeEvent(ticker)
+    ticker = nil
 end
 
 local function ease(p)
     return 1 - (1 - p) * (1 - p) * (1 - p)
 end
 
+-- A Grande Mito turns on: the prize of the board (the owner, 2026-12-26). It
+-- falls on its stone from above; at the blow a flash, its rays, three rings
+-- and sparks in its own light, the board shakes, its name comes up large, and
+-- it burns from then on.
+local FALL, LAND_MS, SPARKS = 170, 2300, 26
+local function land(cellId, delay, more)
+    local cell, widget = board.cells[cellId], cellW[cellId]
+    landing[cellId] = true
+    B.paint()
+    local colour = widget.fire
+    local pale = '#fff2d0'
+    local made = {}
+    local function make(image, tint, class)
+        local piece = newWidget(layers.top, image, class)
+        if tint then
+            piece:setImageColor(tint)
+        end
+        piece:hide()
+        table.insert(made, piece)
+        return piece
+    end
+    local rays, blow = make(IMG .. 'burst', colour), make(IMG .. 'glow', pale)
+    local rings = { make(art('ring'), pale), make(art('ring'), colour), make(art('ring'), colour) }
+    -- (how many small ones came with it: its neighbours answer one by one)
+    more = more and more > 0 and B.moreOf and more or nil
+    local pops = {}
+    for _, other in ipairs(more and cell.nbr or {}) do
+        if board.cells[other] and #pops < more then
+            local path, w, h = B.faceOf(board.cells[other], zoom)
+            table.insert(pops, { ring = make(art('ring'), '#ffe9a8'), piece = make(path), cell = board.cells[other], w = w or 2 * R(), h = h or 2 * R() })
+        end
+    end
+    local falling = make((B.faceOf(cell, zoom)))
+    local sparks = {}
+    for i = 1, SPARKS do
+        local a = (i + math.random() * 0.8) / SPARKS * 2 * math.pi
+        local far = (1.4 + math.random() * 2.4)
+        sparks[i] = { piece = make(IMG .. 'spark', i % 3 == 0 and pale or colour), x = math.cos(a) * far, y = math.sin(a) * far * 0.8 - 0.5, size = math.random(8, 16), life = 0.45 + math.random() * 0.55 }
+    end
+    -- (a dark place for its words, over whatever is lit under them)
+    local shade = make()
+    shade:setBackgroundColor('#120e0b')
+    shade:setBorderWidth(1)
+    shade:setBorderColor('#d9b36a') -- (the gold of what is on)
+    local name = make(nil, nil, 'UILabel')
+    name:setTTFFont('verdana-bold', 26, 2, '#140c06')
+    name:setColor('#ffe9a8')
+    name:setText(B.cellName and B.cellName(cell) or '')
+    local text = name:getTextSize()
+    name:setSize({ width = text.width + 4, height = text.height })
+    local gain = make(nil, nil, 'UILabel')
+    gain:setTTFFont('verdana-bold', 13, 1, '#000000')
+    gain:setColor('#ffffff')
+    gain:setText(B.gainOf and B.gainOf(cell) or '')
+    gain:setSize(gain:getTextSize())
+    local with = make(nil, nil, 'UILabel')
+    with:setTTFFont('verdana-bold', 13, 1, '#000000')
+    with:setColor('#ffd45a')
+    with:setText(more and B.moreOf(more) or '')
+    with:setSize(with:getTextSize())
+    local under = more and 38 or 19
+    local told
+    local struck = false
+    local function finish()
+        for _, piece in ipairs(made) do
+            if not piece:isDestroyed() then
+                piece:destroy()
+            end
+        end
+        if canvas and struck then
+            canvas:setMarginLeft(offsetX)
+            canvas:setMarginTop(offsetY)
+        end
+        if landing[cellId] then
+            landing[cellId] = nil
+            if board and cellW[cellId] == widget then
+                B.paint()
+            end
+        end
+    end
+    table.insert(anims, {
+        cell = cellId, t0 = g_clock.millis() + (delay or 0), ms = LAND_MS,
+        step = function(p)
+            local ms = p * LAND_MS
+            local cx, cy = toCanvasL(cell.lx, cell.ly)
+            local r = R()
+            local _, w, h = B.faceOf(cell, zoom)
+            w, h = w or 2 * r, h or 2 * r
+            if ms < FALL then
+                local k = (ms / FALL) ^ 2
+                local s = 1.9 - 0.9 * k
+                falling:show()
+                falling:setOpacity(1)
+                widget.icon:setOpacity(0) -- (its picture is the one that falls)
+                place(falling, cx, cy - (1 - k) * r * 1.6, math.floor(w * s), math.floor(h * s))
+                return
+            end
+            if not struck then
+                struck = true
+                landing[cellId] = nil
+                B.paint()
+                widget.icon:setOpacity(1)
+                if MythosSound and MythosSound.play then
+                    MythosSound.play('win', 0.8)
+                end
+            end
+            local t = ms - FALL -- since the blow
+            -- it presses into its stone and comes back
+            -- (and stays over its rays)
+            falling:setVisible(t < 1250)
+            if t < 1250 then
+                local s = 1 + 0.16 * math.sin(math.min(1, t / 260) * math.pi * 2) * math.max(0, 1 - t / 260)
+                falling:setOpacity(1)
+                place(falling, cx, cy, math.floor(w * s), math.floor(h * s))
+            end
+            local shake = math.max(0, 1 - t / 340)
+            canvas:setMarginLeft(offsetX + math.floor(math.sin(t / 17) * 5 * shake + 0.5))
+            canvas:setMarginTop(offsetY + math.floor(math.cos(t / 13) * 6 * shake + 0.5))
+            local q = math.min(1, t / 420)
+            blow:setVisible(q < 1)
+            blow:setOpacity((1 - q) ^ 1.5)
+            place(blow, cx, cy, math.floor(r * (3 + ease(q))), math.floor(r * (3 + ease(q))))
+            -- (its six, one after the other, and their count)
+            for i, pop in ipairs(pops) do
+                local u = (t - 160 - i * 110) / 340
+                local up = u > 0 and u < 1
+                pop.piece:setVisible(up)
+                pop.ring:setVisible(up)
+                if up then
+                    local px, py = toCanvasL(pop.cell.lx, pop.cell.ly)
+                    local s = 1 + 0.42 * math.sin(math.pi * math.sqrt(u))
+                    place(pop.piece, px, py, math.floor(pop.w * s), math.floor(pop.h * s))
+                    pop.ring:setOpacity(1 - u * u)
+                    place(pop.ring, px, py, math.floor(2.36 * r * (0.9 + 0.25 * u)), math.floor(2.1 * r * (0.9 + 0.25 * u)))
+                end
+            end
+            q = math.min(1, t / 900)
+            rays:setVisible(q < 1)
+            rays:setOpacity(math.min(1, 1.3 * (1 - q)))
+            rays:setRotation(q * 34)
+            local size = math.floor(r * (4.5 + 5.5 * ease(q)))
+            place(rays, cx, cy, size, size)
+            for i, ring in ipairs(rings) do
+                local u = (t - (i - 1) * 110) / 620
+                ring:setVisible(u > 0 and u < 1)
+                if u > 0 and u < 1 then
+                    local s = 1 + 2.6 * ease(u)
+                    ring:setOpacity((1 - u) * (i == 1 and 0.55 or 0.9))
+                    place(ring, cx, cy, math.floor(2.36 * r * s), math.floor(2.1 * r * s))
+                end
+            end
+            for _, spark in ipairs(sparks) do
+                local u = t / (1100 * spark.life)
+                spark.piece:setVisible(u < 1)
+                if u < 1 then
+                    local e = ease(u)
+                    spark.piece:setOpacity(math.min(1, (1 - u) * 1.8))
+                    place(spark.piece, cx + spark.x * r * e, cy + spark.y * r * e + r * 1.1 * u * u, spark.size, spark.size)
+                end
+            end
+            -- its name, on the side of it with room, inside the view
+            -- (clear of its six neighbours)
+            local reach = r * 2.7
+            local below = cy + offsetY < reach + text.height + under + 12
+            local rise = 1 - ease(math.min(1, t / 240))
+            local x = math.max(8 - offsetX, math.min(viewport:getWidth() - text.width - 12 - offsetX, cx - text.width / 2))
+            name:show()
+            name:setOpacity(math.min(1, t / 120, math.max(0, (LAND_MS - FALL - t) / 380)))
+            local top = math.floor((below and cy + reach + 6 or math.max(math.min(cy - reach - text.height - under - 6, 12 - offsetY), cy - reach - text.height - under - 60)) + rise * 14 * (below and -1 or 1))
+            setBox(name, math.floor(x), top, text.width + 4, text.height)
+            -- and what it gives, under the name
+            local wide = gain:getWidth()
+            x = math.max(8 - offsetX, math.min(viewport:getWidth() - wide - 12 - offsetX, cx - wide / 2))
+            gain:show()
+            gain:setOpacity(math.min(1, math.max(0, t - 160) / 160, math.max(0, (LAND_MS - FALL - t) / 380)))
+            setBox(gain, math.floor(x), top + text.height + 1, wide, gain:getHeight())
+            local broad = math.max(wide, text.width)
+            shade:show()
+            shade:setOpacity(name:getOpacity())
+            broad = math.max(broad, with:getWidth())
+            local left = math.floor(math.max(6 - offsetX, math.min(viewport:getWidth() - broad - 34 - offsetX, cx - broad / 2 - 14)))
+            setBox(shade, left, top - 5, broad + 28, text.height + under + 12)
+            if more then
+                with:show()
+                with:setOpacity(gain:getOpacity())
+                local count = math.max(1, math.min(more, math.floor((t - 160) / 110)))
+                if count ~= told then
+                    told = count
+                    with:setText(B.moreOf(count))
+                    with:setSize(with:getTextSize())
+                end
+                setBox(with, math.floor(left + (broad + 28 - with:getWidth()) / 2), top + text.height + 20, with:getWidth(), with:getHeight())
+            end
+        end,
+        done = finish,
+    })
+    ensureTicker()
+end
+
 -- The moment a ring closes: the cell awakens. A calm second: the halo
 -- swells from nothing past its size and settles, the light fills the stone,
 -- one line of light leaves the ring outward and fades, the icon comes up.
-function B.awaken(cellId, delay)
+-- (`more`: what a big one says of the ones that came on with it)
+function B.awaken(cellId, delay, more)
     local widget, glow, ring = cellW[cellId], glowW[cellId], ringW[cellId]
     if not widget or not canvas then
         return
     end
     local cell = board.cells[cellId]
+    if cell.kind == 'grande' then
+        return land(cellId, delay, more)
+    end
+    -- the jewels it lights on the big ones beside it: with its own light, and
+    -- a tick each when one of them is about to fall
+    waking[cellId] = true
+    local function jewels(on)
+        for _, other in ipairs(cell.nbr) do
+            local big = cellW[other]
+            if big and big.petals and big.petals[cellId] and not (on and fireW[other].body:isVisible()) then
+                big.petals[cellId]:setVisible(on and (view.awakePlan or {})[cellId] and true or false)
+                if on and landing[other] and MythosSound and MythosSound.play then
+                    MythosSound.play('tick', 0.5)
+                end
+            end
+        end
+    end
+    jewels(false)
     local cx, cy = toCanvasL(cell.lx, cell.ly)
     local size = widget.glowSize or 60
     local _, _, w, h = cellBox(cell)
@@ -1071,9 +1555,13 @@ function B.awaken(cellId, delay)
     local t0 = g_clock.millis() + (delay or 0)
     local glowOn = widget.glowing
     table.insert(anims, {
-        t0 = t0, ms = 1100,
+        cell = cellId, t0 = t0, ms = 1100,
         step = function(p)
             local e = ease(p)
+            if waking[cellId] then
+                waking[cellId] = nil
+                jewels(true)
+            end
             -- the halo: 0 -> 1.25 -> 1
             local s = p < 0.55 and (e * 1.25 / ease(0.55)) or (1.25 - 0.25 * ((p - 0.55) / 0.45))
             s = math.max(0.05, s)
@@ -1091,6 +1579,7 @@ function B.awaken(cellId, delay)
             pulse:setOpacity(math.max(0, 0.9 - p))
         end,
         done = function()
+            waking[cellId] = nil
             place(glow, cx, cy, size, size)
             glow:setOpacity(0.32)
             widget.lit:setOpacity(1)

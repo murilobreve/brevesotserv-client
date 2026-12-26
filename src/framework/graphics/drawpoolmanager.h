@@ -58,6 +58,11 @@ public:
     void releaseFrameBuffer(const Rect& dest) const { getCurrentPool()->releaseFrameBuffer(dest); };
     void releaseFrameBuffer(const Rect& dest, uint8_t flipDirection) const { getCurrentPool()->releaseFrameBuffer(dest, flipDirection); };
 
+    // A picture `size` px wide shown in `dest`. Sharp: drawn a whole number of times larger first, so its
+    // pixels stay square and hard, and only then brought to the size of `dest`; otherwise what is larger than
+    // the picture is blurred. `draw` gets that number of times: it multiplies every position by it.
+    void drawToSize(int size, const Rect& dest, bool sharp, const std::function<void(int times)>& draw, uint8_t flipDirection = 0) const;
+
     void setOpacity(const float opacity, const bool onlyOnce = false) const { getCurrentPool()->setOpacity(opacity, onlyOnce); }
     void setClipRect(const Rect& clipRect, const bool onlyOnce = false) const { getCurrentPool()->setClipRect(clipRect, onlyOnce); }
     void setBlendEquation(const BlendEquation equation, const bool onlyOnce = false) const { getCurrentPool()->setBlendEquation(equation, onlyOnce); }

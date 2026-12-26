@@ -1131,6 +1131,8 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIItem>("isItemVisible", &UIItem::isItemVisible);
     g_lua.bindClassMemberFunction<UIItem>("setFlipDirection", &UIItem::setFlipDirection);
     g_lua.bindClassMemberFunction<UIItem>("getFlipDirection", &UIItem::getFlipDirection);
+    g_lua.bindClassMemberFunction<UIItem>("setSharp", &UIItem::setSharp);
+    g_lua.bindClassMemberFunction<UIItem>("isSharp", &UIItem::isSharp);
 
     g_lua.registerClass<UIEffect, UIWidget>();
     g_lua.bindClassStaticFunction<UIEffect>("create", [] { return std::make_shared<UIEffect>(); });
@@ -1143,6 +1145,8 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIEffect>("getEffect", &UIEffect::getEffect);
     g_lua.bindClassMemberFunction<UIEffect>("isVirtual", &UIEffect::isVirtual);
     g_lua.bindClassMemberFunction<UIEffect>("isEffectVisible", &UIEffect::isEffectVisible);
+    g_lua.bindClassMemberFunction<UIEffect>("setSharp", &UIEffect::setSharp);
+    g_lua.bindClassMemberFunction<UIEffect>("isSharp", &UIEffect::isSharp);
 
     g_lua.registerClass<UIMissile, UIWidget>();
     g_lua.bindClassStaticFunction<UIMissile>("create", [] { return std::make_shared<UIMissile>(); });
@@ -1157,6 +1161,8 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIMissile>("isMissileVisible", &UIMissile::isMissileVisible);
     g_lua.bindClassMemberFunction<UIMissile>("setDirection", &UIMissile::setDirection);
     g_lua.bindClassMemberFunction<UIMissile>("getDirection", &UIMissile::getDirection);
+    g_lua.bindClassMemberFunction<UIMissile>("setSharp", &UIMissile::setSharp);
+    g_lua.bindClassMemberFunction<UIMissile>("isSharp", &UIMissile::isSharp);
 
     g_lua.registerClass<UISprite, UIWidget>();
     g_lua.bindClassStaticFunction<UISprite>("create", [] { return std::make_shared<UISprite>(); });
@@ -1178,6 +1184,8 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UICreature>("setDirection", &UICreature::setDirection);
     g_lua.bindClassMemberFunction<UICreature>("setCenter", &UICreature::setCenter);
     g_lua.bindClassMemberFunction<UICreature>("isCentered", &UICreature::isCentered);
+    g_lua.bindClassMemberFunction<UICreature>("setSharp", &UICreature::setSharp);
+    g_lua.bindClassMemberFunction<UICreature>("isSharp", &UICreature::isSharp);
 
     g_lua.registerClass<UIMap, UIWidget>();
     g_lua.bindClassStaticFunction<UIMap>("create", [] { return std::make_shared<UIMap>(); });
