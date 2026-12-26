@@ -120,6 +120,11 @@ function PatchNotes.attach(window, accountName)
     end)
 end
 
+-- the newest update note, nil before the site answers (game_updatenotes)
+function PatchNotes.getUpdate()
+    return notes and notes.update
+end
+
 function PatchNotes.open()
     if not notes then
         return

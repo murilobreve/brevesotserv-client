@@ -508,13 +508,17 @@ function getExpandedSplitterMargin()
     return expandedSplitterMargin
 end
 
-function applyChatSize()
+-- `shrink`: the option's new value, from its own action (the old one is still stored then)
+function applyChatSize(shrink)
+    if shrink == nil then
+        shrink = modules.client_options.getOption('hideChatWhenOff')
+    end
     local splitter = modules.game_interface and modules.game_interface.getBottomSplitter()
     if not splitter or not consolePanel or not consoleTextEdit then
         return
     end
     local hide = g_game.isOnline() and not isChatEnabled()
-        and modules.client_options.getOption('hideChatWhenOff')
+        and shrink
         and modules.game_interface.currentViewMode ~= 2
     if hide and not expandedSplitterMargin then
         local extra = consolePanel:getHeight() - COLLAPSED_CONSOLE_HEIGHT
@@ -526,6 +530,18 @@ function applyChatSize()
         splitter:setMarginBottom(expandedSplitterMargin)
         expandedSplitterMargin = nil
     end
+end
+
+-- Pulled open with the chat off: the player reads it that way, so it stops
+-- shrinking (the option "Shrink the chat when it is off" goes off) and keeps
+-- the height he gave it. Before, the next line sent shrank it again.
+function onChatPulled()
+    if not expandedSplitterMargin or not consolePanel or consolePanel:getHeight() < COLLAPSED_CONSOLE_HEIGHT + 24 then
+        return
+    end
+    expandedSplitterMargin = nil
+    modules.client_options.setOption('hideChatWhenOff', false)
+    modules.game_textmessage.displayGameMessage(tr('The chat stays open with typing off. To shrink it again: Options.'))
 end
 
 function consoleController:onTerminate()

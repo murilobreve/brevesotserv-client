@@ -160,10 +160,11 @@ local function defaults(player)
     -- A rule's `hp` is the health the target must still have (0: any).
     -- `safeOn`/`safeHp`: no attack spell or rune with the character's own
     -- health under it. `pick`: which monster the auto attack takes
-    -- (CASTER_PICKS). Off until the player turns it on
+    -- (CASTER_PICKS). `keysFirst`: an attack spell or rune of the player's own
+    -- keys goes before the caster's. Off until the player turns it on
     config.caster = {
         on = false, noPlayers = true, runesFirst = false, autoAttack = false, pick = 'near',
-        safeOn = false, safeHp = 40, current = 1, presets = {},
+        safeOn = false, safeHp = 40, keysFirst = true, current = 1, presets = {},
     }
     for p = 1, CASTER_PRESETS do
         local preset = { name = 'Preset ' .. p, spells = {}, runes = {} }
@@ -1143,6 +1144,8 @@ fillCaster = function()
     bindCheck(head.noPlayers, caster, 'noPlayers')
     bindCheck(head.runesFirst, caster, 'runesFirst')
     bindCheck(head.autoAttack, caster, 'autoAttack')
+    bindCheck(head.keysFirst, caster, 'keysFirst')
+    head.keysFirst:setTooltip(tr('Press the key of an attack spell or rune: the auto cast waits and yours goes out as soon as it can.'))
     head.autoAttack:setTooltip(tr('With no monster being attacked, attack one on screen that can be reached'))
     head.pick.onOptionChange = nil
     head.pick:clearOptions()
@@ -1358,6 +1361,12 @@ local function say(message)
     if modules.game_textmessage then
         modules.game_textmessage.displayStatusMessage(message)
     end
+end
+
+-- the action bar and the hotkeys ask here before an attack spell or a rune:
+-- true when the bot keeps it to send as soon as it can (HealEngine.ownKey)
+function ownKey(words, runeId, send)
+    return cfg ~= nil and HealEngine.ownKey(words, runeId, send)
 end
 
 function setRunning(value, keep)

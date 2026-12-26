@@ -1,0 +1,102 @@
+// the card over the map: the HUD kit's box (data/styles/60-hud.otui) with a gold edge
+UpdateNoteCard < HudCard
+  id: updateNoteCard
+  size: 272 104
+  margin: 8 8 0 0
+  border-width: 1
+  border-color: #f8d590
+
+  HudPicture
+    id: picture
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  HudTitle
+    id: title
+    anchors.top: parent.top
+    anchors.left: picture.right
+    margin-left: 8
+    color: #ffeec4
+
+  HudText
+    id: text
+    anchors.top: title.bottom
+    anchors.left: title.left
+    anchors.right: parent.right
+    anchors.bottom: go.top
+    margin-top: 2
+    margin-bottom: 4
+    color: #dfdfdf
+
+  HudButton
+    id: go
+    !text: tr('See what changed')
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    color: #ffeec4
+
+  HudQuiet
+    id: close
+    text: x
+    size: 24 20
+    text-auto-resize: false
+    padding: 0
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin: -6 -6 0 0
+    !tooltip: tr('Close')
+
+UpdateNoteHead < Label
+  font: verdana-11px-rounded
+  color: #ffeec4
+  height: 16
+  margin-top: 8
+  margin-bottom: 2
+
+UpdateNoteLine < Label
+  font: verdana-11px-antialised
+  color: #dfdfdf
+  text-wrap: true
+  text-auto-resize: true
+  margin-top: 5
+
+UpdateNoteBy < Label
+  font: verdana-11px-antialised
+  color: #d9b56a
+  height: 14
+  margin-left: 12
+
+UpdateNotesWindow < MythosWindow
+  id: updateNotesWindow
+  size: 480 440
+  @onEscape: modules.game_updatenotes.hide()
+
+  ScrollablePanel
+    id: notes
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: notesScroll.left
+    anchors.bottom: closeButton.top
+    margin-bottom: 10
+    margin-right: 4
+    vertical-scrollbar: notesScroll
+    padding: 0 8 8 4
+    layout:
+      type: verticalBox
+
+  MythosScrollBar
+    id: notesScroll
+    anchors.top: parent.top
+    anchors.bottom: closeButton.top
+    anchors.right: parent.right
+    margin-bottom: 10
+    step: 24
+    pixels-scroll: true
+
+  MythosKitButton28
+    id: closeButton
+    !text: tr('Close')
+    size: 110 28
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_updatenotes.hide()

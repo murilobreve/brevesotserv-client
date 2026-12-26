@@ -1,0 +1,9 @@
+Module
+  name: game_updatenotes
+  description: Update notes - a card over the map with the last update, until the player closes it
+  author: Mythos
+  website: https://mythosot.com.br
+  sandboxed: true
+  scripts: [ updatenotes ]
+  @onLoad: init()
+  @onUnload: terminate()

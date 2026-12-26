@@ -463,7 +463,9 @@ function onExecuteAction(button, isPress)
         end
 
         if action == UseTypes["UseAtCursorPosition"] then
-            use_item_at_cursor_position(button)
+            modules.game_hotkeys.sendBeforeBot(nil, button.item:getItemId(), function()
+                use_item_at_cursor_position(button)
+            end)
         end
 
         if action == UseTypes["UseOnTarget"] then
@@ -471,17 +473,28 @@ function onExecuteAction(button, isPress)
             if not attackingCreature then
                 modules.game_interface.startUseWith(button.item:getItem(), button.item:getItemSubType() or -1)
             else
-                g_game.useWith(button.item:getItem(), attackingCreature, button.item:getItemSubType() or -1)
+                local item, subType = button.item:getItem(), button.item:getItemSubType() or -1
+                modules.game_hotkeys.sendBeforeBot(nil, button.item:getItemId(), function()
+                    local target = g_game.getAttackingCreature()
+                    if target then
+                        g_game.useWith(item, target, subType)
+                    end
+                end)
             end
         end
     end
 
     if action == UseTypes["chatText"] and button.cache.sendAutomatic then
+        local param = button.cache.param
         if button.cache.isSpell then
             spellGroupPressed[tostring(button.cache.primaryGroup)] = true
-            g_game.talk(button.cache.param)
+            modules.game_hotkeys.sendBeforeBot(param, nil, function()
+                g_game.talk(param)
+            end)
         else
-            modules.game_console.sendMessage(button.cache.param)
+            modules.game_hotkeys.sendBeforeBot(param, nil, function()
+                modules.game_console.sendMessage(param)
+            end)
         end
 
         modules.game_console.getConsole():setText('')
