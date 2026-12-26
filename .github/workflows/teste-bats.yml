@@ -1,0 +1,23 @@
+# Only a check, on a test branch: do the owner's .bat files run on Windows?
+# Nothing is published and no real server is called.
+name: Teste dos bats
+
+on:
+  push:
+    branches: ["claude/teste-bats-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  bats:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: teste-bats
+      - name: Run
+        shell: powershell
+        run: .\teste-bats\rodar.ps1
