@@ -343,15 +343,39 @@
         if (logTail.length > 300) logTail.splice(0, logTail.length - 300);
         // closing by itself: what its threads complain of from here on is
         // the game being put away, not a crash
-        if (/Exiting application/i.test(text)) window.mythosExited = true;
+        if (/Exiting application/i.test(text)) {
+          window.mythosExited = true;
+          inTab(ENTERED, null);
+        }
         // what the game says about its memory once a minute
         var memory = text.indexOf("[memory] ");
         if (memory >= 0 && /^\d+ MB of/.test(text.slice(memory + 9))) lastMemoryLine = text.slice(memory + 9, memory + 200);
+      }
+      // notes that stay with this tab when the page is loaded again
+      var ENTERED = "mythos-entered"; // the player had opened the game here
+      var TAB_SESSION = "mythos-tab"; // which session (its start) was in this tab
+      function inTab(name, value) {
+        try {
+          if (value === undefined) return sessionStorage.getItem(name) || "";
+          if (value === null) sessionStorage.removeItem(name);
+          else sessionStorage.setItem(name, value);
+        } catch (e) {}
+        return "";
+      }
+      // a phone or a tablet, also one whose browser says it is a computer (an
+      // iPad always does, the others with "desktop site" on)
+      function onPhone() {
+        return (
+          /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+          (navigator.maxTouchPoints > 1 && /^(Mac|Linux (arm|aarch))/i.test(navigator.platform || ""))
+        );
       }
       // (not "crashReport": Chrome has a window.crashReport of its own now,
       // which a var cannot replace, and the report went out empty)
       var crashText = "";
       var pageOpened = Date.now();
+      var gameMemory = 0; // MB, once it was given (askForMemory)
+      var memoryRefused = [];
       // the computer and how long the page has been open, for the reports
       function machineLine() {
         return (
@@ -359,7 +383,10 @@
           (navigator.deviceMemory ? navigator.deviceMemory + " GB de memoria (ou mais)" : "memoria desconhecida") +
           ", " +
           (navigator.hardwareConcurrency || "?") +
-          " nucleos"
+          " nucleos, " +
+          (gameMemory || "?") +
+          " MB para o jogo" +
+          (memoryRefused.length ? " (recusou " + memoryRefused.join(", ") + ")" : "")
         );
       }
       function buildCrashReport(error) {
@@ -423,7 +450,9 @@
       // browser, renewed every few seconds, and takes it away when the page
       // is closed, reloaded or stops with a reported error. A note still
       // there on the next visit is a session that ended without warning: it
-      // is reported then, with what the game last said about its memory.
+      // is reported then, with what the game last said, and how it ended as far
+      // as a page can know: a game that died in front of the player is a crash,
+      // a tab the browser closed in the background is not.
       var SESSION_NOTE = "mythos-session";
       var sessionTimer = null;
       // a second tab of the game asks here whether the note is of a game
@@ -441,14 +470,21 @@
               started: started,
               seen: Date.now(),
               hidden: document.hidden,
+              playing: inWorld(),
               build: window.mythosBuild || "",
               memory: lastMemoryLine,
+              log: logTail.slice(-12),
             })
           );
         } catch (e) {}
       }
+      // a character is in the world (browserpackage.cpp)
+      function inWorld() {
+        return !!(files && files.playing);
+      }
       function beginSession() {
         var started = Date.now();
+        inTab(TAB_SESSION, started);
         writeSession(started);
         if (sessionChannel) {
           sessionChannel.addEventListener("message", function (ev) {
@@ -485,6 +521,8 @@
           box.style.top = slow.hidden ? "" : slow.getBoundingClientRect().bottom + 8 + "px";
         }
         if (!note || !note.started || !note.seen) return;
+        var sameTab = inTab(TAB_SESSION) === String(note.started);
+        var away = Math.round((Date.now() - note.seen) / 60000);
         var report = function () {
           try {
             localStorage.removeItem(SESSION_NOTE);
@@ -492,7 +530,7 @@
           var minutes = Math.round((note.seen - note.started) / 60000);
           // a phone closes the page of an app left in the background, or
           // swiped away, without telling the page: that is no crash
-          if (note.hidden && !discarded && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) return;
+          if (note.hidden && !discarded && onPhone()) return;
           sendReport(
             [
               "Mythos, jogo no navegador",
@@ -505,9 +543,17 @@
               "erro: " +
                 (discarded
                   ? "o navegador descartou a aba em segundo plano para economizar memoria (Memory Saver)"
-                  : "a sessao anterior terminou sem aviso (aba morta pelo navegador, falta de memoria, ou o navegador ou o computador pararam)"),
+                  : !note.hidden && (sameTab || away < 10)
+                  ? "o jogo morreu aberto na tela (falta de memoria ou falha do navegador)"
+                  : "a sessao anterior terminou sem aviso (o navegador ou o computador foi fechado, ou a aba morreu em segundo plano)"),
+              "estado: " + (note.playing ? "jogando" : "fora do mundo (login ou lista de personagens)"),
+              "voltou: " + away + " min depois, " + (sameTab ? "na mesma aba" : "em outra aba"),
               "memoria do jogo: " + (note.memory || "?"),
-            ].join("\n"),
+              "",
+              "--- ultimas linhas do jogo ---",
+            ]
+              .concat(note.log || [])
+              .join("\n"),
             note.build
           );
         };
@@ -566,6 +612,18 @@
       }
       setInterval(lookForNewer, 300000);
       document.addEventListener("visibilitychange", lookForNewer);
+      // The title says that the character is still in the world while the tab is
+      // in the background. It also keeps the game open: to save memory, Chrome
+      // and Edge close background tabs where nothing goes on, and one that
+      // changes its title is not one of them.
+      var title = document.title;
+      document.addEventListener("visibilitychange", function () {
+        document.title = title;
+        if (!document.hidden || !inWorld()) return;
+        setTimeout(function () {
+          if (document.hidden && !window.mythosStopped) document.title = title + " (em jogo)";
+        }, 1500);
+      });
       function reportRuntimeError(prefix, error) {
         const payload = [prefix, error]
           .flat()
@@ -612,12 +670,11 @@
         if (prefix === "unhandledrejection" && (files ? shown : document.getElementById("splash").classList.contains("ready"))) return;
         window.mythosStopped = true;
         if (unsupported) return;
-        // the 2 GB the game asks for at once: a phone, or a computer with
-        // little memory left, may refuse them, and trying again right away
-        // gives the same answer
-        if (!shown && /Memory@\[native code\]|WebAssembly\.Memory|could not allocate memory|out of memory/i.test(payload)) {
+        // no size of memory was given (askForMemory), or none was left to open
+        // the game's code
+        if (!shown && /^memory:|Memory@\[native code\]|WebAssembly\.Memory|could not allocate memory|out of memory/i.test(payload)) {
           document.getElementById("crash-text").innerHTML =
-            "O navegador n&atilde;o conseguiu separar a mem&oacute;ria que o jogo precisa (2 GB). " +
+            "O navegador n&atilde;o conseguiu separar a mem&oacute;ria que o jogo precisa. " +
             "Feche as outras abas e programas e abra o jogo de novo. " +
             "Em celulares e tablets isso pode n&atilde;o ser suficiente: jogue por um computador.";
         }
@@ -653,6 +710,16 @@
         setTimeout(again, 2000);
         return true;
       }
+      // (its first file is a tag of this page: when it did not arrive, the page
+      // stayed on "Pronto!" with a button that opened nothing)
+      window.addEventListener(
+        "error",
+        function (ev) {
+          if (!ev.target || ev.target.tagName !== "SCRIPT" || !/otclient\.js/.test(ev.target.src)) return;
+          if (!codeLost()) reportRuntimeError("download", "otclient.js did not arrive");
+        },
+        true
+      );
       function showStatus(html, percent) {
         document.getElementById("status").innerHTML = html;
         if (percent !== undefined) document.getElementById("progress").style.width = percent + "%";
@@ -828,6 +895,7 @@
       function startGame() {
         if (entered) return;
         entered = true;
+        inTab(ENTERED, 1);
         if (!files || shown) {
           leaveSplash();
         } else {
@@ -967,6 +1035,12 @@
         })(),
         onAbort: function (reason) {
           if (files && /fetching of the wasm failed/.test(reason) && codeLost()) return;
+          // it was too little: the next visit asks for more
+          if (reason === "OOM") {
+            try {
+              localStorage.setItem("mythos-memory", gameMemory);
+            } catch (e) {}
+          }
           reportRuntimeError("abort", reason || "unknown reason");
         },
         setStatus: function (text) {
@@ -991,6 +1065,55 @@
           if (!files && !document.getElementById("splash").classList.contains("ready")) showStatus("Preparando...");
         },
       };
+      // The game's memory is given whole when it opens and never grows
+      // (src/CMakeLists.txt). One size for all, 2000 MB, was refused by phones
+      // and by computers with little to spare (Windows sets all of it aside at
+      // once), and the game did not open there. The longest sessions used less
+      // than 1000 MB, and with a smaller memory the game keeps fewer pictures
+      // open. So the page asks for what suits the device, and for less when that
+      // is refused.
+      function askForMemory() {
+        var gb = navigator.deviceMemory; // only Chrome and Edge tell
+        var most = onPhone() || gb <= 4 ? 1024 : gb <= 8 ? 1536 : 2000;
+        try {
+          if (Number(localStorage.getItem("mythos-memory")) >= most) most = 2000;
+        } catch (e) {}
+        memoryRefused = [];
+        gameMemory =
+          [2000, 1536, 1280, 1024, 768, 512].find(function (mb) {
+            if (mb > most) return false;
+            try {
+              Module.wasmMemory = new WebAssembly.Memory({ initial: mb * 16, maximum: mb * 16, shared: true });
+              return true;
+            } catch (e) {
+              memoryRefused.push(mb);
+              return false;
+            }
+          }) || 0;
+        return gameMemory;
+      }
+      // All refused: the memory of the page that was here before (a reload) is
+      // given back a little later, mainly on phones. The game's script waits
+      // for it in a <template>, where nothing runs.
+      function waitForMemory() {
+        document.write('<template id="held">');
+        showStatus("O navegador ainda n&atilde;o liberou a mem&oacute;ria que o jogo precisa. Tentando de novo...");
+        var tries = 0;
+        var timer = setInterval(function () {
+          if (askForMemory()) {
+            clearInterval(timer);
+            var script = document.createElement("script");
+            script.src = document.getElementById("held").content.querySelector("script").getAttribute("src");
+            document.body.appendChild(script);
+            showStatus("Abrindo o jogo...");
+            if (files && files.started) files.onstarted();
+          } else if (++tries >= 20) {
+            clearInterval(timer);
+            reportRuntimeError("memory", "refused " + memoryRefused.join(", ") + " MB");
+          }
+        }, 1500);
+      }
+      if (!unsupported && !askForMemory()) waitForMemory();
       if (unsupported) {
         Module.setStatus = function () {};
         Module.monitorRunDependencies = function () {};
@@ -1002,16 +1125,29 @@
         );
       }
       if (files) {
+        // nothing else is being said on the first screen
+        var opening = function () {
+          return !unsupported && !window.mythosStopped && !codeLost.waiting && gameMemory;
+        };
         files.onprogress = function (part) {
-          if (!files.started && !unsupported) showStatus("Baixando o jogo: " + Math.floor(100 * part) + "%", 100 * part);
+          if (!files.started && opening()) showStatus("Baixando o jogo: " + Math.floor(100 * part) + "%", 100 * part);
         };
         files.onstarted = function () {
-          if (unsupported || window.mythosStopped || entered || codeLost.waiting) return;
+          if (entered || !opening()) return;
           showStatus("Pronto!", 100);
           document.getElementById("splash").classList.add("ready");
+          // the game was open in this tab: the browser closed it to save memory,
+          // it stopped, or the player loaded the page again. Straight to the
+          // login (the sound waits for a click or a key).
+          if (inTab(ENTERED)) {
+            ["pointerdown", "keydown"].forEach(function (type) {
+              window.addEventListener(type, wakeSound, { once: true, capture: true });
+            });
+            startGame();
+          }
         };
         files.ontrouble = function (what) {
-          if (unsupported || window.mythosStopped || files.started) return;
+          if (files.started || !opening()) return;
           if (what === "offline") showStatus("Sem internet. O download continua de onde parou quando ela voltar.");
           else if (what) showStatus("O site n&atilde;o respondeu. Tentando de novo...");
         };
@@ -1038,16 +1174,46 @@
         }
         reportRuntimeError("window.onerror", error || message);
       };
+      function canDraw() {
+        try {
+          var gl = document.createElement("canvas").getContext("webgl2");
+          if (!gl || gl.isContextLost()) return false;
+          var lose = gl.getExtension("WEBGL_lose_context");
+          if (lose) lose.loseContext();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
       // The browser took the graphics context away (the game notices and
       // calls this, browserwindow.cpp): nothing is drawn any more, and only
-      // loading the game again brings the picture back.
+      // loading the game again brings the picture back. The page does it by
+      // itself, once the browser gives a context again (after the video driver
+      // stopped, Chrome refuses them for a while), but not over and over.
       window.mythosContextLost = function () {
         if (window.mythosStopped || window.mythosLeaving) return;
+        var losses = [];
+        try {
+          losses = JSON.parse(inTab("mythos-losses") || "[]").filter(function (when) {
+            return Date.now() - when < 600000;
+          });
+        } catch (e) {}
+        var again = losses.length < 3;
+        inTab("mythos-losses", JSON.stringify(losses.concat(Date.now())));
         document.getElementById("crash-text").innerHTML =
           "O navegador perdeu o acesso &agrave; placa de v&iacute;deo e o jogo n&atilde;o consegue mais desenhar " +
           "(o driver de v&iacute;deo reiniciou, a mem&oacute;ria de v&iacute;deo acabou ou o computador voltou da suspens&atilde;o). " +
-          "Recarregue a p&aacute;gina (F5) para voltar a jogar.";
+          (again
+            ? "O jogo abre de novo sozinho em instantes, na tela de entrada."
+            : "Isso se repetiu v&aacute;rias vezes: feche outras abas e programas pesados e recarregue a p&aacute;gina (F5) para voltar a jogar.");
         reportRuntimeError("webglcontextlost", "the browser took the WebGL context away");
+        if (!again) return;
+        var timer = setInterval(function () {
+          if (document.hidden || !canDraw()) return;
+          clearInterval(timer);
+          window.mythosLeaving = true;
+          location.reload();
+        }, 5000);
       };
       reportLastSession();
       window.addEventListener("unhandledrejection", function (event) {
