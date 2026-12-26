@@ -29,8 +29,11 @@
 #include <framework/core/configmanager.h>
 #include <framework/core/logger.h>
 #include <framework/core/resourcemanager.h>
+#include <framework/graphics/contextloss.h>
 #include <framework/util/crypt.h>
 #include "framework/core/graphicalapplication.h"
+
+#include <emscripten/em_js.h>
 
 BrowserWindow& g_browserWindow = (BrowserWindow&)g_window;
 
@@ -167,8 +170,10 @@ void BrowserWindow::terminate() {
     emscripten_set_touchend_callback("#canvas", this, EM_TRUE, nullptr);
     emscripten_set_touchstart_callback("#canvas", this, EM_TRUE, nullptr);
     emscripten_set_touchmove_callback("#canvas", this, EM_TRUE, nullptr);
-    EMSCRIPTEN_WEBGL_CONTEXT_HANDLE ctx = emscripten_webgl_get_current_context();
-    emscripten_webgl_destroy_context(ctx);
+    if (!SoftGL::on) {
+        EMSCRIPTEN_WEBGL_CONTEXT_HANDLE ctx = emscripten_webgl_get_current_context();
+        emscripten_webgl_destroy_context(ctx);
+    }
 
     m_visible = false;
     m_running = false;
@@ -180,6 +185,15 @@ void BrowserWindow::internalInitGL() {
     m_size = Size(int(w), int(h));
     emscripten_set_canvas_element_size("#canvas", int(w), int(h));
 
+    // the page looked at the browser's video card and at what the player chose (shell.html)
+    // clang-format off
+    const int light = MAIN_THREAD_EM_ASM_INT({
+        return (window.mythosLight ? 4 : 0) + (window.mythosLightChoice || 0);
+    });
+    // clang-format on
+    m_lightModeChoice = light & 3;
+    if (light & 4 && internalInitSoft())
+        return;
 
     EmscriptenWebGLContextAttributes attr;
     emscripten_webgl_init_context_attributes(&attr);
@@ -192,6 +206,8 @@ void BrowserWindow::internalInitGL() {
     // can still refuse this one: without it the first GL call stopped the game
     // with an error nobody understood. The page says it, and nothing goes on.
     if (ctx <= 0 || emscripten_webgl_make_context_current(ctx) != EMSCRIPTEN_RESULT_SUCCESS) {
+        if (internalInitSoft())
+            return;
         // clang-format off
         MAIN_THREAD_EM_ASM({
             if (window.mythosNoGraphics) window.mythosNoGraphics();
@@ -200,7 +216,35 @@ void BrowserWindow::internalInitGL() {
         emscripten_exit_with_live_runtime();
     }
 
+    ContextLoss::init();
     glViewport(0, 0, int(w), int(h));
+}
+
+// (what the pieces of JavaScript below use of emscripten's own)
+EM_JS_DEPS(mythosLightMode, "$findCanvasEventTarget");
+
+bool BrowserWindow::internalInitSoft() {
+    // this thread has the canvas (OFFSCREENCANVAS_SUPPORT); if WebGL took it, there is no other context
+    // clang-format off
+    const int got = EM_ASM_INT({
+        var canvas = findCanvasEventTarget("#canvas");
+        var context = null;
+        try {
+            // (kept in memory, where it is made: no round trip for a card that is not there)
+            context = canvas.offscreenCanvas.getContext("2d", ({ alpha: false, willReadFrequently: true }));
+        } catch (e) {}
+        if (!context) return 0;
+        Module["mythosPaper"] = ({ context: context });
+        return 1;
+    });
+    // clang-format on
+    if (!got)
+        return false;
+
+    SoftGL::on = true;
+    SoftGL::resize(m_size.width(), m_size.height());
+    glViewport(0, 0, m_size.width(), m_size.height());
+    return true;
 }
 
 void BrowserWindow::poll() {
@@ -213,7 +257,12 @@ void BrowserWindow::poll() {
         EmscriptenVisibilityChangeEvent visibility;
         m_visible = emscripten_get_visibility_status(&visibility) != EMSCRIPTEN_RESULT_SUCCESS || !visibility.hidden;
 
-        emscripten_set_mouseup_callback("#canvas", this, EM_TRUE, ([](int eventType, const EmscriptenMouseEvent* event, void* userData) -> EM_BOOL {
+        // clang-format off
+        m_mac = MAIN_THREAD_EM_ASM_INT({ return /^Mac/.test(navigator.platform) ? 1 : 0; });
+        // clang-format on
+
+        // (the whole page: a button may be let go outside the game)
+        emscripten_set_mouseup_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_TRUE, ([](int eventType, const EmscriptenMouseEvent* event, void* userData) -> EM_BOOL {
             static_cast<BrowserWindow*>(userData)->handleMouseCallback(eventType, event);
             return EM_TRUE;
         }));
@@ -338,27 +387,6 @@ void BrowserWindow::poll() {
         m_running = true;
     }
 
-    // The browser can take the graphics context away: the video driver was
-    // restarted, the video memory ran out, the computer woke up from sleep.
-    // Every drawing call is ignored from then on, with no error, and the
-    // game sat there frozen or black. Nothing can be drawn again without
-    // loading it all anew, so the page says what happened and offers to
-    // reload (shell.html). Asked once a second, on the thread of the context.
-    if (!m_contextLost && m_contextTimer.ticksElapsed() >= 1000) {
-        m_contextTimer.restart();
-        // (with no context on this thread the question would answer "lost")
-        const EMSCRIPTEN_WEBGL_CONTEXT_HANDLE context = emscripten_webgl_get_current_context();
-        if (context && emscripten_is_webgl_context_lost(context)) {
-            m_contextLost = true;
-            g_logger.error("The browser took the graphics context away (WebGL context lost): nothing is drawn any more");
-            // clang-format off
-            MAIN_THREAD_ASYNC_EM_ASM({
-                if (window.mythosContextLost) window.mythosContextLost();
-            });
-            // clang-format on
-        }
-    }
-
     fireKeysPress();
 }
 
@@ -370,55 +398,117 @@ extern "C" {
     }
 }
 
+// what the Ctrl key is among the modifiers (PlatformWindow::processKeyDown)
+static constexpr int CTRL = Fw::KeyboardCtrlModifier | Fw::KeyboardPrimaryModifier;
+
+int BrowserWindow::getModifiers(const EmscriptenMouseEvent* mouseEvent) const {
+    int modifiers = Fw::KeyboardNoModifier;
+    if (mouseEvent->ctrlKey || isCommand(mouseEvent->metaKey)) modifiers |= CTRL;
+    if (mouseEvent->altKey) modifiers |= Fw::KeyboardAltModifier;
+    if (mouseEvent->shiftKey) modifiers |= Fw::KeyboardShiftModifier;
+    if (mouseEvent->metaKey && !m_mac) modifiers |= Fw::KeyboardMetaModifier;
+    return modifiers;
+}
+
 // Every pointer event waits in the same queue and carries the place where it
 // happened. A press that waited while the moves after it did not was handled
 // where the pointer had got to: on a slow frame, dragging an item took the one
 // beside it, or the ground of the map. The event itself is only valid during
-// the callback, so what is needed of it is copied.
+// the callback, so what is needed of it is copied, with the keys that were
+// down. (The queue runs on another thread than the keys, that write in
+// m_inputEvent too: there only the pointer's place is touched.)
 void BrowserWindow::handleMouseCallback(int eventType, const EmscriptenMouseEvent* mouseEvent) {
-    if (!m_usingTouch && mouseEvent->screenX != 0 && mouseEvent->screenY != 0 && mouseEvent->clientX != 0 && mouseEvent->clientY != 0 && mouseEvent->targetX != 0 && mouseEvent->targetY != 0) {
-        const int button = mouseEvent->button;
-        const Point mousePos(mouseEvent->clientX / m_displayDensity, mouseEvent->clientY / m_displayDensity);
-        g_dispatcher.addEvent([this, eventType, button, mousePos] {
-            m_inputEvent.reset();
-            m_inputEvent.mousePos = mousePos;
-            m_inputEvent.type = (eventType == EMSCRIPTEN_EVENT_MOUSEDOWN) ? Fw::MousePressInputEvent : Fw::MouseReleaseInputEvent;
-            switch (button) {
-                case 0:
-                    m_inputEvent.mouseButton = Fw::MouseLeftButton;
-                    if (eventType == EMSCRIPTEN_EVENT_MOUSEDOWN) { m_mouseButtonStates |= 1 << Fw::MouseLeftButton; } else { g_dispatcher.addEvent([this] { m_mouseButtonStates &= ~(1 << Fw::MouseLeftButton); }); }
-                    break;
-                case 2:
-                    m_inputEvent.mouseButton = Fw::MouseRightButton;
-                    if (eventType == EMSCRIPTEN_EVENT_MOUSEDOWN) { m_mouseButtonStates |= 1 << Fw::MouseRightButton; } else { g_dispatcher.addEvent([this] { m_mouseButtonStates &= ~(1 << Fw::MouseRightButton); }); }
-                    break;
-                case 1:
-                    m_inputEvent.mouseButton = Fw::MouseMidButton;
-                    if (eventType == EMSCRIPTEN_EVENT_MOUSEDOWN) { m_mouseButtonStates |= 1 << Fw::MouseMidButton; } else { g_dispatcher.addEvent([this] { m_mouseButtonStates &= ~(1 << Fw::MouseMidButton); }); }
-                    break;
-                default:
-                    m_inputEvent.type = Fw::NoInputEvent;
-                    break;
-            }
-            if (m_inputEvent.type != Fw::NoInputEvent && m_onInputEvent)
-                m_onInputEvent(m_inputEvent);
-        });
+    // the browser may send a touch as a mouse too, right behind it (the mouse
+    // of a computer that has a touch screen as well is no touch)
+    if (m_usingTouch && m_touchTimer.ticksElapsed() < 1000)
+        return;
+
+    static constexpr Fw::MouseButton BUTTONS[] = { Fw::MouseLeftButton, Fw::MouseMidButton, Fw::MouseRightButton };
+    if (mouseEvent->button >= std::size(BUTTONS))
+        return;
+
+    const auto button = BUTTONS[mouseEvent->button];
+    const bool press = eventType == EMSCRIPTEN_EVENT_MOUSEDOWN;
+    const Point mousePos(mouseEvent->clientX / m_displayDensity, mouseEvent->clientY / m_displayDensity);
+
+    // A button let go outside the game (over the page's border, another
+    // window) never came: it stayed down, a drag went on by itself and the
+    // next right click did nothing. What was not pressed here is not ours.
+    const uint32_t bit = 1u << button;
+    if (!press && !(m_buttonsDown & bit))
+        return;
+    m_buttonsDown = press ? m_buttonsDown | bit : m_buttonsDown & ~bit;
+
+    const int modifiers = getModifiers(mouseEvent);
+
+    // On a Mac, Ctrl+click is the right click, in every program; the browser
+    // sends it as the left button. With the pointer moving meanwhile it is a
+    // drag of the left button (handleMouseMotionCallback).
+    if (m_mac && button == Fw::MouseLeftButton) {
+        const bool click = m_ctrlClick && !press;
+        m_ctrlClick = press && mouseEvent->ctrlKey && modifiers == CTRL;
+        if (m_ctrlClick) {
+            m_ctrlClickPos = mousePos;
+            return;
+        }
+        if (click) {
+            queueMouseButton(Fw::MouseRightButton, true, m_ctrlClickPos, CTRL);
+            queueMouseButton(Fw::MouseRightButton, false, mousePos, CTRL);
+            return;
+        }
     }
+
+    queueMouseButton(button, press, mousePos, modifiers);
 }
 
-void BrowserWindow::handleMouseWheelCallback(const EmscriptenWheelEvent* event) {
-    if (event->mouse.screenX != 0 && event->mouse.screenY != 0 && event->mouse.clientX != 0 && event->mouse.clientY != 0 && event->mouse.targetX != 0 && event->mouse.targetY != 0) {
-        const double deltaY = event->deltaY;
-        g_dispatcher.addEvent([this, deltaY] {
-            m_inputEvent.reset();
-            m_inputEvent.type = Fw::MouseReleaseInputEvent;
-            deltaY > 0 ? m_inputEvent.wheelDirection = Fw::MouseWheelDown : m_inputEvent.wheelDirection = Fw::MouseWheelUp;
-            m_inputEvent.type = Fw::MouseWheelInputEvent;
-            m_inputEvent.mouseButton = Fw::MouseMidButton;
-            if (m_inputEvent.type != Fw::NoInputEvent && m_onInputEvent)
-                m_onInputEvent(m_inputEvent);
-        });
-    }
+void BrowserWindow::queueMouseButton(const Fw::MouseButton button, const bool press, const Point& pos, const int modifiers) {
+    g_dispatcher.addEvent([this, button, press, pos, modifiers] {
+        if (press)
+            m_mouseButtonStates |= 1u << button;
+        else
+            g_dispatcher.addEvent([this, button] { m_mouseButtonStates &= ~(1u << button); });
+
+        InputEvent event;
+        event.type = press ? Fw::MousePressInputEvent : Fw::MouseReleaseInputEvent;
+        event.mouseButton = button;
+        event.mousePos = m_inputEvent.mousePos = pos;
+        event.keyboardModifiers = modifiers;
+        if (m_onInputEvent)
+            m_onInputEvent(event);
+    });
+}
+
+// A mouse sends one event per notch of its wheel, a trackpad dozens of small
+// ones per touch of two fingers. Each counted as a notch, and a list ran away
+// to its end. The first of a touch still is one (the wheel of a Mac, turned
+// slowly, sends 4 pixels), and after it every WHEEL_NOTCH pixels.
+void BrowserWindow::handleMouseWheelCallback(const EmscriptenWheelEvent* wheelEvent) {
+    static constexpr double WHEEL_NOTCH = 30;
+
+    // (with Shift the browser turns the wheel sideways)
+    const double delta = wheelEvent->deltaY != 0 ? wheelEvent->deltaY : wheelEvent->mouse.shiftKey ? wheelEvent->deltaX : 0;
+    if (delta == 0)
+        return;
+
+    if (m_wheelTimer.ticksElapsed() > 200 || m_wheelNotches * delta < 0)
+        m_wheelNotches = delta > 0 ? 1 : -1;
+    else
+        m_wheelNotches += wheelEvent->deltaMode == DOM_DELTA_PIXEL ? delta / WHEEL_NOTCH : delta;
+    m_wheelTimer.restart();
+    if (std::abs(m_wheelNotches) < 1)
+        return;
+    m_wheelNotches = 0;
+
+    g_dispatcher.addEvent([this, delta, modifiers = getModifiers(&wheelEvent->mouse)] {
+        InputEvent event;
+        event.type = Fw::MouseWheelInputEvent;
+        event.wheelDirection = delta > 0 ? Fw::MouseWheelDown : Fw::MouseWheelUp;
+        event.mouseButton = Fw::MouseMidButton;
+        event.mousePos = m_inputEvent.mousePos;
+        event.keyboardModifiers = modifiers;
+        if (m_onInputEvent)
+            m_onInputEvent(event);
+    });
 }
 
 
@@ -427,6 +517,8 @@ void BrowserWindow::handleResizeCallback(const EmscriptenUiEvent* event) {
     emscripten_get_element_css_size("#canvas", &w, &h);
     if (m_size.width() != int(w) || m_size.height() != int(h)) {
         emscripten_set_canvas_element_size("#canvas", int(w), int(h));
+        if (SoftGL::on)
+            SoftGL::resize(int(w), int(h));
         glViewport(0, 0, int(w), int(h));
         m_size = Size(int(w), int(h));
         m_onResize(m_size);
@@ -435,40 +527,48 @@ void BrowserWindow::handleResizeCallback(const EmscriptenUiEvent* event) {
 
 void BrowserWindow::handleMouseMotionCallback(const EmscriptenMouseEvent* mouseEvent) {
     const Point newMousePos(mouseEvent->clientX / m_displayDensity, mouseEvent->clientY / m_displayDensity);
-    g_dispatcher.addEvent([this, newMousePos] {
-        m_inputEvent.reset();
-        m_inputEvent.type = Fw::MouseMoveInputEvent;
-        m_inputEvent.mouseMoved = newMousePos - m_inputEvent.mousePos;
-        m_inputEvent.mousePos = newMousePos;
+    if (m_ctrlClick && newMousePos.distanceFrom(m_ctrlClickPos) >= 4) { // (as far as a drag, UIManager)
+        m_ctrlClick = false;
+        queueMouseButton(Fw::MouseLeftButton, true, m_ctrlClickPos, CTRL);
+    }
+    g_dispatcher.addEvent([this, newMousePos, modifiers = getModifiers(mouseEvent)] {
+        InputEvent event;
+        event.type = Fw::MouseMoveInputEvent;
+        event.mouseMoved = newMousePos - m_inputEvent.mousePos;
+        event.mousePos = m_inputEvent.mousePos = newMousePos;
+        event.keyboardModifiers = modifiers;
         if (m_onInputEvent)
-            m_onInputEvent(m_inputEvent);
+            m_onInputEvent(event);
     });
 }
 
 void BrowserWindow::handleTouchCallback(int eventType, const EmscriptenTouchEvent* event) {
     m_usingTouch = true;
+    m_touchTimer.restart();
     if (event->touches->screenX != 0 && event->touches->screenY != 0 && event->touches->clientX != 0 && event->touches->clientY != 0 && event->touches->targetX != 0 && event->touches->targetY != 0) {
         updateTouchPosition(event);
-        if (eventType == EMSCRIPTEN_EVENT_TOUCHMOVE) {
-            m_clickTimer.stop();
+
+        // A long touch is the right button. How long is what the page says: the
+        // events wait in the queue, and on a slow frame a tap to walk was a long
+        // one, that used what was on the ground.
+        const bool longTouch = eventType == EMSCRIPTEN_EVENT_TOUCHEND && m_touchStart >= 0 && event->timestamp - m_touchStart >= 200;
+        m_touchStart = eventType == EMSCRIPTEN_EVENT_TOUCHSTART ? event->timestamp : -1;
+        if (eventType == EMSCRIPTEN_EVENT_TOUCHMOVE)
             return;
-        };
+
         const Point newMousePos(event->touches->targetX / m_displayDensity, event->touches->targetY / m_displayDensity);
-        g_dispatcher.addEvent([this, eventType, newMousePos] {
+        g_dispatcher.addEvent([this, eventType, newMousePos, longTouch] {
             m_inputEvent.reset();
             m_inputEvent.mousePos = newMousePos;
             m_inputEvent.mouseButton = Fw::MouseLeftButton;
             if (eventType == EMSCRIPTEN_EVENT_TOUCHSTART) {
-                m_clickTimer.restart();
                 m_inputEvent.type = Fw::MousePressInputEvent;
                 m_mouseButtonStates |= 1 << Fw::MouseLeftButton;
             } else if (eventType == EMSCRIPTEN_EVENT_TOUCHEND) {
                 m_inputEvent.type = Fw::MouseReleaseInputEvent;
                 g_dispatcher.addEvent([this] { m_mouseButtonStates &= ~(1 << Fw::MouseLeftButton); });
-                if (m_clickTimer.running() && m_clickTimer.ticksElapsed() >= 200) {
+                if (longTouch)
                     processLongTouch();
-                }
-                m_clickTimer.stop();
             }
             if (m_inputEvent.type != Fw::NoInputEvent && m_onInputEvent)
                 m_onInputEvent(m_inputEvent);
@@ -489,7 +589,6 @@ void BrowserWindow::updateTouchPosition(const EmscriptenTouchEvent* event) {
 }
 
 void BrowserWindow::processLongTouch() {
-    m_clickTimer.stop();
     g_dispatcher.addEvent([this] {
         m_inputEvent.reset();
         m_inputEvent.mouseButton = Fw::MouseRightButton;
@@ -524,8 +623,9 @@ void BrowserWindow::handleKeyboardCallback(int eventType, const EmscriptenKeyboa
     // A key let go while the browser had something of its own open (Ctrl+W and
     // "stay on the page") never comes: Ctrl stayed down and the arrows only
     // turned the character. Each key says which of these are down.
+    const bool command = isCommand(keyboardEvent->metaKey);
     if (eventType == EMSCRIPTEN_EVENT_KEYDOWN) {
-        if (!keyboardEvent->ctrlKey) processKeyUp(Fw::KeyCtrl);
+        if (!keyboardEvent->ctrlKey && !command) processKeyUp(Fw::KeyCtrl);
         if (!keyboardEvent->altKey) processKeyUp(Fw::KeyAlt);
         if (!keyboardEvent->shiftKey) processKeyUp(Fw::KeyShift);
         if (!keyboardEvent->metaKey) processKeyUp(Fw::KeyMeta);
@@ -551,6 +651,13 @@ void BrowserWindow::handleKeyboardCallback(int eventType, const EmscriptenKeyboa
                 keyCode = web_keymap[i].second;
                 break;
             }
+        }
+        if (isCommand(keyCode == Fw::KeyMeta)) {
+            // macOS never tells that a key pressed with it went up: that key
+            // stayed down, and the character walked on by itself
+            if (eventType == EMSCRIPTEN_EVENT_KEYUP)
+                releaseAllKeys();
+            keyCode = Fw::KeyCtrl;
         }
         if (eventType == EMSCRIPTEN_EVENT_KEYDOWN)
             processKeyDown(keyCode);
@@ -580,6 +687,35 @@ void BrowserWindow::handleFocusCallback(int eventType, const EmscriptenFocusEven
 
 void BrowserWindow::swapBuffers() {
     // emscripten_webgl_commit_frame(); // removed to improve performance (reduce CPU overhead)
+
+    // Light mode: the picture is in the memory the game's threads share, which the
+    // canvas does not take. It is copied to one of the canvas's own on the way, the
+    // highest line first (it is the last one in memory, as in OpenGL).
+    if (!SoftGL::on || !SoftGL::takeTouched())
+        return;
+    // clang-format off
+    EM_ASM({
+        var paper = Module["mythosPaper"];
+        if (!paper.image || paper.image.width !== $1 || paper.image.height !== $2) {
+            paper.image = paper.context.createImageData($1, $2);
+            paper.pixels = new Uint32Array(paper.image.data.buffer);
+        }
+        for (var y = 0; y < $2; ++y) {
+            var from = ($0 >>> 2) + ($2 - 1 - y) * $1;
+            paper.pixels.set(HEAPU32.subarray(from, from + $1), y * $1);
+        }
+        paper.context.putImageData(paper.image, 0, 0);
+    }, SoftGL::picture(), SoftGL::width(), SoftGL::height());
+    // clang-format on
+}
+
+void BrowserWindow::setLightModeChoice(const int choice) {
+    m_lightModeChoice = choice;
+    // clang-format off
+    MAIN_THREAD_ASYNC_EM_ASM({
+        if (window.mythosKeepLight) window.mythosKeepLight($0);
+    }, choice);
+    // clang-format on
 }
 
 void BrowserWindow::setVerticalSync(bool /*enable*/) {

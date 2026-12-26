@@ -49,12 +49,44 @@
 #include <emscripten/emscripten.h>
 #endif
 #include <framework/core/configmanager.h>
+#include <framework/graphics/contextloss.h>
 #include <framework/graphics/latepicture.h>
 #include <framework/html/htmlmanager.h>
 #include <framework/platform/browserpackage.h>
 #include <framework/platform/platformwindow.h>
 
 GraphicalApplication g_app;
+
+// how many times a second the thread of the map goes round (events, network and
+// the map's drawing): fewer in light mode, which has the processor for everything
+static uint16_t mapThreadFps() { return SoftGL::on ? 200 : 500; }
+
+#ifdef __EMSCRIPTEN__
+// The light mode (graphics/softgl.h) draws with the processor, and on the computers
+// it is for that is two cores for everything: the game, the network, the browser.
+// So its pictures come at a steady pace, 30 a second, or fewer when they take so
+// long that nothing would be left for the others; a quick computer gets 60. And
+// none is made again while there is nothing new in it.
+bool GraphicalApplication::beginSoftPicture()
+{
+    m_softFullRate = m_softPictureCost < (m_softFullRate ? 8.f : 5.f);
+    const float period = m_softFullRate ? 1000.f / 60 : std::max(1000.f / 30, m_softPictureCost * 1.5f);
+    const auto now = stdext::micros();
+    const float since = (now - m_softPictureBegan) / 1000.f;
+
+    // (the steps of the screen are not exact: a little early is on time)
+    if (since < period - 4 || (since < 100 && !g_drawPool.hasNews()))
+        return false;
+
+    m_softPictureBegan = now;
+    return true;
+}
+
+void GraphicalApplication::endSoftPicture()
+{
+    m_softPictureCost += ((stdext::micros() - m_softPictureBegan) / 1000.f - m_softPictureCost) * 0.1f;
+}
+#endif
 
 void GraphicalApplication::init(std::vector<std::string>& args, ApplicationContext* context)
 {
@@ -173,6 +205,11 @@ void GraphicalApplication::mainLoop() {
         // clang-format on
         return;
     }
+
+    // no graphics card for a moment: what this thread has to do needs one
+    if (!ContextLoss::poll())
+        return;
+
     mainPoll();
 
     if (!g_window.isVisible()) {
@@ -181,13 +218,22 @@ void GraphicalApplication::mainLoop() {
     }
 
     const auto FPS = [this] {
-        m_mapProcessFrameCounter.setTargetFps(g_window.vsyncEnabled() || getMaxFps() || getTargetFps() ? 500u : 0u);
+        m_mapProcessFrameCounter.setTargetFps(g_window.vsyncEnabled() || getMaxFps() || getTargetFps() ? mapThreadFps() : 0u);
         return m_graphicFrameCounter.getFps();
     };
+
+    if (SoftGL::on && !beginSoftPicture())
+        return;
 
     {
         AutoStat s(STATS_RENDER, "DrawPool");
         g_drawPool.draw();
+    }
+
+    if (SoftGL::on) {
+        AutoStat s(STATS_RENDER, "SwapBuffers");
+        g_window.swapBuffers();
+        endSoftPicture();
     }
 
     // The page takes its first screen away once the game's own is there
@@ -255,7 +301,7 @@ void GraphicalApplication::run()
 
 #ifndef __EMSCRIPTEN__
     const auto FPS = [this] {
-        m_mapProcessFrameCounter.setTargetFps(g_window.vsyncEnabled() || getMaxFps() || getTargetFps() ? 500u : 0u);
+        m_mapProcessFrameCounter.setTargetFps(g_window.vsyncEnabled() || getMaxFps() || getTargetFps() ? mapThreadFps() : 0u);
         return m_graphicFrameCounter.getFps();
     };
 #endif
@@ -265,6 +311,9 @@ void GraphicalApplication::run()
 
         g_luaThreadId = g_eventThreadId = stdext::getThreadId();
         while (!m_stopping) {
+#ifdef __EMSCRIPTEN__
+            ContextLoss::waitHere();
+#endif
             poll();
 
 #ifdef __EMSCRIPTEN__
@@ -426,7 +475,12 @@ void GraphicalApplication::resize(const Size& size)
 void GraphicalApplication::inputEvent(const InputEvent& event)
 {
     m_onInputEvent = true;
+    // The event waited in the queue, the keys do not: on a slow frame the Ctrl
+    // of a quick Ctrl+click was up again by now, and the click walked instead
+    // of opening the menu. What was down with the event is what counts.
+    g_window.setEventModifiers(event.keyboardModifiers);
     g_ui.inputEvent(event);
+    g_window.setEventModifiers(-1);
     m_onInputEvent = false;
 }
 

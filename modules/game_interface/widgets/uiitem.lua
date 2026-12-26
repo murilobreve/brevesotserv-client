@@ -14,6 +14,7 @@ function UIItem:onDragEnter(mousePos)
     UIDragIcon:display(item)
     self:setBorderWidth(1)
     self.currentDragThing = item
+    self.dragStart = g_clock.millis()
     -- Use native cursor when enabled, otherwise use custom cursor
     if modules.client_options and modules.client_options.getOption('nativeCursor') then
         g_window.setSystemCursor('cross')
@@ -37,7 +38,9 @@ function UIItem:onDragLeave(droppedWidget, mousePos)
     UIDragIcon:hide()
     self:setBorderWidth(0)
     self.hoveredWho = nil
-    return true
+    -- let go at once on itself: a click whose hand moved a little (uigamemap.lua)
+    return droppedWidget ~= nil or not self:containsPoint(mousePos)
+        or g_clock.millis() - (self.dragStart or 0) >= UIGameMap.CLICK_SLIP
 end
 
 function UIItem:onDrop(widget, mousePos, forced)

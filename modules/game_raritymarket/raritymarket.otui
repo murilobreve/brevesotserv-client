@@ -293,7 +293,8 @@ MythosWindowLarge
       anchors.bottom: prevPage.top
       margin-top: 6
       margin-bottom: 4
-      // a page (custom_market.lua: MARKET_PAGE_SIZE) fits whole: no scroll bar
+      // a page (custom_market.lua: MARKET_PAGE_SIZE) fits whole: its scroll bar
+      // (offersScroll) shows only in a window made lower (fitToScreen)
       layout:
         type: grid
         cell-size: 124 104
@@ -462,6 +463,15 @@ MythosWindowLarge
       height: 32
       !text: tr('Nothing sold yet.')
 
+  MythosScrollBar
+    id: offersScroll
+    anchors.top: details.top
+    anchors.bottom: details.bottom
+    anchors.left: browsePanel.right
+    step: 112
+    pixel-scroll: true
+    visible: false
+
   // ---------------------------------------------------------------- details
   Panel
     id: details
@@ -594,6 +604,16 @@ MythosWindowLarge
         anchors.right: parent.right
         margin-top: 4
         text-align: center
+
+      // under an item that is only shown (the mouse is over its card)
+      BrevesNote
+        id: previewHint
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-bottom: 8
+        text-align: center
+        visible: false
 
       // ------------------------------------------------ what can be done
       // a column that grows upwards from the bottom; what is hidden takes

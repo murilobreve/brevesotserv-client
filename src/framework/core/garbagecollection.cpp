@@ -55,6 +55,8 @@ void GarbageCollection::lua() {
 void GarbageCollection::texture() {
     static constexpr uint32_t IDLE_TIME = 25 * 60 * 1000; // 25min
 
+    // the thread that draws goes through these lists too
+    std::unique_lock lock(g_textures.m_mutex);
     std::erase_if(g_textures.m_textures, [](const auto& item) {
         const auto& [key, tex] = item;
         return tex.use_count() == 1 && tex->m_lastTimeUsage.ticksElapsed() > IDLE_TIME;

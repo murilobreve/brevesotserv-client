@@ -23,6 +23,7 @@
 #pragma once
 
 #include <framework/core/declarations.h>
+#include <framework/util/spinlock.h>
 
 #include "declarations.h"
 
@@ -57,8 +58,11 @@ private:
     ScheduledEventPtr m_liveReloadEvent;
     std::shared_mutex m_mutex;
 
+    // pictures are made on several threads, and the one that draws reads the
+    // matrix of each
     struct
     {
+        SpinLock lock;
         std::unordered_map<uint64_t, uint16_t> indexMap;
         std::vector<std::unique_ptr<Matrix3>> objects;
     } m_matrixCache;

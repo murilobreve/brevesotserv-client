@@ -82,6 +82,9 @@ public:
     void resetTransformMatrix() { setTransformMatrix(DEFAULT_MATRIX3); }
     bool isReplaceColorShader(const PainterShaderProgram* shader) const { return m_drawReplaceColorProgram.get() == shader; }
 
+    // tells another graphics card all that the one before it had been told (contextloss.h)
+    void startAgain();
+
 protected:
     void refreshState() const;
     void updateGlTexture() const;

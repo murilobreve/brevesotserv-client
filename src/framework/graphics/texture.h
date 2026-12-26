@@ -76,6 +76,13 @@ public:
     /// Called by who is about to draw it: false while the pixels are not here,
     /// and there is nothing to draw yet (see LatePicture::load).
     bool isHere(const bool spread) { return !m_isLate.load(std::memory_order_acquire) || loadLate(spread); }
+
+    /// For a picture that is in no file (a font's, a code): a packed copy of it
+    /// stays, to make it again where the graphics card is lost (contextloss.h).
+    void keepImage();
+    /// All of them, on the card that came after: a file is read again when
+    /// something draws it. (Things and maps make other ones: see ContextLoss.)
+    static void makeAllAgain();
 #endif
 
 protected:
@@ -83,6 +90,7 @@ protected:
     void setupWrap() const;
     void setupFilters() const;
     void createTexture();
+    void createBlank();
     void setupTranformMatrix();
     void setupPixels(int level, const Size& size, const uint8_t* pixels, int channels = 4, bool compress = false) const;
     void generateHash() { m_hash = stdext::hash_int(m_id > 0 ? m_id : m_uniqueId); }
@@ -106,6 +114,14 @@ protected:
     bool loadLate(bool spread);
     std::shared_ptr<LatePicture> m_late;
     std::atomic<bool> m_isLate{ false };
+
+    void makeAgain();
+    struct KeptImage
+    {
+        int bpp;
+        std::vector<uint8_t> packed;
+    };
+    std::unique_ptr<KeptImage> m_kept;
 #endif
 
     enum Prop : uint16_t
@@ -116,7 +132,8 @@ protected:
         repeat = 1 << 3,
         compress = 1 << 4,
         buildMipmaps = 1 << 5,
-        _allowAtlasCache = 1 << 6
+        _allowAtlasCache = 1 << 6,
+        blank = 1 << 7 // made without a picture, for who draws on it or changes its pixels
     };
 
     uint16_t m_props{ 0 };

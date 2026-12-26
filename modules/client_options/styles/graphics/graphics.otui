@@ -87,6 +87,29 @@ UIWidget
     anchors.right: parent.right
     anchors.top: prev.bottom
     margin-top: 7
+    height: 32
+    !tooltip: tr('For a computer without a video card (or with one too old): the game draws by itself, in a simpler way, and runs much faster. Automatic turns it on only there.')
+
+    Label
+      !text: tr('Light mode:')
+      anchors.left: parent.left
+      margin-left: 18
+      color: #c0c0c0ff
+      anchors.verticalCenter: parent.verticalCenter
+
+    QtComboBox
+      id: lightMode
+      width: 180
+      margin-left: 10
+      anchors.verticalCenter: prev.verticalCenter
+      anchors.left: prev.right
+      mouse-scroll: false
+
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 7
     height: 22
   
     OptionCheckBoxMarked

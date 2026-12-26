@@ -11,6 +11,19 @@ TradeWindow < MiniWindow
     margin-top: 4
     margin-left: 4
 
+  // (the header covers the text of the window itself)
+  Label
+    id: miniwindowTitle
+    anchors.top: miniwindowHeader.top
+    anchors.left: miniwindowHeader.left
+    anchors.right: miniwindowHeader.right
+    margin-top: 2
+    margin-left: 24
+    margin-right: 50
+    height: 13
+    !text: tr('Trade')
+    color: #9d9d9dff
+
   MiniWindowContents
     padding: 4
 

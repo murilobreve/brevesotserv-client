@@ -34,6 +34,8 @@
 #include "framework/core/eventdispatcher.h"
 #include "framework/graphics/drawpoolmanager.h"
 #include "framework/graphics/shadermanager.h"
+#include "framework/luaengine/luainterface.h"
+#include "framework/platform/crashhandler.h"
 #include "framework/ui/uimanager.h"
 #ifdef FRAMEWORK_EDITOR
 #include "creatures.h"
@@ -60,6 +62,16 @@ void Client::init(std::vector<std::string>& /*args*/)
     g_sprites.init();
     g_spriteAppearances.init();
     g_things.init();
+
+#if defined(WIN32) && defined(CRASH_HANDLER)
+    // the reports said the game had 2 to 5 GB, and nothing of where they were.
+    // Written here because the handler cannot go looking in a game that broke
+    g_dispatcher.cycleEvent([] {
+        const double scripts = g_lua.callGlobalField<double>("_G", "collectgarbage", std::string("count")) / 1024;
+        setCrashMemoryNote(fmt::format("{} sprite sheets of 576 KB, {} creatures, scripts {:.0f} MB, {}",
+            g_spriteAppearances.getLoadedSheets(), g_map.getCreatures().size(), scripts, g_drawPool.getAtlasStats()));
+    }, 30000);
+#endif
 }
 
 void Client::terminate()

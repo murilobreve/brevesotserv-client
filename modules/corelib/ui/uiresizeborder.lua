@@ -168,7 +168,7 @@ function UIResizeBorder:checkBoundary(size)
     size = size or self:getParentSize()
     if self.maximum == self.minimum and size == self.maximum then
         self:hide()
-    else
+    elseif not self:getParent().minimized then
         self:show()
     end
 end

@@ -1101,6 +1101,7 @@ function updateButton(button)
             end
             button.cooldown:setBorderWidth(1)
             button.cache.isDragging = true
+            button.cache.dragStart = g_clock.millis()
             dragButton = button
             dragItem = self
             return true
@@ -1124,15 +1125,7 @@ function updateButton(button)
             lastHighlightWidget:setBorderColor('white')
         end
         button.item.onDragLeave = function(self, widget, mousePos)
-            if not button.cache.isDragging then
-                return false
-            end
-            isLoaded = false
-            button.cache.isDragging = false
-            onDragItemLeave(self, mousePos, button)
-            isLoaded = true
-            dragButton = nil
-            dragItem = nil
+            return onDragEnd(self, mousePos, button)
         end
 
         button.item.onClick = function()
@@ -1246,6 +1239,7 @@ function updateButton(button)
 
         button.cooldown:setBorderWidth(1)
         button.cache.isDragging = true
+        button.cache.dragStart = g_clock.millis()
         dragButton = button
         dragItem = self
         return true
@@ -1274,15 +1268,7 @@ function updateButton(button)
     end
 
     button.item.onDragLeave = function(self, widget, mousePos)
-        if not button.cache.isDragging then
-            return false
-        end
-        isLoaded = false
-        button.cache.isDragging = false
-        onDragItemLeave(self, mousePos, button)
-        isLoaded = true
-        dragButton = nil
-        dragItem = nil
+        return onDragEnd(self, mousePos, button)
     end
 
     button.item.onClick = function()
@@ -1444,6 +1430,26 @@ function resetDragWidget(self, button)
     end
     widget:setId(barID .. "." .. buttonID)
     updateButton(widget)
+end
+
+--- The end of a drag. A click whose hand slips a few pixels is a drag for the
+--- engine: let go at once and on the same button, it is still a click.
+function onDragEnd(self, mousePos, button)
+    if not button.cache.isDragging then
+        return false
+    end
+    local id = button:getId()
+    local slip = g_clock.millis() - (button.cache.dragStart or 0) < modules.game_interface.UIGameMap.CLICK_SLIP
+        and button:containsPoint(mousePos)
+    isLoaded = false
+    button.cache.isDragging = false
+    onDragItemLeave(self, mousePos, button)
+    isLoaded = true
+    dragButton = nil
+    dragItem = nil
+    if slip then
+        onExecuteAction(getButtonById(id))
+    end
 end
 
 --- Handles drag item leave event

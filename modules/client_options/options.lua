@@ -189,6 +189,26 @@ local function setupComboBox()
     end
 
 
+    -- the light mode (the client drawing without the video card) is looked at
+    -- before the window exists: the window keeps the choice, not the settings
+    local lightModeCombobox = panels.graphicsPanel:recursiveGetChildById('lightMode')
+    local lightMode = g_window.getLightModeChoice and g_window.getLightModeChoice() or -1
+    if lightMode >= 0 then
+        for i, t in ipairs({ 'Automatic', 'Always on', 'Always off' }) do
+            lightModeCombobox:addOption(tr(t), i - 1)
+        end
+        lightModeCombobox:setCurrentOptionByData(lightMode, true)
+        lightModeCombobox.onOptionChange = function(comboBox, option, data)
+            g_window.setLightModeChoice(data)
+            displayInfoBox(tr('Light mode'), tr('This takes effect the next time you open the game.'))
+        end
+    else
+        local panel = lightModeCombobox:getParent()
+        panel:setVisible(false)
+        panel:setHeight(0)
+        panel:setMarginTop(0)
+    end
+
     for k, t in pairs({ 'Normal', 'Fade', 'Locked', 'Always', 'Always with transparency' }) do
         floorViewModeCombobox:addOption(t, k - 1)
     end
@@ -261,6 +281,13 @@ local function setup()
     if not g_settings.getBoolean('breves_loot_in_chat') then
         g_settings.set('breves_loot_in_chat', true)
         g_settings.set('showLootMessagesOnScreen', false)
+    end
+
+    -- a private message opens a tab of its own (it was a line lost in the
+    -- Local Chat): once, also on installs that saved the old default
+    if not g_settings.getBoolean('breves_private_tabs') then
+        g_settings.set('breves_private_tabs', true)
+        g_settings.set('showPrivateMessagesInConsole', false)
     end
 
     -- load options
@@ -499,6 +526,23 @@ function controller:onGameStart()
         panels.graphicsEffectsPanel.clientMissileOpacity:hide()
         panels.graphicsEffectsPanel.GameEffectSource:show()
     end
+
+    -- the light mode came on by itself: said once, with the way to its option
+    -- (in the browser the page says it, browser/shell.html)
+    if g_window.isLightMode and g_window.isLightMode() and g_window.getLightModeChoice() == 0
+        and not g_platform.isBrowser() and not g_settings.getBoolean('light_mode_told') then
+        scheduleEvent(function()
+            local panel = modules.game_brevespanel
+            if not g_game.isOnline() or not panel or not panel.notify then
+                return
+            end
+            g_settings.set('light_mode_told', true)
+            panel.notify('light_mode', tr('Light mode is on') .. '\n' .. tr('Your video card cannot draw the game here, so it draws by itself, in a simpler way that runs well. You can change it in the graphics settings.'),
+                tr('Options'), function()
+                    openOptionsCategory('Graphics')
+                end)
+        end, 8000)
+    end
 end
 
 function setOption(key, value, force)
@@ -598,6 +642,9 @@ function confirmResetSettings()
         close()
         g_settings.clear()
         g_settings.save()
+        if g_window.setLightModeChoice then
+            g_window.setLightModeChoice(0)
+        end
         scheduleEvent(function()
             g_app.restart()
         end, 500)

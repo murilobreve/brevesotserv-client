@@ -116,10 +116,22 @@ public:
     size_t hash() const { return m_hash; }
     ShaderList getShaders() { return m_shaders; }
 
+#ifdef __EMSCRIPTEN__
+    // The graphics card that had them is gone (contextloss.h): each is made on the
+    // next one when something is drawn with it, for the driver takes its time.
+    static void forgetAll();
+#endif
+
 private:
+#ifdef __EMSCRIPTEN__
+    void makeAgain();
+    // the names given to its uniforms (all of them literals)
+    std::array<const char*, MAX_UNIFORM_LOCATIONS> m_uniformNames{ };
+#endif
     bool m_linked{ false };
     bool m_linking{ false };
-    uint32_t m_programId;
+    // 0: there is no graphics card for it now (browser)
+    uint32_t m_programId{ 0 };
     size_t m_hash{ 0 };
     static uint32_t m_currentProgram;
     ShaderList m_shaders;

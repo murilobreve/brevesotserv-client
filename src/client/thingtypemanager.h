@@ -87,6 +87,10 @@ public:
     bool isDatLoaded() { return m_datLoaded; }
     bool isValidDatId(const uint16_t id, const ThingCategory category) const { return category < ThingLastCategory && id >= 1 && id < m_thingTypes[category].size(); }
 
+    /// The graphics card that had them is gone (framework/graphics/contextloss.h):
+    /// each is made again from its sprites when it is drawn.
+    void forgetTextures();
+
 private:
     const nlohmann::json& getCatalogContent(const std::string& file);
     void clearCatalogContent();

@@ -52,6 +52,23 @@ function UIWindow:onDragMove(mousePos, mouseMoved)
     self:bindRectToParent()
 end
 
+-- A window taller than the game's screen (a browser with zoom, a small
+-- notebook) lost its top, with its tabs, and its foot: it takes the screen's
+-- height, down to `least`, the lowest its content reads well in. Lower than
+-- that its top stays in sight.
+function UIWindow:fitToScreen(least)
+    local full = self:getHeight()
+    local function fit()
+        local room = rootWidget:getHeight()
+        local height = math.min(full, math.max(least, room))
+        self:setHeight(height)
+        self:setMarginTop(math.max(0, math.ceil((height - room) / 2)))
+    end
+    connect(rootWidget, { onGeometryChange = fit })
+    connect(self, { onDestroy = function() disconnect(rootWidget, { onGeometryChange = fit }) end })
+    fit()
+end
+
 function UIWindow:onDestroy()
     if self.hotkeyBlock then
         self.hotkeyBlock.release()

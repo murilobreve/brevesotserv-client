@@ -627,13 +627,17 @@ function setSkillBase(id, value, baseValue)
     end
     local skill = skillsWindow:recursiveGetChildById(id)
     local widget = skill:getChildById('value')
+    local difference = (value > baseValue and '+' or '') .. (value - baseValue)
+    -- (the messages say the trained level: 69 of a 75)
+    local tooltip = id == 'speed' and baseValue .. ' ' .. difference
+        or tr('%d trained, %s from equipment and effects', baseValue, difference)
 
     if value > baseValue then
         widget:setColor('#008b00') -- green
-        skill:setTooltip(baseValue .. ' +' .. (value - baseValue))
+        skill:setTooltip(tooltip)
     elseif value < baseValue then
         widget:setColor('#b22222') -- red
-        skill:setTooltip(baseValue .. ' ' .. (value - baseValue))
+        skill:setTooltip(tooltip)
     else
         widget:setColor('#bbbbbb') -- default
         skill:removeTooltip()
@@ -957,7 +961,9 @@ function updateHeight()
         for _, skillButton in pairs(skillsButtons) do
             local percentBar = skillButton:getChildById('percent')
 
-            if skillButton:isVisible() then
+            -- the row's own state: with the window closed or folded none of
+            -- them is on screen, and it opened as a title bar with nothing in it
+            if skillButton:isExplicitlyVisible() then
                 if percentBar then
                     showPercentBar(skillButton, skillSettings[char][skillButton:getId()] ~= 1)
                 end
@@ -1013,7 +1019,8 @@ function skillController:onGameEnd()
 end
 
 function toggle()
-    if skillsButton:isOn() then
+    -- (folded for lack of room it is a title bar: the button shows it)
+    if skillsButton:isOn() and not skillsWindow.foldedToFit then
         skillsWindow:close()
         skillsButton:setOn(false)
     else
