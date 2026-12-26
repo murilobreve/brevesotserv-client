@@ -40,8 +40,10 @@ local castLog = {}
 local aimedUntil = {}
 local aimedAgain = {} -- refused: the next one is the second try
 -- the player's own attack key that waits for its turn (ownKey)
-local key -- { send, spell or nil (a rune), expires }
+local key -- { send, spell or rune (its id), expires }
 local keyHold = 0
+-- the last rune his own key used, and until when the turn it took lasts
+local handRune, handUntil = nil, 0
 local UNLEARNED_RETRY = 2 * 60 * 1000 -- ms: then the spell is tried again
 local NOT_LEARNED_WINDOW = 1500 -- ms: how old a cast the server's answer can be about
 local lastTurn = 0
@@ -66,6 +68,7 @@ local LEAD_MAX = 400
 local MARGIN_MIN, MARGIN_MAX, MARGIN_UP = 30, 200, 30
 local RETRY = 60 -- ms after a refusal
 local KEY_ANSWER = 400 -- ms over the ping: how late the refusal of a key of the player's can come
+local KEY_OWN = 200 -- ms of its own cooldown a key of the player's may still wait for
 local pings, pingAt, margin = {}, 0, MARGIN_MIN
 
 local function samplePing(t)
@@ -166,7 +169,25 @@ local function onSpellGroupCooldown(groupId, delay)
     if entry then
         entry.answered = true
         margin = math.max(MARGIN_MIN, margin - 1)
+        if entry.key and entry.key.rune then
+            handRune, handUntil = entry.key.rune, groupUntil[groupId]
+        end
     end
+end
+
+-- how long (ms) the own cooldown of what the player pressed still lasts. Not
+-- the attack turn: that one may be the caster's doing, this one never is
+local function ownWait(pressed, t)
+    local ready = pressed.rune and pressed.rune == handRune and handUntil or 0
+    if pressed.spell then
+        ready = spellUntil[pressed.spell.id] or 0
+        for group in pairs(pressed.spell.group) do
+            if group ~= ATTACK_GROUP then
+                ready = math.max(ready, groupUntil[group] or 0)
+            end
+        end
+    end
+    return ready - t
 end
 
 -- "You are exhausted." for a cast of the bot's that nothing has answered
@@ -177,8 +198,14 @@ local function onExhausted(t)
         return
     end
     entry.answered = true
-    -- (an answer that took longer is about something else he did since)
-    if entry.key and not key and t < entry.key.expires and t - entry.time <= lowestPing() + KEY_ANSWER then
+    -- (the player's own, pressed in its cooldown: nothing the bot did wrong)
+    if entry.hand then
+        return
+    end
+    -- (an answer that took longer is about something else he did since; a
+    -- second press of a key that had already gone out does not go again)
+    if entry.key and not key and t < entry.key.expires and t - entry.time <= lowestPing() + KEY_ANSWER
+        and ownWait(entry.key, t) <= KEY_OWN then
         key = entry.key
     end
     -- an aimed spell did not start: again in a moment, once, not after the
@@ -479,12 +506,12 @@ end
 
 -- The caster uses the attack turn the moment it is back, so a spell pressed
 -- by hand (Executioner's Throw) was nearly always refused. Now an attack
--- spell or rune pressed while the turn is taken waits here, the caster
--- attacks with nothing meanwhile, and it goes out in the first tick that can
--- take it. Heals, potions and support never wait for it.
-local KEY_LONGEST = 2500 -- ms: a longer cooldown is the spell's own, not the caster's doing
+-- spell or rune that is ready, pressed while the turn is taken, waits here,
+-- the caster attacks with nothing meanwhile, and it goes out in the first
+-- tick that can take it. Heals, potions and support never wait for it, and
+-- neither does what is still in its own cooldown (ownWait).
+local KEY_LONGEST = 2500 -- ms: a longer turn is not the caster's doing
 local KEY_EXPIRES = 3000
-local KEY_OWN = 200 -- ms the spell's own cooldown may end after the turn's and still wait here
 local KEY_HOLD = 500 -- ms the caster leaves for the server to answer the key
 
 -- sent now, and in the cast log as the bot's own are: it leaves the ping
@@ -979,16 +1006,20 @@ function HealEngine.ownKey(words, runeId, send)
         return false
     end
     local t = now()
-    -- its own cooldown is what it waits for: held down, such a key was kept
-    -- here again and again and the caster never attacked
-    if spell and (spellUntil[spell.id] or 0) - t > math.max(0, (groupUntil[ATTACK_GROUP] or 0) - t) + KEY_OWN then
+    local pressed = { send = send, spell = spell or nil, rune = not spell and runeId or nil, expires = t + KEY_EXPIRES }
+    -- in its own cooldown the server refuses it, as without the bot. Kept
+    -- here it went out by itself a second later, not pressed again (a
+    -- player's report); held down, it left the caster without a turn. In
+    -- the cast log, so its refusal is not taken for one of the bot's casts
+    if ownWait(pressed, t) > KEY_OWN then
+        table.insert(castLog, 1, { spell = spell or RUNE, time = t, hand = true })
+        castLog[6] = nil
         return false
     end
     local wait = keyWait(spell or nil, t)
     if wait > KEY_LONGEST then
         return false
     end
-    local pressed = { send = send, spell = spell or nil, expires = t + KEY_EXPIRES }
     if wait <= 0 then
         giveKey(pressed, t)
     else
@@ -1033,6 +1064,7 @@ function HealEngine.reset()
     spellUntil, groupUntil, potionUntil = {}, {}, 0
     aimedUntil, aimedAgain, runeUntil = {}, {}, 0
     key, keyHold = nil, 0
+    handRune, handUntil = nil, 0
     unlearned, confirmed, castLog = {}, {}, {}
     lastTurn = now()
     pings, pingAt, margin = {}, 0, MARGIN_MIN
