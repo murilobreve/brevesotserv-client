@@ -545,20 +545,22 @@ function warmUpLayers(position)
         toWarm = {}
         for _, set in ipairs(layerSets) do
             for _, entry in pairs(set.entries) do
-                toWarm[#toWarm + 1] = entry.id
+                toWarm[#toWarm + 1] = entry
             end
         end
     end
-    local id = table.remove(toWarm)
-    if not id then
+    local entry = table.remove(toWarm)
+    if not entry then
         toWarm = nil
         return false
     end
     local tile = g_map.getTile(position)
-    local effect = tile and g_attachedEffects.getById(id)
+    local effect = tile and g_attachedEffects.getById(entry.id)
     if effect then
-        effect:setCurve(LAYER_OPACITY, { 0, 0.01, 0 })
-        effect:setDuration(1000)
+        -- (the least that the engine still draws; gone at once, but the
+        -- animated ones: each frame of theirs is a texture)
+        effect:setCurve(LAYER_OPACITY, { 0, 0.0045, 0 })
+        effect:setDuration(entry.frames and 1000 or 250)
         tile:attachEffect(effect)
     end
     return true

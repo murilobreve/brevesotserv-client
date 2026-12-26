@@ -329,7 +329,8 @@ local function executeSpecialAction(specialActionId)
     end
 end
 
-local function use_item_at_cursor_position(button)
+-- `asked`: only whether there is something under the mouse to use it on
+local function use_item_at_cursor_position(button, asked)
     if not button or not button.item then
         return false
     end
@@ -341,7 +342,9 @@ local function use_item_at_cursor_position(button)
 
     local subType = button.item:getItemSubType() or -1
     local function safeStartUseWith()
-        modules.game_interface.startUseWith(item, subType)
+        if not asked then
+            modules.game_interface.startUseWith(item, subType)
+        end
         return false
     end
 
@@ -384,7 +387,9 @@ local function use_item_at_cursor_position(button)
         return safeStartUseWith()
     end
 
-    g_game.useWith(item, useThing, subType)
+    if not asked then
+        g_game.useWith(item, useThing, subType)
+    end
     return true
 end
 -- /*=============================================
@@ -463,9 +468,16 @@ function onExecuteAction(button, isPress)
         end
 
         if action == UseTypes["UseAtCursorPosition"] then
-            modules.game_hotkeys.sendBeforeBot(nil, button.item:getItemId(), function()
+            -- (nothing under the mouse: the crosshair, at once, and never later)
+            if use_item_at_cursor_position(button, true) then
+                modules.game_hotkeys.sendBeforeBot(nil, button.item:getItemId(), function()
+                    if use_item_at_cursor_position(button, true) then
+                        use_item_at_cursor_position(button)
+                    end
+                end)
+            else
                 use_item_at_cursor_position(button)
-            end)
+            end
         end
 
         if action == UseTypes["UseOnTarget"] then

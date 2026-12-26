@@ -107,7 +107,8 @@ local function defaults(player)
         return potion and potion.id or 0
     end
 
-    local config = { version = CONFIG_VERSION, spells = {}, potions = {}, friends = {} }
+    -- `repaired`: a config saved without it was never looked at (repair)
+    local config = { version = CONFIG_VERSION, repaired = true, spells = {}, potions = {}, friends = {} }
     for i = 1, SPELL_RULES do
         config.spells[i] = { on = false, spell = 0, stat = 'hp', below = 70 }
     end
@@ -374,7 +375,7 @@ local function load()
         merge(cfg, saved)
         oldCaster()
         sanitize(cfg, HealData.vocation(player))
-        if HealData.vocation(player) ~= 0 and repair(cfg, defaults(player)) and not toldLost[characterKey()] then
+        if saved.repaired == nil and HealData.vocation(player) ~= 0 and repair(cfg, defaults(player)) and not toldLost[characterKey()] then
             toldLost[characterKey()] = true
             scheduleEvent(function()
                 if g_game.isOnline() and modules.game_textmessage then

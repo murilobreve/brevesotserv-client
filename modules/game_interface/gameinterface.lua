@@ -513,14 +513,22 @@ function onMouseGrabberRelease(self, mousePosition, mouseButton)
     return true
 end
 
+-- (a rune goes before the Heal Bot's auto cast, as from its key: sendBeforeBot)
+local function useSelectedWith(thing)
+    local item = selectedThing
+    modules.game_hotkeys.sendBeforeBot(nil, item:getId(), function()
+        g_game.useWith(item, thing)
+    end)
+end
+
 function onUseWith(clickedWidget, mousePosition)
     if clickedWidget:getClassName() == 'UIGameMap' then
         local tile = clickedWidget:getTile(mousePosition)
         if tile then
             if selectedThing:isFluidContainer() or selectedThing:isMultiUse() then
-                g_game.useWith(selectedThing, tile:getTopMultiUseThing())
+                useSelectedWith(tile:getTopMultiUseThing())
             else
-                g_game.useWith(selectedThing, tile:getTopUseThing())
+                useSelectedWith(tile:getTopUseThing())
             end
         end
     elseif clickedWidget:getClassName() == 'UIItem' and not clickedWidget:isVirtual() then
@@ -528,7 +536,7 @@ function onUseWith(clickedWidget, mousePosition)
     elseif clickedWidget:getClassName() == 'UICreatureButton' then
         local creature = clickedWidget:getCreature()
         if creature then
-            g_game.useWith(selectedThing, creature)
+            useSelectedWith(creature)
         end
     end
 end
