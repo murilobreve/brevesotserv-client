@@ -94,9 +94,6 @@ protected:
     int internalLoadMouseCursor(const ImagePtr& image, const Point& hotSpot) override;
 private:
     bool m_running;
-    // the browser took the graphics context away (see poll)
-    bool m_contextLost = false;
-    Timer m_contextTimer;
     bool m_usingTouch = false;
     Timer m_touchTimer; // since the last touch
     double m_touchStart{ -1 }; // when the finger went down, in the page's time; -1 once it moved

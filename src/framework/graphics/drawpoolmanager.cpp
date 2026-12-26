@@ -27,6 +27,10 @@
 #include "textureatlas.h"
 #include <framework/core/configmanager.h>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten/heap.h>
+#endif
+
 thread_local static uint8_t CURRENT_POOL = static_cast<uint8_t>(DrawPoolType::LAST);
 
 void resetSelectedPool() {
@@ -40,8 +44,10 @@ void DrawPoolManager::init(const uint16_t spriteSize)
     if (spriteSize != 0)
         m_spriteSize = spriteSize;
 
-    auto mapAtlasSize = g_configs.getPublicConfig().graphics.mapAtlasSize;
-    auto foregroundAtlasSize = g_configs.getPublicConfig().graphics.foregroundAtlasSize;
+    // (int: some cards take textures of 32768, which came out negative, and the
+    // map had no atlas on them)
+    int mapAtlasSize = g_configs.getPublicConfig().graphics.mapAtlasSize;
+    int foregroundAtlasSize = g_configs.getPublicConfig().graphics.foregroundAtlasSize;
 
     // The light mode (softgl.h) has no use for them: to change the picture it draws
     // from costs it nothing, and they are of the computer's own memory there
@@ -53,6 +59,14 @@ void DrawPoolManager::init(const uint16_t spriteSize)
 
     if (foregroundAtlasSize == 0)
         foregroundAtlasSize = g_graphics.getMaxTextureSize();
+
+#ifdef __EMSCRIPTEN__
+    // (browser) a phone or an old computer, where the page asked for less memory
+    // (browser/shell.html): a layer of 4096 is 64 MB of video memory, the next
+    // size is 256. A second one is made when it is full.
+    if (emscripten_get_heap_size() < 1500u << 20)
+        mapAtlasSize = std::min(mapAtlasSize, 4096);
+#endif
 
     auto atlasMap = mapAtlasSize > 0 ? std::make_shared<TextureAtlas>(Fw::TextureAtlasType::MAP, mapAtlasSize) : nullptr;
     auto atlasForeground = foregroundAtlasSize > 0 ? std::make_shared<TextureAtlas>(Fw::TextureAtlasType::FOREGROUND, foregroundAtlasSize, true) : nullptr;
@@ -264,6 +278,17 @@ void DrawPoolManager::drawPool(const DrawPoolType type) {
         pool->m_framebuffer->draw();
         if (pool->m_afterDraw) pool->m_afterDraw();
     }
+}
+
+void DrawPoolManager::startAgain() const
+{
+    // (the other pools share the one of the windows)
+    for (const auto type : { DrawPoolType::MAP, DrawPoolType::FOREGROUND }) {
+        if (const auto& atlas = get(type)->m_atlas)
+            atlas->startAgain();
+    }
+    for (auto* pool : m_pools)
+        pool->startAgain();
 }
 
 void DrawPoolManager::removeTextureFromAtlas(uint32_t id, bool smooth) {

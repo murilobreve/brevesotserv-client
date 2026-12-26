@@ -49,6 +49,12 @@ public:
     void setAlphaWriting(bool v) { m_useAlphaWriting = v; }
     void setAutoResetState(bool v) { m_isScene = v; }
 
+#ifdef __EMSCRIPTEN__
+    /// All of them, on the graphics card that came after the one that had them
+    /// (contextloss.h). Their textures were made again before.
+    static void makeAllAgain();
+#endif
+
     TexturePtr getTexture() const { return m_texture; }
     TexturePtr extractTexture();
 

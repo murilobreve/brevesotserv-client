@@ -22,6 +22,7 @@
 
 #include "shaderprogram.h"
 
+#include "contextloss.h"
 #include "graphics.h"
 #include "shader.h"
 #include "client/creature.h"
@@ -30,9 +31,51 @@
 
 uint32_t ShaderProgram::m_currentProgram = 0;
 
-ShaderProgram::ShaderProgram() :m_programId(glCreateProgram())
+#ifdef __EMSCRIPTEN__
+static AliveList<ShaderProgram> s_programs;
+
+void ShaderProgram::forgetAll()
+{
+    m_currentProgram = 0;
+    s_programs.forEach([](ShaderProgram* program) {
+        program->m_programId = 0;
+        program->m_linked = program->m_linking = false;
+    });
+}
+
+void ShaderProgram::makeAgain()
+{
+    if (ContextLoss::isLost())
+        return;
+
+    const auto names = m_uniformNames;
+    m_programId = glCreateProgram();
+    m_hash = stdext::hash_int(m_programId);
+    for (const auto& shader : m_shaders) {
+        shader->makeAgain();
+        glAttachShader(m_programId, shader->getShaderId());
+    }
+
+    if (!link())
+        return;
+
+    // (link names its own; these are also the ones somebody added later)
+    for (int location = 0; location < MAX_UNIFORM_LOCATIONS; ++location) {
+        if (names[location])
+            bindUniformLocation(location, names[location]);
+    }
+}
+#endif
+
+ShaderProgram::ShaderProgram()
 {
     m_uniformLocations.fill(-1);
+#ifdef __EMSCRIPTEN__
+    s_programs.add(this);
+    if (ContextLoss::isLost())
+        return;
+#endif
+    m_programId = glCreateProgram();
     if (!m_programId)
         g_logger.fatal("Unable to create GL shader program");
 }
@@ -41,6 +84,9 @@ ShaderProgram::~ShaderProgram()
 {
 #ifndef NDEBUG
     assert(!g_app.isTerminated());
+#endif
+#ifdef __EMSCRIPTEN__
+    s_programs.remove(this);
 #endif
     if (g_graphics.ok()) {
         g_mainDispatcher.addEvent([id = m_programId] {
@@ -51,7 +97,8 @@ ShaderProgram::~ShaderProgram()
 
 bool ShaderProgram::addShader(const ShaderPtr& shader)
 {
-    glAttachShader(m_programId, shader->getShaderId());
+    if (m_programId != 0 && shader->getShaderId() != 0)
+        glAttachShader(m_programId, shader->getShaderId());
     m_linked = false;
     m_shaders.emplace_back(shader);
     m_hash = stdext::hash_int(m_programId);
@@ -111,12 +158,16 @@ bool ShaderProgram::canLinkAside()
 
 void ShaderProgram::beginLink()
 {
+    if (m_programId == 0)
+        return;
     glLinkProgram(m_programId);
     m_linking = true;
 }
 
 bool ShaderProgram::isLinkDone() const
 {
+    if (m_programId == 0)
+        return true;
     int value = GL_FALSE;
     glGetProgramiv(m_programId, GL_COMPLETION_STATUS_KHR, &value);
     return value != GL_FALSE;
@@ -126,6 +177,12 @@ bool ShaderProgram::link()
 {
     if (m_linked)
         return true;
+
+#ifdef __EMSCRIPTEN__
+    // with no graphics card it is not wrong, only not linked yet: bind() does it
+    if (m_programId == 0 || ContextLoss::isLost())
+        return true;
+#endif
 
     if (!m_linking)
         glLinkProgram(m_programId);
@@ -143,6 +200,10 @@ bool ShaderProgram::link()
 
 bool ShaderProgram::bind()
 {
+#ifdef __EMSCRIPTEN__
+    if (m_programId == 0)
+        makeAgain();
+#endif
     if (m_currentProgram == m_programId)
         return false;
 
@@ -166,6 +227,8 @@ void ShaderProgram::release()
 std::string ShaderProgram::log() const
 {
     std::string infoLog;
+    if (m_programId == 0)
+        return infoLog;
     int infoLogLength = 0;
     glGetProgramiv(m_programId, GL_INFO_LOG_LENGTH, &infoLogLength);
     if (infoLogLength > 1) {
@@ -179,11 +242,16 @@ std::string ShaderProgram::log() const
 
 int ShaderProgram::getAttributeLocation(const char* name) const { return glGetAttribLocation(m_programId, name); }
 
-void ShaderProgram::bindAttributeLocation(const int location, const char* name) const { return glBindAttribLocation(m_programId, location, name); }
+void ShaderProgram::bindAttributeLocation(const int location, const char* name) const { if (m_programId != 0) glBindAttribLocation(m_programId, location, name); }
 
 void ShaderProgram::bindUniformLocation(const int location, const char* name)
 {
-    assert(m_linked);
     assert(location >= 0 && location < MAX_UNIFORM_LOCATIONS);
+#ifdef __EMSCRIPTEN__
+    m_uniformNames[location] = name;
+    if (!m_linked)
+        return;
+#endif
+    assert(m_linked);
     m_uniformLocations[location] = glGetUniformLocation(m_programId, name);
 }

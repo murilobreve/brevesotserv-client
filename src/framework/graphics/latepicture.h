@@ -55,6 +55,10 @@ public:
     /// Waits for the pixels, for who needs them at once (fonts, shaders).
     void loadNow();
 
+    /// The graphics card that had it is gone (contextloss.h): true when it is
+    /// read again once something draws it.
+    bool again();
+
     /// How many times something was drawn without its picture, so far.
     static uint32_t getMissed() { return s_missed.load(std::memory_order_relaxed); }
 

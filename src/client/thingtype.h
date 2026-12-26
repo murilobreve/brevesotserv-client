@@ -182,12 +182,13 @@ public:
     // of any phase: a window loads only the phases it draws, and a creature that
     // walks in place there may never draw the first one
     bool hasTexture() const {
-        return std::ranges::any_of(m_textureData, [](const TextureData& data) { return data.source != nullptr; });
+        return std::ranges::any_of(m_textureData, [](const TextureData& data) { return data.ready.load(std::memory_order_acquire); });
     }
     const Timer getLastTimeUsage() const { return m_lastTimeUsage; }
 
     void unload() {
         for (auto& data : m_textureData) {
+            data.ready.store(false, std::memory_order_release);
             data.source = nullptr;
         }
     }
@@ -211,6 +212,12 @@ private:
     static Size getBestTextureDimension(int w, int h, int count);
 
     void loadTexture(int animationPhase);
+    void loadTextures(int animationPhase);
+    bool isPhaseHere(int animationPhase) const;
+    int getPhaseToDraw(int animationPhase);
+
+    /// What the picture of one phase takes: every layer, direction, addon and mount.
+    size_t getPhaseBytes() const;
 
     struct TextureData
     {
@@ -223,6 +230,13 @@ private:
 
         TexturePtr source;
         std::vector<Pos> pos;
+        /// Set last, by the thread that loaded the two above: who draws reads
+        /// them only after it, never half written.
+        std::atomic_bool ready{ false };
+
+        TextureData() = default;
+        TextureData(TextureData&& other) noexcept
+            : source(std::move(other.source)), pos(std::move(other.pos)), ready(other.ready.load(std::memory_order_relaxed)) {}
     };
 
     uint32_t getSpriteIndex(int w, int h, int l, int x, int y, int z, int a) const;

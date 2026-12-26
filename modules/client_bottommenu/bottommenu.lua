@@ -114,6 +114,9 @@ function show()
     if g_game.isOnline() then
         return
     end
+    -- only now: the picture of letters this size takes 10 MB, and the menu is
+    -- not shown in this client (SHOW_BOTTOM_MENU, client_entergame)
+    bottomMenu:recursiveGetChildById('serverNameLabel'):setTTFFont('martel', 90, 2, '#000000')
     bottomMenu:show()
     bottomMenu:raise()
     bottomMenu:focus()
