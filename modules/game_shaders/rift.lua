@@ -26,8 +26,8 @@ local SOURCE = 'shaders/fragment/rift.frag'
 -- (`beyond`: what is seen deep in the great hole: the temple, 8 x 8 tiles from 601,1032)
 local HOLE = { x = 5500, y = 1040, z = 7, west = 70, east = 70, high = 70, source = SOURCE, beyond = 'images/temple' }
 local WORMHOLE = { x = 5412, y = 1180, z = 7, west = 32, east = 208, high = 14, source = SOURCE, define = '#define WORMHOLE 176.0\n', name = ' - Wormhole' }
-local UNIVERSE = { x = UniverseMap.x, y = UniverseMap.y, z = UniverseMap.z, west = 92, east = 92, high = 64, source = 'shaders/fragment/universe.frag', beyond = 'images/temple', whole = true, define = UniverseMap.define(TEMPLE), name = ' - Universe' }
-local HORIZON = { x = HorizonMap.x, y = HorizonMap.y, z = HorizonMap.z, west = 40, east = 40, high = 30, source = 'shaders/fragment/horizon.frag', beyond = 'images/events', whole = true, define = HorizonMap.define, name = ' - Horizon' }
+local UNIVERSE = { x = UniverseMap.x, y = UniverseMap.y, z = UniverseMap.z, west = 92, east = 92, high = 64, source = 'shaders/fragment/universe.frag', beyond = 'images/temple', whole = true, define = UniverseMap.define(TEMPLE), stills = UniverseMap.stills(), name = ' - Universe' }
+local HORIZON = { x = HorizonMap.x, y = HorizonMap.y, z = HorizonMap.z, west = 40, east = 40, high = 30, source = 'shaders/fragment/horizon.frag', beyond = 'images/events', whole = true, define = HorizonMap.define, stills = HorizonMap.stills(), name = ' - Horizon' }
 local PLACES = { HOLE, WORMHOLE, UNIVERSE, HORIZON }
 -- the ends of the ways (the server's hunt_hub.lua): the middle of each, how many
 -- tiles of it there are from there to each side, and where one stands once he
@@ -92,8 +92,41 @@ local function mapPanel()
     return modules.game_interface and modules.game_interface.getMapPanel()
 end
 
+-- The light mode (the client drawing without the video card) runs no shader: the
+-- engine lays a picture of the place, made from its shader before (tools/hub-stills),
+-- wherever the map has its flat colour (softGround in graphics/softgl.cpp). The city
+-- and the wormhole of the Linked Tasks have all they need on the map itself.
+local LIGHT = g_window.isLightMode and g_window.isLightMode()
+local function stillFor(place, pos)
+    local best, least
+    for _, still in ipairs(place.stills or {}) do
+        local x, y = pos.x - place.x - still.player[1], pos.y - place.y - still.player[2]
+        if not best or x * x + y * y < least then
+            best, least = still, x * x + y * y
+        end
+    end
+    if not best then
+        return
+    end
+    local side = tonumber(modules.client_options and modules.client_options.getOption('antialiasingMode')) == 2 and 64 or 32
+    local name = string.format('Map - %s %d', best.picture, side)
+    if not asked[name] then
+        asked[name] = g_clock.millis()
+        g_shaders.createFragmentShaderFromCode(name, string.format('// softGround: 12 8 26 %d %d %d %d %d\nuniform sampler2D u_Tex0;\nvarying vec2 v_TexCoord;\nvoid main() { gl_FragColor = texture2D(u_Tex0, v_TexCoord); }\n',
+            side, place.x + best.x, place.y + best.y, best.across, best.down))
+        g_shaders.setupMapShader(name)
+        g_shaders.addMultiTexture(name, resolvepath(best.picture))
+    end
+    return name
+end
+
 -- the shader for the view as it is now; nil: not made yet
 local function shaderFor(map, place)
+    if LIGHT then
+        local pos = g_game.getLocalPlayer():getPosition()
+        local name = stillFor(place, placeOf(pos) == place and pos or place)
+        return name and g_shaders.getShader(name) and name or nil, not name, name
+    end
     local source = sources[place.source]
     if source == nil then
         local path = resolvepath(place.source)
@@ -535,7 +568,7 @@ local function onMove(player, pos, old)
         modules.game_interface.showWhole(false) -- (at once: it would jump under who is already there)
     end
     if place then
-        if not event or not old or placeOf(old) ~= place then
+        if not event or not old or placeOf(old) ~= place or LIGHT and stillFor(place, pos) ~= current.frame then
             look(true)
         end
     elseif event then

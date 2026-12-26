@@ -74,6 +74,20 @@ function UniverseMap.mouths()
     return mouths
 end
 
+-- For the light mode, which runs no shader: pictures of all this, made once from the
+-- shader (tools/hub-stills: to be run again when something here changes). One of the
+-- glass floor and, smaller, one of each piece. In tiles from the middle: the first
+-- one a picture has, how many across and down, and where the player stands.
+function UniverseMap.stills()
+    local stills = { { picture = 'images/still/universe', x = -24, y = -12, across = 49, down = 28, detail = 32, player = { 0, 2 } } }
+    for index, way in ipairs(WAYS) do
+        if way.side then
+            stills[#stills + 1] = { picture = 'images/still/universe' .. index, x = way.piece[1] - 24, y = way.piece[2] - 13, across = 49, down = 26, detail = 16, player = way.piece }
+        end
+    end
+    return stills
+end
+
 -- (0 in the south, clockwise)
 local function angle(spot)
     return math.atan2(-spot[1], spot[2]) % (2 * math.pi)

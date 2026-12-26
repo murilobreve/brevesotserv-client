@@ -53,6 +53,11 @@ function HorizonMap.mouths()
     return mouths
 end
 
+-- for the light mode, as UniverseMap.stills
+function HorizonMap.stills()
+    return { { picture = 'images/still/horizon', x = -25, y = -15, across = 51, down = 30, detail = 32, player = { 0, 1 } } }
+end
+
 -- the portal of an event, by its key: the tile of its middle
 function HorizonMap.portal(key)
     for _, portal in ipairs(PORTALS) do
