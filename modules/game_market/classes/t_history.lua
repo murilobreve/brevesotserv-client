@@ -45,7 +45,7 @@ function MarketHistory.onTopListValueChange(scroll, value, delta)
             widget.amount:setText(data.amount)
             widget.name:setText(g_things.getThingType(data.itemId, ThingCategoryItem):getMarketData().name)
             widget.endAt:setText(os.date("%Y-%m-%d, %H:%M:%S", data.timestamp))
-            widget.status:setText(MarketSellStatus[data.state])
+            widget.status:setText(tr(MarketSellStatus[data.state] or ""))
             widget.piecePrice:setColor("#c0c0c0")
             widget.totalPrice:setColor("#c0c0c0")
             widget.name:setColor("#c0c0c0")
@@ -100,7 +100,7 @@ function MarketHistory.onBottomListValueChange(scroll, value, delta)
         widget.amount:setText(data.amount)
         widget.name:setText(g_things.getThingType(data.itemId, ThingCategoryItem):getMarketData().name)
         widget.endAt:setText(os.date("%Y-%m-%d, %H:%M:%S", data.timestamp))
-        widget.status:setText(MarketBuyStatus[data.state])
+        widget.status:setText(tr(MarketBuyStatus[data.state] or ""))
         widget.piecePrice:setColor("#c0c0c0")
         widget.totalPrice:setColor("#c0c0c0")
         widget.name:setColor("#c0c0c0")
@@ -157,7 +157,7 @@ function MarketHistory.onParseMarketHistory(buyOffers, sellOffers)
             widget.amount:setText(data.amount)
             widget.name:setText(g_things.getThingType(data.itemId, ThingCategoryItem):getMarketData().name)
             widget.endAt:setText(os.date("%Y-%m-%d, %H:%M:%S", data.timestamp))
-            widget.status:setText(MarketSellStatus[data.state])
+            widget.status:setText(tr(MarketSellStatus[data.state] or ""))
 
             local itemTier = data.itemTier or 0
             if itemTier > 0 then
@@ -206,7 +206,7 @@ function MarketHistory.onParseMarketHistory(buyOffers, sellOffers)
             widget.amount:setText(data.amount)
             widget.name:setText(g_things.getThingType(data.itemId, ThingCategoryItem):getMarketData().name)
             widget.endAt:setText(os.date("%Y-%m-%d, %H:%M:%S", data.timestamp))
-            widget.status:setText(MarketBuyStatus[data.state])
+            widget.status:setText(tr(MarketBuyStatus[data.state] or ""))
 
             local itemTier = data.itemTier or 0
             if itemTier > 0 then
@@ -254,8 +254,8 @@ function MarketHistory.onParseMarketHistory(buyOffers, sellOffers)
         window.buyOffersList:onChildFocusChange(firstChild, nil, KeyboardFocusReason)
     end
 
-    window.sellOffersLabel:setText("Sell Offers (" .. #sellOffers .. "):")
-    window.buyOffersLabel:setText("Buy Offers (" .. #buyOffers .. "):")
+    window.sellOffersLabel:setText(tr("Sell Offers (%s):", #sellOffers))
+    window.buyOffersLabel:setText(tr("Buy Offers (%s):", #buyOffers))
 end
 
 function MarketHistory.onSelectHistoryChild(widget, selected, selling)

@@ -1,12 +1,12 @@
 MarketSellStatus = {
-    [0] = "Active",
+    [0] = "Ongoing",
     [1] = "Cancelled",
     [2] = "Expired",
     [3] = "Accepted"
 }
 
 MarketBuyStatus = {
-    [0] = "Active",
+    [0] = "Ongoing",
     [1] = "Cancelled",
     [2] = "Expired",
     [3] = "Accepted"
@@ -33,7 +33,7 @@ MarketDetailNames = {
     "Magic Shield: ",
     "Cleave: ",
     "Reflection: ",
-    "Perfect Show: ",
+    "Perfect Shot: ",
     "Upgrade Classification: ",
     "Tier: "
 }
