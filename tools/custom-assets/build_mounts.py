@@ -47,9 +47,9 @@ ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art')
 # since 2026-11-30, in the official vehicles' view (the ground flat, seen
 # from above), a convertible with the rider in it and its walking phases
 # drawn.
-# Since 2026-12-27 the client puts the cars together itself from data/cars
-# (tools/cars), each player's in its own paint: what is here is one still
-# picture a direction. `offset` moves both layers.
+# Since 2026-12-22 the three cars are painted over these models (the Uno and
+# the Gol have a saddle on the roof and no front layer). `offset` moves both
+# layers.
 # The client seats the rider of a mount that has a front layer (creature.cpp,
 # internalDraw): from the top row of that layer down, nothing of him is drawn
 # past the car's right side or under it, so his feet do not hang outside. A
@@ -88,15 +88,6 @@ LATE_MOUNTS = [
     {'id': 2908, 'name': 'Cool Caiman', 'folder': 'jacare',
      'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
      'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}},
-] + [
-    # the workshop's cars. Like the three above, the client puts them together from
-    # data/cars (src/client/carskins.cpp); here is only what a tool that draws the
-    # pack shows of them, as they leave the factory
-    {'id': 2909 + n, 'name': name, 'folder': folder,
-     'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
-     'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}}
-    for n, (name, folder) in enumerate((('Brasilia', 'brasilia'), ('Kwid', 'kwid'), ('Kombi', 'kombi'), ('Opala', 'opala'), ('M3', 'm3'),
-                                        ('Supra', 'supra'), ('Skyline', 'skyline'), ('911', 'nove11'), ('Lambo', 'touro'), ('F40', 'f40')))
 ]
 LATE_SHEET = 'sprites-creatures-mount-'  # the whole build keeps every sprites-creatures- sheet
 FRAMES_PER_MOUNT = 8 * (1 + PHASES)
