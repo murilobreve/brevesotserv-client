@@ -46,7 +46,8 @@ function init()
     reasonsTextList = ruleViolationWindow:getChildById('reasonList')
     actionsTextList = ruleViolationWindow:getChildById('actionList')
 
-    g_keyboard.bindKeyDown('Ctrl+U', function()
+    -- (Ctrl+U is the Quest Log's, as in Tibia)
+    g_keyboard.bindKeyDown('Ctrl+Shift+U', function()
         show()
     end)
 
@@ -59,7 +60,7 @@ function terminate()
     disconnect(g_game, {
         onGMActions = loadReasons
     })
-    g_keyboard.unbindKeyDown('Ctrl+U')
+    g_keyboard.unbindKeyDown('Ctrl+Shift+U')
 
     ruleViolationWindow:destroy()
 end

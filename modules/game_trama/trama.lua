@@ -2086,6 +2086,8 @@ end
 function hide()
     hideCard()
     if window then
+        -- (nothing of the board moves while nobody sees it)
+        TramaBoard.stopAnimations()
         window:hide()
     end
 end
