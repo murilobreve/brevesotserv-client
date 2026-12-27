@@ -701,6 +701,7 @@ locale = {
     ["The sale goes to your bank, minus the %d%% fee."] = "A venda cai no seu banco, menos a taxa de %d%%.",
     ["%d Hunt Points, in the Hunt Points shop"] = "%d Hunt Points, na Loja de Hunt Points",
     ["Comes with Mythos VIP"] = "Vem com o Mythos VIP",
+    ["At Biela's workshop, on the square"] = "Na oficina do Biela, na praça",
     ["Trade items for it in \"Get addons\""] = "Troque itens por ela em \"Obter addons\"",
     ["You do not have %s yet."] = "Você ainda não tem %s.",
     ["Get Mythos Coins"] = "Comprar Mythos Coins no site",
