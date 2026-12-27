@@ -29,7 +29,8 @@ PLAYERS = [team + str(n) for team in TEAMS for n in (1, 2, 3)] + ["goleiro1", "g
 # who sits at the card tables with a player, and the poker's two dealers (the server's npc/truco_regulars.lua and
 # npc/poker_people.lua): the same pipeline, painted as sheet_prompts/card_people.txt says. After the players: 4738 on
 FOLK = ["dealer1", "dealer2", "poker1", "poker2", "poker3", "poker4", "poker5", "truco1", "truco2", "truco3"]
-FOLK += ["elias"]  # 4748, the scientist of the temple (the server's npc/doutor_elias.lua), sheet_prompts/scientist.txt
+FOLK += ["elias"]  # 4748, the scientist of the temple (the server's npc/peter_nash.lua), sheet_prompts/scientist.txt
+FOLK += ["mecanico"]  # 4749, the mechanic of the car workshop (the server's npc/biela.lua), sheet_prompts/mechanic.txt
 PLAYERS += FOLK
 
 

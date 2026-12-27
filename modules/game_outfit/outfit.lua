@@ -160,7 +160,8 @@ local SHOP_OPCODE = 137
 local storePrices = { outfit = {}, mount = {} } -- kind -> id -> { price, name }
 local storeCoins = 0
 -- what the Store does not sell and the game gives another way: kind -> id ->
--- { way = 'points' | 'vip' | 'items', price }; nil until the server says it
+-- { way = 'points' | 'vip' | 'workshop' | 'items', price }; nil until the server says it
+-- (workshop: a car, for Mythos Coins (price) or for Hunt Points (points))
 local otherWays = nil
 local shopBox = nil
 
@@ -253,6 +254,8 @@ local function wayText(way)
         return tr('%d Hunt Points, in the Hunt Points shop', way.price or 0)
     elseif way.way == 'vip' then
         return tr('Comes with Mythos VIP')
+    elseif way.way == 'workshop' then
+        return tr("At Biela's workshop, on the square")
     end
     return tr('Trade items for it in "Get addons"')
 end
@@ -303,13 +306,14 @@ local function setPriceTag(button, kind)
     local way = wayOf(kind, tonumber(button:getId()))
     if way then
         local tag = g_ui.createWidget('OutfitPriceTag', button)
-        if way.way == 'points' then
+        local points = way.way == 'points' and way.price or way.points
+        if points then
             tag.coin:setImageSource(PrizeReel.picture(0, 'points'))
-        else
+        elseif way.way ~= 'workshop' then
             tag.coin:setWidth(0)
             tag.price:setMarginLeft(1)
         end
-        tag.price:setText(way.way == 'points' and way.price or way.way == 'vip' and 'VIP' or tr('Items'))
+        tag.price:setText(points or way.way == 'workshop' and way.price or way.way == 'vip' and 'VIP' or tr('Items'))
         tag:setWidth(3 + tag.coin:getWidth() + 3 + tag.price:getWidth() + 4)
         button.priceTag = tag
     end
@@ -355,7 +359,7 @@ local function updateBuyBar()
         bar.have:setText('')
         -- (items: "Get addons" is on the window already)
         bar.buyButton:setText(tr('Open'))
-        bar.buyButton:setVisible(way.way ~= 'items')
+        bar.buyButton:setVisible(way.way ~= 'items' and way.way ~= 'workshop')
         bar:show()
     elseif id and bar.bought == kind .. ':' .. id then
         bar.coin:hide()
@@ -675,7 +679,7 @@ local function onShopMessage(protocol, opcode, data)
             for _, entry in ipairs(data.ways) do
                 local id = tonumber(entry.id)
                 if id and otherWays[entry.kind] then
-                    otherWays[entry.kind][id] = { way = entry.way, price = tonumber(entry.price) }
+                    otherWays[entry.kind][id] = { way = entry.way, price = tonumber(entry.price), points = tonumber(entry.points) }
                 end
             end
             dropUnknown()
@@ -2393,6 +2397,10 @@ function updatePreview()
         window.preview.panel.bars:show()
     end
 
+    -- (a car of his, as he left it at the workshop)
+    if modules.game_cars then
+        modules.game_cars.dress(previewOutfit)
+    end
     previewCreature:setOutfit(previewOutfit)
     previewCreature:getCreature():setDirection(direction)
 

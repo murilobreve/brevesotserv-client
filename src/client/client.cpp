@@ -21,6 +21,7 @@
  */
 
 #include "client.h"
+#include "carskins.h"
 
 #include "game.h"
 #include "gameconfig.h"
@@ -89,6 +90,7 @@ void Client::terminate()
     g_spriteAppearances.terminate();
     g_shaders.terminate();
     g_paperdolls.clear();
+    g_carSkins.clear();
     g_gameConfig.terminate();
 }
 

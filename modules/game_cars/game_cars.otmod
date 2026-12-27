@@ -1,0 +1,8 @@
+Module
+  name: game_cars
+  description: The cars and their workshop - what each paint, sticker, wheel and neon looks like, and the window that sells them
+  author: Mythos
+  sandboxed: true
+  scripts: [ cars, workshop ]
+  @onLoad: init()
+  @onUnload: terminate()
