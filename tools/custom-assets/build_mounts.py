@@ -92,7 +92,8 @@ LATE_MOUNTS = [
     # the workshop's cars. Like the three above, the client puts them together from
     # data/cars (src/client/carskins.cpp); here is only what a tool that draws the
     # pack shows of them, as they leave the factory
-    {'id': 2909 + n, 'name': name, 'folder': folder,
+    # (2930 on: 2910 to 2927 are the Ancient monsters', build_creatures74.py)
+    {'id': 2929 + n if n else 2909, 'name': name, 'folder': folder,
      'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
      'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}}
     for n, (name, folder) in enumerate((('Brasilia', 'brasilia'), ('Kwid', 'kwid'), ('Kombi', 'kombi'), ('Opala', 'opala'), ('M3', 'm3'),
