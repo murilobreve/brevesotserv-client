@@ -184,6 +184,8 @@ public:
     bool hasTexture() const {
         return std::ranges::any_of(m_textureData, [](const TextureData& data) { return data.ready.load(std::memory_order_acquire); });
     }
+    // asks for the picture of a phase; true when there is something to draw
+    bool isReady(const int animationPhase) { return m_null || m_animationPhases == 0 || getPhaseToDraw(animationPhase) >= 0; }
     const Timer getLastTimeUsage() const { return m_lastTimeUsage; }
 
     void unload() {

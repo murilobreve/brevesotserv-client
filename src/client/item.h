@@ -115,6 +115,8 @@ public:
     std::vector<uint32_t> getRestrictVocation() const { return Thing::getRestrictVocation(); }
 
     void setAsync(const bool enable) { m_async = enable; }
+    /// the item this one was until now: drawn until the picture of this one is ready
+    void setBefore(const ItemPtr& item);
 
     ItemPtr clone();
     ItemPtr asItem() { return static_self_cast<Item>(); }
@@ -181,6 +183,7 @@ private:
     uint32_t m_charges{ 0 };
     uint8_t m_tier{ 0 };
     uint8_t m_phase{ 0 };
+    ItemPtr m_before;
 
     Color m_color{ Color::white };
 
