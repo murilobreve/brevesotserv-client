@@ -488,6 +488,7 @@ set(SOURCE_FILES
         client/attachedeffectmanager.cpp
         client/client.cpp
         client/container.cpp
+        client/carskins.cpp
         client/creature.cpp
         client/creatures.cpp
         client/effect.cpp
