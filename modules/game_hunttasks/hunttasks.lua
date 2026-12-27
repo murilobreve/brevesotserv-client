@@ -1804,8 +1804,8 @@ local OFFER_INFO = {
     equiplendario = { name = 'Equipamento do Aprendiz Legendarius', lines = { 'Capacete, armadura, calça, bota ou escudo aleatório de level baixo.', 'Já vem Legendarius, o segundo grau mais alto.' } },
     exercise500 = { name = 'Arma de treino', count = '500x', lines = { '500 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store inbox.' } },
     exercise = { name = 'Arma de treino Lasting', count = '14.400x', lines = { '14.400 cargas de treino.', 'Escolha o tipo na lista acima.', 'Vai para a Store inbox.' } },
-    pergaminho = { name = 'Pergaminho de Raridade', lines = { 'Use em uma arma ou armadura para sortear uma raridade nova.', 'Chances: Communis 40%%, Rarus 32%%, Praeclarus 18%%, Legendarius 10%%.' } },
-    ascensao = { name = 'Pergaminho de Ascensão', lines = { 'Use em um item com raridade: ele sobe um grau, até Legendarius, e ganha um bônus novo.', 'Os bônus que o item já tem ficam iguais.' } },
+    pergaminho = { name = 'Pergaminho de Raridade', lines = { 'Transforma um item normal em item raro.', 'Chances: Communis 40%%, Rarus 32%%, Praeclarus 18%%, Legendarius 10%%.', 'Num item que já é raro, sorteia tudo de novo: pode vir melhor ou pior.' } },
+    ascensao = { name = 'Pergaminho de Ascensão', lines = { 'Sobe um grau de um item que já é raro, até Legendarius. Não funciona em item normal.', 'O item ganha um bônus novo e mantém os que já tem.' } },
     desire = { name = 'Bag You Desire', lines = { 'Abre um item da Soul War: arma, armadura, calça, bota ou o Soulbastion.' } },
     -- the level and the cap are the server's HuntTaskConfig.coinsOffer
     coins = { name = '25 Mythos Coins', lines = { 'Coins para gastar na Store.', 'A partir do level 100.', 'Até 250 coins por semana por conta.' } },
