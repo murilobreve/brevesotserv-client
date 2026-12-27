@@ -82,7 +82,6 @@ Module
     - game_warroom
     - game_mythos
     - game_taskboxes
-    - game_cars
     - game_quests
     - game_mythosvip
     - game_journey

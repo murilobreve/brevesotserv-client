@@ -22,7 +22,6 @@
 
 #pragma once
 
-#include "carskins.h"
 #include "outfit.h"
 #include "thing.h"
 #include <framework/core/declarations.h>
@@ -244,8 +243,6 @@ protected:
 
     ThingType* getThingType() const override;
     ThingType* getMountThingType() const;
-    CarSkins::Look getCarLook();
-    void drawCar(const Point& dest, const TexturePtr& texture, const Color& color) const;
     bool hasDrawableMount() const { return getMountThingType() != nullptr; }
 
     void onDeath();

@@ -51,12 +51,6 @@ public:
     void setAddons(const uint8_t addons) { m_addons = addons; }
     void setTemp(const bool temp) { m_temp = temp; }
 
-    // how a car is dressed (carskins.h); other mounts have no use for them
-    void setMountHead(const uint8_t v) { m_mountHead = v; }
-    void setMountBody(const uint8_t v) { m_mountBody = v; }
-    void setMountLegs(const uint8_t v) { m_mountLegs = v; }
-    void setMountFeet(const uint8_t v) { m_mountFeet = v; }
-
     void setCategory(const ThingCategory category) { m_category = category; }
 
     void resetClothes();
@@ -75,11 +69,6 @@ public:
     uint8_t getLegs() const { return m_legs; }
     uint8_t getFeet() const { return m_feet; }
     uint8_t getAddons() const { return m_addons; }
-
-    uint8_t getMountHead() const { return m_mountHead; }
-    uint8_t getMountBody() const { return m_mountBody; }
-    uint8_t getMountLegs() const { return m_mountLegs; }
-    uint8_t getMountFeet() const { return m_mountFeet; }
 
     bool hasMount() const { return m_mount > 0; }
 
@@ -106,10 +95,6 @@ public:
             m_feet == other.m_feet &&
             m_addons == other.m_addons &&
             m_mount == other.m_mount &&
-            m_mountHead == other.m_mountHead &&
-            m_mountBody == other.m_mountBody &&
-            m_mountLegs == other.m_mountLegs &&
-            m_mountFeet == other.m_mountFeet &&
             m_familiar == other.m_familiar &&
             m_wing == other.m_wing &&
             m_aura == other.m_aura &&
@@ -137,11 +122,6 @@ private:
     uint8_t m_legs{ 0 };
     uint8_t m_feet{ 0 };
     uint8_t m_addons{ 0 };
-
-    uint8_t m_mountHead{ 0 };
-    uint8_t m_mountBody{ 0 };
-    uint8_t m_mountLegs{ 0 };
-    uint8_t m_mountFeet{ 0 };
 
     Color m_headColor{ Color::white };
     Color m_bodyColor{ Color::white };

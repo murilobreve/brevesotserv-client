@@ -70,9 +70,11 @@ down it draws him only as far as the car's right side and its bottom
     python carrinho.py tibia-mounts.json ../custom-assets/art/carrinho
     python check_style.py tibia-mounts.json ../custom-assets/art/carrinho
 
-The Fusca and the other cars of the workshop are made in `tools/cars`. The
-site's pictures of them are the server's
-`plugins/brevesot/images/outfits/<look>-0-0-0-0-0.png` (`Renderer.outfit(<look>)`
+The server's Fusca mount (outfit 2900) is drawn with it: `fusca.py
+<style> ../custom-assets/art/fusca`, then `build_mounts.py
+../../data/things/custom - --mounts-only` in `tools/custom-assets` puts it in
+the client's pack, and the site's picture of it is the server's
+`plugins/brevesot/images/outfits/2900-0-0-0-0-0.png` (`Renderer.outfit(2900)`
 of the server's `tools/render_sprites.py` on `data/things/custom`).
 
 Two more things are drawn, as art only: the sports car
