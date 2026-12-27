@@ -1065,7 +1065,9 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Tile>("addThing", &Tile::addThing);
     g_lua.bindClassMemberFunction<Tile>("getThing", &Tile::getThing);
     g_lua.bindClassMemberFunction<Tile>("getThings", &Tile::getThings);
-    g_lua.bindClassMemberFunction<Tile>("getItems", &Tile::getItems);
+    // (called here, not by its address: in the browser build the linker wrote 0 for it, browser/check_bindings.py)
+    g_lua.registerClassMemberFunction<Tile>("getItems", luabinder::bind_fun(std::function<std::vector<ItemPtr>(const TilePtr&)>(
+        [](const TilePtr& tile) { return tile ? tile->getItems() : std::vector<ItemPtr>(); })));
     g_lua.bindClassMemberFunction<Tile>("getThingStackPos", &Tile::getThingStackPos);
     g_lua.bindClassMemberFunction<Tile>("getThingCount", &Tile::getThingCount);
     g_lua.bindClassMemberFunction<Tile>("getTopThing", &Tile::getTopThing);
