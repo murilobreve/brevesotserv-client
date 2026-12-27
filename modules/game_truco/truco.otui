@@ -200,6 +200,30 @@ TrucoKey < UIButton
   $hover:
     opacity: 0.8
 
+// a guest of the tavern on his feet: what to do and the way out
+TrucoTavern < HudCard
+  height: 46
+  anchors.bottom: parent.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-bottom: 6
+  phantom: true
+
+  HudTitle
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  HudLine
+    id: text
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    margin-top: 2
+
+  HudButton
+    id: leave
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+
 // giving the match up, right of the keys: one place the whole match
 TrucoQuit < HudButton
   size: 84 24
