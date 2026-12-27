@@ -1,0 +1,334 @@
+// The car workshop (the server's npc/biela.lua opens it). The car on its
+// turntable at the left, as it would be driven; at the right what it can wear,
+// a page for each thing, every tile a picture and its price. A click shows it on
+// the car at once. What is the player's is put on the real one too; what is not
+// adds up under the car, beside the one button that buys it all.
+
+// a price: the picture of the coin and the number
+CarPrice < UIWidget
+  height: 14
+  phantom: true
+
+  UIWidget
+    id: icon
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 12 12
+    phantom: true
+
+  Label
+    id: amount
+    anchors.left: icon.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-auto-resize: true
+    phantom: true
+
+// what he has: the number at the right of a sunken box, its coin after it
+CarPurse < UIWidget
+  size: 92 20
+  background-color: #26282b
+  border-width: 1
+  border-color: #00000077
+  phantom: true
+
+  UIWidget
+    id: icon
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 5
+    size: 12 12
+    phantom: true
+
+  Label
+    id: amount
+    anchors.right: icon.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    text-auto-resize: true
+    phantom: true
+
+CarTile < UIWidget
+  background-color: #363636
+  border-width: 1
+  border-color: #1c1c1c
+  cursor: pointer
+
+  $hover !on:
+    border-color: #747474
+
+  $on:
+    background-color: #474747
+    border-color: #ffffff
+
+// what he bought already, where the price was
+CarCheck < UIWidget
+  id: check
+  anchors.bottom: parent.bottom
+  margin-bottom: 5
+  size: 12 9
+  image-source: /game_cyclopedia/images/checkmark-icon
+  phantom: true
+  visible: false
+
+// the player's car with that thing on, or a wheel; its name and its price under it
+CarTileLarge < CarTile
+  size: 130 98
+  clipping: true
+
+  UICreature
+    id: car
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: -79
+    margin-left: -38
+    size: 192 192
+    phantom: true
+
+  UIWidget
+    id: picture
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 5
+    size: 72 72
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin-left: 6
+    margin-bottom: 3
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  Label
+    id: word
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    margin-bottom: 3
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  CarCheck
+    anchors.right: parent.right
+    margin-right: 7
+
+// a colour
+CarTileSmall < CarTile
+  size: 63 98
+
+  UIWidget
+    id: picture
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 16
+    size: 48 48
+    phantom: true
+
+  Label
+    id: word
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-bottom: 3
+    height: 14
+    text-align: center
+    font: verdana-11px-antialised
+    color: #c0c0c0
+    phantom: true
+
+  CarCheck
+    anchors.horizontalCenter: parent.horizontalCenter
+
+// a colour in its frame: the chosen one has a white frame, a dark line apart from it
+CarDot < UIWidget
+  size: 28 28
+  border-width: 2
+  border-color: #00000000
+  cursor: pointer
+
+  UIWidget
+    id: ink
+    anchors.fill: parent
+    margin: 3
+    border-width: 1
+    border-color: #000000
+    phantom: true
+
+  $hover !on:
+    border-color: #909090
+
+  $on:
+    border-color: #ffffff
+
+// a dot on the tab where something of the look is not his yet
+CarTab < MythosTab
+  size: 104 22
+
+  UIWidget
+    id: unpaid
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    size: 6 6
+    background-color: #f0b400
+    border-width: 1
+    border-color: #000000
+    phantom: true
+    visible: false
+
+MythosWindow
+  id: carWorkshopWindow
+  size: 886 534
+  @onEscape: modules.game_cars.hide()
+
+  UIWidget
+    id: stage
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 290 290
+    background-color: #1b1c1f
+    border-width: 1
+    border-color: #00000077
+    clipping: true
+    cursor: pointer
+
+    UIWidget
+      id: turntable
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 16
+      margin-left: 22
+      size: 288 288
+      image-source: /game_cars/images/turntable
+      image-smooth: false
+      phantom: true
+
+    UICreature
+      id: car
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: -37
+      margin-left: -20
+      size: 288 288
+      phantom: true
+
+  Label
+    id: carName
+    anchors.top: stage.bottom
+    anchors.left: stage.left
+    anchors.right: stage.right
+    margin-top: 12
+    height: 16
+    text-align: center
+    font: verdana-11px-antialised
+    color: #ffffff
+
+  MythosButton
+    id: random
+    anchors.top: carName.bottom
+    anchors.horizontalCenter: stage.horizontalCenter
+    margin-top: 10
+
+  Panel
+    id: tabs
+    anchors.top: parent.top
+    anchors.left: stage.right
+    anchors.right: parent.right
+    margin-left: 12
+    height: 22
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  BrevesPanelBox
+    id: page
+    anchors.top: tabs.bottom
+    anchors.left: tabs.left
+    anchors.right: parent.right
+    anchors.bottom: footLine.top
+    margin-top: 6
+    margin-bottom: 8
+
+    UIWidget
+      id: grid
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 404
+      phantom: true
+      layout:
+        type: grid
+        cell-size: 130 98
+        cell-spacing: 4
+        flow: true
+
+    // a sticker's colours, where the last row of drawings ends
+    UIWidget
+      id: dots
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-right: 6
+      margin-bottom: 18
+      size: 220 60
+      phantom: true
+      layout:
+        type: grid
+        cell-size: 28 28
+        cell-spacing: 4
+        flow: true
+
+  MythosFootLine
+
+  // what the character has
+  CarPurse
+    id: coins
+    anchors.left: parent.left
+    anchors.verticalCenter: closeButton.verticalCenter
+
+  CarPurse
+    id: points
+    anchors.left: coins.right
+    anchors.verticalCenter: closeButton.verticalCenter
+    margin-left: 6
+
+  MythosCloseButton
+    @onClick: modules.game_cars.hide()
+
+  // what the look costs, and the button that buys it, under the car
+  MythosPrimaryButton
+    id: buy
+    anchors.right: stage.right
+    anchors.bottom: page.bottom
+    width: 120
+
+  CarPrice
+    id: costCoins
+    anchors.left: stage.left
+    anchors.verticalCenter: buy.verticalCenter
+
+  CarPrice
+    id: costPoints
+    anchors.left: costCoins.right
+    anchors.verticalCenter: buy.verticalCenter
+
+  Label
+    id: note
+    anchors.left: stage.left
+    anchors.right: stage.right
+    anchors.bottom: buy.top
+    margin-bottom: 8
+    height: 14
+    text-align: center
+    font: verdana-11px-antialised
+    color: #f75f5f

@@ -24,6 +24,7 @@
 
 #include "animator.h"
 #include "attachedeffect.h"
+#include "carskins.h"
 #include "client/const.h"
 #include "game.h"
 #include "gameconfig.h"
@@ -149,14 +150,18 @@ void Creature::draw(const Rect& destRect, const uint8_t size, const bool center,
     const int nativeSize = g_gameConfig.isUseCropSizeForUIDraw()
         ? getExactSize(0, 0, 0)
         : std::max<int>(getRealSize(), getExactSize());
-    const int tileCount = 2;
+    // a car is longer than two squares: its whole canvas is shown
+    const bool inCar = m_outfit.isCreature() && hasDrawableMount() && g_carSkins.isCar(m_outfit.getMount());
+    const int tileCount = inCar ? CarSkins::CELL / baseSprite : 2;
     const int fbSize = tileCount * baseSprite;
 
     Rect out = destRect;
     if (size > 0) out = Rect(destRect.topLeft(), Size(size, size));
 
     g_drawPool.drawToSize(fbSize, out, sharp, [&](const int times) {
-        const Point p = (center
+        const Point p = (inCar
+            ? Point(CarSkins::RIDER + baseSprite - CarSkins::DROP) + Thing::getDisplacement()
+            : center
             ? Point((fbSize - nativeSize) / 2 + (nativeSize - baseSprite)) + getDisplacement()
             : Point(fbSize - baseSprite) + getDisplacement()) * times;
 
@@ -173,6 +178,10 @@ void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, con
         NPC_COLOR(0x66, 0xcc, 0xff);
 
     if (isHidden() || isDead() || !canBeSeen() || !isDrawable() || !(drawFlags & Otc::DrawCreatureInfo) || !mapRect.isInRange(getPosition()))
+        return;
+
+    // the show car of the workshop is an NPC in a car: only the car is to be seen
+    if (isNpc() && g_carSkins.isCar(m_outfit.getMount()))
         return;
 
     if (g_gameConfig.isDrawingInformationByWidget()) {
@@ -435,7 +444,14 @@ void Creature::internalDraw(Point dest, const Color& color)
         // outfit is a real creature
         if (m_outfit.isCreature()) {
             Point mountDest;
-            if (hasDrawableMount()) {
+            const auto& skin = riding ? getCarLook() : CarSkins::Look();
+            if (skin) {
+                dest += Point(CarSkins::DROP) * g_drawPool.getScaleFactor();
+                if (!replaceColorShader && hasMountShader())
+                    g_drawPool.setShaderProgram(g_shaders.getShaderById(m_mountShaderId), true);
+                drawCar(dest, skin.whole, color);
+                drawPaperdollsBehind();
+            } else if (hasDrawableMount()) {
                 dest -= getMountThingType()->getDisplacement() * g_drawPool.getScaleFactor();
                 mountDest = dest;
 
@@ -496,7 +512,7 @@ void Creature::internalDraw(Point dest, const Color& color)
                 // from the top of that layer down nothing of him is drawn past the car's right side or
                 // under it; what is over the car there, the front layer covers
                 bool seated = false;
-                if (const auto mountType = getMountThingType(); mountType && mountType->getNumPatternY() > 1 && !g_drawPool.getClipRect().isValid()) {
+                if (const auto mountType = getMountThingType(); !skin && mountType && mountType->getNumPatternY() > 1 && !g_drawPool.getClipRect().isValid()) {
                     const int mountPhase = getCurrentAnimationPhase(true);
                     const Rect car = mountType->getDrawRect(mountDest, 0, m_numPatternX, 0, 0, mountPhase);
                     const Rect front = mountType->getDrawRect(mountDest, 0, m_numPatternX, 1, 0, mountPhase);
@@ -520,7 +536,9 @@ void Creature::internalDraw(Point dest, const Color& color)
 
             // a mount with two y patterns has a front layer (doors, hood) drawn
             // over the rider, so the rider sits inside it
-            if (const auto mountType = getMountThingType(); mountType && mountType->getNumPatternY() > 1)
+            if (skin) {
+                drawCar(dest, skin.front, color);
+            } else if (const auto mountType = getMountThingType(); mountType && mountType->getNumPatternY() > 1)
                 mountType->draw(mountDest, 0, m_numPatternX, 1, 0, getCurrentAnimationPhase(true), color);
 
             // outfit is a creature imitating an item or the invisible effect
@@ -1285,6 +1303,24 @@ ThingType* Creature::getMountThingType() const {
         return nullptr;
     const auto type = g_things.getRawThingType(m_outfit.getMount(), ThingCategoryCreature);
     return type && !type->isNull() ? type : nullptr;
+}
+
+CarSkins::Look Creature::getCarLook()
+{
+    if (!g_carSkins.isCar(m_outfit.getMount()))
+        return {};
+
+    // the wheels turn with the steps
+    const int phase = getCurrentAnimationPhase(true);
+    return g_carSkins.getLook(m_outfit, m_numPatternX, phase > 0 ? phase % CarSkins::SPINS : 0);
+}
+
+void Creature::drawCar(const Point& dest, const TexturePtr& texture, const Color& color) const
+{
+    // over the driver's own frame, that is in the middle of the car's canvas
+    const float scale = g_drawPool.getScaleFactor();
+    const Point topLeft = dest - (Thing::getDisplacement() + Point(g_gameConfig.getSpriteSize() + CarSkins::RIDER)) * scale;
+    g_drawPool.addTexturedRect(Rect(topLeft, Size(CarSkins::CELL) * scale), texture, Rect(Point(), Size(CarSkins::CELL)), color);
 }
 
 uint16_t Creature::getCurrentAnimationPhase(const bool mount)

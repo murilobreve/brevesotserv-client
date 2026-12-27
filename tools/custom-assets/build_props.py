@@ -143,6 +143,16 @@ def horizon_props():
     return [{'id': 60550, 'name': 'black hole', 'ref': 22761, 'file': 'blackhole/portal-horizon', 'pattern': (1, 1), 'at': (0, 0), 'frames': 24, 'phase': 120, 'light': (4, 210)}]
 
 
+def workshop_props():
+    """the car workshop on Ventera's square (the server's npc/biela.lua): the turntable under the show car, 3 x 3 tiles to walk on, and
+    what stands round it. Painted by an image model beside official furniture, in the game's angle (the owner, 2026-12-27)"""
+    solid = {'unpass': True, 'unmove': True}
+    return [{'id': 60551, 'name': 'turntable', 'ref': 4531, 'file': 'workshop/turntable', 'pattern': (3, 3), 'at': (610, 1046), 'set': {'clip': True, 'unmove': True}}] + [
+        {'id': 60552 + n, 'name': name, 'ref': 2303, 'file': 'workshop/' + file, 'set': solid}
+        for n, (name, file) in enumerate((('stack of tyres', 'tyre-stack'), ('pile of tyres', 'tyre-pile'), ('tool chest', 'tool-chest'), ('petrol pump', 'gas-pump'), ('workshop sign', 'sign')))
+    ]
+
+
 PROPS = [
     # (the Truco tavern's yellow bar table, 60150, was tried here and taken
     # back on 2026-11-30: the owner, "ta muito ruim esquece")
@@ -179,7 +189,7 @@ PROPS = [
     # number (`height`: how high the champion stands), and the ring of chain that is the portal of the Linked Tasks. Drawn in the game's
     # angle by formula, then painted by an image model beside official sprites (the owner, 2026-12-24)
     {'id': 60470 + n, 'name': 'winner\'s pedestal', 'ref': 477, 'file': 'podium-%d' % (n + 1), 'height': height} for n, height in enumerate((22, 18, 15))
-] + pitch_props() + blackhole_props() + universe_props() + horizon_props()
+] + pitch_props() + blackhole_props() + universe_props() + horizon_props() + workshop_props()
 
 
 def picture_of(prop):

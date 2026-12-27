@@ -23,6 +23,7 @@
 #include "animatedtext.h"
 #include "attachedeffect.h"
 #include "attachedeffectmanager.h"
+#include "carskins.h"
 #include "client.h"
 #include "container.h"
 #include "creature.h"
@@ -210,6 +211,15 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_minimap", "saveImage", &Minimap::saveImage, &g_minimap);
     g_lua.bindSingletonFunction("g_minimap", "loadOtmm", &Minimap::loadOtmm, &g_minimap);
     g_lua.bindSingletonFunction("g_minimap", "saveOtmm", &Minimap::saveOtmm, &g_minimap);
+
+    g_lua.registerSingletonClass("g_carSkins");
+    g_lua.bindSingletonFunction("g_carSkins", "setCar", &CarSkins::setCar, &g_carSkins);
+    g_lua.bindSingletonFunction("g_carSkins", "setPaint", &CarSkins::setPaint, &g_carSkins);
+    g_lua.bindSingletonFunction("g_carSkins", "setStickerColour", &CarSkins::setStickerColour, &g_carSkins);
+    g_lua.bindSingletonFunction("g_carSkins", "setWheels", &CarSkins::setWheels, &g_carSkins);
+    g_lua.bindSingletonFunction("g_carSkins", "setNeon", &CarSkins::setNeon, &g_carSkins);
+    g_lua.bindSingletonFunction("g_carSkins", "clear", &CarSkins::clear, &g_carSkins);
+    g_lua.bindSingletonFunction("g_carSkins", "isCar", &CarSkins::isCar, &g_carSkins);
 
     g_lua.registerSingletonClass("g_satelliteMap");
     g_lua.bindSingletonFunction("g_satelliteMap", "loadDirectory", &SatelliteMap::loadDirectory, &g_satelliteMap);

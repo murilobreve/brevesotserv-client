@@ -1,0 +1,11 @@
+A technical wrap template for car stickers: ONE flat picture, solid black shapes on a pure white background, no greys, no gradients, crisp edges, no text, no frame, no car drawn. The canvas is one car seen from straight above, laid flat, its nose at the RIGHT edge and its tail at the LEFT edge, the middle line of the car along the horizontal centre. Symmetrical: the lower half is the exact mirror of the upper half.
+The design: {d}
+Bold big shapes that stay readable when the picture is reduced to 48 x 24 pixels.
+D=dict(
+ chamas=("hot rod flames: long licking flame tongues that start at the nose and stream back over the hood toward the tail, getting thinner, ending about two thirds of the way back","hot rod flames: long licking flame tongues that start at the nose (right edge) and stream back toward the tail, getting thinner, ending about two thirds of the way back"),
+ tribal=("early 2000s street racing tribal vinyl: a few large sharp curved blades sweeping from the nose over the hood to the tail, thick in the middle and pointed at the ends","early 2000s street racing tribal vinyl: a few large sharp curved blades sweeping along the whole side from nose to tail, thick in the middle and pointed at the ends"),
+ raio=("one big zigzag lightning bolt along each half, from the tail to the nose, pointed at the nose","one big zigzag lightning bolt along the whole side, from the tail to the nose, pointed at the nose"),
+ camuflado=("army camouflage: large rounded irregular blotches spread evenly, about half black","army camouflage: large rounded irregular blotches spread evenly, about half black"),
+ rachaduras=("cracks in stone: one thick jagged crack runs from the nose to the tail near the middle line, with a few thick jagged branches that fork toward the sides, like broken ground","cracks in stone: one thick jagged crack along the whole side from nose to tail, with a few thick jagged branches that fork up and down"),
+ respingo=("splashes of thrown paint: a big round edged splat at the nose, long thick drips and round drops flying back toward the tail","splashes of thrown paint: a big round edged splat at the nose, thick streaks and round drops flying back toward the tail"),
+)

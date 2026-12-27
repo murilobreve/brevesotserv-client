@@ -1095,6 +1095,10 @@ function BattleListInstance:doCreatureFitFilters(creature)
         if look >= 4738 and look <= 4747 then
             return false
         end
+        -- the show car of the workshop
+        if modules.game_cars and modules.game_cars.isCar(creature:getOutfit().mount) then
+            return false
+        end
     end
 
     for i, v in pairs(self.hideButtons or {}) do
