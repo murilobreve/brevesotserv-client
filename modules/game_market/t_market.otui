@@ -1440,7 +1440,7 @@ MarketMainWindow < Panel
       anchors.left: profitLabel.right
       anchors.top: profitLabel.bottom
       margin-top: 8
-      margin-left: -22
+      margin-left: -40
       image-source: /images/ui/checkbox
       image-clip: 0 0 12 12
       change-cursor-image: false
