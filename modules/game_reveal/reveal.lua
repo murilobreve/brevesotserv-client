@@ -18,6 +18,9 @@
 -- image attached effects whose curves the engine plays (game_skillshot's
 -- layers): no Lua per frame either.
 --
+-- Two kinds are a scene (scene.lua): "crate", a chest of the Store opened in
+-- the hand, and "quest", the rarity roulette of a quest's reward.
+--
 -- Developer entry (the console only, not in any window):
 --   modules.game_reveal.demo(kind, level, who)  kind: chest shop mimic dust
 --       up scroll asc bag; level 0..5 (Comum..Mythicus; for "up" the result:
@@ -25,12 +28,14 @@
 --   modules.game_reveal.demoAll()    every kind and grade, me and a neighbour
 --   modules.game_reveal.demoCrowd()  up to 7 openers at once (the 4-card cap)
 --   modules.game_reveal.demoFold()   a chest, then two more folded into it
+--   modules.game_reveal.demoCrate(gem, level, who)  gem 1..4; level 1..5
+--   modules.game_reveal.demoQuest(level, who)       level 0 (none) .. 5
 --   modules.game_reveal.demoGz()     someone near sends gz to the last card
 -- They feed fake messages through the same handler the server's go through.
 
 local OPCODE = 155
-local VERSION = 1
-local KINDS = { chest = true, shop = true, mimic = true, dust = true, up = true, scroll = true, asc = true, bag = true }
+local VERSION = 2 -- (2: the scenes, scene.lua)
+local KINDS = { chest = true, shop = true, mimic = true, dust = true, up = true, scroll = true, asc = true, bag = true, crate = true, quest = true }
 
 local FULL_CARDS = 4      -- full cards on screen, the nearest; the rest icon only
 local MAX_CARDS = 12      -- cards at all; the farthest go
@@ -44,6 +49,7 @@ local MARK_ROOM = 30      -- the "+N" and "gz N" marks right of the slot
 local COMPACT = 24        -- an icon-only card's slot (px at 1x)
 local IMAGES = '/game_reveal/images/'
 local FRAMES = '/images/ui/item_rarity_frames'
+local WILDCARDS_IMAGE = '/images/game/prey/prey_select'
 
 -- levels 0..5: Comum, Communis, Rarus, Praeclarus, Legendarius, Mythicus.
 -- The colours are LOOT_GRADES' (game_raritybonus/lootfind.lua), read from
@@ -474,11 +480,8 @@ local function elementsOf(shader)
     return {}
 end
 
-local function setFrame(card, level, shader)
-    local frame = ui(card, 'frame')
-    if ItemsDatabase and ItemsDatabase.setFrameGems then
-        ItemsDatabase.setFrameGems(frame, elementsOf(shader))
-    end
+-- a grade's frame on `frame` (0: Comum's; nil: none)
+local function gradeFrame(frame, level)
     if level == nil then
         frame:setVisible(false)
         return
@@ -493,13 +496,32 @@ local function setFrame(card, level, shader)
     frame:setVisible(true)
 end
 
+local function setFrame(card, level, shader)
+    local frame = ui(card, 'frame')
+    if ItemsDatabase and ItemsDatabase.setFrameGems then
+        ItemsDatabase.setFrameGems(frame, elementsOf(shader))
+    end
+    gradeFrame(frame, level)
+end
+
+-- the picture of a prize that is no item, or nil (draw the item)
+local function pictureOf(id, icon)
+    id = tonumber(id) or 0
+    if id == 0 and icon == 'vip' then
+        return '/images/mythos/atlas/vip40'
+    elseif id == 0 and icon == 'wildcards' then
+        return WILDCARDS_IMAGE
+    end
+    return PrizeReel and PrizeReel.picture(id, icon or 'points')
+end
+
 -- the picture in the slot: an item as the inventory draws a rare one (its
 -- grade's shader, "#rarity:" on the item, the kit's rarity frame)
-local function setPicture(card, id, count, level, shader)
+local function setPicture(card, id, count, level, shader, icon)
     local slot = ui(card, 'item')
     id = tonumber(id) or 0
     -- Rarity XP and the prizes with no item: their own picture
-    local picture = PrizeReel and PrizeReel.picture(id, 'points')
+    local picture = pictureOf(id, icon)
     ui(card, 'icon'):setVisible(picture ~= nil)
     if picture then
         ui(card, 'icon'):setImageSource(picture)
@@ -552,8 +574,32 @@ local function setMarks(card)
 end
 
 -- sizes, the parts shown in this mode, and where it hangs
-local function layout(card)
+local function place(card, width, height, S)
     local widget = card.widget
+    widget:setSize({ width = width, height = height })
+    widget:setMarginLeft(-math.floor(width / 2) + (card.nudge or 0))
+    local top = -(NAME_ROOM + height)
+    if card.under then
+        -- in the map's top rows the card would leave the map: under his feet
+        top = math.floor(37 * card.k + 0.5)
+    end
+    card.top = top
+    if card.under then
+        card.lift, card.nudge = 0, 0
+        widget:setMarginLeft(-math.floor(width / 2))
+    end
+    widget:setMarginTop(top - (card.lift or 0))
+    card.centreY = top - (card.lift or 0) + (card.slotTop or 0) + S / 2
+end
+
+local function layout(card)
+    if card.scene then
+        local size = math.floor(COMPACT * card.s + 0.5)
+        local width, height, slotTop = Scene.layout(card, size)
+        card.slotTop = slotTop
+        place(card, width, height, card.compact and size or card.S)
+        return
+    end
     -- an icon-only card (beyond the nearest four) is a smaller slot: the
     -- crowd stays readable around the full ones
     local S = card.compact and math.floor(COMPACT * card.s + 0.5) or card.S
@@ -577,20 +623,7 @@ local function layout(card)
         width = math.max(width, card.textWidth + 8)
         height = S + (up and 6 or 0) + 1 + 14 + (card.line2 and 12 or 0)
     end
-    widget:setSize({ width = width, height = height })
-    widget:setMarginLeft(-math.floor(width / 2) + (card.nudge or 0))
-    local top = -(NAME_ROOM + height)
-    if card.under then
-        -- in the map's top rows the card would leave the map: under his feet
-        top = math.floor(37 * card.k + 0.5)
-    end
-    card.top = top
-    if card.under then
-        card.lift, card.nudge = 0, 0
-        widget:setMarginLeft(-math.floor(width / 2))
-    end
-    widget:setMarginTop(top - (card.lift or 0))
-    card.centreY = top - (card.lift or 0) + S / 2
+    place(card, width, height, S)
 end
 
 local function setCompact(card, compact)
@@ -620,6 +653,7 @@ local function destroyCard(card)
         removeEvent(card.retryEvent)
         card.retryEvent = nil
     end
+    Scene.stop(card)
     clearEffects(card)
     if card.widget and not card.widget:isDestroyed() then
         card.widget:destroy()
@@ -643,7 +677,8 @@ local function fadeSteps(card, from, hold)
 end
 
 local function canGz(card)
-    return card.landed and not card.dead and not card.own and not card.gzSent and g_clock.millis() - card.t0 < GZ_YOUNGER
+    return card.landed and not card.dead and not card.own and not card.gzSent
+        and g_clock.millis() - card.t0 - (card.scene and card.T or 0) < GZ_YOUNGER
 end
 
 local function setTooltip(card, title)
@@ -700,6 +735,9 @@ local function land(card, again)
     local slot = ui(card, 'slot')
     slot:setMarginLeft(0)
     ui(card, 'item'):setOpacity(1)
+    if card.scene then
+        hold = Scene.land(card, level, hold)
+    end
     if kind == 'up' then
         ui(card, 'needle'):setMarginLeft(card.needleAt)
         ui(card, 'needle'):setVisible(true)
@@ -733,15 +771,28 @@ local function land(card, again)
     if rare and shader == '' then
         shader = 'Rarity - ' .. LEVELS[p.g].key:gsub('^%l', string.upper)
     end
-    setPicture(card, item, p.c, rare and p.g or nil, shader)
+    setPicture(card, item, p.c, rare and p.g or nil, shader, p.ic)
+    if card.scene and p.m > 0 then
+        ui(card, 'item'):setVisible(false)
+        ui(card, 'mount'):setOutfit({ type = p.m })
+        ui(card, 'mount'):setVisible(true)
+        item = 0
+    end
     card.shownItem = item
     setFrame(card, frameLevel, (kind == 'up' and card.ok <= 0 or rare) and p.sh or nil)
     setLine(card, 'line1', title, color)
     if kind ~= 'up' and kind ~= 'mimic' then
-        setLine(card, 'line2', card.oddsText or '')
+        if card.scene then
+            setLine(card, 'line2', Scene.note(card, level))
+        else
+            setLine(card, 'line2', card.oddsText or '')
+        end
     end
     card.title = title
     card.landed = true
+    if card.scene then
+        layout(card)
+    end
     -- a landed card is what can be clicked (gz) and hovered (the item)
     slot:setPhantom(false)
     setTooltip(card, title)
@@ -758,6 +809,14 @@ end
 local function buildTimeline(card)
     local T = card.T
     local kind = card.kind
+    if card.scene then
+        Scene.steps(card)
+        addStep(card, T, function()
+            land(card, false)
+        end)
+        sortSteps(card)
+        return
+    end
     -- appear: what is opened and its name, faded in in three steps
     addStep(card, 0, function()
         card.widget:setOpacity(0.35)
@@ -855,7 +914,7 @@ attach = function(card, tries)
         destroyCard(card)
         return
     end
-    local widget = g_ui.createWidget('RevealCard')
+    local widget = g_ui.createWidget(card.scene and 'RevealScene' or 'RevealCard')
     widget:setId('reveal_' .. card.id)
     widget:setOpacity(0)
     creature:attachWidget(widget)
@@ -897,6 +956,10 @@ end
 -- changes, never per frame.
 local function boxes(card, cx, cy, lift)
     local top = cy + card.top - lift
+    if card.scene then
+        local half = card.widget:getWidth() / 2
+        return { { cx - half, top, cx + half, top + card.widget:getHeight() } }
+    end
     local S = card.S
     local textTop = top + S + (card.kind == 'up' and 7 or 1)
     local textHeight = 14 + (card.line2 and 12 or 0)
@@ -979,7 +1042,7 @@ stagger = function(list)
             card.lift, card.nudge = card.newLift, card.newNudge
             card.widget:setMarginTop(card.top - card.lift)
             card.widget:setMarginLeft(-math.floor(card.widget:getWidth() / 2) + card.nudge)
-            card.centreY = card.top - card.lift + card.S / 2
+            card.centreY = card.top - card.lift + (card.slotTop or 0) + card.S / 2
         end
     end
 end
@@ -1026,6 +1089,8 @@ local function parsePrize(p)
         g = clampLevel(p.g),
         sh = type(p.sh) == 'string' and p.sh or '',
         l = cut(type(p.l) == 'string' and p.l or '', 28),
+        ic = type(p.ic) == 'string' and p.ic or nil,
+        m = math.max(0, math.floor(tonumber(p.m) or 0)),
     }
 end
 
@@ -1060,11 +1125,11 @@ function handlers.show(data)
     local cells = {}
     if type(data.cells) == 'table' then
         for _, cell in ipairs(data.cells) do
-            if #cells >= 8 then
+            if #cells >= (Scene.KINDS[kind] and 40 or 8) then
                 break
             end
             if type(cell) == 'table' and tonumber(cell[1]) then
-                cells[#cells + 1] = { i = math.floor(tonumber(cell[1])), t = tonumber(cell[2]) or 1 }
+                cells[#cells + 1] = { i = math.floor(tonumber(cell[1])), t = tonumber(cell[2]) or 1, c = type(cell[3]) == 'string' and cell[3] or nil }
             end
         end
     end
@@ -1082,7 +1147,12 @@ function handlers.show(data)
         k = k, s = s, S = math.floor(34 * s + 0.5), dx = dx, dy = dy,
         steps = {}, next = 1, effects = {}, more = 0, gz = 0, textWidth = 0,
     }
-    if kind == 'up' then
+    if Scene.KINDS[kind] then
+        Scene.fill(card, data)
+        if levelOf(prize) >= 3 then
+            card.oddsText = oddsText(card.odds)
+        end
+    elseif kind == 'up' then
         local odds = math.max(0, math.min(100, card.odds or 0))
         card.odds = odds
         card.percent = percent(odds)
@@ -1109,7 +1179,7 @@ function handlers.show(data)
     -- in the map's top rows the card hangs under his feet
     if dim and here then
         local row = there.y - (here.y - math.floor(dim.height / 2))
-        local height = card.S + 15 + (card.line2 and 18 or 0)
+        local height = card.scene and Scene.height(card) or card.S + 15 + (card.line2 and 18 or 0)
         card.under = row * k * 32 - (dy + 2) * k < NAME_ROOM + height
     end
     cards[id] = card
@@ -1319,7 +1389,26 @@ local function onPlayerMove(player, newPos, oldPos)
     rank()
 end
 
+-- the light behind a big prize while it opens in steps
+local function beam(card, ms)
+    if card.compact then
+        return
+    end
+    local side = 104
+    effectOn(card, 'beam4', side, side, side / 2, side * 240 / 256, 16 - card.dx, 30 - card.dy, {
+        onTop = false, order = DRAW_CREATURES, ms = ms, additive = true,
+        curves = {
+            [CURVE_OPACITY] = { { 0, 0 }, { ms * 0.5, .5, EASE_IN_OUT }, { ms, 1, EASE_IN } },
+            [CURVE_SCALE] = { { 0, .4 }, { ms, 1.1, EASE_OUT } },
+        },
+    })
+end
+
 function init()
+    Scene.setup({
+        addStep = addStep, setLine = setLine, setPicture = setPicture, frame = gradeFrame, pictureOf = pictureOf,
+        levelOf = levelOf, gradeColor = gradeColor, relayout = layout, beam = beam,
+    })
     g_ui.importStyle('reveal')
     registerEffects()
     ProtocolGame.registerExtendedOpcode(OPCODE, onOpcode)
@@ -1446,6 +1535,49 @@ function demoAll()
             demo(entry[1], entry[2], (i % 2 == 0) and 'near' or 'me')
         end, math.floor((i - 1) / 2) * 11000 + (i % 2 == 0 and 400 or 0))
     end
+end
+
+-- the strip of a scene for the demo, as the server's
+local function demoCells(count, make)
+    local cells = {}
+    for at = 1, count do
+        cells[at] = make(at)
+    end
+    return cells
+end
+
+function demoCrate(gem, level, who)
+    local id = demoTarget(who or 'me')
+    if not id then
+        return nil
+    end
+    demoSerial = demoSerial + 1
+    level = clampLevel(level or 3)
+    local strip = { { 28552, 2 }, { 37110, 2 }, { 9173, 3 }, { 3280, 2 }, { 3071, 3 }, { 0, 3, 'wildcards' }, { 3288, 5 }, { 0, 4, 'vip' }, { 3071, 4 } }
+    local prize = demoPrize(level)
+    feed({
+        a = 'show', v = 2, r = -demoSerial, id = id, k = 'crate', box = 60229 + (gem or 1), near = 1, ms = 7000,
+        n = ({ 'Ba\195\186 Esmeralda', 'Ba\195\186 Safira', 'Ba\195\186 Ametista', 'Ba\195\186 Rubi' })[gem or 1],
+        cells = demoCells(34, function(at) return at == 30 and { prize.i, prize.t } or strip[math.random(#strip)] end),
+        stop = 30, walk = level >= 4 and 3000 or 0, w = 'sword', odds = DEMO_ODDS[level], p = prize,
+    })
+    return -demoSerial, id
+end
+
+function demoQuest(level, who)
+    local id = demoTarget(who or 'near')
+    if not id then
+        return nil
+    end
+    demoSerial = demoSerial + 1
+    level = clampLevel(level or 0)
+    local names = { 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic' }
+    feed({
+        a = 'show', v = 2, r = -demoSerial, id = id, k = 'quest', box = 3288, near = 1, ms = 3500, n = 'Quest: magic sword',
+        cells = demoCells(26, function(at) return { 3288, at == 22 and level + 1 or math.random(1, 6) } end), stop = 22, walk = 0,
+        odds = DEMO_ODDS[level], p = { i = 3288, c = 1, t = level + 1, g = level, l = 'magic sword', sh = level > 0 and 'Rarity - ' .. names[level] or '' },
+    })
+    return -demoSerial, id
 end
 
 function demoCrowd()

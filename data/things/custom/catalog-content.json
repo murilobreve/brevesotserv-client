@@ -15018,5 +15018,13 @@
     "firstspriteid": 1422508,
     "lastspriteid": 1422512,
     "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-gems-cf9af791987571f9.bmp.lzma",
+    "spritetype": 0,
+    "firstspriteid": 1422513,
+    "lastspriteid": 1422516,
+    "area": 32
   }
 ]

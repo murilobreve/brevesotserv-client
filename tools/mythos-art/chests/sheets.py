@@ -1,6 +1,6 @@
 """The cases' pictures of the game.
 
-    sheets.py TIER... [still] [glint] [open] [icons]     (nothing named: all)
+    sheets.py TIER... [still] [glint] [open] [scene] [icons]     (nothing named: all)
 
 into data/images/mythos/chests (or $OUT/chests); of `simple`, which has no card,
 only what the game shows, the opening and the icons:
@@ -10,6 +10,8 @@ TIER_glint.png   the glint: GLINTS frames, 8 a row
 TIER_open.png    the opening: 14 frames of STAGE, 7 a row
 TIER_full.png    the open case at rest (the opening's last frame, finer)
 TIER_light.png   three moments of the light over it
+TIER_scene.png   the opening over a character's head (game_reveal), of the
+                 Store's gem cases only: the same 14 frames at half the size
 Glow, glint and light carry only what they add to the case under them.
 And the icons, into data/images/mythos/atlas."""
 import sys
@@ -162,6 +164,17 @@ def opened(out, tier):
     return total + save(f'{out}/{tier}_light.png', three, 128)
 
 
+def scene(out, tier):
+    frames, _ = opening(out, tier)
+    w, h = STAGE.w // 2, STAGE.h // 2
+    sheet = Image.new('RGBA', (w * 7, h * 2))
+    for i, im in enumerate(frames):
+        a = np.asarray(im).astype(np.float32) / 255
+        small = shrink(np.concatenate([linear(a[..., :3]) * a[..., 3:], a[..., 3:]], -1).astype(np.float32), w, h)
+        sheet.paste(shown(small, .35), (i % 7 * w, i // 7 * h))
+    return save(f'{out}/{tier}_scene.png', sheet)
+
+
 ICONS = {16: .8, 24: .7, 32: .6, 40: .55, 56: .5, 80: .45, 128: .35}
 
 
@@ -182,11 +195,12 @@ def icons(out, tier):
 if __name__ == '__main__':
     root = os.environ.get('OUT') or os.path.join(HERE, '..', '..', '..', 'data', 'images', 'mythos')
     names = [a for a in sys.argv[1:] if a in EDGE]
-    what = [a for a in sys.argv[1:] if a not in EDGE] or ['still', 'glint', 'open', 'icons']
+    what = [a for a in sys.argv[1:] if a not in EDGE] or ['still', 'glint', 'open', 'scene', 'icons']
     for tier in names or EDGE:
         for w in what:
-            if tier == 'simple' and w in ('still', 'glint'):
+            gem = tier in ('emerald', 'sapphire', 'amethyst', 'ruby')
+            if w in ('still', 'glint') and (tier == 'simple' or gem) or w == 'open' and gem or w == 'scene' and not gem:
                 continue
             to = os.path.join(root, 'atlas' if w == 'icons' else 'chests')
             os.makedirs(to, exist_ok=True)
-            {'still': still, 'glint': glint, 'open': opened, 'icons': icons}[w](to, tier)
+            {'still': still, 'glint': glint, 'open': opened, 'scene': scene, 'icons': icons}[w](to, tier)

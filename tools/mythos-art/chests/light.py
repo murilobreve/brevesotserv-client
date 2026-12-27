@@ -2,8 +2,10 @@
 from paint import *
 
 # the tier's colour, and the hot one near the source
-EDGE = {'simple': ((.62, .60, .52), (1.0, .98, .90)), 'wood': ((1.0, .46, .13), (1.0, .72, .35)), 'silver': ((.13, .42, 1.0), (.66, .87, 1.0)), 'gold': ((1.0, .47, .04), (1.0, .77, .27))}
-GAIN = {'simple': .40, 'wood': .55, 'silver': .80, 'gold': 1.0}
+EDGE = {'simple': ((.62, .60, .52), (1.0, .98, .90)), 'wood': ((1.0, .46, .13), (1.0, .72, .35)), 'silver': ((.13, .42, 1.0), (.66, .87, 1.0)), 'gold': ((1.0, .47, .04), (1.0, .77, .27)),
+        # the Store's four (gems.py)
+        'emerald': ((.05, .85, .28), (.62, 1.0, .72)), 'sapphire': ((.06, .34, 1.0), (.58, .82, 1.0)), 'amethyst': ((.48, .13, 1.0), (.84, .66, 1.0)), 'ruby': ((1.0, .09, .07), (1.0, .62, .42))}
+GAIN = {'simple': .40, 'wood': .55, 'silver': .80, 'gold': 1.0, 'emerald': .70, 'sapphire': .80, 'amethyst': .90, 'ruby': 1.05}
 
 
 def poly(points, w, h, ss):
