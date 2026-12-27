@@ -1194,6 +1194,23 @@ function BattleListInstance:removeAllCreatures()
     self:removeCreature(false, true)
 end
 
+-- Where a creature is in the sorted list. The search trusts the value the list
+-- is sorted by; when that one is out of step, the creature is looked for by id:
+-- not found, a dead monster stayed in the list for good
+function BattleListInstance:indexOf(creatureId, value, sortType)
+    value.id = creatureId
+    local index = binarySearch(self.binaryTree, value, BSComparatorSortType, sortType, creatureId)
+    if index and self.binaryTree[index].id == creatureId then
+        return index
+    end
+    for i, entry in ipairs(self.binaryTree) do
+        if entry.id == creatureId then
+            return i
+        end
+    end
+    return nil
+end
+
 function BattleListInstance:removeCreature(creature, all)
     if all then
         self.binaryTree = {}
@@ -1216,10 +1233,9 @@ function BattleListInstance:removeCreature(creature, all)
         local sortType = self:getSortType()
         local valuetoSearch = self:getAttributeByOrderType(battleButton, sortType)
         assert(valuetoSearch, 'Could not find information (data) in sent battleButton')
-        valuetoSearch.id = creatureId
         
-        local index = binarySearch(self.binaryTree, valuetoSearch, BSComparatorSortType, sortType, creatureId)
-        if index ~= nil and creatureId == self.binaryTree[index].id then
+        local index = self:indexOf(creatureId, valuetoSearch, sortType)
+        if index then
             local creatureListSize = #self.binaryTree
             if index < creatureListSize then
                 for i = index, creatureListSize - 1 do
@@ -2518,11 +2534,8 @@ function onCreatureHealthPercentChange(creature, healthPercent, oldHealthPercent
                 end
 
                 if not skipInstance then
-                    local index = binarySearch(instance.binaryTree, {
-                        healthpercent = oldHealthPercent,
-                        id = creatureId
-                    }, BSComparatorSortType, 'health', true)
-                    if index ~= nil and creatureId == instance.binaryTree[index].id then
+                    local index = instance:indexOf(creatureId, { healthpercent = oldHealthPercent }, sortType)
+                    if index then
                         instance.binaryTree[index].healthpercent = healthPercent
                         battleButton.data.healthpercent = healthPercent
                         if healthPercent > oldHealthPercent then

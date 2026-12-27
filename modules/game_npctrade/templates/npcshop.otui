@@ -82,7 +82,7 @@ NpcShopRowEven < NpcShopRow
 NpcShopTab < MythosTab
   size: 128 22
 
-// a quantity in one click: 1, 10, 100, all
+// a quantity in one click: 1, 10, 100, 1000, all
 NpcShopQuick < MythosButton
   height: 20
   width: 52

@@ -678,7 +678,7 @@ local function setTab(mode)
 
     local quick = window.choice.quick
     quick:destroyChildren()
-    local picks = mode == trader.BUY and { { '1', 1 }, { '10', 10 }, { '100', 100 }, { tr('Max'), 'all' } }
+    local picks = mode == trader.BUY and { { '1', 1 }, { '10', 10 }, { '100', 100 }, { '1000', 1000 }, { tr('Max'), 'all' } }
         or { { '1', 1 }, { tr('Half'), 'half' }, { tr('All of it'), 'all' } }
     local width = math.floor((221 - (#picks - 1) * 4) / #picks)
     for index, pick in ipairs(picks) do
