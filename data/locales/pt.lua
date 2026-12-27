@@ -3003,6 +3003,7 @@ locale = {
     ["Try the runes before the spells"] = "Tenta as runas antes das magias",
     ["A preset is a list of spells and runes: keep one for each hunt and pick the one in use. A key changes it: Options, Hotkeys, Heal Bot."] = "Um preset é uma lista de magias e runas: tenha um para cada hunt e escolha o que está em uso. Atalho para trocar: Opções, Atalhos, Heal Bot.",
     ["No attack spell yet: add one below."] = "Nenhuma magia de ataque ainda: adicione uma abaixo.",
+    ["The first attack spell of your vocation comes at level %d."] = "A primeira magia de ataque da sua vocação chega no level %d.",
     ["No rune yet: add one below."] = "Nenhuma runa ainda: adicione uma abaixo.",
     ["below"] = "abaixo de",
     ["for"] = "para",
