@@ -15,7 +15,7 @@ def P(pts,x,smooth=True):
     from scipy.interpolate import PchipInterpolator
     return PchipInterpolator(xs,ys,extrapolate=False)(np.clip(x,xs[0],xs[-1]))
 class Car:
-    def __init__(s,**a): s.__dict__.update(a); s.pts=[]
+    def __init__(s,**a): s.hidden=False; s.__dict__.update(a); s.pts=[]
     def add(s,x,y,z,i,flat=False):
         x,y,z=np.broadcast_arrays(np.asarray(x,float),np.asarray(y,float),np.asarray(z,float)); i=np.broadcast_to(np.asarray(i),x.shape)
         # normal from the grid
@@ -41,7 +41,7 @@ class Car:
             n=np.stack([nx/r[0],ny/r[1],nz/r[2]],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True)
             s.pts.append((X.ravel(),Y.ravel(),Z.ravel(),n.reshape(-1,3),np.full(X.size,i)))
     def wheels(s,R=4.6,xs=None,w=3.4,out=0.35,rim=0.64):
-        s.R=R; s.xw=xs
+        s.R=R; s.xw=xs; s.out=out
         for x in xs:
             hw=float(P(s.plan,x))
             for sg in (1,-1):

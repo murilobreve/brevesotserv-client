@@ -8,13 +8,12 @@ def skyline(open=False):
     c.wheels(R=4.7,xs=[9.0,38.2])
     def mk(s,X,Y,Z,I):
         L=s.L; ay=np.abs(Y)
-        fr=X>L-3.2; I=np.where(fr&(Z>5.2)&(Z<8.4)&(ay>5.6)&(ay<10.4),LAMP,I)
-        I=np.where((X>L-1.0)&(Z>5.6)&(Z<6.9)&(ay<5.0),BLACK,I); I=np.where((X>L-1.0)&(Z>2.3)&(Z<4.6)&(ay<6),BLACK,I)
+        fr=X>L-4.4; I=np.where(fr&(Z>4.9)&(Z<9.4)&(ay>5.0)&(ay<10.8),LAMP,I)
+        I=np.where((X>L-1.0)&(Z>5.4)&(Z<6.9)&(ay<4.8),BLACK,I); I=np.where((X>L-1.0)&(Z>1.9)&(Z<4.7)&(ay<6.8),BLACK,I)
         I=np.where((X>L-1.4)&(Z>3.2)&(Z<4.4)&(ay>7.3)&(ay<9.6),AMBER,I)
         re=X<.8
-        for y,r in ((8.3,1.55),(4.9,1.25)): I=np.where(re&(np.hypot(ay-y,Z-7.6)<r),TAIL,I)
+        for y,r in ((8.2,1.95),(4.2,1.7)): I=np.where(re&(np.hypot(ay-y,Z-7.6)<r),TAIL,I)
         I=np.where(re&(ay<2.6)&(Z>4.2)&(Z<5.6),PLATE,I); I=np.where(re&(Z<3.2),BLACK,I)
-        for x0 in (34.5,37.0): I=np.where((X>x0)&(X<x0+1.2)&(ay>2.6)&(ay<5.6)&(Z>7),BLACK,I)
         return I
     c.body(mk)
     c.cab=dict(x=(7,14.5,25,33),h=20,wb=10.0,wt=7.9,wr=9.6,wf=9.9,pil=[21.0],sx0=11,sx1=29.5,tub=(12,28.2),seat=15.5)
@@ -48,7 +47,8 @@ def p911(open=False):
 def rect(I,q,ay,Z,y0,y1,z0,z1,i): return np.where(q&(ay>y0)&(ay<y1)&(Z>z0)&(Z<z1),i,I)
 def disc(I,q,ay,Z,y,z,r,i): return np.where(q&(np.hypot(ay-y,Z-z)<r),i,I)
 def fusca(open=False):
-    c=Car(L=42,zmid=6,edge=2.6,waist=.42,tuck=.85,plan=[(0,5.0),(4,7.0),(10,8.4),(22,8.6),(29,7.6),(36,6.0),(42,3.6)],
+    c=Car(L=42,hidden=True, # its fenders cover more of the wheels here than in the painting
+      zmid=6,edge=2.6,waist=.42,tuck=.85,plan=[(0,5.0),(4,7.0),(10,8.4),(22,8.6),(29,7.6),(36,6.0),(42,3.6)],
       deck=[(0,5.0),(3,9.0),(8,11.4),(14,12.4),(26,11.8),(32,10.4),(38,7.8),(42,4.8)],sill=[(0,3),(6,2.4),(36,2.4),(42,3)])
     c.wheels(R=4.6,xs=[8.6,33.2],out=2.4,rim=.62)
     def mk(s,X,Y,Z,I): 
@@ -78,16 +78,16 @@ def uno(open=False):
     if open: ladder(c,-7,9.0,-3.6,3.6,12.4)
     else:
         for x in (6,18): c.box(x,x+1,-8.4,8.4,21.7,22.6,BLACK)
-        ladder(c,-5,28,-7.6,-1.0,22.6)
+        ladder(c,-4,27,-3.4,3.4,22.6)
     return c
 def gol(open=False):
-    c=Car(L=40,zmid=6,edge=3.4,waist=.55,tuck=.92,plan=[(0,8.6),(2,10.2),(8,10.9),(28,10.7),(36,10.0),(39,8.4),(40,7.2)],
-      deck=[(0,9.0),(2,11.2),(24,11.4),(30,10.4),(36,8.6),(40,5.6)],sill=[(0,2.6),(4,2.1),(37,2.0),(40,2.2)])
+    c=Car(L=40,zmid=6,edge=3.9,waist=.58,tuck=.92,plan=[(0,9.0),(2,10.4),(8,10.9),(28,10.7),(36,10.3),(39,9.2),(40,8.4)],
+      deck=[(0,9.6),(2,11.4),(24,11.4),(30,10.6),(36,9.2),(40,7.0)],sill=[(0,2.6),(4,2.1),(37,2.0),(40,2.2)])
     c.wheels(R=4.5,xs=[8.0,31.8])
     def mk(s,X,Y,Z,I):
         ay=np.abs(Y); f=X>s.L-3.2; r=X<1.6
-        I=rect(I,f,ay,Z,4.6,9.6,5.4,7.6,LAMP); I=rect(I,X>s.L-.9,ay,Z,0,3.4,5.0,6.2,BLACK); I=rect(I,X>s.L-.9,ay,Z,0,5,2.4,3.8,BLACK)
-        I=rect(I,r,ay,Z,6.8,10.4,6.2,9.2,TAIL); I=rect(I,r,ay,Z,0,2.6,4.6,6.2,PLATE); return I
+        I=rect(I,X>s.L-4.4,ay,Z,4.4,10.4,5.0,8.6,LAMP); I=rect(I,f,ay,Z,8.8,11,5.0,8.6,AMBER); I=rect(I,X>s.L-.9,ay,Z,0,4.2,4.8,6.4,BLACK); I=np.where((X>s.L-1.2)&(np.hypot(Y,Z-5.8)<1.7),CHROME,I); I=rect(I,X>s.L-.9,ay,Z,0,5,2.4,3.8,BLACK)
+        I=rect(I,X<3.2,ay,Z,6.0,11.2,5.4,8.8,TAIL); I=rect(I,X<3.2,ay,Z,6.0,11.2,8.8,10.2,AMBER); I=np.where((X<1.4)&(np.hypot(Y,Z-9.0)<1.5),CHROME,I); I=rect(I,r,ay,Z,0,2.6,4.4,6.0,PLATE); return I
     c.body(mk)
     c.cab=dict(x=(1.4,8.5,20.5,29.4),h=20.6,wb=9.8,wt=7.8,wr=8.8,wf=9.2,pil=[14.4],sx0=5.6,sx1=26.2,soft=True,prof=[(1.4,0),(4.5,.62),(8.5,.95),(14,1),(20.5,.97),(25,.55),(29.4,0)],edge=4,tub=(9,25.8),seat=11.8)
     c.cabin(open); c.box(25.6,27.4,9.8,12.2,11.6,13.2,PAINT,both=True); return c
@@ -109,31 +109,32 @@ def kombi(open=False):
         for x in (12.5,): c.box(x,x+4.6,-8.6,8.6,4.5,7,SEAT); c.box(x-1.6,x,-8.6,8.6,4.5,13.4,SEAT)
     return c
 def opala(open=False):
-    c=Car(L=48,zmid=6,edge=4.6,waist=.58,tuck=.92,plan=[(0,9.6),(3,10.8),(10,11.5),(28,11.1),(38,11.4),(46,10.6),(48,10.0)],
+    c=Car(L=48,bare_roof=True,zmid=6,edge=4.6,waist=.58,tuck=.92,plan=[(0,9.6),(3,10.8),(10,11.5),(28,11.1),(38,11.4),(46,10.6),(48,10.0)],
       deck=[(0,9.6),(3,10.9),(12,11.5),(30,10.9),(40,10.4),(46,9.2),(48,7.8)],sill=[(0,3),(5,2.4),(43,2.4),(48,3)])
     c.wheels(R=4.6,xs=[9.4,37.8])
     def mk(s,X,Y,Z,I):
         ay=np.abs(Y); f=X>s.L-1; r=X<1
-        I=rect(I,f,ay,Z,0,9.8,5.0,8.2,BLACK); I=disc(I,f,ay,Z,7.8,6.6,1.75,LAMP); I=rect(I,f,ay,Z,5.0,6.0,3.6,4.6,AMBER)
-        for y in (8.2,4.8): I=disc(I,r,ay,Z,y,7.3,1.5,TAIL)
-        I=rect(I,r,ay,Z,0,2.5,4.6,6.2,PLATE); return I
+        I=rect(I,X>s.L-1.6,ay,Z,0,10.4,4.8,8.6,BLACK); I=disc(I,X>s.L-1.8,ay,Z,7.6,6.7,2.15,LAMP); I=np.where(f&(np.abs(Y)<1.9)&(np.abs(Z-6.7)<.75),AMBER,I)
+        I=rect(I,r,ay,Z,0,10.6,5.2,9.4,BLACK)
+        for y in (8.1,3.9): I=disc(I,r,ay,Z,y,7.3,1.95,TAIL)
+        I=rect(I,r,ay,Z,0,2.2,3.0,4.6,PLATE); return I
     c.body(mk)
     c.box(-1.4,-.2,-10.6,10.6,3.4,4.8,CHROME); c.box(47.8,49.2,-10.6,10.6,3.4,4.8,CHROME)
     c.cab=dict(x=(7,16.5,23.5,30.2),h=19.2,wb=9.8,wt=7.6,wr=8.6,wf=9.6,pil=[],sx0=12.6,sx1=26.6,edge=4.5,tub=(12.4,27.2),seat=15)
     c.cabin(open); c.box(26.2,27.8,10.6,12.6,11.6,13.0,CHROME,both=True); return c
 def brasilia(open=False):
     c=Car(L=41,zmid=6,edge=6,waist=.68,tuck=.94,plan=[(0,9.6),(2,10.5),(36,10.5),(40,10.0),(41,9.6)],
-      deck=[(0,11.2),(2,11.8),(26,11.4),(32,10.6),(39,9.4),(41,8.2)],sill=[(0,2.8),(4,2.3),(38,2.3),(41,2.6)])
+      deck=[(0,11.2),(2,11.8),(28,11.5),(33,10.2),(38,8.8),(41,7.8)],sill=[(0,2.8),(4,2.3),(38,2.3),(41,2.6)])
     c.wheels(R=4.5,xs=[7.8,32.6])
     def mk(s,X,Y,Z,I):
         ay=np.abs(Y); f=X>s.L-.9; r=X<.9
-        for y in (8.2,4.9): I=disc(I,f,ay,Z,y,6.8,1.55,LAMP)
-        I=rect(I,r,ay,Z,6.2,9.8,5.4,7.8,TAIL); I=rect(I,r,ay,Z,0,2.5,5.2,6.8,PLATE)
+        for y in (8.1,4.5): I=disc(I,X>s.L-1.4,ay,Z,y,6.0,1.8,LAMP)
+        I=rect(I,X<1.4,ay,Z,5.4,10.4,5.2,8.6,TAIL); I=rect(I,X<1.4,ay,Z,8.6,10.4,5.2,8.6,AMBER); I=rect(I,r,ay,Z,0,2.5,5.2,6.8,PLATE)
         I=np.where((X>2.6)&(X<6.4)&(ay>9)&(Z>8.4)&(Z<10.4)&((X*2.2).astype(int)%2==0),BLACK,I); return I
     c.body(mk)
     c.box(-1.2,0,-10.0,10.0,3.2,4.7,BLACK); c.box(41,42.2,-10.0,10.0,3.2,4.7,BLACK)
-    c.cab=dict(x=(1.0,7.6,22.2,28.0),h=20.6,wb=9.9,wt=8.2,pil=[14.2],sx0=5.4,sx1=25.0,edge=5.5,tub=(9,25.4),seat=11.8)
-    c.cabin(open); c.box(24.2,25.8,10.0,12.0,11.8,13.2,BLACK,both=True); return c
+    c.cab=dict(x=(1.0,7.6,23.8,30.2),h=20.6,wb=9.9,wt=8.2,pil=[15.0],sx0=5.4,sx1=26.8,edge=5.5,tub=(9,27.0),seat=12.4)
+    c.cabin(open); c.box(26.2,27.8,10.0,12.0,11.8,13.2,BLACK,both=True); return c
 def kwid(open=False):
     c=Car(L=38,zmid=7,edge=5,waist=.66,tuck=.95,plan=[(0,9.4),(2,10.5),(34,10.6),(37,9.8),(38,9.0)],
       deck=[(0,12.8),(2,13.4),(24,13.4),(30,12.8),(35,11.6),(38,9.0)],sill=[(0,3.6),(4,3.2),(35,3.2),(38,3.6)])
@@ -142,8 +143,8 @@ def kwid(open=False):
         ay=np.abs(Y); f=X>s.L-1.6; r=X<1.2; low=Z<5.6
         for x in s.xw: low|=np.hypot(X-x,Z-4.7)<6.9
         I=np.where(low&(I==PAINT)&((ay>8)|f|r),BLACK,I)
-        I=rect(I,X>s.L-2.4,ay,Z,4.8,10.4,8.6,10.6,LAMP); I=rect(I,f,ay,Z,0,4.6,7.6,10.2,BLACK); I=rect(I,f,ay,Z,6.4,8.4,4.2,5.4,LAMP)
-        I=rect(I,r,ay,Z,7.0,10.4,8.6,11.6,TAIL); I=rect(I,r,ay,Z,0,2.5,6.0,7.6,PLATE); return I
+        I=rect(I,X>s.L-3.0,ay,Z,0,10.8,7.0,10.4,BLACK); I=rect(I,X>s.L-3.0,ay,Z,4.6,10.8,9.0,10.8,LAMP); I=disc(I,X>s.L-3.0,ay,Z,8.0,5.2,1.75,LAMP); I=np.where((X>s.L-1.2)&(ay/2.2+np.abs(Z-8.4)/2.6<1),CHROME,I)
+        I=rect(I,X<2.6,ay,Z,6.2,11.4,7.6,12.4,TAIL); I=rect(I,r,ay,Z,5.0,8.4,9.2,10.8,PAINT); I=np.where((X<1.0)&(ay/1.7+np.abs(Z-10.4)/2.0<1),CHROME,I); I=rect(I,r,ay,Z,0,2.5,5.8,7.4,PLATE); return I
     c.body(mk)
     c.cab=dict(x=(.8,4.4,21.0,29.0),h=23.8,wb=9.9,wt=8.2,wf=9.4,pil=[7.4,15.0],sx0=3.6,sx1=26.2,edge=4.6,tub=(8.6,25.4),seat=11.4)
     c.cabin(open); c.box(25.0,27.0,10.2,12.6,13.6,15.4,PAINT,both=True)

@@ -15,8 +15,8 @@ To add one:
    first with the roof on, then the open car with the first picture beside it.
    Both go to `painted/`.
 3. `python3 bake.py car` makes `data/cars/car.png`.
-4. A mount for it: four stills in `tools/custom-assets/art/<car>/` and its
-   line in `build_mounts.py`, the server's `mounts.xml` and
+4. A mount for it: its line in `stills.py`, which makes the four stills of
+   `tools/custom-assets/art/<car>/`, and in `build_mounts.py`, the server's `mounts.xml` and
    `scripts/lib/car_workshop.lua` (the price), and `modules/game_cars/cars.lua`.
 
 A new sticker is a black and white picture of the top and one of the side

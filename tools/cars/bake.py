@@ -14,9 +14,9 @@ def wheel(L,c,d,ang):
     g=L['g']; N=CELL*S; lum=L['lum']; out=lum.copy(); disc=np.zeros_like(L['m']); wall=np.zeros_like(L['m']); yy,xx=np.mgrid[0:N,0:N].astype(np.float32); sg={'E':1,'W':-1,'S':-1,'N':1}[d]
     ex=np.array(turn(1,0,d),float); A=np.stack([ex,[-K,-K]],1); Ai=np.linalg.inv(A)
     for x in c.xw:
-        hw=float(P(c.plan,x)); X,Y=turn(x-c.L/2,sg*(hw+.35),d); cz=c.R-.3
+        hw=float(P(c.plan,x)); X,Y=turn(x-c.L/2,sg*(hw+c.out),d); cz=c.R-.3
         ctr=np.array([C0[d][0]+X-K*cz,C0[d][1]+Y-K*cz])*S; q=np.stack([xx-ctr[0],yy-ctr[1]],-1)@Ai.T/S; r=np.hypot(q[...,0],q[...,1])
-        vis=(g['id']==RIM)|(g['id']==TYRE); vis=nd.binary_dilation(vis,iterations=6)&L['m']&~L['paint']
+        vis=(g['id']==RIM)|(g['id']==TYRE); vis=nd.binary_dilation(vis|(L['rim']&c.hidden),iterations=9 if c.hidden else 6)&L['m']&~L['paint']
         ds=(r<c.R*.70)&vis; disc|=ds; wall|=(r>c.R*.72)&(r<c.R*.88)&vis
         ca,sa=np.cos(ang),np.sin(ang); q2=np.stack([q[...,0]*ca-q[...,1]*sa,q[...,0]*sa+q[...,1]*ca],-1)@A.T*S+ctr
         src=nd.map_coordinates(lum,[q2[...,1],q2[...,0]],order=1,mode='nearest'); out=np.where(ds,src,out)

@@ -43,7 +43,7 @@ def layers(path,nm,op,d):
     with np.errstate(all='ignore'):
         hue=np.where(mx==mn,0,np.where(mx==r,((gg-b)/(mx-mn+1e-6))%6,np.where(mx==gg,(b-r)/(mx-mn+1e-6)+2,(r-gg)/(mx-mn+1e-6)+4)))*60
     paint=m&(hue>70)&(hue<158)&(sat>.22)
-    rim=m&(hue>=158)&(hue<200)&(sat>.28)&(mx>.2)&nd.binary_dilation(g['id']==RIM,iterations=8)
+    rim=m&(hue>=158)&(hue<200)&(sat>.28)&(mx>.2)&nd.binary_dilation((g['id']==RIM)|(g['id']==TYRE) if c.hidden else g['id']==RIM,iterations=26 if c.hidden else 8)
     # what is left of the key colour round the wheels is only a grey
     left=m&~paint&~rim&(np.minimum(gg,b)-r>.04)&nd.binary_dilation((g['id']==RIM)|(g['id']==TYRE),iterations=14); a=np.where(left[...,None],r[...,None],a)
     lum=a@LUM; lum=np.where(paint,norm(lum,paint),lum)
