@@ -1565,6 +1565,9 @@ void ProtocolGame::parseTileTransformThing(const InputMessagePtr& msg)
         return;
     }
 
+    if (newThing && newThing->isItem() && thing->isItem())
+        newThing->static_self_cast<Item>()->setBefore(thing->static_self_cast<Item>());
+
     g_map.addThing(newThing, pos, stackPos);
 }
 

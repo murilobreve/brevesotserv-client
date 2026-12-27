@@ -55,6 +55,16 @@ void Item::draw(const Point& dest, const bool drawThings, LightView* lightView)
     // determine animation phase
     const int animationPhase = calculateAnimationPhase();
 
+    // (a ground that was not there for a frame or two let the color behind the
+    // map be seen: a blue square under who walked on the snow)
+    if (m_before) {
+        if (!getThingType()->isReady(animationPhase)) {
+            m_before->draw(dest, drawThings, lightView);
+            return;
+        }
+        m_before = nullptr;
+    }
+
     internalDraw(animationPhase, dest, m_color, drawThings, false, lightView);
 
     if (isMarked())
@@ -92,6 +102,18 @@ void Item::drawLight(const Point& dest, LightView* lightView) {
     if (!lightView) return;
     getThingType()->draw(dest, 0, m_numPatternX, m_numPatternY, m_numPatternZ, 0, Color::white, false, lightView);
     drawAttachedLightEffect(dest, lightView);
+}
+
+void Item::setBefore(const ItemPtr& item)
+{
+    if (getThingType()->hasTexture())
+        return;
+
+    // what was itself waiting gives the one that is on the screen, never a chain
+    if (item->m_before)
+        m_before = std::move(item->m_before);
+    else
+        m_before = item;
 }
 
 void Item::setPosition(const Position& position, const uint8_t stackPos)
