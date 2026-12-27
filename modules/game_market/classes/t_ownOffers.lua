@@ -185,8 +185,8 @@ function MarketOwnOffers.onParseMyOffers(buyOffers, sellOffers)
         window.buyOffersList:onChildFocusChange(firstChild, nil, KeyboardFocusReason)
     end
 
-    window.sellOffersLabel:setText("Sell Offers (" .. #MarketOwnOffers.mySellOffers .. "):")
-    window.buyOffersLabel:setText("Buy Offers (" .. #MarketOwnOffers.myBuyOffers .. "):")
+    window.sellOffersLabel:setText(tr("Sell Offers (%s):", #MarketOwnOffers.mySellOffers))
+    window.buyOffersLabel:setText(tr("Buy Offers (%s):", #MarketOwnOffers.myBuyOffers))
 end
 
 function MarketOwnOffers.onSelectMyOffersChild(self, selected, selling)

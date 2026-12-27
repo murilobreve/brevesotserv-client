@@ -95,6 +95,21 @@ function matchText(text, search)
     return text:lower():find(search:lower(), 1, true) ~= nil
 end
 
+-- The Store's things have a name in Portuguese too ("Caixa de Wands"): the
+-- search takes either one.
+function matchItemName(name, search)
+    if matchText(name, search) then
+        return true
+    end
+    local store = modules.game_store and modules.game_store.StoreText
+    if not name or not store then
+        return false
+    end
+    local title = name:gsub("(%a)(%a*)", function(first, rest) return first:upper() .. rest end)
+    local known = store.name(title)
+    return known ~= title and matchText(known, search)
+end
+
 function setStringColor(textStringOrTable, text, color)
     if not textStringOrTable then
         return ""
