@@ -174,9 +174,39 @@ RevealCell < UIWidget
     phantom: true
     focusable: false
 
+RevealLight < UIWidget
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  image-smooth: true
+  phantom: true
+  focusable: false
+  visible: false
+
+RevealSpark < RevealLight
+  image-source: /game_reveal/images/sparkle
+  image-smooth: false
+
 RevealScene < UIWidget
   phantom: true
   focusable: false
+
+  // the light of a case that fell (kind "found"), painted in its colour
+  RevealLight
+    id: shade
+    image-source: /game_reveal/images/found_glow
+    image-color: #000000
+
+  RevealLight
+    id: glow
+    image-source: /game_reveal/images/found_glow
+
+  RevealLight
+    id: rays
+    image-source: /game_reveal/images/found_rays
+
+  RevealLight
+    id: ring
+    image-source: /game_reveal/images/found_ring
 
   UIWidget
     id: chest

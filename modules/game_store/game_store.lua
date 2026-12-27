@@ -125,7 +125,7 @@ end
 local CATEGORY_ITEMS = {
     ['Category_PremiumTime.png'] = 14758,
     ['Category_Consumables.png'] = 239,
-    ['Category_Chests.png'] = 60233,
+    ['Category_Chests.png'] = 60240,
     ['Category_Blessings.png'] = 3077,
     ['Category_Casks.png'] = 2874,
     ['Category_ExerciseWeapons.png'] = 35285,
@@ -368,9 +368,9 @@ local function getProductData(product)
     if tostring(product.name):find('Rarity XP', 1, true) then
         return { VALOR = "picture", ID = '/images/mythos/currency/rarity_xp64' }
     end
-    -- (the four chests: their painted picture, larger than the item's)
+    -- (the cases: their painted picture, larger than the item's)
     local item = tonumber(product.itemId or product.itemType) or 0
-    if item >= 60230 and item <= 60233 then
+    if item >= 60230 and item <= 60239 then
         return { VALOR = "picture", ID = PrizeReel.picture(item, nil, 80) }
     end
     if product.itemId or product.itemType then
