@@ -64,6 +64,7 @@ locale = {
     ["Short of gold"] = "Falta gold",
     ["Potions: Gersao sells them, beside Ventera's temple."] = "Poções: o Gersao vende, ao lado do templo de Ventera.",
     ["Loot & Potions"] = "Compra loot, vende poções",
+    ["Car workshop"] = "Oficina",
     ["Bows & Ammunition"] = "Arcos e munição",
     ["Help"] = "Ajuda",
     ["No reward chest in the list: people come here for the loot and the experience of its monsters."] = "Sem baú de prêmio na lista: vale pelo loot e pela XP dos monstros.",

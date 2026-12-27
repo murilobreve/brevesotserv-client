@@ -210,19 +210,22 @@ local function keepTurning()
     end, TURN_MS)
 end
 
--- the price of a tile, or a word where there is none to pay
+-- the price of a tile; what he bought already has a check there, what comes with every
+-- car a word or nothing
 local function setTilePrice(tile, price, owned, word)
     if tile.price then
         tile.price:destroy()
         tile.price = nil
     end
-    tile.word:setText((owned or not price) and word or '')
+    tile.word:setText(not price and word or '')
+    tile.check:setVisible(price ~= nil and owned)
     if owned or not price then
         return
     end
     local tag = g_ui.createWidget('CarPrice', tile)
     local coins = price[1] > 0
-    setPrice(tag, coins and COIN or PrizeReel.picture(0, 'points'), coins and price[1] or price[2])
+    local short = price[1] > state.coins or price[2] > state.points
+    setPrice(tag, coins and COIN or PrizeReel.picture(0, 'points'), coins and price[1] or price[2], short and SHORT or TEXT)
     tag:addAnchor(AnchorBottom, 'parent', AnchorBottom)
     if tile.name then
         tag:addAnchor(AnchorRight, 'parent', AnchorRight)
@@ -267,7 +270,7 @@ function pages.cars(grid)
                 style.open = 0
                 tile.car:setOutfit(outfitIn(draft.client == client and draftWith({}) or style))
                 tile:setOn(draft.client == client)
-                setTilePrice(tile, { car[3], car[4] }, hasCar(client), say('Seu', 'Yours'))
+                setTilePrice(tile, { car[3], car[4] }, hasCar(client))
             end
             tile.onClick = function()
                 if draft.client ~= client then
@@ -375,7 +378,7 @@ function pages.sticker(grid, dots)
     end
     for index, colour in ipairs(Cars.stickerColours) do
         local dot = g_ui.createWidget('CarDot', dots)
-        dot:setBackgroundColor('#' .. colour)
+        dot.ink:setBackgroundColor('#' .. colour)
         dot.marks = function()
             dot:setOn(stickerInk() == index - 1)
         end
@@ -411,8 +414,14 @@ refresh = function()
             end
         end
     end
-    setPrice(window.coins, COIN, state.coins)
-    setPrice(window.points, PrizeReel.picture(0, 'points'), state.points)
+    for index, tab in ipairs(window.tabs:getChildren()) do
+        local kind = TABS[index][1]
+        tab.unpaid:setVisible(kind == 'cars' and not hasCar(draft.client) or kind ~= 'cars' and not hasPart(kind, partOf(kind, draft)))
+    end
+    window.coins.icon:setImageSource(COIN)
+    window.coins.amount:setText(number(state.coins))
+    window.points.icon:setImageSource(PrizeReel.picture(0, 'points'))
+    window.points.amount:setText(number(state.points))
     local coins, points, things = costOf(draft)
     setPrice(window.costCoins, COIN, coins > 0 and coins or nil, coins > state.coins and SHORT or '#ffffff')
     setPrice(window.costPoints, PrizeReel.picture(0, 'points'), points > 0 and points or nil, points > state.points and SHORT or '#ffffff')
@@ -584,6 +593,11 @@ function dress(outfit)
         Cars.wear(outfit, outfit.mount, styleOf(outfit.mount))
     end
     return outfit
+end
+
+---Is this mount one of the cars? (the battle list leaves the show car out)
+function isCar(mount)
+    return Cars.models[mount or 0] ~= nil
 end
 
 local function onGameEnd()

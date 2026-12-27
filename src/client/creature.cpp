@@ -180,6 +180,10 @@ void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, con
     if (isHidden() || isDead() || !canBeSeen() || !isDrawable() || !(drawFlags & Otc::DrawCreatureInfo) || !mapRect.isInRange(getPosition()))
         return;
 
+    // the show car of the workshop is an NPC in a car: only the car is to be seen
+    if (isNpc() && g_carSkins.isCar(m_outfit.getMount()))
+        return;
+
     if (g_gameConfig.isDrawingInformationByWidget()) {
         if (m_widgetInformation)
             m_widgetInformation->draw(mapRect.rect, DrawPoolType::FOREGROUND);
