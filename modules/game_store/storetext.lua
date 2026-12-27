@@ -106,6 +106,10 @@ local LINES = {
     ['213 coins a month: 15% off'] = '213 coins por mês: 15% de desconto',
     ['200 coins a month: 20% off'] = '200 coins por mês: 20% de desconto',
     ['Rolls a new rarity on a weapon or armor you carry.'] = 'Sorteia uma raridade nova numa arma ou armadura sua.',
+    ['Turns a normal weapon or piece of equipment into a rare one.'] = 'Transforma um item normal em item raro.',
+    ['on an item that is already rare it rolls everything again, for better or worse'] = 'num item que já é raro, sorteia tudo de novo: pode vir melhor ou pior',
+    ['Raises an item that is already rare by one grade: Communis, Rarus, Praeclarus, Legendarius.'] = 'Sobe um grau de um item que já é raro: Communis, Rarus, Praeclarus, Legendarius.',
+    ['it does not work on a normal item: use a Rarity Scroll on it first'] = 'não funciona em item normal: use antes um Pergaminho de Raridade nele',
     ['use it on the weapon or armor'] = 'use na arma ou armadura',
     ['12% cheaper than ten packs of 500'] = '12% mais barato que dez pacotes de 500',
     ['about 7% cheaper than three packs of 500'] = 'cerca de 7% mais barato que três pacotes de 500',
@@ -124,9 +128,23 @@ local LINES = {
     ['Opens into one Soul War item: a soul weapon, a piece of soul armor, legs or boots, or the Soulbastion.'] = 'Abre em um item da Soul War: arma, armadura, calça ou bota soul, ou o Soulbastion.',
     ['Opens into a random weapon, armor or shield that is already Mythicus, the highest rarity.'] = 'Abre em uma arma, armadura ou escudo que já vem Mythicus, a maior raridade.',
     ['the item comes from the equipment the monsters of this server drop'] = 'o item sai dos equipamentos que os monstros daqui dropam',
+    -- the four chests (the server's catalog/coin_chests.lua)
+    ['Everyday equipment and training. One prize, drawn when you open it; everyone around you watches.'] = 'Equipamento do dia a dia e treino. Um prêmio, sorteado na hora de abrir; todo mundo em volta assiste.',
+    ['Equipment and potions. One prize, drawn when you open it; everyone around you watches.'] = 'Equipamento e poções. Um prêmio, sorteado na hora de abrir; todo mundo em volta assiste.',
+    ['Rare equipment of your vocation. One prize, drawn when you open it; everyone around you watches.'] = 'Equipamento raro da sua vocação. Um prêmio, sorteado na hora de abrir; todo mundo em volta assiste.',
+    ['The strongest pieces and the best odds. One prize, drawn when you open it; everyone around you watches.'] = 'As peças mais fortes e as melhores chances. Um prêmio, sorteado na hora de abrir; todo mundo em volta assiste.',
+    ['goes to your Store inbox; you can move it to your backpack'] = 'vai para a sua Store inbox; dá para passar para a mochila',
+    ['use it there or in your backpack to open it'] = 'use lá ou na mochila para abrir',
+    ['it can be traded'] = 'dá para trocar com outros jogadores',
+    ['One of these:'] = 'Vem um destes:',
 }
 
 local NAMES = {
+    ['Chests'] = 'Baús',
+    ['Emerald Chest'] = 'Baú Esmeralda',
+    ['Sapphire Chest'] = 'Baú Safira',
+    ['Amethyst Chest'] = 'Baú Ametista',
+    ['Ruby Chest'] = 'Baú Rubi',
     ['Home'] = 'Início',
     ['Consumables'] = 'Consumíveis',
     ['Cosmetics'] = 'Visual',
@@ -184,7 +202,36 @@ local SKILLS = {
     ['fist skill'] = 'luta com punhos',
 }
 
+-- a chest's prizes, as its list writes them
+local PRIZES = {
+    { '^Exercise weapon %(500 charges%)$', function() return 'Arma de treino (500 usos)' end },
+    { '^(%d+) exercise weapons %(500 charges%)$', function(n) return n .. ' armas de treino (500 usos)' end },
+    { '^Lasting exercise weapon %(14,400 charges%)$', function() return 'Arma de treino lasting (14.400 usos)' end },
+    { '^XP potion %(%+50%%, 1 hour%)$', function() return 'Poção de XP (+50%, 1 hora)' end },
+    { '^(%d+) XP potions %(%+50%%, 1 hour%)$', function(n) return n .. ' poções de XP (+50%, 1 hora)' end },
+    { '^(%d+) Prey Wildcards$', function(n) return n .. ' cartas de presa' end },
+    { '^Equipment for you, no rarity$', function() return 'Equipamento sem raridade da sua vocação' end },
+    { '^(%a+) equipment for you$', function(grade) return 'Equipamento ' .. grade .. ' da sua vocação' end },
+    { '^(%d+) days of Mythos VIP$', function(n) return n .. ' dias de Mythos VIP' end },
+    { '^A Store mount you do not have$', function() return 'Uma montaria da loja que você não tem' end },
+    { '^Ascension Scroll$', function() return 'Pergaminho de Ascensão' end },
+    { '^Rarity Scroll$', function() return 'Pergaminho de Raridade' end },
+}
+
 local PATTERNS = {
+    { '^%- ([%d%.]+)%% (.+)$', function(chance, prize)
+        for _, entry in ipairs(PRIZES) do
+            local a, b = prize:match(entry[1])
+            if a then
+                prize = entry[2](a, b)
+                break
+            end
+        end
+        return '- ' .. chance:gsub('%.', ',') .. '% ' .. prize
+    end },
+    { '^Strength of the equipment, for your level: (.+)$', function(bands)
+        return 'Força do equipamento, para o seu level: ' .. bands:gsub('basic', 'básico'):gsub('good', 'bom'):gsub('strong', 'forte'):gsub('top', 'topo')
+    end },
     { '^usable (%d+) times a piece$', function(n) return StoreText.number(n) .. ' usos cada' end },
     { '^maximum amount that can be owned by character: (%d+)$', function(n) return 'máximo por personagem: ' .. n end },
     { '^%- (%d) blessing = ([%d%.]+)%% less Skill / XP loss, (%d+)%% equipment protection$', function(n, less, gear)

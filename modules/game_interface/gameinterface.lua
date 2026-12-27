@@ -1518,7 +1518,8 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
             end
             -- (a monster's tile cannot be walked to, and "There is no way" was all a
             -- new player got: the first times, the button that attacks)
-            if target and target:isMonster() and not target:isDead() and not g_game.isAttacking()
+            -- (not with "Loot: Left": the click loots the corpse under it)
+            if target and target:isMonster() and not target:isDead() and not g_game.isAttacking() and lootControlMode ~= 2
                 and g_settings.getNumber('attackButtonHints', 0) < 3 then
                 g_settings.set('attackButtonHints', g_settings.getNumber('attackButtonHints', 0) + 1)
                 modules.game_textmessage.displayGameMessage(tr('The right mouse button attacks.'))

@@ -29,6 +29,11 @@ It writes into `data/images/mythos`:
 | `chests/gold_light.png` | three moments of its light |
 | `atlas/gold16.png` to `gold128.png` | the icons; up to 40 px from the plainer picture |
 
+The Store's four have no card on that page: `python gems.py` writes their
+`source/` pictures, and `python sheets.py ruby` the icons and
+`chests/ruby_scene.png`, the opening shown over a player's head (`game_reveal`,
+`scene.lua`: 14 frames of 104x118, 7 a row).
+
 The simple case has no card, so no still picture, glow or glint. The sizes and
 the number of frames are also in `mythos.lua` (`GLINT`, `LID`). The site's
 simulator has the three cards in one picture (`atlas/chests.webp` of its theme).
@@ -39,3 +44,4 @@ simulator has the three cards in one picture (`atlas/chests.webp` of its theme).
 | `case.py` | a case taken apart and put together at any angle of the lid |
 | `paint.py`, `light.py` | from linear light to pictures; the light in the air over an open case |
 | `sheets.py` | the client's pictures |
+| `gems.py` | the Store's four cases (`emerald`, `sapphire`, `amethyst`, `ruby`): the gold case's paintings in another colour, the shield and latches kept |

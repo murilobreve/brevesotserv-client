@@ -11,6 +11,9 @@ local ORDER_TRIES = 4 -- times an order the server found too soon goes again
 local ORDER_WAIT = 1500 -- ms for the server's answer to an order
 local BAG_PRICE, BAG_SLOTS = 20, 20 -- a shopping bag of "Buy in bags"
 local LOOT_POUCH_ID = 23721
+local SALE_OPCODE = 161 -- the server's "sell all" of the ticked ones only
+local SALE_KINDS = 1200 -- the most it takes: a packet has a limit
+local SALE_WAIT = 2500 -- ms for its answer; a server without it gives none
 
 local GREEN, ORANGE, RED = '#60f860', '#f7a55f', '#f75f5f'
 local WHITE, TEXT, DIM = '#ffffff', '#dfdfdf', '#7c7c7c'
@@ -723,7 +726,8 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Orders: one when he buys or sells one thing, many when Sell all keeps
--- something (the server's own takes everything). Each waits for the last.
+-- something and the server cannot take the ticked ones at once (onSaleAnswer).
+-- Each waits for the last.
 
 local function endOrders()
     local done = orders
@@ -827,12 +831,79 @@ function trader:addTradeLine(text, raw)
     end
 end
 
+-- the queue of a Sell all: whole kinds, so an order asked twice takes nothing more
+local function queueOf(list)
+    local queue = {}
+    for _, entry in ipairs(list) do
+        local left, limit = quantity[entry] or 0, limitOf(entry)
+        while left > 0 do
+            queue[#queue + 1] = { ptr = entry.ptr, amount = math.min(left, limit), whole = true }
+            left = left - limit
+        end
+    end
+    return queue
+end
+
+-- A Sell all that keeps something: the server is told which kinds go and sells
+-- them at once. While it answers the shop waits, as for an order.
+local function askSale()
+    local protocol = g_game.getProtocolGame()
+    local text = {}
+    for index, entry in ipairs(orders.sale) do
+        local id = entry.id
+        text[index] = string.char(48 + math.floor(id / 4096), 48 + math.floor(id / 64) % 64, 48 + id % 64)
+    end
+    askedAt = g_clock.millis()
+    trader.saleAskedAt = askedAt
+    protocol:sendExtendedOpcode(SALE_OPCODE, 'sell:' .. table.concat(text))
+    orders.event = scheduleEvent(function() trader:onSaleAnswer('queue') end, SALE_WAIT)
+end
+
+local function startSale(list)
+    if orders then
+        return
+    end
+    orders = { list = {}, index = 0, count = 0, gold = 0, sale = list, tries = 1 }
+    readyAt = g_clock.millis() + 450
+    askSale()
+    if alive(window) then
+        render()
+    end
+end
+
+function trader:onSaleAnswer(answer)
+    if not orders or not orders.sale then
+        return
+    end
+    removeEvent(orders.event)
+    if answer == 'wait' and orders.tries < ORDER_TRIES then
+        orders.tries = orders.tries + 1
+        orders.event = scheduleEvent(askSale, ORDER_GAP)
+        return
+    end
+    local list = orders.sale
+    orders = nil
+    if answer ~= 'ok' and self.isTradeOpen and g_game.isOnline() then
+        -- one kind at a time, what is still there of each
+        self.saleAskedAt = nil
+        countGoods()
+        startOrders(queueOf(list))
+    end
+    if alive(window) then
+        render()
+    end
+end
+
 -- the server refused what was just asked ("not enough room"); too soon after
 -- something else he did, it is asked again
 function trader:onTradeFailure(text, raw)
-    if orders and orders.waiting and tostring(raw):find('exhausted') then
+    -- (a goods list that came late, of the sale before, may have passed for this
+    -- order's answer: a whole kind is asked again, or it would stay in the bag)
+    local order = orders and orders.list[orders.index]
+    if order and (orders.waiting or order.whole) and tostring(raw):find('exhausted') then
         if orders.tries < ORDER_TRIES then
             orders.tries = orders.tries + 1
+            orders.waiting = false
             orders.again = true
             removeEvent(orders.event)
             orders.event = scheduleEvent(nextOrder, ORDER_GAP)
@@ -1031,15 +1102,12 @@ function sellTicked()
         end, 460)
         return
     end
-    local queue = {}
-    for _, entry in ipairs(list) do
-        local left, limit = quantity[entry], limitOf(entry)
-        while left > 0 do
-            queue[#queue + 1] = { ptr = entry.ptr, amount = math.min(left, limit) }
-            left = left - limit
-        end
+    -- (a NPC paid in something else sells kind by kind)
+    if #list > 1 and #list <= SALE_KINDS and trader:currencyWord() ~= '' and g_game.getProtocolGame() then
+        startSale(list)
+        return
     end
-    startOrders(queue)
+    startOrders(queueOf(list))
 end
 
 -- ---------------------------------------------------------------------------
@@ -1222,3 +1290,7 @@ function trader:onRareCount()
         end
     end
 end
+
+trader:registerExtendedOpcode(SALE_OPCODE, function(_, _, answer)
+    trader:onSaleAnswer(answer)
+end)

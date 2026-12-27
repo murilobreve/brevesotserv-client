@@ -518,6 +518,42 @@ function disableChatOnCall()
     end
 end
 
+-- A match played with the keyboard (game_minigame: football, the bombs): the
+-- chat steps aside, so that W A S D walk and Space acts, and comes back as it
+-- was when the match ends. Enter still opens it for one message, and a
+-- sentence being written is finished first (Enter sends it, Esc drops it).
+-- Returns true when there is such a sentence.
+local chatBeforeMatch = nil
+function holdForMatch(on)
+    if not consoleToggleChat then
+        return
+    end
+    if on then
+        if chatBeforeMatch ~= nil then
+            return
+        end
+        chatBeforeMatch = not consoleToggleChat.isChecked and not walkAfterSend
+        if not chatBeforeMatch then
+            return
+        end
+        if consoleTextEdit:getText():gsub(' ', '') ~= '' then
+            walkAfterSend = true
+            consoleToggleChat:setText(tr('Chat On') .. '*')
+            return true
+        end
+        toggleChat()
+    elseif chatBeforeMatch ~= nil then
+        local wasOn = chatBeforeMatch
+        chatBeforeMatch = nil
+        if wasOn and consoleToggleChat.isChecked then
+            toggleChat()
+        elseif wasOn and walkAfterSend then
+            walkAfterSend = false
+            consoleToggleChat:setText(tr('Chat On'))
+        end
+    end
+end
+
 function isChatEnabled()
     return consoleTextEdit:isVisible()
 end
@@ -638,7 +674,7 @@ end
 function save()
     local settings = {}
     settings.messageHistory = messageHistory
-    settings.wasdMode = consoleToggleChat.isChecked
+    settings.wasdMode = consoleToggleChat.isChecked and not chatBeforeMatch
     settings.showHighlightedUnderline = showHighlightedUnderline
     g_settings.setNode('game_console', settings)
 end

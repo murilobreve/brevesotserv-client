@@ -250,6 +250,12 @@ function Keybind.giveWay(callback)
   local function yields(widget, keyCode, ...)
     if g_game.isOnline() then
       local combo = determineKeyComboDesc(keyCode, g_keyboard.getModifiers())
+      -- (a letter typed in a window's field is a letter)
+      local field = g_keyboard.getFocusedField()
+      local console = modules.game_console
+      if field and not (console and field == console.consoleTextEdit) and not combo:find('+', 1, true) then
+        return
+      end
       local bar, hotkeys = modules.game_actionbar, modules.game_hotkeys
       if bar and bar.isHotkeyInUse and bar.isHotkeyInUse(combo)
           or hotkeys and hotkeys.isHotkeyUsedByManager and hotkeys.isHotkeyUsedByManager(combo) then

@@ -15021,10 +15021,18 @@
   },
   {
     "type": "sprite",
-    "file": "sprites-scrolls-f47d11ddac1c4253.bmp.lzma",
+    "file": "sprites-gems-cf9af791987571f9.bmp.lzma",
     "spritetype": 0,
     "firstspriteid": 1422513,
-    "lastspriteid": 1422514,
+    "lastspriteid": 1422516,
+    "area": 32
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-scrolls-f47d11ddac1c4253.bmp.lzma",
+    "spritetype": 0,
+    "firstspriteid": 1422517,
+    "lastspriteid": 1422518,
     "area": 32
   }
 ]
