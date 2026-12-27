@@ -1204,6 +1204,14 @@ function onAttackRefused(mode, text)
     end, 50)
 end
 
+-- a walk by the mouse stops the chase as a walk by the keys does
+-- (game_inventory's walkEvent), and only with that option ticked
+local function walkStopsChase()
+    if modules.client_options.getOption('autoChaseOverride') and g_game.isAttacking() and g_game.getChaseMode() == ChaseOpponent then
+        g_game.setChaseMode(DontChase)
+    end
+end
+
 function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, useThing, creatureThing, attackCreature)
     local keyboardModifiers = g_keyboard.getModifiers()
     local clickBefore = attackClick
@@ -1797,15 +1805,11 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
             if not isCorpseOrContainer and
                 not (lookThing and not lookThing:isCreature() and lookThing:isPickupable()) then
                 player:autoWalk(autoWalkPos)
-                if g_game.isAttacking() and g_game.getChaseMode() == ChaseOpponent then
-                    g_game.setChaseMode(DontChase)
-                end
+                walkStopsChase()
             end
         else
             player:autoWalk(autoWalkPos)
-            if g_game.isAttacking() and g_game.getChaseMode() == ChaseOpponent then
-                g_game.setChaseMode(DontChase)
-            end
+            walkStopsChase()
         end
         return true
     end
@@ -1831,9 +1835,13 @@ local function handleItemInteraction(item, widget, callback)
     spinbox:hideButtons()
     spinbox:focus()
     spinbox.firstEdit = true
+    -- a digit that arrives with no key press before it was typed in front of
+    -- the 0 that waits here (5 became 50): selected, the 0 gives way to it
+    spinbox:selectAll()
 
     local spinBoxValueChange = function(self, value)
         spinbox.firstEdit = false
+        spinbox.firstchange = false
         scrollbar:setValue(value)
     end
     spinbox.onValueChange = spinBoxValueChange
@@ -1841,6 +1849,7 @@ local function handleItemInteraction(item, widget, callback)
     local check = function()
         if spinbox.firstEdit then
             spinbox:setValue(spinbox:getMaximum())
+            spinbox:setText(spinbox:getValue()) -- the key press had emptied it
             spinbox.firstEdit = false
         end
     end
@@ -1873,6 +1882,9 @@ local function handleItemInteraction(item, widget, callback)
         itembox:setItemCount(value)
         spinbox.onValueChange = nil
         spinbox:setValue(value)
+        if spinbox.firstchange then
+            spinbox:selectAll()
+        end
         spinbox.onValueChange = spinBoxValueChange
     end
 
