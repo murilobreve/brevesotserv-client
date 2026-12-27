@@ -18,8 +18,9 @@
 -- image attached effects whose curves the engine plays (game_skillshot's
 -- layers): no Lua per frame either.
 --
--- Two kinds are a scene (scene.lua): "crate", a chest of the Store opened in
--- the hand, and "quest", the rarity roulette of a quest's reward.
+-- Three kinds are a scene (scene.lua): "found", a case a monster left;
+-- "crate", one opened in the hand; "quest", the rarity roulette of a quest's
+-- reward.
 --
 -- Developer entry (the console only, not in any window):
 --   modules.game_reveal.demo(kind, level, who)  kind: chest shop mimic dust
@@ -28,14 +29,15 @@
 --   modules.game_reveal.demoAll()    every kind and grade, me and a neighbour
 --   modules.game_reveal.demoCrowd()  up to 7 openers at once (the 4-card cap)
 --   modules.game_reveal.demoFold()   a chest, then two more folded into it
---   modules.game_reveal.demoCrate(gem, level, who)  gem 1..4; level 1..5
+--   modules.game_reveal.demoFound(case, who)        case 1..10
+--   modules.game_reveal.demoCrate(case, level, who) case 1..10; level 1..5
 --   modules.game_reveal.demoQuest(level, who)       level 0 (none) .. 5
 --   modules.game_reveal.demoGz()     someone near sends gz to the last card
 -- They feed fake messages through the same handler the server's go through.
 
 local OPCODE = 155
 local VERSION = 2 -- (2: the scenes, scene.lua)
-local KINDS = { chest = true, shop = true, mimic = true, dust = true, up = true, scroll = true, asc = true, bag = true, crate = true, quest = true }
+local KINDS = { chest = true, shop = true, mimic = true, dust = true, up = true, scroll = true, asc = true, bag = true, crate = true, quest = true, found = true }
 
 local FULL_CARDS = 4      -- full cards on screen, the nearest; the rest icon only
 local MAX_CARDS = 12      -- cards at all; the farthest go
@@ -811,8 +813,13 @@ local function buildTimeline(card)
     local kind = card.kind
     if card.scene then
         Scene.steps(card)
+        -- (a case that fell ends by itself: it is in the backpack)
         addStep(card, T, function()
-            land(card, false)
+            if card.found then
+                kill(card)
+            else
+                land(card, false)
+            end
         end)
         sortSteps(card)
         return
@@ -1546,7 +1553,21 @@ local function demoCells(count, make)
     return cells
 end
 
-function demoCrate(gem, level, who)
+local DEMO_CASES = { 'Wands', 'Armas', 'Distance', 'Armaduras', 'Helmets', 'Legs', 'Botas', 'Escudos', 'Montarias', 'Utilidades' }
+
+function demoFound(case, who)
+    local id = demoTarget(who or 'me')
+    if not id then
+        return nil
+    end
+    demoSerial = demoSerial + 1
+    local name = 'Caixa de ' .. DEMO_CASES[case or 1]
+    feed({ a = 'show', v = 2, r = -demoSerial, id = id, k = 'found', box = 60229 + (case or 1), near = 1, ms = 4200, n = name, cells = {}, stop = 1, walk = 0,
+        p = { i = 60229 + (case or 1), c = 1, t = 5, g = 0, sh = '', l = name } })
+    return -demoSerial, id
+end
+
+function demoCrate(case, level, who)
     local id = demoTarget(who or 'me')
     if not id then
         return nil
@@ -1556,8 +1577,8 @@ function demoCrate(gem, level, who)
     local strip = { { 28552, 2 }, { 37110, 2 }, { 9173, 3 }, { 3280, 2 }, { 3071, 3 }, { 0, 3, 'wildcards' }, { 3288, 5 }, { 0, 4, 'vip' }, { 3071, 4 } }
     local prize = demoPrize(level)
     feed({
-        a = 'show', v = 2, r = -demoSerial, id = id, k = 'crate', box = 60229 + (gem or 1), near = 1, ms = 7000,
-        n = ({ 'Ba\195\186 Esmeralda', 'Ba\195\186 Safira', 'Ba\195\186 Ametista', 'Ba\195\186 Rubi' })[gem or 1],
+        a = 'show', v = 2, r = -demoSerial, id = id, k = 'crate', box = 60229 + (case or 1), near = 1, ms = 7000,
+        n = 'Caixa de ' .. DEMO_CASES[case or 1],
         cells = demoCells(34, function(at) return at == 30 and { prize.i, prize.t } or strip[math.random(#strip)] end),
         stop = 30, walk = level >= 4 and 3000 or 0, w = 'sword', odds = DEMO_ODDS[level], p = prize,
     })

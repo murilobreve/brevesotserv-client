@@ -1823,6 +1823,8 @@ local OFFER_INFO = {
     duplex = { name = 'Wealth Duplex', lines = { 'Um sorteio de loot a mais em cada monstro, por 1 hora.', 'O jogo deixa usar uma a cada 24 horas.', 'Vai para a Store inbox.' } },
     bestiario = { name = 'Bestiary Betterment', lines = { 'Cada kill conta em dobro no Bestiário, por 1 hora.', 'O jogo deixa usar uma a cada 24 horas.', 'Vai para a Store inbox.' } },
     charms = { name = '50 Charm Points', lines = { 'Para liberar charms no Bestiário.', 'As tasks também pagam charm points.' } },
+    -- the key of the cases (server: scripts/lib/coin_chests.lua)
+    chavemythos = { name = 'Chave Mythos', lines = { 'Abre qualquer uma das caixas que caem dos monstros.', 'Use a caixa com a chave na mochila ou na Store inbox.', 'Vai para a Store inbox e não pode ser trocada.' } },
     bossreset = { name = 'Recarga de boss', lines = { 'Zera a recarga de um boss: você pode lutar de novo na hora.', 'Escolha o boss na lista acima.' } },
 }
 

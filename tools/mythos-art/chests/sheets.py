@@ -11,7 +11,7 @@ TIER_open.png    the opening: 14 frames of STAGE, 7 a row
 TIER_full.png    the open case at rest (the opening's last frame, finer)
 TIER_light.png   three moments of the light over it
 TIER_scene.png   the opening over a character's head (game_reveal), of the
-                 Store's gem cases only: the same 14 frames at half the size
+                 cases monsters drop only: the same 14 frames at half the size
 Glow, glint and light carry only what they add to the case under them.
 And the icons, into data/images/mythos/atlas."""
 import sys
@@ -198,7 +198,7 @@ if __name__ == '__main__':
     what = [a for a in sys.argv[1:] if a not in EDGE] or ['still', 'glint', 'open', 'scene', 'icons']
     for tier in names or EDGE:
         for w in what:
-            gem = tier in ('emerald', 'sapphire', 'amethyst', 'ruby')
+            gem = tier in DROPPED
             if w in ('still', 'glint') and (tier == 'simple' or gem) or w == 'open' and gem or w == 'scene' and not gem:
                 continue
             to = os.path.join(root, 'atlas' if w == 'icons' else 'chests')

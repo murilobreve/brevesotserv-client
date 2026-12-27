@@ -128,23 +128,29 @@ local LINES = {
     ['Opens into one Soul War item: a soul weapon, a piece of soul armor, legs or boots, or the Soulbastion.'] = 'Abre em um item da Soul War: arma, armadura, calça ou bota soul, ou o Soulbastion.',
     ['Opens into a random weapon, armor or shield that is already Mythicus, the highest rarity.'] = 'Abre em uma arma, armadura ou escudo que já vem Mythicus, a maior raridade.',
     ['the item comes from the equipment the monsters of this server drop'] = 'o item sai dos equipamentos que os monstros daqui dropam',
-    -- the four chests (the server's catalog/coin_chests.lua)
-    ['Everyday equipment and training. One prize, drawn when you open it; everyone around you watches.'] = 'Equipamento do dia a dia e treino. Um prêmio, sorteado na hora de abrir; todo mundo em volta assiste.',
-    ['Equipment and potions. One prize, drawn when you open it; everyone around you watches.'] = 'Equipamento e poções. Um prêmio, sorteado na hora de abrir; todo mundo em volta assiste.',
-    ['Rare equipment of your vocation. One prize, drawn when you open it; everyone around you watches.'] = 'Equipamento raro da sua vocação. Um prêmio, sorteado na hora de abrir; todo mundo em volta assiste.',
-    ['The strongest pieces and the best odds. One prize, drawn when you open it; everyone around you watches.'] = 'As peças mais fortes e as melhores chances. Um prêmio, sorteado na hora de abrir; todo mundo em volta assiste.',
+    -- the key of the cases (the server's catalog/coin_chests.lua)
+    ['Opens any of the ten cases. The cases come from monsters: the stronger and the rarer the monster, the better the chance.'] = 'Abre qualquer uma das dez caixas. As caixas caem dos monstros: quanto mais forte e mais raro o monstro, maior a chance.',
+    ['use the case, with the key on you'] = 'use a caixa, com a chave na mochila ou na Store inbox',
+    ['One prize per case:'] = 'Um prêmio por caixa:',
+    ["A piece of the case's kind, for your vocation and level; if your vocation uses none, of another vocation."] = 'Uma peça do tipo da caixa, para a sua vocação e o seu level; se a sua vocação não usa, vem de outra vocação.',
     ['goes to your Store inbox; you can move it to your backpack'] = 'vai para a sua Store inbox; dá para passar para a mochila',
-    ['use it there or in your backpack to open it'] = 'use lá ou na mochila para abrir',
     ['it can be traded'] = 'dá para trocar com outros jogadores',
     ['One of these:'] = 'Vem um destes:',
 }
 
 local NAMES = {
-    ['Chests'] = 'Baús',
-    ['Emerald Chest'] = 'Baú Esmeralda',
-    ['Sapphire Chest'] = 'Baú Safira',
-    ['Amethyst Chest'] = 'Baú Ametista',
-    ['Ruby Chest'] = 'Baú Rubi',
+    ['Cases'] = 'Caixas',
+    ['Mythos Key'] = 'Chave Mythos',
+    ['Wand Case'] = 'Caixa de Wands',
+    ['Weapon Case'] = 'Caixa de Armas',
+    ['Distance Case'] = 'Caixa de Distance',
+    ['Armor Case'] = 'Caixa de Armaduras',
+    ['Helmet Case'] = 'Caixa de Helmets',
+    ['Legs Case'] = 'Caixa de Legs',
+    ['Boots Case'] = 'Caixa de Botas',
+    ['Shield Case'] = 'Caixa de Escudos',
+    ['Mount Case'] = 'Caixa de Montarias',
+    ['Utility Case'] = 'Caixa de Utilidades',
     ['Home'] = 'Início',
     ['Consumables'] = 'Consumíveis',
     ['Cosmetics'] = 'Visual',
@@ -210,8 +216,7 @@ local PRIZES = {
     { '^XP potion %(%+50%%, 1 hour%)$', function() return 'Poção de XP (+50%, 1 hora)' end },
     { '^(%d+) XP potions %(%+50%%, 1 hour%)$', function(n) return n .. ' poções de XP (+50%, 1 hora)' end },
     { '^(%d+) Prey Wildcards$', function(n) return n .. ' cartas de presa' end },
-    { '^Equipment for you, no rarity$', function() return 'Equipamento sem raridade da sua vocação' end },
-    { '^(%a+) equipment for you$', function(grade) return 'Equipamento ' .. grade .. ' da sua vocação' end },
+    { '^(%a+) piece$', function(grade) return 'Peça ' .. grade end },
     { '^(%d+) days of Mythos VIP$', function(n) return n .. ' dias de Mythos VIP' end },
     { '^A Store mount you do not have$', function() return 'Uma montaria da loja que você não tem' end },
     { '^Ascension Scroll$', function() return 'Pergaminho de Ascensão' end },
@@ -229,8 +234,16 @@ local PATTERNS = {
         end
         return '- ' .. chance:gsub('%.', ',') .. '% ' .. prize
     end },
-    { '^Strength of the equipment, for your level: (.+)$', function(bands)
-        return 'Força do equipamento, para o seu level: ' .. bands:gsub('basic', 'básico'):gsub('good', 'bom'):gsub('strong', 'forte'):gsub('top', 'topo')
+    -- the cases of equipment, one after the other
+    { '^(%a+ Case, .+)$', function(list)
+        return (list:gsub('[^,]+', function(name)
+            local space, case = name:match('^(%s*)(.+)$')
+            return space .. (NAMES[case] or case)
+        end))
+    end },
+    { '^(%a+ Case)$', function(name) return NAMES[name] end },
+    { '^Strength of the piece, for your level: (.+)$', function(bands)
+        return 'Força da peça, para o seu level: ' .. bands:gsub('basic', 'básico'):gsub('good', 'bom'):gsub('strong', 'forte'):gsub('top', 'topo')
     end },
     { '^usable (%d+) times a piece$', function(n) return StoreText.number(n) .. ' usos cada' end },
     { '^maximum amount that can be owned by character: (%d+)$', function(n) return 'máximo por personagem: ' .. n end },
