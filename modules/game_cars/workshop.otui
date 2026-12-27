@@ -234,18 +234,11 @@ MythosWindow
     font: verdana-11px-antialised
     color: #ffffff
 
-  CheckBox
-    id: open
-    anchors.top: carName.bottom
-    anchors.left: stage.left
-    margin-top: 14
-    text-auto-resize: true
-    color: #dfdfdf
-
   MythosButton
     id: random
-    anchors.verticalCenter: open.verticalCenter
-    anchors.right: stage.right
+    anchors.top: carName.bottom
+    anchors.horizontalCenter: stage.horizontalCenter
+    margin-top: 10
 
   Panel
     id: tabs

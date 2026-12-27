@@ -450,10 +450,7 @@ void Creature::internalDraw(Point dest, const Color& color)
                 if (!replaceColorShader && hasMountShader())
                     g_drawPool.setShaderProgram(g_shaders.getShaderById(m_mountShaderId), true);
                 drawCar(dest, skin.whole, color);
-                if (skin.onRoof)
-                    dest += skin.rider * g_drawPool.getScaleFactor();
-                if (skin.open || skin.onRoof)
-                    drawPaperdollsBehind();
+                drawPaperdollsBehind();
             } else if (hasDrawableMount()) {
                 dest -= getMountThingType()->getDisplacement() * g_drawPool.getScaleFactor();
                 mountDest = dest;
@@ -499,9 +496,7 @@ void Creature::internalDraw(Point dest, const Color& color)
                 }
             };
 
-            if (skin && !skin.open && !skin.onRoof) {
-                // the roof is on: who drives it is inside
-            } else if (useFramebuffer) {
+            if (useFramebuffer) {
                 const int size = static_cast<int>(g_gameConfig.getSpriteSize() * std::max<int>(datType->getSize().area(), 2) * g_drawPool.getScaleFactor());
                 const auto& p = (Point(size) - Point(datType->getExactHeight())) / 2;
                 const auto& destFB = Rect(dest - p, Size{ size });
@@ -536,16 +531,13 @@ void Creature::internalDraw(Point dest, const Color& color)
                     drawCreature(dest);
             }
 
-            if (!skin || skin.open || skin.onRoof) {
-                for (const auto& paperdoll : m_paperdolls)
-                    paperdoll->draw(dest, animationPhase, hasDrawableMount(), true, true, color);
-            }
+            for (const auto& paperdoll : m_paperdolls)
+                paperdoll->draw(dest, animationPhase, hasDrawableMount(), true, true, color);
 
             // a mount with two y patterns has a front layer (doors, hood) drawn
             // over the rider, so the rider sits inside it
             if (skin) {
-                if (skin.front)
-                    drawCar(dest, skin.front, color);
+                drawCar(dest, skin.front, color);
             } else if (const auto mountType = getMountThingType(); mountType && mountType->getNumPatternY() > 1)
                 mountType->draw(mountDest, 0, m_numPatternX, 1, 0, getCurrentAnimationPhase(true), color);
 

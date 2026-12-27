@@ -3,7 +3,7 @@
 -- (src/client/carskins.cpp) puts each car together from data/cars/<file>.png, so
 -- everybody's car is drawn with this whether its workshop was ever opened or not.
 --   mount colours of the outfit: head = paint, body = sticker, legs = wheels +
---   16 x neon, feet = roof (1 open); 0 is "as it left the factory"
+--   16 x neon, feet = 1 (every car is open, its driver seen in it); 0 is "as it left the factory"
 -- A number once sold keeps its look: add new ones after the last.
 Cars = {}
 
@@ -125,8 +125,7 @@ Cars.neons = {
 }
 
 -- by the mount's client id: its number in the server's data/XML/mounts.xml, its name, its picture and its factory look (paint,
--- sticker as the outfit has it). `roof`: where who sits on it goes, from his
--- place in the seat, x and y for north, east, south and west
+-- sticker as the outfit has it)
 Cars.models = {
     [2900] = { mount = 237, name = 'Fusca', file = 'fusca', paint = 14 },
     [2901] = { mount = 238, name = 'Uno', file = 'uno', paint = 1 },
@@ -186,9 +185,6 @@ function Cars.load()
     end
     for mount, car in pairs(Cars.models) do
         g_carSkins.setCar(mount, '/cars/' .. car.file .. '.png', car.paint, car.sticker or 1, SILVER, 0)
-        if car.roof then
-            g_carSkins.setRoofSeat(mount, car.roof)
-        end
     end
     return true
 end
@@ -212,6 +208,6 @@ function Cars.wear(outfit, mount, style)
     outfit.mountHead = style.paint
     outfit.mountBody = style.sticker
     outfit.mountLegs = style.wheels + 16 * style.neon
-    outfit.mountFeet = style.open
+    outfit.mountFeet = 1
     return outfit
 end

@@ -214,7 +214,6 @@ void Client::registerLuaFunctions()
 
     g_lua.registerSingletonClass("g_carSkins");
     g_lua.bindSingletonFunction("g_carSkins", "setCar", &CarSkins::setCar, &g_carSkins);
-    g_lua.bindSingletonFunction("g_carSkins", "setRoofSeat", &CarSkins::setRoofSeat, &g_carSkins);
     g_lua.bindSingletonFunction("g_carSkins", "setPaint", &CarSkins::setPaint, &g_carSkins);
     g_lua.bindSingletonFunction("g_carSkins", "setStickerColour", &CarSkins::setStickerColour, &g_carSkins);
     g_lua.bindSingletonFunction("g_carSkins", "setWheels", &CarSkins::setWheels, &g_carSkins);

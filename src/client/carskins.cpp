@@ -37,7 +37,7 @@
 CarSkins g_carSkins;
 
 namespace {
-    constexpr int CAR_COLUMNS = 8; // roof on: N E S W, roof open: N E S W
+    constexpr int CAR_COLUMNS = 8; // roof on: N E S W, roof open: N E S W (only the open ones are drawn)
     constexpr int CAR_ROWS = 9;
     enum : int { CAR_ROW_FIXED, CAR_ROW_WEIGHTS, CAR_ROW_RIM, CAR_ROW_FRONT, CAR_ROW_STICKERS, CAR_ROW_WALL = CAR_ROW_STICKERS + 4 };
 
@@ -134,19 +134,6 @@ void CarSkins::setCar(const uint16_t mount, const std::string& file, const uint8
     forgetLooks();
 }
 
-void CarSkins::setRoofSeat(const uint16_t mount, const std::vector<int>& places)
-{
-    std::scoped_lock lock(m_mutex);
-    const auto it = m_cars.find(mount);
-    if (it == m_cars.end() || places.size() != 8)
-        return;
-
-    for (int i = 0; i < 4; ++i)
-        it->second.roof[i] = Point(places[i * 2], places[i * 2 + 1]);
-    it->second.hasRoofSeat = true;
-    forgetLooks();
-}
-
 void CarSkins::setPaint(const uint8_t id, const std::vector<std::string>& stops)
 {
     std::scoped_lock lock(m_mutex);
@@ -223,20 +210,18 @@ CarSkins::Look CarSkins::getLook(const Outfit& outfit, const int direction, cons
     const auto now = g_clock.millis();
     tidy(now);
 
-    const bool open = (outfit.getMountFeet() & 1) != 0;
     const uint8_t paint = m_paints.contains(outfit.getMountHead()) ? outfit.getMountHead() : car.paint;
     const uint8_t sticker = outfit.getMountBody() > 0 ? outfit.getMountBody() : car.sticker;
     uint8_t wheels = outfit.getMountLegs() & 0x0F;
     if (!m_wheels.contains(wheels))
         wheels = car.wheels;
     const uint8_t neon = outfit.getMountLegs() > 0x0F ? outfit.getMountLegs() >> 4 : car.neon;
-    const bool onRoof = !open && car.hasRoofSeat && (outfit.getMountFeet() & 2) != 0;
     const int facing = std::max<int>(direction, 0) & 3;
-    const int column = (open ? 4 : 0) + facing;
+    const int column = 4 + facing;
     const int turn = std::clamp<int>(spin, 0, SPINS - 1);
 
     const uint64_t key = static_cast<uint64_t>(outfit.getMount()) << 40 | static_cast<uint64_t>(paint) << 32 | static_cast<uint64_t>(sticker) << 24 |
-        static_cast<uint64_t>(wheels) << 16 | static_cast<uint64_t>(neon) << 8 | static_cast<uint64_t>(onRoof) << 5 | static_cast<uint64_t>(column) << 2 | static_cast<uint64_t>(turn);
+        static_cast<uint64_t>(wheels) << 16 | static_cast<uint64_t>(neon) << 8 | static_cast<uint64_t>(column) << 2 | static_cast<uint64_t>(turn);
     if (const auto it = m_looks.find(key); it != m_looks.end()) {
         it->second.used = now;
         return it->second.look;
@@ -274,12 +259,10 @@ CarSkins::Look CarSkins::getLook(const Outfit& outfit, const int direction, cons
     with.spin = turn;
 
     const auto& whole = std::make_shared<Image>(Size(CELL));
-    const auto& front = open ? std::make_shared<Image>(Size(CELL)) : nullptr;
-    dress(car.sheet->getPixelData(), column, with, whole->getPixelData(), front ? front->getPixelData() : nullptr);
+    const auto& front = std::make_shared<Image>(Size(CELL));
+    dress(car.sheet->getPixelData(), column, with, whole->getPixelData(), front->getPixelData());
 
     const auto makeTexture = [](const ImagePtr& image) -> TexturePtr {
-        if (!image)
-            return nullptr;
         image->setTransparentPixel(true);
         const auto& texture = std::make_shared<Texture>(image);
 #ifdef __EMSCRIPTEN__
@@ -292,10 +275,6 @@ CarSkins::Look CarSkins::getLook(const Outfit& outfit, const int direction, cons
     auto& kept = m_looks[key];
     kept.look.whole = makeTexture(whole);
     kept.look.front = makeTexture(front);
-    kept.look.open = open;
-    kept.look.onRoof = onRoof;
-    if (onRoof)
-        kept.look.rider = car.roof[facing];
     kept.used = now;
     return kept.look;
 }
