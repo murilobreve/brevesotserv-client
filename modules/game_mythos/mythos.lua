@@ -421,6 +421,13 @@ local PICTURES = {
 -- the same for a task, which the server names by an item
 local ITEM_PICTURES = { [19132] = PICTURES.tasks }
 
+-- the picture of a goal of the day's contract (19132 is the Ascension Scroll's
+-- own picture now: a task shows the menu's)
+local function goalPicture(kind)
+    local item = GOAL_ITEM[kind] or 19132
+    return ITEM_PICTURES[item] or { item = item }
+end
+
 local function fillPicture(cell, icon)
     icon = type(icon) == 'table' and icon or {}
     local item = tonumber(icon.item)
@@ -1003,7 +1010,7 @@ local function renderToday()
         local row = cardRow(64)
         for _, goal in ipairs(c.goals or {}) do
             local card = g_ui.createWidget('MythosGoalChip', row)
-            setPicture(card.cell, { item = GOAL_ITEM[goal.kind] or 19132 })
+            setPicture(card.cell, goalPicture(goal.kind))
             card.door:setText(tr(upper(DOOR_NAMES[goal.door] or goal.door)))
             card.text:setText(tr(goal.short or goal.text))
             card:setTooltip(tr(goal.text .. '\nClique para ir.'))
@@ -1997,7 +2004,7 @@ local function aheadRow(parent, line, tiers)
         elseif step.kind then
             -- a goal of the day's contract: its picture on Hoje, and room
             -- for the door's name ("Desafiar")
-            setPicture(box, { item = GOAL_ITEM[step.kind] or 19132 })
+            setPicture(box, goalPicture(step.kind))
             box:setWidth(50)
         else
             box.item:setVisible(false)
