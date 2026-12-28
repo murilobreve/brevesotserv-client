@@ -1250,7 +1250,7 @@ local function releaseNotices()
         scheduleRelease(100)
         return
     end
-    notify(unpack(args, 1, 6))
+    notify(unpack(args, 1, 8))
 end
 
 scheduleRelease = function(ms)
@@ -1308,14 +1308,15 @@ end
 -- the focus from the game. While the "TASK COMPLETA"
 -- banner is up it waits, and shows when the banner has gone. `still`: a
 -- function that says it is still true, asked before a wait ends and every
--- second on screen
-function notify(id, text, buttonText, onOpen, picture, still)
+-- second on screen. `laterText`, `onLater`: a second choice in the place of
+-- "Later" (false: none, a notice only to read)
+function notify(id, text, buttonText, onOpen, picture, still, laterText, onLater)
     local root = modules.game_interface and modules.game_interface.getRootPanel()
     if not root or not g_game.isOnline() then
         return
     end
     if bannerUp() then
-        hold({ id, text, buttonText, onOpen, picture, still })
+        hold({ id, text, buttonText, onOpen, picture, still, laterText, onLater })
         scheduleRelease(1000)
         return
     end
@@ -1324,7 +1325,7 @@ function notify(id, text, buttonText, onOpen, picture, still)
     -- notice of another feature waits for the one on screen to close; the
     -- same feature's newer one still takes its place
     if notice and shownArgs and shownArgs[1] ~= id then
-        hold({ id, text, buttonText, onOpen, picture, still })
+        hold({ id, text, buttonText, onOpen, picture, still, laterText, onLater })
         return
     end
     if notice then
@@ -1335,7 +1336,7 @@ function notify(id, text, buttonText, onOpen, picture, still)
         notice:destroy()
         notice = nil
     end
-    shownArgs = { id, text, buttonText, onOpen, picture, still }
+    shownArgs = { id, text, buttonText, onOpen, picture, still, laterText, onLater }
     -- a HudNotice of the HUD kit (data/styles/60-hud.otui; the owner,
     -- 2026-12-07: "um pouco mais sofisticado", "pode seguir com a A"): a
     -- picture when the caller has one, the title (the text's first line when
@@ -1395,8 +1396,17 @@ function notify(id, text, buttonText, onOpen, picture, still)
             open(id)
         end
     end
-    notice.later:setText(tr('Later'))
-    notice.later.onClick = hideNotice
+    notice.later:setText(laterText or tr('Later'))
+    notice.later:setVisible(laterText ~= false)
+    if laterText then
+        notice.later:setColor('#c0c0c0') -- a choice, not the quiet way out
+    end
+    notice.later.onClick = function()
+        hideNotice()
+        if onLater then
+            onLater()
+        end
+    end
     -- its timer: one update a second, the line shortening to the left
     local inner = notice:getWidth() - 6
     local left = NOTICE_SECONDS

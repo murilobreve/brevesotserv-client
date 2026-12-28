@@ -813,6 +813,19 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                         end)
                     end
                 end
+                -- how the party's loot is given (game_analyser, PartyLoot): all of
+                -- the party reads it here, the leader changes it
+                local partyLoot = modules.game_analyser and modules.game_analyser.PartyLoot
+                if partyLoot and partyLoot.isIndividual() ~= nil then
+                    local each = partyLoot.isIndividual()
+                    menu:addSeparator()
+                    for _, choice in ipairs({ { tr('Individual Loot'), true }, { tr('Leader Loot'), false } }) do
+                        menu:addCheckBox(choice[1], each == choice[2], function()
+                            partyLoot.setIndividual(choice[2])
+                        end):setEnabled(creatureThing:isPartyLeader())
+                    end
+                    menu:addSeparator()
+                end
                 menu:addOption(tr('Leave Party'), function()
                     g_game.partyLeave()
                 end)
