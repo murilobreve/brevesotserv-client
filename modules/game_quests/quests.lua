@@ -620,9 +620,19 @@ local function renderCard()
     local early = not quest.done and readiness(quest) == LOCKED
     local anyway = early and canGo(quest)
     detail.go:setVisible(not early)
+    -- a team for it, from half of its level on as the bosses' levers (the
+    -- server's MythosQuests.about): that is how a quest too strong is done
+    local team = modules.game_teamfinder and canGo(quest) and (not quest.wall or (state and state.level or 0) >= recommended(quest) * 0.5)
+    detail.team:setVisible(team)
+    detail.team:setWidth(not team and 0 or early and 104 or 118)
+    detail.go:setMarginRight(team and 6 or 0)
+    if team then
+        modules.game_teamfinder.dress(detail.team, 'quest', quest.key)
+    end
     detail.hunts:setVisible(early)
     detail.anyway:setVisible(anyway)
-    detail.anyway:setWidth(anyway and 130 or 0)
+    detail.anyway:setWidth(anyway and (team and 106 or 130) or 0)
+    detail.anyway:setMarginRight(team and 6 or 0)
     detail.hunts:setMarginRight(anyway and 6 or 0)
     detail.go:setEnabled(canGo(quest))
     detail.go:setTooltip(tr('From a protection zone or out of combat. The Voltar portals in the cave take you back to the temple.'))
@@ -716,6 +726,9 @@ local function addRow(list, quest, even)
         -- the level that opens it, that level (the one number that matters then)
         row.info:setText(canGo(quest) and tr('Level %d', recommended(quest)) or tr('Opens at level %d', quest.level))
         row.info:setColor(readiness(quest))
+    end
+    if modules.game_teamfinder then
+        modules.game_teamfinder.count(row.team, 'quest', quest.key)
     end
     -- a quest done is out of the way: its name dimmed
     local rest = quest.done and '#909090' or '#c0c0c0'

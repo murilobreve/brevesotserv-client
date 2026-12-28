@@ -127,6 +127,16 @@ BossRow < UIWidget
     margin-right: 6
     color: #909090
 
+  // who looks for a team for it now (game_teamfinder)
+  Label
+    id: team
+    anchors.left: name.left
+    anchors.verticalCenter: info.verticalCenter
+    margin-left: 56
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    phantom: true
+
   UIWidget
     id: ready
     anchors.right: star.left
@@ -933,15 +943,23 @@ MythosHubWindowMedium
           id: wiki
           anchors.left: parent.left
           anchors.bottom: parent.bottom
-          size: 86 28
+          size: 52 28
           @onClick: modules.game_bosses.openWiki()
+
+        // a team for it (game_teamfinder)
+        MythosKitButton28
+          id: team
+          anchors.right: parent.right
+          anchors.bottom: parent.bottom
+          width: 118
 
         BossGoButton
           id: go
           anchors.left: wiki.right
-          anchors.right: parent.right
+          anchors.right: team.left
           anchors.bottom: parent.bottom
-          margin-left: 8
+          margin-left: 6
+          margin-right: 6
           @onClick: modules.game_bosses.goSelected()
 
         // a teleport

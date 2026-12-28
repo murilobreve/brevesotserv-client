@@ -669,10 +669,10 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         end, shortcut)
         local clientVersion = g_game.getClientVersion()
         local canInspect = lookThing:isItem() and not lookThing:isNotMoveable() and lookThing:isPickupable()
-        if clientVersion >= 1281 and modules.game_inspect and (lookThing:isCreature() or canInspect) then
+        if clientVersion >= 1281 and modules.game_inspect and (lookThing:isPlayer() or canInspect) then
             menu:addOption(tr('Inspect'), function()
-                if lookThing:isCreature() then
-                    g_game.inspectCharacter(lookThing:getId(), InspectCreaturesTypes.INSPECT_CREATURE)
+                if lookThing:isPlayer() then
+                    modules.game_inspect.askPlayer(lookThing:getId())
                 elseif canInspect then
                     local pos = lookThing:getPosition()
                     if pos and pos.x and pos.y and pos.z then
@@ -801,6 +801,11 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                 end
             end
 
+            if modules.game_teamfinder then
+                menu:addOption(tr('Teams'), function()
+                    modules.game_teamfinder.show()
+                end)
+            end
             if creatureThing:isPartyMember() then
                 if creatureThing:isPartyLeader() then
                     if creatureThing:isPartySharedExperienceActive() then
@@ -812,6 +817,19 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                             g_game.partyShareExperience(true)
                         end)
                     end
+                end
+                -- how the party's loot is given (game_analyser, PartyLoot): all of
+                -- the party reads it here, the leader changes it
+                local partyLoot = modules.game_analyser and modules.game_analyser.PartyLoot
+                if partyLoot and partyLoot.isIndividual() ~= nil then
+                    local each = partyLoot.isIndividual()
+                    menu:addSeparator()
+                    for _, choice in ipairs({ { tr('Individual Loot'), true }, { tr('Leader Loot'), false } }) do
+                        menu:addCheckBox(choice[1], each == choice[2], function()
+                            partyLoot.setIndividual(choice[2])
+                        end):setEnabled(creatureThing:isPartyLeader())
+                    end
+                    menu:addSeparator()
                 end
                 menu:addOption(tr('Leave Party'), function()
                     g_game.partyLeave()

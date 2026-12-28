@@ -44,6 +44,7 @@ Module
     - game_npcsigns
     - game_reveal
     - game_huntmark
+    - game_teamfinder
     - game_stash
     - game_healthcircle
     - game_notifications

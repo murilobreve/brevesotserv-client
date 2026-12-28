@@ -53,10 +53,22 @@ QuestRow < UIWidget
     font: verdana-11px-antialised
     phantom: true
 
+  // who looks for a team for it now (game_teamfinder)
+  Label
+    id: team
+    anchors.right: status.left
+    anchors.top: parent.top
+    margin-top: 4
+    margin-right: 2
+    height: 14
+    text-auto-resize: true
+    font: verdana-11px-antialised
+    phantom: true
+
   Label
     id: name
     anchors.left: frame.right
-    anchors.right: status.left
+    anchors.right: team.left
     anchors.top: parent.top
     margin-left: 6
     margin-right: 6
@@ -433,7 +445,8 @@ MythosHubWindowMedium
       id: go
       anchors.bottom: parent.bottom
       anchors.left: parent.left
-      anchors.right: parent.right
+      anchors.right: team.left
+      margin-right: 6
       !text: tr('Teleport to the quest')
       @onClick: modules.game_quests.goSelected()
 
@@ -446,6 +459,13 @@ MythosHubWindowMedium
         size: 16 16
         image-source: /images/mythos/atlas/portal16
         phantom: true
+
+    // a team for it (game_teamfinder)
+    MythosKitButton28
+      id: team
+      anchors.bottom: parent.bottom
+      anchors.right: parent.right
+      width: 118
 
     // a quest far over his level: the hunts of his level first
     MythosKitGoldButton28
@@ -460,7 +480,7 @@ MythosHubWindowMedium
     MythosKitButton28
       id: anyway
       anchors.bottom: parent.bottom
-      anchors.right: parent.right
+      anchors.right: team.left
       width: 130
       visible: false
       !text: tr('Go anyway')

@@ -188,6 +188,17 @@ HudNotice < HudCard
     anchors.top: parent.top
     anchors.left: parent.left
 
+  // a monster in the picture's place
+  UICreature
+    id: creature
+    anchors.top: picture.top
+    anchors.left: picture.left
+    size: 32 32
+    creature-size: 32
+    phantom: true
+    focusable: false
+    visible: false
+
   HudTitle
     id: title
     anchors.top: parent.top
