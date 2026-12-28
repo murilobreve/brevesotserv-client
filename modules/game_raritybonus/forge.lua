@@ -1,4 +1,4 @@
--- Roleta de Raridade (forge.otui): three tabs, the rare items on the left
+-- Roleta de Raridade (forge.otui): four tabs, the rare items on the left
 -- (worn on top, the backpack's below; a hover shows an item's card, a click
 -- picks it).
 --   Roll: the item, the reel and one line per bonus slot of its grade (a lock
@@ -10,6 +10,7 @@
 --   Upgrade: the item, its next grade, the odds as a strip and the price; a
 --     needle runs over the strip and stops on the roll. It stops at
 --     Legendarius (the server's `topMade`): no upgrade makes a Mythicus.
+--   Break down: many items at once for Rarity XP (breakmany.lua).
 --   My bonuses: the totals of what is worn.
 -- The server (scripts/rarity/bonus_window.lua, extended opcode 123) rolls;
 -- the window only shows, and says when it stopped (PrizeReel.ended): until
@@ -111,8 +112,9 @@ local totalsByKey = {}
 local selected -- slotId of the item shown
 local tab = 'roll'
 local requestedTab
+local manyOn = false -- the tab "Break down" shows: its list was asked for
 function Forge.requestTab(name)
-    requestedTab = (name == 'roll' or name == 'up' or name == 'totals') and name or nil
+    requestedTab = (name == 'roll' or name == 'up' or name == 'many' or name == 'totals') and name or nil
 end
 local seals = {} -- slotId -> bonus key kept on the next roll
 local deltas = {} -- after a roll: bonus index -> change (number or 'new')
@@ -1045,7 +1047,10 @@ local function fillRoll(entry)
     rp.dismantleButton:setVisible(scrap > 0)
     rp.dismantleButton:setTooltip(entry.bag and trNumbers('Destroy this item for %d Rarity XP', scrap)
         or tr('Take the item off before breaking it down.'))
-    rp.dismantleButton:setOpacity(entry.bag and 1 or 0.55)
+    if entry.keep then
+        rp.dismantleButton:setTooltip(tr('Locked: unlock it first.'))
+    end
+    rp.dismantleButton:setOpacity(entry.bag and not entry.keep and 1 or 0.55)
     local gives = rp.dismantleButton.price
     gives.word:setText(tr('Break down'))
     gives.word:setColor('#ff9a6b')
@@ -1354,10 +1359,27 @@ function Forge.refresh()
         return
     end
     window.xpLabel:setText(tr('%s Rarity XP', formatMoney(math.floor(rarityXp), '.')))
-    window:setText(tab == 'totals' and tr('My bonuses') or tab == 'up' and tr('Upgrade') or tr('Rarity Roulette'))
+    window:setText(tab == 'totals' and tr('My bonuses') or tab == 'up' and tr('Upgrade') or tab == 'many' and tr('Break down') or tr('Rarity Roulette'))
     window.tabs.tabRoll:setOn(tab == 'roll')
     window.tabs.tabUp:setOn(tab == 'up')
+    window.tabs.tabMany:setOn(tab == 'many')
     window.tabs.tabTotals:setOn(tab == 'totals')
+    -- the items to break down: a page of its own over the two sides
+    local many = tab == 'many'
+    window.body.manyPage:setVisible(many)
+    window.body.left:setVisible(not many)
+    window.body.right:setVisible(not many)
+    if many then
+        window.goldIcon:setVisible(false)
+        window.goldLabel:setVisible(false)
+        hideCard()
+        if not manyOn then
+            manyOn = true
+            Forge.many.open()
+        end
+        return
+    end
+    manyOn = false
     local right = page()
     local entry = bySlot[selected]
     -- the item that broke is no longer in the list: its result screen shows
@@ -1406,6 +1428,7 @@ function forgeTab(name)
     if busy() then
         return
     end
+    Forge.closeConfirm()
     tab = name
     result = nil
     setStatus('')
@@ -1868,6 +1891,10 @@ function forgeDismantle()
         setStatus(tr('Take the item off before breaking it down.'), '#f75f5f')
         return
     end
+    if entry.keep then
+        setStatus(tr('Locked: unlock it first.'), '#f75f5f')
+        return
+    end
     local slot, itemId = entry.slotId, entry.itemId
     local function go()
         local now = bySlot[slot]
@@ -1875,7 +1902,7 @@ function forgeDismantle()
             setStatus(tr('The item changed: pick it and try again.'), '#f75f5f')
             return
         end
-        Forge.send({ action = 'dismantle', slot = now.bag and nil or slot, fid = now.fid })
+        Forge.send({ action = 'dismantle', slot = now.bag and nil or slot, fid = now.fid, sure = entry.used and true or nil })
         Forge.expectAnswer()
     end
     Forge.askBreak(entry, go)
@@ -1884,7 +1911,7 @@ end
 -- what breakdown.lua uses of this window
 Forge.kit = {
     grade = grade, setItem = setItem, bonusIcon = bonusIcon, bonusText = bonusText, quality = quality, qualityOf = qualityOf,
-    light = light, animate = animate,
+    light = light, animate = animate, titleCase = titleCase,
 }
 
 function forgeCloseResult()
@@ -1896,10 +1923,25 @@ end
 -- the server's answers
 -- ---------------------------------------------------------------------------
 
+-- the server's UTF-8 to Latin-1, the fonts' charset (as game_itemcard does)
+local function latin1(value)
+    if type(value) == 'string' then
+        return (value:gsub('[\194\195][\128-\191]', function(pair)
+            local a, b = pair:byte(1, 2)
+            return string.char((a - 194) * 64 + b)
+        end))
+    elseif type(value) == 'table' then
+        for k, v in pairs(value) do
+            value[k] = latin1(v)
+        end
+    end
+    return value
+end
+
 local function messageOf(d)
     local res = d.result
     if type(res) ~= 'table' then
-        return d.message and tr(d.message) or nil
+        return d.message and tr(latin1(d.message)) or nil
     end
     local code = res.code
     if code == 'rerolled' and res.upgrade then
@@ -1916,6 +1958,8 @@ local function messageOf(d)
         return text
     elseif code == 'top' then
         return tr('Mythicus only comes from monsters, quests and the Golden Chest.')
+    elseif code == 'kept' then
+        return tr('Locked: unlock it first.')
     elseif code == 'dismantled' then
         return trNumbers('%s was dismantled: +%d Rarity XP', titleCase(res.name), tonumber(res.xp) or 0)
     elseif code == 'upgradeBroken' then
@@ -1938,7 +1982,7 @@ local function messageOf(d)
     elseif code == 'pack' then
         return tr('This pack is not sold any more.')
     end
-    return d.message and tr(d.message) or nil
+    return d.message and tr(latin1(d.message)) or nil
 end
 
 function Forge.messageOf(d)
@@ -1946,21 +1990,6 @@ function Forge.messageOf(d)
 end
 
 -- a summary from the server becomes the window's data
--- the server's UTF-8 to Latin-1, the fonts' charset (as game_itemcard does)
-local function latin1(value)
-    if type(value) == 'string' then
-        return (value:gsub('[\194\195][\128-\191]', function(pair)
-            local a, b = pair:byte(1, 2)
-            return string.char((a - 194) * 64 + b)
-        end))
-    elseif type(value) == 'table' then
-        for k, v in pairs(value) do
-            value[k] = latin1(v)
-        end
-    end
-    return value
-end
-
 function Forge.apply(d)
     data = d
     if not d.cardsReady then
@@ -2174,6 +2203,7 @@ function Forge.close()
         end
     end
     window:hide()
+    manyOn = false
     endEffects()
     stopTick()
     showOdds = false
@@ -2198,6 +2228,8 @@ function Forge.reset()
         confirmBox = nil
     end
     Forge.closeBreak()
+    Forge.many.reset()
+    manyOn = false
     -- the next character starts clean: a seal left from this one would be
     -- charged on its item in the same slot with the same bonus
     seals, deltas, deltaSlot, selected, tab = {}, {}, nil, nil, 'roll'
@@ -2214,6 +2246,7 @@ end
 
 function Forge.closeConfirm()
     hideCard()
+    Forge.many.closeConfirm()
     Forge.closeBreak()
     if confirmBox then
         confirmBox:destroy()

@@ -593,7 +593,18 @@ local function timeLeft(kind)
     if not task or not task.limit then
         return nil
     end
-    return task.limit - (task.used or 0) - (g_clock.millis() - stateAt) / 1000
+    -- (it starts at the first counted kill, the server's `waits`: whole and
+    -- still until then; clockFrom is when a progress message told of that kill)
+    if task.waits then
+        return task.limit - (task.used or 0)
+    end
+    return task.limit - (task.used or 0) - (g_clock.millis() - (task.clockFrom or stateAt)) / 1000
+end
+
+-- whether a timed task's clock waits for the first kill
+local function clockWaits(kind)
+    local task = runningTask(kind)
+    return task ~= nil and task.limit ~= nil and task.waits ~= nil
 end
 
 -- The task's time (round 4, the server's 10_results.lua): from its first
@@ -710,6 +721,11 @@ local function renderClock(hero, kind)
         if left <= 0 then
             hero.medal:setText(tr('Tempo esgotado: a task foi perdida.'))
             hero.medal:setColor(LOCKED)
+            return
+        end
+        if clockWaits(kind) then
+            hero.medal:setText(say('Começa no primeiro monstro morto.', 'Starts at the first kill.'))
+            hero.medal:setColor(READY)
             return
         end
     end
@@ -1057,7 +1073,7 @@ local function startPicked()
     end
     if seconds then
         lines[#lines + 1] = say('%s: mate %d %s em até %s%s.', '%s: kill %d %s within %s%s.', TaskTier.name(entry.key), choice.need, choice.many or choice.label, limitText(seconds), entry.noDeath and say(', sem morrer', ', without dying') or '')
-        lines[#lines + 1] = say('O relógio corre enquanto você está online. Cada saída do jogo conta no máximo 1 minuto, e as 2 primeiras são livres.', 'The clock runs while you are online. Each time you leave the game counts for 1 minute at most, and the first 2 are free.')
+        lines[#lines + 1] = say('O relógio começa no primeiro monstro morto e corre enquanto você está online. Cada saída do jogo conta no máximo 1 minuto, e as 2 primeiras são livres.', 'The clock starts at the first kill and runs while you are online. Each time you leave the game counts for 1 minute at most, and the first 2 are free.')
         lines[#lines + 1] = riskText(entry)
     end
     if #lines == 0 then
@@ -1380,7 +1396,7 @@ local function takeTrailDegree(key)
     end
     if seconds then
         lines[#lines + 1] = say('%s: mate %d %s em até %s%s.', '%s: kill %d %s within %s%s.', TaskTier.name(degree.key), step.need or 0, step.many or step.name or '?', limitText(seconds), degree.noDeath and say(', sem morrer', ', without dying') or '')
-        lines[#lines + 1] = say('O relógio corre enquanto você está online. Cada saída do jogo conta no máximo 1 minuto, e as 2 primeiras são livres.', 'The clock runs while you are online. Each time you leave the game counts for 1 minute at most, and the first 2 are free.')
+        lines[#lines + 1] = say('O relógio começa no primeiro monstro morto e corre enquanto você está online. Cada saída do jogo conta no máximo 1 minuto, e as 2 primeiras são livres.', 'The clock starts at the first kill and runs while you are online. Each time you leave the game counts for 1 minute at most, and the first 2 are free.')
         lines[#lines + 1] = riskText(degree, 'trail')
     end
     local function go()
@@ -1781,6 +1797,7 @@ function showTrailList(open)
     end
     panel.chain:setVisible(not open)
     panel.current:setVisible(not open)
+    TaskBuild.showTrailBlocks()
     panel.all:setText(open and say('Voltar', 'Back') or say('Ver todas', 'See all'))
     if state and state.trail then
         renderTrailCurrent()
@@ -2589,6 +2606,9 @@ function handlers.progress(data)
     for _, task in ipairs({ state.daily or false, state.trail or false }) do
         if task and not task.runFrom and (task.kills or 0) > 0 then
             task.runBase, task.runFrom = 0, g_clock.millis()
+        end
+        if task and task.waits and (task.kills or 0) > 0 then
+            task.waits, task.clockFrom = nil, g_clock.millis()
         end
     end
     if data.daily and state.daily and (data.daily.kills or 0) >= (data.daily.need or 0) then

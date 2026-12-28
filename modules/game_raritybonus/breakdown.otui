@@ -29,7 +29,6 @@ BreakBonus < UIWidget
 BreakWindow < MythosWindow
   !text: tr('Break down')
   size: 320 300
-  @onEnter: modules.game_raritybonus.breakYes()
   @onEscape: modules.game_raritybonus.breakNo()
 
   ForgeStage
@@ -128,6 +127,20 @@ BreakWindow < MythosWindow
         font: Verdana Bold-11px
         color: #e3c4ff
         phantom: true
+
+  // an item he has worn (rar_used)
+  Label
+    id: warn
+    anchors.top: gain.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 14
+    text-align: center
+    font: Verdana Bold-11px
+    color: #ff6b6b
+    visible: false
+    !text: tr('Careful: you have worn this item!')
 
   MythosDangerButton
     id: yes

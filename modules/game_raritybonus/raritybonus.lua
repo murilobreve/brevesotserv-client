@@ -307,6 +307,8 @@ local function onOpcode(protocol, opcode, data)
                 trNumbers('You have %d Rarity XP: enough for new bonuses.', xp),
                 tr('Open'))
         end
+    elseif action == 'breakList' or action == 'breakBusy' or action == 'kept' then
+        Forge.many.onAnswer(data)
     elseif action == 'breakAsk' or action == 'broken' then
         Forge.onBreak(data)
     elseif action == 'bonuses' then
@@ -443,7 +445,7 @@ end
 
 -- Entry from the Atlas. This only requests the inventory, never a roll.
 function openPage(name)
-    if name ~= 'roll' and name ~= 'up' and name ~= 'totals' then return end
+    if name ~= 'roll' and name ~= 'up' and name ~= 'many' and name ~= 'totals' then return end
     local window = Forge.window()
     if not window or Forge.busy() then return end
     if window:isVisible() then
@@ -559,7 +561,9 @@ function init()
     g_ui.importStyle('shop')
     Forge.create()
     g_ui.importStyle('breakdown')
+    g_ui.importStyle('breakmany')
     Forge.addBreakMenu()
+    Forge.many.addMenu()
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     connect(LocalPlayer, { onInventoryChange = onInventoryChange })
@@ -589,6 +593,7 @@ function terminate()
         shopWindow = nil
     end
     Forge.removeBreakMenu()
+    Forge.many.removeMenu()
     Forge.destroy()
     for key in pairs(revivals) do
         dropRevive(key)

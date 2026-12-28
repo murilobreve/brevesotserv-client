@@ -56,6 +56,8 @@ ForgeLock < UICheckBox
   size: 18 18
   image-source: /game_raritybonus/images/forge/ui/lock
   image-clip: 0 0 18 18
+  // (here too: a state's opacity stays when the state ends)
+  opacity: 1
   change-cursor-image: true
   cursor: pointer
 
@@ -474,7 +476,7 @@ MythosWindow
     anchors.top: parent.top
     anchors.left: parent.left
     height: 24
-    width: 306
+    width: 408
     layout:
       type: horizontalBox
       spacing: 2
@@ -488,6 +490,11 @@ MythosWindow
       id: tabUp
       !text: tr('Upgrade')
       @onClick: modules.game_raritybonus.forgeTab('up')
+
+    ForgeTab
+      id: tabMany
+      !text: tr('Break down')
+      @onClick: modules.game_raritybonus.forgeTab('many')
 
     ForgeTab
       id: tabTotals
@@ -550,6 +557,12 @@ MythosWindow
     anchors.bottom: closeRule.top
     margin-top: 6
     margin-bottom: 8
+
+    // --------------------- many items broken down at once (breakmany.otui)
+    UIWidget
+      id: manyPage
+      anchors.fill: parent
+      visible: false
 
     // ---------------------------------------------------------- the items
     ForgeInset
