@@ -3,7 +3,7 @@
 -- (src/client/carskins.cpp) puts each car together from data/cars/<file>.png, so
 -- everybody's car is drawn with this whether its workshop was ever opened or not.
 --   mount colours of the outfit: head = paint, body = sticker, legs = wheels +
---   16 x neon, feet = roof (1 open); 0 is "as it left the factory"
+--   16 x neon, feet = 1 (every car is open, its driver seen in it); 0 is "as it left the factory"
 -- A number once sold keeps its look: add new ones after the last.
 Cars = {}
 
@@ -125,22 +125,21 @@ Cars.neons = {
 }
 
 -- by the mount's client id: its number in the server's data/XML/mounts.xml, its name, its picture and its factory look (paint,
--- sticker as the outfit has it). `roof`: where who sits on it goes, from his
--- place in the seat, x and y for north, east, south and west
+-- sticker as the outfit has it)
 Cars.models = {
     [2900] = { mount = 237, name = 'Fusca', file = 'fusca', paint = 14 },
     [2901] = { mount = 238, name = 'Uno', file = 'uno', paint = 1 },
     [2902] = { mount = 239, name = 'Gol bolinha', file = 'gol', paint = 5 },
     [2909] = { mount = 246, name = 'Brasília', file = 'brasilia', paint = 9 },
-    [2910] = { mount = 247, name = 'Kwid', file = 'kwid', paint = 12 },
-    [2911] = { mount = 248, name = 'Kombi', file = 'kombi', paint = 13 },
-    [2912] = { mount = 249, name = 'Opala', file = 'opala', paint = 6, sticker = 2 + 0 * 14 + 1 },
-    [2913] = { mount = 250, name = 'M3', file = 'm3', paint = 2, sticker = 2 + 6 * 14 + 9 },
-    [2914] = { mount = 251, name = 'Supra', file = 'supra', paint = 8 },
-    [2915] = { mount = 252, name = 'Skyline', file = 'skyline', paint = 15 },
-    [2916] = { mount = 253, name = '911', file = '911', paint = 4 },
-    [2917] = { mount = 254, name = 'Lambo', file = 'lambo', paint = 11 },
-    [2918] = { mount = 255, name = 'F40', file = 'f40', paint = 5 },
+    [2930] = { mount = 247, name = 'Kwid', file = 'kwid', paint = 12 },
+    [2931] = { mount = 248, name = 'Kombi', file = 'kombi', paint = 13 },
+    [2932] = { mount = 249, name = 'Opala', file = 'opala', paint = 6, sticker = 2 + 0 * 14 + 1 },
+    [2933] = { mount = 250, name = 'M3', file = 'm3', paint = 2, sticker = 2 + 6 * 14 + 9 },
+    [2934] = { mount = 251, name = 'Supra', file = 'supra', paint = 8 },
+    [2935] = { mount = 252, name = 'Skyline', file = 'skyline', paint = 15 },
+    [2936] = { mount = 253, name = '911', file = '911', paint = 4 },
+    [2937] = { mount = 254, name = 'Lambo', file = 'lambo', paint = 11 },
+    [2938] = { mount = 255, name = 'F40', file = 'f40', paint = 5 },
 }
 
 local function stopsOf(look)
@@ -186,9 +185,6 @@ function Cars.load()
     end
     for mount, car in pairs(Cars.models) do
         g_carSkins.setCar(mount, '/cars/' .. car.file .. '.png', car.paint, car.sticker or 1, SILVER, 0)
-        if car.roof then
-            g_carSkins.setRoofSeat(mount, car.roof)
-        end
     end
     return true
 end
@@ -212,6 +208,6 @@ function Cars.wear(outfit, mount, style)
     outfit.mountHead = style.paint
     outfit.mountBody = style.sticker
     outfit.mountLegs = style.wheels + 16 * style.neon
-    outfit.mountFeet = style.open
+    outfit.mountFeet = 1
     return outfit
 end

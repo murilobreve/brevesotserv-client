@@ -49,7 +49,7 @@ class Outfit;
 ///   body: the sticker, 0 for the car's own, 1 for none, else
 ///         2 + (design - 1) * STICKER_COLOURS + colour
 ///   legs: the wheels (low half, 0 for the car's own) and the neon (high half)
-///   feet: 1 when the roof is open and the driver is seen, 2 when he sits on it
+///   feet: 1 (the roof): every car is open and its driver is seen in it
 class CarSkins
 {
 public:
@@ -62,18 +62,13 @@ public:
     struct Look
     {
         TexturePtr whole; // the car
-        TexturePtr front; // what of it is before the driver, only with the roof open
-        bool open{ false };
-        bool onRoof{ false }; // the driver sits on it instead, at `rider`
-        Point rider;
+        TexturePtr front; // what of it is before the driver
         explicit operator bool() const { return whole != nullptr; }
     };
 
     using Ramp = std::array<std::array<uint8_t, 3>, 256>;
 
     void setCar(uint16_t mount, const std::string& file, uint8_t paint, uint8_t sticker, uint8_t wheels, uint8_t neon);
-    /// where who sits on the roof goes, from his place in the seat: x and y for N, E, S and W
-    void setRoofSeat(uint16_t mount, const std::vector<int>& places);
     /// stops: colours "rrggbb" from the darkest to the lightest, evenly spaced
     void setPaint(uint8_t id, const std::vector<std::string>& stops);
     void setStickerColour(uint8_t id, const std::vector<std::string>& stops);
@@ -106,8 +101,6 @@ private:
     {
         std::string file;
         uint8_t paint{ 1 }, sticker{ 1 }, wheels{ 1 }, neon{ 0 };
-        std::array<Point, 4> roof{};
-        bool hasRoofSeat{ false };
         ImagePtr sheet;
         ticks_t used{ 0 };
         bool failed{ false };

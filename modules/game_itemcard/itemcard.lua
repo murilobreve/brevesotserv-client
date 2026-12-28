@@ -118,6 +118,43 @@ end
 
 convertStrings(PT)
 
+-- the two scrolls of the hunts, told apart at a glance: which one makes a
+-- normal item rare and which only raises a rare one (the owner, 2026-12-27).
+-- Known by how the server's line begins, today's and the one the scrolls
+-- players already have were made with
+local SCROLLS = {
+    {
+        from = { 'Turns a normal weapon', 'Use it on a weapon or armor you carry to roll' },
+        name = { pt = 'Pergaminho de Raridade', en = 'Rarity Scroll' },
+        does = { pt = 'Transforma um item normal em item raro.', en = 'Turns a normal item into a rare one.' },
+        rest = {
+            { pt = 'Chances: Communis 40%, Rarus 32%, Praeclarus 18%, Legendarius 10%.', en = 'Chances: Communis 40%, Rarus 32%, Praeclarus 18%, Legendarius 10%.' },
+            { pt = 'Num item que já é raro, sorteia tudo de novo: pode vir melhor ou pior.', en = 'On an item that is already rare it rolls everything again, for better or worse.' },
+        },
+    },
+    {
+        from = { 'Raises an item that is already rare', 'Use it on an item with rarity to raise' },
+        name = { pt = 'Pergaminho de Ascensão', en = 'Ascension Scroll' },
+        does = { pt = 'Sobe um grau de um item que já é raro.', en = 'Raises an item that is already rare by one grade.' },
+        rest = {
+            { pt = 'Não funciona em item normal.', en = 'It does not work on a normal item.' },
+            { pt = 'Vai até Legendarius. O item ganha um bônus novo e mantém os que já tem.', en = 'Up to Legendarius. The item gains one new bonus and keeps the ones it has.' },
+        },
+    },
+}
+convertStrings(SCROLLS)
+
+local function scrollOf(data)
+    local line = (data.lines or {})[1]
+    for _, scroll in ipairs(type(line) == 'string' and SCROLLS or {}) do
+        for _, from in ipairs(scroll.from) do
+            if line:sub(1, #from) == from then
+                return scroll
+            end
+        end
+    end
+end
+
 -- between the parts of a line: "Knights · Level 55"
 local SEPARATOR = latin1('  ·  ')
 
@@ -221,7 +258,7 @@ local function addLine(parent, text, color)
     return line
 end
 
-local function fillHeader(widget, data, gradeColor)
+local function fillHeader(widget, data, gradeColor, called)
     local header = g_ui.createWidget('ItemCardHeader', widget)
     local item = Item.create(data.id or 0, math.max(1, data.count or 1))
     local rarity = data.rarity
@@ -248,7 +285,7 @@ local function fillHeader(widget, data, gradeColor)
         ItemsDatabase.setItemRarityFrame(header.slot, item)
     end
 
-    local name = titleCase(data.name or '')
+    local name = called or titleCase(data.name or '')
     header.name:setText(name)
     header.name:setColor(gradeColor or INK)
     if #name > 19 then
@@ -463,7 +500,8 @@ local function fill(widget, data)
     local accent = g_ui.createWidget('ItemCardAccent', widget)
     accent:setBackgroundColor(gradeColor or STONE)
 
-    fillHeader(widget, data, gradeColor)
+    local scroll = scrollOf(data)
+    fillHeader(widget, data, gradeColor, scroll and localText(scroll.name))
     g_ui.createWidget('ItemCardDivider', widget)
 
     for _, stat in ipairs(data.stats or {}) do
@@ -509,6 +547,13 @@ local function fill(widget, data)
         end
         if note then
             addLine(widget, note, INK)
+        end
+        if scroll then
+            addLine(widget, wrapped(widget, localText(scroll.does)), GOOD)
+            for _, line in ipairs(scroll.rest) do
+                addLine(widget, wrapped(widget, localText(line)), INK)
+            end
+            lines = {}
         end
         for _, line in ipairs(lines) do
             -- what a sign says, without the server's "You read:"

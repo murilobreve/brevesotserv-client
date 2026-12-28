@@ -1274,8 +1274,20 @@ fillCaster = function()
     local list = page.rules.list
     list:destroyChildren()
     local spells = HealData.attackSpells(HealData.vocation(player))
+    -- an empty list read as "no spell shows up here": its first row is already
+    -- open to pick from, and who has no attack spell yet is told the level
+    local empty = tr('No attack spell yet: add one below.')
+    local reach
+    for _, spell in ipairs(spells) do
+        reach = math.min(reach or math.huge, spell.level or 0)
+    end
+    if reach and reach > player:getLevel() then
+        empty = tr('The first attack spell of your vocation comes at level %d.', reach)
+    elseif reach and #preset.spells > 0 and compact(preset.spells, 'spell') == 0 then
+        shown[preset.spells[1]] = true
+    end
     addCasterPart(list, tr('Spells, tried from the top'), preset.spells, 'spell', {
-        empty = tr('No attack spell yet: add one below.'),
+        empty = empty,
         add = tr('+ Add spell'),
     }, function(rows, index, used)
         addCasterSpell(rows, preset.spells, index, used, spells)

@@ -8,7 +8,7 @@
 -- window (Cars.wear through modules.game_cars.dress).
 -- UTF-8 here: latin1() at the boundary.
 
-local OPCODE = 161
+local OPCODE = 162
 local TEXT, SHORT = '#c0c0c0', '#f75f5f'
 local COIN = '/images/store/icon-tibiacoin'
 local TURN_MS = 1500
@@ -23,7 +23,7 @@ local loaded = false
 local sell -- the server's list: { cars = { { mount, client, coins, points } }, paint = { { coins, points } }, ... }
 local state = { coins = 0, points = 0, cars = {}, parts = {}, styles = {} }
 local mountOf, clientOf = {}, {} -- client id <-> mount id
-local draft -- { client, paint, sticker, wheels, neon, open }
+local draft -- { client, paint, sticker, wheels, neon }
 local page = 'cars'
 local stickerColour -- the one the player picked, or nil: one that shows on this car
 local facing = 1
@@ -88,11 +88,11 @@ end
 
 -- ------------------------------------------------------------------ the look
 
-local FACTORY = { paint = 0, sticker = 0, wheels = 0, neon = 0, open = 0 }
+local FACTORY = { paint = 0, sticker = 0, wheels = 0, neon = 0 }
 
 local function styleOf(client)
     local saved = state.styles[client] or FACTORY
-    return { client = client, paint = saved.paint, sticker = saved.sticker, wheels = saved.wheels, neon = saved.neon, open = saved.open }
+    return { client = client, paint = saved.paint, sticker = saved.sticker, wheels = saved.wheels, neon = saved.neon }
 end
 
 -- the player's own clothes, in that car
@@ -150,7 +150,7 @@ end
 
 local function sendUse(buy, coins, points)
     send({ a = 'use', car = mountOf[draft.client], buy = buy and 1 or nil, coins = coins, points = points,
-        style = { paint = draft.paint, sticker = draft.sticker, wheels = draft.wheels, neon = draft.neon, open = draft.open } })
+        style = { paint = draft.paint, sticker = draft.sticker, wheels = draft.wheels, neon = draft.neon } })
 end
 
 -- all of it is his: put it on the real car, after the last click
@@ -253,9 +253,8 @@ local function carTile(grid, name)
     return tile
 end
 
--- the car as it is on the turntable, with this changed (and its roof on)
+-- the car as it is on the turntable, with this changed
 local function draftWith(changes)
-    changes.open = 0
     return setmetatable(changes, { __index = draft })
 end
 
@@ -267,7 +266,6 @@ function pages.cars(grid)
             local tile = carTile(grid, carName(client))
             tile.marks = function()
                 local style = styleOf(client)
-                style.open = 0
                 tile.car:setOutfit(outfitIn(draft.client == client and draftWith({}) or style))
                 tile:setOn(draft.client == client)
                 setTilePrice(tile, { car[3], car[4] }, hasCar(client))
@@ -406,7 +404,6 @@ end
 refresh = function()
     drawStage()
     window.carName:setText(carName(draft.client))
-    window.open:setChecked(draft.open == 1, true)
     for _, holder in ipairs({ window.page.grid, window.page.dots }) do
         for _, tile in ipairs(holder:getChildren()) do
             if tile.marks then
@@ -501,9 +498,9 @@ local function readState(data)
     end
     for mount, text in pairs(data.styles or {}) do
         local client = clientOf[tonumber(mount)] or Cars.clientOf(tonumber(mount))
-        local paint, sticker, wheels, neon, open = tostring(text):match('^(%d+),(%d+),(%d+),(%d+),(%d+)$')
+        local paint, sticker, wheels, neon = tostring(text):match('^(%d+),(%d+),(%d+),(%d+)')
         if client and paint then
-            state.styles[client] = { paint = tonumber(paint), sticker = tonumber(sticker), wheels = tonumber(wheels), neon = tonumber(neon), open = tonumber(open) }
+            state.styles[client] = { paint = tonumber(paint), sticker = tonumber(sticker), wheels = tonumber(wheels), neon = tonumber(neon) }
         end
     end
 end
@@ -618,18 +615,12 @@ function init()
     window.closeButton:setText(say('Fechar', 'Close'))
     window.buy:setText(say('Comprar', 'Buy'))
     window.random:setText(say('Sortear', 'Surprise me'))
-    window.open:setText(say('Teto aberto', 'Roof open'))
     window.random.onClick = random
     window.buy.onClick = askBuy
     window.stage.car:setSharp(true)
     window.stage.onClick = function()
         turn()
         keepTurning()
-    end
-    window.open.onCheckChange = function(_, checked)
-        if draft and (draft.open == 1) ~= checked then
-            choose({ open = checked and 1 or 0 })
-        end
     end
     for _, tab in ipairs(TABS) do
         local widget = g_ui.createWidget('CarTab', window.tabs)

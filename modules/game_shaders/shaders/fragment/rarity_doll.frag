@@ -3,7 +3,8 @@
 // changes material: nothing around it, no outline, nothing that moves (the
 // owner: "shaders internos mesmo, sem ser contorno... sem ficar mexendo").
 //   Communis, Rarus, Praeclarus   its own colours, the shadows of its main
-//       material green, blue or violet.
+//       material green, blue or violet, faint enough for the item to be
+//       known by its own colours (2026-12-27: they all looked alike).
 //   Legendarius   obsidian: the main material is black glass with a breath
 //       of the THEME; its light starts in the theme and ends in gold. The
 //       trims keep their own colours. (THEME 0: gold alone.)
@@ -24,7 +25,7 @@
 // A picture's shader is named by the server and is there from the start, one
 // for each grade and theme, its trims in gold (SECOND 0): it cannot know the
 // item, so it looks at the picture itself (SIDE x SIDE texture reads) for
-// what the table says of a layer. The lower grades are fainter on it: it is
+// what the table says of a layer. The lower grades have their own strength on it: it is
 // seen larger and still.
 //
 // The drawing stays: every material follows the light and shade of the
@@ -100,11 +101,11 @@ void main() {
     vec3 glass = vec3(0.050, 0.046, 0.075) * (0.6 + 1.6 * smoothstep(0.05, low, l)), own = min(c * 1.10 + 0.01, 1.0), o;
 #if GRADE < 4
 #if GRADE == 1
-    float a = ICON == 1 ? 0.45 * (1.0 - smoothstep(0.0, 0.55, k)) : 0.70 * (1.0 - smoothstep(0.0, 0.45, k)); vec3 g = at(VERDE, 0.12 + 1.15 * l);
+    float a = ICON == 1 ? 0.45 * (1.0 - smoothstep(0.0, 0.55, k)) : 0.32 * (1.0 - smoothstep(0.0, 0.45, k)); vec3 g = at(VERDE, 0.12 + 1.15 * l);
 #elif GRADE == 2
-    float a = ICON == 1 ? 0.62 * (1.0 - smoothstep(0.10, 0.75, k)) : 0.88 * (1.0 - smoothstep(0.15, 0.70, k)); vec3 g = at(AZUL, 0.12 + 1.15 * l);
+    float a = ICON == 1 ? 0.62 * (1.0 - smoothstep(0.10, 0.75, k)) : 0.40 * (1.0 - smoothstep(0.15, 0.70, k)); vec3 g = at(AZUL, 0.12 + 1.15 * l);
 #else
-    float a = ICON == 1 ? 0.62 * (1.0 - smoothstep(0.10, 0.75, k)) : 0.88 * (1.0 - smoothstep(0.15, 0.70, k)); vec3 g = at(ROXO, 0.12 + 1.15 * l);
+    float a = ICON == 1 ? 0.62 * (1.0 - smoothstep(0.10, 0.75, k)) : 0.40 * (1.0 - smoothstep(0.15, 0.70, k)); vec3 g = at(ROXO, 0.12 + 1.15 * l);
 #endif
     o = mix(own, g, a * (body ? 1.0 : 0.35));
 #elif GRADE == 4

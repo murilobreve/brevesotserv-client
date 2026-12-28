@@ -101,6 +101,40 @@ WarRow < BrevesRow
     font: verdana-11px-antialised
     color: #e8c77a
 
+// the box over the map while he is in: the other events' (game_minigame),
+// with the round's clock, where the way out leads and its button
+WarHud < HudCard
+  width: 300
+  height: 72
+  phantom: true
+
+  HudTitle
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  HudNumber
+    id: clock
+    anchors.top: parent.top
+    anchors.right: parent.right
+
+  HudLine
+    id: text
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    margin-top: 4
+
+  HudButton
+    id: options
+    anchors.right: leave.left
+    anchors.bottom: parent.bottom
+    margin-right: 4
+
+  HudButton
+    id: leave
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+
 MythosWindowMedium
   id: warRoomWindow
   @onEscape: modules.game_warroom.hide()

@@ -4,6 +4,10 @@
 ServerText = {}
 
 local EXACT = {
+    ['This item has no rarity yet. Use a Rarity Scroll first.'] = 'Este item é normal, sem raridade. Use antes um Pergaminho de Raridade nele.',
+    ['This item cannot have a rarity. Use it on a weapon or armor.'] = 'Este item não pode ter raridade. Use em uma arma ou equipamento.',
+    ['Use it on a weapon, armor or shield.'] = 'Use em uma arma, armadura ou escudo.',
+    ['The item must be with you (equipped or in your backpack).'] = 'O item precisa estar com você, vestido ou na mochila.',
     ['Sorry, not possible.'] = 'Não dá para fazer isso.',
     ['You cannot use this object.'] = 'Isso não pode ser usado.',
     ['You may use this only inside a house.'] = 'Isso só funciona dentro de uma casa.',
@@ -150,6 +154,7 @@ end
 
 -- the first that matches; each gives the sentence of its captures
 local PATTERNS = {
+    { '^New rarity: (.+)!$', function(name) return 'Item raro! Agora é: ' .. name .. '.' end },
     { '^You advanced from Level (%d+) to Level (%d+)%.$', function(from, to) return 'Você subiu do level ' .. from .. ' para o ' .. to .. '.' end },
     { '^You were downgraded from Level (%d+) to Level (%d+)%.$', function(from, to) return 'Você caiu do level ' .. from .. ' para o ' .. to .. '.' end },
     { '^You advanced to magic level (%d+)%.$', function(level) return 'Magic level subiu para ' .. level .. '.' end },

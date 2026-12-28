@@ -111,6 +111,9 @@ jobs:
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           cmake --build build-emscripten --target otclient -j"$(nproc)"
 
+      - name: Every function the Lua code calls has an address
+        run: python3 browser/check_bindings.py "$(find build-emscripten/bin -name otclient.wasm | head -1)"
+
       # the pictures and fonts already made smaller: only new ones take time
       - name: Restore the smaller pictures
         uses: actions/cache@v4

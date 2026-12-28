@@ -71,12 +71,10 @@ local function onSpace()
         return
     end
     -- a name being typed in a window's field (the room's invitation) keeps
-    -- its spaces: the action key is for the game screen
-    local focused = rootWidget:getFocusedChild()
-    while focused and focused.getFocusedChild and focused:getFocusedChild() do
-        focused = focused:getFocusedChild()
-    end
-    if focused and focused:getClassName() == 'UITextEdit' and focused ~= chatInput() then
+    -- its spaces: the action key is for the game screen (the chat's own field
+    -- keeps the focus after the chat is turned off, hidden: not a field then)
+    local focused = g_keyboard.getFocusedField()
+    if focused and focused ~= chatInput() then
         return
     end
     local input = chatInput()
@@ -164,6 +162,14 @@ function holdSpace(name, down, up)
     end
 end
 
+-- While a match is on, the chat lets go of the keyboard (game_console)
+local function matchKeys(on)
+    local console = modules.game_console
+    if console and console.holdForMatch and console.holdForMatch(on) then
+        modules.game_textmessage.displayGameMessage(tr('You are writing in the chat: Enter sends it, Esc drops it, and the keys are for the match.'))
+    end
+end
+
 local function showClock()
     if not clockLabel then
         return
@@ -192,6 +198,7 @@ local function placeCorners()
 end
 
 local function close()
+    matchKeys(false)
     Football.close()
     bind(holder ~= nil)
     if clockEvent then
@@ -338,6 +345,7 @@ local function show(data)
         -- football has boxes of its own (football.lua)
         shownPhase, shownIcons = data.phase, 1
         Football.show(data)
+        matchKeys(data.foot.phase == 'play')
         return
     end
     closeLeaveBox()
@@ -501,6 +509,7 @@ local function show(data)
         clockEvent = cycleEvent(showClock, 500)
     end
     bind(true)
+    matchKeys(data.phase == 'play')
 end
 
 local function onOpcode(protocol, opcode, buffer)

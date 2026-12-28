@@ -141,3 +141,194 @@ RevealGz < UIWidget
     text-align: center
     phantom: true
     focusable: false
+
+// ---- a scene (scene.lua): the chest opened in the hand, or the rarity
+// roulette of a quest's reward, played over the head for everyone. The
+// chest on top, the strip of prizes under it, and the prize (the card's own
+// slot, larger) where the strip stopped. scene.lua sets sizes and places.
+
+RevealCell < UIWidget
+  size: 34 34
+  background-color: #1b1b1b
+  phantom: true
+  focusable: false
+
+  UIItem
+    id: item
+    anchors.fill: parent
+    margin: 1
+    virtual: true
+    phantom: true
+    focusable: false
+
+  UIWidget
+    id: icon
+    anchors.fill: parent
+    margin: 1
+    phantom: true
+    focusable: false
+
+  UIWidget
+    id: frame
+    anchors.fill: parent
+    phantom: true
+    focusable: false
+
+RevealLight < UIWidget
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  image-smooth: true
+  phantom: true
+  focusable: false
+  visible: false
+
+RevealSpark < RevealLight
+  image-source: /game_reveal/images/sparkle
+  image-smooth: false
+
+RevealScene < UIWidget
+  phantom: true
+  focusable: false
+
+  // the light of a case that fell (kind "found"), painted in its colour
+  RevealLight
+    id: shade
+    image-source: /game_reveal/images/found_glow
+    image-color: #000000
+
+  RevealLight
+    id: glow
+    image-source: /game_reveal/images/found_glow
+
+  RevealLight
+    id: rays
+    image-source: /game_reveal/images/found_rays
+
+  RevealLight
+    id: ring
+    image-source: /game_reveal/images/found_ring
+
+  UIWidget
+    id: chest
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    image-smooth: true
+    phantom: true
+    focusable: false
+
+  UIWidget
+    id: strip
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    background-color: #0e0e11e6
+    border-width: 1
+    border-color: #46412f
+    clipping: true
+    phantom: true
+    focusable: false
+    visible: false
+
+    UIWidget
+      id: belt
+      anchors.top: parent.top
+      anchors.left: parent.left
+      phantom: true
+      focusable: false
+
+    UIWidget
+      id: mark
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.horizontalCenter: parent.horizontalCenter
+      width: 2
+      background-color: #ffd97ac0
+      phantom: true
+      focusable: false
+
+  UIWidget
+    id: slot
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    background-color: #1b1b1be6
+    phantom: true
+    focusable: false
+
+    UIWidget
+      id: closed
+      anchors.fill: parent
+      image-source: /game_reveal/images/closed
+      image-smooth: true
+      phantom: true
+      focusable: false
+      visible: false
+
+    UIItem
+      id: item
+      anchors.fill: parent
+      margin: 1
+      virtual: true
+      phantom: true
+      focusable: false
+
+    UIWidget
+      id: icon
+      anchors.centerIn: parent
+      image-smooth: true
+      phantom: true
+      focusable: false
+      visible: false
+
+    UICreature
+      id: mount
+      anchors.fill: parent
+      phantom: true
+      focusable: false
+      visible: false
+
+    UIWidget
+      id: frame
+      anchors.fill: parent
+      phantom: true
+      focusable: false
+
+  RevealText
+    id: line1
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+
+  RevealText
+    id: line2
+    anchors.top: line1.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: -2
+    color: #c0c0c0
+
+  // the two words of a big prize: its grade, then what it is
+  UILabel
+    id: word
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 26
+    ttf-font: cinzel-bold
+    ttf-font-size: 18
+    ttf-stroke-width: 2
+    ttf-stroke-color: #0c0a06
+    text-align: center
+    phantom: true
+    focusable: false
+    visible: false
+
+  RevealMark
+    id: more
+    anchors.top: slot.top
+    anchors.left: slot.right
+    margin-left: 2
+
+  RevealMark
+    id: gz
+    anchors.bottom: slot.bottom
+    anchors.left: slot.right
+    margin-left: 2
