@@ -6,6 +6,9 @@ with its parts apart: 8 columns (roof on, then open, facing N E S W) of
 96 x 96, the rider's 64 x 64 frame at (16, 16). `bake.py` says what each
 row is.
 
+The paintings and `fleet.py` are at full size; `SIZE` in `layers.py` is how big
+the cars come out beside their rider (after a change, `python3 bake.py` for all).
+
 To add one:
 
 1. Its shape in `fleet.py` (sizes in pixels of the game, x from the tail to
