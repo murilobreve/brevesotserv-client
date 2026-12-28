@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Does a boot hang outside of a car? Seats every outfit of the client in every car, facing
 north and south (from the side the door hides the legs), and counts the pixels of his legs
-seen past the right side of the car: as he is, and with the cut the client makes.
+seen past the door, on the ground or over a step or a wheel: as he is, and with the cut the
+client makes.
 
     python3 tools/cars/legs.py [picture.png]
 
@@ -134,10 +135,11 @@ def riders():
     return out
 
 
-def cut(car, direction):
+def cut(front, direction):
     """what the client does not draw of the driver"""
     top = TOP[direction]
-    end = min(np.nonzero(car[y, :, 3] > 127)[0][-1] + 1 for y in range(top, top + BOOT))
+    ends = [max(np.nonzero(front[y, :, 3] > 127)[0], default=-1) + 1 for y in range(top, top + BOOT)]
+    end = sorted(ends)[BOOT // 2]
     out = np.zeros((CELL, CELL), bool)
     out[top:, end:] = True
     return out
@@ -159,8 +161,9 @@ def main():
         told, row = [], []
         for direction, top in TOP.items():
             whole, front = veste(sheet, 4 + direction, paint, rim)
-            gone = cut(whole, direction)
-            leg = whole[..., 3] < 128
+            gone = cut(front, direction)
+            # on the ground, or over what is past the door
+            leg = (whole[..., 3] < 128) | gone
             leg[:top], leg[top + BOOT:], leg[:, :SIDE] = False, False, False
             before = (bodies[direction] & leg).sum((1, 2))
             after = (bodies[direction] & leg & ~gone).sum((1, 2))

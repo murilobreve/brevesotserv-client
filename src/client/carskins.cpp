@@ -193,20 +193,23 @@ void CarSkins::seat(const uint8_t* sheet, const int column, int& legsTop, int& l
     if (facing != 0 && facing != 2)
         return;
 
-    int end = CELL;
+    // where the door ends, in most of those rows: a step or a wheel sticks out of it, and he would
+    // be drawn over them
     const int top = facing == 0 ? TOP_NORTH : TOP_SOUTH;
-    for (int y = top; y < top + BOOT; ++y) {
-        const uint8_t* fixed = sheet + ((CAR_ROW_FIXED * CELL + y) * CAR_COLUMNS + column) * CELL * 4;
+    std::array<int, BOOT> ends;
+    for (int y = 0; y < BOOT; ++y) {
+        const uint8_t* door = sheet + ((CAR_ROW_FRONT * CELL + top + y) * CAR_COLUMNS + column) * CELL * 4;
         int x = CELL;
-        while (x > 0 && fixed[(x - 1) * 4 + 3] < 128)
+        while (x > 0 && door[(x - 1) * 4] < 128)
             --x;
-        end = std::min<int>(end, x);
+        ends[y] = x;
     }
+    std::nth_element(ends.begin(), ends.begin() + BOOT / 2, ends.end());
 
-    // a row with nothing of the car: not a car as we know them, its rider is left whole
-    if (end > 0) {
+    // no door: not a car as we know them, its rider is left whole
+    if (ends[BOOT / 2] > 0) {
         legsTop = top;
-        legsEnd = end;
+        legsEnd = ends[BOOT / 2];
     }
 }
 
