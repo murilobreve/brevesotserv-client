@@ -1263,7 +1263,7 @@ local function releaseNotices()
         scheduleRelease(100)
         return
     end
-    notify(unpack(args, 1, 9))
+    notify(unpack(args, 1, 10))
 end
 
 scheduleRelease = function(ms)
@@ -1324,14 +1324,16 @@ end
 -- second on screen. `laterText`, `onLater`: a second choice in the place of
 -- "Later" (false: none, a notice only to read). `seconds`: something happens
 -- when its line ends (the team finder's teleport), so it lasts that long and
--- never waits for the one on screen, which comes back after it
-function notify(id, text, buttonText, onOpen, picture, still, laterText, onLater, seconds)
+-- never waits for the one on screen, which comes back after it. `accent`: a
+-- colour for its title and its edge, which blinks as it comes (an event that
+-- opened, over in a minute or two)
+function notify(id, text, buttonText, onOpen, picture, still, laterText, onLater, seconds, accent)
     local root = modules.game_interface and modules.game_interface.getRootPanel()
     if not root or not g_game.isOnline() then
         return
     end
     if bannerUp() then
-        hold({ id, text, buttonText, onOpen, picture, still, laterText, onLater, seconds })
+        hold({ id, text, buttonText, onOpen, picture, still, laterText, onLater, seconds, accent })
         scheduleRelease(1000)
         return
     end
@@ -1341,7 +1343,7 @@ function notify(id, text, buttonText, onOpen, picture, still, laterText, onLater
     -- same feature's newer one still takes its place
     if notice and shownArgs and shownArgs[1] ~= id then
         if not seconds then
-            hold({ id, text, buttonText, onOpen, picture, still, laterText, onLater })
+            hold({ id, text, buttonText, onOpen, picture, still, laterText, onLater, nil, accent })
             return
         end
         holdNotices()
@@ -1354,7 +1356,7 @@ function notify(id, text, buttonText, onOpen, picture, still, laterText, onLater
         notice:destroy()
         notice = nil
     end
-    shownArgs = { id, text, buttonText, onOpen, picture, still, laterText, onLater, seconds }
+    shownArgs = { id, text, buttonText, onOpen, picture, still, laterText, onLater, seconds, accent }
     -- a HudNotice of the HUD kit (data/styles/60-hud.otui; the owner,
     -- 2026-12-07: "um pouco mais sofisticado", "pode seguir com a A"): a
     -- picture when the caller has one, the title (the text's first line when
@@ -1410,6 +1412,19 @@ function notify(id, text, buttonText, onOpen, picture, still, laterText, onLater
     -- least)
     local words = notice.title:getHeight() + notice.text:getMarginTop() + textHeight
     notice:setHeight(notice:getPaddingTop() + math.max(words, (outfit or item and item > 0) and 32 or 0) + 4 + notice.go:getHeight() + notice:getPaddingBottom())
+    if accent then
+        notice.title:setColor(accent)
+        notice.timer:setBackgroundColor(accent)
+        notice:setBorderWidth(2)
+        local card = notice
+        for i = 0, 6 do
+            scheduleEvent(function()
+                if not card:isDestroyed() then
+                    card:setBorderColor(i % 2 == 0 and accent or '#ffffff')
+                end
+            end, i * 300)
+        end
+    end
     notice.go:setText(buttonText or tr('Open'))
     notice.go.onClick = function()
         hideNotice()

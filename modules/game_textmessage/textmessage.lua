@@ -289,6 +289,10 @@ local function placeNotice()
             and child:getY() + child:getHeight() > from and child:getX() < left + panel:getWidth()
             and child:getX() + child:getWidth() > left then
             top = messagesPanel:recursiveGetChildById('hotkeyCenterLabel'):getY() - messagesPanel:getY() - 48
+            local event = messagesPanel:getChildById('eventLabel')
+            if event:isVisible() then
+                top = top - event:getHeight() - 4
+            end
             break
         end
     end
@@ -517,6 +521,10 @@ function terminate()
     end
     panelRow = nil
     clearMessages()
+    if announcements and not announcements:isDestroyed() then
+        announcements:destroy()
+    end
+    announcements = nil
     messagesPanel:destroy()
     messagesPanel = nil
 end
@@ -602,7 +610,168 @@ local function withBonuses(text, raw)
     return (text:gsub('%.$', '')) .. ' ' .. tr('(%d with your bonuses).', level + bonus)
 end
 
-function displayMessage(mode, text)
+-- What the server tells everybody (an event, a record, a guild war), each in
+-- the colour of its subject; the name of who did it and where to click in
+-- white. `any`: sent as another kind of message than the status line.
+local EVENT_TIME = 9000
+local EVENT_COLORS = {
+    { find = '^War Room: ', color = '#ff8a5c' },
+    { find = '^%[Evento%] .*Futebol', color = '#7be37b' },
+    { find = '^%[Evento%] .*Bomba', color = '#ffc94d' },
+    { find = '^%[Arena de Bombas%] ', color = '#ffc94d', any = true },
+    { find = '^%[Evento%] ', color = '#8ecbff' },
+    { find = '^%[Recorde%] ', color = '#ffd75e' },
+    { find = '^Novo recorde: %d+ jogadores online!', color = '#ffd75e', any = true },
+    { find = '^%[Campeonato', color = '#ffd75e' },
+    { find = '^%[Hunts%] Ranking ', color = '#ffd75e', any = true },
+    { find = '^%[Poker%] .- levou um pote', color = '#d8a6ff' },
+    { find = '^Come.ou a guerra entre as guildas ', color = '#ff8a5c', any = true },
+    { find = '^A guilda .- venceu a guerra contra ', color = '#ff8a5c', any = true },
+    { find = '^A guerra entre .- terminou', color = '#ff8a5c', any = true },
+}
+local EVENT_WHITE = { '^War Room: ().-() entrou', '^War Room: fim da rodada%. ().-() venceu', '^%[Evento%] ().-() abriu',
+    '^%[Recorde%] ().-() fez', '^%[Poker%] ().-() levou', '^Novo recorde: ()%d+ jogadores()',
+    '^%[Arena de Bombas%] ().-() foi o melhor', '^%[Campeonato das tasks%] ().-() foi', '^A guilda ().-() venceu', '()janela Eventos()', '()Abra Eventos()',
+    '()"!evento"()' }
+
+local function eventLine(mode, text)
+    if text:find('[{}]') then
+        return
+    end
+    for _, event in ipairs(EVENT_COLORS) do
+        if (event.any or mode == MessageModes.Status) and text:find(event.find) then
+            local marks = {}
+            for _, pattern in ipairs(EVENT_WHITE) do
+                local _, _, from, to = text:find(pattern)
+                if from then
+                    marks[#marks + 1] = { from, to - 1 }
+                end
+            end
+            table.sort(marks, function(a, b) return a[1] < b[1] end)
+            local out, at = {}, 1
+            local function add(from, to, color)
+                if to >= from then
+                    out[#out + 1] = string.format('{%s, %s}', text:sub(from, to), color)
+                end
+            end
+            for _, mark in ipairs(marks) do
+                if mark[1] >= at then
+                    add(at, mark[1] - 1, event.color)
+                    add(mark[1], mark[2], '#ffffff')
+                    at = mark[2] + 1
+                end
+            end
+            add(at, #text, event.color)
+            return table.concat(out), event.color
+        end
+    end
+end
+
+-- The announcements over the right half of the chat: `slot` 'event' or
+-- 'staff' (the staff's /b, the server save), one of each at a time: another
+-- waits until the one there had time to be read, a few at most. False when
+-- the chat has no room (shrunk, or split in two): the screen's old place then.
+local ANNOUNCE_TIME = { event = 12000, staff = 25000 }
+local ANNOUNCE_ROOM = 60 -- the least height of the chat to show them
+local ANNOUNCE_FLASHES = 6
+local ANNOUNCE_READ, ANNOUNCE_WAITING = 5000, 3
+local announcements
+
+local function flash(label, color, times)
+    local lit = times % 2 == 1
+    label:setBorderColor(lit and '#ffffff' or color)
+    label:setOpacity(lit and 0.55 or 1)
+    removeEvent(label.flashEvent)
+    label.flashEvent = times > 0 and scheduleEvent(function()
+        flash(label, color, times - 1)
+    end, 300) or nil
+end
+
+local function hideAnnouncements()
+    if announcements and not announcements:isDestroyed() then
+        for _, label in ipairs(announcements:getChildren()) do
+            removeEvent(label.hideEvent)
+            removeEvent(label.flashEvent)
+            label.waiting = nil
+            label:hide()
+        end
+    end
+end
+
+local drawAnnouncement
+drawAnnouncement = function(label, notice)
+    label:setColor(notice.color)
+    if hasColorMarks(notice.text) then
+        label:setColoredText(notice.text)
+    else
+        label:setText(notice.text)
+    end
+    label:show()
+    -- as wide as the longest text on show asks, not wider than half the chat
+    local width = 0
+    for _, other in ipairs(announcements:getChildren()) do
+        if other:isVisible() then
+            other:setTextWrap(false)
+            width = math.max(width, other:getTextSize().width + 26)
+            other:setTextWrap(true)
+        end
+    end
+    announcements:setWidth(math.min(announcements.most, width))
+    label.since = g_clock.millis()
+    flash(label, label:getId() == 'staff' and '#ff5a5a' or notice.color, ANNOUNCE_FLASHES)
+    removeEvent(label.hideEvent)
+    local waiting = label.waiting
+    label.hideEvent = scheduleEvent(function()
+        local following = label.waiting and table.remove(label.waiting, 1)
+        if following then
+            drawAnnouncement(label, following)
+        else
+            label:hide()
+        end
+    end, waiting and #waiting > 0 and ANNOUNCE_READ or notice.time)
+end
+
+local function announce(slot, text, color)
+    local console = modules.game_console
+    local panel = console and console.consolePanel
+    local content = panel and console.consoleContentPanel
+    local split = panel and panel:getChildById('readOnlyPanel')
+    if not content or not panel:isVisible() or content:getHeight() < ANNOUNCE_ROOM or split and split:isVisible() then
+        return false
+    end
+    if not announcements or announcements:isDestroyed() then
+        announcements = g_ui.createWidget('ServerNotices', panel)
+        -- (the chat shrunk with one on show: it would hang cut at the foot)
+        announcements.onGeometryChange = function()
+            if content:getHeight() < ANNOUNCE_ROOM then
+                addEvent(hideAnnouncements)
+            end
+        end
+    end
+    announcements.most = math.min(460, math.floor(content:getWidth() / 2))
+    announcements:raise()
+    local label = announcements:getChildById(slot)
+    local notice = { text = text, color = color, time = math.max(ANNOUNCE_TIME[slot], calculateVisibleTime(text)) }
+    local shown = label:isVisible() and g_clock.millis() - label.since or ANNOUNCE_READ
+    if shown >= ANNOUNCE_READ then
+        drawAnnouncement(label, notice)
+        return true
+    end
+    label.waiting = label.waiting or {}
+    table.insert(label.waiting, notice)
+    if #label.waiting > ANNOUNCE_WAITING then
+        table.remove(label.waiting, 1)
+    end
+    removeEvent(label.hideEvent)
+    label.hideEvent = scheduleEvent(function()
+        drawAnnouncement(label, table.remove(label.waiting, 1))
+    end, ANNOUNCE_READ - shown)
+    return true
+end
+
+-- `own`: a warning of the client's for this player alone (a potion that ran
+-- out, the anti-bot): in the middle of the screen as ever
+function displayMessage(mode, text, own)
 
     if not g_game.isOnline() then
         return
@@ -666,6 +835,27 @@ function displayMessage(mode, text)
         return
     end
 
+    local event, eventColor
+    if type(text) == 'string' and (mode == MessageModes.Status or mode == MessageModes.Game or mode == MessageModes.Login) then
+        event, eventColor = eventLine(mode, text)
+    end
+    if event then
+        if modules.client_options.getOption(msgtype.consoleOption) then
+            modules.game_console.addText(event, coloredCopy(msgtype), tr(msgtype.consoleTab))
+        end
+        if announce('event', event, eventColor) then
+            return
+        end
+        local label = messagesPanel:getChildById('eventLabel')
+        label:setColoredText(event)
+        label:setVisible(true)
+        removeEvent(label.hideEvent)
+        label.hideEvent = scheduleEvent(function()
+            label:setVisible(false)
+        end, math.max(EVENT_TIME, calculateVisibleTime(text)))
+        return
+    end
+
     if msgtype.consoleTab ~= nil and
         (msgtype.consoleOption == nil or modules.client_options.getOption(msgtype.consoleOption)) then
         if msgtype == MessageSettings.loot or msgtype == MessageSettings.valuableLoot then
@@ -692,6 +882,12 @@ function displayMessage(mode, text)
         end
         -- the count of the running task: its card over the map has it
         if text:find('^%[.-Task.-%] .+: %d+/%d+$') then
+            return
+        end
+        -- (a restart and the server save, rare and dear to miss, in the middle
+        -- of the screen too)
+        if msgtype == MessageSettings.centerRed and own ~= true and announce('staff', text, '#ffffff')
+            and mode ~= MessageModes.GameHighlight then
             return
         end
         local label = messagesPanel:recursiveGetChildById(msgtype.screenTarget)
@@ -783,13 +979,14 @@ function displayGameMessage(text)
 end
 
 function displayBroadcastMessage(text)
-    displayMessage(MessageModes.Warning, text)
+    displayMessage(MessageModes.Warning, text, true)
 end
 
 function clearMessages()
     removeEvent(noticeEvent)
     noticeEvent, noticeShown, waiting = nil, nil, {}
     gained, gainedAt = 0, 0
+    hideAnnouncements()
     for _i, child in pairs(messagesPanel:recursiveGetChildren()) do
         if child:getId():match('Label') then
             child:hide()
