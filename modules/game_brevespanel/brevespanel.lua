@@ -130,6 +130,8 @@ local FEATURES = {
     -- the VIP, under the grid
     { id = 'vip', label = 'Mythos VIP', icon = 'vip',
       news = 'Mythos VIP: +10%% experience, loot and training, the Fusca, Uno and Gol mounts and more. The row shows your days left and opens the Store.' },
+    -- (a tab beside the hunts and beside the bosses: who looks for a team)
+    { id = 'teams', label = 'Teams', icon = 'teams', inside = 'bosses' },
     { id = 'loot', label = 'Auto Loot', icon = 'bot', inside = 'healbot',
       news = 'Choose what the auto loot picks up without opening a corpse: your recent drops and a search by name, each with a Take box.' },
 }
@@ -744,12 +746,14 @@ end
 local HUBS = {
     -- (the board, the Hunt Board's paused leaderboard, shows only when its
     -- server turns it on again)
-    hunt = { 'rates', 'trail', 'ranking', 'board' },
-    dare = { 'bosses', 'quests', 'warroom' },
+    hunt = { 'rates', 'trail', 'ranking', 'teams', 'board' },
+    dare = { 'bosses', 'quests', 'warroom', 'teams' },
 }
+-- a page of both groups shows the tabs he came by
+local HUB_SHARED = { teams = 'hunt' }
 -- a page shown by another's tab (the free task is a tab of the Tasks window)
 local HUB_ALIAS = { tasks = 'trail' }
-local HUB_LABEL = { rates = 'Hunts', trail = 'Tasks', ranking = 'Ranking', board = 'Ranking de caça', bosses = 'Bosses', quests = 'Quests', warroom = 'Events' }
+local HUB_LABEL = { rates = 'Hunts', trail = 'Tasks', ranking = 'Ranking', board = 'Ranking de caça', bosses = 'Bosses', quests = 'Quests', warroom = 'Events', teams = 'Teams' }
 local HUB_TIP = {
     rates = 'Every hunt, with a free TP.',
     trail = 'The free task and the Linked Tasks, with a free teleport to the monster.',
@@ -758,8 +762,9 @@ local HUB_TIP = {
     bosses = 'The bosses and their lever rooms.',
     quests = 'The quests of the map and their harder versions.',
     warroom = 'One event opens every hour: the War Room, the Bomb Arena and football.',
+    teams = 'Who looks for a team now, for a hunt, a boss or a quest.',
 }
-local HUB_COUNT = { bosses = '%s bosses ready for you', quests = '%s quests to do' }
+local HUB_COUNT = { bosses = '%s bosses ready for you', quests = '%s quests to do', teams = '%s looking for a team' }
 -- the strip and the gap under it: the window grows by this much, so that
 -- what it holds keeps its room
 local HUB_ROOM = 44
@@ -771,6 +776,9 @@ end
 
 local function hubGroup(current)
     local page = hubPage(current)
+    if HUB_SHARED[page] then
+        return HUB_SHARED[page]
+    end
     for group, ids in pairs(HUBS) do
         if table.contains(ids, page) then
             return group
@@ -843,6 +851,9 @@ local function buildTabs(window, hub, group)
                 local place = window:getPosition()
                 place.middle = math.abs(place.x - (rootWidget:getWidth() - window:getWidth()) / 2) <= 2
                 hub.hideWindow()
+                if HUB_SHARED[id] then
+                    HUB_SHARED[id] = hub.group
+                end
                 -- the Tasks page opens on the free task, as its menu row does
                 local target = ENTRY_OPENS[id]
                 open((target and callbacks[target]) and target or id)
@@ -1252,7 +1263,7 @@ local function releaseNotices()
         scheduleRelease(100)
         return
     end
-    notify(unpack(args, 1, 6))
+    notify(unpack(args, 1, 9))
 end
 
 scheduleRelease = function(ms)
@@ -1306,18 +1317,21 @@ end
 
 -- a small notice in the corner of the game screen with a button that opens
 -- the feature `id` (onOpen replaces the entry's own action) and, optionally,
--- an item's picture (`picture`, its id); it closes by itself and never takes
+-- a picture (`picture`: an item's id or an outfit); it closes by itself and never takes
 -- the focus from the game. While the "TASK COMPLETA"
 -- banner is up it waits, and shows when the banner has gone. `still`: a
 -- function that says it is still true, asked before a wait ends and every
--- second on screen
-function notify(id, text, buttonText, onOpen, picture, still)
+-- second on screen. `laterText`, `onLater`: a second choice in the place of
+-- "Later" (false: none, a notice only to read). `seconds`: something happens
+-- when its line ends (the team finder's teleport), so it lasts that long and
+-- never waits for the one on screen, which comes back after it
+function notify(id, text, buttonText, onOpen, picture, still, laterText, onLater, seconds)
     local root = modules.game_interface and modules.game_interface.getRootPanel()
     if not root or not g_game.isOnline() then
         return
     end
     if bannerUp() then
-        hold({ id, text, buttonText, onOpen, picture, still })
+        hold({ id, text, buttonText, onOpen, picture, still, laterText, onLater, seconds })
         scheduleRelease(1000)
         return
     end
@@ -1326,8 +1340,11 @@ function notify(id, text, buttonText, onOpen, picture, still)
     -- notice of another feature waits for the one on screen to close; the
     -- same feature's newer one still takes its place
     if notice and shownArgs and shownArgs[1] ~= id then
-        hold({ id, text, buttonText, onOpen, picture, still })
-        return
+        if not seconds then
+            hold({ id, text, buttonText, onOpen, picture, still, laterText, onLater })
+            return
+        end
+        holdNotices()
     end
     if notice then
         if noticeEvent then
@@ -1337,7 +1354,7 @@ function notify(id, text, buttonText, onOpen, picture, still)
         notice:destroy()
         notice = nil
     end
-    shownArgs = { id, text, buttonText, onOpen, picture, still }
+    shownArgs = { id, text, buttonText, onOpen, picture, still, laterText, onLater, seconds }
     -- a HudNotice of the HUD kit (data/styles/60-hud.otui; the owner,
     -- 2026-12-07: "um pouco mais sofisticado", "pode seguir com a A"): a
     -- picture when the caller has one, the title (the text's first line when
@@ -1347,9 +1364,14 @@ function notify(id, text, buttonText, onOpen, picture, still)
     notice:addAnchor(AnchorRight, 'gameMapPanel', AnchorRight)
     notice:setMarginRight(8)
     placeNotice()
-    local item = tonumber(picture)
+    local outfit = type(picture) == 'table' and picture or nil
+    local item = not outfit and tonumber(picture) or nil
     local art = item and PrizeReel and PrizeReel.picture(item)
-    if art then
+    if outfit then
+        -- (the item's empty cell keeps the place)
+        notice.creature:setOutfit(outfit)
+        notice.creature:setVisible(true)
+    elseif art then
         notice.picture:setImageSource(art)
     elseif item and item > 0 then
         notice.picture:setItemId(item)
@@ -1387,7 +1409,7 @@ function notify(id, text, buttonText, onOpen, picture, still)
     -- of a four-line introduction under the buttons; the picture's height at
     -- least)
     local words = notice.title:getHeight() + notice.text:getMarginTop() + textHeight
-    notice:setHeight(notice:getPaddingTop() + math.max(words, item and item > 0 and 32 or 0) + 4 + notice.go:getHeight() + notice:getPaddingBottom())
+    notice:setHeight(notice:getPaddingTop() + math.max(words, (outfit or item and item > 0) and 32 or 0) + 4 + notice.go:getHeight() + notice:getPaddingBottom())
     notice.go:setText(buttonText or tr('Open'))
     notice.go.onClick = function()
         hideNotice()
@@ -1397,11 +1419,21 @@ function notify(id, text, buttonText, onOpen, picture, still)
             open(id)
         end
     end
-    notice.later:setText(tr('Later'))
-    notice.later.onClick = hideNotice
+    notice.later:setText(laterText or tr('Later'))
+    notice.later:setVisible(laterText ~= false)
+    if laterText then
+        notice.later:setColor('#c0c0c0') -- a choice, not the quiet way out
+    end
+    notice.later.onClick = function()
+        hideNotice()
+        if onLater then
+            onLater()
+        end
+    end
     -- its timer: one update a second, the line shortening to the left
     local inner = notice:getWidth() - 6
-    local left = NOTICE_SECONDS
+    local whole = seconds or NOTICE_SECONDS
+    local left = whole
     notice.timer:setWidth(inner)
     noticeEvent = cycleEvent(function()
         left = left - 1
@@ -1409,7 +1441,7 @@ function notify(id, text, buttonText, onOpen, picture, still)
             hideNotice()
             return
         end
-        notice.timer:setWidth(math.floor(inner * left / NOTICE_SECONDS))
+        notice.timer:setWidth(math.floor(inner * left / whole))
     end, 1000)
 end
 
