@@ -307,6 +307,8 @@ local function onOpcode(protocol, opcode, data)
                 trNumbers('You have %d Rarity XP: enough for new bonuses.', xp),
                 tr('Open'))
         end
+    elseif action == 'breakAsk' or action == 'broken' then
+        Forge.onBreak(data)
     elseif action == 'bonuses' then
         local window = Forge.window()
         if not window then
@@ -556,6 +558,8 @@ function init()
     g_ui.importStyle('lootfind')
     g_ui.importStyle('shop')
     Forge.create()
+    g_ui.importStyle('breakdown')
+    Forge.addBreakMenu()
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     connect(LocalPlayer, { onInventoryChange = onInventoryChange })
@@ -584,6 +588,7 @@ function terminate()
         shopWindow:destroy()
         shopWindow = nil
     end
+    Forge.removeBreakMenu()
     Forge.destroy()
     for key in pairs(revivals) do
         dropRevive(key)

@@ -337,6 +337,24 @@ ForgeMain < MythosPrimaryButton
     id: price
     anchors.centerIn: parent
 
+// destroys the item for Rarity XP: the word in ember, what it gives in the
+// violet of the Rarity XP
+ForgeBreakButton < MythosButton
+  size: 156 24
+
+  ForgePrice
+    id: price
+    anchors.centerIn: parent
+
+  UIWidget
+    id: flash
+    anchors.fill: parent
+    opacity: 0
+    phantom: true
+
+  $disabled:
+    opacity: 0.6
+
 // one total of My bonuses
 // a rare item of the backpack under the totals: what it would give if worn
 // a worn item in "My bonuses": the slot, its grade or place under it
@@ -771,6 +789,18 @@ MythosWindow
             type: verticalBox
             spacing: 2
 
+        // in red: the number of bonuses is drawn again too
+        Label
+          id: risk
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: rollButton.top
+          margin-bottom: 2
+          height: 14
+          text-align: center
+          font: verdana-11px-antialised
+          color: #ff6b6b
+
         // while it rolls a click anywhere goes straight to the end
         UIWidget
           id: skipArea
@@ -792,12 +822,12 @@ MythosWindow
           !text: tr('See the chances')
           @onClick: modules.game_raritybonus.forgeOdds()
 
-        // destroys the item for Rarity XP
-        HudQuiet
+        // destroys the item for Rarity XP: beside it, on its stage
+        ForgeBreakButton
           id: dismantleButton
-          anchors.right: parent.right
-          anchors.verticalCenter: rollButton.verticalCenter
-          !text: tr('Break down')
+          anchors.right: stage.right
+          anchors.bottom: stage.bottom
+          margin: 0 8 8 0
           @onClick: modules.game_raritybonus.forgeDismantle()
 
         // every bonus the item can get, the likeliest first, over the reel
