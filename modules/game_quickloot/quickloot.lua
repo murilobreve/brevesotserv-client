@@ -765,7 +765,8 @@ function QuickLoot.Define()
 
     function QuickLoot.confirmError()
         QuickLoot.ErrorWindow:destroy()
-        quickLootController.ui:show()
+        QuickLoot.ErrorWindow = nil
+        QuickLoot.show()
     end
 
     function QuickLoot:onChooseItem(mousePosition, mouseButton)
@@ -815,7 +816,11 @@ function QuickLoot.Define()
 
         if item then
             QuickLoot.lastSelectBag.item:setItem(item)
-            quickLootController.ui:show()
+        end
+        -- on top again, over the Heal Bot it was opened from; also when nothing
+        -- was picked (the message of a wrong pick brings it back by itself)
+        if not QuickLoot.ErrorWindow then
+            QuickLoot.show()
         end
 
         -- Restore cursor

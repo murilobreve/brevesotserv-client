@@ -181,7 +181,7 @@ MinigameHudKeys < UIWidget
     margin-right: 4
     visible: false
 
-  HudQuiet
+  HudButton
     id: leave
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter

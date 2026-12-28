@@ -43,11 +43,11 @@ FootChoice < HudCard
     anchors.bottom: parent.bottom
     anchors.left: parent.left
 
-  HudQuiet
+  HudButton
     id: leave
     anchors.bottom: parent.bottom
     anchors.right: parent.right
-    margin: 0 -6 -4 0
+    margin: 0 0 -4 0
 
   HudButton
     id: back
@@ -201,11 +201,10 @@ FootScore < HudCard
     text-auto-resize: true
     phantom: true
 
-  HudQuiet
+  HudButton
     id: leave
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: -6
 
 FootLine < HudTitle
   anchors.horizontalCenter: parent.horizontalCenter
