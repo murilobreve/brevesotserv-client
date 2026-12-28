@@ -801,6 +801,11 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                 end
             end
 
+            if modules.game_teamfinder then
+                menu:addOption(tr('Teams'), function()
+                    modules.game_teamfinder.show()
+                end)
+            end
             if creatureThing:isPartyMember() then
                 if creatureThing:isPartyLeader() then
                     if creatureThing:isPartySharedExperienceActive() then

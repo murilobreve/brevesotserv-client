@@ -540,6 +540,10 @@ local function fillRow(row, boss)
         Facts.put(row.info, locked and 'lock' or 'level', levelText)
     end
     row.info:setColor(infoColor(boss, (statusOf(boss))))
+    if modules.game_teamfinder and row.teamOf ~= boss.name then
+        row.teamOf = boss.name
+        modules.game_teamfinder.count(row.team, 'boss', boss.name)
+    end
     local fav = favorites[boss.name] and true or false
     if row.fav ~= fav then
         row.fav = fav
@@ -1012,6 +1016,9 @@ renderDetail = function()
     local shut = mine > 0 and mine < gateOf(boss)
     d.go:setText(shut and tr('Abre no level %d', gateOf(boss)) or tr('Ir para a sala'))
     d.go:setEnabled(not shut)
+    if modules.game_teamfinder then
+        modules.game_teamfinder.dress(d.team, 'boss', boss.name, nil, not shut)
+    end
 end
 
 -- ---------------------------------------------------------------- Rare boss

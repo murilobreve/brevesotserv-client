@@ -105,7 +105,8 @@ local BAG = 2853 -- the notice's picture
 
 local function showMode(data)
     local panel = modules.game_brevespanel
-    if not panel or not panel.notify then
+    -- (`quiet`: a team of the finder, game_teamfinder, whose own card is up)
+    if data.quiet or not panel or not panel.notify then
         return
     end
     local function inParty()
