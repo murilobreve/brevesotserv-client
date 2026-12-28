@@ -826,8 +826,8 @@ MythosWindow
         ForgeBreakButton
           id: dismantleButton
           anchors.right: stage.right
-          anchors.bottom: stage.bottom
-          margin: 0 8 8 0
+          anchors.top: stage.top
+          margin: 8 8 0 0
           @onClick: modules.game_raritybonus.forgeDismantle()
 
         // every bonus the item can get, the likeliest first, over the reel
