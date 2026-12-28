@@ -410,6 +410,56 @@ function HealData.attackSpells(vocation)
     return first
 end
 
+-- The caster's utility (engine.lua, pickUtility): the support spells it can
+-- keep going, by their words.
+--   lasts  : ms until it is cast again (none: as soon as its cooldown is over)
+--   set    : one of these at a time, the next takes the last one off
+--   always : with no monster too (the others: only while attacking one)
+--   near   : the sqm around the character where the monsters are counted
+--            (none: the screen)
+--   party  : only with someone of the party on screen
+--   note   : what the player should know before picking it
+-- Not here: Swift Foot (no attack for 10 s), the magic shield and the hastes
+-- (Support page) and what needs a name or a place.
+local PARTY_LASTS = 115 * 1000
+local UTILITY = {
+    ['utito tempo'] = { lasts = 10000, set = 'stance' },
+    ['utamo tempo'] = { lasts = 13000, set = 'stance' },
+    ['exeta res'] = { lasts = 5000, near = 1 },
+    ['exeta amp res'] = { lasts = 12000 },
+    ['utito tempo san'] = { lasts = 10000, note = 'No healing spell works for 10 seconds after it.' },
+    ['exana amp res'] = { lasts = 12000 },
+    ['utevo grav san'] = {},
+    ['exori moe'] = { target = true },
+    ['exori kor'] = { target = true },
+    ['utana vid'] = { lasts = 200 * 1000, always = true },
+    ['exori mas res'] = { lasts = 16000, near = 3 },
+    ['utevo nia'] = {},
+    ['utamo tio'] = {},
+    ['utori virtu'] = { lasts = math.huge, set = 'virtue', always = true },
+    ['utito virtu'] = { lasts = math.huge, set = 'virtue', always = true },
+    ['utura tio'] = { lasts = math.huge, set = 'virtue', always = true },
+    ['utito mas sio'] = { lasts = PARTY_LASTS, always = true, party = true },
+    ['utamo mas sio'] = { lasts = PARTY_LASTS, always = true, party = true },
+    ['utori mas sio'] = { lasts = PARTY_LASTS, always = true, party = true },
+    ['utura mas sio'] = { lasts = PARTY_LASTS, always = true, party = true },
+    ['utevo mas sio'] = { lasts = 295 * 1000, always = true, party = true },
+}
+for _, words in ipairs({ 'eq', 'sac', 'ven', 'dru', 'tio' }) do
+    UTILITY['uteta res ' .. words] = {} -- the avatars
+    UTILITY['utevo gran res ' .. words] = { always = true } -- the familiars
+end
+
+function HealData.utility(spell)
+    return spell and UTILITY[spell.words] or nil
+end
+
+function HealData.utilitySpells(vocation)
+    return vocationSpells(vocation, function(spell)
+        return UTILITY[spell.words] ~= nil
+    end)
+end
+
 -- the runes the caster throws at the target (client ids)
 HealData.runes = {
     { id = 3155, name = 'Sudden death rune', level = 45 },
