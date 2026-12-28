@@ -108,7 +108,15 @@ HuntCard < UIWidget
     text-auto-resize: true
     color: #f7a55f
     phantom: true
-    visible: false
+
+  // who looks for a team for it now (game_teamfinder)
+  Label
+    id: team
+    anchors.left: hot.right
+    anchors.verticalCenter: level.verticalCenter
+    margin-left: 8
+    text-auto-resize: true
+    phantom: true
 
 // a number of the chosen hunt with its name over it
 HuntTile < UIWidget
@@ -826,6 +834,15 @@ MythosHubWindowLarge
           anchors.bottom: go.bottom
           anchors.right: parent.right
           width: 118
+          visible: false
+
+        // a team for it (game_teamfinder)
+        MythosKitButton28
+          id: team
+          anchors.top: go.top
+          anchors.bottom: go.bottom
+          anchors.right: parent.right
+          width: 124
           visible: false
 
         UIWidget

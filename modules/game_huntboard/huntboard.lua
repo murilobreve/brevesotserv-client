@@ -880,7 +880,12 @@ local function showDetail(monster)
     detail.goIcon:setVisible(goName ~= nil)
     local many = goName ~= nil and monster.tp > 0 and monster.tpHunts ~= nil and #monster.tpHunts > 1
     detail.other:setVisible(many)
-    go:setMarginRight(many and 126 or 0)
+    detail.team:setVisible(goName ~= nil)
+    if goName and modules.game_teamfinder then
+        modules.game_teamfinder.dress(detail.team, 'hunt', goName)
+    end
+    detail.other:setMarginRight(goName and 132 or 0)
+    go:setMarginRight((goName and 132 or 0) + (many and 126 or 0))
     if goName then
         go.go = true
         go.hunt = monster.name
@@ -951,8 +956,10 @@ local function renderCards(first, last)
             card.level:setText(text)
             card.level:setColor('#c0c0c0')
         end
-        card.hot:setText(tr('Hot now'))
-        card.hot:setVisible(isHot and not drops)
+        card.hot:setText(isHot and not drops and tr('Hot now') or '')
+        if modules.game_teamfinder and monster.tp > 0 and not drops then
+            modules.game_teamfinder.count(card.team, 'hunt', monster.name)
+        end
         Facts.put(card.xp, 'exp', multText(monster.xp), xpTone(monster.xp))
         Facts.put(card.loot, 'loot', multText(monster.loot))
         card.onClick = function()

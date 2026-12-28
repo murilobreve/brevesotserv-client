@@ -4,6 +4,10 @@
 -- one member proposes it, every member accepts, the server sells the loot
 -- as Gersao would, hands the claimed items over and pays the shares into the
 -- bank.
+-- A party starts with individual loot: each member gets their own, and there
+-- is nothing to list or split. The leader is asked once, as the party forms, by
+-- a notice in the corner that needs no answer, and may change it in the menu of
+-- their own character (game_interface); the others only read how it is.
 
 local OPCODE = 144
 local GRADE_COLORS = { uncommon = '#63c08a', rare = '#4f8fe8', epic = '#af78ea', legendary = '#e2a443', mythic = '#e8e4ff',
@@ -79,6 +83,51 @@ function PartyLoot.send(action, extra)
         data[k] = v
     end
     protocol:sendExtendedJSONOpcode(OPCODE, data)
+end
+
+-- true or false: the party's way of giving the loot; nil out of a party, or
+-- on a server that does not tell
+function PartyLoot.isIndividual()
+    local state = PartyLoot.state
+    if not state or state.noParty then
+        return nil
+    end
+    return state.each
+end
+
+function PartyLoot.setIndividual(each)
+    if PartyLoot.isIndividual() ~= each then
+        PartyLoot.send('mode', { each = each })
+    end
+end
+
+local BAG = 2853 -- the notice's picture
+
+local function showMode(data)
+    local panel = modules.game_brevespanel
+    -- (`quiet`: a team of the finder, game_teamfinder, whose own card is up)
+    if data.quiet or not panel or not panel.notify then
+        return
+    end
+    local function inParty()
+        return PartyLoot.isIndividual() ~= nil
+    end
+    local me = g_game.getLocalPlayer()
+    local mine = me and data.leader == me:getName()
+    if data.ask then
+        -- the solid button is how the loot is now, the quiet one the other way
+        local function choice(each)
+            return tr(each and 'Individual' or 'Líder'), function() PartyLoot.setIndividual(each) end
+        end
+        local text, pick = choice(data.each)
+        local other, change = choice(not data.each)
+        panel.notify('partyloot', tr('Loot da party') .. '\n' .. tr('Cada um ganha o seu, com a chance dividida, ou tudo vai para você.'),
+            text, pick, BAG, inParty, other, change)
+    elseif data.each then
+        panel.notify('partyloot', tr('Loot individual') .. '\n' .. tr('Cada um ganha o seu, com a chance dividida.'), tr('Ok'), function() end, BAG, inParty, false)
+    else
+        panel.notify('partyloot', tr('Loot do líder') .. '\n' .. string.format(tr('Tudo vai para %s.'), mine and tr('você') or data.leader or '?'), tr('Ok'), function() end, BAG, inParty, false)
+    end
 end
 
 local function setTabLook()
@@ -274,6 +323,19 @@ function PartyLoot.render()
         panel.drops:destroyChildren()
         return
     end
+    if state.each then
+        panel.header.count:setText(tr('Loot individual'))
+        panel.header.total:setText('')
+        panel.header.goldIcon:setVisible(false)
+        panel.header:setTooltip('')
+        panel.actions:setVisible(false)
+        renderProposal(panel.proposal, nil, width)
+        panel.dropsTitle:setVisible(true)
+        panel.dropsTitle:setText(tr('Cada um recebe o seu.'))
+        panel.drops:destroyChildren()
+        setTabLook()
+        return
+    end
     local total = 0
     for _, row in ipairs(state.drops or {}) do
         total = total + (row.value or 0)
@@ -371,6 +433,11 @@ local function onOpcode(protocol, opcode, data)
         else
             setTabLook()
         end
+    elseif data.action == 'mode' then
+        -- (the state that comes with it says how it is for the menu)
+        PartyLoot.state = PartyLoot.state or {}
+        PartyLoot.state.noParty, PartyLoot.state.each = nil, data.each and true or false
+        showMode(data)
     elseif data.action == 'message' and data.text and not data.ok then
         -- the server's own loot message says a split went through
         if modules.game_textmessage then
