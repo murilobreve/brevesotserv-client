@@ -1,5 +1,5 @@
 """The ten cases monsters drop and the Mythos Key that opens them (the server's
-scripts/lib/coin_chests.lua, items 60230-60239 and 60240): their 32x32 pictures, put in the custom asset pack and in the
+scripts/lib/coin_chests.lua, items 60230-60239 and 60240), and 60241, the Baú do Buraco Negro of the quest A Segunda Mensagem: their 32x32 pictures, put in the custom asset pack and in the
 server's appearances, without touching anything else.
 
 Rebuild (from tools/custom-assets; the needs and <pb2 dir> of build_boxes.py):
@@ -29,8 +29,8 @@ from pack_outfits import sheet_bytes  # noqa: E402
 SOURCE = os.path.join(HERE, '..', 'mythos-art', 'chests', 'source')
 PREFIX = 'sprites-gems-'
 FIRST = 60230
-GEMS = ('wand', 'weapon', 'distance', 'armor', 'helmet', 'legs', 'boots', 'shield', 'mount', 'utility', 'key')
-NAMES = {'key': 'mythos key'}
+GEMS = ('wand', 'weapon', 'distance', 'armor', 'helmet', 'legs', 'boots', 'shield', 'mount', 'utility', 'key', 'blackhole')
+NAMES = {'key': 'mythos key', 'blackhole': 'black hole chest'}
 
 
 def picture(gem):

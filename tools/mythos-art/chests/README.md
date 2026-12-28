@@ -38,6 +38,10 @@ image model, with another enamel and emblem, over the same lines. `key-mini.webp
 the Mythos Key. `python found.py` draws the light of a case that falls
 (`modules/game_reveal/images/found_*.png`, white: the client gives the colour).
 
+`python blackhole.py` paints the Baú do Buraco Negro (`blackhole`, item 60241, the reward of the
+quest A Segunda Mensagem) from the silver case; then `python sheets.py blackhole`, as for a case
+that drops.
+
 The simple case has no card, so no still picture, glow or glint. The sizes and
 the number of frames are also in `mythos.lua` (`GLINT`, `LID`). The site's
 simulator has the three cards in one picture (`atlas/chests.webp` of its theme).

@@ -574,7 +574,7 @@ local function renderCard()
         setHead(body.prizeHead, hasPicks and tr('And you also get') or tr('Reward'),
             hasPicks and '' or tr('the same for every vocation'))
     else
-        setHead(body.pickHead, tr('Reward'), #picks > 1 and tr('pick 1 at the chest') or '')
+        setHead(body.pickHead, tr('Reward'), quest.both and tr('the same for every vocation') or #picks > 1 and tr('pick 1 at the chest') or '')
     end
     fitGrid(body.picks)
     fitGrid(body.prize)

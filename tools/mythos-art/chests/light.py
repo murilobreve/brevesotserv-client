@@ -6,10 +6,12 @@ EDGE = {'simple': ((.62, .60, .52), (1.0, .98, .90)), 'wood': ((1.0, .46, .13), 
         # the cases monsters drop
         'wand': ((.48, .13, 1.0), (.84, .66, 1.0)), 'weapon': ((1.0, .09, .07), (1.0, .62, .42)), 'distance': ((.05, .85, .28), (.62, 1.0, .72)),
         'armor': ((.06, .34, 1.0), (.58, .82, 1.0)), 'helmet': ((.75, .80, 1.0), (1.0, 1.0, 1.0)), 'legs': ((.35, .45, .75), (.80, .88, 1.0)),
-        'boots': ((1.0, .58, .18), (1.0, .86, .58)), 'shield': ((1.0, .30, .02), (1.0, .72, .30)), 'mount': ((.80, .30, .06), (1.0, .74, .42)), 'utility': ((.03, .75, .90), (.60, 1.0, 1.0))}
-GAIN = {'simple': .40, 'wood': .55, 'silver': .80, 'gold': 1.0, 'wand': .95, 'weapon': 1.0, 'distance': .75, 'armor': .85, 'helmet': .55, 'legs': .75, 'boots': .80, 'shield': .95, 'mount': .95, 'utility': .75}
+        'boots': ((1.0, .58, .18), (1.0, .86, .58)), 'shield': ((1.0, .30, .02), (1.0, .72, .30)), 'mount': ((.80, .30, .06), (1.0, .74, .42)), 'utility': ((.03, .75, .90), (.60, 1.0, 1.0)),
+        # the Baú do Buraco Negro (blackhole.py): the light of the hole's disc
+        'blackhole': ((1.0, .40, .05), (1.0, .82, .46))}
+GAIN = {'simple': .40, 'wood': .55, 'silver': .80, 'gold': 1.0, 'wand': .95, 'weapon': 1.0, 'distance': .75, 'armor': .85, 'helmet': .55, 'legs': .75, 'boots': .80, 'shield': .95, 'mount': .95, 'utility': .75, 'blackhole': 1.0}
 # (these have no card in the Mythos window: only the opening over the head and the icons)
-DROPPED = ('wand', 'weapon', 'distance', 'armor', 'helmet', 'legs', 'boots', 'shield', 'mount', 'utility')
+DROPPED = ('wand', 'weapon', 'distance', 'armor', 'helmet', 'legs', 'boots', 'shield', 'mount', 'utility', 'blackhole')
 
 
 def poly(points, w, h, ss):

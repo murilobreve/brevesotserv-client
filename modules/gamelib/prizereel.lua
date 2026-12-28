@@ -71,7 +71,7 @@ end
 -- mythos-art/chests), named by an item too. nil: draw the item.
 local CHESTS = { [2469] = 'simple', [2472] = 'wood', [7160] = 'silver', [24875] = 'gold',
     [60230] = 'wand', [60231] = 'weapon', [60232] = 'distance', [60233] = 'armor', [60234] = 'helmet',
-    [60235] = 'legs', [60236] = 'boots', [60237] = 'shield', [60238] = 'mount', [60239] = 'utility' }
+    [60235] = 'legs', [60236] = 'boots', [60237] = 'shield', [60238] = 'mount', [60239] = 'utility', [60241] = 'blackhole' }
 local CURRENCY = { [37110] = 'rarity_xp', [22721] = 'hunt_points', rarity = 'rarity_xp', points = 'hunt_points', taskshop = 'hunt_points' }
 function PrizeReel.picture(itemId, icon, size)
     itemId = tonumber(itemId) or 0

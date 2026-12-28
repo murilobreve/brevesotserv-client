@@ -34,6 +34,8 @@ local CHESTS = {
     [60237] = { art = 'shield', color = '#ff9650' },
     [60238] = { art = 'mount', color = '#d98a55' },
     [60239] = { art = 'utility', color = '#4fdcf2' },
+    -- of the quest A Segunda Mensagem, opened without a key
+    [60241] = { art = 'blackhole', color = '#ffb347', hole = true },
 }
 local SHEET = { width = 104, height = 118, row = 7, frames = 14 }
 
@@ -467,6 +469,38 @@ local function foundSteps(card)
     kit.addStep(card, card.T - TAKEN, function() sound(card, 'rise', 0.35) end)
 end
 
+-- the black hole's case pulls the light in as it opens: sparks that turn round
+-- its mouth, closer and closer, and go out in it
+local PULL_MS, PULLED, MOUTH = 1500, 16, 62
+
+local function pull(card)
+    local z, color = card.chestScale, card.color
+    local sparks = {}
+    for i = 1, PULLED do
+        local widget = g_ui.createWidget('RevealSpark', card.widget)
+        widget:setImageColor(i % 4 == 0 and '#ffffff' or color)
+        sparks[i] = { widget = widget, from = i / PULLED * 760, way = math.random() * math.pi * 2, far = 58 + math.random() * 30, size = 7 + math.random() * 5 }
+    end
+    local event
+    event = cycleEvent(function()
+        local gone = card.dead or not card.widget or card.widget:isDestroyed()
+        local now = gone and 0 or g_clock.millis() - card.t0 - 250
+        if gone or card.compact or now >= PULL_MS then
+            removeEvent(event)
+            for _, spark in ipairs(gone and {} or sparks) do
+                spark.widget:destroy()
+            end
+            return
+        end
+        for _, spark in ipairs(sparks) do
+            local t = clamp01((now - spark.from) / (PULL_MS - 760))
+            local far, way = spark.far * (1 - t * t) * z, spark.way + 5 * t * t
+            local side = spark.size * z * (1 - 0.6 * t)
+            put(spark.widget, side, side, math.cos(way) * far, MOUTH * z + math.sin(way) * far * 0.55, t > 0 and t < 1 and math.min(1, t * 5) or 0)
+        end
+    end, FRAME_MS)
+end
+
 ---What the scene shows from its start to the prize (buildTimeline).
 function Scene.steps(card)
     if card.found then
@@ -500,6 +534,9 @@ function Scene.steps(card)
             kit.addStep(card, LID_AT + (frame - 2) * LID_MS, function() chestFrame(card, frame) end)
         end
         kit.addStep(card, LID_AT, function() sound(card, 'plain', 0.6) end)
+        if card.chest.hole then
+            kit.addStep(card, 0, function() pull(card) end)
+        end
     end
     kit.addStep(card, from, function() startStrip(card, from, card.strikes - SETTLE_MS) end)
     if card.walk > 0 then

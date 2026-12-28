@@ -206,7 +206,7 @@ def make_box(A, ref, item_id, name, sprite_id):
     o = A.Appearance()
     o.CopyFrom(ref)
     o.id = item_id
-    o.name = name
+    o.name = name.encode() if isinstance(o.name, bytes) else name  # (as the pb2 in use has it)
     for field in ('market', 'npcsaledata', 'cyclopediaitem'):
         o.flags.ClearField(field)
     o.flags.cumulative = True
