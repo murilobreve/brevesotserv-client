@@ -87,6 +87,13 @@ local function walk(dir)
         return
     end
 
+    -- a walk by click that met a monster stands still and tries again for a
+    -- second or two: the keys take over at once, without waiting for it
+    if player:isAutoWalking() and not player:isWalking() then
+        player:stopAutoWalk()
+        player:unlockWalk()
+    end
+
     if player:isWalkLocked() then
         nextWalkDir = nil
         return
@@ -337,11 +344,32 @@ local function hintNumLock()
     end
 end
 
+--- The keypad and the letters of the diagonals walk only while nothing else
+--- answers to them: an action put on Numpad1 fired and walked too. The arrows
+--- and WASD always walk, so that nobody is left without a way to.
+local OPTIONAL_KEYS = { Q = true, E = true, Z = true, C = true }
+
+local function isActionKey(key)
+    if not OPTIONAL_KEYS[key] and key:find('Numpad', 1, true) ~= 1 then
+        return false
+    end
+    local hotkeys, bar = modules.game_hotkeys, modules.game_actionbar
+    if not hotkeys or not hotkeys.canPerformKeyCombo(key) then
+        return false
+    end
+    return hotkeys.isHotkeyUsedByManager(key) or (bar ~= nil and bar.isHotkeyInUse(key))
+end
+
 --- Utility functions for binding and unbinding keys.
 function bindWalkKey(key, dir)
     local gameRootPanel = modules.game_interface.getRootPanel()
+    local taken = false
 
     g_keyboard.bindKeyDown(key, function()
+        taken = isActionKey(key)
+        if taken then
+            return
+        end
         if writesNumber(key) then
             hintNumLock()
             return
@@ -356,7 +384,7 @@ function bindWalkKey(key, dir)
     end, gameRootPanel, true)
 
     g_keyboard.bindKeyPress(key, function()
-        if not writesNumber(key) then
+        if not taken and not writesNumber(key) then
             smartWalk(dir)
         end
     end, gameRootPanel)

@@ -167,6 +167,7 @@ local PATTERNS = {
     { "^You have adventurer's blessings for being level lower than (%d+)!$", function(level) return 'Até o level ' .. level .. ' você tem todas as blessings de graça.' end },
     { '^Your last visit in Mythos: (.+)%.$', function(when) return 'Sua última visita: ' .. when .. '.' end },
     -- (the sentence about a letter with the list went out on 2026-12-25; an older server still ends with it)
+    { '^No room or capacity: (.+) went to the inbox of your depot%.$', function(name) return 'Sem espaço ou sem cap: ' .. name .. ' foi para o inbox do seu depot.' end },
     { '^You sold (%d+) items? from your bags for (%d+) (.-)%.', function(count, price, currency)
         return 'Vendido: ' .. count .. (count == '1' and ' item' or ' itens') .. ' por ' .. price .. ' ' .. (currency:find('gold') and 'gold' or currency) .. '.'
     end },
