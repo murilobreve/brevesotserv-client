@@ -361,6 +361,7 @@ locale = {
     ["Careful: you have worn this item!"] = "Cuidado: você já usou este item!",
     ["Undo: Roulette, tab Break down."] = "Errou? Roleta, aba Desmanchar, Desfazer.",
     ["Break down for Rarity XP"] = "Desmanchar por Rarity XP",
+    ["Only an item in your backpack or loot pouch."] = "Só dá para fazer isso com um item da mochila ou da loot pouch.",
     ["Only an item in your backpack can be broken down."] = "Só dá para desmanchar o que está na sua backpack.",
     ["This item cannot be dismantled."] = "Este item não pode ser desmanchado.",
     ["Empty it first."] = "Esvazie o item antes.",

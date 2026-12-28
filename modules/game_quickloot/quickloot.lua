@@ -388,6 +388,11 @@ function QuickLoot.Define()
         return rule
     end
 
+    -- the price the rule uses now (the Heal Bot, the NPC shop and the loot line ask)
+    function QuickLoot.priceMin()
+        return QuickLoot.priceRule().min
+    end
+
     function QuickLoot.priceRuleActive()
         return QuickLoot.priceRule().enabled == true and QuickLoot.prices ~= nil
     end

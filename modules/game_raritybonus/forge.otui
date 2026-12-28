@@ -11,7 +11,7 @@
 
 // a page of the window: Tibia's button, pressed while its page shows
 ForgeTab < MythosTab
-  size: 100 22
+  size: 84 22
 
   $on:
     color: #ffffff
@@ -476,7 +476,7 @@ MythosWindow
     anchors.top: parent.top
     anchors.left: parent.left
     height: 24
-    width: 408
+    width: 342
     layout:
       type: horizontalBox
       spacing: 2

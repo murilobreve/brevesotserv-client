@@ -1431,8 +1431,31 @@ function forgeTab(name)
     Forge.closeConfirm()
     tab = name
     result = nil
+    -- (a click on "Break down" asks for its list again)
+    manyOn = false
     setStatus('')
     Forge.refresh()
+    if tab ~= 'many' and Forge.many.takeChanged() then
+        Forge.send({ action = 'open' })
+    end
+end
+
+---An item was broken or locked by the right click: the open window's list is
+---another now
+function Forge.reload()
+    if not window or not window:isVisible() or busy() then
+        return
+    end
+    if tab == 'many' then
+        Forge.many.open()
+        return
+    end
+    -- (the server drops what comes within 400 ms of the last request)
+    scheduleEvent(function()
+        if window and window:isVisible() and not busy() then
+            Forge.send({ action = 'open' })
+        end
+    end, 500)
 end
 
 -- ---------------------------------------------------------------------------

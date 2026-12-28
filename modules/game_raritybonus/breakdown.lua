@@ -181,8 +181,7 @@ function Forge.onBreak(data)
         end
     end
     -- the Roulette open behind: its list is another now
-    local window = Forge.window()
-    if data.ok and window and window:isVisible() and not Forge.busy() then
-        Forge.send({ action = 'open' })
+    if data.ok then
+        Forge.reload()
     end
 end

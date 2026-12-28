@@ -18,11 +18,16 @@ local place = 'all' -- 'all', 'bag' or 'pouch'
 local undoUntil, undoCount, undoEvent
 local waiting, retryEvent, tries -- the request with no answer yet
 local confirmBox
+local changed -- something was broken, brought back or locked here: the other tabs' list is old
 
 Forge.many = {}
 
 local function ask(request)
     waiting, tries = request, 0
+    -- (an undo clicked before the list came was lost)
+    if page and not page:isDestroyed() then
+        page.undoButton:setEnabled(false)
+    end
     Forge.send(request)
 end
 
@@ -124,11 +129,23 @@ end
 
 local function cut(label, text)
     label:setText(text)
-    while #text > 4 and label:getTextSize().width > ROOM do
-        text = text:sub(1, -2):gsub('[%s,]+$', '')
-        label:setText(text .. '...')
+    if label:getTextSize().width <= ROOM then
+        return text
     end
-    return label:getText()
+    -- the longest that fits, by halves (a full list is hundreds of texts)
+    local fits, over = 4, #text
+    while over - fits > 1 do
+        local middle = math.floor((fits + over) / 2)
+        label:setText(text:sub(1, middle) .. '...')
+        if label:getTextSize().width <= ROOM then
+            fits = middle
+        else
+            over = middle
+        end
+    end
+    text = text:sub(1, fits):gsub('[%s,]+$', '') .. '...'
+    label:setText(text)
+    return text
 end
 
 local fill
@@ -247,10 +264,17 @@ function Forge.many.open()
         page:setId('content')
         page:fill('parent')
     end
+    ask({ action = 'breakList' })
     if #items == 0 then
         fill()
     end
-    ask({ action = 'breakList' })
+end
+
+---The other tabs show the items as they were: true once after a change here
+function Forge.many.takeChanged()
+    local was = changed
+    changed = nil
+    return was
 end
 
 function Forge.many.reset()
@@ -260,7 +284,11 @@ function Forge.many.reset()
             removeEvent(event)
         end
     end
-    retryEvent, undoEvent, undoUntil, waiting = nil, nil, nil, nil
+    retryEvent, undoEvent, undoUntil, waiting, changed = nil, nil, nil, nil, nil
+    -- (the page outlives the character: not the next one's undo)
+    if page and not page:isDestroyed() then
+        page.undoButton:hide()
+    end
     token, items, ticked, rows, place = 0, {}, {}, {}, 'all'
 end
 
@@ -365,6 +393,7 @@ function Forge.many.onAnswer(data)
             or data.on and tr('%s is locked: it cannot be broken down nor sold to Gersao.', name) or tr('%s is not locked any more.', name)
         if entry then
             if data.ok then
+                changed = true
                 entry.keep = data.on or nil
                 ticked[entry.ref] = nil
                 if rows[entry.ref] then
@@ -377,6 +406,9 @@ function Forge.many.onAnswer(data)
         elseif modules.game_textmessage then
             modules.game_textmessage[data.ok and 'displayGameMessage' or 'displayFailureMessage'](text)
         end
+        if data.ok and not entry then
+            Forge.reload()
+        end
         return true
     elseif data.action ~= 'breakList' then
         return false
@@ -385,6 +417,8 @@ function Forge.many.onAnswer(data)
     if not page or page:isDestroyed() then
         return true
     end
+    page.undoButton:setEnabled(true)
+    changed = changed or type(data.result) == 'table' and data.ok ~= false
     closeConfirm()
     token, items, ticked = tonumber(data.token) or 0, type(data.items) == 'table' and data.items or {}, {}
     for _, entry in ipairs(items) do
