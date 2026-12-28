@@ -160,7 +160,7 @@ def temple_props():
     cathedral after Cologne's, in blue ("tipo uma de Colonia, so que mais azul"; "na maior altura possivel"). An item covers the whole
     footprint, a 64x64 picture a tile (`cells`), each pixel on the tile where what it shows stands. The building is a volume drawn by formula
     in the game's projection (what is z high shows z to the left and z up). The rest: 60564 a column, 60565-60566 the stair and its upper end,
-    60567 the way down, 60568-60569 the angels, 60570-60571 the blue braziers, 60572-60573 the crystal of the middle and its tip"""
+    60567 the way down, 60568-60569 the angels, 60570-60571 the braziers, 60572-60573 the crystal of the middle and its tip"""
     at = (597, 1028)
     solid = {'unpass': True, 'unmove': True}
     over = {'ref': 2222, 'drop': ['unpass', 'unsight'], 'set': {'unmove': True, 'top': True}}
@@ -175,8 +175,8 @@ def temple_props():
         {'id': 60567, 'name': 'stairs', 'ref': 4823, 'file': 'temple/stairs-down'},
         {'id': 60568, 'name': 'guardian angel', 'ref': 2263, 'file': 'temple/angel-west'},
         {'id': 60569, 'name': 'guardian angel', 'ref': 2263, 'file': 'temple/angel-east'},
-        {'id': 60570, 'name': 'brazier', 'ref': 2263, 'file': 'temple/brazier', 'large': True, 'frames': 4, 'phase': 160, 'light': (6, 65), 'set': solid},
-        {'id': 60571, 'name': 'brazier', 'ref': 2263, 'file': 'temple/brazier-small', 'large': True, 'frames': 4, 'phase': 160, 'light': (5, 65), 'set': solid},
+        {'id': 60570, 'name': 'brazier', 'ref': 2263, 'file': 'temple/brazier', 'large': True, 'frames': 4, 'phase': 160, 'light': (6, 206), 'set': solid},
+        {'id': 60571, 'name': 'brazier', 'ref': 2263, 'file': 'temple/brazier-small', 'large': True, 'frames': 4, 'phase': 160, 'light': (5, 206), 'set': solid},
         {'id': 60572, 'name': 'celestial crystal', 'ref': 1841, 'file': 'temple/crystal', 'light': (4, 119)},
         {'id': 60573, 'name': 'celestial crystal', **over, 'file': 'temple/crystal-top'},
     ] + [
