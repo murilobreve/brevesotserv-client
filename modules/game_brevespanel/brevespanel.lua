@@ -487,7 +487,9 @@ function closeMenu()
     end
     menu:ungrabMouse()
     menu:hide()
-    g_tooltip.hide()
+    if g_tooltip then -- (gone first when the game closes)
+        g_tooltip.hide()
+    end
     g_keyboard.unbindKeyDown('Escape', closeMenu)
     styleButton()
     placeCallout()
