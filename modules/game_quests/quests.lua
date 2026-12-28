@@ -248,7 +248,7 @@ end
 
 local function shown(quest)
     local group = groupKey()
-    if (group == 'versions' and (quest.wall or quest.both)) or (group == 'wall' and not quest.wall) then
+    if (group == 'versions' and (quest.wall or quest.both or quest.own)) or (group == 'wall' and not quest.wall) then
         return false
     end
     if quest.done and not ui.showDone:isChecked() then
@@ -642,10 +642,11 @@ local function updateStatuses()
         -- the quests of the teleport room are not counted: nothing says
         -- which of them the character did
         if not quest.wall then
-            -- (a quest of its own, `both`, is no harder version of another)
-            versions = versions + (quest.both and 0 or 1)
+            -- (a quest of its own is no harder version of another)
+            local own = quest.both or quest.own
+            versions = versions + (own and 0 or 1)
             if quest.done then
-                done = done + (quest.both and 0 or 1)
+                done = done + (own and 0 or 1)
             elseif isOpen(quest) then
                 open = open + 1
             end
