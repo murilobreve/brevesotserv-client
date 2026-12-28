@@ -771,6 +771,18 @@ MythosWindow
             type: verticalBox
             spacing: 2
 
+        // in red: the number of bonuses is drawn again too
+        Label
+          id: risk
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: rollButton.top
+          margin-bottom: 2
+          height: 14
+          text-align: center
+          font: verdana-11px-antialised
+          color: #ff6b6b
+
         // while it rolls a click anywhere goes straight to the end
         UIWidget
           id: skipArea

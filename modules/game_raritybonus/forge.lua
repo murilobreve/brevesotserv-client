@@ -223,7 +223,8 @@ local function describe(key)
     return Forge.wrapTip(tr(entry.desc, unpack(args)))
 end
 
-function Forge.confirm(title, message, callback)
+-- `warning`: a last paragraph, in red
+function Forge.confirm(title, message, callback, warning)
     if confirmBox then
         confirmBox:destroy()
     end
@@ -233,11 +234,14 @@ function Forge.confirm(title, message, callback)
             confirmBox = nil
         end
     end
-    confirmBox = displayGeneralBox(title, message, {
+    confirmBox = displayGeneralBox(title, warning and message .. '\n\n' .. warning or message, {
         { text = tr('Yes'), callback = function() close(); callback() end },
         { text = tr('No'), callback = close },
         anchor = AnchorHorizontalCenter,
     }, function() close(); callback() end, close)
+    if warning then
+        confirmBox.content:setColoredText('{' .. message .. '\n\n, #c0c0c0}{' .. warning .. ', #ff6b6b}')
+    end
 end
 
 function Forge.xp()
@@ -962,6 +966,22 @@ local function setPrice(button, word, xp, needGold)
     price.gold:setColor(gold >= needGold and '#dfdfdf' or '#f75f5f')
 end
 
+-- the chance (percent) that a roll leaves the item with fewer bonuses than it
+-- has: the number is drawn again too (the owner, 2026-12-28: it must be
+-- told). nil: it cannot, or a kept bonus holds the number
+local function fewerChance(entry, lock)
+    local has, sum = #(entry.bonuses or {}), 0
+    if entry.unique or has < 2 or sameKey(entry.bonuses, lock) then
+        return nil
+    end
+    for i, pct in ipairs(entry.counts or {}) do
+        if i < has then
+            sum = sum + (tonumber(pct) or 0)
+        end
+    end
+    return sum > 0 and math.floor(sum + 0.5) or nil
+end
+
 local function fillOdds(entry)
     local box = page().rollPage.odds
     box:setVisible(showOdds and not roll)
@@ -1014,6 +1034,8 @@ local function fillRoll(entry)
     fillOdds(entry)
     local sealed = sameKey(entry.bonuses, seals[entry.slotId])
     local cost = tonumber(entry.rerollCost) or 0
+    local fewer = cost > 0 and fewerChance(entry, seals[entry.slotId])
+    rp.risk:setText(fewer and tr('A roll can leave fewer than %d bonuses: %d%% chance', #entry.bonuses, fewer) or '')
     local lockGold = sealed and (tonumber(entry.lockCost) or 0) or 0
     local short, poor = rarityXp < cost, gold < lockGold
     local scrap = tonumber(entry.dismantleXp) or 0
@@ -1585,6 +1607,7 @@ function forgeRoll()
         Forge.expectAnswer()
         local rp = page().rollPage
         rp.odds:setVisible(false)
+        rp.risk:setText('')
         rp.skipArea:setVisible(true)
         rp.oddsButton:setVisible(false)
         rp.dismantleButton:setVisible(false)
@@ -1597,7 +1620,16 @@ function forgeRoll()
         go()
         return
     end
-    Forge.confirm(tr('Roll'), tr(lock and 'Roll %s?\n\nOnly the locked bonus stays.' or 'Roll %s?\n\nThe bonuses it has now are lost.', titleCase(entry.name)), go)
+    local text = tr(lock and 'Roll %s?\n\nOnly the locked bonus stays.' or 'Roll %s?\n\nThe bonuses it has now are lost.', titleCase(entry.name))
+    local fewer, warning = fewerChance(entry, lock), nil
+    if fewer then
+        local has = #entry.bonuses
+        warning = tr('It has %d bonuses and can end up with fewer: %d%% chance.\nNothing guarantees %d again.', has, fewer, has)
+        if lockable(entry) then
+            text = text .. ' ' .. tr('Lock one bonus and it stays with %d.', has)
+        end
+    end
+    Forge.confirm(tr('Roll'), text, go, warning)
 end
 
 -- straight to the end, of the reel or of the needle
