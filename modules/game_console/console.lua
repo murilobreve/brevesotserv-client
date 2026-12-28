@@ -2039,7 +2039,7 @@ end
 
 function onTalk(name, level, mode, message, channelId, creaturePos)
     if mode == MessageModes.GamemasterBroadcast then
-        modules.game_textmessage.displayBroadcastMessage(name .. ': ' .. message)
+        modules.game_textmessage.displayMessage(MessageModes.Warning, name .. ': ' .. message)
         return
     end
 

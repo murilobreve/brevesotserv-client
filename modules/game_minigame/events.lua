@@ -868,6 +868,9 @@ function eventGo()
     end
 end
 
+-- (the colours of their lines beside the chat too: game_textmessage)
+local ACCENTS = { ball = '#7be37b', bomb = '#ffc94d' }
+
 -- an event that opened since the last answer: the bar's notice, with the
 -- button that joins it (the server pushes the answer to every client when
 -- one opens; closed, the window asks only once a minute)
@@ -887,11 +890,11 @@ local function notifyOpened()
             local rookie = player and player:getLevel() < 20 and os.time() - onlineAt < 900
             local can = not rookie and not event.joined and not event.full and (not event.blocked or event.fight)
             if not wasOpen[event.key] and can and not told and not onWarCharacter() and panel and panel.notify then
-                local text = event.opener and L('%s abriu %s! Começa em %s.', event.opener, event.name or '', clock(left(event.left)))
-                    or L('%s abriu! Começa em %s.', event.name or '', clock(left(event.left)))
+                local text = (event.name or '') .. '\n' .. (event.opener and L('%s abriu! Começa em %s.', event.opener, clock(left(event.left)))
+                    or L('Abriu! Começa em %s.', clock(left(event.left))))
                 panel.notify('warroom', text, L('Participar'), function()
                     send('join')
-                end)
+                end, nil, nil, ACCENTS[event.key])
             end
         end
     end
