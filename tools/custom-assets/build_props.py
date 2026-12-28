@@ -168,6 +168,7 @@ def temple_props():
     return [
         {'id': 60560, 'name': 'lapis floor', **floor},
         {'id': 60561, 'name': 'lapis altar', **floor, 'light': (3, 125)},
+        {'id': 60580, 'name': 'lapis floor', **floor, 'file': 'temple/floor-upper', 'pattern': (4, 4)},   # the plain one of the storeys above
         {'id': 60564, 'name': 'marble column', 'ref': 2263, 'file': 'temple/column'},
         {'id': 60565, 'name': 'marble stairs', 'ref': 23857, 'file': 'temple/stairs'},
         {'id': 60566, 'name': 'marble stairs', 'ref': 23858, 'file': 'temple/stairs-top'},
