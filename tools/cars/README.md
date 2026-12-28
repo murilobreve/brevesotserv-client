@@ -8,6 +8,8 @@ row is.
 
 The paintings and `fleet.py` are at full size; `SIZE` in `layers.py` is how big
 the cars come out beside their rider (after a change, `python3 bake.py` for all).
+The boot of a rider hangs outside of a car seen from the front or from behind: the client
+hides it (`CarSkins::seat`), and `python3 legs.py` tells if one still shows, in every car.
 
 To add one:
 

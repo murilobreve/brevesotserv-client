@@ -433,18 +433,22 @@ void Creature::internalDraw(Point dest, const Color& color)
     if (!isHided()) {
         const int animationPhase = getCurrentAnimationPhase();
 
-        const auto& drawPaperdollsBehind = [&] {
-            for (const auto& paperdoll : m_paperdolls)
-                paperdoll->draw(dest, animationPhase, hasDrawableMount(), false, true, color);
-        };
         const bool riding = m_outfit.isCreature() && hasDrawableMount();
+        const auto& skin = riding ? getCarLook() : CarSkins::Look();
+        const auto& drawPaperdollsBehind = [&] {
+            if (m_paperdolls.empty())
+                return;
+            drawSeated(skin, dest, [&] {
+                for (const auto& paperdoll : m_paperdolls)
+                    paperdoll->draw(dest, animationPhase, hasDrawableMount(), false, true, color);
+            });
+        };
         if (!riding)
             drawPaperdollsBehind();
 
         // outfit is a real creature
         if (m_outfit.isCreature()) {
             Point mountDest;
-            const auto& skin = riding ? getCarLook() : CarSkins::Look();
             if (skin) {
                 dest += Point(CarSkins::DROP) * g_drawPool.getScaleFactor();
                 if (!replaceColorShader && hasMountShader())
@@ -504,7 +508,7 @@ void Creature::internalDraw(Point dest, const Color& color)
                 g_drawPool.setShaderProgram(g_shaders.getShaderById(shaderId), true/*, shaderAction*/);
 
                 g_drawPool.bindFrameBuffer(destFB.size());
-                drawCreature(p);
+                drawSeated(skin, p, [&] { drawCreature(p); });
                 g_drawPool.releaseFrameBuffer(destFB);
                 g_drawPool.resetShaderProgram();
             } else {
@@ -528,11 +532,15 @@ void Creature::internalDraw(Point dest, const Color& color)
                     }
                 }
                 if (!seated)
-                    drawCreature(dest);
+                    drawSeated(skin, dest, [&] { drawCreature(dest); });
             }
 
-            for (const auto& paperdoll : m_paperdolls)
-                paperdoll->draw(dest, animationPhase, hasDrawableMount(), true, true, color);
+            if (!m_paperdolls.empty()) {
+                drawSeated(skin, dest, [&] {
+                    for (const auto& paperdoll : m_paperdolls)
+                        paperdoll->draw(dest, animationPhase, hasDrawableMount(), true, true, color);
+                });
+            }
 
             // a mount with two y patterns has a front layer (doors, hood) drawn
             // over the rider, so the rider sits inside it
@@ -1313,6 +1321,34 @@ CarSkins::Look Creature::getCarLook()
     // the wheels turn with the steps
     const int phase = getCurrentAnimationPhase(true);
     return g_carSkins.getLook(m_outfit, m_numPatternX, phase > 0 ? phase % CarSkins::SPINS : 0);
+}
+
+void Creature::drawSeated(const CarSkins::Look& car, const Point& at, const std::function<void()>& draw) const
+{
+    if (!car || car.legsTop < 0) {
+        draw();
+        return;
+    }
+
+    // drawn twice, each time only what is in one of two parts of the screen: over his legs, and
+    // from there down only as far as the car's side
+    static constexpr int WIDE = 1 << 14;
+    const float scale = g_drawPool.getScaleFactor();
+    const Point canvas = at - (Thing::getDisplacement() + Point(g_gameConfig.getSpriteSize() + CarSkins::RIDER)) * scale;
+    const int top = std::max<int>(canvas.y + static_cast<int>(std::lround(car.legsTop * scale)), 0);
+    const int end = std::max<int>(canvas.x + static_cast<int>(std::lround(car.legsEnd * scale)), 0);
+
+    const Rect before = g_drawPool.getClipRect();
+    const auto& drawIn = [&](const Rect& part) {
+        const Rect seen = before.isValid() ? part.intersection(before) : part;
+        if (part.isEmpty() || seen.isEmpty())
+            return;
+        g_drawPool.setClipRect(seen);
+        draw();
+    };
+    drawIn(Rect(0, 0, WIDE, top));
+    drawIn(Rect(0, top, end, WIDE));
+    g_drawPool.setClipRect(before);
 }
 
 void Creature::drawCar(const Point& dest, const TexturePtr& texture, const Color& color) const
