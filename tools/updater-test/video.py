@@ -62,11 +62,11 @@ def scenario(name, way, chain=1, resize=False, limit=60, shot=None, act=None):
     for l in logs()[:14]: print('     ', l)
     kill(); return good
 if '--real' not in sys.argv:
-    scenario('1 the card is lost once, noticed at the next frame', 'swap:12', shot='1-aviso')
-    scenario('2 lost each time: three new games, then the message', 'swap:12', chain=4, shot='2-limite')
-    scenario('3 noticed only when the window changes size', 'draw:10', resize=True)
-    scenario('4 the scripts never answer again', 'hang:12')
-    scenario('5 a crash on the way', 'crash:12')
+    scenario('1 the card is lost once, noticed at the next frame', 'swap:8', shot='1-aviso')
+    scenario('2 lost each time: three new games, then the message', 'swap:8', chain=4, shot='2-limite')
+    scenario('3 a context lost while the frames say nothing', 'draw:12')
+    scenario('4 the scripts never answer again', 'hang:8')
+    scenario('5 a crash on the way', 'crash:8')
 else:
     def tdr():
         for c in (['dxcap', '-forcetdr'],):
