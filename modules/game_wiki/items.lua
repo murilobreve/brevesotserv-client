@@ -172,6 +172,8 @@ local function sourcesText(row)
     return table.concat(parts, ', ')
 end
 
+WikiItems.sourcesOf = sourcesText
+
 local function fillList(box, page)
     local filter = filterOf(page)
     box.rows:destroyChildren()
@@ -556,22 +558,10 @@ end
 
 -- ---------------------------------------------------------------- search box
 
--- items whose name has the text: { { name, page id }, ... }
+-- the rows of the list for a text (search.lua)
 function WikiItems.search(text, limit)
     askList()
-    local found = {}
-    if not list or #text < 2 then
-        return found
-    end
-    for _, row in ipairs(list) do
-        if row.words:find(text, 1, true) then
-            table.insert(found, { row.name, 'i:' .. row.id })
-            if #found >= limit then
-                break
-            end
-        end
-    end
-    return found
+    return list and WikiSearch.names(list, text, limit) or {}
 end
 
 -- ---------------------------------------------------------------- server
