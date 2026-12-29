@@ -42,6 +42,7 @@ local LINES = {
     ['Reduces your character\'s chance to lose any items as well as the amount of your character\'s experience and skill loss upon death:'] = 'Ao morrer, você perde menos XP e menos skill, e tem menos chance de perder itens:',
     ['characters with a red or black skull will always lose all equipment upon death'] = 'quem tem caveira vermelha ou preta sempre perde todo o equipamento ao morrer',
     ['can only be used for hirelings of the purchasing character'] = 'só serve nos hirelings de quem comprou',
+    ['bought once, all your hirelings can wear the dress'] = 'uma compra só: todos os seus hirelings podem usar a roupa',
     ['the purchased dress can be used by all hirelings, however, how many hirelings can wear this outfit at the same time depends on the number of dresses you own'] = 'serve em todos os seus hirelings, um de cada vez por roupa comprada',
     ['number that can be purchased depends on the amount of hirelings you own'] = 'a quantidade depende de quantos hirelings você tem',
     ['Use it to train your magic level on an exercise dummy!'] = 'Treina o seu magic level num exercise dummy!',
