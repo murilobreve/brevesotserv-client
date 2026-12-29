@@ -117,6 +117,9 @@ local function onSpaceUp()
     end
 end
 
+-- (he turns with Ctrl and runs with Shift: the key is the same with them)
+local SPACES = { 'Space', 'Ctrl+Space', 'Shift+Space' }
+
 local function bind(on)
     if on == bound then
         return
@@ -128,21 +131,25 @@ local function bind(on)
     local console = modules.game_console
     local input = console and console.consoleTextEdit
     if on then
-        g_keyboard.bindKeyDown('Space', onSpace)
-        g_keyboard.bindKeyUp('Space', onSpaceUp)
-        if input then
-            g_keyboard.bindKeyDown('Space', onSpace, input)
-            g_keyboard.bindKeyUp('Space', onSpaceUp, input)
-            boundChat = input
+        for _, key in ipairs(SPACES) do
+            g_keyboard.bindKeyDown(key, onSpace)
+            g_keyboard.bindKeyUp(key, onSpaceUp)
+            if input then
+                g_keyboard.bindKeyDown(key, onSpace, input)
+                g_keyboard.bindKeyUp(key, onSpaceUp, input)
+                boundChat = input
+            end
         end
     else
-        g_keyboard.unbindKeyDown('Space', onSpace)
-        g_keyboard.unbindKeyUp('Space', onSpaceUp)
-        if boundChat then
-            g_keyboard.unbindKeyDown('Space', onSpace, boundChat)
-            g_keyboard.unbindKeyUp('Space', onSpaceUp, boundChat)
-            boundChat = nil
+        for _, key in ipairs(SPACES) do
+            g_keyboard.unbindKeyDown(key, onSpace)
+            g_keyboard.unbindKeyUp(key, onSpaceUp)
+            if boundChat then
+                g_keyboard.unbindKeyDown(key, onSpace, boundChat)
+                g_keyboard.unbindKeyUp(key, onSpaceUp, boundChat)
+            end
         end
+        boundChat = nil
     end
 end
 

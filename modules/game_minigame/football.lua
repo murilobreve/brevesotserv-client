@@ -36,6 +36,7 @@ local frameEvent, lastFrame
 local downAt -- Space went down
 local pressedAt -- Space went down with the ball at his feet
 local charge
+local downBar, downSince, downFor -- on the ground: the bar that empties
 local marked -- the creature's id that gets the ball (`~m`)
 local markWidget, markOn
 local aimWidget, aimOn
@@ -93,6 +94,7 @@ end
 
 -- the ball's widgets on `thing` (a creature or a tile); made again when the
 -- map let go of them
+local FLAME = { '#ffe25a', '#ffb52e', '#ff8a1e', '#ff5a14', '#d8380c' } -- the trail, from the ball back
 local function hang(thing, name)
     if ballOn == name and alive(ballWidget) and ballWidget:getParent() and alive(shadowWidget) then
         return true
@@ -110,11 +112,11 @@ local function hang(thing, name)
     end
     shadowWidget = make('FootBall', '/game_minigame/images/shadow')
     if ball.fire then
-        for index = 1, 4 do
-            local ghost = make('FootBall', BALL)
+        for index, color in ipairs(FLAME) do
+            local ghost = make('FootBall', '/game_minigame/images/glow')
             if ghost then
-                ghost:setImageColor('#ff7a20')
-                ghost:setOpacity(0.5 - index * 0.1)
+                ghost:setImageColor(color)
+                ghost:setOpacity(1 - index * 0.13)
                 ghosts[index] = ghost
             end
         end
@@ -157,11 +159,10 @@ local function drawBall(x, y, up)
     picture(ballWidget)
     if #ghosts > 0 then
         table.insert(trail, 1, { x, y - up * tile * 0.8 })
-        trail[14] = nil
+        trail[12] = nil
         for index, ghost in ipairs(ghosts) do
-            local at = trail[index * 3] or trail[#trail]
-            drawAt(ghost, at[1], at[2], math.floor(size * (1 - index * 0.1)))
-            picture(ghost)
+            local at = trail[index * 2] or trail[#trail]
+            drawAt(ghost, at[1], at[2], math.floor(size * (1.35 - index * 0.17)))
         end
     end
 end
@@ -206,6 +207,16 @@ local function drawMark(now)
     modules.game_interface.moveOnMap(markWidget, 6 * unit - wide / 2, 25 * unit - wide * 17 / 52)
 end
 
+-- with this load the ball dies before the line (the aim and the bar are grey)
+local function tooFar(foot, player, part)
+    local reach, me = foot.reach, player and player:getPosition()
+    if not reach or not me then
+        return false
+    end
+    local goes = reach[1] + reach[2] * math.min(1, part) + (part >= foot.perfect and part <= foot.wide and reach[3] or 0)
+    return math.abs(foot.x + foot.goal[1] - me.x) > goes
+end
+
 -- where the shot goes while Space loads it: up, down or the middle of the
 -- goal, by where he looks (20_football.lua, shoot)
 local function drawAim(now)
@@ -237,9 +248,11 @@ local function drawAim(now)
     end
     local tile = tileSize()
     local part = (now - pressedAt) / foot.full
-    aimWidget:setImageColor(part > foot.wide and '#f75f5f' or (part >= foot.perfect and '#ffffff' or '#ffd93b'))
+    aimWidget:setImageColor(tooFar(foot, player, part) and '#808080' or part > foot.wide and '#f75f5f' or (part >= foot.perfect and '#ffffff' or '#ffd93b'))
     drawAt(aimWidget, tile * 0.5, (foot.y + row - pos.y + 0.5) * tile, math.floor(tile * 0.9))
 end
+
+local onSpaceUp
 
 local function frame()
     local now = g_clock.millis()
@@ -252,7 +265,20 @@ local function frame()
         local part = math.min(1.05, (now - pressedAt) / foot.full)
         charge:setVisible(now - pressedAt > foot.tap)
         charge.fill:setWidth(math.floor(math.min(1, part) * 72))
-        charge.fill:setBackgroundColor(part > foot.wide and '#f75f5f' or (part >= foot.perfect and '#ffffff' or '#60f860'))
+        charge.fill:setBackgroundColor(tooFar(foot, g_game.getLocalPlayer(), part) and '#a0a0a0' or (part > foot.wide and '#f75f5f' or (part >= foot.perfect and '#ffffff' or '#60f860')))
+    end
+    -- held to the end: it goes by itself (the server counts the same)
+    if downAt and pressedAt and data and data.foot and now - pressedAt >= (data.foot.longest or 1300) then
+        onSpaceUp()
+    end
+    if downBar then
+        local left = 1 - (now - downSince) / downFor
+        if left <= 0 or not alive(downBar) then
+            kill(downBar)
+            downBar = nil
+        else
+            downBar.fill:setWidth(math.floor(left * 72))
+        end
     end
     if not ball then
         return
@@ -282,7 +308,30 @@ local function frame()
             touch = math.sin(now / 260) * 1.6
             spin = spin + math.cos(now / 260) * passed / 2600
         end
-        drawBall((feet[1] + run[1] * touch) * unit, (feet[2] + run[2] * touch * 0.8) * unit, 0)
+        -- kicked and the server has not answered yet: it is on its way already
+        if ball.kicked then
+            local gone = now - ball.kicked
+            if gone < 450 then
+                touch = 6 + 10 * math.min(1, gone / 70)
+                spin = spin + passed / 120
+            else
+                ball.kicked = nil
+            end
+        end
+        local x, y = (feet[1] + run[1] * touch) * unit, (feet[2] + run[2] * touch * 0.8) * unit
+        -- it has just come: it slides to his foot from where it was
+        local from = ball.glide
+        if from then
+            local part = (now - ball.since) / 120
+            if part >= 1 then
+                ball.glide = nil
+            else
+                local at = creature:getPosition()
+                x = x * part + (from[1] - at.x + 0.5) * tile * (1 - part)
+                y = y * part + (from[2] - at.y + 0.62) * tile * (1 - part)
+            end
+        end
+        drawBall(x, y, 0)
         return
     end
     -- on the ground or in the air: from the tile it started at
@@ -305,6 +354,20 @@ local function frame()
         elseif part < 0.9 then
             up = ball.up * 0.12 * math.sin(math.pi * (part - 0.8) / 0.1)
         end
+    elseif ball.mode == 'net' then
+        -- past the line: the net takes it, it drops and is gone
+        local gone = now - ball.since
+        if gone > 1200 then
+            ball = nil
+            dropBall()
+            return
+        end
+        local part = math.min(1, gone / 160)
+        x = ball.x + ball.vx * (1 - (1 - part) ^ 2)
+        y = ball.y + ball.vy * (1 - (1 - part) ^ 2)
+        up = ball.up * (1 - math.min(1, gone / 260) ^ 2)
+        spin = spin + passed / 330 * (1 - part)
+        ball.px, ball.py = x, y
     else
         spin = spin + math.cos(now / 420) * passed / 4000
         x = x + math.sin(now / 420) * 0.02
@@ -337,6 +400,9 @@ end
 local serial = 0
 local function setBall(new)
     serial = serial + 1
+    if new and new.mode == 'held' and ball and ball.mode ~= 'held' and ball.mode ~= 'net' then
+        new.glide, new.since = { ball.px or ball.x, ball.py or ball.y }, g_clock.millis()
+    end
     if new then
         new.serial = serial
         trail = {}
@@ -384,6 +450,10 @@ local function onSpaceDown()
     if downAt or not data or not data.foot then
         return
     end
+    -- (kicked a moment ago: the ball at his feet has gone already)
+    if mine() and ball.kicked then
+        return
+    end
     downAt = g_clock.millis()
     send('ball')
     startCharge()
@@ -391,12 +461,61 @@ end
 
 -- (always told: the server may have seen the ball at his feet when this
 -- client did not yet)
-local function onSpaceUp()
+onSpaceUp = function()
     if downAt then
-        send('ball:' .. (g_clock.millis() - (pressedAt or downAt)))
+        local held = g_clock.millis() - (pressedAt or downAt)
+        send('ball:' .. held)
         downAt = nil
+        -- heard and seen at once, not when the server answers
+        local foot = data and data.foot
+        if pressedAt and foot and mine() and (held >= foot.tap or marked or foot.pens) then
+            MythosSound.play((held >= foot.tap or foot.pens) and 'shot' or 'pass', 0.9)
+            ball.kicked = g_clock.millis()
+        end
     end
     endCharge()
+end
+
+-- down for so long: he sees when he can run and press again
+local function lieDown(ms)
+    endCharge()
+    kill(downBar)
+    downBar = nil
+    local player = g_game.getLocalPlayer()
+    if not player or not ms or ms < 100 then
+        return
+    end
+    downBar = g_ui.createWidget('FootCharge')
+    downBar.sweet:setVisible(false)
+    downBar.fill:setBackgroundColor('#c0c0c0')
+    modules.game_interface.moveOnMap(downBar, -38, -34)
+    player:attachWidget(downBar)
+    if not downBar:getParent() then
+        kill(downBar)
+        downBar = nil
+        return
+    end
+    downSince, downFor = g_clock.millis(), ms
+    startFrames()
+end
+
+-- a slide with no breath left: the three bars blink, the key is not dead
+local function noBreath()
+    local me = boxes.me
+    if not alive(me) then
+        return
+    end
+    MythosSound.play('drop', 0.5)
+    for index = 1, 3 do
+        me.breath:getChildById('pip' .. index):setBackgroundColor('#f75f5f')
+    end
+    scheduleEvent(function()
+        if alive(me) and data and data.foot then
+            for index = 1, 3 do
+                me.breath:getChildById('pip' .. index):setBackgroundColor(index <= (data.foot.stamina or 0) and '#60f860' or '#303030')
+            end
+        end
+    end, 300)
 end
 
 -- ------------------------------------------------------------ the choice
@@ -571,7 +690,7 @@ local function drawRadar(text)
             x, y = held and held.x, held and held.y
         end
         if x then
-            dot(x - foot.x, y - foot.y, '#ffffff', 4)
+            dot(x - foot.x, y - foot.y, '#ffffff', 6)
         end
     end
     for index = count + 1, #dots do
@@ -601,7 +720,7 @@ local function drawMatch()
         boxes.line = g_ui.createWidget('FootLine', panel)
     end
     if alive(boxes.line) then
-        boxes.line:setVisible(line ~= nil)
+        boxes.line:setVisible(line ~= nil and not alive(boxes.goal))
         boxes.line:setText(line and (data.lines[2] and line .. '  ' .. data.lines[2] or line) or '')
     end
     local me = boxes.me
@@ -652,11 +771,15 @@ end
 
 local function goalBanner(tint, who)
     local panel = mapPanel()
-    if not panel then
+    if not panel or not data then
         return
     end
     shout(who, tint, 2300)
-    boxes.shout:setMarginTop(186)
+    boxes.shout:setMarginTop(122)
+    boxes.shout:setBackgroundColor('#000000a0')
+    if alive(boxes.line) then
+        boxes.line:setVisible(false)
+    end
     kill(boxes.goal)
     local picture_ = g_ui.createWidget('FootGoal', panel)
     boxes.goal = picture_
@@ -667,10 +790,16 @@ local function goalBanner(tint, who)
         if not alive(picture_) or at > 2300 then
             removeEvent(event)
             kill(picture_)
+            if boxes.goal == picture_ then
+                boxes.goal = nil
+            end
+            if alive(boxes.line) and boxes.line:getText() ~= '' then
+                boxes.line:setVisible(true)
+            end
             return
         end
         local scale = at < 160 and 0.3 + 0.95 * at / 160 or (at < 260 and 1.25 - 0.25 * (at - 160) / 100 or 1 + 0.04 * math.sin(at / 60))
-        picture_:setSize({ width = math.floor(390 * scale), height = math.floor(107 * scale) })
+        picture_:setSize({ width = math.floor(292 * scale), height = math.floor(80 * scale) })
     end, 16)
 end
 
@@ -719,6 +848,8 @@ function Football.close()
     end
     data, downAt, marked = nil, nil, nil
     endCharge()
+    kill(downBar)
+    downBar = nil
     dropMark()
     dropAim()
     setBall(nil)
@@ -737,6 +868,27 @@ function Football.close()
     cursorPhase = nil
     clearMap(false)
     holdSpace('football', nil)
+end
+
+-- the ball is out of play: in the goal's mouth the net takes it
+local function ballGone(scored)
+    local foot = data and data.foot
+    if not scored and ball and ball.mode == 'net' then
+        return -- (it goes by itself)
+    end
+    if scored and ball and ball.mode == 'path' and foot and foot.goal and ball.px then
+        local row = ball.py - foot.y
+        local right = ball.vx > 0
+        local line = foot.x + (right and foot.w - 1 or 0)
+        if row > foot.goal[2] - 1 and row < foot.goal[3] + 1 and math.abs(ball.px - line) < 2.5 then
+            local depth = line + (right and 1.3 or -1.3)
+            local low, high = foot.y + foot.goal[2] - 0.2, foot.y + foot.goal[3] + 0.2
+            local y = math.max(low, math.min(high, ball.py))
+            setBall({ mode = 'net', x = ball.px, y = y, vx = depth - ball.px, vy = 0, up = 0.35, from = ball.from, since = g_clock.millis() })
+            return
+        end
+    end
+    setBall(nil)
 end
 
 ---A line of the server's that begins with "~" (20_football.lua, say()).
@@ -764,10 +916,17 @@ function Football.line(text)
             setBall({ mode = 'path', x = n[1], y = n[2], vx = n[3], vy = n[4], keep = n[5], up = n[6], fire = n[7] == 1, since = g_clock.millis() })
         end
     elseif kind == 'n' then
-        setBall(nil)
+        ballGone(rest == '1')
+    elseif kind == 'k' then
+        lieDown(tonumber(rest))
+    elseif kind == 'e' then
+        noBreath()
     elseif kind == 'g' then
         local tint, who = rest:match('^%d,(#%x+),(.*)$')
-        goalBanner(tint, who or '')
+        -- (after the net: first the ball goes in, then the word)
+        scheduleEvent(function()
+            goalBanner(tint, who or '')
+        end, 350)
     elseif kind == 't' then
         shout(rest)
     elseif kind == 'r' then

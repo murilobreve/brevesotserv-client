@@ -1,5 +1,5 @@
 """The football event's marks, white so the client can tint them: mark.png, the ring round the feet of who gets the
-ball, and aim.png, where a shot goes (modules/game_minigame/images; football.lua, drawMark and drawAim)."""
+ball, aim.png, where a shot goes, and glow.png, the trail of a ball on fire (modules/game_minigame/images; football.lua, drawMark and drawAim)."""
 import os
 
 from PIL import Image, ImageDraw
@@ -28,3 +28,10 @@ for grow, colour in ((1, INK), (0, WHITE)):
     for (x1, y1), (x2, y2) in (((14.5, 0), (17.5, 9)), ((14.5, 23), (17.5, 32)), ((0, 14.5), (9, 17.5)), ((23, 14.5), (32, 17.5))):
         draw.rectangle([(x1 - grow) * K, (y1 - grow) * K, (x2 + grow) * K, (y2 + grow) * K], fill=colour)
 save(aim, "aim.png")
+
+glow = Image.new("RGBA", (32, 32), (255, 255, 255, 0))
+for y in range(32):
+    for x in range(32):
+        far = min(1, ((x - 15.5) ** 2 + (y - 15.5) ** 2) ** 0.5 / 15)
+        glow.putpixel((x, y), (255, 255, 255, int(255 * (1 - far * far) ** 1.5)))
+glow.save(os.path.join(OUT, "glow.png"), optimize=True)
