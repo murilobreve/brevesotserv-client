@@ -212,7 +212,8 @@ EFFECTS = [
 def temple_props():
     """Ventera's temple in marble and lapis (the owner, 2026-12-28: "um templo com sprites novos"): 60560 its floor and 60561 the same under
     who arrives, 60562, 60563 and 60574-60579 the building itself, an item a floor from the ground (7) to the highest there is (0): a gothic
-    cathedral after Cologne's, in blue ("tipo uma de Colonia, so que mais azul"; "na maior altura possivel"). An item covers the whole
+    cathedral after Cologne's ("na maior altura possivel"), in pale stone with coloured windows since 2026-12-29 (sheets temple/cathedral-*.png
+    painted by the owner's other tool over the same outline; the grey and blue ones are in the history). An item covers the whole
     footprint, a 64x64 picture a tile (`cells`), each pixel on the tile where what it shows stands. The building is a volume drawn by formula
     in the game's projection (what is z high shows z to the left and z up). The rest: 60564 a column, 60565-60566 the stair and its upper end,
     60567 the way down, 60568-60569 the angels, 60570-60571 the braziers, 60572-60573 the crystal of the middle and its tip"""
