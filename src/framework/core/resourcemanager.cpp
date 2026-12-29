@@ -1145,10 +1145,53 @@ bool ResourceManager::installDownloadedFileInWorkDir(const std::string& path, st
         return false;
     }
 
-    // drop the old copy now; one still in use (the running .exe) stays
-    // until cleanupOldFilesInWorkDir() on the next start
-    if (!aside.empty())
+    // drop the old copy now; the program's stays until
+    // cleanupOldFilesInWorkDir() on the next start: it comes back
+    // (restoreOldFile) when an antivirus takes the new one away
+    if (!aside.empty() && target.extension() != ".exe")
         std::filesystem::remove(aside, ec);
+    return true;
+}
+
+bool ResourceManager::restoreOldFile(const std::string& fullPath)
+{
+    std::error_code ec;
+    const auto target = utf8Path(fullPath);
+    const auto prefix = pathToUtf8(target.filename()) + ".old";
+    std::filesystem::path old;
+    std::filesystem::file_time_type newest;
+    for (auto it = std::filesystem::directory_iterator(target.parent_path(), ec);
+         !ec && it != std::filesystem::directory_iterator(); it.increment(ec)) {
+        const auto name = pathToUtf8(it->path().filename());
+        if (!name.starts_with(prefix) || name.find_first_not_of("0123456789", prefix.size()) != std::string::npos)
+            continue;
+        std::error_code timeEc;
+        const auto time = std::filesystem::last_write_time(it->path(), timeEc);
+        if (old.empty() || (!timeEc && time > newest)) {
+            old = it->path();
+            newest = time;
+        }
+    }
+    if (old.empty())
+        return false;
+
+    // the new one may still be there, only refused: out of the way
+    std::filesystem::remove(target, ec);
+    if (std::filesystem::exists(target, ec)) {
+        auto refused = target;
+        refused += ".part";
+        std::filesystem::rename(target, refused, ec);
+    }
+    std::filesystem::rename(old, target, ec);
+    return !ec;
+}
+
+bool ResourceManager::restoreOldFileInWorkDir(std::string path)
+{
+    const auto relativePath = safeRelativePath(std::move(path));
+    if (relativePath.empty() || !restoreOldFile(pathToUtf8(workDirPath(relativePath))))
+        return false;
+    g_logger.info("put the old '{}' back", pathToUtf8(relativePath));
     return true;
 }
 
