@@ -203,7 +203,7 @@ def shop(cloth, emblem):
     s.fill(west + 1, east - 1, north, south, wall, crown, masonry('y', STONE * 1.42), lambda x, y, z: z < height(y) - 1)
     s.fill(west - 3, east + 3, north - 2, south + 5, wall - 2, crown + 1, roof, lambda x, y, z: (z <= height(y)) & (z > height(y) - 3.2), flat=True)
     s.fill(west - 3, east + 3, ridge - 1, ridge + 2, crown, crown + 2, lambda x, y, z: lighten(GOLD, np.where(x % 9 == 0, .7, 1.)))
-    s.fill(east + 2, east + 4, north - 2, south + 5, wall - 3, crown + 1, GOLD * .9, lambda x, y, z: (z <= height(y) + 1) & (z > height(y) - 2.5))
+    s.fill(east + 2, east + 4, north - 2, south + 5, wall - 3, crown + 1, GOLD * .86, lambda x, y, z: (z <= height(y) + 1) & (z > height(y) - 2.5), flat=True)
     s.fill(west - 3, east + 3, south + 4, south + 6, wall - 3, wall - 1, GOLD * .86)
     # a little window in the east end
     s.fill(east, east + 1, 24, 35, 12, 28, lambda x, y, z: glow(y, z, 29, 18, 11), lambda x, y, z: (np.abs(y - 29) <= 5) & ((z < 22) | (np.hypot(y - 29, z - 22) <= 5.3)), flat=True)
@@ -214,10 +214,10 @@ def shop(cloth, emblem):
     front = lambda x, y, z: z <= peak - np.abs(x - middle) * (peak - wall) / half
     s.fill(middle - half + 3, middle + half - 2, ridge + 2, face, wall - 4, peak, masonry('x'), lambda x, y, z: front(x, y, z + 3))
     s.fill(middle - half - 2, middle + half + 3, ridge, face + 2, wall - 3, peak + 3, lambda x, y, z: slates(y, (np.abs(x - middle) * 1.7).astype(int) + 60, np.where(x < middle, 1.24, 1.02)), lambda x, y, z: front(x, y, z - 2) & ~front(x, y, z + 1.5), flat=True)
-    s.fill(middle - half - 2, middle + half + 3, face + 1, face + 4, wall - 3, peak + 4, lambda x, y, z: lighten(GOLD, np.where(x < middle, 1.12, .86)), lambda x, y, z: front(x, y, z - 3) & ~front(x, y, z + .8), flat=True)
+    s.fill(middle - half - 2, middle + half + 3, face + 1, face + 3, wall - 3, peak + 4, lambda x, y, z: lighten(GOLD, np.where(x < middle, 1.12, .86)), lambda x, y, z: front(x, y, z - 3) & ~front(x, y, z + .8), flat=True)
     s.fill(middle - 1, middle + 2, face, face + 4, peak + 1, peak + 9, GOLD * 1.1, lambda x, y, z: (np.abs(x - middle) + np.abs(z - peak - 5) * .5 <= 2.2))
-    emblem(s, middle, face, wall + 8, 9)
-    for x in (middle - 21, middle + 18):   # what the gable stands on
+    emblem(s, middle, face, wall + 8, 8)
+    for x in (middle - 26, middle + 22):   # what the gable stands on
         s.fill(x, x + 4, south, face, 0, wall - 3, lambda x, y, z: lighten(STONE, np.where(z % 8 == 0, .62, 1.)))
         s.fill(x - 1, x + 5, south, face + 1, wall - 7, wall - 3, STONE * 1.15)
         s.fill(x - 1, x + 5, south, face + 1, 0, 4, DARK * 1.2)
@@ -228,7 +228,7 @@ def shop(cloth, emblem):
         return np.where(jar[..., None], tint, glow(x, z, middle, 12, 24) * .86)
     door = lambda x, y, z: (np.abs(x - middle) <= 12) & ((z <= 18) | (np.hypot(x - middle, z - 18) <= 12.3))
     s.fill(middle - 15, middle + 16, south - 1, south + 2, 0, 35, lambda x, y, z: np.where((np.maximum(np.where(z <= 18, np.abs(x - middle), np.hypot(x - middle, z - 18)), 0) <= 13.3)[..., None], GOLD, STONE * 1.4), lambda x, y, z: (np.abs(x - middle) <= 15) & ((z <= 18) | (np.hypot(x - middle, z - 18) <= 15.5)))
-    deep = 11
+    deep = 5
     s.carve(middle - 12, middle + 13, south - deep, south + 2, 1, 31, door)
     s.fill(middle - 12, middle + 13, south - deep - 1, south - deep, 0, 31, room, door, flat=True)
     s.fill(middle - 12, middle + 13, south - deep, south - deep + 2, 0, 31, WOOD * .7, lambda x, y, z: door(x, y, z) & ((z == 11) | (z == 20)), flat=True)
@@ -319,8 +319,8 @@ def split(picture, owner, columns=5, rows=4):
 # what each one has for sale on the counter: official item, x and y of its foot, height of what it stands on
 TOP = 18
 WARES = {
-    'gersao': [(2472, 30, 82, 0), (2523, 130, 82, 0), (3377, 22, 114, TOP), (268, 41, 106, TOP), (266, 50, 111, TOP), (268, 59, 106, TOP), (2853, 100, 109, TOP), (9058, 112, 115, TOP), (3041, 121, 110, TOP), (2869, 137, 115, TOP)],
-    'archery': [(2472, 30, 82, 0), (11089, 118, 82, 0), (35562, 20, 115, TOP), (3447, 37, 114, TOP), (763, 45, 114, TOP), (774, 53, 114, TOP), (3350, 106, 116, TOP), (3349, 136, 115, TOP)],
+    'gersao': [(2472, 30, 82, 0), (3377, 22, 114, TOP), (268, 41, 106, TOP), (266, 50, 111, TOP), (268, 59, 106, TOP), (2853, 92, 109, TOP), (9058, 110, 115, TOP), (2869, 130, 115, TOP)],
+    'archery': [(2472, 30, 82, 0), (35562, 20, 115, TOP), (3447, 37, 114, TOP), (763, 45, 114, TOP), (774, 53, 114, TOP), (3350, 98, 116, TOP), (3349, 128, 115, TOP)],
 }
 
 
