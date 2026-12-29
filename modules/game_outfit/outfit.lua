@@ -1622,6 +1622,20 @@ function showOutfits()
     filterList()
 end
 
+-- the ones he can ride first, the locked ones after them, each group in the
+-- order of the server
+local function mineFirst(list, stateIndex)
+    local mine, locked = {}, {}
+    for _, entry in ipairs(list) do
+        local state = entry[stateIndex]
+        table.insert((not state or state == statesOutft.available) and mine or locked, entry)
+    end
+    for _, entry in ipairs(locked) do
+        table.insert(mine, entry)
+    end
+    return mine
+end
+
 function showMounts()
     requestAddons(nil)
     window.presetsList:hide()
@@ -1639,7 +1653,7 @@ function showMounts()
     button.state = 0
     focused = 0
 
-    for _, mountData in ipairs(ServerData.mounts) do
+    for _, mountData in ipairs(mineFirst(ServerData.mounts, SHOP_KINDS.mount.stateIndex)) do
         local button = g_ui.createWidget("SelectionButton", window.selectionList)
         button:setId(mountData[1])
 
