@@ -10,6 +10,7 @@ lock = threading.Lock(); st = {}
 def reset(): st.update(n=0, now=0, max=0, first=None, last=None, faults=collections.Counter(), maxafter=0)
 reset()
 class H(http.server.BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
     def send(self, code, b, length=None):
         self.send_response(code); self.send_header('Content-Length', str(len(b) if length is None else length)); self.send_header('Connection', 'close'); self.end_headers(); self.wfile.write(b)
