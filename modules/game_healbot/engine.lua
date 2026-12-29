@@ -707,18 +707,12 @@ local function pickAttack(player, cfg, hp, mp, t)
     end
     -- A rune is ready again as soon as the attack turn is (2 s both): asked
     -- first every time it took them all, and with enough spells it never went.
-    -- So the player picks (caster.order): 'runes', a rune every time one fits;
-    -- 'turns', a rune, a spell, a rune; 'spells', a rune only after
-    -- SPELLS_IN_ROW of them. Whatever goes first, the other fills its place
+    -- They take turns: runes first is a rune, a spell, a rune; spells first
+    -- gives a rune the turn after SPELLS_IN_ROW of them
     if t - turnAt > TURN_FORGOTTEN then
         runeLast, spellRow = false, 0
     end
-    local runeTurn = spellRow >= SPELLS_IN_ROW
-    if caster.order == 'runes' then
-        runeTurn = true
-    elseif caster.order == 'turns' then
-        runeTurn = not runeLast
-    end
+    local runeTurn = caster.runesFirst and not runeLast or not caster.runesFirst and spellRow >= SPELLS_IN_ROW
     local rune = runeTurn and castRunes(player, preset, target, here, there, t)
     local spell = not rune and castSpells(player, preset, target, here, there, mp, t)
     rune = rune or not spell and not runeTurn and castRunes(player, preset, target, here, there, t)

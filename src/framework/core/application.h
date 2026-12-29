@@ -72,7 +72,6 @@ public:
     std::string getBuildCommit();
     std::string getOs();
     std::string getStartupOptions() { return m_startupOptions; }
-    const std::vector<std::string>& getStartupArgs() { return m_startupArgs; }
 
 protected:
     void registerLuaFunctions();

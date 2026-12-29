@@ -51,7 +51,6 @@
 #include "resourcemanager.h"
 #include "framework/platform/crashhandler.h"
 #include "framework/platform/platform.h"
-#include "framework/platform/win32videoloss.h"
 #include "framework/proxy/proxy.h"
 
 #ifdef FRAMEWORK_NET
@@ -171,12 +170,6 @@ void Application::terminate()
     m_terminated = true;
 
 #ifndef __EMSCRIPTEN__
-#ifdef WIN32
-    if (VideoLoss::isLost()) {
-        m_restartPending = false;
-        VideoLoss::finish();
-    }
-#endif
     // restart(): every file is written and closed by now
     if (m_restartPending) {
         m_restartPending = false;

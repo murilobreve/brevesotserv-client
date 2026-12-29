@@ -2101,8 +2101,8 @@ WIKI_FAQ = {
         { q = 'Como tiro um item do auto loot?', a = 'Segure Ctrl, clique no item e escolha "Tirar da lista de loot". Ou desmarque Pegar em Menu Mythos, Bot, Loot, "Escolher o que pegar".',
             qe = 'How do I remove an item from the auto loot?', ae = 'Hold Ctrl, click the item and pick "Remove from loot list". Or untick Take in Mythos Menu, Bot, Loot, "Choose what to loot".',
             k = 'parar de pegar retirar corda lixo ignorar skip', to = { 'autoloot' } },
-        { q = 'O bot usa runa e magia juntas?', a = 'Sim, mas uma de cada vez, porque dividem a mesma recarga de ataque. Em Bot, Auto cast, Ordem, você escolhe: magias primeiro, revezar (uma runa, uma magia, uma runa) ou runas primeiro.',
-            qe = 'Does the bot use runes and spells together?', ae = 'Yes, but one at a time, because they share the same attack cooldown. In Bot, Auto cast, Order, you choose: spells first, take turns (a rune, a spell, a rune) or runes first.',
+        { q = 'O bot usa runa e magia juntas?', a = 'Elas se revezam, porque dividem a mesma recarga de ataque: uma runa, uma magia, uma runa. Em Bot, Auto cast, "Runas antes das magias" muda a ordem.',
+            qe = 'Does the bot use runes and spells together?', ae = 'They take turns, because they share the same attack cooldown: a rune, a spell, a rune. In Bot, Auto cast, "Runes before spells" changes the order.',
             k = 'sd avalanche gfb alterna revezar so nao solta exori' },
     } },
     { id = 'e3', area = 'Controles e bot', areaEn = 'Controls and bot', t = 'Chat e mensagens', te = 'Chat and messages', items = {
