@@ -657,16 +657,22 @@ CasterPage < UIWidget
       text-offset: 20 1
       !text: tr('Wait with a stranger on screen')
 
-    QtCheckBox
-      id: runesFirst
+    // spells or runes first, or in turns
+    HealBotWord
+      id: orderLabel
       anchors.verticalCenter: noPlayers.verticalCenter
       anchors.left: parent.horizontalCenter
-      margin-left: 14
-      width: 280
-      font: verdana-11px-antialised
-      color: #c0c0c0
-      text-offset: 20 1
-      !text: tr('Runes before the spells')
+      margin-left: 16
+      !text: tr('Order')
+
+    MythosComboBox
+      id: order
+      anchors.verticalCenter: noPlayers.verticalCenter
+      anchors.left: orderLabel.right
+      margin-left: 8
+      width: 150
+      text-align: left
+      text-offset: 6 1
 
     QtCheckBox
       id: autoAttack

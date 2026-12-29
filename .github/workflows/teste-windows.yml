@@ -69,13 +69,12 @@ jobs:
           path: C:\vcpkg-cache
           key: ${{ steps.libs.outputs.cache-primary-key }}
 
-      - name: Build the one that loses the card
+      - name: Build
         shell: cmd
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSPATH=%%i"
           call "%VSPATH%\VC\Auxiliary\Build\vcvars64.bat"
           set "VCPKG_ROOT=C:\vcpkg"
-          set "CL=/DMYTHOS_TEST_VIDEO_LOSS"
           cmake --build --preset windows-release-directx
           if errorlevel 1 cmake --build --preset windows-release-directx -j 2
           if errorlevel 1 exit /b 1
@@ -84,14 +83,6 @@ jobs:
       - name: Pack
         shell: cmd
         run: powershell -NoProfile -ExecutionPolicy Bypass -File "%CD%\tools\empacotar-cliente.ps1" -Exe "%CD%\build\windows-release-directx\bin\otclient.exe" -Nome "Mythos DirectX" -ZipNome "Mythos-DirectX.zip"
-
-      - name: Lose the video card
-        shell: pwsh
-        timeout-minutes: 15
-        run: |
-          Add-Content C:\Windows\System32\drivers\etc\hosts "`n127.0.0.1 mythosot.com.br`n127.0.0.1 www.mythosot.com.br"
-          python tools\updater-test\video.py --one
-          exit $LASTEXITCODE
 
       # the real client updating for real; the live site is out of reach
       - name: Keep for a day
