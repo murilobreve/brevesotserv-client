@@ -725,6 +725,8 @@ WIKI_PAGES.grades = {
         { 'p', 'Um item pode ter menos bônus que o máximo do grau: o número também é sorteado, e com menos bônus cada um fica mais forte (a força do item é dividida entre eles).' },
         { 'p', 'A faixa diz de onde os valores saem dentro do mínimo e do máximo de cada bônus. Nos três graus de cima, os valores se concentram perto da parte de baixo da faixa e ficam cada vez mais raros perto do topo. Em um bônus de 1 a 20, metade dos Mythicus fica entre 7 e 10 e só uns 2% passam de 18.' },
         { 'p', 'Cada bônus rola sozinho: um item pode ter um bônus alto e os outros baixos.' },
+        { 'h', 'A força da cor' },
+        { 'p', 'Cada grau tem a sua cor: verde, azul, roxo, ouro e, no Mythicus, a dos bônus. Quanto mais bônus o item tem e melhor eles rolaram, mais forte essa cor aparece no item e no seu personagem. Um item fraco mostra só um pouco dela.' },
         { 'links', { 'items', 'quality', 'pools' } },
     },
 }
