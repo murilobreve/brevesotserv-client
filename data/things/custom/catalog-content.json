@@ -14938,5 +14938,21 @@
     "firstspriteid": 1485932,
     "lastspriteid": 1485940,
     "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-creatures-mount-f2f1f034458f5496.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1485941,
+    "lastspriteid": 1485976,
+    "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-creatures-mount-1fcd19fc86e24252.bmp.lzma",
+    "spritetype": 3,
+    "firstspriteid": 1485977,
+    "lastspriteid": 1486012,
+    "area": 64
   }
 ]
