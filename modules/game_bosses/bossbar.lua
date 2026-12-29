@@ -7,9 +7,9 @@
 --   { action = 'bar', id, name, diff, tier, outfit, hp }         the boss
 --   { action = 'bar', id, hp }                                   its health
 --   { action = 'bar', off = 1 }                                  no boss
---   { action = 'bar', id, wound, wpct, wsecs }                   a task boss's
---     open wound on this player: a small chip in his language ("Ferida x8 ·
---     +120%"), gone after wsecs (the server's TaskArena.barWound)
+--   { action = 'bar', id, wound, wpct, wheal, wsecs }            a task boss's
+--     open wound on this player: a small chip in his language ("Ferida x8:
+--     dano +120%, cura -50%"), gone after wsecs (TaskArena.barWound)
 -- A task boss's room puts its clock and its exit on the bar's line
 -- (BossBar.setRoom, game_hunttasks/taskboss.lua), so the corner chip does
 -- not name the boss a second time.
@@ -154,7 +154,7 @@ local function layoutRight()
     end
 end
 
-local function setWound(stacks, pct, seconds)
+local function setWound(stacks, pct, seconds, cut)
     if woundEvent then
         removeEvent(woundEvent)
         woundEvent = nil
@@ -168,7 +168,13 @@ local function setWound(stacks, pct, seconds)
         layoutRight()
         return
     end
-    bar.wound:setText(say('Ferida x%d \183 +%d%%', 'Wound x%d \183 +%d%%', stacks, tonumber(pct) or 0))
+    -- (a server from before 2026-12-29 does not send the healing's cut)
+    cut = tonumber(cut) or 0
+    if cut > 0 then
+        bar.wound:setText(say('Ferida x%d: dano +%d%%, cura -%d%%', 'Wound x%d: damage +%d%%, healing -%d%%', stacks, tonumber(pct) or 0, cut))
+    else
+        bar.wound:setText(say('Ferida x%d: dano +%d%%', 'Wound x%d: damage +%d%%', stacks, tonumber(pct) or 0))
+    end
     bar.wound:setTooltip(say('Cada marca que te acerta abre mais a ferida: o boss te causa mais dano e sua cura rende menos. Some se nada te acertar por %d s.',
         'Each mark that hits you opens the wound further: the boss deals you more damage and your healing does less. It closes when nothing hits you for %d s.', tonumber(seconds) or 15))
     bar.wound:show()
@@ -240,7 +246,7 @@ function BossBar.onData(data)
     end
     if data.wound then
         if current and current.id == id then
-            setWound(data.wound, data.wpct, data.wsecs)
+            setWound(data.wound, data.wpct, data.wsecs, data.wheal)
         end
         return
     end

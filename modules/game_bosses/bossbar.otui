@@ -37,8 +37,8 @@ BossTopBar < HudCard
     margin-top: 8
     margin-left: 8
 
-  // a task boss's open wound on this player ("Ferida x8 . +120%"), for a
-  // few seconds (bossbar.lua setWound)
+  // a task boss's open wound on this player ("Ferida x8: dano +120%,
+  // cura -50%"), for a few seconds (bossbar.lua setWound)
   Label
     id: wound
     anchors.verticalCenter: name.verticalCenter
