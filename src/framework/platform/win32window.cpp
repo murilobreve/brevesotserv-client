@@ -23,7 +23,9 @@
 #ifdef WIN32
 
 #include "win32window.h"
+#include "win32videoloss.h"
 #include <framework/core/eventdispatcher.h>
+#include <framework/core/graphicalapplication.h>
 #include <framework/util/stats.h>
 #include <framework/graphics/graphics.h>
 #include <framework/graphics/image.h>
@@ -584,12 +586,24 @@ void WIN32Window::internalDestroyGLContext()
 
 void WIN32Window::internalRestoreGLContext() const
 {
+    if (VideoLoss::isLost())
+        return;
+
+    // it worked when the game opened: later on, the card is gone
 #ifdef OPENGL_ES
-    if (!eglMakeCurrent(m_eglDisplay, m_eglSurface, m_eglSurface, m_eglContext))
-        g_logger.fatal("Unable to make current EGL context");
+    if (!eglMakeCurrent(m_eglDisplay, m_eglSurface, m_eglSurface, m_eglContext)) {
+        if (g_app.isRunning())
+            VideoLoss::happened(fmt::format("make current: 0x{:x}", static_cast<uint32_t>(eglGetError())));
+        else
+            g_logger.fatal("Unable to make current EGL context");
+    }
 #else
-    if (!wglMakeCurrent(m_deviceContext, m_wglContext))
-        g_logger.fatal("Unable to make current WGL context");
+    if (!wglMakeCurrent(m_deviceContext, m_wglContext)) {
+        if (g_app.isRunning())
+            VideoLoss::happened(fmt::format("make current: {}", GetLastError()));
+        else
+            g_logger.fatal("Unable to make current WGL context");
+    }
 #endif
 }
 
@@ -1027,7 +1041,12 @@ LRESULT WIN32Window::windowProc(const HWND hWnd, const uint32_t uMsg, const WPAR
 void WIN32Window::swapBuffers()
 {
 #ifdef OPENGL_ES
-    eglSwapBuffers(m_eglDisplay, m_eglSurface);
+    bool lost = !eglSwapBuffers(m_eglDisplay, m_eglSurface) && eglGetError() == EGL_CONTEXT_LOST;
+#ifdef MYTHOS_TEST_VIDEO_LOSS
+    lost = VideoLoss::testTakesItAway() || lost;
+#endif
+    if (lost && g_app.isRunning())
+        VideoLoss::happened("frame");
 #else
     SwapBuffers(m_deviceContext);
 #endif

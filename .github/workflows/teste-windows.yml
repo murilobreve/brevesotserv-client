@@ -69,7 +69,39 @@ jobs:
           path: C:\vcpkg-cache
           key: ${{ steps.libs.outputs.cache-primary-key }}
 
-      - name: Build
+      - name: Build the one that loses the card
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSPATH=%%i"
+          call "%VSPATH%\VC\Auxiliary\Build\vcvars64.bat"
+          set "VCPKG_ROOT=C:\vcpkg"
+          set "CL=/DMYTHOS_TEST_VIDEO_LOSS"
+          cmake --build --preset windows-release-directx
+          if errorlevel 1 cmake --build --preset windows-release-directx -j 2
+          if errorlevel 1 exit /b 1
+          dir build\windows-release-directx\bin
+
+      - name: Pack
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File "%CD%\tools\empacotar-cliente.ps1" -Exe "%CD%\build\windows-release-directx\bin\otclient.exe" -Nome "Mythos DirectX" -ZipNome "Mythos-DirectX.zip"
+
+      - name: Lose the video card
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          Add-Content C:\Windows\System32\drivers\etc\hosts "`n127.0.0.1 mythosot.com.br`n127.0.0.1 www.mythosot.com.br"
+          python tools\updater-test\video.py
+          exit $LASTEXITCODE
+
+      - name: Build the real one
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          (Get-Item src\framework\platform\win32videoloss.cpp).LastWriteTime = Get-Date
+          (Get-Item src\framework\platform\win32window.cpp).LastWriteTime = Get-Date
+
+      - name: Build it
+        if: success() || failure()
         shell: cmd
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSPATH=%%i"
@@ -80,19 +112,25 @@ jobs:
           if errorlevel 1 exit /b 1
           dir build\windows-release-directx\bin
 
-      - name: Pack
+      - name: Pack it
+        if: success() || failure()
         shell: cmd
         run: powershell -NoProfile -ExecutionPolicy Bypass -File "%CD%\tools\empacotar-cliente.ps1" -Exe "%CD%\build\windows-release-directx\bin\otclient.exe" -Nome "Mythos DirectX" -ZipNome "Mythos-DirectX.zip"
 
-      # the real client updating for real; the live site is out of reach
-      - name: Update for real
+      - name: A real loss
+        if: success() || failure()
+        continue-on-error: true
         shell: pwsh
-        timeout-minutes: 60
+        timeout-minutes: 15
         run: |
-          Add-Content C:\Windows\System32\drivers\etc\hosts "`n127.0.0.1 mythosot.com.br`n127.0.0.1 www.mythosot.com.br"
-          python tools\updater-test\prova.py
+          Add-WindowsCapability -Online -Name Tools.Graphics.DirectX~~~~0.0.1.0 | Format-List
+          Get-Command dxcap -ErrorAction SilentlyContinue | Format-List Source
+          Get-CimInstance Win32_VideoController | Format-List Name, Status
+          Remove-Item -Recurse -Force C:\video -ErrorAction SilentlyContinue
+          python tools\updater-test\video.py --real
           exit $LASTEXITCODE
 
+      # the real client updating for real; the live site is out of reach
       - name: Keep for a day
         if: always()
         uses: actions/upload-artifact@v4
