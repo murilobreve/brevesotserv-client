@@ -111,9 +111,13 @@ function CrashReport.tellVideoLoss()
     if not last or os.time() - last > 120 then
         return
     end
-    scheduleEvent(function()
-        displayInfoBox(tr('Video card'), tr('Your video card stopped answering for a moment, so the game opened again. If it happens often, update the video card driver.'))
-    end, 1000)
+    -- counted from when the game runs: while it loads, the login window has
+    -- not come to the front yet, and it covered this box
+    connect(g_app, { onRun = function()
+        scheduleEvent(function()
+            displayInfoBox(tr('Video card'), tr('Your video card stopped answering for a moment, so the game opened again. If it happens often, update the video card driver.'))
+        end, 1000)
+    end })
 end
 
 function CrashReport.init()
