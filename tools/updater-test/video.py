@@ -46,9 +46,11 @@ def scenario(name, way, chain=1, resize=False, limit=60, shot=None, act=None):
         for b in boxes():
             if b != 'Mythos' or chain < 4: bad.add(b)
         if act and time.time() - t0 > 15: act(); act = None
-        if resize and time.time() - t0 > 13:
+        # only after the log says that the card is gone: a frame alone must not notice it here
+        if resize and len(seen) == 1 and not resized and any('[test] way draw' in l for l in logs()):
+            time.sleep(3); print('      3 s after the loss, before the new size: noticed =', any('video card lost' in l for l in logs()))
             for w in mine():
-                if w[2] != '#32770' and w[0] not in resized: resized.add(w[0]); u.ShowWindow(w[3], 3)
+                if w[2] != '#32770': resized.add(w[0]); u.ShowWindow(w[3], 3)
         if len(seen) > chain or (chain == 4 and 'Mythos' in boxes()): break
         time.sleep(0.25)
     if chain == 4: ok = len(seen) == 4 and boxes() == ['Mythos']; time.sleep(12); ok = ok and boxes() == ['Mythos'] and len(pids()) == 1
