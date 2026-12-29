@@ -17,7 +17,3 @@ number is the effect's in the catalog and in the server
 | `roar.ogg` | 2717, low roar | after the drums |
 | `lion.ogg` | 2698, lion | a Heroico boss |
 | `rise.ogg` | 2711, dark echo | a Pale, Ashen or Obsidian monster or boss |
-
-Made by `tools/minigames/make_sounds.py` (no file of the catalog in them), played when the server's minigames say so (a line `~x<name>` on
-opcode 151): `boom`, `drop`, `power`, `curse`, `out`, `go`, `alarm` in the Bomb Arena, `pass`, `shot`, `tackle`, `post`, `whistle`,
-`whistle-end`, `goal` in football.

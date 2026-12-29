@@ -20,13 +20,6 @@ local ticks = 0
 -- is a war character: kept across the login, so the Heal Bot is off from the
 -- war character's first moment, before the server's state comes
 local switchingTo
--- the box over the map of a war character: the round's clock and the way out
--- (the owner, 2026-12-27: with the window closed nobody found how to leave)
-local hud
-local hudEvent
-local leaving = false -- asked to leave in a fight: the server takes him out when it ends
-local HUD_WIDTH = 300
-local HUD_ASK_SECONDS = 10 -- the round's clock at zero: how often it asks for the next
 
 -- the fonts draw one glyph per byte (Latin-1); this file and the server's JSON are UTF-8
 local function latin1(text)
@@ -337,78 +330,14 @@ local function render()
     window.claim:setVisible(pending > 0 and not war)
     window.close:setText(tr('Fechar'))
     if war then
-        window.go:setText(state.main and tr('Sair: voltar para %s', state.main) or tr('Sair: voltar ao meu personagem'))
-        window.go:setWidth(math.max(210, window.go:getTextSize().width + 24))
+        window.go:setText(state.main and tr('Voltar para %s', state.main) or tr('Voltar ao meu personagem'))
         window.go:setEnabled(true)
         window.go:setTooltip(tr('Sai da War Room e entra no seu personagem'))
     else
         window.go:setText(tr('Entrar'))
-        window.go:setWidth(210)
         window.go:setEnabled(not state.why)
         window.go:setTooltip(state.why and latin1(state.why) or tr('Troca para o seu personagem de guerra. O seu personagem fica como está.'))
     end
-end
-
-local function closeHud()
-    if hudEvent then
-        removeEvent(hudEvent)
-        hudEvent = nil
-    end
-    if hud then
-        hud:destroy()
-        hud = nil
-    end
-    leaving = false
-end
-
-local function hudClock()
-    if not hud or not state then
-        return
-    end
-    local left = roundLeft()
-    local running = state.round and state.round.running
-    hud.clock:setText(tr(running and 'termina em %s' or 'rodada em %s', clock(left)))
-    hud.clock:setColor(running and '#e8c77a' or '#dfdfdf')
-    if left == 0 and os.time() - receivedAt >= HUD_ASK_SECONDS and not (window and window:isVisible()) then
-        send({ action = 'state' })
-    end
-end
-
--- the same place and pieces as the other events' box (game_minigame)
-local function drawHud()
-    if not state or not state.war then
-        closeHud()
-        return
-    end
-    local parent = modules.game_interface and modules.game_interface.getMapPanel()
-    if not parent then
-        return
-    end
-    if not hud then
-        hud = g_ui.createWidget('WarHud', parent)
-        hud:addAnchor(AnchorTop, 'parent', AnchorTop)
-        hud:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-        hud:setMarginTop(8)
-        hud.title:setText('War Room')
-        hud.options:setText(tr('Vocação e time'))
-        hud.options:setTooltip(tr('Abre a janela da War Room: vocação, time, kit e placar'))
-        hud.options.onClick = function() show() end
-        hud.leave.onClick = function()
-            send({ action = leaving and 'stay' or 'leave' })
-        end
-        hudEvent = cycleEvent(hudClock, 1000)
-    end
-    if leaving then
-        hud.text:setText(tr('Saindo: 1 minuto sem lutar e você volta sozinho'))
-        hud.text:setColor('#f7a55f')
-    else
-        hud.text:setText(state.main and tr('Sair volta para %s', state.main) or tr('Sair volta para o seu personagem'))
-        hud.text:setColor('#a0a0a0')
-    end
-    hud.leave:setText(tr(leaving and 'Ficar' or 'Sair'))
-    hud.leave:setTooltip(leaving and tr('Desiste de sair') or tr('Sai da War Room (o mesmo que !sair)'))
-    hud:setWidth(math.max(HUD_WIDTH, hud.text:getTextSize().width + 18))
-    hudClock()
 end
 
 -- is the character in the game the account's war character? (the Mythos
@@ -465,7 +394,6 @@ function handlers.state(data)
     state = data
     receivedAt = os.time()
     lockBot()
-    drawHud()
     -- a war character has just come into the game: its window opens by
     -- itself, with the vocations and the way back
     if first and data.war and window and not window:isVisible() then
@@ -479,12 +407,6 @@ function handlers.message(data)
     showMessage(data.text, data.ok)
 end
 
--- a war character's wait for the end of its fight to leave: on, or off
-function handlers.leaving(data)
-    leaving = data.on == 1
-    drawHud()
-end
-
 -- the server found (or made) the character to change to
 function handlers.switch(data)
     if type(data.name) ~= 'string' or data.name == '' then
@@ -493,11 +415,7 @@ function handlers.switch(data)
     switchingTo = { name = data.name, war = not (state and state.war) }
     local list = modules.client_entergame and modules.client_entergame.CharacterList
     if not list or not list.loginAs or not list.loginAs(data.name) then
-        local text = tr('Saia do jogo e escolha %s na lista de personagens.', data.name)
-        showMessage(text, true)
-        if not window or not window:isVisible() then
-            modules.game_textmessage.displayGameMessage(text)
-        end
+        showMessage(tr('Saia do jogo e escolha %s na lista de personagens.', data.name), true)
         return
     end
     hide()
@@ -579,7 +497,6 @@ end
 
 local function onGameEnd()
     hide()
-    closeHud()
     state = nil
 end
 
@@ -601,7 +518,6 @@ function terminate()
         removeEvent(event)
     end
     tickEvent, messageEvent = nil, nil
-    closeHud()
     if panelButton then
         panelButton:destroy()
         panelButton = nil

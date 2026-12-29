@@ -100,7 +100,6 @@ end
 -- the wiki has two halves, a tab each: what is Tibia's (creatures, items,
 -- NPCs, spells: TibiaWiki's ground) and what only Mythos has
 WIKI_SECTIONS = {
-    { key = 'faq', title = 'Dúvidas dos jogadores', tab = 'Dúvidas', home = 'faq' },
     { key = 'tibia', title = 'Wiki do Tibia', tab = 'Tibia', home = 'home' },
     { key = 'mythos', title = 'Wiki do Mythos', tab = 'Mythos', home = 'mythos' },
 }
@@ -108,18 +107,17 @@ WIKI_SECTIONS = {
 WIKI_GROUPS = {
     { section = 'tibia', title = 'Início', pages = { 'home' } },
     { section = 'tibia', title = 'Criaturas', pages = { 'monsters' } },
-    { section = 'tibia', title = 'Itens', pages = { 'weapons', 'equipment', 'supplies', 'loot', 'otheritems', 'imbuements', 'pocoes', 'forja' } },
-    { section = 'tibia', title = 'NPCs e quests', pages = { 'npcs', 'quests', 'questlist', 'questlist2', 'questbaus' } },
+    { section = 'tibia', title = 'Itens', pages = { 'weapons', 'equipment', 'supplies', 'loot', 'otheritems', 'imbuements' } },
+    { section = 'tibia', title = 'NPCs e quests', pages = { 'npcs', 'quests' } },
     { section = 'tibia', title = 'Magias', pages = { 'spells' } },
     { section = 'tibia', title = 'Hunts e viagem', pages = { 'hunts', 'travel' } },
-    { section = 'mythos', title = 'Início', pages = { 'mythos', 'start', 'stuck', 'leaving', 'comandos', 'teclas' } },
+    { section = 'mythos', title = 'Início', pages = { 'mythos', 'start', 'stuck' } },
     { section = 'mythos', title = 'Monstros raros', pages = { 'tiers', 'pale', 'ashen', 'obsidian', 'deathlord', 'huntboard' } },
     { section = 'mythos', title = 'Itens raros', pages = { 'items', 'grades', 'quality', 'pools' } },
     { section = 'mythos', title = 'Bônus', pages = { 'mybonuses', 'affixes', 'stacking', 'experience' } },
-    { section = 'mythos', title = 'Sistemas Mythos', pages = { 'rates', 'hunttasks', 'linkedlista', 'lojahp', 'bosses', 'ascensao', 'opustitulos', 'bless', 'vip' } },
+    { section = 'mythos', title = 'Sistemas Mythos', pages = { 'rates', 'hunttasks', 'bosses', 'ascensao', 'bless', 'vip' } },
     { section = 'mythos', title = 'Progresso', pages = { 'maestria', 'seals', 'season', 'presence', 'welcome' } },
-    { section = 'mythos', title = 'Loot e caixas', pages = { 'autoloot', 'caixas' } },
-    { section = 'mythos', title = 'Eventos e montarias', pages = { 'events', 'taming', 'cars' } },
+    { section = 'mythos', title = 'Loot', pages = { 'autoloot' } },
 }
 
 WIKI_PAGES = {}
@@ -179,12 +177,12 @@ WIKI_PAGES.start = {
           rows = {
               { 'Caçar', 'Menu Mythos, Hunts e TPs: escolha a hunt e o teleporte leva você até ela, de graça.' },
               { 'Ligar o bot', 'Menu Mythos, nas chaves do Bot e do Auto cast.' },
-              { 'Andar', 'Clique no chão, ou use as setas do teclado. Escada e buraco: clique neles. Escada de mão: botão direito.' },
+              { 'Andar', 'Clique no chão, ou use as setas do teclado. Escada e buraco: clique neles. Escada de mão: botão direito, Usar.' },
               { 'Atacar', 'Botão direito no monstro. A barra F1 a F12 usa as magias que já acenderam. Com o chat desligado, espaço ataca o próximo.' },
               { 'Ver o bônus', '"x2xp" embaixo da vida do monstro: ele dá cerca de 2 vezes a experiência. Muda a cada hora.' },
-              { 'Pegar o loot', 'Vai sozinho para a sua bolsa: gold, itens raros e o que vale 30 gold ou mais (500, a partir do level 50).' },
+              { 'Pegar o loot', 'Vai sozinho para a sua bolsa: gold, itens raros e o que vale 10 gold ou mais (500, a partir do level 50).' },
               { 'Abrir a mochila', 'Botão direito nela, à direita da tela, embaixo do minimapa.' },
-              { 'Vender o loot', 'Em Ventera, fale com o Gersao, na loja da praça em frente ao templo. "Vender tudo" mostra o que vai: desmarque o que quer guardar.' },
+              { 'Vender o loot', 'Em Ventera, fale com Gersao, ao lado do templo. "Vender tudo" mostra o que vai: desmarque o que quer guardar.' },
               { 'Comprar poções', 'Gersao vende de vida (health) e de mana (mana potion), normais e strong. Great, ultimate e supreme: Mehkesh, a oeste do templo.' },
               { 'Falar com NPC', 'Clique nele: o personagem anda até lá e a conversa abre.' },
               { 'Guardar gold', 'Fale com Rokyn, o banqueiro, dentro do depot. Diga deposit all para guardar tudo.' },
@@ -194,7 +192,7 @@ WIKI_PAGES.start = {
               { 'Gastar', 'Tasks, bosses no Difícil ou Insano e a War Room dão Hunt Points. Gaste em Hunt Points, no Menu Mythos.' },
               { 'Mudar a roupa', 'Botão direito no seu personagem, Roupa e montaria.' },
           } },
-        { 'links', { 'stuck', 'leaving', 'comandos', 'teclas', 'hunttasks', 'huntboard', 'welcome' } },
+        { 'links', { 'stuck', 'hunttasks', 'huntboard', 'welcome' } },
     },
 }
 
@@ -272,7 +270,7 @@ WIKI_PAGES.quests = {
             { '6ª missão', 'Helena' }, { '7ª missão', 'Anakin' }, { '8ª missão', 'Hue' } } },
         { 'h', 'Outras missões' },
         { 'npcrows', { { 'Demon Oak', 'Oldrak' }, { 'Fundadores', 'Meteor Furious' }, { 'Bem ou mal', 'Palimuth' }, { 'Bem ou mal', 'Yalaharian' },
-            { 'Soul stone', 'Lissy' }, { 'Winged Helmet', 'Thandruil' }, { 'Permissão', 'Walter' }, { 'Bozo', 'Bozo' }, { 'Bellatrix', 'Bellatrix Lestrange' },
+            { 'Pirate hat', 'Lissy' }, { 'Winged Helmet', 'Thandruil' }, { 'Permissão', 'Walter' }, { 'Bozo', 'Bozo' }, { 'Bellatrix', 'Bellatrix Lestrange' },
             { 'Glooth Fairy', 'Flora' }, { 'Galaxy', 'Magnus' }, { 'Sala de prêmios', 'Floaten' } } },
     },
 }
@@ -301,7 +299,7 @@ WIKI_PAGES.hunttasks = {
           rows = {
               { 'Boss vencido no Difícil', '5' },
               { 'Boss vencido no Insano', '15' },
-              { 'Pódio da War Room (os 3 primeiros da rodada, até 3 vezes por dia)', '10' },
+              { 'Pódio da War Room (os 3 primeiros do dia)', '10' },
               { 'Marco de level (a cada 50 levels)', 'level dividido por 5' },
           } },
         { 'p', 'Os bosses pagam nas 6 primeiras vitórias do dia, Difícil e Insano somados. O Mythos VIP soma 10% a todos eles, como nas tasks.' },
@@ -544,7 +542,7 @@ WIKI_PAGES.spells = {
     menu = 'Todas as magias',
     title = 'Magias',
     blocks = {
-        { 'lead', 'Todas as magias de cada vocação com os números deste servidor: level, mana, cooldown e como aprender. As magias da sua vocação são suas ao chegar no level; as do Opus e da Roda do Destino têm o próprio caminho.' },
+        { 'lead', 'Todas as magias de cada vocação com os números deste servidor: level, mana, cooldown e como aprender. As magias da sua vocação são suas ao chegar no level; as da Ascensão e da Roda do Destino têm o próprio caminho.' },
         { 'spelllist' },
     },
 }
@@ -631,7 +629,7 @@ WIKI_PAGES.huntboard = {
     blocks = {
         { 'lead', 'A cada rotação da janela Hunts, cada monstro sorteia três bônus separados: XP, loot e chance de monstros raros.' },
         { 'h', 'XP' },
-        { 'p', 'A rate de XP vai de 1x a 3x. Cerca de quatro em cada dez monstros ficam em 1x e as rates altas são raras: só 8% passam de 2x. A média fica perto de 1,3x.' },
+        { 'p', 'A rate de XP vai de 1x a 3x. Cerca de dois em cada três monstros ficam em 1x e as rates altas são raras: só 4% passam de 2x. A média fica perto de 1,2x.' },
         { 'h', 'Monstros raros' },
         { 'p', 'A chance de o monstro voltar Pale, Ashen ou Obsidian tem o seu próprio sorteio, de 1x a 4x, com média perto de 1,2x. O Lord of Death mantém a chance dele.' },
         { 'table', widths = { 80, 70, 70, 80, 100 },
@@ -705,7 +703,7 @@ WIKI_PAGES.items = {
           rows = {
               gradeRow('Quest', '#c8c8c8', { 38, 32, 18, 8, 4 }),
           } },
-        { 'note', 'Mythicus só vem de monstro raro, de quest, do Baú de Ouro (2,5%), do Baú da Semana ou das caixas de equipamento (1%). O Upgrade, os pergaminhos, os outros baús e a Loja vão até Legendarius.' },
+        { 'note', 'Mythicus só vem de monstro raro, de quest ou do Baú de Ouro (2,5%). O Upgrade, os pergaminhos, os outros baús e a Loja vão até Legendarius.' },
         { 'h', 'Qualquer monstro raro, qualquer grau' },
         { 'p', 'Todo monstro raro pode dar todos os graus, do rat ao demon. O que muda a chance é o tier: um Pale quase nunca dá Legendarius ou Mythicus, um Obsidian dá em quase 5% dos itens e o Lord of Death em 16%.' },
         { 'h', 'Bônus de quem achou' },
@@ -725,8 +723,6 @@ WIKI_PAGES.grades = {
         { 'p', 'Um item pode ter menos bônus que o máximo do grau: o número também é sorteado, e com menos bônus cada um fica mais forte (a força do item é dividida entre eles).' },
         { 'p', 'A faixa diz de onde os valores saem dentro do mínimo e do máximo de cada bônus. Nos três graus de cima, os valores se concentram perto da parte de baixo da faixa e ficam cada vez mais raros perto do topo. Em um bônus de 1 a 20, metade dos Mythicus fica entre 7 e 10 e só uns 2% passam de 18.' },
         { 'p', 'Cada bônus rola sozinho: um item pode ter um bônus alto e os outros baixos.' },
-        { 'h', 'A força da cor' },
-        { 'p', 'Cada grau tem a sua cor: verde, azul, roxo, ouro e, no Mythicus, a dos bônus. Quanto mais bônus o item tem e melhor eles rolaram, mais forte essa cor aparece no item e no seu personagem. Um item fraco mostra só um pouco dela.' },
         { 'links', { 'items', 'quality', 'pools' } },
     },
 }
@@ -879,7 +875,7 @@ WIKI_PAGES.affixes = {
     menu = 'Lista de bônus',
     title = 'Lista de bônus',
     blocks = {
-        { 'lead', 'Todos os bônus que um item raro pode ter. O total dos bônus de ataque não tem teto, menos o Crit Chance, que para em 35% com o imbuement. Os defensivos têm: Life Leech 35%, resistência a um elemento 50% (física 20%) e Cooldown Reduction 30%. Bônus em porcentagem de vários itens se combinam com retorno decrescente (veja Como os bônus somam); o servidor para Attack Speed, Dodge e Cleave Damage em 100%.' },
+        { 'lead', 'Todos os bônus que um item raro pode ter. O total dos bônus de ataque não tem teto: o que todos os seus itens juntos dão não é cortado. Os defensivos têm: Life Leech 35%, resistência a um elemento 50% (física 20%) e Cooldown Reduction 30%. Bônus em porcentagem de vários itens se combinam com retorno decrescente (veja Como os bônus somam); o servidor para Attack Speed, Dodge e Cleave Damage em 100%.' },
         { 'h', 'Ataque' },
         affixTable({
             { 'Attack', 'Ataque a mais na arma. Nas armas corpo a corpo é uma parte do ataque da própria arma.', '' },
@@ -986,7 +982,7 @@ WIKI_PAGES.stacking = {
               { 'Critical Hit Chance 10% + 10%', '20%', '19%' },
               { 'Onslaught 5% + 5%', '10%', '9,75%' },
           } },
-        { 'p', 'Bônus fixos, como Attack, Armor e Speed, somam direto. Em porcentagem, cada item a mais rende um pouco menos que o anterior, e o total chega perto de 100% sem passar. Crit Chance para em 35%, Life Leech em 35%, resistência em 50% (física 20%) e Cooldown Reduction em 30%.' },
+        { 'p', 'Bônus fixos, como Attack, Armor e Speed, somam direto. O total não tem teto: em porcentagem, cada item a mais rende um pouco menos que o anterior, e o total chega perto de 100% sem passar.' },
         { 'h', 'Com imbuements e a forja' },
         { 'p', 'Os bônus de raridade somam com os imbuements, e com a Exaltation Forge. Crit e leech da raridade se juntam aos do Strike e do Vampirism/Void.' },
         { 'note', 'A chance de crítico da raridade se junta aos 10% do Strike.' },
@@ -1044,20 +1040,20 @@ WIKI_PAGES.autoloot = {
               { '1', 'A loot pouch, se você tiver uma' },
               { '2', 'A bag que você escolheu para a categoria do item na janela Auto Loot (armas, poções, gold...). Uma categoria com bag própria ganha da loot pouch' },
               { '3', 'A bag padrão (Unassigned Loot)' },
-              { '4', 'A backpack principal, se "Usar a backpack principal" estiver marcado' },
+              { '4', 'A backpack principal, se "Usar a backpack principal se faltar bag" estiver marcado' },
           } },
         { 'p', 'Se nenhuma dessas existir, o item fica no corpo. Bags e backpacks que caem no loot não entram na loot pouch: vão para a bag da categoria ou para a backpack principal. Itens da Store vão para a Store inbox.' },
         { 'p', 'Só o auto loot e o "Pegar loot do corpo" põem itens na loot pouch. Arrastar um item para dentro dela não funciona, mas tirar itens de lá funciona normal.' },
         { 'h', 'Quando precisa clicar no corpo' },
-        { 'p', 'Clique com o botão direito no corpo. Com Ctrl e clique, o menu tem a opção "Pegar loot do corpo". O personagem anda até o corpo e pega de novo tudo que está com Pegar marcado. Use depois de liberar espaço ou peso, ou quando o corpo estava longe ou atrás de alguma coisa.' },
-        { 'p', '"Pegar loot do corpo" segue a mesma lista, então um item desmarcado continua no corpo. Para levar um item desmarcado, segure Shift, clique com o botão direito no corpo para abrir e arraste o item para a sua bag.' },
+        { 'p', 'Clique com o botão direito no corpo e escolha "Pegar loot do corpo". O servidor anda até o corpo e pega de novo tudo que está com Pegar marcado. Use depois de liberar espaço ou peso, ou quando o corpo estava longe ou atrás de alguma coisa.' },
+        { 'p', '"Pegar loot do corpo" segue a mesma lista, então um item desmarcado continua no corpo. Para levar um item desmarcado, escolha "Abrir" e arraste o item para a sua bag.' },
         { 'h', 'Escolher o que pegar' },
         { 'p', 'Abra o Menu Mythos, Bot, e a página Loot. Com a busca vazia aparecem os seus drops recentes, cada um com a caixa Pegar. Para um item que ainda não caiu, digite o nome na busca.' },
         { 'p', 'Pegar marcado: o auto loot leva o item. Desmarcado: o item fica no corpo. A lista vale para o personagem e fica salva entre logins.' },
         { 'h', 'Pegar pelo preço do Gersao' },
-        { 'p', 'Já vem ligado: até o level 49, pega as moedas e todo item que o Gersao compra por 30 gold ou mais; a partir do level 50, só os de 500 ou mais. Para mudar, digite outro valor em "Pegar se o Gersao paga >=", ou desmarque para escolher item por item. Cada item da lista mostra quanto o Gersao paga.' },
+        { 'p', 'Já vem ligado: até o level 49, pega as moedas e todo item que o Gersao compra por 10 gold ou mais; a partir do level 50, só os de 500 ou mais. Para mudar, digite outro valor em "Pegar se o Gersao paga >=", ou desmarque para escolher item por item. Cada item da lista mostra quanto o Gersao paga.' },
         { 'p', 'Moedas e itens raros (de Communis a Mythicus) são sempre pegos, mesmo abaixo do valor. Uma caixa Pegar que você muda na mão vale mais que o preço: dá para levar um item barato ou deixar um caro. Com a regra ligada, as listas Skipped e Accepted ficam paradas, e o botão de limpar apaga só essas exceções.' },
-        { 'p', 'Do lado esquerdo da janela você escolhe a bag de cada categoria. Desmarque "Usar a backpack principal" se não quiser loot caindo solto na backpack principal.' },
+        { 'p', 'Do lado esquerdo da janela você escolhe a bag de cada categoria. Desmarque "Usar a backpack principal se faltar bag" se não quiser loot caindo solto na backpack principal.' },
     },
 }
 
@@ -1067,7 +1063,7 @@ WIKI_PAGES.hunts = {
     menu = 'Hunts por level',
     title = 'Hunts por level',
     blocks = {
-        { 'lead', 'Todas as hunts que o teleporte da janela Hunts alcança, do level mais baixo ao mais alto. O level é o recomendado pelas Tasks para o monstro, já contando o ritmo do servidor: aqui o XP sobe bem mais rápido que skill e magic level, então um monstro pede mais level do que no Tibia normal (um Dragon pede 145, um Demon 480); "Perto de" é a cidade mais perto da hunt.' },
+        { 'lead', 'Todas as hunts que o teleporte da janela Hunts alcança, do level mais baixo ao mais alto. O level é o recomendado pelas Tasks para o monstro, já contando o ritmo do servidor: aqui o XP sobe bem mais rápido que skill e magic level, então um monstro pede mais level do que no Tibia normal (um Dragon pede 165, um Demon 440); "Perto de" é a cidade mais perto da hunt.' },
         { 'p', '"Perto do meu level" mostra só as hunts de 55% a 110% do seu level. Clique num monstro para ver a página dele.' },
         { 'huntlist' },
         { 'links', { 'travel', 'huntboard' } },
@@ -1081,17 +1077,16 @@ WIKI_PAGES.travel = {
         { 'lead', 'Ventera é a cidade principal. Do templo dá para ir a qualquer hunt, cidade ou evento sem andar muito.' },
         { 'h', 'No templo de Ventera' },
         { 'table', widths = { 150, 396 }, rows = {
-            { { 'Teleportes', '#ffd27a' }, 'O buraco negro pequeno do templo. Ele leva a uma sala no espaço com um buraco de minhoca por faixa de level, e o buraco Quests leva às quests e às cidades. Para voltar ao templo, entre no buraco negro grande.' },
+            { { 'Teleportes', '#ffd27a' }, 'O buraco negro pequeno do templo. Ele deixa você em Thais, onde cada hunt tem o seu portal, separado por level, e as quests ficam na avenida. Para voltar ao templo, entre no buraco negro grande.' },
             { { 'Linked Tasks', '#ffd27a' }, 'O buraco de minhoca ao lado. É um túnel com as Linked Tasks em ordem, e você chega na frente da sua.' },
-            { { 'Eventos', '#ffd27a' }, 'O buraco dourado, perto da porta do templo. Leva à sala de Eventos.' },
             { { 'Trainers', '#ffd27a' }, 'Leva à sala de treino, para treinar skills com armas de exercício.' },
             { { 'Banco', '#ffd27a' }, 'Rokyn guarda o seu gold, dentro do depot.' },
         } },
-        { 'p', 'O Gersao, na loja da praça em frente ao templo, compra o loot pelo melhor preço. A promoção da vocação se compra com o comando !promotion.' },
+        { 'p', 'O Gersao, no templo de Ventera, compra o loot pelo melhor preço. A promoção da vocação se compra com o comando !promotion.' },
         { 'h', 'Hunts TP' },
         { 'p', 'Na janela Hunts, o teleporte leva direto até a hunt de qualquer monstro que tem teleport de hunt, sem passar pelos portais. É de graça, tem 5 segundos de espera entre um teleport e outro e só funciona fora de luta. Para voltar ao templo, use Voltar à cidade, no Menu Mythos. A janela de Tasks usa o mesmo teleport para a task livre e para as Linked Tasks.' },
         { 'h', 'Cidades' },
-        { 'p', 'Em Teleportes, no templo, entre no buraco Quests e no portal "Cidades e eventos", que leva ao prédio de teleports. A sala das cidades, um andar abaixo, tem teleports para Melrose, Cidade Real, Carlin, Basco, Namrah, Paw Port, Storvik, Torvena, Astier e Pinegarden, além do Castle. Nas cidades, o teleport "Voltar" leva à sala das cidades: suba a escada e entre em Templo. O de Avante leva direto ao templo.' },
+        { 'p', 'Em Thais, o portal "Cidades e eventos" leva ao prédio de teleports. A sala das cidades, um andar abaixo, tem teleports para Melrose, Cidade Real, Carlin, Basco, Namrah, Paw Port, Storvik, Torvena, Astier e Pinegarden, além do Castle. Nas cidades, o teleport "Voltar" leva de volta para Ventera.' },
         { 'links', { 'hunts', 'npcs' } },
     },
 }

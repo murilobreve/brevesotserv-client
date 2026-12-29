@@ -218,15 +218,13 @@ end
 -- and the boxes at the top centre (the boss bar, a minigame's HUD): a corner
 -- box that would meet a centre one drops under it (at 1024x700 they met).
 -- Called when a corner box draws and when a centre one shows or goes.
-local CENTRE = { BossTopBar = true, MinigameHud = true, TrucoScore = true, WarHud = true }
+local CENTRE = { BossTopBar = true, MinigameHud = true, TrucoScore = true }
 local corners = {} -- widget -> true for the top right's
-local cornersHidden = false -- while a match of an event runs (game_minigame)
 function TaskTier.corner(widget, fromRight)
     if not widget or widget:isDestroyed() then
         return
     end
     corners[widget] = fromRight and true or false
-    widget:setOpacity(cornersHidden and 0 or 1)
     local map = widget:getParent()
     if not map then
         return
@@ -247,11 +245,6 @@ function TaskTier.corner(widget, fromRight)
     if widget:getMarginTop() ~= top then
         widget:setMarginTop(top)
     end
-end
-
-function TaskTier.hideCorners(on)
-    cornersHidden = on
-    TaskTier.placeCorners()
 end
 
 function TaskTier.placeCorners()

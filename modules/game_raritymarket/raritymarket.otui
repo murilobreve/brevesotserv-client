@@ -597,32 +597,9 @@ MythosWindowLarge
         font: verdana-11px-antialised
         color: #c0c0c0
 
-      // who wears it (red when this player cannot), and from which level
-      Label
-        id: wearer
-        anchors.top: facts.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        margin-top: 8
-        height: 15
-        text-align: center
-        font: Verdana Bold-11px
-        color: #f0f0f0
-
-      Label
-        id: wearerLevel
-        anchors.top: wearer.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        margin-top: 2
-        height: 15
-        text-align: center
-        font: verdana-11px-antialised
-        color: #c0c0c0
-
       BrevesNote
         id: found
-        anchors.top: wearerLevel.bottom
+        anchors.top: facts.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         margin-top: 4

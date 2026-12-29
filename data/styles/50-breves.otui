@@ -237,8 +237,6 @@ MythosScrollBar < UIScrollBar
   image-source: /images/ui/scrollbar
   image-clip: 24 0 12 74
   image-border: 1
-  // (a darker track: the thumb had its very colour, and players saw none)
-  image-color: #555555
   pixels-scroll: true
 
   UIButton

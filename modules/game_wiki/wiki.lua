@@ -5,18 +5,9 @@ local window
 local current
 local history = {}
 local topicButtons = {}
-local section = 'faq' -- the part of the wiki on the menu (WIKI_SECTIONS)
-
--- what is typed in the search box: its answers are the page 'search'
-local RESULTS = 'search'
-local searchText = ''
-local searchEvent
-local beforeSearch -- the page that was open when the search began
+local section = 'tibia' -- the half of the wiki on the menu (WIKI_SECTIONS)
 
 local BAND_BAR = 158
-
--- the section a search answer opens: its heading, and the widget of it
-local goTo, goToWidget
 
 -- The client's bitmap fonts are cp1252: pages.lua is written in UTF-8, so
 -- every string is turned into latin-1 once, when the module loads.
@@ -45,8 +36,6 @@ for from, to in pairs({ ['àáâãä'] = 'a', ['éêè'] = 'e', ['íì'] = 'i', 
 end
 
 local function plain(text)
-    -- the capitals of latin-1 are 32 below their small letters
-    text = text:gsub('[\192-\222]', function(ch) return string.char(ch:byte() + 32) end)
     return (text:lower():gsub('[\192-\255]', function(ch) return PLAIN[ch:lower()] or PLAIN[ch] or ch end))
 end
 
@@ -98,8 +87,6 @@ local function pageOf(id)
         return WikiNpcs.page(id)
     elseif prefix == 's:' then
         return WikiSpells.page(id)
-    elseif id == RESULTS then
-        return searchText ~= '' and WikiFaq.results(searchText) or nil
     end
     return WIKI_PAGES[id]
 end
@@ -149,6 +136,28 @@ local function previewCreature(widget, tier)
     end
 end
 
+-- all the words of a page, for the search box
+local function pageWords(page)
+    local parts = { page.title, page.menu }
+    local function add(value)
+        if type(value) == 'string' then
+            table.insert(parts, value)
+        elseif type(value) == 'table' then
+            for _, v in pairs(value) do
+                add(v)
+            end
+        end
+    end
+    add(page.blocks)
+    for _, block in ipairs(page.blocks) do
+        if block[1] == 'tier' then
+            local tier = WIKI_TIERS[block[2]]
+            add({ tier.name, tier.monster, tier.arrival })
+        end
+    end
+    return plain(table.concat(parts, ' '))
+end
+
 -- ---------------------------------------------------------------- blocks
 
 local builders = {}
@@ -163,11 +172,7 @@ function builders.p(parent, block)
 end
 
 function builders.h(parent, block)
-    local heading = g_ui.createWidget('WikiHeading', parent)
-    heading:setText(block[2])
-    if goTo == block[2] then
-        goToWidget = heading
-    end
+    g_ui.createWidget('WikiHeading', parent):setText(block[2])
 end
 
 function builders.note(parent, block)
@@ -213,7 +218,7 @@ function builders.table(parent, block)
         line:setHeight(height)
         if row.link then
             line:setTooltip(T('Abrir %s', cellText(row[1])))
-            line.onClick = function() show(row.link, row.section) end
+            line.onClick = function() show(row.link) end
         end
     end
 end
@@ -287,28 +292,14 @@ function builders.grades(parent)
 end
 
 function builders.links(parent, block)
-    local names = {}
+    local links = g_ui.createWidget('WikiLinks', parent)
     for _, id in ipairs(block[2]) do
-        local prefix, name = id:sub(1, 2), nil
-        if prefix == 'i:' then
-            name = WikiItems.nameOf(tonumber(id:sub(3)) or 0)
-        elseif prefix == 'n:' or prefix == 'm:' or prefix == 's:' then
-            name = id:sub(3)
-        elseif WIKI_PAGES[id] then
-            name = WIKI_PAGES[id].menu
+        local page = WIKI_PAGES[id]
+        if page then
+            local button = g_ui.createWidget('WikiLinkButton', links)
+            button:setText(page.menu)
+            button.onClick = function() show(id) end
         end
-        if name then
-            table.insert(names, { id, name })
-        end
-    end
-    if #names == 0 then
-        return
-    end
-    local links = g_ui.createWidget(block.small and 'WikiSmallLinks' or 'WikiLinks', parent)
-    for _, entry in ipairs(names) do
-        local button = g_ui.createWidget('WikiLinkButton', links)
-        button:setText(entry[2])
-        button.onClick = function() show(entry[1]) end
     end
 end
 
@@ -349,6 +340,9 @@ end
 local function buildTopics()
     window.topics:destroyChildren()
     topicButtons = {}
+    -- monsters, items, NPCs and spells whose name matches the search, above
+    -- the pages
+    window.topics.monsterHits = g_ui.createWidget('WikiMonsterHits', window.topics)
     -- every group of both halves; the menu shows one half (applyTopics)
     for _, group in ipairs(WIKI_GROUPS) do
         local label = g_ui.createWidget('WikiGroupLabel', window.topics)
@@ -358,30 +352,30 @@ local function buildTopics()
             local button = g_ui.createWidget('WikiTopic', window.topics)
             button:setText(WIKI_PAGES[id].menu)
             button.onClick = function() show(id) end
+            button.words = pageWords(WIKI_PAGES[id])
             button.label = label
             button.section = group.section or 'tibia'
-            button.page = id
             topicButtons[id] = button
         end
     end
 end
 
--- the menu: the pages of the open part, or with a search the pages that
--- have the text
-local function applyTopics()
-    local shownLabels = {}
-    local hits = searchText ~= '' and WikiFaq.pagesOf(searchText) or nil
-    for id, button in pairs(topicButtons) do
+-- the menu: the pages of the open half, or with a search the pages of both
+-- halves that have the text; true when any page is shown
+local function applyTopics(text)
+    local shownLabels, any = {}, false
+    for _, button in pairs(topicButtons) do
         local match
-        if hits then
-            match = hits[id] == true
-        else
+        if text == '' then
             match = button.section == section
+        else
+            match = button.words:find(text, 1, true) ~= nil
         end
         button:setVisible(match)
         if match then
             -- by the group's table: a widget is not the same key every time
             shownLabels[button.label.group] = true
+            any = true
         end
     end
     for _, child in ipairs(window.topics:getChildren()) do
@@ -389,6 +383,7 @@ local function applyTopics()
             child:setVisible(shownLabels[child.group] == true)
         end
     end
+    return any
 end
 
 local function sectionOf(id)
@@ -409,9 +404,9 @@ local function render(id)
     local page = pageOf(id)
     local group = groupOf(id)
     local half = sectionOf(id)
-    if id ~= RESULTS and half ~= section then
+    if half ~= section then
         section = half
-        applyTopics()
+        applyTopics(plain(window.searchEdit:getText():trim()))
     end
     updateSectionTabs()
     window.group:setText(group and group.title or '')
@@ -424,30 +419,16 @@ local function render(id)
         end
     end
     window.pageScroll:setValue(0)
-    if goToWidget then
-        -- the heights of the page are only known after its layout
-        local widget = goToWidget
-        goToWidget = nil
-        scheduleEvent(function()
-            if window and not widget:isDestroyed() then
-                window.pageScroll:setValue(math.max(0, widget:getY() - window.page:getY() + window.pageScroll:getValue()))
-            end
-        end, 60)
-    end
-    goTo = nil
     for pageId, button in pairs(topicButtons) do
         button:setChecked(pageId == id)
     end
     window.backButton:setEnabled(#history > 0)
 end
 
--- heading: the section to open the page at (a search's answer)
-function show(id, heading)
-    id = pageOf(id) and id or current or 'faq'
-    goTo = heading
+function show(id)
+    id = pageOf(id) and id or current or 'home'
     if not window then
         window = g_ui.displayUI('wiki')
-        WikiFaq.build()
         for _, entry in ipairs(WIKI_SECTIONS) do
             local tab = window['section_' .. entry.key]
             if tab then
@@ -457,7 +438,7 @@ function show(id, heading)
             end
         end
         buildTopics()
-        applyTopics()
+        applyTopics('')
     end
     if current and current ~= id then
         table.insert(history, current)
@@ -488,8 +469,7 @@ function showSection(key)
         if entry.key == key then
             section = key
             if window then
-                clearSearch()
-                applyTopics()
+                applyTopics(plain(window.searchEdit:getText():trim()))
             end
             show(entry.home)
             return
@@ -514,10 +494,6 @@ end
 
 function back()
     local id = table.remove(history)
-    -- a search whose text is gone has no page to go back to
-    while id == RESULTS and searchText == '' do
-        id = table.remove(history)
-    end
     if id and window then
         current = id
         render(id)
@@ -531,14 +507,6 @@ function hide()
     end
     history = {}
     topicButtons = {}
-    searchText = ''
-    if searchEvent then
-        removeEvent(searchEvent)
-        searchEvent = nil
-    end
-    if current == RESULTS then
-        current = beforeSearch
-    end
 end
 
 function toggle()
@@ -549,56 +517,61 @@ function toggle()
     end
 end
 
--- the text in the box went away without a click on it (a tab was opened)
-function clearSearch()
-    searchText = ''
-    if window and window.searchEdit:getText() ~= '' then
-        window.searchEdit:setText('')
+-- what the search box finds in the server's lists: { title, hits = { { text, page id } } }
+local function searchSections(text)
+    local sections = {}
+    local function add(title, hits)
+        if #hits > 0 then
+            table.insert(sections, { title = title, hits = hits })
+        end
     end
+    local monsters = {}
+    for _, name in ipairs(WikiMonsters.search(text, 10)) do
+        table.insert(monsters, { name, 'm:' .. name })
+    end
+    add(T('Monstros'), monsters)
+    add(T('Itens'), WikiItems.search(text, 12))
+    add(T('NPCs'), WikiNpcs.search(text, 8))
+    add(T('Magias'), WikiSpells.search(text, 8))
+    return sections
 end
 
-local function runSearch()
-    searchEvent = nil
+local function showMonsterHits(text)
+    local box = window.topics.monsterHits
+    box:destroyChildren()
+    local sections = searchSections(text)
+    if #sections == 0 then
+        box:setVisible(false)
+        return false
+    end
+    box:setVisible(true)
+    for _, section in ipairs(sections) do
+        g_ui.createWidget('WikiGroupLabel', box):setText(section.title)
+        for _, hit in ipairs(section.hits) do
+            local button = g_ui.createWidget('WikiTopic', box)
+            button:setText(hit[1])
+            button:setChecked(current == hit[2])
+            button.onClick = function() show(hit[2]) end
+        end
+    end
+    return true
+end
+
+function onSearch(text)
     if not window then
         return
     end
-    local text = window.searchEdit:getText():trim()
-    if #text < 2 then
-        text = ''
-    end
-    if text == searchText then
-        return
-    end
-    searchText = text
-    applyTopics()
-    if text == '' then
-        if current == RESULTS then
-            current = nil
-            show(beforeSearch or 'faq')
-        end
-    elseif current == RESULTS then
-        refresh(RESULTS)
-        window.pageScroll:setValue(0)
-    else
-        beforeSearch = current
-        show(RESULTS)
-    end
-end
-
--- the box: the answer comes when the typing stops for a moment
-function onSearch()
-    if searchEvent then
-        removeEvent(searchEvent)
-    end
-    searchEvent = scheduleEvent(runSearch, 180)
+    text = plain(text:trim())
+    local monsters = showMonsterHits(text)
+    local any = applyTopics(text)
+    window.noResults:setVisible(not any and not monsters)
 end
 
 -- a list arrived (monsters, items, NPCs, spells) while something was typed
 -- in the search box
 function searchAgain()
-    if window and searchText ~= '' then
-        WikiFaq.forget()
-        refresh(RESULTS)
+    if window then
+        onSearch(window.searchEdit:getText())
     end
 end
 
@@ -632,10 +605,8 @@ function init()
         convertAll(WIKI_GROUPS)
         convertAll(WIKI_PAGES)
         convertAll(WIKI_SECTIONS)
-        convertAll(WIKI_FAQ)
         WIKI_CONVERTED = true
     end
-    WikiFaq.build()
     WikiMonsters.init()
     WikiItems.reset()
     WikiNpcs.reset()

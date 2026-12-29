@@ -256,7 +256,7 @@ void ShaderManager::addMultiTexture(const std::string_view name, const std::stri
 PainterShaderProgramPtr ShaderManager::getShader(const std::string_view name)
 {
     std::shared_lock lock(m_mutex);
-    const auto it = m_shaders.find(std::string(name));
+    const auto it = m_shaders.find(name.data());
     if (it != m_shaders.end())
         return it->second;
 

@@ -840,14 +840,6 @@ local function onQuestLog(questList)
     end
     sortQuestList(UITextList.questLogList, "Alphabetically (A-Z)")
     updateQuestCounter()
-
-    -- the log only knows the quests that tell their steps, and most players have
-    -- none of them: instead of an empty window, the list of this server's quests
-    local quests = modules.game_quests
-    if #questList == 0 and quests and questLogController.ui and questLogController.ui:isVisible() then
-        hide()
-        quests.show()
-    end
 end
 
 local function onQuestLine(questId, questMissions)

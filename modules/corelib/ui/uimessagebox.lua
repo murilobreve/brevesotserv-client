@@ -11,40 +11,6 @@ function UIMessageBox.create(title, okCallback, cancelCallback)
     return calendar
 end
 
--- A message taller than the screen scrolls inside the box: its buttons stay
--- in sight, the last line can be read.
-local function scrollContent(messageBox, innerWidth, innerHeight)
-    local content = messageBox.content
-    local area = g_ui.createWidget('ScrollablePanel', messageBox)
-    area:setId('contentArea')
-    area:addAnchor(AnchorTop, 'parent', AnchorTop)
-    area:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-    area:setMarginTop(36)
-    area:setMarginLeft(16)
-    area:setSize({ width = innerWidth, height = innerHeight })
-
-    local bar = g_ui.createWidget('VerticalScrollBar', messageBox)
-    bar:setId('contentBar')
-    bar:addAnchor(AnchorTop, 'contentArea', AnchorTop)
-    bar:addAnchor(AnchorBottom, 'contentArea', AnchorBottom)
-    bar:addAnchor(AnchorRight, 'contentArea', AnchorRight)
-    bar:setStep(28)
-
-    local line = messageBox:getChildById('messageBoxSeparator')
-    line:breakAnchors()
-    line:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-    line:addAnchor(AnchorRight, 'parent', AnchorRight)
-    line:addAnchor(AnchorTop, 'contentArea', AnchorBottom)
-
-    content:breakAnchors()
-    content:setParent(area)
-    content:addAnchor(AnchorTop, 'parent', AnchorTop)
-    content:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-    content:setMarginTop(0)
-    content:setMarginLeft(0)
-    area:setVerticalScrollBar(bar)
-end
-
 function UIMessageBox.display(title, message, buttons, onEnterCallback, onEscapeCallback)
     local rootWidth = rootWidget and rootWidget:getWidth() or 956
     local rootHeight = rootWidget and rootWidget:getHeight() or 656
@@ -59,10 +25,7 @@ function UIMessageBox.display(title, message, buttons, onEnterCallback, onEscape
         }
     }
     local horizontalPadding = 32
-    -- room beside the words for the bar of a message that has to scroll (and
-    -- for the end of a full line, which goes a little over its label)
-    local barRoom = 40
-    local maxContentWidth = staticSizes.width.max - horizontalPadding - barRoom
+    local maxContentWidth = staticSizes.width.max - horizontalPadding
     local currentSizes = {
         width = 0,
         height = 0
@@ -99,7 +62,7 @@ function UIMessageBox.display(title, message, buttons, onEnterCallback, onEscape
         buttonsWidth = buttonsWidth + button:getWidth() + 8
     end
 
-    local finalWidth = math.min(staticSizes.width.max - barRoom,
+    local finalWidth = math.min(staticSizes.width.max,
         math.max(staticSizes.width.min, currentSizes.width, buttonsWidth))
     messageBox:setWidth(finalWidth)
     messageBox.content:setWidth(finalWidth - horizontalPadding)
@@ -111,12 +74,6 @@ function UIMessageBox.display(title, message, buttons, onEnterCallback, onEscape
         currentSizes.height = currentSizes.height + 44
     end
     messageBox:setHeight(math.min(staticSizes.height.max, math.max(staticSizes.height.min, currentSizes.height)))
-    if currentSizes.height > staticSizes.height.max then
-        finalWidth = finalWidth + barRoom
-        messageBox:setWidth(finalWidth)
-        scrollContent(messageBox, finalWidth - horizontalPadding,
-            staticSizes.height.max - (currentSizes.height - messageBox.content:getHeight()))
-    end
 
     if onEnterCallback then
         connect(messageBox, {

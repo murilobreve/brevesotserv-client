@@ -1489,7 +1489,6 @@ function onAppearanceChange(widget, selectedWidget)
         showTitle()
     end
     updateBuyBar()
-    filterList()
 end
 
 function showPresets()
@@ -1619,7 +1618,6 @@ function showOutfits()
     updateBuyBar()
     -- the outfit focused above got no onOutfitSelect: its addons now
     requestAddons(focused)
-    filterList()
 end
 
 function showMounts()
@@ -2442,34 +2440,40 @@ function rotate(value)
     end
 end
 
--- What the list shows: "Only mine" and the search together, on every page (a
--- page built anew takes them too: the mounts showed all, report 177). A thing
--- with no state is his: the server sends only those.
-function filterList()
+function onFilterOnlyMine(self, checked)
     addEvent(function()
-        if not window then
-            return
-        end
-        local mine = window.listSearch.onlyMine:isChecked()
-        local wanted = window.listSearch.search:getText():lower():trim()
-        local list = window.selectionList
-        for _, child in ipairs(list:getChildren()) do
-            local shown = (not mine or not child.state or child.state == 0)
-                and (wanted == '' or child.name:getText():lower():find(wanted, 1, true) ~= nil)
-            if not shown and mine and list:getFocusedChild() == child then
-                list:focusChild(nil)
+        local children = window.selectionList:getChildren()
+        for _, child in ipairs(children) do
+            if checked and (not child.state or child.state ~= 0) then
+                window.selectionList:focusChild(nil)
+                child:hide()
+            else
+                child:show()
             end
-            child:setVisible(shown)
         end
     end)
 end
 
-function onFilterOnlyMine()
-    filterList()
-end
-
 function onFilterSearch()
-    filterList()
+    addEvent(function()
+        if not window then return end
+        local searchText = window.listSearch.search:getText():lower():trim()
+        local children = window.selectionList:getChildren()
+        if searchText:len() >= 1 then
+            for _, child in ipairs(children) do
+                local text = child.name:getText():lower()
+                if text:find(searchText) then
+                    child:show()
+                else
+                    child:hide()
+                end
+            end
+        else
+            for _, child in ipairs(children) do
+                child:show()
+            end
+        end
+    end)
 end
 
 function saveSettings()

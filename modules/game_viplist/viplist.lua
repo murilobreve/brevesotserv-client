@@ -507,14 +507,7 @@ function compareVips(a, b)
     return false
 end
 
--- Who hits a training dummy is online too: the server says Training, a state
--- the list did not know, and the friend stayed red, among the offline ones
-local function shownState(state)
-    return state == VipState.Training and VipState.Online or state
-end
-
 function onAddVip(id, name, state, description, iconId, notify, groupID, bool)
-    state = shownState(state)
     if g_game.getFeature(GameAdditionalVipInfo) then
         vipInfo[name] = {
             playerId = id,
@@ -633,11 +626,8 @@ function onAddVip(id, name, state, description, iconId, notify, groupID, bool)
 end
 
 function onVipStateChange(id, state, groupID)
-    state = shownState(state)
-    local before
     if g_game.getFeature(GameVipGroups) and globalSettings.showGrouped then
         local name, description, iconId, notify = searchPlayerbyId(id)
-        before = vipInfo[name] and vipInfo[name].vipState
         onAddVip(id, name, state, description, iconId, notify, groupID, true)
     else
         local vipList = vipWindow:getChildById('contentsPanel')
@@ -646,15 +636,12 @@ function onVipStateChange(id, state, groupID)
         local description = label:getTooltip()
         local iconId = label.iconId
         local notify = label.notifyLogin
-        before = label.vipState
         label:destroy()
     
         onAddVip(id, name, state, description, iconId, notify)
     end
 
-    -- a dummy started or left, or back from the death window: nobody logged in
-    local entered = before ~= state and before ~= VipState.Pending
-    if notify and state ~= VipState.Pending and (entered or state == VipState.Offline) then
+    if notify and state ~= VipState.Pending then
         modules.game_textmessage.displayFailureMessage(state == VipState.Online and tr('%s has logged in.', name) or
                                                            tr('%s has logged out.', name))
     end
@@ -1130,6 +1117,8 @@ function setVipState(widget, vipState)
     if vipState == VipState.Pending then
         widget:setColor('#ffca38')
     elseif vipState == VipState.Offline then
+        widget:setColor('#f75f5f')
+    elseif vipState == VipState.Training then
         widget:setColor('#f75f5f')
     end
 end

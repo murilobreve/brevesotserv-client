@@ -143,9 +143,6 @@ bool DrawPool::updateHash(const DrawMethod& method, const Texture* texture, cons
         if (state.shaderProgram)
             stdext::hash_union(state.hash, state.shaderProgram->hash());
 
-        if (state.shaderStrength >= 0.f)
-            stdext::hash_combine(state.hash, state.shaderStrength);
-
         if (state.transformMatrix != DEFAULT_MATRIX3)
             stdext::hash_union(state.hash, state.transformMatrix.hash());
 
@@ -243,14 +240,13 @@ void DrawPool::setOpacity(const float opacity, const bool onlyOnce)
     getCurrentState().opacity = opacity;
 }
 
-void DrawPool::setShaderProgram(const PainterShaderProgramPtr& shaderProgram, const bool onlyOnce, const std::function<void()>& action, const float strength)
+void DrawPool::setShaderProgram(const PainterShaderProgramPtr& shaderProgram, const bool onlyOnce, const std::function<void()>& action)
 {
     if (g_painter->isReplaceColorShader(getCurrentState().shaderProgram))
         return;
 
     if (onlyOnce && !(m_onlyOnceStateFlag & STATE_SHADER_PROGRAM)) {
         m_previousShaderProgram = getCurrentState().shaderProgram;
-        m_previousShaderStrength = getCurrentState().shaderStrength;
         m_previousShaderAction = getCurrentState().action;
         m_onlyOnceStateFlag |= STATE_SHADER_PROGRAM;
     }
@@ -261,11 +257,9 @@ void DrawPool::setShaderProgram(const PainterShaderProgramPtr& shaderProgram, co
             m_shaderRefreshDelay = FPS20;
 
         getCurrentState().shaderProgram = shaderProgram.get();
-        getCurrentState().shaderStrength = strength;
         getCurrentState().action = action;
     } else {
         getCurrentState().shaderProgram = nullptr;
-        getCurrentState().shaderStrength = -1.f;
         getCurrentState().action = nullptr;
     }
 }
@@ -443,8 +437,6 @@ void DrawPool::PoolState::execute(DrawPool* pool) const {
     g_painter->setBlendEquation(blendEquation);
     g_painter->setClipRect(clipRect);
     g_painter->setShaderProgram(shaderProgram);
-    if (shaderProgram)
-        shaderProgram->setStrength(shaderStrength);
     g_painter->setTransformMatrix(transformMatrix);
     if (action) action();
     if (texture) {

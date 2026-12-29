@@ -69,15 +69,6 @@ local EXACT = {
     ['A player with this name is not online.'] = 'Esse jogador não está online.',
     ['You already claimed your reward.'] = 'Você já pegou este prêmio.',
     ['No loot.'] = 'Sem loot.',
-    ['You have left the party.'] = 'Você saiu da party.',
-    ['Your party has been disbanded.'] = 'A party acabou.',
-    ['You are now the leader of the party.'] = 'Agora você lidera a party.',
-    ['Shared Experience is now active.'] = 'XP dividido na party.',
-    ['Shared Experience has been deactivated.'] = 'XP da party desligado: cada um com o seu.',
-    ['Shared Experience has been activated, but some members of your party are too far away.'] = 'XP dividido, mas alguém da party está longe demais.',
-    ['Shared Experience has been activated, but the level spread of your party is too wide.'] = 'XP dividido, mas os levels da party estão longe demais entre si.',
-    ['Shared Experience has been activated, but some members of your party are inactive.'] = 'XP dividido, mas alguém da party está parado.',
-    ['Shared Experience has been activated, but you are alone in your party.'] = 'XP dividido, mas você está sozinho na party.',
     ['One minute of stamina has been refilled.'] = 'Voltou 1 minuto de stamina.',
     ['You are no longer refilling stamina, since you left a regeneration zone.'] = 'A stamina parou de encher: ela só enche em área protegida, como o templo.',
     ['You are no longer refilling stamina, because your stamina is already full.'] = 'A sua stamina está cheia.',
@@ -163,7 +154,6 @@ end
 
 -- the first that matches; each gives the sentence of its captures
 local PATTERNS = {
-    { '^Your (.+) ran out of charge%. Its bonuses come back when you recharge it%.$', function(name) return 'Acabou a carga: ' .. name .. '. Os bônus voltam quando você recarregar.' end },
     { '^New rarity: (.+)!$', function(name) return 'Item raro! Agora é: ' .. name .. '.' end },
     { '^You advanced from Level (%d+) to Level (%d+)%.$', function(from, to) return 'Você subiu do level ' .. from .. ' para o ' .. to .. '.' end },
     { '^You were downgraded from Level (%d+) to Level (%d+)%.$', function(from, to) return 'Você caiu do level ' .. from .. ' para o ' .. to .. '.' end },
@@ -177,7 +167,6 @@ local PATTERNS = {
     { "^You have adventurer's blessings for being level lower than (%d+)!$", function(level) return 'Até o level ' .. level .. ' você tem todas as blessings de graça.' end },
     { '^Your last visit in Mythos: (.+)%.$', function(when) return 'Sua última visita: ' .. when .. '.' end },
     -- (the sentence about a letter with the list went out on 2026-12-25; an older server still ends with it)
-    { '^No room or capacity: (.+) went to the inbox of your depot%.$', function(name) return 'Sem espaço ou sem cap: ' .. name .. ' foi para o inbox do seu depot.' end },
     { '^You sold (%d+) items? from your bags for (%d+) (.-)%.', function(count, price, currency)
         return 'Vendido: ' .. count .. (count == '1' and ' item' or ' itens') .. ' por ' .. price .. ' ' .. (currency:find('gold') and 'gold' or currency) .. '.'
     end },
@@ -249,16 +238,6 @@ local PATTERNS = {
     { '^You received (%d+) dust for the Exaltation Forge%. You now have (%d+) out of a maximum of (%d+) dusts?%.$', function(count, have, most)
         return '+' .. count .. ' dust da forja (' .. have .. ' de ' .. most .. ').'
     end },
-    { '^(.+) has invited you to %a+ party %(Share range: (%d+)%-(%d+)%)%.(.*)$', function(who, from, to, rest)
-        return who .. ' chamou você para a party (level ' .. from .. ' a ' .. to .. ').' .. (rest:find('Individual') and ' Loot individual.' or rest:find('Leader') and ' Loot do líder.' or '')
-    end },
-    { '^(.+) has been invited to join the party %(Share range: (%d+)%-(%d+)%)%.', function(who, from, to)
-        return 'Convite enviado para ' .. who .. ' (level ' .. from .. ' a ' .. to .. ').'
-    end },
-    { "^You have joined (.+)'s? party%.", function(who) return 'Você entrou na party de ' .. who .. '.' end },
-    { '^(.+) has joined the party%.$', function(who) return who .. ' entrou na party.' end },
-    { '^(.+) has left the party%.$', function(who) return who .. ' saiu da party.' end },
-    { '^(.+) is now the leader of the party%.$', function(who) return who .. ' agora lidera a party.' end },
     { '^You need to wait (%d+) seconds? .*$', function(seconds) return 'Espere ' .. seconds .. ' s.' end },
 }
 
@@ -273,9 +252,9 @@ function ServerText.translate(text)
         return exact
     end
     for _, entry in ipairs(PATTERNS) do
-        local a, b, c, d = text:match(entry[1])
+        local a, b, c = text:match(entry[1])
         if a then
-            return entry[2](a, b, c, d)
+            return entry[2](a, b, c)
         end
     end
     return text

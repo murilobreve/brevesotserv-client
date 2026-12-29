@@ -1,10 +1,5 @@
 InspectController = Controller:new()
 
--- Another player: the engine of the server reads the Inspect packet and answers
--- nothing, so the question and the answer go over this extended opcode
--- (server: scripts/custom/inspect_player.lua).
-local PLAYER_OPCODE = 163
-
 -- /*=============================================
 -- =            Helpers            =
 -- =============================================*/
@@ -143,47 +138,6 @@ function InspectController:onGameStart()
     })
 end
 
-local function onPlayerAnswer(_, _, buffer)
-    local ok, data = pcall(json.decode, buffer)
-    if not ok or type(data) ~= "table" or type(data.items) ~= "table" then
-        return
-    end
-    local about = {
-        { detail = tr("Level"), description = asText(data.level) },
-        { detail = tr("Vocation"), description = asText(data.vocation) }
-    }
-    if data.guild then
-        about[#about + 1] = { detail = tr("Guild"), description = asText(data.guild) }
-    end
-    local items = {}
-    for _, item in ipairs(data.items) do
-        local lines = {}
-        for _, line in ipairs(type(item.look) == "table" and item.look or {}) do
-            lines[#lines + 1] = { detail = "", description = asText(line) }
-        end
-        items[#items + 1] = { slot = item.slot, itemId = tonumber(item.id), name = item.name, descriptions = lines }
-    end
-    InspectController:onInspection({
-        inspectionType = InspectObjectTypes.INSPECT_CYCLOPEDIA,
-        playerName = data.name,
-        playerDescriptions = about,
-        inventoryItems = items,
-        outfit = data.outfit,
-        creatureId = data.id
-    })
-end
-
-function askPlayer(creatureId)
-    local protocol = g_game.getProtocolGame()
-    if protocol then
-        protocol:sendExtendedOpcode(PLAYER_OPCODE, tostring(creatureId))
-    end
-end
-
-function InspectController:onInit()
-    ProtocolGame.registerExtendedOpcode(PLAYER_OPCODE, onPlayerAnswer)
-end
-
 function InspectController:onGameEnd()
     self.state = nil
     self.layout = nil
@@ -192,7 +146,6 @@ function InspectController:onGameEnd()
 end
 
 function InspectController:onTerminate()
-    pcall(ProtocolGame.unregisterExtendedOpcode, PLAYER_OPCODE)
     self.state = nil
     self.layout = nil
     self.pendingCreatureId = nil

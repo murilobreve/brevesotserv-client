@@ -28,8 +28,6 @@
 #include <framework/core/declarations.h>
 #include <framework/graphics/cachedtext.h>
 
-#include <functional>
-
 #include "staticdata.h"
 
  // @bindclass
@@ -247,8 +245,6 @@ protected:
     ThingType* getThingType() const override;
     ThingType* getMountThingType() const;
     CarSkins::Look getCarLook();
-    /// draws what of the driver is not outside of his car; at: where he is drawn
-    void drawSeated(const CarSkins::Look& car, const Point& at, const std::function<void()>& draw) const;
     void drawCar(const Point& dest, const TexturePtr& texture, const Color& color) const;
     bool hasDrawableMount() const { return getMountThingType() != nullptr; }
 

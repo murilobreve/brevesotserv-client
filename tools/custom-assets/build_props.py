@@ -36,7 +36,6 @@ AREA_64 = 64
 # `drop`: flags of the official item the prop must not have (a shop that
 # buys it, a furniture kit it packs into); `set`: flags it gets on top
 # `pattern`, `at`, `pick`, `frames`: one item over a whole picture (tiles_of).
-# `cells`: 64, for a `pattern` whose picture has a 64x64 piece a tile
 # `large`: a 64x64 one that moves, its `frames` one under the other
 # `look: 'ref'`: no picture of ours, the official item's own sprites (an
 # official thing that behaves otherwise)
@@ -154,118 +153,15 @@ def workshop_props():
     ]
 
 
-BOMB_POWERS = ('bomb', 'range', 'speed', 'kick', 'pierce', 'fullfire', 'heart', 'skull')
-
-
-def bomb_props():
-    """the Bomb Arena's (tools/bomb-arena/draw_arena.py draws it; the server's tools/maps/build_minigames.py lays it and its
-    scripts/minigames/10_bombs.lua puts the crates, the bombs and the powers): 60600 the slabs, 60601-60602 what is painted on
-    them (the hour's arena, a room's), 60603-60604 the border round them, 60605 the magma, 60606 the pillar, 60607 the crate,
-    60608 the stone the lava leaves, 60609 a bomb about to go off, 60610-60617 the powers, 60618 the braziers,
-    60619 the floor a bomb is about to burn, 60620-60622 the one the lava takes in 3, 2 and 1. The bomb itself
-    keeps the number it always had, 60151: nobody walks into it, but who stands on it when it is dropped walks off."""
-    hour, room = (4400, 1600), (4365, 1740)  # an arena's first tile; the rooms are 45 tiles apart
-    still, solid = {'unmove': True}, {'unmove': True, 'unpass': True}
-    ground = {'ref': 410, 'drop': ['automap']}
-    over = {'ref': 4531, 'set': {'clip': True, 'unmove': True, 'ignore_look': True}}
-    single = {'pattern': (1, 1), 'at': (0, 0)}
-    border = {'ref': 2222, 'name': 'stone border', 'set': {**solid, 'ignore_look': True}, 'drop': ['bottom']}
-    return [
-        {'id': 60151, 'name': 'bomb', 'ref': 23486, 'file': 'bomb/bomb', **single, 'frames': 8, 'phase': 90, 'drop': ['npcsaledata', 'wrap', 'height'], 'set': solid, 'light': (3, 206)},
-        {'id': 60600, 'name': 'stone slabs', **ground, 'file': 'bomb/floor', 'pattern': (8, 8), 'at': (0, 0), 'set': still},
-        {'id': 60601, 'name': 'stone slabs', **over, 'file': 'bomb/marks', 'pattern': (15, 11), 'at': hour},
-        {'id': 60602, 'name': 'stone slabs', **over, 'file': 'bomb/marks', 'pattern': (15, 11), 'at': room},
-        {'id': 60603, **border, 'file': 'bomb/border', 'pattern': (20, 18), 'at': (hour[0] - 2, hour[1] - 4)},
-        {'id': 60604, **border, 'file': 'bomb/border-room', 'pattern': (45, 18), 'at': (room[0] - 2, room[1] - 4), 'pick': lambda c, r: (c, r) if c < 20 else (0, 0)},
-        {'id': 60605, 'name': 'magma', 'ref': 727, 'file': 'bomb/magma', 'pattern': (7, 7), 'at': (0, 0), 'frames': 6, 'phase': 380, 'set': solid, 'light': (2, 193)},
-        {'id': 60606, 'name': 'pillar', 'ref': 1772, 'file': 'bomb/pillar', 'set': solid},
-        {'id': 60607, 'name': 'crate', 'ref': 116, 'file': 'bomb/crate', 'pattern': (3, 5), 'at': (0, 0), 'pick': lambda c, r: (0, (c + 2 * r) % 3), 'set': solid},
-        {'id': 60608, 'name': 'stone of the lava', 'ref': 1772, 'file': 'bomb/stone', 'set': solid, 'light': (2, 193)},
-        {'id': 60609, 'name': 'bomb', 'ref': 23486, 'file': 'bomb/bomb-hot', **single, 'frames': 6, 'phase': 45, 'drop': ['npcsaledata', 'wrap', 'height'], 'set': solid, 'light': (4, 200)},
-    ] + [
-        {'id': 60610 + n, 'name': 'power', 'ref': 4531, 'file': 'bomb/power-' + kind, **single, 'frames': 12, 'phase': 110, 'drop': ['clip'], 'set': still, 'light': (2, 215)}
-        for n, kind in enumerate(BOMB_POWERS)
-    ] + [
-        {'id': 60618, 'name': 'brazier', 'ref': 2222, 'file': 'bomb/brazier', 'large': True, 'frames': 8, 'phase': 95, 'set': solid, 'light': (6, 206)},
-        {'id': 60619, 'name': 'hot slabs', **over, **single, 'file': 'bomb/glow', 'frames': 4, 'phase': 75, 'light': (2, 193)},
-    ] + [
-        {'id': 60620 + n, 'name': 'shadowed slabs', **over, **single, 'file': 'bomb/falling-%d' % (3 - n)}
-        for n in range(3)
-    ]
-
-
-# effects of our own, over the official ones (their last is 349). `loops` once; `phase`: ms a frame; a 64 x 64 one has its foot
-# on the lower right tile. 400-406 the Bomb Arena's blast, a tile each: the middle, across, down and the four ends; 407 a crate's
-# splinters; 410-412 the winner's fireworks (gold, blue, red); 413 a stone of the lava's comes down (0.12 s in the air)
-EFFECTS = [
-    {'id': 400 + n, 'file': 'bomb/blast-' + kind, 'frames': 8, 'phase': 62, 'light': (5, 206)}
-    for n, kind in enumerate(('middle', 'across', 'down', 'east', 'west', 'south', 'north'))
-] + [
-    {'id': 407, 'file': 'bomb/blast-splinters', 'frames': 6, 'phase': 60, 'large': True},
-    {'id': 413, 'file': 'bomb/landing', 'frames': 7, 'phase': 60, 'large': True, 'light': (3, 206)},
-] + [
-    {'id': 410 + n, 'file': 'bomb/firework-' + hue, 'frames': 9, 'phase': 80, 'large': True, 'light': (5, light)}
-    for n, (hue, light) in enumerate((('gold', 210), ('blue', 35), ('red', 180)))
-]
-
-
-def temple_props():
-    """Ventera's temple in marble and lapis (the owner, 2026-12-28: "um templo com sprites novos"): 60560 its floor and 60561 the same under
-    who arrives, 60562, 60563 and 60574-60579 the building itself, an item a floor from the ground (7) to the highest there is (0): a gothic
-    cathedral after Cologne's ("na maior altura possivel"), in pale stone with coloured windows since 2026-12-29 (sheets temple/cathedral-*.png
-    painted by the owner's other tool over the same outline; the grey and blue ones are in the history). An item covers the whole
-    footprint, a 64x64 picture a tile (`cells`), each pixel on the tile where what it shows stands. The building is a volume drawn by formula
-    in the game's projection (what is z high shows z to the left and z up). The rest: 60564 a column, 60565-60566 the stair and its upper end,
-    60567 the way down, 60568-60569 the angels, 60570-60571 the braziers, 60572-60573 the crystal of the middle and its tip"""
-    at = (597, 1028)
-    solid = {'unpass': True, 'unmove': True}
-    over = {'ref': 2222, 'drop': ['unpass', 'unsight'], 'set': {'unmove': True, 'top': True}}
-    floor = {'ref': 409, 'file': 'temple/floor', 'pattern': (17, 14), 'at': at, 'drop': ['shift']}
-    return [
-        {'id': 60560, 'name': 'lapis floor', **floor},
-        {'id': 60561, 'name': 'lapis altar', **floor, 'light': (3, 125)},
-        {'id': 60580, 'name': 'lapis floor', **floor, 'file': 'temple/floor-upper', 'pattern': (4, 4)},   # the plain one of the storeys above
-        {'id': 60564, 'name': 'marble column', 'ref': 2263, 'file': 'temple/column'},
-        {'id': 60565, 'name': 'marble stairs', 'ref': 23857, 'file': 'temple/stairs'},
-        {'id': 60566, 'name': 'marble stairs', 'ref': 23858, 'file': 'temple/stairs-top'},
-        {'id': 60567, 'name': 'stairs', 'ref': 4823, 'file': 'temple/stairs-down'},
-        {'id': 60568, 'name': 'guardian angel', 'ref': 2263, 'file': 'temple/angel-west'},
-        {'id': 60569, 'name': 'guardian angel', 'ref': 2263, 'file': 'temple/angel-east'},
-        {'id': 60570, 'name': 'brazier', 'ref': 2263, 'file': 'temple/brazier', 'large': True, 'frames': 4, 'phase': 160, 'light': (6, 206), 'set': solid},
-        {'id': 60571, 'name': 'brazier', 'ref': 2263, 'file': 'temple/brazier-small', 'large': True, 'frames': 4, 'phase': 160, 'light': (5, 206), 'set': solid},
-        {'id': 60572, 'name': 'celestial crystal', 'ref': 1841, 'file': 'temple/crystal', 'light': (4, 119)},
-        {'id': 60573, 'name': 'celestial crystal', **over, 'file': 'temple/crystal-top'},
-    ] + [
-        {'id': item, 'name': 'marble wall' if z > 4 else 'cathedral', 'ref': 42583, 'file': 'temple/cathedral-%d' % z, 'pattern': (17, 14), 'at': at, 'cells': 64}
-        for z, item in ((7, 60562), (6, 60563), (5, 60574), (4, 60575), (3, 60576), (2, 60577), (1, 60578), (0, 60579))
-    ] + [   # the parapet of the upper floor: the official one of light stone, in the temple's grey (draw_shops.py)
-        {'id': 60585 + n, 'name': 'stone parapet', 'ref': 17469 + n, 'file': 'temple/parapet-%d' % (n + 1)} for n in range(10)
-    ]
-
-
-def shop_props():
-    """Gersao's and Archery's shops on Ventera's square (draw_shops.py): 5 x 5 tiles, a 64x64 picture a tile. 60581 and 60583 are what is
-    up to 32 high, 60582 and 60584 what is over it, on the same tile, drawn 32 up and left; 60623 and 60626 the floor one walks on, over the paving, 60629 and
-    60630 the low wall before who walks there, drawn over them. The
-    storey above holds the roof: 60624 and 60627 over the house, a wall for the client (it goes away over who walks in), 60625 and
-    60628 the same picture past the house, which takes nothing away. One `pattern` a shop, at its first tile"""
-    solid, over = {'unpass': True, 'unmove': True}, {'unmove': True}
-    shops = []
-    for n, (name, at) in enumerate((('gersao', (597, 1045)), ('archery', (610, 1045)))):
-        ground = {'pattern': (5, 5), 'at': at, 'cells': 64}
-        roof = {'name': 'shop', 'ref': 42583, 'file': 'shops/%s-roof' % name, 'pattern': (6, 6), 'at': at, 'cells': 64}
-        shops += [{'id': 60581 + 2 * n, 'name': 'shop', 'ref': 42583, 'file': 'shops/%s-low' % name, 'set': solid, 'light': (4, 206), **ground},
-                  {'id': 60582 + 2 * n, 'name': 'shop', 'ref': 42583, 'file': 'shops/%s-high' % name, 'set': over, 'drop': ['unpass', 'unsight'], 'shift': (32, 32), **ground},
-                  {'id': 60623 + 3 * n, 'name': 'shop floor', 'ref': 409, 'file': 'shops/%s-floor' % name, 'drop': ['bank', 'fullbank', 'shift'], 'set': {'clip': True, 'unmove': True}, 'light': (4, 206), **ground},
-                  {'id': 60624 + 3 * n, **roof, 'set': solid},
-                  {'id': 60625 + 3 * n, **roof, 'ref': 2222, 'drop': ['unpass', 'unsight'], 'set': {'unmove': True, 'top': True}},
-                  {'id': 60629 + n, 'name': 'shop', 'ref': 2222, 'file': 'shops/%s-front' % name, 'drop': ['unpass', 'unsight'], 'set': {'unmove': True, 'top': True}, **ground}]
-    return shops
-
-
 PROPS = [
     # (the Truco tavern's yellow bar table, 60150, was tried here and taken
     # back on 2026-11-30: the owner, "ta muito ruim esquece")
+    # the Bomb Arena's bomb: the explosive barrel with its fuse lit (23486;
+    # the owner: "usa outro barril como bomba para ficar mais diferenciado"),
+    # but nobody walks into it ("n pode passar emcima da bomba n?"); who
+    # stands on it when it is dropped walks off, as in the classic game
+    {'id': 60151, 'name': 'powder barrel', 'ref': 23486, 'look': 'ref',
+     'drop': ['npcsaledata', 'wrap'], 'set': {'unpass': True, 'unmove': True}},
 ] + [
     # the Truco tavern's furniture (the owner, 2026-12-23: "aquelas mesas de
     # bar, ou talvez da escola"), painted by an image model over a sheet with
@@ -293,7 +189,7 @@ PROPS = [
     # number (`height`: how high the champion stands), and the ring of chain that is the portal of the Linked Tasks. Drawn in the game's
     # angle by formula, then painted by an image model beside official sprites (the owner, 2026-12-24)
     {'id': 60470 + n, 'name': 'winner\'s pedestal', 'ref': 477, 'file': 'podium-%d' % (n + 1), 'height': height} for n, height in enumerate((22, 18, 15))
-] + pitch_props() + blackhole_props() + universe_props() + horizon_props() + workshop_props() + bomb_props() + temple_props() + shop_props()
+] + pitch_props() + blackhole_props() + universe_props() + horizon_props() + workshop_props()
 
 
 def picture_of(prop):
@@ -313,8 +209,7 @@ def tiles_of(prop):
     picture = Image.open(os.path.join(ART, 'props', prop['file'] + '.png')).convert('RGBA')
     columns, rows = prop['pattern']
     frames = prop.get('frames', 1)
-    size = prop.get('cells', 32)
-    wide, high = picture.width // size, picture.height // size // frames
+    wide, high = picture.width // 32, picture.height // 32 // frames
     for frame in range(frames):
         for row in range(rows):
             for column in range(columns):
@@ -322,7 +217,7 @@ def tiles_of(prop):
                 if 'pick' in prop:
                     c, r = prop['pick'](c, r)
                 c, r = c % wide, r % high + frame * high
-                tile = picture.crop((c * size, r * size, c * size + size, r * size + size))
+                tile = picture.crop((c * 32, r * 32, c * 32 + 32, r * 32 + 32))
                 yield tile.transpose(Image.FLIP_LEFT_RIGHT) if prop.get('mirror') else tile
 
 
@@ -345,8 +240,6 @@ def make_prop(A, prop, ref, sprite_ids):
         setattr(o.flags, flag, value)
     if 'height' in prop:
         o.flags.height.elevation = prop['height']
-    if 'shift' in prop:
-        o.flags.shift.x, o.flags.shift.y = prop['shift']
     if 'light' in prop:
         o.flags.light.brightness, o.flags.light.color = prop['light']
     if sprite_ids is None:  # the official item's own look
@@ -364,25 +257,6 @@ def make_prop(A, prop, ref, sprite_ids):
         for _ in range(prop['frames']):
             info.animation.sprite_phase.add(duration_min=prop.get('phase', 420), duration_max=prop.get('phase', 420))
     return o
-
-
-def make_effect(A, effect, sprite_ids):
-    e = A.Appearance(id=effect['id'])
-    group = e.frame_group.add(fixed_frame_group=A.FIXED_FRAME_GROUP_OBJECT_INITIAL, id=0)
-    info = group.sprite_info
-    info.pattern_width = info.pattern_height = info.pattern_depth = info.layers = 1
-    info.sprite_id.extend(sprite_ids)
-    info.animation.synchronized = False
-    info.animation.loop_type = A.ANIMATION_LOOP_TYPE_COUNTED
-    info.animation.loop_count = 1
-    for _ in sprite_ids:
-        info.animation.sprite_phase.add(duration_min=effect['phase'], duration_max=effect['phase'])
-    info.bounding_square = 64 if effect.get('large') else 32
-    info.is_opaque = False
-    e.flags.SetInParent()
-    if 'light' in effect:
-        e.flags.light.brightness, e.flags.light.color = effect['light']
-    return e
 
 
 def main():
@@ -407,10 +281,6 @@ def main():
     kept = [o for o in pack.object if o.id not in ids]
     del pack.object[:]
     pack.object.extend(kept)
-    effect_ids = {e['id'] for e in EFFECTS}
-    kept = [e for e in pack.effect if e.id not in effect_ids]
-    del pack.effect[:]
-    pack.effect.extend(kept)
 
     official = official_objects(A, official_dir)
     server = A.Appearances()
@@ -419,7 +289,7 @@ def main():
 
     first = max(e['lastspriteid'] for e in catalog if e['type'] == 'sprite') + 1
     pictures, client_props, server_props, seen = [], [], [], {}
-    large = [prop for prop in PROPS if prop.get('large') or prop.get('cells') or 'pattern' not in prop and prop.get('look') != 'ref' and picture_of(prop).size == (64, 64)]
+    large = [prop for prop in PROPS if prop.get('large') or 'pattern' not in prop and prop.get('look') != 'ref' and picture_of(prop).size == (64, 64)]
     for prop in PROPS:
         if prop.get('look') == 'ref':
             client_props.append(make_prop(A, prop, official[prop['ref']], None))
@@ -439,17 +309,6 @@ def main():
         client_props.append(make_prop(A, prop, official[prop['ref']], ids_of))
         server_props.append(make_prop(A, prop, server_refs[prop['ref']], ids_of))
 
-    effects = []
-    for effect in EFFECTS:
-        if effect.get('large'):
-            continue
-        picture = picture_of(effect)
-        numbers = []
-        for n in range(effect['frames']):
-            numbers.append(first + len(pictures))
-            pictures.append(picture.crop((0, n * 32, 32, n * 32 + 32)))
-        effects.append(make_effect(A, effect, numbers))
-
     sheets = 0
     for start in range(0, len(pictures), 144):  # (a sheet holds 12 x 12)
         part = pictures[start:start + 144]
@@ -459,28 +318,15 @@ def main():
         catalog.append({'type': 'sprite', 'file': name, 'spritetype': 0, 'firstspriteid': first + start,
                         'lastspriteid': first + start + len(part) - 1, 'area': 32})
         sheets += 1
-    large_effects = [effect for effect in EFFECTS if effect.get('large')]
-    if large or large_effects:  # the 64x64 ones, a sheet of their own after the others (6 x 6)
+    if large:  # the 64x64 ones, a sheet of their own after the others (6 x 6)
         first += len(pictures)
         moving = []
         for prop in large:
-            if prop.get('cells'):
-                numbers, known = [], {}
-                for piece in tiles_of(prop):  # (most tiles of a ring of walls are empty: one sprite)
-                    if known.setdefault(piece.tobytes(), first + len(moving)) == first + len(moving):
-                        moving.append(piece)
-                    numbers.append(known[piece.tobytes()])
-            else:
-                picture = picture_of(prop)
-                numbers = [first + len(moving) + n for n in range(prop.get('frames', 1))]
-                moving += [picture.crop((0, n * 64, 64, n * 64 + 64)) for n in range(len(numbers))]
+            picture = picture_of(prop)
+            numbers = [first + len(moving) + n for n in range(prop.get('frames', 1))]
+            moving += [picture.crop((0, n * 64, 64, n * 64 + 64)) for n in range(len(numbers))]
             client_props.append(make_prop(A, prop, official[prop['ref']], numbers))
             server_props.append(make_prop(A, prop, server_refs[prop['ref']], numbers))
-        for effect in large_effects:
-            picture = picture_of(effect)
-            numbers = [first + len(moving) + n for n in range(effect['frames'])]
-            moving += [picture.crop((0, n * 64, 64, n * 64 + 64)) for n in range(len(numbers))]
-            effects.append(make_effect(A, effect, numbers))
         for start in range(0, len(moving), 36):
             part = moving[start:start + 36]
             data = sheet_bytes(part, 64, soft=True)
@@ -490,7 +336,6 @@ def main():
                             'lastspriteid': first + start + len(part) - 1, 'area': AREA_64})
             sheets += 1
     pack.object.extend(client_props)
-    pack.effect.extend(effects)
     open(os.path.join(pack_dir, dat_name), 'wb').write(pack.SerializeToString())
     json.dump(catalog, open(catalog_path, 'w'), indent=2)
 
@@ -498,13 +343,8 @@ def main():
     del server.object[:]
     server.object.extend(kept)
     server.object.extend(server_props)
-    # (the server only sends an effect it knows)
-    kept = [e for e in server.effect if e.id not in effect_ids]
-    del server.effect[:]
-    server.effect.extend(kept)
-    server.effect.extend(effects)
     open(server_dat, 'wb').write(server.SerializeToString())
-    print('ok', len(PROPS), 'props,', len(effects), 'effects,', len(pictures), 'new sprites in', sheets, 'sheets')
+    print('ok', len(PROPS), 'props,', len(pictures), 'new sprites in', sheets, 'sheets')
 
 
 if __name__ == '__main__':

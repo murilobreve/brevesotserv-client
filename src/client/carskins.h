@@ -63,10 +63,6 @@ public:
     {
         TexturePtr whole; // the car
         TexturePtr front; // what of it is before the driver
-        /// Seen from the front or from behind, a rider's boot hangs outside of the car: from the row
-        /// legsTop of the canvas down, nothing of him is drawn past the column legsEnd. -1: he fits.
-        int legsTop{ -1 };
-        int legsEnd{ -1 };
         explicit operator bool() const { return whole != nullptr; }
     };
 
@@ -98,8 +94,6 @@ public:
         const uint8_t* neon{ nullptr };
         int spin{ 0 };
     };
-    /// how far to the right the driver's legs may be seen (see Look)
-    static void seat(const uint8_t* sheet, int column, int& legsTop, int& legsEnd);
     static void dress(const uint8_t* sheet, int column, const Dress& with, uint8_t* whole, uint8_t* front);
 
 private:

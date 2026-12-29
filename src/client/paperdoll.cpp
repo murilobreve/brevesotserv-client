@@ -54,7 +54,7 @@ void Paperdoll::draw(const Point& dest, uint16_t animationPhase, bool mount, boo
     if (!m_canDrawOnUI && g_drawPool.getCurrentType() == DrawPoolType::FOREGROUND)
         return;
 
-    if (m_shader) g_drawPool.setShaderProgram(m_shader, true, nullptr, m_shaderStrength);
+    if (m_shader) g_drawPool.setShaderProgram(m_shader, true);
     if (m_opacity < 100) g_drawPool.setOpacity(getOpacity(), true);
 
     const auto& point = dest - (dirControl.offset * g_drawPool.getScaleFactor());
@@ -81,7 +81,7 @@ void Paperdoll::draw(const Point& dest, uint16_t animationPhase, bool mount, boo
                 continue;
 
             if (m_shader)
-                g_drawPool.setShaderProgram(m_shader, true, nullptr, m_shaderStrength);
+                g_drawPool.setShaderProgram(m_shader, true);
 
             m_thingType->draw(point, 0, m_direction, yPattern, static_cast<uint8_t>(mount), animation, color);
 

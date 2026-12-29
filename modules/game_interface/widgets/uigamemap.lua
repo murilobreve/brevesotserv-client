@@ -208,34 +208,6 @@ function UIGameMap:onHoverChange(hovered)
     end
 end
 
--- Fire, energy and poison on the floor. Over a quest chest they took the click,
--- and the chest did not open until they burned out.
-local FIELDS = {}
-for _, range in ipairs({ { 1998, 2000 }, { 2118, 2127 }, { 2131, 2138 }, { 2140, 2140 }, { 7465, 7473 },
-    { 10069, 10071 }, { 10181, 10182 }, { 21465, 21465 }, { 23365, 23368 }, { 31380, 31380 } }) do
-    for id = range[1], range[2] do
-        FIELDS[id] = true
-    end
-end
-
-local function isField(thing)
-    return thing:isItem() and FIELDS[thing:getId()] == true
-end
-
-local function getUseThing(tile)
-    local top = tile:getTopUseThing()
-    if not top or not isField(top) then
-        return top
-    end
-    for _, thing in ipairs(tile:getThings()) do
-        if thing:isItem() and not isField(thing) and not thing:isGround() and not thing:isGroundBorder()
-            and not thing:isOnBottom() and not thing:isOnTop() then
-            return thing
-        end
-    end
-    return top
-end
-
 function UIGameMap:onMouseRelease(mousePosition, mouseButton)
     if not self.allowNextRelease then
         return true
@@ -265,7 +237,7 @@ function UIGameMap:onMouseRelease(mousePosition, mouseButton)
     local tile = self:getTile(mousePosition)
     if tile then
         lookThing = tile:getTopLookThing()
-        useThing = getUseThing(tile)
+        useThing = tile:getTopUseThing()
         creatureThing = tile:getTopCreature()
     end
 

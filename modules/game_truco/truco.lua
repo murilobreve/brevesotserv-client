@@ -56,9 +56,6 @@ local pops = {} -- the shouts on the screen
 local leaveBox
 local note, noteAt = nil, 0
 local exitFlag
-local inside = false -- a guest of the tavern (not of the temple's table)
-local atPoker = false -- on a chair of the poker, in the same tavern
-local tavern -- the box of a guest on his feet: what to do there, and the way out
 local lastKey = {}
 local lastHand -- the hand (its number of cards dealt) the choice belongs to
 
@@ -1024,38 +1021,6 @@ local function markExit(pos)
     end
 end
 
--- on his feet in the tavern: over the bottom, where his cards go when he sits
--- (the owner, 2026-12-27: is it clear how to leave each event?)
-local function drawTavern()
-    local panel = mapPanel()
-    if not inside or atPoker or (state and state.me) or not panel then
-        if alive(tavern) then
-            tavern:destroy()
-        end
-        tavern = nil
-        return
-    end
-    if alive(tavern) then
-        return
-    end
-    tavern = g_ui.createWidget('TrucoTavern', panel)
-    tavern.title:setText(L('Taverna'))
-    tavern.text:setText(L('Sente em uma cadeira livre para jogar'))
-    tavern.leave:setText(L('Sair da taverna'))
-    tavern.leave.onClick = function()
-        send({ a = 'leave' })
-    end
-    tavern:setWidth(tavern.text:getTextSize().width + tavern.leave:getWidth() + 32)
-end
-
----The poker table's (game_poker): he sat down there, or got up.
-function seatedAtPoker(on)
-    if atPoker ~= on then
-        atPoker = on
-        drawTavern()
-    end
-end
-
 local function say(text)
     note, noteAt = text, g_clock.millis()
     if state and state.me and alive(hand) then
@@ -1069,8 +1034,6 @@ local function onOpcode(protocol, opcode, data)
     end
     if data.hub then
         markExit(data.inside and data.exit or nil)
-        inside = data.inside ~= nil
-        drawTavern()
     elseif data.table == 1 then
         local before = state
         if before and before.t ~= data.t then
@@ -1108,12 +1071,10 @@ local function onOpcode(protocol, opcode, data)
             tickEvent = cycleEvent(tick, 100)
         end
         render()
-        drawTavern()
     elseif data.table == 0 then
         if not state or not data.t or state.t == data.t then
             closeAll()
         end
-        drawTavern()
     elseif data.cry then
         if state and STEP[data.s] then
             local big = data.cry ~= 'desce' and data.cry ~= 'corro' and data.cry ~= 'joga'
@@ -1151,8 +1112,6 @@ end
 local function onGameEnd()
     closeAll()
     exitFlag = nil
-    inside = false
-    drawTavern()
 end
 
 -- back in the game (a connection that dropped, a module loaded again) with
@@ -1178,6 +1137,4 @@ function terminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     closeAll()
-    inside = false
-    drawTavern()
 end

@@ -91,20 +91,22 @@ def gol(open=False):
     c.body(mk)
     c.cab=dict(x=(1.4,8.5,20.5,29.4),h=20.6,wb=9.8,wt=7.8,wr=8.8,wf=9.2,pil=[14.4],sx0=5.6,sx1=26.2,soft=True,prof=[(1.4,0),(4.5,.62),(8.5,.95),(14,1),(20.5,.97),(25,.55),(29.4,0)],edge=4,tub=(9,25.8),seat=11.8)
     c.cabin(open); c.box(25.6,27.4,9.8,12.2,11.6,13.2,PAINT,both=True); return c
-def kombi(open=False): # one window and the back seat shorter than the real one (the owner, 2026-12-28): the driver in the middle
-    c=Car(L=38.25,zmid=8,edge=8,waist=.8,tuck=.95,plan=[(0,9.6),(2,11.0),(34.25,11.0),(37.25,10.0),(38.25,8.8)],
-      deck=[(0,13.6),(2,14.2),(35.25,14.2),(38.25,13.6)],sill=[(0,3),(3,2.5),(35.25,2.5),(38.25,3)])
-    c.wheels(R=4.7,xs=[9.2,28.85])
+def kombi(open=False):
+    c=Car(L=46,zmid=8,edge=8,waist=.8,tuck=.95,plan=[(0,9.6),(2,11.0),(42,11.0),(45,10.0),(46,8.8)],
+      deck=[(0,13.6),(2,14.2),(43,14.2),(46,13.6)],sill=[(0,3),(3,2.5),(43,2.5),(46,3)])
+    c.wheels(R=4.7,xs=[9.2,36.6])
     def mk(s,X,Y,Z,I):
         ay=np.abs(Y); f=X>s.L-2.6; r=X<1.2
         I=np.where((Z>12.6)&(I==PAINT),PAINT2,I); I=np.where((X>s.L-3.4)&(Z>5.4+ay*.95)&(I!=DARK),PAINT2,I)
         I=disc(I,X>s.L-1.6,ay,Z,7.0,8.4,1.9,LAMP); I=rect(I,X>s.L-1.6,ay,Z,8.4,9.8,10.4,11.6,AMBER); I=np.where(np.hypot(Y,Z-10.6)<1.7*(X>s.L-.5),CHROME,I)
         I=rect(I,r,ay,Z,7.6,9.4,6.4,9.8,TAIL); I=rect(I,r,ay,Z,0,2.4,5.2,6.6,PLATE); return I
     c.body(mk)
-    c.box(-1.2,0,-10.2,10.2,3.2,4.8,CHROME); c.box(38.05,39.25,-10.2,10.2,3.2,4.8,CHROME)
-    c.cab=dict(x=(.5,2.0,35.25,37.85),h=26.6,wb=10.6,wt=9.6,wf=9.4,pil=[8.0,15.0,22.0,28.25],pw=1.3,sx0=2.6,sx1=35.65,edge=4.5,tub=(9,34.65),seat=19.75,low=.5,wsh=19.0)
+    c.box(-1.2,0,-10.2,10.2,3.2,4.8,CHROME); c.box(45.8,47.0,-10.2,10.2,3.2,4.8,CHROME)
+    c.cab=dict(x=(.5,2.0,43.0,45.6),h=26.6,wb=10.6,wt=9.6,wf=9.4,pil=[8.0,15.0,22.0,29.0,36.0],pw=1.3,sx0=2.6,sx1=43.4,edge=4.5,tub=(9,42.4),seat=27.5,low=.5,wsh=19.0)
     c.cab['mark']=lambda s,X,Y,Z,I: np.where(I==PAINT,PAINT2,I)
     c.cabin(open)
+    if open:
+        for x in (12.5,): c.box(x,x+4.6,-8.6,8.6,4.5,7,SEAT); c.box(x-1.6,x,-8.6,8.6,4.5,13.4,SEAT)
     return c
 def opala(open=False):
     c=Car(L=48,bare_roof=True,zmid=6,edge=4.6,waist=.58,tuck=.92,plan=[(0,9.6),(3,10.8),(10,11.5),(28,11.1),(38,11.4),(46,10.6),(48,10.0)],

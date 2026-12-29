@@ -40,8 +40,7 @@
         top: 10px;
         margin-top: 0px;
         padding-left: 10px;
-        color: transparent; /* nothing written here is ever seen */
-        caret-color: transparent;
+        color: white;
         text-decoration: none;
         z-index: 1;
         text-align: left;
@@ -279,16 +278,6 @@
       contenteditable
       virtualkeyboardpolicy="manual"
     ></div>
-    <script>
-      // The field above only calls a phone's keyboard: the game takes the text by
-      // itself. It has the focus while a field of the game is written in, so what is
-      // pasted (a password) must never stay in it, nor what is dropped.
-      (function (field) {
-        field.addEventListener("paste", function (ev) { ev.preventDefault(); });
-        field.addEventListener("drop", function (ev) { ev.preventDefault(); });
-        field.addEventListener("input", function () { field.textContent = ""; });
-      })(document.getElementById("title-text"));
-    </script>
     <div id="splash">
       <main class="card">
         <div class="crest" role="img" aria-label="Mythos"></div>

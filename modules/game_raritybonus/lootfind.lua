@@ -668,10 +668,6 @@ local PARTY_DESTINATIONS = {
     inbox = 'Found by %s, sent to their Store inbox',
 }
 
-local function wonText(data)
-    return tr('%s won', latin1(data.finder or '?'))
-end
-
 local function destinationText(state, finder, taker)
     if state == 'taken' then
         return tr('Looted by %s', latin1(taker or '?'))
@@ -713,19 +709,7 @@ local function fillCard(widget, data, grade)
     widget.grade:setColor(grade.color)
     widget.name:setText(latin1(titleCase(data.name)))
     widget.dot:setBackgroundColor(grade.color)
-    if data.won then
-        -- individual loot: it is a party member's own, so the card opens with
-        -- who won it and the grade goes to its foot
-        widget.destination:setText(widget.grade:getText())
-        widget.destination:setColor(grade.color)
-        widget.grade:setText(wonText(data))
-        widget.grade:setFont('Verdana Bold-11px')
-        widget.grade:setColor('#dfdfdf')
-        widget.grade:setMarginTop(20)
-        widget.name:setColor(grade.color)
-    else
-        widget.destination:setText(destinationText(data.state, data.finder))
-    end
+    widget.destination:setText(destinationText(data.state, data.finder))
 
     local item = lootItem(data)
     if item then
@@ -794,10 +778,7 @@ local function fillUniqueCard(widget, data, grade)
     widget.name:setColor(grade.color)
     widget.sub:setText(uniqueSubtitle(data))
     widget.dot:setBackgroundColor(grade.color)
-    widget.destination:setText(data.won and wonText(data) or destinationText(data.state, data.finder))
-    if data.won then
-        widget.destination:setColor('#dfdfdf')
-    end
+    widget.destination:setText(destinationText(data.state, data.finder))
 
     local item = lootItem(data)
     if item then
@@ -848,7 +829,7 @@ function showLootCard(data)
         fillCard(widget, data, grade)
     end
     widget:setOpacity(0)
-    local card = { widget = widget, rank = grade.rank, starts = g_clock.millis(), dropId = data.dropId, clientId = tonumber(data.clientId), grade = data.grade, own = not data.finder, won = data.won }
+    local card = { widget = widget, rank = grade.rank, starts = g_clock.millis(), dropId = data.dropId, clientId = tonumber(data.clientId), grade = data.grade, own = not data.finder }
     table.insert(cards, card)
     -- two at most: the lowest grade goes (the older of two alike, the new
     -- card itself when it is the lowest), so a stream of Communis never
@@ -895,7 +876,7 @@ end
 -- or loot pouch (auto loot, or they looted it), or someone else took it
 function updateLootCard(dropId, state, taker)
     for _, card in ipairs(cards) do
-        if card.dropId == dropId and not card.won and not card.widget:isDestroyed() then
+        if card.dropId == dropId and not card.widget:isDestroyed() then
             card.widget.destination:setText(destinationText(state, nil, taker))
             if state == 'backpack' or state == 'pouch' then
                 later(function()

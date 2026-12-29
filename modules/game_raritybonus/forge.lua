@@ -1,4 +1,4 @@
--- Roleta de Raridade (forge.otui): four tabs, the rare items on the left
+-- Roleta de Raridade (forge.otui): three tabs, the rare items on the left
 -- (worn on top, the backpack's below; a hover shows an item's card, a click
 -- picks it).
 --   Roll: the item, the reel and one line per bonus slot of its grade (a lock
@@ -10,7 +10,6 @@
 --   Upgrade: the item, its next grade, the odds as a strip and the price; a
 --     needle runs over the strip and stops on the roll. It stops at
 --     Legendarius (the server's `topMade`): no upgrade makes a Mythicus.
---   Break down: many items at once for Rarity XP (breakmany.lua).
 --   My bonuses: the totals of what is worn.
 -- The server (scripts/rarity/bonus_window.lua, extended opcode 123) rolls;
 -- the window only shows, and says when it stopped (PrizeReel.ended): until
@@ -112,9 +111,8 @@ local totalsByKey = {}
 local selected -- slotId of the item shown
 local tab = 'roll'
 local requestedTab
-local manyOn = false -- the tab "Break down" shows: its list was asked for
 function Forge.requestTab(name)
-    requestedTab = (name == 'roll' or name == 'up' or name == 'many' or name == 'totals') and name or nil
+    requestedTab = (name == 'roll' or name == 'up' or name == 'totals') and name or nil
 end
 local seals = {} -- slotId -> bonus key kept on the next roll
 local deltas = {} -- after a roll: bonus index -> change (number or 'new')
@@ -225,8 +223,7 @@ local function describe(key)
     return Forge.wrapTip(tr(entry.desc, unpack(args)))
 end
 
--- `warning`: a last paragraph, in red
-function Forge.confirm(title, message, callback, warning)
+function Forge.confirm(title, message, callback)
     if confirmBox then
         confirmBox:destroy()
     end
@@ -236,14 +233,11 @@ function Forge.confirm(title, message, callback, warning)
             confirmBox = nil
         end
     end
-    confirmBox = displayGeneralBox(title, warning and message .. '\n\n' .. warning or message, {
+    confirmBox = displayGeneralBox(title, message, {
         { text = tr('Yes'), callback = function() close(); callback() end },
         { text = tr('No'), callback = close },
         anchor = AnchorHorizontalCenter,
     }, function() close(); callback() end, close)
-    if warning then
-        confirmBox.content:setColoredText('{' .. message .. '\n\n, #c0c0c0}{' .. warning .. ', #ff6b6b}')
-    end
 end
 
 function Forge.xp()
@@ -542,7 +536,6 @@ local function pickItem(slot)
         confirmBox:destroy()
         confirmBox = nil
     end
-    Forge.closeBreak()
     if slot ~= selected then
         setStatus('')
         deltas, deltaSlot = {}, nil
@@ -969,22 +962,6 @@ local function setPrice(button, word, xp, needGold)
     price.gold:setColor(gold >= needGold and '#dfdfdf' or '#f75f5f')
 end
 
--- the chance (percent) that a roll leaves the item with fewer bonuses than it
--- has: the number is drawn again too (the owner, 2026-12-28: it must be
--- told). nil: it cannot, or a kept bonus holds the number
-local function fewerChance(entry, lock)
-    local has, sum = #(entry.bonuses or {}), 0
-    if entry.unique or has < 2 or sameKey(entry.bonuses, lock) then
-        return nil
-    end
-    for i, pct in ipairs(entry.counts or {}) do
-        if i < has then
-            sum = sum + (tonumber(pct) or 0)
-        end
-    end
-    return sum > 0 and math.floor(sum + 0.5) or nil
-end
-
 local function fillOdds(entry)
     local box = page().rollPage.odds
     box:setVisible(showOdds and not roll)
@@ -1037,27 +1014,13 @@ local function fillRoll(entry)
     fillOdds(entry)
     local sealed = sameKey(entry.bonuses, seals[entry.slotId])
     local cost = tonumber(entry.rerollCost) or 0
-    local fewer = cost > 0 and fewerChance(entry, seals[entry.slotId])
-    rp.risk:setText(fewer and tr('A roll can leave fewer than %d bonuses: %d%% chance', #entry.bonuses, fewer) or '')
     local lockGold = sealed and (tonumber(entry.lockCost) or 0) or 0
     local short, poor = rarityXp < cost, gold < lockGold
     local scrap = tonumber(entry.dismantleXp) or 0
     rp.skipArea:setVisible(false)
     rp.oddsButton:setVisible(#(entry.pool or {}) > 0)
     rp.dismantleButton:setVisible(scrap > 0)
-    rp.dismantleButton:setTooltip(entry.bag and trNumbers('Destroy this item for %d Rarity XP', scrap)
-        or tr('Take the item off before breaking it down.'))
-    if entry.keep then
-        rp.dismantleButton:setTooltip(tr('Locked: unlock it first.'))
-    end
-    rp.dismantleButton:setOpacity(entry.bag and not entry.keep and 1 or 0.55)
-    local gives = rp.dismantleButton.price
-    gives.word:setText(tr('Break down'))
-    gives.word:setColor('#ff9a6b')
-    gives.xp:setText('+' .. formatMoney(scrap, '.'))
-    gives.xp:setColor('#d9b0ff')
-    gives.goldIcon:setVisible(false)
-    gives.gold:setVisible(false)
+    rp.dismantleButton:setTooltip(trNumbers('Destroy this item for %d Rarity XP', scrap))
     -- (a unique has no price: it never rolls)
     rp.rollButton:setVisible(cost > 0)
     rp.rollButton:setEnabled(cost > 0 and not short and not poor)
@@ -1359,27 +1322,10 @@ function Forge.refresh()
         return
     end
     window.xpLabel:setText(tr('%s Rarity XP', formatMoney(math.floor(rarityXp), '.')))
-    window:setText(tab == 'totals' and tr('My bonuses') or tab == 'up' and tr('Upgrade') or tab == 'many' and tr('Break down') or tr('Rarity Roulette'))
+    window:setText(tab == 'totals' and tr('My bonuses') or tab == 'up' and tr('Upgrade') or tr('Rarity Roulette'))
     window.tabs.tabRoll:setOn(tab == 'roll')
     window.tabs.tabUp:setOn(tab == 'up')
-    window.tabs.tabMany:setOn(tab == 'many')
     window.tabs.tabTotals:setOn(tab == 'totals')
-    -- the items to break down: a page of its own over the two sides
-    local many = tab == 'many'
-    window.body.manyPage:setVisible(many)
-    window.body.left:setVisible(not many)
-    window.body.right:setVisible(not many)
-    if many then
-        window.goldIcon:setVisible(false)
-        window.goldLabel:setVisible(false)
-        hideCard()
-        if not manyOn then
-            manyOn = true
-            Forge.many.open()
-        end
-        return
-    end
-    manyOn = false
     local right = page()
     local entry = bySlot[selected]
     -- the item that broke is no longer in the list: its result screen shows
@@ -1428,34 +1374,10 @@ function forgeTab(name)
     if busy() then
         return
     end
-    Forge.closeConfirm()
     tab = name
     result = nil
-    -- (a click on "Break down" asks for its list again)
-    manyOn = false
     setStatus('')
     Forge.refresh()
-    if tab ~= 'many' and Forge.many.takeChanged() then
-        Forge.send({ action = 'open' })
-    end
-end
-
----An item was broken or locked by the right click: the open window's list is
----another now
-function Forge.reload()
-    if not window or not window:isVisible() or busy() then
-        return
-    end
-    if tab == 'many' then
-        Forge.many.open()
-        return
-    end
-    -- (the server drops what comes within 400 ms of the last request)
-    scheduleEvent(function()
-        if window and window:isVisible() and not busy() then
-            Forge.send({ action = 'open' })
-        end
-    end, 500)
 end
 
 -- ---------------------------------------------------------------------------
@@ -1663,7 +1585,6 @@ function forgeRoll()
         Forge.expectAnswer()
         local rp = page().rollPage
         rp.odds:setVisible(false)
-        rp.risk:setText('')
         rp.skipArea:setVisible(true)
         rp.oddsButton:setVisible(false)
         rp.dismantleButton:setVisible(false)
@@ -1676,16 +1597,7 @@ function forgeRoll()
         go()
         return
     end
-    local text = tr(lock and 'Roll %s?\n\nOnly the locked bonus stays.' or 'Roll %s?\n\nThe bonuses it has now are lost.', titleCase(entry.name))
-    local fewer, warning = fewerChance(entry, lock), nil
-    if fewer then
-        local has = #entry.bonuses
-        warning = tr('It has %d bonuses and can end up with fewer: %d%% chance.\nNothing guarantees %d again.', has, fewer, has)
-        if lockable(entry) then
-            text = text .. ' ' .. tr('Lock one bonus and it stays with %d.', has)
-        end
-    end
-    Forge.confirm(tr('Roll'), text, go, warning)
+    Forge.confirm(tr('Roll'), tr(lock and 'Roll %s?\n\nOnly the locked bonus stays.' or 'Roll %s?\n\nThe bonuses it has now are lost.', titleCase(entry.name)), go)
 end
 
 -- straight to the end, of the reel or of the needle
@@ -1914,10 +1826,6 @@ function forgeDismantle()
         setStatus(tr('Take the item off before breaking it down.'), '#f75f5f')
         return
     end
-    if entry.keep then
-        setStatus(tr('Locked: unlock it first.'), '#f75f5f')
-        return
-    end
     local slot, itemId = entry.slotId, entry.itemId
     local function go()
         local now = bySlot[slot]
@@ -1925,17 +1833,11 @@ function forgeDismantle()
             setStatus(tr('The item changed: pick it and try again.'), '#f75f5f')
             return
         end
-        Forge.send({ action = 'dismantle', slot = now.bag and nil or slot, fid = now.fid, sure = entry.used and true or nil })
+        Forge.send({ action = 'dismantle', slot = now.bag and nil or slot, fid = now.fid })
         Forge.expectAnswer()
     end
-    Forge.askBreak(entry, go)
+    Forge.confirm(tr('Break down'), trNumbers('Break down %s?\n\nThe item is gone and you get %d Rarity XP.', titleCase(entry.name), scrap), go)
 end
-
--- what breakdown.lua uses of this window
-Forge.kit = {
-    grade = grade, setItem = setItem, bonusIcon = bonusIcon, bonusText = bonusText, quality = quality, qualityOf = qualityOf,
-    light = light, animate = animate, titleCase = titleCase,
-}
 
 function forgeCloseResult()
     result = nil
@@ -1946,25 +1848,10 @@ end
 -- the server's answers
 -- ---------------------------------------------------------------------------
 
--- the server's UTF-8 to Latin-1, the fonts' charset (as game_itemcard does)
-local function latin1(value)
-    if type(value) == 'string' then
-        return (value:gsub('[\194\195][\128-\191]', function(pair)
-            local a, b = pair:byte(1, 2)
-            return string.char((a - 194) * 64 + b)
-        end))
-    elseif type(value) == 'table' then
-        for k, v in pairs(value) do
-            value[k] = latin1(v)
-        end
-    end
-    return value
-end
-
 local function messageOf(d)
     local res = d.result
     if type(res) ~= 'table' then
-        return d.message and tr(latin1(d.message)) or nil
+        return d.message and tr(d.message) or nil
     end
     local code = res.code
     if code == 'rerolled' and res.upgrade then
@@ -1981,8 +1868,6 @@ local function messageOf(d)
         return text
     elseif code == 'top' then
         return tr('Mythicus only comes from monsters, quests and the Golden Chest.')
-    elseif code == 'kept' then
-        return tr('Locked: unlock it first.')
     elseif code == 'dismantled' then
         return trNumbers('%s was dismantled: +%d Rarity XP', titleCase(res.name), tonumber(res.xp) or 0)
     elseif code == 'upgradeBroken' then
@@ -2005,14 +1890,25 @@ local function messageOf(d)
     elseif code == 'pack' then
         return tr('This pack is not sold any more.')
     end
-    return d.message and tr(latin1(d.message)) or nil
-end
-
-function Forge.messageOf(d)
-    return messageOf(d)
+    return d.message and tr(d.message) or nil
 end
 
 -- a summary from the server becomes the window's data
+-- the server's UTF-8 to Latin-1, the fonts' charset (as game_itemcard does)
+local function latin1(value)
+    if type(value) == 'string' then
+        return (value:gsub('[\194\195][\128-\191]', function(pair)
+            local a, b = pair:byte(1, 2)
+            return string.char((a - 194) * 64 + b)
+        end))
+    elseif type(value) == 'table' then
+        for k, v in pairs(value) do
+            value[k] = latin1(v)
+        end
+    end
+    return value
+end
+
 function Forge.apply(d)
     data = d
     if not d.cardsReady then
@@ -2031,18 +1927,6 @@ function Forge.apply(d)
     end
     rarityXp = tonumber(d.rarityXp) or rarityXp
     gold = tonumber(d.gold) or gold
-    -- the place in the backpack's list of the item that was picked: when it is
-    -- broken down the next one there is picked, never a worn item (a player
-    -- broke the wrong one that way)
-    local place, wasBag = 0, bySlot[selected] and bySlot[selected].bag
-    if wasBag then
-        for _, entry in ipairs(items) do
-            place = place + (entry.bag and 1 or 0)
-            if entry.slotId == selected then
-                break
-            end
-        end
-    end
     items, bySlot, totalsByKey = d.items or {}, {}, {}
     for _, entry in ipairs(items) do
         bySlot[entry.slotId] = entry
@@ -2063,13 +1947,7 @@ function Forge.apply(d)
         end
     end
     if not bySlot[selected] then
-        local bag = {}
-        for _, entry in ipairs(wasBag and items or {}) do
-            if entry.bag then
-                bag[#bag + 1] = entry.slotId
-            end
-        end
-        selected = bag[math.min(place, #bag)] or items[1] and items[1].slotId or nil
+        selected = items[1] and items[1].slotId or nil
     end
     Forge.refresh()
 end
@@ -2083,12 +1961,6 @@ function Forge.onBonuses(d)
     end
     local message = messageOf(d)
     local color = d.ok == false and '#f75f5f' or '#60f860'
-    if res and res.code == 'dismantled' then
-        color = '#d9b0ff'
-        Forge.breakDone(true)
-    elseif d.ok == false then
-        Forge.breakDone(false)
-    end
     rarityXp = tonumber(d.rarityXp) or rarityXp
     gold = tonumber(d.gold) or gold
     if res and roll and roll.phase == 'wait' then
@@ -2226,7 +2098,6 @@ function Forge.close()
         end
     end
     window:hide()
-    manyOn = false
     endEffects()
     stopTick()
     showOdds = false
@@ -2250,9 +2121,6 @@ function Forge.reset()
         confirmBox:destroy()
         confirmBox = nil
     end
-    Forge.closeBreak()
-    Forge.many.reset()
-    manyOn = false
     -- the next character starts clean: a seal left from this one would be
     -- charged on its item in the same slot with the same bonus
     seals, deltas, deltaSlot, selected, tab = {}, {}, nil, nil, 'roll'
@@ -2269,8 +2137,6 @@ end
 
 function Forge.closeConfirm()
     hideCard()
-    Forge.many.closeConfirm()
-    Forge.closeBreak()
     if confirmBox then
         confirmBox:destroy()
         confirmBox = nil

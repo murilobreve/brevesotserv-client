@@ -233,34 +233,6 @@ local function numbersText(entry)
     return table.concat(parts, '    ')
 end
 
-local VOCATIONS = {
-    knight = { 'Knight', 'isKnight' },
-    paladin = { 'Paladin', 'isPaladin' },
-    sorcerer = { 'Sorcerer', 'isSorcerer' },
-    druid = { 'Druid', 'isDruid' },
-    monk = { 'Monk', 'isMonk' },
-}
-
--- "Vocation: Knight, Paladin" and "Level 200", each with whether this player
--- has it (an older server says neither: nothing is shown)
-local function wearerText(entry)
-    if type(entry.vocations) ~= 'table' then
-        return '', true, '', true
-    end
-    local player = g_game.getLocalPlayer()
-    local names, mine = {}, false
-    for _, key in ipairs(entry.vocations) do
-        local vocation = VOCATIONS[key]
-        if vocation then
-            table.insert(names, tr(vocation[1]))
-            mine = mine or (player and player[vocation[2]](player))
-        end
-    end
-    local level = tonumber(entry.level) or 0
-    return #names > 0 and tr('Vocation:') .. ' ' .. table.concat(names, ', ') or tr('Any vocation'), #names == 0 or mine,
-        level > 0 and tr('Level') .. ' ' .. level or '', not player or player:getLevel() >= level
-end
-
 -- ---------------------------------------------------------------- details
 
 local function addFact(parent, caption, value, color, gold)
@@ -314,19 +286,11 @@ local function showItem(entry)
     local content = window.details.content
     window.details.placeholder:setVisible(false)
     content:setVisible(true)
-    -- many bonuses need the room of the picture's margin (the form of an auction
-    -- comes up from the bottom)
-    content.stage:setHeight(#(entry.lines or {}) > 3 and 100 or 136)
     showPicture(content.stage, entry, 1)
     content.name:setText(itemName(entry.name))
     content.name:setColor(rarityOf(entry.rarity).color)
     content.rarity:parseColoredText(gradeText(entry))
     content.facts:setText(numbersText(entry))
-    local vocations, mine, level, reached = wearerText(entry)
-    content.wearer:setText(vocations)
-    content.wearer:setColor(mine and '#f0f0f0' or '#f75f5f')
-    content.wearerLevel:setText(level)
-    content.wearerLevel:setColor(reached and '#c0c0c0' or '#f75f5f')
     content.sale:setVisible(entry.price ~= nil)
     content.sale:setHeight(entry.price and 22 or 0)
     content.sale.price:setText(formatNumber(entry.price))

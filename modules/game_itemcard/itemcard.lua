@@ -38,14 +38,10 @@ local STONE = '#707070'
 local PLAIN_BAR = '#707070'
 local GOOD = '#78d04c'
 local BAD = '#d2442f'
-local WARN = '#f0a030'
--- the server's line on a rarity item out of charge (Rarity.SPENT_LINE)
-local SPENT_LINE = 'Out of charge: its bonuses come back when it is recharged.'
 
 -- the card's own words in Portuguese: the locale file translates some of
 -- them as verbs ("Attack" is "Atacar" on a button)
 local PT = {
-    ['Out of charge: its bonuses come back when it is recharged.'] = 'Sem carga: os bônus voltam quando você recarregar.',
     ['Attack'] = 'Ataque',
     ['Hands'] = 'Mãos',
     ['Two-handed'] = 'Duas mãos',
@@ -562,11 +558,7 @@ local function fill(widget, data)
         for _, line in ipairs(lines) do
             -- what a sign says, without the server's "You read:"
             local text = type(line) == 'string' and line:match('^You read: (.+)$')
-            if line == SPENT_LINE then
-                addLine(widget, wrapped(widget, t(line)), WARN)
-            else
-                addLine(widget, text or line, text and INK or nil)
-            end
+            addLine(widget, text or line, text and INK or nil)
         end
         if data.weight then
             addStat(widget, t('Weight'), weightLine(data.weight))

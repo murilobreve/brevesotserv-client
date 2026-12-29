@@ -15,10 +15,10 @@ def wheel(L,c,d,ang):
     ex=np.array(turn(1,0,d),float); A=np.stack([ex,[-K,-K]],1); Ai=np.linalg.inv(A)
     for x in c.xw:
         hw=float(P(c.plan,x)); X,Y=turn(x-c.L/2,sg*(hw+c.out),d); cz=c.R-.3
-        ctr=np.array([C0[d][0]+(X-K*cz)*SIZE,C0[d][1]+(Y-K*cz)*SIZE])*S; q=np.stack([xx-ctr[0],yy-ctr[1]],-1)@Ai.T/S/SIZE; r=np.hypot(q[...,0],q[...,1])
+        ctr=np.array([C0[d][0]+X-K*cz,C0[d][1]+Y-K*cz])*S; q=np.stack([xx-ctr[0],yy-ctr[1]],-1)@Ai.T/S; r=np.hypot(q[...,0],q[...,1])
         vis=(g['id']==RIM)|(g['id']==TYRE); vis=nd.binary_dilation(vis|(L['rim']&c.hidden),iterations=9 if c.hidden else 6)&L['m']&~L['paint']
         ds=(r<c.R*.70)&vis; disc|=ds; wall|=(r>c.R*.72)&(r<c.R*.88)&vis
-        ca,sa=np.cos(ang),np.sin(ang); q2=np.stack([q[...,0]*ca-q[...,1]*sa,q[...,0]*sa+q[...,1]*ca],-1)@A.T*S*SIZE+ctr
+        ca,sa=np.cos(ang),np.sin(ang); q2=np.stack([q[...,0]*ca-q[...,1]*sa,q[...,0]*sa+q[...,1]*ca],-1)@A.T*S+ctr
         src=nd.map_coordinates(lum,[q2[...,1],q2[...,0]],order=1,mode='nearest'); out=np.where(ds,src,out)
     return out,disc,wall
 def extra(n,g,c):
@@ -54,10 +54,10 @@ def cell_of(nm,op,d):
         sk.append(np.clip(box((q&L['paint']).astype(np.float32))/np.maximum(pb,1e-4),0,1)*(pb>.02))
     # neon: the car's footprint on the ground, blurred
     N=CELL*S; yy,xx=np.mgrid[0:CELL*2,0:CELL*2]/2.0; inv={'E':(xx,yy),'W':(-xx,-yy),'S':(yy,-xx),'N':(-yy,xx)}
-    a,b=(xx-C0[d][0])/SIZE,(yy-C0[d][1])/SIZE; u,v={'E':(a,b),'W':(-a,-b),'S':(b,-a),'N':(-b,a)}[d]; u=u+c.L/2
+    a,b=xx-C0[d][0],yy-C0[d][1]; u,v={'E':(a,b),'W':(-a,-b),'S':(b,-a),'N':(-b,a)}[d]; u=u+c.L/2
     foot=((u>1)&(u<c.L-1)&(np.abs(v)<P(c.plan,np.clip(u,0,c.L))+.5)).astype(np.float32); ne=np.clip(1-(nd.distance_transform_edt(foot<=0)/2-1.5)/8.5,0,1)**1.7; ne=nd.gaussian_filter(ne,1.0)
     ne=ne.reshape(CELL,2,CELL,2).mean((1,3))
-    X,Y=turn(sx-c.L/2,0,d); hip=7.5; ox=round(X0+SEAT[d][0]-(X-K*hip)*SIZE-C0[d][0]); oy=round(X0+SEAT[d][1]-(Y-K*hip)*SIZE-C0[d][1])
+    X,Y=turn(sx-c.L/2,0,d); hip=7.5; ox=round(X0+SEAT[d][0]-X+K*hip-C0[d][0]); oy=round(X0+SEAT[d][1]-Y+K*hip-C0[d][1])
     if not op: ox,oy=round(X0+42-C0[d][0]),round(X0+49-C0[d][1]) # closed: it turns about its own middle
     ys,xs=np.nonzero(al); ox=min(max(ox,-xs.min()),W-1-xs.max()); oy=min(max(oy,-ys.min()),W-1-ys.max())
     q8=lambda a:(np.clip(a,0,1)*255).round().astype(np.uint8)

@@ -1110,15 +1110,7 @@ local function holdSpace(on)
     end
 end
 
--- the tavern's box (game_truco) lies where his cards go
-local function tellTavern(on)
-    if modules.game_truco and modules.game_truco.seatedAtPoker then
-        modules.game_truco.seatedAtPoker(on)
-    end
-end
-
 local function closeAll()
-    tellTavern(false)
     dropAll()
     clearHand()
     if alive(bar) then
@@ -1190,7 +1182,6 @@ local function onOpcode(protocol, opcode, data)
         if turn ~= stepOf then
             step, stepOf = 1, turn
         end
-        tellTavern(data.me ~= nil)
         if data.me then
             lookAtTable()
             holdSpace(true)

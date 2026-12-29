@@ -120,10 +120,7 @@ function controllerNpcTrader:onCloseNpcTrade()
         self.talkWaits = nil
         self:closeShopWindow()
         -- (the button under the mouse is gone with the window)
-        -- (closing the game with the trade open: the tooltip may be gone first)
-        if g_tooltip then
-            g_tooltip.hide()
-        end
+        g_tooltip.hide()
         if self.sellAllWithDelayEvent then
             removeEvent(self.sellAllWithDelayEvent)
             self.sellAllWithDelayEvent = nil
