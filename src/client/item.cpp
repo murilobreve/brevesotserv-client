@@ -86,7 +86,7 @@ void Item::internalDraw(const int animationPhase, const Point& dest, const Color
 
         drawAttachedEffect(dest, dest, lightView, false); // On Bottom
         if (hasShader())
-            g_drawPool.setShaderProgram(g_shaders.getShaderById(m_shaderId), true/*, shaderAction*/);
+            g_drawPool.setShaderProgram(g_shaders.getShaderById(m_shaderId), true, nullptr/*shaderAction*/, getShaderStrength());
     }
 
     getThingType()->draw(dest, 0, m_numPatternX, m_numPatternY, m_numPatternZ, animationPhase, color, drawThings, lightView);
