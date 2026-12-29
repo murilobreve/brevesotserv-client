@@ -27,6 +27,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 st['n'] += 1; n = st['n']; st['now'] += 1; now = st['now']; st['max'] = max(st['max'], now); st['first'] = st['first'] or time.time()
                 if st['faults']: st['maxafter'] = max(st['maxafter'], now)
             try:
+                if not os.path.isfile(os.path.join(REPO, p)): print('   not there:', p); return self.send(404, b'')
                 b = open(os.path.join(REPO, p), 'rb').read()
                 time.sleep(state['delay'])
                 mode = state['mode']; f = None
@@ -98,9 +99,12 @@ def scenario(name, d, target, manifest=None, github=False, limit=420, shot=None,
         'PASSED' if good else 'FAILED', name, before, version(d), alive, st['n'], secs, st['max'], dict(st['faults']), st['maxafter'], len(bad), bad[:4]))
     for l in seen[:4] + ['...'] + seen[-14:] if len(seen) > 18 else seen: print('     ', l[:170])
 
-def publish(folder):
-    r = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ROOT + r'\tools\publicar-atualizacao.ps1', '-Canal', 'directx', '-Pasta', folder, '-Repo', REPO, '-Remoto', W + r'\remoto.git', '-SemEnviar'], capture_output=True, text=True, errors='replace')
+def publish(folder, number):
+    env = {k: v for k, v in os.environ.items() if k.upper() != 'PSMODULEPATH'} # (PowerShell 7's folders: Get-FileHash not found)
+    r = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ROOT + r'\tools\publicar-atualizacao.ps1', '-Canal', 'directx', '-Pasta', folder, '-Repo', REPO, '-Remoto', W + r'\remoto.git', '-SemEnviar'], capture_output=True, text=True, errors='replace', env=env)
     print(r.stdout[-700:], r.stderr[-500:])
+    now = json.load(open(REPO + r'\directx\manifest.json', encoding='utf-8'))['versao']
+    if r.returncode or now != number: print('THE TEST ITSELF: version %d not published (%s)' % (number, now)); sys.exit(2)
 def git(*a, cwd=None): subprocess.run(['git', *a], cwd=cwd, check=True, capture_output=True)
 
 git('config', '--global', 'user.email', 'teste@example.com'); git('config', '--global', 'user.name', 'teste')
@@ -110,7 +114,7 @@ git('init', '-q', '--bare', '-b', 'main', W + r'\remoto.git'); git('init', '-q',
 os.makedirs(W + r'\seed\directx'); open(W + r'\seed\directx\manifest.json', 'wb').write(live); open(W + r'\seed\.gitattributes', 'w', newline='\n').write('* -text\n')
 git('add', '-A', cwd=W + r'\seed'); git('commit', '-q', '-m', 'live', cwd=W + r'\seed'); git('push', '-q', W + r'\remoto.git', 'main', cwd=W + r'\seed')
 dist = os.path.join(ROOT, 'dist', 'Mythos DirectX')
-publish(dist); NEW = LIVE + 1
+NEW = LIVE + 1; publish(dist, NEW)
 z = W + r'\client.zip'; urllib.request.urlretrieve('https://github.com/murilobreve/mythos-client/releases/download/instalador/Mythos-DirectX.zip', z)
 zipfile.ZipFile(z).extractall(W + r'\a'); A = os.path.join(W, 'a', os.listdir(W + r'\a')[0]); os.remove(z)
 print('published zip: version', version(A), 'live', LIVE, 'next', NEW, os.listdir(A)[:12])
@@ -120,7 +124,7 @@ B, C, D, E_, F = (W + '\\' + x for x in 'bcdef')
 for x in (B, C, D, E_, F): shutil.copytree(A, x)
 nxt = W + r'\next'; shutil.copytree(dist, nxt); os.makedirs(nxt + r'\data\images\zz_prova'); random.seed(1)
 for i in range(500): open(nxt + r'\data\images\zz_prova\%03d.bin' % i, 'wb').write(random.randbytes(random.randint(3000, 40000)))
-open(nxt + '\\' + EXE, 'ab').write(b'\0'); publish(nxt)
+open(nxt + '\\' + EXE, 'ab').write(b'\0'); publish(nxt, NEW + 1)
 G = W + r'\g'; shutil.copytree(B, G)
 scenario('2 the new client, the version after (500 files and the .exe)', A, NEW + 1, shot='2-novo', expect=lambda: st['max'] == 6)
 def takes_away(d, exe, stop, target):
