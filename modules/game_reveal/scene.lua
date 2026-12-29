@@ -34,6 +34,10 @@ local CHESTS = {
     [60237] = { art = 'shield', color = '#ff9650' },
     [60238] = { art = 'mount', color = '#d98a55' },
     [60239] = { art = 'utility', color = '#4fdcf2' },
+    -- the week's task ranking
+    [60241] = { art = 'champion', color = '#ffc93c', from = "Prize of the week's ranking" },
+    -- the events, football and the Bomb Arena
+    [60242] = { art = 'eventbox', color = '#7be37b', from = 'Prize of the event' },
 }
 local SHEET = { width = 104, height = 118, row = 7, frames = 14 }
 
@@ -431,7 +435,7 @@ local function foundSteps(card)
         local word = ui(card, 'word')
         word:setText(card.n)
         word:setColor(card.color)
-        kit.setLine(card, 'line2', card.own and tr('Yours: it is with you') or tr('Dropped by a monster'), '#e6e6e6')
+        kit.setLine(card, 'line2', card.own and tr('Yours: it is with you') or tr(card.chest and card.chest.from or 'Dropped by a monster'), '#e6e6e6')
         for _, id in ipairs({ 'rays', 'glow', 'ring' }) do
             ui(card, id):setImageColor(card.color)
         end

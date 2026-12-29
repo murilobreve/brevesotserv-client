@@ -13,11 +13,9 @@ end
 LOOT_PRICES_OPCODE = 124
 
 -- Auto Loot by price, on by default: items Gersao buys for at least this
+-- (the same at every level: below 50 it was 10 for some days, and filled the
+-- backpack with trash; the owner took it out on 2026-12-28)
 local DEFAULT_PRICE_MIN = 500
--- and while the character is new: at 500 a beginner killed a dozen monsters
--- and had nothing to sell (the blind rounds 8 and 9). Not 1: spears and
--- helmets of 3 gold would only fill his capacity
-local BEGINNER_LEVEL, BEGINNER_PRICE_MIN = 50, 10
 
 quickLootController = Controller:new()
 quickLootController:setUI('quickloot')
@@ -39,7 +37,6 @@ function quickLootController:onInit()
         onQuickLootContainers = QuickLoot.start,
         onTextMessage = QuickLoot.onTextMessage
     })
-    quickLootController:registerEvents(LocalPlayer, { onLevelChange = QuickLoot.onLevelChange })
     ProtocolGame.registerExtendedJSONOpcode(LOOT_PRICES_OPCODE, QuickLoot.onPrices)
     Keybind.new("Loot", "Quick Loot Nearby Corpses", "Alt+Q", "")
     Keybind.bind("Loot", "Quick Loot Nearby Corpses", {
@@ -391,21 +388,9 @@ function QuickLoot.Define()
         return rule
     end
 
-    -- the price the rule uses now: the player's own, or the default, which is
-    -- lower for a new character
+    -- the price the rule uses now (the Heal Bot, the NPC shop and the loot line ask)
     function QuickLoot.priceMin()
-        local rule = QuickLoot.priceRule()
-        local player = g_game.getLocalPlayer()
-        if not rule.chosen and rule.min == DEFAULT_PRICE_MIN and player and player:getLevel() > 0 and player:getLevel() < BEGINNER_LEVEL then
-            return BEGINNER_PRICE_MIN
-        end
-        return rule.min
-    end
-
-    function QuickLoot.onLevelChange(player, level, percent, oldLevel)
-        if (oldLevel or 0) > 0 and (oldLevel < BEGINNER_LEVEL) ~= (level < BEGINNER_LEVEL) and QuickLoot.priceRuleActive() then
-            QuickLoot.sendList()
-        end
+        return QuickLoot.priceRule().min
     end
 
     function QuickLoot.priceRuleActive()
@@ -413,7 +398,7 @@ function QuickLoot.Define()
     end
 
     local function pays(itemId, rule)
-        return (QuickLoot.prices[itemId] or 0) >= QuickLoot.priceMin()
+        return (QuickLoot.prices[itemId] or 0) >= rule.min
     end
 
     local function priceRuleIds()
@@ -513,8 +498,8 @@ function QuickLoot.Define()
         local rule = QuickLoot.priceRule()
         QuickLoot.updatingPriceRule = true
         panel.enabled:setChecked(rule.enabled == true)
-        if panel.min:getText() ~= tostring(QuickLoot.priceMin()) then
-            panel.min:setText(tostring(QuickLoot.priceMin()))
+        if panel.min:getText() ~= tostring(rule.min) then
+            panel.min:setText(tostring(rule.min))
         end
         QuickLoot.updatingPriceRule = false
         -- the skipped / accepted lists don't apply while the rule decides
@@ -541,7 +526,6 @@ function QuickLoot.Define()
         end
         local digits = (text or ''):gsub('%D', '')
         QuickLoot.priceRule().min = tonumber(digits) or 0
-        QuickLoot.priceRule().chosen = true
         -- typing a number sends one list, not one per key
         if QuickLoot.priceMinEvent then
             removeEvent(QuickLoot.priceMinEvent)
@@ -600,7 +584,7 @@ function QuickLoot.Define()
         if text ~= 'You looted none of the dropped items.' or not QuickLoot.priceRuleActive() then
             return text
         end
-        return tr('Nothing worth %d gold: Auto Loot left it (Heal Bot, Auto Loot).', QuickLoot.priceMin())
+        return tr('Nothing worth %d gold: Auto Loot left it (Heal Bot, Auto Loot).', QuickLoot.priceRule().min)
     end
 
     -- "Loot of a dragon: {3031|53 gold coins}, {5920|a green dragon scale}."

@@ -251,7 +251,7 @@ FootBreath < UIWidget
 FootRadar < UIWidget
   anchors.right: parent.right
   anchors.bottom: parent.bottom
-  background-color: #1f4a25c0
+  background-color: #1f4a25f0
   border-width: 1
   border-color: #000000
   phantom: true
@@ -263,6 +263,22 @@ FootRadar < UIWidget
     anchors.horizontalCenter: parent.horizontalCenter
     width: 1
     background-color: #ffffff60
+    phantom: true
+
+  UIWidget
+    id: goalA
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.left: parent.left
+    size: 2 28
+    background-color: #ffffff
+    phantom: true
+
+  UIWidget
+    id: goalB
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.right: parent.right
+    size: 2 28
+    background-color: #ffffff
     phantom: true
 
 FootDot < UIWidget
@@ -309,7 +325,7 @@ FootShout < HudHeadline
 FootGoal < UIWidget
   anchors.horizontalCenter: parent.horizontalCenter
   anchors.top: parent.top
-  margin-top: 70
+  margin-top: 40
   image-source: /game_minigame/images/gol
   image-smooth: true
   phantom: true

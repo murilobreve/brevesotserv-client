@@ -708,35 +708,39 @@ void WIN32Window::updateCursor()
 
 Fw::Key WIN32Window::retranslateVirtualKey(const WPARAM wParam, const LPARAM lParam)
 {
-    // ignore numpad keys when numlock is on
-    if ((wParam >= VK_NUMPAD0 && wParam <= VK_NUMPAD9) || wParam == VK_SEPARATOR)
+    // With NumLock on the keypad is still the keypad, as in the browser: a spell put
+    // on Numpad1 fired only with it off. Who writes and who walks is up to walk.lua,
+    // which asks isNumLockOn.
+    if (wParam >= VK_NUMPAD0 && wParam <= VK_NUMPAD9)
+        return static_cast<Fw::Key>(Fw::KeyNumpad0 + (wParam - VK_NUMPAD0));
+    if (wParam == VK_SEPARATOR)
         return Fw::KeyUnknown;
 
     // lParam will have this state when receiving insert,end,down,etc presses from numpad
     if (!(((HIWORD(lParam) >> 8) & 0xFF) & 1)) {
-        const bool numlockOn = GetKeyState(VK_NUMLOCK);
-        // retranslate numpad keys
+        // retranslate numpad keys (with NumLock on too: a Shift pressed meanwhile
+        // turns the release of Numpad8 into one of VK_UP, and the key stayed down)
         switch (wParam) {
             case VK_INSERT:
-                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad0;
+                return Fw::KeyNumpad0;
             case VK_END:
-                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad1;
+                return Fw::KeyNumpad1;
             case VK_DOWN:
-                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad2;
+                return Fw::KeyNumpad2;
             case VK_NEXT:
-                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad3;
+                return Fw::KeyNumpad3;
             case VK_LEFT:
-                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad4;
+                return Fw::KeyNumpad4;
             case VK_CLEAR:
-                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad5;
+                return Fw::KeyNumpad5;
             case VK_RIGHT:
-                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad6;
+                return Fw::KeyNumpad6;
             case VK_HOME:
-                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad7;
+                return Fw::KeyNumpad7;
             case VK_UP:
-                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad8;
+                return Fw::KeyNumpad8;
             case VK_PRIOR:
-                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad9;
+                return Fw::KeyNumpad9;
         }
     }
 

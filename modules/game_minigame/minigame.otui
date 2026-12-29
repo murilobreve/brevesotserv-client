@@ -41,6 +41,153 @@ MinigameHudHead < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 5
 
+// what the server says during a match, under that line and off the arena
+MatchNotice < UILabel
+  anchors.horizontalCenter: parent.horizontalCenter
+  anchors.top: parent.top
+  margin-top: 43
+  height: 20
+  padding: 3 10 3 10
+  font: verdana-11px-rounded
+  color: #ffffff
+  background-color: #000000b0
+  text-auto-resize: true
+  phantom: true
+
+// PREPARE-SE! and VALENDO!, drawn (matchNotice)
+MatchWord < UIWidget
+  anchors.left: parent.left
+  anchors.right: parent.right
+  anchors.top: parent.top
+  margin-top: 42
+  height: 92
+  phantom: true
+
+  UIWidget
+    id: word
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.verticalCenter: parent.verticalCenter
+    image-smooth: true
+    phantom: true
+
+// the arena's pictures drawn once, too faint to see (warmArena)
+MinigameWarm < UIWidget
+  anchors.left: parent.left
+  anchors.top: parent.top
+  size: 1 1
+  phantom: true
+
+MinigameWarmItem < UIItem
+  anchors.fill: parent
+  opacity: 0.02
+  phantom: true
+
+MinigameWarmEffect < UIEffect
+  anchors.fill: parent
+  opacity: 0.02
+  phantom: true
+
+// the end of the Bomb Arena's match: the word, who won, how
+MatchWin < UIWidget
+  anchors.left: parent.left
+  anchors.right: parent.right
+  anchors.top: parent.top
+  margin-top: 40
+  height: 176
+  phantom: true
+
+  UIWidget
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: 62
+    background-color: #000000a8
+    phantom: true
+
+  UIWidget
+    id: word
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.verticalCenter: parent.top
+    margin-top: 60
+    image-source: /game_minigame/images/win
+    image-smooth: true
+    phantom: true
+
+  HudHeadline
+    id: name
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: parent.bottom
+    margin-bottom: 25
+    height: 28
+    ttf-font-size: 22
+    color: #ffd93b
+    phantom: true
+
+  UILabel
+    id: more
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: parent.bottom
+    margin-bottom: 7
+    height: 16
+    font: verdana-11px-rounded
+    color: #ffffff
+    text-auto-resize: true
+    phantom: true
+
+// the Bomb Arena's match, in one line
+MinigameHudSlim < UIWidget
+  height: 32
+  phantom: true
+
+  UIWidget
+    id: chips
+    height: 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 10
+
+  HudLine
+    id: left
+    anchors.left: chips.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 14
+    color: #60f860
+    phantom: false
+
+  HudButton
+    id: leave
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+
+  UILabel
+    id: clock
+    anchors.right: leave.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 12
+    height: 14
+    font: Verdana Bold-11px
+    color: #ffffff
+    text-align: right
+    text-auto-resize: true
+    phantom: true
+
+  HudLine
+    id: clockLabel
+    anchors.right: clock.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 5
+
+  HudLine
+    id: alarm
+    anchors.right: leave.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 12
+    color: #f7a55f
+    visible: false
+
 // football: the two teams in their colours and the goals, large
 MinigameHudScore < UIWidget
   height: 20

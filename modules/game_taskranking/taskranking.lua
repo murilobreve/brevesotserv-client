@@ -248,7 +248,7 @@ local function setMedal(widget, key, count)
     widget.count:setColor((count or 0) > 0 and TEXT or DIM)
 end
 
-local function fillRow(row, data, rules)
+local function fillRow(row, data, rules, chests)
     row.pos:setText(data.pos and (tostring(data.pos) .. '.') or '-')
     row.name:setText(data.name or '')
     row.tasks:setText(numberText(data.tasks))
@@ -259,6 +259,11 @@ local function fillRow(row, data, rules)
     row.records:setText(numberText(data.records))
     row.records:setColor((data.records or 0) > 0 and TEXT or DIM)
     row.points:setText(numberText(data.points))
+    if (chests or 0) > 0 then
+        row.prize:setText('x' .. chests)
+        row.prize:setTooltip(say('Se a semana fechasse agora: %d %s.', 'If the week closed now: %d %s.', chests, chests == 1 and say('Baú da Semana', 'Weekly Chest') or say('Baús da Semana', 'Weekly Chests')))
+        row.prize:setVisible(true)
+    end
     if data.me then
         -- his own row: the chosen row's look (the kit's #50565e, white text)
         row:setBackgroundColor(CHOSEN_ROW)
@@ -300,8 +305,8 @@ local function renderWeek()
     panel.headTasks:setTooltip(say('Tasks terminadas nesta semana (livres e Linked Tasks).', 'Tasks finished this week (free and Linked Tasks).'))
     panel.headMedals:setTooltip(say('Medalha de Ouro, de Prata e de Bronze das tasks da semana.', 'Gold, Silver and Bronze Medals of the week\'s tasks.'))
     panel.headRecords:setTooltip(say('Recordes do servidor desta semana que ele segura agora: +%d cada, até alguém bater.', 'Server records of this week he holds now: +%d each, until someone beats them.', rules.record or 2))
-    panel.headPoints:setTooltip(say('Ouro %d, Prata %d, Bronze %d; recorde do servidor +%d.\nSem prêmio por posição.',
-        'Gold %d, Silver %d, Bronze %d; server record +%d.\nNo prize for placing.',
+    panel.headPoints:setTooltip(say('Ouro %d, Prata %d, Bronze %d; recorde do servidor +%d.',
+        'Gold %d, Silver %d, Bronze %d; server record +%d.',
         rules.ouro or 3, rules.prata or 2, rules.bronze or 1, rules.record or 2))
     local list = panel.rows
     list:destroyChildren()
@@ -318,6 +323,10 @@ local function renderWeek()
     else
         panel.last:setText('')
     end
+    -- (an older server has no prizes)
+    local prizes, least = data.prizes or {}, tonumber(data.prizeMin) or 0
+    panel.note:setText(#prizes > 0 and say('Os %d primeiros ganham o Baú da Semana na segunda, 0h (mínimo de %d pontos).',
+        'The first %d win the Weekly Chest on Monday, 0:00 (at least %d points).', #prizes, least) or '')
     local top = data.top or {}
     local shownMe = false
     for i, entry in ipairs(top) do
@@ -328,7 +337,7 @@ local function renderWeek()
         if i % 2 == 0 then
             row:setBackgroundColor('#ffffff0a')
         end
-        fillRow(row, entry, rules)
+        fillRow(row, entry, rules, (tonumber(entry.points) or 0) >= least and prizes[tonumber(entry.pos) or i] or 0)
         shownMe = shownMe or entry.me ~= nil
     end
     if #top == 0 then

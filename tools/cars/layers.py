@@ -4,11 +4,13 @@ from PIL import Image
 from scipy import ndimage as nd
 from mold import *
 from guide import CELL,S
+import os
+SIZE=float(os.environ.get('CAR_SIZE','.86')) # the cars beside their rider (the owner, 2026-12-28: they were too big); the paintings are at 1
 C0={d:(CELL/2+5.5,CELL/2+4.5) for d in 'NESW'}
 _g={}
 def guia(nm,op):
     if (nm,op) not in _g:
-        c=getattr(fleet,nm)(op); c._p=c.points(); _g[nm,op]=(c,{d:render(c,d,S,CELL,C0[d]) for d in 'NESW'})
+        c=getattr(fleet,nm)(op); c._p=c.points(); _g[nm,op]=(c,{d:render(c,d,S,CELL,C0[d],SIZE) for d in 'NESW'})
     return _g[nm,op]
 def box(a):
     h,w=a.shape[:2]; return a.reshape(h//S,S,w//S,S,*a.shape[2:]).mean((1,3))

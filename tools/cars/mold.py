@@ -139,11 +139,11 @@ class Car:
         return P_
 def turn(x,y,d): # car forward x, right y  ->  world X east, Y south
     return {'E':(x,y),'W':(-x,-y),'S':(-y,x),'N':(y,-x)}[d]
-def render(car,d,S=8,cell=64,centre=None):
+def render(car,d,S=8,cell=64,centre=None,size=1):
     """-> dict of arrays (cell*S)^2: id, z, u (x along the car), v (y), n; the car's middle on the ground at `centre`"""
     x,y,z,n,i=car._p if hasattr(car,'_p') else car.points(); car._p=(x,y,z,n,i)
     X,Y=turn(x-car.L/2,y,d); cx,cy=centre or (cell/2+5,cell/2+5)
-    sx=((cx+X-K*z)*S).astype(int); sy=((cy+Y-K*z)*S).astype(int); N=cell*S
+    sx=((cx+(X-K*z)*size)*S).astype(int); sy=((cy+(Y-K*z)*size)*S).astype(int); N=cell*S
     ok=(sx>=0)&(sx<N)&(sy>=0)&(sy<N); idx=(sy*N+sx)[ok]
     zz=z[ok]; o=np.argsort(zz,kind='stable'); idx=idx[o]; src=np.nonzero(ok)[0][o]
     win=np.full(N*N,-1); win[idx]=src

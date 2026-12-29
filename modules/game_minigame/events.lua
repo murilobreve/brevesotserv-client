@@ -43,7 +43,7 @@ local roomsShown = 'rooms' -- the page of the rooms' panel: 'rooms' or 'rank'
 -- each row's picture (32 px items of the game): the war's sword, the Bomb
 -- Arena's barrel, its rooms' bonus rune, the ball, the poker's chips; the
 -- Truco's is three cards of its own deck (tools/minigames/truco_icon.py)
-local PICTURES = { war = 3264, bomb = 60151, [ROOMS] = 3192, ball = 2990, poker = 60432 }
+local PICTURES = { war = 3264, bomb = 60151, [ROOMS] = 60607, ball = 2990, poker = 60432 }
 local IMAGES = { truco = '/game_minigame/images/truco' }
 -- (events.otui) the window is as tall as its rows, and never less than Bosses and
 -- Quests, the other pages of its door. FRAME: the window without its list
@@ -182,7 +182,7 @@ end
 -- this client does not know)
 local ABOUT = {
     war = 'Todos começam iguais e ninguém perde nada. Aberta para treino o dia todo; na hora marcada, vale prêmio.',
-    bomb = 'Solte barris, quebre as caixas e fuja da explosão. O último de pé vence.',
+    bomb = 'Solte bombas, quebre as caixas e fuja da explosão. O último de pé vence.',
     ball = 'Futebol com bola no pé, carrinho e chute. Sozinho, você joga contra um bot; com mais gente, só jogadores.',
     truco = 'Truco paulista, 1 contra 1 ou em duplas. Só entre jogadores.',
     poker = 'Texas Hold\'em, até 9 na mesa. Sempre valendo gold, só entre jogadores.',
@@ -885,6 +885,9 @@ local function notifyOpened()
     for _, event in ipairs(hub and hub.events or {}) do
         if event.open and not event.war and not event.truco then
             open[event.key] = true
+            if event.key == 'bomb' and not wasOpen.bomb then
+                warmArena()
+            end
             -- (not in a room or at the tavern: he could not join from there)
             -- (nor in the first minutes of a new character: it hid the hunt)
             local rookie = player and player:getLevel() < 20 and os.time() - onlineAt < 900

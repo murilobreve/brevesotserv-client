@@ -349,6 +349,16 @@ nextNotice = function()
     end
 end
 
+---The notice over the map and the ones waiting go away: a match begins there
+---(game_minigame).
+function dropNotices()
+    waiting = {}
+    removeEvent(noticeEvent)
+    if messagesPanel then
+        nextNotice()
+    end
+end
+
 local function showNotice(text, color, colored, rank)
     local notice = { text = text, color = color, colored = colored, time = calculateVisibleTime(text),
         rank = rank or 0, key = text:gsub('%d[%d%.,]*', '#') }
@@ -900,6 +910,11 @@ function displayMessage(mode, text, own)
             local colored = hasColorMarks(text)
             if msgtype == MessageSettings.loot then
                 text, colored = ItemsDatabase.setColorLootMessage(text), true
+            end
+            -- (in a match of the Bomb Arena the games' own line says it, off the arena)
+            if msgtype ~= MessageSettings.centerRed and not colored and modules.game_minigame
+                and modules.game_minigame.matchNotice and modules.game_minigame.matchNotice(text) then
+                return
             end
             showNotice(text, msgtype.color, colored,
                 mode == MessageModes.Look and LOOK or msgtype == MessageSettings.centerRed and WARNING)
