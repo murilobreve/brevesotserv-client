@@ -270,6 +270,11 @@ function Forge.many.open()
     end
 end
 
+---Something is ticked in the list on the screen, or a question about it is open: it stays as it is
+function Forge.many.picking()
+    return confirmBox ~= nil or next(ticked) ~= nil and page ~= nil and not page:isDestroyed() and page:isVisible()
+end
+
 ---The other tabs show the items as they were: true once after a change here
 function Forge.many.takeChanged()
     local was = changed

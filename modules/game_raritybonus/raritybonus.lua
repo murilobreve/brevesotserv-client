@@ -9,6 +9,7 @@ local totalsButton -- the "My bonuses" row of the same menu
 local refreshEvent
 local xpShop -- the Rarity XP packs and the balances (buyRarityXp)
 local shopWindow
+local reloading = false -- the list was asked for again on its own, not by the player
 local fillShop
 
 local send = function(request) Forge.send(request) end
@@ -317,8 +318,10 @@ local function onOpcode(protocol, opcode, data)
             return
         end
         -- the answer to a roll whose window was closed: it is given, and the
-        -- window stays closed
-        local closed = Forge.busy() and not window:isVisible() and type(data.result) == 'table'
+        -- window stays closed. So it does when the list was only being brought
+        -- up to date
+        local closed = not window:isVisible() and (reloading or Forge.busy() and type(data.result) == 'table')
+        reloading = false
         showXpBadge(tonumber(data.rarityXp) or Forge.xp())
         xpShop = type(data.shop) == 'table' and data.shop or xpShop
         Forge.showBank(data)
@@ -458,6 +461,7 @@ function openPage(name)
 end
 
 function request(name)
+    reloading = false
     Forge.requestTab(name)
     local window = Forge.window()
     if window then
@@ -520,6 +524,28 @@ local function onInventoryChange(player, slot, item, oldItem)
     end, 500)
 end
 
+-- a rare item came into an open bag or left it: the window's list, without
+-- closing and opening it (a player, 2026-12-28). At most once in 2 seconds, and
+-- never under what is ticked to break down
+local bagEvent
+local function onBagChange(container, slot, item, oldItem)
+    local window = Forge.window()
+    if bagEvent or not window or not window:isVisible() then
+        return
+    end
+    local grade = ItemsDatabase and ItemsDatabase.getItemRarityGrade
+    if not grade or not ((item and grade(item)) or (oldItem and grade(oldItem))) then
+        return
+    end
+    bagEvent = scheduleEvent(function()
+        bagEvent = nil
+        if window:isVisible() and not Forge.many.picking() then
+            reloading = true
+            Forge.reload()
+        end
+    end, 2000)
+end
+
 local function onGameStart()
     if not featureButton and modules.game_brevespanel then
         featureButton = modules.game_brevespanel.addFeature('bonus', openRoulette)
@@ -567,6 +593,7 @@ function init()
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     connect(LocalPlayer, { onInventoryChange = onInventoryChange })
+    connect(Container, { onAddItem = onBagChange, onRemoveItem = onBagChange, onUpdateItem = onBagChange })
     if g_game.isOnline() then
         onGameStart()
     end
@@ -575,6 +602,11 @@ end
 function terminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     disconnect(LocalPlayer, { onInventoryChange = onInventoryChange })
+    disconnect(Container, { onAddItem = onBagChange, onRemoveItem = onBagChange, onUpdateItem = onBagChange })
+    if bagEvent then
+        removeEvent(bagEvent)
+        bagEvent = nil
+    end
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     if refreshEvent then
         removeEvent(refreshEvent)
