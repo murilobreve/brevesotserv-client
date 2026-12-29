@@ -77,6 +77,8 @@ public:
     void setMountDirOffset(Otc::Direction direction, int8_t x, int8_t y, bool onTop = true) { m_offsetDirections[1][direction] = { onTop, {x, y} }; }
 
     void setShader(const std::string_view name);
+    // u_Strength of the shader, 0 to 1; below 0: not said
+    void setShaderStrength(const float strength) { m_shaderStrength = strength < 0.f ? -1.f : std::min(strength, 1.f); }
     void setCanDrawOnUI(bool canDraw) { m_canDrawOnUI = canDraw; }
     bool canDrawOnUI() { return m_canDrawOnUI; }
 
@@ -141,6 +143,7 @@ private:
     std::array<DirControl, Otc::Direction::West + 1> m_offsetDirections[2];
 
     PainterShaderProgramPtr m_shader;
+    float m_shaderStrength{ -1.f };
 
     friend class Creature;
     friend class PaperdollManager;

@@ -474,7 +474,7 @@ end
 -- the element of a rarity shader ("Rarity - Legendary - Mortifer"): the
 -- frame's corner gems, as ItemsDatabase.setItemRarityFrame draws them
 local function elementsOf(shader)
-    local element = type(shader) == 'string' and shader:match('^Rarity %- %a+ %- (%a+)$')
+    local element = type(shader) == 'string' and shader:match('^Rarity %- %a+ %- (%a+)@?%d?$')
     local colors = ItemsDatabase and ItemsDatabase.elementColors
     if element and colors and colors[element] then
         return { element }

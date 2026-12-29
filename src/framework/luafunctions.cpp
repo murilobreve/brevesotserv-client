@@ -300,6 +300,9 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_http", "get", &Http::get, &g_http);
     g_lua.bindSingletonFunction("g_http", "post", &Http::post, &g_http);
     g_lua.bindSingletonFunction("g_http", "download", &Http::download, &g_http);
+#ifndef __EMSCRIPTEN__
+    g_lua.bindSingletonFunction("g_http", "setParallelDownloads", &Http::setParallelDownloads, &g_http);
+#endif
     g_lua.bindSingletonFunction("g_http", "ws", &Http::ws, &g_http);
     g_lua.bindSingletonFunction("g_http", "wsSend", &Http::wsSend, &g_http);
     g_lua.bindSingletonFunction("g_http", "wsClose", &Http::wsClose, &g_http);
@@ -374,6 +377,7 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_resources", "installDownloadedFileInWorkDir", &ResourceManager::installDownloadedFileInWorkDir, &g_resources);
     g_lua.bindSingletonFunction("g_resources", "cleanupOldFilesInWorkDir", &ResourceManager::cleanupOldFilesInWorkDir, &g_resources);
     g_lua.bindSingletonFunction("g_resources", "removeFileInWorkDir", &ResourceManager::removeFileInWorkDir, &g_resources);
+    g_lua.bindSingletonFunction("g_resources", "restoreOldFileInWorkDir", &ResourceManager::restoreOldFileInWorkDir, &g_resources);
     g_lua.bindSingletonFunction("g_resources", "createArchive", &ResourceManager::createArchive, &g_resources);
     g_lua.bindSingletonFunction("g_resources", "decompressArchive", &ResourceManager::decompressArchive, &g_resources);
 
