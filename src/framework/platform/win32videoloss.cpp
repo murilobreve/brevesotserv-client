@@ -128,9 +128,9 @@ void VideoLoss::finish()
 
 #ifdef MYTHOS_TEST_VIDEO_LOSS
 // MYTHOS_TEST_VIDEO_LOSS=<way>:<seconds>. The context is really lost each time
-// (every GL call does nothing and answers 0 from there on). swap: noticed at
-// the next frame; draw: noticed only by who asks for the card; hang: the
-// scripts never answer again; crash: the thread that draws crashes on the way.
+// (every GL call does nothing and answers 0 from there on). swap: the frame is
+// said to fail, as with a card Windows took; draw: the game finds it by itself;
+// hang: the scripts never answer again; crash: the thread that draws crashes.
 bool VideoLoss::testTakesItAway()
 {
     static const ULONGLONG since = GetTickCount64();

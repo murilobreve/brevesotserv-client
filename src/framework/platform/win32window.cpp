@@ -1041,7 +1041,11 @@ LRESULT WIN32Window::windowProc(const HWND hWnd, const uint32_t uMsg, const WPAR
 void WIN32Window::swapBuffers()
 {
 #ifdef OPENGL_ES
-    bool lost = !eglSwapBuffers(m_eglDisplay, m_eglSurface) && eglGetError() == EGL_CONTEXT_LOST;
+    // the frame says it when Windows took the card; a context lost some other
+    // way shows its frames as if nothing happened, and every call answers 0x507
+    bool lost = eglSwapBuffers(m_eglDisplay, m_eglSurface)
+        ? glGetError() == 0x0507 // GL_CONTEXT_LOST
+        : eglGetError() == EGL_CONTEXT_LOST;
 #ifdef MYTHOS_TEST_VIDEO_LOSS
     lost = VideoLoss::testTakesItAway() || lost;
 #endif
