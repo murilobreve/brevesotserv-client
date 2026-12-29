@@ -35,6 +35,7 @@ local heading = 0
 local frameEvent, lastFrame
 local downAt -- Space went down
 local pressedAt -- Space went down with the ball at his feet
+local carried -- it was down before the ball came
 local charge
 local downBar, downSince, downFor -- on the ground: the bar that empties
 local marked -- the creature's id that gets the ball (`~m`)
@@ -213,7 +214,7 @@ local function tooFar(foot, player, part)
     if not reach or not me then
         return false
     end
-    local goes = reach[1] + reach[2] * math.min(1, part) + (part >= foot.perfect and part <= foot.wide and reach[3] or 0)
+    local goes = reach[1] + reach[2] * math.min(1, part) + ((foot.fire or part >= foot.perfect and part <= foot.wide) and reach[3] or 0)
     return math.abs(foot.x + foot.goal[1] - me.x) > goes
 end
 
@@ -454,7 +455,7 @@ local function onSpaceDown()
     if mine() and ball.kicked then
         return
     end
-    downAt = g_clock.millis()
+    downAt, carried = g_clock.millis(), nil
     send('ball')
     startCharge()
 end
@@ -464,12 +465,19 @@ end
 onSpaceUp = function()
     if downAt then
         local held = g_clock.millis() - (pressedAt or downAt)
-        send('ball:' .. held)
-        downAt = nil
-        -- heard and seen at once, not when the server answers
         local foot = data and data.foot
-        if pressedAt and foot and mine() and (held >= foot.tap or marked or foot.pens) then
-            MythosSound.play((held >= foot.tap or foot.pens) and 'shot' or 'pass', 0.9)
+        -- heard and seen at once, not when the server answers (":1": heard).
+        -- Not the short press of a slide that won the ball, which kicks
+        -- nothing, nor the sound of one that goes by itself: the server's
+        local long = foot and held >= foot.tap
+        local kicks = pressedAt and foot and mine() and (long or not carried and (marked or foot.pens))
+        local heard = kicks and held < (foot.longest or 1300)
+        send('ball:' .. held .. (heard and ':1' or ''))
+        downAt = nil
+        if heard then
+            MythosSound.play((long or foot.pens) and 'shot' or 'pass', 0.9)
+        end
+        if kicks then
             ball.kicked = g_clock.millis()
         end
     end
@@ -901,6 +909,7 @@ function Football.line(text)
         elseif downAt then
             -- (Space was down before the ball came: it loads from here)
             startCharge()
+            carried = true
         end
     elseif kind == 's' then
         local x, y = rest:match('^([%d%.%-]+),([%d%.%-]+)$')
@@ -913,7 +922,10 @@ function Football.line(text)
             n[#n + 1] = tonumber(value)
         end
         if #n == 7 then
-            setBall({ mode = 'path', x = n[1], y = n[2], vx = n[3], vy = n[4], keep = n[5], up = n[6], fire = n[7] == 1, since = g_clock.millis() })
+            -- (it left his foot as he let go: the flight is that much ahead)
+            local now = g_clock.millis()
+            local gone = mine() and ball.kicked and math.min(100, now - ball.kicked) or 0
+            setBall({ mode = 'path', x = n[1], y = n[2], vx = n[3], vy = n[4], keep = n[5], up = n[6], fire = n[7] == 1, since = now - gone })
         end
     elseif kind == 'n' then
         ballGone(rest == '1')
