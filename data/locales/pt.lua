@@ -2988,7 +2988,7 @@ locale = {
     ["Share my reveals"] = "Compartilhar as minhas",
     -- the scenes over the head: a chest opened in the hand, a quest's roulette (2026-12-27)
     ["Rare prize"] = "Prêmio raro",
-    ["Yours: it is with you"] = "É sua: já está com você",
+    ["Yours: it is with you"] = "Já está com você",
     ["Dropped by a monster"] = "Caiu de um monstro",
     ["Fist weapon"] = "Arma de punho",
     ["Bow"] = "Arco",

@@ -34,6 +34,8 @@ local CHESTS = {
     [60237] = { art = 'shield', color = '#ff9650' },
     [60238] = { art = 'mount', color = '#d98a55' },
     [60239] = { art = 'utility', color = '#4fdcf2' },
+    -- the week's task ranking
+    [60241] = { art = 'champion', color = '#ffc93c' },
 }
 local SHEET = { width = 104, height = 118, row = 7, frames = 14 }
 

@@ -67,13 +67,28 @@ RankRow < UIWidget
   Label
     id: name
     anchors.left: pos.right
-    anchors.right: tasks.left
+    anchors.right: prize.left
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 14
     margin-right: 6
     font: verdana-11px-antialised
     color: #c0c0c0
     phantom: true
+
+  // the week's chests this place is winning now
+  UIWidget
+    id: prize
+    anchors.right: tasks.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 38 16
+    phantom: false
+    visible: false
+    font: verdana-11px-antialised
+    color: #ffc93c
+    text-align: left
+    text-offset: 20 0
+    image-source: /images/mythos/atlas/champion16
+    image-size: 16 16
 
   Label
     id: tasks
