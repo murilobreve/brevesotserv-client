@@ -107,14 +107,8 @@ PainterShaderProgramPtr Thing::getShader() const {
     return g_shaders.getShaderById(m_shaderId);
 }
 
-// "<name>@<0 to 9>": the shader and how strong it is drawn (a rare item's, by its bonuses)
-void Thing::setShader(std::string_view name) {
+void Thing::setShader(const std::string_view name) {
     m_shaderId = 0;
-    m_shaderStrength = -1;
-    if (name.size() > 2 && name[name.size() - 2] == '@' && name.back() >= '0' && name.back() <= '9') {
-        m_shaderStrength = static_cast<int8_t>(name.back() - '0');
-        name.remove_suffix(2);
-    }
     if (name.empty())
         return;
 

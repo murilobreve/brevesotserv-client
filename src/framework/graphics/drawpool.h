@@ -163,7 +163,6 @@ protected:
         BlendEquation blendEquation{ BlendEquation::ADD };
         Rect clipRect;
         PainterShaderProgram* shaderProgram{ nullptr };
-        float shaderStrength{ -1.f }; // u_Strength, 0 to 1: how much of itself the shader puts in; -1: not said
         std::function<void()> action{ nullptr };
         Color color{ Color::white };
         TexturePtr texture;
@@ -240,12 +239,12 @@ private:
     void setBlendEquation(BlendEquation equation, bool onlyOnce = false);
     void setClipRect(const Rect& clipRect, bool onlyOnce = false);
     void setOpacity(float opacity, bool onlyOnce = false);
-    void setShaderProgram(const PainterShaderProgramPtr& shaderProgram, bool onlyOnce = false, const std::function<void()>& action = nullptr, float strength = -1.f);
+    void setShaderProgram(const PainterShaderProgramPtr& shaderProgram, bool onlyOnce = false, const std::function<void()>& action = nullptr);
     void setDrawOrder(DrawOrder order) { m_currentDrawOrder = order; }
 
     void resetOpacity() { getCurrentState().opacity = 1.f; }
     void resetClipRect() { getCurrentState().clipRect = {}; }
-    void resetShaderProgram() { getCurrentState().shaderProgram = nullptr; getCurrentState().shaderStrength = -1.f; getCurrentState().action = nullptr; }
+    void resetShaderProgram() { getCurrentState().shaderProgram = nullptr; getCurrentState().action = nullptr; }
     void resetCompositionMode() { getCurrentState().compositionMode = CompositionMode::NORMAL; }
     void resetBlendEquation() { getCurrentState().blendEquation = BlendEquation::ADD; }
     void resetTransformMatrix() { getCurrentState().transformMatrix = DEFAULT_MATRIX3; }
@@ -302,7 +301,6 @@ private:
 
             if (m_onlyOnceStateFlag & STATE_SHADER_PROGRAM) {
                 getCurrentState().shaderProgram = m_previousShaderProgram;
-                getCurrentState().shaderStrength = m_previousShaderStrength;
                 getCurrentState().action = m_previousShaderAction;
             }
 
@@ -335,7 +333,6 @@ private:
     CompositionMode m_previousCompositionMode{ CompositionMode::NORMAL };
     Rect m_previousClipRect;
     PainterShaderProgram* m_previousShaderProgram{ nullptr };
-    float m_previousShaderStrength{ -1.f };
     std::function<void()> m_previousShaderAction{ nullptr };
 
     PoolState m_states[10];

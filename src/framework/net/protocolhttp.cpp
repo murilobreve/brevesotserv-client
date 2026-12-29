@@ -660,8 +660,6 @@ void Http::terminate()
         }
     }
 
-    m_parallelDownloads = 1;
-    m_downloadLanes.clear();
     g_ixHttpClient.reset();
     ix::uninitNetSystem();
 }
@@ -818,19 +816,6 @@ int Http::post(const std::string& url, const std::string& data, int timeout, boo
     return operationId;
 }
 
-int Http::setParallelDownloads(const int count)
-{
-    if (!m_working.load())
-        return 1;
-
-    m_parallelDownloads = static_cast<size_t>(std::clamp(count, 1, 8));
-    // the clients stay (an idle thread each) when the number goes down: ending
-    // one waits for its thread, which may be inside a slow connection
-    while (m_parallelDownloads > 1 && m_downloadLanes.size() < m_parallelDownloads)
-        m_downloadLanes.push_back({ std::make_shared<ix::HttpClient>(true), std::make_shared<std::atomic<int>>(0) });
-    return static_cast<int>(m_parallelDownloads);
-}
-
 int Http::download(const std::string& url, const std::string& path, int timeout)
 {
     if (!timeout)
@@ -880,18 +865,7 @@ int Http::download(const std::string& url, const std::string& path, int timeout)
         return true;
     };
 
-    auto client = g_ixHttpClient;
-    std::shared_ptr<std::atomic<int>> pending;
-    if (m_parallelDownloads > 1) {
-        const auto lane = std::ranges::min_element(m_downloadLanes, {}, [](const DownloadLane& l) { return l.pending->load(); });
-        client = lane->client;
-        pending = lane->pending;
-        ++*pending;
-    }
-
-    const auto callback = [this, operationId, result, path, pending](const ix::HttpResponsePtr& response) {
-        if (pending)
-            --*pending;
+    const auto callback = [this, operationId, result, path](const ix::HttpResponsePtr& response) {
         std::string error;
         std::string body;
         result->finished = true;
@@ -920,7 +894,7 @@ int Http::download(const std::string& url, const std::string& path, int timeout)
         });
     };
 
-    if (!client->performRequest(request, callback)) {
+    if (!g_ixHttpClient->performRequest(request, callback)) {
         const std::string error = "http_error::queue";
         std::string body;
         result->finished = true;

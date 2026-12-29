@@ -1,6 +1,5 @@
 """The ten cases monsters drop and the Mythos Key that opens them (the server's
-scripts/lib/coin_chests.lua, items 60230-60239 and 60240), and the chest of the week's task
-ranking (60241) and that of the events (60242): their 32x32 pictures, put in the custom asset pack and in the
+scripts/lib/coin_chests.lua, items 60230-60239 and 60240): their 32x32 pictures, put in the custom asset pack and in the
 server's appearances, without touching anything else.
 
 Rebuild (from tools/custom-assets; the needs and <pb2 dir> of build_boxes.py):
@@ -30,10 +29,8 @@ from pack_outfits import sheet_bytes  # noqa: E402
 SOURCE = os.path.join(HERE, '..', 'mythos-art', 'chests', 'source')
 PREFIX = 'sprites-gems-'
 FIRST = 60230
-GEMS = ('wand', 'weapon', 'distance', 'armor', 'helmet', 'legs', 'boots', 'shield', 'mount', 'utility', 'key', 'champion', 'eventbox')
-# the week's task ranking's and the events', bound to who wins them: never on the market
-NAMES = {'key': 'mythos key', 'champion': 'weekly chest', 'eventbox': 'event chest'}
-UNSOLD = ('champion', 'eventbox')
+GEMS = ('wand', 'weapon', 'distance', 'armor', 'helmet', 'legs', 'boots', 'shield', 'mount', 'utility', 'key')
+NAMES = {'key': 'mythos key'}
 
 
 def picture(gem):
@@ -89,10 +86,7 @@ def main():
     for book, ref in ((pack, official.objects[REF]), (server, server_ref)):
         kept = [o for o in book.object if not FIRST <= o.id < FIRST + len(pics)]
         new = [make_box(A, ref, FIRST + n, NAMES.get(gem, gem + ' case'), first + n) for n, (gem, _) in enumerate(pics)]
-        for (gem, _), o in zip(pics, new):
-            if gem in UNSOLD:
-                o.flags.ClearField('market')
-                continue
+        for o in new:
             o.flags.market.category = A.ITEM_CATEGORY_OTHERS
             o.flags.market.trade_as_object_id = o.flags.market.show_as_object_id = o.id
         del book.object[:]

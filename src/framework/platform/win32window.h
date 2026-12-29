@@ -78,7 +78,6 @@ public:
     Size getDisplaySize() override;
     std::string getClipboardText() override;
     std::string getPlatformType() override;
-    bool isNumLockOn() override { return (GetKeyState(VK_NUMLOCK) & 1) != 0; }
 
 protected:
     int internalLoadMouseCursor(const ImagePtr& image, const Point& hotSpot) override;

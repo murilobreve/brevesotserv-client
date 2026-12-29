@@ -56,7 +56,7 @@ local status = 'off'                  -- off checking uptodate available updatin
 local remoteVersion
 local lastManifest
 local remindedAt = {}                 -- version -> os.time() of the last in-game notice
-local operations = {}                 -- the HTTP downloads running now: operation -> true
+local currentOperation                -- the HTTP download running now
 local restartPending = false          -- installed while in game: restart after logout
 local repairing = false               -- the download puts back files of this same version
 
@@ -79,7 +79,7 @@ local filesChecked = false            -- the last check found every file intact
 local lastSha                         -- the commit lastManifest was read from
 local failedChecks = 0                -- checks failed in a row
 local retryCheckEvent
-local retryEvents = {}                -- file downloads waiting to try again: event -> true
+local retryEvent                      -- a file download waiting to try again
 
 -- the fonts draw one glyph per byte (Latin-1); this file is UTF-8
 local function latin1(text)
@@ -349,34 +349,17 @@ local function removeStale(manifest)
   end
 end
 
--- files side by side: the .exe has to be able to (setParallelDownloads);
--- an older one takes a request at a time and the others would wait inside it
--- until the watchdog cancelled them. Returns how many run at the same time.
-local function setLanes(count)
-  if not g_http or not g_http.setParallelDownloads then
-    return 1
-  end
-  local ok, lanes = pcall(g_http.setParallelDownloads, count)
-  return ok and tonumber(lanes) or 1
-end
-
-local function stopDownloads()
-  for operation in pairs(operations) do
-    HTTP.cancel(operation)
-  end
-  operations = {}
-  for event in pairs(retryEvents) do
-    removeEvent(event)
-  end
-  retryEvents = {}
-  setLanes(1)
-end
-
--- blocked: the files came, something on the computer refused them
-local function giveUp(message, blocked)
+local function giveUp(message)
   closeBox()
   -- a cancelled update must not keep downloading in the background
-  stopDownloads()
+  if currentOperation then
+    HTTP.cancel(currentOperation)
+    currentOperation = nil
+  end
+  if retryEvent then
+    removeEvent(retryEvent)
+    retryEvent = nil
+  end
   for _, name in ipairs(downloads) do
     pcall(g_resources.deleteFile, '/downloads/' .. name)
   end
@@ -388,13 +371,7 @@ local function giveUp(message, blocked)
   end
   if message then
     log(message)
-    if blocked then
-      displayErrorBox(txt('Atualização', 'Update'),
-        txt('Seu computador não deixou trocar os arquivos do Mythos. Quase sempre é o antivírus.\n\n'
-          .. 'Você pode jogar normalmente. Para atualizar, libere a pasta do Mythos no antivírus e abra o jogo de novo.',
-          'Your computer did not let Mythos replace its files. It is almost always the antivirus.\n\n'
-          .. 'You can play as usual. To update, allow the Mythos folder in the antivirus and open the game again.'))
-    elseif repairing then
+    if repairing then
       displayErrorBox(txt('Atualização', 'Update'),
         txt('Não foi possível baixar agora os arquivos do client que faltam ou estão com defeito. O client tenta de novo na próxima vez que abrir.',
           'The missing or damaged client files could not be downloaded right now. The client tries again next time it opens.'))
@@ -450,88 +427,22 @@ local function openBox(onCancel)
   box:lock()
 end
 
-local finishInstall
-
-local INSTALL_TRIES = 4               -- an antivirus may hold a file for a moment
-local INSTALL_RETRY_MS = 1500
-local PROGRAM_WATCH_MS = 3000         -- the new program has to be there this long after
-
-local function isProgram(path)
-  return path:lower():sub(-4) == '.exe'
-end
-
--- The program goes first and alone: when an antivirus refuses it or takes it
--- away, the old one goes back and nothing else was touched. Without that the
--- client closed to restart and there was nothing left to open.
 local function install(changed, manifest)
-  local myGeneration = generation
-  local list = {}
+  local staleRemoved = false
   for _, entry in ipairs(changed) do
-    if isProgram(entry.path) then
-      table.insert(list, 1, entry)
-    else
-      list[#list + 1] = entry
-    end
-  end
-  if box then
-    box.content:setText(txt('Instalando...', 'Installing...'))
-    if box.cancelButton then
-      box.cancelButton:setEnabled(false)
-    end
-    box.onEscape = nil
-  end
-
-  local index, tries, staleRemoved = 1, 0, false
-  local step
-  local function blocked(entry, reason)
-    -- files already installed stay; the next start finishes the job
-    return giveUp('could not install ' .. entry.path .. ': ' .. reason, true)
-  end
-  local function later(ms, callback)
-    scheduleEvent(function()
-      if myGeneration == generation then
-        callback()
-      end
-    end, ms)
-  end
-
-  step = function()
-    while index <= #list do
-      local entry = list[index]
-      -- versao.json goes last, after the old files are gone
-      if entry.path == LOCAL_INFO and not staleRemoved then
-        removeStale(manifest)
-        staleRemoved = true
-      end
-      if not g_resources.installDownloadedFileInWorkDir(entry.download, entry.path) then
-        tries = tries + 1
-        if tries >= INSTALL_TRIES then
-          return blocked(entry, 'refused')
-        end
-        log(string.format('could not write %s, trying again (%d/%d)', entry.path, tries + 1, INSTALL_TRIES))
-        return later(INSTALL_RETRY_MS, step)
-      end
-      tries = 0
-      index = index + 1
-      if isProgram(entry.path) and g_resources.restoreOldFileInWorkDir then
-        return later(PROGRAM_WATCH_MS, function()
-          if g_resources.fileSha256InWorkDir(entry.path) == entry.sha256 then
-            return step()
-          end
-          g_resources.restoreOldFileInWorkDir(entry.path)
-          blocked(entry, 'gone right after it was written')
-        end)
-      end
-    end
-    if not staleRemoved then
+    -- versao.json goes last, after the old files are gone
+    if entry.path == LOCAL_INFO and not staleRemoved then
       removeStale(manifest)
+      staleRemoved = true
     end
-    finishInstall(changed, manifest)
+    if not g_resources.installDownloadedFileInWorkDir(entry.download, entry.path) then
+      -- files already installed stay; the next start finishes the job
+      return giveUp('could not install ' .. entry.path)
+    end
   end
-  step()
-end
-
-finishInstall = function(changed, manifest)
+  if not staleRemoved then
+    removeStale(manifest)
+  end
   if repairing then
     log(string.format('repaired %d files of version %d', #changed, localInfo.versao))
     -- written only now, before the restart: a file that still differs after
@@ -584,44 +495,15 @@ local function serverBusy(reason)
   return code ~= nil and (code == 429 or code >= 500)
 end
 
--- A connection for each file is most of the wait of a version with hundreds
--- of small files, so up to PARALLEL run side by side. The first one that
--- fails for any reason brings the rest of this update back to one at a time,
--- as it always was, and that file starts over with all its tries.
--- "simultaneos" in the published manifest.json changes the number for
--- everybody without a new client (1: always one at a time).
-local PARALLEL = 6
-
 local function downloadAll(changed, manifest, myGeneration)
   local base = filesBase or baseUrl()
   local total = #changed
-  local started, finishedCount = 0, 0
-  local running = 0                   -- downloads on their way
-  local waiting, ready = 0, {}        -- failed: until their time comes, and with it come
-  local fileNumber = 0
-  local lanes = setLanes(math.min(total, tonumber(manifest.simultaneos) or PARALLEL))
-  local startedAt = g_clock.millis()
-  local fill
+  local index = 0
+  local nextFile
 
-  -- the bar goes by bytes: the .exe is most of them and one file of hundreds
-  local bytes, doneBytes = 0, 0
-  for _, entry in ipairs(changed) do
-    local info = manifest.files[entry.path]
-    entry.size = math.max(1, type(info) == 'table' and tonumber(info.size) or 1)
-    entry.received = 0
-    bytes = bytes + entry.size
-  end
-  local function progressed(entry, percent)
-    local received = entry.size * math.max(0, math.min(100, percent)) / 100
-    doneBytes = doneBytes + received - entry.received
-    entry.received = received
-    setProgress(finishedCount, total, doneBytes * 100 / bytes)
-  end
-
-  local function fetch(entry, index, attempt)
+  local function fetch(entry, attempt)
     local operation, watchdog
     local finished = false
-    local sideBySide = lanes > 1
     local lastProgress = -1
     local function stopWatchdog()
       if watchdog then
@@ -640,42 +522,25 @@ local function downloadAll(changed, manifest, myGeneration)
       if attempt >= tries then
         return giveUp('download failed for ' .. entry.path .. ': ' .. reason)
       end
-      if lanes > 1 then
-        log('a download failed: one file at a time from here on')
-        lanes = setLanes(1)
-      end
-      if sideBySide then
-        attempt = 0
-      end
-      progressed(entry, 0)
-      local wait = (busy and BUSY_WAIT or RETRY_WAIT)[math.max(attempt, 1)] or RETRY_WAIT[#RETRY_WAIT]
+      local wait = (busy and BUSY_WAIT or RETRY_WAIT)[attempt] or RETRY_WAIT[#RETRY_WAIT]
       log(string.format('%s: %s, trying again in %ds (%d/%d)', entry.path, reason, wait, attempt + 1, tries))
       if box then
         -- short: the label is 348 px and does not wrap (305 px at 3311 files)
         box.content:setText(txt('Arquivo %d de %d: nova tentativa em %d s (%d/%d)',
           'File %d of %d: trying again in %d s (%d/%d)', index, total, wait, attempt + 1, tries))
       end
-      running = running - 1
-      waiting = waiting + 1
-      local event
-      event = scheduleEvent(function()
-        retryEvents[event] = nil
+      retryEvent = scheduleEvent(function()
+        retryEvent = nil
         if myGeneration == generation then
-          waiting = waiting - 1
-          -- one that already failed alone keeps its place in front, so with
-          -- no connection at all he gets the message as soon as before
-          table.insert(ready, sideBySide and #ready + 1 or 1, { entry, index, attempt + 1 })
-          fill()
+          fetch(entry, attempt + 1)
         end
       end, wait * 1000)
-      retryEvents[event] = true
     end
     local function arm()
       stopWatchdog()
       watchdog = scheduleEvent(function()
         watchdog = nil
         if operation then
-          operations[operation] = nil
           HTTP.cancel(operation)
         end
         retry('no data for ' .. STALL_SECONDS .. 's')
@@ -683,8 +548,7 @@ local function downloadAll(changed, manifest, myGeneration)
     end
 
     -- a fresh file name per try: a cancelled download may still write its own
-    fileNumber = fileNumber + 1
-    entry.download = string.format('mythos_update_%d_%d_%d', manifest.versao, index, fileNumber)
+    entry.download = string.format('mythos_update_%d_%d_%d', manifest.versao, index, attempt)
     table.insert(downloads, entry.download)
     -- the last tries go through main/, in case the commit address misbehaves
     local from = (attempt >= FILE_TRIES) and baseUrl() or base
@@ -692,8 +556,8 @@ local function downloadAll(changed, manifest, myGeneration)
     HTTP.timeout = DOWNLOAD_TIMEOUT
     arm()
     operation = HTTP.download(from .. 'objects/' .. entry.sha256, entry.download, function(path, checksum, err)
-      if operation then
-        operations[operation] = nil
+      if currentOperation == operation then
+        currentOperation = nil
       end
       if finished or myGeneration ~= generation then
         return
@@ -707,10 +571,7 @@ local function downloadAll(changed, manifest, myGeneration)
       end
       finished = true
       stopWatchdog()
-      running = running - 1
-      finishedCount = finishedCount + 1
-      progressed(entry, 100)
-      fill()
+      nextFile()
     end, function(progress, speed)
       if finished or myGeneration ~= generation then
         return
@@ -724,42 +585,26 @@ local function downloadAll(changed, manifest, myGeneration)
         lastProgress = math.max(progress, lastProgress)
         arm()
       end
-      progressed(entry, progress)
+      setProgress(index - 1, total, ((index - 1) + progress / 100) * 100 / total)
     end)
-    if operation then
-      operations[operation] = true
-    end
+    currentOperation = operation
     HTTP.timeout = oldTimeout
   end
 
-  -- one at a time means that: the files that failed go first, and nothing
-  -- starts while one of them waits (the server asked for a pause, or the
-  -- player's connection is down)
-  fill = function()
+  nextFile = function()
     if myGeneration ~= generation then
       return
     end
-    if finishedCount >= total then
-      setLanes(1)
-      log(string.format('%d files downloaded in %d ms', total, g_clock.millis() - startedAt))
+    index = index + 1
+    if index > total then
       return install(changed, manifest)
     end
-    while running < lanes and waiting == 0 do
-      local again = table.remove(ready, 1)
-      if again then
-        running = running + 1
-        fetch(unpack(again))
-      elseif started < total then
-        started = started + 1
-        running = running + 1
-        fetch(changed[started], started, 1)
-      else
-        return
-      end
-    end
+    local entry = changed[index]
+    setProgress(index - 1, total, (index - 1) * 100 / total)
+    fetch(entry, 1)
   end
 
-  fill()
+  nextFile()
 end
 
 -- one bad path and the whole manifest is refused, before any download
@@ -1243,10 +1088,10 @@ function Updater.terminate()
     removeEvent(checkEvent)
     checkEvent = nil
   end
-  stopDownloads()
   removeEvent(retryCheckEvent)
+  removeEvent(retryEvent)
   removeEvent(reportEvent)
-  retryCheckEvent, reportEvent = nil, nil
+  retryCheckEvent, retryEvent, reportEvent = nil, nil, nil
   disconnect(g_game, { onGameEnd = onGameEnd, onGameStart = onGameStart, onUnknownItem = onUnknownItem })
   if versionLabel then
     versionLabel:destroy()

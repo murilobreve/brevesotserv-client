@@ -180,7 +180,7 @@ local function npcBlocks(d)
     end
     table.insert(blocks, { 'h', #rows == 1 and T('Onde fica') or T('Onde fica (%d lugares)', #rows) })
     table.insert(blocks, { 'table', widths = { 150, 200, 196 }, head = { T('Cidade'), T('Posição'), '' }, rows = rows })
-    table.insert(blocks, { 'p', T('A cidade é a do templo mais perto do NPC. Para ir até outra cidade, entre em Teleportes, no templo de Ventera, no buraco Quests e no portal Cidades e eventos.') })
+    table.insert(blocks, { 'p', T('A cidade é a do templo mais perto do NPC. Para ir até outra cidade, entre em Teleportes, no templo de Ventera, e em Thais no portal Cidades e eventos.') })
 
     local currency = (tonumber(d.currency) or 0) ~= 0 and L(d.currencyName ~= '' and d.currencyName or 'tokens') or 'gold'
     if #(d.sells or {}) > 0 then
@@ -302,7 +302,19 @@ end
 
 function WikiNpcs.search(text, limit)
     askList()
-    return list and WikiSearch.names(list, text, limit) or {}
+    local found = {}
+    if not list or #text < 2 then
+        return found
+    end
+    for _, row in ipairs(list) do
+        if row.words:find(text, 1, true) then
+            table.insert(found, { row.name, 'n:' .. row.name })
+            if #found >= limit then
+                break
+            end
+        end
+    end
+    return found
 end
 
 -- ---------------------------------------------------------------- server
@@ -318,7 +330,6 @@ WIKI_HANDLERS.npcs = function(data)
                 look = lookOf({ row[6], row[7], row[8], row[9], row[10], row[11], row[12] }),
             }
             entry.role = roleOf(name, entry.sells, entry.buys)
-            entry.title = WIKI_TEXT.plain(name)
             entry.words = WIKI_TEXT.plain(name .. ' ' .. entry.town .. ' ' .. entry.role)
             table.insert(list, entry)
         end

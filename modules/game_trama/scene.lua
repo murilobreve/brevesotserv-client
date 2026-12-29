@@ -212,33 +212,13 @@ function P:place(a)
     end
 end
 
--- how the player looks: his last outfit that is one, not the thing he sits in or
--- turned into (type 0: in a bath tub every play showed a tub, a player, 2026-12-29)
-local own
-
-function S.onOutfit(player, outfit, old)
-    outfit = outfit or player:getOutfit()
-    if (outfit.type or 0) > 0 then
-        own = outfit
-    elseif old and (old.type or 0) > 0 then
-        own = old
-    end
-end
-
-function S.forgetOutfit()
-    own = nil
-end
-
 function P:me(x, y, dir)
     local player = g_game.getLocalPlayer()
-    if player then
-        S.onOutfit(player)
-    end
-    local a = actor(self, player and own or ALLY, x, y, dir or 1)
+    local a = actor(self, player and player:getOutfit() or ALLY, x, y, dir or 1)
     a.me = true
     -- (the body that shows what he wears stands here in it too, not bare)
     local dolls = modules.game_paperdolls and modules.game_paperdolls.EquipmentDolls
-    if player and dolls and dolls.dress and own and own.type == dolls.BASE then
+    if player and dolls and dolls.dress and player:getOutfit().type == dolls.BASE then
         dolls.dress(a.w:getCreature(), true)
     end
     -- where you stand: a pale square under you

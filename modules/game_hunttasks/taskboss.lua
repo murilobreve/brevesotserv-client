@@ -39,7 +39,6 @@ TaskBuild.extraHeight = 0
 local stripShown = false
 
 local blocks = {} -- the boss blocks under the strip
-local trailBlocks = {} -- a Linked Task's, on the Linked Tasks tab too
 local tracker -- the boss over the map
 local bosses = {} -- the server's views (bossStatus, state.build.bosses)
 local bossesAt = 0 -- g_clock.seconds() when they came
@@ -769,61 +768,31 @@ renderTrackerNow = function()
     widget:show()
 end
 
--- one block per boss of `list` in `panel`, under the widget `above`; `made`
--- keeps them between two calls. Returns the last one
-local function stackBlocks(made, list, panel, above)
-    while #made > #list do
-        table.remove(made):destroy()
+-- the blocks under the strip, one per boss; the Tasks tab grows with them
+local function renderBlocks()
+    if not window or not strip or strip:isDestroyed() then
+        return
     end
-    for index, boss in ipairs(list) do
-        local block = made[index]
+    local panel = window.tasksPanel
+    while #blocks > #bosses do
+        table.remove(blocks):destroy()
+    end
+    local above = strip
+    for index, boss in ipairs(bosses) do
+        local block = blocks[index]
         if not block or block:isDestroyed() then
             block = g_ui.createWidget('TaskBossBlock', panel)
             block:setId('taskBossBlock' .. index)
             block:addAnchor(AnchorLeft, 'parent', AnchorLeft)
             block:addAnchor(AnchorRight, 'parent', AnchorRight)
             block:setMarginTop(STRIP_GAP)
-            made[index] = block
+            blocks[index] = block
         end
         block:removeAnchor(AnchorTop)
         block:addAnchor(AnchorTop, above:getId(), AnchorBottom)
         fillBlock(block, boss)
         above = block
     end
-    return above
-end
-
--- the bosses the Linked Tasks tab shows: the Linked Task's own
-local function linkedBosses()
-    local list = {}
-    for _, boss in ipairs(bosses) do
-        if boss.kind == 'linked' then
-            list[#list + 1] = boss
-        end
-    end
-    return list
-end
-
----The Linked Tasks tab shows its step (with the boss under it) or the whole
----list of steps (hunttasks.lua: showTrailList).
-function TaskBuild.showTrailBlocks()
-    local current = window and window.trailPanel and window.trailPanel.current
-    for _, block in ipairs(trailBlocks) do
-        if current and not block:isDestroyed() then
-            block:setVisible(current:isExplicitlyVisible())
-        end
-    end
-end
-
--- the blocks under the strip, one per boss; the window grows with them
-local function renderBlocks()
-    if not window or not strip or strip:isDestroyed() then
-        return
-    end
-    local panel = window.tasksPanel
-    local above = stackBlocks(blocks, bosses, panel, strip)
-    stackBlocks(trailBlocks, linkedBosses(), window.trailPanel, window.trailPanel.current)
-    TaskBuild.showTrailBlocks()
     if panel.streakTitle then
         panel.streakTitle:removeAnchor(AnchorTop)
         panel.streakTitle:addAnchor(AnchorTop, above:getId(), AnchorBottom)
@@ -852,11 +821,6 @@ function TaskBuild.refreshBosses()
         for index, boss in ipairs(bosses) do
             if blocks[index] and not blocks[index]:isDestroyed() then
                 fillBlock(blocks[index], boss)
-            end
-        end
-        for index, boss in ipairs(linkedBosses()) do
-            if trailBlocks[index] and not trailBlocks[index]:isDestroyed() then
-                fillBlock(trailBlocks[index], boss)
             end
         end
     end
@@ -918,11 +882,6 @@ function TaskBuild.handlers.taskBoss(data)
         return
     elseif data.phase == 'won' and banner then
         banner(tr('Boss da task derrotado!'), tr('O prêmio é seu, e o bônus contra o monstro.'))
-    elseif data.phase == 'lost' and banner and data.waits and data.name then
-        -- (a fight lost, or a death: he is still there)
-        banner(say('O boss ainda espera você!', 'The boss still waits for you!'),
-            say('%s: %d de %d tentativas. Clique em Enfrentar boss.', '%s: %d of %d tries. Click Face the boss.',
-                data.name, tonumber(data.triesLeft) or 0, tonumber(data.tries) or 0))
     elseif data.phase == 'lost' and banner and data.text then
         banner(tr('Boss da task'), data.text)
     end
@@ -981,12 +940,6 @@ function TaskBuild.terminate()
         end
     end
     blocks = {}
-    for _, block in ipairs(trailBlocks) do
-        if not block:isDestroyed() then
-            block:destroy()
-        end
-    end
-    trailBlocks = {}
     if tracker and not tracker:isDestroyed() then
         tracker:destroy()
     end

@@ -6,41 +6,6 @@ TextMessageLabel < UILabel
   margin-bottom: 2
   visible: false
 
-// The server's announcements (an event, the staff's /b, the server save) over
-// the right half of the chat, where a line of it hardly ever reaches: out of
-// the fight and hard to miss (the owner, 2026-12-28; textmessage.lua, announce)
-ServerNotice < UILabel
-  font: verdana-11px-rounded
-  text-align: center
-  text-wrap: true
-  text-auto-resize: true
-  padding: 7 10 7 10
-  background-color: #14100af0
-  border-width: 1
-  border-color: #000000
-  phantom: true
-  visible: false
-
-ServerNotices < Panel
-  layout:
-    type: verticalBox
-    fit-children: true
-    spacing: 3
-  anchors.right: parent.right
-  anchors.top: consoleContentPanel.top
-  margin-right: 20
-  margin-top: 6
-  phantom: true
-  focusable: false
-
-  // white on red: nothing else of the chat looks like it
-  ServerNotice
-    id: staff
-    background-color: #6e1212f5
-
-  ServerNotice
-    id: event
-
 Panel
   anchors.fill: gameMapPanel
   focusable: false
@@ -90,15 +55,3 @@ Panel
     anchors.bottom: statusLabel.top
     anchors.horizontalCenter: parent.horizontalCenter
     width: 300
-
-  // an event's announcement when the chat has no room for it: in its own
-  // place, the potions' line is written over every second in a hunt
-  TextMessageLabel
-    id: eventLabel
-    anchors.bottom: hotkeyCenterLabel.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-bottom: 4
-    width: 400
-    padding: 5 10 5 10
-    background-color: #000000b0
-    phantom: true

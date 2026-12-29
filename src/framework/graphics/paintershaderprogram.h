@@ -41,8 +41,7 @@ protected:
         TEX2_UNIFORM = 7,
         TEX3_UNIFORM = 8,
         RESOLUTION_UNIFORM = 9,
-        TRANSFORM_MATRIX_UNIFORM = 10,
-        STRENGTH_UNIFORM = 20 // (11 to 19: shadermanager.h)
+        TRANSFORM_MATRIX_UNIFORM = 10
     };
 
     friend class Painter;
@@ -64,7 +63,6 @@ public:
     void setTextureMatrix(const Matrix3* textureMatrix);
     void setColor(const Color& color);
     void setOpacity(float opacity);
-    void setStrength(float strength);
     void setResolution(const Size& resolution);
     void updateTime();
 
@@ -86,7 +84,6 @@ private:
 
     float m_startTime{ 0 };
     float m_opacity{ 1.f };
-    float m_strength{ -1.f };
     float m_time{ 0 };
 
     Color m_color{ Color::white };

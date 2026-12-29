@@ -215,9 +215,7 @@ end
 --   "Rarity - <Grade> - <Element>"  items of the lower grades, and of any
 --                                   grade from before 2026-12-22
 --   "Rarity - <Grade> - <Theme>"    Legendary and Mythic, by their bonuses
--- An element of the last two grades is drawn as the theme nearest to it. The
--- "@0" to "@9" after a name is no part of it: how strong the item's colour is
--- drawn, by its bonuses (Thing::setShader; u_Strength of rarity_doll.frag).
+-- An element of the last two grades is drawn as the theme nearest to it.
 local RARITY_SOURCE = 'shaders/fragment/rarity_doll.frag'
 local RARITY_GRADES = { 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic' }
 local RARITY_ELEMENTS = { None = 0, Igneus = 3, Terrenus = 8, Fulmineus = 9, Glacialis = 5, Sacer = 4, Mortifer = 7, Corporalis = 4 }

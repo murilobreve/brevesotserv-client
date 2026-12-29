@@ -38,12 +38,6 @@ image model, with another enamel and emblem, over the same lines. `key-mini.webp
 the Mythos Key. `python found.py` draws the light of a case that falls
 (`modules/game_reveal/images/found_*.png`, white: the client gives the colour).
 
-The chest of the week's task ranking (`champion`, item 60241; the owner,
-2026-12-29) is made here, by `python champion.py`: the gold case with a black body,
-its wings in gold and a trophy on the shield. Then `python sheets.py champion`.
-The chest of the events' winners (`eventbox`, item 60242, the same day) likewise, by
-`python eventbox.py`: a green body, a white lid and a ball that is a bomb.
-
 The simple case has no card, so no still picture, glow or glint. The sizes and
 the number of frames are also in `mythos.lua` (`GLINT`, `LID`). The site's
 simulator has the three cards in one picture (`atlas/chests.webp` of its theme).

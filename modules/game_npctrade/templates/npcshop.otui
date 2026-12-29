@@ -216,22 +216,11 @@ MythosWindow
         font: verdana-11px-antialised
         color: #f7a55f
 
-      // the gold of the rarity market's button: it has to be seen (the owner)
-      UIButton
+      MythosButton
         id: open
         anchors.right: parent.right
         anchors.top: parent.top
-        size: 130 24
-        change-cursor-image: true
-        cursor: pointer
-        background-color: #a67a30
-        border: 1 #e0b25a
-        font: Verdana Bold-11px
-        color: #ffffff
-        $hover !disabled:
-          background-color: #bd8d3b
-        $pressed:
-          background-color: #8c6627
+        size: 110 22
         !text: tr('Sell rares')
         @onClick: modules.game_npctrade.openRares()
 

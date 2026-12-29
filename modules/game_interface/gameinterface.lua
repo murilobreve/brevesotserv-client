@@ -669,10 +669,10 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         end, shortcut)
         local clientVersion = g_game.getClientVersion()
         local canInspect = lookThing:isItem() and not lookThing:isNotMoveable() and lookThing:isPickupable()
-        if clientVersion >= 1281 and modules.game_inspect and (lookThing:isPlayer() or canInspect) then
+        if clientVersion >= 1281 and modules.game_inspect and (lookThing:isCreature() or canInspect) then
             menu:addOption(tr('Inspect'), function()
-                if lookThing:isPlayer() then
-                    modules.game_inspect.askPlayer(lookThing:getId())
+                if lookThing:isCreature() then
+                    g_game.inspectCharacter(lookThing:getId(), InspectCreaturesTypes.INSPECT_CREATURE)
                 elseif canInspect then
                     local pos = lookThing:getPosition()
                     if pos and pos.x and pos.y and pos.z then
@@ -801,11 +801,6 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                 end
             end
 
-            if modules.game_teamfinder then
-                menu:addOption(tr('Teams'), function()
-                    modules.game_teamfinder.show()
-                end)
-            end
             if creatureThing:isPartyMember() then
                 if creatureThing:isPartyLeader() then
                     if creatureThing:isPartySharedExperienceActive() then
@@ -817,19 +812,6 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                             g_game.partyShareExperience(true)
                         end)
                     end
-                end
-                -- how the party's loot is given (game_analyser, PartyLoot): all of
-                -- the party reads it here, the leader changes it
-                local partyLoot = modules.game_analyser and modules.game_analyser.PartyLoot
-                if partyLoot and partyLoot.isIndividual() ~= nil then
-                    local each = partyLoot.isIndividual()
-                    menu:addSeparator()
-                    for _, choice in ipairs({ { tr('Individual Loot'), true }, { tr('Leader Loot'), false } }) do
-                        menu:addCheckBox(choice[1], each == choice[2], function()
-                            partyLoot.setIndividual(choice[2])
-                        end):setEnabled(creatureThing:isPartyLeader())
-                    end
-                    menu:addSeparator()
                 end
                 menu:addOption(tr('Leave Party'), function()
                     g_game.partyLeave()
@@ -1220,14 +1202,6 @@ function onAttackRefused(mode, text)
             createThingMenu(unpack(click.menu, 1, 4))
         end
     end, 50)
-end
-
--- a walk by the mouse stops the chase as a walk by the keys does
--- (game_inventory's walkEvent), and only with that option ticked
-local function walkStopsChase()
-    if modules.client_options.getOption('autoChaseOverride') and g_game.isAttacking() and g_game.getChaseMode() == ChaseOpponent then
-        g_game.setChaseMode(DontChase)
-    end
 end
 
 function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, useThing, creatureThing, attackCreature)
@@ -1823,11 +1797,15 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
             if not isCorpseOrContainer and
                 not (lookThing and not lookThing:isCreature() and lookThing:isPickupable()) then
                 player:autoWalk(autoWalkPos)
-                walkStopsChase()
+                if g_game.isAttacking() and g_game.getChaseMode() == ChaseOpponent then
+                    g_game.setChaseMode(DontChase)
+                end
             end
         else
             player:autoWalk(autoWalkPos)
-            walkStopsChase()
+            if g_game.isAttacking() and g_game.getChaseMode() == ChaseOpponent then
+                g_game.setChaseMode(DontChase)
+            end
         end
         return true
     end
@@ -1853,13 +1831,9 @@ local function handleItemInteraction(item, widget, callback)
     spinbox:hideButtons()
     spinbox:focus()
     spinbox.firstEdit = true
-    -- a digit that arrives with no key press before it was typed in front of
-    -- the 0 that waits here (5 became 50): selected, the 0 gives way to it
-    spinbox:selectAll()
 
     local spinBoxValueChange = function(self, value)
         spinbox.firstEdit = false
-        spinbox.firstchange = false
         scrollbar:setValue(value)
     end
     spinbox.onValueChange = spinBoxValueChange
@@ -1867,7 +1841,6 @@ local function handleItemInteraction(item, widget, callback)
     local check = function()
         if spinbox.firstEdit then
             spinbox:setValue(spinbox:getMaximum())
-            spinbox:setText(spinbox:getValue()) -- the key press had emptied it
             spinbox.firstEdit = false
         end
     end
@@ -1900,9 +1873,6 @@ local function handleItemInteraction(item, widget, callback)
         itembox:setItemCount(value)
         spinbox.onValueChange = nil
         spinbox:setValue(value)
-        if spinbox.firstchange then
-            spinbox:selectAll()
-        end
         spinbox.onValueChange = spinBoxValueChange
     end
 

@@ -353,8 +353,7 @@ PathFindFlags = {
 VipState = {
     Offline = 0,
     Online = 1,
-    Pending = 2,
-    Training = 3
+    Pending = 2
 }
 
 ExtendedIds = {

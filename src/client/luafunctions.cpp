@@ -952,7 +952,6 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Paperdoll>("setDirOffset", &Paperdoll::setDirOffset);
     g_lua.bindClassMemberFunction<Paperdoll>("setOnTopByDir", &Paperdoll::setOnTopByDir);
     g_lua.bindClassMemberFunction<Paperdoll>("setShader", &Paperdoll::setShader);
-    g_lua.bindClassMemberFunction<Paperdoll>("setShaderStrength", &Paperdoll::setShaderStrength);
     g_lua.bindClassMemberFunction<Paperdoll>("setSizeFactor", &Paperdoll::setSizeFactor);
     g_lua.bindClassMemberFunction<Paperdoll>("setPriority", &Paperdoll::setPriority);
     g_lua.bindClassMemberFunction<Paperdoll>("canDrawOnUI", &Paperdoll::canDrawOnUI);

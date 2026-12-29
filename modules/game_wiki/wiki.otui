@@ -46,14 +46,6 @@ WikiHeading < Label
   color: #dfdfdf
   text-offset: 0 10
 
-// a player's question, over its answer
-WikiQuestion < Label
-  font: verdana-11px-antialised
-  color: #e6c884
-  text-wrap: true
-  text-auto-resize: true
-  margin-top: 6
-
 WikiNote < UIWidget
   background-color: #36363699
   border-width: 1
@@ -432,10 +424,14 @@ WikiLinks < UIWidget
     type: horizontalBox
     spacing: 4
 
-WikiSmallLinks < WikiLinks
-  height: 22
-
 // ---------------------------------------------------------------- monster pages (monsters.lua)
+
+// monsters found by the search box, above the topics
+WikiMonsterHits < UIWidget
+  visible: false
+  layout:
+    type: verticalBox
+    fit-children: true
 
 // the creature list: two rows of filters, a sortable head, rows and pages
 WikiCreatureTable < UIWidget
@@ -1554,24 +1550,17 @@ MythosWindowMedium
   @onEscape: modules.game_wiki.hide()
 
   BrevesTab
-    id: section_faq
-    anchors.top: parent.top
-    anchors.left: parent.left
-    size: 62 22
-
-  BrevesTab
     id: section_tibia
     anchors.top: parent.top
-    anchors.left: section_faq.right
-    margin-left: 2
-    size: 50 22
+    anchors.left: parent.left
+    size: 88 22
 
   BrevesTab
     id: section_mythos
     anchors.top: parent.top
     anchors.left: section_tibia.right
-    margin-left: 2
-    size: 60 22
+    margin-left: 4
+    size: 88 22
 
   MythosTextEdit
     id: searchEdit
@@ -1579,7 +1568,7 @@ MythosWindowMedium
     anchors.left: parent.left
     margin-top: 6
     width: 176
-    !placeholder: tr('Escreva a pergunta')
+    !placeholder: tr('Buscar...')
     placeholder-color: #707070
     @onTextChange: modules.game_wiki.onSearch(self:getText())
 
@@ -1606,6 +1595,19 @@ MythosWindowMedium
     anchors.left: topics.right
     step: 20
     pixels-scroll: true
+
+  Label
+    id: noResults
+    anchors.top: topics.top
+    anchors.left: topics.left
+    anchors.right: topics.right
+    margin: 8 8 0 8
+    font: verdana-11px-monochrome
+    color: #909090
+    text-wrap: true
+    text-auto-resize: true
+    !text: tr('Nada encontrado. Tente "vender", "task" ou "xp".')
+    visible: false
 
   Label
     id: group

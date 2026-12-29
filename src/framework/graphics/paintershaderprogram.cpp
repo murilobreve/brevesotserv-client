@@ -37,7 +37,6 @@ void PainterShaderProgram::setupUniforms()
     bindUniformLocation(TEXTURE_MATRIX_UNIFORM, "u_TextureMatrix");
     bindUniformLocation(COLOR_UNIFORM, "u_Color");
     bindUniformLocation(OPACITY_UNIFORM, "u_Opacity");
-    bindUniformLocation(STRENGTH_UNIFORM, "u_Strength");
     bindUniformLocation(TIME_UNIFORM, "u_Time");
     bindUniformLocation(TEX0_UNIFORM, "u_Tex0");
     bindUniformLocation(TEX1_UNIFORM, "u_Tex1");
@@ -50,7 +49,6 @@ void PainterShaderProgram::setupUniforms()
     setUniformValue(TEXTURE_MATRIX_UNIFORM, m_textureMatrix ? *m_textureMatrix : DEFAULT_MATRIX3);
     setUniformValue(COLOR_UNIFORM, m_color);
     setUniformValue(OPACITY_UNIFORM, m_opacity);
-    setUniformValue(STRENGTH_UNIFORM, m_strength);
     setUniformValue(TIME_UNIFORM, m_time);
     setUniformValue(TEX0_UNIFORM, 0);
     setUniformValue(TEX1_UNIFORM, 1);
@@ -130,16 +128,6 @@ void PainterShaderProgram::setOpacity(const float opacity)
     bind();
     setUniformValue(OPACITY_UNIFORM, opacity);
     m_opacity = opacity;
-}
-
-void PainterShaderProgram::setStrength(const float strength)
-{
-    if (m_strength == strength)
-        return;
-
-    bind();
-    setUniformValue(STRENGTH_UNIFORM, strength);
-    m_strength = strength;
 }
 
 void PainterShaderProgram::setResolution(const Size& resolution)

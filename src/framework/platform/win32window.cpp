@@ -23,9 +23,7 @@
 #ifdef WIN32
 
 #include "win32window.h"
-#include "win32videoloss.h"
 #include <framework/core/eventdispatcher.h>
-#include <framework/core/graphicalapplication.h>
 #include <framework/util/stats.h>
 #include <framework/graphics/graphics.h>
 #include <framework/graphics/image.h>
@@ -586,24 +584,12 @@ void WIN32Window::internalDestroyGLContext()
 
 void WIN32Window::internalRestoreGLContext() const
 {
-    if (VideoLoss::isLost())
-        return;
-
-    // it worked when the game opened: later on, the card is gone
 #ifdef OPENGL_ES
-    if (!eglMakeCurrent(m_eglDisplay, m_eglSurface, m_eglSurface, m_eglContext)) {
-        if (g_app.isRunning())
-            VideoLoss::happened(fmt::format("make current: 0x{:x}", static_cast<uint32_t>(eglGetError())));
-        else
-            g_logger.fatal("Unable to make current EGL context");
-    }
+    if (!eglMakeCurrent(m_eglDisplay, m_eglSurface, m_eglSurface, m_eglContext))
+        g_logger.fatal("Unable to make current EGL context");
 #else
-    if (!wglMakeCurrent(m_deviceContext, m_wglContext)) {
-        if (g_app.isRunning())
-            VideoLoss::happened(fmt::format("make current: {}", GetLastError()));
-        else
-            g_logger.fatal("Unable to make current WGL context");
-    }
+    if (!wglMakeCurrent(m_deviceContext, m_wglContext))
+        g_logger.fatal("Unable to make current WGL context");
 #endif
 }
 
@@ -722,39 +708,35 @@ void WIN32Window::updateCursor()
 
 Fw::Key WIN32Window::retranslateVirtualKey(const WPARAM wParam, const LPARAM lParam)
 {
-    // With NumLock on the keypad is still the keypad, as in the browser: a spell put
-    // on Numpad1 fired only with it off. Who writes and who walks is up to walk.lua,
-    // which asks isNumLockOn.
-    if (wParam >= VK_NUMPAD0 && wParam <= VK_NUMPAD9)
-        return static_cast<Fw::Key>(Fw::KeyNumpad0 + (wParam - VK_NUMPAD0));
-    if (wParam == VK_SEPARATOR)
+    // ignore numpad keys when numlock is on
+    if ((wParam >= VK_NUMPAD0 && wParam <= VK_NUMPAD9) || wParam == VK_SEPARATOR)
         return Fw::KeyUnknown;
 
     // lParam will have this state when receiving insert,end,down,etc presses from numpad
     if (!(((HIWORD(lParam) >> 8) & 0xFF) & 1)) {
-        // retranslate numpad keys (with NumLock on too: a Shift pressed meanwhile
-        // turns the release of Numpad8 into one of VK_UP, and the key stayed down)
+        const bool numlockOn = GetKeyState(VK_NUMLOCK);
+        // retranslate numpad keys
         switch (wParam) {
             case VK_INSERT:
-                return Fw::KeyNumpad0;
+                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad0;
             case VK_END:
-                return Fw::KeyNumpad1;
+                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad1;
             case VK_DOWN:
-                return Fw::KeyNumpad2;
+                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad2;
             case VK_NEXT:
-                return Fw::KeyNumpad3;
+                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad3;
             case VK_LEFT:
-                return Fw::KeyNumpad4;
+                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad4;
             case VK_CLEAR:
-                return Fw::KeyNumpad5;
+                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad5;
             case VK_RIGHT:
-                return Fw::KeyNumpad6;
+                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad6;
             case VK_HOME:
-                return Fw::KeyNumpad7;
+                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad7;
             case VK_UP:
-                return Fw::KeyNumpad8;
+                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad8;
             case VK_PRIOR:
-                return Fw::KeyNumpad9;
+                return numlockOn ? Fw::KeyUnknown : Fw::KeyNumpad9;
         }
     }
 
@@ -1041,16 +1023,7 @@ LRESULT WIN32Window::windowProc(const HWND hWnd, const uint32_t uMsg, const WPAR
 void WIN32Window::swapBuffers()
 {
 #ifdef OPENGL_ES
-    // the frame says it when Windows took the card; a context lost some other
-    // way shows its frames as if nothing happened, and every call answers 0x507
-    bool lost = eglSwapBuffers(m_eglDisplay, m_eglSurface)
-        ? glGetError() == 0x0507 // GL_CONTEXT_LOST
-        : eglGetError() == EGL_CONTEXT_LOST;
-#ifdef MYTHOS_TEST_VIDEO_LOSS
-    lost = VideoLoss::testTakesItAway() || lost;
-#endif
-    if (lost && g_app.isRunning())
-        VideoLoss::happened("frame");
+    eglSwapBuffers(m_eglDisplay, m_eglSurface);
 #else
     SwapBuffers(m_deviceContext);
 #endif

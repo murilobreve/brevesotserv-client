@@ -1,8 +1,0 @@
-Module
-  name: game_teamfinder
-  description: Team finder - who looks for a team for a hunt, a boss or a quest, and the way there
-  author: Mythos
-  sandboxed: true
-  scripts: [ teamfinder ]
-  @onLoad: init()
-  @onUnload: terminate()
