@@ -244,19 +244,21 @@ def temple_props():
 
 def shop_props():
     """Gersao's and Archery's shops on Ventera's square (draw_shops.py): 5 x 5 tiles, a 64x64 picture a tile. 60581 and 60583 are what is
-    up to 32 high, 60582 and 60584 what is over it, on the same tile, drawn 32 up and left; 60623 and 60626 the floor one walks on, over the paving. The
+    up to 32 high, 60582 and 60584 what is over it, on the same tile, drawn 32 up and left; 60623 and 60626 the floor one walks on, over the paving, 60629 and
+    60630 the low wall before who walks there, drawn over them. The
     storey above holds the roof: 60624 and 60627 over the house, a wall for the client (it goes away over who walks in), 60625 and
     60628 the same picture past the house, which takes nothing away. One `pattern` a shop, at its first tile"""
     solid, over = {'unpass': True, 'unmove': True}, {'unmove': True}
     shops = []
     for n, (name, at) in enumerate((('gersao', (597, 1045)), ('archery', (610, 1045)))):
         ground = {'pattern': (5, 5), 'at': at, 'cells': 64}
-        roof = {'name': 'shop', 'ref': 42583, 'file': 'shops/%s-roof' % name, 'pattern': (6, 4), 'at': at, 'cells': 64}
+        roof = {'name': 'shop', 'ref': 42583, 'file': 'shops/%s-roof' % name, 'pattern': (6, 6), 'at': at, 'cells': 64}
         shops += [{'id': 60581 + 2 * n, 'name': 'shop', 'ref': 42583, 'file': 'shops/%s-low' % name, 'set': solid, 'light': (4, 206), **ground},
                   {'id': 60582 + 2 * n, 'name': 'shop', 'ref': 42583, 'file': 'shops/%s-high' % name, 'set': over, 'drop': ['unpass', 'unsight'], 'shift': (32, 32), **ground},
                   {'id': 60623 + 3 * n, 'name': 'shop floor', 'ref': 409, 'file': 'shops/%s-floor' % name, 'drop': ['bank', 'fullbank', 'shift'], 'set': {'clip': True, 'unmove': True}, 'light': (4, 206), **ground},
                   {'id': 60624 + 3 * n, **roof, 'set': solid},
-                  {'id': 60625 + 3 * n, **roof, 'ref': 2222, 'drop': ['unpass', 'unsight'], 'set': {'unmove': True, 'top': True}}]
+                  {'id': 60625 + 3 * n, **roof, 'ref': 2222, 'drop': ['unpass', 'unsight'], 'set': {'unmove': True, 'top': True}},
+                  {'id': 60629 + n, 'name': 'shop', 'ref': 2222, 'file': 'shops/%s-front' % name, 'drop': ['unpass', 'unsight'], 'set': {'unmove': True, 'top': True}, **ground}]
     return shops
 
 

@@ -1,8 +1,10 @@
 """Draws the two shops of Ventera's square (Gersao's and Archery's) in the game's projection, in the stone and slate of the temple.
 
 Every pixel is a small block (x east, y south, z up) and the camera sees the top, the south and the east of it: what is z high shows
-z to the left and z up. The shop faces south, the side the camera sees. Five tiles by five: the house (rows 0 to 2), the merchant's
-row (3) and the counter (4). The house has its ground floor: from outside its walls and roof (a piece on the storey above, which the
+z to the left and z up. The counter faces north, the cathedral people come from (the
+owner, 2026-12-29); the camera sees every house from the south, so the house stands low behind the merchant and does not hide him. Five
+tiles by five: the counter (row 0), the merchant's row (1), the porch (2) and the house (3 and 4). The house has its ground floor: from
+outside its walls and roof (a piece on the storey above, which the
 client takes away over who walks in), inside its walls cut low, the furniture and the floor (the owner, 2026-12-29). Usage: draw_shops.py <official things> <pb2 dir> <props art dir>; build_props.py then packs the pictures"""
 import os
 import sys
@@ -188,40 +190,42 @@ def target(s, cx, y, cz, r):
 
 
 # the house: its walls, and the middle of the way in at its east end
-WEST, EAST, NORTH, SOUTH, WALL, ENTRY = 5, 157, 4, 88, 41, 48
+WEST, EAST, NORTH, SOUTH, WALL, ENTRY = 5, 157, 84, 150, 30, 112
 LOW = 11   # how high the south and the east wall stay with the roof off
-WALKED = {(1, 1), (2, 1), (3, 1), (4, 1), (1, 2), (2, 2), (3, 2)}   # the tiles of the floor (column, row) where one walks
-MERCHANT = (2, 3)
+WALKED = {(1, 3), (2, 3), (3, 3), (4, 3), (1, 4), (2, 4), (3, 4)}   # the tiles of the floor (column, row) where one walks
+MERCHANT = (2, 1)
 
 
 def standing():
     """how high the house stands over each spot of the ground with its roof off: the walls the camera looks over stay low"""
     y, x = np.mgrid[0:D, 0:W - LEFT]
     cut = np.full(y.shape, H + 2)
-    house = y < SOUTH + 12
-    cut[house] = 32
+    house = y >= NORTH - 4
+    cut[house] = WALL
+    cut[house & (y < NORTH)] = 2
     cut[house & ((x >= EAST - 6) | (y >= SOUTH - 6))] = LOW
     return cut
 
 
 def inside(s, cloth, emblem):
     """the ground floor: planks, a carpet in the cloth of the house, and shelves along the north wall"""
-    s.fill(WEST + 5, EAST + 2, NORTH + 5, SOUTH + 2, 0, 1, lambda x, y, z: timber('y', np.array((150, 100, 58.)), 8)(x, y, z), lambda x, y, z: (x < EAST - 5) & (y < SOUTH - 5) | (np.abs(y - ENTRY) <= 11) & (x >= EAST - 5) | (np.abs(x - 80) <= 12) & (y >= SOUTH - 5), flat=True)
+    s.fill(WEST + 5, EAST + 2, NORTH + 5, SOUTH + 2, 0, 1, lambda x, y, z: timber('y', np.array((150, 100, 58.)), 8)(x, y, z), lambda x, y, z: (x < EAST - 5) & (y < SOUTH - 5) | (np.abs(y - ENTRY) <= 11) & (x >= EAST - 5) | (x < 0), flat=True)
+    s.fill(2, EAST + 1, 29, NORTH, 0, 1, lambda x, y, z: timber('y', np.array((120, 82, 50.)), 8)(x, y, z), flat=True)   # the deck he stands on
     def carpet(x, y, z):
-        edge = np.minimum(np.minimum(x - 42, 117 - x), np.minimum(y - 42, 77 - y))
-        d = np.abs(x - 80) * .62 + np.abs(y - 59.5)
+        edge = np.minimum(np.minimum(x - 42, 117 - x), np.minimum(y - 106, 141 - y))
+        d = np.abs(x - 80) * .62 + np.abs(y - 123.5)
         color = np.where(((d > 8) & (d < 10) | (d < 3))[..., None], GOLD * .92, np.asarray(cloth) * 1.05)
         color = np.where(((edge == 2) | (edge == 3))[..., None], GOLD * .85, color)
         return color * grain(x, y, .05)[..., None] * np.where(edge == 0, .7, 1.)[..., None]
-    s.fill(42, 118, 42, 78, 0, 1, carpet, flat=True)
+    s.fill(42, 118, 106, 142, 0, 1, carpet, flat=True)
     s.fill(WEST + 5, EAST - 5, NORTH + 15, NORTH + 20, 0, 1, DEEP * .9, flat=True)
     for x0, x1 in ((WEST + 8, 72), (88, EAST - 8)):
-        s.fill(x0, x1, NORTH + 5, NORTH + 7, 1, 31, DEEP * 1.1)
+        s.fill(x0, x1, NORTH + 5, NORTH + 7, 1, 30, DEEP * 1.1)
         for x in (x0, x1 - 2):
-            s.fill(x, x + 2, NORTH + 5, NORTH + 16, 1, 31, WOOD * .95)
-        for z in (1, 11, 21, 30):
+            s.fill(x, x + 2, NORTH + 5, NORTH + 16, 1, 30, WOOD * .95)
+        for z in (1, 10, 19, 28):
             s.fill(x0, x1, NORTH + 5, NORTH + 16, z, z + 2, timber('y', WOOD * 1.2, 5))
-        for z in (3, 13, 23):
+        for z in (3, 12, 21):
             x = x0 + 4
             k = z * 7 + x0
             while x < x1 - 7:
@@ -239,16 +243,16 @@ def inside(s, cloth, emblem):
                     s.fill(x, x + wide, NORTH + 13, NORTH + 15, z + 2, z + 3, DEEP * 1.6, flat=True)
                     x += wide + 2
     # between the shelves the sign of the house
-    s.fill(72, 88, NORTH + 5, NORTH + 15, 1, 32, timber('z', WOOD * .9, 4))
-    emblem(s, 80, NORTH + 15, 20, 7)
+    s.fill(72, 88, NORTH + 5, NORTH + 15, 1, 30, timber('z', WOOD * .9, 4))
+    emblem(s, 80, NORTH + 15, 18, 7)
     # the top of the walls where the roof sat
-    s.fill(WEST, EAST, NORTH, SOUTH, 31, 32, STONE * 1.02, lambda x, y, z: (x < WEST + 5) | (y < NORTH + 5) & (x < EAST - 5))
+    s.fill(WEST, EAST, NORTH, SOUTH, WALL - 1, WALL, STONE * 1.02, lambda x, y, z: (x < WEST + 5) | (y < NORTH + 5) & (x < EAST - 5))
 
 
 def shop(cloth, emblem):
     s = Scene()
     west, east, north, south, wall = WEST, EAST, NORTH, SOUTH, WALL
-    middle, ridge, crown = 80, 46, 62
+    middle, ridge, crown = 80, 118, 50
     # the walls, their foot, their corners
     s.fill(west, east, north, south, 0, wall, lambda x, y, z: np.where(((y >= south - 1) | (y < north + 5) & (x < east - 5))[..., None], masonry('x', STONE * 1.12)(x, y, z), masonry('y', STONE * 1.42)(x, y, z)))
     s.fill(west - 1, east + 1, north, south + 2, 0, 5, lambda x, y, z: masonry('x', DARK * 1.15, 5, 16)(x, y, z))
@@ -270,50 +274,41 @@ def shop(cloth, emblem):
     s.fill(east + 2, east + 4, north - 2, south + 5, wall - 3, crown + 1, GOLD * .86, lambda x, y, z: (z <= height(y) + 1) & (z > height(y) - 2.5), flat=True)
     s.fill(west - 3, east + 3, south + 4, south + 6, wall - 3, wall - 1, GOLD * .86)
     # the way in, at the east end: an arch with its step and its lamp
-    entry = lambda x, y, z: (np.abs(y - ENTRY) <= 11) & ((z <= 17) | (np.hypot(y - ENTRY, z - 17) <= 11.3))
-    s.fill(east - 1, east + 2, ENTRY - 14, ENTRY + 15, 0, 34, lambda x, y, z: np.where((np.where(z <= 17, np.abs(y - ENTRY), np.hypot(y - ENTRY, z - 17)) <= 12.3)[..., None], GOLD * 1.1, STONE * 1.7), lambda x, y, z: (np.abs(y - ENTRY) <= 14) & ((z <= 17) | (np.hypot(y - ENTRY, z - 17) <= 14.5)))
-    s.fill(east, east + 2, 40, 53, 38, 51, lambda x, y, z: glow(y, z, ENTRY - 2, 44, 7), lambda x, y, z: np.hypot(y - ENTRY + 2, z - 44) <= 5.3, flat=True)
-    s.fill(east, east + 3, 40, 53, 38, 51, lambda x, y, z: np.where((np.hypot(y - ENTRY + 2, z - 44) > 5.3)[..., None], STONE * 1.5, DEEP), lambda x, y, z: (np.hypot(y - ENTRY + 2, z - 44) <= 6.6) & ((np.hypot(y - ENTRY + 2, z - 44) > 5.3) | (y == ENTRY - 2) | (z == 44)))
-    # the gable over the door, with the shop's sign on it
-    half, peak, face = 30, 63, south + 7
+    entry = lambda x, y, z: (np.abs(y - ENTRY) <= 11) & ((z <= 13) | (np.hypot(y - ENTRY, z - 13) <= 11.3))
+    s.fill(east - 1, east + 2, ENTRY - 14, ENTRY + 15, 0, 29, lambda x, y, z: np.where((np.where(z <= 13, np.abs(y - ENTRY), np.hypot(y - ENTRY, z - 13)) <= 12.3)[..., None], GOLD * 1.1, STONE * 1.7), lambda x, y, z: (np.abs(y - ENTRY) <= 14) & ((z <= 13) | (np.hypot(y - ENTRY, z - 13) <= 14.5)))
+    # the gable to the south, with the shop's sign on it
+    half, peak, face = 24, 52, south + 3
     front = lambda x, y, z: z <= peak - np.abs(x - middle) * (peak - wall) / half
     s.fill(middle - half, middle + half - 2, ridge + 2, face, wall - 4, peak, masonry('x'), lambda x, y, z: front(x, y, z + 1))
     s.fill(middle - half - 2, middle + half + 3, ridge, face + 2, wall, peak + 3, lambda x, y, z: slates(y, (np.abs(x - middle) * 1.7).astype(int) + 60, np.where(x < middle, 1.24, 1.02)), lambda x, y, z: front(x, y, z - 2) & ~front(x, y, z + 1.5), flat=True)
     s.fill(middle - half - 2, middle + half + 3, face + 1, face + 3, wall - 3, peak + 4, lambda x, y, z: lighten(GOLD, np.where(x < middle, .98, .86)), lambda x, y, z: front(x, y, z - 3) & ~front(x, y, z - np.where(x < middle, 1, -.8)), flat=True)
     s.fill(middle - 1, middle + 2, face, face + 4, peak + 1, peak + 9, GOLD * 1.1, lambda x, y, z: (np.abs(x - middle) + np.abs(z - peak - 5) * .5 <= 2.2))
-    emblem(s, middle, face, wall + 7, 7)
-    for x in (middle - 26, middle + 22):   # what the gable stands on
-        s.fill(x, x + 4, south, face, 0, wall - 3, lambda x, y, z: lighten(STONE, np.where(z % 8 == 0, .62, 1.)))
-        s.fill(x - 1, x + 5, south, face + 1, wall - 7, wall - 3, STONE * 1.15)
-        s.fill(x - 1, x + 5, south, face + 1, 0, 4, DARK * 1.2)
-    # the door behind the merchant
-    door = lambda x, y, z: (np.abs(x - middle) <= 12) & ((z <= 18) | (np.hypot(x - middle, z - 18) <= 12.3))
-    s.fill(middle - 15, middle + 16, south - 1, south + 2, 0, 35, lambda x, y, z: np.where((np.maximum(np.where(z <= 18, np.abs(x - middle), np.hypot(x - middle, z - 18)), 0) <= 13.3)[..., None], GOLD, STONE * 1.4), lambda x, y, z: (np.abs(x - middle) <= 15) & ((z <= 18) | (np.hypot(x - middle, z - 18) <= 15.5)))
+    emblem(s, middle, face, wall + 6, 7)
     # the ground floor
     s.carve(west + 5, east - 5, north + 5, south - 5, 1, wall, lambda x, y, z: z > 0)
-    s.carve(middle - 12, middle + 13, south - 5, south + 2, 1, 31, door)
-    s.carve(east - 5, east + 2, ENTRY - 11, ENTRY + 12, 1, 29, entry)
+    s.carve(east - 5, east + 2, ENTRY - 11, ENTRY + 12, 1, 25, entry)
     inside(s, cloth, emblem)
-    # its two windows under their awnings
-    for cx in (27, 133):
-        window(s, cx, south, 9, 26, 19)
-        awning(s, cx - 20, cx + 21, south + 1, south + 9, 35, 41, cloth)
+    # its windows, the outer two under their awnings
+    for cx in (28, 132):
+        window(s, cx, south, 6, 26, 15)
+        awning(s, cx - 20, cx + 21, south + 1, south + 8, 22, 27, cloth)
+    window(s, middle, south, 6, 22, 14)
     # Gersao's chimney, Archery's pennant: each shop its own outline from afar
     if emblem is coin:
-        s.fill(128, 139, 20, 30, 44, 66, lambda x, y, z: masonry('x', STONE * 1.05, 6, 8)(x + y, y, z))
-        s.fill(126, 141, 18, 32, 66, 69, STONE * 1.3)
-        s.fill(130, 137, 22, 28, 69, 70, DARK * .3)
+        s.fill(58, 69, ridge - 12, ridge - 2, 38, 60, lambda x, y, z: masonry('x', STONE * 1.05, 6, 8)(x + y, y, z))
+        s.fill(56, 71, ridge - 14, ridge, 60, 63, STONE * 1.3)
+        s.fill(60, 67, ridge - 10, ridge - 4, 63, 64, DARK * .3)
     else:
-        s.fill(137, 139, ridge, ridge + 2, crown - 4, crown + 22, DEEP * 1.5)
-        s.fill(139, 157, ridge, ridge + 1, crown + 8, crown + 21, lambda x, y, z: lighten(cloth * 1.25, 1 + .16 * np.sin((x - 139) * .9)), lambda x, y, z: (z - crown - 8 >= (x - 139) * .32) & (crown + 20 - z >= (x - 139) * .32), flat=True)
-    # the counter: planks on top, the cloth of the house in front
-    s.fill(2, 156, 129, 153, 0, 15, timber('z', WOOD * .85, 8))
-    s.fill(0, 158, 127, 156, 15, 18, lambda x, y, z: np.where((z == 17)[..., None], timber('y', WOOD * 1.18, 9)(x, y, z), DEEP * 1.1))
-    s.fill(5, 155, 153, 155, 4, 15, lambda x, y, z: stripes(x - 5, cloth, 10) * (1 + .10 * np.cos((x - 5) / 10 * np.pi * 2))[..., None], lambda x, y, z: z >= 6 - 2.4 * np.sin(((x - 5) % 10) / 10 * np.pi), flat=True)
-    s.fill(5, 155, 154, 156, 13, 15, GOLD * .95)
+        s.fill(62, 64, ridge, ridge + 2, crown - 4, crown + 22, DEEP * 1.5)
+        s.fill(64, 82, ridge, ridge + 1, crown + 8, crown + 21, lambda x, y, z: lighten(cloth * 1.25, 1 + .16 * np.sin((x - 64) * .9)), lambda x, y, z: (z - crown - 8 >= (x - 64) * .32) & (crown + 20 - z >= (x - 64) * .32), flat=True)
+    # the counter: planks on top, a runner in the cloth of the house along the side of who buys
+    s.fill(2, 156, 10, 30, 0, 10, timber('z', WOOD * .85, 8))
+    s.fill(0, 158, 7, 32, 10, 13, lambda x, y, z: np.where((z == 12)[..., None], timber('y', WOOD * 1.18, 9)(x, y, z), DEEP * 1.1))
+    s.fill(0, 158, 7, 14, 12, 13, lambda x, y, z: stripes(x, cloth, 8) * np.where(y == 13, .72, 1.)[..., None], flat=True)
+    s.fill(0, 158, 14, 15, 12, 13, GOLD * .95, flat=True)
     for x in (0, 152):
-        s.fill(x, x + 6, 127, 133, 0, 26, timber('z', DEEP * 1.5, 6))
-        lantern(s, x + 3, 130, 26)
+        s.fill(x, x + 6, 8, 14, 0, 22, timber('z', DEEP * 1.5, 6))
+        lantern(s, x + 3, 11, 22)
     return s
 
 
@@ -360,9 +355,9 @@ def goods(picture, owner, sprites, wares):
 
 
 def split(ground, owner, picture, above):
-    """the sheets of 64 x 64 a tile. On the ground: `floor` under who walks in, `low` what is up to 32 high, `high` what is over it (drawn 32
+    """the sheets of 64 x 64 a tile. On the ground: `floor` under who walks in, `front` over them (the low wall to the south), `low` what is up to 32 high, `high` what is over it (drawn 32
     up and left, `shift`). `roof`: what `above` marks, on the storey above, whose tile (c, r) is drawn over the ground's (c - 1, r - 1)"""
-    sheets = {name: np.zeros((rows * 64, columns * 64, 4), 'uint8') for name, columns, rows in (('floor', 5, 5), ('low', 5, 5), ('high', 5, 5), ('roof', 6, 4))}
+    sheets = {name: np.zeros((rows * 64, columns * 64, 4), 'uint8') for name, columns, rows in (('floor', 5, 5), ('low', 5, 5), ('high', 5, 5), ('front', 5, 5), ('roof', 6, 6))}
 
     def put(name, c, r, x, y, color):
         lift = {'high': 64, 'roof': 64}.get(name, 32)
@@ -378,18 +373,19 @@ def split(ground, owner, picture, above):
         if above[sy, sx]:
             c, r = x // 32 + 1, y // 32 + 1
             # (over the house itself if it reaches: only there it is a roof)
-            tries = sorted(((c + i, r + j) for i in (0, 1) for j in (0, 1)), key=lambda t: not (0 <= t[0] < 5 and 0 <= t[1] < 3))
+            tries = sorted(((c + i, r + j) for i in (0, 1) for j in (0, 1)), key=lambda t: not (0 <= t[0] < 5 and 3 <= t[1] < 5))
             if not any(put('roof', *t, x, y, picture[sy, sx]) for t in tries):
                 lost.append(('roof', x, y))
         if ground[sy, sx, 3] == 0:
             continue
         column, row, z = owner[sy, sx]
         column, row = min(max(column, 0), 4), min(max(row, 0), 4)
+        if (column, row) in WALKED and row == 4 and y + z >= SOUTH - 6:   # the low wall before who walks there
+            if put('front', column, row, x, y, ground[sy, sx]):
+                continue
         tries = [(column, row), (column, row + 1), (column + 1, row + 1), (column - 1, row), (column, row - 1), (column - 1, row - 1), (column + 1, row)]
-        if (column, row) in WALKED:   # the low wall in front of who walks there goes to the row before it
-            tries = [t for t in tries[1:3] if t != MERCHANT and row == 2 and column != 2 and z > 0] + [(column, row)] + tries[1:]
         for c, r in tries:
-            if (c, r) in WALKED or (c, r) == (2, 2):
+            if (c, r) in WALKED or (c, r) == MERCHANT and z <= 1:
                 done = put('floor', c, r, x, y, ground[sy, sx])
             else:
                 done = (c, r) != MERCHANT and put('low', c, r, x, y, ground[sy, sx]) or put('high', c, r, x, y, ground[sy, sx])
@@ -403,17 +399,20 @@ def split(ground, owner, picture, above):
 
 
 # what each one has for sale on the counter: official item, x and y of its foot, height of what it stands on
-TOP = 18
+TOP = 13
 WARES = {
-    'gersao': [(3377, 22, 146, TOP), (268, 45, 138, TOP), (266, 54, 143, TOP), (268, 63, 138, TOP), (2853, 92, 141, TOP), (9058, 110, 147, TOP), (2869, 130, 147, TOP)],
-    'archery': [(35562, 20, 147, TOP), (3447, 37, 146, TOP), (763, 45, 146, TOP), (774, 53, 146, TOP), (3350, 98, 148, TOP), (3349, 128, 147, TOP)],
+    'gersao': [(268, 20, 28, TOP), (266, 29, 30, TOP), (268, 38, 28, TOP), (9058, 58, 30, TOP), (2853, 106, 30, TOP), (2869, 134, 31, TOP)],
+    'archery': [(35562, 20, 31, TOP), (3447, 38, 30, TOP), (763, 46, 30, TOP), (774, 54, 30, TOP), (3350, 104, 31, TOP), (3349, 132, 31, TOP)],
 }
-# and what stands on the floor inside: its foot is on z 1
+# and what stands on the deck beside him and on the floor inside: its foot is on z 1
 STOCK = {
-    'gersao': [(2472, 25, 54, 1), (2523, 25, 77, 1), (2471, 137, 78, 1)],
-    'archery': [(5777, 25, 53, 1), (2523, 25, 77, 1), (405, 137, 78, 1)],
+    'gersao': [(2472, 25, 116, 1), (2523, 25, 139, 1), (2471, 137, 141, 1)],
+    'archery': [(5777, 25, 116, 1), (2523, 25, 139, 1), (405, 137, 141, 1)],
 }
-
+DECK = {
+    'gersao': [(2523, 26, 60, 1), (2472, 112, 62, 1), (2523, 140, 62, 1)],
+    'archery': [(405, 28, 62, 1), (2472, 112, 62, 1), (2523, 140, 62, 1)],
+}
 
 def main():
     things, pb2, mapper, out = sys.argv[1:5]   # mapper: the server's tools/mapper, which reads the official sprites
@@ -428,20 +427,23 @@ def main():
         sprites = lambda item: official.sprite_by_id(official.info(item).sprites[0])
         # what the roof and the upper half of the walls show: every spot where the whole house shows something else
         same = (owner == below).all(-1) & (ground[..., 3] > 0)
-        outdoors = same & ((owner[..., 1] >= 3) | (owner[..., 2] >= 0) & (picture[..., 3] > 0) & (np.abs(picture - ground).sum(-1) > 0))
+        outdoors = same & ((owner[..., 1] <= 1) | (owner[..., 2] >= 0) & (picture[..., 3] > 0) & (np.abs(picture - ground).sum(-1) > 0))
         ground[outdoors] = picture[outdoors]
         # with the roof on the rooms are dark behind their doors: lit they looked like a blue door and a plank
         sy, sx = np.mgrid[0:picture.shape[0], 0:picture.shape[1]]
         x, y = sx - LEFT - H, sy - H
-        indoors = (owner[..., 2] == 0) & (owner[..., 1] <= 2) & (y >= NORTH + 5) & (y < SOUTH - 2) & (x < EAST - 2) & (picture[..., 3] > 0)
+        z = owner[..., 2]
+        indoors = (z >= 0) & (z < WALL - 1) & (y + z >= NORTH + 5) & (y + z < SOUTH - 5) & (x + z >= WEST + 5) & (x + z < EAST - 2 - 3 * (z > 0)) & (picture[..., 3] > 0)
         picture[indoors, :3] *= (.50, .46, .50)
         goods(ground, below, sprites, STOCK[name])
+        goods(ground, below, sprites, DECK[name])
+        goods(picture, owner, sprites, DECK[name])
         goods(picture, owner, sprites, WARES[name])
         goods(ground, below, sprites, WARES[name])
         for drawn, tiles in ((picture, owner), (ground, below)):
             outline(drawn, tiles)
         shadow(ground, below)
-        above = (picture[..., 3] == 255) & (owner[..., 1] < 4) & ~((ground == picture).all(-1))
+        above = (picture[..., 3] == 255) & (owner[..., 1] >= 2) & ~((ground == picture).all(-1))
         for part, sheet in split(ground, below, picture, above).items():
             sheet.save(os.path.join(out, '%s-%s.png' % (name, part)))
         if len(sys.argv) > 5:
