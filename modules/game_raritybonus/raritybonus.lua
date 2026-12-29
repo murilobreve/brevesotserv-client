@@ -9,6 +9,7 @@ local totalsButton -- the "My bonuses" row of the same menu
 local refreshEvent
 local xpShop -- the Rarity XP packs and the balances (buyRarityXp)
 local shopWindow
+local reloading = false -- the list was asked for again on its own, not by the player
 local fillShop
 
 local send = function(request) Forge.send(request) end
@@ -317,8 +318,10 @@ local function onOpcode(protocol, opcode, data)
             return
         end
         -- the answer to a roll whose window was closed: it is given, and the
-        -- window stays closed
-        local closed = Forge.busy() and not window:isVisible() and type(data.result) == 'table'
+        -- window stays closed. So it does when the list was only being brought
+        -- up to date
+        local closed = not window:isVisible() and (reloading or Forge.busy() and type(data.result) == 'table')
+        reloading = false
         showXpBadge(tonumber(data.rarityXp) or Forge.xp())
         xpShop = type(data.shop) == 'table' and data.shop or xpShop
         Forge.showBank(data)
@@ -458,6 +461,7 @@ function openPage(name)
 end
 
 function request(name)
+    reloading = false
     Forge.requestTab(name)
     local window = Forge.window()
     if window then
@@ -535,7 +539,8 @@ local function onBagChange(container, slot, item, oldItem)
     end
     bagEvent = scheduleEvent(function()
         bagEvent = nil
-        if not Forge.many.picking() then
+        if window:isVisible() and not Forge.many.picking() then
+            reloading = true
             Forge.reload()
         end
     end, 2000)

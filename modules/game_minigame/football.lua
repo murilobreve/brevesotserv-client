@@ -472,7 +472,7 @@ onSpaceUp = function()
         local long = foot and held >= foot.tap
         local kicks = pressedAt and foot and mine() and (long or not carried and (marked or foot.pens))
         local heard = kicks and held < (foot.longest or 1300)
-        send('ball:' .. held .. (heard and ':1' or ''))
+        send('ball:' .. held .. (heard and foot.longest and ':1' or ''))  -- (`longest`: a server that knows ":1")
         downAt = nil
         if heard then
             MythosSound.play((long or foot.pens) and 'shot' or 'pass', 0.9)
