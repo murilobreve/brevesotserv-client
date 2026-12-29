@@ -56,7 +56,7 @@ local status = 'off'                  -- off checking uptodate available updatin
 local remoteVersion
 local lastManifest
 local remindedAt = {}                 -- version -> os.time() of the last in-game notice
-local currentOperation                -- the HTTP download running now
+local operations = {}                 -- the HTTP downloads running now: operation -> true
 local restartPending = false          -- installed while in game: restart after logout
 local repairing = false               -- the download puts back files of this same version
 
@@ -79,7 +79,7 @@ local filesChecked = false            -- the last check found every file intact
 local lastSha                         -- the commit lastManifest was read from
 local failedChecks = 0                -- checks failed in a row
 local retryCheckEvent
-local retryEvent                      -- a file download waiting to try again
+local retryEvents = {}                -- file downloads waiting to try again: event -> true
 
 -- the fonts draw one glyph per byte (Latin-1); this file is UTF-8
 local function latin1(text)
@@ -349,17 +349,33 @@ local function removeStale(manifest)
   end
 end
 
+-- files side by side: the .exe has to be able to (setParallelDownloads);
+-- an older one takes a request at a time and the others would wait inside it
+-- until the watchdog cancelled them. Returns how many run at the same time.
+local function setLanes(count)
+  if not g_http or not g_http.setParallelDownloads then
+    return 1
+  end
+  local ok, lanes = pcall(g_http.setParallelDownloads, count)
+  return ok and tonumber(lanes) or 1
+end
+
+local function stopDownloads()
+  for operation in pairs(operations) do
+    HTTP.cancel(operation)
+  end
+  operations = {}
+  for event in pairs(retryEvents) do
+    removeEvent(event)
+  end
+  retryEvents = {}
+  setLanes(1)
+end
+
 local function giveUp(message)
   closeBox()
   -- a cancelled update must not keep downloading in the background
-  if currentOperation then
-    HTTP.cancel(currentOperation)
-    currentOperation = nil
-  end
-  if retryEvent then
-    removeEvent(retryEvent)
-    retryEvent = nil
-  end
+  stopDownloads()
   for _, name in ipairs(downloads) do
     pcall(g_resources.deleteFile, '/downloads/' .. name)
   end
@@ -495,15 +511,44 @@ local function serverBusy(reason)
   return code ~= nil and (code == 429 or code >= 500)
 end
 
+-- A connection for each file is most of the wait of a version with hundreds
+-- of small files, so up to PARALLEL run side by side. The first one that
+-- fails for any reason brings the rest of this update back to one at a time,
+-- as it always was, and that file starts over with all its tries.
+-- "simultaneos" in the published manifest.json changes the number for
+-- everybody without a new client (1: always one at a time).
+local PARALLEL = 6
+
 local function downloadAll(changed, manifest, myGeneration)
   local base = filesBase or baseUrl()
   local total = #changed
-  local index = 0
-  local nextFile
+  local started, finishedCount = 0, 0
+  local running = 0                   -- downloads on their way
+  local waiting, ready = 0, {}        -- failed: until their time comes, and with it come
+  local fileNumber = 0
+  local lanes = setLanes(math.min(total, tonumber(manifest.simultaneos) or PARALLEL))
+  local startedAt = g_clock.millis()
+  local fill
 
-  local function fetch(entry, attempt)
+  -- the bar goes by bytes: the .exe is most of them and one file of hundreds
+  local bytes, doneBytes = 0, 0
+  for _, entry in ipairs(changed) do
+    local info = manifest.files[entry.path]
+    entry.size = math.max(1, type(info) == 'table' and tonumber(info.size) or 1)
+    entry.received = 0
+    bytes = bytes + entry.size
+  end
+  local function progressed(entry, percent)
+    local received = entry.size * math.max(0, math.min(100, percent)) / 100
+    doneBytes = doneBytes + received - entry.received
+    entry.received = received
+    setProgress(finishedCount, total, doneBytes * 100 / bytes)
+  end
+
+  local function fetch(entry, index, attempt)
     local operation, watchdog
     local finished = false
+    local sideBySide = lanes > 1
     local lastProgress = -1
     local function stopWatchdog()
       if watchdog then
@@ -522,25 +567,42 @@ local function downloadAll(changed, manifest, myGeneration)
       if attempt >= tries then
         return giveUp('download failed for ' .. entry.path .. ': ' .. reason)
       end
-      local wait = (busy and BUSY_WAIT or RETRY_WAIT)[attempt] or RETRY_WAIT[#RETRY_WAIT]
+      if lanes > 1 then
+        log('a download failed: one file at a time from here on')
+        lanes = setLanes(1)
+      end
+      if sideBySide then
+        attempt = 0
+      end
+      progressed(entry, 0)
+      local wait = (busy and BUSY_WAIT or RETRY_WAIT)[math.max(attempt, 1)] or RETRY_WAIT[#RETRY_WAIT]
       log(string.format('%s: %s, trying again in %ds (%d/%d)', entry.path, reason, wait, attempt + 1, tries))
       if box then
         -- short: the label is 348 px and does not wrap (305 px at 3311 files)
         box.content:setText(txt('Arquivo %d de %d: nova tentativa em %d s (%d/%d)',
           'File %d of %d: trying again in %d s (%d/%d)', index, total, wait, attempt + 1, tries))
       end
-      retryEvent = scheduleEvent(function()
-        retryEvent = nil
+      running = running - 1
+      waiting = waiting + 1
+      local event
+      event = scheduleEvent(function()
+        retryEvents[event] = nil
         if myGeneration == generation then
-          fetch(entry, attempt + 1)
+          waiting = waiting - 1
+          -- one that already failed alone keeps its place in front, so with
+          -- no connection at all he gets the message as soon as before
+          table.insert(ready, sideBySide and #ready + 1 or 1, { entry, index, attempt + 1 })
+          fill()
         end
       end, wait * 1000)
+      retryEvents[event] = true
     end
     local function arm()
       stopWatchdog()
       watchdog = scheduleEvent(function()
         watchdog = nil
         if operation then
+          operations[operation] = nil
           HTTP.cancel(operation)
         end
         retry('no data for ' .. STALL_SECONDS .. 's')
@@ -548,7 +610,8 @@ local function downloadAll(changed, manifest, myGeneration)
     end
 
     -- a fresh file name per try: a cancelled download may still write its own
-    entry.download = string.format('mythos_update_%d_%d_%d', manifest.versao, index, attempt)
+    fileNumber = fileNumber + 1
+    entry.download = string.format('mythos_update_%d_%d_%d', manifest.versao, index, fileNumber)
     table.insert(downloads, entry.download)
     -- the last tries go through main/, in case the commit address misbehaves
     local from = (attempt >= FILE_TRIES) and baseUrl() or base
@@ -556,8 +619,8 @@ local function downloadAll(changed, manifest, myGeneration)
     HTTP.timeout = DOWNLOAD_TIMEOUT
     arm()
     operation = HTTP.download(from .. 'objects/' .. entry.sha256, entry.download, function(path, checksum, err)
-      if currentOperation == operation then
-        currentOperation = nil
+      if operation then
+        operations[operation] = nil
       end
       if finished or myGeneration ~= generation then
         return
@@ -571,7 +634,10 @@ local function downloadAll(changed, manifest, myGeneration)
       end
       finished = true
       stopWatchdog()
-      nextFile()
+      running = running - 1
+      finishedCount = finishedCount + 1
+      progressed(entry, 100)
+      fill()
     end, function(progress, speed)
       if finished or myGeneration ~= generation then
         return
@@ -585,26 +651,42 @@ local function downloadAll(changed, manifest, myGeneration)
         lastProgress = math.max(progress, lastProgress)
         arm()
       end
-      setProgress(index - 1, total, ((index - 1) + progress / 100) * 100 / total)
+      progressed(entry, progress)
     end)
-    currentOperation = operation
+    if operation then
+      operations[operation] = true
+    end
     HTTP.timeout = oldTimeout
   end
 
-  nextFile = function()
+  -- one at a time means that: the files that failed go first, and nothing
+  -- starts while one of them waits (the server asked for a pause, or the
+  -- player's connection is down)
+  fill = function()
     if myGeneration ~= generation then
       return
     end
-    index = index + 1
-    if index > total then
+    if finishedCount >= total then
+      setLanes(1)
+      log(string.format('%d files downloaded in %d ms', total, g_clock.millis() - startedAt))
       return install(changed, manifest)
     end
-    local entry = changed[index]
-    setProgress(index - 1, total, (index - 1) * 100 / total)
-    fetch(entry, 1)
+    while running < lanes and waiting == 0 do
+      local again = table.remove(ready, 1)
+      if again then
+        running = running + 1
+        fetch(unpack(again))
+      elseif started < total then
+        started = started + 1
+        running = running + 1
+        fetch(changed[started], started, 1)
+      else
+        return
+      end
+    end
   end
 
-  nextFile()
+  fill()
 end
 
 -- one bad path and the whole manifest is refused, before any download
@@ -1088,10 +1170,10 @@ function Updater.terminate()
     removeEvent(checkEvent)
     checkEvent = nil
   end
+  stopDownloads()
   removeEvent(retryCheckEvent)
-  removeEvent(retryEvent)
   removeEvent(reportEvent)
-  retryCheckEvent, retryEvent, reportEvent = nil, nil, nil
+  retryCheckEvent, reportEvent = nil, nil
   disconnect(g_game, { onGameEnd = onGameEnd, onGameStart = onGameStart, onUnknownItem = onUnknownItem })
   if versionLabel then
     versionLabel:destroy()
