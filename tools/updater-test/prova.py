@@ -63,7 +63,7 @@ def lines(d):
             except OSError: pass
     return out
 results = []
-def scenario(name, d, target, manifest=None, github=False, limit=420, shot=None, killat=None, expect=None):
+def scenario(name, d, target, manifest=None, github=False, limit=420, shot=None, killat=None, expect=None, av=None, settle=8, blocked=False):
     kill(); reset(); env = dict(os.environ)
     env.pop('MYTHOS_UPDATE_URL', None)
     if not github: env['MYTHOS_UPDATE_URL'] = 'http://127.0.0.1:%d/' % PORT
@@ -71,7 +71,8 @@ def scenario(name, d, target, manifest=None, github=False, limit=420, shot=None,
     for f in os.listdir(d):
         if f.endswith('.log'): os.remove(os.path.join(d, f))
     t0 = time.time(); subprocess.Popen([d + '\\' + EXE], cwd=d, env=env)
-    seen, ok, shots, killed = [], False, False, False
+    seen, ok, shots, killed = [], False, False, False; stop = threading.Event(); exe = os.path.join(d, EXE); oldsha = sha(exe)
+    if av: threading.Thread(target=av, args=(d, exe, stop, target), daemon=True).start()
     while time.time() - t0 < limit:
         time.sleep(0.4)
         for l in lines(d):
@@ -80,12 +81,16 @@ def scenario(name, d, target, manifest=None, github=False, limit=420, shot=None,
         if killat and st['n'] >= killat and not killed:
             killed = True; kill(); print('   killed in the middle, version still', version(d)); subprocess.Popen([d + '\\' + EXE], cwd=d, env=env)
         if version(d) == target and any(('up to date (version %d)' % target) in l for l in seen if 'Updater' in l): ok = True; break
-    time.sleep(8)
+        if blocked and any('gone right after' in l for l in seen): ok = True; break
+    stop.set(); time.sleep(settle)
+    for l in lines(d):
+        if l not in seen: seen.append(l)
     alive = EXE in subprocess.run(['tasklist'], capture_output=True, text=True, errors='replace').stdout
     if shot: photo(shot + '-depois'); time.sleep(3)
     kill()
     m = json.load(open(manifest or REPO + r'\directx\manifest.json', encoding='utf-8'))
     bad = [p for p, i in m['files'].items() if not os.path.exists(os.path.join(d, p)) or sha(os.path.join(d, p)) != i['sha256']]
+    if blocked: bad = [] if sha(exe) == oldsha and version(d) == before else ['the old program is not back']
     secs = (st['last'] - st['first']) if st['first'] and st['last'] else 0
     good = ok and alive and not bad and (expect is None or expect())
     results.append((good, name))
@@ -116,8 +121,31 @@ for x in (B, C, D, E_, F): shutil.copytree(A, x)
 nxt = W + r'\next'; shutil.copytree(dist, nxt); os.makedirs(nxt + r'\data\images\zz_prova'); random.seed(1)
 for i in range(500): open(nxt + r'\data\images\zz_prova\%03d.bin' % i, 'wb').write(random.randbytes(random.randint(3000, 40000)))
 open(nxt + '\\' + EXE, 'ab').write(b'\0'); publish(nxt)
-G = W + r'\g'; shutil.copytree(A, G)
+G = W + r'\g'; shutil.copytree(B, G)
 scenario('2 the new client, the version after (500 files and the .exe)', A, NEW + 1, shot='2-novo', expect=lambda: st['max'] == 6)
+def takes_away(d, exe, stop, target):
+    size = os.path.getsize(nxt + '\\' + EXE)
+    while not stop.is_set():
+        try:
+            if os.path.getsize(exe) == size: os.remove(exe); print('   antivirus: the new program taken away')
+        except OSError: pass
+        time.sleep(0.3)
+def takes_away_late(d, exe, stop, target):
+    while version(d) != target: time.sleep(0.02)
+    os.remove(exe); print('   antivirus: the new program taken away just before it opens')
+def holds(d, exe, stop, target):
+    f = open(d + r'\versao.json'); 
+    while st['n'] < 502 or st['now']: time.sleep(0.05)
+    time.sleep(4.5); f.close(); print('   antivirus: file let go')
+H1, H2 = W + r'\h1', W + r'\h2'
+for x in (H1, H2): shutil.copytree(B, x)
+state['delay'] = 0.05
+scenario('9 an antivirus takes the new program away', H1, NEW + 1, av=takes_away, blocked=True, shot='9-antivirus')
+scenario('9b the player allowed the folder and opened again', H1, NEW + 1)
+scenario('10 it is taken away only when it was about to open', H2, NEW + 1, av=takes_away_late, settle=45)
+scenario('11 a file held for some seconds', G, NEW + 1, av=holds, expect=lambda: True)
+state['delay'] = 0.2
+shutil.rmtree(G); shutil.copytree(B, G)
 state['simul'] = 1
 scenario('3 the same, switched off in the manifest', B, NEW + 1, expect=lambda: st['max'] == 1)
 state.update(simul=None, delay=0.05, mode='faults')
