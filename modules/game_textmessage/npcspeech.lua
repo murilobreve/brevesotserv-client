@@ -11,6 +11,7 @@ local SPEECH = {
     ['Hello there, mate. Here for a {trade}? My stock\'s just been refilled.'] = 'Olá! Veio comprar? Diga {trade}: o estoque acabou de chegar.',
     ['Hello |P|. I sell food and backpacks, just ask for a {trade}. I also repair {soft boots}.'] = 'Olá, |P|. Vendo comida e mochilas: diga {trade}. Também conserto {soft boots}.',
     ['Greetings |P|. Can you help me? If you help me, I will reward you with beautiful addons! Say {addons} or {help} if you do not know what to do.'] = 'Saudações, |P|. Pode me ajudar? Em troca eu dou addons lindos! Diga {addons}, ou {help} se não souber o que fazer.',
+    ['Right click yourself, Customise Character, Get addons: what every addon asks for is there, and you can deliver it there too. Or tell me the outfit here, like {citizen}, {hunter}, {knight}, {mage} or {warrior}.'] = 'Clique com o botão direito em você, Roupa e montaria, Obter addons: lá está o que cada addon pede, e dá para entregar por lá mesmo. Ou diga aqui a roupa, como {citizen}, {hunter}, {knight}, {mage} ou {warrior}.',
     ['Hello |P|. You are probably here for the third {mission} of the Trox Quest.'] = 'Olá, |P|. Você deve ter vindo pela terceira {mission} da Trox Quest.',
     ['Howdy |P|. I\'m a farmer and cook, maybe I can interest you in a {trade} with food? You can also ask me for general {hints} about the game.'] = 'Opa, |P|. Sou fazendeiro e cozinheiro. Quer comida? Diga {trade}. Também dou {hints} (dicas) sobre o jogo.',
     ['Welcome to the magic emporium, child. Ask me for a trade if you need {runes}, {wands}, or spellbooks.'] = 'Bem-vindo ao empório mágico. Diga trade se precisar de {runes} (runas), {wands} (varinhas) ou livros de magia.',
@@ -115,10 +116,23 @@ local SPEECH = {
     ['You do not have this object.'] = 'Você não tem esse item.',
     ['There is not enought room.'] = 'Não há espaço na mochila.',
     ['You do not have enough capacity for all items.'] = 'A sua capacidade não aguenta tudo isso.',
+    ['Here it is your addon!'] = 'Aqui está o seu addon!',
+    ['You already have this addon!'] = 'Você já tem esse addon!',
+    ['This does not interest you? Try another!'] = 'Não quer esse? Tente outro!',
     ['Then not.'] = 'Então não.',
     ['Sorry, I\'m not offering anything.'] = 'Não estou vendendo nada.',
     ['|P|, I am already talking to you.'] = '|P|, já estou falando com você.',
     ['Here you are.'] = 'Aqui está.',
+}
+
+-- sentences with something of the moment in them (Varkhal's: the outfit and
+-- what its addon asks for)
+local PATTERNS = {
+    { '^Which one, the ({first .+}) addon or the ({second .+}) addon%?$', 'Qual deles, o addon %1 ou o %2?' },
+    { '^I have only one: the ({.+}) addon%.$', 'Tenho um só: o addon %1.' },
+    { '^For the (.+) addon bring me (.+)%. Do you have it%? {yes}$', 'Para o addon %1 traga %2. Você tem? {yes} (sim)' },
+    { '^You do not have the necessary items! I need (.+)%.$', 'Você não tem os itens. Preciso de %1.' },
+    { '^You do not have enough gold! It costs (%d+) gold%.$', 'Você não tem gold suficiente. Custa %1 gold.' },
 }
 
 -- the banker's talk is drawn as it comes, his lines and the player's: the
@@ -172,6 +186,12 @@ speech = function(text)
     parts = text:match('^Of course, just browse through my wares%. You can also look at (.+)%.$')
     if parts then
         return 'Dê uma olhada. Tenho também ' .. parts:gsub(' or ', ', ') .. '.'
+    end
+    for _, entry in ipairs(PATTERNS) do
+        local a, b = text:match(entry[1])
+        if a then
+            return (entry[2]:gsub('%%(%d)', { ['1'] = a, ['2'] = b }))
+        end
     end
     local name = g_game.getCharacterName()
     if not name or name == '' then

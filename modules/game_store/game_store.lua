@@ -570,6 +570,15 @@ function controllerShop:onInit()
     end
 
     controllerShop.ui.transferPoints.onClick = transferPoints
+    -- Enter did nothing: only the X of the box searched, and nobody clicks an X
+    -- for that (report 225, 2026-12-29)
+    controllerShop.ui.SearchEdit.onKeyPress = function(_, keyCode)
+        if keyCode == KeyEnter then
+            search()
+            return true
+        end
+        return false
+    end
     controllerShop.ui.panelItem.listProduct.onChildFocusChange = chooseOffert
     controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos.onChildFocusChange = chooseHome
     -- /*=============================================
@@ -986,6 +995,10 @@ end
 
 function onParseStoreError(errorMessage)
     destroyWindow(processingWindow)
+    local searched = tostring(errorMessage):match('^No results found for "(.*)"%.$')
+    if searched then
+        errorMessage = tr('Nothing in the Store with "%s".', searched)
+    end
     displayErrorBox(controllerShop.ui:getText(), errorMessage)
 end
 
@@ -1418,4 +1431,14 @@ function search()
         close(controllerShop.ui.openedCategory)
     end
     g_game.sendRequestStoreSearch(controllerShop.ui.SearchEdit:getText(), 0, 1)
+end
+
+-- the X of the box: the text goes, and the Home page comes back if there was one
+function clearSearch()
+    local edit = controllerShop.ui.SearchEdit
+    if edit:getText() ~= '' then
+        edit:setText('')
+        search()
+    end
+    edit:focus()
 end

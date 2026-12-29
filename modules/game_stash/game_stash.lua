@@ -299,15 +299,7 @@ local function onStashItemMouseRelease(itemWidget, mousePos, mouseButton)
     end
     if moduleQuickLoot and moduleQuickLoot.QuickLoot then
         menu:addSeparator()
-        if not moduleQuickLoot.QuickLoot.lootExists(itemId) then
-            menu:addOption(tr('Add to Loot List'), function()
-                moduleQuickLoot.QuickLoot.addLootList(itemId)
-            end)
-        else
-            menu:addOption(tr('Remove from Loot List'), function()
-                moduleQuickLoot.QuickLoot.removeLootList(itemId)
-            end)
-        end
+        moduleQuickLoot.QuickLoot.addMenuOption(menu, itemId)
     end
     menu:display(mousePos)
 end
