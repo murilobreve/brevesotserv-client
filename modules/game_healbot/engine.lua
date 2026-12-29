@@ -640,6 +640,10 @@ local function castSpells(player, preset, target, here, there, mp, t)
     return false
 end
 
+local SPELLS_IN_ROW = 3 -- with the spells first, a rune that is ready goes after these many
+local TURN_FORGOTTEN = 6000 -- ms: another fight, the turns begin again
+local turnAt, runeLast, spellRow = 0, false, 0 -- the last attack: when, a rune or not, spells since
+
 -- The first rule that fits, from the top: enough mana, enough monsters (around
 -- the character for a spell cast on itself, around the target for a spell
 -- with a range and for a rune, inside the wave for one cast the way the
@@ -670,10 +674,21 @@ local function pickAttack(player, cfg, hp, mp, t)
     if not preset then
         return false
     end
-    if caster.runesFirst then
-        return castRunes(player, preset, target, here, there, t) or castSpells(player, preset, target, here, there, mp, t)
+    -- A rune is ready again as soon as the attack turn is (2 s both): asked
+    -- first every time it took them all, and with enough spells it never went.
+    -- They take turns: runes first is a rune, a spell, a rune; spells first
+    -- gives a rune the turn after SPELLS_IN_ROW of them
+    if t - turnAt > TURN_FORGOTTEN then
+        runeLast, spellRow = false, 0
     end
-    return castSpells(player, preset, target, here, there, mp, t) or castRunes(player, preset, target, here, there, t)
+    local runeTurn = caster.runesFirst and not runeLast or not caster.runesFirst and spellRow >= SPELLS_IN_ROW
+    local rune = runeTurn and castRunes(player, preset, target, here, there, t)
+    local spell = not rune and castSpells(player, preset, target, here, there, mp, t)
+    rune = rune or not spell and not runeTurn and castRunes(player, preset, target, here, there, t)
+    if rune or spell then
+        turnAt, runeLast, spellRow = t, rune, rune and 0 or spellRow + 1
+    end
+    return rune or spell
 end
 
 -- the caster's auto attack (caster.autoAttack): with no monster being

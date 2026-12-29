@@ -1238,7 +1238,7 @@ fillCaster = function()
     head.safe:setTooltip(tr('With your health under this, no attack spell and no rune: the mana stays for the heals.'))
     bindPercent(head.safeHp, caster, 'safeHp', 1, 99, tr('Type the percentage, from %d to %d.', 1, 99))
     head.noPlayers:setTooltip(tr('Wait while a player who is not of my party is on screen'))
-    head.runesFirst:setTooltip(tr('Try the runes before the spells'))
+    head.runesFirst:setTooltip(tr('A rune, then a spell, then a rune: they take turns. Off, a rune goes after three spells'))
 
     -- the presets by number and name; the box beside it renames the one in use
     local function listPresets()
