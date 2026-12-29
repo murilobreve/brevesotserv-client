@@ -1833,7 +1833,7 @@ local OFFER_INFO = {
     blessings = { name = 'Blessings', lines = { 'Todas as 7 blessings regulares que você ainda não tem (não inclui a Twist of Fate).', 'Fora de luta.' } },
     templo = { name = 'Temple Teleport', lines = { 'Leva você de volta ao templo na hora.', 'Fora de luta.' } },
     conversor = { name = 'Magic Gold Converter', lines = { 'Troca as moedas sozinho: 100 gold viram 1 platinum e assim por diante.', 'Vai para a Store inbox.' } },
-    charmslot = { name = 'Charm Expansion', lines = { 'Permanente: um charm a mais por criatura.' } },
+    charmslot = { name = 'Charm Expansion', lines = { 'Permanente: charms em até 25 criaturas ao mesmo tempo, em vez de 6.', 'Tirar um charm fica 25%% mais barato.' } },
     preyslot = { name = 'Slot de Prey', lines = { 'Permanente: libera o terceiro slot de Prey.' } },
     montaria = { name = 'Montaria', lines = { 'Qualquer montaria que você ainda não tem.', 'Escolha na lista acima; a montaria já sai liberada.' } },
     -- 2026-11-30
