@@ -867,6 +867,7 @@ locale = {
     ["Which bonus"] = "Qual bônus",
     ["Value"] = "Valor",
     ["How many bonuses?"] = "Quantos bônus?",
+    ["Keeping a bonus: the item stays with %d bonuses"] = "Mantendo um bônus, o item continua com %d bônus",
     ["of %d bonuses"] = "de %d bônus",
     ["%d: %s%%"] = "%d bônus: %s%%",
     ["The wheel picks each bonus"] = "A roleta sorteia cada bônus",
