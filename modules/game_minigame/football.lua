@@ -10,7 +10,9 @@
 -- connection.
 --
 -- Keys: Space (holdSpace in minigame.lua, down and up). With the ball, held
--- it loads the bar over his head: yellow is the perfect shot. Before the
+-- it loads the bar over his head: yellow is the perfect shot, and a mark in
+-- the goal shows the corner it goes to. A ring lies round whoever gets the
+-- ball: the mate a tap would find, or the one a pass is on its way to. Before the
 -- match the arrows choose a kit and a legend, up confirms (Football.walkKey).
 
 Football = {}
@@ -34,6 +36,9 @@ local frameEvent, lastFrame
 local downAt -- Space went down
 local pressedAt -- Space went down with the ball at his feet
 local charge
+local marked -- the creature's id that gets the ball (`~m`)
+local markWidget, markOn
+local aimWidget, aimOn
 local dots = {}
 local cursor = 1
 local cursorPhase
@@ -165,10 +170,83 @@ end
 local FEET = { [North] = { 12, 13 }, [East] = { 25, 25 }, [South] = { 9, 32 }, [West] = { -3, 27 } }
 local RUN = { [North] = { 0, -1 }, [East] = { 1, 0 }, [South] = { 0, 1 }, [West] = { -1, 0 } }
 
+local function dropMark()
+    kill(markWidget)
+    markWidget, markOn = nil, nil
+end
+
+local function dropAim()
+    kill(aimWidget)
+    aimWidget, aimOn = nil, nil
+end
+
+-- the ring round the feet of who gets the ball: green when it is this player
+local function drawMark(now)
+    local creature = marked and g_map.getCreatureById(marked)
+    if not creature or not creature:getPosition() then
+        dropMark()
+        return
+    end
+    if markOn ~= marked or not alive(markWidget) or not markWidget:getParent() then
+        dropMark()
+        markWidget = g_ui.createWidget('FootBall')
+        markWidget:setImageSource('/game_minigame/images/mark')
+        local player = g_game.getLocalPlayer()
+        markWidget:setImageColor(player and player:getId() == marked and '#60f860' or '#ffd93b')
+        creature:attachWidget(markWidget)
+        if not markWidget:getParent() then
+            dropMark()
+            return
+        end
+        markOn = marked
+    end
+    local unit = tileSize() / 32
+    local wide = (44 + 3 * math.sin(now / 130)) * unit
+    markWidget:setSize({ width = math.floor(wide), height = math.floor(wide * 34 / 52) })
+    modules.game_interface.moveOnMap(markWidget, 6 * unit - wide / 2, 25 * unit - wide * 17 / 52)
+end
+
+-- where the shot goes while Space loads it: up, down or the middle of the
+-- goal, by where he looks (20_football.lua, shoot)
+local function drawAim(now)
+    local foot = data and data.foot
+    local player = g_game.getLocalPlayer()
+    if not foot or not foot.goal or not player or not pressedAt or now - pressedAt <= foot.tap then
+        dropAim()
+        return
+    end
+    local dir = player:getDirection()
+    local low, high = foot.goal[2], foot.goal[3]
+    local row = dir == North and low or (dir == South and high or (low + high) / 2)
+    local pos = { x = foot.x + foot.goal[1], y = foot.y + math.floor(row + 0.5), z = 7 }
+    local name = pos.x .. ':' .. pos.y
+    if aimOn ~= name or not alive(aimWidget) or not aimWidget:getParent() then
+        dropAim()
+        local ground = g_map.getTile(pos)
+        if not ground then
+            return
+        end
+        aimWidget = g_ui.createWidget('FootBall')
+        aimWidget:setImageSource('/game_minigame/images/aim')
+        ground:attachWidget(aimWidget)
+        if not aimWidget:getParent() then
+            dropAim()
+            return
+        end
+        aimOn = name
+    end
+    local tile = tileSize()
+    local part = (now - pressedAt) / foot.full
+    aimWidget:setImageColor(part > foot.wide and '#f75f5f' or (part >= foot.perfect and '#ffffff' or '#ffd93b'))
+    drawAt(aimWidget, tile * 0.5, (foot.y + row - pos.y + 0.5) * tile, math.floor(tile * 0.9))
+end
+
 local function frame()
     local now = g_clock.millis()
     local passed = math.min(100, now - (lastFrame or now))
     lastFrame = now
+    drawMark(now)
+    drawAim(now)
     if charge and alive(charge) and pressedAt and data and data.foot then
         local foot = data.foot
         local part = math.min(1.05, (now - pressedAt) / foot.full)
@@ -282,14 +360,10 @@ local function endCharge()
     charge, pressedAt = nil, nil
 end
 
-local function onSpaceDown()
-    if downAt or not data or not data.foot then
-        return
-    end
-    downAt = g_clock.millis()
-    send('ball')
-    if mine() then
-        pressedAt = downAt
+-- the bar over his head, from now on
+local function startCharge()
+    if not pressedAt and mine() then
+        pressedAt = g_clock.millis()
         local player = g_game.getLocalPlayer()
         charge = g_ui.createWidget('FootCharge')
         charge:setVisible(false)
@@ -306,11 +380,20 @@ local function onSpaceDown()
     end
 end
 
+local function onSpaceDown()
+    if downAt or not data or not data.foot then
+        return
+    end
+    downAt = g_clock.millis()
+    send('ball')
+    startCharge()
+end
+
 -- (always told: the server may have seen the ball at his feet when this
 -- client did not yet)
 local function onSpaceUp()
     if downAt then
-        send('ball:' .. (g_clock.millis() - downAt))
+        send('ball:' .. (g_clock.millis() - (pressedAt or downAt)))
         downAt = nil
     end
     endCharge()
@@ -532,7 +615,7 @@ local function drawMatch()
             pip:addAnchor(AnchorTop, 'parent', AnchorTop)
             pip:setMarginLeft((index - 1) * 24)
         end
-        me.hint:setText(L('Espaço: passa ou dribla · segure: chuta · sem a bola: carrinho'))
+        me.hint:setText(L('Espaço: toca para o marcado ou dribla. Segure: chuta. Sem a bola: carrinho'))
         me:setWidth(math.max(330, me.hint:getTextSize().width + 18))
     end
     -- (penalties have their own line, on top, and nobody runs)
@@ -606,7 +689,6 @@ local function clockTick()
 end
 
 local clockEvent
-local arcsHidden = false
 
 function Football.active()
     return data ~= nil
@@ -622,15 +704,7 @@ function Football.show(new)
     else
         drawChoice()
     end
-    local arcs = modules.game_healthcircle
-    if not arcsHidden and arcs and arcs.hideCircles then
-        arcs.hideCircles(true)
-        arcsHidden = true
-        local bar = modules.game_brevespanel
-        if bar and bar.quietMap then
-            bar.quietMap(true)
-        end
-    end
+    clearMap(true)
     if not clockEvent then
         clockEvent = cycleEvent(clockTick, 250)
     end
@@ -643,8 +717,10 @@ function Football.close()
     if not data and not ball then
         return
     end
-    data, downAt = nil, nil
+    data, downAt, marked = nil, nil, nil
     endCharge()
+    dropMark()
+    dropAim()
     setBall(nil)
     if frameEvent then
         removeEvent(frameEvent)
@@ -659,14 +735,7 @@ function Football.close()
         boxes[name] = nil
     end
     cursorPhase = nil
-    if arcsHidden then
-        arcsHidden = false
-        modules.game_healthcircle.hideCircles(false)
-        local bar = modules.game_brevespanel
-        if bar and bar.quietMap then
-            bar.quietMap(false)
-        end
-    end
+    clearMap(false)
     holdSpace('football', nil)
 end
 
@@ -677,6 +746,9 @@ function Football.line(text)
         setBall({ mode = 'held', id = tonumber(rest) })
         if pressedAt and not mine() then
             endCharge()
+        elseif downAt then
+            -- (Space was down before the ball came: it loads from here)
+            startCharge()
         end
     elseif kind == 's' then
         local x, y = rest:match('^([%d%.%-]+),([%d%.%-]+)$')
@@ -700,6 +772,9 @@ function Football.line(text)
         shout(rest)
     elseif kind == 'r' then
         drawRadar(rest)
+    elseif kind == 'm' then
+        marked = tonumber(rest)
+        marked = marked ~= 0 and marked or nil
     end
 end
 

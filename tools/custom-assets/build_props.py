@@ -153,15 +153,64 @@ def workshop_props():
     ]
 
 
+BOMB_POWERS = ('bomb', 'range', 'speed', 'kick', 'pierce', 'fullfire', 'heart', 'skull')
+
+
+def bomb_props():
+    """the Bomb Arena's (tools/bomb-arena/draw_arena.py draws it; the server's tools/maps/build_minigames.py lays it and its
+    scripts/minigames/10_bombs.lua puts the crates, the bombs and the powers): 60600 the slabs, 60601-60602 what is painted on
+    them (the hour's arena, a room's), 60603-60604 the border round them, 60605 the magma, 60606 the pillar, 60607 the crate,
+    60608 the stone the lava leaves, 60609 a bomb about to go off, 60610-60617 the powers, 60618 the braziers,
+    60619 the floor a bomb is about to burn, 60620-60622 the one the lava takes in 3, 2 and 1. The bomb itself
+    keeps the number it always had, 60151: nobody walks into it, but who stands on it when it is dropped walks off."""
+    hour, room = (4400, 1600), (4365, 1740)  # an arena's first tile; the rooms are 45 tiles apart
+    still, solid = {'unmove': True}, {'unmove': True, 'unpass': True}
+    ground = {'ref': 410, 'drop': ['automap']}
+    over = {'ref': 4531, 'set': {'clip': True, 'unmove': True, 'ignore_look': True}}
+    single = {'pattern': (1, 1), 'at': (0, 0)}
+    border = {'ref': 2222, 'name': 'stone border', 'set': {**solid, 'ignore_look': True}, 'drop': ['bottom']}
+    return [
+        {'id': 60151, 'name': 'bomb', 'ref': 23486, 'file': 'bomb/bomb', **single, 'frames': 8, 'phase': 90, 'drop': ['npcsaledata', 'wrap', 'height'], 'set': solid, 'light': (3, 206)},
+        {'id': 60600, 'name': 'stone slabs', **ground, 'file': 'bomb/floor', 'pattern': (8, 8), 'at': (0, 0), 'set': still},
+        {'id': 60601, 'name': 'stone slabs', **over, 'file': 'bomb/marks', 'pattern': (15, 11), 'at': hour},
+        {'id': 60602, 'name': 'stone slabs', **over, 'file': 'bomb/marks', 'pattern': (15, 11), 'at': room},
+        {'id': 60603, **border, 'file': 'bomb/border', 'pattern': (20, 18), 'at': (hour[0] - 2, hour[1] - 4)},
+        {'id': 60604, **border, 'file': 'bomb/border-room', 'pattern': (45, 18), 'at': (room[0] - 2, room[1] - 4), 'pick': lambda c, r: (c, r) if c < 20 else (0, 0)},
+        {'id': 60605, 'name': 'magma', 'ref': 727, 'file': 'bomb/magma', 'pattern': (7, 7), 'at': (0, 0), 'frames': 6, 'phase': 380, 'set': solid, 'light': (2, 193)},
+        {'id': 60606, 'name': 'pillar', 'ref': 1772, 'file': 'bomb/pillar', 'set': solid},
+        {'id': 60607, 'name': 'crate', 'ref': 116, 'file': 'bomb/crate', 'pattern': (3, 5), 'at': (0, 0), 'pick': lambda c, r: (0, (c + 2 * r) % 3), 'set': solid},
+        {'id': 60608, 'name': 'stone of the lava', 'ref': 1772, 'file': 'bomb/stone', 'set': solid, 'light': (2, 193)},
+        {'id': 60609, 'name': 'bomb', 'ref': 23486, 'file': 'bomb/bomb-hot', **single, 'frames': 6, 'phase': 45, 'drop': ['npcsaledata', 'wrap', 'height'], 'set': solid, 'light': (4, 200)},
+    ] + [
+        {'id': 60610 + n, 'name': 'power', 'ref': 4531, 'file': 'bomb/power-' + kind, **single, 'frames': 12, 'phase': 110, 'drop': ['clip'], 'set': still, 'light': (2, 215)}
+        for n, kind in enumerate(BOMB_POWERS)
+    ] + [
+        {'id': 60618, 'name': 'brazier', 'ref': 2222, 'file': 'bomb/brazier', 'large': True, 'frames': 8, 'phase': 95, 'set': solid, 'light': (6, 206)},
+        {'id': 60619, 'name': 'hot slabs', **over, **single, 'file': 'bomb/glow', 'frames': 4, 'phase': 75, 'light': (2, 193)},
+    ] + [
+        {'id': 60620 + n, 'name': 'shadowed slabs', **over, **single, 'file': 'bomb/falling-%d' % (3 - n)}
+        for n in range(3)
+    ]
+
+
+# effects of our own, over the official ones (their last is 349). `loops` once; `phase`: ms a frame; a 64 x 64 one has its foot
+# on the lower right tile. 400-406 the Bomb Arena's blast, a tile each: the middle, across, down and the four ends; 407 a crate's
+# splinters; 410-412 the winner's fireworks (gold, blue, red); 413 a stone of the lava's comes down (0.12 s in the air)
+EFFECTS = [
+    {'id': 400 + n, 'file': 'bomb/blast-' + kind, 'frames': 8, 'phase': 62, 'light': (5, 206)}
+    for n, kind in enumerate(('middle', 'across', 'down', 'east', 'west', 'south', 'north'))
+] + [
+    {'id': 407, 'file': 'bomb/blast-splinters', 'frames': 6, 'phase': 60, 'large': True},
+    {'id': 413, 'file': 'bomb/landing', 'frames': 7, 'phase': 60, 'large': True, 'light': (3, 206)},
+] + [
+    {'id': 410 + n, 'file': 'bomb/firework-' + hue, 'frames': 9, 'phase': 80, 'large': True, 'light': (5, light)}
+    for n, (hue, light) in enumerate((('gold', 210), ('blue', 35), ('red', 180)))
+]
+
+
 PROPS = [
     # (the Truco tavern's yellow bar table, 60150, was tried here and taken
     # back on 2026-11-30: the owner, "ta muito ruim esquece")
-    # the Bomb Arena's bomb: the explosive barrel with its fuse lit (23486;
-    # the owner: "usa outro barril como bomba para ficar mais diferenciado"),
-    # but nobody walks into it ("n pode passar emcima da bomba n?"); who
-    # stands on it when it is dropped walks off, as in the classic game
-    {'id': 60151, 'name': 'powder barrel', 'ref': 23486, 'look': 'ref',
-     'drop': ['npcsaledata', 'wrap'], 'set': {'unpass': True, 'unmove': True}},
 ] + [
     # the Truco tavern's furniture (the owner, 2026-12-23: "aquelas mesas de
     # bar, ou talvez da escola"), painted by an image model over a sheet with
@@ -189,7 +238,7 @@ PROPS = [
     # number (`height`: how high the champion stands), and the ring of chain that is the portal of the Linked Tasks. Drawn in the game's
     # angle by formula, then painted by an image model beside official sprites (the owner, 2026-12-24)
     {'id': 60470 + n, 'name': 'winner\'s pedestal', 'ref': 477, 'file': 'podium-%d' % (n + 1), 'height': height} for n, height in enumerate((22, 18, 15))
-] + pitch_props() + blackhole_props() + universe_props() + horizon_props() + workshop_props()
+] + pitch_props() + blackhole_props() + universe_props() + horizon_props() + workshop_props() + bomb_props()
 
 
 def picture_of(prop):
@@ -259,6 +308,25 @@ def make_prop(A, prop, ref, sprite_ids):
     return o
 
 
+def make_effect(A, effect, sprite_ids):
+    e = A.Appearance(id=effect['id'])
+    group = e.frame_group.add(fixed_frame_group=A.FIXED_FRAME_GROUP_OBJECT_INITIAL, id=0)
+    info = group.sprite_info
+    info.pattern_width = info.pattern_height = info.pattern_depth = info.layers = 1
+    info.sprite_id.extend(sprite_ids)
+    info.animation.synchronized = False
+    info.animation.loop_type = A.ANIMATION_LOOP_TYPE_COUNTED
+    info.animation.loop_count = 1
+    for _ in sprite_ids:
+        info.animation.sprite_phase.add(duration_min=effect['phase'], duration_max=effect['phase'])
+    info.bounding_square = 64 if effect.get('large') else 32
+    info.is_opaque = False
+    e.flags.SetInParent()
+    if 'light' in effect:
+        e.flags.light.brightness, e.flags.light.color = effect['light']
+    return e
+
+
 def main():
     pb2_dir, pack_dir, official_dir, server_dat = sys.argv[1:5]
     if not PROPS:
@@ -281,6 +349,10 @@ def main():
     kept = [o for o in pack.object if o.id not in ids]
     del pack.object[:]
     pack.object.extend(kept)
+    effect_ids = {e['id'] for e in EFFECTS}
+    kept = [e for e in pack.effect if e.id not in effect_ids]
+    del pack.effect[:]
+    pack.effect.extend(kept)
 
     official = official_objects(A, official_dir)
     server = A.Appearances()
@@ -309,6 +381,17 @@ def main():
         client_props.append(make_prop(A, prop, official[prop['ref']], ids_of))
         server_props.append(make_prop(A, prop, server_refs[prop['ref']], ids_of))
 
+    effects = []
+    for effect in EFFECTS:
+        if effect.get('large'):
+            continue
+        picture = picture_of(effect)
+        numbers = []
+        for n in range(effect['frames']):
+            numbers.append(first + len(pictures))
+            pictures.append(picture.crop((0, n * 32, 32, n * 32 + 32)))
+        effects.append(make_effect(A, effect, numbers))
+
     sheets = 0
     for start in range(0, len(pictures), 144):  # (a sheet holds 12 x 12)
         part = pictures[start:start + 144]
@@ -318,7 +401,8 @@ def main():
         catalog.append({'type': 'sprite', 'file': name, 'spritetype': 0, 'firstspriteid': first + start,
                         'lastspriteid': first + start + len(part) - 1, 'area': 32})
         sheets += 1
-    if large:  # the 64x64 ones, a sheet of their own after the others (6 x 6)
+    large_effects = [effect for effect in EFFECTS if effect.get('large')]
+    if large or large_effects:  # the 64x64 ones, a sheet of their own after the others (6 x 6)
         first += len(pictures)
         moving = []
         for prop in large:
@@ -327,6 +411,11 @@ def main():
             moving += [picture.crop((0, n * 64, 64, n * 64 + 64)) for n in range(len(numbers))]
             client_props.append(make_prop(A, prop, official[prop['ref']], numbers))
             server_props.append(make_prop(A, prop, server_refs[prop['ref']], numbers))
+        for effect in large_effects:
+            picture = picture_of(effect)
+            numbers = [first + len(moving) + n for n in range(effect['frames'])]
+            moving += [picture.crop((0, n * 64, 64, n * 64 + 64)) for n in range(len(numbers))]
+            effects.append(make_effect(A, effect, numbers))
         for start in range(0, len(moving), 36):
             part = moving[start:start + 36]
             data = sheet_bytes(part, 64, soft=True)
@@ -336,6 +425,7 @@ def main():
                             'lastspriteid': first + start + len(part) - 1, 'area': AREA_64})
             sheets += 1
     pack.object.extend(client_props)
+    pack.effect.extend(effects)
     open(os.path.join(pack_dir, dat_name), 'wb').write(pack.SerializeToString())
     json.dump(catalog, open(catalog_path, 'w'), indent=2)
 
@@ -343,8 +433,13 @@ def main():
     del server.object[:]
     server.object.extend(kept)
     server.object.extend(server_props)
+    # (the server only sends an effect it knows)
+    kept = [e for e in server.effect if e.id not in effect_ids]
+    del server.effect[:]
+    server.effect.extend(kept)
+    server.effect.extend(effects)
     open(server_dat, 'wb').write(server.SerializeToString())
-    print('ok', len(PROPS), 'props,', len(pictures), 'new sprites in', sheets, 'sheets')
+    print('ok', len(PROPS), 'props,', len(effects), 'effects,', len(pictures), 'new sprites in', sheets, 'sheets')
 
 
 if __name__ == '__main__':

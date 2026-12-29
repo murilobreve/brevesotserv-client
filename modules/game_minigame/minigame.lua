@@ -5,14 +5,16 @@
 -- the map shows, and { game = false } when it is over:
 --   title, clock, seconds   the game and a countdown (counted down here)
 --   score = { a, b, sa, sb }            football: the two teams and their goals
---   icons = { { item, text, tip }, ... }  the Bomb Arena: barrels, range, speed...
+--   icons = { { item, text, tip }, ... }  the Bomb Arena: bombs, range, speed...
 --   names = { { text, state }, ... }    who is in ("me", "in"), ready to start
 --                                       ("ready", a room's wait) and out ("out")
 --   lines = { text, ... }, hint         plain lines, and how to play
 --   kick                                the Bomb Arena: he has the kick
--- Space is the action key meanwhile (drop a barrel, shoot the ball), sent
+-- Space is the action key meanwhile (drop a bomb, shoot the ball), sent
 -- back as "act". Without this module the same action is the !b command.
--- In the Bomb Arena a step against a barrel is the kick ("kick:<dir>", from
+-- A line that begins with "~x" is a sound (MythosSound, by name), one with "~"
+-- alone is football's.
+-- In the Bomb Arena a step against a bomb is the kick ("kick:<dir>", from
 -- game_walk's onBlockedStep), and the walk keeps to the grid's four ways
 -- (blocksDiagonal), as in the classic game.
 
@@ -26,7 +28,7 @@ local TEAM_COLORS = { '#f75f5f', '#6fa8ff' }
 local HUD_WIDTH = 300
 local CHIP_SPACING = 10
 local NAME_CELL = 94 -- three names a row; two when a name is longer
-local BARREL = 60151 -- the Bomb Arena's barrel (the server's 10_bombs.lua)
+local BOMBS = { [60151] = true, [60609] = true } -- the Bomb Arena's bomb, and red hot (the server's 10_bombs.lua)
 
 local hud
 local clockLabel -- the clock's number (the head's right)
@@ -197,8 +199,160 @@ local function placeCorners()
     end
 end
 
+-- While a match is on nothing lies over the arena or the pitch but the game's
+-- own box: the arcs of life and mana, the callouts and the corners' cards go
+-- (the owner, 2026-12-29: "deixa mais agradevel jogar")
+local mapClear = false
+function clearMap(on)
+    if on == mapClear then
+        return
+    end
+    mapClear = on
+    local arcs = modules.game_healthcircle
+    if arcs and arcs.hideCircles then
+        arcs.hideCircles(on)
+    end
+    local bar = modules.game_brevespanel
+    if bar and bar.quietMap then
+        bar.quietMap(on)
+    end
+    local tasks = modules.game_hunttasks
+    if tasks and tasks.TaskTier and tasks.TaskTier.hideCorners then
+        tasks.TaskTier.hideCorners(on)
+    end
+end
+
+-- The arena's bombs, marks and blasts are drawn once, unseen, while the match
+-- is waited for, or as the arena opens (events.lua): a picture's first draw
+-- loads it, and the first bomb to turn red was gone for a moment, the first
+-- blast without its flash, the floor plain blue as he came in.
+local ARENA_ITEMS = { 60600, 60601, 60602, 60603, 60604, 60606, 60618, 60151, 60605, 60607, 60608, 60609, 60610, 60611, 60612, 60613, 60614, 60615, 60616, 60617, 60619, 60620, 60621, 60622 }
+local ARENA_EFFECTS = { 400, 401, 402, 403, 404, 405, 406, 407, 410, 411, 412, 413 }
+local arenaWarm = false
+function warmArena()
+    local parent = not arenaWarm and mapPanel()
+    if not parent then
+        return
+    end
+    arenaWarm = true
+    for _, name in ipairs({ 'win', 'ready', 'go' }) do
+        g_textures.preload('/game_minigame/images/' .. name, true)
+    end
+    local box = g_ui.createWidget('MinigameWarm', parent)
+    for _, id in ipairs(ARENA_ITEMS) do
+        g_ui.createWidget('MinigameWarmItem', box):setItemId(id)
+    end
+    for _, id in ipairs(ARENA_EFFECTS) do
+        g_ui.createWidget('MinigameWarmEffect', box):setEffectId(id)
+    end
+    scheduleEvent(function()
+        if not box:isDestroyed() then
+            box:destroy()
+        end
+    end, 1500)
+end
+
+local noticeLabel, noticeEvent
+local function dropNotice()
+    removeEvent(noticeEvent)
+    noticeEvent = nil
+    if noticeLabel and not noticeLabel:isDestroyed() then
+        noticeLabel:destroy()
+    end
+    noticeLabel = nil
+end
+
+-- the end of a match of the Bomb Arena: the word, the winner's name and what
+-- he did under it, on a dark band (`won` false: nobody won, only the lines)
+local WIN_STAY, WIN_WIDTH, WIN_HEIGHT = 3600, 390, 118
+local winEvent
+
+-- the picture `box.word` bursts in, settles and breathes, as football's goal
+-- does; `box` goes after `stay` ms
+local function burstIn(box, width, height, stay)
+    local start = g_clock.millis()
+    removeEvent(winEvent)
+    winEvent = cycleEvent(function()
+        local at = g_clock.millis() - start
+        if box:isDestroyed() or at > stay then
+            removeEvent(winEvent)
+            winEvent = nil
+            if noticeLabel == box then
+                dropNotice()
+            end
+            return
+        end
+        local scale = at < 160 and 0.3 + 0.95 * at / 160 or (at < 260 and 1.25 - 0.25 * (at - 160) / 100 or 1 + 0.02 * math.sin(at / 110))
+        box.word:setSize({ width = math.floor(width * scale), height = math.floor(height * scale) })
+    end, 16)
+end
+
+local function showWin(first, second, won)
+    local parent = mapPanel()
+    if not parent then
+        return
+    end
+    dropNotice()
+    local box = g_ui.createWidget('MatchWin', parent)
+    noticeLabel = box
+    box.name:setText(first)
+    box.more:setText(second or '')
+    if not won then
+        box.word:hide()
+        box:setHeight(66)
+        noticeEvent = scheduleEvent(dropNotice, WIN_STAY)
+        return
+    end
+    burstIn(box, WIN_WIDTH, WIN_HEIGHT, WIN_STAY)
+end
+
+-- the match's two words, by what the server says: picture, size, how long
+local WORDS = { ['prepare-se!'] = { 'ready', 330, 60, 1500 }, ['valendo!'] = { 'go', 310, 96, 850 } }
+
+local function showWord(text)
+    local word, parent = WORDS[text:lower()], mapPanel()
+    if not word or not parent then
+        return word ~= nil
+    end
+    dropNotice()
+    local box = g_ui.createWidget('MatchWord', parent)
+    noticeLabel = box
+    box.word:setImageSource('/game_minigame/images/' .. word[1])
+    burstIn(box, word[2], word[3], word[4])
+    return true
+end
+
+-- a line under the HUD
+local function notice(text, stay)
+    dropNotice()
+    local parent = mapPanel()
+    if not parent then
+        return
+    end
+    noticeLabel = g_ui.createWidget('MatchNotice', parent)
+    noticeLabel:setText(text)
+    noticeEvent = scheduleEvent(dropNotice, stay)
+end
+
+---What the server tells in the middle of the map, during a match of the Bomb
+---Arena: said here instead, off the arena (game_textmessage); false when
+---there is no such match.
+function matchNotice(text)
+    if not hud or shownGame ~= 'bomb' or not mapClear then
+        return false
+    end
+    if shownPhase == 'play' then
+        if not showWord(text) then
+            notice(text, 1700)
+        end
+    end
+    return true
+end
+
 local function close()
     matchKeys(false)
+    clearMap(false)
+    dropNotice()
     Football.close()
     bind(holder ~= nil)
     if clockEvent then
@@ -226,26 +380,26 @@ function onWalkKey(dir)
 end
 
 -- The Bomb Arena walks the grid's four ways (game_walk asks before a step):
--- a diagonal step cut between two barrels, or out of a blast in one step.
+-- a diagonal step cut between two bombs, or out of a blast in one step.
 function blocksDiagonal()
     return hud ~= nil and shownGame == 'bomb'
 end
 
 -- A step against a tile nobody walks into (game_walk): with the kick, a
--- barrel there goes sliding, as in the classic game. The server checks it.
+-- bomb there goes sliding, as in the classic game. The server checks it.
 function onBlockedStep(dir, tile)
     if not hud or shownGame ~= 'bomb' or not canKick or not tile or dir > West then
         return
     end
-    local barrel = false
+    local bomb = false
     for _, item in ipairs(tile:getItems() or {}) do
-        if item:getId() == BARREL then
-            barrel = true
+        if BOMBS[item:getId()] then
+            bomb = true
             break
         end
     end
     local now = g_clock.millis()
-    if not barrel or now - lastKick < 200 then
+    if not bomb or now - lastKick < 200 then
         return
     end
     lastKick = now
@@ -302,7 +456,7 @@ local function callSomeone()
     end
 end
 
--- The server's hint ("Espaço (ou !b): soltar barril", "Você está pronto ·
+-- The server's hint ("Espaço (ou !b): soltar bomba", "Você está pronto ·
 -- !sair: sair") as the key cap and what it does; the !sair part is the Sair
 -- button's (its tooltip); a hint with no key is a quiet line
 local function splitHint(hint)
@@ -336,6 +490,54 @@ local function textWidth(widget)
     return widget:getTextSize().width
 end
 
+-- The Bomb Arena's box while the match runs: one line (what he carries, how
+-- many are left, the clock, the way out), low enough to cover no more than
+-- the arena's first row. The full one hid three rows of it.
+local function showSlim(data, seconds)
+    hud:setHeight(38)
+    local row = g_ui.createWidget('MinigameHudSlim', hud)
+    local width = 0
+    for _, icon in ipairs(type(data.icons) == 'table' and data.icons or {}) do
+        local chip = g_ui.createWidget('MinigameHudChip', row.chips)
+        local item = g_ui.createWidget('MinigameHudIcon', chip)
+        item:setItemId(tonumber(icon.item) or 0)
+        local value = g_ui.createWidget('MinigameHudValue', chip)
+        local text = tostring(icon.text or '')
+        value:setText(text)
+        local size = 32 + (text ~= '' and (value:getMarginLeft() + value:getTextSize().width + 2) or 0)
+        chip:setWidth(size)
+        chip:setPhantom(false)
+        chip:setTooltip(tostring(icon.tip or ''))
+        width = width + size + CHIP_SPACING
+    end
+    row.chips:setWidth(math.max(0, width - CHIP_SPACING))
+    local left, who = 0, {}
+    for _, entry in ipairs(type(data.names) == 'table' and data.names or {}) do
+        local out = entry.state == 'out'
+        left = left + (out and 0 or 1)
+        who[#who + 1] = tostring(entry.text or '') .. (out and latin(' (fora)') or '')
+    end
+    row.left:setText(left == 1 and '1 vivo' or left .. ' vivos')
+    row.left:setTooltip(table.concat(who, '\n'))
+    clockLabel, clockCaption = row.clock, row.clockLabel
+    clockText = tostring(data.clock or ''):gsub(':%s*$', '')
+    local alarm = data.lines and data.lines[1]
+    if alarm then
+        -- (the lava is closing in: no clock any more)
+        clockText = ''
+        row.alarm:setText(tostring(alarm))
+        row.alarm:setVisible(true)
+    end
+    clockCaption:setText(clockText)
+    clockLabel:setText('0:00')
+    row.leave:setText(latin('Sair'))
+    row.leave:setTooltip(latin('Sair do jogo (o mesmo que !sair)'))
+    row.leave.onClick = leaveGame
+    local tail = alarm and textWidth(row.alarm) or (textWidth(clockCaption) + 5 + 30)
+    hud:setWidth(row.chips:getWidth() + 14 + textWidth(row.left) + 14 + tail + 12 + row.leave:getWidth() + hud:getPaddingLeft() + hud:getPaddingRight())
+    deadline = seconds > 0 and (g_clock.millis() + seconds * 1000) or 0
+end
+
 local function show(data)
     local parent = mapPanel()
     if not parent then
@@ -355,12 +557,44 @@ local function show(data)
         hud = g_ui.createWidget('MinigameHud', parent)
         hud:addAnchor(AnchorTop, 'parent', AnchorTop)
         hud:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-        hud:setMarginTop(8)
     end
+    local slim = data.game == 'bomb' and data.phase == 'play'
+    hud:setMarginTop(slim and 2 or 8)
     hud:setWidth(HUD_WIDTH)
+    local wasSlim = shownGame == 'bomb' and shownPhase == 'play'
     shownGame = data.game
     shownPhase = data.phase
     canKick = data.kick ~= nil and data.kick ~= false
+    -- (the winner's moment is the arena's too: his name, large, and no box; a
+    -- room's box says how to play again)
+    local ended = data.game == 'bomb' and data.phase == 'over' and (data.hint or '') == '' and data.lines and data.lines[1]
+    clearMap(slim or ended ~= nil and ended ~= false)
+    if data.game == 'bomb' then
+        warmArena()
+    end
+    hud:setVisible(not ended)
+    if ended then
+        showWin(tostring(ended), data.lines[2], data.won)
+        bind(true)
+        matchKeys(false)
+        return
+    end
+    if slim then
+        if not wasSlim and modules.game_textmessage then
+            -- (what was being said over the map before the match)
+            modules.game_textmessage.dropNotices()
+        end
+        shownIcons = 1
+        showSlim(data, tonumber(data.seconds) or 0)
+        showClock()
+        placeCorners()
+        if not clockEvent then
+            clockEvent = cycleEvent(showClock, 500)
+        end
+        bind(true)
+        matchKeys(true)
+        return
+    end
     local need = 0 -- the widest line, to widen the box past 300 px
 
     -- the head: the game, and its clock on the right
@@ -513,6 +747,10 @@ local function show(data)
 end
 
 local function onOpcode(protocol, opcode, buffer)
+    if buffer:sub(1, 2) == '~x' then
+        MythosSound.play(buffer:sub(3), 0.9)
+        return
+    end
     if buffer:sub(1, 1) == '~' then
         Football.line(buffer:sub(2))
         return
