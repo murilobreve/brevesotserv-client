@@ -1191,7 +1191,7 @@ bool ResourceManager::restoreOldFileInWorkDir(std::string path)
     const auto relativePath = safeRelativePath(std::move(path));
     if (relativePath.empty() || !restoreOldFile(pathToUtf8(workDirPath(relativePath))))
         return false;
-    g_logger.info("put the old '{}' back", relativePath);
+    g_logger.info("put the old '{}' back", pathToUtf8(relativePath));
     return true;
 }
 
