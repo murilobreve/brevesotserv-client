@@ -97,14 +97,27 @@ function CrashReport.send()
     end
 
     -- a fatal error ("The game cannot start: ...") ends the session without a
-    -- crash: its log, kept as <name>-previous.log, says why
+    -- crash: its log, kept as <name>-previous.log, says why. So does the log of
+    -- one closed because the video card stopped (win32videoloss.cpp)
     local previous = readFile('/' .. g_app.getCompactName() .. '-previous.log')
-    if previous and previous:find('[critical]', 1, true) then
+    if previous and (previous:find('[critical]', 1, true) or previous:find('[video card lost]', 1, true)) then
         post('fatal', previous)
     end
 end
 
+-- the game that lost the video card opened this one, moments ago
+function CrashReport.tellVideoLoss()
+    local last = tonumber((os.getenv and os.getenv('MYTHOS_VIDEO_LOST') or ''):match('^%d+:(%d+)$') or '')
+    if not last or os.time() - last > 120 then
+        return
+    end
+    scheduleEvent(function()
+        displayInfoBox(tr('Video card'), tr('Your video card stopped answering for a moment, so the game opened again. If it happens often, update the video card driver.'))
+    end, 1000)
+end
+
 function CrashReport.init()
+    CrashReport.tellVideoLoss()
     -- on the next frame: a crash that happens in the first seconds of every
     -- start must still be reported (the post itself does not block)
     addEvent(CrashReport.send)

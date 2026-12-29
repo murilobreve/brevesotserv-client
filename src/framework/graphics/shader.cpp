@@ -27,6 +27,7 @@
 #include "framework/core/eventdispatcher.h"
 #include "framework/core/graphicalapplication.h"
 #include "framework/core/resourcemanager.h"
+#include "framework/platform/win32videoloss.h"
 
 Shader::Shader(ShaderType shaderType) : m_shaderType(shaderType)
 {
@@ -35,6 +36,13 @@ Shader::Shader(ShaderType shaderType) : m_shaderType(shaderType)
         return; // made on the next graphics card
 #endif
     m_shaderId = glCreateShader(static_cast<GLenum>(shaderType));
+#ifdef WIN32
+    // it worked when the game opened: later on, the card is gone
+    if (!m_shaderId && g_app.isRunning()) {
+        VideoLoss::happened("shader");
+        return;
+    }
+#endif
     if (!m_shaderId)
         g_logger.fatal("Unable to create GL shader");
 }
