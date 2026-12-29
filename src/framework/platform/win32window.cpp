@@ -708,8 +708,12 @@ void WIN32Window::updateCursor()
 
 Fw::Key WIN32Window::retranslateVirtualKey(const WPARAM wParam, const LPARAM lParam)
 {
-    // ignore numpad keys when numlock is on
-    if ((wParam >= VK_NUMPAD0 && wParam <= VK_NUMPAD9) || wParam == VK_SEPARATOR)
+    // With NumLock on the keypad is still the keypad, as in the browser: a spell put
+    // on Numpad1 fired only with it off. Who writes and who walks is up to walk.lua,
+    // which asks isNumLockOn.
+    if (wParam >= VK_NUMPAD0 && wParam <= VK_NUMPAD9)
+        return static_cast<Fw::Key>(Fw::KeyNumpad0 + (wParam - VK_NUMPAD0));
+    if (wParam == VK_SEPARATOR)
         return Fw::KeyUnknown;
 
     // lParam will have this state when receiving insert,end,down,etc presses from numpad
