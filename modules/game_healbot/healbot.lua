@@ -11,6 +11,7 @@ local SPELL_RULES, POTION_RULES, FRIEND_RULES = 6, 5, 4
 local FRIEND_PARTY, FRIEND_ANYONE = HealData.FRIEND_PARTY, HealData.FRIEND_ANYONE
 local PAGES = { 'healing', 'potions', 'friends', 'support', 'caster', 'loot' }
 local CASTER_SPELLS, CASTER_RUNES, CASTER_COUNT, CASTER_PRESETS = 8, 4, 10, 5
+local CASTER_UTILITY = 6
 -- which monster the auto attack takes (engine.lua, autoAttack)
 local CASTER_PICKS = { 'near', 'weak', 'strong' }
 local CASTER_PICK_NAMES = { near = 'Nearest', weak = 'Least health', strong = 'Most health' }
@@ -141,7 +142,8 @@ local function defaults(player)
         -- exana vita once the health is back at `below` or more (the slider
         -- is shared, the field keeps its name): only over the shield's own
         unshield = { on = false, below = 90 },
-        haste = { on = false, spell = bestSpell(HealData.hasteSpells(vocation)) },
+        -- `pz`: in protection zones too, while the character walks
+        haste = { on = false, spell = bestSpell(HealData.hasteSpells(vocation)), pz = true },
         cures = false,
         -- eats the food in the backpacks until full (engine.lua)
         food = true,
@@ -168,12 +170,16 @@ local function defaults(player)
         safeOn = false, safeHp = 40, keysFirst = true, current = 1, presets = {},
     }
     for p = 1, CASTER_PRESETS do
-        local preset = { name = 'Preset ' .. p, spells = {}, runes = {} }
+        local preset = { name = 'Preset ' .. p, spells = {}, runes = {}, utility = {} }
         for i = 1, CASTER_SPELLS do
             preset.spells[i] = { on = false, spell = 0, below = 10, hp = 0, count = 1 }
         end
         for i = 1, CASTER_RUNES do
             preset.runes[i] = { on = false, item = 0, hp = 0, count = 1 }
+        end
+        -- (`hp` here is the character's own: that much or less, 100 always)
+        for i = 1, CASTER_UTILITY do
+            preset.utility[i] = { on = false, spell = 0, below = 10, hp = 100, count = 1 }
         end
         config.caster.presets[p] = preset
     end
@@ -262,7 +268,7 @@ local function sanitize(config, vocation)
             end
         end
     end
-    local attack = HealData.attackSpells(vocation)
+    local attack, utility = HealData.attackSpells(vocation), HealData.utilitySpells(vocation)
     for _, preset in ipairs(config.caster.presets) do
         for _, rule in ipairs(preset.spells) do
             check(rule, 'spell', attack)
@@ -274,6 +280,12 @@ local function sanitize(config, vocation)
             check(rule, 'item', HealData.runes)
             clamp(rule, 'hp', 0, 99, 0)
             clamp(rule, 'count', 1, CASTER_COUNT, 1)
+        end
+        for _, rule in ipairs(preset.utility) do
+            check(rule, 'spell', utility)
+            clamp(rule, 'below', 0, 99, 10)
+            clamp(rule, 'hp', 1, 100, 100)
+            clamp(rule, 'count', 0, CASTER_COUNT, 1)
         end
     end
     clamp(config.caster, 'safeHp', 1, 99, 40)
@@ -800,9 +812,9 @@ local function addCureRule(list, vocation)
 end
 
 -- a switch of the bot's own (auto food, anti idle, the potion messages)
-local function addSwitch(list, field, text, tooltip)
+local function addSwitch(list, field, text, tooltip, rule)
     local widget = g_ui.createWidget('SwitchRule', list)
-    bindCheck(widget.enabled, cfg.support, field)
+    bindCheck(widget.enabled, rule or cfg.support, field)
     widget.enabled:setText(text)
     if tooltip then
         widget.enabled:setTooltip(tooltip)
@@ -1017,8 +1029,10 @@ fillSupport = function()
 
     local group = newGroup(page, tr('Haste and conditions'))
     addSupportRule(group.list, support.haste, HealData.hasteSpells(vocation), tr('Haste (also when paralyzed)'))
+    addSwitch(group.list, 'pz', tr('Haste in protection zones too, while walking'),
+        tr('Standing still in a protection zone the haste is not cast, so no mana is wasted.'), support.haste)
     addCureRule(group.list, vocation)
-    finishGroup(group, tr('Magic shield and haste are not cast in protection zones.'))
+    finishGroup(group, tr('The magic shield is not cast in protection zones.'))
 
     group = newGroup(page, tr('Magic level training'))
     addTrainRule(group.list, support.train, HealData.trainSpells(vocation))
@@ -1094,10 +1108,10 @@ local function bindPercent(edit, rule, field, low, high, tooltip)
 end
 
 -- how many monsters a rule waits for: "1+" ... "10+"
-local function bindCount(combo, rule)
+local function bindCount(combo, rule, from, tooltip)
     combo.onOptionChange = nil
     combo:clearOptions()
-    for count = 1, CASTER_COUNT do
+    for count = from or 1, CASTER_COUNT do
         combo:addOption(count .. '+', count)
     end
     combo:setCurrentOptionByData(tonumber(rule.count) or 1, true)
@@ -1105,7 +1119,7 @@ local function bindCount(combo, rule)
         rule.count = data
         save()
     end
-    combo:setTooltip(tr('Monsters it waits for: within 3 sqm of you for a spell cast on yourself, within 2 sqm of the target for a spell with a range or a rune, the ones the wave hits for a wave or a beam.'))
+    combo:setTooltip(tooltip or tr('Monsters it waits for: within 3 sqm of you for a spell cast on yourself, within 2 sqm of the target for a spell with a range or a rune, the ones the wave hits for a wave or a beam.'))
 end
 
 local function addCasterSpell(list, rules, index, used, spells)
@@ -1158,6 +1172,44 @@ local function addCasterRune(list, rules, index, used)
     return widget
 end
 
+-- a utility spell (HealData.utility): the same boxes, but the health is the
+-- character's own and the monsters may be none
+local function addCasterUtility(list, rules, index, used, spells)
+    local rule = rules[index]
+    local widget = g_ui.createWidget('CasterSpellRow', list)
+    widget.order:setText(tostring(index))
+    bindCheck(widget.enabled, rule, 'on')
+    bindOrder(widget, rules, index, used, { on = false, spell = 0, below = 10, hp = 100, count = 1 }, fillCaster)
+    local function showSpell(id)
+        local spell = HealData.spell(id)
+        local utility = HealData.utility(spell)
+        setSpellIcon(widget.icon, spell)
+        if utility and utility.note then
+            widget.icon:setTooltip(widget.icon:getTooltip() .. '\n' .. tr(utility.note))
+        end
+        widget.choice:setTooltip(utility and utility.note and tr(utility.note) or '')
+    end
+    showSpell(rule.spell)
+    widget.hp:setMaxLength(3)
+    bindPercent(widget.below, rule, 'below', 0, 99, tr('Cast only with this much mana or more.'))
+    bindPercent(widget.hp, rule, 'hp', 1, 100, tr('Cast only with your own health at this percentage or less. 100: always.'))
+    local function showCount()
+        bindCount(widget.count, rule, 0, tr('Monsters near you it waits for. 0+: with none too, for the spells that do not need a fight (familiar, virtue, party).'))
+    end
+    showCount()
+    fillCombo(widget.choice, spells, rule.spell, spellLabel, function(id)
+        local utility = HealData.utility(HealData.spell(id))
+        rule.spell = id
+        rule.on = id ~= 0
+        rule.count = utility and utility.always and 0 or 1
+        widget.enabled:setChecked(rule.on)
+        HealEngine.forget(id)
+        showSpell(id)
+        showCount()
+    end)
+    return widget
+end
+
 -- one part of the list: its heading, the rules in use (a sunken list), a
 -- line while there is none, and the button that opens the next one
 local function addCasterPart(list, title, rules, field, texts, add)
@@ -1169,6 +1221,10 @@ local function addCasterPart(list, title, rules, field, texts, add)
     heading.mana:setVisible(used > 0 and field == 'spell')
     heading.hp:setVisible(used > 0)
     heading.count:setVisible(used > 0)
+    if texts.hp then
+        heading.hp:setText(texts.hp)
+        heading.hp:setTooltip(texts.hpTooltip)
+    end
     local rows = g_ui.createWidget('HealBotList', list)
     for index = 1, used do
         add(rows, index, used)
@@ -1297,6 +1353,15 @@ fillCaster = function()
         add = tr('+ Add rune'),
     }, function(rows, index, used)
         addCasterRune(rows, preset.runes, index, used)
+    end)
+    local utility = HealData.utilitySpells(HealData.vocation(player))
+    addCasterPart(list, tr('Utility, kept going'), preset.utility, 'spell', {
+        empty = tr('No utility spell yet: add one below. Haste and magic shield are in Support.'),
+        add = tr('+ Add utility'),
+        hp = tr('my health %'),
+        hpTooltip = tr('Cast only with your own health at this percentage or less. 100: always.'),
+    }, function(rows, index, used)
+        addCasterUtility(rows, preset.utility, index, used, utility)
     end)
 end
 

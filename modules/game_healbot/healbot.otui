@@ -738,7 +738,7 @@ CasterPage < UIWidget
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     margin-top: 6
-    !text: tr('Attack spells and runes')
+    !text: tr('Attack spells, runes and utility')
 
     MythosScrollBar
       id: scroll
@@ -796,7 +796,7 @@ MythosWindowMedium
     HealBotCategory
       id: caster
       !text: tr('Auto cast')
-      !tooltip: tr('Attack spells and runes, cast by themselves')
+      !tooltip: tr('Attack spells, runes and utility, cast by themselves')
     HealBotCategory
       id: loot
       !text: tr('Loot')

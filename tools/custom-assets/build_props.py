@@ -36,6 +36,7 @@ AREA_64 = 64
 # `drop`: flags of the official item the prop must not have (a shop that
 # buys it, a furniture kit it packs into); `set`: flags it gets on top
 # `pattern`, `at`, `pick`, `frames`: one item over a whole picture (tiles_of).
+# `cells`: 64, for a `pattern` whose picture has a 64x64 piece a tile
 # `large`: a 64x64 one that moves, its `frames` one under the other
 # `look: 'ref'`: no picture of ours, the official item's own sprites (an
 # official thing that behaves otherwise)
@@ -208,6 +209,37 @@ EFFECTS = [
 ]
 
 
+def temple_props():
+    """Ventera's temple in marble and lapis (the owner, 2026-12-28: "um templo com sprites novos"): 60560 its floor and 60561 the same under
+    who arrives, 60562, 60563 and 60574-60579 the building itself, an item a floor from the ground (7) to the highest there is (0): a gothic
+    cathedral after Cologne's, in blue ("tipo uma de Colonia, so que mais azul"; "na maior altura possivel"). An item covers the whole
+    footprint, a 64x64 picture a tile (`cells`), each pixel on the tile where what it shows stands. The building is a volume drawn by formula
+    in the game's projection (what is z high shows z to the left and z up). The rest: 60564 a column, 60565-60566 the stair and its upper end,
+    60567 the way down, 60568-60569 the angels, 60570-60571 the braziers, 60572-60573 the crystal of the middle and its tip"""
+    at = (597, 1028)
+    solid = {'unpass': True, 'unmove': True}
+    over = {'ref': 2222, 'drop': ['unpass', 'unsight'], 'set': {'unmove': True, 'top': True}}
+    floor = {'ref': 409, 'file': 'temple/floor', 'pattern': (17, 14), 'at': at, 'drop': ['shift']}
+    return [
+        {'id': 60560, 'name': 'lapis floor', **floor},
+        {'id': 60561, 'name': 'lapis altar', **floor, 'light': (3, 125)},
+        {'id': 60580, 'name': 'lapis floor', **floor, 'file': 'temple/floor-upper', 'pattern': (4, 4)},   # the plain one of the storeys above
+        {'id': 60564, 'name': 'marble column', 'ref': 2263, 'file': 'temple/column'},
+        {'id': 60565, 'name': 'marble stairs', 'ref': 23857, 'file': 'temple/stairs'},
+        {'id': 60566, 'name': 'marble stairs', 'ref': 23858, 'file': 'temple/stairs-top'},
+        {'id': 60567, 'name': 'stairs', 'ref': 4823, 'file': 'temple/stairs-down'},
+        {'id': 60568, 'name': 'guardian angel', 'ref': 2263, 'file': 'temple/angel-west'},
+        {'id': 60569, 'name': 'guardian angel', 'ref': 2263, 'file': 'temple/angel-east'},
+        {'id': 60570, 'name': 'brazier', 'ref': 2263, 'file': 'temple/brazier', 'large': True, 'frames': 4, 'phase': 160, 'light': (6, 206), 'set': solid},
+        {'id': 60571, 'name': 'brazier', 'ref': 2263, 'file': 'temple/brazier-small', 'large': True, 'frames': 4, 'phase': 160, 'light': (5, 206), 'set': solid},
+        {'id': 60572, 'name': 'celestial crystal', 'ref': 1841, 'file': 'temple/crystal', 'light': (4, 119)},
+        {'id': 60573, 'name': 'celestial crystal', **over, 'file': 'temple/crystal-top'},
+    ] + [
+        {'id': item, 'name': 'marble wall' if z > 4 else 'cathedral', 'ref': 42583, 'file': 'temple/cathedral-%d' % z, 'pattern': (17, 14), 'at': at, 'cells': 64}
+        for z, item in ((7, 60562), (6, 60563), (5, 60574), (4, 60575), (3, 60576), (2, 60577), (1, 60578), (0, 60579))
+    ]
+
+
 PROPS = [
     # (the Truco tavern's yellow bar table, 60150, was tried here and taken
     # back on 2026-11-30: the owner, "ta muito ruim esquece")
@@ -238,7 +270,7 @@ PROPS = [
     # number (`height`: how high the champion stands), and the ring of chain that is the portal of the Linked Tasks. Drawn in the game's
     # angle by formula, then painted by an image model beside official sprites (the owner, 2026-12-24)
     {'id': 60470 + n, 'name': 'winner\'s pedestal', 'ref': 477, 'file': 'podium-%d' % (n + 1), 'height': height} for n, height in enumerate((22, 18, 15))
-] + pitch_props() + blackhole_props() + universe_props() + horizon_props() + workshop_props() + bomb_props()
+] + pitch_props() + blackhole_props() + universe_props() + horizon_props() + workshop_props() + bomb_props() + temple_props()
 
 
 def picture_of(prop):
@@ -258,7 +290,8 @@ def tiles_of(prop):
     picture = Image.open(os.path.join(ART, 'props', prop['file'] + '.png')).convert('RGBA')
     columns, rows = prop['pattern']
     frames = prop.get('frames', 1)
-    wide, high = picture.width // 32, picture.height // 32 // frames
+    size = prop.get('cells', 32)
+    wide, high = picture.width // size, picture.height // size // frames
     for frame in range(frames):
         for row in range(rows):
             for column in range(columns):
@@ -266,7 +299,7 @@ def tiles_of(prop):
                 if 'pick' in prop:
                     c, r = prop['pick'](c, r)
                 c, r = c % wide, r % high + frame * high
-                tile = picture.crop((c * 32, r * 32, c * 32 + 32, r * 32 + 32))
+                tile = picture.crop((c * size, r * size, c * size + size, r * size + size))
                 yield tile.transpose(Image.FLIP_LEFT_RIGHT) if prop.get('mirror') else tile
 
 
@@ -361,7 +394,7 @@ def main():
 
     first = max(e['lastspriteid'] for e in catalog if e['type'] == 'sprite') + 1
     pictures, client_props, server_props, seen = [], [], [], {}
-    large = [prop for prop in PROPS if prop.get('large') or 'pattern' not in prop and prop.get('look') != 'ref' and picture_of(prop).size == (64, 64)]
+    large = [prop for prop in PROPS if prop.get('large') or prop.get('cells') or 'pattern' not in prop and prop.get('look') != 'ref' and picture_of(prop).size == (64, 64)]
     for prop in PROPS:
         if prop.get('look') == 'ref':
             client_props.append(make_prop(A, prop, official[prop['ref']], None))
@@ -406,9 +439,16 @@ def main():
         first += len(pictures)
         moving = []
         for prop in large:
-            picture = picture_of(prop)
-            numbers = [first + len(moving) + n for n in range(prop.get('frames', 1))]
-            moving += [picture.crop((0, n * 64, 64, n * 64 + 64)) for n in range(len(numbers))]
+            if prop.get('cells'):
+                numbers, known = [], {}
+                for piece in tiles_of(prop):  # (most tiles of a ring of walls are empty: one sprite)
+                    if known.setdefault(piece.tobytes(), first + len(moving)) == first + len(moving):
+                        moving.append(piece)
+                    numbers.append(known[piece.tobytes()])
+            else:
+                picture = picture_of(prop)
+                numbers = [first + len(moving) + n for n in range(prop.get('frames', 1))]
+                moving += [picture.crop((0, n * 64, 64, n * 64 + 64)) for n in range(len(numbers))]
             client_props.append(make_prop(A, prop, official[prop['ref']], numbers))
             server_props.append(make_prop(A, prop, server_refs[prop['ref']], numbers))
         for effect in large_effects:

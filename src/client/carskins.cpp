@@ -183,6 +183,36 @@ bool CarSkins::isCar(const uint16_t mount) const
     return it != m_cars.end() && !it->second.failed;
 }
 
+void CarSkins::seat(const uint8_t* sheet, const int column, int& legsTop, int& legsEnd)
+{
+    // where the boots of every outfit are, facing north and facing south (tools/cars/legs.py)
+    static constexpr int TOP_NORTH = 53, TOP_SOUTH = 49, BOOT = 17;
+    legsTop = legsEnd = -1;
+
+    const int facing = column & 3;
+    if (facing != 0 && facing != 2)
+        return;
+
+    // where the door ends, in most of those rows: a step or a wheel sticks out of it, and he would
+    // be drawn over them
+    const int top = facing == 0 ? TOP_NORTH : TOP_SOUTH;
+    std::array<int, BOOT> ends;
+    for (int y = 0; y < BOOT; ++y) {
+        const uint8_t* door = sheet + ((CAR_ROW_FRONT * CELL + top + y) * CAR_COLUMNS + column) * CELL * 4;
+        int x = CELL;
+        while (x > 0 && door[(x - 1) * 4] < 128)
+            --x;
+        ends[y] = x;
+    }
+    std::nth_element(ends.begin(), ends.begin() + BOOT / 2, ends.end());
+
+    // no door: not a car as we know them, its rider is left whole
+    if (ends[BOOT / 2] > 0) {
+        legsTop = top;
+        legsEnd = ends[BOOT / 2];
+    }
+}
+
 void CarSkins::tidy(const ticks_t now)
 {
     // a car's parts are 2.6 MB: they stay only while someone is being painted
@@ -275,6 +305,7 @@ CarSkins::Look CarSkins::getLook(const Outfit& outfit, const int direction, cons
     auto& kept = m_looks[key];
     kept.look.whole = makeTexture(whole);
     kept.look.front = makeTexture(front);
+    seat(car.sheet->getPixelData(), column, kept.look.legsTop, kept.look.legsEnd);
     kept.used = now;
     return kept.look;
 }
