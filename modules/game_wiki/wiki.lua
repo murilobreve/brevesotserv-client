@@ -514,6 +514,10 @@ end
 
 function back()
     local id = table.remove(history)
+    -- a search whose text is gone has no page to go back to
+    while id == RESULTS and searchText == '' do
+        id = table.remove(history)
+    end
     if id and window then
         current = id
         render(id)

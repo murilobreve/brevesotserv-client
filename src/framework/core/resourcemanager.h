@@ -97,9 +97,6 @@ public:
     bool installDownloadedFileInWorkDir(const std::string& path, std::string destinationPath);
     int cleanupOldFilesInWorkDir();
     bool removeFileInWorkDir(std::string path);
-    // the copy installDownloadedFileInWorkDir() moved aside, back in its place
-    bool restoreOldFileInWorkDir(std::string path);
-    static bool restoreOldFile(const std::string& fullPath);
     bool extractDownloadedArchive(const std::string& path, std::string destinationPath, const std::string& entryPrefix, bool stripPrefix);
     bool extractDownloadedArchiveToWorkDir(const std::string& path, std::string destinationPath, const std::string& entryPrefix, bool stripPrefix);
     bool extractDownloadedZip(const std::string& path, std::string destinationPath, const std::string& entryPrefix, bool stripPrefix);

@@ -173,10 +173,7 @@ void Application::terminate()
     // restart(): every file is written and closed by now
     if (m_restartPending) {
         m_restartPending = false;
-        // the updater's new program may be refused or taken away right here by
-        // an antivirus: the one from before opens instead of nothing
-        if (!g_platform.spawnProcess(m_restartBinary, m_startupArgs) && ResourceManager::restoreOldFile(m_restartBinary))
-            g_platform.spawnProcess(m_restartBinary, m_startupArgs);
+        g_platform.spawnProcess(m_restartBinary, m_startupArgs);
     }
 #endif
 

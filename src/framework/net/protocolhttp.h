@@ -74,14 +74,6 @@ public:
     // so new call-sites should omit it.
     int post(const std::string& url, const std::string& data, int timeout = 5, bool isJson = false, bool checkContentLength = true);
     int download(const std::string& url, const std::string& path, int timeout = 5);
-#ifndef __EMSCRIPTEN__
-    // How many download() run at the same time, 1 to 8. The one client this
-    // class has takes a request at a time, so with 1 (the default) nothing
-    // changes; with more, downloads go to clients of their own and get(),
-    // post() and the login never wait behind them. Main thread only.
-    // Returns the number in use.
-    int setParallelDownloads(int count);
-#endif
     int ws(const std::string& url, int timeout = 5);
     bool wsSend(int operationId, const std::string& message);
     bool wsClose(int operationId);
@@ -129,15 +121,6 @@ private:
     std::shared_ptr<ix::HttpRequestArgs> buildRequest(const std::string& url, const std::string& verb, int timeout);
 #endif
 
-#ifndef __EMSCRIPTEN__
-    // one more client (a thread and a queue of its own) for downloads side by side
-    struct DownloadLane
-    {
-        std::shared_ptr<ix::HttpClient> client;
-        std::shared_ptr<std::atomic<int>> pending;
-    };
-#endif
-
     int computeProgress(const int current, const int total);
     HttpResult_ptr registerOperation(const std::string& url, int& operationId);
     void unregisterOperation(int operationId);
@@ -151,8 +134,6 @@ private:
     std::unordered_map<int, std::shared_ptr<WebSocketContext>> m_websockets;
 #else
     std::unordered_map<int, std::shared_ptr<ix::WebSocket>> m_websockets;
-    std::vector<DownloadLane> m_downloadLanes;
-    size_t m_parallelDownloads{ 1 };
 #endif
     std::unordered_map<std::string, HttpResult_ptr> m_downloads;
     std::string m_userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";

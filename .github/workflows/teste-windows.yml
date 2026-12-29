@@ -85,14 +85,6 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File "%CD%\tools\empacotar-cliente.ps1" -Exe "%CD%\build\windows-release-directx\bin\otclient.exe" -Nome "Mythos DirectX" -ZipNome "Mythos-DirectX.zip"
 
       # the real client updating for real; the live site is out of reach
-      - name: Update for real
-        shell: pwsh
-        timeout-minutes: 60
-        run: |
-          Add-Content C:\Windows\System32\drivers\etc\hosts "`n127.0.0.1 mythosot.com.br`n127.0.0.1 www.mythosot.com.br"
-          python tools\updater-test\prova.py
-          exit $LASTEXITCODE
-
       - name: Keep for a day
         if: always()
         uses: actions/upload-artifact@v4

@@ -30,10 +30,12 @@
         ?<creature id>,<creature id>,...
 
     And, for the same layers, what each looks like by its bonuses:
-        m<creature id>:<layer>=<theme><second>,...
-    two digits 0-9, the THEME and SECOND of game_shaders' rarity_doll.frag:
-    the theme of the item's best bonus and of the next one. A server that
-    does not send it: the theme goes by the element (ELEMENT_THEMES).
+        m<creature id>:<layer>=<theme><second><strength>,...
+    three digits 0-9, the THEME and SECOND of game_shaders' rarity_doll.frag:
+    the theme of the item's best bonus and of the next one (00 for the first
+    three grades), and its u_Strength in ninths: how good its bonuses are. A
+    server that does not send it: the theme goes by the element
+    (ELEMENT_THEMES), the strength by none.
 
     The player himself may choose the items' own colours, without the
     rarity's (the outfit window's "Original colours"): the server then sends
@@ -73,7 +75,7 @@ local layers = {} -- outfit id -> its entry in LAYERS
 local shades = {} -- outfit id -> its row in SHADES: what the material's shader needs to know about the layer
 local worn = {} -- creature id -> { [layer] = true }, as the server last said
 local shaded = {} -- creature id -> { [layer] = { grade, element } of its "r" entry }, as the server last said
-local themed = {} -- creature id -> { [layer] = { theme, second } of its "m" entry }, as the server last said
+local themed = {} -- creature id -> { [layer] = { theme, second, strength or nil } of its "m" entry }, as the server last said
 local plain = {} -- the player's id -> true: he chose the items' own colours; false: he did not; nil: not told
 local missing = {} -- layers this client's things do not have (an older pack): looked for once, not on every change
 local toAsk = {}
@@ -249,6 +251,13 @@ local function shaderOf(look, grade, element, themes)
     return ready and name or '', ready
 end
 
+-- how strong the layer's colour is, by the item's bonuses (nothing in an engine from before 2026-12-29)
+local function strengthen(paperdoll, themes)
+    if paperdoll.setShaderStrength then
+        paperdoll:setShaderStrength(themes and themes[3] and themes[3] / 9 or -1)
+    end
+end
+
 local apply
 local waiting, waitEvent = {}, nil -- creature id -> true: a material of his was still being made
 local madeBefore = 0 -- game_shaders' count at the last look
@@ -316,6 +325,7 @@ function apply(creature)
                     name, ready = shaderOf(look, shade[1], shade[2], themes[look])
                 end
                 paperdoll:setShader(name)
+                strengthen(paperdoll, themes[look])
                 if not ready then
                     waiting[id] = true
                     waitEvent = waitEvent or scheduleEvent(applyWaiting, WAIT_DELAY)
@@ -369,6 +379,7 @@ local function shadeLayer(paperdoll, id, asPlain)
     end
     local name, ready = shaderOf(look, shade[1], shade[2], themed[id] and themed[id][look])
     paperdoll:setShader(name)
+    strengthen(paperdoll, themed[id] and themed[id][look])
     return ready
 end
 
@@ -501,8 +512,8 @@ local function onOpcode(protocol, opcode, buffer)
                 id = tonumber(id)
                 if id then
                     local set = {}
-                    for look, theme, second in list:gmatch('(%d+)=(%d)(%d)') do
-                        set[tonumber(look)] = { tonumber(theme), tonumber(second) }
+                    for look, theme, second, strength in list:gmatch('(%d+)=(%d)(%d)(%d?)') do
+                        set[tonumber(look)] = { tonumber(theme), tonumber(second), tonumber(strength) }
                     end
                     themed[id] = set
                     told[id] = true
