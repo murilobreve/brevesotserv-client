@@ -29,7 +29,7 @@ local function run(o)
   env.g_platform = {}
   env.modules = {}
   env.g_app = { restart = function() w.restarted = true end }
-  env.displayErrorBox = function() w.gaveUp = true w.gaveUpAt = now end
+  env.displayErrorBox = function(_, text) w.gaveUp = true w.message = text w.gaveUpAt = now end
   local function widget()
     return setmetatable({}, { __index = function(t, k)
       local child = widget()
@@ -60,11 +60,15 @@ local function run(o)
     readFileContents = function(p) return assert(files[p]) end,
     writeFileContents = function() end, deleteFile = function() end, cleanupOldFilesInWorkDir = function() end,
     installDownloadedFileInWorkDir = function(d, p)
+      w.tried = (w.tried or 0) + 1
+      if o.refuse and o.refuse(p, w.tried) then return false end
+      if o.takeAway and p == 'Mythos DirectX.exe' then at(o.takeAway, function() disk[p] = '' end) end
       disk[p] = files['/downloads/' .. d]
       w.installed[#w.installed + 1] = p
       return disk[p] ~= nil
     end,
     removeFileInWorkDir = function() return true end,
+    restoreOldFileInWorkDir = function(p) disk[p] = 'old' w.restored = p return true end,
   }
   env.g_crypt = { sha256 = function(c) return c end }
   env.json = { decode = function() return { canal = 'directx', versao = 1 } end }
@@ -155,6 +159,7 @@ local function run(o)
   w.ms = now
   w.total = o.files + 2
   w.active = w.flying
+  w.disk = disk
   return w
 end
 
@@ -200,6 +205,20 @@ w = run { files = 60, server = function() return 'http_error_code::1' end }
 assert(w.gaveUp and #w.installed == 0 and w.gaveUpAt < 90000) show('no connection at all: gives up', w)
 w = run { files = 60, cancelAt = 900 }
 assert(not w.restarted and #w.installed == 0 and w.active == 0) show('the player cancels', w)
+
+-- an antivirus on the computer
+do
+  local exe = 'Mythos DirectX.exe'
+  w = run { files = 60, refuse = function(p, n) return p == exe and n <= 2 end }
+  whole(w, 'held') assert(w.installed[1] == exe) show('it holds the program for a moment', w)
+  w = run { files = 60, refuse = function(p) return p == exe end }
+  assert(w.gaveUp and #w.installed == 0 and w.message:find('antiv')) show('it refuses the program', w)
+  w = run { files = 60, takeAway = 1000 }
+  assert(w.gaveUp and w.restored == exe and w.disk[exe] == 'old' and #w.installed == 1 and not w.restarted and w.message:find('antiv'))
+  show('it takes the program away: the old one is back', w)
+  w = run { files = 60, refuse = function(p) return p == 'data/f0030' end }
+  assert(w.gaveUp and w.disk['versao.json'] == nil and not w.restarted) show('it refuses one file: not taken as updated', w)
+end
 
 -- any mix of failures: whole, or given up with nothing installed
 local done, gave = 0, 0

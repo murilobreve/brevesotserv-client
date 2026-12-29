@@ -372,7 +372,8 @@ local function stopDownloads()
   setLanes(1)
 end
 
-local function giveUp(message)
+-- blocked: the files came, something on the computer refused them
+local function giveUp(message, blocked)
   closeBox()
   -- a cancelled update must not keep downloading in the background
   stopDownloads()
@@ -387,7 +388,13 @@ local function giveUp(message)
   end
   if message then
     log(message)
-    if repairing then
+    if blocked then
+      displayErrorBox(txt('Atualização', 'Update'),
+        txt('Seu computador não deixou trocar os arquivos do Mythos. Quase sempre é o antivírus.\n\n'
+          .. 'Você pode jogar normalmente. Para atualizar, libere a pasta do Mythos no antivírus e abra o jogo de novo.',
+          'Your computer did not let Mythos replace its files. It is almost always the antivirus.\n\n'
+          .. 'You can play as usual. To update, allow the Mythos folder in the antivirus and open the game again.'))
+    elseif repairing then
       displayErrorBox(txt('Atualização', 'Update'),
         txt('Não foi possível baixar agora os arquivos do client que faltam ou estão com defeito. O client tenta de novo na próxima vez que abrir.',
           'The missing or damaged client files could not be downloaded right now. The client tries again next time it opens.'))
@@ -443,22 +450,88 @@ local function openBox(onCancel)
   box:lock()
 end
 
+local finishInstall
+
+local INSTALL_TRIES = 4               -- an antivirus may hold a file for a moment
+local INSTALL_RETRY_MS = 1500
+local PROGRAM_WATCH_MS = 3000         -- the new program has to be there this long after
+
+local function isProgram(path)
+  return path:lower():sub(-4) == '.exe'
+end
+
+-- The program goes first and alone: when an antivirus refuses it or takes it
+-- away, the old one goes back and nothing else was touched. Without that the
+-- client closed to restart and there was nothing left to open.
 local function install(changed, manifest)
-  local staleRemoved = false
+  local myGeneration = generation
+  local list = {}
   for _, entry in ipairs(changed) do
-    -- versao.json goes last, after the old files are gone
-    if entry.path == LOCAL_INFO and not staleRemoved then
+    if isProgram(entry.path) then
+      table.insert(list, 1, entry)
+    else
+      list[#list + 1] = entry
+    end
+  end
+  if box then
+    box.content:setText(txt('Instalando...', 'Installing...'))
+    if box.cancelButton then
+      box.cancelButton:setEnabled(false)
+    end
+    box.onEscape = nil
+  end
+
+  local index, tries, staleRemoved = 1, 0, false
+  local step
+  local function blocked(entry, reason)
+    -- files already installed stay; the next start finishes the job
+    return giveUp('could not install ' .. entry.path .. ': ' .. reason, true)
+  end
+  local function later(ms, callback)
+    scheduleEvent(function()
+      if myGeneration == generation then
+        callback()
+      end
+    end, ms)
+  end
+
+  step = function()
+    while index <= #list do
+      local entry = list[index]
+      -- versao.json goes last, after the old files are gone
+      if entry.path == LOCAL_INFO and not staleRemoved then
+        removeStale(manifest)
+        staleRemoved = true
+      end
+      if not g_resources.installDownloadedFileInWorkDir(entry.download, entry.path) then
+        tries = tries + 1
+        if tries >= INSTALL_TRIES then
+          return blocked(entry, 'refused')
+        end
+        log(string.format('could not write %s, trying again (%d/%d)', entry.path, tries + 1, INSTALL_TRIES))
+        return later(INSTALL_RETRY_MS, step)
+      end
+      tries = 0
+      index = index + 1
+      if isProgram(entry.path) and g_resources.restoreOldFileInWorkDir then
+        return later(PROGRAM_WATCH_MS, function()
+          if g_resources.fileSha256InWorkDir(entry.path) == entry.sha256 then
+            return step()
+          end
+          g_resources.restoreOldFileInWorkDir(entry.path)
+          blocked(entry, 'gone right after it was written')
+        end)
+      end
+    end
+    if not staleRemoved then
       removeStale(manifest)
-      staleRemoved = true
     end
-    if not g_resources.installDownloadedFileInWorkDir(entry.download, entry.path) then
-      -- files already installed stay; the next start finishes the job
-      return giveUp('could not install ' .. entry.path)
-    end
+    finishInstall(changed, manifest)
   end
-  if not staleRemoved then
-    removeStale(manifest)
-  end
+  step()
+end
+
+finishInstall = function(changed, manifest)
   if repairing then
     log(string.format('repaired %d files of version %d', #changed, localInfo.versao))
     -- written only now, before the restart: a file that still differs after
