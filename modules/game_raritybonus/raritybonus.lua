@@ -520,6 +520,27 @@ local function onInventoryChange(player, slot, item, oldItem)
     end, 500)
 end
 
+-- a rare item came into an open bag or left it: the window's list, without
+-- closing and opening it (a player, 2026-12-28). At most once in 2 seconds, and
+-- never under what is ticked to break down
+local bagEvent
+local function onBagChange(container, slot, item, oldItem)
+    local window = Forge.window()
+    if bagEvent or not window or not window:isVisible() then
+        return
+    end
+    local grade = ItemsDatabase and ItemsDatabase.getItemRarityGrade
+    if not grade or not ((item and grade(item)) or (oldItem and grade(oldItem))) then
+        return
+    end
+    bagEvent = scheduleEvent(function()
+        bagEvent = nil
+        if not Forge.many.picking() then
+            Forge.reload()
+        end
+    end, 2000)
+end
+
 local function onGameStart()
     if not featureButton and modules.game_brevespanel then
         featureButton = modules.game_brevespanel.addFeature('bonus', openRoulette)
@@ -567,6 +588,7 @@ function init()
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     connect(LocalPlayer, { onInventoryChange = onInventoryChange })
+    connect(Container, { onAddItem = onBagChange, onRemoveItem = onBagChange, onUpdateItem = onBagChange })
     if g_game.isOnline() then
         onGameStart()
     end
@@ -575,6 +597,11 @@ end
 function terminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     disconnect(LocalPlayer, { onInventoryChange = onInventoryChange })
+    disconnect(Container, { onAddItem = onBagChange, onRemoveItem = onBagChange, onUpdateItem = onBagChange })
+    if bagEvent then
+        removeEvent(bagEvent)
+        bagEvent = nil
+    end
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     if refreshEvent then
         removeEvent(refreshEvent)
