@@ -1,8 +1,8 @@
 Module
   name: game_wiki
-  description: Mythos Wiki - every monster, item, NPC and spell of the server, and how the Mythos systems work
+  description: Mythos Wiki - every monster, item, NPC and spell of the server, and how the Mythos systems work and the questions players ask
   author: Mythos
   sandboxed: true
-  scripts: [ pages, npcinfo, wiki, monsters, items, npcs, spells, trama_data, systems ]
+  scripts: [ pages, reference, faq, npcinfo, wiki, search, monsters, items, npcs, spells, doubts, trama_data, systems ]
   @onLoad: init()
   @onUnload: terminate()

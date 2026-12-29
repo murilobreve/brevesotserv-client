@@ -986,22 +986,10 @@ end
 
 -- ---------------------------------------------------------------- search box
 
--- monsters whose name has the text, for the wiki's own search box
+-- the rows of the list for a text (search.lua)
 function WikiMonsters.search(text, limit)
     askList()
-    local found = {}
-    if not list or #text < 2 then
-        return found
-    end
-    for _, row in ipairs(list) do
-        if row.words:find(text, 1, true) then
-            table.insert(found, row.name)
-            if #found >= limit then
-                break
-            end
-        end
-    end
-    return found
+    return list and WikiSearch.names(list, text, limit) or {}
 end
 
 -- ---------------------------------------------------------------- module

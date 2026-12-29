@@ -76,6 +76,8 @@ local function displayName(row)
     return row.label ~= '' and row.label or row.n
 end
 
+WikiSpells.nameOf = displayName
+
 local function setIcon(widget, name)
     local info = SpellInfo and SpellInfo.Default and SpellInfo.Default[name]
     if info and tonumber(info.clientId) then
@@ -274,19 +276,7 @@ end
 
 function WikiSpells.search(text, limit)
     askList()
-    local found = {}
-    if not list or #text < 2 then
-        return found
-    end
-    for _, row in ipairs(list) do
-        if row.words:find(text, 1, true) then
-            table.insert(found, { displayName(row), 's:' .. row.n })
-            if #found >= limit then
-                break
-            end
-        end
-    end
-    return found
+    return list and WikiSearch.names(list, text, limit) or {}
 end
 
 -- ---------------------------------------------------------------- server
@@ -303,6 +293,7 @@ WIKI_HANDLERS.spells = function(data)
             for _, key in ipairs({ 'lv', 'ml', 'm', 'mp', 's', 'cd', 'g', 'gcd', 'r', 'p', 'rune', 'circle' }) do
                 row[key] = tonumber(row[key]) or 0
             end
+            row.title = WIKI_TEXT.plain(displayName(row))
             row.words = WIKI_TEXT.plain(displayName(row) .. ' ' .. row.n .. ' ' .. row.w)
             table.insert(list, row)
             byName[row.n:lower()] = row
