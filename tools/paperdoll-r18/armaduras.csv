@@ -1,0 +1,175 @@
+Nome;ID do item;Look;Fases
+terra mantle;811;3337;1
+glacier robe;824;3338;1
+lightning robe;825;3339;1
+magma coat;826;3340;8
+plate armor;3357;3341;1
+chain armor;3358;3342;1
+brass armor;3359;3343;1
+golden armor;3360;3344;1
+leather armor;3361;3345;1
+magic plate armor;3366;3346;1
+knight armor;3370;3347;1
+scale armor;3377;3348;1
+studded armor;3378;3349;1
+doublet;3379;3350;1
+noble armor;3380;3351;1
+crown armor;3381;3352;1
+dark armor;3383;3353;1
+dragon scale mail;3386;3354;1
+demon armor;3388;3355;1
+amazon armor;3394;3356;1
+dwarven armor;3397;3357;1
+elven mail;3399;3358;1
+native armor;3402;3359;1
+leopard armor;3404;3360;1
+jacket;3561;3361;1
+coat;3562;3362;1
+green tunic;3563;3363;1
+red tunic;3564;3364;1
+cape;3565;3365;1
+cape;9400;3365;1
+cape;9446;3365;1
+red robe;3566;3366;1
+blue robe;3567;3367;1
+simple dress;3568;3368;1
+simple dress;4836;3368;1
+white dress;3569;3369;1
+ball gown;3570;3370;1
+ranger's cloak;3571;3371;1
+pirate shirt;6095;3372;1
+mammoth fur cape;7463;3373;1
+magician's robe;7991;3374;1
+witchhunter's coat;7993;3375;1
+dark lord's cape;8037;3376;1
+robe of the ice queen;8038;3377;1
+dragon robe;8039;3378;1
+velvet mantle;8040;3379;1
+greenwood coat;8041;3380;1
+spirit cloak;8042;3381;1
+focus cape;8043;3382;1
+belted cape;8044;3383;1
+hibiscus dress;8045;3384;1
+summer dress;8046;3385;1
+tunic;8047;3386;1
+girl's dress;8048;3387;1
+lavos armor;8049;3388;1
+crystalline armor;8050;3389;1
+voltage armor;8051;3390;1
+swamplair armor;8052;3391;1
+fireborn giant armor;8053;3392;1
+earthborn titan armor;8054;3393;1
+windborn colossus armor;8055;3394;1
+oceanborn leviathan armor;8056;3395;1
+divine plate;8057;3396;1
+molten plate;8058;3397;1
+frozen plate;8059;3398;1
+master archer's armor;8060;3399;1
+skullcracker armor;8061;3400;1
+robe of the underworld;8062;3401;1
+paladin armor;8063;3402;1
+ethno coat;8064;3403;1
+yalahari armor;8862;3404;1
+flower dress;9015;3405;1
+heavy metal t-shirt;9379;3406;1
+zaoan armor;10384;3407;1
+spellweaver's robe;10438;3408;1
+zaoan robe;10439;3409;1
+elite draken mail;11651;3410;1
+royal draken mail;11686;3411;1
+royal scale robe;11687;3412;1
+old cape;11701;3413;1
+ornate chestplate;13993;3414;1
+ornate chestplate;28475;3414;1
+depth lorica;13994;3415;1
+calopteryx cape;14086;3416;1
+gill coat;16105;3417;1
+prismatic armor;16110;3418;1
+buckle;17829;3419;1
+leather harness;17846;3420;1
+albino plate;19358;3421;1
+goo shell;19372;3422;1
+furious frock;19391;3423;3
+glooth cape;21164;3424;1
+mooh'tah plate;21166;3425;1
+heat core;21167;3426;1
+fur armor;22085;3427;1
+fireheart cuirass;22518;3428;1
+fireheart hauberk;22519;3429;1
+fireheart platemail;22520;3430;1
+earthheart cuirass;22521;3431;1
+earthheart hauberk;22522;3432;1
+earthheart platemail;22523;3433;1
+thunderheart cuirass;22524;3434;1
+thunderheart hauberk;22525;3435;1
+thunderheart platemail;22526;3436;1
+frostheart cuirass;22527;3437;1
+frostheart hauberk;22528;3438;1
+frostheart platemail;22529;3439;1
+firesoul tabard;22530;3440;1
+earthsoul tabard;22531;3441;1
+thundersoul tabard;22532;3442;1
+frostsoul tabard;22533;3443;1
+firemind raiment;22534;3444;1
+earthmind raiment;22535;3445;1
+thundermind raiment;22536;3446;1
+frostmind raiment;22537;3447;1
+swan feather cloak;25779;3448;1
+gnome armor;27648;3449;1
+falcon plate;28719;3450;1
+living armor;29418;3451;1
+dream shroud;29423;3452;1
+bear skin;31578;3453;1
+embrace of nature;31579;3454;1
+toga mortis;31583;3455;1
+traditional shirt;32099;3456;1
+burial shroud;32585;3457;1
+ghost chestplate;32628;3458;1
+pair of old bracers;32705;3459;1
+soulshell;34094;3460;16
+soulmantle;34095;3461;15
+soulshroud;34096;3462;12
+lion plate;34157;3463;1
+eldritch cuirass;36663;3464;1
+green demon armor;37608;3465;1
+spiritthorn armor;39147;3466;5
+dawnfire sherwani;39164;3467;1
+midnight tunic;39165;3468;1
+broken iks cuirass;40533;3469;1
+mutated skin armor;40591;3470;1
+stoic iks cuirass;44619;3471;1
+stoic iks chestplate;44620;3472;1
+dauntless dragon scale armor;44621;3473;1
+unerring dragon scale armor;44622;3474;1
+arcane dragon robe;44623;3475;1
+mystical dragon robe;44624;3476;1
+soulgarb;50254;3477;13
+stoic iks robe;50255;3478;1
+plain monk robe;50257;3479;1
+monk robe;50258;3480;1
+zaoan monk robe;50259;3481;1
+death oyoroi;50260;3482;1
+merudri nanbando;50261;3483;1
+naga tanko;50262;3484;1
+merudri scale mail;50263;3485;1
+merudri battle mail;50264;3486;1
+robe of enlightenment;50268;3487;1
+ghazbaran oyoroi;50275;3488;1
+gnomish cuirass;50276;3489;1
+leaf robe;50277;3490;1
+magma robe;50278;3491;1
+energy robe;50279;3492;1
+ice robe;50280;3493;1
+norcferatu tuskplate;51262;3494;1
+norcferatu bloodhide;51263;3495;1
+norcferatu bonecloak;51264;3496;1
+spirit bind;51294;3497;1
+old scale armor;60060;4315;1
+old noble armor;60071;4316;1
+old coat;60132;4317;1
+old red robe;60142;4318;1
+old tibia item;24531;4375;1
+old tibia item;24636;4376;1
+old tibia item;24646;4377;1
+old tibia item;24695;4378;1
+old tibia item;24752;4379;1
