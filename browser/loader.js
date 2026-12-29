@@ -551,8 +551,9 @@
   }
 
   function runUrgent() {
-    urgent = urgent.filter(function (index) {
-      return blocks[index].wanted && !blocks[index].busy && !blocks[index].gone;
+    // (each once: the same block twice, at an end of the package, looked for a neighbour that does not exist)
+    urgent = urgent.filter(function (index, at) {
+      return blocks[index].wanted && !blocks[index].busy && !blocks[index].gone && urgent.indexOf(index) === at;
     });
     urgent.sort(function (a, b) {
       return a - b;

@@ -237,7 +237,21 @@ def temple_props():
     ] + [
         {'id': item, 'name': 'marble wall' if z > 4 else 'cathedral', 'ref': 42583, 'file': 'temple/cathedral-%d' % z, 'pattern': (17, 14), 'at': at, 'cells': 64}
         for z, item in ((7, 60562), (6, 60563), (5, 60574), (4, 60575), (3, 60576), (2, 60577), (1, 60578), (0, 60579))
+    ] + [   # the parapet of the upper floor: the official one of light stone, in the temple's grey (draw_shops.py)
+        {'id': 60585 + n, 'name': 'stone parapet', 'ref': 17469 + n, 'file': 'temple/parapet-%d' % (n + 1)} for n in range(10)
     ]
+
+
+def shop_props():
+    """Gersao's and Archery's shops on Ventera's square (draw_shops.py): 5 x 4 tiles, a 64x64 picture a tile. 60581 and 60583 are what is
+    up to 32 high, 60582 and 60584 what is over it, on the same tile, drawn 32 up and left. One `pattern` a shop, at its first tile"""
+    solid, over = {'unpass': True, 'unmove': True}, {'unmove': True}
+    shops = []
+    for n, (name, at) in enumerate((('gersao', (597, 1045)), ('archery', (610, 1045)))):
+        low = {'ref': 42583, 'pattern': (5, 4), 'at': at, 'cells': 64, 'light': (4, 206)}
+        shops += [{'id': 60581 + 2 * n, 'name': 'shop', 'file': 'shops/%s-low' % name, 'set': solid, **low},
+                  {'id': 60582 + 2 * n, 'name': 'shop', 'file': 'shops/%s-high' % name, 'set': over, 'drop': ['unpass', 'unsight'], 'shift': (32, 32), **{k: v for k, v in low.items() if k != 'light'}}]
+    return shops
 
 
 PROPS = [
@@ -270,7 +284,7 @@ PROPS = [
     # number (`height`: how high the champion stands), and the ring of chain that is the portal of the Linked Tasks. Drawn in the game's
     # angle by formula, then painted by an image model beside official sprites (the owner, 2026-12-24)
     {'id': 60470 + n, 'name': 'winner\'s pedestal', 'ref': 477, 'file': 'podium-%d' % (n + 1), 'height': height} for n, height in enumerate((22, 18, 15))
-] + pitch_props() + blackhole_props() + universe_props() + horizon_props() + workshop_props() + bomb_props() + temple_props()
+] + pitch_props() + blackhole_props() + universe_props() + horizon_props() + workshop_props() + bomb_props() + temple_props() + shop_props()
 
 
 def picture_of(prop):
@@ -322,6 +336,8 @@ def make_prop(A, prop, ref, sprite_ids):
         setattr(o.flags, flag, value)
     if 'height' in prop:
         o.flags.height.elevation = prop['height']
+    if 'shift' in prop:
+        o.flags.shift.x, o.flags.shift.y = prop['shift']
     if 'light' in prop:
         o.flags.light.brightness, o.flags.light.color = prop['light']
     if sprite_ids is None:  # the official item's own look
