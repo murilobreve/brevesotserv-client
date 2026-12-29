@@ -100,6 +100,22 @@ void TextureAtlas::removeTexture(uint32_t id, bool smooth) {
     m_texturesCached.erase(it);
 }
 
+void TextureAtlas::keep(const uint32_t textureId, std::unique_ptr<AtlasRegion> region) {
+    // The card gives the number of a deleted picture to a new one. If the old
+    // one is still here, emplace would refuse the new region and free it, with
+    // the picture already pointing to it: the next thing drawn with it read
+    // freed memory and the game closed. Neither is ever freed.
+    auto& kept = m_texturesCached[textureId];
+    if (kept) {
+        kept->enabled = false;
+        for (auto& group : m_filterGroups)
+            for (auto& layer : group.layers)
+                std::erase(layer.textures, kept.get());
+        m_oldRegions.emplace_back(std::move(kept));
+    }
+    kept = std::move(region);
+}
+
 bool TextureAtlas::canAdd(const TexturePtr& texture) const {
     const auto textureWidth = texture->getWidth();
     const auto textureHeight = texture->getHeight();
@@ -153,7 +169,7 @@ void TextureAtlas::addTexture(const TexturePtr& texture) {
             texture->m_atlas[m_type] = regionInfo.get();
 
             filterGroup.layers[regionInfo->layer].textures.emplace_back(regionInfo.get());
-            m_texturesCached.emplace(textureId, std::move(regionInfo));
+            keep(textureId, std::move(regionInfo));
             return;
         }
     }
@@ -187,7 +203,7 @@ void TextureAtlas::addTexture(const TexturePtr& texture) {
 
     texture->m_atlas[m_type] = regionInfo.get();
     filterGroup.layers[region.layer].textures.emplace_back(regionInfo.get());
-    m_texturesCached.emplace(textureId, std::move(regionInfo));
+    keep(textureId, std::move(regionInfo));
 }
 
 static std::unique_ptr<FrameBuffer> createLayerFrameBuffer(const Size& size, const bool smooth) {
