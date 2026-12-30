@@ -199,6 +199,12 @@ void UIWidget::addChild(const UIWidgetPtr& child)
         return;
     }
 
+    // out of its old parent first: leaving it clears the child's index, and done
+    // after the index was given here it stayed -1 (a read of null on the next
+    // moveChildToIndex: the Windows crash of 2026-12-29)
+    if (const auto oldParent = child->getParent(); oldParent && oldParent.get() != this)
+        oldParent->removeChild(child);
+
     const auto& oldLastChild = getLastChild();
 
     m_children.emplace_back(child);
@@ -250,6 +256,10 @@ void UIWidget::insertChild(int32_t index, const UIWidgetPtr& child)
         g_logger.traceWarning("attempt to insert a child again into a UIWidget");
         return;
     }
+
+    // (as in addChild)
+    if (const auto oldParent = child->getParent(); oldParent && oldParent.get() != this)
+        oldParent->removeChild(child);
 
     const int32_t childrenSize = m_children.size();
 
@@ -528,6 +538,7 @@ void UIWidget::raiseChild(const UIWidgetPtr& child)
         return;
     }
 
+    const int oldIndex = static_cast<int>(it - m_children.begin());
     m_children.erase(it);
     m_children.emplace_back(child);
 
@@ -538,7 +549,7 @@ void UIWidget::raiseChild(const UIWidgetPtr& child)
     }
 
     { // cache index
-        for (int i = child->m_childIndex - 1, s = m_children.size(); i < s; ++i)
+        for (int i = oldIndex, s = m_children.size(); i < s; ++i)
             m_children[i]->m_childIndex = i + 1;
     }
 
@@ -570,6 +581,7 @@ void UIWidget::moveChildToIndex(const UIWidgetPtr& child, const int index)
         g_logger.traceError("cannot find child");
         return;
     }
+    const int oldIndex = static_cast<int>(it - m_children.begin()) + 1;
     m_children.erase(it);
     m_children.insert(m_children.begin() + (index - 1), child);
 
@@ -580,13 +592,9 @@ void UIWidget::moveChildToIndex(const UIWidgetPtr& child, const int index)
     }
 
     { // cache index
-        auto start = child->m_childIndex;
-        auto end = index;
-        if (start >= index) {
-            start = index;
-            end = child->m_childIndex;
-        }
-
+        // (by where it was in the list, not by the index it remembers)
+        const int start = std::min<int>(oldIndex, index);
+        const int end = std::max<int>(oldIndex, index);
         for (int i = start - 1; i < end; ++i)
             m_children[i]->m_childIndex = i + 1;
     }
