@@ -30,7 +30,7 @@ StoreWindow
     !text: tr('Recipient:')
     anchors.top: descriptionText.bottom
     anchors.left: parent.left
-    size: 90 12
+    size: 57 12
     margin: 7
     margin-top: 12
 
@@ -47,7 +47,7 @@ StoreWindow
 
   Label
     id: transferableAmount
-    !text: tr('You can gift:')
+    !text: tr('Mythos Coins:')
     anchors.top: recipient.bottom
     anchors.left: parent.left
     size: 155 12
@@ -104,18 +104,6 @@ StoreWindow
     pixels-scroll: true
     margin-left: 10
     margin-right: 10
-
-  Label
-    id: bound
-    visible: false
-    anchors.top: amountBar.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin: 10
-    margin-top: 8
-    height: 28
-    text-wrap: true
-    color: #909090
 
   HorizontalSeparator
     anchors.left: parent.left
