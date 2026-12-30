@@ -106,14 +106,15 @@ void SpriteAppearances::init()
             // and the pictures nobody used in the last minute (25 otherwise)
             GarbageCollection::texture(60 * 1000);
         }
-        // nearly full for half a minute: the player hears it once, while there
-        // is time to stop somewhere safe (crashreport.lua). At the end of it
-        // the game stops (2026-12-29, after eight hours open)
+        // nearly full for half a minute: the player hears it, and again every
+        // five minutes, while there is time to stop somewhere safe
+        // (crashreport.lua). At the end of it the game stops (2026-12-29,
+        // after eight hours open)
         static int fullChecks = 0;
         fullChecks = used > heap / 100 * 92 ? fullChecks + 1 : 0;
         if (fullChecks == 2)
             g_lua.collectGarbage();
-        else if (fullChecks == 3)
+        else if (fullChecks % 30 == 3)
             g_lua.callGlobalField("g_app", "onMemoryFull");
         // once a minute, or at once when it jumped by 64 MB since the last line
         static int checks = 0;
