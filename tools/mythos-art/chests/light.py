@@ -10,12 +10,10 @@ EDGE = {'simple': ((.62, .60, .52), (1.0, .98, .90)), 'wood': ((1.0, .46, .13), 
         # the week's task ranking
         'champion': ((1.0, .47, .04), (1.0, .77, .27)),
         # the events, football and the Bomb Arena
-        'eventbox': ((.20, .80, .12), (.80, 1.0, .55)),
-        # the Baú do Buraco Negro (blackhole.py): the light of the hole's disc
-        'blackhole': ((1.0, .40, .05), (1.0, .82, .46))}
-GAIN = {'simple': .40, 'wood': .55, 'silver': .80, 'gold': 1.0, 'wand': .95, 'weapon': 1.0, 'distance': .75, 'armor': .85, 'helmet': .55, 'legs': .75, 'boots': .80, 'shield': .95, 'mount': .95, 'utility': .75, 'champion': 1.0, 'eventbox': .85, 'blackhole': 1.0}
+        'eventbox': ((.20, .80, .12), (.80, 1.0, .55))}
+GAIN = {'simple': .40, 'wood': .55, 'silver': .80, 'gold': 1.0, 'wand': .95, 'weapon': 1.0, 'distance': .75, 'armor': .85, 'helmet': .55, 'legs': .75, 'boots': .80, 'shield': .95, 'mount': .95, 'utility': .75, 'champion': 1.0, 'eventbox': .85}
 # (these have no card in the Mythos window: only the opening over the head and the icons)
-DROPPED = ('wand', 'weapon', 'distance', 'armor', 'helmet', 'legs', 'boots', 'shield', 'mount', 'utility', 'champion', 'eventbox', 'blackhole')
+DROPPED = ('wand', 'weapon', 'distance', 'armor', 'helmet', 'legs', 'boots', 'shield', 'mount', 'utility', 'champion', 'eventbox')
 
 
 def poly(points, w, h, ss):

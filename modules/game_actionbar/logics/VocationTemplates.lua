@@ -77,7 +77,7 @@ VocationHotkeyTemplates = {
         { 'exura mas nia' },
         { 'utito virtu' },
         { 'utura tio' },
-        { 'exori med pug' },
+        { 'exori infir pug' },
         { 'exori pug' },
         { 'exori mas pug' },
         { 'exori gran mas pug' },
