@@ -32,7 +32,9 @@ public:
     // frames that already exist (LatePicture)
     AnimatedTexture(const Size& size, std::vector<TexturePtr>&& frames, std::vector<uint16_t>&& framesDelay, uint16_t numPlays);
 #endif
-    ~AnimatedTexture() override = default;
+    // the number is the one of the frame it shows, and the frame gives it back:
+    // given back twice, it could be another picture's by then
+    ~AnimatedTexture() override { m_id = 0; }
 
     TexturePtr get(uint32_t& frame, Timer& timer);
     TexturePtr getCurrentFrame();

@@ -223,7 +223,7 @@ WIKI_PAGES.questlist = {
             { 'Justice Seeker Quest', '385', 'Baú no fim', 'Escolha 1: justice seeker, ghazbaran oyoroi (monk), wooden spellbook (magos), warsinger bow (paladin)' },
             { 'Yalahar Quest', '395', 'Missões de Palimuth e Yalaharian', 'Yalaharian outfit e escolha 1: yalahari mask, yalahari armor, yalahari leg piece, yalahari footwraps (monk)' },
             { 'Helmet of the Ancients (HOTA)', '405', 'Baú no fim', 'helmet of the ancients, small enchanted ruby e montarias' },
-            { 'Draken Quest', '415', 'Baú no fim', 'Escolha 1: royal draken mail, royal scale robe, elite draken helmet, merudri scale mail (monk)' },
+            { 'Draken Quest', '415', 'Baú no fim', 'Escolha 1: royal draken mail, royal scale robe, elite draken helmet, merudri scale mail' },
             { 'Red Tunic Quest', '415', 'Baú no fim', 'red tunic e warsinger bow' },
             { 'Warzone', '470', 'Portal Warzone, no buraco Quests; passe pelas três warzones para abrir a sala do prêmio', 'Escolha 1: ornate chestplate, ornate legs, ornate shield' },
             { 'Annihilation Quest', '475', '4 pessoas, level 100, alavanca', 'Escolha 1: demon armor, magic sword, stonecutter axe, thunder hammer' },

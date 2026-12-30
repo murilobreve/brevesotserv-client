@@ -680,6 +680,20 @@ BrowserPackage::Read BrowserPackage::tryRead(const std::string_view path, std::s
     return Read::Ok;
 }
 
+size_t BrowserPackage::heldBytes()
+{
+    std::scoped_lock lock(m_blocksMutex);
+    size_t bytes = 0;
+    for (uint32_t i = 0; i < m_blockCount; ++i) {
+        const auto& block = m_blocks[i];
+        if (block.packed)
+            bytes += block.packedSize;
+        if (block.raw && block.raw != block.packed)
+            bytes += block.rawSize;
+    }
+    return bytes;
+}
+
 void BrowserPackage::freeUnused()
 {
     const auto now = stdext::millis();

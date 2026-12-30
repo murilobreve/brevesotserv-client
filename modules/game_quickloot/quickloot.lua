@@ -595,6 +595,24 @@ function QuickLoot.Define()
         end
     end
 
+    ---The line of a right-click menu (map, bags, stash, bestiary): what it says
+    ---is about what Auto Loot takes, whichever list the filter shows. Reading
+    ---the list itself turned it around on Skipped Loot, the one everybody
+    ---starts with: "Add" left the item behind (report 222, 2026-12-29).
+    function QuickLoot.addMenuOption(menu, itemId)
+        -- (what the server always gives: there is nothing to choose)
+        if QuickLoot.priceRuleActive() and table.contains(QuickLoot.alwaysTake or {}, itemId) then
+            return
+        end
+        local wanted = QuickLoot.isWanted(itemId)
+        menu:addOption(wanted and tr('Remove from loot list') or tr('Add to loot list'), function()
+            QuickLoot.setWanted(itemId, not wanted)
+            if quickLootController.ui and quickLootController.ui:isVisible() then
+                QuickLoot.loadFilterItems()
+            end
+        end)
+    end
+
     ---What the player reads for the server's "You looted none of the dropped
     ---items.": the rule that left them, not a fault of his backpack.
     function QuickLoot.explain(text)

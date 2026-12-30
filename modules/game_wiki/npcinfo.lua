@@ -68,7 +68,7 @@ WIKI_NPC_INFO = {
     ['Swan'] = { role = 'Montaria Crab em troca de itens (diga mount).' },
     ['Szuszkin'] = { role = 'Tasks: as Linked Tasks, a task livre e a Loja de Hunt Points.', page = 'hunttasks' },
     ['Takaru'] = { role = 'Ajuda com a montaria Mandrake (diga mandrake).' },
-    ['Talaru'] = { role = 'Montarias Mandrake, Mutated Rat e Stampor em troca de itens.' },
+    ['Talaru'] = { role = 'Montarias Mandrake, Gorongra e Stampor em troca de itens.' },
     ['Thandruil'] = { role = 'Missão para ganhar a permissão de pegar o Winged Helmet.' },
     ['Trutth'] = { role = 'Trox Quest: 4ª missão.', quest = 'trox' },
     ['Varkhal'] = { role = 'Addons em troca de itens (diga addons ou help).' },

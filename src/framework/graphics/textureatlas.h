@@ -109,6 +109,9 @@ public:
     auto getType() const { return m_type; }
 
 private:
+    // the region of a picture, by the number the graphics card gave it
+    void keep(uint32_t textureId, std::unique_ptr<AtlasRegion> region);
+
     struct Layer
     {
         std::unique_ptr<FrameBuffer> framebuffer;
@@ -184,6 +187,8 @@ private:
     };
     std::vector<OldLayer> m_oldLayers;
 
+    // regions no picture is put in again, but something may still read: those a
+    // number that was used twice pushed out (keep), and
     // the regions of before startAgain: a widget that was not drawn since then
     // knows its picture moved by the address of the region, so none may be used
     // again for another

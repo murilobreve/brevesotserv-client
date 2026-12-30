@@ -11,6 +11,7 @@ local SPELL_RULES, POTION_RULES, FRIEND_RULES = 6, 5, 4
 local FRIEND_PARTY, FRIEND_ANYONE = HealData.FRIEND_PARTY, HealData.FRIEND_ANYONE
 local PAGES = { 'healing', 'potions', 'friends', 'support', 'caster', 'loot' }
 local CASTER_SPELLS, CASTER_RUNES, CASTER_COUNT, CASTER_PRESETS = 8, 4, 10, 5
+local CASTER_MOST = 5 -- the last "up to N" of the monsters
 local CASTER_UTILITY = 6
 -- which monster the auto attack takes (engine.lua, autoAttack)
 local CASTER_PICKS = { 'near', 'weak', 'strong' }
@@ -273,6 +274,12 @@ local function sanitize(config, vocation)
             end
         end
     end
+    local function clampMost(rule)
+        if rule.most ~= nil then
+            clamp(rule, 'most', 1, CASTER_MOST, 1)
+            rule.count = 1
+        end
+    end
     local attack, utility = HealData.attackSpells(vocation), HealData.utilitySpells(vocation)
     for _, preset in ipairs(config.caster.presets) do
         for _, rule in ipairs(preset.spells) do
@@ -280,11 +287,13 @@ local function sanitize(config, vocation)
             clamp(rule, 'below', 0, 99, 10)
             clamp(rule, 'hp', 0, 99, 0)
             clamp(rule, 'count', 1, CASTER_COUNT, 1)
+            clampMost(rule)
         end
         for _, rule in ipairs(preset.runes) do
             check(rule, 'item', HealData.runes)
             clamp(rule, 'hp', 0, 99, 0)
             clamp(rule, 'count', 1, CASTER_COUNT, 1)
+            clampMost(rule)
         end
         for _, rule in ipairs(preset.utility) do
             check(rule, 'spell', utility)
@@ -916,6 +925,7 @@ local function bindOrder(widget, rules, index, used, blank, refill)
         for key, value in pairs(blank) do
             rule[key] = value
         end
+        rule.most = nil
         save()
         refill()
     end
@@ -1115,19 +1125,28 @@ local function bindPercent(edit, rule, field, low, high, tooltip)
     end
 end
 
--- how many monsters a rule waits for: "1+" ... "10+"
+-- how many monsters a rule waits for: "1+" ... "10+", and for the caster's
+-- attacks also "only 1", "up to 2" ... (`rule.most`): the strong spell of a
+-- single target goes with one monster, the area ones with more
 local function bindCount(combo, rule, from, tooltip)
     combo.onOptionChange = nil
     combo:clearOptions()
     for count = from or 1, CASTER_COUNT do
         combo:addOption(count .. '+', count)
     end
-    combo:setCurrentOptionByData(tonumber(rule.count) or 1, true)
+    if not from then
+        combo:addOption(tr('only 1'), -1)
+        for most = 2, CASTER_MOST do
+            combo:addOption(tr('up to %d', most), -most)
+        end
+    end
+    combo:setCurrentOptionByData(rule.most and -rule.most or tonumber(rule.count) or 1, true)
     combo.onOptionChange = function(_, _, data)
-        rule.count = data
+        rule.count = math.max(data, from or 1)
+        rule.most = data < 0 and -data or nil
         save()
     end
-    combo:setTooltip(tooltip or tr('Monsters it waits for: within 3 sqm of you for a spell cast on yourself, within 2 sqm of the target for a spell with a range or a rune, the ones the wave hits for a wave or a beam.'))
+    combo:setTooltip(tooltip or tr('Monsters it waits for: within 3 sqm of you for a spell cast on yourself, within 2 sqm of the target for a spell with a range or a rune, the ones the wave hits for a wave or a beam. only 1: not with more than one around.'))
 end
 
 local function addCasterSpell(list, rules, index, used, spells)
