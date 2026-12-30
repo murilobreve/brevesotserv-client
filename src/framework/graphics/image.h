@@ -24,6 +24,25 @@
 
 #include "declarations.h"
 
+#include <atomic>
+
+/// How much memory the pictures hold in all, for the memory line of the log.
+class ImageBytes
+{
+public:
+    ImageBytes() = default;
+    ImageBytes(const ImageBytes& other) { set(other.m_bytes); }
+    ImageBytes& operator=(const ImageBytes& other) { set(other.m_bytes); return *this; }
+    ~ImageBytes() { s_total -= m_bytes; }
+
+    void set(const int64_t bytes) { s_total += bytes - m_bytes; m_bytes = bytes; }
+    static int64_t total() { return s_total; }
+
+private:
+    int64_t m_bytes{ 0 };
+    static inline std::atomic<int64_t> s_total{ 0 };
+};
+
 class Image
 {
 public:
@@ -45,6 +64,7 @@ public:
             return;
 
         m_pixels.resize((m_size = size).area() * static_cast<size_t>(m_bpp), 0);
+        m_bytes.set(m_pixels.capacity());
     }
     bool nextMipmap();
 
@@ -75,6 +95,7 @@ public:
 
 private:
     std::vector<uint8_t > m_pixels;
+    ImageBytes m_bytes;
     Size m_size;
 
     int m_bpp;

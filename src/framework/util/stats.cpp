@@ -166,6 +166,13 @@ void Stats::removeWidget(UIWidget* widget)
     widgets.erase(widget);
 }
 
+std::string Stats::getAlive() const
+{
+    return std::to_string(createdWidgets - destroyedWidgets) + " widgets, "
+        + std::to_string(createdTextures - destroyedTextures) + " textures, "
+        + std::to_string(createdThings - destroyedThings) + " things";
+}
+
 struct WidgetTreeNode
 {
     UIWidgetPtr widget;

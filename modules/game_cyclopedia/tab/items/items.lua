@@ -915,19 +915,14 @@ function Cyclopedia.internalCreateItem(data)
         end
         widget:setBackgroundColor("#585858")
        
-        if modules.game_quickloot.QuickLoot.data.filter == 2 then
-            UI.InfoBase.quickLootCheck:setText(tr("Loot when Quick Looting"))
-        else
-            UI.InfoBase.quickLootCheck:setText(tr('Skip when Quick Looting'))
-        end
+        -- ticked: Auto Loot takes it, whichever list its window shows
+        local quickLoot = modules.game_quickloot.QuickLoot
+        UI.InfoBase.quickLootCheck:setText(tr("Loot when Quick Looting"))
+        UI.InfoBase.quickLootCheck.onCheckChange = nil
+        UI.InfoBase.quickLootCheck:setChecked(quickLoot.isWanted(data:getId()))
         UI.InfoBase.quickLootCheck.onCheckChange = function(self, checked)
-            if checked then
-                modules.game_quickloot.QuickLoot.addLootList(data:getId(), modules.game_quickloot.QuickLoot.data.filter)
-            else
-                modules.game_quickloot.QuickLoot.removeLootList(data:getId(), modules.game_quickloot.QuickLoot.data.filter)
-            end
+            quickLoot.setWanted(data:getId(), checked)
         end
-        UI.InfoBase.quickLootCheck:setChecked(modules.game_quickloot.QuickLoot.lootExists(data:getId(), modules.game_quickloot.QuickLoot.data.filter))
 
         -- Setup drop tracker if available
         if UI.InfoBase.TrackCheck then

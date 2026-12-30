@@ -8,9 +8,11 @@ local messageBox = nil
 
 local oldProtocol = false
 local a0xF2 = true
--- Mythos has one currency (Mythos Coins): the server keeps every coin in
--- the transferable balance, so the store shows and spends a single number
+-- Mythos has one currency (Mythos Coins), kept in two balances by the server:
+-- the store shows and spends the sum of both, but the coins won by playing
+-- stay on the account: only `giftableCoins` of them can be given away
 local brevesCoins = 0
+local giftableCoins = 0
 
 local offerDescriptions = {}
 local reasonCategory = {}
@@ -350,6 +352,7 @@ local function fixServerNoSend0xF2()
         local coinBalance = player:getResourceBalance(ResourceTypes.COIN_NORMAL) or 0
         local transferBalance = player:getResourceBalance(ResourceTypes.COIN_TRANSFERRABLE) or 0
         local balance = math.max(coinBalance, transferBalance)
+        giftableCoins = transferBalance
         if balance ~= brevesCoins then
             setBrevesCoins(balance)
             local packet2 = GameStore.SendingPackets.S_CoinBalanceUpdating
@@ -570,6 +573,15 @@ function controllerShop:onInit()
     end
 
     controllerShop.ui.transferPoints.onClick = transferPoints
+    -- Enter did nothing: only the X of the box searched, and nobody clicks an X
+    -- for that (report 225, 2026-12-29)
+    controllerShop.ui.SearchEdit.onKeyPress = function(_, keyCode)
+        if keyCode == KeyEnter then
+            search()
+            return true
+        end
+        return false
+    end
     controllerShop.ui.panelItem.listProduct.onChildFocusChange = chooseOffert
     controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos.onChildFocusChange = chooseHome
     -- /*=============================================
@@ -617,8 +629,8 @@ end
 
 function onParseStoreGetCoin(getTibiaCoins, getTransferableCoins)
     a0xF2 = false
-    -- the store script sends (total, transferable), the engine (normal, transferable);
-    -- the server merges normal coins into transferable, so the larger one is the balance
+    -- the store script sends (total, transferable): the larger one is the balance
+    giftableCoins = getTransferableCoins or 0
     setBrevesCoins(math.max(getTibiaCoins or 0, getTransferableCoins or 0))
 end
 
@@ -633,7 +645,8 @@ function onParseStoreGetPurchaseStatus(purchaseStatus)
     destroyWindow({processingWindow, messageBox})
     controllerShop.ui:hide()
     messageBox = g_ui.createWidget('confirmarSHOP', g_ui.getRootWidget())
-    messageBox.Box:setText(purchaseStatus)
+    local amount, name = tostring(purchaseStatus):match('^You have transfered (%d+) coins to (.+) successfully$')
+    messageBox.Box:setText(amount and tr('You gave %s Mythos Coins to %s.', amount, name) or purchaseStatus)
     messageBox.buttonAnimation.animation:setImageClip("0 0 108 108")
     messageBox.buttonAnimation.onClick = function(widget)
         messageBox.buttonAnimation:disable()
@@ -986,6 +999,12 @@ end
 
 function onParseStoreError(errorMessage)
     destroyWindow(processingWindow)
+    local searched = tostring(errorMessage):match('^No results found for "(.*)"%.$')
+    if searched then
+        errorMessage = tr('Nothing in the Store with "%s".', searched)
+    elseif not tostring(errorMessage):find('%', 1, true) then
+        errorMessage = tr(errorMessage)
+    end
     displayErrorBox(controllerShop.ui:getText(), errorMessage)
 end
 
@@ -1340,16 +1359,17 @@ function transferPoints()
     transferPointsWindow = g_ui.displayUI('style/transferpoints')
     transferPointsWindow:show()
 
-    local playerBalance = player:getResourceBalance(ResourceTypes.COIN_TRANSFERRABLE)
     fixServerNoSend0xF2()
-
-    local normalCoins, transferableCoins = getCoinsBalance()
-
-    if playerBalance == 0 then
-        playerBalance = transferableCoins -- temp fix canary 1340
-    end
+    local playerBalance = giftableCoins
+    local bound = brevesCoins - giftableCoins
 
     transferPointsWindow.giftable:setText(comma_value(playerBalance))
+    if bound > 0 then
+        transferPointsWindow.bound:setText(tr('The other %s were won by playing and stay on your account.', comma_value(bound)))
+        transferPointsWindow.bound:setVisible(true)
+        transferPointsWindow:setHeight(transferPointsWindow:getHeight() + 34)
+    end
+    transferPointsWindow.buttonOk:setEnabled(playerBalance >= 25)
 
     local initialValue, minimumValue = 0, 0
     if playerBalance >= 25 then
@@ -1418,4 +1438,14 @@ function search()
         close(controllerShop.ui.openedCategory)
     end
     g_game.sendRequestStoreSearch(controllerShop.ui.SearchEdit:getText(), 0, 1)
+end
+
+-- the X of the box: the text goes, and the Home page comes back if there was one
+function clearSearch()
+    local edit = controllerShop.ui.SearchEdit
+    if edit:getText() ~= '' then
+        edit:setText('')
+        search()
+    end
+    edit:focus()
 end

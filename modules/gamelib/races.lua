@@ -42,8 +42,36 @@ MYTHOS_ENGINE_RACES = MYTHOS_ENGINE_RACES or { data = g_things.getRaceData, byNa
 local engineRaceData = MYTHOS_ENGINE_RACES.data
 local engineRacesByName = MYTHOS_ENGINE_RACES.byName
 
+-- creatures that carry another name on this server than in the client's files:
+-- the Prey, the Bounty Tasks and the Cyclopedia called our Asura "midnight
+-- asura", and nobody found it by its name (report 213, 2026-12-29)
+local OUR_NAMES = {
+    [17] = 'beholder',
+    [108] = 'elder beholder',
+    [213] = 'purple butterfly',
+    [227] = 'blue butterfly',
+    [228] = 'red butterfly',
+    [752] = 'brown horse',
+    [776] = 'nomad blue',
+    [777] = 'nomad female',
+    [884] = 'larva golem',
+    [898] = 'vulkongra',
+    [925] = 'lost busher',
+    [1118] = 'elder lion',
+    [1135] = 'asura',
+    [1946] = "monk's apparition",
+}
+
+local function ourName(race)
+    local name = race and OUR_NAMES[race.raceId]
+    if name then
+        race.name = name
+    end
+    return race
+end
+
 g_things.getRaceData = function(raceId)
-    local race = engineRaceData(raceId)
+    local race = ourName(engineRaceData(raceId))
     if (not race or (race.raceId or 0) == 0) and customRaces[tonumber(raceId)] then
         return customRaces[tonumber(raceId)]
     end
@@ -52,8 +80,22 @@ end
 
 g_things.getRacesByName = function(text)
     local list = engineRacesByName(text) or {}
+    local wanted, there = tostring(text):lower(), {}
+    for _, race in ipairs(list) do
+        ourName(race)
+        there[race.raceId] = true
+    end
+    -- (found by the client's own name too: the engine's list has it already)
+    for id, name in pairs(OUR_NAMES) do
+        if not there[id] and name:find(wanted, 1, true) then
+            local race = ourName(engineRaceData(id))
+            if race and (race.raceId or 0) ~= 0 then
+                table.insert(list, race)
+            end
+        end
+    end
     for _, race in pairs(customRaces) do
-        if race.name:find(tostring(text):lower(), 1, true) then
+        if race.name:find(wanted, 1, true) then
             table.insert(list, race)
         end
     end
