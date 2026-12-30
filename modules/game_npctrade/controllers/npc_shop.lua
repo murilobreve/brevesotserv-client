@@ -1004,11 +1004,18 @@ function openSellAll()
     if #list == 0 then
         return
     end
-    -- the valuable ones he never said yes to come first, unticked
+    -- the valuable ones he never decided about come first, unticked; then what
+    -- goes, and what stays at the end (report 219, 2026-12-29)
+    local function place(entry)
+        if goes(entry) then
+            return 2
+        end
+        return readMemory().kept[entry.id] and 3 or 1
+    end
     table.sort(list, function(a, b)
-        local askA, askB = valuable(a) and not goes(a), valuable(b) and not goes(b)
-        if askA ~= askB then
-            return askA
+        local placeA, placeB = place(a), place(b)
+        if placeA ~= placeB then
+            return placeA < placeB
         end
         return byWorth(a, b)
     end)
@@ -1063,10 +1070,9 @@ function sellTicked()
     for _, row in ipairs(sellWindow.list:getChildren()) do
         local entry = row.entry
         local ticked = sellWindow.ticks[entry]
-        -- (a valuable one ticked here goes this once; the next time it asks again)
-        if ticked ~= goes(entry) and not (ticked and valuable(entry)) then
-            setGoes(entry, ticked)
-        end
+        -- his last choice is the next one's start, the valuable ones too
+        -- (report 230, 2026-12-29: he ticked them one by one every time)
+        setGoes(entry, ticked == true)
         if not ticked then
             everything = false
         elseif (quantity[entry] or 0) > 0 then

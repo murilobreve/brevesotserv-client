@@ -992,11 +992,14 @@ local function fillOdds(entry)
     if not box:isVisible() then
         return
     end
-    local counts = {}
-    for i, pct in ipairs(entry.counts or {}) do
+    -- (a kept bonus holds the number: these chances would be a promise the
+    -- roll does not keep)
+    local counts, sealed = {}, sameKey(entry.bonuses, seals[entry.slotId])
+    for i, pct in ipairs(not sealed and entry.counts or {}) do
         table.insert(counts, tr(i == 1 and '1 bonus %s%%' or '%d bonuses %s%%', i == 1 and number(pct) or i, number(pct)))
     end
-    box.counts:setText(#counts > 0 and table.concat(counts, ',  ') or tr('1 bonus'))
+    box.counts:setText(sealed and tr('Keeping a bonus: the item stays with %d bonuses', #entry.bonuses)
+        or #counts > 0 and table.concat(counts, ',  ') or tr('1 bonus'))
     local list = {}
     for _, bonus in ipairs(entry.pool or {}) do
         table.insert(list, bonus)
@@ -1038,7 +1041,8 @@ local function fillRoll(entry)
     local sealed = sameKey(entry.bonuses, seals[entry.slotId])
     local cost = tonumber(entry.rerollCost) or 0
     local fewer = cost > 0 and fewerChance(entry, seals[entry.slotId])
-    rp.risk:setText(fewer and tr('A roll can leave fewer than %d bonuses: %d%% chance', #entry.bonuses, fewer) or '')
+    rp.risk:setText(sealed and cost > 0 and tr('Keeping a bonus: the item stays with %d bonuses', #entry.bonuses)
+        or fewer and tr('A roll can leave fewer than %d bonuses: %d%% chance', #entry.bonuses, fewer) or '')
     local lockGold = sealed and (tonumber(entry.lockCost) or 0) or 0
     local short, poor = rarityXp < cost, gold < lockGold
     local scrap = tonumber(entry.dismantleXp) or 0
