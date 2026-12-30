@@ -28,7 +28,6 @@
 #include "client/creature.h"
 #include "framework/core/eventdispatcher.h"
 #include "framework/core/graphicalapplication.h"
-#include "framework/platform/win32videoloss.h"
 
 uint32_t ShaderProgram::m_currentProgram = 0;
 
@@ -77,13 +76,6 @@ ShaderProgram::ShaderProgram()
         return;
 #endif
     m_programId = glCreateProgram();
-#ifdef WIN32
-    // it worked when the game opened: later on, the card is gone
-    if (!m_programId && g_app.isRunning()) {
-        VideoLoss::happened("shader program");
-        return;
-    }
-#endif
     if (!m_programId)
         g_logger.fatal("Unable to create GL shader program");
 }

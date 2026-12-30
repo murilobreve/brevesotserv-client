@@ -213,7 +213,7 @@ WIKI_PAGES.questlist = {
             { 'Dragon Lords Quest', '265', 'Só a caçada, sem baú', 'Loot dos Dragon Lords' },
             { 'Gnome Quest', '265', 'O cristal da entrada tira 8.000 de vida no primeiro uso e deixa passar no segundo', '1 arma (ornate mace, shiny blade, crystalline axe, crystal crossbow, wand of everblazing ou glacial rod) e 1 peça gnome' },
             { 'Demon Oak', '275', 'Fale com o Oldrak e corte a árvore', 'Escolha 1: demon legs, rainbow shield, thorn spitter, spellbook of ancient arcana' },
-            { 'Draken Quest', '275', 'Baú no fim', 'Escolha 1: royal draken mail, royal scale robe, elite draken helmet, merudri scale mail' },
+            { 'Draken Quest', '275', 'Baú no fim', 'Escolha 1: royal draken mail, royal scale robe, elite draken helmet' },
             { 'Elven Armor Quest', '275', 'Baú no fim', 'elven mail, blessed steak e montarias' },
             { 'Zona Proibida', '275', 'Baú no fim', 'Escolha 1: visage of the end days, deepling fork, resizer, summerblade, winterblade, bow of cataclysm, tagralt blade. Dá montarias' },
             { 'Charadas Quest', '285', 'Level 180, 5 demon dust para o Walter e enigmas nos portais', 'jester staff' },

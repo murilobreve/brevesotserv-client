@@ -465,12 +465,6 @@ local function distance(a, b)
     return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y))
 end
 
--- the monsters a rule waits for: `count` or more, and no more than `most`
--- (none: no end), for the strong spells of a single target
-local function countFits(rule, count)
-    return count >= (tonumber(rule.count) or 1) and count <= (tonumber(rule.most) or math.huge)
-end
-
 local function castRunes(player, preset, target, here, there, t)
     if runeUntil > t or (groupUntil[ATTACK_GROUP] or 0) > t or distance(here, there) > RUNE_RANGE then
         return false
@@ -482,7 +476,7 @@ local function castRunes(player, preset, target, here, there, t)
         if rune and targetHp >= (tonumber(rule.hp) or 0) and player:getLevel() >= rune.level
             and itemCount(player, rune.id) > 0 then
             around = around or monstersAround(there, AROUND_TARGET)
-            if countFits(rule, around) then
+            if around >= (tonumber(rule.count) or 1) then
                 g_game.useInventoryItemWith(rune.id, target)
                 runeUntil = t + RUNE_WAIT
                 groupUntil[ATTACK_GROUP] = math.max(groupUntil[ATTACK_GROUP] or 0, t + RUNE_WAIT)
@@ -633,6 +627,7 @@ local function castSpells(player, preset, target, here, there, mp, t)
     local targetHp = target:getHealthPercent()
     for _, rule in ipairs(preset.spells) do
         local spell = rule.on and HealData.spell(rule.spell)
+        local need = tonumber(rule.count) or 1
         -- `hp`: not on a monster that is almost dead (a long cooldown or a
         -- costly spell kept for the next one)
         if spell and mp >= (tonumber(rule.below) or 0) and targetHp >= (tonumber(rule.hp) or 0)
@@ -641,7 +636,7 @@ local function castSpells(player, preset, target, here, there, mp, t)
             local wave = not aim and HealData.directional(spell)
             if aim then
                 aroundTarget = aroundTarget or monstersAround(there, AROUND_TARGET)
-                if countFits(rule, aroundTarget) and distance(here, there) <= (spell.range or 1)
+                if aroundTarget >= need and distance(here, there) <= (spell.range or 1)
                     and (aimedUntil[spell.id] or 0) <= t
                     and castAimed(spell, aim, target, here, there, t) then
                     return true
@@ -649,7 +644,7 @@ local function castSpells(player, preset, target, here, there, mp, t)
             elseif wave then
                 -- a wave, a beam, a sweep: turned to the target first
                 local dir, count = waveFacing(wave, player, target, here, there)
-                if dir and countFits(rule, count) then
+                if dir and count >= need then
                     if player:getDirection() ~= dir then
                         g_game.turn(dir)
                     end
@@ -666,7 +661,7 @@ local function castSpells(player, preset, target, here, there, mp, t)
                     aroundSelf = aroundSelf or monstersAround(here, AROUND_SELF)
                     count = aroundSelf
                 end
-                if countFits(rule, count) and (not ranged or distance(here, there) <= spell.range) then
+                if count >= need and (not ranged or distance(here, there) <= spell.range) then
                     cast(spell, t)
                     return true
                 end
@@ -712,18 +707,12 @@ local function pickAttack(player, cfg, hp, mp, t)
     end
     -- A rune is ready again as soon as the attack turn is (2 s both): asked
     -- first every time it took them all, and with enough spells it never went.
-    -- So the player picks (caster.order): 'runes', a rune every time one fits;
-    -- 'turns', a rune, a spell, a rune; 'spells', a rune only after
-    -- SPELLS_IN_ROW of them. Whatever goes first, the other fills its place
+    -- They take turns: runes first is a rune, a spell, a rune; spells first
+    -- gives a rune the turn after SPELLS_IN_ROW of them
     if t - turnAt > TURN_FORGOTTEN then
         runeLast, spellRow = false, 0
     end
-    local runeTurn = spellRow >= SPELLS_IN_ROW
-    if caster.order == 'runes' then
-        runeTurn = true
-    elseif caster.order == 'turns' then
-        runeTurn = not runeLast
-    end
+    local runeTurn = caster.runesFirst and not runeLast or not caster.runesFirst and spellRow >= SPELLS_IN_ROW
     local rune = runeTurn and castRunes(player, preset, target, here, there, t)
     local spell = not rune and castSpells(player, preset, target, here, there, mp, t)
     rune = rune or not spell and not runeTurn and castRunes(player, preset, target, here, there, t)

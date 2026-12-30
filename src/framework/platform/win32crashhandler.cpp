@@ -32,7 +32,6 @@
 #include <framework/core/graphicalapplication.h>
 #include <framework/core/resourcemanager.h>
 #include <framework/graphics/graphics.h>
-#include <framework/platform/win32videoloss.h>
 
 #ifdef _MSC_VER
 #pragma warning (push)
@@ -420,13 +419,6 @@ LONG CALLBACK ExceptionHandler(const LPEXCEPTION_POINTERS e)
     // a second crash while reporting the first one: let Windows end it
     if (crashing.exchange(true))
         return EXCEPTION_CONTINUE_SEARCH;
-
-    // the video card was lost and the game was closing to open again: it does,
-    // with no message (the log of this session says what happened)
-    if (VideoLoss::isLost()) {
-        VideoLoss::finish();
-        TerminateProcess(GetCurrentProcess(), 1);
-    }
 
     // after a stack overflow the crashed thread has a few KB of stack left,
     // and only the main thread got a guarantee: write the report from a new

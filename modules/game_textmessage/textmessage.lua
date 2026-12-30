@@ -723,18 +723,10 @@ drawAnnouncement = function(label, notice)
         if other:isVisible() then
             other:setTextWrap(false)
             width = math.max(width, other:getTextSize().width + 26)
-        end
-    end
-    width = math.min(announcements.most, width)
-    announcements:setWidth(width)
-    -- (the width before the wrap: wrapped while still as wide as the whole
-    -- text, after a notice of exactly one line, it stayed in one, cut)
-    for _, other in ipairs(announcements:getChildren()) do
-        if other:isVisible() then
-            other:setWidth(width)
             other:setTextWrap(true)
         end
     end
+    announcements:setWidth(math.min(announcements.most, width))
     label.since = g_clock.millis()
     flash(label, label:getId() == 'staff' and '#ff5a5a' or notice.color, ANNOUNCE_FLASHES)
     removeEvent(label.hideEvent)

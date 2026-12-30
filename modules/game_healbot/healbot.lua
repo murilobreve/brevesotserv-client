@@ -11,14 +11,10 @@ local SPELL_RULES, POTION_RULES, FRIEND_RULES = 6, 5, 4
 local FRIEND_PARTY, FRIEND_ANYONE = HealData.FRIEND_PARTY, HealData.FRIEND_ANYONE
 local PAGES = { 'healing', 'potions', 'friends', 'support', 'caster', 'loot' }
 local CASTER_SPELLS, CASTER_RUNES, CASTER_COUNT, CASTER_PRESETS = 8, 4, 10, 5
-local CASTER_MOST = 5 -- the last "up to N" of the monsters
 local CASTER_UTILITY = 6
 -- which monster the auto attack takes (engine.lua, autoAttack)
 local CASTER_PICKS = { 'near', 'weak', 'strong' }
 local CASTER_PICK_NAMES = { near = 'Nearest', weak = 'Least health', strong = 'Most health' }
--- what the caster casts first (engine.lua, pickAttack)
-local CASTER_ORDERS = { 'spells', 'turns', 'runes' }
-local CASTER_ORDER_NAMES = { spells = 'Spells first', turns = 'Take turns', runes = 'Runes first' }
 -- the bot's own keys (Options, Hotkeys): none until the player sets them
 local KEY_CATEGORY = 'Heal Bot'
 local KEY_BOT, KEY_CASTER, KEY_PRESET = 'Ligar/desligar o bot', 'Ligar/desligar o Caster', 'Trocar o preset do Caster'
@@ -168,11 +164,9 @@ local function defaults(player)
     -- `safeOn`/`safeHp`: no attack spell or rune with the character's own
     -- health under it. `pick`: which monster the auto attack takes
     -- (CASTER_PICKS). `keysFirst`: an attack spell or rune of the player's own
-    -- keys goes before the caster's. `order`: CASTER_ORDERS; empty, it is
-    -- taken from `runesFirst`, the switch it was until 2026-12-29 (kept in
-    -- step for the version before). Off until the player turns it on
+    -- keys goes before the caster's. Off until the player turns it on
     config.caster = {
-        on = false, noPlayers = true, runesFirst = false, order = '', autoAttack = false, pick = 'near',
+        on = false, noPlayers = true, runesFirst = false, autoAttack = false, pick = 'near',
         safeOn = false, safeHp = 40, keysFirst = true, current = 1, presets = {},
     }
     for p = 1, CASTER_PRESETS do
@@ -274,12 +268,6 @@ local function sanitize(config, vocation)
             end
         end
     end
-    local function clampMost(rule)
-        if rule.most ~= nil then
-            clamp(rule, 'most', 1, CASTER_MOST, 1)
-            rule.count = 1
-        end
-    end
     local attack, utility = HealData.attackSpells(vocation), HealData.utilitySpells(vocation)
     for _, preset in ipairs(config.caster.presets) do
         for _, rule in ipairs(preset.spells) do
@@ -287,13 +275,11 @@ local function sanitize(config, vocation)
             clamp(rule, 'below', 0, 99, 10)
             clamp(rule, 'hp', 0, 99, 0)
             clamp(rule, 'count', 1, CASTER_COUNT, 1)
-            clampMost(rule)
         end
         for _, rule in ipairs(preset.runes) do
             check(rule, 'item', HealData.runes)
             clamp(rule, 'hp', 0, 99, 0)
             clamp(rule, 'count', 1, CASTER_COUNT, 1)
-            clampMost(rule)
         end
         for _, rule in ipairs(preset.utility) do
             check(rule, 'spell', utility)
@@ -305,9 +291,6 @@ local function sanitize(config, vocation)
     clamp(config.caster, 'safeHp', 1, 99, 40)
     if not table.contains(CASTER_PICKS, config.caster.pick) then
         config.caster.pick = CASTER_PICKS[1]
-    end
-    if not table.contains(CASTER_ORDERS, config.caster.order) then
-        config.caster.order = config.caster.runesFirst and 'runes' or 'spells'
     end
     config.caster.current = math.max(1, math.min(#config.caster.presets, math.floor(tonumber(config.caster.current) or 1)))
 end
@@ -925,7 +908,6 @@ local function bindOrder(widget, rules, index, used, blank, refill)
         for key, value in pairs(blank) do
             rule[key] = value
         end
-        rule.most = nil
         save()
         refill()
     end
@@ -1125,28 +1107,19 @@ local function bindPercent(edit, rule, field, low, high, tooltip)
     end
 end
 
--- how many monsters a rule waits for: "1+" ... "10+", and for the caster's
--- attacks also "only 1", "up to 2" ... (`rule.most`): the strong spell of a
--- single target goes with one monster, the area ones with more
+-- how many monsters a rule waits for: "1+" ... "10+"
 local function bindCount(combo, rule, from, tooltip)
     combo.onOptionChange = nil
     combo:clearOptions()
     for count = from or 1, CASTER_COUNT do
         combo:addOption(count .. '+', count)
     end
-    if not from then
-        combo:addOption(tr('only 1'), -1)
-        for most = 2, CASTER_MOST do
-            combo:addOption(tr('up to %d', most), -most)
-        end
-    end
-    combo:setCurrentOptionByData(rule.most and -rule.most or tonumber(rule.count) or 1, true)
+    combo:setCurrentOptionByData(tonumber(rule.count) or 1, true)
     combo.onOptionChange = function(_, _, data)
-        rule.count = math.max(data, from or 1)
-        rule.most = data < 0 and -data or nil
+        rule.count = data
         save()
     end
-    combo:setTooltip(tooltip or tr('Monsters it waits for: within 3 sqm of you for a spell cast on yourself, within 2 sqm of the target for a spell with a range or a rune, the ones the wave hits for a wave or a beam. only 1: not with more than one around.'))
+    combo:setTooltip(tooltip or tr('Monsters it waits for: within 3 sqm of you for a spell cast on yourself, within 2 sqm of the target for a spell with a range or a rune, the ones the wave hits for a wave or a beam.'))
 end
 
 local function addCasterSpell(list, rules, index, used, spells)
@@ -1295,6 +1268,7 @@ fillCaster = function()
         setCaster(not caster.on)
     end
     bindCheck(head.noPlayers, caster, 'noPlayers')
+    bindCheck(head.runesFirst, caster, 'runesFirst')
     bindCheck(head.autoAttack, caster, 'autoAttack')
     bindCheck(head.keysFirst, caster, 'keysFirst')
     head.keysFirst:setTooltip(tr('Press the key of an attack spell or rune that is ready: the auto cast waits and yours takes the next turn.'))
@@ -1320,20 +1294,7 @@ fillCaster = function()
     head.safe:setTooltip(tr('With your health under this, no attack spell and no rune: the mana stays for the heals.'))
     bindPercent(head.safeHp, caster, 'safeHp', 1, 99, tr('Type the percentage, from %d to %d.', 1, 99))
     head.noPlayers:setTooltip(tr('Wait while a player who is not of my party is on screen'))
-    head.order.onOptionChange = nil
-    head.order:clearOptions()
-    for _, order in ipairs(CASTER_ORDERS) do
-        head.order:addOption(tr(CASTER_ORDER_NAMES[order]), order)
-    end
-    head.order:setCurrentOptionByData(caster.order, true)
-    leftAlign(head.order)
-    head.order.onOptionChange = function(_, _, data)
-        leftAlign(head.order)
-        caster.order = data
-        caster.runesFirst = data ~= 'spells'
-        save()
-    end
-    head.order:setTooltip(tr('Spells first: a rune after three spells. Take turns: a rune, a spell, a rune. Runes first: always the rune, a spell only when no rune fits.'))
+    head.runesFirst:setTooltip(tr('A rune, then a spell, then a rune: they take turns. Off, a rune goes after three spells'))
 
     -- the presets by number and name; the box beside it renames the one in use
     local function listPresets()

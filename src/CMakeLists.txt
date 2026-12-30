@@ -668,10 +668,7 @@ if(NOT WASM)
 endif()
 
 if(WIN32)
-  set(SOURCE_FILES ${SOURCE_FILES}
-          framework/platform/win32videoloss.cpp
-          framework/platform/win32window.cpp
-  )
+  set(SOURCE_FILES ${SOURCE_FILES} framework/platform/win32window.cpp)
   # <dbghelp.h> (crash handler) and <ImageHlp.h> (demangle) declare the same
   # types and cannot meet in one unity chunk: compile these two on their own
   set_source_files_properties(
