@@ -3473,6 +3473,7 @@ locale = {
     ["Fist Weapons"] = "Armas de punho",
     ["Weapons: Axes"] = "Armas: axes",
     ["Video card"] = "Placa de vídeo",
+    ["The game has been open for long and its memory is nearly full. When you can, go to a safe place and reload the page (F5)."] = "O jogo está aberto há muito tempo e a memória está quase cheia. Quando puder, vá para um lugar seguro e recarregue a página (F5).",
     ["Your video card stopped answering for a moment, so the game opened again. If it happens often, update the video card driver."] = "Sua placa de vídeo parou de responder por um instante, e o jogo abriu de novo. Se acontecer muito, atualize o driver da placa de vídeo.",
   }
 }

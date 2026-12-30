@@ -30,7 +30,8 @@ class GarbageCollection
 public:
     static void poll();
     static void lua();
-    static void texture();
+    /// the pictures nobody used for this long
+    static void texture(uint32_t idleTime = 25 * 60 * 1000);
     static void thingType();
 
 private:
