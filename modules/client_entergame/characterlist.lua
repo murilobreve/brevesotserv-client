@@ -751,7 +751,30 @@ function onPremiumButtonClick(widget)
 end
 
 -- public functions
+-- the port of the site's WebSocket bridge: the site says it (/play/porta.txt,
+-- written by ativar-navegador.sh in the server repository). A site without the
+-- file keeps the one in init.lua
+local bridgePortEvent
+local function askBridgePort(tries)
+    bridgePortEvent = nil
+    if not Services.browserGameHost or not Services.website then
+        return
+    end
+    HTTP.get(Services.website .. '/play/porta.txt', function(data, err)
+        local port = not err and type(data) == 'string' and tonumber(data:match('^%s*(%d+)%s*$'))
+        if port and port >= 1 and port <= 65535 then
+            Services.browserGamePort = port
+        elseif tries > 1 then
+            removeEvent(bridgePortEvent)
+            bridgePortEvent = scheduleEvent(function()
+                askBridgePort(tries - 1)
+            end, 3000)
+        end
+    end)
+end
+
 function CharacterList.init()
+    askBridgePort(3)
     -- auto reconnect is off on Mythos: it logged back in at odd moments
     g_settings.set('autoReconnect', false)
     connect(g_game, {
@@ -785,6 +808,8 @@ function CharacterList.init()
 end
 
 function CharacterList.terminate()
+    removeEvent(bridgePortEvent)
+    bridgePortEvent = nil
     disconnect(g_game, {
         onLoginError = onGameLoginError
     })
