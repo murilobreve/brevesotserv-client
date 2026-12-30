@@ -19,7 +19,7 @@ local function refresh()
         row:setTooltip(tr('Mythos VIP until %s', os.date('%d/%m/%Y %H:%M', tonumber(status.expires) or 0)))
     else
         panel.setFeatureLabel('vip', tr('Become VIP'), '#e6cf8f')
-        row:setTooltip(tr('+10%% experience, loot and training, the Fusca, Uno and Gol mounts and more. Opens the Store.'))
+        row:setTooltip(tr('+10%% experience, loot and training, the Capybara mount and more. Opens the Store.'))
     end
 end
 

@@ -119,7 +119,7 @@ WIKI_GROUPS = {
     { section = 'mythos', title = 'Sistemas Mythos', pages = { 'rates', 'hunttasks', 'linkedlista', 'lojahp', 'bosses', 'ascensao', 'opustitulos', 'bless', 'vip' } },
     { section = 'mythos', title = 'Progresso', pages = { 'maestria', 'seals', 'season', 'presence', 'welcome' } },
     { section = 'mythos', title = 'Loot e caixas', pages = { 'autoloot', 'caixas' } },
-    { section = 'mythos', title = 'Eventos e montarias', pages = { 'events', 'taming', 'cars' } },
+    { section = 'mythos', title = 'Eventos e montarias', pages = { 'events', 'taming' } },
 }
 
 WIKI_PAGES = {}
