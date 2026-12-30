@@ -52,18 +52,18 @@ void GarbageCollection::lua() {
     g_lua.collectGarbage();
 }
 
-void GarbageCollection::texture(const uint32_t idleTime) {
+void GarbageCollection::texture() {
+    static constexpr uint32_t IDLE_TIME = 25 * 60 * 1000; // 25min
+
     // the thread that draws goes through these lists too
     std::unique_lock lock(g_textures.m_mutex);
-    std::erase_if(g_textures.m_textures, [idleTime](const auto& item) {
+    std::erase_if(g_textures.m_textures, [](const auto& item) {
         const auto& [key, tex] = item;
-        // an animated one is in the list of the animated too: asked for by
-        // one alone it was never freed, with all of its frames
-        return tex.use_count() == (tex->isAnimatedTexture() ? 2 : 1) && tex->m_lastTimeUsage.ticksElapsed() > idleTime;
+        return tex.use_count() == 1 && tex->m_lastTimeUsage.ticksElapsed() > IDLE_TIME;
     });
 
-    std::erase_if(g_textures.m_animatedTextures, [idleTime](const TexturePtr& tex) {
-        return tex.use_count() == 1 && tex->m_lastTimeUsage.ticksElapsed() > idleTime;
+    std::erase_if(g_textures.m_animatedTextures, [](const TexturePtr& tex) {
+        return tex.use_count() == 1 && tex->m_lastTimeUsage.ticksElapsed() > IDLE_TIME;
     });
 }
 
