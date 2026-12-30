@@ -602,7 +602,7 @@ local function renderCard()
     local hasMonsters = #monsters > 0
     body.monstersHead:setVisible(hasMonsters)
     body.monsters:setVisible(hasMonsters)
-    setHead(body.monstersHead, quest.wall and tr('Monsters near the arrival') or tr('Monsters'), #monsters > 4 and tr('the %d strongest of %d', 4, #monsters) or '')
+    setHead(body.monstersHead, quest.wall and (quest.walk and tr('Monsters on the way') or tr('Monsters near the arrival')) or tr('Monsters'), #monsters > 4 and tr('the %d strongest of %d', 4, #monsters) or '')
     fitGrid(body.monsters)
 
     -- a quest of the teleport room with no reward to show
@@ -702,7 +702,7 @@ local function addRow(list, quest, even)
             info = '+ ' .. namesThatFit(others, room - 12)
         elseif info == '' then
             local names = {}
-            for _, item in ipairs(quest.rewards or {}) do
+            for _, item in ipairs(rewardsFor(quest)) do
                 names[#names + 1] = titleCase(item.name)
             end
             info = namesThatFit(names, room)
@@ -953,7 +953,8 @@ local function showChest(data)
     chestOffer = data
     chestWindow = g_ui.displayUI('chest')
     chestWindow:setText(nameOf(data))
-    chestWindow.subtitle:setText(tr('Pick your reward: one per character.'))
+    -- (`also`: what the chest gives besides the picked piece, whatever it is)
+    chestWindow.subtitle:setText(data.also and tr('Pick one piece. You also get %s.', data.also) or tr('Pick your reward: one per character.'))
     chestWindow.hint:setText('')
     local rewards = data.rewards or {}
     local perRow = math.max(1, math.min(#rewards, CARDS_PER_ROW))
@@ -1018,7 +1019,7 @@ local function showChest(data)
     end
     -- room for the title, the cards, the hint, the odds and the buttons
     chestWindow:setSize({
-        width = math.max(420, chestWindow.rewards:getWidth() + 32),
+        width = math.max(420, chestWindow.rewards:getWidth() + 32, chestWindow.subtitle:getTextSize().width + 32),
         height = chestWindow.rewards:getHeight() + 136 + oddsHeight,
     })
     choose(nil)
