@@ -899,8 +899,7 @@ local function fillRows(entry, list, waitFrom, kept)
         row:setHeight(height)
         local bonus = list[i]
         local isKept = bonus ~= nil and kept ~= nil and bonus.key == kept
-        -- (with a bonus locked the number stays: no "?" on the empty lines)
-        local waiting = waitFrom ~= nil and i >= waitFrom and not isKept and (kept == nil or i <= #list)
+        local waiting = waitFrom ~= nil and i >= waitFrom and not isKept
         fillRow(row, entry, not waiting and bonus or nil, waiting, isKept)
         made[i] = row
     end
@@ -915,7 +914,6 @@ local function restRows(entry)
         mixed = mixed or deltas[i] ~= 'new'
     end
     local lockTip = tr('Keep this bonus on the next roll: %s gold', formatGold(entry.lockCost or 0))
-        .. '\n' .. tr('The number of bonuses does not change.')
     for i, row in ipairs(made) do
         local bonus = (entry.bonuses or {})[i]
         if bonus then
@@ -994,14 +992,11 @@ local function fillOdds(entry)
     if not box:isVisible() then
         return
     end
-    -- (a kept bonus holds the number: these chances would be a promise the
-    -- roll does not keep)
-    local counts, sealed = {}, sameKey(entry.bonuses, seals[entry.slotId])
-    for i, pct in ipairs(not sealed and entry.counts or {}) do
+    local counts = {}
+    for i, pct in ipairs(entry.counts or {}) do
         table.insert(counts, tr(i == 1 and '1 bonus %s%%' or '%d bonuses %s%%', i == 1 and number(pct) or i, number(pct)))
     end
-    box.counts:setText(sealed and tr('Bonus locked: the number does not change, the item stays with %d bonuses', #entry.bonuses)
-        or #counts > 0 and table.concat(counts, ',  ') or tr('1 bonus'))
+    box.counts:setText(#counts > 0 and table.concat(counts, ',  ') or tr('1 bonus'))
     local list = {}
     for _, bonus in ipairs(entry.pool or {}) do
         table.insert(list, bonus)
@@ -1043,9 +1038,7 @@ local function fillRoll(entry)
     local sealed = sameKey(entry.bonuses, seals[entry.slotId])
     local cost = tonumber(entry.rerollCost) or 0
     local fewer = cost > 0 and fewerChance(entry, seals[entry.slotId])
-    rp.risk:setText(sealed and cost > 0 and tr('Bonus locked: the number does not change, the item stays with %d bonuses', #entry.bonuses)
-        or fewer and tr('A roll can leave fewer than %d bonuses: %d%% chance', #entry.bonuses, fewer) or '')
-    rp.risk:setColor(sealed and '#9fd08a' or '#ff6b6b')
+    rp.risk:setText(fewer and tr('A roll can leave fewer than %d bonuses: %d%% chance', #entry.bonuses, fewer) or '')
     local lockGold = sealed and (tonumber(entry.lockCost) or 0) or 0
     local short, poor = rarityXp < cost, gold < lockGold
     local scrap = tonumber(entry.dismantleXp) or 0
@@ -1683,8 +1676,7 @@ function forgeRoll()
         go()
         return
     end
-    local text = lock and tr('Roll %s?\n\nThe locked bonus stays and the others change.\nThe number does not change: it stays with %d bonuses.', titleCase(entry.name), #entry.bonuses)
-        or tr('Roll %s?\n\nThe bonuses it has now are lost.', titleCase(entry.name))
+    local text = tr(lock and 'Roll %s?\n\nOnly the locked bonus stays.' or 'Roll %s?\n\nThe bonuses it has now are lost.', titleCase(entry.name))
     local fewer, warning = fewerChance(entry, lock), nil
     if fewer then
         local has = #entry.bonuses
