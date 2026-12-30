@@ -186,7 +186,7 @@ WIKI_PAGES.teclas = {
             { 'F2', 'utamo vita', 'utamo vita', 'exura gran san', 'utura gran', 'exura mas nia' },
             { 'F3', 'exori vis', 'exura gran mas res', 'utito tempo san', 'utito tempo', 'utito virtu' },
             { 'F4', 'exori gran vis', 'exori frigo', 'exori san', 'utamo tempo', 'utura tio' },
-            { 'F5', 'exori max vis', 'exori gran frigo', 'exori con', 'exori', 'exori infir pug' },
+            { 'F5', 'exori max vis', 'exori gran frigo', 'exori con', 'exori', 'exori med pug' },
             { 'F6', 'exevo gran vis lux', 'exori max frigo', 'exori gran con', 'exori gran', 'exori pug' },
             { 'F7', 'exevo gran mas vis', 'exevo gran mas frigo', 'exevo mas san', 'exori mas', 'exori mas pug' },
             { 'F8', 'exevo vis hur', 'exevo gran frigo hur', 'utura gran', 'exori min', 'exori gran mas pug' },
