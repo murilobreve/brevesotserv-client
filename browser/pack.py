@@ -45,6 +45,7 @@ import re
 import shutil
 import struct
 import sys
+import zipfile
 import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -267,7 +268,18 @@ def read_all(files, args):
         work = [(files[path], kinds[path], args.cache) for path in jobs]
         data.update(zip(jobs, pool.map(optimise, work, chunksize=4)))
     for path, full in files.items():
-        if path not in data:
+        # Keep the weapon sheets in the same streaming blocks as loose sprites.
+        # The native client mounts these files directly with PhysFS.
+        if re.fullmatch(r"data/things/custom/weapons-\d{2}\.otpkg", path):
+            with zipfile.ZipFile(full) as pack:
+                for member in pack.infolist():
+                    if not re.fullmatch(r"things/custom/sprites-dolls-[0-9a-f]{16}\.bmp\.lzma", member.filename):
+                        raise ValueError(f"Unexpected weapon sheet in {path}: {member.filename}")
+                    name = "data/" + member.filename
+                    if name in data or name in files:
+                        raise ValueError(f"Duplicate weapon sheet: {name}")
+                    data[name] = pack.read(member)
+        elif path not in data:
             with open(full, "rb") as file:
                 data[path] = file.read()
     return data

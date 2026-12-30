@@ -59,6 +59,7 @@ public:
     int getPhaseAt(Timer& timer, float durationFactor = 1.f) const;
     int getStartPhase() const;
     int getAnimationPhases() const { return m_animationPhases; }
+    uint16_t getPhaseMaxDuration(int phase) const { return m_phaseDurations.at(phase).second; }
     int getAverageDuration() const { return getTotalDuration() / getAnimationPhases(); }
 
     uint16_t getMinDuration() const { return m_minDuration; }

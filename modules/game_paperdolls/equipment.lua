@@ -112,6 +112,13 @@ for _, shade in ipairs(EquipmentDolls.SHADES or {}) do
     end
 end
 
+-- Equipment variants share their original material profile unless measured separately.
+for _, layer in ipairs(EquipmentDolls.LAYERS) do
+    if layer.sourceLook and not shades[layer.look] then
+        shades[layer.look] = shades[layer.sourceLook]
+    end
+end
+
 -- the seal under a figure in rare pieces, centred under the feet (AURA_FEET: sprite px from the tile's top left
 -- corner, as the rare monsters' auras of game_attachedeffects are placed), under the figure, in the map only: a
 -- picture for each theme (0-9 as in rarity_doll.frag, "gold") and size, made by tools/spriter/paperdoll_auras.py
@@ -339,6 +346,12 @@ local WORN_SLOTS = { InventorySlotHead, InventorySlotBody, InventorySlotLeg, Inv
     InventorySlotRight }
 local lookOfName
 
+-- Monk weapons occupy both hands. An outfit preview or a late equipment
+-- update can still include the previous offhand in either slot order.
+local function monkWeapon(look)
+    return look and look >= 4324 and look <= 4354
+end
+
 local function layersWorn(player)
     if player:getOutfit().type == EquipmentDolls.BASE then
         return player:getPaperdolls()
@@ -346,15 +359,27 @@ local function layersWorn(player)
     if not lookOfName then
         lookOfName = {}
         for look, layer in pairs(layers) do
-            lookOfName[layer.name:lower()] = look
+            if not layer.sourceLook then
+                lookOfName[layer.name:lower()] = look
+            end
         end
     end
-    local list = {}
+    local looks, monk = {}, false
     for _, slot in ipairs(WORN_SLOTS) do
         local item = player:getInventoryItem(slot)
         local data = item and item:getMarketData()
-        local look = data and data.name and lookOfName[data.name:lower()]
-        list[#list + 1] = look and g_paperdolls.getById(look) or nil
+        local look = item and EquipmentDolls.LOOK_BY_ITEM and EquipmentDolls.LOOK_BY_ITEM[item:getId()]
+        look = look or (data and data.name and lookOfName[data.name:lower()])
+        if look and layers[look] then
+            looks[#looks + 1] = look
+            monk = monk or monkWeapon(look)
+        end
+    end
+    local list = {}
+    for _, look in ipairs(looks) do
+        if not monk or layers[look].priority ~= 5 then
+            list[#list + 1] = g_paperdolls.getById(look)
+        end
     end
     return list
 end
@@ -471,11 +496,19 @@ local function onOpcode(protocol, opcode, buffer)
         local id, list = entry:match('^(%d+):([%d,]*)$')
         id = tonumber(id)
         if id then
-            local set = {}
+            local set, monk = {}, false
             for look in list:gmatch('%d+') do
                 look = tonumber(look)
                 if layers[look] then
                     set[look] = true
+                    monk = monk or monkWeapon(look)
+                end
+            end
+            if monk then
+                for look in pairs(set) do
+                    if layers[look].priority == 5 then
+                        set[look] = nil
+                    end
                 end
             end
             worn[id] = set

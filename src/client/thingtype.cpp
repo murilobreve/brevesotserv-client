@@ -21,6 +21,7 @@
  */
 
 #include "thingtype.h"
+#include <algorithm>
 
 #include "animator.h"
 #include "game.h"
@@ -29,6 +30,7 @@
 #include "spriteappearances.h"
 #include "spritemanager.h"
 #include "framework/core/asyncdispatcher.h"
+#include "framework/core/clock.h"
 #include "framework/core/filestream.h"
 #include "framework/graphics/drawpoolmanager.h"
 #include "framework/graphics/image.h"
@@ -38,6 +40,8 @@
 const static TexturePtr m_textureNull;
 
 namespace {
+    constexpr int PAPERDOLL_POSES = 9; // standing, then the body's eight steps
+
     std::string_view categoryName(const ThingCategory category)
     {
         switch (category) {
@@ -51,8 +55,53 @@ namespace {
 }
 
 #ifdef FRAMEWORK_PROTOBUF
+// Seed once per look. The viewer advances the same 32-bit generator for every
+// step, including fixed times and the return leg of ping-pong loops.
+static std::unique_ptr<std::vector<uint32_t>> paperdollTimeline(
+    const appearances::SpriteAnimation& animation, const uint16_t look)
+{
+    const int phases = animation.sprite_phase_size() + 1;
+    if (phases < 2 * PAPERDOLL_POSES || phases > 252 || phases % PAPERDOLL_POSES ||
+        animation.loop_type() == appearances::ANIMATION_LOOP_TYPE_COUNTED)
+        return nullptr;
+    const int frames = phases / PAPERDOLL_POSES;
+    const auto phaseAt = [&](const int frame) -> const auto& {
+        return animation.sprite_phase(std::max(0, frame * PAPERDOLL_POSES - 1));
+    };
+
+    bool variable = false;
+    for (int i = 0; i < frames; ++i) {
+        const auto& phase = phaseAt(i);
+        if (!phase.duration_min() || phase.duration_max() > 65535 ||
+            phase.duration_max() < phase.duration_min())
+            return nullptr;
+        if (phase.duration_min() != phase.duration_max())
+            variable = true;
+    }
+    if (!variable)
+        return nullptr;
+
+    const int steps = animation.loop_type() == appearances::ANIMATION_LOOP_TYPE_PINGPONG
+        ? 2 * frames - 2 : frames;
+    auto ends = std::make_unique<std::vector<uint32_t>>();
+    ends->reserve(10 * steps);
+    uint32_t state = (static_cast<uint32_t>(look) + 1u) * 2654435761u;
+    uint32_t total = 0;
+    for (int turn = 0; turn < 10; ++turn) {
+        for (int step = 0; step < steps; ++step) {
+            const auto& phase = phaseAt(step < frames ? step : 2 * frames - 2 - step);
+            state = state * 1664525u + 1013904223u;
+            const uint64_t width = phase.duration_max() - phase.duration_min() + 1u;
+            total += phase.duration_min() + static_cast<uint32_t>((width * state) >> 32);
+            ends->push_back(total);
+        }
+    }
+    return ends;
+}
+
 void ThingType::unserializeAppearance(const uint16_t clientId, const ThingCategory category, const appearances::Appearance& appearance)
 {
+    m_paperdollEnds.reset();
     m_null = false;
     m_id = clientId;
     m_category = category;
@@ -64,6 +113,7 @@ void ThingType::unserializeAppearance(const uint16_t clientId, const ThingCatego
     if (!g_game.getFeature(Otc::GameLoadSprInsteadProtobuf)) {
         m_animationPhases = 0;
         int totalSpritesCount = 0;
+        const appearances::SpriteAnimation* movingCycle = nullptr;
 
         struct FrameGroupInfo {
             int startIndex, numPatternX, numPatternY, numPatternZ, layers, phases;
@@ -95,10 +145,12 @@ void ThingType::unserializeAppearance(const uint16_t clientId, const ThingCatego
                 auto* animator = new Animator;
                 animator->unserializeAppearance(animation);
 
-                if (frameGroupType == FrameGroupMoving)
+                if (frameGroupType == FrameGroupMoving) {
                     m_animator = animator;
-                else if (frameGroupType == FrameGroupIdle || frameGroupType == FrameGroupInitial)
+                    movingCycle = &animation;
+                } else if (frameGroupType == FrameGroupIdle || frameGroupType == FrameGroupInitial) {
                     m_idleAnimator = animator;
+                }
             }
 
             const int totalSprites = m_layers * m_numPatternX * m_numPatternY * m_numPatternZ * groupPhases;
@@ -170,6 +222,8 @@ void ThingType::unserializeAppearance(const uint16_t clientId, const ThingCatego
             }
         }
 
+        if (movingCycle && hasPaperdollCycle())
+            m_paperdollEnds = paperdollTimeline(*movingCycle, clientId);
         m_textureData.resize(m_animationPhases);
     }
 }
@@ -492,6 +546,7 @@ void ThingType::applyAppearanceFlags(const appearances::AppearanceFlags& flags)
 
 void ThingType::unserialize(const uint16_t clientId, const ThingCategory category, const FileStreamPtr& fin)
 {
+    m_paperdollEnds.reset();
     m_null = false;
     m_id = clientId;
     m_category = category;
@@ -873,11 +928,75 @@ const TexturePtr& ThingType::getTexture(const int animationPhase)
     return m_textureNull;
 }
 
+bool ThingType::hasPaperdollCycle() const
+{
+    // EquipmentDolls weapon looks only. Seven body armours have the same
+    // pattern dimensions and must keep their existing animation behaviour.
+    const bool weapon = (m_id >= 3724 && m_id <= 4311) || (m_id >= 4324 && m_id <= 4368) ||
+                        (m_id >= 4419 && m_id <= 4463) || (m_id >= 4605 && m_id <= 4664);
+    return weapon && m_category == ThingCategoryCreature && m_layers == 1 &&
+           m_numPatternX == 4 && m_numPatternY == 2 && m_numPatternZ == 2 &&
+           m_animationPhases >= 2 * PAPERDOLL_POSES && m_animationPhases % PAPERDOLL_POSES == 0 &&
+           !m_idleAnimator && m_animator && m_animator->getAnimationPhases() == m_animationPhases - 1;
+}
+
+int ThingType::getPaperdollPhase(const int bodyPhase, const Timer& sinceClone) const
+{
+    if (!hasPaperdollCycle())
+        return -1;
+
+    // Only absolute phase 0 belongs to Idle. Each block of nine holds one
+    // equipment frame across all body poses, with its duration in Moving.
+    const int pose = bodyPhase % PAPERDOLL_POSES;
+    const int frames = m_animationPhases / PAPERDOLL_POSES;
+    const auto mode = m_animator->getLoopType();
+    const int steps = mode == appearances::ANIMATION_LOOP_TYPE_PINGPONG ? 2 * frames - 2 : frames;
+    const auto frameAt = [frames](int step) { return step < frames ? step : 2 * frames - 2 - step; };
+    if (m_paperdollEnds) {
+        const auto& ends = *m_paperdollEnds;
+        const auto time = static_cast<uint32_t>(g_clock.millis() % ends.back());
+        const auto it = std::upper_bound(ends.begin(), ends.end(), time);
+        return frameAt(static_cast<int>(it - ends.begin()) % steps) * PAPERDOLL_POSES + pose;
+    }
+    const auto duration = [&](int step) {
+        const int index = std::max<int>(0, frameAt(step) * PAPERDOLL_POSES - 1);
+        return m_animator->getPhaseMaxDuration(index);
+    };
+
+    int period = 0;
+    for (int i = 0; i < steps; ++i)
+        period += duration(i);
+    if (!period)
+        return pose;
+
+    const bool counted = mode == appearances::ANIMATION_LOOP_TYPE_COUNTED;
+    const auto elapsed = counted ? sinceClone.ticksElapsed() : g_clock.millis();
+    if (counted && static_cast<uint64_t>(elapsed) >= static_cast<uint64_t>(period) * std::max<int>(1, m_animator->getLoopCount()))
+        return (frames - 1) * PAPERDOLL_POSES + pose;
+
+    int remaining = static_cast<int>(elapsed % period);
+    for (int i = 0; i < steps; ++i) {
+        remaining -= duration(i);
+        if (remaining < 0)
+            return frameAt(i) * PAPERDOLL_POSES + pose;
+    }
+    return pose;
+}
+
 int ThingType::getPhaseToDraw(const int animationPhase)
 {
     const int phase = animationPhase % m_animationPhases;
     if (getTexture(phase))
         return phase;
+
+    // While a sheet loads, prefer the same body pose in a previous frame.
+    if (hasPaperdollCycle()) {
+        for (int i = PAPERDOLL_POSES; i < m_animationPhases; i += PAPERDOLL_POSES) {
+            const int previous = (phase + m_animationPhases - i) % m_animationPhases;
+            if (m_textureData[previous].ready.load(std::memory_order_acquire))
+                return previous;
+        }
+    }
 
     // still loading: the last phase before it that is already here stands in
     // for these few frames, so nothing blinks

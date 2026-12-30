@@ -23,6 +23,8 @@
 #pragma once
 
 #include "declarations.h"
+#include <memory>
+#include <vector>
 #ifdef FRAMEWORK_PROTOBUF
 #include <appearances.pb.h>
 #endif
@@ -82,6 +84,7 @@ public:
     int getNumPatternZ() { return m_numPatternZ; }
     int getAnimationPhases() const;
     int getIdleAnimationPhases() const;
+    int getPaperdollPhase(int bodyPhase, const Timer& sinceClone) const;
     Animator* getAnimator() const { return m_animator; }
     Animator* getIdleAnimator() const { return m_idleAnimator; }
 
@@ -216,6 +219,7 @@ private:
     void loadTexture(int animationPhase);
     void loadTextures(int animationPhase);
     bool isPhaseHere(int animationPhase) const;
+    bool hasPaperdollCycle() const;
     int getPhaseToDraw(int animationPhase);
 
     /// What the picture of one phase takes: every layer, direction, addon and mount.
@@ -254,6 +258,7 @@ private:
 
     Animator* m_animator{ nullptr };
     Animator* m_idleAnimator{ nullptr };
+    std::unique_ptr<std::vector<uint32_t>> m_paperdollEnds;
 
     uint8_t m_animationPhases{ 0 };
     uint8_t m_realSize{ 0 };

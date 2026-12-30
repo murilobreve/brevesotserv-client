@@ -33,6 +33,7 @@ PaperdollPtr Paperdoll::clone()
 {
     auto obj = std::make_shared<Paperdoll>();
     *(obj.get()) = *this;
+    obj->m_timer.restart(); // a counted equipment cycle starts when equipped
 
     return obj;
 }
@@ -58,7 +59,10 @@ void Paperdoll::draw(const Point& dest, uint16_t animationPhase, bool mount, boo
     if (m_opacity < 100) g_drawPool.setOpacity(getOpacity(), true);
 
     const auto& point = dest - (dirControl.offset * g_drawPool.getScaleFactor());
-    const int animation = animationPhase == 0 ? getCurrentAnimationPhase() : animationPhase;
+    const int weaponPhase = m_onlyAddon && (m_addons & 1u) && m_useMountPattern
+        ? m_thingType->getPaperdollPhase(animationPhase, m_timer) : -1;
+    const int animation = weaponPhase >= 0 ? weaponPhase :
+                          animationPhase == 0 ? getCurrentAnimationPhase() : animationPhase;
 
     const auto oldScaleFactor = g_drawPool.getScaleFactor();
 
@@ -67,7 +71,8 @@ void Paperdoll::draw(const Point& dest, uint16_t animationPhase, bool mount, boo
     g_drawPool.setScaleFactor(oldScaleFactor * m_sizeFactor);
 
     if (!drawThings) {
-        m_thingType->draw(point, 0, m_direction, 0, 0, animation, color, false, lightView);
+        const int addon = weaponPhase >= 0 ? 1 : 0;
+        m_thingType->draw(point, 0, m_direction, addon, weaponPhase >= 0 && mount, animation, color, false, lightView);
     } else {
         if (!m_onlyAddon)
             m_thingType->draw(point, 0, m_direction, 0, 0, animation, color, drawThings, lightView);

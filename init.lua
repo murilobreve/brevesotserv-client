@@ -167,6 +167,17 @@ g_resources.setupUserWriteDir(('%s/'):format(g_app.getCompactName()))
 -- search all packages
 g_resources.searchAndAddPackages('/', '.otpkg', true)
 
+-- Weapon sheets share the normal /things/custom paths. In a split browser
+-- build pack.py already placed the individual sheets in the streaming index.
+for part = 1, 11 do
+    local file = ('things/custom/weapons-%02d.otpkg'):format(part)
+    if g_resources.fileExists('/' .. file) then
+        if not g_resources.addSearchPath(g_resources.getWorkDir() .. 'data/' .. file, false) then
+            g_logger.error('Could not mount weapon sheets ' .. file)
+        end
+    end
+end
+
 -- load settings
 g_configs.loadSettings('/config.otml')
 
