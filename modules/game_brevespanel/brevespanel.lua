@@ -129,7 +129,7 @@ local FEATURES = {
 
     -- the VIP, under the grid
     { id = 'vip', label = 'Mythos VIP', icon = 'vip',
-      news = 'Mythos VIP: +10%% experience, loot and training, the Fusca, Uno and Gol mounts and more. The row shows your days left and opens the Store.' },
+      news = 'Mythos VIP: +10%% experience, loot and training, the Capybara mount and more. The row shows your days left and opens the Store.' },
     -- (a tab beside the hunts and beside the bosses: who looks for a team)
     { id = 'teams', label = 'Teams', icon = 'teams', inside = 'bosses' },
     { id = 'loot', label = 'Auto Loot', icon = 'bot', inside = 'healbot',

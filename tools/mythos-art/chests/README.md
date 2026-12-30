@@ -44,6 +44,10 @@ its wings in gold and a trophy on the shield. Then `python sheets.py champion`.
 The chest of the events' winners (`eventbox`, item 60242, the same day) likewise, by
 `python eventbox.py`: a green body, a white lid and a ball that is a bomb.
 
+`python blackhole.py` paints the Baú do Buraco Negro (`blackhole`, item 60290, the reward of the
+quest A Segunda Mensagem) from the silver case; then `python sheets.py blackhole`, as for a case
+that drops.
+
 The simple case has no card, so no still picture, glow or glint. The sizes and
 the number of frames are also in `mythos.lua` (`GLINT`, `LID`). The site's
 simulator has the three cards in one picture (`atlas/chests.webp` of its theme).

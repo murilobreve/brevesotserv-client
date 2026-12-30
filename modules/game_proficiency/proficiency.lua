@@ -225,6 +225,11 @@ function terminate()
         onWeaponProficiencyExperience = onWeaponProficiencyExperience
     })
 
+    if WeaponProficiency.refreshEvent then
+        removeEvent(WeaponProficiency.refreshEvent)
+        WeaponProficiency.refreshEvent = nil
+    end
+
     if WeaponProficiency.window then
         WeaponProficiency.window:destroy()
         WeaponProficiency.window = nil
@@ -490,15 +495,13 @@ function onWeaponProficiency(itemId, experience, perks, marketCategory)
 
     local cachePerks = WeaponProficiency.cacheList[itemId].perks
 
-    -- Re-sort the item list when we receive new proficiency data
-    if marketCategory then
-        sortWeaponProficiency(marketCategory)
-        sortWeaponProficiency(MarketCategory.WeaponsAll)
-    end
+    -- The lists are sorted when they are next shown (one notice comes for each
+    -- weapon the character ever used)
+    WeaponProficiency.sortPending = true
 
     if WeaponProficiency.window and WeaponProficiency.window:isVisible() then
         -- Refresh item list to update stars and order
-        WeaponProficiency:refreshItemList()
+        WeaponProficiency:refreshSoon()
 
         WeaponProficiency:onUpdateSelectedProficiency(itemId)
 
@@ -525,15 +528,9 @@ function onWeaponProficiencyExperience(itemId, experience, hasUnusedPerk)
         end
     end
 
-    -- Re-sort all categories when experience changes: now for an open
-    -- window, else when it opens. Every kill gives proficiency, and sorting
-    -- every weapon list on each one froze the game when many monsters died
-    -- at once.
-    if WeaponProficiency.window and WeaponProficiency.window:isVisible() then
-        sortAllWeaponProficiency()
-    else
-        WeaponProficiency.sortPending = true
-    end
+    -- Every kill gives proficiency, and sorting every weapon list on each one
+    -- froze the game when many monsters died at once: sorted when next shown.
+    WeaponProficiency.sortPending = true
 
     -- Store the unused perk state globally
     WeaponProficiency.hasUnusedPerk = hasUnusedPerk
@@ -543,7 +540,7 @@ function onWeaponProficiencyExperience(itemId, experience, hasUnusedPerk)
 
     -- Refresh item list if window is visible
     if WeaponProficiency.window and WeaponProficiency.window:isVisible() then
-        WeaponProficiency:refreshItemList()
+        WeaponProficiency:refreshSoon()
     end
 
     -- Update top bar proficiency display
@@ -1256,8 +1253,67 @@ function WeaponProficiency:toggleFilterOption(button)
     self:refreshItemList()
 end
 
--- Refresh item list based on current filters and category
-function WeaponProficiency:refreshItemList()
+-- The list again after a notice of the server, once for all that come together:
+-- opening the window brings one for each weapon ever used and every kill
+-- brings another. Redrawing on each one froze the game for seconds and made
+-- 2,200 widgets each time.
+local REFRESH_DELAY = 400
+
+function WeaponProficiency:refreshSoon()
+    if self.refreshEvent then
+        return
+    end
+    self.refreshEvent = scheduleEvent(function()
+        self.refreshEvent = nil
+        if self.window and self.window:isVisible() then
+            self:refreshItemList(true)
+        end
+    end, REFRESH_DELAY)
+end
+
+-- One cell of the list shows `marketItem`: only what changed is touched
+local function fillRow(self, row, marketItem)
+    -- Use stored displayId (guaranteed non-zero) instead of displayItem:getId()
+    local displayId = marketItem.displayId or marketItem.originalId
+    local cacheId = marketItem.originalId or displayId
+
+    if row.marketItem ~= marketItem then
+        row.marketItem = marketItem
+        local itemWidget = row:getChildById('item')
+        itemWidget:setItemId(displayId)
+        ItemsDatabase.setRarityItem(itemWidget, itemWidget:getItem())
+        row:setTooltip(marketItem.marketData.name or "")
+        row.onClick = function()
+            WeaponProficiency:selectItem(displayId, marketItem)
+        end
+    end
+
+    -- Stars based on proficiency level
+    local starPanel = row:getChildById('starsBackground')
+    if not starPanel then
+        return
+    end
+    local cacheEntry = self.cacheList[cacheId]
+    local exp = cacheEntry and cacheEntry.exp or 0
+    local level = ProficiencyData:getCurrentLevelByExp(marketItem.displayItem, exp, false, marketItem.thingType,
+        marketItem.marketData) or 0
+    local mastery = level > 0 and
+                        isMasteryAchieved(marketItem.displayItem, cacheId, marketItem.thingType, marketItem.marketData)
+    if (row.stars or 0) == level and (row.mastery or false) == mastery then
+        return
+    end
+    row.stars, row.mastery = level, mastery
+    local stars = starPanel:getChildren()
+    for index = 1, math.max(level, #stars) do
+        local star = stars[index] or g_ui.createWidget("MiniStar", starPanel)
+        star:setVisible(index <= level)
+        star:setImageSource(proficiencyImage(mastery and "icon-star-tiny-gold" or "icon-star-tiny-silver"))
+    end
+end
+
+-- Refresh item list based on current filters and category. `keepScroll`: a
+-- notice of the server, not something the player chose
+function WeaponProficiency:refreshItemList(keepScroll)
     if not self.window then
         return
     end
@@ -1334,57 +1390,29 @@ function WeaponProficiency:refreshItemList()
         items = filteredItems
     end
 
-    itemList:destroyChildren()
-
-    -- Populate items with click handlers. The grid itself owns scrolling, so do
-    -- not cap this to the number of visible cells.
-    local index = 1
+    -- The cells are used again (and hidden when there are fewer items): a
+    -- destroyed one stays in memory until the scripts' collector runs. The
+    -- grid itself owns scrolling, so do not cap this to the visible cells.
+    local rows = itemList:getChildren()
+    local shown, chosen = 0, nil
     for _, marketItem in ipairs(items) do
-        local child = g_ui.createWidget("ItemBox", itemList, "widget_" .. index)
-        local itemWidget = child and child:getChildById('item')
-        if itemWidget and marketItem.displayItem then
-            -- Use stored displayId (guaranteed non-zero) instead of displayItem:getId()
-            local displayId = marketItem.displayId or marketItem.originalId
-            local cacheId = marketItem.originalId or displayId
-            itemWidget:setItemId(displayId)
-            ItemsDatabase.setRarityItem(itemWidget, itemWidget:getItem())
-            -- Add tooltip with item name
-            child:setTooltip(marketItem.marketData.name or "")
-
-            -- Add stars based on proficiency level
-            local starPanel = child:getChildById('starsBackground')
-            if starPanel then
-                starPanel:destroyChildren()
-
-                -- Get experience and calculate level
-                local cacheEntry = self.cacheList[cacheId]
-                local exp = cacheEntry and cacheEntry.exp or 0
-                local weaponLevel = ProficiencyData:getCurrentLevelByExp(marketItem.displayItem, exp, false,
-                    marketItem.thingType, marketItem.marketData) or 0
-
-                -- Create star widgets for each level achieved
-                if weaponLevel > 0 then
-                    local mastery = isMasteryAchieved(marketItem.displayItem, cacheId, marketItem.thingType,
-                        marketItem.marketData)
-                    for i = 1, weaponLevel do
-                        local star = g_ui.createWidget("MiniStar", starPanel)
-                        if star and mastery then
-                            star:setImageSource(proficiencyImage("icon-star-tiny-gold"))
-                        end
-                    end
-                end
-            end
-
-            -- Add click handler
-            child.onClick = function()
-                WeaponProficiency:selectItem(displayId, marketItem)
+        if marketItem.displayItem then
+            shown = shown + 1
+            local row = rows[shown] or g_ui.createWidget("ItemBox", itemList, "widget_" .. shown)
+            fillRow(self, row, marketItem)
+            row:setVisible(true)
+            if marketItem == self.selectedMarketItem then
+                chosen = row
             end
         end
-
-        index = index + 1
     end
+    for index = shown + 1, #rows do
+        rows[index]:setVisible(false)
+    end
+    -- the border is on the chosen weapon, whichever cell it is in now
+    itemList:focusChild(chosen)
 
-    if self.itemListScroll then
+    if self.itemListScroll and not keepScroll then
         self.itemListScroll:setValue(0)
     end
 end
