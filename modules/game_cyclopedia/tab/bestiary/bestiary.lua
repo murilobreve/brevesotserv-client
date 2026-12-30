@@ -1327,11 +1327,22 @@ end
 function onAddLootClick(widget, mousePosition, mouseButton)
     local itemId = widget:getItemId()
     local quickLoot = modules.game_quickloot.QuickLoot
+    local lootFilterValue = quickLoot.data.filter
     local menu = g_ui.createWidget("PopupMenu")
 
     menu:setGameMenu(true)
 
-    quickLoot.addMenuOption(menu, itemId)
+    if not quickLoot.lootExists(itemId, lootFilterValue) then
+        menu:addOption("Add to Loot List",
+        function()
+            quickLoot.addLootList(itemId, lootFilterValue)
+        end)
+    else
+        menu:addOption("Remove from Loot List", 
+        function() 
+            quickLoot.removeLootList(itemId, lootFilterValue)
+        end)
+    end
 
     menu:display(menuPosition)
 

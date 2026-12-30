@@ -248,7 +248,7 @@ end
 
 local function shown(quest)
     local group = groupKey()
-    if (group == 'versions' and (quest.wall or quest.both or quest.own)) or (group == 'wall' and not quest.wall) then
+    if (group == 'versions' and quest.wall) or (group == 'wall' and not quest.wall) then
         return false
     end
     if quest.done and not ui.showDone:isChecked() then
@@ -574,7 +574,7 @@ local function renderCard()
         setHead(body.prizeHead, hasPicks and tr('And you also get') or tr('Reward'),
             hasPicks and '' or tr('the same for every vocation'))
     else
-        setHead(body.pickHead, tr('Reward'), quest.both and tr('the same for every vocation') or #picks > 1 and tr('pick 1 at the chest') or '')
+        setHead(body.pickHead, tr('Reward'), #picks > 1 and tr('pick 1 at the chest') or '')
     end
     fitGrid(body.picks)
     fitGrid(body.prize)
@@ -602,7 +602,7 @@ local function renderCard()
     local hasMonsters = #monsters > 0
     body.monstersHead:setVisible(hasMonsters)
     body.monsters:setVisible(hasMonsters)
-    setHead(body.monstersHead, quest.wall and (quest.walk and tr('Monsters on the way') or tr('Monsters near the arrival')) or tr('Monsters'), #monsters > 4 and tr('the %d strongest of %d', 4, #monsters) or '')
+    setHead(body.monstersHead, quest.wall and tr('Monsters near the arrival') or tr('Monsters'), #monsters > 4 and tr('the %d strongest of %d', 4, #monsters) or '')
     fitGrid(body.monsters)
 
     -- a quest of the teleport room with no reward to show
@@ -652,11 +652,9 @@ local function updateStatuses()
         -- the quests of the teleport room are not counted: nothing says
         -- which of them the character did
         if not quest.wall then
-            -- (a quest of its own is no harder version of another)
-            local own = quest.both or quest.own
-            versions = versions + (own and 0 or 1)
+            versions = versions + 1
             if quest.done then
-                done = done + (own and 0 or 1)
+                done = done + 1
             elseif isOpen(quest) then
                 open = open + 1
             end
@@ -702,7 +700,7 @@ local function addRow(list, quest, even)
             info = '+ ' .. namesThatFit(others, room - 12)
         elseif info == '' then
             local names = {}
-            for _, item in ipairs(rewardsFor(quest)) do
+            for _, item in ipairs(quest.rewards or {}) do
                 names[#names + 1] = titleCase(item.name)
             end
             info = namesThatFit(names, room)
@@ -953,8 +951,7 @@ local function showChest(data)
     chestOffer = data
     chestWindow = g_ui.displayUI('chest')
     chestWindow:setText(nameOf(data))
-    -- (`also`: what the chest gives besides the picked piece, whatever it is)
-    chestWindow.subtitle:setText(data.also and tr('Pick one piece. You also get %s.', data.also) or tr('Pick your reward: one per character.'))
+    chestWindow.subtitle:setText(tr('Pick your reward: one per character.'))
     chestWindow.hint:setText('')
     local rewards = data.rewards or {}
     local perRow = math.max(1, math.min(#rewards, CARDS_PER_ROW))
@@ -1019,7 +1016,7 @@ local function showChest(data)
     end
     -- room for the title, the cards, the hint, the odds and the buttons
     chestWindow:setSize({
-        width = math.max(420, chestWindow.rewards:getWidth() + 32, chestWindow.subtitle:getTextSize().width + 32),
+        width = math.max(420, chestWindow.rewards:getWidth() + 32),
         height = chestWindow.rewards:getHeight() + 136 + oddsHeight,
     })
     choose(nil)

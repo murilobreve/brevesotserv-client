@@ -4,7 +4,6 @@
 ServerText = {}
 
 local EXACT = {
-    ['The cars left the game for now.'] = 'Os carros saíram do jogo por enquanto.',
     ['This item has no rarity yet. Use a Rarity Scroll first.'] = 'Este item é normal, sem raridade. Use antes um Pergaminho de Raridade nele.',
     ['This item cannot have a rarity. Use it on a weapon or armor.'] = 'Este item não pode ter raridade. Use em uma arma ou equipamento.',
     ['Use it on a weapon, armor or shield.'] = 'Use em uma arma, armadura ou escudo.',
@@ -223,9 +222,6 @@ local PATTERNS = {
     { '^Using the last (.+)%.%.%.$', function(name) return 'Usando a última: ' .. name .. '.' end },
     { '^In protection zone%. Recharging (%d+) stamina every (%d+) minutes%.$', function(gain, every)
         return 'Área de descanso: +' .. gain .. ' min de stamina a cada ' .. every .. ' minutos.'
-    end },
-    { '^The cars left the game for now%. What you paid is back: (%d+) Mythos Coins and (%d+) Hunt Points%.$', function(coins, points)
-        return string.format('Os carros saíram do jogo por enquanto. O que você pagou voltou: %s Mythos Coins e %s Hunt Points.', coins, points)
     end },
     { '^Bought (%d+)x (.+) and (%d+) shopping bags? for (%d+) gold coins?%.$', function(count, name, bags, gold)
         return 'Você comprou ' .. count .. ' ' .. name .. ' e ' .. bags .. ' shopping bag por ' .. gold .. ' gold.'

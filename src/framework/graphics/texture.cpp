@@ -220,11 +220,8 @@ void Texture::setSmooth(const bool smooth)
     if (!canCacheInAtlas()) {
         bind();
         setupFilters();
-    } else {
-        // the atlases belong to the thread that draws, and the windows ask for
-        // their pictures on another one (there it runs at once, as before)
-        g_mainDispatcher.addEvent([id = m_id, smooth] { g_drawPool.removeTextureFromAtlas(id, !smooth); });
-    }
+    } else
+        g_drawPool.removeTextureFromAtlas(m_id, !smooth);
 }
 
 void Texture::allowAtlasCache() {
