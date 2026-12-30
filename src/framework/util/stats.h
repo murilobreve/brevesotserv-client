@@ -99,6 +99,9 @@ public:
     std::string getWidgetsInfo(int limit, bool pretty);
     /// how many of each there are right now, for the memory line of the log
     std::string getAlive() const;
+    int getAliveWidgets() const { return createdWidgets - destroyedWidgets; }
+    /// the files that made most of the widgets there are now: "file:line count"
+    std::string getWidgetSources(size_t limit) const;
 
     inline void addTexture() { createdTextures += 1; }
     inline void removeTexture() { destroyedTextures += 1; }

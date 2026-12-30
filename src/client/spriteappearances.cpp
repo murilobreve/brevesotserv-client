@@ -128,6 +128,10 @@ void SpriteAppearances::init()
         g_logger.info("[memory] {} MB of {} MB in use, {} at most, {} sprite sheets decoded, {} tiles, {} creatures | {}",
                       used >> 20, heap >> 20, static_cast<size_t>(info.usmblks) >> 20, m_loadedSheets.load(), g_map.getTiles().size(), g_map.getCreatures().size(), g_drawPool.getAtlasStats());
         g_logger.info("[memory] {}, {} MB of pictures, {} MB of the package", g_stats.getAlive(), ImageBytes::total() >> 20, g_browserPackage.heldBytes() >> 20);
+        // (about 10000 in game: far more means a window that never stops
+        // making them, and this line says which)
+        if (g_stats.getAliveWidgets() > 40000)
+            g_logger.info("[memory] widgets made by {}", g_stats.getWidgetSources(8));
         g_lua.runBuffer("g_logger.info(string.format('[memory] scripts %.0f MB', collectgarbage('count') / 1024))", "memory");
     }, 10000);
 #endif
