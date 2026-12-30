@@ -2347,6 +2347,7 @@ local function onGameEnd()
     end
     state, plan, planned, preview, sent, pending, changedFrom = nil, nil, false, nil, nil, nil, nil
     waiting, history, restUntil = {}, {}, 0
+    TramaScene.forgetOutfit()
     -- the board is static: kept for the next login of the session (the
     -- server sends it again only when its version changed)
 end
@@ -2366,6 +2367,7 @@ function init()
     end
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    connect(LocalPlayer, { onOutfitChange = TramaScene.onOutfit })
     -- (its place in the menu is there from the start: coming with the
     -- server's answer, seconds after the login, it moved the others)
     if modules.game_brevespanel then
@@ -2382,6 +2384,7 @@ function terminate()
     removeEvent(sendEvent)
     removeEvent(diffEvent)
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    disconnect(LocalPlayer, { onOutfitChange = TramaScene.onOutfit })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     TramaBoard.detach()
     hideCard()

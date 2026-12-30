@@ -31,7 +31,7 @@ local unlearned = {}
 -- spells the server has accepted this session (it sent their cooldown):
 -- learned for sure, a "learn this spell first" is never about them
 local confirmed = {}
-local ATTACK_GROUP = 1
+local ATTACK_GROUP, SUPPORT_GROUP = 1, 3
 local runeUntil = 0
 local RUNE = { id = 'rune', group = { [ATTACK_GROUP] = 2000 } } -- a rune in the cast log
 -- the bot's own last casts, newest first: { spell, time }
@@ -132,7 +132,34 @@ local function hasState(player, state)
     return state and bit.band(player:getStates(), state) ~= 0
 end
 
+-- The utility spells the server took: spell id -> until when it lasts, and
+-- for the ones of a set (a stance, a virtue) which one is on: { id, till,
+-- hand } (`hand`: the player's own cast). A cast without an answer waits
+-- longer each time (no ranged monster for Divine Dazzle, an avatar still in
+-- its cooldown, a familiar already out).
+local utilityUntil, utilityTries, utilitySet = {}, {}, {}
+local UTILITY_RETRY, UTILITY_RETRY_MAX = 3000, 60 * 1000
+
+local function utilityTaken(spellId, mine)
+    local spell = HealData.spell(spellId)
+    local utility = HealData.utility(spell)
+    if not utility then
+        return
+    end
+    utilityTries[spellId] = nil
+    utilityUntil[spellId] = utility.lasts and over(utility.lasts) or 0
+    if utility.set then
+        local last = utilitySet[utility.set]
+        if last and last.id ~= spellId then
+            utilityUntil[last.id] = nil
+        end
+        utilitySet[utility.set] = { id = spellId, till = utilityUntil[spellId], hand = not mine }
+    end
+end
+
 local function onSpellCooldown(spellId, delay)
+    -- a cast, not the server making a cooldown that is running shorter
+    local cast, mine = delay > 0 and (spellUntil[spellId] or 0) <= now(), false
     spellUntil[spellId] = over(delay)
     confirmed[spellId] = true
     unlearned[spellId] = nil
@@ -143,7 +170,11 @@ local function onSpellCooldown(spellId, delay)
         if entry.spell.id == spellId and not entry.answered then
             entry.answered = true
             margin = math.max(MARGIN_MIN, margin - 1)
+            mine = not entry.hand and not entry.key
         end
+    end
+    if cast or mine then
+        utilityTaken(spellId, mine)
     end
 end
 
@@ -640,6 +671,10 @@ local function castSpells(player, preset, target, here, there, mp, t)
     return false
 end
 
+local SPELLS_IN_ROW = 3 -- with the spells first, a rune that is ready goes after these many
+local TURN_FORGOTTEN = 6000 -- ms: another fight, the turns begin again
+local turnAt, runeLast, spellRow = 0, false, 0 -- the last attack: when, a rune or not, spells since
+
 -- The first rule that fits, from the top: enough mana, enough monsters (around
 -- the character for a spell cast on itself, around the target for a spell
 -- with a range and for a rune, inside the wave for one cast the way the
@@ -670,10 +705,27 @@ local function pickAttack(player, cfg, hp, mp, t)
     if not preset then
         return false
     end
-    if caster.runesFirst then
-        return castRunes(player, preset, target, here, there, t) or castSpells(player, preset, target, here, there, mp, t)
+    -- A rune is ready again as soon as the attack turn is (2 s both): asked
+    -- first every time it took them all, and with enough spells it never went.
+    -- So the player picks (caster.order): 'runes', a rune every time one fits;
+    -- 'turns', a rune, a spell, a rune; 'spells', a rune only after
+    -- SPELLS_IN_ROW of them. Whatever goes first, the other fills its place
+    if t - turnAt > TURN_FORGOTTEN then
+        runeLast, spellRow = false, 0
     end
-    return castSpells(player, preset, target, here, there, mp, t) or castRunes(player, preset, target, here, there, t)
+    local runeTurn = spellRow >= SPELLS_IN_ROW
+    if caster.order == 'runes' then
+        runeTurn = true
+    elseif caster.order == 'turns' then
+        runeTurn = not runeLast
+    end
+    local rune = runeTurn and castRunes(player, preset, target, here, there, t)
+    local spell = not rune and castSpells(player, preset, target, here, there, mp, t)
+    rune = rune or not spell and not runeTurn and castRunes(player, preset, target, here, there, t)
+    if rune or spell then
+        turnAt, runeLast, spellRow = t, rune, rune and 0 or spellRow + 1
+    end
+    return rune or spell
 end
 
 -- the caster's auto attack (caster.autoAttack): with no monster being
@@ -797,6 +849,89 @@ local function autoAttack(player, cfg, t)
     end
 end
 
+local function partyOnScreen(here)
+    for _, creature in ipairs(g_map.getSpectators(here, false) or {}) do
+        if creature:isPlayer() and not creature:isLocalPlayer() and isPartyMember(creature) then
+            return true
+        end
+    end
+    return false
+end
+
+-- the place in the list of the rule that is on with this spell
+local function utilityRule(rules, spellId)
+    for index, rule in ipairs(rules) do
+        if rule.on and rule.spell == spellId then
+            return index
+        end
+    end
+end
+
+-- Of a stance or a virtue only one is on: the rule on top may take the place
+-- of one further down, never the other way around, and what the player cast
+-- by hand stays until it ends.
+local function setIsTaken(rules, index, spell, utility, t)
+    local on = utility.set and utilitySet[utility.set]
+    if not on or on.till <= t or on.id == spell.id then
+        return false
+    end
+    return on.hand or (utilityRule(rules, on.id) or 0) < index
+end
+
+-- The caster's utility (HealData.utility): the first rule that fits, from the
+-- top: enough mana (`below`), the character's own health at `hp` or less
+-- (100: always), `count` monsters near, and the last one of it over. They are
+-- of the support turn, so no attack is lost for them. Never in a protection
+-- zone (pickSpell).
+local function pickUtility(player, cfg, hp, mp, t)
+    local caster = cfg.caster
+    if not caster or not caster.on or (groupUntil[SUPPORT_GROUP] or 0) > t then
+        return false
+    end
+    local preset = caster.presets and (caster.presets[tonumber(caster.current) or 1] or caster.presets[1])
+    local here = player:getPosition()
+    if not preset or not preset.utility or not here then
+        return false
+    end
+    local target = g_game.getAttackingCreature()
+    local there = isWildMonster(target) and target:getPosition()
+    local fighting = there and there.z == here.z and distance(here, there) <= RUNE_RANGE
+    for index, rule in ipairs(preset.utility) do
+        local spell = rule.on and HealData.spell(rule.spell)
+        local utility = HealData.utility(spell)
+        if utility and (utility.always or fighting) and mp >= (tonumber(rule.below) or 0)
+            and hp <= (tonumber(rule.hp) or 100) and (utilityUntil[spell.id] or 0) <= t
+            and spellReady(player, spell, t) and not setIsTaken(preset.utility, index, spell, utility, t)
+            and (not utility.party or partyOnScreen(here)) then
+            local need = tonumber(rule.count) or 1
+            local centre = utility.target and there or here
+            if need <= 0 or monstersAround(centre, utility.target and AROUND_TARGET or utility.near or RUNE_RANGE) >= need then
+                cast(spell, t)
+                local tries = (utilityTries[spell.id] or 0) + 1
+                utilityTries[spell.id] = tries
+                utilityUntil[spell.id] = t + math.min(UTILITY_RETRY_MAX, UTILITY_RETRY * 2 ^ (tries - 1))
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- in a protection zone the haste goes only while the character walks: a
+-- temple full of people standing still would cast it all day
+local WALKED = 1500
+local walkedAt, walkedFrom = -WALKED, nil
+
+local function noteWalk(player, t)
+    local pos = player:getPosition()
+    if pos and (not walkedFrom or pos.x ~= walkedFrom.x or pos.y ~= walkedFrom.y or pos.z ~= walkedFrom.z) then
+        if walkedFrom then
+            walkedAt = t
+        end
+        walkedFrom = pos
+    end
+end
+
 -- one spell per tick: own health first, then friends, then support
 local function pickSpell(player, cfg, hp, mp, t)
     for _, rule in ipairs(cfg.spells) do
@@ -833,15 +968,17 @@ local function pickSpell(player, cfg, hp, mp, t)
         end
     end
 
-    -- training (utana vid in the temple) goes on in a protection zone too
-    if hasState(player, PlayerStates.Pz) then
-        return training()
-    end
-
+    local inPz = hasState(player, PlayerStates.Pz)
     local haste = support.haste.on and HealData.spell(support.haste.spell)
-    if haste and (not hasState(player, PlayerStates.Haste) or hasState(player, PlayerStates.Paralyze))
+    if haste and (not inPz or support.haste.pz and t - walkedAt < WALKED)
+        and (not hasState(player, PlayerStates.Haste) or hasState(player, PlayerStates.Paralyze))
         and spellReady(player, haste, t) then
         return cast(haste, t)
+    end
+
+    -- training (utana vid in the temple) goes on in a protection zone too
+    if inPz then
+        return training()
     end
 
     -- the magic shield at `below` percent of health or less (100: always),
@@ -864,7 +1001,11 @@ local function pickSpell(player, cfg, hp, mp, t)
         end
     end
 
-    -- the caster, once nobody needs healing or a support spell
+    -- the caster, once nobody needs healing or a support spell: its utility
+    -- first (the stance is on for the attack that follows)
+    if guarded('utility', pickUtility, player, cfg, hp, mp, t) then
+        return
+    end
     if guarded('caster', pickAttack, player, cfg, hp, mp, t) then
         return
     end
@@ -975,6 +1116,7 @@ local function tick()
     local mp = percent(player:getMana(), player:getMaxMana())
     guarded('auto attack', autoAttack, player, cfg, t)
     guarded('own key', sendKey, player, t)
+    guarded('walk', noteWalk, player, t)
     -- spells and potions are separate exhausts in Tibia, so both can go off
     guarded('spells', pickSpell, player, cfg, hp, mp, t)
     local drank = guarded('potions', pickPotion, player, cfg, hp, mp, t)
@@ -1072,6 +1214,8 @@ function HealEngine.reset()
     regen, regenAt = player and player:getRegenerationTime() or 0, now()
     filling, ateAt, fullUntil, mealCheckAt = false, nil, 0, 0
     potionAlertAt, errorAt = {}, {}
+    utilityUntil, utilityTries, utilitySet = {}, {}, {}
+    walkedAt, walkedFrom = -WALKED, nil
     strangerAt, waitToldAt = -STRANGER_EVERY, -WAIT_TOLD_EVERY
 end
 

@@ -163,6 +163,7 @@ end
 
 -- the first that matches; each gives the sentence of its captures
 local PATTERNS = {
+    { '^Your (.+) ran out of charge%. Its bonuses come back when you recharge it%.$', function(name) return 'Acabou a carga: ' .. name .. '. Os bônus voltam quando você recarregar.' end },
     { '^New rarity: (.+)!$', function(name) return 'Item raro! Agora é: ' .. name .. '.' end },
     { '^You advanced from Level (%d+) to Level (%d+)%.$', function(from, to) return 'Você subiu do level ' .. from .. ' para o ' .. to .. '.' end },
     { '^You were downgraded from Level (%d+) to Level (%d+)%.$', function(from, to) return 'Você caiu do level ' .. from .. ' para o ' .. to .. '.' end },

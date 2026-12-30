@@ -71,6 +71,11 @@ function Forge.askBreak(entry, go)
     box.rows:setHeight(#bonuses * 20)
     box.gain.line.xp:setText(tr('+%s Rarity XP', formatMoney(entry.dismantleXp or 0, '.')))
     box:setHeight(box:getPaddingTop() + 128 + 8 + #bonuses * 20 + 8 + 38 + 12 + 24 + box:getPaddingBottom())
+    -- worn before: in red, so the wrong one is not broken
+    box.warn:setVisible(entry.used == true)
+    if entry.used then
+        box:setHeight(box:getHeight() + 22)
+    end
     yes = go
     box:raise()
     box:focus()
@@ -161,7 +166,7 @@ function Forge.onBreak(data)
             return
         end
         Forge.askBreak(entry, function()
-            Forge.send({ action = 'break', cid = data.cid, index = data.index, id = data.id, fid = data.fid })
+            Forge.send({ action = 'break', cid = data.cid, index = data.index, id = data.id, fid = data.fid, sure = entry.used and true or nil })
         end)
         return
     end
@@ -170,14 +175,13 @@ function Forge.onBreak(data)
     local messages = modules.game_textmessage
     if text and messages then
         if data.ok then
-            messages.displayGameMessage(text)
+            messages.displayGameMessage(text .. '. ' .. tr('Undo: Roulette, tab Break down.'))
         else
             messages.displayFailureMessage(text)
         end
     end
     -- the Roulette open behind: its list is another now
-    local window = Forge.window()
-    if data.ok and window and window:isVisible() and not Forge.busy() then
-        Forge.send({ action = 'open' })
+    if data.ok then
+        Forge.reload()
     end
 end

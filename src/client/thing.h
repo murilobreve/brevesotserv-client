@@ -178,6 +178,8 @@ public:
 
     void setShader(std::string_view name);
     uint8_t getShaderId() const { return m_shaderId; }
+    // u_Strength, 0 to 1; -1: the name did not say
+    float getShaderStrength() const { return m_shaderStrength < 0 ? -1.f : m_shaderStrength / 9.f; }
     PainterShaderProgramPtr getShader() const;
 
     bool hasShader() const { return m_shaderId > 0; }
@@ -244,6 +246,7 @@ protected:
 
     // Shader
     uint8_t m_shaderId{ 0 };
+    int8_t m_shaderStrength{ -1 };
 
 private:
     void lua_setMarked(const std::string_view color) { setMarked(Color(color)); }

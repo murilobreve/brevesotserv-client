@@ -28,11 +28,20 @@
 // what the table says of a layer. The lower grades have their own strength on it: it is
 // seen larger and still.
 //
+// How strong the grade's colour is (2026-12-29, the owner: each grade its own
+// colour, "quao forte essa cor depende da qualidade do item"): u_Strength, 0
+// to 1, from how many bonuses the item has and how well they rolled (the
+// server's Rarity.itemStrength). The first three grades go from faint to
+// their colour all over the piece; the last two from half their material
+// to all of it, and more vivid above 0.70. Below 0 (nobody said: the
+// Wiki, an older server) they are as before that day.
+//
 // The drawing stays: every material follows the light and shade of the
 // piece, and its ink is kept. Patterns are drawn in sprite pixels and repeat
 // every 32: the atlas places sprites at multiples of 32, so they stay put
 // while walking and run on from one piece to the next. One texture read.
 uniform sampler2D u_Tex0;
+uniform float u_Strength;
 uniform highp mat3 u_TextureMatrix;
 varying vec2 v_TexCoord;
 const float CELL = 0.19634954;
@@ -100,6 +109,7 @@ void main() {
     float u = (m.x + m.y) * CELL, w = (m.x - m.y) * CELL;
     vec3 glass = vec3(0.050, 0.046, 0.075) * (0.6 + 1.6 * smoothstep(0.05, low, l)), own = min(c * 1.10 + 0.01, 1.0), o;
 #if GRADE < 4
+    float P = max(u_Strength, 0.0), full = 0.95 * (1.0 - 0.45 * smoothstep(0.35, 1.0, k));
 #if GRADE == 1
     float a = ICON == 1 ? 0.45 * (1.0 - smoothstep(0.0, 0.55, k)) : 0.32 * (1.0 - smoothstep(0.0, 0.45, k)); vec3 g = at(VERDE, 0.12 + 1.15 * l);
 #elif GRADE == 2
@@ -107,7 +117,7 @@ void main() {
 #else
     float a = ICON == 1 ? 0.62 * (1.0 - smoothstep(0.10, 0.75, k)) : 0.40 * (1.0 - smoothstep(0.15, 0.70, k)); vec3 g = at(ROXO, 0.12 + 1.15 * l);
 #endif
-    o = mix(own, g, a * (body ? 1.0 : 0.35));
+    o = mix(own, g, mix(a, full, P) * (body ? 1.0 : mix(0.35, 0.70, P)));
 #elif GRADE == 4
     // black glass tinted with the theme; the light starts in the theme and always ends in gold
     float s = 0.20 + 0.42 * k + 0.26 * smoothstep(0.90, 1.0, k); Ramp te = tema(THEME);
@@ -160,6 +170,10 @@ void main() {
     vec3 li = vec3(0.66,0.62,0.70) + vec3(0.42,0.40,0.36) * cos(u * 2.0 + w + k * 4.0 + vec3(0.0,2.1,4.2)); o = mix(glass, li * (0.55 + 0.65 * k), smoothstep(0.0, 0.40, k)); o = mix(o, vec3(1.0), max(top * 0.8, star));
 #endif
     if (!body) o = mix(o, det, 0.92);
+#endif
+#if GRADE > 3
+    float P = u_Strength < 0.0 ? 0.70 : u_Strength;
+    float more = smoothstep(0.70, 1.0, P); o = mix(own, o, min(0.56 + 0.63 * P, 1.0)); o = mix(vec3(lum(o)), o, 1.0 + 0.55 * more) * (1.0 + 0.16 * more);
 #endif
     if (skin) o = c;
     gl_FragColor = vec4(clamp(mix(c, o, ink), 0.0, 1.0), col.a);

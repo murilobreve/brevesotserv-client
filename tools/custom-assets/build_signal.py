@@ -1,12 +1,13 @@
 """What the quest A Segunda Mensagem brings (the server's scripts/lib/signal_quest.lua): its machines and the
-Messenger, the game's own creatures in other colours, and the Mochila do Buraco Negro (item 60242), put in the
-custom asset pack and in the server's appearances, without touching anything else.
+Messenger, the game's own creatures in other colours, the Baú do Buraco Negro (item 60290) and the Mochila do
+Buraco Negro (60291: both were 60241 and 60242 until main took those numbers), put in the custom asset pack and in the server's appearances, without touching anything else.
 
   python3 build_signal.py <pb2 dir> ../../data/things/custom ../../data/things/1525 <server>/data/items/appearances.dat [--sheet out.png]
 
 (from tools/custom-assets; the needs of build_boxes.py). An outfit keeps every frame, step and time of the one it
 comes from: only its colours change, by a rule of RECIPES. Running it again replaces them (sprites-signal-*).
-build_mounts.py rewrites the whole pack: run this after it. The chest, 60241, is in build_chests.py.
+build_mounts.py rewrites the whole pack: run this after it. The chest is
+made as build_chests.py makes the cases (tools/mythos-art/chests/source/blackhole-mini.webp).
 """
 import hashlib
 import json
@@ -18,10 +19,13 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', 'spriter')]
+from build_boxes import REF, make_box  # noqa: E402
+from build_chests import picture as chest_picture  # noqa: E402
 from pack_outfits import sheet_bytes  # noqa: E402
 
 PREFIX = 'sprites-signal-'
-BACKPACK, BACKPACK_FROM = 60242, 2870
+CHEST = 60290
+BACKPACK, BACKPACK_FROM = 60291, 2870
 # the lights of each, from the darkest to the brightest
 CYAN = ((4, 14, 30), (8, 84, 130), (32, 190, 226), (206, 255, 255))
 MAGENTA = ((22, 4, 28), (112, 14, 110), (228, 48, 190), (255, 214, 250))
@@ -152,7 +156,13 @@ def main():
         info = thing.frame_group[0].sprite_info
         for index, sprite in enumerate(official.objects[BACKPACK_FROM].frame_group[0].sprite_info.sprite_id):
             wanted.append((info, index, place(backpack(official.sprite(sprite)))))
-        bags.append(thing)
+        chest = make_box(A, official.objects[REF] if not bags else next(o for o in server.object if o.id == REF), CHEST, 'black hole chest', 0)
+        chest.flags.market.category = A.ITEM_CATEGORY_OTHERS
+        chest.flags.market.trade_as_object_id = chest.flags.market.show_as_object_id = CHEST
+        info = chest.frame_group[0].sprite_info
+        for index in range(len(info.sprite_id)):
+            wanted.append((info, index, place(chest_picture('blackhole'))))
+        bags.append((thing, chest))
 
     start = {64: first, 32: first + len(pictures[64])}
     for info, index, (size, at) in wanted:
@@ -169,7 +179,7 @@ def main():
     pack = A.Appearances()
     pack.ParseFromString(open(os.path.join(pack_dir, dat_name), 'rb').read())
     for book, bag in ((pack, bags[0]), (server, bags[1])):
-        for kind, new, mine in ((book.outfit, outfits, set(RECIPES)), (book.object, [bag], {BACKPACK})):
+        for kind, new, mine in ((book.outfit, outfits, set(RECIPES)), (book.object, list(bag), {CHEST, BACKPACK})):
             kept = [o for o in kind if o.id not in mine]
             del kind[:]
             kind.extend(kept + new)

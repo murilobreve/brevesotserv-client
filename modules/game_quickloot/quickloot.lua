@@ -15,9 +15,10 @@ LOOT_PRICES_OPCODE = 124
 -- Auto Loot by price, on by default: items Gersao buys for at least this
 local DEFAULT_PRICE_MIN = 500
 -- and while the character is new: at 500 a beginner killed a dozen monsters
--- and had nothing to sell (the blind rounds 8 and 9). Not 1: spears and
--- helmets of 3 gold would only fill his capacity
-local BEGINNER_LEVEL, BEGINNER_PRICE_MIN = 50, 10
+-- and had nothing to sell (the blind rounds 8 and 9). Not 10 either: hatchets,
+-- studded armors and helmets (20 to 25 gold, heavy, one corpse in four) filled
+-- the backpack (the owner, 2026-12-29)
+local BEGINNER_LEVEL, BEGINNER_PRICE_MIN = 50, 30
 
 quickLootController = Controller:new()
 quickLootController:setUI('quickloot')
@@ -392,7 +393,7 @@ function QuickLoot.Define()
     end
 
     -- the price the rule uses now: the player's own, or the default, which is
-    -- lower for a new character
+    -- lower for a new character (the Heal Bot, the NPC shop and the loot line ask)
     function QuickLoot.priceMin()
         local rule = QuickLoot.priceRule()
         local player = g_game.getLocalPlayer()

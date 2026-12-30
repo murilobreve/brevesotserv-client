@@ -38,7 +38,13 @@ image model, with another enamel and emblem, over the same lines. `key-mini.webp
 the Mythos Key. `python found.py` draws the light of a case that falls
 (`modules/game_reveal/images/found_*.png`, white: the client gives the colour).
 
-`python blackhole.py` paints the Baú do Buraco Negro (`blackhole`, item 60241, the reward of the
+The chest of the week's task ranking (`champion`, item 60241; the owner,
+2026-12-29) is made here, by `python champion.py`: the gold case with a black body,
+its wings in gold and a trophy on the shield. Then `python sheets.py champion`.
+The chest of the events' winners (`eventbox`, item 60242, the same day) likewise, by
+`python eventbox.py`: a green body, a white lid and a ball that is a bomb.
+
+`python blackhole.py` paints the Baú do Buraco Negro (`blackhole`, item 60290, the reward of the
 quest A Segunda Mensagem) from the silver case; then `python sheets.py blackhole`, as for a case
 that drops.
 

@@ -1,4 +1,4 @@
-"""The Baú do Buraco Negro (item 60241, the reward of the quest A Segunda Mensagem): the silver case painted
+"""The Baú do Buraco Negro (item 60290, the reward of the quest A Segunda Mensagem): the silver case painted
 black, with a black hole on its shield in place of the wings and the light of its disc inside.
 
     python blackhole.py        writes source/blackhole-shut.webp, -open.webp and -mini.webp

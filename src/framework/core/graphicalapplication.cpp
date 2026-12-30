@@ -34,6 +34,7 @@
 #include "framework/graphics/particlemanager.h"
 #include "framework/graphics/texturemanager.h"
 #include "framework/input/mouse.h"
+#include "framework/platform/win32videoloss.h"
 #include "framework/ui/uimanager.h"
 #include <framework/util/stats.h>
 
@@ -382,6 +383,14 @@ void GraphicalApplication::run()
             stdext::millisleep(10);
             continue;
         }
+
+#ifdef WIN32
+        // nothing to draw on: only until the game closes, to open again
+        if (VideoLoss::isLost()) {
+            stdext::millisleep(10);
+            continue;
+        }
+#endif
 
         {
             AutoStat s(STATS_RENDER, "DrawPool");

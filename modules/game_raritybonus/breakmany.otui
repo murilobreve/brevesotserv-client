@@ -1,0 +1,185 @@
+// The Roulette's tab "Break down": the rare items of the backpack and the loot
+// pouch, ticked by the player and broken down at once (breakmany.lua fills it
+// inside forge.otui's `manyPage`).
+
+// one item: the tick, its slot, its name and bonuses, what it gives, its lock
+BreakManyRow < UIWidget
+  height: 44
+  background-color: #2b2b2b
+  border-width: 1
+  border-color: #1d1d1d
+  change-cursor-image: true
+  cursor: pointer
+
+  $hover:
+    border-color: #909090
+
+  $on:
+    background-color: #46325c
+    border-color: #a860f0
+
+  CheckBox
+    id: pick
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    width: 16
+    phantom: true
+
+  UIWidget
+    id: slot
+    anchors.left: pick.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    size: 36 36
+    background-color: #363636
+    border-width: 1
+    border-color: #272727
+    phantom: true
+
+    UIItem
+      id: item
+      size: 32 32
+      anchors.centerIn: parent
+      virtual: true
+      phantom: true
+
+  ForgeLock
+    id: lock
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+
+  Label
+    id: xp
+    anchors.right: lock.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    width: 46
+    height: 14
+    text-align: right
+    font: Verdana Bold-11px
+    color: #d9b0ff
+    phantom: true
+
+  Label
+    id: name
+    anchors.top: slot.top
+    anchors.left: slot.right
+    anchors.right: xp.left
+    margin-left: 7
+    margin-top: 3
+    height: 14
+    font: verdana-11px-antialised
+    phantom: true
+
+  Label
+    id: info
+    anchors.top: name.bottom
+    anchors.left: name.left
+    anchors.right: name.right
+    margin-top: 2
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+    phantom: true
+
+BreakManyPage < UIWidget
+  // which bags: both, the backpack, the loot pouch
+  UIWidget
+    id: places
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 420 22
+    layout:
+      type: horizontalBox
+      spacing: 2
+
+  MythosButton
+    id: undoButton
+    anchors.top: parent.top
+    anchors.right: parent.right
+    height: 22
+    width: 150
+    visible: false
+    @onClick: modules.game_raritybonus.breakUndo()
+
+  ForgeDim
+    id: markLabel
+    anchors.top: places.bottom
+    anchors.left: parent.left
+    margin-top: 6
+    height: 22
+    text-horizontal-auto-resize: true
+    text-align: left
+    !text: tr('Tick:')
+
+  UIWidget
+    id: grades
+    anchors.verticalCenter: markLabel.verticalCenter
+    anchors.left: markLabel.right
+    anchors.right: parent.right
+    margin-left: 6
+    height: 22
+    layout:
+      type: horizontalBox
+      spacing: 3
+
+  ForgeInset
+    id: box
+    anchors.top: markLabel.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: go.top
+    margin-top: 6
+    margin-bottom: 8
+    padding: 6
+
+    ScrollablePanel
+      id: list
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: scroll.left
+      anchors.bottom: parent.bottom
+      margin-right: 4
+      vertical-scrollbar: scroll
+      layout:
+        type: grid
+        cell-size: 316 44
+        cell-spacing: 4
+        num-columns: 2
+
+    MythosScrollBar
+      id: scroll
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.right: parent.right
+      step: 48
+      pixels-scroll: true
+
+    ForgeDim
+      id: empty
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      height: 32
+      text-align: center
+      visible: false
+
+  Label
+    id: total
+    anchors.left: parent.left
+    anchors.right: go.left
+    anchors.verticalCenter: go.verticalCenter
+    margin-right: 10
+    height: 14
+    font: Verdana Bold-11px
+    color: #909090
+
+  MythosPrimaryButton
+    id: go
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 190 26
+    enabled: false
+    @onClick: modules.game_raritybonus.breakTicked()
