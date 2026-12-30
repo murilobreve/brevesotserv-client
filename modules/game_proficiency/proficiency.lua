@@ -1255,8 +1255,8 @@ end
 
 -- The list again after a notice of the server, once for all that come together:
 -- opening the window brings one for each weapon ever used and every kill
--- brings another. Redrawing on each one filled the memory of the browser
--- (226,000 widgets in 50 seconds, 2026-12-30) and closed the game.
+-- brings another. Redrawing on each one froze the game for seconds and made
+-- 2,200 widgets each time.
 local REFRESH_DELAY = 400
 
 function WeaponProficiency:refreshSoon()
