@@ -2,9 +2,12 @@
 // (ICON 1), in the same materials (2026-12-22). The piece itself
 // changes material: nothing around it, no outline, nothing that moves (the
 // owner: "shaders internos mesmo, sem ser contorno... sem ficar mexendo").
-//   Communis, Rarus, Praeclarus   its own colours, the shadows of its main
-//       material green, blue or violet, faint enough for the item to be
-//       known by its own colours (2026-12-27: they all looked alike).
+//   Communis   its own colours, the shadows of its main material green,
+//       faint enough for the item to be known by its own colours.
+//   Rarus, Praeclarus   the main material goes to night blue with veins of
+//       cyan light, or to black violet with veins of pink light; the trims
+//       keep their own colours (2026-12-31, the owner: one colour alone was
+//       ugly).
 //   Legendarius   obsidian: the main material is black glass with a breath
 //       of the THEME; its light starts in the theme and ends in gold. The
 //       trims keep their own colours. (THEME 0: gold alone.)
@@ -58,8 +61,6 @@ vec3 at(Ramp r, float x) {
     c = mix(c, r.d, clamp(x - 2.0, 0.0, 1.0)); return mix(c, r.e, clamp(x - 3.0, 0.0, 1.0)) / 255.0;
 }
 #define VERDE Ramp(vec3(6,38,30),vec3(14,92,62),vec3(40,164,84),vec3(140,226,110),vec3(240,255,200))
-#define AZUL Ramp(vec3(10,18,66),vec3(20,58,150),vec3(44,122,226),vec3(120,202,255),vec3(236,252,255))
-#define ROXO Ramp(vec3(34,8,66),vec3(92,24,142),vec3(164,62,216),vec3(232,140,250),vec3(255,232,255))
 #define OURO Ramp(vec3(66,20,6),vec3(152,64,10),vec3(228,138,20),vec3(255,210,72),vec3(255,252,208))
 // the ramp of a theme: the details of a Mythicus piece, the low light of a Legendarius one
 Ramp tema(int t) {
@@ -112,15 +113,24 @@ void main() {
     float u = (m.x + m.y) * CELL, w = (m.x - m.y) * CELL;
     vec3 glass = vec3(0.050, 0.046, 0.075) * (0.6 + 1.6 * smoothstep(0.05, low, l)), own = min(c * 1.10 + 0.01, 1.0), o;
 #if GRADE < 4
-    float cover = (0.08 + 0.87 * u_Strength * u_Strength * u_Strength) * (1.0 - 0.45 * smoothstep(0.35, 1.0, k));
 #if GRADE == 1
+    // green, the shadows of its main material
+    float cover = (0.08 + 0.87 * u_Strength * u_Strength * u_Strength) * (1.0 - 0.45 * smoothstep(0.35, 1.0, k));
     float a = ICON == 1 ? 0.45 * (1.0 - smoothstep(0.0, 0.55, k)) : 0.32 * (1.0 - smoothstep(0.0, 0.45, k)); vec3 g = at(VERDE, 0.12 + 1.15 * l);
-#elif GRADE == 2
-    float a = ICON == 1 ? 0.62 * (1.0 - smoothstep(0.10, 0.75, k)) : 0.40 * (1.0 - smoothstep(0.15, 0.70, k)); vec3 g = at(AZUL, 0.12 + 1.15 * l);
-#else
-    float a = ICON == 1 ? 0.62 * (1.0 - smoothstep(0.10, 0.75, k)) : 0.40 * (1.0 - smoothstep(0.15, 0.70, k)); vec3 g = at(ROXO, 0.12 + 1.15 * l);
-#endif
     o = mix(own, g, u_Strength < 0.0 ? a * (body ? 1.0 : 0.35) : cover * (body ? 1.0 : 0.50));
+#else
+    // night blue or black violet, veins of cyan or pink light in it; the trims all but keep their colours
+#if GRADE == 2
+    vec3 deep = vec3(0.03,0.07,0.24), dim = vec3(0.08,0.26,0.78), lit = vec3(0.36,0.70,1.0), vein = vec3(0.30,0.92,1.0), shine = vec3(0.92,1.0,1.0);
+#else
+    vec3 deep = vec3(0.12,0.03,0.24), dim = vec3(0.38,0.12,0.72), lit = vec3(0.74,0.46,1.0), vein = vec3(1.0,0.44,0.92), shine = vec3(1.0,0.94,1.0);
+#endif
+    // worn it is seen small, among other pieces: lighter, its veins wider
+    float worn = ICON == 1 ? 0.0 : 1.0, v = 1.0 - smoothstep(0.0, 0.34 + 0.20 * worn, abs(sin(u * 1.5 + 1.6 * sin(w * 1.5) + 0.6 * sin(u * 3.0))));
+    vec3 g = mix(deep * (0.55 + 0.45 * worn + 1.5 * smoothstep(0.05, 0.35, l)), mix(dim, lit, k), smoothstep(0.12 - 0.12 * worn, 0.75 - 0.20 * worn, k));
+    g = mix(g, vein * (0.60 + 0.10 * worn + 0.55 * k), v * (0.75 + 0.15 * worn) * smoothstep(0.06, 0.25, l)); g = mix(g, shine, max(top, 0.55 * worn * smoothstep(0.62, 0.95, k)));
+    float P = u_Strength < 0.0 ? 0.85 : u_Strength; o = mix(own, g, (0.10 + 0.88 * P * P * P) * (body ? 1.0 : 0.12));
+#endif
 #elif GRADE == 4
     // black glass tinted with the theme; the light starts in the theme and always ends in gold
     float s = 0.20 + 0.42 * k + 0.26 * smoothstep(0.90, 1.0, k); Ramp te = tema(THEME);
