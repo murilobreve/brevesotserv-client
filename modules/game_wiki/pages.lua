@@ -437,7 +437,7 @@ WIKI_PAGES.season = {
               { 'Pódio da War Room', '100' },
               { 'Cada hora online', '10' },
           } },
-        { 'p', 'Prêmios da linha livre: Rarity XP, Hunt Points, gold, poções de XP e exercise weapons; no level 10 um Pergaminho de Ascensão, no 20 um Pergaminho de Raridade e no 30 uma Bag You Desire. Os itens vêm presos ao personagem.' },
+        { 'p', 'Prêmios da linha livre: Rarity XP, Hunt Points, gold, poções de XP e rerolls de relíquia (3 nos levels 5, 15 e 25); no level 10 um Pergaminho de Ascensão, no 20 um Pergaminho de Raridade e no 30 uma Bag You Desire. Os itens vêm presos ao personagem.' },
         { 'links', { 'presence', 'huntboard', 'vip' } },
     },
 }
@@ -451,8 +451,8 @@ WIKI_PAGES.presence = {
         { 'table', widths = { 200, 340 }, head = { 'Online no dia', 'Prêmio' },
           rows = {
               { '1 hora', 'Baú Simples e 30 Rarity XP' },
-              { '3 horas', 'Baú de Madeira, 1 exercise weapon e 40 Rarity XP' },
-              { '6 horas', 'Baú de Madeira e 5 Hunt Points' },
+              { '3 horas', 'Baú de Madeira, 1 exercise weapon, 1 reroll de relíquia e 40 Rarity XP' },
+              { '6 horas', 'Baú de Madeira, 1 reroll de relíquia e 5 Hunt Points' },
               { '10 horas', 'Baú de Madeira e 2 exercise weapons' },
           } },
         { 'p', 'Quanto falta hoje está na página Baús, no botão Baús grátis. Os prêmios vêm presos ao personagem: são para usar, não para vender. Quem treina com exercise weapon não é desconectado por inatividade. Contam até 4 personagens por conexão.' },
