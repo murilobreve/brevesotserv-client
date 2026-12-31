@@ -273,12 +273,16 @@ local function sendQuestTracker(listToMap)
 end
 
 local function rebuildTrackerFromSettings()
-    if not trackerMiniWindow or not settings[namePlayer] then
+    if not trackerMiniWindow then
         return
     end
-    
+
+    -- (what another character tracked goes too)
     trackerMiniWindow.contentsPanel.list:destroyChildren()
-    
+    if not settings[namePlayer] then
+        return
+    end
+
     for i, entry in ipairs(settings[namePlayer]) do
         local missionId, missionName, missionDescription, questId = unpack(entry)
         
@@ -564,20 +568,16 @@ local function toggle()
     show()
 end
 
-local function toggleTracker()
-    if trackerMiniWindow:isOn() then
-        trackerMiniWindow:close()
-    else
-        if not trackerMiniWindow:getParent() then
-            local panel = modules.game_interface
-                              .findContentPanelAvailable(trackerMiniWindow, trackerMiniWindow:getMinimumHeight())
-            if not panel then
-                return
-            end
-            panel:addChild(trackerMiniWindow)
+local function openTracker()
+    if not trackerMiniWindow:getParent() then
+        local panel = modules.game_interface
+                          .findContentPanelAvailable(trackerMiniWindow, trackerMiniWindow:getMinimumHeight())
+        if not panel then
+            return
         end
-        trackerMiniWindow:open()
+        panel:addChild(trackerMiniWindow)
     end
+    trackerMiniWindow:open()
 end
 --[[=================================================
 =                        miniWindows                     =
@@ -613,11 +613,12 @@ local function ensureQuestTrackerButton()
         end, false, 1001)
 end
 
-local function showQuestTracker()
+-- The window with its list, closed: the player opens it, or the login finds it
+-- open from the last game.
+local function createQuestTracker()
     ensureQuestTrackerButton()
 
     if trackerMiniWindow then
-        toggleTracker()
         return
     end
     trackerMiniWindow = g_ui.createWidget('QuestLogTracker')
@@ -809,9 +810,13 @@ local function showQuestTracker()
     if not isReceivingQuestTracker and settings[namePlayer] and #settings[namePlayer] > 0 then
         rebuildTrackerFromSettings()
     end
-    
-    toggleTracker()
 
+    trackerMiniWindow:close(true)
+end
+
+local function showQuestTracker()
+    createQuestTracker()
+    openTracker()
 end
 
 --[[=================================================
@@ -890,7 +895,7 @@ local function onQuestTracker(remainingQuests, missions)
 
     if not trackerMiniWindow then
         isReceivingQuestTracker = true
-        showQuestTracker()
+        createQuestTracker()
         isReceivingQuestTracker = false
     end
 
@@ -930,7 +935,7 @@ local function onUpdateQuestTracker(questId, missionId, questName, missionName, 
 
     if not trackerMiniWindow then
         isReceivingQuestTracker = true
-        showQuestTracker()
+        createQuestTracker()
         isReceivingQuestTracker = false
     end
 
@@ -1018,12 +1023,7 @@ function questLogController:onCheckChangeQuestTracker(event)
     end
     
     -- Make sure tracker window exists
-    if not trackerMiniWindow then
-        showQuestTracker()
-        if not trackerMiniWindow then
-            return
-        end
-    end
+    createQuestTracker()
     
     -- Make sure we have a selected mission
     if not UITextList.questLogLine:hasChildren() or not UITextList.questLogLine:getFocusedChild() then
@@ -1109,20 +1109,11 @@ function questLogController:close()
 end
 
 function questLogController:toggleMiniWindowsTracker()
-    if not trackerMiniWindow then
+    if trackerMiniWindow and trackerMiniWindow:isVisible() then
+        trackerMiniWindow:close()
+    else
         showQuestTracker()
-        return
     end
-    if trackerMiniWindow:isVisible() then
-        if buttonQuestLogTrackerButton then
-            buttonQuestLogTrackerButton:setOn(false)
-        end
-        return trackerMiniWindow:hide()
-    end
-    if buttonQuestLogTrackerButton then
-        buttonQuestLogTrackerButton:setOn(true)
-    end
-    showQuestTracker()
 end
 
 function questLogController:filterQuestListShowComplete()
@@ -1330,13 +1321,10 @@ function questLogController:onGameStart()
             return
         end
 
-        ensureQuestTrackerButton()
-
-        if trackerMiniWindow then
-            trackerMiniWindow:setupOnStart()
-            -- Rebuild tracker from saved settings
-            rebuildTrackerFromSettings()
-        end
+        createQuestTracker()
+        trackerMiniWindow:setupOnStart()
+        -- Rebuild tracker from saved settings
+        rebuildTrackerFromSettings()
 
         -- Send local tracker cache on login, matching the official client behavior.
         -- The server reconciles this payload during the initial sync window.

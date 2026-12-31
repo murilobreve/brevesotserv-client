@@ -245,8 +245,6 @@ function ImpactAnalyser:reset(allTimeDps, allTimeHps)
 	if allTimeHps then
 		ImpactAnalyser.allTimeHightHps = 0
 	end
-	ImpactAnalyser.targetDPS = 1
-	ImpactAnalyser.targetHPS = 1
 	ImpactAnalyser.damageTicks = {}
 	ImpactAnalyser.healingTicks = {}
 	ImpactAnalyser.damageEffect = {}
@@ -642,6 +640,7 @@ function ImpactAnalyser:toggleSessionMode()
 		-- Don't clear the graphs - let them continue from where they were before session mode
 		-- The updateWindow() function will continue adding values automatically
 	end
+	saveAnalysersSoon()
 end
 
 function ImpactAnalyser:openTargetConfig(isDps)
@@ -656,22 +655,24 @@ function ImpactAnalyser:openTargetConfig(isDps)
 	window.onEnter = function()
 		if isDps then
 			local value = window.contentPanel.dps.target:getText()
-			ImpactAnalyser.targetDPS = tonumber(value)
+			ImpactAnalyser.targetDPS = tonumber(value) or 1
 		else
 			local value = window.contentPanel.hps.target:getText()
-			ImpactAnalyser.targetHPS = tonumber(value)
+			ImpactAnalyser.targetHPS = tonumber(value) or 1
 		end
+		saveAnalysersSoon()
 		window:hide()
 	end
 
 	window.contentPanel.ok.onClick = function()
 		if isDps then
 			local value = window.contentPanel.dps.target:getText()
-			ImpactAnalyser.targetDPS = tonumber(value)
+			ImpactAnalyser.targetDPS = tonumber(value) or 1
 		else
 			local value = window.contentPanel.hps.target:getText()
-			ImpactAnalyser.targetHPS = tonumber(value)
+			ImpactAnalyser.targetHPS = tonumber(value) or 1
 		end
+		saveAnalysersSoon()
 		window:hide()
 	end
 	window.contentPanel.cancel.onClick = function()
@@ -692,6 +693,7 @@ function ImpactAnalyser:setDPSGauge(value, check)
 	if check then
 		ImpactAnalyser:checkAnchos()
 	end
+	saveAnalysersSoon()
 end
 
 function ImpactAnalyser:setDPSGraph(value, check)
@@ -706,6 +708,7 @@ function ImpactAnalyser:setDPSGraph(value, check)
 	if check then
 		ImpactAnalyser:checkAnchos()
 	end
+	saveAnalysersSoon()
 end
 
 function ImpactAnalyser:setDamageType(value, check)
@@ -719,6 +722,7 @@ function ImpactAnalyser:setDamageType(value, check)
 	if check then
 		ImpactAnalyser:checkAnchos()
 	end
+	saveAnalysersSoon()
 end
 
 function ImpactAnalyser:setHPSGauge(value, check)
@@ -734,6 +738,7 @@ function ImpactAnalyser:setHPSGauge(value, check)
 	if check then
 		ImpactAnalyser:checkAnchos()
 	end
+	saveAnalysersSoon()
 end
 
 function ImpactAnalyser:setHPSGraph(value, check)
@@ -746,6 +751,7 @@ function ImpactAnalyser:setHPSGraph(value, check)
 	if check then
 		ImpactAnalyser:checkAnchos()
 	end
+	saveAnalysersSoon()
 end
 
 function ImpactAnalyser:checkAnchos()
@@ -753,34 +759,34 @@ function ImpactAnalyser:checkAnchos()
 	-- should be done in the otui file, and in case they depend on other widgets
 	-- update them when the other widgets visibility are updated - also, this is
 	-- also weird once the anchors don't seem to be breaking anytime...
-	if ImpactAnalyser.window.contentsPanel.targetDpsLabel:isVisible() then
+	if ImpactAnalyser.window.contentsPanel.targetDpsLabel:isExplicitlyVisible() then
 		ImpactAnalyser.window.contentsPanel.dpsGraphBG:addAnchor(AnchorTop, 'separatorDps', AnchorBottom)
 	else
 		ImpactAnalyser.window.contentsPanel.dpsGraphBG:addAnchor(AnchorTop, 'separatorAllTimeHigh', AnchorBottom)
 	end
 
 	-- dps graph
-	if ImpactAnalyser.window.contentsPanel.dpsGraphBG:isVisible() then
+	if ImpactAnalyser.window.contentsPanel.dpsGraphBG:isExplicitlyVisible() then
 		ImpactAnalyser.window.contentsPanel.damageTypeLabel:addAnchor(AnchorTop, 'separatorGraphHorizontalDps', AnchorBottom)
-	elseif ImpactAnalyser.window.contentsPanel.targetDpsLabel:isVisible() then
+	elseif ImpactAnalyser.window.contentsPanel.targetDpsLabel:isExplicitlyVisible() then
 		ImpactAnalyser.window.contentsPanel.damageTypeLabel:addAnchor(AnchorTop, 'separatorDps', AnchorBottom)
 	else
 		ImpactAnalyser.window.contentsPanel.damageTypeLabel:addAnchor(AnchorTop, 'separatorAllTimeHigh', AnchorBottom)
 	end
 
 	-- damage type
-	if ImpactAnalyser.window.contentsPanel.damageTypeLabel:isVisible() then
+	if ImpactAnalyser.window.contentsPanel.damageTypeLabel:isExplicitlyVisible() then
 		ImpactAnalyser.window.contentsPanel.healingLabel:addAnchor(AnchorTop, 'separatorDmgType', AnchorBottom)
-	elseif ImpactAnalyser.window.contentsPanel.dpsGraphBG:isVisible() then
+	elseif ImpactAnalyser.window.contentsPanel.dpsGraphBG:isExplicitlyVisible() then
 		ImpactAnalyser.window.contentsPanel.healingLabel:addAnchor(AnchorTop, 'separatorGraphHorizontalDps', AnchorBottom)
-	elseif ImpactAnalyser.window.contentsPanel.targetDpsLabel:isVisible() then
+	elseif ImpactAnalyser.window.contentsPanel.targetDpsLabel:isExplicitlyVisible() then
 		ImpactAnalyser.window.contentsPanel.healingLabel:addAnchor(AnchorTop, 'separatorDps', AnchorBottom)
 	else
 		ImpactAnalyser.window.contentsPanel.healingLabel:addAnchor(AnchorTop, 'separatorAllTimeHigh', AnchorBottom)
 	end
 
 	-- heal gauge
-	if ImpactAnalyser.window.contentsPanel.targetHpsLabel:isVisible() then
+	if ImpactAnalyser.window.contentsPanel.targetHpsLabel:isExplicitlyVisible() then
 		ImpactAnalyser.window.contentsPanel.hpsGraphBG:addAnchor(AnchorTop, 'separatorHps', AnchorBottom)
 	else
 		ImpactAnalyser.window.contentsPanel.hpsGraphBG:addAnchor(AnchorTop, 'separatorAllTimeHighHealing', AnchorBottom)
@@ -841,6 +847,9 @@ function ImpactAnalyser:loadConfigJson()
 	if config.showSessionValues then
 		ImpactAnalyser.sessionMode = false -- Start false so toggle works correctly
 		ImpactAnalyser:toggleSessionMode()
+	elseif ImpactAnalyser.sessionMode then
+		-- (the character played before had it on)
+		ImpactAnalyser:toggleSessionMode()
 	end
 
 	ImpactAnalyser:checkAnchos()
@@ -854,7 +863,7 @@ function ImpactAnalyser:saveConfigJson()
 		return value
 	end
 
-	local config = {
+	saveCharacterFile('impactanalyser.json', {
 		desiredDamageTypesVisible = ImpactAnalyser:damageTypeIsVisible(),
 		desiredDpsGaugeVisible = ImpactAnalyser:gaugeDPSIsVisible(),
 		desiredDpsGraphVisible = ImpactAnalyser:graphDPSIsVisible(),
@@ -865,34 +874,6 @@ function ImpactAnalyser:saveConfigJson()
 		maxDamageImpact = checkFinite(ImpactAnalyser.allTimeHightDps),
 		maxHealingImpact = checkFinite(ImpactAnalyser.allTimeHightHps),
 		showSessionValues = ImpactAnalyser.sessionMode,
-	}
-
-	local player = g_game.getLocalPlayer()
-	if not player then return end
-
-	-- Ensure the characterdata directory exists
-	local characterDir = "/characterdata/" .. player:getId()
-	pcall(function() g_resources.makeDir("/characterdata") end)
-	pcall(function() g_resources.makeDir(characterDir) end)
-
-	local file = "/characterdata/" .. player:getId() .. "/impactanalyser.json"
-	local status, result = pcall(function() return json.encode(config, 2) end)
-	if not status then
-		return g_logger.error("Error while saving profile ImpactAnalyzer data. Data won't be saved. Details: " .. result)
-	end
-
-	if result:len() > 100 * 1024 * 1024 then
-		return g_logger.error("Something went wrong, file is above 100MB, won't be saved")
-	end
-	
-	-- Safely attempt to write the file, ignoring errors during logout
-	local writeStatus, writeError = pcall(function()
-		return g_resources.writeFileContents(file, result)
-	end)
-	
-	if not writeStatus then
-		-- Log the error but don't spam the console during normal logout
-		g_logger.debug("Could not save ImpactAnalyser config during logout: " .. tostring(writeError))
-	end
+	})
 end
 

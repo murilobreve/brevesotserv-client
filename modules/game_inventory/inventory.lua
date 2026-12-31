@@ -327,7 +327,8 @@ function inventoryController:onGameStart()
         onFightModeChange = combatEvent,
         onChaseModeChange = combatEvent,
         onSafeFightChange = combatEvent,
-        onPVPModeChange = combatEvent
+        onPVPModeChange = combatEvent,
+        onSaveState = function() saveCombatControls() end
     }):execute()
 
     inventoryShrink = g_settings.getBoolean('mainpanel_shrink_inventory')
@@ -366,9 +367,7 @@ function inventoryController:onGameStart()
     end
 end
 
-function inventoryController:onGameEnd()
-    monkMirrorItem = nil
-
+function saveCombatControls()
     local lastCombatControls = g_settings.getNode('LastCombatControls')
     if not lastCombatControls then
         lastCombatControls = {}
@@ -386,6 +385,12 @@ function inventoryController:onGameEnd()
         end
         g_settings.setNode('LastCombatControls', lastCombatControls)
     end
+end
+
+function inventoryController:onGameEnd()
+    monkMirrorItem = nil
+
+    saveCombatControls()
     toggleAdventurerStyle(false)
 end
 

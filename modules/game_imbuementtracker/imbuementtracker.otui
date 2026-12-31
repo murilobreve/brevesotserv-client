@@ -78,6 +78,7 @@ InventoryItem < Panel
 
 ImbuementTracker < MiniWindow
   id: imbuementTracker
+  &save: true
   @onOpen: modules.game_imbuementtracker.onMiniWindowOpen()
   @onClose: modules.game_imbuementtracker.onMiniWindowClose()
 

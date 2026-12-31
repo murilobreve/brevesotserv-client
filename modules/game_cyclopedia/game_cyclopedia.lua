@@ -204,6 +204,8 @@ function controllerCyclopedia:onGameStart()
         -- Only create if it doesn't exist
         if not trackerMiniWindowBosstiary then
             trackerMiniWindowBosstiary = g_ui.createWidget('BestiaryTracker', modules.game_interface.getRightPanel())
+            -- (its own place among the saved windows)
+            trackerMiniWindowBosstiary:setId('BosstiaryTracker')
             
             -- Set the title with length limit like in containers
             local titleWidgetBosstiary = trackerMiniWindowBosstiary:getChildById('miniwindowTitle')

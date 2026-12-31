@@ -10,7 +10,6 @@ Tracker.Weekly.slots = Tracker.Weekly.slots or {}
 
 local preyTracker       = nil
 local taskboardTrackerButton = nil
-local restoreEvent      = nil
 local trackerStyleLoaded = false
 
 local PREY_BONUS_DAMAGE_BOOST    = 0
@@ -27,6 +26,7 @@ function TaskBoardController:initTracker()
         local hasTaskBoardSlots = preyTracker:recursiveGetChildById('bslot1') and
                                       preyTracker:recursiveGetChildById('weeklyTasksLabel')
         if hasTaskBoardSlots then
+            self:checkTracker()
             return
         end
 
@@ -92,10 +92,6 @@ function TaskBoardController:initTracker()
 end
 
 function TaskBoardController:terminateTracker()
-    if restoreEvent then
-        removeEvent(restoreEvent)
-        restoreEvent = nil
-    end
     Keybind.delete("Windows", "Show/Hide kill tracker")
     if taskboardTrackerButton then
         taskboardTrackerButton:destroy()
@@ -117,16 +113,9 @@ function TaskBoardController:checkTracker()
                 self:toggleTracker()
             end, false, 9)
     end
-    if restoreEvent then
-        removeEvent(restoreEvent)
-        restoreEvent = nil
-    end
-    restoreEvent = scheduleEvent(function()
-        restoreEvent = nil
-        if preyTracker and preyTracker.restorePosition then
-            preyTracker:restorePosition()
-        end
-    end, 150)
+    -- as this character left it
+    preyTracker:setupOnStart()
+    taskboardTrackerButton:setOn(preyTracker:isExplicitlyVisible())
 end
 
 function TaskBoardController:toggleTracker()

@@ -172,7 +172,8 @@ end
 
 function mapController:onGameStart()
     mapController:registerEvents(g_game, {
-        onChangeWorldTime = onChangeWorldTime
+        onChangeWorldTime = onChangeWorldTime,
+        onSaveState = saveMinimap
     })
 
     mapController:registerEvents(LocalPlayer, {
@@ -184,15 +185,22 @@ function mapController:onGameStart()
     self.ui.minimapBorder.minimap:load()
 end
 
-function mapController:onGameEnd()
-    -- Save Map
-    if otmm then
-        g_minimap.saveOtmm('/minimap.otmm')
-    else
-        g_map.saveOtcm('/minimap_' .. g_game.getClientVersion() .. '.otcm')
+-- closing: the program is on its way out. The map of what was explored is too
+-- heavy for every minute; the player's marks and the zoom are not.
+function saveMinimap(closing)
+    if closing then
+        if otmm then
+            g_minimap.saveOtmm('/minimap.otmm')
+        else
+            g_map.saveOtcm('/minimap_' .. g_game.getClientVersion() .. '.otcm')
+        end
     end
 
-    self.ui.minimapBorder.minimap:save()
+    mapController.ui.minimapBorder.minimap:save()
+end
+
+function mapController:onGameEnd()
+    saveMinimap(true)
 end
 
 function mapController:onTerminate()

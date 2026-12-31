@@ -178,12 +178,9 @@ function DropTrackerAnalyser:checkTracker()
 	end
 end
 
-function DropTrackerAnalyser:reset(isLogin)
+function DropTrackerAnalyser:reset()
 	DropTrackerAnalyser.launchTime = g_clock.millis()
 	DropTrackerAnalyser.session = 0
-	if not isLogin then
-		DropTrackerAnalyser.autoTrackAboveValue = 0
-	end
 
 	for itemId, config in pairs(DropTrackerAnalyser.trackedItems) do
 		if config.monsterDrop then
@@ -504,14 +501,16 @@ function onDropTrackerExtra(mousePosition)
 
 	window.onEnter = function()
 		local value = window.contentPanel.target:getText()
-		DropTrackerAnalyser.autoTrackAboveValue = tonumber(value)
+		DropTrackerAnalyser.autoTrackAboveValue = tonumber(value) or 0
+		saveAnalysersSoon()
 		window:hide()
 	end
 	window.contentPanel.target:setText(tonumber(DropTrackerAnalyser.autoTrackAboveValue) or '0')
 
 	window.contentPanel.ok.onClick = function()
 		local value = window.contentPanel.target:getText()
-		DropTrackerAnalyser.autoTrackAboveValue = tonumber(value)
+		DropTrackerAnalyser.autoTrackAboveValue = tonumber(value) or 0
+		saveAnalysersSoon()
 		window:hide()
 	end
 	window.contentPanel.cancel.onClick = function()
@@ -596,32 +595,6 @@ function DropTrackerAnalyser:saveConfigJson()
 		end
 	end
 
-	local player = g_game.getLocalPlayer()
-	if not player then 
-		return 
-	end
-
-	-- Ensure the characterdata directory exists
-	local characterDir = "/characterdata/" .. player:getId()
-	pcall(function() g_resources.makeDir("/characterdata") end)
-	pcall(function() g_resources.makeDir(characterDir) end)
-
-	local file = "/characterdata/" .. player:getId() .. "/itemtracking.json"
-	local status, result = pcall(function() return json.encode(config, 2) end)
-	if not status then
-		return g_logger.error("Error while saving profile DropTracker data. Data won't be saved. Details: " .. result)
-	end
-
-	if result:len() > 100 * 1024 * 1024 then
-		return g_logger.error("Something went wrong, file is above 100MB, won't be saved")
-	end
-
-	local writeStatus, writeError = pcall(function()
-		return g_resources.writeFileContents(file, result)
-	end)
-	
-	if not writeStatus then
-		-- Silently handle write errors during logout
-	end
+	saveCharacterFile('itemtracking.json', config)
 end
 
