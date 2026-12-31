@@ -6,15 +6,7 @@
 -- mais"; the server's scripts/live/live.lua and tools/deploy/twitch-sync.php
 -- decide the bonus, this window only shows it).
 --
--- A live of another program (OBS) counts too (the owner, 2026-12-31: "Liberar
--- o OBS"): the box "Transmito pelo OBS" turns this window into a switch of the
--- bonus. The player links the channel by its name and writes the title and the
--- category on Twitch himself; the switch says { a = "start" }, and what decides
--- is the same: what Twitch says of the channel, with the code in the title the
--- first time. It stays on for that character: every login says "start" again.
--- It is the only way outside Windows (the browser, Linux); a phone has none.
---
--- Two ways in for the client's own live (Windows client only):
+-- Two ways in (Windows client only):
 --   - "Conectar com a Twitch": the Device Code flow of the owner's PUBLIC
 --     Twitch app (its Client ID comes from the server, `cid`). The page opens
 --     with the code filled in; the player clicks Authorize once. From then
@@ -107,8 +99,6 @@ local comingBack = false -- in the game again soon after: start once the server 
 local pendingStart = false -- start once FFmpeg is there and the server has the channel
 local pendingSince, linkSentAt = 0, 0
 local manualOpen = false
-local obsSentAt = 0 -- the last "start" of the OBS way
-local obsEvent -- the look again, when that was too recent
 local ffmpegText, ffmpegColor = '', PLAIN
 local ffmpegReady = false -- the text is the "ready" one (written again in the language now)
 local pollEvent
@@ -147,21 +137,6 @@ local function send(data)
     if protocol and g_game.isOnline() then
         protocol:sendExtendedJSONOpcode(OPCODE, data)
     end
-end
-
--- the live comes from another program: chosen in the window, or the only way
-local function obsMode()
-    return not isWindows() or g_settings.getBoolean('live.obs', false)
-end
-
--- the bonus of the OBS way is on for this character
-local function obsOn()
-    local name = g_game.getCharacterName and g_game.getCharacterName() or ''
-    return obsMode() and name ~= '' and g_settings.getString('live.obsOn', '') == name
-end
-
-local function setObsOn(on)
-    g_settings.set('live.obsOn', on and (g_game.getCharacterName() or '') or '')
 end
 
 local function twitchApp()
@@ -518,15 +493,12 @@ local function fitHeight()
     last:setHeight(wrapped)
     window.steps.live:setHeight(wrapped + 14)
     window.steps:setHeight(28 * 2 + wrapped + 14)
-    window:setHeight(268 + 24 + wrapped + window.manual:getHeight() + window.authCode:getHeight() + window.obs:getHeight() + window.tools:getHeight())
+    window:setHeight(338 + wrapped + window.manual:getHeight() + window.authCode:getHeight())
 end
 
 local function setFfmpeg(text, color)
     ffmpegText, ffmpegColor, ffmpegReady = text, color or PLAIN, false
     if window then
-        if obsMode() then
-            return -- the third step is renderObs's
-        end
         setStep(window.steps.live, phase == 'streaming' and 'ok' or phase == 'starting' and 'wait' or color == BAD and 'no' or 'off', ffmpegText, ffmpegColor)
         fitHeight()
     end
@@ -559,64 +531,8 @@ local function renderBonus()
     elseif (s.channel or '') ~= '' and (s.streaming or 0) == 1 then
         hero.line:setText(s.reason == 'code' and tr('Falta o código %s no título', s.code or '') or tr(REASONS[s.reason or ''] or REASONS.offline))
         hero.line:setColor(MARKS.no)
-    elseif obsMode() and obsOn() then
-        hero.line:setText(tr((s.channel or '') == '' and 'Falta vincular o seu canal' or 'Falando com o servidor...'))
     else
         hero.line:setText(tr('enquanto você estiver ao vivo'))
-    end
-end
-
--- the three steps of the OBS way: the channel, what the title needs, the switch
-local function renderObs()
-    local s = server
-    local channel, on = s.channel or '', obsOn()
-    local step = window.steps.account
-    window.authCode:setText('')
-    window.authCode:setHeight(0)
-    window.connectButton:setVisible(false)
-    window.manualButton:setVisible(false)
-    if channel ~= '' then
-        setStep(step, 'ok', 'twitch.tv/' .. channel, BRIGHT)
-    else
-        setStep(step, 'wait', tr('Vincule o seu canal abaixo'))
-    end
-    step.value:setTooltip(step.value:getText())
-
-    local panel = window.manual
-    panel:setVisible(true)
-    panel:setHeight(48)
-    panel.keyCaption:setVisible(false)
-    panel.streamKey:setVisible(false)
-    panel.keyButton:setVisible(false)
-    panel.linkButton:setText(tr(channel ~= '' and 'Trocar' or 'Vincular'))
-    if not panel.channel:isFocused() and panel.channel:getText() == '' then
-        panel.channel:setText(channel ~= '' and channel or account.login or '')
-    end
-
-    -- the title and the category are the player's to write, on Twitch
-    step = window.steps.title
-    local verified = (s.verified or 0) == 1
-    local code = channel ~= '' and not verified and s.code or ''
-    if code ~= '' then
-        setStep(step, 'wait', tr('Mythos %s, na categoria Tibia', code), BRIGHT)
-        step.value:setTooltip(tr('O servidor confirma o seu canal por este código no título, só na primeira live.'))
-    else
-        setStep(step, verified and 'ok' or 'off', tr('Mythos, na categoria Tibia'))
-        step.value:setTooltip('')
-    end
-
-    local text, color, mark = tr('Comece a live no OBS e clique em Ligar bônus.'), DIM, 'off'
-    if on and (s.active or 0) == 1 then
-        text, color, mark = tr('A Twitch confirmou a sua live.'), GOOD, 'ok'
-    elseif on then
-        text, color, mark = tr('O servidor olha a sua live a cada minuto.'), PLAIN, 'wait'
-    end
-    setStep(window.steps.live, mark, text, color)
-    window.startButton:setText(tr(on and 'Desligar' or 'Ligar bônus'))
-    window.startButton:setEnabled(on or channel ~= '')
-    fitHeight()
-    if button then
-        button:setOn((s.active or 0) == 1)
     end
 end
 
@@ -629,23 +545,14 @@ local function render()
     local app = twitchApp()
     local streaming = phase == 'starting' or phase == 'streaming'
     renderBonus()
-    local obs = obsMode()
-    window.obs:setVisible(isWindows())
-    window.obs:setHeight(isWindows() and 16 or 0)
-    window.obs:setChecked(obs)
-    window.obs:setEnabled(not streaming and not pendingStart)
-    window.tools:setVisible(not obs)
-    window.tools:setHeight(obs and 0 or 46)
-    window.note:setText(tr(obs and 'Fica ligado: ao voltar ao jogo, liga sozinho.' or 'Quem assiste vê a janela toda, até as suas mensagens.'))
-    if obs then
-        return renderObs()
-    end
 
     -- 1: the account
     local step = window.steps.account
     local action
     window.authCode:setText('')
-    if account.state == 'ok' then
+    if not isWindows() then
+        setStep(step, 'off', tr('Só no client do Windows'), DIM)
+    elseif account.state == 'ok' then
         setStep(step, 'ok', 'twitch.tv/' .. (account.login or '?'), BRIGHT)
         action = tr('Desconectar')
     elseif account.state == 'waiting' then
@@ -674,9 +581,6 @@ local function render()
     local manual = isWindows() and account.state ~= 'ok' and (manualOpen or not app)
     window.manual:setVisible(manual)
     window.manual:setHeight(manual and 104 or 0)
-    window.manual.keyCaption:setVisible(true)
-    window.manual.streamKey:setVisible(true)
-    window.manual.keyButton:setVisible(true)
     window.manualButton:setVisible(isWindows() and app ~= nil and account.state ~= 'ok')
     window.manualButton:setText(tr(manualOpen and 'Voltar' or 'Colar a chave'))
     local panel = window.manual
@@ -708,8 +612,8 @@ local function render()
     end
     window.startButton:setText(tr(streaming and 'Parar live' or 'Iniciar live'))
     window.startButton:setEnabled(isWindows() and not (pendingStart and not streaming))
-    window.tools.quality:setEnabled(not streaming)
-    window.tools.encoder:setEnabled(not streaming)
+    window.quality:setEnabled(not streaming)
+    window.encoder:setEnabled(not streaming)
     if button then
         button:setOn((s.active or 0) == 1 or phase == 'streaming')
     end
@@ -1082,55 +986,9 @@ end
 
 -- ---------------------------------------------------------------- buttons
 
--- the switch of the OBS way: on, the server starts looking at the channel
-local function switchObs()
-    if obsOn() then
-        setObsOn(false)
-        send({ a = 'stop' })
-    elseif (server.channel or '') ~= '' then
-        setObsOn(true)
-        obsSentAt = os.time()
-        send({ a = 'start' })
-    end
-    render()
-end
-
--- the switch is on and the server does not know it (a login, a restart of the
--- server, another channel linked): said again, not more than once in 5 s
-local function keepObs()
-    if not obsOn() or (server.channel or '') == '' or (server.streaming or 0) == 1 then
-        return
-    end
-    if os.time() - obsSentAt >= 5 then
-        obsSentAt = os.time()
-        send({ a = 'start' })
-    elseif not obsEvent then
-        -- too soon: asked again, and the answer comes back through here
-        obsEvent = scheduleEvent(function()
-            obsEvent = nil
-            send({ a = 'status' })
-        end, 6000)
-    end
-end
-
-function toggleObs()
-    if not window or not isWindows() or phase ~= 'idle' or pendingStart then
-        return render()
-    end
-    if obsOn() then
-        send({ a = 'stop' })
-    end
-    setObsOn(false)
-    g_settings.set('live.obs', not obsMode())
-    render()
-end
-
 function toggleStream()
-    if not window then
+    if not window or not isWindows() then
         return
-    end
-    if obsMode() then
-        return switchObs()
     end
     if phase ~= 'idle' then
         return stopStream()
@@ -1211,10 +1069,6 @@ local function onOpcode(protocol, opcode, data)
         return
     end
     server = data.live
-    if obsMode() then
-        keepObs()
-        return render()
-    end
     if pendingStart and install ~= 'running' and liveExists('ffmpeg.exe') and phase == 'idle'
         and (not connected() or server.channel == account.login) then
         launch()
@@ -1243,12 +1097,12 @@ local function setLabels()
     window.steps.account.name:setText(tr('Conta'))
     window.steps.title.name:setText(tr('Título'))
     window.steps.live.name:setText(tr('Live'))
-    window.obs:setText(tr('Transmito pelo OBS ou outro programa'))
+    window.note:setText(tr('Quem assiste vê a janela toda, até as suas mensagens.'))
     window.manual.channelCaption:setText(tr('Canal da Twitch'))
     window.manual.keyCaption:setText(tr('Chave de transmissão (fica só neste PC)'))
     window.manual.keyButton:setText(tr('Pegar a chave'))
-    window.tools.qualityCaption:setText(tr('Qualidade'))
-    window.tools.encoderCaption:setText(tr('Codificador'))
+    window.qualityCaption:setText(tr('Qualidade'))
+    window.encoderCaption:setText(tr('Codificador'))
     window.closeButton:setText(tr('Fechar'))
 end
 
@@ -1278,15 +1132,15 @@ local function buildWindow()
     setLabels()
     window.steps.live.value:setTextWrap(true)
     for i, q in ipairs(QUALITIES) do
-        window.tools.quality:addOption(tr(q.label), i)
+        window.quality:addOption(tr(q.label), i)
     end
     for i, e in ipairs(ENCODERS) do
-        window.tools.encoder:addOption(tr(e.label), i)
+        window.encoder:addOption(tr(e.label), i)
     end
-    window.tools.quality:setCurrentIndex(math.max(1, math.min(#QUALITIES, g_settings.getNumber('live.quality', 1))))
-    window.tools.encoder:setCurrentIndex(math.max(1, math.min(#ENCODERS, g_settings.getNumber('live.encoder', 1))))
-    window.tools.quality.onOptionChange = function(_, _, data) g_settings.set('live.quality', data) end
-    window.tools.encoder.onOptionChange = function(_, _, data) g_settings.set('live.encoder', data) end
+    window.quality:setCurrentIndex(math.max(1, math.min(#QUALITIES, g_settings.getNumber('live.quality', 1))))
+    window.encoder:setCurrentIndex(math.max(1, math.min(#ENCODERS, g_settings.getNumber('live.encoder', 1))))
+    window.quality.onOptionChange = function(_, _, data) g_settings.set('live.quality', data) end
+    window.encoder.onOptionChange = function(_, _, data) g_settings.set('live.encoder', data) end
     setFfmpeg('', DIM)
     render()
 end
@@ -1309,8 +1163,6 @@ local function onGameEnd()
         account = { state = 'none' }
     end
     stopPolling()
-    removeEvent(obsEvent)
-    obsEvent = nil
     server = {}
     hide()
 end
@@ -1323,10 +1175,9 @@ LiveTools = {
 }
 
 function init()
-    -- the client's own live and the recorder need Windows programs: elsewhere
-    -- (the browser game, Linux) the window has only the OBS way. No phone
-    -- streams another program's picture
-    if g_platform.isMobile() then
+    -- the stream needs Windows programs: no window and no button elsewhere
+    -- (the browser game, Linux)
+    if not isWindows() then
         return
     end
     g_ui.importStyle('live')
@@ -1335,9 +1186,7 @@ function init()
     button = modules.client_topmenu.addRightGameToggleButton('liveButton', tr('Live na Twitch'), '/game_live/images/live', toggle)
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, onOpcode)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
-    if isWindows() then
-        initRecorder()
-    end
+    initRecorder()
     if g_game.isOnline() then
         onGameStart()
     end
@@ -1355,8 +1204,6 @@ function terminate()
     end
     cancelAuth()
     stopPolling()
-    removeEvent(obsEvent)
-    obsEvent = nil
     if button then
         button:destroy()
         button = nil
