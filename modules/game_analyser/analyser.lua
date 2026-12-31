@@ -135,10 +135,6 @@ function init()
       openedWindows[id]:setup()
       openedWindows[id].closeButton.onClick = function() toggleAnalysers(id) end
       openedWindows[id]:close()
-      connect(openedWindows[id], {
-        onOpen = function() onAnalyserOpen(id) end,
-        onClose = function() onAnalyserClose(id) end
-      })
       local scrollbar = openedWindows[id]:getChildById('miniwindowScrollBar')
       scrollbar:mergeStyle({ ['$!on'] = { }})
     end
@@ -175,7 +171,6 @@ function init()
   connect(g_game, {
     onGameStart = onlineAnalyser,
     onGameEnd = offlineAnalyser,
-    onSaveState = onSaveState,
     onSupplyTracker = onSupplyTracker,
     onLootStats = onLootStats,
     onImpactTracker = onImpactTracker,
@@ -233,7 +228,6 @@ function terminate()
   disconnect(g_game, {
     onGameStart = onlineAnalyser,
     onGameEnd = offlineAnalyser,
-    onSaveState = onSaveState,
     onSupplyTracker = onSupplyTracker,
     onLootStats = onLootStats,
     onImpactTracker = onImpactTracker,
@@ -260,219 +254,119 @@ function terminate()
 
 end
 
--- The options of the analysers, one file each under /characterdata/<id>. They are
--- written a second after the player changes one, and not only at the logout: a
--- tab that is closed or a program that is killed never gets there.
-local SAVE_DELAY = 1000
-local saveEvent
-local loading = false
-local written = {}
-
--- (only when something changed: the interface asks for it from time to time)
-function saveCharacterFile(name, config)
-  local player = g_game.getLocalPlayer()
-  if not player then
-    return
-  end
-  local directory = '/characterdata/' .. player:getId()
-  local file = directory .. '/' .. name
-  local encoded, text = pcall(json.encode, config, 2)
-  if not encoded then
-    return g_logger.error('Analyser: ' .. file .. ' not saved. ' .. tostring(text))
-  end
-  if written[file] == text then
-    return
-  end
-  pcall(function() g_resources.makeDir('/characterdata') end)
-  pcall(function() g_resources.makeDir(directory) end)
-  if pcall(function() g_resources.writeFileContents(file, text) end) then
-    written[file] = text
-  end
-end
-
-local function saveAnalysers()
-  if saveEvent then
-    removeEvent(saveEvent)
-    saveEvent = nil
-  end
-  if loading or not g_game.getLocalPlayer() then
-    return
-  end
-  HuntingAnalyser:saveConfigJson()
-  ImpactAnalyser:saveConfigJson()
-  InputAnalyser:saveConfigJson()
-  XPAnalyser:saveConfigJson()
-  DropTrackerAnalyser:saveConfigJson()
-  saveGainAndWastConfigJson()
-end
-onSaveState = saveAnalysers
-
-function saveAnalysersSoon()
-  if loading or saveEvent or not g_game.isOnline() then
-    return
-  end
-  saveEvent = scheduleEvent(function()
-    saveEvent = nil
-    saveAnalysers()
-  end, SAVE_DELAY)
-end
-
--- login: another character is in the game, with his own options ("Start New
--- Session" of the hunting analyser only clears the numbers)
 function startNewSession(login)
-  loading = true
-  for _, analyser in ipairs({ HuntingAnalyser, LootAnalyser, SupplyAnalyser, ImpactAnalyser, InputAnalyser, XPAnalyser, DropTrackerAnalyser }) do
-    -- (one with a broken file does not take the others with it)
-    local ok, err = pcall(function()
-      analyser:reset()
-      if login and analyser.loadConfigJson then
-        analyser:loadConfigJson()
-      end
-      analyser:updateWindow(true, true)
-    end)
-    if not ok then
-      g_logger.error('Analyser: ' .. tostring(err))
-    end
-  end
+  -- Hunting
+  HuntingAnalyser:reset()
   if login then
-    loadGainAndWastConfigJson()
+    HuntingAnalyser:loadConfigJson()
   end
-  loading = false
+  HuntingAnalyser:updateWindow(true)
+
+  -- Loot
+  LootAnalyser:reset()
+  LootAnalyser:updateWindow(true, true)
+
+  -- Supply
+  SupplyAnalyser:reset()
+  SupplyAnalyser:updateWindow(true, true)
+
+  ImpactAnalyser:reset()
+  if login then
+    ImpactAnalyser:loadConfigJson()
+  end
+  ImpactAnalyser:updateWindow(true)
+
+  InputAnalyser:reset()
+  if login then
+    InputAnalyser:loadConfigJson()
+  end
+  InputAnalyser:updateWindow(true)
+
+  XPAnalyser:reset()
+  if login then
+    XPAnalyser:loadConfigJson()
+  end
+  XPAnalyser:updateWindow(true)
+
+  DropTrackerAnalyser:reset(login)
+  if login then
+    DropTrackerAnalyser:loadConfigJson()
+  end
+  DropTrackerAnalyser:updateWindow(true)
 
   PartyHuntAnalyser:reset()
   PartyHuntAnalyser:updateWindow(true, true)
   PartyHuntAnalyser:startEvent()
+
   ControllerAnalyser:startEvent()
 end
 
--- Who left the game last, and when
-local lastPlayed
-
--- The same character back in the game (he died, the connection dropped): the
--- hunt goes on from where it was, without the time he was away. Another one
--- starts from zero.
-local function resumeSession()
-  local player = g_game.getLocalPlayer()
-  if not lastPlayed or not player or lastPlayed.id ~= player:getId() then
-    return false
-  end
-  local millis = math.max(0, g_clock.millis() - lastPlayed.millis)
-  local seconds = math.max(0, os.time() - lastPlayed.time)
-  for _, analyser in ipairs({ HuntingAnalyser, LootAnalyser, SupplyAnalyser, ImpactAnalyser, InputAnalyser, XPAnalyser, DropTrackerAnalyser }) do
-    analyser.launchTime = (analyser.launchTime or 0) + millis
-    -- (0: "Reset Data", counted from nothing)
-    if (analyser.session or 0) > 0 then
-      analyser.session = analyser.session + seconds
-    end
-    if analyser.lastMinuteUpdate then
-      analyser.lastMinuteUpdate = analyser.lastMinuteUpdate + millis
-    end
-  end
-  return true
-end
-
 function onlineAnalyser()
-  if resumeSession() then
-    -- (nobody is in a party right after the login)
-    PartyHuntAnalyser:reset()
-    PartyHuntAnalyser:updateWindow(true, true)
-    PartyHuntAnalyser:startEvent()
-    ControllerAnalyser:startEvent(true)
-  else
-    startNewSession(true)
-  end
-  lastPlayed = nil
+  local benchmark = g_clock.millis()
+  startNewSession(true)
   PartyLoot.onGameStart()
 
-  -- the windows as this character left them
-  analyserMiniWindow:setupOnStart()
-  for _, window in pairs(openedWindows) do
-    window:setupOnStart()
-  end
+  loadGainAndWastConfigJson()
 end
 
 function offlineAnalyser()
-  saveAnalysers()
+  -- Only save if we have a valid player and can still write to filesystem
   local player = g_game.getLocalPlayer()
-  lastPlayed = player and { id = player:getId(), millis = g_clock.millis(), time = os.time() }
-  -- (the experience of the next login is not a gain)
-  HuntingAnalyser.lastExp = nil
-  XPAnalyser.lastExp = nil
+  if player then
+    -- Ensure the characterdata directory exists before saving anything
+    local characterDir = "/characterdata/" .. player:getId()
+    pcall(function() g_resources.makeDir("/characterdata") end)
+    pcall(function() g_resources.makeDir(characterDir) end)
+    
+    -- Use pcall to safely attempt saves, catching any filesystem errors
+    pcall(function() HuntingAnalyser:saveConfigJson() end)
+    pcall(function() ImpactAnalyser:saveConfigJson() end)
+    pcall(function() InputAnalyser:saveConfigJson() end)
+    pcall(function() XPAnalyser:saveConfigJson() end)
+    pcall(function() DropTrackerAnalyser:saveConfigJson() end)
+    pcall(function() saveGainAndWastConfigJson() end)
+  end
   BossCooldown.cooldown = {}
-end
-
--- A window with no column yet gets one with room for it
-local function placeWindow(window)
-  if window:getParent() then
-    return true
-  end
-  local panel = modules.game_interface.findContentPanelAvailable(window, window:getMinimumHeight())
-  if not panel then
-    return false
-  end
-  panel:addChild(window)
-  return true
 end
 
 function toggle()
   if analyserMiniWindow:isVisible() then
-    hide()
+    analyserMiniWindow:close()
+    analyserButton:setOn(false)
+    analyserMiniWindow.isOpen = false
   else
-    show()
+    if not analyserMiniWindow:getParent() then
+      local panel = modules.game_interface.findContentPanelAvailable(analyserMiniWindow, analyserMiniWindow:getMinimumHeight())
+      if not panel then
+        return
+      end
+      panel:addChild(analyserMiniWindow)
+    end
+    analyserMiniWindow:open()
+    analyserMiniWindow.isOpen = true
+    analyserButton:setOn(true)
   end
 end
 
 function hide()
   analyserMiniWindow:close()
+  analyserMiniWindow.isOpen = false
+  analyserButton:setOn(false)
 end
 
 function onOpen()
-  if not analyserMiniWindow.minimized then
-    analyserMiniWindow:setHeight(237)
-  end
-  analyserButton:setOn(true)
-end
-
-function onClose()
-  if analyserButton then
-    analyserButton:setOn(false)
-  end
+  analyserMiniWindow:setHeight(237)
+  analyserMiniWindow.isOpen = true
 end
 
 function show()
-  if placeWindow(analyserMiniWindow) then
-    analyserMiniWindow:open()
-  end
-end
-
--- However it opens (its button, the login), the analyser is drawn as its
--- options say and its button is lit
-function onAnalyserOpen(id)
-  local button = analyserMiniWindow:recursiveGetChildById(id)
-  if button then
-    button:setOn(true)
-  end
-  if id == 'impactButton' then
-    ImpactAnalyser:checkAnchos()
-  elseif id == 'damageButton' then
-    InputAnalyser:checkAnchos()
-  elseif id == 'xpButton' then
-    XPAnalyser:checkAnchos()
-    XPAnalyser:forceUpdateUI()  -- Update UI with any accumulated XP data
-  end
-end
-
-function onAnalyserClose(id)
-  local button = analyserMiniWindow and analyserMiniWindow:recursiveGetChildById(id)
-  if button then
-    button:setOn(false)
-  end
-  if id == 'bossButton' then
-    toggleBossCDFocus(false)
-  end
+  analyserMiniWindow:open()
+  analyserMiniWindow.isOpen = true
+  analyserButton:setOn(true)
 end
 
 function toggleAnalysers(buttonId)
+  local buttonWidget = analyserMiniWindow:recursiveGetChildById(buttonId)
   local widget = openedWindows[buttonId]
   if not widget then
     return
@@ -480,14 +374,41 @@ function toggleAnalysers(buttonId)
 
   if widget:isVisible() then
     widget:close()
-  elseif placeWindow(widget) then
-    -- the last one asked for goes to the end of the column
-    widget:getParent():moveChildToIndex(widget, widget:getParent():getChildCount())
-    widget:open()
+    widget.isOpen = false
+    buttonWidget:setOn(false)
     if buttonId == 'bossButton' then
       toggleBossCDFocus(false)
-      widget:focus()
     end
+  else
+    widget.isOpen = true
+    widget:open()
+
+    if buttonId == 'impactButton' then
+      ImpactAnalyser:checkAnchos()
+    elseif buttonId == 'damageButton' then
+      InputAnalyser:checkAnchos()
+    elseif buttonId == 'xpButton' then
+      XPAnalyser:checkAnchos()
+      XPAnalyser:forceUpdateUI()  -- Update UI with any accumulated XP data
+    elseif buttonId == 'bossButton' then
+      toggleBossCDFocus(false)
+      widget:focus()
+    elseif buttonId == 'xpAnalyser' then
+      XPAnalyser:checkAnchos()
+      XPAnalyser:forceUpdateUI()  -- Update UI with any accumulated XP data
+    end
+
+    -- Properly assign widget to a panel if it doesn't have a parent
+    if not widget:getParent() then
+      local panel = modules.game_interface.findContentPanelAvailable(widget, widget:getMinimumHeight())
+      if not panel then
+        return
+      end
+      panel:addChild(widget)
+    end
+    
+    widget:getParent():moveChildToIndex(widget, #widget:getParent():getChildren())
+    buttonWidget:setOn(true)
   end
 end
 
@@ -597,6 +518,8 @@ function loadGainAndWastConfigJson()
     wasteGraphVisible = true,
   }
 
+  if not g_game.isOnline() then return end
+  
   local player = g_game.getLocalPlayer()
   if not player then return end
 
@@ -623,14 +546,44 @@ function loadGainAndWastConfigJson()
 end
 
 function saveGainAndWastConfigJson()
-  saveCharacterFile('gainandwaste.json', {
+  if not g_game.isOnline() then return end
+  
+  local player = g_game.getLocalPlayer()
+  if not player then return end
+  
+  -- Ensure the characterdata directory exists
+  local characterDir = "/characterdata/" .. player:getId()
+  pcall(function() g_resources.makeDir("/characterdata") end)
+  pcall(function() g_resources.makeDir(characterDir) end)
+  
+  local config = {
     gainGaugeTarget = LootAnalyser:getTarget(),
     gainGaugeVisible = LootAnalyser:gaugeIsVisible(),
     gainGraphVisible = LootAnalyser:graphIsVisible(),
     wasteGaugeTarget = SupplyAnalyser:getTarget(),
     wasteGaugeVisible = SupplyAnalyser:gaugeIsVisible(),
     wasteGraphVisible = SupplyAnalyser:graphIsVisible(),
-  })
+  }
+
+  local file = "/characterdata/" .. player:getId() .. "/gainandwaste.json"
+  local status, result = pcall(function() return json.encode(config, 2) end)
+  if not status then
+    return g_logger.error("Error while saving profile Analyzer data. Data won't be saved. Details: " .. result)
+  end
+
+  if result:len() > 100 * 1024 * 1024 then
+    return g_logger.error("Something went wrong, file is above 100MB, won't be saved")
+  end
+  
+  -- Safely attempt to write the file, ignoring errors during logout
+  local writeStatus, writeError = pcall(function()
+    return g_resources.writeFileContents(file, result)
+  end)
+  
+  if not writeStatus then
+    -- Log the error but don't spam the console during normal logout
+    g_logger.debug("Could not save GainAndWaste config during logout: " .. tostring(writeError))
+  end
 end
 
 function checkNumber(self, text)
@@ -676,6 +629,9 @@ function onBossCooldown(cooldown)
   BossCooldown:setupCooldown(cooldown)
 end
 
+function onCloseMiniWindow(self)
+  self.isOpen = false
+end
 
 function onPlayerLoad()
 

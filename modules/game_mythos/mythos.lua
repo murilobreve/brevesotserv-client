@@ -721,7 +721,7 @@ local function fillWallet()
     local rarity = modules.game_raritybonus
     local xp = rarity and rarity.Forge and rarity.Forge.xp and tonumber(rarity.Forge.xp())
     local head = window.heading
-    for _, entry in ipairs({ { head.points, points, 'shop', localeTr('Hunt Points come from tasks and from bosses on Hard or Insane.') },
+    for _, entry in ipairs({ { head.points, points, 'shop', localeTr('Hunt Points come from tasks, bosses on Hard or Insane and the War Room.') },
         { head.xp, xp, 'roleta', localeTr('Rarity XP: it comes from rare monsters and chests, and pays the Roulette.') } }) do
         entry[1]:setText(entry[2] and formatNumber(entry[2]) or '-')
         entry[1]:setTooltip(entry[4])
@@ -1272,7 +1272,7 @@ local function renderSeason()
     local level, levels = s.level or 0, s.levels or 30
     local cap = caption(upper(MONTHS[(tonumber(s.month) or 0) % 100] or ''), say('acaba em ', 'ends in ') .. duration(left(s.ends)))
     -- (the contract only while the server has it: off since 2026-12-07)
-    cap:setTooltip(tr('Tudo dá XP de temporada, e caçar dá mais: kills do seu level, Hunt Points ganhos,\n' .. (state.contract and 'contrato do dia, ' or '') .. 'bosses e horas online.'))
+    cap:setTooltip(tr('Tudo dá XP de temporada, e caçar dá mais: kills do seu level, Hunt Points ganhos,\n' .. (state.contract and 'contrato do dia, ' or '') .. 'bosses, War Room e horas online.'))
     local card = g_ui.createWidget('MythosSummaryCard', cardRow(60))
     card.big:setText(say('Level %d de %d', 'Level %d of %d'):format(level, levels))
     if level >= levels then
