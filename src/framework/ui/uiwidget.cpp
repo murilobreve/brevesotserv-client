@@ -1945,7 +1945,7 @@ void UIWidget::onGeometryChange(const Rect& oldRect, const Rect& newRect)
 
     // move children that is outside the parent rect to inside again
     for (const auto& child : m_children) {
-        if (!child->isAnchored() && child->isVisible())
+        if (!child->isAnchored() && child->isVisible() && !child->hasProp(PropOnMap))
             child->bindRectToParent();
     }
 
@@ -1981,7 +1981,7 @@ void UIWidget::onTextHoverChange(const std::string& text, bool hovered)
 
 void UIWidget::onVisibilityChange(const bool visible)
 {
-    if (!isAnchored())
+    if (!isAnchored() && !hasProp(PropOnMap))
         bindRectToParent();
     callLuaField("onVisibilityChange", visible);
 }
