@@ -1060,21 +1060,6 @@ local function requestLabels()
     end
 end
 
-
--- The map's panel has another size (its divider is being pulled): the labels go
--- with it in the next frame, not in the next second. One at a time, so that a
--- pull that sends a size a frame does not put it off for ever.
-local sizing
-local function onMapSize(panel, old, new)
-    if sizing or #labels == 0 or old and new and old.width == new.width and old.height == new.height then
-        return
-    end
-    sizing = scheduleEvent(function()
-        sizing = nil
-        refresh()
-    end, 1)
-end
-
 local function onGameStart()
     scheduleEvent(requestLabels, g_game.spreadDelay(500, 2500))
     if not tick then
@@ -1110,7 +1095,6 @@ function init()
     ProtocolGame.registerExtendedOpcode(OPCODE, onLabels)
     connect(LocalPlayer, { onPositionChange = onPositionChange })
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
-    connect(modules.game_interface.getMapPanel(), { onGeometryChange = onMapSize })
     if g_game.isOnline() then
         onGameStart()
     end
@@ -1119,10 +1103,6 @@ end
 function terminate()
     disconnect(LocalPlayer, { onPositionChange = onPositionChange })
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
-    local panel = modules.game_interface and modules.game_interface.getMapPanel()
-    if panel and not panel:isDestroyed() then
-        disconnect(panel, { onGeometryChange = onMapSize })
-    end
     ProtocolGame.unregisterExtendedOpcode(OPCODE)
     onGameEnd()
 end

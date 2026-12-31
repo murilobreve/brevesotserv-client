@@ -120,21 +120,7 @@ function CrashReport.tellVideoLoss()
     end })
 end
 
--- (browser) the memory is nearly full (spriteappearances.cpp): said while the
--- player can still go somewhere safe, at most every four minutes
-function CrashReport.tellMemoryFull()
-    local told
-    connect(g_app, { onMemoryFull = function()
-        if told and os.time() - told < 240 or not g_game.isOnline() then
-            return
-        end
-        told = os.time()
-        modules.game_textmessage.displayBroadcastMessage(tr('The game has been open for long and its memory is nearly full. When you can, go to a safe place and reload the page (F5).'))
-    end })
-end
-
 function CrashReport.init()
-    CrashReport.tellMemoryFull()
     CrashReport.tellVideoLoss()
     -- on the next frame: a crash that happens in the first seconds of every
     -- start must still be reported (the post itself does not block)

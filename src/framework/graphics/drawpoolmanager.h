@@ -149,10 +149,6 @@ private:
     Size m_size;
     Matrix3 m_transformMatrix;
 
-    // where the map is on the screen, and since when (only the thread that draws)
-    Rect m_mapPlace;
-    Timer m_mapPlaceTimer;
-
     uint16_t m_spriteSize{ 32 };
 
     friend class GraphicalApplication;
