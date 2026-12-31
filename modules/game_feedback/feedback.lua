@@ -210,7 +210,6 @@ function show()
             selectKind(id)
         end
     end
-    window.surveyButton:setVisible(modules.game_survey ~= nil and modules.game_survey.isOpen())
     selectKind(kind)
     window.message.onTextChange = refreshCounter
     refreshCounter()
@@ -220,11 +219,6 @@ function show()
     window.message:focus()
     setEntryOn(true)
     rememberOpened()
-end
-
-function openSurvey()
-    hide()
-    modules.game_survey.show()
 end
 
 function toggle()
