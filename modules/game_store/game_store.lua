@@ -8,11 +8,9 @@ local messageBox = nil
 
 local oldProtocol = false
 local a0xF2 = true
--- Mythos has one currency (Mythos Coins), kept in two balances by the server:
--- the store shows and spends the sum of both, but the coins won by playing
--- stay on the account: only `giftableCoins` of them can be given away
+-- Mythos has one currency (Mythos Coins): the server keeps every coin in
+-- the transferable balance, so the store shows and spends a single number
 local brevesCoins = 0
-local giftableCoins = 0
 
 local offerDescriptions = {}
 local reasonCategory = {}
@@ -352,7 +350,6 @@ local function fixServerNoSend0xF2()
         local coinBalance = player:getResourceBalance(ResourceTypes.COIN_NORMAL) or 0
         local transferBalance = player:getResourceBalance(ResourceTypes.COIN_TRANSFERRABLE) or 0
         local balance = math.max(coinBalance, transferBalance)
-        giftableCoins = transferBalance
         if balance ~= brevesCoins then
             setBrevesCoins(balance)
             local packet2 = GameStore.SendingPackets.S_CoinBalanceUpdating
@@ -500,26 +497,6 @@ local function open(parent)
     controllerShop.ui.openedCategory = parent
 end
 
--- a category pressed: the one open before closes, and its own subcategories
--- show. False for one that has none
-local function expand(parent)
-    local oldOpen = controllerShop.ui.openedCategory
-    if oldOpen and oldOpen ~= parent then
-        if oldOpen.Button then
-            oldOpen.Button:setChecked(false)
-            oldOpen.Button.Arrow:setImageSource("/images/ui/icon-arrow7x7-down")
-        end
-        close(oldOpen)
-    end
-    if not parent.subCategoriesSize then
-        return false
-    end
-    parent.closedSize = parent.closedSize or parent:getHeight() / (parent.subCategoriesSize + 1) + 15
-    parent.openedSize = parent.openedSize or parent:getHeight() * (parent.subCategoriesSize + 1) - 6
-    open(parent)
-    return true
-end
-
 local function closeCategoryButtons()
     for i = 1, controllerShop.ui.listCategory:getChildCount() do
         local widget = controllerShop.ui.listCategory:getChildByIndex(i)
@@ -593,15 +570,6 @@ function controllerShop:onInit()
     end
 
     controllerShop.ui.transferPoints.onClick = transferPoints
-    -- Enter did nothing: only the X of the box searched, and nobody clicks an X
-    -- for that (report 225, 2026-12-29)
-    controllerShop.ui.SearchEdit.onKeyPress = function(_, keyCode)
-        if keyCode == KeyEnter then
-            search()
-            return true
-        end
-        return false
-    end
     controllerShop.ui.panelItem.listProduct.onChildFocusChange = chooseOffert
     controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos.onChildFocusChange = chooseHome
     -- /*=============================================
@@ -649,8 +617,8 @@ end
 
 function onParseStoreGetCoin(getTibiaCoins, getTransferableCoins)
     a0xF2 = false
-    -- the store script sends (total, transferable): the larger one is the balance
-    giftableCoins = getTransferableCoins or 0
+    -- the store script sends (total, transferable), the engine (normal, transferable);
+    -- the server merges normal coins into transferable, so the larger one is the balance
     setBrevesCoins(math.max(getTibiaCoins or 0, getTransferableCoins or 0))
 end
 
@@ -665,8 +633,7 @@ function onParseStoreGetPurchaseStatus(purchaseStatus)
     destroyWindow({processingWindow, messageBox})
     controllerShop.ui:hide()
     messageBox = g_ui.createWidget('confirmarSHOP', g_ui.getRootWidget())
-    local amount, name = tostring(purchaseStatus):match('^You have transfered (%d+) coins to (.+) successfully$')
-    messageBox.Box:setText(amount and tr('You gave %s Mythos Coins to %s.', amount, name) or purchaseStatus)
+    messageBox.Box:setText(purchaseStatus)
     messageBox.buttonAnimation.animation:setImageClip("0 0 108 108")
     messageBox.buttonAnimation.onClick = function(widget)
         messageBox.buttonAnimation:disable()
@@ -949,6 +916,7 @@ function onParseStoreGetCategories(buttons)
             widget.Button.onClick = function()
                 disableAllButtons()
                 local parent = widget
+                local oldOpen = controllerShop.ui.openedCategory
                 local panel = controllerShop.ui.panelItem
                 local btnBuy = panel:getChildById('btnBuy')
                 local image = panel:getChildById('image')
@@ -972,7 +940,21 @@ function onParseStoreGetCategories(buttons)
                     end
                 end
 
-                if not expand(parent) then
+                if oldOpen and oldOpen ~= parent then
+                    if oldOpen.Button then
+                        oldOpen.Button:setChecked(false)
+                        oldOpen.Button.Arrow:setImageSource("/images/ui/icon-arrow7x7-down")
+                    end
+                    close(oldOpen)
+                end
+
+                if parent.subCategoriesSize then
+                    parent.closedSize = parent.closedSize or parent:getHeight() / (parent.subCategoriesSize + 1) + 15
+                    parent.openedSize = parent.openedSize or parent:getHeight() * (parent.subCategoriesSize + 1) - 6
+
+                    open(parent)
+
+                else
                     widget.Button:setChecked(true)
                 end
 
@@ -1004,12 +986,6 @@ end
 
 function onParseStoreError(errorMessage)
     destroyWindow(processingWindow)
-    local searched = tostring(errorMessage):match('^No results found for "(.*)"%.$')
-    if searched then
-        errorMessage = tr('Nothing in the Store with "%s".', searched)
-    elseif not tostring(errorMessage):find('%', 1, true) then
-        errorMessage = tr(errorMessage)
-    end
     displayErrorBox(controllerShop.ui:getText(), errorMessage)
 end
 
@@ -1067,18 +1043,6 @@ function clickCategory(name)
     if widget and widget.Button then
         widget.Button:onClick()
         return true
-    end
-    -- a subcategory ("Useful Things", in Extras): the parent opens without
-    -- asking for its own offers, whose answer would cover these
-    for _, parent in ipairs(controllerShop.ui and controllerShop.ui.listCategory:getChildren() or {}) do
-        for subId, sub in ipairs(parent.subCategories or {}) do
-            local subWidget = sub.name == name and parent:getChildById(subId)
-            if subWidget and subWidget.Button then
-                expand(parent)
-                subWidget.Button:onClick()
-                return true
-            end
-        end
     end
     return false
 end
@@ -1376,17 +1340,16 @@ function transferPoints()
     transferPointsWindow = g_ui.displayUI('style/transferpoints')
     transferPointsWindow:show()
 
+    local playerBalance = player:getResourceBalance(ResourceTypes.COIN_TRANSFERRABLE)
     fixServerNoSend0xF2()
-    local playerBalance = giftableCoins
-    local bound = brevesCoins - giftableCoins
+
+    local normalCoins, transferableCoins = getCoinsBalance()
+
+    if playerBalance == 0 then
+        playerBalance = transferableCoins -- temp fix canary 1340
+    end
 
     transferPointsWindow.giftable:setText(comma_value(playerBalance))
-    if bound > 0 then
-        transferPointsWindow.bound:setText(tr('The other %s were won by playing and stay on your account.', comma_value(bound)))
-        transferPointsWindow.bound:setVisible(true)
-        transferPointsWindow:setHeight(transferPointsWindow:getHeight() + 34)
-    end
-    transferPointsWindow.buttonOk:setEnabled(playerBalance >= 25)
 
     local initialValue, minimumValue = 0, 0
     if playerBalance >= 25 then
@@ -1455,14 +1418,4 @@ function search()
         close(controllerShop.ui.openedCategory)
     end
     g_game.sendRequestStoreSearch(controllerShop.ui.SearchEdit:getText(), 0, 1)
-end
-
--- the X of the box: the text goes, and the Home page comes back if there was one
-function clearSearch()
-    local edit = controllerShop.ui.SearchEdit
-    if edit:getText() ~= '' then
-        edit:setText('')
-        search()
-    end
-    edit:focus()
 end

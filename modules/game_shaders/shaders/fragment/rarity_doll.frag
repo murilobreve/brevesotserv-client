@@ -31,12 +31,9 @@
 // How strong the grade's colour is (2026-12-29, the owner: each grade its own
 // colour, "quao forte essa cor depende da qualidade do item"): u_Strength, 0
 // to 1, from how many bonuses the item has and how well they rolled (the
-// server's Rarity.itemStrength). The first three grades have a breath of
-// their colour and go by its cube to all of it, so that most of what drops is
-// light and the one in 50 or 100 is vivid (2026-12-31, the owner: "a media fica
-// uma cor leve, mas uns itens muito bons... fica muito colorido"). The last two the same way, from 0.30 of
-// their material (a weak Mythicus still has to look like one), and more vivid
-// above 0.70. Below 0 (nobody said: the
+// server's Rarity.itemStrength). The first three grades go from faint to
+// their colour all over the piece; the last two from half their material
+// to all of it, and more vivid above 0.70. Below 0 (nobody said: the
 // Wiki, an older server) they are as before that day.
 //
 // The drawing stays: every material follows the light and shade of the
@@ -112,7 +109,7 @@ void main() {
     float u = (m.x + m.y) * CELL, w = (m.x - m.y) * CELL;
     vec3 glass = vec3(0.050, 0.046, 0.075) * (0.6 + 1.6 * smoothstep(0.05, low, l)), own = min(c * 1.10 + 0.01, 1.0), o;
 #if GRADE < 4
-    float cover = (0.08 + 0.87 * u_Strength * u_Strength * u_Strength) * (1.0 - 0.45 * smoothstep(0.35, 1.0, k));
+    float P = max(u_Strength, 0.0), full = 0.95 * (1.0 - 0.45 * smoothstep(0.35, 1.0, k));
 #if GRADE == 1
     float a = ICON == 1 ? 0.45 * (1.0 - smoothstep(0.0, 0.55, k)) : 0.32 * (1.0 - smoothstep(0.0, 0.45, k)); vec3 g = at(VERDE, 0.12 + 1.15 * l);
 #elif GRADE == 2
@@ -120,7 +117,7 @@ void main() {
 #else
     float a = ICON == 1 ? 0.62 * (1.0 - smoothstep(0.10, 0.75, k)) : 0.40 * (1.0 - smoothstep(0.15, 0.70, k)); vec3 g = at(ROXO, 0.12 + 1.15 * l);
 #endif
-    o = mix(own, g, u_Strength < 0.0 ? a * (body ? 1.0 : 0.35) : cover * (body ? 1.0 : 0.50));
+    o = mix(own, g, mix(a, full, P) * (body ? 1.0 : mix(0.35, 0.70, P)));
 #elif GRADE == 4
     // black glass tinted with the theme; the light starts in the theme and always ends in gold
     float s = 0.20 + 0.42 * k + 0.26 * smoothstep(0.90, 1.0, k); Ramp te = tema(THEME);
@@ -176,7 +173,7 @@ void main() {
 #endif
 #if GRADE > 3
     float P = u_Strength < 0.0 ? 0.70 : u_Strength;
-    float more = smoothstep(0.70, 1.0, P); o = mix(own, o, u_Strength < 0.0 ? 1.0 : 0.30 + 0.70 * P * P * P); o = mix(vec3(lum(o)), o, 1.0 + 0.55 * more) * (1.0 + 0.16 * more);
+    float more = smoothstep(0.70, 1.0, P); o = mix(own, o, min(0.56 + 0.63 * P, 1.0)); o = mix(vec3(lum(o)), o, 1.0 + 0.55 * more) * (1.0 + 0.16 * more);
 #endif
     if (skin) o = c;
     gl_FragColor = vec4(clamp(mix(c, o, ink), 0.0, 1.0), col.a);

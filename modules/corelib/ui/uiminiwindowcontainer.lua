@@ -3,6 +3,7 @@ UIMiniWindowContainer = extends(UIWidget, 'UIMiniWindowContainer')
 
 function UIMiniWindowContainer.create()
     local container = UIMiniWindowContainer.internalCreate()
+    container.scheduledWidgets = {}
     container:setFocusable(false)
     container:setPhantom(true)
     return container
@@ -181,7 +182,6 @@ end
 -- once.
 function UIMiniWindowContainer:restore()
     self.restoring = true
-    self.restoredAt = g_clock.millis()
     self:onLayoutUpdate()
 end
 
@@ -198,9 +198,6 @@ local function restoreNow(self)
     self:fitAll(lastOpen(self:getChildren()), true)
 end
 
--- (the bags open again after the windows, one packet each)
-local RESTORE_TIME = 3000
-
 -- After any change in the column (a window closed, folded, filled; the
 -- browser's window made taller or shorter): what no longer fits folds, and
 -- what had folded for lack of room opens again if there is some now, the last
@@ -212,11 +209,6 @@ local function settle(self)
     if self.restoring then
         restoreNow(self)
         return
-    end
-    -- where each one is now is where it comes back in the next game (but not
-    -- while they are still coming back from the last one)
-    if g_clock.millis() - (self.restoredAt or 0) > RESTORE_TIME then
-        self:saveChildren()
     end
 
     local children = self:getChildren()
@@ -329,52 +321,82 @@ function UIMiniWindowContainer:onDrop(widget, mousePos)
     end
 end
 
--- (at the login the windows come in any order, and the bags after them: each
--- goes in near its place, and order() puts them all right)
-function UIMiniWindowContainer:scheduleInsert(widget, index)
+function UIMiniWindowContainer:swapInsert(widget, index)
     local oldParent = widget:getParent()
-    if oldParent == self then
-        return
+    local oldIndex = self:getChildIndex(widget)
+
+    if oldParent == self and oldIndex ~= index then
+        local oldWidget = self:getChildByIndex(index)
+        if oldWidget then
+            self:removeChild(oldWidget)
+            self:insertChild(oldIndex, oldWidget)
+        end
+        self:removeChild(widget)
+        self:insertChild(index, widget)
     end
-    if oldParent then
-        oldParent:removeChild(widget)
-    end
-    self:insertChild(math.min(index, self:getChildCount() + 1), widget)
 end
 
--- The windows with a place saved go in its order; the others (a trade, one that
--- was never moved) stay where they are among them.
-function UIMiniWindowContainer:order()
-    local children = self:getChildren()
-    local placed = {}
-    for now, child in ipairs(children) do
-        if child.miniLoaded and child.miniIndex then
-            table.insert(placed, { window = child, index = child.miniIndex, now = now })
+function UIMiniWindowContainer:scheduleInsert(widget, index)
+    if index - 1 > self:getChildCount() then
+        if self.scheduledWidgets[index] then
+            pdebug('replacing scheduled widget id ' .. widget:getId())
+        end
+        self.scheduledWidgets[index] = widget
+    else
+        local oldParent = widget:getParent()
+        if oldParent ~= self then
+            if oldParent then
+                oldParent:removeChild(widget)
+            end
+            self:insertChild(index, widget)
+        end
+
+        while true do
+            local placed = false
+            for nIndex, nWidget in pairs(self.scheduledWidgets) do
+                if nIndex - 1 <= self:getChildCount() then
+                    local nOldParent = nWidget:getParent()
+                    if nOldParent ~= self then
+                        if nOldParent then
+                            nOldParent:removeChild(nWidget)
+                        end
+                        self:insertChild(nIndex, nWidget)
+                    end
+                    self.scheduledWidgets[nIndex] = nil
+                    placed = true
+                    break
+                end
+            end
+            if not placed then
+                break
+            end
         end
     end
-    table.sort(placed, function(a, b)
-        if a.index ~= b.index then
-            return a.index < b.index
-        end
-        return a.now < b.now
-    end)
+end
 
-    local nextPlaced = 0
-    for now, child in ipairs(children) do
-        if child.miniLoaded and child.miniIndex then
-            nextPlaced = nextPlaced + 1
-            child = placed[nextPlaced].window
+function UIMiniWindowContainer:order()
+    local children = self:getChildren()
+    for i = 1, #children do
+        if not children[i].miniLoaded then
+            return
         end
-        self:moveChildToIndex(child, now)
+    end
+
+    for i = 1, #children do
+        if children[i].miniIndex then
+            self:swapInsert(children[i], children[i].miniIndex)
+        end
     end
 end
 
 function UIMiniWindowContainer:saveChildren()
-    local windows = {}
-    for _, child in ipairs(self:getChildren()) do
-        if child.save then
-            table.insert(windows, child)
+    local children = self:getChildren()
+    local ignoreIndex = 0
+    for i = 1, #children do
+        if children[i].save then
+            children[i]:saveParentIndex(self:getId(), i - ignoreIndex)
+        else
+            ignoreIndex = ignoreIndex + 1
         end
     end
-    UIMiniWindow.savePlaces(self:getId(), windows)
 end

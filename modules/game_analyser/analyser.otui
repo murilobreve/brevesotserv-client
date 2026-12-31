@@ -4,7 +4,7 @@ MiniWindow
   !text: tr('Analytics Selector')
   height: 237
   max-height: 237
-  @onClose: modules.game_analyser.onClose();
+  @onClose: modules.game_analyser.hide();
   @onOpen: modules.game_analyser.onOpen();
   &save: true
   &autoOpen: true
