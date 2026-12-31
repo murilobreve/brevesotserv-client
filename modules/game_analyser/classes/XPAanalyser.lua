@@ -154,6 +154,7 @@ function XPAnalyser:reset(allTimeDps, allTimeHps)
 	XPAnalyser.xpHour = 0
 	XPAnalyser.rawXpHour = 0
 	XPAnalyser.level = 0
+	XPAnalyser.target = 0
 
 	XPAnalyser.window.contentsPanel.graphPanel:clear()
 	
@@ -450,7 +451,7 @@ function onXPExtra(mousePosition)
 end
 
 function XPAnalyser:checkAnchos()
-	if XPAnalyser.window.contentsPanel.rawXpLabel:isExplicitlyVisible() then
+	if XPAnalyser.window.contentsPanel.rawXpLabel:isVisible() then
 		XPAnalyser.window.contentsPanel.xpLabel:setMarginTop(2)
 		XPAnalyser.window.contentsPanel.xpLabel:addAnchor(AnchorTop, 'rawXpLabel', AnchorBottom)
 		XPAnalyser.window.contentsPanel.xpGain:addAnchor(AnchorTop, 'rawXpGain', AnchorBottom)
@@ -460,7 +461,7 @@ function XPAnalyser:checkAnchos()
 		XPAnalyser.window.contentsPanel.xpGain:addAnchor(AnchorTop, 'topParent', AnchorBottom)
 	end
 
-	if XPAnalyser.window.contentsPanel.rawXpHourLabel:isExplicitlyVisible() then
+	if XPAnalyser.window.contentsPanel.rawXpHourLabel:isVisible() then
 		XPAnalyser.window.contentsPanel.xpHourLabel:setMarginTop(2)
 		XPAnalyser.window.contentsPanel.xpHour:setMarginTop(2)
 		XPAnalyser.window.contentsPanel.xpHourLabel:addAnchor(AnchorTop, 'rawXpHourLabel', AnchorBottom)
@@ -472,15 +473,14 @@ function XPAnalyser:checkAnchos()
 		XPAnalyser.window.contentsPanel.xpHour:addAnchor(AnchorTop, 'xpHourLabel', AnchorTop)
 	end
 
-	if XPAnalyser.window.contentsPanel.xpBG:isExplicitlyVisible() then
+	if XPAnalyser.window.contentsPanel.xpBG:isVisible() then
 		XPAnalyser.window.contentsPanel.xpGraphBG:addAnchor(AnchorTop, 'separatorGauge', AnchorBottom)
 	else
 		XPAnalyser.window.contentsPanel.xpGraphBG:addAnchor(AnchorTop, 'separatorPercent', AnchorBottom)
 	end
 end
 
--- keepHeight: at the login, the window has the height the player gave it
-function XPAnalyser:setRawXPVisible(value, keepHeight)
+function XPAnalyser:setRawXPVisible(value)
 	XPAnalyser.window.contentsPanel.rawXpLabel:setVisible(value)
 	XPAnalyser.window.contentsPanel.rawXpGain:setVisible(value)
 	XPAnalyser.window.contentsPanel.rawXpHourLabel:setVisible(value)
@@ -492,16 +492,11 @@ function XPAnalyser:setRawXPVisible(value, keepHeight)
 	-- Adjust window maximum height based on raw XP visibility
 	if value then
 		XPAnalyser.window:setContentMaximumHeight(255)  -- Show Raw XP active (taller)
-		if not keepHeight then
-			XPAnalyser.window:setHeight(255)
-		end
+		XPAnalyser.window:setHeight(255)
 	else
 		XPAnalyser.window:setContentMaximumHeight(225)  -- Show Raw XP inactive (shorter)
-		if not keepHeight then
-			XPAnalyser.window:setHeight(225)
-		end
+		XPAnalyser.window:setHeight(225)
 	end
-	saveAnalysersSoon()
 end
 
 function XPAnalyser:setGaugeVisible(value)
@@ -510,7 +505,6 @@ function XPAnalyser:setGaugeVisible(value)
 
 	XPAnalyser.gaugeVisible = value
 	XPAnalyser:checkAnchos()
-	saveAnalysersSoon()
 end
 
 function XPAnalyser:setGraphVisible(value)
@@ -520,7 +514,6 @@ function XPAnalyser:setGraphVisible(value)
 
 	XPAnalyser.graphVisible = value
 	XPAnalyser:checkAnchos()
-	saveAnalysersSoon()
 end
 
 function XPAnalyser:openTargetConfig()
@@ -531,16 +524,14 @@ function XPAnalyser:openTargetConfig()
 
 	window.onEnter = function()
 		local value = window.contentPanel.xpTarget:getText()
-		XPAnalyser.target = tonumber(value) or 0
-		saveAnalysersSoon()
+		XPAnalyser.target = tonumber(value)
 		window:hide()
 	end
 	window.contentPanel.xpTarget:setText(tonumber(XPAnalyser.target) or '0')
 
 	window.contentPanel.ok.onClick = function()
 		local value = window.contentPanel.xpTarget:getText()
-		XPAnalyser.target = tonumber(value) or 0
-		saveAnalysersSoon()
+		XPAnalyser.target = tonumber(value)
 		window:hide()
 	end
 	window.contentPanel.cancel.onClick = function()
@@ -583,7 +574,7 @@ function XPAnalyser:loadConfigJson()
 		config = result
 	end
 
-	XPAnalyser:setRawXPVisible(config.showBaseXp, true)
+	XPAnalyser:setRawXPVisible(config.showBaseXp)
 	XPAnalyser:setGaugeVisible(config.desiredExperienceGaugeVisible)
 	XPAnalyser:setGraphVisible(config.desiredXPGraphVisible)
 	XPAnalyser.target = config.experienceGaugeTargetValue
@@ -591,10 +582,38 @@ function XPAnalyser:loadConfigJson()
 end
 
 function XPAnalyser:saveConfigJson()
-	saveCharacterFile('xpanalyser.json', {
+	local config = {
 		desiredExperienceGaugeVisible = XPAnalyser:gaugeIsVisible(),
 		desiredXPGraphVisible = XPAnalyser:graphIsVisible(),
 		experienceGaugeTargetValue = XPAnalyser:getTarget(),
 		showBaseXp = XPAnalyser:rawXPIsVisible(),
-	})
+	}
+
+	local player = g_game.getLocalPlayer()
+	if not player then return end
+	
+	-- Ensure the characterdata directory exists
+	local characterDir = "/characterdata/" .. player:getId()
+	pcall(function() g_resources.makeDir("/characterdata") end)
+	pcall(function() g_resources.makeDir(characterDir) end)
+	
+	local file = "/characterdata/" .. player:getId() .. "/xpanalyser.json"
+	local status, result = pcall(function() return json.encode(config, 2) end)
+	if not status then
+		return g_logger.error("Error while saving profile XP Analyzer data. Data won't be saved. Details: " .. result)
+	end
+
+	if result:len() > 100 * 1024 * 1024 then
+		return g_logger.error("Something went wrong, file is above 100MB, won't be saved")
+	end
+	
+	-- Safely attempt to write the file, ignoring errors during logout
+	local writeStatus, writeError = pcall(function()
+		return g_resources.writeFileContents(file, result)
+	end)
+	
+	if not writeStatus then
+		-- Log the error but don't spam the console during normal logout
+		g_logger.debug("Could not save XPAnalyser config during logout: " .. tostring(writeError))
+	end
 end

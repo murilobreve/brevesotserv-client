@@ -14,7 +14,7 @@ if not ControllerAnalyser then
 end
 
 
-function ControllerAnalyser:startSessions()
+function ControllerAnalyser:startEvent()
 	if HuntingAnalyser then
 		HuntingAnalyser.session = os.time()
 	end
@@ -38,13 +38,6 @@ function ControllerAnalyser:startSessions()
 	end
     if PartyHuntAnalyser then
 		PartyHuntAnalyser.session = os.time()
-	end
-end
-
--- resumed: the same character is back, and the session goes on
-function ControllerAnalyser:startEvent(resumed)
-	if not resumed then
-		ControllerAnalyser:startSessions()
 	end
 
 	if ControllerAnalyser.eventGraph then ControllerAnalyser.eventGraph:cancel() end
