@@ -53,21 +53,21 @@ WIKI_TIERS = {
         name = 'Pale', color = '#c9d6e3', shader = 'Rarity - Pale', outfit = 34, monster = 'Dragon',
         chance = '1,2%', hp = 'x1,75', attack = 'x1,1', defense = 'x1', xp = 'x3,85',
         loot = 'x3', rolls = '+1', gold = 'x10', affix = '0,45 por morte', skull = 'Branca',
-        grades = { 66.287, 28.11, 5.22, 0.375, 0.008 },
+        grades = { 68.217, 28.95, 2.6, 0.225, 0.008 },
         arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
     ashen = {
         name = 'Ashen', color = '#9aa0a8', shader = 'Rarity - Ashen', outfit = 55, monster = 'Behemoth',
         chance = '0,8%', hp = 'x2,15', attack = 'x1,15', defense = 'x1', xp = 'x4,73',
         loot = 'x6', rolls = '+1', gold = 'x30', affix = '0,72 por morte', skull = 'Vermelha',
-        grades = { 51.4, 33.8, 12.75, 1.95, 0.1 },
+        grades = { 55.73, 36.6, 6.4, 1.17, 0.1 },
         arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
     obsidian = {
         name = 'Obsidian', color = '#9b7bff', shader = 'Rarity - Obsidian', outfit = 121, monster = 'Hydra',
         chance = '0,6%', hp = 'x2,65', attack = 'x1,2', defense = 'x1', xp = 'x5,83',
         loot = 'x12', rolls = '+2', gold = 'x50', affix = '0,9 por morte', skull = 'Preta',
-        grades = { 36.58, 34.2, 24.55, 4, 0.67 },
+        grades = { 43.73, 40.9, 12.3, 2.4, 0.67 },
         arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
     deathlord = {
@@ -75,7 +75,7 @@ WIKI_TIERS = {
         effect = 20,
         chance = '0,2%', hp = 'x3,30', attack = 'x1,3', defense = 'x1', xp = 'x7,26',
         loot = 'x20', rolls = '+3', gold = 'x50', affix = '1,16 por morte', skull = 'Preta',
-        grades = { 28, 28, 28, 14, 2 },
+        grades = { 37.8, 37.8, 14, 8.4, 2 },
         arrival = 'O corpo pulsa na cor do tier, anéis de luz se fecham sobre ele e o monstro se levanta 3,5 segundos depois.',
     },
 }
@@ -437,7 +437,7 @@ WIKI_PAGES.season = {
               { 'Pódio da War Room', '100' },
               { 'Cada hora online', '10' },
           } },
-        { 'p', 'Prêmios da linha livre: Rarity XP, Hunt Points, gold, poções de XP e exercise weapons; no level 10 um Pergaminho de Ascensão, no 20 um Pergaminho de Raridade e no 30 uma Bag You Desire. Os itens vêm presos ao personagem.' },
+        { 'p', 'Prêmios da linha livre: Rarity XP, Hunt Points, gold, poções de XP e rerolls de relíquia (3 nos levels 5, 15 e 25); no level 10 um Pergaminho de Ascensão, no 20 um Pergaminho de Raridade e no 30 uma Bag You Desire. Os itens vêm presos ao personagem.' },
         { 'links', { 'presence', 'huntboard', 'vip' } },
     },
 }
@@ -451,8 +451,8 @@ WIKI_PAGES.presence = {
         { 'table', widths = { 200, 340 }, head = { 'Online no dia', 'Prêmio' },
           rows = {
               { '1 hora', 'Baú Simples e 30 Rarity XP' },
-              { '3 horas', 'Baú de Madeira, 1 exercise weapon e 40 Rarity XP' },
-              { '6 horas', 'Baú de Madeira e 5 Hunt Points' },
+              { '3 horas', 'Baú de Madeira, 1 exercise weapon, 1 reroll de relíquia e 40 Rarity XP' },
+              { '6 horas', 'Baú de Madeira, 1 reroll de relíquia e 5 Hunt Points' },
               { '10 horas', 'Baú de Madeira e 2 exercise weapons' },
           } },
         { 'p', 'Quanto falta hoje está na página Baús, no botão Baús grátis. Os prêmios vêm presos ao personagem: são para usar, não para vender. Quem treina com exercise weapon não é desconectado por inatividade. Contam até 4 personagens por conexão.' },
@@ -609,19 +609,19 @@ WIKI_PAGES.ashen = tierPage('ashen', 'Ashen', {
 
 WIKI_PAGES.obsidian = tierPage('obsidian', 'Obsidian', {
     { 'p', 'Roxo e azul, com caveira preta. Aparece em 0,6% das mortes (1 em 167).' },
-    { 'p', 'Em 90% das vezes ele deixa um item raro. O corpo tem 2 rolagens extras de loot. Três em cada dez raros já saem Praeclarus ou melhor.' },
+    { 'p', 'Em 90% das vezes ele deixa um item raro. O corpo tem 2 rolagens extras de loot. Uns 15% dos raros já saem Praeclarus ou melhor.' },
     { 'links', { 'ashen', 'deathlord' } },
 })
 
 WIKI_PAGES.deathlord = tierPage('deathlord', 'Lord of Death', {
-    { 'p', 'O monstro mais raro do jogo: 1 em 500 mortes. Deixa um item raro sempre e, em 16% das vezes, um segundo; 16% deles saem Legendarius ou Mythicus. Fica todo preto, com o pentagrama preto embaixo dele.' },
+    { 'p', 'O monstro mais raro do jogo: 1 em 500 mortes. Deixa um item raro sempre e, em 16% das vezes, um segundo; 10% deles saem Legendarius ou Mythicus. Fica todo preto, com o pentagrama preto embaixo dele.' },
     { 'h', 'Quando ele chega' },
     { 'p', 'Todo outro monstro a até 6 sqm, no mesmo andar, morre na hora. Eles não dão loot nem XP e voltam pelo respawn normal. Bosses e summons de jogadores não morrem.' },
     { 'h', 'Se ele matar você' },
     { 'note', 'Quem morre para ele com as bênçãos (5 ou mais) não tem maldição nem perde item. Sem elas, em 70% das mortes a maldição cobra a experiência de 2 levels, além da perda normal.' },
     { 'p', 'Vale quando ele dá o último golpe ou quando foi quem mais causou dano. Nos outros 30% das vezes não há perda extra.' },
     { 'h', 'O prêmio' },
-    { 'p', 'Os itens raros podem sair de qualquer grau, mas 16% deles saem Legendarius ou Mythicus, mesmo de monstro fraco. Se o monstro não tiver equipamento na lista de loot dele (um rato, por exemplo), o corpo recebe equipamentos comuns sorteados, já raros.' },
+    { 'p', 'Os itens raros podem sair de qualquer grau, mas 10% deles saem Legendarius ou Mythicus, mesmo de monstro fraco. Se o monstro não tiver equipamento na lista de loot dele (um rato, por exemplo), o corpo recebe equipamentos comuns sorteados, já raros.' },
     { 'links', { 'obsidian', 'grades' } },
 })
 
@@ -707,7 +707,7 @@ WIKI_PAGES.items = {
           } },
         { 'note', 'Mythicus só vem de monstro raro, de quest, do Baú de Ouro (2,5%), do Baú da Semana ou das caixas de equipamento (1%). O Upgrade, os pergaminhos, os outros baús e a Loja vão até Legendarius.' },
         { 'h', 'Qualquer monstro raro, qualquer grau' },
-        { 'p', 'Todo monstro raro pode dar todos os graus, do rat ao demon. O que muda a chance é o tier: um Pale quase nunca dá Legendarius ou Mythicus, um Obsidian dá em quase 5% dos itens e o Lord of Death em 16%.' },
+        { 'p', 'Todo monstro raro pode dar todos os graus, do rat ao demon. O que muda a chance é o tier: um Pale quase nunca dá Legendarius ou Mythicus, um Obsidian dá em 3% dos itens e o Lord of Death em 10%.' },
         { 'h', 'Bônus de quem achou' },
         { 'p', 'Quem ganhou o item (de um monstro, de uma quest, de uma task ou de um baú) tem o nome gravado nele ("Found by ..."). Enquanto essa pessoa usa o item, todos os bônus dele ficam 20% mais fortes. Para qualquer outro jogador, o item vale o valor que aparece na descrição.' },
         { 'h', 'Rolagem perfeita' },

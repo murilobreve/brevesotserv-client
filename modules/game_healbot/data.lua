@@ -25,7 +25,7 @@ HealData.potions = {
     { id = 266, name = 'Health Potion', stat = 'hp', power = 150 },
     { id = 7876, name = 'Small Health Potion', stat = 'hp', power = 75 },
     { id = 23373, name = 'Ultimate Mana Potion', stat = 'mp', power = 500, level = 130, vocations = { SORCERER, DRUID } },
-    { id = 238, name = 'Great Mana Potion', stat = 'mp', power = 200, level = 80, vocations = { SORCERER, DRUID, PALADIN, MONK } },
+    { id = 238, name = 'Great Mana Potion', stat = 'mp', power = 200, level = 80 },
     { id = 237, name = 'Strong Mana Potion', stat = 'mp', power = 150, level = 50 },
     { id = 268, name = 'Mana Potion', stat = 'mp', power = 100 },
 }

@@ -232,6 +232,14 @@ TaskRelicCard < HudCard
     anchors.right: later.left
     margin-right: 4
 
+  // three others for one reroll (hidden with an older server)
+  HudButton
+    id: reroll
+    anchors.bottom: parent.bottom
+    anchors.right: skip.left
+    margin-right: 6
+    visible: false
+
   HudLine
     id: note
     anchors.left: parent.left
