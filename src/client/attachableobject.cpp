@@ -256,7 +256,6 @@ void AttachableObject::attachWidget(const UIWidgetPtr& widget) {
 
     widget->setDraggable(false);
     widget->setParent(g_client.getMapWidget());
-    widget->setOnMap(true);
     getData()->attachedWidgets.emplace_back(widget);
     g_map.addAttachedWidgetToObject(widget, std::static_pointer_cast<AttachableObject>(shared_from_this()));
     widget->callLuaField("onAttached", asLuaObject());
