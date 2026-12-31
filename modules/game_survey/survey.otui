@@ -1,0 +1,100 @@
+// the way in, on the right edge of the map until the account answers: under
+// FeedbackTab (game_feedback), of its shape, in gold
+SurveyTab < UIWidget
+  size: 26 160
+  focusable: false
+  change-cursor-image: true
+  cursor: pointer
+
+  UIWidget
+    id: face
+    size: 160 26
+    anchors.centerIn: parent
+    rotation: -90
+    background-color: #8a651c
+    border-width: 1
+    border-color: #ffcd6e
+    font: Verdana Bold-11px
+    color: #ffffff
+    text-align: center
+    text-offset: 0 1
+    phantom: true
+
+  UIWidget
+    id: gem
+    size: 12 12
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.top: parent.top
+    margin-top: -6
+    image-source: /images/mythos/gem_gold
+    phantom: true
+
+SurveyQuestion < UIWidget
+  font: verdana-11px-antialised
+  color: #dfdfdf
+  text-align: topLeft
+  phantom: true
+
+SurveyOption < MythosButton
+  height: 22
+  color: #c0c0c0
+
+  $checked:
+    color: #ffffff
+    image-clip: 0 20 43 20
+
+SurveyText < MythosTextEdit
+  height: 62
+  multiline: true
+  text-wrap: true
+  max-length: 500
+  text-align: topLeft
+  padding: 5 6 5 6
+
+SurveyWindow < MythosWindow
+  !text: tr('Survey')
+  size: 460 460
+  @onEscape: modules.game_survey.hide()
+
+  ScrollablePanel
+    id: body
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-bottom: 36
+    padding-right: 16
+    vertical-scrollbar: scroll
+
+  MythosScrollBar
+    id: scroll
+    anchors.top: body.top
+    anchors.bottom: body.bottom
+    anchors.right: body.right
+    step: 24
+
+  Label
+    id: status
+    anchors.left: parent.left
+    anchors.right: sendButton.left
+    anchors.bottom: parent.bottom
+    margin-bottom: 3
+    margin-right: 8
+    height: 14
+    font: verdana-11px-antialised
+    color: #909090
+
+  MythosPrimaryButton
+    id: sendButton
+    !text: tr('Send')
+    anchors.right: cancelButton.left
+    margin-right: 8
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_survey.submit()
+
+  MythosButton
+    id: cancelButton
+    !text: tr('Close')
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_survey.hide()

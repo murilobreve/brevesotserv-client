@@ -1,0 +1,9 @@
+Module
+  name: game_survey
+  description: Enquete - the players' survey, a tab on the edge of the map until it is answered
+  author: Mythos
+  website: https://mythosot.com.br
+  sandboxed: true
+  scripts: [ survey ]
+  @onLoad: init()
+  @onUnload: terminate()
