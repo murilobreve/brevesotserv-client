@@ -34,8 +34,9 @@
 // server's Rarity.itemStrength). The first three grades have a breath of
 // their colour and go by its cube to all of it, so that most of what drops is
 // light and the one in 50 or 100 is vivid (2026-12-31, the owner: "a media fica
-// uma cor leve, mas uns itens muito bons... fica muito colorido"). The last two, liked as they were, from half their material
-// to all of it, and more vivid above 0.70. Below 0 (nobody said: the
+// uma cor leve, mas uns itens muito bons... fica muito colorido"). The last two the same way, from 0.30 of
+// their material (a weak Mythicus still has to look like one), and more vivid
+// above 0.70. Below 0 (nobody said: the
 // Wiki, an older server) they are as before that day.
 //
 // The drawing stays: every material follows the light and shade of the
@@ -175,7 +176,7 @@ void main() {
 #endif
 #if GRADE > 3
     float P = u_Strength < 0.0 ? 0.70 : u_Strength;
-    float more = smoothstep(0.70, 1.0, P); o = mix(own, o, min(0.56 + 0.63 * P, 1.0)); o = mix(vec3(lum(o)), o, 1.0 + 0.55 * more) * (1.0 + 0.16 * more);
+    float more = smoothstep(0.70, 1.0, P); o = mix(own, o, u_Strength < 0.0 ? 1.0 : 0.30 + 0.70 * P * P * P); o = mix(vec3(lum(o)), o, 1.0 + 0.55 * more) * (1.0 + 0.16 * more);
 #endif
     if (skin) o = c;
     gl_FragColor = vec4(clamp(mix(c, o, ink), 0.0, 1.0), col.a);
