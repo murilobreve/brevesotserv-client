@@ -217,6 +217,12 @@ local function merge(into, saved)
             end
         end
     end
+    -- 'only 1', 'up to 2'... of the caster (bindCount): no default has the
+    -- field, so the loop above left it behind and the rule came back as 1+
+    -- at every login (report 278). sanitize() keeps it in its range
+    if into.count ~= nil then
+        into.most = tonumber(saved.most)
+    end
     return into
 end
 
