@@ -72,7 +72,8 @@ enum FlagProp : uint64_t
     PropUpdateChildrenIndexStates = 1 << 24,
     PropDisableUpdateTemporarily = 1 << 25,
     PropApplyAnchorAlignment = 1 << 26,
-    PropUpdateSize = 1 << 27
+    PropUpdateSize = 1 << 27,
+    PropOnMap = 1 << 28
 };
 
 enum class DisplayType : uint8_t
@@ -438,6 +439,8 @@ public:
     void setFocusable(bool focusable);
     void setPhantom(bool phantom);
     void setDraggable(bool draggable);
+    // it goes with something of the map (Map::updateAttachedWidgets), over the edge too
+    void setOnMap(const bool onMap) { setProp(PropOnMap, onMap); }
     void setFixedSize(bool fixed);
     void setClipping(const bool clipping) { setProp(PropClipping, clipping); }
     void setLastFocusReason(Fw::FocusReason reason);
