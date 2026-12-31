@@ -39,7 +39,7 @@ MarketCard < UIWidget
     size: 64 64
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 4
+    margin-top: 5
     virtual: true
     phantom: true
 
@@ -58,6 +58,7 @@ MarketCard < UIWidget
     phantom: true
     visible: false
 
+  // (a long name takes two lines: raritymarket.lua, fitName)
   Label
     id: name
     anchors.top: item.bottom
@@ -171,7 +172,7 @@ MarketList < UIScrollArea
   focusable: false
   layout:
     type: grid
-    cell-size: 121 104
+    cell-size: 121 106
     cell-spacing: 8
     num-columns: 5
 
@@ -297,7 +298,7 @@ MythosWindowLarge
       // (offersScroll) shows only in a window made lower (fitToScreen)
       layout:
         type: grid
-        cell-size: 124 104
+        cell-size: 124 106
         cell-spacing: 8
         num-columns: 5
 
@@ -373,7 +374,7 @@ MythosWindowLarge
       anchors.bottom: parent.bottom
       margin-top: 6
       anchors.right: parent.right
-      step: 112
+      step: 114
       pixel-scroll: true
 
     EmptyNote
@@ -405,7 +406,7 @@ MythosWindowLarge
       anchors.left: parent.left
       anchors.right: activeScroll.left
       margin-top: 2
-      height: 218
+      height: 220
       vertical-scrollbar: activeScroll
 
     MythosScrollBar
@@ -413,8 +414,8 @@ MythosWindowLarge
       anchors.top: activeTitle.bottom
       anchors.right: parent.right
       margin-top: 2
-      height: 218
-      step: 112
+      height: 220
+      step: 114
       pixel-scroll: true
 
     EmptyNote
@@ -450,7 +451,7 @@ MythosWindowLarge
       anchors.bottom: parent.bottom
       anchors.right: parent.right
       margin-top: 2
-      step: 112
+      step: 114
       pixel-scroll: true
 
     EmptyNote
@@ -468,7 +469,7 @@ MythosWindowLarge
     anchors.top: details.top
     anchors.bottom: details.bottom
     anchors.left: browsePanel.right
-    step: 112
+    step: 114
     pixel-scroll: true
     visible: false
 

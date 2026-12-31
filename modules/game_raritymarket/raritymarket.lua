@@ -159,11 +159,49 @@ local function itemName(text)
     return table.concat(words, ' ')
 end
 
-local function shorten(text, maxLen)
-    if #text <= maxLen then
-        return text
+-- The name of a card, whole: a long one takes two lines, and the picture moves up
+-- for it (raritymarket.otui: MarketCard). Measured: counted in letters, "Boots of
+-- Homecoming" lost both its ends and one name in five was cut. The smaller font is
+-- for the few names with a line that does not fit ("Siphoning Inferniarch").
+local NAME_ROOM = 115 -- the narrower card, with 3 px at each side
+local NAME_FONTS = { 'verdana-11px-antialised', 'Verdana-10px-antialiased' }
+
+local function fitName(card, text)
+    local label = card.name
+    local function width(line)
+        label:setText(line)
+        return label:getTextSize().width
     end
-    return text:sub(1, maxLen - 3) .. '...'
+    if width(text) <= NAME_ROOM then
+        return
+    end
+    local words, lines, least = {}, nil, nil
+    for word in text:gmatch('%S+') do
+        table.insert(words, word)
+    end
+    for _, font in ipairs(NAME_FONTS) do
+        label:setFont(font)
+        for last = 1, #words - 1 do
+            local first, second = table.concat(words, ' ', 1, last), table.concat(words, ' ', last + 1)
+            local widest = math.max(width(first), width(second))
+            -- the most even two lines, and "of" begins the second one
+            local cost = widest + (SMALL_WORDS[words[last]:lower()] and NAME_ROOM or 0)
+            if widest <= NAME_ROOM and (not lines or cost < least) then
+                lines, least = first .. '\n' .. second, cost
+            end
+        end
+        if lines then
+            label:setText(lines)
+            label:setHeight(28)
+            label:setMarginTop(-4)
+            card.item:setMarginTop(-1)
+            card.sale:setMarginTop(-1)
+            return
+        end
+    end
+    while #text > 1 and width(text .. '...') > NAME_ROOM do
+        text = text:sub(1, -2):gsub('%s+$', '')
+    end
 end
 
 -- "2h 13m", "4m 05s", "Ended"
@@ -539,7 +577,7 @@ local function fillCardSale(card, entry, kind)
 end
 
 -- the showcase's grid (raritymarket.otui: MarketList)
-local CARDS_PER_LINE, CARD_LINE, CARD_GAP = 5, 112, 8
+local CARDS_PER_LINE, CARD_LINE, CARD_GAP = 5, 114, 8
 
 -- no scroll bar beside a list that fits (its lines of five cards)
 local function showBar(list)
@@ -561,7 +599,7 @@ local function fillList(list, entries, kind, emptyLabel, emptyText)
         local row = g_ui.createWidget('MarketCard', list)
         row.kind, row.entry = kind, entry
         showPicture(row, entry, SHINES[entry.rarity] or 0)
-        row.name:setText(shorten(itemName(entry.name), 19))
+        fitName(row, itemName(entry.name))
         fillCardSale(row, entry, kind)
         row.onHoverChange = function(_, hovered)
             preview(entry, hovered)
