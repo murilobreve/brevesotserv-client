@@ -62,6 +62,12 @@ local selected -- { kind = 'offer'|'sell'|'own'|'sold', data = <entry> }
 local browseState = { page = 1, pages = 1 }
 local gradeFilter -- nil: every grade
 local gradeChips = {}
+-- the filter by bonus and price (toggleFilters), in the place of the details
+local filtersOpen = false
+local bonusByKey -- the server's bonuses by key; nil: an older server, no filter
+local bonusesForSale = {} -- { { key, highest value }, ... } of the current search
+local picks = {} -- the ticked ones: { key, min, row }
+local topPrice -- nil: any price
 local searchEvent
 local maxPrice = 999999999
 local bank = 0
@@ -330,7 +336,13 @@ local function clearDetails(message, ok)
     window.details.messageUntil = message and g_clock.millis() + 2500 or 0
     detailsWidget('actionBox'):setVisible(true)
     window.details.content:setVisible(false)
-    window.details.placeholder:setVisible(true)
+    if message and filtersOpen then
+        -- what happened is read where the filter was
+        filtersOpen = false
+        window.browsePanel.filterButton:setChecked(false)
+    end
+    window.details.filters:setVisible(filtersOpen)
+    window.details.placeholder:setVisible(not filtersOpen)
     window.details.placeholder:setText(message or tr('Select an item to see its details.') .. '\n' .. (currentTab == 'browse' and tr('You pay with the gold in your bank.')
         or tr('The sale goes to your bank, minus the %d%% fee.', marketFee)))
     window.details.placeholder:setColor(message and (ok == false and '#f75f5f' or '#60f860') or '#909090')
@@ -406,7 +418,7 @@ local function endPreview()
         showItem(selected.data)
     else
         window.details.content:setVisible(false)
-        window.details.placeholder:setVisible(true)
+        window.details.placeholder:setVisible(not filtersOpen)
     end
 end
 
@@ -443,6 +455,9 @@ local function showDetails(kind, entry)
     endPreview()
     selected = { kind = kind, data = entry }
     local details = window.details
+    filtersOpen = false
+    details.filters:setVisible(false)
+    window.browsePanel.filterButton:setChecked(false)
     details.message = nil
     showItem(entry)
 
@@ -555,6 +570,25 @@ local function showTimeLeft(card)
     card.time:setColor(left > 0 and left < 3600 and '#f7a55f' or '#909090')
 end
 
+-- "+12%", "-30", "+7.2%": a value as the item's lines write it
+local function bonusValue(bonus, value)
+    local sign = bonus.sign ~= '' and bonus.sign or '+'
+    return sign .. string.format(value == math.floor(value) and '%d' or '%.1f', value) .. (bonus.unit or '')
+end
+
+-- in the corner of a card, the values of the bonuses it was filtered by
+local function showWanted(card, entry)
+    local lines = {}
+    for _, pick in ipairs(type(entry.wanted) == 'table' and picks or {}) do
+        local value = tonumber(entry.wanted[pick.key])
+        if value then
+            table.insert(lines, bonusValue(bonusByKey[pick.key], value))
+        end
+    end
+    card.wanted:setText(table.concat(lines, '\n'))
+    card.wanted:setVisible(#lines > 0)
+end
+
 -- under the name: the price, or where the item to sell is; in the corner, the
 -- time of an auction or whose the offer is
 local function fillCardSale(card, entry, kind)
@@ -601,6 +635,7 @@ local function fillList(list, entries, kind, emptyLabel, emptyText)
         showPicture(row, entry, SHINES[entry.rarity] or 0)
         fitName(row, itemName(entry.name))
         fillCardSale(row, entry, kind)
+        showWanted(row, entry)
         row.onHoverChange = function(_, hovered)
             preview(entry, hovered)
         end
@@ -628,8 +663,8 @@ local function fillList(list, entries, kind, emptyLabel, emptyText)
         end
     end
     -- the shop window opens on its first item; after a purchase the panel says
-    -- what happened instead
-    if not reselect and kind == 'offer' and not window.details.message then
+    -- what happened instead, and the filter stays while it is used
+    if not reselect and kind == 'offer' and not window.details.message and not filtersOpen then
         reselect = list:getFirstChild()
     end
     if reselect then
@@ -667,6 +702,11 @@ end
 
 local function currentFilters()
     local panel = window.browsePanel
+    local bonuses
+    for index, pick in ipairs(picks) do
+        bonuses = bonuses or {}
+        bonuses[index] = { key = pick.key, min = pick.min }
+    end
     return {
         action = 'browse',
         page = browseState.page,
@@ -675,12 +715,15 @@ local function currentFilters()
         rarity = gradeFilter,
         kind = sortKind(panel.sortBox:getCurrentOption().data),
         sort = panel.sortBox:getCurrentOption().data,
+        bonuses = bonuses,
+        maxPrice = topPrice,
     }
 end
 
 local function filtered()
     local panel = window.browsePanel
     return panel.searchEdit:getText() ~= '' or panel.categoryBox:getCurrentIndex() > 1 or gradeFilter ~= nil
+        or #picks > 0 or topPrice ~= nil
 end
 
 local function requestBrowse(resetPage)
@@ -721,6 +764,217 @@ function setGradeFilter(key)
     requestBrowse(true)
 end
 
+-- ---------------------------------------------------------------- the filter
+
+-- a search ignores accents and capitals: "critico" finds the one with its accent
+local PLAIN = {}
+for letters, plain in pairs({ ['\224\225\226\227\228'] = 'a', ['\232\233\234'] = 'e', ['\236\237'] = 'i', ['\242\243\244\245'] = 'o', ['\249\250\252'] = 'u', ['\231'] = 'c' }) do
+    for letter in letters:gmatch('.') do
+        PLAIN[letter] = plain
+        PLAIN[string.char(letter:byte() - 32)] = plain
+    end
+end
+
+-- a spell or a rune by its name alone: "Exevo Gran Mas Frigo", "Sudden Death Rune"
+local function shortName(label)
+    return label:match('^(Ex.+) Damage$') or label:match('^(Ex.+) Healing$') or label:match('^(.+ Rune) Damage$')
+        or bonusInLanguage(label)
+end
+
+local function plainText(text)
+    return (text:gsub('[\192-\255]', PLAIN):lower())
+end
+
+-- the button says how many are on, also with the filter closed
+local function refreshFilterButton()
+    local button = window.browsePanel.filterButton
+    local count = #picks + (topPrice and 1 or 0)
+    button:setText(count > 0 and tr('Filters (%d)', count) or tr('Filters'))
+    button:setChecked(filtersOpen)
+    -- (an older server does not know it: no button)
+    button:setWidth(bonusByKey and 84 or 0)
+    button:setVisible(bonusByKey ~= nil)
+    window.details.filters.clearButton:setEnabled(filtered())
+end
+
+local function pickedBonus(key)
+    for index, pick in ipairs(picks) do
+        if pick.key == key then
+            return index, pick
+        end
+    end
+end
+
+local function layPicked()
+    window.details.filters.picked:setHeight(math.max(0, #picks * 22 - 2))
+end
+
+local function bonusRow(parent, bonus, onClick)
+    local row = g_ui.createWidget('BonusRow', parent)
+    row.name:setText(shortName(bonus.label))
+    row.onClick = onClick
+    return row
+end
+
+-- the bonuses the offers of this search have, less the ticked ones
+function refreshBonuses()
+    local pane = window and window.details.filters
+    if not pane or not bonusByKey then
+        return
+    end
+    local query = plainText(pane.bonusEdit:getText()):trim()
+    pane.bonusList:destroyChildren()
+    local count = 0
+    for _, entry in ipairs(bonusesForSale) do
+        local bonus, highest = bonusByKey[entry[1]], tonumber(entry[2])
+        if bonus and highest and not pickedBonus(bonus.key)
+            and (query == '' or plainText(bonusInLanguage(bonus.label)):find(query, 1, true) or plainText(bonus.label):find(query, 1, true)) then
+            local row = bonusRow(pane.bonusList, bonus, function()
+                pickBonus(bonus.key)
+            end)
+            row.bonusKey = bonus.key
+            row.highest:setText(bonusValue(bonus, highest))
+            count = count + 1
+        end
+    end
+    pane.caption:setVisible(count > 0)
+    pane.bonusEmpty:setVisible(count == 0 and query ~= '')
+    pane.bonusScroll:setVisible(count * 20 > pane.bonusList:getHeight())
+end
+
+local function readMin(text)
+    local number = text:gsub(',', '.'):match('^%s*(%d+%.?%d*)')
+    number = tonumber(number)
+    return number and number > 0 and number or nil
+end
+
+-- ticked: it goes to the top with the field of its least value, ready to type
+function pickBonus(key)
+    local bonus = bonusByKey and bonusByKey[key]
+    if not bonus or pickedBonus(key) then
+        return
+    end
+    local pick = { key = key }
+    pick.row = bonusRow(window.details.filters.picked, bonus, function()
+        unpickBonus(key)
+    end)
+    pick.row.check:setChecked(true)
+    pick.row.name:setColor('#ffffff')
+    pick.row.highest:setVisible(false)
+    local edit = pick.row.min
+    edit:setVisible(true)
+    edit:mergeStyle({ placeholder = tr('min.') .. (bonus.unit ~= '' and ' ' .. bonus.unit or '') })
+    edit.onTextChange = function(_, text)
+        local min = readMin(text)
+        if min ~= pick.min then
+            pick.min = min
+            onSearchChanged()
+        end
+    end
+    table.insert(picks, pick)
+    layPicked()
+    -- (the name it was found by is done with)
+    window.details.filters.bonusEdit:setText('', true)
+    refreshBonuses()
+    refreshFilterButton()
+    requestBrowse(true)
+    -- (the keyboard goes to it only with all that holds it in focus)
+    local widget = edit
+    while widget and widget ~= window do
+        widget:focus()
+        widget = widget:getParent()
+    end
+end
+
+function unpickBonus(key)
+    local index, pick = pickedBonus(key)
+    if not index then
+        return
+    end
+    table.remove(picks, index)
+    pick.row:destroy()
+    layPicked()
+    refreshBonuses()
+    refreshFilterButton()
+    requestBrowse(true)
+end
+
+function onTopPriceChanged()
+    local price = readGold(window.details.filters.priceRow.topEdit:getText())
+    price = price and price > 0 and price < maxPrice and price or nil
+    if price ~= topPrice then
+        topPrice = price
+        refreshFilterButton()
+        onSearchChanged()
+    end
+end
+
+function toggleFilters()
+    filtersOpen = not filtersOpen
+    clearDetails()
+    refreshFilterButton()
+    local list = window.browsePanel.offersList
+    if filtersOpen then
+        list:focusChild(nil, ActiveFocusReason)
+        refreshBonuses()
+        return
+    end
+    -- closed: the first item again, as the window opens
+    local first = list:getFirstChild()
+    if first then
+        list:focusChild(first, MouseFocusReason)
+        if not selected then
+            showDetails(first.kind, first.entry)
+        end
+    end
+end
+
+-- Enter, which only the window hears: the first bonus found is ticked; what was
+-- typed anywhere else is searched at once
+function onFilterEnter()
+    local pane = window.details.filters
+    if pane:isVisible() and pane.bonusEdit:isActive() then
+        local first = pane.bonusList:getFirstChild()
+        if first then
+            pickBonus(first.bonusKey)
+        end
+    elseif searchEvent then
+        removeEvent(searchEvent)
+        searchEvent = nil
+        requestBrowse(true)
+    end
+end
+
+local function closeFilters()
+    if filtersOpen then
+        filtersOpen = false
+        clearDetails()
+        refreshFilterButton()
+    end
+end
+
+-- the bonuses the server knows (handlers.open)
+local function setBonuses(list)
+    bonusByKey = nil
+    if type(list) == 'table' then
+        bonusByKey = {}
+        for _, bonus in ipairs(list) do
+            bonusByKey[bonus.key] = bonus
+        end
+    else
+        bonusesForSale = {}
+        topPrice = nil
+    end
+    for index = #picks, 1, -1 do
+        if not bonusByKey or not bonusByKey[picks[index].key] then
+            picks[index].row:destroy()
+            table.remove(picks, index)
+        end
+    end
+    layPicked()
+    refreshFilterButton()
+end
+
 function clearFilters()
     local panel = window.browsePanel
     panel.searchEdit:setText('', true)
@@ -731,11 +985,21 @@ function clearFilters()
     panel.categoryBox:setCurrentIndex(1, true)
     gradeFilter = nil
     refreshGradeChips()
+    for _, pick in ipairs(picks) do
+        pick.row:destroy()
+    end
+    picks, topPrice = {}, nil
+    window.details.filters.bonusEdit:setText('', true)
+    window.details.filters.priceRow.topEdit:setText('', true)
+    layPicked()
+    refreshBonuses()
+    refreshFilterButton()
     requestBrowse(true)
 end
 
 function selectTab(tab)
     currentTab = tab
+    closeFilters()
     window.browseTab:setChecked(tab == 'browse')
     window.sellTab:setChecked(tab == 'sell')
     window.myTab:setChecked(tab == 'my')
@@ -942,6 +1206,7 @@ local function setBank(amount)
 end
 
 local handlers = {}
+local askedOpen = false -- the window itself asked the server to open (toggle)
 
 -- how many items were listed since the player last opened the market: the
 -- number on the Market row of the bar (the server counts at login and then
@@ -983,6 +1248,7 @@ function handlers.open(data)
     end
     hoursBox:setCurrentIndex(math.min(3, #auctionHours), true)
     setBank(data.bank)
+    setBonuses(data.bonuses)
     show()
     currentTab = 'browse'
     window.browseTab:setChecked(true)
@@ -994,6 +1260,12 @@ function handlers.open(data)
     if window.browsePanel.offersList:getChildCount() == 0 then
         showLoading(window.browsePanel.offersList, window.browsePanel.offersEmpty)
     end
+    -- opened by the server (!market): its first page knows nothing of the filters
+    -- this window kept
+    if not askedOpen and (filtered() or window.browsePanel.sortBox:getCurrentIndex() > 1) then
+        requestBrowse(true)
+    end
+    askedOpen = false
 end
 
 function handlers.balance(data)
@@ -1010,6 +1282,11 @@ function handlers.browse(data)
     local panel = window.browsePanel
     local total = data.total or 0
     local isFiltered = filtered()
+    if type(data.bonuses) == 'table' then
+        bonusesForSale = data.bonuses
+        refreshBonuses()
+    end
+    window.details.filters.clearButton:setEnabled(isFiltered)
     fillList(panel.offersList, data.offers, 'offer', panel.offersEmpty,
         isFiltered and tr('No offers match your filters.') or tr('No items are for sale right now. Be the first: open Sell.'))
     panel.clearFilters:setVisible(isFiltered and total == 0)
@@ -1192,6 +1469,7 @@ function hide()
     if not window then
         return
     end
+    closeFilters()
     window:hide()
     if marketButton then
         marketButton:setOn(false)
@@ -1206,7 +1484,11 @@ function toggle()
     if window and window:isVisible() then
         hide()
     else
-        send({ action = 'open' })
+        -- (with what the window still filters by, so its first page is right)
+        local request = currentFilters()
+        request.action, request.page = 'open', 1
+        askedOpen = true
+        send(request)
     end
 end
 
@@ -1305,9 +1587,9 @@ function init()
     detailsWidget('buyNowEdit').onEnter = onAction
     detailsWidget('priceEdit').onEnter = onAction
     auctionClock = cycleEvent(tickAuctions, 1000)
-    window.browsePanel.searchEdit.onEnter = function()
-        requestBrowse(true)
-    end
+    window.details.filters.priceRow.caption:setText(tr('Price up to'))
+    window.onEnter = onFilterEnter
+    refreshFilterButton()
     setBank(nil)
 
     ProtocolGame.registerExtendedJSONOpcode(MARKET_OPCODE, onMarketOpcode)
@@ -1337,6 +1619,7 @@ function terminate()
         marketButton = nil
     end
     gradeChips = {}
+    picks = {}
     if window then
         window:destroy()
         window = nil
