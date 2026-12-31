@@ -1,6 +1,7 @@
 -- Eventos: the window of the server's events (the owner, 2026-11-29: the
--- bar's button says Eventos, and inside it the War Room, the Bomb Arena and
--- football, one opening each hour). A game that is not open can be opened by
+-- bar's button says Eventos, and inside it the Bomb Arena and football, one
+-- opening each hour; the War Room closed on 2026-12-31, and its row comes back
+-- with the server's). A game that is not open can be opened by
 -- the player himself for a fee (`fee`, `can`, `why`, `rule` of its row). The server answers `{ hub = 1, events,
 -- upcoming }` on the minigames' opcode (scripts/minigames/00_core.lua,
 -- M.sendHub); minigame.lua hands it here. An open game's row says whether
@@ -209,7 +210,29 @@ end
 -- The events of the hours for their room (game_shaders/horizon.lua draws the
 -- clock round the next one's portal, game_tplabels writes its hour under it):
 -- { { key, wait = seconds until it opens, hour = "21:00", open } }; nil until
--- the server's first answer.
+-- the server's first answer. coming(): the events of the next hours, the soonest
+-- first, { { key, wait } }: one opens at every hour, and the Bomb Arena comes
+-- many times.
+function coming()
+    if not hub then
+        return nil
+    end
+    -- (the first of them opens with the hour, as the nearest event does)
+    local first
+    for _, event in ipairs(hub.events or {}) do
+        local wait = not event.truco and tonumber(event.next)
+        first = wait and math.min(first or wait, wait) or first
+    end
+    local list, gone = {}, os.time() - receivedAt
+    for index, opening in ipairs(first and hub.upcoming or {}) do
+        local wait = first + (index - 1) * 3600 - gone
+        if wait >= 0 then
+            list[#list + 1] = { key = opening.key, wait = wait }
+        end
+    end
+    return list
+end
+
 function openings()
     if not hub then
         return nil
@@ -222,8 +245,11 @@ function openings()
     end
     for index, event in ipairs(list) do
         local _, hour = whenOf(event)
-        -- (an answer from before the hour: it has come round again)
-        local wait = (tonumber(event.next) - (os.time() - receivedAt)) % (3600 * #list)
+        -- (an answer from before the hour: when it comes again)
+        local wait = tonumber(event.next) - (os.time() - receivedAt)
+        for _, opening in ipairs(wait < 0 and coming() or {}) do
+            wait = wait < 0 and opening.key == event.key and opening.wait or wait
+        end
         list[index] = { key = event.key, wait = wait, hour = hour, open = event.open ~= nil or event.war ~= nil and event.live ~= nil }
     end
     return list

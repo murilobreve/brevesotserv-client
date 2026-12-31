@@ -12277,14 +12277,6 @@
   },
   {
     "type": "sprite",
-    "file": "sprites-gems-e69b63bb224aaf23.bmp.lzma",
-    "spritetype": 0,
-    "firstspriteid": 1467299,
-    "lastspriteid": 1467311,
-    "area": 32
-  },
-  {
-    "type": "sprite",
     "file": "sprites-props-3e18e06da9dd07cf.bmp.lzma",
     "spritetype": 0,
     "firstspriteid": 1467312,
@@ -15610,5 +15602,13 @@
     "firstspriteid": 1489590,
     "lastspriteid": 1489601,
     "area": 64
+  },
+  {
+    "type": "sprite",
+    "file": "sprites-gems-bcd5ca714a989940.bmp.lzma",
+    "spritetype": 0,
+    "firstspriteid": 1489602,
+    "lastspriteid": 1489615,
+    "area": 32
   }
 ]
