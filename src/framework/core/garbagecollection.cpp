@@ -30,15 +30,12 @@
 #include "framework/graphics/texturemanager.h"
 #include "framework/graphics/animatedtexture.h"
 #include "framework/luaengine/luainterface.h"
-#include "framework/util/stats.h"
 
 constexpr uint32_t LUA_TIME = 15 * 60 * 1000; // 15min
-constexpr uint32_t WIDGET_TIME = 2 * 1000; // 2sec
-constexpr int WIDGET_GROWTH = 15000;
 constexpr uint32_t TEXTURE_TIME = 30 * 60 * 1000; // 30min
 constexpr uint32_t THINGTYPE_TIME = 2 * 1000; // 2seg
 
-Timer lua_timer, widget_timer, texture_timer, drawpool_timer, thingtype_timer;
+Timer lua_timer, texture_timer, drawpool_timer, thingtype_timer;
 
 void GarbageCollection::poll() {
     if (canCheck(thingtype_timer, THINGTYPE_TIME))
@@ -49,45 +46,24 @@ void GarbageCollection::poll() {
 
     if (canCheck(lua_timer, LUA_TIME))
         lua();
-
-    if (canCheck(widget_timer, WIDGET_TIME))
-        widgets();
-}
-
-// A destroyed widget the scripts touched stays in memory, with its item and
-// its 6 KB, until the scripts' collector runs. That one only looks at the
-// memory of the scripts, which hardly grows: one game stopped with 226,000
-// widgets in 1500 MB and 42 MB of scripts (2026-12-30). So it also runs when
-// many widgets were made since the last time.
-void GarbageCollection::widgets() {
-    static int afterLast = 0;
-
-    const int alive = g_stats.getAliveWidgets();
-    afterLast = std::min<int>(afterLast, alive);
-    if (alive - afterLast < WIDGET_GROWTH)
-        return;
-
-    lua();
-    lua_timer.restart();
-    afterLast = g_stats.getAliveWidgets();
 }
 
 void GarbageCollection::lua() {
     g_lua.collectGarbage();
 }
 
-void GarbageCollection::texture(const uint32_t idleTime) {
+void GarbageCollection::texture() {
+    static constexpr uint32_t IDLE_TIME = 25 * 60 * 1000; // 25min
+
     // the thread that draws goes through these lists too
     std::unique_lock lock(g_textures.m_mutex);
-    std::erase_if(g_textures.m_textures, [idleTime](const auto& item) {
+    std::erase_if(g_textures.m_textures, [](const auto& item) {
         const auto& [key, tex] = item;
-        // an animated one is in the list of the animated too: asked for by
-        // one alone it was never freed, with all of its frames
-        return tex.use_count() == (tex->isAnimatedTexture() ? 2 : 1) && tex->m_lastTimeUsage.ticksElapsed() > idleTime;
+        return tex.use_count() == 1 && tex->m_lastTimeUsage.ticksElapsed() > IDLE_TIME;
     });
 
-    std::erase_if(g_textures.m_animatedTextures, [idleTime](const TexturePtr& tex) {
-        return tex.use_count() == 1 && tex->m_lastTimeUsage.ticksElapsed() > idleTime;
+    std::erase_if(g_textures.m_animatedTextures, [](const TexturePtr& tex) {
+        return tex.use_count() == 1 && tex->m_lastTimeUsage.ticksElapsed() > IDLE_TIME;
     });
 }
 
