@@ -4,10 +4,10 @@
 // owner: "shaders internos mesmo, sem ser contorno... sem ficar mexendo").
 //   Communis   its own colours, the shadows of its main material green,
 //       faint enough for the item to be known by its own colours.
-//   Rarus, Praeclarus   the main material goes to night blue with veins of
-//       cyan light, or to black violet with veins of pink light; the trims
-//       keep their own colours (2026-12-31, the owner: one colour alone was
-//       ugly).
+//   Rarus, Praeclarus   the main material goes to night blue or to black
+//       violet, with veins of light in the colour of the THEME (0, of which
+//       nothing is known: cyan and pink); the trims keep their own colours
+//       (2026-12-31, the owner: one colour alone was ugly).
 //   Legendarius   obsidian: the main material is black glass with a breath
 //       of the THEME; its light starts in the theme and ends in gold. The
 //       trims keep their own colours. (THEME 0: gold alone.)
@@ -34,8 +34,9 @@
 // How strong the grade's colour is (2026-12-29, the owner: each grade its own
 // colour, "quao forte essa cor depende da qualidade do item"): u_Strength, 0
 // to 1, from how many bonuses the item has and how well they rolled (the
-// server's Rarity.itemStrength). The first three grades have a breath of
-// their colour and go by its cube to all of it, so that most of what drops is
+// server's Rarity.itemStrength). Communis has a breath of its
+// colour and goes by its cube to all of it; Rarus and Praeclarus start at a
+// third and go by its square, their veins with them. So most of what drops is
 // light and the one in 50 or 100 is vivid (2026-12-31, the owner: "a media fica
 // uma cor leve, mas uns itens muito bons... fica muito colorido"). The last two the same way, from 0.30 of
 // their material (a weak Mythicus still has to look like one), and more vivid
@@ -74,6 +75,18 @@ Ramp tema(int t) {
     if (t == 8) return Ramp(vec3(4,48,26),vec3(10,116,56),vec3(40,196,90),vec3(150,240,120),vec3(244,255,206));
     if (t == 9) return Ramp(vec3(40,20,110),vec3(96,60,220),vec3(160,120,255),vec3(220,200,255),vec3(255,255,255));
     return OURO;
+}
+// the light in the veins of a Rarus or Praeclarus piece
+vec3 veia(int t) {
+    if (t == 1) return vec3(1.0,0.36,0.64);
+    if (t == 2) return vec3(0.60,0.80,1.0);
+    if (t == 3) return vec3(1.0,0.48,0.12);
+    if (t == 4) return vec3(1.0,0.80,0.34);
+    if (t == 5) return vec3(0.82,0.97,1.0);
+    if (t == 6) return vec3(0.24,0.95,0.72);
+    if (t == 7) return vec3(0.96,0.14,0.22);
+    if (t == 8) return vec3(0.30,0.88,0.36);
+    return vec3(0.74,0.50,1.0);
 }
 vec3 hsv(vec3 c) {
     float mx = max(c.r, max(c.g, c.b)), d = mx - min(c.r, min(c.g, c.b)), h = 0.0;
@@ -119,17 +132,23 @@ void main() {
     float a = ICON == 1 ? 0.45 * (1.0 - smoothstep(0.0, 0.55, k)) : 0.32 * (1.0 - smoothstep(0.0, 0.45, k)); vec3 g = at(VERDE, 0.12 + 1.15 * l);
     o = mix(own, g, u_Strength < 0.0 ? a * (body ? 1.0 : 0.35) : cover * (body ? 1.0 : 0.50));
 #else
-    // night blue or black violet, veins of cyan or pink light in it; the trims all but keep their colours
+    // the stone of the grade, night blue or black violet, and in it veins of light in the colour of THEME. With the
+    // item's quality the veins spread and the stone takes the piece over; the weakest already shows both, faint
 #if GRADE == 2
     vec3 deep = vec3(0.03,0.07,0.24), dim = vec3(0.08,0.26,0.78), lit = vec3(0.36,0.70,1.0), vein = vec3(0.30,0.92,1.0), shine = vec3(0.92,1.0,1.0);
 #else
     vec3 deep = vec3(0.12,0.03,0.24), dim = vec3(0.38,0.12,0.72), lit = vec3(0.74,0.46,1.0), vein = vec3(1.0,0.44,0.92), shine = vec3(1.0,0.94,1.0);
 #endif
+#if THEME > 0
+    vein = veia(THEME);
+#endif
     // worn it is seen small, among other pieces: lighter, its veins wider
-    float worn = ICON == 1 ? 0.0 : 1.0, v = 1.0 - smoothstep(0.0, 0.34 + 0.20 * worn, abs(sin(u * 1.5 + 1.6 * sin(w * 1.5) + 0.6 * sin(u * 3.0))));
+    float worn = ICON == 1 ? 0.0 : 1.0, P = u_Strength < 0.0 ? 0.85 : u_Strength, full = smoothstep(0.80, 1.0, P);
+    float v = 1.0 - smoothstep(0.0, mix(0.16, 0.36, P) + 0.18 * worn, abs(sin(u * 1.5 + 1.6 * sin(w * 1.5) + 0.6 * sin(u * 3.0))));
     vec3 g = mix(deep * (0.55 + 0.45 * worn + 1.5 * smoothstep(0.05, 0.35, l)), mix(dim, lit, k), smoothstep(0.12 - 0.12 * worn, 0.75 - 0.20 * worn, k));
-    g = mix(g, vein * (0.60 + 0.10 * worn + 0.55 * k), v * (0.75 + 0.15 * worn) * smoothstep(0.06, 0.25, l)); g = mix(g, shine, max(top, 0.55 * worn * smoothstep(0.62, 0.95, k)));
-    float P = u_Strength < 0.0 ? 0.85 : u_Strength; o = mix(own, g, (0.10 + 0.88 * P * P * P) * (body ? 1.0 : 0.12));
+    g = mix(g, shine, max(top, 0.55 * worn * smoothstep(0.62, 0.95, k)));
+    o = mix(own, g, (0.36 + 0.62 * P * P) * (body ? 1.0 : 0.12));
+    if (body) o = mix(o, vein * (0.62 + 0.10 * worn + 0.55 * k + 0.15 * full), v * (0.45 + 0.55 * smoothstep(0.10, 0.75, P)) * (0.78 + 0.12 * worn) * smoothstep(0.06, 0.25, l) * (1.0 - 0.3 * top));
 #endif
 #elif GRADE == 4
     // black glass tinted with the theme; the light starts in the theme and always ends in gold

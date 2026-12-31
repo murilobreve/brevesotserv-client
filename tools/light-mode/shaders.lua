@@ -49,7 +49,7 @@ for _, one in ipairs(made) do
     elseif code:find('#define ICON 1', 1, true) then
         -- (many names are the same drawing: by grade and theme, as shaders.lua looks for it)
         local grade, theme = code:match('#define GRADE (%d+)'), code:match('#define THEME (%d+)')
-        wanted[#wanted + 1] = { name = 'Grade ' .. grade .. ' ' .. (tonumber(grade) >= 4 and theme or 0), code = code, kind = 'items' }
+        wanted[#wanted + 1] = { name = 'Grade ' .. grade .. ' ' .. (tonumber(grade) >= 2 and theme or 0), code = code, kind = 'items' }
     elseif name:find('^Rarity %- ') or name == 'Hunt - Strong' or name == 'Outfit - cyclopedia-black' then
         wanted[#wanted + 1] = { name = name, code = code, kind = 'monsters' }
     end

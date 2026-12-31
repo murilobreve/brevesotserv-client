@@ -214,8 +214,8 @@ end
 --   "Rarity - <Grade>"              the Wiki, the loot notice
 --   "Rarity - <Grade> - <Element>"  items of the lower grades, and of any
 --                                   grade from before 2026-12-22
---   "Rarity - <Grade> - <Theme>"    Legendary and Mythic, by their bonuses
--- An element of the last two grades is drawn as the theme nearest to it. The
+--   "Rarity - <Grade> - <Theme>"    Rare to Mythic, by their bonuses
+-- An element of those grades is drawn as the theme nearest to it. The
 -- "@0" to "@9" after a name is no part of it: how strong the item's colour is
 -- drawn, by its bonuses (Thing::setShader; u_Strength of rarity_doll.frag).
 local RARITY_SOURCE = 'shaders/fragment/rarity_doll.frag'
@@ -242,14 +242,14 @@ local function registerRarityItemShaders()
     end
     local made = {} -- the variants asked for: many names are the same drawing
     local function register(name, grade, theme)
-        local variant = grade * 10 + (grade >= 4 and theme or 0)
+        local variant = grade * 10 + (grade >= 2 and theme or 0)
         if made[variant] and g_shaders.aliasShader then
             g_shaders.aliasShader(name, made[variant])
             return
         end
         made[variant] = name
         local defines = string.format('#define ICON 1\n#define GRADE %d\n#define THEME %d\n#define SECOND 0\n', grade, theme)
-        g_shaders.createFragmentShaderFromCode(name, lightCode(string.format('Grade %d %d', grade, grade >= 4 and theme or 0)) or defines .. source, false)
+        g_shaders.createFragmentShaderFromCode(name, lightCode(string.format('Grade %d %d', grade, grade >= 2 and theme or 0)) or defines .. source, false)
         g_shaders.setupOutfitShader(name)
     end
     for grade, gradeName in ipairs(RARITY_GRADES) do
@@ -260,8 +260,8 @@ local function registerRarityItemShaders()
         for element, theme in pairs(RARITY_ELEMENTS) do
             register(name .. ' - ' .. element, grade, theme == 0 and plain or theme)
         end
-        if grade >= 4 then
-            for theme = grade == 4 and 1 or 0, #RARITY_THEMES do
+        if grade >= 2 then
+            for theme = grade == 5 and 0 or 1, #RARITY_THEMES do
                 register(name .. ' - ' .. RARITY_THEMES[theme], grade, theme)
             end
         end
@@ -355,7 +355,7 @@ function rarityDollShader(grade, theme, second, shade)
         return nil
     end
     -- what the grade does not use does not make another variant
-    theme = grade >= 4 and theme or 0
+    theme = grade >= 2 and theme or 0
     second = grade == 5 and second or 0
     local name = string.format('Rarity Doll - %d%d%d - %s', grade, theme, second, table.concat(shade, ' ', 1, 5))
     return askDollShader(name, function()
