@@ -27,7 +27,6 @@
 #include <framework/ui/uiwidget.h>
 
 #ifndef USE_PRECOMPILED_HEADERS
-#include <functional>
 #include <iomanip>
 #include <map>
 #include <sstream>
@@ -165,33 +164,6 @@ void Stats::removeWidget(UIWidget* widget)
 {
     destroyedWidgets += 1;
     widgets.erase(widget);
-}
-
-std::string Stats::getAlive() const
-{
-    return std::to_string(createdWidgets - destroyedWidgets) + " widgets, "
-        + std::to_string(createdTextures - destroyedTextures) + " textures, "
-        + std::to_string(createdThings - destroyedThings) + " things";
-}
-
-std::string Stats::getWidgetSources(const size_t limit) const
-{
-    std::unordered_map<std::string, int> counts;
-    for (auto* widget : widgets)
-        ++counts[widget->getSource()];
-
-    std::multimap<int, std::string, std::greater<>> sorted;
-    for (const auto& [source, count] : counts)
-        sorted.emplace(count, source);
-
-    std::string text;
-    size_t shown = 0;
-    for (const auto& [count, source] : sorted) {
-        if (++shown > limit)
-            break;
-        text += (text.empty() ? "" : ", ") + source + " " + std::to_string(count);
-    }
-    return text;
 }
 
 struct WidgetTreeNode
