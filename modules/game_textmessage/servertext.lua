@@ -165,6 +165,22 @@ end
 -- the first that matches; each gives the sentence of its captures
 local PATTERNS = {
     { '^Your (.+) ran out of charge%. Its bonuses come back when you recharge it%.$', function(name) return 'Acabou a carga: ' .. name .. '. Os bônus voltam quando você recarregar.' end },
+    { '^Warning! The murder of (.+) was not justified%.(.*)$', function(who, rest)
+        local out = { 'Morte injusta: você matou ' .. who .. '.' }
+        local color, days = rest:match('You have a (%a+) skull for (%d+) days?%.')
+        if color then
+            out[#out + 1] = ('Caveira %s por %s. Se morrer, perde todos os itens.'):format(color == 'black' and 'preta' or 'vermelha', days == '1' and '1 dia' or days .. ' dias')
+        end
+        local left = rest:match('Red skull after (%d+) more%.')
+        if left then
+            out[#out + 1] = 'Com mais ' .. left .. ', você pega caveira vermelha.'
+        end
+        local minutes = rest:match('no logout for (%d+) minutes%.')
+        if minutes then
+            out[#out + 1] = 'Sem área protegida e sem sair do jogo por ' .. minutes .. ' minutos.'
+        end
+        return table.concat(out, '\n')
+    end },
     { '^New rarity: (.+)!$', function(name) return 'Item raro! Agora é: ' .. name .. '.' end },
     { '^You advanced from Level (%d+) to Level (%d+)%.$', function(from, to) return 'Você subiu do level ' .. from .. ' para o ' .. to .. '.' end },
     { '^You were downgraded from Level (%d+) to Level (%d+)%.$', function(from, to) return 'Você caiu do level ' .. from .. ' para o ' .. to .. '.' end },
