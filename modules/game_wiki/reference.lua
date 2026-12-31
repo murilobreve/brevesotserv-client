@@ -367,7 +367,7 @@ WIKI_PAGES.pocoes = {
             { 'supreme health potion', 'Knight', '200', '875 a 1.125 de vida', '650' },
             { 'mana potion', 'Todos', '1', '75 a 125 de mana', '56' },
             { 'strong mana potion', 'Todos', '50', '115 a 185 de mana', '108' },
-            { 'great mana potion', 'Todos, menos knight', '80', '150 a 250 de mana', '158' },
+            { 'great mana potion', 'Todos', '80', '150 a 250 de mana', '158' },
             { 'ultimate mana potion', 'Sorcerer, druid', '130', '425 a 575 de mana', '488' },
             { 'great spirit potion', 'Paladin, monk', '80', '250 a 350 de vida e 100 a 200 de mana', '254' },
             { 'ultimate spirit potion', 'Paladin, monk', '130', '420 a 580 de vida e 250 a 350 de mana', '488' },
