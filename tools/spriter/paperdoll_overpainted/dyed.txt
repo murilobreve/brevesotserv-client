@@ -3,10 +3,8 @@
 3702: 3701  # adamant shield
 3713: 3712  # blue quiver
 3714: 3712  # red quiver
-3748: 3733  # icy war axe
 3892: 3784  # crimson sword
 4233: 3826  # golden warlord sword
-3975: 3879  # scythe of the reaper
 4071: 4070  # valuable mayhem blade
 4072: 4070  # ornate mayhem blade
 4100: 4070  # plain remedy blade
@@ -25,28 +23,6 @@
 4431: 4073  # slayer of mayhem
 4441: 4073  # slayer of remedy
 4451: 4073  # slayer of carving
-4077: 4076  # valuable mayhem axe
-4078: 4076  # ornate mayhem axe
-4106: 4076  # plain remedy axe
-4107: 4076  # valuable remedy axe
-4108: 4076  # ornate remedy axe
-4136: 4076  # plain carving axe
-4137: 4076  # valuable carving axe
-4138: 4076  # ornate carving axe
-4432: 4076  # axe of mayhem
-4442: 4076  # axe of remedy
-4452: 4076  # axe of carving
-4080: 4079  # valuable mayhem chopper
-4081: 4079  # ornate mayhem chopper
-4109: 4079  # plain remedy chopper
-4110: 4079  # valuable remedy chopper
-4111: 4079  # ornate remedy chopper
-4139: 4079  # plain carving chopper
-4140: 4079  # valuable carving chopper
-4141: 4079  # ornate carving chopper
-4433: 4079  # chopper of mayhem
-4443: 4079  # chopper of remedy
-4453: 4079  # chopper of carving
 4083: 4082  # valuable mayhem mace
 4084: 4082  # ornate mayhem mace
 4112: 4082  # plain remedy mace
@@ -103,10 +79,6 @@
 4284: 4282  # siphoning inferniarch bow
 4286: 4285  # draining inferniarch arbalest
 4287: 4285  # siphoning inferniarch arbalest
-4289: 4288  # draining inferniarch battleaxe
-4290: 4288  # siphoning inferniarch battleaxe
-4292: 4291  # draining inferniarch greataxe
-4293: 4291  # siphoning inferniarch greataxe
 4295: 4294  # draining inferniarch flail
 4296: 4294  # siphoning inferniarch flail
 4301: 4300  # draining inferniarch blade
