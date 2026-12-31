@@ -61,7 +61,6 @@ Module
     - game_raresell
     - game_itemcard
     - game_feedback
-    - game_survey
     - game_updatenotes
     - game_promotion
     - game_partyminimap
