@@ -163,6 +163,15 @@ LiveWindow < MythosWindow
     margin-top: 3
     @onClick: modules.game_live.connectOrDisconnect()
 
+  // where the live of the other program is (the OBS way), in the same place
+  MythosComboBox
+    id: platform
+    width: 110
+    anchors.top: steps.top
+    anchors.right: parent.right
+    margin-top: 3
+    visible: false
+
   // the code to confirm on twitch.tv/activate, big, while it waits
   HudHeadline
     id: authCode

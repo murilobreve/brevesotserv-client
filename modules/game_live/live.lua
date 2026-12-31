@@ -12,6 +12,8 @@
 -- category on Twitch himself; the switch says { a = "start" }, and what decides
 -- is the same: what Twitch says of the channel, with the code in the title the
 -- first time. It stays on for that character: every login says "start" again.
+-- Kick too (the same day: "faz o do Kick tambem"), when the server has it (`kick`):
+-- the site is chosen beside the account, and the server asks that one.
 -- It is the only way outside Windows (the browser, Linux); a phone has none.
 --
 -- Two ways in for the client's own live (Windows client only):
@@ -108,6 +110,7 @@ local pendingStart = false -- start once FFmpeg is there and the server has the 
 local pendingSince, linkSentAt = 0, 0
 local manualOpen = false
 local obsSentAt = 0 -- the last "start" of the OBS way
+local pickedPlatform -- 'twitch' or 'kick', chosen in this window
 local obsEvent -- the look again, when that was too recent
 local ffmpegText, ffmpegColor = '', PLAIN
 local ffmpegReady = false -- the text is the "ready" one (written again in the language now)
@@ -162,6 +165,19 @@ end
 
 local function setObsOn(on)
     g_settings.set('live.obsOn', on and (g_game.getCharacterName() or '') or '')
+end
+
+-- the Twitch channel the server holds; a Kick one is nothing to the client's own live
+local function twitchChannel()
+    return server.platform ~= 'kick' and server.channel or ''
+end
+
+-- the site chosen in the OBS way: the player's pick, or the linked channel's
+local function platform()
+    if server.kick ~= 1 then
+        return 'twitch'
+    end
+    return pickedPlatform or server.platform or 'twitch'
 end
 
 local function twitchApp()
@@ -542,6 +558,7 @@ local REASONS = {
     category = 'Fora da categoria Tibia',
     title = 'Falta "Mythos" no título',
 }
+local KICK_OFFLINE = 'Esperando o Kick mostrar a live (1 a 2 min)'
 
 -- the two numbers and the line under them: grey while off, green while on
 local function renderBonus()
@@ -557,7 +574,7 @@ local function renderBonus()
     if on then
         hero.line:setText(viewers == 1 and tr('Bônus ligado · 1 espectador') or viewers > 1 and tr('Bônus ligado · %d espectadores', viewers) or tr('Bônus ligado'))
     elseif (s.channel or '') ~= '' and (s.streaming or 0) == 1 then
-        hero.line:setText(s.reason == 'code' and tr('Falta o código %s no título', s.code or '') or tr(REASONS[s.reason or ''] or REASONS.offline))
+        hero.line:setText(s.reason == 'code' and tr('Falta o código %s no título', s.code or '') or tr(REASONS[s.reason ~= 'offline' and s.reason or ''] or (s.platform == 'kick' and KICK_OFFLINE or REASONS.offline)))
         hero.line:setColor(MARKS.no)
     elseif obsMode() and obsOn() then
         hero.line:setText(tr((s.channel or '') == '' and 'Falta vincular o seu canal' or 'Falando com o servidor...'))
@@ -575,8 +592,12 @@ local function renderObs()
     window.authCode:setHeight(0)
     window.connectButton:setVisible(false)
     window.manualButton:setVisible(false)
+    local kick = s.platform == 'kick'
+    window.platform:setVisible(s.kick == 1)
+    window.platform:setCurrentOptionByData(platform(), true)
+    window.manual.channelCaption:setText(tr(platform() == 'kick' and 'Canal do Kick' or 'Canal da Twitch'))
     if channel ~= '' then
-        setStep(step, 'ok', 'twitch.tv/' .. channel, BRIGHT)
+        setStep(step, 'ok', (kick and 'kick.com/' or 'twitch.tv/') .. channel, BRIGHT)
     else
         setStep(step, 'wait', tr('Vincule o seu canal abaixo'))
     end
@@ -607,7 +628,7 @@ local function renderObs()
 
     local text, color, mark = tr('Comece a live no OBS e clique em Ligar bônus.'), DIM, 'off'
     if on and (s.active or 0) == 1 then
-        text, color, mark = tr('A Twitch confirmou a sua live.'), GOOD, 'ok'
+        text, color, mark = tr(kick and 'O Kick confirmou a sua live.' or 'A Twitch confirmou a sua live.'), GOOD, 'ok'
     elseif on then
         text, color, mark = tr('O servidor olha a sua live a cada minuto.'), PLAIN, 'wait'
     end
@@ -625,11 +646,15 @@ local function render()
         return
     end
     local s = server
-    local channel = s.channel or ''
+    local channel = twitchChannel()
     local app = twitchApp()
     local streaming = phase == 'starting' or phase == 'streaming'
     renderBonus()
     local obs = obsMode()
+    window:setText(tr(s.kick == 1 and 'Live na Twitch ou no Kick' or 'Live na Twitch'))
+    if button then
+        button:setTooltip(window:getText())
+    end
     window.obs:setVisible(isWindows())
     window.obs:setHeight(isWindows() and 16 or 0)
     window.obs:setChecked(obs)
@@ -642,6 +667,8 @@ local function render()
     end
 
     -- 1: the account
+    window.platform:setVisible(false)
+    window.manual.channelCaption:setText(tr('Canal da Twitch'))
     local step = window.steps.account
     local action
     window.authCode:setText('')
@@ -943,7 +970,7 @@ local function pollInstall()
     local setup = (readLive('setup.txt') or ''):gsub('%s+$', '')
     if setup == 'pronto' and liveExists('ffmpeg.exe') then
         install = 'done'
-        if pendingStart and (not connected() or server.channel == account.login) then
+        if pendingStart and (not connected() or twitchChannel() == account.login) then
             return launch()
         end
     elseif setup:sub(1, 4) == 'erro' then
@@ -1043,7 +1070,7 @@ local function pollPending()
     if install == 'running' or phase ~= 'idle' or not connected() then
         return
     end
-    if server.channel == account.login then
+    if twitchChannel() == account.login then
         if liveExists('ffmpeg.exe') then
             launch()
         end
@@ -1136,7 +1163,7 @@ function toggleStream()
         return stopStream()
     end
     if connected() then
-        if server.channel ~= account.login then
+        if twitchChannel() ~= account.login then
             linkSentAt = os.time()
             send({ a = 'link', channel = account.login })
         end
@@ -1150,7 +1177,7 @@ function toggleStream()
             g_settings.set('live.key', g_crypt.encrypt(key))
             window.manual.streamKey:setText('')
         end
-        if (server.channel or '') == '' then
+        if twitchChannel() == '' then
             setFfmpeg(tr('Vincule o seu canal da Twitch primeiro.'), BAD)
             return render()
         end
@@ -1159,7 +1186,7 @@ function toggleStream()
             return render()
         end
     end
-    if liveExists('ffmpeg.exe') and (not connected() or server.channel == account.login) then
+    if liveExists('ffmpeg.exe') and (not connected() or twitchChannel() == account.login) then
         return launch()
     end
     -- wait for the download, or for the server to hold the channel
@@ -1198,7 +1225,8 @@ end
 
 function link()
     if window then
-        send({ a = 'link', channel = window.manual.channel:getText() })
+        local site = obsMode() and platform() == 'kick' and 'kick' or nil
+        send({ a = 'link', channel = window.manual.channel:getText(), platform = site })
     end
 end
 
@@ -1216,7 +1244,7 @@ local function onOpcode(protocol, opcode, data)
         return render()
     end
     if pendingStart and install ~= 'running' and liveExists('ffmpeg.exe') and phase == 'idle'
-        and (not connected() or server.channel == account.login) then
+        and (not connected() or twitchChannel() == account.login) then
         launch()
     end
     if comingBack then
@@ -1237,14 +1265,12 @@ end
 
 -- the fixed words, again at each opening: the language may have changed
 local function setLabels()
-    window:setText(tr('Live na Twitch'))
     window.hero.xpWord:setText(tr('experiência'))
     window.hero.lootWord:setText(tr('loot'))
     window.steps.account.name:setText(tr('Conta'))
     window.steps.title.name:setText(tr('Título'))
     window.steps.live.name:setText(tr('Live'))
     window.obs:setText(tr('Transmito pelo OBS ou outro programa'))
-    window.manual.channelCaption:setText(tr('Canal da Twitch'))
     window.manual.keyCaption:setText(tr('Chave de transmissão (fica só neste PC)'))
     window.manual.keyButton:setText(tr('Pegar a chave'))
     window.tools.qualityCaption:setText(tr('Qualidade'))
@@ -1277,6 +1303,12 @@ local function buildWindow()
     window:hide()
     setLabels()
     window.steps.live.value:setTextWrap(true)
+    window.platform:addOption('Twitch', 'twitch')
+    window.platform:addOption('Kick', 'kick')
+    window.platform.onOptionChange = function(_, _, data)
+        pickedPlatform = data
+        render()
+    end
     for i, q in ipairs(QUALITIES) do
         window.tools.quality:addOption(tr(q.label), i)
     end
@@ -1311,6 +1343,7 @@ local function onGameEnd()
     stopPolling()
     removeEvent(obsEvent)
     obsEvent = nil
+    pickedPlatform = nil
     server = {}
     hide()
 end

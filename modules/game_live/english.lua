@@ -27,6 +27,10 @@ LIVE_ENGLISH = {
     ['Autorize na página que abriu'] = 'Authorize on the page that opened',
     -- live: from another program (OBS)
     ['Transmito pelo OBS ou outro programa'] = 'I stream with OBS or another program',
+    ['Live na Twitch ou no Kick'] = 'Twitch or Kick live',
+    ['Canal do Kick'] = 'Kick channel',
+    ['Esperando o Kick mostrar a live (1 a 2 min)'] = 'Waiting for Kick to show the live (1 to 2 min)',
+    ['O Kick confirmou a sua live.'] = 'Kick confirmed your live.',
     ['Vincule o seu canal abaixo'] = 'Link your channel below',
     ['Falta vincular o seu canal'] = 'Your channel is not linked yet',
     ['Falando com o servidor...'] = 'Talking to the server...',
