@@ -22,11 +22,14 @@
 
 #pragma once
 
+#include <memory>
 #include "outfit.h"
 #include "declarations.h"
 #include <framework/core/timer.h>
 #include <framework/luaengine/luaobject.h>
 #include <framework/graphics/declarations.h>
+
+struct PaperdollWeapon;
 
 class Paperdoll : public LuaObject
 {
@@ -110,6 +113,7 @@ public:
 
 private:
     int getCurrentAnimationPhase();
+    std::shared_ptr<PaperdollWeapon> m_weaponCycle;
 
     struct DirControl
     {
