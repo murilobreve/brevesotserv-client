@@ -86,7 +86,10 @@ void GarbageCollection::texture(const uint32_t idleTime) {
         return tex.use_count() == (tex->isAnimatedTexture() ? 2 : 1) && tex->m_lastTimeUsage.ticksElapsed() > idleTime;
     });
 
-    std::erase_if(g_textures.m_animatedTextures, [idleTime](const TexturePtr& tex) {
+    // (its own type: as a TexturePtr each one was a copy made for the call, which
+    // counted as someone using it. None ever left this list, and the next time the
+    // effect showed up its picture was made again: 5000 in 90 minutes, 2026-12-31)
+    std::erase_if(g_textures.m_animatedTextures, [idleTime](const AnimatedTexturePtr& tex) {
         return tex.use_count() == 1 && tex->m_lastTimeUsage.ticksElapsed() > idleTime;
     });
 }
