@@ -107,7 +107,7 @@ local function defaults(player)
     end
     local function bestPotion(stat)
         local potion = HealData.best(HealData.potionsFor(vocation), level, function(p)
-            return p.stat == stat
+            return p.stat == stat and not p.distilled
         end)
         return potion and potion.id or 0
     end
@@ -667,7 +667,8 @@ local function addPotionRule(list, rule, potions)
     bindCheck(widget.enabled, rule, 'on')
     showPotion(widget, rule.item)
     fillCombo(widget.choice, potions, rule.item, function(p)
-        return p.name
+        -- (the whole name of a distilled one is wider than the box)
+        return p.distilled and p.name:gsub(' Potion$', '') or p.name
     end, function(id)
         followChoice(widget, rule, 'item', id)
         rule.item = id

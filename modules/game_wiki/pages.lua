@@ -185,7 +185,7 @@ WIKI_PAGES.start = {
               { 'Pegar o loot', 'Vai sozinho para a sua bolsa: gold, itens raros e o que vale 30 gold ou mais (500, a partir do level 50).' },
               { 'Abrir a mochila', 'Botão direito nela, à direita da tela, embaixo do minimapa.' },
               { 'Vender o loot', 'Em Ventera, fale com o Gersao, na loja da praça em frente ao templo. "Vender tudo" mostra o que vai: desmarque o que quer guardar.' },
-              { 'Comprar poções', 'Gersao vende de vida (health) e de mana (mana potion), normais e strong. Great, ultimate e supreme: Mehkesh, a oeste do templo.' },
+              { 'Comprar poções', 'Gersao vende de vida (health) e de mana (mana potion), normais e strong. Great, superior, ultimate, supreme e distilled: Mehkesh, a oeste do templo.' },
               { 'Falar com NPC', 'Clique nele: o personagem anda até lá e a conversa abre.' },
               { 'Guardar gold', 'Fale com Rokyn, o banqueiro, dentro do depot. Diga deposit all para guardar tudo.' },
               { 'Voltar à cidade', 'Menu Mythos, Voltar à cidade: o personagem anda até o portal da hunt, sobe a escada se precisar, e volta para o templo.' },
