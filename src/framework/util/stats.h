@@ -97,11 +97,6 @@ public:
     void addWidget(UIWidget* widget);
     void removeWidget(UIWidget* widget);
     std::string getWidgetsInfo(int limit, bool pretty);
-    /// how many of each there are right now, for the memory line of the log
-    std::string getAlive() const;
-    int getAliveWidgets() const { return createdWidgets - destroyedWidgets; }
-    /// the files that made most of the widgets there are now: "file:line count"
-    std::string getWidgetSources(size_t limit) const;
 
     inline void addTexture() { createdTextures += 1; }
     inline void removeTexture() { destroyedTextures += 1; }
@@ -124,15 +119,14 @@ private:
     } stats[STATS_LAST + 1];
 
     std::set<UIWidget*> widgets;
-    // (made and freed on several threads)
-    std::atomic_int createdWidgets { 0 };
-    std::atomic_int destroyedWidgets { 0 };
-    std::atomic_int createdTextures { 0 };
-    std::atomic_int destroyedTextures { 0 };
-    std::atomic_int createdThings { 0 };
-    std::atomic_int destroyedThings { 0 };
-    std::atomic_int createdCreatures { 0 };
-    std::atomic_int destroyedCreatures { 0 };
+    int createdWidgets = 0;
+    int destroyedWidgets = 0;
+    int createdTextures = 0;
+    int destroyedTextures = 0;
+    int createdThings = 0;
+    int destroyedThings = 0;
+    int createdCreatures = 0;
+    int destroyedCreatures = 0;
     std::atomic_bool paused { false };
     std::mutex m_mutex;
 };

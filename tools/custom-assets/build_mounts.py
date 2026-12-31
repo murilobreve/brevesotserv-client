@@ -21,10 +21,6 @@ touched (its copy of the looktypes only registers them).
 puts LATE_MOUNTS, on sheets of their own after every sprite id in use, into the
 pack and registers them on the server; nothing else changes. Run it again
 after a whole build, which leaves these outfits out.
-
-  python3 build_mounts.py ../../data/things/custom <server>/data/items/appearances.dat --late-mounts 2939
-puts only that one in, on new sheets at the end: the other mounts' sheets, and
-so what players have to download, stay as they are.
 """
 import json, lzma, struct, sys, hashlib
 import numpy as np
@@ -102,12 +98,6 @@ LATE_MOUNTS = [
      'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}}
     for n, (name, folder) in enumerate((('Brasilia', 'brasilia'), ('Kwid', 'kwid'), ('Kombi', 'kombi'), ('Opala', 'opala'), ('M3', 'm3'),
                                         ('Supra', 'supra'), ('Skyline', 'skyline'), ('911', 'nove11'), ('Lambo', 'touro'), ('F40', 'f40')))
-] + [
-    # the founders' (the owner, 2026-12-29): the capybara's own drawing in gold, with a crown.
-    # Who has it: the server's scripts/founder/founder.lua. Never sold or given again
-    {'id': 2939, 'name': 'Golden Capybara', 'folder': 'capivara_fundador',
-     'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
-     'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}},
 ]
 LATE_SHEET = 'sprites-creatures-mount-'  # the whole build keeps every sprites-creatures- sheet
 FRAMES_PER_MOUNT = 8 * (1 + PHASES)
@@ -334,18 +324,12 @@ def make_coin(coin, first):
 
 if len(sys.argv) > 3 and sys.argv[3] == '--late-mounts':
     catalog = json.load(open(os.path.join(CLIENT_DIR, 'catalog-content.json')))
-    chosen = [m for m in LATE_MOUNTS if len(sys.argv) < 5 or m['id'] == int(sys.argv[4])]
-    if not chosen:
-        raise SystemExit(f'no late mount {sys.argv[4]}')
-    old = A.Appearances()
-    old.ParseFromString(open(os.path.join(CLIENT_DIR, 'appearances-custom.dat'), 'rb').read())
-    used = {i for o in old.outfit if o.id in {m['id'] for m in chosen} for g in o.frame_group for i in g.sprite_info.sprite_id}
-    for e in [e for e in catalog if e['file'].startswith(LATE_SHEET) and (len(chosen) == len(LATE_MOUNTS) or e['firstspriteid'] in used)]:
+    for e in [e for e in catalog if e['file'].startswith(LATE_SHEET)]:
         os.remove(os.path.join(CLIENT_DIR, e['file']))
         catalog.remove(e)
     first = max(e['lastspriteid'] for e in catalog if e.get('type') == 'sprite') + 1
     late, frames = [], []
-    for mount in chosen:
+    for mount in LATE_MOUNTS:
         mf = mount_frames(mount)
         late.append(make_outfit(mount, mf, first + len(frames)))
         frames += mf
