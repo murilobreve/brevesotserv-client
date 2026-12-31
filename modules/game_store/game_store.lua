@@ -500,6 +500,26 @@ local function open(parent)
     controllerShop.ui.openedCategory = parent
 end
 
+-- a category pressed: the one open before closes, and its own subcategories
+-- show. False for one that has none
+local function expand(parent)
+    local oldOpen = controllerShop.ui.openedCategory
+    if oldOpen and oldOpen ~= parent then
+        if oldOpen.Button then
+            oldOpen.Button:setChecked(false)
+            oldOpen.Button.Arrow:setImageSource("/images/ui/icon-arrow7x7-down")
+        end
+        close(oldOpen)
+    end
+    if not parent.subCategoriesSize then
+        return false
+    end
+    parent.closedSize = parent.closedSize or parent:getHeight() / (parent.subCategoriesSize + 1) + 15
+    parent.openedSize = parent.openedSize or parent:getHeight() * (parent.subCategoriesSize + 1) - 6
+    open(parent)
+    return true
+end
+
 local function closeCategoryButtons()
     for i = 1, controllerShop.ui.listCategory:getChildCount() do
         local widget = controllerShop.ui.listCategory:getChildByIndex(i)
@@ -929,7 +949,6 @@ function onParseStoreGetCategories(buttons)
             widget.Button.onClick = function()
                 disableAllButtons()
                 local parent = widget
-                local oldOpen = controllerShop.ui.openedCategory
                 local panel = controllerShop.ui.panelItem
                 local btnBuy = panel:getChildById('btnBuy')
                 local image = panel:getChildById('image')
@@ -953,21 +972,7 @@ function onParseStoreGetCategories(buttons)
                     end
                 end
 
-                if oldOpen and oldOpen ~= parent then
-                    if oldOpen.Button then
-                        oldOpen.Button:setChecked(false)
-                        oldOpen.Button.Arrow:setImageSource("/images/ui/icon-arrow7x7-down")
-                    end
-                    close(oldOpen)
-                end
-
-                if parent.subCategoriesSize then
-                    parent.closedSize = parent.closedSize or parent:getHeight() / (parent.subCategoriesSize + 1) + 15
-                    parent.openedSize = parent.openedSize or parent:getHeight() * (parent.subCategoriesSize + 1) - 6
-
-                    open(parent)
-
-                else
+                if not expand(parent) then
                     widget.Button:setChecked(true)
                 end
 
@@ -1062,6 +1067,18 @@ function clickCategory(name)
     if widget and widget.Button then
         widget.Button:onClick()
         return true
+    end
+    -- a subcategory ("Useful Things", in Extras): the parent opens without
+    -- asking for its own offers, whose answer would cover these
+    for _, parent in ipairs(controllerShop.ui and controllerShop.ui.listCategory:getChildren() or {}) do
+        for subId, sub in ipairs(parent.subCategories or {}) do
+            local subWidget = sub.name == name and parent:getChildById(subId)
+            if subWidget and subWidget.Button then
+                expand(parent)
+                subWidget.Button:onClick()
+                return true
+            end
+        end
     end
     return false
 end

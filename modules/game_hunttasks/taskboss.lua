@@ -18,7 +18,8 @@
 -- and a quality (`q` 1 to 3: Comum, Polida, Radiante; none for a relic with
 -- fixed numbers) that colours the option's frame. An offer has a `kind`:
 -- "free" or "linked" (a Linked Task's, `state.build.linked`); the pick goes
--- back with it.
+-- back with it. It has a `reroll` { have, used, max } too (none from an older
+-- server): the card's button that swaps the three for one reroll.
 
 TaskBuild = {}
 
@@ -155,6 +156,34 @@ local function pick(slot, key, kind)
     hideCard()
 end
 
+-- the button that swaps the three relics, with how many rerolls he has;
+-- without one it opens the Store where they are
+local function setReroll(widget, slot, kind, reroll)
+    local button = widget.reroll
+    button:setVisible(type(reroll) == 'table')
+    if type(reroll) ~= 'table' then
+        return
+    end
+    local have, used, max = tonumber(reroll.have) or 0, tonumber(reroll.used) or 0, tonumber(reroll.max) or 0
+    local free = used < max
+    button:setText(have > 0 and say('Trocar (%d)', 'Reroll (%d)', have) or free and say('Comprar reroll', 'Buy rerolls') or say('Trocar', 'Reroll'))
+    button:setEnabled(free)
+    if free then
+        button:setTooltip(say('Troca as três relíquias por outras três. Gasta 1 reroll.\nVocê tem %d. Trocas nesta escolha: %d de %d.\nVem da Temporada, do tempo online e da Loja.', 'Swaps the three relics for three others. Takes 1 reroll.\nYou have %d. Swaps on this offer: %d of %d.\nFrom the Season, the time online and the Store.', have, used, max))
+    else
+        button:setTooltip(say('Esta escolha já foi trocada %d vezes.', 'This offer was already swapped %d times.', used))
+    end
+    button.onClick = function()
+        if have > 0 then
+            -- (until the answer comes: a double click takes one)
+            button:setEnabled(false)
+            send({ action = 'relicReroll', slot = slot, kind = kind, used = used })
+        elseif modules.game_store and modules.game_store.openCategory then
+            modules.game_store.openCategory('Useful Things', 'Relic Reroll')
+        end
+    end
+end
+
 -- one side of a relic (`gain`, `cost`) as the card writes it: its number and
 -- its few words, both from the server (`gainShort`). From an older server the
 -- number is taken off the sentence when it starts with one.
@@ -183,7 +212,7 @@ local function setWords(label, text, room)
     return height - 14
 end
 
-function TaskBuild.showOffer(slot, choices, monster, kind)
+function TaskBuild.showOffer(slot, choices, monster, kind, reroll)
     if type(choices) ~= 'table' or #choices == 0 then
         return
     end
@@ -192,6 +221,9 @@ function TaskBuild.showOffer(slot, choices, monster, kind)
         return
     end
     kind = kind == 'linked' and 'linked' or 'free'
+    -- three others in the card he has open: they come in with a short fade
+    local swapped = widget:isVisible() and cardSlot == kind .. slot and type(reroll) == 'table' and (tonumber(reroll.used) or 0) > (widget.rerolled or 0)
+    widget.rerolled = type(reroll) == 'table' and tonumber(reroll.used) or 0
     cardSlot = kind .. slot
     widget.title:setText(say('Escolha uma relíquia', 'Choose a relic'))
     local what = kind == 'linked' and 'Linked Task' or 'Task'
@@ -232,6 +264,9 @@ function TaskBuild.showOffer(slot, choices, monster, kind)
     end
     for _, option in ipairs(made) do
         option:setHeight(OPTION_HEIGHT + extra)
+        if swapped then
+            g_effects.fadeIn(option, 250)
+        end
     end
     widget.options:setHeight(OPTION_HEIGHT + extra)
     widget:setHeight(OPTION_HEIGHT + extra + 62)
@@ -247,6 +282,7 @@ function TaskBuild.showOffer(slot, choices, monster, kind)
         hideCard()
     end
     widget.note:setText(say('Vale até o fim da task', 'Lasts until the task ends'))
+    setReroll(widget, slot, kind, reroll)
     widget:show()
     widget:raise()
     -- (beside the task's tracker, never over it)
@@ -321,7 +357,8 @@ function TaskBuild.render(state)
             end
         end
     end
-    widget.title:setText(say('No caminho da task', 'On the way'))
+    local rerolls = tonumber(build.rerolls) or 0
+    widget.title:setText(rerolls > 0 and say('No caminho da task (rerolls de relíquia: %d)', 'On the way (relic rerolls: %d)', rerolls) or say('No caminho da task', 'On the way'))
     widget.title:setTooltip('')
 
     -- the relics: each in its place, with its name and what it gives, or what
@@ -432,12 +469,16 @@ function TaskBuild.render(state)
         local offer = build.offer
         widget.pick.onClick = function()
             dismissed['free' .. offer.slot] = nil
-            TaskBuild.showOffer(offer.slot, offer.choices, daily and daily.monster, 'free')
+            TaskBuild.showOffer(offer.slot, offer.choices, daily and daily.monster, 'free', offer.reroll)
+        end
+        if cardSlot == 'free' .. offer.slot and card and card:isVisible() then
+            -- (bought or won with the card open, or a swap refused)
+            setReroll(card, offer.slot, 'free', offer.reroll)
         end
         -- a fresh offer the card does not show yet (one made while the
         -- client was away): shown once, unless put off
         if cardSlot ~= 'free' .. offer.slot and not dismissed['free' .. offer.slot] and (not card or not card:isVisible()) then
-            TaskBuild.showOffer(offer.slot, offer.choices, daily and daily.monster, 'free')
+            TaskBuild.showOffer(offer.slot, offer.choices, daily and daily.monster, 'free', offer.reroll)
         end
     else
         widget.pick:setVisible(false)
@@ -452,7 +493,9 @@ function TaskBuild.render(state)
     if linkedOffer then
         local id = 'linked' .. linkedOffer.slot
         if cardSlot ~= id and not dismissed[id] and (not card or not card:isVisible()) then
-            TaskBuild.showOffer(linkedOffer.slot, linkedOffer.choices, linked.monster, 'linked')
+            TaskBuild.showOffer(linkedOffer.slot, linkedOffer.choices, linked.monster, 'linked', linkedOffer.reroll)
+        elseif cardSlot == id and card and card:isVisible() then
+            setReroll(card, linkedOffer.slot, 'linked', linkedOffer.reroll)
         end
     elseif cardSlot and cardSlot:find('^linked') then
         hideCard()
@@ -469,7 +512,7 @@ function TaskBuild.openLinkedOffer()
     local linked = lastBuild and lastBuild.linked
     if linked and linked.offer then
         dismissed['linked' .. linked.offer.slot] = nil
-        TaskBuild.showOffer(linked.offer.slot, linked.offer.choices, linked.monster, 'linked')
+        TaskBuild.showOffer(linked.offer.slot, linked.offer.choices, linked.monster, 'linked', linked.offer.reroll)
     end
 end
 
@@ -891,7 +934,7 @@ TaskBuild.handlers = {}
 function TaskBuild.handlers.relicOffer(data)
     local kind = data.kind == 'linked' and 'linked' or 'free'
     dismissed[kind .. (tonumber(data.slot) or 0)] = nil
-    TaskBuild.showOffer(tonumber(data.slot) or 1, data.choices, data.monster, kind)
+    TaskBuild.showOffer(tonumber(data.slot) or 1, data.choices, data.monster, kind, data.reroll)
 end
 
 function TaskBuild.handlers.taskBoss(data)
