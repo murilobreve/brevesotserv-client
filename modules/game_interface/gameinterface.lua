@@ -85,7 +85,6 @@ function init()
     connect(g_game, {
         onGameStart = onGameStart,
         onGameEnd = onGameEnd,
-        onSaveState = save,
         onLoginAdvice = onLoginAdvice
     }, true)
     connect(g_game, { onTextMessage = onAttackRefused })
@@ -256,7 +255,6 @@ function terminate()
     disconnect(g_game, {
         onGameStart = onGameStart,
         onGameEnd = onGameEnd,
-        onSaveState = save,
         onLoginAdvice = onLoginAdvice,
         onTextMessage = onAttackRefused
     })
@@ -281,7 +279,6 @@ function onGameStart()
 end
 
 function onGameEnd()
-    save()
     hide()
 end
 
@@ -985,7 +982,13 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
             end)
         end
 
-        quickLoot.addMenuOption(menu, lookThing:getId())
+        local lootExists = quickLoot.lootExists(lookThing:getId())
+        local optionText = lootExists and "Remove from" or "Add to"
+        local actionFunction = lootExists and quickLoot.removeLootList or quickLoot.addLootList
+
+        menu.addOption(menu, tr(optionText .. " loot list"), function()
+            actionFunction(lookThing:getId())
+        end)
     end
 
     if g_game.getClientVersion() >= 1410 then
