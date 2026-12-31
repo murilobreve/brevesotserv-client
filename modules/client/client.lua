@@ -28,6 +28,34 @@ function saveClientData()
     end
 end
 
+-- What a module keeps only in its own variables while the character plays (the
+-- fight mode, the open channels, the analysers' options) is asked for with
+-- g_game.onSaveState, with the autosave and when the program closes in the
+-- middle of the game: a crash, a power cut or a closed tab never reach
+-- onGameEnd. closing: the last chance, for what is too heavy for every minute.
+-- (not in the first seconds: the channels and the windows are still coming back)
+local SAVE_STATE_AFTER = 10000
+local gameStartedAt = 0
+
+local function onGameStartSaves()
+    gameStartedAt = g_clock.millis()
+end
+
+local function saveState(closing)
+    if g_game.isOnline() and g_clock.millis() - gameStartedAt > SAVE_STATE_AFTER then
+        signalcall(g_game.onSaveState, closing)
+    end
+end
+
+local function saveOnExit()
+    saveState(true)
+end
+
+-- (after all the modules had their onGameEnd)
+local function saveOnGameEnd()
+    addEvent(saveClientData)
+end
+
 local function onGameStartMusic()
     musicChannel:stop(3)
 end
@@ -78,10 +106,12 @@ end
 
 function init()
     connect(g_app, {
-        onRun = startup
+        onRun = startup,
+        onExit = saveOnExit
     })
     connect(g_game, {
-        onGameEnd = saveClientData
+        onGameStart = onGameStartSaves,
+        onGameEnd = saveOnGameEnd
     })
 
     if musicChannel then
@@ -99,16 +129,19 @@ function init()
         interval = BROWSER_AUTOSAVE_INTERVAL
     end
     autosaveEvent = cycleEvent(function()
+        saveState()
         g_settings.save()
     end, interval)
 end
 
 function terminate()
     disconnect(g_app, {
-        onRun = startup
+        onRun = startup,
+        onExit = saveOnExit
     })
     disconnect(g_game, {
-        onGameEnd = saveClientData
+        onGameStart = onGameStartSaves,
+        onGameEnd = saveOnGameEnd
     })
 
     if musicChannel then

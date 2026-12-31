@@ -267,7 +267,7 @@ function InputAnalyser:reset()
 	
 	InputAnalyser.window.contentsPanel.graphPanel:addValue(1, 0)
 
-	InputAnalyser:toggleDamageSource(false)
+	InputAnalyser:toggleDamageSource(InputAnalyser.sourceVisible ~= false)
 	InputAnalyser:updateWindow()
 
 	-- Damage types
@@ -567,15 +567,15 @@ function onInputExtra(mousePosition)
 end
 
 function InputAnalyser:checkAnchos()
-	if InputAnalyser.window.contentsPanel.dpsGraphBG:isVisible() then
+	if InputAnalyser.window.contentsPanel.dpsGraphBG:isExplicitlyVisible() then
 		InputAnalyser.window.contentsPanel.damageTypeLabel:addAnchor(AnchorTop, 'separatorGraph', AnchorBottom)
 	else
 		InputAnalyser.window.contentsPanel.damageTypeLabel:addAnchor(AnchorTop, 'separatorMaxDps', AnchorBottom)
 	end
 
-	if InputAnalyser.window.contentsPanel.damageTypeLabel:isVisible() then
+	if InputAnalyser.window.contentsPanel.damageTypeLabel:isExplicitlyVisible() then
 		InputAnalyser.window.contentsPanel.damageSource:addAnchor(AnchorTop, 'separatorDmgType', AnchorBottom)
-	elseif InputAnalyser.window.contentsPanel.dpsGraphBG:isVisible() then
+	elseif InputAnalyser.window.contentsPanel.dpsGraphBG:isExplicitlyVisible() then
 		InputAnalyser.window.contentsPanel.damageSource:addAnchor(AnchorTop, 'separatorGraph', AnchorBottom)
 	else
 		InputAnalyser.window.contentsPanel.damageSource:addAnchor(AnchorTop, 'separatorMaxDps', AnchorBottom)
@@ -593,6 +593,7 @@ function InputAnalyser:setDamageGraph(value, check)
 	if check then
 		InputAnalyser:checkAnchos()
 	end
+	saveAnalysersSoon()
 end
 
 function InputAnalyser:setDamageTypes(value, check)
@@ -605,6 +606,7 @@ function InputAnalyser:setDamageTypes(value, check)
 	if check then
 		InputAnalyser:checkAnchos()
 	end
+	saveAnalysersSoon()
 end
 
 
@@ -619,6 +621,7 @@ function InputAnalyser:setDamageSource(value, check)
 	if check then
 		InputAnalyser:checkAnchos()
 	end
+	saveAnalysersSoon()
 end
 
 function InputAnalyser:toggleSessionMode()
@@ -658,6 +661,7 @@ function InputAnalyser:toggleSessionMode()
 		-- Don't clear the graph - let it continue from where it was before session mode
 		-- The checkDPS() function will continue adding values automatically
 	end
+	saveAnalysersSoon()
 end
 
 function InputAnalyser:clipboardData()
@@ -733,44 +737,19 @@ function InputAnalyser:loadConfigJson()
 	if config.showSessionValues then
 		InputAnalyser.sessionMode = false -- Start false so toggle works correctly
 		InputAnalyser:toggleSessionMode()
+	elseif InputAnalyser.sessionMode then
+		-- (the character played before had it on)
+		InputAnalyser:toggleSessionMode()
 	end
 
 	InputAnalyser:checkAnchos()
 end
 
 function InputAnalyser:saveConfigJson()
-	local player = g_game.getLocalPlayer()
-	if not player then return end
-	
-	-- Ensure the characterdata directory exists
-	local characterDir = "/characterdata/" .. player:getId()
-	pcall(function() g_resources.makeDir("/characterdata") end)
-	pcall(function() g_resources.makeDir(characterDir) end)
-	
-	local config = {
+	saveCharacterFile('damageinputanalyser.json', {
 		showDamageGraph = InputAnalyser:damageGraphIsVisible(),
 		showDamageSources = InputAnalyser:damageSourceIsVisible(),
 		showDamageTypes = InputAnalyser:damageTypesIsVisible(),
 		showSessionValues = InputAnalyser.sessionMode,
-	}
-
-	local file = "/characterdata/" .. player:getId() .. "/damageinputanalyser.json"
-	local status, result = pcall(function() return json.encode(config, 2) end)
-	if not status then
-		return g_logger.error("Error while saving profile itemsData. Data won't be saved. Details: " .. result)
-	end
-
-	if result:len() > 100 * 1024 * 1024 then
-		return g_logger.error("Something went wrong, file is above 100MB, won't be saved")
-	end
-	
-	-- Safely attempt to write the file, ignoring errors during logout
-	local writeStatus, writeError = pcall(function()
-		return g_resources.writeFileContents(file, result)
-	end)
-	
-	if not writeStatus then
-		-- Log the error but don't spam the console during normal logout
-		g_logger.debug("Could not save InputAnalyser config during logout: " .. tostring(writeError))
-	end
+	})
 end

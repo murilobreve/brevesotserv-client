@@ -256,7 +256,6 @@ function SupplyAnalyser:reset()
 	SupplyAnalyser.session = 0
 	SupplyAnalyser.goldValue = 0
 	SupplyAnalyser.goldHour = 0
-	SupplyAnalyser.target = 0
 	SupplyAnalyser.items = {}
 	SupplyAnalyser.forceUpdateBalance = false
 	SupplyAnalyser.updateBalance = true
@@ -542,6 +541,7 @@ function SupplyAnalyser:setSupplyPerHourGauge(value)
 	else
 		SupplyAnalyser.window.contentsPanel.supplyGraphBG:addAnchor(AnchorTop, 'separatorLootedItems', AnchorBottom)
 	end
+	saveAnalysersSoon()
 end
 
 function SupplyAnalyser:setSupplyPerHourGraph(value)
@@ -550,6 +550,7 @@ function SupplyAnalyser:setSupplyPerHourGraph(value)
 	SupplyAnalyser.window.contentsPanel.graphHorizontal:setVisible(value)
 
 	SupplyAnalyser.graphVisible = value
+	saveAnalysersSoon()
 end
 
 function SupplyAnalyser:gaugeIsVisible()
@@ -574,14 +575,16 @@ function SupplyAnalyser:openTargetConfig()
 
 	window.onEnter = function()
 		local value = window.contentPanel.lootTarget:getText()
-		SupplyAnalyser.target = tonumber(value)
+		SupplyAnalyser.target = tonumber(value) or 0
+		saveAnalysersSoon()
 		window:hide()
 	end
 	window.contentPanel.lootTarget:setText(tonumber(SupplyAnalyser.target) or '0')
 
 	window.contentPanel.ok.onClick = function()
 		local value = window.contentPanel.lootTarget:getText()
-		SupplyAnalyser.target = tonumber(value)
+		SupplyAnalyser.target = tonumber(value) or 0
+		saveAnalysersSoon()
 		window:hide()
 	end
 	window.contentPanel.cancel.onClick = function()

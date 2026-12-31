@@ -33,7 +33,8 @@ function controllerVip:onInit()
     controllerVip:registerEvents(g_game, {
         onAddVip = onAddVip,
         onVipStateChange = onVipStateChange,
-        onVipGroupChange = onVipGroupChange
+        onVipGroupChange = onVipGroupChange,
+        onSaveState = function() onSaveState() end
     })
 
     local settings = g_settings.getNode('VipList')
@@ -116,7 +117,7 @@ function controllerVip:onGameStart()
     vipButton:setOn(vipButton:isOn())
 end
 
-function controllerVip:onGameEnd()
+local function saveOptions()
     local settings = {}
     settings['Grouped'] = globalSettings.showGrouped or false
     settings['OfflineVips'] = globalSettings.hideOfflineVips or false
@@ -125,6 +126,11 @@ function controllerVip:onGameEnd()
         saveVipInfo()
     end
     g_settings.mergeNode('VipList', settings)
+end
+onSaveState = saveOptions
+
+function controllerVip:onGameEnd()
+    saveOptions()
 
     vipWindow:setParent(nil, true)
     clear()

@@ -208,7 +208,8 @@ function consoleController:onInit()
         onRuleViolationCancel = onRuleViolationCancel,
         onRuleViolationLock = onRuleViolationLock,
         onReceiveExivaOptions = onReceiveExivaOptions,
-        onChannelEvent = onChannelEvent
+        onChannelEvent = onChannelEvent,
+        onSaveState = function() saveState() end
     })
     gameBottomPanel = modules.game_interface.getBottomPanel()
     consolePanel = g_ui.loadUI('console', gameBottomPanel)
@@ -739,8 +740,7 @@ local function unreadColor(tab)
     return tab.keepInView and SpeakTypesSettings.private.color or '#f75f5fff'
 end
 
-function clear()
-    -- save last open channels
+local function saveOpenChannels()
     local lastChannelsOpen = g_settings.getNode('lastChannelsOpen') or {}
     local char = g_game.getCharacterName()
     local savedChannels = {}
@@ -757,6 +757,15 @@ function clear()
         lastChannelsOpen[char] = nil
     end
     g_settings.setNode('lastChannelsOpen', lastChannelsOpen)
+end
+
+function saveState()
+    save()
+    saveOpenChannels()
+end
+
+function clear()
+    saveState()
     if extendedViewButtonToggleChat and not gameBottomPanel:isVisible() then
         returnChat()
     end

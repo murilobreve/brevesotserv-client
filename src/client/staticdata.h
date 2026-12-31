@@ -530,24 +530,24 @@ struct CyclopediaBestiaryRace
 
 struct CharmData
 {
-    uint8_t id;
+    uint8_t id{ 0 };
     std::string name;
     std::string description;
-    uint16_t unlockPrice;
-    bool unlocked;
-    bool asignedStatus;
-    uint16_t raceId;
-    uint32_t removeRuneCost;
-    uint8_t availableCharmSlots;
-    uint8_t tier;
+    uint16_t unlockPrice{ 0 };  // only sent before 14.10
+    bool unlocked{ false };
+    bool asignedStatus{ false };
+    uint16_t raceId{ 0 };
+    uint32_t removeRuneCost{ 0 };
+    uint8_t availableCharmSlots{ 0 };
+    uint8_t tier{ 0 };
 };
 
 struct BestiaryCharmsData
 {
-    uint64_t resetAllCharmsCost;
-    uint8_t availableCharmSlots;
+    uint64_t resetAllCharmsCost{ 0 };
+    uint8_t availableCharmSlots{ 0 };
 
-    uint32_t points;
+    uint32_t points{ 0 };
     std::vector<CharmData> charms;
     std::vector<uint16_t> finishedMonsters;
 };

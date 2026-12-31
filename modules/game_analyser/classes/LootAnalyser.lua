@@ -158,7 +158,6 @@ function LootAnalyser:reset()
 	LootAnalyser.session = 0
 	LootAnalyser.goldValue = 0
 	LootAnalyser.goldHour = 0
-	LootAnalyser.target = 0
 	LootAnalyser.lootedItems = {}
 	LootAnalyser.forceUpdateBalance = false
 	LootAnalyser.updateBalance = true
@@ -485,6 +484,7 @@ function LootAnalyser:setLootPerHourGauge(value)
 	else
 		LootAnalyser.window.contentsPanel.lootGraphBG:addAnchor(AnchorTop, 'separatorLootedItems', AnchorBottom)
 	end
+	saveAnalysersSoon()
 end
 
 function LootAnalyser:setLootPerHourGraph(value)
@@ -493,6 +493,7 @@ function LootAnalyser:setLootPerHourGraph(value)
 	LootAnalyser.window.contentsPanel.graphHorizontal:setVisible(value)
 
 	LootAnalyser.graphVisible = value
+	saveAnalysersSoon()
 end
 
 function LootAnalyser:gaugeIsVisible()
@@ -517,14 +518,16 @@ function LootAnalyser:openTargetConfig()
 
 	window.onEnter = function()
 		local value = window.contentPanel.lootTarget:getText()
-		LootAnalyser.target = tonumber(value)
+		LootAnalyser.target = tonumber(value) or 0
+		saveAnalysersSoon()
 		window:hide()
 	end
 	window.contentPanel.lootTarget:setText(tonumber(LootAnalyser.target) or '0')
 
 	window.contentPanel.ok.onClick = function()
 		local value = window.contentPanel.lootTarget:getText()
-		LootAnalyser.target = tonumber(value)
+		LootAnalyser.target = tonumber(value) or 0
+		saveAnalysersSoon()
 		window:hide()
 	end
 	window.contentPanel.cancel.onClick = function()

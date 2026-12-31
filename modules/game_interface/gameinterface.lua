@@ -85,6 +85,7 @@ function init()
     connect(g_game, {
         onGameStart = onGameStart,
         onGameEnd = onGameEnd,
+        onSaveState = save,
         onLoginAdvice = onLoginAdvice
     }, true)
     connect(g_game, { onTextMessage = onAttackRefused })
@@ -255,6 +256,7 @@ function terminate()
     disconnect(g_game, {
         onGameStart = onGameStart,
         onGameEnd = onGameEnd,
+        onSaveState = save,
         onLoginAdvice = onLoginAdvice,
         onTextMessage = onAttackRefused
     })
@@ -279,6 +281,7 @@ function onGameStart()
 end
 
 function onGameEnd()
+    save()
     hide()
 end
 

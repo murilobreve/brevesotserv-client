@@ -107,7 +107,7 @@ local function defaults(player)
     end
     local function bestPotion(stat)
         local potion = HealData.best(HealData.potionsFor(vocation), level, function(p)
-            return p.stat == stat
+            return p.stat == stat and not p.distilled
         end)
         return potion and potion.id or 0
     end
@@ -216,6 +216,12 @@ local function merge(into, saved)
                 into[key] = tostring(s)
             end
         end
+    end
+    -- 'only 1', 'up to 2'... of the caster (bindCount): no default has the
+    -- field, so the loop above left it behind and the rule came back as 1+
+    -- at every login (report 278). sanitize() keeps it in its range
+    if into.count ~= nil then
+        into.most = tonumber(saved.most)
     end
     return into
 end
@@ -661,7 +667,8 @@ local function addPotionRule(list, rule, potions)
     bindCheck(widget.enabled, rule, 'on')
     showPotion(widget, rule.item)
     fillCombo(widget.choice, potions, rule.item, function(p)
-        return p.name
+        -- (the whole name of a distilled one is wider than the box)
+        return p.distilled and p.name:gsub(' Potion$', '') or p.name
     end, function(id)
         followChoice(widget, rule, 'item', id)
         rule.item = id

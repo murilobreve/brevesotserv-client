@@ -138,6 +138,33 @@ function UIMiniWindow:setup()
     end
 end
 
+-- The windows of a character never seen here start as the ones of the character
+-- played last, not all of them in their first places
+local function copyFromLast(settings, char)
+    local last = g_settings.getString('CharMiniWindowsLast', '')
+    local _, any = next(settings)
+    settings[char] = settings[last] or any or {}
+    g_settings.setNode('CharMiniWindows', settings)
+end
+
+-- A bag the server opened again at the login: the place, the height and the
+-- state it had. false when it has no place, or its column is not on the screen.
+function UIMiniWindow:restorePlace()
+    local settings = g_settings.getNode('CharMiniWindows')
+    local own = settings and settings[g_game.getCharacterName()]
+    local saved = own and own[self:getId()]
+    local parent = saved and saved.parentId and rootWidget:recursiveGetChildById(saved.parentId)
+    local index = saved and tonumber(saved.index)
+    if not index or not parent or parent:getClassName() ~= 'UIMiniWindowContainer' or not parent:isVisible()
+        or not parent:isOn() then
+        return false
+    end
+    self.miniIndex, self.miniParent, self.miniLoaded = index, saved.parentId, true
+    parent:restore()
+    parent:scheduleInsert(self, index)
+    return true, saved
+end
+
 local function restoreColumn(parent)
     if parent and parent:getClassName() == 'UIMiniWindowContainer' then
         parent:restore()
@@ -159,18 +186,19 @@ function UIMiniWindow:setupOnStart()
             [char] = {}
         }
     elseif not settings[char] then
-        -- if there are no settings for this character, we'll copy the settings from
-        -- another one, so we'll have something better than all the windows randomly positioned
-        for k, v in pairs(settings) do
-            settings[char] = v
-            g_settings.setNode('CharMiniWindows', settings)
-            break
-        end
+        copyFromLast(settings, char)
+    end
+    g_settings.set('CharMiniWindowsLast', char)
+
+    -- how it is until the player opens or closes it: as its module made it
+    if self.startsOpen == nil then
+        self.startsOpen = self:isExplicitlyVisible() or self:getId() == 'battleWindow'
     end
 
     restoreColumn(oldParent)
 
     local selfSettings = settings[char][self:getId()]
+    self.miniIndex, self.miniParent = nil, nil
     -- (saved before there was a time: Battle first, then what the player had
     -- opened or unfolded, then what he never touched)
     self.openedAt = selfSettings and tonumber(selfSettings.openedAt)
@@ -186,8 +214,8 @@ function UIMiniWindow:setupOnStart()
             if parent and parent:isVisible() then
                 if parent:getClassName() == 'UIMiniWindowContainer' and selfSettings.index and parent:isOn() then
                     parent:restore()
-                    self.miniIndex = selfSettings.index
-                    parent:scheduleInsert(self, selfSettings.index)
+                    self.miniIndex, self.miniParent = tonumber(selfSettings.index), selfSettings.parentId
+                    parent:scheduleInsert(self, self.miniIndex)
                     newParentSet = true
                 elseif selfSettings.position then
                     self:setParent(parent, true)
@@ -209,22 +237,33 @@ function UIMiniWindow:setupOnStart()
             end
         end
 
-        if selfSettings.closed then
-            self:close(true)
-        else
-            self:open(true)
-        end
+    end
+
+    -- (a place alone is saved for every window of a column; `closed` only when
+    -- the player opened or closed it)
+    local open = self.startsOpen
+    if selfSettings and selfSettings.closed ~= nil then
+        open = not selfSettings.closed
+    end
+    if open then
+        self:open(true)
     else
-        if self:getId() == "battleWindow" then
-            self:open(true)
+        self:close(true)
+    end
+    if self.save and self:getChildById('lockButton') then
+        if selfSettings and selfSettings.locked then
+            self:lock(true)
+        elseif self:getChildById('lockButton'):isOn() then
+            self:unlock(true)
         end
     end
 
     local newParent = self:getParent()
 
-    if not oldParent and not newParentSet then
+    -- (one that is closed and never had a place gets one when it is opened)
+    if not oldParent and not newParentSet and open then
         oldParent = modules.game_interface.getRightPanel()
-        self:setParent(oldParent)
+        self:setParent(oldParent, true)
     end
 
     self.miniLoaded = true
@@ -243,7 +282,7 @@ function UIMiniWindow:setupOnStart()
     end
 
     restoreColumn(self:getParent())
-    if self:getId() == "botWindow" then
+    if self:getId() == "botWindow" and self:getParent() then
         local parent = self:getParent()
         local parentId = parent:getId()
 
@@ -400,7 +439,7 @@ function UIMiniWindow:getSettings(name)
     end
 
     local settings = g_settings.getNode('CharMiniWindows')
-    if settings then
+    if settings and settings[char] then
         local selfSettings = settings[char][self:getId()]
         if selfSettings then
             return selfSettings[name]
@@ -480,18 +519,47 @@ function UIMiniWindow:saveParent(parent)
 end
 
 function UIMiniWindow:saveParentPosition(parentId, position)
+    self.miniIndex, self.miniParent = nil, nil
     local selfSettings = {}
     selfSettings.parentId = parentId
     selfSettings.position = pointtostring(position)
     self:setSettings(selfSettings)
 end
 
-function UIMiniWindow:saveParentIndex(parentId, index)
-    local selfSettings = {}
-    selfSettings.parentId = parentId
-    selfSettings.index = index
-    self:setSettings(selfSettings)
-    self.miniIndex = index
+-- The places of the windows of a column, top to bottom: the settings are read
+-- and written once for all of them, and only when one is not where it was (the
+-- column asks after every change in it, UIMiniWindowContainer).
+function UIMiniWindow.savePlaces(parentId, windows)
+    local moved = false
+    for index, window in ipairs(windows) do
+        moved = moved or window.miniIndex ~= index or window.miniParent ~= parentId
+    end
+    if not moved then
+        return
+    end
+
+    local char = g_game.getCharacterName()
+    if not char or #char == 0 then
+        return
+    end
+
+    local settings = g_settings.getNode('CharMiniWindows') or {}
+    local own = settings[char] or {}
+    settings[char] = own
+    local changed = false
+    for index, window in ipairs(windows) do
+        local id = window:getId()
+        local saved = own[id] or {}
+        own[id] = saved
+        window.miniIndex, window.miniParent = index, parentId
+        if saved.parentId ~= parentId or tonumber(saved.index) ~= index then
+            saved.parentId, saved.index = parentId, index
+            changed = true
+        end
+    end
+    if changed then
+        g_settings.setNode('CharMiniWindows', settings)
+    end
 end
 
 function UIMiniWindow:disableResize()

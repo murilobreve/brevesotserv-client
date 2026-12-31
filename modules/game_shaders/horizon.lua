@@ -18,9 +18,8 @@ local HOME, FOLLOWS = { 0, -3.55 }, 0.75
 -- of each game). `key`: as the server's MythosEvents names the hour's events.
 local PORTALS = {
     { key = 'truco', at = { -8, 0 }, out = { -6, 0 }, cell = { 0, 1 } },
-    { key = 'war', at = { -4, 2 }, out = { -4, 0 }, cell = { 3, 0 } },
-    { key = 'ball', at = { 0, 3 }, out = { 0, 1 }, cell = { 1, 0 } },
-    { key = 'bomb', at = { 4, 2 }, out = { 4, 0 }, cell = { 2, 0 } },
+    { key = 'ball', at = { -3, 2 }, out = { -3, 0 }, cell = { 1, 0 } },
+    { key = 'bomb', at = { 3, 2 }, out = { 3, 0 }, cell = { 2, 0 } },
     { key = 'poker', at = { 8, 0 }, out = { 6, 0 }, cell = { 1, 1 } },
 }
 -- the first, the second and the third in level and in tasks
@@ -67,23 +66,24 @@ function HorizonMap.portal(key)
     end
 end
 
--- The hour's events in their turn, { { key, wait } }, the soonest first (wait: in
--- so many seconds), from the Eventos window's list; nil until the server sent it.
--- (that list is lost at each logout, the turn is not: who comes back into the room
--- finds the shader he left, and no second one is made for him)
+-- The events of the next hours, { { key, wait } }, the soonest first (wait: in so
+-- many seconds; the same game may come many times), from the Eventos window's
+-- list; nil until the server sent it. (that list is lost at each logout, the hours
+-- are not: who comes back into the room finds the shader he left, and no second
+-- one is made for him)
 local seen, seenAt
 local function openings()
-    local events = modules.game_minigame and modules.game_minigame.openings and modules.game_minigame.openings()
-    if events then
-        seen, seenAt = events, os.time()
+    local coming = modules.game_minigame and modules.game_minigame.coming and modules.game_minigame.coming()
+    if coming then
+        seen, seenAt = coming, os.time()
     end
     local list = {}
     for _, event in ipairs(seen or {}) do
-        if HorizonMap.portal(event.key) then
-            list[#list + 1] = { key = event.key, wait = (event.wait - (os.time() - seenAt)) % (HOUR * #seen) }
+        local wait = event.wait - (os.time() - seenAt)
+        if wait >= 0 and HorizonMap.portal(event.key) then
+            list[#list + 1] = { key = event.key, wait = wait }
         end
     end
-    table.sort(list, function(a, b) return a.wait < b.wait end)
     return #list > 0 and list or nil
 end
 

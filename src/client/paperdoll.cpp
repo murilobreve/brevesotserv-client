@@ -58,7 +58,9 @@ void Paperdoll::draw(const Point& dest, uint16_t animationPhase, bool mount, boo
     if (m_opacity < 100) g_drawPool.setOpacity(getOpacity(), true);
 
     const auto& point = dest - (dirControl.offset * g_drawPool.getScaleFactor());
-    const int animation = animationPhase == 0 ? getCurrentAnimationPhase() : animationPhase;
+    // a piece with several standing pictures keeps them before the walking ones, as in Creature::getCurrentAnimationPhase
+    const auto* idleAnimator = m_thingType->getIdleAnimator();
+    const int animation = animationPhase == 0 ? getCurrentAnimationPhase() : animationPhase + (idleAnimator ? idleAnimator->getAnimationPhases() - 1 : 0);
 
     const auto oldScaleFactor = g_drawPool.getScaleFactor();
 

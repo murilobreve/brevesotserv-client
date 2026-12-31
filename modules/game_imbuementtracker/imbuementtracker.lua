@@ -258,16 +258,22 @@ function onUpdateImbuementTracker(items)
         elseif duration >= 10800 and not getFilter('showMoreThan3h') then
             show = false
         end
-        if show then imbuementTracker.contentsPanel:addChild(trackedItem) end
+        if show then
+            imbuementTracker.contentsPanel:addChild(trackedItem)
+        else
+            -- without a parent nothing else frees it, and the list comes all the time
+            trackedItem:destroy()
+        end
     end
 end
 
 function onGameStart()
     if g_game.getClientVersion() >= 1100 then
         imbuementTrackerButton = modules.game_mainpanel.addToggleButton('imbuementTrackerButton', tr('Imbuement Tracker'), '/images/options/button_imbuementtracker', toggle)
-        g_game.imbuementDurations(imbuementTrackerButton:isOn())
-        imbuementTracker:setupOnStart()
         loadFilters()
+        imbuementTracker:setupOnStart()
+        imbuementTrackerButton:setOn(imbuementTracker:isExplicitlyVisible())
+        g_game.imbuementDurations(imbuementTrackerButton:isOn())
     end
 end
 

@@ -38,6 +38,7 @@ local CHESTS = {
     [60241] = { art = 'champion', color = '#ffc93c', from = "Prize of the week's ranking" },
     -- the events, football and the Bomb Arena
     [60242] = { art = 'eventbox', color = '#7be37b', from = 'Prize of the event' },
+    [60243] = { art = 'eventsilver', color = '#cfd8e6', from = 'Prize of the event' },
     -- of the quest A Segunda Mensagem, opened without a key
     [60290] = { art = 'blackhole', color = '#ffb347', hole = true },
 }

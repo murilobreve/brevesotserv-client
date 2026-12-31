@@ -16,7 +16,7 @@ local SECTION_ROWS = { tasks = 'tasks', trail = 'trail', shop = 'taskshop' }
 local SECTIONS = {
     tasks = { title = 'Task livre', intro = 'Você escolhe o monstro e a dificuldade' },
     trail = { title = 'Linked Tasks', intro = 'Todas as etapas, da mais fraca à mais forte' },
-    shop = { title = 'Loja de Hunt Points', intro = 'Hunt Points vêm das tasks, dos bosses no Difícil ou Insano e da War Room' },
+    shop = { title = 'Loja de Hunt Points', intro = 'Hunt Points vêm das tasks e dos bosses no Difícil ou Insano' },
 }
 local tickEvent
 local messageEvent
