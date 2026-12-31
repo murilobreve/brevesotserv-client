@@ -71,9 +71,9 @@ local FEATURES = {
     -- (the id is still the War Room's, which this entry first was. It opens
     -- game_minigame's Eventos window.)
     { id = 'warroom', label = 'Events', icon = 'events',
-      tip = 'One event opens every hour: the War Room, the Bomb Arena and football.',
+      tip = 'One event opens every hour: the Bomb Arena or football.',
       since = 16,
-      news = 'One opens every hour, in turn: the War Room (everyone with the same level and items), the Bomb Arena and football, each with a prize in gold. And Truco, at the tavern tables.' },
+      news = 'One opens every hour, the Bomb Arena or football, with gold and a chest for the winner. And Truco, at the tavern tables.' },
     { id = 'ranking', label = 'Ranking', icon = 'ranking',
       tip = 'The week\'s task championship, every task\'s records and your own.',
       since = 19,
@@ -98,7 +98,7 @@ local FEATURES = {
       news = 'Maestria: four tracks of ten ranks bought with gold. Each rank is a small bonus for good: loot, experience, rare monsters or a cheaper Roulette.' },
     { id = 'taskshop', label = 'Hunt Points', icon = 'points',
       tip = 'Chests and items for Hunt Points.',
-      news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins and more. Bosses and the War Room pay Hunt Points too.' },
+      news = 'Hunt Points buy XP potions, rarity scrolls, Rarity XP, Mythos Coins and more. Bosses pay Hunt Points too.' },
     { id = 'chests', label = 'Chests', icon = 'gold',
       tip = 'Your chests, what each one can give and what brings the next.' },
     { id = 'mythos', label = 'Today', icon = 'today',
@@ -761,7 +761,7 @@ local HUB_TIP = {
     board = 'Who kills the most monsters and who makes the most XP in the hour, the day and the month.',
     bosses = 'The bosses and their lever rooms.',
     quests = 'The quests of the map and their harder versions.',
-    warroom = 'One event opens every hour: the War Room, the Bomb Arena and football.',
+    warroom = 'One event opens every hour: the Bomb Arena or football.',
     teams = 'Who looks for a team now, for a hunt, a boss or a quest.',
 }
 local HUB_COUNT = { bosses = '%s bosses ready for you', quests = '%s quests to do', teams = '%s looking for a team' }
