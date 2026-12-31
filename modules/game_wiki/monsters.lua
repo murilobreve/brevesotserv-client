@@ -629,23 +629,6 @@ local function monsterBlocks(d)
         table.insert(blocks, { 'p', T('Nenhum teleport de hunt leva até este monstro.') })
     end
 
-    -- the quests it lives in (the Quests window takes a player to each)
-    if type(d.quests) == 'table' and #d.quests > 0 then
-        local names = {}
-        for _, quest in ipairs(d.quests) do
-            local name = L(quest[1])
-            local count = tonumber(quest[3]) or 0
-            table.insert(names, count > 1 and T('%s (%s spawns)', name, num(count)) or name)
-        end
-        local more = (tonumber(d.questCount) or 0) - #names
-        if more > 0 then
-            table.insert(names, more == 1 and T('e mais 1 quest') or T('e mais %d quests', more))
-        end
-        table.insert(blocks, { 'h', T('Nas quests') })
-        table.insert(blocks, { 'p', #names == 1 and T('A janela Quests leva até ela: %s.', names[1]) or T('A janela Quests leva até elas: %s.', table.concat(names, ', ')) })
-        table.insert(blocks, { 'links', { 'questlist', 'questlist2' } })
-    end
-
     if d.xpRate then
         table.insert(blocks, { 'h', T('Hunts agora') })
         table.insert(blocks, { 'p', T('XP x%s e loot x%s. A taxa muda a cada sorteio da janela Hunts; quanto maior a de XP, mais vida e dano ele tem enquanto ela durar. A vida e o dano desta página são os de base.', decimal(d.xpRate / 10, 1), decimal((d.lootRate or 10) / 10, 1)) })

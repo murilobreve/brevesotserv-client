@@ -1,15 +1,5 @@
 containerSettings = nil
 
--- The server opens the bags of the last game again right after the login: for
--- this long, one that opens goes back to the place and the height it had. (The
--- one the player opens later goes where there is room.)
-local REOPEN_TIME = 3000
-local gameStartedAt = -REOPEN_TIME
-
-local function onGameStart()
-    gameStartedAt = g_clock.millis()
-end
-
 function init()
     g_ui.importStyle('container')
 
@@ -44,9 +34,6 @@ function init()
     connect(Game, {
         onGameEnd = clean()
     })
-    connect(g_game, {
-        onGameStart = onGameStart
-    })
 
     reloadContainers()
 end
@@ -60,9 +47,6 @@ function terminate()
     })
     disconnect(Game, {
         onGameEnd = clean()
-    })
-    disconnect(g_game, {
-        onGameStart = onGameStart
     })
 end
 
@@ -1221,15 +1205,9 @@ function onContainerOpen(container, previousContainer)
         end
     end
 
-    local reopened, saved = false, nil
     if not previousContainer then
-        if g_clock.millis() - gameStartedAt < REOPEN_TIME then
-            reopened, saved = containerWindow:restorePlace()
-        end
-        if not reopened then
-            local panel = modules.game_interface.findContentPanelAvailable(containerWindow, cellSize.height)
-            panel:addChild(containerWindow)
-        end
+        local panel = modules.game_interface.findContentPanelAvailable(containerWindow, cellSize.height)
+        panel:addChild(containerWindow)
     end
 
     if not keepHeight and (not previousContainer or previousContainer:getCapacity() >= container:getCapacity()) then
@@ -1249,21 +1227,7 @@ function onContainerOpen(container, previousContainer)
     if keepHeight then
         containerWindow:setHeight(keepHeight)
     end
-    if reopened then
-        local height = tonumber(saved.height)
-        if height then
-            containerWindow:setHeight(math.min(height, numLines * step + chromeHeight))
-        end
-        if saved.minimized then
-            containerWindow:minimize(true)
-        end
-        if saved.locked then
-            containerWindow:lock(true)
-        end
-        containerWindow.openedAt = tonumber(saved.openedAt)
-    elseif not previousContainer then
-        -- (another bag had this number before)
-        containerWindow:setSettings({ minimized = false, locked = false })
+    if not previousContainer then
         containerWindow:fitOnParent(true)
     end
     

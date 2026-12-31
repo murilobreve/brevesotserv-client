@@ -113,15 +113,6 @@ FeedbackWindow < MythosWindow
     font: verdana-11px-antialised
     color: #909090
 
-  // the survey, to answer or to change the answer (game_survey)
-  MythosButton
-    id: surveyButton
-    !text: tr('Survey')
-    anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    visible: false
-    @onClick: modules.game_feedback.openSurvey()
-
   MythosPrimaryButton
     id: sendButton
     !text: tr('Send')

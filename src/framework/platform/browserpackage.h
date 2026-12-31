@@ -107,8 +107,6 @@ public:
     /// Gives back what has not been used for a while (unpacked scripts, sheets,
     /// pictures).
     void freeUnused();
-    /// How much of the package is in memory, packed and unpacked.
-    size_t heldBytes();
 
     /// Called on the page's thread before the game starts: how many blocks
     /// the package has. With trace, each file is named in window.mythosTrace
