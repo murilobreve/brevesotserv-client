@@ -982,7 +982,13 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
             end)
         end
 
-        quickLoot.addMenuOption(menu, lookThing:getId())
+        local lootExists = quickLoot.lootExists(lookThing:getId())
+        local optionText = lootExists and "Remove from" or "Add to"
+        local actionFunction = lootExists and quickLoot.removeLootList or quickLoot.addLootList
+
+        menu.addOption(menu, tr(optionText .. " loot list"), function()
+            actionFunction(lookThing:getId())
+        end)
     end
 
     if g_game.getClientVersion() >= 1410 then

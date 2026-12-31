@@ -234,14 +234,10 @@ function HealData.power(spell)
     return POWER[spell.words] or spell.level or 0
 end
 
--- a spell of the promoted vocation alone (exeta res) counts too; the server
--- refuses it to who has no promotion, and the engine then leaves it aside
-local PROMOTED = { [1] = 5, [2] = 6, [3] = 7, [4] = 8, [9] = 10 }
 local function vocationSpells(vocation, accept)
     local list = {}
     for _, spell in pairs(SpellInfo.Default) do
-        if (table.contains(spell.vocations, vocation) or table.contains(spell.vocations, PROMOTED[vocation]))
-            and accept(spell) then
+        if table.contains(spell.vocations, vocation) and accept(spell) then
             list[#list + 1] = spell
         end
     end

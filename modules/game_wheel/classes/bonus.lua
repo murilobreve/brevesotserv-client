@@ -458,7 +458,7 @@ function getConvictionBonus(index, fullMessage)
 			else
 				setStringColor(t, "�", "white")
 			end
-			setStringColor(t, ": -4s Cooldown", (secondSpellIsUnlocked(attribute) and "#C0C0C0" or "#707070"))
+			setStringColor(t, ": Affected area enlarged", (secondSpellIsUnlocked(attribute) and "#C0C0C0" or "#707070"))
 			return t
 		end
 	elseif bonus.conviction == "spell_3" then
@@ -1149,7 +1149,7 @@ function getConvictionPerks()
 			  else
 				  setStringColor(message, "�", "white")
 			  end
-			  setStringColor(message, "-4s Cooldown", "#3F3F3F")
+			  setStringColor(message, "Affected area enlarged", "#3F3F3F")
 			  convictions[t].tooltip = message
 		  end
 	  elseif bonus.conviction == "spell_3" then
