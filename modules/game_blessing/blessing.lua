@@ -76,7 +76,7 @@ local function setHowTexts(ui)
     ui.howPanel.howVipLabel:setColoredText(tr(
         "- {Mythos VIP, #f7d05f} pays {30%, #5fd75f} less for the blessings."))
     ui.howPanel.howLordLabel:setColoredText(tr(
-        "- {Lord of Death, #f75f5f}: your items stay safe, as with any monster. But if one kills you, there is a\n  {70%, #f75f5f} chance to lose the experience of {2 levels, #f75f5f} more."))
+        "- {Lord of Death, #f75f5f}: blessings do not guarantee everything. If one kills you, there is a\n  {70%, #f75f5f} chance that blessings and amulet of loss are ignored: you lose your {backpack, #f75f5f}\n  and each equipped item has a {30%, #f75f5f} chance to stay in your corpse."))
 end
 
 function setHistoryView()

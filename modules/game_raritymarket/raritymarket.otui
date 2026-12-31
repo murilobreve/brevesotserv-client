@@ -39,7 +39,7 @@ MarketCard < UIWidget
     size: 64 64
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 5
+    margin-top: 4
     virtual: true
     phantom: true
 
@@ -58,19 +58,6 @@ MarketCard < UIWidget
     phantom: true
     visible: false
 
-  // the bonuses it was filtered by ("+12%"), a line each
-  Label
-    id: wanted
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin: 2 0 0 4
-    text-auto-resize: true
-    font: verdana-11px-antialised
-    color: #60f860
-    phantom: true
-    visible: false
-
-  // (a long name takes two lines: raritymarket.lua, fitName)
   Label
     id: name
     anchors.top: item.bottom
@@ -179,55 +166,12 @@ InputRow < Panel
     color: #c0c0c0
     text-auto-resize: true
 
-// a bonus of the filter: its box, its name and the highest value for sale; a
-// ticked one has the field of its least value there instead
-BonusRow < UIWidget
-  height: 20
-  background-color: alpha
-  $hover:
-    background-color: #ffffff12
-
-  CheckBox
-    id: check
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 4
-    phantom: true
-
-  Label
-    id: highest
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 4
-    text-auto-resize: true
-    font: verdana-11px-antialised
-    color: #909090
-    phantom: true
-
-  MythosTextEdit
-    id: min
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    size: 54 20
-    max-length: 6
-    visible: false
-
-  Label
-    id: name
-    anchors.left: check.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 6
-    text-auto-resize: true
-    font: verdana-11px-antialised
-    color: #c0c0c0
-    phantom: true
-
 // the showcase: five cards a line
 MarketList < UIScrollArea
   focusable: false
   layout:
     type: grid
-    cell-size: 121 106
+    cell-size: 121 104
     cell-spacing: 8
     num-columns: 5
 
@@ -326,19 +270,8 @@ MythosWindowLarge
     MythosComboBox
       id: sortBox
       anchors.top: parent.top
-      anchors.right: filterButton.left
-      margin-right: 4
-      size: 128 22
-
-    // opens the filter at its side, in the place of the item's details
-    MythosTab
-      id: filterButton
-      anchors.top: parent.top
       anchors.right: parent.right
-      size: 84 22
-      !text: tr('Filters')
-      !tooltip: tr('Bonuses, their least value and the highest price')
-      @onClick: modules.game_raritymarket.toggleFilters()
+      size: 128 22
 
     // the grade quick filter (raritymarket.lua makes the chips: GRADE_CHIPS)
     Panel
@@ -364,7 +297,7 @@ MythosWindowLarge
       // (offersScroll) shows only in a window made lower (fitToScreen)
       layout:
         type: grid
-        cell-size: 124 106
+        cell-size: 124 104
         cell-spacing: 8
         num-columns: 5
 
@@ -440,7 +373,7 @@ MythosWindowLarge
       anchors.bottom: parent.bottom
       margin-top: 6
       anchors.right: parent.right
-      step: 114
+      step: 112
       pixel-scroll: true
 
     EmptyNote
@@ -472,7 +405,7 @@ MythosWindowLarge
       anchors.left: parent.left
       anchors.right: activeScroll.left
       margin-top: 2
-      height: 220
+      height: 218
       vertical-scrollbar: activeScroll
 
     MythosScrollBar
@@ -480,8 +413,8 @@ MythosWindowLarge
       anchors.top: activeTitle.bottom
       anchors.right: parent.right
       margin-top: 2
-      height: 220
-      step: 114
+      height: 218
+      step: 112
       pixel-scroll: true
 
     EmptyNote
@@ -517,7 +450,7 @@ MythosWindowLarge
       anchors.bottom: parent.bottom
       anchors.right: parent.right
       margin-top: 2
-      step: 114
+      step: 112
       pixel-scroll: true
 
     EmptyNote
@@ -535,7 +468,7 @@ MythosWindowLarge
     anchors.top: details.top
     anchors.bottom: details.bottom
     anchors.left: browsePanel.right
-    step: 114
+    step: 112
     pixel-scroll: true
     visible: false
 
@@ -560,113 +493,9 @@ MythosWindowLarge
       text-align: center
       !text: tr('Select an item to see its details.') .. '\n' .. tr('You pay with the gold in your bank.')
 
-    // ------------------------------------------------ the filter
-    // (it stays under the item the mouse shows, so a value half typed keeps the
-    // keyboard: content has the background of the panel)
-    Panel
-      id: filters
-      anchors.fill: parent
-      visible: false
-
-      MythosTextEdit
-        id: bonusEdit
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 22
-        !placeholder: tr('Search bonus...')
-        @onTextChange: modules.game_raritymarket.refreshBonuses()
-
-      // the ticked ones (raritymarket.lua gives its height)
-      Panel
-        id: picked
-        anchors.top: bonusEdit.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        margin-top: 6
-        height: 0
-        layout:
-          type: verticalBox
-          spacing: 2
-
-      Label
-        id: caption
-        anchors.top: picked.bottom
-        anchors.right: parent.right
-        margin-top: 4
-        margin-right: 16
-        text-auto-resize: true
-        font: verdana-11px-antialised
-        color: #909090
-        !text: tr('highest for sale')
-
-      UIScrollArea
-        id: bonusList
-        anchors.top: caption.bottom
-        anchors.left: parent.left
-        anchors.right: bonusScroll.left
-        anchors.bottom: priceSep.top
-        margin-top: 4
-        margin-bottom: 8
-        vertical-scrollbar: bonusScroll
-        layout:
-          type: verticalBox
-
-      MythosScrollBar
-        id: bonusScroll
-        anchors.top: caption.bottom
-        anchors.bottom: priceSep.top
-        anchors.right: parent.right
-        margin-top: 4
-        margin-bottom: 8
-        step: 40
-        pixel-scroll: true
-
-      EmptyNote
-        id: bonusEmpty
-        anchors.top: bonusList.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        margin-top: 12
-        height: 16
-        !text: tr('No bonus to show')
-
-      MythosSeparator
-        id: priceSep
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: priceRow.top
-        margin-bottom: 8
-
-      InputRow
-        id: priceRow
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: clearButton.top
-        margin-bottom: 8
-
-        MythosTextEdit
-          id: topEdit
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          size: 120 22
-          max-length: 12
-          !placeholder: tr('e.g. 150k')
-          @onTextChange: modules.game_raritymarket.onTopPriceChanged()
-
-      MythosButton
-        id: clearButton
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 22
-        !text: tr('Clear filters')
-        @onClick: modules.game_raritymarket.clearFilters()
-
     Panel
       id: content
       anchors.fill: parent
-      background-color: #1b1e21
       visible: false
 
       // ------------------------------------------------ the item

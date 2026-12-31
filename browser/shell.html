@@ -649,9 +649,7 @@
               return entry;
             }
             if (entry.stack) {
-              // (Safari and Firefox leave the message out of the stack)
-              var said = [entry.name, entry.message].filter(Boolean).join(": ");
-              return said && entry.stack.indexOf(entry.message || said) < 0 ? said + "\n" + entry.stack : entry.stack;
+              return entry.stack;
             }
             // an event has nothing that JSON shows but "isTrusted"
             if (entry instanceof Event) {

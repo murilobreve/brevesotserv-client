@@ -21,23 +21,6 @@ from paperdoll_held_east import Writer
 from paperdoll_item_colours import poses
 
 
-def standing(thing, durations):
-    """gives a look one standing picture per duration, all of them its present one until they are written"""
-    group = next(g for g in thing.frame_group if g.fixed_frame_group == 0)
-    info = group.sprite_info
-    one = len(info.sprite_id) // max(1, len(info.animation.sprite_phase) if info.HasField("animation") else 1)
-    ids = list(info.sprite_id)[:one]
-    del info.sprite_id[:]
-    info.sprite_id.extend(ids * len(durations))
-    info.ClearField("animation")
-    if len(durations) > 1:
-        info.animation.synchronized = False
-        info.animation.loop_type = 0  # for ever, as the walking group
-        for ms in durations:
-            step = info.animation.sprite_phase.add()
-            step.duration_min = step.duration_max = int(ms)
-
-
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(args) < 3:
@@ -53,12 +36,10 @@ def main():
                 unknown.append(look)
                 continue
             looks += 1
-            if "%d_ms" % look in pack.files:
-                standing(outfits[look], pack["%d_ms" % look])
             for ids, at, pose in poses(outfits[look]):
                 name = "%d_%d_%d_%d_%d" % (look, pose["direction"], pose["moving"], pose["phase"], pose["mounted"])
                 if name not in pack.files:
-                    missing += "--some" not in sys.argv
+                    missing += 1
                     continue
                 picture = pack[name]
                 alpha = picture[..., 3]
