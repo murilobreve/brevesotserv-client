@@ -263,6 +263,26 @@ local charms = {
 }
 
 local isModernUI = false
+
+-- What the next level of a charm costs. The protocol of 14.10 on carries no
+-- price: it is the one of the table above, the same the server charges
+-- (tools/tests/charm_prices_test.lua, in the server's repository, compares
+-- them). nil: nothing left to buy.
+local function nextPrice(data)
+    if not isModernUI then
+        return data.unlockPrice
+    end
+    local charm = charms[data.id]
+    return charm and charm.points and charm.points[(data.tier or 0) + 1]
+end
+
+-- major charms cost charm points, minor ones cost echoes
+local function nextPriceBalance(data)
+    local charm = charms[data.id]
+    local minor = charm and charm.category == charmCategory_t.CHARM_MINOR
+    return g_game.getLocalPlayer():getResourceBalance(minor and ResourceTypes.MINOR_CHARM or ResourceTypes.CHARM)
+end
+
 function showCharms()
     isModernUI = g_game.getClientVersion() >= 1410
     local UIUX = isModernUI and "charms1410" or "charms"
@@ -334,7 +354,7 @@ function Cyclopedia.CreateCharmItem(data)
     if isUnlocked then
         widget.PriceBase.Value:setText(data.asignedStatus and comma_value(data.removeRuneCost) or 0)
     else
-        widget.PriceBase.Value:setText(comma_value(data.unlockPrice))
+        widget.PriceBase.Value:setText(comma_value(nextPrice(data) or 0))
     end
 
     local player = g_game.getLocalPlayer()
@@ -342,7 +362,7 @@ function Cyclopedia.CreateCharmItem(data)
         local canAfford = data.removeRuneCost <= player:getTotalMoney()
         value:setColor(canAfford and "#C0C0C0" or "#D33C3C")
     elseif widget.icon == 0 then
-        local canAfford = data.unlockPrice <= UI.CharmsPoints
+        local canAfford = (nextPrice(data) or 0) <= (isModernUI and nextPriceBalance(data) or UI.CharmsPoints)
         value:setColor(canAfford and "#C0C0C0" or "#D33C3C")
     end
 
@@ -350,6 +370,14 @@ function Cyclopedia.CreateCharmItem(data)
 
     if isModernUI and data.tier > 0 then
         widget.charmBase.border:setImageSource("/game_cyclopedia/images/charms/border/backdrop_charmgrade" .. data.tier)
+    end
+end
+
+local function firstShownCharm(list)
+    for _, widget in ipairs(list:getChildren()) do
+        if widget:isExplicitlyVisible() then
+            return widget
+        end
     end
 end
 
@@ -467,7 +495,7 @@ function Cyclopedia.loadCharms(charmsData)
     end
 
     local firstCharm = Cyclopedia.Charms.redirect and CharmList:getChildById(Cyclopedia.Charms.redirect) or
-                           CharmList:getChildByIndex(1)
+                           firstShownCharm(CharmList)
 
     if firstCharm then
         Cyclopedia.selectCharm(firstCharm, firstCharm:isChecked())
@@ -516,22 +544,11 @@ local function updateUIColors(widget, UI_BASE)
     local player = g_game.getLocalPlayer()
     local priceValue = UI_BASE.PriceBase.Value
     if isModernUI then
-        local charmEntry = charms[widget.data.id]
-        if charmEntry and charmEntry.points and charmEntry.points[widget.data.tier + 1] then
-            local selectedWidget = TypeCharmRadioGroup:getSelectedWidget()
-            if selectedWidget then
-                local charmCategory = selectedWidget:getId() == "MajorCharms" and ResourceTypes.CHARM or
-                                          ResourceTypes.MINOR_CHARM
-                local pointsValue = charmEntry.points[widget.data.tier + 1]
-                local canAfford = pointsValue <= player:getResourceBalance(charmCategory)
-                UI.InformationBase.verticalPanelUnLockClearChram.PriceBaseCharm.Value:setColor(
-                    canAfford and "#C0C0C0" or "#D33C3C")
-                UI.InformationBase.verticalPanelUnLockClearChram.UnlockButton:setEnabled(canAfford)
-            end
-        else
-            UI.InformationBase.verticalPanelUnLockClearChram.PriceBaseCharm.Value:setColor("#C0C0C0")
-            UI.InformationBase.verticalPanelUnLockClearChram.UnlockButton:setEnabled(false)
-        end
+        local price = nextPrice(widget.data)
+        local canBuy = price ~= nil and price <= nextPriceBalance(widget.data)
+        local buyPanel = UI.InformationBase.verticalPanelUnLockClearChram
+        buyPanel.PriceBaseCharm.Value:setColor((canBuy or not price) and "#C0C0C0" or "#D33C3C")
+        buyPanel.UnlockButton:setEnabled(canBuy)
         priceValue:setText(comma_value(widget.data.removeRuneCost))
         local canAfford = widget.data.removeRuneCost <= player:getTotalMoney()
         priceValue:setColor(canAfford and "#C0C0C0" or "#D33C3C")
@@ -569,12 +586,15 @@ local function setupCreatureList(widget, UI_BASE)
             color = color == "#484848" and "#414141" or "#484848"
         end
 
-        UI_BASE.UnlockButton:setEnabled(false)
+        if not isModernUI then
+            UI_BASE.UnlockButton:setEnabled(false)
+        end
         UI_BASE.SearchEdit:setEnabled(true)
         if UI_BASE.SearchLabel then
             UI_BASE.SearchLabel:setEnabled(true)
         end
-        UI_BASE.CreaturesLabel:setEnabled(true)
+        -- the modern window: the button that sets the creature, once one is picked
+        UI_BASE.CreaturesLabel:setEnabled(not isModernUI)
     end
 end
 
@@ -599,9 +619,6 @@ local function setupModernVersionUpgrade(widget, UI_BASE)
             [0] = tr("Unlock")
         }
         UI_BASE.UnlockButton:setText(tierButtons[tier])
-        if tier >= 0 and tier < 3 then
-            UI_BASE.UnlockButton:setEnabled(true)
-        end
         UI_BASE.UnlockButton:getParent().data = widget.data
     else
         UI_BASE.UnlockButton:setText(tr("Fully Unlocked"))
@@ -612,6 +629,8 @@ end
 function Cyclopedia.selectCharm(widget, isChecked)
     local UI_BASE = getUIBase()
     UI_BASE.CreatureList:destroyChildren()
+    -- the creature picked for another charm is not this one's
+    Cyclopedia.Charms.SelectedCreature = nil
 
     local parent = widget:getParent()
     UI.InformationBase.data = widget.data
@@ -720,7 +739,14 @@ function Cyclopedia.selectCreatureCharm(widget, isChecked)
     UI_BASE.InfoBase.sprite:setOutfit(g_things.getRaceData(widget.raceId).outfit)
     UI_BASE.InfoBase.sprite:getCreature():setStaticWalking(1000)
     UI_BASE.InfoBase.sprite:setOpacity(0.5)
-    UI_BASE.UnlockButton:setEnabled(true)
+    if isModernUI then
+        -- a charm that was bought and is on no creature yet
+        local data = UI.InformationBase.data
+        UI.InformationBase.panelSelectCreature.CreaturesLabel:setEnabled(data ~= nil and data.tier > 0 and
+            not data.asignedStatus)
+    else
+        UI_BASE.UnlockButton:setEnabled(true)
+    end
 
     Cyclopedia.Charms.SelectedCreature = widget.raceId
 end
@@ -778,12 +804,39 @@ function Cyclopedia.searchCharmMonster(text)
     end
 end
 
+-- What the button does comes from the charm, never from the words on it: they
+-- are translated.
+local function charmAction(data)
+    if isModernUI then
+        local price = nextPrice(data)
+        return price and (data.tier > 0 and "upgrade" or "unlock") or nil
+    end
+    if data.asignedStatus then
+        return "remove"
+    end
+    return data.unlocked and "select" or "unlock"
+end
+
+local function buyQuestion(data, action)
+    local price = comma_value(nextPrice(data))
+    local charm = charms[data.id]
+    if charm and charm.category == charmCategory_t.CHARM_MINOR then
+        return action == "upgrade" and tr("Upgrade %s for %s minor charm echoes?", data.name, price) or
+                   tr("Unlock %s for %s minor charm echoes?", data.name, price)
+    end
+    return action == "upgrade" and tr("Upgrade %s for %s charm points?", data.name, price) or
+               tr("Unlock %s for %s charm points?", data.name, price)
+end
+
 function Cyclopedia.actionCharmButton(widget)
     local confirmWindow
-    local type = widget:getText()
-    local data = widget:getParent().data
+    local data = isModernUI and UI.InformationBase.data or widget:getParent().data
+    if not data then
+        return
+    end
+    local type = charmAction(data)
 
-    if type == "Unlock" then
+    if type == "unlock" then
         local function yesCallback()
             if isModernUI then
                 g_game.BuyCharmRune(0, data.id, 0)
@@ -807,9 +860,7 @@ function Cyclopedia.actionCharmButton(widget)
         end
 
         if not confirmWindow then
-            confirmWindow = displayGeneralBox(tr("Confirm Unlocking of Charm"), tr(
-                "Do you want to unlock the Charm %s? This will cost you %d Charm Points?", data.name, data.unlockPrice),
-                {
+            confirmWindow = displayGeneralBox(tr("Confirm Unlocking of Charm"), buyQuestion(data, type), {
                     {
                         text = tr("Yes"),
                         callback = yesCallback
@@ -822,7 +873,7 @@ function Cyclopedia.actionCharmButton(widget)
                 }, yesCallback, noCallback)
         end
     end
-    if type == "Select" or type == "Select Creature" then
+    if type == "select" and Cyclopedia.Charms.SelectedCreature then
         local function yesCallback()
             if isModernUI then
                 g_game.BuyCharmRune(1, data.id, Cyclopedia.Charms.SelectedCreature)
@@ -859,7 +910,7 @@ function Cyclopedia.actionCharmButton(widget)
         end
     end
 
-    if type == "Remove" then
+    if type == "remove" then
         local function yesCallback()
             g_game.BuyCharmRune(data.id, 2)
             if confirmWindow then
@@ -893,7 +944,7 @@ function Cyclopedia.actionCharmButton(widget)
                 }, yesCallback, noCallback)
         end
     end
-    if isModernUI and type:match("^Upgrade") then
+    if type == "upgrade" then
         local function yesCallback()
             g_game.BuyCharmRune(0, data.id, 0)
             if confirmWindow then
@@ -911,9 +962,7 @@ function Cyclopedia.actionCharmButton(widget)
         end
 
         if not confirmWindow then
-            confirmWindow = displayGeneralBox(tr("Confirm Unlocking of Charm"), tr(
-                "Do you want to upgrade the Charm %s? This will cost you %d Charm Points?", data.name, data.unlockPrice),
-                {
+            confirmWindow = displayGeneralBox(tr("Confirm Upgrade of Charm"), buyQuestion(data, type), {
                     {
                         text = tr("Yes"),
                         callback = yesCallback
@@ -948,13 +997,18 @@ function onTypeCharmRadioGroup(radioGroup, selectedWidget)
     end
 
     CharmList:getLayout():update()
+
+    -- the panel above shows a charm of this tab, never one of the other
+    local first = firstShownCharm(CharmList)
+    if first then
+        Cyclopedia.selectCharm(first, first:isChecked())
+    end
 end
 
 function Cyclopedia.actionSelectCharmButton(widget)
     local confirmWindow
-    local type = widget:getText()
     local data = UI.InformationBase.data
-    if type == "Select" or type == "Select Creature" then
+    if data and Cyclopedia.Charms.SelectedCreature then
         local function yesCallback()
             if isModernUI then
                 g_game.BuyCharmRune(1, data.id, Cyclopedia.Charms.SelectedCreature)
@@ -1020,8 +1074,8 @@ function Cyclopedia.clearCharm()
     end
 
     if not confirmWindow then
-        confirmWindow = displayGeneralBox("Confirm Charm Removal",
-            string.format("Do you want to remove the Charm %s from this creature? This will cost you %s gold pieces.",
+        confirmWindow = displayGeneralBox(tr("Confirm Charm Removal"),
+            tr("Do you want to remove the Charm %s from this creature? This will cost you %s gold pieces.",
                 charm.name, comma_value(data.removeRuneCost)), {
                 {
                     text = tr("Yes"),
@@ -1041,8 +1095,8 @@ function Cyclopedia.resetAllCharms()
         return
     end
 
-    local title = "Confirm Reset of Charms"
-    local text = string.format("Do you want to reset all Charms? This will cost you %s gold?",
+    local title = tr("Confirm Reset of Charms")
+    local text = tr("Reset all charms for %s gold? Your charm points come back.",
         comma_value(UI.resetAllCharmsCost))
 
     local yesCallback = function()
