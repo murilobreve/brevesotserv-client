@@ -4,8 +4,7 @@
 // why; then three steps with a mark each: the account, the title, the live;
 // then the quality and the encoder. Two ways in: "Conectar" (the account: the
 // key, title and category set by the client) or the manual panel (channel and
-// stream key typed by the player); and the live of another program (OBS),
-// which needs only the channel. The texts are set from live.lua (Latin-1
+// stream key typed by the player). The texts are set from live.lua (Latin-1
 // through its tr), never here; the window's height too (fitHeight).
 // A field never anchors to the button beside it, which anchors to the field:
 // the layout goes round for ever and the client closes. It leaves room by its
@@ -163,15 +162,6 @@ LiveWindow < MythosWindow
     margin-top: 3
     @onClick: modules.game_live.connectOrDisconnect()
 
-  // where the live of the other program is (the OBS way), in the same place
-  MythosComboBox
-    id: platform
-    width: 110
-    anchors.top: steps.top
-    anchors.right: parent.right
-    margin-top: 3
-    visible: false
-
   // the code to confirm on twitch.tv/activate, big, while it waits
   HudHeadline
     id: authCode
@@ -234,53 +224,33 @@ LiveWindow < MythosWindow
       anchors.right: parent.right
       @onClick: modules.game_live.openDashboard()
 
-  // the live comes from another program (OBS): the player says so here, and
-  // what only this client's own live needs goes away. Hidden where that is the
-  // only way (the browser)
-  QtCheckBox
-    id: obs
+  LiveCaption
+    id: qualityCaption
     anchors.top: manual.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    height: 16
     margin-top: 8
-    font: verdana-11px-antialised
-    @onClick: modules.game_live.toggleObs()
 
-  UIWidget
-    id: tools
-    anchors.top: obs.bottom
+  LiveCaption
+    id: encoderCaption
+    anchors.top: qualityCaption.top
+    margin-top: 0
+    margin-left: 188
+
+  MythosComboBox
+    id: quality
+    anchors.top: qualityCaption.bottom
     anchors.left: parent.left
+    width: 180
+    margin-top: 4
+
+  MythosComboBox
+    id: encoder
+    anchors.top: quality.top
     anchors.right: parent.right
-    height: 46
-
-    LiveCaption
-      id: qualityCaption
-      anchors.top: parent.top
-      margin-top: 8
-
-    LiveCaption
-      id: encoderCaption
-      anchors.top: qualityCaption.top
-      margin-top: 0
-      margin-left: 188
-
-    MythosComboBox
-      id: quality
-      anchors.top: qualityCaption.bottom
-      anchors.left: parent.left
-      width: 180
-      margin-top: 4
-
-    MythosComboBox
-      id: encoder
-      anchors.top: quality.top
-      anchors.right: parent.right
-      width: 180
+    width: 180
 
   HudLine
     id: note
-    anchors.top: tools.bottom
+    anchors.top: quality.bottom
     anchors.left: parent.left
     margin-top: 10
 
