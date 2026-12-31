@@ -258,7 +258,12 @@ function onUpdateImbuementTracker(items)
         elseif duration >= 10800 and not getFilter('showMoreThan3h') then
             show = false
         end
-        if show then imbuementTracker.contentsPanel:addChild(trackedItem) end
+        if show then
+            imbuementTracker.contentsPanel:addChild(trackedItem)
+        else
+            -- without a parent nothing else frees it, and the list comes all the time
+            trackedItem:destroy()
+        end
     end
 end
 
