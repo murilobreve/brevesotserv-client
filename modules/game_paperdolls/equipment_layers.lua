@@ -1327,8 +1327,19 @@ EquipmentDolls.LAYERS = {
     { look = 4664, sourceLook = 4159, name = "ornate carving rod", priority = 6, behind = { 0, 3 }, behindMounted = { 3 } },
 }
 
--- R25 weapon preview. All other slots continue to use their previous lookup.
+-- The outfit preview falls back to market names. These head items share a name
+-- with another look, so they need an exact item ID just like the R25 weapons.
 EquipmentDolls.LOOK_BY_ITEM = {
+    [22153] = 4370, -- dark wizard's crown
+    [22154] = 4371, -- dark wizard's crown
+    [23474] = 3285, -- tiara of power
+    [23475] = 3286, -- tiara of power
+    [24532] = 4372, -- old tibia item
+    [24535] = 4373, -- old tibia item
+    [24637] = 4374, -- old tibia item
+    [30275] = 3299, -- crown of the percht queen
+    [30276] = 3300, -- crown of the percht queen
+    -- R25 weapons
     [660] = 3724,
     [661] = 3725,
     [662] = 3726,
