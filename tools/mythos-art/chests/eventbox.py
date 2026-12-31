@@ -2,10 +2,7 @@
 scripts/lib/coin_chests.lua): a white lid over a body of mown grass, and on the shield a
 football that is a bomb. Made out of the pictures of the gold and the silver one, as champion.py.
 
-The better one, of a match with four players or more (item 60243), is the silver chest with
-the same shield.
-
-    python3 eventbox.py    source/{eventbox,eventsilver}-{shut,open,mini}.webp (then: sheets.py eventbox eventsilver)
+    python3 eventbox.py    source/eventbox-{shut,open,mini}.webp (then: sheets.py eventbox)
 """
 import cv2
 import numpy as np
@@ -101,22 +98,6 @@ def events(kind, lid, shield, field, centre, size, slope, wings, stripes):
     Image.fromarray((out * 255 + .5).astype(np.uint8)).save(f'{HERE}/source/eventbox-{kind}.webp', quality=92, method=6)
 
 
-def silver(kind):
-    """The silver chest with that shield. Shut and open the two have one shape: the shield as it is. The small
-    silver one is a drawing of its own: its sword goes and the ball comes in its place."""
-    a = load('silver-' + kind)
-    if kind == 'mini':
-        inside = polygon([(187, 193), (107, 221), (107, 292), (131, 345), (187, 390), (243, 345), (268, 292), (268, 221)], a)
-        cream = blur((inside > .5) * soft(.28, .45, a[..., 0]), 1.5)[..., None]
-        out = a[..., :3] * (1 - np.clip(cream * 2, 0, 1)) + np.float32(NAVY) / 255 * .8 * np.clip(cream * 2, 0, 1)
-        stamp(out, (185, 294), 138, .02)
-    else:
-        w = blur(polygon(SHIELD, a), 1)[..., None]
-        out = a[..., :3] * (1 - w) + load('eventbox-' + kind)[..., :3] * w
-    out = np.concatenate([np.clip(out, 0, 1), a[..., 3:]], -1)
-    Image.fromarray((out * 255 + .5).astype(np.uint8)).save(f'{HERE}/source/eventsilver-{kind}.webp', quality=92, method=6)
-
-
 if __name__ == '__main__':
     any_ = np.zeros((1400, 1024))
     bands = (745, 118, 80)
@@ -127,5 +108,3 @@ if __name__ == '__main__':
     lid = polygon([(-5, -5), (517, -5), (517, 124), (366, 226), (340, 226), (-5, 168)], mini)
     events('mini', lid, [(188, 196), (80, 236), (80, 330), (120, 420), (188, 466), (250, 420), (290, 330), (290, 236)],
            [(188, 212), (97, 246), (97, 325), (128, 398), (188, 446), (246, 398), (276, 325), (276, 246)], (183, 318), 166, .02, None, (358, 58, 40))
-    for kind in ('shut', 'open', 'mini'):
-        silver(kind)
