@@ -34,11 +34,9 @@
 #include <emscripten/heap.h>
 #include <malloc.h>
 #include "map.h"
-#include "framework/core/garbagecollection.h"
 #include "framework/graphics/drawpoolmanager.h"
 #include "framework/luaengine/luainterface.h"
 #include "framework/platform/browserpackage.h"
-#include "framework/util/stats.h"
 
 // the memory line goes to the log at least once every this many checks (10 s each)
 #ifndef MEMORY_LOG_EVERY
@@ -101,21 +99,8 @@ void SpriteAppearances::init()
         const auto info = mallinfo();
         const size_t heap = emscripten_get_heap_size();
         const size_t used = info.uordblks;
-        if (used > heap / 10 * 8) {
+        if (used > heap / 10 * 8)
             releaseSheets(m_maxLoadedSheets / 2);
-            // and the pictures nobody used in the last minute (25 otherwise)
-            GarbageCollection::texture(60 * 1000);
-        }
-        // nearly full for half a minute: the player hears it, and again every
-        // five minutes, while there is time to stop somewhere safe
-        // (crashreport.lua). At the end of it the game stops (2026-12-29,
-        // after eight hours open)
-        static int fullChecks = 0;
-        fullChecks = used > heap / 100 * 92 ? fullChecks + 1 : 0;
-        if (fullChecks == 2)
-            g_lua.collectGarbage();
-        else if (fullChecks % 30 == 3)
-            g_lua.callGlobalField("g_app", "onMemoryFull");
         // once a minute, or at once when it jumped by 64 MB since the last line
         static int checks = 0;
         static size_t lastLogged = 0;
@@ -127,11 +112,6 @@ void SpriteAppearances::init()
         // got between two lines)
         g_logger.info("[memory] {} MB of {} MB in use, {} at most, {} sprite sheets decoded, {} tiles, {} creatures | {}",
                       used >> 20, heap >> 20, static_cast<size_t>(info.usmblks) >> 20, m_loadedSheets.load(), g_map.getTiles().size(), g_map.getCreatures().size(), g_drawPool.getAtlasStats());
-        g_logger.info("[memory] {}, {} MB of pictures, {} MB of the package", g_stats.getAlive(), ImageBytes::total() >> 20, g_browserPackage.heldBytes() >> 20);
-        // (about 10000 in game: far more means a window that never stops
-        // making them, and this line says which)
-        if (g_stats.getAliveWidgets() > 40000)
-            g_logger.info("[memory] widgets made by {}", g_stats.getWidgetSources(8));
         g_lua.runBuffer("g_logger.info(string.format('[memory] scripts %.0f MB', collectgarbage('count') / 1024))", "memory");
     }, 10000);
 #endif

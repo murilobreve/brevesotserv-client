@@ -118,7 +118,6 @@ QuestLogLabel < UIWidget
 
 QuestLogTracker < MiniWindow
   id: QuestLogTracker
-  &save: true
   !text: tr('Quest Tracker')
   icon: /images/topbuttons/icon-questtracker-widget
   icon-offset: 4 2
