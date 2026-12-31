@@ -190,9 +190,8 @@ MythosWindowMedium
     margin-left: 5
     margin-bottom: 10
     width: 180
-    !placeholder: tr('Search and press Enter')
+    !placeholder: tr('Search')
     placeholder-color: #6E706F
-    padding-right: 20
 
   UIWidget
     id: SearchClearButton
@@ -202,7 +201,7 @@ MythosWindowMedium
     image-source: /game_cyclopedia/images/button_clear_search
     image-color: white
     opacity: 0.8
-    @onClick: modules.game_store.clearSearch()
+    @onClick: modules.game_store.search()
     $hover:
       opacity: 1.0
       image-color: white

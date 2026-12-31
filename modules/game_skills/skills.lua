@@ -813,7 +813,7 @@ function update()
     local xpBoostButton = skillsWindow:recursiveGetChildById('xpBoostButton')
     local xpGainRate = skillsWindow:recursiveGetChildById('xpGainRate')
     if g_game.getFeature(GameExperienceBonus) then
-        xpBoostButton:setVisible((ExpRating[ExperienceRate.XP_BOOST] or 0) == 0)
+        xpBoostButton:show()
         xpGainRate:show()
     else
         xpBoostButton:setVisible(false)
@@ -1375,12 +1375,6 @@ updateExperienceRate = function(localPlayer)
     expRateTotal = expRateTotal * staminaMultiplier / 100
 
     totalExperienceRate = expRateTotal / 100
-    -- one boost at a time: the button that sells it waits for this one's end
-    -- (the server tells 0 once its time is over)
-    local boostButton = skillsWindow:recursiveGetChildById('xpBoostButton')
-    if boostButton and g_game.getFeature(GameExperienceBonus) then
-        boostButton:setVisible((ExpRating[ExperienceRate.XP_BOOST] or 0) == 0)
-    end
     local xpgainrate = skillsWindow:recursiveGetChildById("xpGainRate")
     if not xpgainrate then
         return
