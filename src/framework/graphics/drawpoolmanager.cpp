@@ -114,6 +114,14 @@ void DrawPoolManager::draw()
         g_painter->setResolution(m_size, m_transformMatrix);
     }
 
+    // While the panel of the map changes its size, the hole of the interface and the
+    // map do not always match for a moment: what was between them kept the pictures
+    // of before, one over the other.
+    if (m_mapPlaceTimer.ticksElapsed() < 1000) {
+        g_painter->resetState();
+        g_painter->clear(Color::black);
+    }
+
     for (int8_t i = -1; ++i < static_cast<uint8_t>(DrawPoolType::LAST);) {
         drawPool(static_cast<DrawPoolType>(i));
     }
@@ -225,9 +233,20 @@ void DrawPoolManager::preDraw(const DrawPoolType type, const std::function<void(
         beforeRelease();
 
     if (pool->hasFrameBuffer()) {
-        addAction([pool, dest, src, colorClear] {
+        // Where it goes on the screen is part of the picture: with nothing moving on
+        // the map, a new size of its panel was not a change, and the old picture
+        // stayed with the old size inside the new hole of the interface.
+        size_t place = dest.isValid() ? dest.hash() : 0;
+        if (src.isValid())
+            stdext::hash_union(place, src.hash());
+
+        addAction([this, type, pool, dest, src, colorClear] {
+            if (type == DrawPoolType::MAP && m_mapPlace != dest) {
+                m_mapPlace = dest;
+                m_mapPlaceTimer.restart();
+            }
             pool->m_framebuffer->prepare(dest, src, colorClear);
-        });
+        }, place);
     }
 
     pool->release();
