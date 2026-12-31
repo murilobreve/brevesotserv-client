@@ -14,7 +14,9 @@ local SORCERER, DRUID, PALADIN, KNIGHT, MONK = 1, 2, 3, 4, 9
 
 -- strongest first within each kind (health, then mana): power is the
 -- average the server gives (potions.lua). The spirit potions heal both: they
--- sit among the health potions by their health, above an equal plain one
+-- sit among the health potions by their health, above an equal plain one.
+-- `distilled` gives what the plain one gives, to every vocation, for 50% more
+-- gold: the player picks it, a new config never starts with it
 HealData.potions = {
     { id = 23375, name = 'Supreme Health Potion', stat = 'hp', power = 1000, level = 200, vocations = { KNIGHT } },
     { id = 7643, name = 'Ultimate Health Potion', stat = 'hp', power = 750, level = 130, vocations = { KNIGHT } },
@@ -25,6 +27,9 @@ HealData.potions = {
     { id = 266, name = 'Health Potion', stat = 'hp', power = 150 },
     { id = 7876, name = 'Small Health Potion', stat = 'hp', power = 75 },
     { id = 23373, name = 'Ultimate Mana Potion', stat = 'mp', power = 500, level = 130, vocations = { SORCERER, DRUID } },
+    { id = 53164, name = 'Distilled Ultimate Mana Potion', stat = 'mp', power = 500, level = 200, distilled = true },
+    { id = 53162, name = 'Superior Mana Potion', stat = 'mp', power = 300, level = 100, vocations = { SORCERER, DRUID, PALADIN, MONK } },
+    { id = 53163, name = 'Distilled Superior Mana Potion', stat = 'mp', power = 300, level = 130, distilled = true },
     { id = 238, name = 'Great Mana Potion', stat = 'mp', power = 200, level = 80 },
     { id = 237, name = 'Strong Mana Potion', stat = 'mp', power = 150, level = 50 },
     { id = 268, name = 'Mana Potion', stat = 'mp', power = 100 },
