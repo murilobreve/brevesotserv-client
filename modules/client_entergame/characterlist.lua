@@ -132,7 +132,7 @@ local function applyVipStatus(info)
     if premiumButton and vipUrl() then
         local renew = info and info.vip
         premiumButton:setText(renew and tr('Renew VIP') or tr('Become VIP'))
-        premiumButton:setTooltip(tr('+10%% experience, loot and training, the Capybara mount and more. Opens the VIP page of the site.'))
+        premiumButton:setTooltip(tr('+10%% experience, loot and training, the Fusca, Uno and Gol mounts and more. Opens the VIP page of the site.'))
         premiumButton:setVisible(true)
     end
 end

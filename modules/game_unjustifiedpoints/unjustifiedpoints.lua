@@ -6,9 +6,6 @@ openPvpSituationsLabel = nil
 currentSkullWidget = nil
 skullTimeLabel = nil
 
--- the player's own skull as last seen (nil: not in game)
-local lastSkull
-
 dayProgressBar = nil
 weekProgressBar = nil
 monthProgressBar = nil
@@ -42,10 +39,10 @@ function init()
     -- Set the title and icon in the header elements
     local titleWidget = unjustifiedPointsWindow:getChildById('miniwindowTitle')
     if titleWidget then
-        titleWidget:setText(tr('Unjustified Points'))
+        titleWidget:setText('Unjustified Points')
     else
         -- Fallback to old method if miniwindowTitle doesn't exist
-        unjustifiedPointsWindow:setText(tr('Unjustified Points'))
+        unjustifiedPointsWindow:setText('Unjustified Points')
     end
 
     local iconWidget = unjustifiedPointsWindow:getChildById('miniwindowIcon')
@@ -176,7 +173,6 @@ function online()
 end
 
 function offline()
-    lastSkull = nil
     if g_game.getFeature(GameUnjustifiedPoints) then
         unjustifiedPointsWindow:setParent(nil, true)
     end
@@ -199,21 +195,11 @@ function onSkullChange(localPlayer, skull)
 
     if skull == SkullRed or skull == SkullBlack then
         currentSkullWidget:setIcon(getSkullImagePath(skull))
-        currentSkullWidget:setTooltip(tr('Remaining skull time'))
-    elseif skull == SkullOrange then
-        currentSkullWidget:setIcon(getSkullImagePath(skull))
-        currentSkullWidget:setTooltip(tr('Orange skull: only you and who you killed can see it. It is not a red skull and goes away in 7 days, or when they get even.'))
+        currentSkullWidget:setTooltip('Remaining skull time')
     else
         currentSkullWidget:setIcon('')
-        currentSkullWidget:setTooltip(tr('You have no skull'))
+        currentSkullWidget:setTooltip('You have no skull')
     end
-
-    -- It shows up by itself when the fight ends, minutes after the kill, and
-    -- players took it for a red one (report 265): said once, when it comes.
-    if skull == SkullOrange and lastSkull == SkullWhite then
-        modules.game_textmessage.displayGameMessage(tr('Orange skull: only you and who you killed can see it. It is not a red skull and goes away in 7 days, or when they get even.'))
-    end
-    lastSkull = skull
 
     daySkullWidget:setIcon(getSkullImagePath(getNextSkullId(skull)))
     weekSkullWidget:setIcon(getSkullImagePath(getNextSkullId(skull)))
@@ -223,7 +209,7 @@ end
 function onOpenPvpSituationsChange(amount)
     -- This shows the actual open PvP situations count
     local validAmount = tonumber(amount) or 0
-    openPvpSituationsLabel:setText(tr('Open: %s', validAmount))
+    openPvpSituationsLabel:setText('Open: ' .. validAmount)
 end
 
 local function getImageByKills(kills, maxKills, period)
@@ -298,23 +284,18 @@ local function setProgressBarImage(progressBar, progressBarBackground, currentKi
     progressBar:setImageBorderBottom(1)
 end
 
-local function periodTooltip(period, left, marked)
-    return tr('Unjustified kills in the %s.', period) .. '\n' ..
-        (marked and tr('Black skull after %d more.', left) or tr('Red skull after %d more.', left))
-end
-
 function onUnjustifiedPointsChange(unjustifiedPoints)    
     if unjustifiedPoints.skullTime == 0 then
-        skullTimeLabel:setText(tr('%d days', 0))
-        skullTimeLabel:setTooltip(tr('You have no skull'))
+        skullTimeLabel:setText('0 days')
+        skullTimeLabel:setTooltip('No Skull time active')
     else
-        skullTimeLabel:setText(unjustifiedPoints.skullTime == 1 and tr('1 day') or tr('%d days', unjustifiedPoints.skullTime))
-        skullTimeLabel:setTooltip(tr('Remaining skull time'))
+        skullTimeLabel:setText(unjustifiedPoints.skullTime .. ' days')
+        skullTimeLabel:setTooltip('Remaining skull time')
     end
 
     -- Check if player has red skull to determine max kill thresholds
     local localPlayer = g_game.getLocalPlayer()
-    local hasRedBlackSkull = localPlayer and (localPlayer:getSkull() == SkullRed or localPlayer:getSkull() == SkullBlack)
+    local hasRedBlackSkull = localPlayer and localPlayer:getSkull() == SkullRed or localPlayer:getSkull() == SkullBlack
 
     -- Set base thresholds: 3 daily, 5 weekly, 10 monthly for red skull
     -- Double these amounts (6, 10, 20) for black skull when player already has red skull
@@ -329,14 +310,20 @@ function onUnjustifiedPointsChange(unjustifiedPoints)
     local actualMonthKills = math.max(0, maxMonthKills - (unjustifiedPoints.killsMonthRemaining or maxMonthKills))
 
     -- Day progress bar with background image
-    local dayTooltip = periodTooltip(tr('last 24 hours'), unjustifiedPoints.killsDayRemaining, hasRedBlackSkull)
+    local dayTooltip = string.format('Unjustified points gained during the last 24 hours.\n%i kill%s left.',
+                                      unjustifiedPoints.killsDayRemaining,
+                                      (unjustifiedPoints.killsDayRemaining == 1 and '' or 's'))
     setProgressBarImage(dayProgressBar, dayProgressBarBackground, actualDayKills, maxDayKills, dayTooltip, 'day')
 
     -- Week progress bar with background image
-    local weekTooltip = periodTooltip(tr('last 7 days'), unjustifiedPoints.killsWeekRemaining, hasRedBlackSkull)
+    local weekTooltip = string.format('Unjustified points gained during the last 7 days.\n%i kill%s left.',
+                                       unjustifiedPoints.killsWeekRemaining,
+                                       (unjustifiedPoints.killsWeekRemaining == 1 and '' or 's'))
     setProgressBarImage(weekProgressBar, weekProgressBarBackground, actualWeekKills, maxWeekKills, weekTooltip, 'week')
 
     -- Month progress bar with background image
-    local monthTooltip = periodTooltip(tr('last 30 days'), unjustifiedPoints.killsMonthRemaining, hasRedBlackSkull)
+    local monthTooltip = string.format('Unjustified points gained during the last 30 days.\n%i kill%s left.',
+                                        unjustifiedPoints.killsMonthRemaining,
+                                        (unjustifiedPoints.killsMonthRemaining == 1 and '' or 's'))
     setProgressBarImage(monthProgressBar, monthProgressBarBackground, actualMonthKills, maxMonthKills, monthTooltip, 'month')
 end
