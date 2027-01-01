@@ -5,7 +5,9 @@ z to the left and z up. The counter faces north, the cathedral people come from 
 owner, 2026-12-29); the camera sees every house from the south, so the house stands low behind the merchant and does not hide him. Five
 tiles by five: the counter (row 0), the merchant's row (1), the porch (2) and the house (3 and 4). The house has its ground floor: from
 outside its walls and roof (a piece on the storey above, which the
-client takes away over who walks in), inside its walls cut low, the furniture and the floor (the owner, 2026-12-29). Usage: draw_shops.py <official things> <pb2 dir> <props art dir>; build_props.py then packs the pictures"""
+client takes away over who walks in), inside its walls cut low, the furniture and the floor (the owner, 2026-12-29). Usage: draw_shops.py <official things> <pb2 dir> <props art dir>; build_props.py then packs the pictures.
+The pictures in art/props/shops were painted over by hand since (2027-01-01, same outline): running this again loses that, so give it another
+directory and paint over what comes out"""
 import os
 import sys
 
