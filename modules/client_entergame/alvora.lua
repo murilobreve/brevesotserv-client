@@ -37,8 +37,18 @@ local function latin1(text)
     end))
 end
 
--- The site's answer as a list of { name, level }, nil when it is anything
--- else (an error page, a site still without this address).
+-- { type, head, body, legs, feet, addons, layer... }, nil when it is not that
+local function readLook(look)
+    if type(look) ~= 'table' or #look < 6 or #look > 14 then return end
+    for i = 1, #look do
+        local n = look[i]
+        if type(n) ~= 'number' or n < 0 or n > 65535 or n % 1 ~= 0 then return end
+    end
+    return look
+end
+
+-- The site's answer as a list of { name, level, look }, nil when it is
+-- anything else (an error page, a site still without this address).
 function AlvoraLogin.read(text)
     if type(text) ~= 'string' or #text > 4096 then return end
     local ok, answer = pcall(json.decode, text)
@@ -49,33 +59,64 @@ function AlvoraLogin.read(text)
         local name = type(one) == 'table' and type(one.name) == 'string' and latin1(one.name) or ''
         local level = type(one) == 'table' and tonumber(one.level)
         if name == '' or #name > 32 or name:find('%c') or not level or level < 1 or level > 1000000 then return end
-        list[i] = { name = name, level = math.floor(level) }
+        list[i] = { name = name, level = math.floor(level), look = readLook(one.look) }
     end
     return list
 end
 
+-- The leader's figure: his outfit and, in the paper doll's body, what he wears.
+local function dress(doll, look)
+    local things = modules.game_things
+    if not look or look[1] == 0 or not things or not things.isLoaded() then return false end
+    local kind = g_things.getThingType(look[1], ThingCategoryCreature)
+    if not kind or kind:getId() ~= look[1] then return false end
+    local creature = Creature.create()
+    creature:setOutfit({ type = look[1], head = math.min(look[2], 132), body = math.min(look[3], 132),
+        legs = math.min(look[4], 132), feet = math.min(look[5], 132), addons = look[6] % 4 })
+    creature:setDirection(South)
+    for i = 7, #look do
+        local layer = g_paperdolls.getById(look[i])
+        if layer then creature:attachPaperdoll(layer:clone()) end
+    end
+    doll:setCreature(creature)
+    doll:setSharp(true)
+    return true
+end
+
 local function draw()
     if not window then return end
-    race.title:setText(localized('O primeiro a chegar em cada level ganha:', 'The first to reach each level wins:'))
     local first = top and top[1]
     local level = first and first.level or 0
+    race.leader:setVisible(first ~= nil)
+    if first then
+        race.leader.name:setText(first.name)
+        race.leader.level:setText('Level ' .. first.level)
+        race.leader:setTooltip(localized('Maior level do servidor. Clique para ver o ranking.',
+                                         'Highest level of the server. Click to see the rankings.'))
+        local ok, dressed = pcall(dress, race.leader.doll, first.look)
+        race.leader.doll:setVisible(ok and dressed)
+        race.leader.word:setMarginLeft(ok and dressed and 104 or 0)
+    end
+
+    -- the prizes take the whole strip, or what the leader leaves of it
+    local left = first and 234 or 26
+    local width = math.floor((race:getWidth() - 26 - left - 6 * (#MILESTONES - 1)) / #MILESTONES)
+    race.title:setMarginLeft(left)
+    race.title:setText(localized('O primeiro a chegar no level ganha Mythos Coins', 'The first to reach the level wins Mythos Coins'))
     local open = true      -- the next prize still to win gets the golden edge
     for i, n in ipairs(MILESTONES) do
         local goal, done = goals[i], level >= n
+        goal:setWidth(width)
+        goal:setMarginLeft(left + (i - 1) * (width + 6))
         goal:setBorderColor(not done and open and '#efc47c' or '#3b2c5c')
         open = open and done
         goal.tier:setText(n)
         goal.tier:setColor(done and '#8f85a6' or '#ffffff')
-        goal.prize:setText(done and localized('Conquistado', 'Claimed') or n .. ' coins')
-        goal.prize:setColor(done and '#8f85a6' or '#ffde98')
-        goal.prize:setMarginLeft(done and 0 or 8)
+        goal.prize:setVisible(not done)
+        goal.prize:setText(n)
         goal.coin:setVisible(not done)
-    end
-    race.leader:setVisible(first ~= nil)
-    if first then
-        race.leader:setText('Top level: ' .. first.name .. ', ' .. first.level)
-        race.leader:setTooltip(localized('Maior level do servidor. Clique para ver o ranking.',
-                                         'Highest level of the server. Click to see the rankings.'))
+        goal.claimed:setVisible(done)
+        goal.claimed:setText(localized('Ganho', 'Claimed'))
     end
 end
 
@@ -122,7 +163,6 @@ function AlvoraLogin.attach(w)
     race = w.race
     for i in ipairs(MILESTONES) do
         goals[i] = g_ui.createWidget('AlvoraGoal', race)
-        goals[i]:setMarginLeft(26 + (i - 1) * 123)
     end
     race.leader.onClick = function()
         if site() then g_platform.openUrl(site() .. '/index.php/highscores') end

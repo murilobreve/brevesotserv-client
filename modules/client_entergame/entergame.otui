@@ -111,6 +111,18 @@ AlvoraGoal < UIWidget
     phantom: true
     anchors.bottom: parent.bottom
     anchors.horizontalCenter: parent.horizontalCenter
+    margin-left: 8
+    margin-bottom: 7
+
+  UILabel
+    id: claimed
+    font: verdana-11px-antialised
+    color: #8f85a6
+    text-auto-resize: true
+    phantom: true
+    visible: false
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
     margin-bottom: 7
 
   UIWidget
@@ -362,20 +374,64 @@ EnterGameWindow
       margin-top: 14
       margin-left: 26
 
-    // who leads; opens the rankings
+    // who leads, as he is dressed; opens the rankings
     UIButton
       id: leader
-      font: Verdana Bold-11px
-      color: #ffde98
-      text-auto-resize: true
+      size: 208 94
+      image-source:
       focusable: false
-      anchors.verticalCenter: title.verticalCenter
-      anchors.right: parent.right
-      margin-right: 26
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 14
+      margin-left: 26
       visible: false
 
-      $hover:
+      UICreature
+        id: doll
+        size: 128 128
+        creature-size: 128
+        creature-center: false
+        phantom: true
+        focusable: false
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        margin-left: -20
+        margin-bottom: 6
+
+      UILabel
+        id: word
+        text: Top level
+        font: verdana-11px-antialised
+        color: #ab9fc6
+        text-auto-resize: true
+        phantom: true
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 12
+        margin-left: 104
+
+      // up to three lines
+      UILabel
+        id: name
+        font: Verdana Bold-11px
         color: #ffffff
+        width: 100
+        text-wrap: true
+        text-auto-resize: true
+        phantom: true
+        anchors.top: word.bottom
+        anchors.left: word.left
+        margin-top: 2
+
+      UILabel
+        id: level
+        font: Verdana Bold-11px
+        color: #ffde98
+        text-auto-resize: true
+        phantom: true
+        anchors.top: name.bottom
+        anchors.left: word.left
+        margin-top: 2
 
   // ------------------------------------------ hidden (single-server client)
   UIWidget
