@@ -155,9 +155,8 @@ AlvoraGoal < UIWidget
     margin-top: 41
 
 EnterGameWindow < UIWindow
-  size: 660 520
-  anchors.horizontalCenter: parent.horizontalCenter
-  anchors.top: parent.top
+  size: 660 564
+  anchors.centerIn: parent
   color: #00000000
   padding: 0
 
@@ -177,7 +176,7 @@ EnterGameWindow
     id: loginCard
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: parent.top
+    anchors.verticalCenter: parent.verticalCenter
     height: 324
     image-source: /images/brevesui/panel
     image-border: 9
@@ -187,7 +186,8 @@ EnterGameWindow
   UIWidget
     id: worldTitle
     size: 430 61
-    anchors.top: parent.top
+    anchors.bottom: loginCard.top
+    margin-bottom: 9
     anchors.horizontalCenter: parent.horizontalCenter
     phantom: true
     focusable: false
@@ -220,6 +220,19 @@ EnterGameWindow
       background-color: #f3ce8fb0
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
+
+  UILabel
+    id: smallTitle
+    text: A L V O R A
+    color: #ffe3af
+    ttf-font: cinzel-bold
+    ttf-font-size: 16
+    text-auto-resize: true
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: loginCard.top
+    margin-bottom: 4
+    phantom: true
+    visible: false
 
   // ---------------------------------------------------------------- brand
   Panel
@@ -435,9 +448,8 @@ EnterGameWindow
   UIWidget
     id: race
     anchors.left: parent.left
-    anchors.top: loginCard.top
+    anchors.top: loginCard.bottom
     margin-left: 26
-    margin-top: 324
     size: 608 120
     focusable: false
 
@@ -483,15 +495,6 @@ EnterGameWindow
       color: #ffe3af
       $hover:
         color: #fff4d3
-
-    UILabel
-      id: detail
-      font: verdana-11px-antialised
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 35
-      text-auto-resize: true
-      color: #c2b6d7
 
     UIWidget
       id: track

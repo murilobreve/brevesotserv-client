@@ -4,7 +4,7 @@ AlvoraLogin = {}
 local levels = { 250, 500, 750, 1000, 1500 }
 local window, root, panel, goals
 local refresh, timeout, request, generation = nil, nil, nil, 0
-local name, level, fetched, compact
+local name, level, fetched, compact, band
 local running = false
 
 local function localized(pt, en)
@@ -50,65 +50,59 @@ local function draw()
     local lead = panel.leader
     local caption = localized('Ver ranking', 'View rankings')
     if level then
-        local limit = compact and 17 or 28
+        local limit = compact and 11 or 28
         local label = #name > limit and name:sub(1, limit - 2) .. '..' or name
         caption = label .. '   Lv. ' .. level
     end
     raceText(panel, 'leader', localized('L\237der', 'Leader') .. '   ' .. caption)
     lead:setTooltip(level and (name .. '   Lv. ' .. level) or localized('Ver ranking', 'View rankings'))
-    local a, stride = compact and 24 or 60, compact and 50 or 122
-    local y = compact and 91 or 59
+    local start = compact and 240 or 0
+    local a, stride = compact and 40 or 60, compact and 72 or 122
+    local y = compact and math.max(0, math.floor((band - 56) / 2)) or band - 61
+    local tiny = band < 56
     local distance, previous, last = 0, 0, 0
     for i, n in ipairs(levels) do
         local goal, center = goals[i], a + (i - 1) * stride
-        goal:setWidth(compact and 50 or 96)
-        goal:setMarginLeft(center - (compact and 25 or 48))
+        goal:setWidth(compact and 72 or 96)
+        goal:setMarginLeft(start + center - (compact and 36 or 48))
         goal:setMarginTop(y)
-        raceText(goal, 'tier', (compact and '' or 'Lv. ') .. n)
-        raceText(goal, 'prize', n .. (compact and '' or ' MC'))
+        goal.jewel:setVisible(not tiny)
+        goal.prize:setMarginTop(tiny and 16 or 41)
+        raceText(goal, 'tier', 'Lv. ' .. n)
+        raceText(goal, 'prize', n .. ' MC')
         goal.jewel:setImageSource('/images/mythos/gem_' .. (level and level >= n and 'gold' or 'pearl'))
         if level and level > previous then
             distance = last + (center - last) * math.min(1, (level - previous) / (n - previous))
         end
         last, previous = center, n
     end
+    panel.track:setMarginLeft(start)
+    panel.track:setVisible(not tiny)
     panel.track:setWidth(last)
     panel.track:setMarginTop(y + 27)
     panel.progress:setWidth(math.floor(distance))
-    panel.progress:setVisible(distance >= 1)
-    panel.pointer:setVisible(level ~= nil and level < 1500)
-    panel.pointer:setMarginLeft(math.max(0, math.floor(distance) - 2))
+    panel.progress:setVisible(not tiny and distance >= 1)
+    panel.pointer:setVisible(not tiny and level ~= nil and level < 1500)
+    panel.pointer:setMarginLeft(start + math.max(0, math.floor(distance) - 2))
 end
 
 local function layout()
     if not window then return end
-    local height = root:getHeight()
-    compact = height < 508
-    local title = height >= 596
-    local titleHeight = title and 70 or 0
-    -- Only the sign-in form has a backing. Keep space for the floating race.
-    window:setHeight(titleHeight + 324 + (compact and 0 or 126))
-    -- The painted traveller starts at row 1068. Leave his head visible
-    -- under the card whenever the top bar and viewport allow it.
-    local scale = math.max(root:getWidth() / 1920, height / 1380)
-    local head = 1068 * scale - .92 * (1380 * scale - height)
-    local middle = math.max(0, (height - window:getHeight()) / 2)
-    window:setMarginTop(math.floor(math.min(middle, math.max(32, head - 14 - window:getHeight()))))
-    window.loginCard:setMarginTop(titleHeight)
-    window.worldTitle:setVisible(title)
-    window.formSubtitle:setText(title and tr('Sign in to play') or 'ALVORA')
-    for _, id in ipairs({'featRarity','featHunt','featCoins','featMarket'}) do
-        window.brandPanel:getChildById(id):setVisible(not compact)
-    end
-    panel:setWidth(compact and 250 or 608)
-    panel:setHeight(compact and 164 or 120)
-    panel:setMarginTop(compact and 100 or 324)
-    panel.title:setMarginTop(compact and 12 or 24)
-    panel.leader:setMarginTop(compact and 40 or 27)
+    -- The original form remains centered on the viewport. Allocate equal
+    -- space above and below so neither decoration changes its position.
+    band = math.max(0, math.min(120, math.floor((root:getHeight() - 324) / 2)))
+    window:setHeight(324 + 2 * band)
+    window.worldTitle:setVisible(band >= 70)
+    window.smallTitle:setVisible(band >= 26 and band < 70)
+    compact = band < 90
+    panel:setVisible(band >= 32)
+    panel:setHeight(math.max(1, band))
+    panel.title:setMarginTop(compact and math.max(0, math.floor((band - 42) / 2)) or math.max(6, band - 96))
+    panel.title:setVisible(band >= 48)
+    panel.titleShadow:setVisible(band >= 48)
+    panel.leader:setMarginRight(compact and 384 or 0)
+    panel.leader:setMarginTop(compact and math.floor(band / 2) + (band >= 48 and 3 or -7) or math.max(9, band - 93))
     raceText(panel, 'title', localized('Corrida de n\237veis', 'Level race'))
-    panel.detail:setVisible(compact)
-    panel.detail:setMarginTop(65)
-    panel.detail:setText(localized('N\237vel e pr\234mio em Mythos Coins', 'Level and prize in Mythos Coins'))
     panel:setTooltip(localized('O primeiro a atingir cada n\237vel ganha o valor indicado em Mythos Coins.',
                                'The first to reach each level earns the amount shown in Mythos Coins.'))
     draw()
