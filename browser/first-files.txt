@@ -68,6 +68,7 @@ data/images/brevesui/logo_tall.png
 data/images/brevesui/panel.png
 data/images/brevesui/separator_v.png
 data/images/brevesui/top_bar.png
+data/images/store/icon-tibiacoin.png
 data/images/flags/de.png
 data/images/flags/en.png
 data/images/flags/es.png
@@ -432,4 +433,3 @@ modules/game_skillshot/images/salto/sombra.png
 # large ones few players ever see: after all the others
 [last]
 data/images/game/effects/ki.png
-data/images/store/icon-tibiacoin.png
