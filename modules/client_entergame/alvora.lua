@@ -2,8 +2,8 @@
 -- who crossed a milestone first. No winner, claim or account state is saved.
 AlvoraLogin = {}
 local levels = { 250, 500, 750, 1000, 1500 }
-local window, root, panel, walker, goals
-local refresh, timeout, request, walk, generation = nil, nil, nil, nil, 0
+local window, root, panel, goals
+local refresh, timeout, request, generation = nil, nil, nil, 0
 local name, level, fetched, compact
 local running = false
 
@@ -159,37 +159,11 @@ function AlvoraLogin.show()
     layout()
     refresh = cycleEvent(update, 65000)
     update()
-    local bg = modules.client_background
-    local art = bg and bg.getBackground and bg.getBackground()
-    walker = art and art:getChildById('traveller')
-    if not walker then return end
-    local start = g_clock.millis()
-    -- The original Alvora sprite sheet has eight steps in each of eight sets.
-    local function step()
-        local width, height = art:getWidth(), art:getHeight()
-        local side = math.max(44, math.min(80, math.floor(width / 20)))
-        local room = (height - window:getHeight()) / 2 > side + 10 and window:isVisible()
-        walker:setVisible(room)
-        if not room then return end
-        local scale = side / 44
-        local x = width * .14 + (g_clock.millis() - start) * .046 * scale
-        local row = (1 + math.floor(x / (width + side))) % 8
-        local col = math.floor(x / (4.5 * scale)) % 8
-        walker:setImageClip(string.format('%d %d 44 44', 44 * col, 44 * row))
-        walker:setSize({width = side, height = side})
-        walker:setMarginLeft(math.floor(x % (width + side)) - side)
-        walker:setMarginBottom(math.max(8, math.floor(height * .016)))
-    end
-    step()
-    walk = cycleEvent(step, 50)
 end
 
 function AlvoraLogin.hide()
     running = false
     if refresh then removeEvent(refresh); refresh = nil end
-    if walk then removeEvent(walk); walk = nil end
-    if walker and not walker:isDestroyed() then walker:hide() end
-    walker = nil
     cancelPending()
 end
 

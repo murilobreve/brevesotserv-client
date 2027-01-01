@@ -18,17 +18,6 @@ Panel
     phantom: true
     focusable: false
 
-  UIWidget
-    id: traveller
-    image-source: /images/brevesui/traveller
-    image-clip: 0 0 44 44
-    anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    size: 64 64
-    visible: false
-    phantom: true
-    focusable: false
-
   UILabel
     id: clientVersionLabel
     background-color: #00000099
