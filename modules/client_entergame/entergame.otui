@@ -101,11 +101,62 @@ BrevesFeature < Panel
     margin-top: 3
     text-auto-resize: true
 
+AlvoraGoal < UIWidget
+  size: 96 56
+  anchors.left: parent.left
+  anchors.top: parent.top
+  focusable: false
+  phantom: true
+
+  UILabel
+    id: tierShadow
+    font: Verdana Bold-11px
+    text-auto-resize: true
+    phantom: true
+    color: #080609
+    anchors.left: tier.left
+    anchors.top: tier.top
+    margin-top: 1
+
+  UILabel
+    id: tier
+    font: Verdana Bold-11px
+    color: #fffaf1
+    text-auto-resize: true
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.top: parent.top
+
+  UIWidget
+    id: jewel
+    size: 14 14
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.top: parent.top
+    margin-top: 21
+    image-source: /images/mythos/gem_pearl
+    phantom: true
+
+  UILabel
+    id: prizeShadow
+    font: Verdana Bold-11px
+    text-auto-resize: true
+    phantom: true
+    color: #080609
+    anchors.left: prize.left
+    anchors.top: prize.top
+    margin-top: 1
+
+  UILabel
+    id: prize
+    font: Verdana Bold-11px
+    color: #ffe2a6
+    text-auto-resize: true
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.top: parent.top
+    margin-top: 41
+
 EnterGameWindow < UIWindow
-  size: 660 324
+  size: 660 564
   anchors.centerIn: parent
-  image-source: /images/brevesui/panel
-  image-border: 9
   color: #00000000
   padding: 0
 
@@ -121,12 +172,74 @@ EnterGameWindow
   &stayLoggedBoxHeight: 24
   @onEnter: EnterGame.doLogin()
 
+  UIWidget
+    id: loginCard
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    height: 324
+    image-source: /images/brevesui/panel
+    image-border: 9
+    phantom: true
+    focusable: false
+
+  UIWidget
+    id: worldTitle
+    size: 430 61
+    anchors.bottom: loginCard.top
+    margin-bottom: 9
+    anchors.horizontalCenter: parent.horizontalCenter
+    phantom: true
+    focusable: false
+
+    UILabel
+      text: A L V O R A
+      color: #0c0a18d9
+      ttf-font: cinzel-bold
+      ttf-font-size: 38
+      text-auto-resize: true
+      anchors.centerIn: parent
+      margin-top: 4
+
+    UILabel
+      text: A L V O R A
+      color: #ffe3af
+      ttf-font: cinzel-bold
+      ttf-font-size: 38
+      text-auto-resize: true
+      anchors.centerIn: parent
+
+    UIWidget
+      size: 87 1
+      background-color: #f3ce8fb0
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+
+    UIWidget
+      size: 87 1
+      background-color: #f3ce8fb0
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+
+  UILabel
+    id: smallTitle
+    text: A L V O R A
+    color: #ffe3af
+    ttf-font: cinzel-bold
+    ttf-font-size: 16
+    text-auto-resize: true
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: loginCard.top
+    margin-bottom: 4
+    phantom: true
+    visible: false
+
   // ---------------------------------------------------------------- brand
   Panel
     id: brandPanel
-    anchors.top: parent.top
+    anchors.top: loginCard.top
     anchors.left: parent.left
-    anchors.bottom: parent.bottom
+    height: 324
     width: 300
     padding: 26 24 22 26
     phantom: true
@@ -215,8 +328,8 @@ EnterGameWindow
     id: brandSeparator
     width: 1
     image-source: /images/brevesui/separator_v
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
+    anchors.top: brandPanel.top
+    anchors.bottom: brandPanel.bottom
     anchors.left: brandPanel.right
     margin-top: 22
     margin-bottom: 22
@@ -230,7 +343,7 @@ EnterGameWindow
     ttf-font-size: 18
     color: #ece8f6
     text-auto-resize: true
-    anchors.top: parent.top
+    anchors.top: loginCard.top
     anchors.left: brandSeparator.right
     margin-top: 28
     margin-left: 30
@@ -331,6 +444,81 @@ EnterGameWindow
     anchors.top: newHereLabel.bottom
     anchors.left: newHereLabel.left
     margin-top: 6
+
+  UIWidget
+    id: race
+    anchors.left: parent.left
+    anchors.top: loginCard.bottom
+    margin-left: 26
+    size: 608 120
+    focusable: false
+
+    UILabel
+      id: titleShadow
+      ttf-font: cinzel-bold
+      ttf-font-size: 16
+      text-auto-resize: true
+      phantom: true
+      color: #080609
+      anchors.left: title.left
+      anchors.top: title.top
+      margin-top: 1
+
+    UILabel
+      id: title
+      ttf-font: cinzel-bold
+      ttf-font-size: 16
+      color: #fff7e7
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 24
+      text-auto-resize: true
+
+    UILabel
+      id: leaderShadow
+      font: Verdana Bold-11px
+      text-auto-resize: true
+      phantom: true
+      color: #080609
+      anchors.left: leader.left
+      anchors.top: leader.top
+      margin-top: 1
+
+    UIButton
+      id: leader
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 14
+      font: Verdana Bold-11px
+      text-auto-resize: true
+      focusable: false
+      color: #ffe3af
+      $hover:
+        color: #fff4d3
+
+    UIWidget
+      id: track
+      height: 1
+      background-color: #ded7ce
+      anchors.left: parent.left
+      anchors.top: parent.top
+      phantom: true
+
+    UIWidget
+      id: progress
+      height: 2
+      background-color: #efc47c
+      anchors.left: track.left
+      anchors.top: track.top
+      phantom: true
+
+    UIWidget
+      id: pointer
+      size: 4 8
+      background-color: #ffde98
+      anchors.left: parent.left
+      anchors.verticalCenter: track.verticalCenter
+      phantom: true
 
   // ------------------------------------------ hidden (single-server client)
   UIWidget

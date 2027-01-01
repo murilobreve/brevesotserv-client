@@ -26,7 +26,7 @@ function init()
     startBackgroundEffectLoop() -- start the background effect loop
 end
 
-local ARTWORK_W, ARTWORK_H = 2560, 1440
+local ARTWORK_W, ARTWORK_H = 1920, 1380
 
 function fitArtwork()
     if not background then
@@ -40,7 +40,9 @@ function fitArtwork()
     -- cover: the artwork fills the whole window, a little of its edges is cut
     -- when the window is not 16:9 (no empty or blurred bands)
     local scale = math.max(size.width / ARTWORK_W, size.height / ARTWORK_H)
-    artwork:setSize({ width = math.floor(ARTWORK_W * scale), height = math.floor(ARTWORK_H * scale) })
+    artwork:setSize({ width = math.ceil(ARTWORK_W * scale), height = math.ceil(ARTWORK_H * scale) })
+    -- Keep the merchant, the guard and the lane in frame on wide screens.
+    artwork:setMarginBottom(-math.floor((ARTWORK_H * scale - size.height) * .08))
 end
 
 function terminate()
