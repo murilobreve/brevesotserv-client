@@ -789,7 +789,19 @@ end
 
 local scheduleRefresh
 
-local function refresh()
+-- (the map drops all the labels of what it reads again: one refresh for them all)
+local refresh, pending
+local function again()
+    if not pending then
+        pending = true
+        addEvent(function()
+            pending = false
+            refresh()
+        end)
+    end
+end
+
+function refresh()
     local player = g_game.getLocalPlayer()
     if not player or #labels == 0 then
         return
@@ -834,10 +846,16 @@ local function refresh()
             local tile = g_map.getTile(label.pos)
             if tile then
                 widget = makeWidget(label)
-                widget.onDetached = function()
-                    addEvent(refresh)
-                end
                 tile:attachWidget(widget)
+                if not widget:getParent() then
+                    -- the map was never drawn yet (he came in with the tab hidden or
+                    -- the window minimized) and takes no widget: all of them at the
+                    -- next tick. Kept as shown, this one was taken for dropped and made
+                    -- again without end, until the memory was over (2027-01-01)
+                    widget:destroy()
+                    break
+                end
+                widget.onDetached = again
                 widget:lower() -- (under the panels over the map)
                 shown[k] = widget
                 if seen[k] then
