@@ -1787,9 +1787,7 @@ local function openChest(chest)
     reel.asking, reel.result, reel.key, reel.openedAt = list, nil, chest.key, g_clock.millis()
     window.message:setText('')
     if owned then
-        -- `safe`: the page said here is safe; the server refuses if it is not
-        -- any more (the player walked out of the protection zone since)
-        send({ action = 'chest_open', tier = chest.key, safe = state.chests.shelter and 1 or nil })
+        send({ action = 'chest_open', tier = chest.key })
     end
     chestView = 'stage'
     openLid(chest.key, runReel)
@@ -1804,9 +1802,6 @@ end
 
 -- the button that opens `chest`: { text, enabled }
 local function chestButton(chest)
-    if state.chests.fight then
-        return say('Vença o Mímico', 'Beat the Mimic'), false
-    end
     if chest.have > 0 then
         return say('Abrir', 'Open'), true
     end
@@ -1864,10 +1859,6 @@ local function renderChestCards(p)
     local pending = shopState().chestPending
     local simple = chestOf('simple')
     local foot = p.foot
-    local held = simple.have
-    for _, entry in ipairs(CHESTS) do
-        held = held + chestOf(entry[1]).have
-    end
     foot.icon:setVisible(false)
     foot.go:setVisible(false)
     foot.text:setText('')
@@ -1878,9 +1869,6 @@ local function renderChestCards(p)
         foot.go:setText(say('Receber', 'Collect'))
         foot.go:setVisible(true)
         foot.go.onClick = function() modules.game_hunttasks.takeChestPrize() end
-    elseif c.fight then
-        foot.text:setText(say('O baú era um Mímico! Vença em %s.', 'The chest was a Mimic! Beat it in %s.'):format(clock(left(c.fight.left))))
-        foot.text:setColor(LOCKED)
     elseif simple.have > 0 then
         foot.icon:setVisible(true)
         foot.text:setText(simple.name .. (simple.have > 1 and ' x' .. simple.have or ''))
@@ -1888,9 +1876,6 @@ local function renderChestCards(p)
         foot.go:setText(say('Abrir', 'Open'))
         foot.go:setVisible(true)
         foot.go.onClick = function() openChest(chestOf('simple')) end
-    elseif held > 0 and not c.shelter then
-        foot.text:setText(say('Fora da PZ, %d%% dos baús viram monstro.', 'Outside a PZ, %d%% of chests turn into a monster.'):format(c.mimic or 0))
-        foot.text:setColor(RISKY)
     end
     foot.text:setMarginLeft(foot.icon:isVisible() and 44 or 4)
     foot.free:setText(say('Baús grátis', 'Free chests'))
@@ -1904,8 +1889,8 @@ local function renderChestOdds(p)
     box.name:setText(chest.name)
     -- (only the earned ones have it; the shop's never do)
     local c = state.chests
-    box.luck:setText(chest.have > 0 and say('Dos que você ganhou, %d%% só têm gold. Fora da PZ, %d%% viram monstro.',
-        'Of the ones you earned, %d%% only hold gold. Outside a PZ, %d%% turn into a monster.'):format(c.dud or 0, c.mimic or 0) or '')
+    box.luck:setText(chest.have > 0 and say('Dos que você ganhou, %d%% só têm gold.',
+        'Of the ones you earned, %d%% only hold gold.'):format(c.dud or 0) or '')
     box.list:destroyChildren()
     for _, prize in ipairs(chest.prizes) do
         local row = g_ui.createWidget('MythosOddsRow', box.list)
@@ -2400,7 +2385,7 @@ end
 function handlers.message(data)
     showMessage(data.text, data.ok)
     if reel.asking and not data.ok then
-        -- the chest did not open (a Mímico, a refusal)
+        -- the chest did not open (a refusal)
         chestRefused()
     end
     if data.ok and MythosSound and MythosSound.play then
@@ -2426,7 +2411,7 @@ function handlers.toast(data)
     if panel and panel.notify then
         panel.notify('mythos', tr(text), tr('Abrir'), function()
             show()
-            if data.kind == 'chest' or data.kind == 'mimic' or data.kind == 'level' or data.kind == 'presence' or data.kind == 'welcome' then
+            if data.kind == 'chest' or data.kind == 'level' or data.kind == 'presence' or data.kind == 'welcome' then
                 openPage('chests')
             elseif data.kind == 'seal' or data.kind == 'trophy' then
                 openPage('feats')
@@ -2438,7 +2423,7 @@ function handlers.toast(data)
         end)
     end
     if MythosSound and MythosSound.event then
-        MythosSound.event((data.kind == 'trophy' or data.kind == 'vault' or data.kind == 'welcome' or data.kind == 'mimic') and 'win' or 'plain')
+        MythosSound.event((data.kind == 'trophy' or data.kind == 'vault' or data.kind == 'welcome') and 'win' or 'plain')
     end
     -- what was earned changed what the window shows
     if window and window:isVisible() then

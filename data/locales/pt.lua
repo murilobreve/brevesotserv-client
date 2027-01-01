@@ -3048,7 +3048,6 @@ locale = {
     ["1 in %s"] = "1 em %s",
     ["Click: send gz"] = "Clique: mandar gz",
     ["Broke!"] = "Quebrou!",
-    ["Mimic!"] = "Mímico!",
     ["Dust"] = "Poeira",
     -- Phase 1 (2026-12-06, "silenciar e limpar"): one name per thing
     ["Linked Tasks: the hunt monsters in order, from the weakest to the strongest, with a bonus every 5 steps."] = "Linked Tasks: os monstros das hunts em ordem, do mais fraco ao mais forte, com bônus a cada 5 etapas.",
