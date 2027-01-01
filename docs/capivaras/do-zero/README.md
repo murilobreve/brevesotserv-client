@@ -1,14 +1,34 @@
-# Capivara 2903 · pose parada
+# Capivara 2903 · pose revisada e andar leste/sul
 
-Abra Comparacao-5x.png no tamanho real. Cada pixel ocupa 5 × 5. As colunas da direita usam ride() e o outfit 128 montado, sem deslocamento adicional. O quadril cobre o centro da sela e deixa visível parte do arremate. Usei o mesmo deslocamento (0, 0) das seis referências.
+[Pose nas quatro vistas, 5×](Comparacao-5x.png) · [Oito fases do leste, 5×](Andar-5x.png)
 
-## Construção
+Os GIFs comparam a Capivara e o War Bear com o outfit 128 em movimento. A primeira linha mostra o leste e a segunda o sul.
 
-A primeira proposta do gerador veio em 1659 × 948, com patas verticais no oeste. Usei a proposta como estudo e redesenhei na grade exata, sem reduzir a imagem gerada. Em Folha.png (1344 × 768), o War Bear fica acima e os dois desenhos novos ficam abaixo. A altura desloca tudo para cima e para a esquerda em igual medida. O observador vê o topo e as faces sul e leste. Assim, o focinho mostra a ponta a leste e a esconde a oeste.
+| 80 ms | 50 ms | 30 ms |
+|---|---|---|
+| [Ver ciclo](Andar-80ms.gif) | [Ver ciclo](Andar-50ms.gif) | [Ver ciclo](Andar-30ms.gif) |
 
-Execute `python verificar.py` com Pillow. O script confere a grade, o alfa, a posição do metal na borda traseira e cada pixel RGBA das duas transposições. A mesma relação foi conferida com tibia_sprites.py nas oito fases de 370, 526, 377, 571, 387 e 937 em data/things/1525.
+## Ajustes da pose
 
-## Avaliação cega
+Mantive a posição, a câmera e o corpo de 53e7dd4. A máscara alfa do oeste permaneceu idêntica e a do leste mudou em sete pixels na ponta do focinho. A borda traseira continua em x=20 e x=50. Encurtei a frente da sela para separar as orelhas do couro. A folha de pintura usa células de 7 × 7.
+
+A métrica usa pares horizontais e verticais de pixels opacos, sem preto puro e com a sela e a tira excluídas por máscaras retangulares. A luminância é 0,2126 R + 0,7152 G + 0,0722 B em escala de 0 a 255. Com esse recorte, a proporção com diferença absoluta menor que 4 passou de 52,2% para 21,0% no leste e de 54,1% para 24,0% no oeste. O recorte pode diferir da medição inicial de 57%.
+
+## Andar
+
+Os arquivos em andar/ são RGBA 64 × 64. Cada sul vem da troca de x e y do leste correspondente. O chão avança dois pixels por quadro no sentido contrário ao deslocamento. As patas distantes são mais escuras e passam atrás das próximas, ficando parcialmente ou totalmente ocultas conforme a fase.
+
+| Quadro | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Balanço vertical | 0 | 1 | 2 | 1 | 0 | 1 | 2 | 1 |
+| Pé dianteiro próximo, x | 45 | 47 | 49 | 51 | 53 | 51 | 49 | 47 |
+| Pé dianteiro próximo, y | 62 | 61 | 60 | 61 | 62 | 62 | 62 | 62 |
+| Pé traseiro próximo, x | 35 | 33 | 31 | 29 | 27 | 29 | 31 | 33 |
+| Pé traseiro próximo, y | 62 | 62 | 62 | 62 | 62 | 61 | 60 | 61 |
+
+Execute `python verificar.py` com Pillow para validar os PNGs, a grade, o contorno, a textura das poses, a sela, a transposição, o balanço, os apoios próximos e a duração dos GIFs.
+
+## Avaliação cega da pose anterior (53e7dd4)
 
 Na primeira rodada os três reconheceram a câmera, mas o focinho oeste parecia afilado. Dois citaram tamanduá. Encurtei e alarguei o focinho oeste e regenerei o norte. Três novos agentes sem histórico avaliaram a versão final. Primeiro viram as quatro vistas sem rótulos, depois a comparação com linhas A a D.
 
