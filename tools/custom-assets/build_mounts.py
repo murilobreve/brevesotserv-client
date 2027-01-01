@@ -73,11 +73,11 @@ MOUNTS = [
      'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}},
 ]
 # the standing animation of a mount with 'idle': how long each <direction>_parado_<n>.png
-# stays, least and most in ms. Four breaths of some 1.7 s, never quite the same (stand_capybara.py)
+# stays, least and most in ms. Four breaths of some 1.7 s, never quite the same (nod_head.py, IDLE)
 HEAD_IDLE = [(600, 800), (170, 170), (550, 750), (170, 170)] * 4
 # made after the pack's items: their sprites come after all others (--late-mounts)
 LATE_MOUNTS = [
-    # (stand_capybara.py makes both capybaras' folders from the painted frames in art/capivara and art/capivara_fundador)
+    # (nod_head.py draws both capybaras' folders from art/capivara and art/capivara_fundador)
     {'id': 2903, 'name': 'Capybara', 'folder': 'capivara_viva', 'idle': HEAD_IDLE,
      'offset': {'N': (0, 0), 'E': (0, 0), 'S': (0, 0), 'W': (0, 0)},
      'cut': {'N': 64, 'E': 64, 'S': 64, 'W': 64}},
