@@ -110,29 +110,6 @@ AlvoraGoal < UIWidget
     anchors.top: jewel.bottom
     margin-top: 6
 
-// the second and the third of the highest levels
-AlvoraRow < UIWidget
-  height: 18
-  anchors.left: parent.left
-  anchors.right: parent.right
-  phantom: true
-
-  Label
-    id: name
-    font: verdana-11px-antialised
-    color: #ab9fc6
-    text-auto-resize: true
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-
-  Label
-    id: level
-    font: verdana-11px-antialised
-    color: #ab9fc6
-    text-auto-resize: true
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-
 EnterGameWindow < UIWindow
   size: 660 624
   anchors.centerIn: parent
@@ -162,46 +139,6 @@ EnterGameWindow
     phantom: true
     focusable: false
 
-  UIWidget
-    id: worldTitle
-    size: 430 54
-    anchors.bottom: loginCard.top
-    margin-bottom: 8
-    anchors.horizontalCenter: parent.horizontalCenter
-    phantom: true
-    focusable: false
-
-    AlvoraShadow
-      text: A L V O R A
-      color: #0c0a18
-      ttf-font: cinzel-bold
-      ttf-font-size: 40
-      anchors.centerIn: parent
-      margin-top: 2
-      margin-left: 2
-
-    UILabel
-      text: A L V O R A
-      color: #fff3dc
-      ttf-font: cinzel-bold
-      ttf-font-size: 40
-      text-auto-resize: true
-      phantom: true
-      anchors.centerIn: parent
-
-  UILabel
-    id: smallTitle
-    text: A L V O R A
-    color: #fff3dc
-    ttf-font: cinzel-bold
-    ttf-font-size: 16
-    text-auto-resize: true
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.bottom: loginCard.top
-    margin-bottom: 4
-    phantom: true
-    visible: false
-
   // ---------------------------------------------------------------- brand
   Panel
     id: brandPanel
@@ -212,80 +149,27 @@ EnterGameWindow
     padding: 26 24 22 26
     phantom: true
 
+    // the crest, the name of the game and, under it, the world's
     UIWidget
       id: logo
-      size: 271 64
-      image-source: /images/brevesui/logo
+      size: 196 166
+      image-source: /images/brevesui/logo_tall
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-left: -8
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 30
       phantom: true
 
-    // the highest levels of the server (alvora.lua)
-    UIWidget
-      id: board
-      height: 142
+    UILabel
+      id: worldName
+      text: A L V O R A
+      color: #f2d29b
+      ttf-font: cinzel-bold
+      ttf-font-size: 19
+      text-auto-resize: true
+      phantom: true
       anchors.top: logo.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 22
-
-      Label
-        id: caption
-        font: verdana-11px-antialised
-        color: #ab9fc6
-        text-auto-resize: true
-        anchors.top: parent.top
-        anchors.left: parent.left
-
-      BrevesLink
-        id: ranking
-        color: #ab9fc6
-        anchors.right: parent.right
-        anchors.verticalCenter: caption.verticalCenter
-        $hover:
-          color: #ffffff
-
-      UILabel
-        id: leader
-        ttf-font: cinzel-bold
-        ttf-font-size: 19
-        color: #ffffff
-        text-auto-resize: true
-        phantom: true
-        anchors.left: parent.left
-        anchors.top: caption.bottom
-        margin-top: 12
-
-      Label
-        id: level
-        font: Verdana Bold-11px
-        color: #ffde98
-        text-auto-resize: true
-        anchors.left: parent.left
-        anchors.top: leader.bottom
-        margin-top: 2
-
-      Label
-        id: nobody
-        font: verdana-11px-antialised
-        color: #f2f2f2
-        text-auto-resize: true
-        anchors.left: parent.left
-        anchors.top: caption.bottom
-        margin-top: 12
-        visible: false
-
-      AlvoraRow
-        id: second
-        anchors.top: level.bottom
-        margin-top: 18
-        visible: false
-
-      AlvoraRow
-        id: third
-        anchors.top: second.bottom
-        visible: false
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 8
 
     // client version and update state, filled by client_updater
     Panel
@@ -448,7 +332,7 @@ EnterGameWindow
     id: race
     anchors.horizontalCenter: loginCard.horizontalCenter
     anchors.top: loginCard.bottom
-    size: 660 104
+    size: 660 122
     phantom: true
     focusable: false
 
@@ -493,7 +377,7 @@ EnterGameWindow
       anchors.left: parent.left
       anchors.top: parent.top
       margin-left: 45
-      margin-top: 74
+      margin-top: 92
       phantom: true
 
     UIWidget
@@ -503,6 +387,36 @@ EnterGameWindow
       anchors.left: track.left
       anchors.top: track.top
       phantom: true
+
+    UIWidget
+      id: pointer
+      size: 2 8
+      background-color: #ffde98
+      anchors.left: track.left
+      anchors.verticalCenter: track.verticalCenter
+      phantom: true
+      visible: false
+
+    // who leads, over the end of the golden line; opens the rankings
+    AlvoraShadow
+      id: leaderShadow
+      font: Verdana Bold-11px
+      anchors.left: leader.left
+      anchors.top: leader.top
+
+    UIButton
+      id: leader
+      font: Verdana Bold-11px
+      color: #ffde98
+      text-auto-resize: true
+      focusable: false
+      anchors.left: track.left
+      anchors.bottom: track.top
+      margin-bottom: 11
+      visible: false
+
+      $hover:
+        color: #ffffff
 
   // ------------------------------------------ hidden (single-server client)
   UIWidget

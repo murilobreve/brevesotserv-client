@@ -64,7 +64,7 @@ data/images/brevesui/alvora.png
 data/images/brevesui/separator.png
 data/images/background_fill.png
 data/images/brevesui/input.png
-data/images/brevesui/logo.png
+data/images/brevesui/logo_tall.png
 data/images/brevesui/panel.png
 data/images/brevesui/separator_v.png
 data/images/brevesui/top_bar.png

@@ -1,23 +1,21 @@
--- The login screen of Alvora: the name of the world above the login card, the
--- highest levels inside it and the level race below. Display only: the site
+-- The login screen of Alvora: the level race below the login card, with the
+-- highest level of the server at the end of its line. Display only: the site
 -- tells who leads now (plugins/brevesot/top-level.php), never who crossed a
 -- milestone first. No winner, claim or account state is kept here.
 AlvoraLogin = {}
 
 local MILESTONES = { 250, 500, 750, 1000, 1500 }
 local CARD = 324           -- the height of the login card, always in the middle
-local TOP_BAR = 32         -- the client's own bar over the top of the screen
-local RACE = 108           -- what the race takes below the card
+local RACE = 126           -- what the race takes below the card
 local KEEP = 60000         -- a fresh answer is not asked for again
 local ASK_EVERY = 65000
 local GIVE_UP = 5500
 
-local window, root, race, board
+local window, root, race
 local goals = {}
 local refresh, timeout, request
 local generation = 0
 local top, fetched         -- the last good answer, and when it came
-local silent = false       -- the site gave no good answer yet: the logo alone
 local running = false
 
 local function localized(pt, en)
@@ -61,38 +59,13 @@ local function raceText(id, text)
     race:getChildById(id):setText(text)
 end
 
-local function drawBoard()
-    local first = top and top[1]
-    board:setVisible(top ~= nil)
-    window.brandPanel.logo:setMarginTop(silent and not top and 98 or 0)
-    board.caption:setText(localized('Maior level', 'Highest level'))
-    board.ranking:setText(localized('Ver ranking', 'View rankings'))
-    board.leader:setVisible(first ~= nil)
-    board.level:setVisible(first ~= nil)
-    board.nobody:setVisible(not first)
-    board.nobody:setText(localized('Ningu\233m passou do level 8 ainda.', 'Nobody is past level 8 yet.'))
-    if first then
-        -- a long name takes smaller letters to stay in the card
-        board.leader:setTTFFont('cinzel-bold', #first.name > 24 and 11 or #first.name > 16 and 14 or 19)
-        board.leader:setText(first.name)
-        board.level:setText('Level ' .. first.level)
-    end
-    for i, id in ipairs({ 'second', 'third' }) do
-        local one = top and top[i + 1]
-        local row = board:getChildById(id)
-        row:setVisible(one ~= nil)
-        if one then
-            row.name:setText(one.name)
-            row.level:setText(one.level)
-        end
-    end
-end
-
-local function drawRace()
+local function draw()
+    if not window then return end
     raceText('title', localized('Corrida de n\237veis', 'Level race'))
     raceText('prize', localized('O primeiro a chegar em cada level ganha o mesmo n\250mero em Mythos Coins',
                                 'The first to reach each level wins that many Mythos Coins'))
-    local level = top and top[1] and top[1].level or 0
+    local first = top and top[1]
+    local level = first and first.level or 0
     local width, last = race.track:getWidth(), MILESTONES[#MILESTONES]
     for i, n in ipairs(MILESTONES) do
         local goal = goals[i]
@@ -104,23 +77,26 @@ local function drawRace()
     local done = math.floor(width * math.min(level, last) / last)
     race.progress:setVisible(done >= 1)
     race.progress:setWidth(math.max(1, done))
+    race.leader:setVisible(first ~= nil)
+    race.leaderShadow:setVisible(first ~= nil)
+    race.pointer:setVisible(first ~= nil and level < last)
+    race.pointer:setMarginLeft(math.max(0, done - 1))
+    if first then
+        raceText('leader', 'Top level: ' .. first.name .. ', ' .. first.level)
+        race.leader:setTooltip(localized('Maior level do servidor. Clique para ver o ranking.',
+                                         'Highest level of the server. Click to see the rankings.'))
+        -- in the middle over the end of the line, never past its two ends
+        local own = race.leader:getWidth()
+        race.leader:setMarginLeft(math.max(0, math.min(width - own, done - math.floor(own / 2))))
+    end
 end
 
-local function draw()
-    if not window then return end
-    drawBoard()
-    drawRace()
-end
-
--- The card stays in the middle of the screen; the title and the race take the
--- room that is left above and below, or leave when there is none.
+-- The card stays in the middle of the screen; the race shows where there is
+-- room for it below.
 local function layout()
     if not window then return end
     local room = math.max(0, math.floor((root:getHeight() - CARD) / 2))
     window:setHeight(CARD + 2 * math.min(room, 150))
-    local above = room - TOP_BAR
-    window.worldTitle:setVisible(above >= 64)
-    window.smallTitle:setVisible(above >= 26 and above < 64)
     race:setVisible(room >= RACE)
 end
 
@@ -142,25 +118,22 @@ local function update()
         -- (a site that does not answer leaves the last answer on the screen)
         if list then
             top, fetched = list, g_clock.millis()
+            draw()
         end
-        silent = not list
-        draw()
     end)
     if not ok or not id then return end
     request = id
     timeout = scheduleEvent(function()
         timeout = nil
         cancelPending()
-        silent = true
-        draw()
     end, GIVE_UP)
 end
 
 function AlvoraLogin.attach(w)
     window, root, goals = w, w:getParent(), {}
-    race, board = w.race, w.brandPanel.board
+    race = w.race
     for i in ipairs(MILESTONES) do goals[i] = g_ui.createWidget('AlvoraGoal', race) end
-    board.ranking.onClick = function()
+    race.leader.onClick = function()
         if site() then g_platform.openUrl(site() .. '/index.php/highscores') end
     end
     connect(root, { onGeometryChange = layout })
@@ -186,5 +159,5 @@ end
 function AlvoraLogin.stop()
     AlvoraLogin.hide()
     if root then disconnect(root, { onGeometryChange = layout }) end
-    window, root, race, board, goals = nil, nil, nil, nil, {}
+    window, root, race, goals = nil, nil, nil, {}
 end
