@@ -18,8 +18,8 @@ import numpy as np
 from PIL import Image
 
 OTHER = {'leste': 'sul', 'oeste': 'norte'}
-# the eye: its rows (the last one stays as the closed lid) and its columns
-EYE = {'leste': (40, 41, 47, 50), 'oeste': (40, 41, 25, 27)}
+# the eye: the rows that fill with fur when it closes, their columns, the column that fur comes from, and the lid
+EYE = {'leste': ((44, 45), (45, 48), 49, (46, 45, 48)), 'oeste': ((46,), (21, 24), 24, (47, 21, 24))}
 LID = (52, 26, 22, 255)
 BLINK = (5, 13)
 CROWN = 39  # above this row the outline is added around, not taken from the crown
@@ -27,7 +27,8 @@ CROWN = 39  # above this row the outline is added around, not taken from the cro
 
 def head(way):
     y, x = np.mgrid[:64, :64]
-    return (x >= 38) & (y < 38 + (x - 37) * 1.15) if way == 'leste' else (x <= 33) & (y < 38 + (33 - x) * 1.2)
+    x = x if way == 'leste' else 70 - x  # 37 and 33 are the last columns of the saddle
+    return (x >= 38) & (y <= np.where(x >= 52, 53, 49))
 
 
 def lowered(a, way):
@@ -41,10 +42,11 @@ def lowered(a, way):
 
 
 def blink(a, way):
-    top, last, x0, x1 = EYE[way]
+    rows, (x0, x1), fur, (last, l0, l1) = EYE[way]
     out = a.copy()
-    out[top:last, x0:x1 + 1] = a[top - 2, x0:x1 + 1]
-    out[last, x0:x1 + 1] = LID
+    for y in rows:
+        out[y, x0:x1] = a[y, fur]
+    out[last, l0:l1] = LID
     return out
 
 

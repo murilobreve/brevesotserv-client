@@ -53,4 +53,10 @@ the official mounts keep to it pixel by pixel in every phase, so do not paint th
    2 1 0 1 2 1 down, west 0 1 0 -1 0 1 0 -1). Only what is below a seam under the saddle comes from the paintings. So the
    fur does not flicker.
 7. Another colour (`mount_golden.txt`) is painted on the standing picture only; the steps take its colours from there.
-8. `tools/custom-assets/stand_capybara.py` turns the east and west into the four ways and makes the standing animation.
+8. The head is the part that gives the camera away. It must show its TOP with BOTH ears in all four ways, and its front
+   with the nose only going east and south. A head painted from the side looks fine going east and is plainly wrong going
+   south, where it lies there in profile with one ear. Every official mount was checked for this. Text alone did not get
+   it: put a plain solid model of the head (skull, box muzzle, two ears), drawn in the game's projection (one pixel of
+   height moves a point 0.62 up and 0.62 left), on the finished body and have it painted over (`mount_head.txt`).
+   Judge the south and the north, not the east and the west.
+9. `tools/custom-assets/stand_capybara.py` turns the east and west into the four ways and makes the standing animation.
