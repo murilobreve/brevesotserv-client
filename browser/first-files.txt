@@ -60,7 +60,9 @@ data/fonts/otfont/verdana-9px-italic.png
 data/fonts/otfont/verdana-9px-rounded.png
 data/fonts/otfont/verdana-9px.png
 data/fonts/otfont/verdana-cap-bold.png
-data/images/background.png
+data/images/brevesui/alvora.png
+data/images/brevesui/traveller.png
+data/images/brevesui/separator.png
 data/images/background_fill.png
 data/images/brevesui/input.png
 data/images/brevesui/logo.png
