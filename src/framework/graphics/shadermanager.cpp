@@ -48,11 +48,21 @@ namespace
 // copy of the name and code (a view into a Lua string can be gone by then,
 // which gave shaders garbage names in the browser build).
 void ShaderManager::init() { PainterShaderProgram::release(); }
-void ShaderManager::terminate() { clear(); }
+void ShaderManager::terminate()
+{
+    clear();
+    m_retired.clear();
+}
 
+// Called when the modules load again (another language chosen: the first thing a
+// new player does). What was queued to be drawn names its shader by a bare pointer
+// (DrawPool), and a part of the screen that nothing repaints stays queued for long:
+// a shader freed here was still used seconds later (crash of 2027-01-01, in
+// bindMultiTextures). So they are only put away, and freed when the game closes.
 void ShaderManager::clear() {
     std::unique_lock lock(m_mutex);
     m_making.clear();
+    m_retired.insert(m_retired.end(), m_shadersVector.begin(), m_shadersVector.end());
     m_shaders.clear();
     m_shadersVector.clear();
 }

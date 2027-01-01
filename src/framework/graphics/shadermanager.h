@@ -92,6 +92,7 @@ private:
     mutable std::shared_mutex m_mutex;
     stdext::map<std::string, PainterShaderProgramPtr> m_shaders;
     std::vector<PainterShaderProgramPtr> m_shadersVector;
+    std::vector<PainterShaderProgramPtr> m_retired; // no longer found, still pointed at by what is queued to be drawn
 };
 
 extern ShaderManager g_shaders;
