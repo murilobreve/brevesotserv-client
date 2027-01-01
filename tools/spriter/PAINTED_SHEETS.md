@@ -65,3 +65,6 @@ the official mounts keep to it pixel by pixel in every phase, so do not paint th
    The far eye is only a dark spot with a brow on the upper outline. The model got this wrong every time; it was set by
    hand, square by square, in `leste.png`, and the eight steps took the same squares.
 10. `tools/custom-assets/stand_capybara.py` turns the east and west into the four ways and makes the standing animation.
+11. The heads in the game are small ones, painted in `leste.png` and `oeste.png` over the bodies above. The golden one's
+   crown is not in them: `stand_capybara.py --crown` puts it upright in each of the four ways, with a dark rim, because
+   turned with the rest of the picture it would lie on its side.
