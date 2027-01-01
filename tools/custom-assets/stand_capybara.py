@@ -27,8 +27,9 @@ CROWN = 39  # above this row the outline is added around, not taken from the cro
 
 def head(way):
     y, x = np.mgrid[:64, :64]
+    chin = 53 if way == 'leste' else 52  # where it begins: going east the throat under it stands still
     x = x if way == 'leste' else 70 - x  # 37 and 33 are the last columns of the saddle
-    return (x >= 38) & (y <= np.where(x >= 52, 53, 49))
+    return (x >= 38) & (y <= np.where(x >= chin, 53, 49))
 
 
 def lowered(a, way):
