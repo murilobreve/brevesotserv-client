@@ -49,17 +49,15 @@ TRIM = {'capivara': ramp((0, '6b3f0e'), (.45, 'c27f20'), (.85, 'fbbb4c')),
         'capivara_fundador': ramp((0, '5f4310'), (.45, 'b98a2c'), (.85, 'f2d27a'))}
 CLOTH = {'capivara': ('15301d', '23492b', '336238', '447a46'), 'capivara_fundador': ('3a0f2c', '641a44', '8d2458', 'b53a70')}
 
-# the head from behind: its corner is at (37, 12)
-NORTH = (".....kkkkkkk......", "....kmmmmmnnk.....", "...kmkmmmnnkjk....", "...kmnnnnnnnjk....",
-         "..k21222223344k...", "..k21122223334k...", ".k2211222233345k..", ".k32112212333kw5k.",
-         ".k32122212333kk5k.", ".k22122212233455k.", "kkk222122223345kkk", "kppk2212222334kqpk",
-         "kpqqk222223334kqqk", "kkqqk221223334kq5k", ".kkk2221223334kkk.", "..k22222223334455k",
-         "..k222222333344555")
+# the head from behind, short and with the ears out as in the official ones: its corner is at (37, 14)
+NORTH = ("....kkkkkkkk......", "...kmmmmnnnjk.....", "...kmkmmnnkjk.....", "..k1122222334k....", "..k1112222334k....",
+         ".k211122222334k...", ".k211122222334wk..", ".k221122222334kk..", "kkk2211222233kkkk.", "kppk221222233kppkk",
+         "kpqpk22222233kpqpk", "kkqqk22222334kqqkk", ".kkk222222334kkkk.", "..k2222223334455k.", "..k222223333444555")
 HEAD_INK = {'w': 'ffecc8', '1': 'd98a4a', '2': 'c4733a', '3': 'a3592f', '4': '7c4129', '5': '562c1e', 'k': '000000',
             'm': '7b6462', 'n': '5d4a4c', 'j': '3c2d30', 'p': 'b5604e', 'q': '7c4129'}
 CROWN = (".k..k..k.", "kYkkYkkYk", "kOkrOrkOk", "kOrrOrrOk", "koOOROOok", ".kbobobk.", "..kkkkk..")
 CROWN_INK = {'k': '1a0c02', 'b': '9a5f12', 'o': 'dba236', 'O': 'ffe583', 'Y': 'fff6cf', 'R': 'ff6f86', 'r': 'b3122f'}
-CROWN_AT = {'leste': (47, 33), 'oeste': (16, 33), 'sul': (36, 40), 'norte': (40, 9)}
+CROWN_AT = {'leste': (47, 33), 'oeste': (16, 33), 'sul': (36, 40), 'norte': (40, 11)}
 
 
 def stamp(o, rows, ink, x0, y0):
@@ -95,7 +93,7 @@ def golden(a):
 def head(kind, d):
     if d == 'norte':
         a = np.zeros((64, 64, 4), np.uint8)
-        stamp(a, NORTH, HEAD_INK, 37, 12)
+        stamp(a, NORTH, HEAD_INK, 37, 14)
     else:
         a = np.array(Image.open(os.path.join(HERE, 'art', 'capivara', f'cabeca_{d}.png')).convert('RGBA'))
     return a if kind == 'capivara' else golden(a)
@@ -269,6 +267,12 @@ def frame(frames, kind, d, phase=None, look=(0, 0)):
     if kind != 'capivara':
         rows = [row.replace('R', 'O') for row in CROWN] if d == 'norte' else CROWN  # the ruby is in front
         stamp(o, rows, CROWN_INK, CROWN_AT[d][0] + dx, CROWN_AT[d][1] + dy)
+    if d == 'sul':  # the saddle's shadow beside the neck, down to an outline
+        for _ in range(3):
+            empty = np.pad(o[..., 3] == 0, 1, constant_values=True)
+            dark = (o[..., 3] > 0) & (o[..., :3].max(2) < 20)
+            behind = np.pad(dark, 1)[1:-1, 2:]
+            o[dark & behind & empty[1:-1, :-2] & (C < 40) & (R > 35) & (R < 52)] = 0
     # black inside the body is fur in the shade
     solid = o[..., 3] > 0
     black = solid & (o[..., :3].max(2) < 20)
