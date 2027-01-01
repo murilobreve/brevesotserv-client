@@ -1,10 +1,23 @@
--- Display only. The public experience table tells us who leads now, never
--- who crossed a milestone first. No winner, claim or account state is saved.
+-- The login screen of Alvora: the name of the world above the login card, the
+-- highest levels inside it and the level race below. Display only: the site
+-- tells who leads now (plugins/brevesot/top-level.php), never who crossed a
+-- milestone first. No winner, claim or account state is kept here.
 AlvoraLogin = {}
-local levels = { 250, 500, 750, 1000, 1500 }
-local window, root, panel, goals
-local refresh, timeout, request, generation = nil, nil, nil, 0
-local name, level, fetched, compact, band
+
+local MILESTONES = { 250, 500, 750, 1000, 1500 }
+local CARD = 324           -- the height of the login card, always in the middle
+local TOP_BAR = 32         -- the client's own bar over the top of the screen
+local RACE = 108           -- what the race takes below the card
+local KEEP = 60000         -- a fresh answer is not asked for again
+local ASK_EVERY = 65000
+local GIVE_UP = 5500
+
+local window, root, race, board
+local goals = {}
+local refresh, timeout, request
+local generation = 0
+local top, fetched         -- the last good answer, and when it came
+local silent = false       -- the site gave no good answer yet: the logo alone
 local running = false
 
 local function localized(pt, en)
@@ -13,99 +26,102 @@ local function localized(pt, en)
     return locale and locale.name and locale.name:sub(1, 2) == 'en' and en or pt
 end
 
-local function endpoint()
-    local site = Services and Services.website or ''
-    if site ~= '' then return site:gsub('/+$', '') .. '/index.php/highscores' end
+local function site()
+    local address = Services and Services.website or ''
+    return address ~= '' and address:gsub('/+$', '') or nil
 end
 
--- Read only the first experience row of the site's highscores.html.twig.
--- Reject skill tables, redirects to other pages and unexpected markup.
-function AlvoraLogin.readLeader(html)
-    if type(html) ~= 'string' or #html > 2000000 then return end
-    local start = html:find('bk-table sw-rank', 1, true)
-    if not start then return end
-    local first = html:sub(start, start + 8191)
-    local head, row = first:match('^(.-)<tbody[^>]*>%s*<tr[^>]*>(.-)</tr>')
-    if not head or not head:find('sw-wide', 1, true) or not row:match('bk%-place[^>]*>%s*1%s*<') then return end
-    local who = row:match('<th[^>]*>%s*<b>%s*<a[^>]*>([^<]+)</a>')
-    local digits = row:match('</th>%s*<td class="r">%s*<b>([^<]+)</b>')
-    if not who or not digits then return end
-    local value = tonumber((digits:gsub('[%s%.,\194\160]', '')))
-    if not value or value < 1 or value > 1000000 or value ~= math.floor(value) then return end
-    who = who:gsub('&#0*39;', "'"):gsub('&apos;', "'"):gsub('&amp;', '&')
-    who = who:gsub('[\194\195][\128-\191]', function(pair)
+-- the fonts draw one glyph per byte (Latin-1); the site's JSON is UTF-8
+local function latin1(text)
+    return (text:gsub('[\194\195][\128-\191]', function(pair)
         local a, b = pair:byte(1, 2)
         return string.char((a - 194) * 64 + b)
-    end)
-    if #who > 32 or not who:match("^[%a%d .'%-\192-\255]+$") then return end
-    return who, value
+    end))
 end
 
-local function raceText(parent, id, text)
-    parent:getChildById(id .. 'Shadow'):setText(text)
-    parent:getChildById(id):setText(text)
+-- The site's answer as a list of { name, level }, nil when it is anything
+-- else (an error page, a site still without this address).
+function AlvoraLogin.read(text)
+    if type(text) ~= 'string' or #text > 4096 then return end
+    local ok, answer = pcall(json.decode, text)
+    if not ok or type(answer) ~= 'table' or type(answer.top) ~= 'table' then return end
+    local list = {}
+    for i = 1, math.min(3, #answer.top) do
+        local one = answer.top[i]
+        local name = type(one) == 'table' and type(one.name) == 'string' and latin1(one.name) or ''
+        local level = type(one) == 'table' and tonumber(one.level)
+        if name == '' or #name > 32 or name:find('%c') or not level or level < 1 or level > 1000000 then return end
+        list[i] = { name = name, level = math.floor(level) }
+    end
+    return list
+end
+
+local function raceText(id, text)
+    race:getChildById(id .. 'Shadow'):setText(text)
+    race:getChildById(id):setText(text)
+end
+
+local function drawBoard()
+    local first = top and top[1]
+    board:setVisible(top ~= nil)
+    window.brandPanel.logo:setMarginTop(silent and not top and 98 or 0)
+    board.caption:setText(localized('Maior level', 'Highest level'))
+    board.ranking:setText(localized('Ver ranking', 'View rankings'))
+    board.leader:setVisible(first ~= nil)
+    board.level:setVisible(first ~= nil)
+    board.nobody:setVisible(not first)
+    board.nobody:setText(localized('Ningu\233m passou do level 8 ainda.', 'Nobody is past level 8 yet.'))
+    if first then
+        -- a long name takes smaller letters to stay in the card
+        board.leader:setTTFFont('cinzel-bold', #first.name > 24 and 11 or #first.name > 16 and 14 or 19)
+        board.leader:setText(first.name)
+        board.level:setText('Level ' .. first.level)
+    end
+    for i, id in ipairs({ 'second', 'third' }) do
+        local one = top and top[i + 1]
+        local row = board:getChildById(id)
+        row:setVisible(one ~= nil)
+        if one then
+            row.name:setText(one.name)
+            row.level:setText(one.level)
+        end
+    end
+end
+
+local function drawRace()
+    raceText('title', localized('Corrida de n\237veis', 'Level race'))
+    raceText('prize', localized('O primeiro a chegar em cada level ganha o mesmo n\250mero em Mythos Coins',
+                                'The first to reach each level wins that many Mythos Coins'))
+    local level = top and top[1] and top[1].level or 0
+    local width, last = race.track:getWidth(), MILESTONES[#MILESTONES]
+    for i, n in ipairs(MILESTONES) do
+        local goal = goals[i]
+        goal:setMarginLeft(race.track:getMarginLeft() + math.floor(width * n / last) - math.floor(goal:getWidth() / 2))
+        goal.jewel:setImageSource('/images/mythos/gem_' .. (level >= n and 'gold' or 'pearl'))
+        goal.tierShadow:setText('Level ' .. n)
+        goal.tier:setText('Level ' .. n)
+    end
+    local done = math.floor(width * math.min(level, last) / last)
+    race.progress:setVisible(done >= 1)
+    race.progress:setWidth(math.max(1, done))
 end
 
 local function draw()
-    local lead = panel.leader
-    local caption = localized('Ver ranking', 'View rankings')
-    if level then
-        local limit = compact and 11 or 28
-        local label = #name > limit and name:sub(1, limit - 2) .. '..' or name
-        caption = label .. '   Lv. ' .. level
-    end
-    raceText(panel, 'leader', localized('L\237der', 'Leader') .. '   ' .. caption)
-    lead:setTooltip(level and (name .. '   Lv. ' .. level) or localized('Ver ranking', 'View rankings'))
-    local start = compact and 240 or 0
-    local a, stride = compact and 40 or 60, compact and 72 or 122
-    local y = compact and math.max(0, math.floor((band - 56) / 2)) or band - 61
-    local tiny = band < 56
-    local distance, previous, last = 0, 0, 0
-    for i, n in ipairs(levels) do
-        local goal, center = goals[i], a + (i - 1) * stride
-        goal:setWidth(compact and 72 or 96)
-        goal:setMarginLeft(start + center - (compact and 36 or 48))
-        goal:setMarginTop(y)
-        goal.jewel:setVisible(not tiny)
-        goal.prize:setMarginTop(tiny and 16 or 41)
-        raceText(goal, 'tier', 'Lv. ' .. n)
-        raceText(goal, 'prize', n .. ' MC')
-        goal.jewel:setImageSource('/images/mythos/gem_' .. (level and level >= n and 'gold' or 'pearl'))
-        if level and level > previous then
-            distance = last + (center - last) * math.min(1, (level - previous) / (n - previous))
-        end
-        last, previous = center, n
-    end
-    panel.track:setMarginLeft(start)
-    panel.track:setVisible(not tiny)
-    panel.track:setWidth(last)
-    panel.track:setMarginTop(y + 27)
-    panel.progress:setWidth(math.floor(distance))
-    panel.progress:setVisible(not tiny and distance >= 1)
-    panel.pointer:setVisible(not tiny and level ~= nil and level < 1500)
-    panel.pointer:setMarginLeft(start + math.max(0, math.floor(distance) - 2))
+    if not window then return end
+    drawBoard()
+    drawRace()
 end
 
+-- The card stays in the middle of the screen; the title and the race take the
+-- room that is left above and below, or leave when there is none.
 local function layout()
     if not window then return end
-    -- The original form remains centered on the viewport. Allocate equal
-    -- space above and below so neither decoration changes its position.
-    band = math.max(0, math.min(120, math.floor((root:getHeight() - 324) / 2)))
-    window:setHeight(324 + 2 * band)
-    window.worldTitle:setVisible(band >= 70)
-    window.smallTitle:setVisible(band >= 26 and band < 70)
-    compact = band < 90
-    panel:setVisible(band >= 32)
-    panel:setHeight(math.max(1, band))
-    panel.title:setMarginTop(compact and math.max(0, math.floor((band - 42) / 2)) or math.max(6, band - 96))
-    panel.title:setVisible(band >= 48)
-    panel.titleShadow:setVisible(band >= 48)
-    panel.leader:setMarginRight(compact and 384 or 0)
-    panel.leader:setMarginTop(compact and math.floor(band / 2) + (band >= 48 and 3 or -7) or math.max(9, band - 93))
-    raceText(panel, 'title', localized('Corrida de n\237veis', 'Level race'))
-    panel:setTooltip(localized('O primeiro a atingir cada n\237vel ganha o valor indicado em Mythos Coins.',
-                               'The first to reach each level earns the amount shown in Mythos Coins.'))
-    draw()
+    local room = math.max(0, math.floor((root:getHeight() - CARD) / 2))
+    window:setHeight(CARD + 2 * math.min(room, 150))
+    local above = room - TOP_BAR
+    window.worldTitle:setVisible(above >= 64)
+    window.smallTitle:setVisible(above >= 26 and above < 64)
+    race:setVisible(room >= RACE)
 end
 
 local function cancelPending()
@@ -115,16 +131,19 @@ local function cancelPending()
 end
 
 local function update()
-    if not running or not window:isVisible() or g_game.isOnline() or not endpoint() or request then return end
-    if fetched and g_clock.millis() - fetched < 60000 then return end
-    local token = generation
-    local ok, id = pcall(HTTP.get, endpoint(), function(html, err)
-        if token ~= generation then return end
+    if not running or not window:isVisible() or g_game.isOnline() or not site() or request then return end
+    if fetched and g_clock.millis() - fetched < KEEP then return end
+    local mine = generation
+    local ok, id = pcall(HTTP.get, site() .. '/plugins/brevesot/top-level.php', function(text, err)
+        if mine ~= generation then return end
         request = nil
         if timeout then removeEvent(timeout); timeout = nil end
-        name, level = nil, nil
-        if not err then name, level = AlvoraLogin.readLeader(html) end
-        if level then fetched = g_clock.millis() end
+        local list = not err and AlvoraLogin.read(text) or nil
+        -- (a site that does not answer leaves the last answer on the screen)
+        if list then
+            top, fetched = list, g_clock.millis()
+        end
+        silent = not list
         draw()
     end)
     if not ok or not id then return end
@@ -132,26 +151,29 @@ local function update()
     timeout = scheduleEvent(function()
         timeout = nil
         cancelPending()
-        name, level = nil, nil
+        silent = true
         draw()
-    end, 5500)
+    end, GIVE_UP)
 end
 
 function AlvoraLogin.attach(w)
-    window, root, panel, goals = w, w:getParent(), w.race, {}
-    for i in ipairs(levels) do goals[i] = g_ui.createWidget('AlvoraGoal', panel) end
-    panel.leader.onClick = function()
-        if endpoint() then g_platform.openUrl(endpoint()) end
+    window, root, goals = w, w:getParent(), {}
+    race, board = w.race, w.brandPanel.board
+    for i in ipairs(MILESTONES) do goals[i] = g_ui.createWidget('AlvoraGoal', race) end
+    board.ranking.onClick = function()
+        if site() then g_platform.openUrl(site() .. '/index.php/highscores') end
     end
-    connect(root, {onGeometryChange = layout})
+    connect(root, { onGeometryChange = layout })
     layout()
+    draw()
 end
 
 function AlvoraLogin.show()
     if running or not window then return end
     running = true
     layout()
-    refresh = cycleEvent(update, 65000)
+    draw()
+    refresh = cycleEvent(update, ASK_EVERY)
     update()
 end
 
@@ -163,6 +185,6 @@ end
 
 function AlvoraLogin.stop()
     AlvoraLogin.hide()
-    if root then disconnect(root, {onGeometryChange = layout}) end
-    window, root, panel, goals = nil, nil, nil, nil
+    if root then disconnect(root, { onGeometryChange = layout }) end
+    window, root, race, board, goals = nil, nil, nil, nil, {}
 end
