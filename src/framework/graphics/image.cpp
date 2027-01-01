@@ -31,7 +31,6 @@ using namespace qrcodegen;
 Image::Image(const Size& size, const int bpp, const uint8_t* pixels) : m_size(size), m_bpp(bpp)
 {
     m_pixels.resize(size.area() * bpp, 0);
-    m_bytes.set(m_pixels.capacity());
     if (pixels)
         memcpy(&m_pixels[0], pixels, m_pixels.size());
 }
@@ -245,8 +244,7 @@ bool Image::nextMipmap()
         }
     }
 
-    m_pixels = std::move(pixels);
-    m_bytes.set(m_pixels.capacity());
+    m_pixels = pixels;
     m_size = { ow, oh };
     return true;
 }

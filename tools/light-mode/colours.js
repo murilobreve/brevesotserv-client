@@ -48,8 +48,6 @@ function measure({ code, sheet, times }) {
   gl.viewport(0, 0, width, height);
   const at = (name) => gl.getUniformLocation(program, name);
   gl.uniform1i(at('u_Tex0'), 0);
-  // (rarity_doll.frag: the light mode does not know how good an item is: a roll above the middle, a Mythicus in all of its material)
-  gl.uniform1f(at('u_Strength'), 0.7);
   gl.uniform2f(at('u_Resolution'), width, height);
   gl.uniformMatrix3fv(at('u_TextureMatrix'), false, [1 / width, 0, 0, 0, 1 / height, 0, 0, 0, 1]);
   const sum = new Array(width * height * 3).fill(0), read = new Uint8Array(width * height * 4);

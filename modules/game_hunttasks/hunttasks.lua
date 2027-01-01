@@ -16,7 +16,7 @@ local SECTION_ROWS = { tasks = 'tasks', trail = 'trail', shop = 'taskshop' }
 local SECTIONS = {
     tasks = { title = 'Task livre', intro = 'Você escolhe o monstro e a dificuldade' },
     trail = { title = 'Linked Tasks', intro = 'Todas as etapas, da mais fraca à mais forte' },
-    shop = { title = 'Loja de Hunt Points', intro = 'Hunt Points vêm das tasks e dos bosses no Difícil ou Insano' },
+    shop = { title = 'Loja de Hunt Points', intro = 'Hunt Points vêm das tasks, dos bosses no Difícil ou Insano e da War Room' },
 }
 local tickEvent
 local messageEvent
@@ -1833,7 +1833,7 @@ local OFFER_INFO = {
     blessings = { name = 'Blessings', lines = { 'Todas as 7 blessings regulares que você ainda não tem (não inclui a Twist of Fate).', 'Fora de luta.' } },
     templo = { name = 'Temple Teleport', lines = { 'Leva você de volta ao templo na hora.', 'Fora de luta.' } },
     conversor = { name = 'Magic Gold Converter', lines = { 'Troca as moedas sozinho: 100 gold viram 1 platinum e assim por diante.', 'Vai para a Store inbox.' } },
-    charmslot = { name = 'Charm Expansion', lines = { 'Permanente: charms em até 25 criaturas ao mesmo tempo, em vez de 6.', 'Tirar um charm fica 25%% mais barato.' } },
+    charmslot = { name = 'Charm Expansion', lines = { 'Permanente: um charm a mais por criatura.' } },
     preyslot = { name = 'Slot de Prey', lines = { 'Permanente: libera o terceiro slot de Prey.' } },
     montaria = { name = 'Montaria', lines = { 'Qualquer montaria que você ainda não tem.', 'Escolha na lista acima; a montaria já sai liberada.' } },
     -- 2026-11-30
