@@ -384,13 +384,9 @@ function ActionBarController:onTerminate()
 end
 
 --- Handles game start event
-local readAgain = false
 local cooldownOwner = nil -- the character the cooldowns kept here belong to
 function ActionBarController:onGameStart()
-    if not readAgain then
-        readAgain = true
-        ApiJson.readAgain()
-    end
+    ApiJson.readAgain()
     onCreateActionBars()
     SpellAssign.onGameStart()
     
