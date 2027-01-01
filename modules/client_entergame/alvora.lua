@@ -79,7 +79,6 @@ local function dress(doll, look)
         if layer then creature:attachPaperdoll(layer:clone()) end
     end
     doll:setCreature(creature)
-    doll:setSharp(true)
     return true
 end
 
@@ -95,11 +94,11 @@ local function draw()
                                          'Highest level of the server. Click to see the rankings.'))
         local ok, dressed = pcall(dress, race.leader.doll, first.look)
         race.leader.doll:setVisible(ok and dressed)
-        race.leader.word:setMarginLeft(ok and dressed and 104 or 0)
+        race.leader.word:setMarginLeft(ok and dressed and 60 or 0)
     end
 
     -- the prizes take the whole strip, or what the leader leaves of it
-    local left = first and 234 or 26
+    local left = first and 204 or 26
     local width = math.floor((race:getWidth() - 26 - left - 6 * (#MILESTONES - 1)) / #MILESTONES)
     race.title:setMarginLeft(left)
     race.title:setText(localized('O primeiro a chegar no level ganha Mythos Coins', 'The first to reach the level wins Mythos Coins'))

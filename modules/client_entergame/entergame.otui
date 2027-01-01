@@ -377,7 +377,7 @@ EnterGameWindow
     // who leads, as he is dressed; opens the rankings
     UIButton
       id: leader
-      size: 208 94
+      size: 170 94
       image-source:
       focusable: false
       anchors.top: parent.top
@@ -388,15 +388,15 @@ EnterGameWindow
 
       UICreature
         id: doll
-        size: 128 128
-        creature-size: 128
+        size: 64 64
+        creature-size: 64
         creature-center: false
         phantom: true
         focusable: false
         anchors.left: parent.left
         anchors.bottom: parent.bottom
-        margin-left: -20
-        margin-bottom: 6
+        margin-left: -12
+        margin-bottom: 20
 
       UILabel
         id: word
@@ -407,15 +407,15 @@ EnterGameWindow
         phantom: true
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 12
-        margin-left: 104
+        margin-top: 24
+        margin-left: 60
 
       // up to three lines
       UILabel
         id: name
         font: Verdana Bold-11px
         color: #ffffff
-        width: 100
+        width: 112
         text-wrap: true
         text-auto-resize: true
         phantom: true
