@@ -1,0 +1,40 @@
+Round 1, over the solid model of the head:
+
+The top row shows an official mount of the game Tibia, without its rider, at the left walking RIGHT, at the right walking LEFT. The bottom row shows my capybara mount in the same two ways. Its body, legs and saddle are finished. Its HEAD is a smooth 3D model seen through exactly the right camera: every plane, both ears, the eye, the nose and the mouth already sit at the right place, with the right size.
+
+PAINT THE HEAD of the two capybaras over that model, as a master pixel artist: the same short reddish brown fur in tufts as on its body, and blend it into the neck and the shoulder.
+
+CAMERA, the most important thing: it hangs high above and looks down at 45 degrees from the lower right, without vanishing point. Keep the three planes of the model clearly apart by their light:
+1. the flat TOP of skull and muzzle, the lightest, warm orange brown;
+2. the CHEEK, the side with the eye, one clear step darker, with a soft edge between both;
+3. the blunt FRONT of the muzzle with the nose, where it is seen.
+BOTH EARS stay: small, round, reddish inside, dark rim, one at each side of the skull. The EYE is small, calm and dark with one square of light, set high on the cheek right below the edge of the top plane, with a light brow over it and a short dark corner. The NOSE is broad, grey brown, blunt, with its nostrils as in the model; below it a short dark mouth line and a light chin. A capybara: big, long, deep, box shaped head with a blunt square muzzle. Calm, friendly, a little sleepy. Not a bear, not a pig, not a seal. Do not make the head smoother, longer or thinner, do not turn it into a profile.
+
+Use the full range of tones, as the official sprite does: highlights on the brow and on the bridge of the muzzle, deep brown under the jaw, behind the cheek and where the head meets the neck, so that the head stands out from the body.
+
+KEEP body, legs, feet, saddle, blanket and buckle as the same pixels. Keep the size and the place of the head.
+
+PIXELS: one pixel of the game is a square of exactly 12 x 12 screen pixels, one flat color per square, on the same grid as now. No finer detail, no smooth lines, no blur, no gradients.
+OUTLINE: one square of pure black around the whole silhouette; inside, parts are divided with deep brown, not black.
+
+No rider, no shadow, no text. Flat gray background. Leave the top row and the dark line as they are. The canvas stays 1536 x 1024. Return the finished picture.
+
+
+Round 2, the last polish:
+
+The top row shows an official mount of the game Tibia, without its rider, walking right and walking left. The bottom row shows my capybara mount in the same two ways. It is almost finished: camera, size, place, body, legs and saddle are right. Give only its HEADS the last polish of a master pixel artist.
+
+POLISH, nothing else:
+1. In the picture at the LEFT the upper outline of the head (from the far ear to the nose) is jagged: make it one calm, slightly curved line that goes down to the blunt nose, without single bumps.
+2. The EARS: small, rounded, soft; brown rim of fur, a little dark rose inside, one clear step darker than the head, not bright red, not square. One ear at each side of the skull, near the neck: the far one stands out over the upper outline, the near one lies on the side of the head behind the eye, with fur between ear and eye.
+3. The EYE: small, dark, calm, one square of light, a light brow above it.
+4. The head stands out from the body: lightest on the flat top of skull and muzzle, one step darker on the cheek, deep brown below the jaw and where the cheek meets the neck. The same tufts of fur as now.
+5. At the left the broad grey brown nose with two nostrils and a light chin below. At the right only the far upper edge of the nose can be seen, no nostrils.
+A capybara: big, deep, box shaped head, blunt square muzzle, calm.
+
+KEEP the camera (from high above, 45 degrees, from the lower right: we see the top of the head and its side), the size and the place of the head, and keep body, legs, feet, saddle, blanket and buckle as the same pixels.
+
+PIXELS: one pixel of the game is a square of exactly 12 x 12 screen pixels, one flat color per square, on the same grid as now. No finer detail, no smooth lines, no blur.
+OUTLINE: one square of pure black around the whole silhouette; inside, parts are divided with deep brown.
+
+No rider, no shadow, no text. Flat gray background. Leave the top row and the dark line as they are. The canvas stays 1536 x 1024. Return the finished picture.

@@ -1,0 +1,9 @@
+# Its walk: only the legs are painted, over legs already put in place by measure. %s is RIGHT or LEFT
+
+The top row of the picture shows four steps of the official walking animation of a mount of the game Tibia, without its rider, walking to the %s. The bottom row shows my capybara mount in the same four steps. Its head, body, saddle, colors and camera are finished and right. Its LEGS are only a rough draft in flat color: each leg is already at the right place, with the right reach, and the right foot is lifted or on the ground.
+
+PAINT THE LEGS as a master animator of tiny sprites would, and blend them into the body: the front leg grows out of the shoulder, the hind leg out of the heavy haunch, as in the official animal right above. Thigh, joint and foot can be told apart, the leg bends while it is lifted. Same short reddish brown fur, the same tones, the same light as the body: light edge at the upper left, deep brown at the lower right. Feet small, dark brown, with a hint of toes, never pure black lumps. The two far legs are deep brown and show only in the gaps. The belly stays up so that a gap can be seen between front and hind legs.
+
+KEEP every foot exactly where the draft has it, in each of the four steps. Let the shade on the shoulder and on the haunch turn a little with the leg that moves. Everything else, the head, the ear, the nose, the eye, the saddle, the back, stays the same pixels in the four pictures.
+
+(then PIXELS and CAMERA of mount_right_camera.txt)
