@@ -1,9 +1,0 @@
-# The same mount in gold with a crown
-
-The top row shows an older drawing of the GOLDEN CAPYBARA, a rare mount of the game Tibia, walking right and walking left: look at its golden fur and at its crown. The bottom row shows my new capybara mount, finished and right in shape, camera and light. Turn the two capybaras of the bottom row into the GOLDEN CAPYBARA.
-
-CHANGE ONLY TWO THINGS:
-1. The color of the fur: precious old gold. Light warm yellow gold on the top planes, rich gold in the middle, amber brown and deep brown in the folds, below the belly and on the legs. The same tufts, the same light and dark squares as now, only other colors. Not flat yellow, not orange. The nose, the feet, the ear, the eye, the saddle, the green blanket stay as they are.
-2. A small royal crown on the top of the head, between the ears, a little in front of them: golden with three or four points, one red gem, a dark outline, about 9 squares wide and 7 squares high. Everything high stands further up AND further to the left because of the camera: we look down on the crown from the lower right, see the near part of its ring and a bit of the inside. It sits firmly on the skull, tilted with the head, and is clearly lighter than the fur so that it can be read.
-
-(then PIXELS of mount_right_camera.txt)
