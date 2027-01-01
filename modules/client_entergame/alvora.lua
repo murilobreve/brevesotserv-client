@@ -1,12 +1,12 @@
 -- The login screen of Alvora: the level race below the login card, with the
--- highest level of the server at the end of its line. Display only: the site
+-- highest level of the server. Display only: the site
 -- tells who leads now (plugins/brevesot/top-level.php), never who crossed a
 -- milestone first. No winner, claim or account state is kept here.
 AlvoraLogin = {}
 
 local MILESTONES = { 250, 500, 750, 1000, 1500 }
 local CARD = 324           -- the height of the login card, always in the middle
-local RACE = 126           -- what the race takes below the card
+local RACE = 134           -- what the race takes below the card
 local KEEP = 60000         -- a fresh answer is not asked for again
 local ASK_EVERY = 65000
 local GIVE_UP = 5500
@@ -54,40 +54,28 @@ function AlvoraLogin.read(text)
     return list
 end
 
-local function raceText(id, text)
-    race:getChildById(id .. 'Shadow'):setText(text)
-    race:getChildById(id):setText(text)
-end
-
 local function draw()
     if not window then return end
-    raceText('title', localized('Corrida de n\237veis', 'Level race'))
-    raceText('prize', localized('O primeiro a chegar em cada level ganha o mesmo n\250mero em Mythos Coins',
-                                'The first to reach each level wins that many Mythos Coins'))
+    race.title:setText(localized('O primeiro a chegar em cada level ganha:', 'The first to reach each level wins:'))
     local first = top and top[1]
     local level = first and first.level or 0
-    local width, last = race.track:getWidth(), MILESTONES[#MILESTONES]
+    local open = true      -- the next prize still to win gets the golden edge
     for i, n in ipairs(MILESTONES) do
-        local goal = goals[i]
-        goal:setMarginLeft(race.track:getMarginLeft() + math.floor(width * n / last) - math.floor(goal:getWidth() / 2))
-        goal.jewel:setImageSource('/images/mythos/gem_' .. (level >= n and 'gold' or 'pearl'))
-        goal.tierShadow:setText('Level ' .. n)
-        goal.tier:setText('Level ' .. n)
+        local goal, done = goals[i], level >= n
+        goal:setBorderColor(not done and open and '#efc47c' or '#3b2c5c')
+        open = open and done
+        goal.tier:setText(n)
+        goal.tier:setColor(done and '#8f85a6' or '#ffffff')
+        goal.prize:setText(done and localized('Conquistado', 'Claimed') or n .. ' coins')
+        goal.prize:setColor(done and '#8f85a6' or '#ffde98')
+        goal.prize:setMarginLeft(done and 0 or 8)
+        goal.coin:setVisible(not done)
     end
-    local done = math.floor(width * math.min(level, last) / last)
-    race.progress:setVisible(done >= 1)
-    race.progress:setWidth(math.max(1, done))
     race.leader:setVisible(first ~= nil)
-    race.leaderShadow:setVisible(first ~= nil)
-    race.pointer:setVisible(first ~= nil and level < last)
-    race.pointer:setMarginLeft(math.max(0, done - 1))
     if first then
-        raceText('leader', 'Top level: ' .. first.name .. ', ' .. first.level)
+        race.leader:setText('Top level: ' .. first.name .. ', ' .. first.level)
         race.leader:setTooltip(localized('Maior level do servidor. Clique para ver o ranking.',
                                          'Highest level of the server. Click to see the rankings.'))
-        -- in the middle over the end of the line, never past its two ends
-        local own = race.leader:getWidth()
-        race.leader:setMarginLeft(math.max(0, math.min(width - own, done - math.floor(own / 2))))
     end
 end
 
@@ -96,7 +84,7 @@ end
 local function layout()
     if not window then return end
     local room = math.max(0, math.floor((root:getHeight() - CARD) / 2))
-    window:setHeight(CARD + 2 * math.min(room, 150))
+    window:setHeight(CARD + 2 * math.min(room, 160))
     race:setVisible(room >= RACE)
 end
 
@@ -132,7 +120,10 @@ end
 function AlvoraLogin.attach(w)
     window, root, goals = w, w:getParent(), {}
     race = w.race
-    for i in ipairs(MILESTONES) do goals[i] = g_ui.createWidget('AlvoraGoal', race) end
+    for i in ipairs(MILESTONES) do
+        goals[i] = g_ui.createWidget('AlvoraGoal', race)
+        goals[i]:setMarginLeft(26 + (i - 1) * 123)
+    end
     race.leader.onClick = function()
         if site() then g_platform.openUrl(site() .. '/index.php/highscores') end
     end

@@ -94,10 +94,6 @@ data/images/mythos/currency/hunt_points16.png
 data/images/mythos/currency/rarity_xp16.png
 data/images/mythos/dot.png
 data/images/mythos/dots.png
-data/images/mythos/gem_amethyst.png
-data/images/mythos/gem_gold.png
-data/images/mythos/gem_pearl.png
-data/images/mythos/gem_sapphire.png
 data/images/mythos/fold_open.png
 data/images/mythos/menu_head.png
 data/images/mythos/menu_tiles.png
@@ -436,3 +432,4 @@ modules/game_skillshot/images/salto/sombra.png
 # large ones few players ever see: after all the others
 [last]
 data/images/game/effects/ki.png
+data/images/store/icon-tibiacoin.png

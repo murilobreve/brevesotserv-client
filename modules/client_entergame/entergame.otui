@@ -69,46 +69,58 @@ BrevesLabel < Label
   font: verdana-11px-antialised
   color: #ab9fc6
 
-// the dark letters under a text drawn over the landscape
-AlvoraShadow < UILabel
-  text-auto-resize: true
-  phantom: true
-  color: #080609
-  margin-top: 1
-  margin-left: 1
-
-// one level of the race: its gem on the line, the level below
+// one level of the race: the level and, below it, its prize
 AlvoraGoal < UIWidget
-  size: 96 34
+  size: 115 70
   anchors.left: parent.left
-  anchors.top: track.top
-  margin-top: -7
+  anchors.top: parent.top
+  margin-top: 40
+  background-color: #0d0817
+  border-width: 1
+  border-color: #3b2c5c
   focusable: false
   phantom: true
 
-  UIWidget
-    id: jewel
-    size: 14 14
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.top: parent.top
-    image-source: /images/mythos/gem_pearl
+  UILabel
+    id: word
+    text: Level
+    font: verdana-11px-antialised
+    color: #ab9fc6
+    text-auto-resize: true
     phantom: true
-
-  AlvoraShadow
-    id: tierShadow
-    font: Verdana Bold-11px
-    anchors.left: tier.left
-    anchors.top: tier.top
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 6
 
   UILabel
     id: tier
-    font: Verdana Bold-11px
-    color: #fffaf1
+    ttf-font: cinzel-bold
+    ttf-font-size: 22
+    color: #ffffff
     text-auto-resize: true
     phantom: true
+    anchors.top: word.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    anchors.top: jewel.bottom
-    margin-top: 6
+    margin-top: -2
+
+  UILabel
+    id: prize
+    font: Verdana Bold-11px
+    color: #ffde98
+    text-auto-resize: true
+    phantom: true
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 7
+
+  UIWidget
+    id: coin
+    size: 12 12
+    image-source: /images/store/icon-tibiacoin
+    phantom: true
+    anchors.right: prize.left
+    anchors.verticalCenter: prize.verticalCenter
+    margin-right: 4
 
 EnterGameWindow < UIWindow
   size: 660 624
@@ -327,92 +339,39 @@ EnterGameWindow
     anchors.left: newHereLabel.left
     margin-top: 6
 
-  // the level race, over the landscape below the card (alvora.lua)
+  // the level race, in a strip like the card (alvora.lua)
   UIWidget
     id: race
     anchors.horizontalCenter: loginCard.horizontalCenter
     anchors.top: loginCard.bottom
+    margin-top: 8
     size: 660 122
+    image-source: /images/brevesui/panel
+    image-border: 9
     phantom: true
     focusable: false
 
-    AlvoraShadow
-      id: titleShadow
-      ttf-font: cinzel-bold
-      ttf-font-size: 16
-      anchors.left: title.left
-      anchors.top: title.top
-
     UILabel
       id: title
-      ttf-font: cinzel-bold
-      ttf-font-size: 16
-      color: #fff3dc
-      text-auto-resize: true
-      phantom: true
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 14
-
-    AlvoraShadow
-      id: prizeShadow
-      font: verdana-11px-antialised
-      anchors.left: prize.left
-      anchors.top: prize.top
-
-    UILabel
-      id: prize
-      font: verdana-11px-antialised
-      color: #ded7ce
-      text-auto-resize: true
-      phantom: true
-      anchors.top: title.bottom
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 3
-
-    UIWidget
-      id: track
-      size: 570 2
-      background-color: #ded7ce70
-      anchors.left: parent.left
-      anchors.top: parent.top
-      margin-left: 45
-      margin-top: 92
-      phantom: true
-
-    UIWidget
-      id: progress
-      height: 2
-      background-color: #efc47c
-      anchors.left: track.left
-      anchors.top: track.top
-      phantom: true
-
-    UIWidget
-      id: pointer
-      size: 2 8
-      background-color: #ffde98
-      anchors.left: track.left
-      anchors.verticalCenter: track.verticalCenter
-      phantom: true
-      visible: false
-
-    // who leads, over the end of the golden line; opens the rankings
-    AlvoraShadow
-      id: leaderShadow
       font: Verdana Bold-11px
-      anchors.left: leader.left
-      anchors.top: leader.top
+      color: #ffffff
+      text-auto-resize: true
+      phantom: true
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 14
+      margin-left: 26
 
+    // who leads; opens the rankings
     UIButton
       id: leader
       font: Verdana Bold-11px
       color: #ffde98
       text-auto-resize: true
       focusable: false
-      anchors.left: track.left
-      anchors.bottom: track.top
-      margin-bottom: 11
+      anchors.verticalCenter: title.verticalCenter
+      anchors.right: parent.right
+      margin-right: 26
       visible: false
 
       $hover:
