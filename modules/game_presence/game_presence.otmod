@@ -1,0 +1,8 @@
+Module
+  name: game_presence
+  description: Tells the server, once a minute, in how many of its seconds somebody used the keyboard or the mouse
+  author: Mythos
+  sandboxed: true
+  scripts: [ presence ]
+  @onLoad: init()
+  @onUnload: terminate()

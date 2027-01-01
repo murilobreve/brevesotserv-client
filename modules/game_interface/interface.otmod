@@ -74,6 +74,7 @@ Module
     - game_poker
     - game_live
     - game_healbot
+    - game_presence
     - game_ascensao
     - game_trama
     - game_hunttasks

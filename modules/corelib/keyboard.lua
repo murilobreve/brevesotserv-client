@@ -174,6 +174,7 @@ function determineKeyComboDesc(keyCode, keyboardModifiers)
 end
 
 local function onWidgetKeyDown(widget, keyCode, keyboardModifiers)
+    g_keyboard.lastKeyAt = g_clock.millis() -- game_presence: that one was used, never which
     if keyCode == KeyUnknown then
         return false
     end
@@ -197,6 +198,7 @@ local function onWidgetKeyUp(widget, keyCode, keyboardModifiers)
 end
 
 local function onWidgetKeyPress(widget, keyCode, keyboardModifiers, autoRepeatTicks)
+    g_keyboard.lastKeyAt = g_clock.millis()
     if keyCode == KeyUnknown then
         return false
     end
