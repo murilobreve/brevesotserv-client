@@ -1150,6 +1150,16 @@ function talkToNpc(npc)
     npcWalkEvent = scheduleEvent(near, 250)
 end
 
+-- what lies on the map and holds things as a corpse does, but is opened, never
+-- quick looted: the depot's chests and lockers, the inbox, the boss reward
+-- chest (19250) and the reward chests of quests (Cobra and Candia 23740,
+-- Barkless 37011, Memories 36630 ...), that answered a right click with "Sorry,
+-- not possible." and opened by the Ctrl menu alone
+local OPENED_BY_CLICK = {}
+for _, id in ipairs({ 3497, 3498, 3499, 3500, 3502, 12902, 19250, 2436, 23740, 24863, 28827, 33301, 36630, 37011 }) do
+    OPENED_BY_CLICK[id] = true
+end
+
 -- the carpet of the temple's first tile: usable, but only in a house
 local TEMPLE_CARPETS = { [31466] = true, [31467] = true, [31468] = true, [31469] = true }
 
@@ -1586,8 +1596,8 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                             -- For pickupable containers like quivers, backpacks, etc., open them instead of quicklooting
                             g_game.open(useThing)
                             return true
-                        elseif table.find({ 3497, 3498, 3499, 3500, 3502, 12902, 19250 }, useThing:getId()) then
-                            -- For depot chests, lockers, depot boxes, inbox, the boss reward chest (19250), etc., always open them
+                        elseif OPENED_BY_CLICK[useThing:getId()] then
+                            -- (OPENED_BY_CLICK: depots, quest chests)
                             g_game.open(useThing)
                             return true
                         elseif g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot then
@@ -1708,8 +1718,8 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     -- ONLY quickloot containers/corpses in the game world
                     if (useThing:isContainer() or useThing:isLyingCorpse()) and not useThing:getParentContainer() then
                         -- Only handle containers that are in the game world (not in inventory)
-                        if table.find({ 3497, 3498, 3499, 3500, 3502, 12902, 19250 }, useThing:getId()) then
-                            -- For depot chests, lockers, depot boxes, inbox, the boss reward chest (19250), etc., always open them
+                        if OPENED_BY_CLICK[useThing:getId()] then
+                            -- (OPENED_BY_CLICK: depots, quest chests)
                             g_game.open(useThing)
                             return true
                         elseif g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot then
