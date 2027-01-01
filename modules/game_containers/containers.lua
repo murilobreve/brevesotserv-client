@@ -4,10 +4,24 @@ containerSettings = nil
 -- this long, one that opens goes back to the place and the height it had. (The
 -- one the player opens later goes where there is room.)
 local REOPEN_TIME = 3000
-local gameStartedAt = -REOPEN_TIME
+-- counted from the first of them: a slow computer gets to them seconds after the
+-- game started, and they all went to the right (this long after it, no more)
+local REOPEN_LIMIT = 30000
+local gameStartedAt = -REOPEN_LIMIT
+local firstReopenedAt = nil
 
 local function onGameStart()
     gameStartedAt = g_clock.millis()
+    firstReopenedAt = nil
+end
+
+local function isReopening()
+    local now = g_clock.millis()
+    if now - gameStartedAt >= REOPEN_LIMIT then
+        return false
+    end
+    firstReopenedAt = firstReopenedAt or now
+    return now - firstReopenedAt < REOPEN_TIME
 end
 
 function init()
@@ -1223,7 +1237,7 @@ function onContainerOpen(container, previousContainer)
 
     local reopened, saved = false, nil
     if not previousContainer then
-        if g_clock.millis() - gameStartedAt < REOPEN_TIME then
+        if isReopening() then
             reopened, saved = containerWindow:restorePlace()
         end
         if not reopened then
