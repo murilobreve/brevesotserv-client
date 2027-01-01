@@ -59,4 +59,12 @@ the official mounts keep to it pixel by pixel in every phase, so do not paint th
    it: put a plain solid model of the head (skull, box muzzle, two ears), drawn in the game's projection (one pixel of
    height moves a point 0.62 up and 0.62 left), on the finished body and have it painted over (`mount_head.txt`).
    Judge the south and the north, not the east and the west.
-9. `tools/custom-assets/stand_capybara.py` turns the east and west into the four ways and makes the standing animation.
+9. Going east, what is a pair from left to right of the animal stands one ABOVE the other (nostrils, eyes: see the
+   Rapid Boar, look 377), and the front of the muzzle slants down to the right. Nostrils side by side going east are
+   the sign of a front view: going south they then stand one over the other and the head looks as if it lay on its side.
+   The far eye is only a dark spot with a brow on the upper outline. The model got this wrong every time; it was set by
+   hand, square by square, in `leste.png`, and the eight steps took the same squares.
+10. `tools/custom-assets/stand_capybara.py` turns the east and west into the four ways and makes the standing animation.
+11. The heads in the game are small ones, painted in `leste.png` and `oeste.png` over the bodies above. The golden one's
+   crown is not in them: `stand_capybara.py --crown` puts it upright in each of the four ways, with a dark rim, because
+   turned with the rest of the picture it would lie on its side.
