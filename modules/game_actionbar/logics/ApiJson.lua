@@ -153,55 +153,6 @@ local function readJsonFile(file)
     return result
 end
 
--- What this game last read or wrote, and that file as it was. Another window of
--- the game (another tab, a second client) writes the same file: a save puts
--- there only what was changed here since, and the other's keys stay
-local syncedArray, syncedText = nil, nil
-
-local function sameValue(a, b)
-    if type(a) ~= 'table' or type(b) ~= 'table' then
-        return a == b
-    end
-    for key, value in pairs(a) do
-        if not sameValue(value, b[key]) then
-            return false
-        end
-    end
-    for key in pairs(b) do
-        if a[key] == nil then
-            return false
-        end
-    end
-    return true
-end
-
-local function isList(value)
-    return type(value) == 'table' and next(value) ~= nil and (isSequentialArray(value))
-end
-
--- lists (the keys of a chat mode, the slots) are taken whole: the other's
--- unless it was changed here
-local function mergeValue(mine, before, theirs)
-    if sameValue(mine, before) then
-        return theirs
-    end
-    if type(mine) ~= 'table' or type(before) ~= 'table' or type(theirs) ~= 'table' or
-        isList(mine) or isList(before) or isList(theirs) then
-        return mine
-    end
-    local merged = {}
-    for key, value in pairs(mine) do
-        merged[key] = mergeValue(value, before[key], theirs[key])
-    end
-    for key, value in pairs(theirs) do
-        -- not here: new in the other window, or taken away here
-        if mine[key] == nil and before[key] == nil then
-            merged[key] = value
-        end
-    end
-    return merged
-end
-
 local function getDefaultProfileFromFile(name)
     local default = readJsonFile(DEFAULT_OPTIONS_FILE)
     if not default then
@@ -557,8 +508,6 @@ function ApiJson.loadData(file)
     end
 
     state.array = sanitizeTopLevelArray(result)
-    syncedArray = sanitizeTopLevelArray(result)
-    syncedText = g_resources.readFileContents(file)
     state.actionBarMappingsIndex = nil
     state.bootstrapComplete = false
     return true
@@ -593,15 +542,7 @@ function ApiJson.saveData()
         return
     end
 
-    local mine = sanitizeTopLevelArray(state.array)
-    local data = mine
-    if syncedArray and g_resources.fileExists(DEFAULT_SETTINGS_FILE) and
-        g_resources.readFileContents(DEFAULT_SETTINGS_FILE) ~= syncedText then
-        local theirs = readJsonFile(DEFAULT_SETTINGS_FILE)
-        if type(theirs) == 'table' then
-            data = sanitizeTopLevelArray(mergeValue(mine, syncedArray, sanitizeTopLevelArray(theirs)))
-        end
-    end
+    local data = sanitizeTopLevelArray(state.array)
     local status, result = pcall(function()
         return json.encode(data)
     end)
@@ -622,8 +563,6 @@ function ApiJson.saveData()
     -- full disk cut both at the same point
     if g_resources.writeFileContents(DEFAULT_SETTINGS_FILE, result) then
         g_resources.writeFileContents(BACKUP_SETTINGS_FILE, result)
-        -- (with something of the other's in it, the next save compares again)
-        syncedArray, syncedText = mine, data == mine and result or nil
     end
 end
 
@@ -678,8 +617,9 @@ function ApiJson.bootstrap()
     return ApiJson.refreshState()
 end
 
--- at each login: a character of another window of the game may have changed his
--- keys since this one last read them
+-- the bars are made as the game opens (game_actionbar): a character of another
+-- window of the game may have changed his since, and the first login here
+-- would write the old ones over them
 function ApiJson.readAgain()
     if state.bootstrapComplete and not pendingSaveEvent and ApiJson.loadData(DEFAULT_SETTINGS_FILE) then
         ApiJson.refreshState()

@@ -23,7 +23,7 @@
 -- reward.
 --
 -- Developer entry (the console only, not in any window):
---   modules.game_reveal.demo(kind, level, who)  kind: chest shop dust
+--   modules.game_reveal.demo(kind, level, who)  kind: chest shop mimic dust
 --       up scroll asc bag; level 0..5 (Comum..Mythicus; for "up" the result:
 --       1 success, 0 failed, -1 broke); who: 'me' (default), 'near' or an id
 --   modules.game_reveal.demoAll()    every kind and grade, me and a neighbour
@@ -37,7 +37,7 @@
 
 local OPCODE = 155
 local VERSION = 2 -- (2: the scenes, scene.lua)
-local KINDS = { chest = true, shop = true, dust = true, up = true, scroll = true, asc = true, bag = true, crate = true, quest = true, found = true }
+local KINDS = { chest = true, shop = true, mimic = true, dust = true, up = true, scroll = true, asc = true, bag = true, crate = true, quest = true, found = true }
 
 local FULL_CARDS = 4      -- full cards on screen, the nearest; the rest icon only
 local MAX_CARDS = 12      -- cards at all; the farthest go
@@ -64,7 +64,7 @@ local LEVELS = {
     [4] = { key = 'legendary', color = '#e2a443', hold = 5000, glow = 'glow4', peak = 1, rest = .7, beam = 'beam4', sparkles = 3 },
     [5] = { key = 'mythic', color = '#e8e4ff', hold = 5000, glow = 'glow5', peak = 1, rest = .75, beam = 'beam5', ring = 'ring5', sparkles = 6 },
 }
-local HOLD = { failed = 2000, broke = 3000, dust = 1500 }
+local HOLD = { failed = 2000, broke = 3000, mimic = 3000, dust = 1500 }
 local COLORS = { title = '#c0c0c0', grey = '#909090', orange = '#f7a55f', red = '#f75f5f' }
 
 -- the art, registered once per load (ids nothing else takes: 65021-65023
@@ -752,6 +752,12 @@ local function land(card, again)
             ui(card, 'item'):setOpacity(0.35)
             ui(card, 'zone'):setBackgroundColor(COLORS.red)
         end
+    elseif kind == 'mimic' then
+        -- what woke (the server's label: the monster's name) under the word
+        item = p.i > 0 and p.i or card.box
+        title = tr('Mimic!')
+        color, hold, frameLevel, celebrateLevel = COLORS.red, HOLD.mimic, 0, nil
+        setLine(card, 'line2', p.l)
     elseif kind == 'dust' then
         item = p.i > 0 and p.i or card.box
         title = p.l ~= '' and p.l or tr('Dust')
@@ -762,7 +768,7 @@ local function land(card, again)
     end
     -- a rare item (a grade) is drawn as the inventory draws it; a prize
     -- with only a table tier (points, potions) keeps its own picture
-    local rare = p.g > 0 and kind ~= 'dust'
+    local rare = p.g > 0 and kind ~= 'mimic' and kind ~= 'dust'
     local shader = rare and p.sh or ''
     if rare and shader == '' then
         shader = 'Rarity - ' .. LEVELS[p.g].key:gsub('^%l', string.upper)
@@ -777,7 +783,7 @@ local function land(card, again)
     card.shownItem = item
     setFrame(card, frameLevel, (kind == 'up' and card.ok <= 0 or rare) and p.sh or nil)
     setLine(card, 'line1', title, color)
-    if kind ~= 'up' then
+    if kind ~= 'up' and kind ~= 'mimic' then
         if card.scene then
             setLine(card, 'line2', Scene.note(card, level))
         else
@@ -875,6 +881,14 @@ local function buildTimeline(card)
             end)
         end
     end
+    if kind == 'mimic' then
+        -- the chest shudders before it bites
+        for i, dx in ipairs({ 2, -2, 2, -1 }) do
+            addStep(card, T - 400 + i * 80, function()
+                ui(card, 'slot'):setMarginLeft(math.floor(dx * card.s + 0.5))
+            end)
+        end
+    end
     addStep(card, T, function()
         land(card, false)
     end)
@@ -926,7 +940,7 @@ attach = function(card, tries)
     end
     card.widget = widget
     card.textWidth = textWidth(card, { card.n, card.p.l, card.oddsText, card.percent, card.kind == 'up' and tr('Failed') or nil,
-        card.kind == 'up' and tr('Broke!') or nil })
+        card.kind == 'up' and tr('Broke!') or nil, card.kind == 'mimic' and tr('Mimic!') or nil })
     ui(card, 'slot').onClick = function()
         tryGz(card)
     end
@@ -1161,9 +1175,13 @@ function handlers.show(data)
         else
             card.needleFraction = 0.97
         end
-    elseif kind ~= 'dust' and levelOf(prize) >= 4 then
+    elseif kind ~= 'mimic' and kind ~= 'dust' and levelOf(prize) >= 4 then
         card.oddsText = oddsText(card.odds)
         card.line2 = card.oddsText ~= nil
+    elseif kind == 'mimic' then
+        card.line2 = prize.l ~= ''
+        -- (ms 0: long enough to see the chest shudder before it bites)
+        card.T = math.max(card.T, 1200)
     end
     -- in the map's top rows the card hangs under his feet
     if dim and here then
@@ -1429,6 +1447,7 @@ local SAMPLES = {
     shop = '{"cells":[[37110,3],[3377,3],[37110,3],[34109,6],[37110,4],[3377,3],[37110,4],[37110,3]],"r":2,"box":24875,"odds":22.5,"near":1,"a":"show","id":0,"ms":5200,"k":"shop","v":1,"p":{"g":3,"t":4,"c":1,"i":3282,"l":"morning star","sh":"Rarity - Epic - None"},"n":"Ba\195\186 de Ouro"}',
     chest = '{"cells":[[3289,2],[28552,2],[37110,2],[3565,2],[37110,2],[3327,3],[3293,4],[37110,4]],"r":3,"box":7160,"odds":13,"near":1,"a":"show","id":0,"ms":5200,"k":"chest","v":1,"p":{"g":0,"t":3,"c":2,"i":9173,"l":"2 Po\195\167\195\181es de XP","sh":""},"n":"Ba\195\186 de Prata"}',
     dust = '{"cells":[[3404,4],[37110,2],[0,3],[3290,4],[3405,5],[0,3],[9173,3],[3353,2]],"r":4,"box":7160,"odds":5,"near":1,"a":"show","id":0,"ms":5200,"k":"dust","v":1,"p":{"g":0,"t":1,"c":1,"i":3031,"l":"Poeira (5.000 gold)","sh":""},"n":"Ba\195\186 de Prata"}',
+    mimic = '{"cells":[],"r":5,"box":2472,"odds":8,"near":1,"a":"show","id":0,"ms":0,"k":"mimic","v":1,"p":{"g":0,"t":0,"c":1,"i":0,"l":"Pale Lizard Templar","sh":""},"n":"Ba\195\186 de Madeira"}',
     up = '{"cells":[],"r":12,"box":3351,"odds":15,"near":1,"a":"show","id":0,"ms":3000,"ok":-1,"k":"up","v":1,"p":{"g":4,"t":5,"c":1,"i":3351,"l":"steel helmet","sh":"Rarity - Legendary - Mortifer"},"n":"Roleta: Mythicus"}',
     scroll = '{"cells":[],"r":20,"box":28488,"odds":32,"near":1,"a":"show","id":0,"ms":0,"k":"scroll","v":1,"p":{"g":2,"t":3,"c":1,"i":3351,"l":"steel helmet","sh":"Rarity - Rare - None"},"n":"Pergaminho de Raridade"}',
     asc = '{"cells":[],"r":21,"box":19132,"near":1,"a":"show","id":0,"ms":0,"k":"asc","v":1,"p":{"g":3,"t":4,"c":1,"i":3351,"l":"steel helmet","sh":"Rarity - Epic - None"},"n":"Pergaminho de Ascens\195\163o"}',
@@ -1514,7 +1533,7 @@ end
 
 local DEMO_ALL = {
     { 'chest', 0 }, { 'chest', 1 }, { 'shop', 2 }, { 'shop', 3 }, { 'shop', 4 }, { 'shop', 5 },
-    { 'up', 1 }, { 'up', 0 }, { 'up', -1 }, { 'dust' }, { 'chest' }, { 'scroll', 5 }, { 'asc' }, { 'bag' },
+    { 'up', 1 }, { 'up', 0 }, { 'up', -1 }, { 'mimic' }, { 'dust' }, { 'chest' }, { 'scroll', 5 }, { 'asc' }, { 'bag' },
 }
 
 function demoAll()
