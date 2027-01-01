@@ -41,6 +41,11 @@ function AlvoraLogin.readLeader(html)
     return who, value
 end
 
+local function raceText(parent, id, text)
+    parent:getChildById(id .. 'Shadow'):setText(text)
+    parent:getChildById(id):setText(text)
+end
+
 local function draw()
     local lead = panel.leader
     local caption = localized('Ver ranking', 'View rankings')
@@ -49,18 +54,18 @@ local function draw()
         local label = #name > limit and name:sub(1, limit - 2) .. '..' or name
         caption = label .. '   Lv. ' .. level
     end
-    lead:setText('Top level   ' .. caption)
+    raceText(panel, 'leader', localized('L\237der', 'Leader') .. '   ' .. caption)
     lead:setTooltip(level and (name .. '   Lv. ' .. level) or localized('Ver ranking', 'View rankings'))
     local a, stride = compact and 24 or 60, compact and 50 or 122
-    local y = compact and 91 or 56
+    local y = compact and 91 or 59
     local distance, previous, last = 0, 0, 0
     for i, n in ipairs(levels) do
         local goal, center = goals[i], a + (i - 1) * stride
         goal:setWidth(compact and 50 or 96)
         goal:setMarginLeft(center - (compact and 25 or 48))
         goal:setMarginTop(y)
-        goal.tier:setText((compact and '' or 'Lv. ') .. n)
-        goal.prize:setText(n .. (compact and '' or ' MC'))
+        raceText(goal, 'tier', (compact and '' or 'Lv. ') .. n)
+        raceText(goal, 'prize', n .. (compact and '' or ' MC'))
         goal.jewel:setImageSource('/images/mythos/gem_' .. (level and level >= n and 'gold' or 'pearl'))
         if level and level > previous then
             distance = last + (center - last) * math.min(1, (level - previous) / (n - previous))
@@ -80,15 +85,16 @@ local function layout()
     local height = root:getHeight()
     compact = height < 508
     local title = height >= 596
-    local cardHeight = compact and 324 or 450
-    window:setHeight(cardHeight + (title and 70 or 0))
+    local titleHeight = title and 70 or 0
+    -- Only the sign-in form has a backing. Keep space for the floating race.
+    window:setHeight(titleHeight + 324 + (compact and 0 or 126))
     -- The painted traveller starts at row 1068. Leave his head visible
     -- under the card whenever the top bar and viewport allow it.
     local scale = math.max(root:getWidth() / 1920, height / 1380)
     local head = 1068 * scale - .92 * (1380 * scale - height)
     local middle = math.max(0, (height - window:getHeight()) / 2)
     window:setMarginTop(math.floor(math.min(middle, math.max(32, head - 14 - window:getHeight()))))
-    window.loginCard:setHeight(cardHeight)
+    window.loginCard:setMarginTop(titleHeight)
     window.worldTitle:setVisible(title)
     window.formSubtitle:setText(title and tr('Sign in to play') or 'ALVORA')
     for _, id in ipairs({'featRarity','featHunt','featCoins','featMarket'}) do
@@ -97,13 +103,14 @@ local function layout()
     panel:setWidth(compact and 250 or 608)
     panel:setHeight(compact and 164 or 120)
     panel:setMarginTop(compact and 100 or 324)
-    panel.divider:setVisible(not compact)
-    panel.leader:setMarginTop(compact and 40 or 14)
-    panel.title:setText(localized('Corrida de n\237veis', 'Level race'))
-    panel.detail:setMarginTop(compact and 65 or 35)
-    panel.detail:setText(compact and localized('N\237vel e pr\234mio em Mythos Coins', 'Level and prize in Mythos Coins')
-        or localized('O primeiro a atingir cada n\237vel ganha o valor indicado em Mythos Coins.',
-                     'The first to reach each level earns the amount shown in Mythos Coins.'))
+    panel.title:setMarginTop(compact and 12 or 24)
+    panel.leader:setMarginTop(compact and 40 or 27)
+    raceText(panel, 'title', localized('Corrida de n\237veis', 'Level race'))
+    panel.detail:setVisible(compact)
+    panel.detail:setMarginTop(65)
+    panel.detail:setText(localized('N\237vel e pr\234mio em Mythos Coins', 'Level and prize in Mythos Coins'))
+    panel:setTooltip(localized('O primeiro a atingir cada n\237vel ganha o valor indicado em Mythos Coins.',
+                               'The first to reach each level earns the amount shown in Mythos Coins.'))
     draw()
 end
 

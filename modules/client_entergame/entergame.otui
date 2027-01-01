@@ -109,26 +109,46 @@ AlvoraGoal < UIWidget
   phantom: true
 
   UILabel
+    id: tierShadow
+    font: Verdana Bold-11px
+    text-auto-resize: true
+    phantom: true
+    color: #080609
+    anchors.left: tier.left
+    anchors.top: tier.top
+    margin-top: 1
+
+  UILabel
     id: tier
     font: Verdana Bold-11px
-    color: #f1eefb
+    color: #fffaf1
     text-auto-resize: true
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.top: parent.top
 
   UIWidget
     id: jewel
-    size: 16 16
+    size: 14 14
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.top: parent.top
-    margin-top: 20
+    margin-top: 21
     image-source: /images/mythos/gem_pearl
     phantom: true
 
   UILabel
+    id: prizeShadow
+    font: Verdana Bold-11px
+    text-auto-resize: true
+    phantom: true
+    color: #080609
+    anchors.left: prize.left
+    anchors.top: prize.top
+    margin-top: 1
+
+  UILabel
     id: prize
     font: Verdana Bold-11px
-    color: #f4d291
+    color: #ffe2a6
     text-auto-resize: true
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.top: parent.top
@@ -157,8 +177,8 @@ EnterGameWindow
     id: loginCard
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    height: 450
+    anchors.top: parent.top
+    height: 324
     image-source: /images/brevesui/panel
     image-border: 9
     phantom: true
@@ -421,24 +441,36 @@ EnterGameWindow
     size: 608 120
     focusable: false
 
-    UIWidget
-      id: divider
-      height: 1
-      background-color: #544569
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: parent.top
+    UILabel
+      id: titleShadow
+      ttf-font: cinzel-bold
+      ttf-font-size: 16
+      text-auto-resize: true
       phantom: true
+      color: #080609
+      anchors.left: title.left
+      anchors.top: title.top
+      margin-top: 1
 
     UILabel
       id: title
       ttf-font: cinzel-bold
       ttf-font-size: 16
-      color: #efeafa
+      color: #fff7e7
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 12
+      margin-top: 24
       text-auto-resize: true
+
+    UILabel
+      id: leaderShadow
+      font: Verdana Bold-11px
+      text-auto-resize: true
+      phantom: true
+      color: #080609
+      anchors.left: leader.left
+      anchors.top: leader.top
+      margin-top: 1
 
     UIButton
       id: leader
@@ -448,7 +480,7 @@ EnterGameWindow
       font: Verdana Bold-11px
       text-auto-resize: true
       focusable: false
-      color: #ffda90
+      color: #ffe3af
       $hover:
         color: #fff4d3
 
@@ -463,8 +495,8 @@ EnterGameWindow
 
     UIWidget
       id: track
-      height: 2
-      background-color: #564969
+      height: 1
+      background-color: #ded7ce
       anchors.left: parent.left
       anchors.top: parent.top
       phantom: true
@@ -479,7 +511,7 @@ EnterGameWindow
 
     UIWidget
       id: pointer
-      size: 5 8
+      size: 4 8
       background-color: #ffde98
       anchors.left: parent.left
       anchors.verticalCenter: track.verticalCenter
