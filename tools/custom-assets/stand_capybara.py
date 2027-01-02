@@ -11,7 +11,7 @@ by the same amount, so the south is the east with x and y changed and the north 
 the same way. The official mounts keep to it pixel by pixel in every phase (War Bear, Water
 Buffalo, Rapid Boar, Noble Lion, Donkey, Stone Rhino).
 
-Standing, the head goes down one pixel and back four times, and blinks twice.
+Standing, it only blinks, twice: the head keeps still (the owner asked for it, 2027-01-02).
 """
 import os, sys
 import numpy as np
@@ -34,23 +34,6 @@ CROWN_RIM = (96, 48, 8, 255)
 CROWN_AT = {'leste': (41, 33), 'sul': (37, 38), 'oeste': (19, 35), 'norte': (38, 22)}  # column and row of its corner
 # how the head moves in the eight steps: down going east and west, to the right going south and north
 STEPS = {'leste': (0, 1, 2, 1, 0, 1, 2, 1), 'oeste': (0, 1, 0, -1, 0, 1, 0, -1)}
-
-
-def head(way):
-    y, x = np.mgrid[:64, :64]
-    # up to the saddle on one side; where the throat or the shoulder is under it, only down to them
-    here, free = (x >= 38, x >= 54) if way == 'leste' else (x <= 32, x <= 28)
-    return here & (y <= np.where(free, 53, 49))
-
-
-def lowered(a, way):
-    part = head(way) & (a[..., 3] > 0)
-    out = a.copy()
-    out[part & ~np.roll(part, 1, 0)] = 0
-    for y, x in zip(*np.nonzero(part)):
-        if y + 1 < 64:
-            out[y + 1, x] = a[y, x]
-    return out
 
 
 def blink(a, way):
@@ -105,8 +88,7 @@ def main(source, target, crown):
         for phase in range(8):
             save(np.array(Image.open(f'{source}/{way}_{phase}.png').convert('RGBA')), way, f'_{phase}', STEPS[way][phase])
         for n in range(16):
-            down = n not in BLINK and n % 4 >= 2
-            save(blink(still, way) if n in BLINK else lowered(still, way) if down else still, way, f'_parado_{n}', int(down))
+            save(blink(still, way) if n in BLINK else still, way, f'_parado_{n}')
 
 
 if __name__ == '__main__':
