@@ -23,7 +23,7 @@ PACKS = {
     'knight_sword': (35285, WAR_HORSE), 'knight_axe': (35286, WAR_HORSE), 'knight_club': (35287, WAR_HORSE),
     'paladin': (35288, MUTT), 'sorcerer': (35290, JAGUAR), 'druid': (35289, JAGUAR), 'monk': (50295, MUTT),
 }
-BACKPACK, XP_HEART, ASCENSION, RARUS, KEY = 2854, 9173, 19132, 28488, 60240
+BACKPACK, XP_HEART, ASCENSION, RARUS = 2854, 9173, 19132, 28488
 
 
 def main():
@@ -42,7 +42,7 @@ def main():
     for name, (weapon, beast) in PACKS.items():
         pile = Image.new('RGBA', (64, 64))
         for picture, middle, bottom in ((mount(beast), 38, 38), (item(weapon), 15, 33), (item(XP_HEART), 52, 46),
-                                        (item(BACKPACK), 32, 50), (item(ASCENSION), 14, 62), (item(RARUS), 48, 63), (item(KEY), 31, 64)):
+                                        (item(BACKPACK), 32, 50), (item(ASCENSION), 14, 62), (item(RARUS), 48, 63)):
             picture = picture.convert('RGBA')
             picture = picture.crop(picture.getbbox())
             x, y = max(0, int(middle - picture.width / 2)), max(0, bottom - picture.height)

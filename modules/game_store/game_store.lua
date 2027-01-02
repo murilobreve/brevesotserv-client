@@ -367,10 +367,10 @@ local function convert_timestamp(timestamp)
     return fecha_hora
 end
 
--- the vocation packs ("Knight Pack (Sword)"): everything the pack gives in one
+-- the vocation packs ("Knight Launch Pack (Sword)"): everything the pack gives in one
 -- pile (tools/custom-assets/build_packs.py), not the weapon alone
 local function pictureOfPack(product)
-    local vocation, weapon = tostring(product.name):match('^(%a+) Pack%s*%(?(%a*)%)?$')
+    local vocation, weapon = tostring(product.name):match('^(%a+) Launch Pack%s*%(?(%a*)%)?$')
     if not vocation then
         return nil
     end
