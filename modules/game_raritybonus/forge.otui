@@ -509,7 +509,7 @@ MythosWindow
     anchors.verticalCenter: tabs.verticalCenter
     size: 70 20
     !text: tr('Buy')
-    !tooltip: tr('Buy Rarity XP here, with Mythos Coins or Hunt Points.')
+    !tooltip: tr('Buy Rarity XP here, with Hunt Points.')
     @onClick: modules.game_raritybonus.buyRarityXp()
 
   ForgeText
