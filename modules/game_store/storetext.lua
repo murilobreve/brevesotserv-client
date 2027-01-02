@@ -48,10 +48,11 @@ local LINES = {
     ['Use it to train your magic level on an exercise dummy!'] = 'Treina o seu magic level num exercise dummy!',
     ['trains twice as fast as the common one'] = 'treina 2 vezes mais rápido que a comum',
     -- the vocation packs of 2027-01-02
-    ['Everything to start strong, 30% cheaper than buying each thing apart.'] = 'Tudo para começar forte, 30% mais barato que comprar cada coisa separada.',
+    ['Everything to start strong, 20% cheaper than buying each thing apart.'] = 'Tudo para começar forte, 20% mais barato que comprar cada coisa separada.',
     ['1 mount of your choice: use the voucher and pick any mount of the Store'] = '1 montaria à sua escolha: use o voucher e pegue qualquer montaria da Store',
     ['1 Ascension Scroll'] = '1 Pergaminho de Ascensão (sobe um item raro um grau)',
     ['1 Rarus Scroll'] = '1 Pergaminho Rarus (deixa um item normal raro)',
+    ['1 Mythos Key: opens any of the cases the monsters drop'] = '1 Chave Mythos: abre qualquer caixa que os monstros dropam',
     ['everything goes to your Store inbox; the weapon and the voucher cannot be traded'] = 'tudo vai para a sua Store inbox; a arma e o voucher não podem ser trocados',
     ['10% more XP for 7 days, for this character; the days start now and add up'] = 'mais 10% de XP por 7 dias neste personagem; conta a partir da compra, e os dias somam',
     ['gives 15% more skill with each charge'] = 'dá 15% mais skill em cada carga',
