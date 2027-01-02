@@ -41,10 +41,13 @@ local BAD = '#d2442f'
 local WARN = '#f0a030'
 -- the server's line on a rarity item out of charge (Rarity.SPENT_LINE)
 local SPENT_LINE = 'Out of charge: its bonuses come back when it is recharged.'
+-- the Store's training weapons (the server writes it on them)
+local FAST_TRAINING_LINE = 'Store weapon: trains twice as fast and gives 15% more skill.'
 
 -- the card's own words in Portuguese: the locale file translates some of
 -- them as verbs ("Attack" is "Atacar" on a button)
 local PT = {
+    ['Store weapon: trains twice as fast and gives 15% more skill.'] = 'Arma da Loja: treina 2x mais rápido e dá 15% mais skill.',
     ['Out of charge: its bonuses come back when it is recharged.'] = 'Sem carga: os bônus voltam quando você recarregar.',
     ['Attack'] = 'Ataque',
     ['Hands'] = 'Mãos',
@@ -581,6 +584,8 @@ local function fill(widget, data)
             local text = type(line) == 'string' and line:match('^You read: (.+)$')
             if line == SPENT_LINE then
                 addLine(widget, wrapped(widget, t(line)), WARN)
+            elseif line == FAST_TRAINING_LINE then
+                addLine(widget, wrapped(widget, t(line)), GOOD)
             else
                 addLine(widget, text or line, text and INK or nil)
             end

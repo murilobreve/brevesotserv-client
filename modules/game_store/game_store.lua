@@ -791,6 +791,9 @@ end
 
 function onParseStoreCreateHome(offer)
     local homeProductos = controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos
+    -- opening the Store can bring this page twice: the second one in the place
+    -- of the first
+    homeProductos:destroyChildren()
     for _, product in ipairs(offer.offers) do
         local row = g_ui.createWidget('RowStore', homeProductos)
         row.product, row.type = product, product.type
