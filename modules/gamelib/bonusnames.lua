@@ -6,6 +6,7 @@
 
 local PT = {
     ['ally healing'] = 'Cura em aliados',
+    ['ammo saver'] = 'Economia de munição',
     ['armor'] = 'Armadura',
     ['attack'] = 'Ataque',
     ['attack speed'] = 'Velocidade de ataque',
@@ -56,6 +57,7 @@ local PT = {
     ['perfect shot damage'] = 'Dano de tiro perfeito',
     ['physical reflect'] = 'Reflexo de dano físico',
     ['physical resist'] = 'Resistência física',
+    ['quiver slots'] = 'Espaços na aljava',
     ['range'] = 'Alcance',
     ['rarity find chance'] = 'Chance de item raro',
     ['speed'] = 'Velocidade',
