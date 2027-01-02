@@ -19,7 +19,7 @@ from PIL import Image
 
 OTHER = {'leste': 'sul', 'oeste': 'norte'}
 # the eye: the rows that fill with fur when it closes, their columns, the column that fur comes from, and the lid
-EYE = {'leste': ((45, 46), (51, 53), 54, (46, 51, 53)), 'oeste': ((48, 49), (23, 25), 22, (49, 23, 25))}
+EYE = {'leste': ((45, 46), (51, 53), 54, (46, 51, 53)), 'oeste': ((47, 48), (25, 28), 24, (48, 25, 28))}
 LID = (52, 26, 22, 255)
 BLINK = (5, 13)
 # the golden one's crown: always upright, so not in leste.png and oeste.png, which are turned to make the other two
@@ -31,7 +31,7 @@ CROWN = ('H...H...H',
 CROWN_TONES = {'H': (255, 244, 168), 'Y': (255, 201, 40), 'D': (190, 112, 10), 'R': (222, 28, 60), 'P': (255, 124, 140),
                'B': (74, 38, 8)}
 CROWN_RIM = (96, 48, 8, 255)
-CROWN_AT = {'leste': (41, 33), 'sul': (37, 38), 'oeste': (17, 35), 'norte': (40, 19)}  # column and row of its corner
+CROWN_AT = {'leste': (41, 33), 'sul': (37, 38), 'oeste': (19, 35), 'norte': (38, 22)}  # column and row of its corner
 # how the head moves in the eight steps: down going east and west, to the right going south and north
 STEPS = {'leste': (0, 1, 2, 1, 0, 1, 2, 1), 'oeste': (0, 1, 0, -1, 0, 1, 0, -1)}
 
