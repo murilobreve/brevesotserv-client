@@ -344,7 +344,7 @@ function WIKI_BUILDERS.vipinfo(parent)
         table.insert(rows, { T('Montarias'), { table.concat(mounts, ', '), GOLD } })
     end
     tableOf(parent, { 160, 386 }, nil, rows)
-    paragraph(parent, T('As montarias do VIP ficam com você enquanto o VIP durar.'))
+    paragraph(parent, T('A montaria do VIP fica com você enquanto o VIP durar.'))
     heading(parent, T('Planos'))
     local plans = {}
     for _, plan in ipairs(v.plans or {}) do
