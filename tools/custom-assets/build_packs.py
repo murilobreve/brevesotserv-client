@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'spriter'))
 # the weapon and, for the mount of one's choice, one that is easy to know
 WAR_HORSE, JAGUAR, MUTT = 426, 2904, 2905
 PACKS = {
-    'knight_sword': (35285, WAR_HORSE), 'knight_axe': (35286, WAR_HORSE), 'knight_club': (35287, WAR_HORSE),
+    'knight': (35285, WAR_HORSE),
     'paladin': (35288, MUTT), 'sorcerer': (35290, JAGUAR), 'druid': (35289, JAGUAR), 'monk': (50295, MUTT),
 }
 BACKPACK, XP_HEART, ASCENSION, RARUS = 2854, 9173, 19132, 28488
