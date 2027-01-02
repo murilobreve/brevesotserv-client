@@ -12,8 +12,9 @@ Panel
 
   UIWidget
     id: artwork
-    image-source: /images/background
-    anchors.centerIn: parent
+    image-source: /images/brevesui/alvora
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: parent.bottom
     phantom: true
     focusable: false
 
