@@ -380,14 +380,14 @@ local function convert_timestamp(timestamp)
     return fecha_hora
 end
 
--- the vocation packs ("Knight Launch Pack (Sword)"): everything the pack gives in one
+-- the vocation packs ("Knight Launch Pack"): everything the pack gives in one
 -- pile (tools/custom-assets/build_packs.py), not the weapon alone
 local function pictureOfPack(product)
-    local vocation, weapon = tostring(product.name):match('^(%a+) Launch Pack%s*%(?(%a*)%)?$')
+    local vocation = tostring(product.name):match('^(%a+) Launch Pack')
     if not vocation then
         return nil
     end
-    local path = '/game_store/images/packs/' .. (weapon == '' and vocation or vocation .. '_' .. weapon):lower()
+    local path = '/game_store/images/packs/' .. vocation:lower()
     return g_resources.fileExists(path .. '.png') and path or nil
 end
 
