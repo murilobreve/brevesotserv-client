@@ -1,11 +1,15 @@
--- Mythos Wiki: what the rarity system does, inside the client. The text and
--- numbers live in pages.lua; this file only builds the window from them.
+-- Mythos Wiki: one window, a search box and the page under it. The text and
+-- numbers of the guides live in pages.lua; this file builds the window.
+-- A page of a thing (item, monster, NPC) comes in parts, and the row of
+-- buttons under its title shows one of them alone: who drops it, its loot.
 
 local window
 local current
 local history = {}
-local topicButtons = {}
-local section = 'faq' -- the part of the wiki on the menu (WIKI_SECTIONS)
+local partOf = {} -- page id -> the part chosen in it (nil: all of them)
+local drawing -- the part of the page being drawn
+
+local HOME = 'inicio' -- doubts.lua
 
 -- what is typed in the search box: its answers are the page 'search'
 local RESULTS = 'search'
@@ -65,9 +69,19 @@ local function titleCase(text)
     return (tostring(text or ''):gsub("(%a)([%w']*)", function(first, rest) return first:upper() .. rest end))
 end
 
+local function english()
+    local locale = modules.client_locales and modules.client_locales.getCurrentLocale()
+    return locale ~= nil and locale.name ~= 'pt'
+end
+
+-- a text of the window in the player's language
+local function P(pt, en, ...)
+    return T(english() and en or pt, ...)
+end
+
 -- for monsters.lua, items.lua, npcs.lua and spells.lua (pages built from
 -- what the server sends)
-WIKI_TEXT = { T = T, latin1 = latin1, plain = plain, num = num, titleCase = titleCase }
+WIKI_TEXT = { T = T, P = P, english = english, latin1 = latin1, plain = plain, num = num, titleCase = titleCase }
 
 -- the wiki's server answers (extended opcode 134, registered by monsters.lua):
 -- action -> function(data)
@@ -153,6 +167,31 @@ end
 
 local builders = {}
 WIKI_BUILDERS = builders
+
+-- true while that part is drawn alone: a long list shows all it has
+function WIKI_ALONE(key)
+    return drawing == key
+end
+
+-- the button under a list that shows only its first rows
+function WIKI_MORE(parent, text, onClick)
+    local links = g_ui.createWidget('WikiSmallLinks', parent)
+    local button = g_ui.createWidget('WikiLinkButton', links)
+    button:setText(text)
+    button:setWidth(button:getTextSize().width + 24)
+    button.onClick = onClick
+end
+
+-- a row of buttons: { { key, text }, ... }, the chosen one pressed
+function WIKI_CHIPS(parent, chips, chosen, onPick)
+    for _, chip in ipairs(chips) do
+        local button = g_ui.createWidget('WikiChip', parent)
+        button:setText(chip[2])
+        button:setWidth(button:getTextSize().width + 16)
+        button:setChecked(chip[1] == chosen)
+        button.onClick = function() onPick(chip[1]) end
+    end
+end
 
 function builders.lead(parent, block)
     g_ui.createWidget('WikiLead', parent):setText(block[2])
@@ -346,83 +385,63 @@ end
 
 -- ---------------------------------------------------------------- window
 
-local function buildTopics()
-    window.topics:destroyChildren()
-    topicButtons = {}
-    -- every group of both halves; the menu shows one half (applyTopics)
-    for _, group in ipairs(WIKI_GROUPS) do
-        local label = g_ui.createWidget('WikiGroupLabel', window.topics)
-        label:setText(group.title)
-        label.group = group
-        for _, id in ipairs(group.pages) do
-            local button = g_ui.createWidget('WikiTopic', window.topics)
-            button:setText(WIKI_PAGES[id].menu)
-            button.onClick = function() show(id) end
-            button.label = label
-            button.section = group.section or 'tibia'
-            button.page = id
-            topicButtons[id] = button
+-- (below)
+local render
+
+-- the blocks to draw: what comes before the first part is always there, and
+-- of the parts only the chosen one. Also the parts, for the row of buttons.
+local function partsOf(page, chosen)
+    local parts, blocks, open = {}, {}, true
+    local has = false
+    for _, block in ipairs(page.blocks) do
+        has = has or (block[1] == 'part' and block[2] == chosen)
+    end
+    chosen = has and chosen or nil
+    for _, block in ipairs(page.blocks) do
+        if block[1] == 'part' then
+            table.insert(parts, { block[2], block[4] and string.format('%s %s', block[3], num(block[4])) or block[3] })
+            open = chosen == nil or chosen == block[2]
+        elseif open then
+            table.insert(blocks, block)
         end
+    end
+    return parts, blocks, chosen
+end
+
+local function drawChips(id, parts, chosen)
+    local row = window.chips
+    row:destroyChildren()
+    row:setVisible(#parts > 1)
+    row:setHeight(#parts > 1 and 22 or 0)
+    row:setMarginTop(#parts > 1 and 6 or 0)
+    if #parts > 1 then
+        table.insert(parts, 1, { 'all', P('Tudo', 'All') })
+        WIKI_CHIPS(row, parts, chosen or 'all', function(key)
+            partOf[id] = key ~= 'all' and key or nil
+            render(id)
+        end)
     end
 end
 
--- the menu: the pages of the open part, or with a search the pages that
--- have the text
-local function applyTopics()
-    local shownLabels = {}
-    local hits = searchText ~= '' and WikiFaq.pagesOf(searchText) or nil
-    for id, button in pairs(topicButtons) do
-        local match
-        if hits then
-            match = hits[id] == true
-        else
-            match = button.section == section
-        end
-        button:setVisible(match)
-        if match then
-            -- by the group's table: a widget is not the same key every time
-            shownLabels[button.label.group] = true
-        end
-    end
-    for _, child in ipairs(window.topics:getChildren()) do
-        if child.group then
-            child:setVisible(shownLabels[child.group] == true)
-        end
-    end
-end
-
-local function sectionOf(id)
-    local group = groupOf(id)
-    return group and group.section or 'tibia'
-end
-
-local function updateSectionTabs()
-    for _, entry in ipairs(WIKI_SECTIONS) do
-        local tab = window['section_' .. entry.key]
-        if tab then
-            tab:setChecked(entry.key == section)
-        end
-    end
-end
-
-local function render(id)
+render = function(id)
     local page = pageOf(id)
     local group = groupOf(id)
-    local half = sectionOf(id)
-    if id ~= RESULTS and half ~= section then
-        section = half
-        applyTopics()
-    end
-    updateSectionTabs()
-    window.group:setText(group and group.title or '')
-    window.title:setText(page.title)
+    local parts, blocks, chosen = partsOf(page, partOf[id])
+    -- the search and its answers need no title: the box says it
+    window.head:setVisible(not page.plain)
+    window.head:setHeight(page.plain and 0 or 42)
+    window.head.group:setText(group and group.title or '')
+    window.head.title:setText(page.title)
+    drawChips(id, parts, chosen)
     window.page:destroyChildren()
-    for _, block in ipairs(page.blocks) do
+    drawing = chosen
+    for _, block in ipairs(blocks) do
         local builder = builders[block[1]]
         if builder then
             builder(window.page, block)
         end
     end
+    drawing = nil
     window.pageScroll:setValue(0)
     if goToWidget then
         -- the heights of the page are only known after its layout
@@ -435,66 +454,84 @@ local function render(id)
         end, 60)
     end
     goTo = nil
-    for pageId, button in pairs(topicButtons) do
-        button:setChecked(pageId == id)
-    end
     window.backButton:setEnabled(#history > 0)
+    window.homeButton:setEnabled(id ~= HOME)
 end
 
--- heading: the section to open the page at (a search's answer)
-function show(id, heading)
-    id = pageOf(id) and id or current or 'faq'
+-- heading: the section to open the page at (a search's answer); part: the one
+-- of its parts to show alone ('drop', 'loot')
+function show(id, heading, part)
+    id = pageOf(id) and id or current or HOME
     goTo = heading
     if not window then
         window = g_ui.displayUI('wiki')
         WikiFaq.build()
-        for _, entry in ipairs(WIKI_SECTIONS) do
-            local tab = window['section_' .. entry.key]
-            if tab then
-                tab:setText(entry.tab)
-                tab:setTooltip(entry.title)
-                tab.onClick = function() showSection(entry.key) end
-            end
-        end
-        buildTopics()
-        applyTopics()
+        g_keyboard.bindKeyPress('Enter', openBest, window.searchEdit)
+        window.backButton:setText(P('Voltar', 'Back'))
+        window.homeButton:setText(P('Início', 'Start'))
     end
     if current and current ~= id then
         table.insert(history, current)
     end
     current = id
+    partOf[id] = part
     render(id)
     window:show()
     window:raise()
     window:focus()
 end
 
--- the server answered: draw the page again if it is the one open
+-- one part of the open page alone
+function showPart(key)
+    partOf[current] = key
+    render(current)
+end
+
+-- the server answered: draw the page again if it is the one open, or the one
+-- the search's answer shows a part of
 function refresh(id)
-    if window and current == id then
+    if window and (current == id or (current == RESULTS and WikiFaq.shows(id))) then
         local scroll = window.pageScroll:getValue()
-        render(id)
+        render(current)
         window.pageScroll:setValue(scroll)
     end
 end
 
 function isOpen(id)
-    return window ~= nil and current == id
+    return window ~= nil and (current == id or (current == RESULTS and WikiFaq.shows(id)))
 end
 
--- a half of the wiki: its home page
-function showSection(key)
-    for _, entry in ipairs(WIKI_SECTIONS) do
-        if entry.key == key then
-            section = key
-            if window then
-                clearSearch()
-                applyTopics()
-            end
-            show(entry.home)
-            return
-        end
+-- the first page, with the box clean
+function home()
+    clearSearch()
+    history = {}
+    current = nil
+    show(HOME)
+    window.searchEdit:focus()
+end
+
+-- Enter in the box: the best answer, at the part that was asked for
+function openBest()
+    runSearch()
+    local best = current == RESULTS and WikiFaq.best(searchText)
+    if best then
+        openThing(best)
     end
+end
+
+-- the x of the box
+function emptySearch()
+    window.searchEdit:setText('')
+    runSearch()
+    window.searchEdit:focus()
+end
+
+-- writes in the box and answers at once (an example of the first page)
+function searchFor(text)
+    window.searchEdit:setText(text)
+    window.searchEdit:setCursorPos(#text)
+    window.searchEdit:focus()
+    runSearch()
 end
 
 -- the open page back to its top (the creature list's pages)
@@ -530,7 +567,7 @@ function hide()
         window = nil
     end
     history = {}
-    topicButtons = {}
+    partOf = {}
     searchText = ''
     if searchEvent then
         removeEvent(searchEvent)
@@ -546,10 +583,11 @@ function toggle()
         hide()
     else
         show(current)
+        window.searchEdit:focus()
     end
 end
 
--- the text in the box went away without a click on it (a tab was opened)
+-- the text in the box goes away without a key pressed
 function clearSearch()
     searchText = ''
     if window and window.searchEdit:getText() ~= '' then
@@ -557,8 +595,11 @@ function clearSearch()
     end
 end
 
-local function runSearch()
-    searchEvent = nil
+function runSearch()
+    if searchEvent then
+        removeEvent(searchEvent)
+        searchEvent = nil
+    end
     if not window then
         return
     end
@@ -570,11 +611,11 @@ local function runSearch()
         return
     end
     searchText = text
-    applyTopics()
+    partOf[RESULTS] = nil
     if text == '' then
         if current == RESULTS then
             current = nil
-            show(beforeSearch or 'faq')
+            show(beforeSearch or HOME)
         end
     elseif current == RESULTS then
         refresh(RESULTS)
@@ -587,6 +628,10 @@ end
 
 -- the box: the answer comes when the typing stops for a moment
 function onSearch()
+    if not window then
+        return
+    end
+    window.searchClear:setVisible(window.searchEdit:getText() ~= '')
     if searchEvent then
         removeEvent(searchEvent)
     end
@@ -597,7 +642,6 @@ end
 -- in the search box
 function searchAgain()
     if window and searchText ~= '' then
-        WikiFaq.forget()
         refresh(RESULTS)
     end
 end

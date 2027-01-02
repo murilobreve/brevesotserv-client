@@ -27,7 +27,10 @@ end
 local INTENT = {}
 for word in ([[comprar compra compro vende vendem vender vendo venda buy sell loja shop npc npcs item itens items monstro bicho
     bixo mob monster dropa dropar drop pegar pego achar acho encontrar encontro find hunt hunts cacar magia spell runa
-    preco valor custa custo price usar uso use mapa quest quests level lvl loot]]):gmatch('%S+') do
+    preco valor vale custa custo price usar uso use mapa quest quests level lvl loot
+    atributo atributos status stats ataque ataques defesa atk def peso fraco fraca fraqueza fraquezas weak weakness elemento elementos
+    resistencia imune imunidade imunidades habilidade habilidades golpes spawn respawn nasce cai caem cair dropam dropado dropo drops
+    farmar caco caca hunto huntar teleporte teleport raridade rarity imbuement imbuements imbuir imbui imbue imbu sells buys vendido mata matar]]):gmatch('%S+') do
     INTENT[word] = true
 end
 
@@ -256,12 +259,12 @@ end
 
 -- ---------------------------------------------------------------- one word
 
--- edit distance, stopping above `most`
+-- edit distance (two letters swapped are one), stopping above `most`
 local function distance(a, b, most)
     if math.abs(#a - #b) > most then
         return most + 1
     end
-    local before = {}
+    local before, older = {}, nil
     for j = 0, #b do
         before[j] = j
     end
@@ -270,12 +273,15 @@ local function distance(a, b, most)
         for j = 1, #b do
             local cost = a:byte(i) == b:byte(j) and 0 or 1
             now[j] = math.min(before[j] + 1, now[j - 1] + 1, before[j - 1] + cost)
+            if older and j > 1 and a:byte(i) == b:byte(j - 1) and a:byte(i - 1) == b:byte(j) then
+                now[j] = math.min(now[j], older[j - 2] + 1)
+            end
             best = math.min(best, now[j])
         end
         if best > most then
             return most + 1
         end
-        before = now
+        older, before = before, now
     end
     return before[#b]
 end
@@ -453,13 +459,13 @@ function WikiSearch.find(text, mostQuestions, mostPages)
             if doc.kind == 'faq' then
                 topQuestion = topQuestion or score
                 if #out.faq < mostQuestions and score >= topQuestion * 0.45 then
-                    table.insert(out.faq, { item = doc.item, page = doc.page, score = score })
+                    table.insert(out.faq, { item = doc.item, page = doc.page, score = score, all = row[3] == #query.subject })
                 end
             else
                 topPage = topPage or score
                 if #out.pages < mostPages and score >= topPage * 0.4 then
                     local piece = bestPiece(doc, all)
-                    table.insert(out.pages, { page = doc.page, title = doc.title, heading = doc.heading, text = piece or '', score = score })
+                    table.insert(out.pages, { page = doc.page, title = doc.title, heading = doc.heading, text = piece or '', score = score, all = row[3] == #query.subject })
                 end
             end
         end
@@ -467,79 +473,190 @@ function WikiSearch.find(text, mostQuestions, mostPages)
     return out
 end
 
--- names of a server list for a text: rows with `words` (plain); the rows with
--- most of the typed words, the shortest names first
+-- ---------------------------------------------------------------- names
+
+-- a list's words, once: { every word of it, and each row's own words }
+local lists = setmetatable({}, { __mode = 'k' })
+
+-- little words of the names that nobody types
+local SMALL = { of = true, the = true, a = true, an = true, ['and'] = true }
+
+local function listOf(rows)
+    local known = lists[rows]
+    if known then
+        return known
+    end
+    known = { words = {}, parts = {}, sizes = {}, names = {} }
+    local seen = {}
+    for number, row in ipairs(rows) do
+        local parts, size, count = {}, 0, 0
+        for part in (row.words .. ' ' .. (row.more or '')):gmatch('%w+') do
+            if not SMALL[part] then
+                table.insert(parts, part)
+                if not seen[part] then
+                    seen[part] = true
+                    table.insert(known.words, part)
+                end
+            end
+        end
+        -- (a spell's rows have its words too, an NPC's its town and work)
+        for part in (row.title or row.words):gmatch('%w+') do
+            count = count + (SMALL[part] and 0 or 1)
+            size = size + ((SMALL[part] or FILLER[part]) and 0 or 1)
+        end
+        known.parts[number], known.sizes[number], known.names[number] = parts, math.max(1, size), count
+    end
+    lists[rows] = known
+    return known
+end
+
+-- the words of a list that a typed word stands for: { word -> how well, 0 to 1 },
+-- and whether they are only written almost like it
+local function meanings(typed, known)
+    local found = {}
+    local function put(word, like)
+        if like > (found[word] or 0) then
+            found[word] = like
+        end
+    end
+    local function look(source, factor)
+        for _, word in ipairs(known.words) do
+            if word == source or word .. 's' == source or source .. 's' == word then
+                put(word, factor)
+            elseif #source >= 2 and word:sub(1, #source) == source then
+                put(word, factor * math.max(0.4, 0.75 * #source / #word))
+            elseif #source >= 5 and word:find(source, 1, true) then
+                put(word, factor * 0.4)
+            end
+        end
+    end
+    look(typed, 1)
+    for _, other in ipairs(WikiWords.portuguese[typed] or {}) do
+        look(other, 0.95)
+    end
+    local guessed = not next(found)
+    if guessed and #typed >= 4 then
+        local most = #typed >= 7 and 2 or 1
+        for _, word in ipairs(known.words) do
+            if #word >= 4 then
+                local apart = distance(typed, word, most)
+                if apart <= most then
+                    put(word, 0.85 - 0.15 * apart)
+                end
+            end
+        end
+    end
+    return found, guessed
+end
+
+-- the typed words that may be of a name, and the ones that only ask something
+local function nameWords(text)
+    local wanted, asking = {}, {}
+    for _, word in ipairs(WikiSearch.query(text).subject) do
+        table.insert(INTENT[word] and asking or wanted, word)
+    end
+    if #wanted == 0 then
+        wanted, asking = asking, {}
+    end
+    return wanted, asking
+end
+
+-- names of a server list for a text, the best first: rows with `words` (plain)
+-- and, when that has more than the name, `title`; `more` has words that are not
+-- of the name but find it too (its kind, its vocation). Also how well each answers
+-- (row -> 0 to 1; 1 is the whole name) and how many there are.
 function WikiSearch.names(rows, text, most)
-    local query = WikiSearch.query(text)
-    local words, wanted = query.subject, 0
-    for _, word in ipairs(words) do
-        if not INTENT[word] then
-            wanted = wanted + 1
-        end
+    local wanted, asking = nameWords(text)
+    if #wanted == 0 then
+        return {}, {}, 0
     end
-    if #words == 0 then
-        return {}
+    local known = listOf(rows)
+    local senses, extra, guessing = {}, {}, false
+    for i, word in ipairs(wanted) do
+        local guessed
+        senses[i], guessed = meanings(word, known)
+        guessing = guessing or guessed
     end
-    local whole = WIKI_TEXT.plain(text)
-    local function look(fuzzy)
-        local found = {}
-        for number, row in ipairs(rows) do
-            local subject, any = 0, 0
-            for _, word in ipairs(words) do
-                local hit
-                if fuzzy then
-                    if #word >= 4 then
-                        for part in row.words:gmatch('%w+') do
-                            if #part >= 4 and distance(word, part, #word >= 7 and 2 or 1) <= (#word >= 7 and 2 or 1) then
-                                hit = true
-                                break
-                            end
-                        end
-                    end
-                else
-                    hit = #word >= 2 and row.words:find(word, 1, true)
-                    -- a plural finds the name: dragons, wands
-                    if not hit and #word >= 5 and word:sub(-1) == 's' then
-                        hit = row.words:find(word:sub(1, -2), 1, true)
-                    end
+    -- "loot pouch": a word that usually asks may be of the name
+    for i, word in ipairs(asking) do
+        extra[i] = { [word] = 1 }
+    end
+    local short = WikiWords.short[table.concat(wanted, ' ')]
+    local whole = ' ' .. WIKI_TEXT.plain(text):gsub('%s+', ' ') .. ' '
+    local found = {}
+    for number, row in ipairs(rows) do
+        local parts, size, count = known.parts[number], known.sizes[number], known.names[number]
+        local sum, all = 0, true
+        for _, sense in ipairs(senses) do
+            local top = 0
+            for place, part in ipairs(parts) do
+                -- past the name there is only the rest of `words`
+                local like = (sense[part] or 0) * (place <= count and 1 or 0.3)
+                if like > top then
+                    top = like
                 end
-                if hit then
-                    any = any + 1
-                    if not INTENT[word] then
-                        subject = subject + 1
+            end
+            sum = sum + top
+            all = all and top > 0
+        end
+        local name = row.title or row.words
+        local quality
+        if short and short[name] or whole == ' ' .. name .. ' ' then
+            quality = 1
+        elseif all then
+            local words = #senses
+            for _, sense in ipairs(extra) do
+                for place, part in ipairs(parts) do
+                    if place <= count and sense[part] then
+                        sum, words = sum + 1, words + 1
+                        break
                     end
                 end
             end
-            -- every word of the subject; or, with more typed than the name,
-            -- the whole name inside of the text ("dragon lord com 200")
-            local name = row.title or row.words
-            if (wanted > 0 and subject == wanted) or (wanted == 0 and any == #words)
-                or (#name >= 4 and subject > 0 and (' ' .. whole .. ' '):find(' ' .. name .. ' ', 1, true)) then
-                local score = any * 100 - #name - (name:sub(1, #words[1]) == words[1] and 0 or 5)
-                if row.title and row.title:find(words[1], 1, true) then
-                    score = score + 60
-                end
-                if row.here == false then
-                    score = score - 1000
-                end
-                table.insert(found, { row, score, number })
-            end
+            quality = sum / math.max(size, words)
+        elseif #name >= 4 and whole:find(' ' .. name .. ' ', 1, true) then
+            -- more typed than the name: "dragon lord com 200"
+            quality = 0.65 + 0.25 * math.min(1, size / #wanted)
         end
-        return found
-    end
-    local found = look(false)
-    if #found == 0 then
-        found = look(true)
+        if row.w and row.w ~= '' and whole:find(' ' .. WIKI_TEXT.plain(row.w) .. ' ', 1, true) then
+            quality = math.max(quality or 0, 0.6 + 0.4 * #row.w / (#whole - 2))
+        end
+        if quality and not (guessing and quality < 0.5) then
+            table.insert(found, { row, quality, quality * (row.here == false and 0.3 or row.faint and 0.8 or 1), #name, number })
+        end
     end
     table.sort(found, function(a, b)
-        if a[2] ~= b[2] then
-            return a[2] > b[2]
+        if a[3] ~= b[3] then
+            return a[3] > b[3]
+        elseif a[4] ~= b[4] then
+            return a[4] < b[4]
         end
-        return a[3] < b[3]
+        return a[5] < b[5]
     end)
-    local out = {}
-    for i = 1, math.min(most, #found) do
-        out[i] = found[i][1]
+    -- what has little of the text says nothing beside what has all of it
+    local out, quality, count = {}, {}, 0
+    for i, entry in ipairs(found) do
+        if entry[3] < found[1][3] * (found[1][2] >= 0.9 and 0.3 or 0.15) then
+            break
+        end
+        count = i
+        if i <= most then
+            out[i] = entry[1]
+            quality[entry[1]] = entry[3]
+        end
     end
-    return out
+    return out, quality, count
+end
+
+-- what the text asks about the thing: a topic of WikiWords.wants, or nil
+function WikiSearch.wants(text)
+    local whole = ' ' .. table.concat(wordsOf(text), ' ') .. ' '
+    for _, line in ipairs(WikiWords.wants) do
+        for i = 2, #line do
+            if whole:find(' ' .. line[i] .. ' ', 1, true) then
+                return line[1]
+            end
+        end
+    end
+    return nil
 end

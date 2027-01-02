@@ -164,8 +164,46 @@ local function whereText(place)
     return #parts > 0 and T('Passos do templo:') .. ' ' .. table.concat(parts, ', ') or T('No templo')
 end
 
+local PARTS = { { 'where', 'Onde fica', 'Where it is' }, { 'sells', 'O que vende', 'What it sells' }, { 'buys', 'O que compra', 'What it buys' } }
+
+function WikiNpcs.partName(key)
+    for _, part in ipairs(PARTS) do
+        if part[1] == key then
+            return WIKI_TEXT.P(part[2], part[3])
+        end
+    end
+end
+
+function WikiNpcs.partsOf(row)
+    local parts = { 'where' }
+    if row.sells > 0 then
+        table.insert(parts, 'sells')
+    end
+    if row.buys > 0 then
+        table.insert(parts, 'buys')
+    end
+    return parts
+end
+
+-- the part that answers what was asked (WikiSearch.wants): "o que a X vende"
+function WikiNpcs.partFor(row, topic)
+    if topic == 'get' or topic == 'hunt' then
+        return 'where'
+    elseif topic == 'buy' then
+        return row.sells > 0 and 'sells' or nil
+    elseif topic == 'sell' then
+        return row.buys > 0 and 'buys' or nil
+    end
+end
+
+WikiNpcs.setLook = setLook
+
 local function npcBlocks(d)
     local blocks = { { 'npchead', d } }
+    -- the page in parts (wiki.lua: the row of buttons under the title)
+    local function part(key)
+        table.insert(blocks, { 'part', key, WikiNpcs.partName(key) })
+    end
     local info = infoOf(d.name)
     if info and info.quest then
         table.insert(blocks, { 'links', { 'quests' } })
@@ -178,16 +216,19 @@ local function npcBlocks(d)
         table.insert(rows, { { L(place[1]), WARM }, whereText(place),
             (tonumber(place[5]) or 0) > 60 and { T('longe do templo'), DIM } or { T('perto do templo'), DIM } })
     end
+    part('where')
     table.insert(blocks, { 'h', #rows == 1 and T('Onde fica') or T('Onde fica (%d lugares)', #rows) })
     table.insert(blocks, { 'table', widths = { 150, 200, 196 }, head = { T('Cidade'), T('Posição'), '' }, rows = rows })
     table.insert(blocks, { 'p', T('A cidade é a do templo mais perto do NPC. Para ir até outra cidade, entre em Teleportes, no templo de Ventera, no buraco Quests e no portal Cidades e eventos.') })
 
     local currency = (tonumber(d.currency) or 0) ~= 0 and L(d.currencyName ~= '' and d.currencyName or 'tokens') or 'gold'
     if #(d.sells or {}) > 0 then
+        part('sells')
         table.insert(blocks, { 'h', T('Vende (%d)', #d.sells) })
         table.insert(blocks, { 'shoplist', d.name, 'sells', d.sells, currency })
     end
     if #(d.buys or {}) > 0 then
+        part('buys')
         table.insert(blocks, { 'h', T('Compra (%d)', #d.buys) })
         table.insert(blocks, { 'shoplist', d.name, 'buys', d.buys, currency })
     end
@@ -302,7 +343,10 @@ end
 
 function WikiNpcs.search(text, limit)
     askList()
-    return list and WikiSearch.names(list, text, limit) or {}
+    if not list then
+        return {}, {}, 0
+    end
+    return WikiSearch.names(list, text, limit)
 end
 
 -- ---------------------------------------------------------------- server

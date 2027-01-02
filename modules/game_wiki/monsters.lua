@@ -369,6 +369,8 @@ local function onList(monsters)
                     entry.elements[key] = tonumber(value)
                 end
             end
+            -- found by its kind too: "boss", "undead"
+            entry.more = WIKI_TEXT.plain(entry.class) .. (entry.boss and ' boss chefe' or '')
             if entry.here and entry.class ~= '' then
                 classCount[entry.class] = (classCount[entry.class] or 0) + 1
             end
@@ -505,9 +507,34 @@ local function yesNo(value)
 end
 
 -- the page of a monster whose data came from the server
+local PARTS = { { 'weak', 'Fraquezas', 'Weaknesses' }, { 'loot', 'Loot', 'Loot' }, { 'hunt', 'Onde caçar', 'Where to hunt' }, { 'attacks', 'Ataques', 'Attacks' } }
+
+function WikiMonsters.partName(key)
+    for _, part in ipairs(PARTS) do
+        if part[1] == key then
+            return WIKI_TEXT.P(part[2], part[3])
+        end
+    end
+end
+
+function WikiMonsters.partsOf()
+    return { 'weak', 'loot', 'hunt', 'attacks' }
+end
+
+-- the part that answers what was asked (WikiSearch.wants)
+function WikiMonsters.partFor(row, topic)
+    return ({ drop = 'loot', sell = 'loot', buy = 'loot', weak = 'weak', stats = 'weak', hunt = 'hunt', get = 'hunt', attacks = 'attacks' })[topic]
+end
+
+WikiMonsters.setLook = setLook
+
 local function monsterBlocks(d)
     local flags = d.flags or {}
     local blocks = { { 'monsterhead', d } }
+    -- the page in parts (wiki.lua: the row of buttons under the title)
+    local function part(key)
+        table.insert(blocks, { 'part', key, WikiMonsters.partName(key) })
+    end
 
     local grid = {}
     for _, key in ipairs(GRID) do
@@ -516,6 +543,7 @@ local function monsterBlocks(d)
             table.insert(grid, { key = key, value = value })
         end
     end
+    part('weak')
     table.insert(blocks, { 'h', T('Dano que ele recebe') })
     table.insert(blocks, { 'elements', grid })
 
@@ -547,51 +575,38 @@ local function monsterBlocks(d)
         { T('Empurra criaturas'), yesNo(flags.pushCreatures) },
     } })
 
-    -- abilities by element, like the wiki: "Fogo: Bola (100-220), Onda (150-270)"
-    local groups, ranged = {}, false
-    for _, ability in ipairs(d.abilities or {}) do
-        local group = abilityGroup(ability)
-        groups[group] = groups[group] or {}
-        table.insert(groups[group], abilityText(ability))
-        local kind = ability.kind
-        if kind == 'shot' or kind == 'ball' or kind == 'beam' or kind == 'wave' or (kind == 'spell' and ability.element) then
-            ranged = true
+    part('loot')
+    table.insert(blocks, { 'h', T('Loot') })
+    local bands = {}
+    local items = {}
+    for _, item in ipairs(d.loot or {}) do
+        table.insert(items, item)
+    end
+    table.sort(items, function(a, b) return (a.chance or 0) > (b.chance or 0) end)
+    for _, item in ipairs(items) do
+        local chance = tonumber(item.chance) or 0
+        for i, band in ipairs(BANDS) do
+            if chance >= band[2] then
+                bands[i] = bands[i] or {}
+                table.insert(bands[i], item)
+                break
+            end
         end
     end
-    local rows = {}
-    for _, key in ipairs(ABILITY_ORDER) do
-        if groups[key] then
-            table.insert(rows, { { T(ELEMENTS[key][2]), ELEMENTS[key][1] }, L(table.concat(groups[key], ', ')) })
+    local any = false
+    for i, band in ipairs(BANDS) do
+        if bands[i] then
+            any = true
+            table.insert(blocks, { 'loot', T(band[1]), bands[i] })
         end
     end
-    table.insert(blocks, { 'h', T('Habilidades') })
-    if #rows > 0 then
-        table.insert(blocks, { 'table', widths = { 120, 426 }, rows = rows })
+    if any then
+        table.insert(blocks, { 'p', T('Chance de cada item por kill, antes da taxa de loot da janela Hunts. Qualquer item de equipamento ainda pode cair raro (Communis a Mythicus).') })
     else
-        table.insert(blocks, { 'p', T('Nenhuma.') })
+        table.insert(blocks, { 'p', T('Não dropa nada.') })
     end
 
-    table.insert(blocks, { 'h', T('Comportamento') })
-    table.insert(blocks, { 'p', T(behaviour(d, flags, ranged)) })
-
-    if d.summons and #d.summons > 0 then
-        local names = {}
-        for _, summon in ipairs(d.summons) do
-            table.insert(names, L(titleCase(summon.name)))
-        end
-        table.insert(blocks, { 'h', (tonumber(d.maxSummons) or 0) > 0 and T('Sumona (até %d ao mesmo tempo)', d.maxSummons) or T('Sumona') })
-        table.insert(blocks, { 'monsterlinks', names })
-    end
-
-    if d.voices and #d.voices > 0 then
-        local voices = {}
-        for _, voice in ipairs(d.voices) do
-            table.insert(voices, '"' .. L(voice) .. '"')
-        end
-        table.insert(blocks, { 'h', T('Falas') })
-        table.insert(blocks, { 'voices', table.concat(voices, '   ') })
-    end
-
+    part('hunt')
     -- where to hunt it on our map (the bestiary's "locations" are Tibia's)
     table.insert(blocks, { 'h', T('Onde caçar') })
     if type(d.hunts) == 'table' and #d.hunts > 0 then
@@ -651,35 +666,52 @@ local function monsterBlocks(d)
         table.insert(blocks, { 'p', T('XP x%s e loot x%s. A taxa muda a cada sorteio da janela Hunts; quanto maior a de XP, mais vida e dano ele tem enquanto ela durar. A vida e o dano desta página são os de base.', decimal(d.xpRate / 10, 1), decimal((d.lootRate or 10) / 10, 1)) })
     end
 
-    table.insert(blocks, { 'h', T('Loot') })
-    local bands = {}
-    local items = {}
-    for _, item in ipairs(d.loot or {}) do
-        table.insert(items, item)
-    end
-    table.sort(items, function(a, b) return (a.chance or 0) > (b.chance or 0) end)
-    for _, item in ipairs(items) do
-        local chance = tonumber(item.chance) or 0
-        for i, band in ipairs(BANDS) do
-            if chance >= band[2] then
-                bands[i] = bands[i] or {}
-                table.insert(bands[i], item)
-                break
-            end
+    part('attacks')
+    -- abilities by element, like the wiki: "Fogo: Bola (100-220), Onda (150-270)"
+    local groups, ranged = {}, false
+    for _, ability in ipairs(d.abilities or {}) do
+        local group = abilityGroup(ability)
+        groups[group] = groups[group] or {}
+        table.insert(groups[group], abilityText(ability))
+        local kind = ability.kind
+        if kind == 'shot' or kind == 'ball' or kind == 'beam' or kind == 'wave' or (kind == 'spell' and ability.element) then
+            ranged = true
         end
     end
-    local any = false
-    for i, band in ipairs(BANDS) do
-        if bands[i] then
-            any = true
-            table.insert(blocks, { 'loot', T(band[1]), bands[i] })
+    local rows = {}
+    for _, key in ipairs(ABILITY_ORDER) do
+        if groups[key] then
+            table.insert(rows, { { T(ELEMENTS[key][2]), ELEMENTS[key][1] }, L(table.concat(groups[key], ', ')) })
         end
     end
-    if any then
-        table.insert(blocks, { 'p', T('Chance de cada item por kill, antes da taxa de loot da janela Hunts. Qualquer item de equipamento ainda pode cair raro (Communis a Mythicus).') })
+    table.insert(blocks, { 'h', T('Habilidades') })
+    if #rows > 0 then
+        table.insert(blocks, { 'table', widths = { 120, 426 }, rows = rows })
     else
-        table.insert(blocks, { 'p', T('Não dropa nada.') })
+        table.insert(blocks, { 'p', T('Nenhuma.') })
     end
+
+    table.insert(blocks, { 'h', T('Comportamento') })
+    table.insert(blocks, { 'p', T(behaviour(d, flags, ranged)) })
+
+    if d.summons and #d.summons > 0 then
+        local names = {}
+        for _, summon in ipairs(d.summons) do
+            table.insert(names, L(titleCase(summon.name)))
+        end
+        table.insert(blocks, { 'h', (tonumber(d.maxSummons) or 0) > 0 and T('Sumona (até %d ao mesmo tempo)', d.maxSummons) or T('Sumona') })
+        table.insert(blocks, { 'monsterlinks', names })
+    end
+
+    if d.voices and #d.voices > 0 then
+        local voices = {}
+        for _, voice in ipairs(d.voices) do
+            table.insert(voices, '"' .. L(voice) .. '"')
+        end
+        table.insert(blocks, { 'h', T('Falas') })
+        table.insert(blocks, { 'voices', table.concat(voices, '   ') })
+    end
+
     return blocks
 end
 
@@ -1006,7 +1038,10 @@ end
 -- the rows of the list for a text (search.lua)
 function WikiMonsters.search(text, limit)
     askList()
-    return list and WikiSearch.names(list, text, limit) or {}
+    if not list then
+        return {}, {}, 0
+    end
+    return WikiSearch.names(list, text, limit)
 end
 
 -- ---------------------------------------------------------------- module

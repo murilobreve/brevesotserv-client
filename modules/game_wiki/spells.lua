@@ -90,6 +90,8 @@ local function setIcon(widget, name)
 end
 
 -- how the spell is learned
+WikiSpells.setIcon = setIcon
+
 local function learnText(row)
     if row.src == 'ascensao' then
         return T('Opus: o bônus grande do caminho %s a ensina.', L(row.path))
@@ -276,7 +278,10 @@ end
 
 function WikiSpells.search(text, limit)
     askList()
-    return list and WikiSearch.names(list, text, limit) or {}
+    if not list then
+        return {}, {}, 0
+    end
+    return WikiSearch.names(list, text, limit)
 end
 
 -- ---------------------------------------------------------------- server
