@@ -128,6 +128,7 @@ local CATEGORY_ITEMS = {
     ['Category_PremiumTime.png'] = 14758,
     ['Category_Consumables.png'] = 239,
     ['Category_Chests.png'] = 60240,
+    ['Category_Packs.png'] = 2854, -- a backpack
     ['Category_Blessings.png'] = 3077,
     ['Category_Casks.png'] = 2874,
     ['Category_ExerciseWeapons.png'] = 35285,
@@ -366,7 +367,22 @@ local function convert_timestamp(timestamp)
     return fecha_hora
 end
 
+-- the vocation packs ("Knight Launch Pack (Sword)"): everything the pack gives in one
+-- pile (tools/custom-assets/build_packs.py), not the weapon alone
+local function pictureOfPack(product)
+    local vocation, weapon = tostring(product.name):match('^(%a+) Launch Pack%s*%(?(%a*)%)?$')
+    if not vocation then
+        return nil
+    end
+    local path = '/game_store/images/packs/' .. (weapon == '' and vocation or vocation .. '_' .. weapon):lower()
+    return g_resources.fileExists(path .. '.png') and path or nil
+end
+
 local function getProductData(product)
+    local pack = pictureOfPack(product)
+    if pack then
+        return { VALOR = "picture", ID = pack, large = pack .. '_large' }
+    end
     -- (Rarity XP is no item: the gem it has in every other window)
     if tostring(product.name):find('Rarity XP', 1, true) then
         return { VALOR = "picture", ID = '/images/mythos/currency/rarity_xp64' }
@@ -408,7 +424,7 @@ local function createProductImage(imageParent, data)
         itemWidget:fill('parent')
     elseif data.VALOR == "picture" then
         local widget = g_ui.createWidget('UIWidget', imageParent)
-        widget:setImageSource(data.ID)
+        widget:setImageSource(imageParent:getWidth() > 70 and data.large or data.ID)
         widget:setImageSmooth(true)
         widget:setPhantom(true)
         widget:fill('parent')
@@ -791,6 +807,9 @@ end
 
 function onParseStoreCreateHome(offer)
     local homeProductos = controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos
+    -- opening the Store can bring this page twice: the second one in the place
+    -- of the first
+    homeProductos:destroyChildren()
     for _, product in ipairs(offer.offers) do
         local row = g_ui.createWidget('RowStore', homeProductos)
         row.product, row.type = product, product.type

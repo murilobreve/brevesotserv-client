@@ -9,6 +9,7 @@
 WikiItems = {}
 
 local LIST_LIMIT = 80
+local DROPS_SHOWN = 12 -- monsters that drop an item, before "see all"
 local ASK_AGAIN = 2500 -- ms without an answer before asking again
 local FLAG_DROP, FLAG_SOLD, FLAG_BOUGHT, FLAG_RARE, FLAG_STORE = 1, 2, 4, 8, 16
 
@@ -30,6 +31,15 @@ local CATEGORIES = {
     product = 'De criaturas', valuable = 'Valiosos', quest = 'De quests', other = 'Diversos',
     tool = 'Ferramentas', container = 'Bolsas', light = 'Luz', taming = 'Domar', imbuement = 'Imbuement',
     key = 'Chaves', token = 'Tokens',
+}
+
+-- the same in English, for the search
+local KINDS = {
+    sword = 'Swords', axe = 'Axes', club = 'Clubs', distance = 'Distance', ammo = 'Ammunition', wand = 'Wands', rod = 'Rods',
+    fist = 'Fist weapons', training = 'Training', helmet = 'Helmets', armor = 'Armors', legs = 'Legs', boots = 'Boots', shield = 'Shields',
+    spellbook = 'Spellbooks', quiver = 'Quivers', amulet = 'Amulets', ring = 'Rings', potion = 'Potions', rune = 'Runes', food = 'Food',
+    product = 'Creature products', valuable = 'Valuables', quest = 'From quests', other = 'Others', tool = 'Tools', container = 'Containers',
+    light = 'Light', taming = 'Taming', imbuement = 'Imbuement', key = 'Keys', token = 'Tokens',
 }
 
 -- the look text's labels in the wiki's words
@@ -55,6 +65,8 @@ local filters = {} -- list page -> { text, cat, sort, here }
 local function T(text, ...)
     return WIKI_TEXT.T(text, ...)
 end
+
+local P = WIKI_TEXT.P
 
 local function L(text)
     return WIKI_TEXT.latin1(tostring(text or ''))
@@ -161,7 +173,7 @@ end
 local function sourcesText(row)
     local parts = {}
     if bit.band(row.flags, FLAG_DROP) ~= 0 then
-        table.insert(parts, T('monstros'))
+        table.insert(parts, P('monstros', 'monsters'))
     end
     if bit.band(row.flags, FLAG_SOLD) ~= 0 then
         table.insert(parts, T('NPC'))
@@ -309,10 +321,55 @@ local function statRows(d)
     return rows
 end
 
+-- The page in parts (wiki.lua: the row of buttons under the title shows one of
+-- them alone): who drops it, where to buy it, who buys it, what it is.
 local function itemBlocks(d)
     local blocks = { { 'itemhead', d } }
-    table.insert(blocks, { 'table', widths = { 150, 396 }, rows = statRows(d) })
+    local id = 'i:' .. tostring(d.id)
+    local function part(key, count)
+        table.insert(blocks, { 'part', key, WikiItems.partName(key), count })
+    end
 
+    if #(d.drops or {}) > 0 then
+        part('drop', #d.drops)
+        table.insert(blocks, { 'h', P('Quem dropa (%d)', 'Dropped by (%d)', #d.drops) })
+        table.insert(blocks, { 'dropgrid', d.drops, open = id })
+        table.insert(blocks, { 'droppers', d.name })
+    end
+    if #(d.sells or {}) > 0 or #(d.store or {}) > 0 then
+        part('buy')
+        table.insert(blocks, { 'h', P('Onde comprar', 'Where to buy') })
+    end
+    if #(d.sells or {}) > 0 then
+        local rows = {}
+        for _, entry in ipairs(d.sells) do
+            table.insert(rows, { { L(entry[1]), WARM }, T('%s %s', num(entry[2]), entry[4] ~= 0 and T('tokens') or T('gold')), townsText(entry[3]), link = 'n:' .. L(entry[1]) })
+        end
+        table.insert(blocks, { 'table', widths = { 150, 120, 276 }, head = { T('NPC'), T('Preço'), T('Onde') }, rows = rows })
+    end
+    if #(d.store or {}) > 0 then
+        local rows = {}
+        for _, entry in ipairs(d.store) do
+            table.insert(rows, { L(entry[1]), T('%s coins', num(entry[2])), T('%s unidade%s', num(entry[3]), (tonumber(entry[3]) or 1) == 1 and '' or 's') })
+        end
+        table.insert(blocks, { 'table', widths = { 200, 120, 226 }, head = { T('Na Store'), T('Preço'), T('Quantidade') }, rows = rows })
+    end
+    if #(d.drops or {}) + #(d.sells or {}) + #(d.store or {}) == 0 then
+        table.insert(blocks, { 'p', T('Nenhum monstro do nosso mundo dropa este item, e nenhum NPC e nem a Store o vendem.') })
+    end
+    if #(d.buys or {}) > 0 then
+        local rows = {}
+        for _, entry in ipairs(d.buys) do
+            table.insert(rows, { { L(entry[1]), WARM }, { T('%s %s', num(entry[2]), entry[4] ~= 0 and T('tokens') or T('gold')), GOLD }, townsText(entry[3]), link = 'n:' .. L(entry[1]) })
+        end
+        part('sell')
+        table.insert(blocks, { 'h', P('Quem compra', 'Who buys it') })
+        table.insert(blocks, { 'table', widths = { 150, 120, 276 }, head = { T('NPC'), T('Paga'), T('Onde') }, rows = rows })
+    end
+
+    part('stats')
+    table.insert(blocks, { 'h', P('Atributos', 'Attributes') })
+    table.insert(blocks, { 'table', widths = { 150, 396 }, rows = statRows(d) })
     if d.rune then
         local rune = d.rune
         table.insert(blocks, { 'h', T('Runa') })
@@ -330,48 +387,10 @@ local function itemBlocks(d)
         table.insert(blocks, { 'table', widths = { 150, 396 }, rows = rows })
     end
 
-    table.insert(blocks, { 'h', T('Onde conseguir') })
-    local any = false
-    if #(d.drops or {}) > 0 then
-        any = true
-        table.insert(blocks, { 'p', T('Dropado por (%d):', #d.drops) })
-        table.insert(blocks, { 'dropgrid', d.drops })
-        table.insert(blocks, { 'droppers', d.name })
-    end
-    if #(d.sells or {}) > 0 then
-        any = true
-        local rows = {}
-        for _, entry in ipairs(d.sells) do
-            table.insert(rows, { { L(entry[1]), WARM }, T('%s %s', num(entry[2]), entry[4] ~= 0 and T('tokens') or T('gold')), townsText(entry[3]), link = 'n:' .. L(entry[1]) })
-        end
-        table.insert(blocks, { 'p', T('Vendido por:') })
-        table.insert(blocks, { 'table', widths = { 150, 120, 276 }, head = { T('NPC'), T('Preço'), T('Onde') }, rows = rows })
-    end
-    if #(d.store or {}) > 0 then
-        any = true
-        local rows = {}
-        for _, entry in ipairs(d.store) do
-            table.insert(rows, { L(entry[1]), T('%s coins', num(entry[2])), T('%s unidade%s', num(entry[3]), (tonumber(entry[3]) or 1) == 1 and '' or 's') })
-        end
-        table.insert(blocks, { 'p', T('Na Store:') })
-        table.insert(blocks, { 'table', widths = { 200, 120, 226 }, head = { T('Oferta'), T('Preço'), T('Quantidade') }, rows = rows })
-    end
-    if not any then
-        table.insert(blocks, { 'p', T('Nenhum monstro do nosso mundo dropa este item, e nenhum NPC e nem a Store o vendem.') })
-    end
-
-    if #(d.buys or {}) > 0 then
-        local rows = {}
-        for _, entry in ipairs(d.buys) do
-            table.insert(rows, { { L(entry[1]), WARM }, { T('%s %s', num(entry[2]), entry[4] ~= 0 and T('tokens') or T('gold')), GOLD }, townsText(entry[3]), link = 'n:' .. L(entry[1]) })
-        end
-        table.insert(blocks, { 'h', T('Quem compra') })
-        table.insert(blocks, { 'table', widths = { 150, 120, 276 }, head = { T('NPC'), T('Paga'), T('Onde') }, rows = rows })
-    end
-
     if #(d.imbuements or {}) > 0 then
         local rows = {}
         local levels = { 'Basic', 'Intricate', 'Powerful' }
+        part('imbue')
         for _, entry in ipairs(d.imbuements) do
             table.insert(rows, { { T('%s %s', levels[entry[2]] or '', L(entry[1])), WARM }, T('%s unidades', num(entry[3])), link = 'imbuements' })
         end
@@ -380,6 +399,7 @@ local function itemBlocks(d)
     end
 
     if d.rare then
+        part('rare')
         table.insert(blocks, { 'h', T('Raridade') })
         table.insert(blocks, { 'p', T('Este item pode ter raridade, de Communis a Mythicus, com bônus sorteados. Um item raro cai de monstros raros (Pale, Ashen, Obsidian e Lord of Death).') })
         table.insert(blocks, { 'links', { 'items', 'grades', 'pools' } })
@@ -485,7 +505,16 @@ end
 -- the monsters that drop the item, with their look and the chance
 function WIKI_BUILDERS.dropgrid(parent, block)
     local grid = g_ui.createWidget('WikiDropGrid', parent)
-    for _, entry in ipairs(block[2]) do
+    -- the whole page shows the first ones; the part alone, all of them
+    local shown = #block[2]
+    if block.open and shown > DROPS_SHOWN + 3 and not WIKI_ALONE('drop') then
+        shown = DROPS_SHOWN
+        WIKI_MORE(parent, WIKI_TEXT.P('Ver os %d monstros', 'See the %d monsters', #block[2]), function() show(block.open, nil, 'drop') end)
+    end
+    for i, entry in ipairs(block[2]) do
+        if i > shown then
+            break
+        end
         local name = L(entry[1])
         local cell = g_ui.createWidget('WikiDropCell', grid)
         local look = WikiMonsters.lookOf(name)
@@ -518,6 +547,79 @@ end
 
 -- ---------------------------------------------------------------- for the creature list
 
+-- the parts an item's page may have, in order
+local PARTS = {
+    { 'drop', 'Quem dropa', 'Dropped by' }, { 'buy', 'Onde comprar', 'Where to buy' }, { 'sell', 'Quem compra', 'Who buys it' },
+    { 'stats', 'Atributos', 'Attributes' }, { 'imbue', 'Imbuements', 'Imbuements' }, { 'rare', 'Raridade', 'Rarity' },
+}
+
+function WikiItems.partName(key)
+    for _, part in ipairs(PARTS) do
+        if part[1] == key then
+            return WIKI_TEXT.P(part[2], part[3])
+        end
+    end
+end
+
+-- the parts the page of a row of the list has
+function WikiItems.partsOf(row)
+    local has = {
+        drop = bit.band(row.flags, FLAG_DROP) ~= 0, buy = bit.band(row.flags, FLAG_SOLD + FLAG_STORE) ~= 0,
+        sell = bit.band(row.flags, FLAG_BOUGHT) ~= 0, stats = true, rare = bit.band(row.flags, FLAG_RARE) ~= 0,
+    }
+    local parts = {}
+    for _, part in ipairs(PARTS) do
+        if has[part[1]] then
+            table.insert(parts, part[1])
+        end
+    end
+    return parts, has
+end
+
+-- the part that answers what was asked (WikiSearch.wants)
+function WikiItems.partFor(row, topic)
+    local _, has = WikiItems.partsOf(row)
+    if topic == 'get' or topic == 'hunt' or topic == 'drop' then
+        return has.drop and 'drop' or has.buy and 'buy' or nil
+    elseif topic == 'buy' then
+        return has.buy and 'buy' or has.drop and 'drop' or nil
+    elseif topic == 'sell' or topic == 'stats' or topic == 'rare' then
+        return has[topic] and topic or nil
+    elseif topic == 'imbue' then
+        return 'imbue'
+    end
+end
+
+-- the list of one kind of item, with its filters
+function WikiItems.openKind(cat)
+    for page, cats in pairs(WIKI_ITEM_GROUPS) do
+        for _, key in ipairs(cats) do
+            if key == cat then
+                local filter = filterOf(page)
+                filter.cat, filter.text = cat, ''
+                show(page)
+                return
+            end
+        end
+    end
+end
+
+-- its name and how many there are
+function WikiItems.aboutKind(cat)
+    local count = 0
+    for _, row in ipairs(list or {}) do
+        if row.cat == cat and obtainable(row) then
+            count = count + 1
+        end
+    end
+    return P(CATEGORIES[cat], KINDS[cat]), count
+end
+
+-- its kind, in a word or two
+function WikiItems.kindOf(row)
+    return P(CATEGORIES[row.cat] or CATEGORIES.other, KINDS[row.cat] or KINDS.other)
+end
+
 -- true once the item list came (asks for it the first time)
 function WikiItems.ready()
     askList()
@@ -548,7 +650,7 @@ end
 
 -- the button that opens the creature list filtered by this item
 function WIKI_BUILDERS.droppers(parent, block)
-    local links = g_ui.createWidget('WikiLinks', parent)
+    local links = g_ui.createWidget('WikiSmallLinks', parent)
     local button = g_ui.createWidget('WikiLinkButton', links)
     button:setText(T('Comparar na lista de criaturas'))
     button:setWidth(210)
@@ -561,7 +663,10 @@ end
 -- the rows of the list for a text (search.lua)
 function WikiItems.search(text, limit)
     askList()
-    return list and WikiSearch.names(list, text, limit) or {}
+    if not list then
+        return {}, {}, 0
+    end
+    return WikiSearch.names(list, text, limit)
 end
 
 -- ---------------------------------------------------------------- server
@@ -576,6 +681,10 @@ WIKI_HANDLERS.items = function(data)
                 flags = tonumber(row[6]) or 0, sum = L(row[7] or ''), value = tonumber(row[8]) or 0,
                 words = WIKI_TEXT.plain(name),
             }
+            -- found by more than its name: "capacete", "amuleto fire", "botas sorcerer"
+            entry.more = WIKI_TEXT.plain(table.concat({ entry.cat, T(CATEGORIES[entry.cat] or ''), entry.sum,
+                entry.voc ~= '' and vocationNames(entry.voc) or '' }, ' '))
+            entry.faint = not obtainable(entry) or nil
             table.insert(list, entry)
             byId[entry.id] = entry
         end

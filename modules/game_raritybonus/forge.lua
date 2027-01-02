@@ -53,7 +53,7 @@ local BONUS_ICONS = {
     mana_leech = 'mana', max_mana = 'mana', mana_regen = 'mana',
     melee_skill = 'sword', sword_skill = 'sword', attack = 'sword', axe_skill = 'axe', cleave = 'axe',
     club_skill = 'club', fist_skill = 'fist', distance_skill = 'bow', hit_chance = 'bow', long_shot = 'bow',
-    shoot_range = 'bow', splinter = 'bow', magic_level = 'wand', magic_level_pct = 'wand', wand_damage = 'wand',
+    shoot_range = 'bow', splinter = 'bow', ammo_saver = 'bow', quiver_slots = 'bow', magic_level = 'wand', magic_level_pct = 'wand', wand_damage = 'wand',
     amplification = 'wand', transcendence = 'wand', armor = 'shield', defense = 'shield', dodge = 'shield',
     speed = 'wings', attack_speed = 'wings', cooldown_reduction = 'wings', cooldown_chance = 'wings',
     momentum = 'boots', tier_momentum = 'boots', loot = 'backpack', rarity_find = 'backpack', experience = 'backpack',
