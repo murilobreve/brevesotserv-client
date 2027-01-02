@@ -1,17 +1,18 @@
--- The login screen of Alvora: the level race below the login card, with the
+-- The login screen of Alvora: the level race under the login form, with the
 -- highest level of the server. Display only: the site
 -- tells who leads now (plugins/brevesot/top-level.php), never who crossed a
 -- milestone first. No winner, claim or account state is kept here.
 AlvoraLogin = {}
 
 local MILESTONES = { 250, 500, 750, 1000, 1500 }
-local CARD = 324           -- the height of the login card, always in the middle
-local RACE = 134           -- what the race takes below the card
+-- heights of the card: the form, and what goes under it where there is room
+local FORM, RACE, LEADER, STATUS = 380, 130, 54, 28
+local DIM = '#767ea5'      -- the prizes that are not the next one
 local KEEP = 60000         -- a fresh answer is not asked for again
 local ASK_EVERY = 65000
 local GIVE_UP = 5500
 
-local window, root, race
+local window, root, race, status
 local goals = {}
 local refresh, timeout, request
 local generation = 0
@@ -82,50 +83,56 @@ local function dress(doll, look)
     return true
 end
 
+-- The card stays in the middle of the screen. On a low one the leader goes
+-- first, then the race; the form always shows. (62: the bar on the top, twice)
+local function layout()
+    if not window then return end
+    local height = FORM + (status:isVisible() and STATUS or 0)
+    local room = root:getHeight() - 62 - height
+    local hasRace = room >= RACE
+    local hasLeader = hasRace and top ~= nil and top[1] ~= nil and room >= RACE + LEADER
+    race:setVisible(hasRace)
+    race.leader:setVisible(hasLeader)
+    window:setHeight(height + (hasRace and RACE or 0) + (hasLeader and LEADER or 0))
+end
+
 local function draw()
     if not window then return end
     local first = top and top[1]
     local level = first and first.level or 0
-    race.leader:setVisible(first ~= nil)
     if first then
+        race.leader.word:setText(localized('Maior level do servidor', 'Highest level of the server'))
         race.leader.name:setText(first.name)
         race.leader.level:setText('Level ' .. first.level)
-        race.leader:setTooltip(localized('Maior level do servidor. Clique para ver o ranking.',
-                                         'Highest level of the server. Click to see the rankings.'))
+        race.leader:setTooltip(localized('Clique para ver o ranking.', 'Click to see the rankings.'))
         local ok, dressed = pcall(dress, race.leader.doll, first.look)
         race.leader.doll:setVisible(ok and dressed)
         race.leader.word:setMarginLeft(ok and dressed and 60 or 0)
     end
 
-    -- the prizes take the whole strip, or what the leader leaves of it
-    local left = first and 204 or 26
-    local width = math.floor((race:getWidth() - 26 - left - 6 * (#MILESTONES - 1)) / #MILESTONES)
-    race.title:setMarginLeft(left)
-    race.title:setText(localized('O primeiro a chegar no level ganha Mythos Coins', 'The first to reach the level wins Mythos Coins'))
-    local open = true      -- the next prize still to win gets the golden edge
+    -- only the next prize is lit: the ones after it wait, dim, and the ones
+    -- already won say so
+    local nextOne
     for i, n in ipairs(MILESTONES) do
         local goal, done = goals[i], level >= n
-        goal:setWidth(width)
-        goal:setMarginLeft(left + (i - 1) * (width + 6))
-        goal:setBorderColor(not done and open and '#efc47c' or '#3b2c5c')
-        open = open and done
+        local lit = not done and not nextOne
+        if lit then nextOne = n end
         goal.tier:setText(n)
-        goal.tier:setColor(done and '#8f85a6' or '#ffffff')
+        goal.tier:setColor(lit and '#ffebbc' or DIM)
         goal.prize:setVisible(not done)
         goal.prize:setText(n)
+        goal.prize:setColor(lit and '#fff2da' or DIM)
         goal.coin:setVisible(not done)
+        goal.coin:setOpacity(lit and 1 or 0.4)
         goal.claimed:setVisible(done)
+        goal.claimed:setColor(DIM)
         goal.claimed:setText(localized('Ganho', 'Claimed'))
+        goal.line:setBackgroundColor(lit and '#f8d590' or '#323a58')
     end
-end
-
--- The card stays in the middle of the screen; the race shows where there is
--- room for it below.
-local function layout()
-    if not window then return end
-    local room = math.max(0, math.floor((root:getHeight() - CARD) / 2))
-    window:setHeight(CARD + 2 * math.min(room, 160))
-    race:setVisible(room >= RACE)
+    race.title:setText(nextOne
+        and localized('O primeiro a chegar no level %d ganha %d Mythos Coins', 'The first to reach level %d wins %d Mythos Coins'):format(nextOne, nextOne)
+        or localized('Todos os levels da corrida j\225 foram ganhos', 'Every level of the race has been won'))
+    layout()
 end
 
 local function cancelPending()
@@ -159,22 +166,22 @@ end
 
 function AlvoraLogin.attach(w)
     window, root, goals = w, w:getParent(), {}
-    race = w.race
+    race, status = w.race, w.updateStatus
     for i in ipairs(MILESTONES) do
         goals[i] = g_ui.createWidget('AlvoraGoal', race)
+        goals[i]:setMarginLeft((i - 1) * 80)
     end
     race.leader.onClick = function()
         if site() then g_platform.openUrl(site() .. '/index.php/highscores') end
     end
     connect(root, { onGeometryChange = layout })
-    layout()
+    connect(status, { onVisibilityChange = layout })
     draw()
 end
 
 function AlvoraLogin.show()
     if running or not window then return end
     running = true
-    layout()
     draw()
     refresh = cycleEvent(update, ASK_EVERY)
     update()
@@ -189,5 +196,5 @@ end
 function AlvoraLogin.stop()
     AlvoraLogin.hide()
     if root then disconnect(root, { onGeometryChange = layout }) end
-    window, root, race, goals = nil, nil, nil, {}
+    window, root, race, status, goals = nil, nil, nil, nil, {}
 end
