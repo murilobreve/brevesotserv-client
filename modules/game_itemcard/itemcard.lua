@@ -137,6 +137,15 @@ local SCROLLS = {
         },
     },
     {
+        from = { 'Turns an item that has no rarity' },
+        name = { pt = 'Pergaminho Rarus', en = 'Rarus Scroll' },
+        does = { pt = 'Transforma um item sem raridade em Rarus, sempre.', en = 'Turns an item with no rarity into a Rarus one, always.' },
+        rest = {
+            { pt = 'Os bônus são sorteados: um ou dois.', en = 'Its bonuses are rolled: one or two.' },
+            { pt = 'Não funciona em item que já é raro.', en = 'It does not work on an item that is already rare.' },
+        },
+    },
+    {
         from = { 'Raises an item that is already rare', 'Use it on an item with rarity to raise' },
         name = { pt = 'Pergaminho de Ascensão', en = 'Ascension Scroll' },
         does = { pt = 'Sobe um grau de um item que já é raro.', en = 'Raises an item that is already rare by one grade.' },
