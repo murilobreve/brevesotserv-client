@@ -802,8 +802,9 @@ WIKI_PAGES.pools = {
             { 'Speed', '4 a 25', '' }, { 'Attack Speed', '2% a 16%', '' },
             { 'Distance Skill', 'pontos', '' }, { 'Critical Hit Chance', '1% a 3%', '' },
             { 'Splinter Chance', '1% a 6%', '' }, { 'Life Leech', '1% a 2%', '' }, { 'Mana Leech', '1% a 4%', '' },
-            { 'Max Health', '1% a 5%', '' }, { 'Max Mana', '2% a 8%', '' }, { 'Healing Received', '2% a 9%', '' },
-            { 'Dodge Chance', '1% a 2%', '' }, { 'Resistência', '1% a 5%', 'um elemento sorteado' },
+            { 'Max Health', '1% a 2%', '' }, { 'Max Mana', '1% a 4%', '' }, { 'Healing Received', '1% a 4%', '' },
+            { 'Dodge Chance', '1%', '' }, { 'Resistência', '1% a 2%', 'um elemento sorteado' },
+            { 'Transcendence', '1%', '' }, { 'Momentum', '1% a 2%', '' },
         }),
         { 'h', 'Wands e rods' },
         poolTable({
@@ -949,8 +950,8 @@ WIKI_PAGES.affixes = {
         { 'p', 'Os mesmos efeitos que a forja dá pelo tier do item. Um item raro não entra na forja, então em cada slot vale o tier ou o raro; os dois somam se vierem de slots diferentes (arma forjada e bota rara, por exemplo). A Ruse da forja é o Dodge Chance das armaduras.' },
         affixTable({
             { 'Onslaught', 'Chance de um golpe ou magia de ataque ser Fatal: 60% de dano a mais. Vem de armas, wands e rods (forja tier 10: 9%).', '9%' },
-            { 'Momentum', 'Em combate, a cada 2 s, chance de tirar 2 s de todos os cooldowns. Vem de capacetes (forja tier 10: 24%).', '24%' },
-            { 'Transcendence', 'Em combate, a cada 2 s, chance de virar o avatar da vocação por 7 s: 15% menos dano recebido e todo golpe crítico. Vem de calças, anéis e amuletos (forja tier 10: 2,35%).', '4%' },
+            { 'Momentum', 'Em combate, a cada 2 s, chance de tirar 2 s de todos os cooldowns. Vem de capacetes e, bem pouco, de aljavas (forja tier 10: 24%).', '24%' },
+            { 'Transcendence', 'Em combate, a cada 2 s, chance de virar o avatar da vocação por 7 s: 15% menos dano recebido e todo golpe crítico. Vem de calças, anéis, amuletos e, bem pouco, de aljavas (forja tier 10: 2,35%).', '4%' },
         }),
         { 'h', 'Resistências e a cor da gema' },
         { 'table', widths = { 120, 120 }, head = { 'Elemento', 'Nome no item' },
