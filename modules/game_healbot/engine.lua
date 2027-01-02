@@ -422,21 +422,6 @@ local function monstersAround(centre, radius)
     return count
 end
 
--- the monsters inside the area of a spell cast on the character (HealData.around)
-local function monstersInArea(centre, area)
-    local count, reach = 0, math.max(#area - 1, area[1])
-    for _, creature in ipairs(g_map.getSpectatorsInRange(centre, false, reach, reach) or {}) do
-        local pos = isWildMonster(creature) and creature:getPosition()
-        if pos then
-            local aside, ahead = math.abs(pos.x - centre.x), math.abs(pos.y - centre.y)
-            if aside <= (area[ahead + 1] or -1) and not (area.hole and math.max(aside, ahead) <= area.hole) then
-                count = count + 1
-            end
-        end
-    end
-    return count
-end
-
 -- another player in sight who is not of the party: an area spell could hit
 -- him. The caster and the auto attack both ask, ten times a second: the
 -- screen is looked at once every STRANGER_EVERY
@@ -672,12 +657,9 @@ local function castSpells(player, preset, target, here, there, mp, t)
                     return true
                 end
             else
-                local area = HealData.around(spell)
-                local ranged = not area and (spell.range or -1) > 0
+                local ranged = (spell.range or -1) > 0
                 local count
-                if area then
-                    count = monstersInArea(here, area)
-                elseif ranged then
+                if ranged then
                     aroundTarget = aroundTarget or monstersAround(there, AROUND_TARGET)
                     count = aroundTarget
                 else

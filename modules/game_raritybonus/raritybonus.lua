@@ -416,19 +416,12 @@ fillShop = function()
     local rowHeight = 28
     local coinsHeight = math.max(1, counts.coins) * rowHeight + 4
     local pointsHeight = math.max(1, counts.points) * rowHeight + 4
-    -- (the server sells none for coins since 2027-01-02: that part, and the way
-    -- to the site, show only when it has one)
-    local sellsCoins = counts.coins > 0
-    for _, id in ipairs({ 'coinsTitle', 'coinsHave', 'coinsList', 'siteButton' }) do
-        shopWindow[id]:setVisible(sellsCoins)
-    end
-    shopWindow.pointsTitle:addAnchor(AnchorTop, sellsCoins and 'coinsList' or 'balance', AnchorBottom)
     shopWindow.coinsList:setHeight(coinsHeight)
     shopWindow.pointsList:setHeight(pointsHeight)
     shopWindow.pointsTitle:setVisible(counts.points > 0)
     shopWindow.pointsHave:setVisible(counts.points > 0)
     shopWindow.pointsList:setVisible(counts.points > 0)
-    shopWindow:setHeight(30 + 16 + (sellsCoins and (10 + 14 + 4 + coinsHeight) or 0) + (counts.points > 0 and (10 + 14 + 4 + pointsHeight) or 0) + 8 + 16 + 12 + 22 + 16)
+    shopWindow:setHeight(30 + 16 + (10 + 14 + 4 + coinsHeight) + (counts.points > 0 and (10 + 14 + 4 + pointsHeight) or 0) + 8 + 16 + 12 + 22 + 16)
 end
 
 function buyRarityXp()
