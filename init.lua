@@ -78,6 +78,7 @@ Services = {
     -- asyncio process: wss://<site>:7180 -> the game port 7172; the server
     -- itself takes 7173 and 7174 for the older protocols)
     browserGameHost = BROWSER_ORIGIN ~= '' and SERVER_IP or nil, --./client_entergame
+    -- unless the site says another one in /play/porta.txt (characterlist.lua)
     browserGamePort = 7180, --./client_entergame
     website = SITE_URL, --./client_entergame "Create a free account"
     -- Mythos has no shop: the store "Get" button and the market "Get coins"
