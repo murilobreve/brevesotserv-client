@@ -7,6 +7,7 @@ AlvoraLogin = {}
 local MILESTONES = { 250, 500, 750, 1000, 1500 }
 local CARD = 324           -- the height of the login card, always in the middle
 local RACE = 134           -- what the race takes below the card
+local DIM = '#6d6388'      -- the prizes that are not the next one
 local KEEP = 60000         -- a fresh answer is not asked for again
 local ASK_EVERY = 65000
 local GIVE_UP = 5500
@@ -101,22 +102,31 @@ local function draw()
     local left = first and 204 or 26
     local width = math.floor((race:getWidth() - 26 - left - 6 * (#MILESTONES - 1)) / #MILESTONES)
     race.title:setMarginLeft(left)
-    race.title:setText(localized('O primeiro a chegar no level ganha Mythos Coins', 'The first to reach the level wins Mythos Coins'))
-    local open = true      -- the next prize still to win gets the golden edge
+    -- only the next prize is lit: the ones after it wait, dim, and the ones
+    -- already won say so
+    local nextOne
     for i, n in ipairs(MILESTONES) do
         local goal, done = goals[i], level >= n
+        local lit = not done and not nextOne
+        if lit then nextOne = n end
         goal:setWidth(width)
         goal:setMarginLeft(left + (i - 1) * (width + 6))
-        goal:setBorderColor(not done and open and '#efc47c' or '#3b2c5c')
-        open = open and done
+        goal:setBackgroundColor(lit and '#0d0817' or '#00000000')
+        goal:setBorderColor(lit and '#efc47c' or '#00000000')
+        goal.word:setColor(lit and '#ab9fc6' or DIM)
         goal.tier:setText(n)
-        goal.tier:setColor(done and '#8f85a6' or '#ffffff')
+        goal.tier:setColor(lit and '#ffffff' or DIM)
         goal.prize:setVisible(not done)
         goal.prize:setText(n)
+        goal.prize:setColor(lit and '#ffde98' or DIM)
         goal.coin:setVisible(not done)
+        goal.coin:setOpacity(lit and 1 or 0.35)
         goal.claimed:setVisible(done)
         goal.claimed:setText(localized('Ganho', 'Claimed'))
     end
+    race.title:setText(nextOne
+        and localized('O primeiro a chegar no level %d ganha %d Mythos Coins', 'The first to reach level %d wins %d Mythos Coins'):format(nextOne, nextOne)
+        or localized('Todos os levels da corrida j\225 foram ganhos', 'Every level of the race has been won'))
 end
 
 -- The card stays in the middle of the screen; the race shows where there is
