@@ -76,7 +76,7 @@ rem "restrict" takes away the shell and the tunnels: whatever the key asks,
 rem sshd runs this command= and nothing else. An "echo ..." (the test of
 rem instalar-chave.bat) only gets an answer; anything else updates
 set "MODO=so atualiza"
-> "%LINHA%" echo restrict,pty,command="case x$SSH_ORIGINAL_COMMAND in xecho*) echo OK: esta chave entra, so para atualizar o servidor;; *) cd /opt/brevesot && bash tools/deploy/update-server.sh && git log -1 --oneline;; esac" !TIPO! !BLOB! mythos-amigo-!NOME!
+> "%LINHA%" echo restrict,pty,command="case x$SSH_ORIGINAL_COMMAND in xecho*) echo OK: esta chave entra, so para atualizar o servidor;; *) export GIT_PAGER=cat PAGER=cat; cd /opt/brevesot && bash tools/deploy/update-server.sh && git --no-pager log -1 --oneline;; esac" !TIPO! !BLOB! mythos-amigo-!NOME!
 goto :enviar
 :total
 set "MODO=acesso total"
