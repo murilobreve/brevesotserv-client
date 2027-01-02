@@ -181,7 +181,7 @@ SpellInfo = {
         -- id 171 - 172?
         -- Two id 174?
         ['Find Fiend'] = {id = 248, name = 'Find Fiend', words = 'exiva moe res', type = 'Instant', level = 25, mana = 20, soul = 0, maglevel = 0, icon = '', clientId = 147, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, special = false, source = 0},
-        ['Blank Rune'] = {id = 181, name = 'Blank Rune', words = 'adori blank', type = 'Conjure', level = 20, mana = 50, soul = 1, maglevel = 0, icon = '', clientId = 86, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 3, 5, 6, 7, 9, 10}, special = false, source = 0},
+        ['Blank Rune'] = {id = 181, name = 'Blank Rune', words = 'adori blank', type = 'Conjure', level = 20, mana = 50, soul = 1, maglevel = 0, icon = '', clientId = 86, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 3, 5, 6, 7}, special = false, source = 0},
         -- Two id 175?
         -- id 179 - 190?
         ['Conjure Royal Star'] = {id = 191, name = 'Conjure Royal Star', words = 'exevo gran con grav', type = 'Conjure', level = 150, mana = 1000, soul = 0, maglevel = 0, icon = '', clientId = 0, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {3, 7}, special = false, source = 0},

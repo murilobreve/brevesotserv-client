@@ -1032,90 +1032,6 @@
           ev.stopPropagation();
         });
       }
-      // Two tabs of the game share one storage, and each saved all it had in
-      // memory: the older one put back the keys and the options that had just
-      // been changed in the other. A tab saves only what it changed itself,
-      // and takes in what another one saves.
-      function keepOtherTabs() {
-        var known = {}; // the time of each file as this tab last read or saved it
-        var reconcile = IDBFS.reconcile;
-        var channel = null;
-        try {
-          channel = new BroadcastChannel("mythos-files");
-        } catch (e) {}
-        function timeIn(set, path) {
-          return set.entries[path] && set.entries[path].timestamp.getTime();
-        }
-        function folderOf(path) {
-          return path.substring(0, path.lastIndexOf("/"));
-        }
-        IDBFS.reconcile = function (src, dst, callback) {
-          if (src.type !== "local") {
-            return reconcile(src, dst, function (err) {
-              if (!err) {
-                Object.keys(src.entries).forEach(function (path) {
-                  known[path] = timeIn(src, path);
-                });
-              }
-              callback(err);
-            });
-          }
-          var mine = { type: src.type, entries: {} };
-          var stored = { type: dst.type, db: dst.db, entries: {} };
-          var changed = Object.keys(src.entries).filter(function (path) {
-            return timeIn(src, path) !== known[path];
-          }).sort();
-          changed.forEach(function (path) {
-            mine.entries[path] = src.entries[path];
-            // (its folder too, if the storage was emptied meanwhile)
-            for (var up = folderOf(path); src.entries[up] && !dst.entries[up]; up = folderOf(up)) {
-              mine.entries[up] = src.entries[up];
-            }
-          });
-          Object.keys(mine.entries).forEach(function (path) {
-            if (dst.entries[path]) stored.entries[path] = dst.entries[path];
-          });
-          var removed = Object.keys(known).filter(function (path) {
-            return !src.entries[path];
-          });
-          removed.forEach(function (path) {
-            if (dst.entries[path] && timeIn(dst, path) === known[path]) stored.entries[path] = dst.entries[path];
-          });
-          reconcile(mine, stored, function (err) {
-            if (!err) {
-              changed.forEach(function (path) {
-                known[path] = timeIn(src, path);
-              });
-              removed.forEach(function (path) {
-                delete known[path];
-              });
-              if (channel && changed.length) channel.postMessage(changed);
-            }
-            callback(err);
-          });
-        };
-        if (!channel) return;
-        channel.onmessage = function (ev) {
-          IDBFS.getDB("/user", function (err, db) {
-            if (err) return;
-            var store = db.transaction([IDBFS.DB_STORE_NAME], "readonly").objectStore(IDBFS.DB_STORE_NAME);
-            ev.data.forEach(function (path) {
-              IDBFS.loadRemoteEntry(store, path, function (err, entry) {
-                if (err || !entry) return;
-                var here;
-                try {
-                  here = FS.lstat(path).mtime.getTime();
-                } catch (e) {}
-                // changed here and not saved yet: this tab's stays
-                if (here !== known[path]) return;
-                IDBFS.storeLocalEntry(path, entry, function (err) {
-                  if (!err) known[path] = entry.timestamp.getTime();
-                });
-              });
-            });
-          });
-        };
-      }
       var Module = {
         locateFile: function (path) {
           const baseURL =
@@ -1141,7 +1057,6 @@
               }
             } catch (e) {}
             if (!FS.analyzePath("/user").exists) FS.mkdir("/user");
-            keepOtherTabs();
             FS.mount(IDBFS, { autoPersist: true }, "/user");
             FS.syncfs(true, function (err) {
               if (err) {
