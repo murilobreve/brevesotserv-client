@@ -399,6 +399,36 @@ function HealData.attackByWords(text)
     return attackWords[tostring(text):lower():trim()]
 end
 
+-- The spells cast on the character itself that hit around it: how far to each
+-- side they go in the character's own row, then in the row after it, outwards
+-- (the server's areas, register_spells.lua, without the larger ones the Wheel
+-- gives). `hole`: the tiles next to the character are left out. They were all
+-- counted within 3 sqm, and an exori, which hits 1, went out with nothing
+-- beside the knight.
+local SQUARE_1 = { 1, 1 }
+local CIRCLE_3 = { 3, 3, 2, 1 }
+local CIRCLE_5 = { 5, 4, 3, 2, 1, 0 }
+local CIRCLE_6 = { 6, 5, 4, 3, 2, 1, 0 }
+local BURST = { 4, 4, 3, 2, 1, hole = 1 }
+local AROUND = {
+    ['exori'] = SQUARE_1,
+    ['exori gran'] = SQUARE_1,
+    ['exori mas ico scu'] = SQUARE_1,
+    ['exori mas'] = CIRCLE_3,
+    ['exevo mas san'] = CIRCLE_3,
+    ['exevo gran mas flam'] = CIRCLE_5,
+    ['exevo gran mas frigo'] = CIRCLE_5,
+    ['exevo gran mas vis'] = CIRCLE_6,
+    ['exevo gran mas tera'] = CIRCLE_6,
+    ['exevo ulus frigo'] = BURST,
+    ['exevo ulus tera'] = BURST,
+}
+
+-- the area a spell hits around the character, nil for the others
+function HealData.around(spell)
+    return spell and AROUND[spell.words] or nil
+end
+
 function HealData.directional(spell)
     return spell and DIRECTIONAL[spell.words] or nil
 end
