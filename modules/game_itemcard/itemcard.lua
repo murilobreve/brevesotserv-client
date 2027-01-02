@@ -146,6 +146,14 @@ local SCROLLS = {
         },
     },
     {
+        from = { 'Use it and pick a boss' },
+        name = { pt = 'Poção de boss', en = 'Boss reset potion' },
+        does = { pt = 'Use e escolha um boss: a espera dele acaba na hora.', en = 'Use it and pick a boss: its wait ends at once.' },
+        rest = {
+            { pt = 'Uma por dia, contando a dos Hunt Points.', en = 'One a day, together with the Hunt Points one.' },
+        },
+    },
+    {
         from = { 'Raises an item that is already rare', 'Use it on an item with rarity to raise' },
         name = { pt = 'Pergaminho de Ascensão', en = 'Ascension Scroll' },
         does = { pt = 'Sobe um grau de um item que já é raro.', en = 'Raises an item that is already rare by one grade.' },

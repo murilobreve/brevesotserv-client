@@ -1008,7 +1008,7 @@ function onParseStoreError(errorMessage)
     if searched then
         errorMessage = tr('Nothing in the Store with "%s".', searched)
     elseif not tostring(errorMessage):find('%', 1, true) then
-        errorMessage = tr(errorMessage)
+        errorMessage = tr(StoreText.line(errorMessage))
     end
     displayErrorBox(controllerShop.ui:getText(), errorMessage)
 end
@@ -1213,7 +1213,7 @@ function chooseOffert(self, focusedChild)
             btnBuy:disable()
             btnBuy:setOpacity(0.8)
             renderDescription(panel, description,
-                "The product is currently not available for this character. See the buy button tooltip for details.")
+                StoreText.line("The product is currently not available for this character. See the buy button tooltip for details."))
             if offer.reasonIdDisable then
                 local tooltipOverlay = g_ui.createWidget('UIWidget', offerPanel)
                 tooltipOverlay:setId('tooltipOverlay')
@@ -1222,8 +1222,8 @@ function chooseOffert(self, focusedChild)
                 tooltipOverlay:setPosition(btnBuy:getPosition())
                 local reasonText = oldProtocol and offer.reasonIdDisable or reasonCategory[offer.reasonIdDisable + 1]
                 tooltipOverlay:parseColoreDisplayToolTip(string.format(
-                    "[color=#ff0000]The product is not available for this character:\n\n- %s[/color]",
-                    reasonText
+                    "[color=#ff0000]" .. StoreText.line("The product is not available for this character:") .. "\n\n- %s[/color]",
+                    StoreText.line(reasonText)
                 ))
                 tooltipOverlay:setOpacity(0)
                 tooltipOverlay:addAnchor(AnchorLeft, btnBuy:getId(), AnchorLeft)
