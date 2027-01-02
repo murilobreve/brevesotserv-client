@@ -574,7 +574,7 @@ local function renderBonus()
     if on then
         hero.line:setText(viewers == 1 and tr('Bônus ligado · 1 espectador') or viewers > 1 and tr('Bônus ligado · %d espectadores', viewers) or tr('Bônus ligado'))
     elseif (s.channel or '') ~= '' and (s.streaming or 0) == 1 then
-        hero.line:setText(s.reason == 'code' and tr('Falta o código %s no título', s.code or '') or tr(REASONS[s.reason ~= 'offline' and s.reason or ''] or (s.platform == 'kick' and KICK_OFFLINE or REASONS.offline)))
+        hero.line:setText(s.reason == 'code' and tr('Escreva %s no título da sua live', s.code or '') or tr(REASONS[s.reason ~= 'offline' and s.reason or ''] or (s.platform == 'kick' and KICK_OFFLINE or REASONS.offline)))
         hero.line:setColor(MARKS.no)
     elseif obsMode() and obsOn() then
         hero.line:setText(tr((s.channel or '') == '' and 'Falta vincular o seu canal' or 'Falando com o servidor...'))
@@ -621,6 +621,7 @@ local function renderObs()
     if code ~= '' then
         setStep(step, 'wait', tr('Mythos %s, na categoria Tibia', code), BRIGHT)
         step.value:setTooltip(tr('O servidor confirma o seu canal por este código no título, só na primeira live.'))
+        window.note:setText(tr('%s prova que o canal é seu. Depois, pode tirar do título.', code))
     else
         setStep(step, verified and 'ok' or 'off', tr('Mythos, na categoria Tibia'))
         step.value:setTooltip('')
