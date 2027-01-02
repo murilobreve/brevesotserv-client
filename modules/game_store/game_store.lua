@@ -38,8 +38,21 @@ GameStore.website = {
 
 GameStore.CoinType = {
     Coin = 0,
-    Transferable = 1
+    Transferable = 1,
+    Gold = 2, -- paid in gold, from the backpack and the bank
 }
+
+-- A price in gold: its own coin beside it. How much gold he has is not known
+-- here (the bank is only told at a banker), so the button stays open and the
+-- server says when it is not enough.
+local function showGoldPrice(label, offer)
+    if offer.coinType ~= GameStore.CoinType.Gold then
+        return false
+    end
+    label:setIcon('/game_store/images/gold')
+    label:setColor('white')
+    return true
+end
 
 GameStore.ClientOfferTypes = {
 	CLIENT_STORE_OFFER_OTHER = 0,
@@ -760,7 +773,9 @@ function onParseStoreCreateProducts(storeProducts)
             local isTransferable = subOffer.coinType == GameStore.CoinType.Transferable
             local price = subOffer.price
             local balance = isTransferable and coinsBalance1 or (coinsBalance1 + coinsBalance2)
-            priceLabel:setColor(balance < price and "#d33c3c" or "white")
+            if not showGoldPrice(priceLabel, subOffer) then
+                priceLabel:setColor(balance < price and "#d33c3c" or "white")
+            end
 
         end
         local data = getProductData(product)
@@ -822,6 +837,7 @@ function onParseStoreCreateHome(offer)
         local subOfferWidget = g_ui.createWidget('stackOfferPanel', row:getChildById('StackOffers'))
 
         subOfferWidget.lblPrice:setText(StoreText.number(product.price))
+        showGoldPrice(subOfferWidget.lblPrice, product)
 
         local data = getProductData(product)
         if data then
@@ -1217,7 +1233,10 @@ function chooseOffert(self, focusedChild)
 
         priceLabel:setIcon("images/ui/tibiaCoin")
 
-        if currentBalance < offer.price then
+        local forGold = showGoldPrice(priceLabel, offer)
+        if forGold then
+            offerPanel:getChildById('btnBuy'):enable()
+        elseif currentBalance < offer.price then
             priceLabel:setColor("#d33c3c")
             offerPanel:getChildById('btnBuy'):disable()
             -- why it is grey
@@ -1269,7 +1288,7 @@ function chooseOffert(self, focusedChild)
                 local latestNormal, latestTransferable = getCoinsBalance()
                 local latestCurrentBalance = isTransferable and latestTransferable or (latestNormal + latestTransferable)
 
-                if latestCurrentBalance >= offer.price then
+                if forGold or latestCurrentBalance >= offer.price then
                     g_game.buyStoreOffer(offer.id, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_OTHER)
                     local closeWindow = function() destroyWindow(processingWindow) end
                     controllerShop.ui:hide()
@@ -1293,7 +1312,7 @@ function chooseOffert(self, focusedChild)
                 destroyWindow(acceptWindow)
             end
 
-            local coinType = "Mythos Coins"
+            local coinType = forGold and "gold" or "Mythos Coins"
             local name, price = StoreText.name(product.name), StoreText.number(offer.price)
             local confirmationMessage = tr('Buy %s for %s %s?', name, price, coinType)
 

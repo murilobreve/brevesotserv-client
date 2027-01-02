@@ -177,6 +177,9 @@ local LINES = {
     ['One prize per case:'] = 'Um prêmio por caixa:',
     ["A piece of the case's kind, for your vocation and level; if your vocation uses none, of another vocation."] = 'Uma peça do tipo da caixa, para a sua vocação e o seu level; se a sua vocação não usa, vem de outra vocação.',
     ['goes to your Store inbox; you can move it to your backpack'] = 'vai para a sua Store inbox; dá para passar para a mochila',
+    ['it cannot be traded'] = 'não dá para trocar com outros jogadores',
+    ['goes to your Store inbox'] = 'vai para a sua Store inbox',
+    ['paid in gold, from your backpack and your bank; the price changes once a day, with the gold players have'] = 'paga com gold, da mochila e do banco; o preço muda uma vez por dia, conforme o gold dos jogadores',
     ['it can be traded'] = 'dá para trocar com outros jogadores',
     ['One of these:'] = 'Vem um destes:',
 }

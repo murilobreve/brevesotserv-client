@@ -505,7 +505,7 @@ WIKI_PAGES.caixas = {
     title = 'Caixas e Chave Mythos',
     blocks = {
         { 'lead', 'As caixas caem dos monstros. Use a caixa com uma Chave Mythos na mochila ou na Store inbox para abrir.' },
-        { 'p', 'A Chave Mythos custa 200 Hunt Points e não pode ser trocada. As caixas podem.' },
+        { 'p', 'A Chave Mythos custa 200 Hunt Points, ou gold na Loja e com o Gersao, num preço que muda uma vez por dia conforme o gold dos jogadores. Ela não pode ser trocada. As caixas podem.' },
         { 'h', 'Caixas de Wands, Armas, Distance, Armaduras, Helmets, Legs, Botas e Escudos' },
         { 'table', widths = { 108, 108, 108, 108, 108 }, head = { 'Communis', 'Rarus', 'Praeclarus', 'Legendarius', 'Mythicus' }, rows = {
             { '32%', '35%', '25%', '7%', '1%' },
