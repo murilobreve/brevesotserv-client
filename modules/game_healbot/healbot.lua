@@ -1153,7 +1153,7 @@ local function bindCount(combo, rule, from, tooltip)
         rule.most = data < 0 and -data or nil
         save()
     end
-    combo:setTooltip(tooltip or tr('Monsters it waits for: within 3 sqm of you for a spell cast on yourself, within 2 sqm of the target for a spell with a range or a rune, the ones the wave hits for a wave or a beam. only 1: not with more than one around.'))
+    combo:setTooltip(tooltip or tr('Monsters it waits for: the ones the spell reaches for a spell cast on yourself, within 2 sqm of the target for a spell with a range or a rune, the ones the wave hits for a wave or a beam. only 1: not with more than one around.'))
 end
 
 local function addCasterSpell(list, rules, index, used, spells)
