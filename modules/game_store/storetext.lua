@@ -47,6 +47,13 @@ local LINES = {
     ['number that can be purchased depends on the amount of hirelings you own'] = 'a quantidade depende de quantos hirelings você tem',
     ['Use it to train your magic level on an exercise dummy!'] = 'Treina o seu magic level num exercise dummy!',
     ['trains twice as fast as the common one'] = 'treina 2 vezes mais rápido que a comum',
+    -- the vocation packs of 2027-01-02
+    ['Everything to start strong, 30% cheaper than buying each thing apart.'] = 'Tudo para começar forte, 30% mais barato que comprar cada coisa separada.',
+    ['1 mount of your choice: use the voucher and pick any mount of the Store'] = '1 montaria à sua escolha: use o voucher e pegue qualquer montaria da Store',
+    ['1 Ascension Scroll'] = '1 Pergaminho de Ascensão (sobe um item raro um grau)',
+    ['1 Rarus Scroll'] = '1 Pergaminho Rarus (deixa um item normal raro)',
+    ['everything goes to your Store inbox; the weapon and the voucher cannot be traded'] = 'tudo vai para a sua Store inbox; a arma e o voucher não podem ser trocados',
+    ['10% more XP for 7 days, for this character; the days start now and add up'] = 'mais 10% de XP por 7 dias neste personagem; conta a partir da compra, e os dias somam',
     ['gives 15% more skill with each charge'] = 'dá 15% mais skill em cada carga',
     ['use it on an exercise dummy to train your magic level'] = 'use num exercise dummy para treinar o magic level',
     ['Place it in your house and fill up potions to restore your hit points!'] = 'Ponha na sua casa e encha poções de vida!',
@@ -221,6 +228,14 @@ local NAMES = {
     ['Exclusive Offers'] = 'Ofertas exclusivas',
     ['Tickets'] = 'Ingressos',
     ['Rarity Scroll'] = 'Pergaminho de Raridade',
+    ['Vocation Packs'] = 'Pacotes de vocação',
+    ['Sorcerer Pack'] = 'Pacote do Sorcerer',
+    ['Druid Pack'] = 'Pacote do Druid',
+    ['Paladin Pack'] = 'Pacote do Paladin',
+    ['Monk Pack'] = 'Pacote do Monk',
+    ['Knight Pack (Sword)'] = 'Pacote do Knight (Sword)',
+    ['Knight Pack (Axe)'] = 'Pacote do Knight (Axe)',
+    ['Knight Pack (Club)'] = 'Pacote do Knight (Club)',
     ['Rarus Scroll'] = 'Pergaminho Rarus',
     ['Ascension Scroll'] = 'Pergaminho de Ascensão',
     ['Character Name Change'] = 'Trocar de nome',
@@ -286,6 +301,10 @@ local PATTERNS = {
     { '^Strength of the piece, for your level: (.+)$', function(bands)
         return 'Força da peça, para o seu level: ' .. bands:gsub('basic', 'básico'):gsub('good', 'bom'):gsub('strong', 'forte'):gsub('top', 'topo')
     end },
+    { '^Lasting Exercise (%a+) with (%d+) charges: trains twice as fast and gives 15%% more skill$', function(piece, n)
+        return string.format('Lasting Exercise %s de %s usos: treina 2 vezes mais rápido e dá 15%% mais skill', piece, StoreText.number(n))
+    end },
+    { '^This pack is for the (%a+)%.$', function(vocation) return 'Este pacote é do ' .. vocation .. '.' end },
     { '^usable (%d+) times a piece$', function(n) return StoreText.number(n) .. ' usos cada' end },
     { '^maximum amount that can be owned by character: (%d+)$', function(n) return 'máximo por personagem: ' .. n end },
     { '^%- (%d) blessing = ([%d%.]+)%% less Skill / XP loss, (%d+)%% equipment protection$', function(n, less, gear)

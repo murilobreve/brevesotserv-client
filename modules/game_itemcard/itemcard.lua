@@ -149,6 +149,14 @@ local SCROLLS = {
         },
     },
     {
+        from = { 'Use it and pick any mount' },
+        name = { pt = 'Voucher de montaria', en = 'Mount voucher' },
+        does = { pt = 'Use e escolha qualquer montaria da Store que você não tem.', en = 'Use it and pick any mount of the Store that you do not have.' },
+        rest = {
+            { pt = 'Vale uma montaria, para este personagem.', en = 'Good for one mount, for this character.' },
+        },
+    },
+    {
         from = { 'Use it and pick a boss' },
         name = { pt = 'Poção de boss', en = 'Boss reset potion' },
         does = { pt = 'Use e escolha um boss: a espera dele acaba na hora.', en = 'Use it and pick a boss: its wait ends at once.' },

@@ -57,7 +57,7 @@ local CLOSED_TIER = 5       -- from this tier a chest's prize goes by closed
 local WORDS = {
     sword = 'Sword', axe = 'Axe', club = 'Club', fist = 'Fist weapon', bow = 'Bow', crossbow = 'Crossbow', wand = 'Wand', rod = 'Rod',
     shield = 'Shield', spellbook = 'Spellbook', helmet = 'Helmet', armor = 'Body armor', legs = 'Leg armor', boots = 'Boots', ring = 'Ring',
-    amulet = 'Amulet', equipment = 'Equipment', mount = 'New mount', scroll = 'Scroll', bag = 'Bag',
+    amulet = 'Amulet', equipment = 'Equipment', mount = 'New mount', quiver = 'Quiver', scroll = 'Scroll', bag = 'Bag',
 }
 local GRADES = { 'Communis', 'Rarus', 'Praeclarus', 'Legendarius', 'Mythicus' }
 

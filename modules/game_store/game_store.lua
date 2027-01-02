@@ -128,6 +128,7 @@ local CATEGORY_ITEMS = {
     ['Category_PremiumTime.png'] = 14758,
     ['Category_Consumables.png'] = 239,
     ['Category_Chests.png'] = 60240,
+    ['Category_Packs.png'] = 12308, -- the mounts' saddle bag
     ['Category_Blessings.png'] = 3077,
     ['Category_Casks.png'] = 2874,
     ['Category_ExerciseWeapons.png'] = 35285,
