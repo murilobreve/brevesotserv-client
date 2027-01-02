@@ -231,6 +231,7 @@ end
 function EnterGame.init()
     forgetBrowserPasswords()
     enterGame = g_ui.displayUI('entergame')
+    AlvoraLogin.attach(enterGame)
     Keybind.new("Misc.", "Change Character", "Ctrl+G", "")
     Keybind.bind("Misc.", "Change Character", {
       {
@@ -365,6 +366,7 @@ function EnterGame.init()
 
     if g_app.isRunning() and not g_game.isOnline() then
         enterGame:show()
+        AlvoraLogin.show()
     end
 end
 
@@ -442,6 +444,7 @@ function EnterGame.firstShow()
 end
 
 function EnterGame.terminate()
+    AlvoraLogin.stop()
     Keybind.delete("Misc.", "Change Character")
     if cacheInfoEvent then
         removeEvent(cacheInfoEvent)
@@ -655,12 +658,14 @@ function EnterGame.show()
     end
 
     enterGame:show()
+    AlvoraLogin.show()
     enterGame:raise()
     enterGame:focus()
     hasAttemptedAuthenticator = false
 end
 
 function EnterGame.hide()
+    AlvoraLogin.hide()
     enterGame:hide()
 end
 

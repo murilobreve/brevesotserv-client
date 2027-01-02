@@ -69,43 +69,74 @@ BrevesLabel < Label
   font: verdana-11px-antialised
   color: #ab9fc6
 
-BrevesFeature < Panel
-  height: 38
+// one level of the race: the level and, below it, its prize
+AlvoraGoal < UIWidget
+  size: 115 70
   anchors.left: parent.left
-  anchors.right: parent.right
+  anchors.top: parent.top
+  margin-top: 40
+  background-color: #0d0817
+  border-width: 1
+  border-color: #3b2c5c
+  focusable: false
+  phantom: true
 
-  UIWidget
-    id: bullet
-    size: 12 12
-    image-source: /images/brevesui/bullet
-    anchors.left: parent.left
-    anchors.top: parent.top
-    margin-top: 2
-
-  Label
-    id: title
-    font: Verdana Bold-11px
-    color: #f2f2f2
-    text-auto-resize: true
-    anchors.left: bullet.right
-    anchors.top: parent.top
-    margin-left: 10
-
-  Label
-    id: desc
+  UILabel
+    id: word
+    text: Level
     font: verdana-11px-antialised
     color: #ab9fc6
-    anchors.left: title.left
-    anchors.right: parent.right
-    anchors.top: title.bottom
-    margin-top: 3
     text-auto-resize: true
+    phantom: true
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 6
+
+  UILabel
+    id: tier
+    ttf-font: cinzel-bold
+    ttf-font-size: 22
+    color: #ffffff
+    text-auto-resize: true
+    phantom: true
+    anchors.top: word.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: -2
+
+  UILabel
+    id: prize
+    font: Verdana Bold-11px
+    color: #ffde98
+    text-auto-resize: true
+    phantom: true
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-left: 8
+    margin-bottom: 7
+
+  UILabel
+    id: claimed
+    font: verdana-11px-antialised
+    color: #8f85a6
+    text-auto-resize: true
+    phantom: true
+    visible: false
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 7
+
+  UIWidget
+    id: coin
+    size: 12 12
+    image-source: /images/store/icon-tibiacoin
+    phantom: true
+    anchors.right: prize.left
+    anchors.verticalCenter: prize.verticalCenter
+    margin-right: 4
 
 EnterGameWindow < UIWindow
-  size: 660 324
+  size: 660 624
   anchors.centerIn: parent
-  image-source: /images/brevesui/panel
-  image-border: 9
   color: #00000000
   padding: 0
 
@@ -121,60 +152,48 @@ EnterGameWindow
   &stayLoggedBoxHeight: 24
   @onEnter: EnterGame.doLogin()
 
+  UIWidget
+    id: loginCard
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    height: 324
+    image-source: /images/brevesui/panel
+    image-border: 9
+    phantom: true
+    focusable: false
+
   // ---------------------------------------------------------------- brand
   Panel
     id: brandPanel
-    anchors.top: parent.top
+    anchors.top: loginCard.top
     anchors.left: parent.left
-    anchors.bottom: parent.bottom
+    height: 324
     width: 300
     padding: 26 24 22 26
     phantom: true
 
+    // the crest, the name of the game and, under it, the world's
     UIWidget
       id: logo
-      size: 271 64
-      image-source: /images/brevesui/logo
+      size: 196 166
+      image-source: /images/brevesui/logo_tall
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-left: -8
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 30
       phantom: true
 
-    BrevesFeature
-      id: featRarity
+    UILabel
+      id: worldName
+      text: A L V O R A
+      color: #f2d29b
+      ttf-font: cinzel-bold
+      ttf-font-size: 19
+      text-auto-resize: true
+      phantom: true
       anchors.top: logo.bottom
-      margin-top: 16
-      @onSetup: |
-        self.bullet:setImageSource('/images/mythos/gem_pearl')
-        self.title:setText(tr('Rarity drops'))
-        self.desc:setText(tr('Five grades, up to Mythicus'))
-
-    BrevesFeature
-      id: featHunt
-      anchors.top: prev.bottom
-      margin-top: 4
-      @onSetup: |
-        self.bullet:setImageSource('/images/mythos/gem_sapphire')
-        self.title:setText(tr('Hunt Board'))
-        self.desc:setText(tr('Rates up to x3, new roll every hour'))
-
-    BrevesFeature
-      id: featCoins
-      anchors.top: prev.bottom
-      margin-top: 4
-      @onSetup: |
-        self.bullet:setImageSource('/images/mythos/gem_gold')
-        self.title:setText(tr('Mythos Coins'))
-        self.desc:setText(tr('1 per hour hunting online'))
-
-    BrevesFeature
-      id: featMarket
-      anchors.top: prev.bottom
-      margin-top: 4
-      @onSetup: |
-        self.bullet:setImageSource('/images/mythos/gem_amethyst')
-        self.title:setText(tr('Rarity Market'))
-        self.desc:setText(tr('Trade rare gear with other players'))
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 8
 
     // client version and update state, filled by client_updater
     Panel
@@ -215,8 +234,8 @@ EnterGameWindow
     id: brandSeparator
     width: 1
     image-source: /images/brevesui/separator_v
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
+    anchors.top: brandPanel.top
+    anchors.bottom: brandPanel.bottom
     anchors.left: brandPanel.right
     margin-top: 22
     margin-bottom: 22
@@ -230,7 +249,7 @@ EnterGameWindow
     ttf-font-size: 18
     color: #ece8f6
     text-auto-resize: true
-    anchors.top: parent.top
+    anchors.top: loginCard.top
     anchors.left: brandSeparator.right
     margin-top: 28
     margin-left: 30
@@ -331,6 +350,88 @@ EnterGameWindow
     anchors.top: newHereLabel.bottom
     anchors.left: newHereLabel.left
     margin-top: 6
+
+  // the level race, in a strip like the card (alvora.lua)
+  UIWidget
+    id: race
+    anchors.horizontalCenter: loginCard.horizontalCenter
+    anchors.top: loginCard.bottom
+    margin-top: 8
+    size: 660 122
+    image-source: /images/brevesui/panel
+    image-border: 9
+    phantom: true
+    focusable: false
+
+    UILabel
+      id: title
+      font: Verdana Bold-11px
+      color: #ffffff
+      text-auto-resize: true
+      phantom: true
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 14
+      margin-left: 26
+
+    // who leads, as he is dressed; opens the rankings
+    UIButton
+      id: leader
+      size: 170 94
+      image-source:
+      focusable: false
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 14
+      margin-left: 26
+      visible: false
+
+      UICreature
+        id: doll
+        size: 64 64
+        creature-size: 64
+        creature-center: false
+        phantom: true
+        focusable: false
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        margin-left: -12
+        margin-bottom: 20
+
+      UILabel
+        id: word
+        text: Top level
+        font: verdana-11px-antialised
+        color: #ab9fc6
+        text-auto-resize: true
+        phantom: true
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 24
+        margin-left: 60
+
+      // up to three lines
+      UILabel
+        id: name
+        font: Verdana Bold-11px
+        color: #ffffff
+        width: 112
+        text-wrap: true
+        text-auto-resize: true
+        phantom: true
+        anchors.top: word.bottom
+        anchors.left: word.left
+        margin-top: 2
+
+      UILabel
+        id: level
+        font: Verdana Bold-11px
+        color: #ffde98
+        text-auto-resize: true
+        phantom: true
+        anchors.top: name.bottom
+        anchors.left: word.left
+        margin-top: 2
 
   // ------------------------------------------ hidden (single-server client)
   UIWidget
